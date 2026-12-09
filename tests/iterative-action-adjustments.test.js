@@ -389,11 +389,10 @@ describe('the evidence of Action Adjustments', () => {
     assert.deepEqual(result.detail, { entryId: 'half', kind: 'actionAdjustment' });
   });
 
-  it('reads @recipe and @counter in its amount', () => {
+  it('reads @counter in its amount', () => {
     const result = resolved({
       costs: [cost('burn', 'fuel', '1')],
-      adjustments: [modifier('m', 'add', 'cost', '@recipe.tax + @counter.heat')],
-      libraryExtra: { recipeValues: [{ id: 'tax', label: 'Tax', defaultValue: 1 }] },
+      adjustments: [modifier('m', 'add', 'cost', '1 + @counter.heat')],
       stateExtra: { values: { fuel: 9 } },
     });
     assert.equal(paidOf(result, 'fuel'), -4);

@@ -40,7 +40,7 @@ An Iterative system shows these groups:
 
 - **System blockers** are problems that make the whole system unusable.
   They have no deep-link of their own because the Overview is where you resolve them.
-- **Counters**, **Actions**, **Sessions** and **Statuses, adjustments and values** list the problems in the system's iterative setup.
+- **Counters**, **Actions**, **Sessions** and **Statuses and adjustments** list the problems in the system's iterative setup.
 - **Recipes** lists per-recipe problems, such as a recipe with no name, a result set that is not assigned to any check outcome, or a result set that no ingredient set reaches.
 
 The other group sets show these groups when the feature behind them is on:

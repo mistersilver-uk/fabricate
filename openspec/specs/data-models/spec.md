@@ -467,8 +467,6 @@ CraftingSystem = {
       target: "cost" | "increase" | "reduction", counterId: string | null, // null: every counter
       from: { kind: "all" } | { kind: "category", category } | { kind: "action", actionId },
       amount: string, when: { combine: "all" | "any", rules: CounterRule[] } }],
-    // Recipe Values, read as @recipe.<id>, emitted only when non-empty.
-    recipeValues?: [{ id, label, description?, defaultValue: number | null }],
     // Each component's Starting Counter Rules, emitted only when non-empty.
     componentRules?: [{ componentId, rules: StartRule[] }],
     // Workpiece Statuses (GM label "Statuses"), emitted only when non-empty.
@@ -819,7 +817,7 @@ Checks Studio drafts carry the normalized record, a pass/fail slot move carries 
     Reading it is not authority, and neither is a shed: nothing is removed from any of the eight keys while this requirement holds.
     The world corpus is nevertheless part of each key's VALID ID BASIS — see `## Scoped Entity Definitions` requirement 16 — so a reference is pruned only when BOTH halves can vouch for the id set, and a world setting that has never been written vouches for nothing.
 
-37. `CraftingSystem.iterative`, when present, is `{ version, counters, actions, sessionSupply?, actionAdjustments?, recipeValues?, componentRules?, check?, statuses?, everySession?, circumstances? }`, rebuilt with a fixed key set at every level, and any key the normalizer does not know is dropped.
+37. `CraftingSystem.iterative`, when present, is `{ version, counters, actions, sessionSupply?, actionAdjustments?, componentRules?, check?, statuses?, everySession?, circumstances? }`, rebuilt with a fixed key set at every level, and any key the normalizer does not know is dropped.
     - A counter is `{ id, label, description?, limit, min?, max? }`.
     - An action is `{ id, label, description?, icon?, categories, usesSession, availability, costs, check, effects, materials?, prerequisiteIds?, difficulty? }`.
     - `prerequisiteIds` names world Character Prerequisites, never Required Knowledge recipe ids: trimmed, non-empty, de-duplicated strings, emitted only when non-empty.
@@ -836,7 +834,7 @@ Checks Studio drafts carry the normalized record, a pass/fail slot move carries 
     - An absent, `null` or non-object `iterative` normalizes to absent, so a system that never authored it persists no `iterative` key.
     - `version` is written as the build's `ITERATIVE_LIBRARY_VERSION` (`4`), and an absent `version` reads as `1`; a version-1 block needs no migration, because no version-1 build wrote `materials`, so it reads as a version-2 block whose actions have none.
       A version-2 block needs none either: it reads as version 3 with no `sessionSupply`, which means no limit.
-      A version-3 block reads as version 4 with no `prerequisiteIds`, `actionAdjustments`, `recipeValues` or `componentRules`, each of which means unused.
+      A version-3 block reads as version 4 with no `prerequisiteIds`, `actionAdjustments` or `componentRules`, each of which means unused.
       A version-3 block likewise reads as version 4 with no `check` and no `difficulty`, which means the check is on and every action rolls at its default difficulty.
       A version-3 block likewise reads as version 4 with no `statuses` and no `everySession`, which means none.
       A version-3 block also reads as version 4 with no `circumstances`, which means they are off.
@@ -883,7 +881,6 @@ Checks Studio drafts carry the normalized record, a pass/fail slot move carries 
       Matching it against an action's `categories` ignores case and surrounding space (`resolution-modes` § Action Adjustments).
       An adjustment with a missing, malformed or repeated id is dropped (the first wins).
       An adjustment or start rule that does not parse is kept with only its known keys and blocks: an unknown `op`, `target` or `from.kind`, a malformed `counterId`, `category` or `actionId`, an `amount` that is neither a string nor a finite number, or a `when` whose `combine` is unknown or whose present `rules` is not an array.
-    - A Recipe Value is `{ id, label, description?, defaultValue }`, unique by id, with `defaultValue` read as a number and an unreadable one written `null`.
     - A `componentRules` entry is `{ componentId, rules }`, one per component (the first holding a rule wins), an entry with no rule is dropped, and one whose `rules` is present and not a list is kept as authored and blocks.
       A Starting Counter Rule is `{ id, counterId, op: 'add' | 'subtract', amount, per, cap?, floorAtZero? }`, unique by id within its list.
       `cap`, `per` and `floorAtZero` are coerced, because they can only narrow a contribution: `per` defaults to `'unit'`, `cap` is dropped unless `per` is `unit` and it is a positive number, and `floorAtZero` is written only when it is `true`, holding the evaluated amount at 0 rather than letting a negative one flip the op's sign.
@@ -1829,8 +1826,6 @@ StepIterative = {
   failure: CounterRule[], // OR
   // The Post-goal Rest, emitted only when its units sum above zero.
   rest?: { time: { years, months, days, hours, minutes }, label: string, description: string },
-  // This step's Recipe Values, emitted only when non-empty.
-  values?: [{ recipeValueId: string, value: number | null }],
   // The circumstances this step allows, emitted only when authored; absent reads as mode "all".
   circumstances?: { mode: "all" | "only", circumstanceIds: string[] },
 }
@@ -2133,7 +2128,6 @@ Step = {
    A `rest` is coerced rather than kept as authored, because a malformed one can only lose a wait: a unit whose `Number()` is not a positive finite number reads `0`, a fractional one is truncated, and a non-object `rest`, or one whose units sum to zero, emits no key.
    `{ mode: 'only', actionIds: [] }` allows no action.
    A present `actions` that is not an object, and a present `actionIds`, `hiddenCounterIds` or `lockedCounterIds` that is not an array of ids, is kept as authored, never narrowed to a looser list, and blocks its recipe with `iterativeInvalidEntry`.
-   `values?: [{ recipeValueId, value }]` overrides Recipe Values for this step, one row per Recipe Value id (the first wins), with `value` read as a number and an unreadable one written `null`; it is emitted only when non-empty, on `Step.iterative` and `Recipe.iterative.step` alike.
    `circumstances?: { mode: 'all' | 'only', circumstanceIds }` is emitted only when authored, so an untouched step stays byte-identical, and an absent one reads `{ mode: 'all' }`; `only` with `[]` allows none, except that step 1 always allows the start circumstance.
    Its `mode` and `circumstanceIds` are read as `actions`' are, and a present non-object one is kept as authored and blocks with `iterativeInvalidEntry`.
 
@@ -3739,9 +3733,9 @@ CraftingRun = {
    Its `recipe.craftingSystemId` records the system the run began under and selects nothing while the live recipe exists: resolution takes the live recipe's system, and uses the recorded one only for a deleted recipe (`recipes-and-steps/spec.md` § A begun run keeps its accepted terms requirement 7).
    It is absent for a recipe that could not serialize itself and for any run begun before this field existed, and resolution for such a run falls back to the live recipe (`recipes-and-steps/spec.md` § A begun run keeps its accepted terms).
    It is removed from the run record when the run completes, before the record is archived to history, so a history entry never carries it.
-   `termsSnapshot` also carries `iterative`, written only for an iterative system as `{ version, counters, actions, actionAdjustments?, recipeValues?, componentRules?, prerequisites?, check?, circumstances? }`, the library subset the recipe's steps can reach plus the counters its circumstance rolls read while circumstances are on, with the library's `check` when it authors one and its `circumstances`, on or off, whenever it holds them, so a begun workpiece keeps its table, ranges and bonuses.
-   `actionAdjustments` holds those whose `from` can match a reachable action (by the `resolution-modes` § Action Adjustments match), plus every one kept as authored; `recipeValues` holds them all; `componentRules` holds the entries whose component a component option of the recipe names, alternatives included; and `prerequisites` holds the resolved definitions, from the Character Prerequisite read union, of every id a reachable action names, so a later world edit or delete changes no begun workpiece.
-   An id the union does not resolve is not snapshotted, and each of the four keys is written only when non-empty.
+   `termsSnapshot` also carries `iterative`, written only for an iterative system as `{ version, counters, actions, actionAdjustments?, componentRules?, prerequisites?, check?, circumstances? }`, the library subset the recipe's steps can reach plus the counters its circumstance rolls read while circumstances are on, with the library's `check` when it authors one and its `circumstances`, on or off, whenever it holds them, so a begun workpiece keeps its table, ranges and bonuses.
+   `actionAdjustments` holds those whose `from` can match a reachable action (by the `resolution-modes` § Action Adjustments match), plus every one kept as authored; `componentRules` holds the entries whose component a component option of the recipe names, alternatives included; and `prerequisites` holds the resolved definitions, from the Character Prerequisite read union, of every id a reachable action names, so a later world edit or delete changes no begun workpiece.
+   An id the union does not resolve is not snapshotted, and each of the three keys is written only when non-empty.
    A begun workpiece therefore keeps the check switch, the Landing Outcome and each action's `difficulty` it started with, and a recipe's `actionDifficulty` rides `termsSnapshot.recipe`.
    It carries the library's `statuses` and `everySession` whole when the library holds them, because `@status` and rules can name any status.
    It never carries `sessionSupply`, a character resource read live from the system, while a step's `rest` rides `termsSnapshot.recipe`, so a begun workpiece keeps the rest it started with.

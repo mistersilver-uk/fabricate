@@ -12,7 +12,6 @@
   | `rules` | `StartRule[]` | `[]` | `{ id, counterId, op, amount, per, cap?, floorAtZero? }`; a floored rule holds a negative amount at 0 rather than letting it flip the sign |
   | `counters` | `{ id, label }[]` | `[]` | the library counters a rule may name |
   | `tracked` | `Set<string>` \| `null` | `null` | the recipe's counters; a rule on another reads "(not tracked here)" |
-  | `recipeValues` | `{ id, label }[]` | `[]` | offered to the amount as `@recipe.<id>` |
   | `text` | the shell's localizer | — | `(key, fallback)` |
   | `onChange(rules)` | function | no-op | answers `false` when the write is refused |
   | `focusFallback()` | function | no-op | takes focus when the last rule is removed |
@@ -43,7 +42,6 @@
     rules = [],
     counters = [],
     tracked = null,
-    recipeValues = [],
     text = (_key, fallback) => fallback,
     onChange = () => {},
     focusFallback = () => {},
@@ -174,7 +172,6 @@
           value={typed[rule.id] ?? String(rule.amount ?? '')}
           profile="start"
           {counters}
-          {recipeValues}
           faults={expressionFaults(typed[rule.id] ?? String(rule.amount ?? ''), 'start', {
             counterIds,
           })}

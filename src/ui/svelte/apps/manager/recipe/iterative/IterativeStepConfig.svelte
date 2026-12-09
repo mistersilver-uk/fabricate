@@ -2,9 +2,8 @@
 <!-- ratchet-exempt(design-system): a composition of SegmentedControl, SetPicker, DataTable, SelectionCheckbox and CounterRuleList for one recipe step, shared by the single-step Working the recipe card and the multi-step Steps card rather than offered as a vocabulary member -->
 <!--
   One recipe step's iterative configuration: the rest after its goal is met, its allowed actions,
-  the circumstances it may be worked in, the Counters in this step it hides or locks, Ends when,
-  the success rules that must all hold and the failure rules any one of which ends it, and the
-  Recipe values it sets. Rules
+  the circumstances it may be worked in, the Counters in this step it hides or locks, and Ends when:
+  the success rules that must all hold and the failure rules any one of which ends it. Rules
   range over the recipe's Counter Instances only, so a rule naming another counter reads as not
   tracked in this step.
 
@@ -13,7 +12,7 @@
   | --- | --- | --- | --- |
   | `config` | `Step.iterative` or `Recipe.iterative.step` | `null` | read through `normalizeStepIterative`'s defaults |
   | `instances` | `Recipe.iterative.counters` | `[]` | the Counter Instances the step can name |
-  | `iterative` | the iterative route model | — | reads `library` (its actions and `recipeValues`) and `counters` |
+  | `iterative` | the iterative route model | — | reads `library` (its actions) and `counters` |
   | `multi` | boolean | `false` | a multi-step recipe always shows its Counters in this step |
   | `stepNumber` | integer | `1` | the 1-based step the per-counter names say, and with `multi` its Validation address |
   | `disabled` | boolean | `false` | the All / Only segments and the hide and lock checkboxes off; the allowed-action picker and Ends when stay live, because `SetPicker` and `RuleRow` take no `disabled` |
@@ -33,7 +32,6 @@
   import IterativeStepCircumstances from './IterativeStepCircumstances.svelte';
   import IterativeStepCounters from './IterativeStepCounters.svelte';
   import IterativeStepRest from './IterativeStepRest.svelte';
-  import IterativeStepValues from './IterativeStepValues.svelte';
   import { actionOptions, instanceSources, stepConfigOf } from './iterativeStepConfig.js';
 
   let {
@@ -168,8 +166,6 @@
       </div>
     {/each}
   </div>
-
-  <IterativeStepValues {config} definitions={library?.recipeValues} {disabled} {text} {onChange} />
 </div>
 
 <style>

@@ -431,7 +431,7 @@ const REQUIREMENTS_SOURCES = Object.freeze([
 ]);
 const REQUIREMENTS_TAB = '[data-recipe-tab="requirements"]';
 
-/** The Requirements tab and a step's Recipe values, over `labIterativeRequirements.js`. */
+/** The Requirements tab, over `labIterativeRequirements.js`. */
 function requirementsCases() {
   const tab = ({ suffix, label, recipes, steps = [], ...entry }) =>
     iterativeRecipeCase({
@@ -492,15 +492,6 @@ function requirementsCases() {
         '[data-issue^="iterativeUnknownPrerequisite:"] [data-recipe-issue-view="requirements"]',
       expectCenterHit: '[data-recipe-issue-view="requirements"]',
       sourceMatches: [...ITERATIVE_VALIDATION_SOURCES, ...REQUIREMENTS_SOURCES],
-    }),
-    iterativeRecipeCase({
-      id: 'manager-recipe-edit-iterative-step-values',
-      label: 'Manager — Recipe edit iterative step, recipe values',
-      recipeId: 'iw-r-blade',
-      query: { system: 'lab-ironworks', iterative: 'recipeValues', iterativeRecipes: 'stepValues' },
-      steps: [SCROLL_TO('[data-iterative-step-values]')],
-      expectSelector: '[data-iterative-step-values] [data-recipe-value="quality"]',
-      expectCenterHit: '[data-iterative-step-value="quality"]',
     }),
   ];
 }

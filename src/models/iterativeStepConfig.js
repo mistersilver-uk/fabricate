@@ -3,10 +3,7 @@
  * `Step.iterative` and `ResultGroup.producedWhen` (`data-models` Recipe 19, Step 4). Each is absent
  * unless authored, and each record is rebuilt with a fixed key set.
  */
-import {
-  prerequisiteIdsEntry,
-  stepValuesEntry,
-} from '../systems/normalize/iterativeAdjustments.js';
+import { prerequisiteIdsEntry } from '../systems/normalize/iterativeAdjustments.js';
 import { normalizeDifficulty } from '../systems/normalize/iterativeCheck.js';
 import { normalizeCounterRuleList } from '../systems/normalize/iterativeCounterRule.js';
 import {
@@ -154,7 +151,7 @@ function restEntry(raw) {
 
 /**
  * `{ actions: { mode, actionIds }, hiddenCounterIds, lockedCounterIds, success, failure, rest?,
- * values?, circumstances? }`, or `null`.
+ * circumstances? }`, or `null`.
  */
 export function normalizeStepIterative(raw) {
   if (!isPlainObject(raw)) return null;
@@ -165,7 +162,6 @@ export function normalizeStepIterative(raw) {
     success: normalizeCounterRuleList(raw.success),
     failure: normalizeCounterRuleList(raw.failure),
     ...restEntry(raw.rest),
-    ...stepValuesEntry(raw.values),
     ...stepCircumstancesEntry(raw.circumstances),
   };
 }

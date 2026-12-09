@@ -1,5 +1,5 @@
 <!-- Svelte 5 runes mode -->
-<!-- ratchet-exempt(design-system): a composition of Field and FaultLine for the name of a library entry, shared by the Counters, Statuses, Circumstances and Recipe values rows rather than offered as a vocabulary member -->
+<!-- ratchet-exempt(design-system): a composition of Field and FaultLine for the name of a library entry, shared by the Counters, Statuses and Circumstances rows rather than offered as a vocabulary member -->
 <!--
   The name input of one library entry with the name rule: it commits on change and shows an error
   instead of writing a name that is empty or that another entry holds.
@@ -9,7 +9,7 @@
   | --- | --- | --- | --- |
   | `entry` | `{ id, label? }` | — | the persisted entry |
   | `entries` | the library list | `[]` | read for `libraryNameFault` |
-  | `kind` | `'counter' \| 'status' \| 'circumstance' \| 'recipeValue'` | — | picks the words via `libraryNameFaultSentence` |
+  | `kind` | `'counter' \| 'status' \| 'circumstance'` | — | picks the words via `libraryNameFaultSentence` |
   | `systemName` | string | `''` | named by the duplicate sentence |
   | `hook` | attribute name | — | set on the input to `entry.id` |
   | `label` | string | `''` | the visible caption; `''` renders `Field as="div"` with no caption |

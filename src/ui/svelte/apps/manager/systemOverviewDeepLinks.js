@@ -1,18 +1,17 @@
 /**
  * Where a Validation issue deep-links: its group (an issue `kind`, or the `entityKind` of a
  * library entity) maps to the view it opens and the open helper that selects the record there.
- * `sessions` and `statusesAdjustmentsAndValues` open the Sessions screen, which holds each. A group with no entry, a
- * `system` blocker among them, has no link. `overviewIssueGroup(issue)` names the group the
- * Validation tab lists an issue under.
+ * `sessions` and `statusesAndAdjustments` open the Sessions screen, which holds each. A group with
+ * no entry, a `system` blocker among them, has no link. `overviewIssueGroup(issue)` names the
+ * group the Validation tab lists an issue under.
  */
 
 /** The Validation group of each library entity kind that has its own; the table is append-only. */
 const ENTITY_VALIDATION_GROUPS = Object.freeze({
   counter: 'counter',
   action: 'action',
-  actionAdjustment: 'statusesAdjustmentsAndValues',
-  recipeValue: 'statusesAdjustmentsAndValues',
-  status: 'statusesAdjustmentsAndValues',
+  actionAdjustment: 'statusesAndAdjustments',
+  status: 'statusesAndAdjustments',
   everySession: 'sessions',
   circumstance: 'sessions',
 });
@@ -64,7 +63,7 @@ export function createOverviewDeepLinks({
       open: openAction,
     },
     sessions: sessionsLink,
-    statusesAdjustmentsAndValues: sessionsLink,
+    statusesAndAdjustments: sessionsLink,
   };
 
   function selectIssue(issue) {

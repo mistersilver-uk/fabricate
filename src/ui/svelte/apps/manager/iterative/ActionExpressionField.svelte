@@ -13,7 +13,6 @@
   | `profile` | a key of `ITERATIVE_EXPRESSION_PROFILES` | `'cost'` | the field profile, whose roots decide which tokens are offered |
   | `counters` | `{ id, label }[]` | `[]` | each is offered as `@counter.<id>` where the profile reads it, so never to `start` |
   | `circumstances` | `{ id, label }[]` | `[]` | each is offered as `@circumstance.<id>` where the profile reads it; a caller passes them only while circumstances are on |
-  | `recipeValues` | `{ id, label }[]` | `[]` | each is offered as `@recipe.<id>` where the profile reads it |
   | `faults` | `{ code, reason? }[]` | `[]` | this amount's marks |
   | `tokens` | boolean | `true` | `false` offers no token buttons under the input, for a caller whose card explains the formula's roots in a callout |
   | `size` | `30` \| `34` | `30` | the input's control height, so a row of 34px controls keeps its input level with them |
@@ -39,7 +38,6 @@
     profile = 'cost',
     counters = [],
     circumstances = [],
-    recipeValues = [],
     faults = [],
     reading = null,
     tokens: offerTokens = true,
@@ -62,7 +60,6 @@
           ...offered('sessionCount', ['@sessionCount']),
           ...offered('counter', counters).map((counter) => `@counter.${counter.id}`),
           ...offered('circumstance', circumstances).map((entry) => `@circumstance.${entry.id}`),
-          ...offered('recipe', recipeValues).map((entry) => `@recipe.${entry.id}`),
         ]
       : []
   );

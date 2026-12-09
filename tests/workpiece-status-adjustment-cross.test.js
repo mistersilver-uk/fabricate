@@ -1,4 +1,4 @@
-/** A Modifier's While rule may test a status, and an every-session amount may read `@recipe`. */
+/** A Modifier's While rule may test a status, and an every-session amount may read `@status`. */
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
@@ -41,7 +41,6 @@ const library = () => ({
       when: { combine: 'all', rules: [statusRule('molten')] },
     },
   ],
-  recipeValues: [{ id: 'temper', label: 'Temper', defaultValue: 1 }],
   everySession: [
     { id: 'cool', target: { kind: 'counter', counterId: 'heat' }, op: 'subtract', amount: '1' },
   ],
@@ -113,15 +112,15 @@ describe('a Modifier While rule that tests a status', () => {
   });
 });
 
-describe('an every-session amount that reads a Recipe Value', () => {
-  it('raises nothing for a Recipe Value that exists', () => {
-    const read = world((lib) => (lib.everySession[0].amount = '@recipe.temper'));
+describe('an every-session amount that reads a status', () => {
+  it('raises nothing for a status that exists', () => {
+    const read = world((lib) => (lib.everySession[0].amount = '@status.molten'));
     assert.deepEqual(tags(read.issues), []);
   });
 
-  it('raises iterativeUnknownRecipeValue, critical, and refuses every start', () => {
-    const ghost = world((lib) => (lib.everySession[0].amount = '@recipe.ghost'));
-    assert.deepEqual(tags(ghost.issues), ['iterativeUnknownRecipeValue@everySession:cool']);
+  it('raises iterativeUnknownStatus, critical, and refuses every start', () => {
+    const ghost = world((lib) => (lib.everySession[0].amount = '@status.ghost'));
+    assert.deepEqual(tags(ghost.issues), ['iterativeUnknownStatus@everySession:cool']);
     assert.equal(ghost.issues[0].severity, 'critical');
     assert.equal(blockersOf(ghost, recipe(['stoke'])).length, 1);
     assert.equal(blockersOf(ghost, recipe(['tap'])).length, 1);

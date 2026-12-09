@@ -280,7 +280,6 @@ describe('counter and action addresses', () => {
         instances,
         actions: [],
         formulas: [formula],
-        recipeValueIds: new Set(),
       }).filter((entry) => entry.code === 'iterativeExpressionBoundUnset');
     const bounded = { counterId: 'rust', max: 9, target: 4 };
     const bare = { counterId: 'rust' };

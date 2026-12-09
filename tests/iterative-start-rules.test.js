@@ -181,27 +181,19 @@ describe('the arithmetic', () => {
     assert.equal(row(state, 'fuel').contributions[0].delta, 6, 'the delta is the rule’s own');
   });
 
-  it('reads the actor’s live roll data and the starting step’s recipe value', () => {
+  it('reads the actor’s live roll data at a later step', () => {
     const { state } = begin({
       componentRules: [
         {
           componentId: 'ore',
-          rules: [
-            rule('skill', 'heat', '@actor.system.skills.crafting.rank', { per: 'once' }),
-            rule('bonus', 'fuel', '@recipe.bonus', { per: 'once' }),
-          ],
+          rules: [rule('skill', 'heat', '@actor.system.skills.crafting.rank', { per: 'once' })],
         },
       ],
-      edit: (recipe, library) => {
-        library.recipeValues = [{ id: 'bonus', label: 'Bonus', defaultValue: 1 }];
-        recipe.steps[1].iterative.values = [{ recipeValueId: 'bonus', value: 3 }];
-      },
       consumed: [consumedOf('ore', 1)],
       stepIndex: 1,
       actor: pf2eCharacter(2),
     });
     assert.equal(value(state, 'heat'), 7, 'carried 5 + rank 2');
-    assert.equal(value(state, 'fuel'), 5, 'carried 2 + the step’s 3, not the default 1');
   });
 });
 

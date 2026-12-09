@@ -213,10 +213,6 @@ describe('the Crafting Action editor', () => {
     iterativeMaterialCurrencyOff: (d) => {
       d.materials = material({ match: { type: 'currency', unit: 'gp', amount: 5 } });
     },
-    // An amount reading an undefined Recipe Value; it has no field mark of its own.
-    iterativeUnknownRecipeValue: (d) => {
-      d.costs[0].amount = '@recipe.ghost';
-    },
     // A status rule naming no status; it has no field mark of its own.
     iterativeUnknownStatus: (d) => {
       d.availability.rules = [{ source: 'status', op: 'in', statusIds: ['ghost'] }];
@@ -260,13 +256,11 @@ describe('the Crafting Action editor', () => {
     const routedCheckCodes = ['iterativeActionCheckUnavailable'];
     // Raised on the action's own difficulty, which the Check card's difficulty field marks.
     const difficultyCodes = ['iterativeUnknownDifficultyTier', 'iterativeDifficultyInvalidForKind'];
-    // Library rows of Modifiers, Recipe Values and start rules, a step value, and the
-    // action's prerequisites, which have no editor field.
+    // Library rows of Modifiers and start rules, and the action's prerequisites, which have no
+    // editor field.
     const libraryRowCodes = [
       'iterativeInvalidAdjustment',
       'iterativeAdjustmentMatchesNothing',
-      'iterativeInvalidRecipeValue',
-      'iterativeStepValueUnused',
       'iterativeInvalidStartRule',
       'iterativeUnknownPrerequisite',
     ];

@@ -1133,12 +1133,10 @@ The gate evaluates a candidate as though its activation had already landed, whet
   `x` placed after `kh` or `kl`, and every other dice form (`d%`, `dF`, `r`, `xo`, `cs`), is invalid.
 - A dice term whose count exceeds 1000 refuses as `explode-limit` before any draw, as does a term whose results would pass 1000.
 - A die source returns an integer from 1 to the face count, and any other value or a throw refuses as `roll-unavailable`.
-- The reserved roots `@counter.<id>`, `@min.<id>`, `@max.<id>`, `@target.<id>`, `@recipe.<id>`, `@status.<id>`, `@circumstance.<id>`, `@sessionCount` and `@check.value` resolve before actor roll data and are never shadowed by it.
+- The reserved roots `@counter.<id>`, `@min.<id>`, `@max.<id>`, `@target.<id>`, `@status.<id>`, `@circumstance.<id>`, `@sessionCount` and `@check.value` resolve before actor roll data and are never shadowed by it.
   A reserved root ends at the first character that cannot continue it, so `@counter.heat-1` is the counter minus one.
   A reserved root in braces or with extra segments, and an unknown id under one, is an unresolved path.
 - An unbounded side of `@min` or `@max`, and an absent `@target`, is an unresolved path.
-- `@recipe.<id>` reads a Recipe Value: the starting step's own `values` entry for it, else the value's `defaultValue`.
-  A Recipe Value is configuration, not workpiece state, so every field profile reads it; an id the library does not define, and an unreadable default, is an unresolved path.
 - `@status.<id>` reads a Workpiece Status's stacks while it is active and 0 otherwise; an id the terms do not define is an unresolved path.
 - `@circumstance.<id>` is 1 while that circumstance is in force and 0 otherwise, read from the circumstance list whether circumstances are on or off; an id the list does not hold is an unresolved path.
   Every field profile but the start formula reads it, so `@circumstance` in a start formula is `forbidden-root`.
@@ -1148,9 +1146,8 @@ The gate evaluates a candidate as though its activation had already landed, whet
   A cost reads no dice and no `@check`.
   A start formula rolls its dice once, reads no `@counter`, `@sessionCount`, `@status` or `@check`, and reads `@min`, `@max` and `@target`.
   An effect reads everything, and an Action Adjustment reads no dice.
-  Every profile reads `@recipe`.
   A Status Duration (`duration`) reads dice and everything an effect reads, and an Every-session Effect amount (`everySession`) reads dice and every root but `@check`, so a check total never reaches an effect applied between sessions.
-  The system's circumstance roll and a follower's roll (`circumstanceRoll`) roll their dice and read `@counter`, `@min`, `@max`, `@target`, `@recipe`, `@status`, `@sessionCount` and `@circumstance` (the circumstance in force before the advance), against the state after the session and the status countdown, and never `@check`, because the roll happens between sessions.
+  The system's circumstance roll and a follower's roll (`circumstanceRoll`) roll their dice and read `@counter`, `@min`, `@max`, `@target`, `@status`, `@sessionCount` and `@circumstance` (the circumstance in force before the advance), against the state after the session and the status countdown, and never `@check`, because the roll happens between sessions.
 - An evaluation returns the value with each dice term's faces, results and value, or one reason: `invalid`, `dice`, `forbidden-root`, `unresolved-path`, `non-finite`, `explode-limit` or `roll-unavailable`.
 - An analysis needs no roll data and no dice.
   It reports the same syntax, profile and limit faults, the reserved roots and ids an expression reads, and whether an explosion could never stop.
@@ -1383,7 +1380,7 @@ The gate evaluates a candidate as though its activation had already landed, whet
     - `iterativeCircumstancesEmpty`: the list is empty, raised alone.
     - `iterativeCircumstanceStartMissing`: `startId` names no listed circumstance.
     - `iterativeCircumstanceUnnamed`: a blank label; `iterativeCircumstanceNameRepeated`: a later label equal to an earlier one, case-insensitively.
-    - `iterativeCircumstanceRollInvalid`: the roll, or a rolled follower's roll, fails the `circumstanceRoll` profile, explodes a die it can never leave, or reads a Recipe Value, library counter, circumstance or Workpiece Status the library lacks.
+    - `iterativeCircumstanceRollInvalid`: the roll, or a rolled follower's roll, fails the `circumstanceRoll` profile, explodes a die it can never leave, or reads a library counter, circumstance or Workpiece Status the library lacks.
     - `iterativeCircumstanceRangeInverted`: a range, or a rolled follower's range, whose `min` is above its `max`; `iterativeCircumstanceRangesOverlap`: a later range sharing a total with an earlier one.
     - `iterativeCircumstanceFollowerMissing`: a `next` names no listed circumstance.
     - Warnings: `iterativeCircumstanceRollGaps` when an exact `NdF ± k` roll can total a whole number no range holds; `iterativeCircumstanceUnreachable` for a range that holds no whole total of an exact roll; and `iterativeCircumstanceNeverChanges` when no circumstance has a range or a follower.
@@ -1399,14 +1396,11 @@ The gate evaluates a candidate as though its activation had already landed, whet
   - `iterativeUnknownCircumstance`: an action's cost or effect amount, an Every-session Effect's amount, or an Action Adjustment's amount, reads `@circumstance.<id>` of an id the circumstance list does not hold, on the action, the effect or the adjustment; and `iterativeCircumstanceRuleWhileOff`, a warning, when such an amount reads `@circumstance` while circumstances are off.
   - While circumstances are on, the circumstance roll and each rolled follower's roll are judged on every recipe as its expressions are: a reserved root naming no Counter Instance raises `iterativeUnknownCounter`, and a bound or target left unset `iterativeExpressionBoundUnset`.
     The run's terms snapshot carries the library counters those rolls read.
-- Action Adjustments (GM label "Adjustments"), Recipe Values, Character Prerequisites and Starting Counter Rules (`data-models` CraftingSystem 37) raise:
+- Action Adjustments (GM label "Adjustments"), Character Prerequisites and Starting Counter Rules (`data-models` CraftingSystem 37) raise:
   - `iterativeUnknownPrerequisite`: an action's or a recipe's `prerequisiteIds` names an id the live Character Prerequisite union (`resolveCharacterPrerequisiteLibrary`) lacks, on the action or the recipe.
     It is judged only when a character library store resolves; a recipe whose `prerequisiteIds` is present and not a list raises `iterativeInvalidEntry`.
   - `iterativeInvalidAdjustment`: an adjustment, or a rule of its `when`, kept as authored, with `entityKind: 'actionAdjustment'`.
   - `iterativeAdjustmentMatchesNothing`, a warning: no library action matches the adjustment's `from` (§ Action Adjustments) and holds a cost (`cost`), an `add` effect (`increase`) or a `subtract` effect (`reduction`) on its counter, any counter when `counterId` is `null`, or a `when` rule names a counter, action or status the library lacks.
-  - `iterativeInvalidRecipeValue`: a Recipe Value whose id, name or `defaultValue` cannot be read, with `entityKind: 'recipeValue'`.
-  - `iterativeUnknownRecipeValue`: an amount reads `@recipe.<id>` of no Recipe Value, on the action, the adjustment, an Every-session Effect, or the recipe for a start formula or a Starting Counter Rule.
-  - `iterativeStepValueUnused`, a warning: a step's `values` sets an id no Recipe Value defines; a step value that cannot be read raises `iterativeInvalidNumber`, both addressed to the step.
   - `iterativeInvalidStartRule`: on each recipe a component option of which uses them, its override or its component's rules are not a list or hold a rule kept as authored, and on the library row (`entityKind: 'componentRule'`, named by the component's name where known, else its id) for the component's own.
     An alternative uses its component's rules, an override replaces them, and an empty override uses none.
   - A rule a recipe uses that names no library counter raises `iterativeUnknownCounter` on the recipe as a warning, because the rule contributes nothing at runtime and refuses no start, and a rule on a counter the recipe tracks has its amount judged as a start formula; a rule on a counter it does not track contributes nothing and is not judged.
@@ -1414,11 +1408,11 @@ The gate evaluates a candidate as though its activation had already landed, whet
 - A library warning has no `blocks`, and the other new codes follow their kind's severity and blocking above.
 - `iterativeNoCounters` and `iterativeNoSuccessRule` form the derived "Needs iterative setup" tier (`needsIterativeSetup`), and no setup marker is persisted.
 - Each code carries headless English from `ITERATIVE_READINESS_MESSAGES`, so no `message` equals its code.
-- A new iterative run is refused, with nothing spent, while its recipe has a critical iterative readiness issue, while a critical library issue names a counter or action in the subset its terms snapshot would carry, while its system's iterative library version is unsupported, while its system's Session Supply policy is kept as authored, while its check is off with no Landing Outcome, while an Action Adjustment is kept as authored, or one whose `from` matches an action its steps allow has a critical issue, while a Recipe Value cannot be read, or while any critical circumstance issue stands, because one table serves every recipe.
+- A new iterative run is refused, with nothing spent, while its recipe has a critical iterative readiness issue, while a critical library issue names a counter or action in the subset its terms snapshot would carry, while its system's iterative library version is unsupported, while its system's Session Supply policy is kept as authored, while its check is off with no Landing Outcome, while an Action Adjustment is kept as authored, or one whose `from` matches an action its steps allow has a critical issue, or while any critical circumstance issue stands, because one table serves every recipe.
   A critical Starting Counter Rule library row refuses no start by itself; each recipe using the rules raises its own.
   An active workpiece reads its terms snapshot, so no circumstance issue reaches it.
   An active workpiece keeps its free actions while the policy is unreadable.
-  A critical Every-session Effect issue refuses every new start of the system's recipes when it is `iterativeInvalidEntry`, `iterativeInvalidRule`, `iterativeInvalidExpression`, `iterativeExplodeUnbounded`, `iterativeUnknownRecipeValue`, `iterativeUnknownStatus` or `iterativeUnknownCircumstance`; its `iterativeUnknownCounter` stays critical but refuses no start, because the effect is skipped for a counter the recipe does not track.
+  A critical Every-session Effect issue refuses every new start of the system's recipes when it is `iterativeInvalidEntry`, `iterativeInvalidRule`, `iterativeInvalidExpression`, `iterativeExplodeUnbounded`, `iterativeUnknownStatus` or `iterativeUnknownCircumstance`; its `iterativeUnknownCounter` stays critical but refuses no start, because the effect is skipped for a counter the recipe does not track.
   A critical status issue refuses a start only when an action the recipe's steps allow, a rule of its steps, a While rule of an Action Adjustment it carries, or an Every-session Effect applies, removes, tests or reads that status, and any status at all for a `statuses` kept as authored.
   `iterativeStatusNameInvalid` refuses nothing.
   `iterativeStartBlockers(issues, recipe, system)` answers exactly those issues, where a step allows every action unless its `actions.mode` is `'only'`.

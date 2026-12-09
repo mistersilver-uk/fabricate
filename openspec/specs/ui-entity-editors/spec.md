@@ -543,9 +543,6 @@ An empty world library is stated, and "Manage prerequisites" opens World › Cha
 A Character Prerequisite the world library no longer holds is a danger notice saying it is no longer a character prerequisite, with Remove, and its Validation row offers "Go to requirements".
 "Who can attempt it" lists every player character, by name, as one row of ONE framed list named "Who can attempt it", each stating whether it can attempt the recipe or which requirements it does not meet, judged on that character's live roll data as the start refusal judges it, never on a copy; rows are divided by a rule, never drawn as a card each.
 Each row's sub-line names who plays the character as the Access tab does, as a set of players or "Shared with all players"; a character no player controls and not shared with all players has no sub-line, and a world with no player characters says so and draws no list.
-While the system defines Recipe values, each step card ends with them: one stepper per defined value, whose blank reads and uses its default.
-A step writes values only for defined Recipe values, so a value the library no longer defines is dropped on the step's next edit.
-Each value a step sets that no definition names is listed with a Remove, even while the system defines none.
 A prerequisite list kept as authored but not a list is a danger notice whose Clear is its only fix: the library rows are disabled and every roster row is blocked, as the start refusal is.
 Removing a gone prerequisite moves focus to the next gone notice, else to the first library row, else to "Manage prerequisites".
 The editor judges a prerequisite as gone against the same Character Prerequisite union the start refusal reads, the world library with the system's legacy copy, in the tab, its Validation rows and its status alike.

@@ -12,7 +12,6 @@
   | `counters` / `actions` / `statuses` | `{ id, label }[]` | `[]` | what it may name and its rules may read |
   | `categories` | string[] | `[]` | the action categories "from" offers |
   | `circumstances` / `circumstancesOn` | `{ id, label }[]` / boolean | `null` / `false` | as `CounterRuleList` takes them; the amount offers them as tokens only while on |
-  | `recipeValues` | `{ id, label }[]` | `[]` | each offered to the amount as `@recipe.<id>` |
   | `marks` | `{ code, severity }[]` | `[]` | this Action Adjustment's readiness marks |
   | `statusId` | string | `''` | the owning Status: the While rule naming it alone is kept but neither shown nor offered, no Active status source is offered, and the rest all must hold |
   | `onRemove` / `removeLabel` | function / string | `null` / `''` | a bin beside the Effect controls, drawn only with `onRemove` |
@@ -63,7 +62,6 @@
     categories = [],
     circumstances = null,
     circumstancesOn = false,
-    recipeValues = [],
     marks = [],
     statusId = '',
     removeLabel = '',
@@ -76,7 +74,6 @@
   const ROW_CODES = new Set([
     'iterativeInvalidAdjustment',
     'iterativeAdjustmentMatchesNothing',
-    'iterativeUnknownRecipeValue',
     'iterativeUnknownStatus',
   ]);
 
@@ -219,7 +216,6 @@
       {profile}
       {counters}
       circumstances={circumstancesOn ? (circumstances ?? []) : []}
-      {recipeValues}
       faults={amountFaults}
       kind="adjustment"
       tokens={false}

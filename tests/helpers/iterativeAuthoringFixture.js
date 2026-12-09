@@ -2,7 +2,7 @@
  * The full authoring fixture switched to `iterative` mode, with every persisted iterative key
  * authored in the shape its normalizer emits, so a round trip can compare each field verbatim:
  * one of each library key (two statuses and two every-session effects), a status effect and a
- * status rule, a recipe ingredient's start-rule override, step recipe values, and circumstances on
+ * status rule, a recipe ingredient's start-rule override, and circumstances on
  * with a rolled follower, a step allow-list and a circumstance rule.
  * Built on a fresh `buildFullAuthoringFixture()` result, which it never edits.
  */
@@ -153,14 +153,6 @@ function iterativeLibrary() {
         when: { combine: 'all', rules: [atLeast('heat', 10)] },
       },
     ],
-    recipeValues: [
-      {
-        id: 'quench',
-        label: 'Quench time',
-        description: 'Minutes in the trough.',
-        defaultValue: 2,
-      },
-    ],
     componentRules: [
       {
         componentId: 'ember',
@@ -201,8 +193,6 @@ const REST = {
   label: 'Quench',
   description: 'Let the steel settle.',
 };
-
-const quenchFor = (value) => [{ recipeValueId: 'quench', value }];
 
 const stepConfig = (actionIds, extra = {}) => ({
   actions: { mode: 'only', actionIds },
@@ -306,9 +296,8 @@ function multiStepRecipe() {
     enabled: true,
     iterative: { counters: [{ counterId: 'heat', start: 0, visible: true }] },
     steps: [
-      step('shield-rough', 'Rough out', ['hammer'], { rest: REST, values: quenchFor(3) }),
+      step('shield-rough', 'Rough out', ['hammer'], { rest: REST }),
       step('shield-finish', 'Finish', ['inspect'], {
-        values: quenchFor(5),
         circumstances: { mode: 'only', circumstanceIds: ['normal', 'good'] },
       }),
     ],

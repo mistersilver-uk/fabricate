@@ -711,11 +711,11 @@ Issues are grouped by their `kind` —
 `system` (system blockers), `recipe`, `environment`, `task`, `event`, and `salvage` —
 except that a `system` issue whose `entityKind` is `counter` or `action` is grouped as `Counters` or `Actions`,
 `iterativeSessionSupplyInvalid` as `Sessions` with no link,
-a status, Action Adjustment or Recipe Value issue as `Statuses, adjustments and values`, and an every-session or circumstance issue as `Sessions`.
-Only status, every-session, Action Adjustment and Recipe Value rows link to the Sessions screen.
-The order is system blockers, Counters, Actions, Sessions, `Statuses, adjustments and values`, then the rest, so the system blockers surface first.
+a status or Action Adjustment issue as `Statuses and adjustments`, and an every-session or circumstance issue as `Sessions`.
+Only status, every-session and Action Adjustment rows link to the Sessions screen.
+The order is system blockers, Counters, Actions, Sessions, `Statuses and adjustments`, then the rest, so the system blockers surface first.
 A group with no issue renders as a passing group, so a GM sees what was checked:
-an iterative system answers for system blockers, Counters, Actions, Sessions, `Statuses, adjustments and values` and Recipes, and any other system for system blockers and Recipes.
+an iterative system answers for system blockers, Counters, Actions, Sessions, `Statuses and adjustments` and Recipes, and any other system for system blockers and Recipes.
 Either adds the gathering environment, task and event groups when its `gathering` feature is on and the salvage group when its `salvage` feature is on.
 An issue whose kind is none of the above is drawn under an `Other` group, only when it has issues.
 Each issue renders one row carrying the offending entity's name, the issue message and a status pill
@@ -1650,7 +1650,7 @@ A Crafting Action with no non-blank category is listed under "No category".
 
 ## Sessions Screen
 
-The Sessions screen holds a Session supply card, then a Circumstances card, an Every session card, a Statuses card and, last, a Recipe values card, for the selected iterative system; it offers no starter set.
+The Sessions screen holds a Session supply card, then a Circumstances card, an Every session card and, last, a Statuses card, for the selected iterative system; it offers no starter set.
 Its lede reads "What changes between sessions in {system}: where sessions come from, the circumstance each is worked in, effects after every session, and statuses and adjustments that actions share.", circumstances ranked second among its clauses.
 
 - The card sets the starting count, the source (No limit, Game time, GM grants, Both), the game-time interval and the bank limit, each written as it changes, so the screen has no header buttons and no screen-level Save.
@@ -1700,12 +1700,8 @@ Its lede reads "What changes between sessions in {system}: where sessions come f
   The controls and the sentence both say "all counters" and "all actions".
   An Action Adjustment that cannot be read, or that matches no action, is marked on its row as Validation reports it, and one that cannot be read states no sentence.
   A Status with Adjustments notes that increases and decreases apply before multipliers, whatever the order.
-- The Recipe values card lists the numbers each recipe step may set, each with its name, its default and the `@recipe.<id>` token amounts read it by; "Add recipe value" appends "New value" defaulting to 0 and focuses and selects its name.
-  A duplicate or empty name is shown as an error and not written, and a rename keeps the id.
-  A row shows one mark at a time: its name error, else "Set a number for the default." for a default that is not a number, else its Validation mark.
-  Deleting a recipe value asks first, naming every amount that reads it, every step that sets it and every start formula that reads it, and says those amounts block new workpieces until changed while workpieces in progress keep the values they started with.
-- An amount offers as tokens only the roots its field may read, so a starting value never offers `@counter` or `@sessionCount`, and an amount that reads recipe values offers each as `@recipe.<id>`.
-- Every card writes as it is made, and none of the Circumstances, Every session, Statuses, Adjustments or Recipe values cards draws for a library made by a newer version of Fabricate.
+- An amount offers as tokens only the roots its field may read, so a starting value never offers `@counter` or `@sessionCount`.
+- Every card writes as it is made, and none of the Circumstances, Every session or Statuses cards draws for a library made by a newer version of Fabricate.
 
 ## Action Editor
 

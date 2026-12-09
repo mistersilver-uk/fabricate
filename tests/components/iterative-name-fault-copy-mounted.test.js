@@ -1,5 +1,5 @@
 /**
- * The library-name fault sentences the four name fields draw, pinned per kind and fault: the
+ * The library-name fault sentences the three name fields draw, pinned per kind and fault: the
  * `text` call each makes and the sentence read, so a shared resolver cannot reword one.
  */
 import assert from 'node:assert/strict';
@@ -76,7 +76,6 @@ describe('the library-name fault sentences', () => {
     for (const [kind, host] of Object.entries(HOSTS)) {
       components[kind] = await managerComponent(host.path);
     }
-    components.recipeValue = await managerComponent(`${DIR}/sessions/RecipeValueRowBody.svelte`);
   });
 
   afterEach(async () => {
@@ -91,18 +90,7 @@ describe('the library-name fault sentences', () => {
 
   for (const { kind, fault, key, fallback, output } of NAME_GOLDEN) {
     it(`words a ${fault} ${kind} name as captured`, async () => {
-      let read;
-      if (kind === 'recipeValue') {
-        const entries = ENTRIES[fault];
-        const calls = mountWith(components.recipeValue, {
-          value: { ...entries[0], defaultValue: 1 },
-          values: entries,
-        });
-        await settle();
-        read = nameSentence(calls);
-      } else {
-        read = await readHost(kind, fault);
-      }
+      const read = await readHost(kind, fault);
       assert.deepEqual(read.call, { key, fallback });
       assert.equal(read.line, output);
     });

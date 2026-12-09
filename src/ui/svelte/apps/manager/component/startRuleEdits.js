@@ -124,9 +124,9 @@ export function startRuleUses(recipes, componentId) {
 
 /**
  * What a recipe's ingredient rows read to draw their Starting counters, or `null` outside an
- * iterative system or over a library newer than this build: the library's counters, component
- * rules and recipe values, the counters the recipe tracks, the system's components by id, and the
- * route's component and Counters openers.
+ * iterative system or over a library newer than this build: the library's counters and component
+ * rules, the counters the recipe tracks, the system's components by id, and the route's component
+ * and Counters openers.
  */
 export function ingredientStartRulesContext(iterative, recipe, componentOptions) {
   if (!iterative || iterative.unsupported) return null;
@@ -134,7 +134,6 @@ export function ingredientStartRulesContext(iterative, recipe, componentOptions)
   return {
     counters: labelled(iterative.counters),
     componentRules: arrayOrEmpty(iterative.library?.componentRules),
-    recipeValues: labelled(iterative.recipeValues),
     tracked: new Set(arrayOrEmpty(recipe?.iterative?.counters).map((entry) => entry?.counterId)),
     componentIds: new Set(components.map((entry) => entry?.id)),
     names: new Map(components.map((entry) => [entry?.id, entry?.name || entry?.id])),

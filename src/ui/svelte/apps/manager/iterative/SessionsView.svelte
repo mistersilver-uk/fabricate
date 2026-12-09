@@ -1,11 +1,10 @@
 <!-- Svelte 5 runes mode -->
 <!--
   The Sessions screen: the Session supply card holding the starting count, the source switch, the
-  Game time well and the Character sessions table, then the Circumstances, Every session, Statuses,
-  Adjustments and Recipe values cards. Every
-  control writes as it changes through the library section, so the screen draws no header buttons;
-  the table keeps its own Discard and Save. Mounted into the iterative route's `<main>`, which gives
-  it one scrolling row.
+  Game time well and the Character sessions table, then the Circumstances, Every session and
+  Statuses cards. Every control writes as it changes through the library section, so the screen
+  draws no header buttons; the table keeps its own Discard and Save. Mounted into the iterative
+  route's `<main>`, which gives it one scrolling row.
 
   Props:
   | prop | values | default | contract |
@@ -43,7 +42,6 @@
   import WorkpieceStatusesSection from './WorkpieceStatusesSection.svelte';
   import { adjustmentsByStatus } from './workpieceStatusModel.js';
   import { iterativeIssueSentence } from './iterativeFaultCopy.js';
-  import RecipeValuesSection from './sessions/RecipeValuesSection.svelte';
   import { sessionsModeNote, sessionsModeSummary } from './iterativeSessionsModel.js';
 
   let { route, text = (_key, fallback) => fallback } = $props();
@@ -324,7 +322,6 @@
       {adjustments}
       counters={route.counters}
       actions={route.actions}
-      recipeValues={route.recipeValues}
       circumstances={route.circumstances}
       system={route.system}
       {text}
@@ -335,15 +332,6 @@
       onAddAdjustment={route.addActionAdjustment}
       onUpdateAdjustment={route.updateActionAdjustment}
       onDeleteAdjustment={route.deleteActionAdjustment}
-    />
-    <RecipeValuesSection
-      values={route.recipeValues}
-      system={route.system}
-      {text}
-      onAdd={route.addRecipeValue}
-      onUpdate={route.updateRecipeValue}
-      onReorder={route.reorderRecipeValues}
-      onDelete={(value) => route.deleteRecipeValue(value, route.componentOptions)}
     />
   {/if}
 </div>

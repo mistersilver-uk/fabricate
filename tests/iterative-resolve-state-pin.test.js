@@ -137,23 +137,10 @@ const session = (extra = {}) => ({
   stateExtra: { circumstanceId: 'normal', ...extra.stateExtra },
 });
 
-/** One recipe-valued stepTerms: Recipe Values, a step value, bounded instances with a target, a status, circumstances. */
-const ROOTED = () => ({
-  recipeValues: [
-    { id: 'power', label: 'Power', defaultValue: 100 },
-    { id: 'grain', label: 'Grain', defaultValue: 1 },
-  ],
-  circumstances: table(),
-  stepValues: [{ recipeValueId: 'grain', value: 4 }],
-});
-const rootedLib = (extra = {}) => ({
-  recipeValues: ROOTED().recipeValues,
-  circumstances: table(),
-  step: step({ ...OPEN, values: ROOTED().stepValues }),
-  ...extra,
-});
+/** One rooted stepTerms: bounded instances with a target, a status, circumstances. */
+const rootedLib = (extra = {}) => ({ circumstances: table(), ...extra });
 const SUM_ALL =
-  '@counter.heat + 10*@counter.ember + 100*@min.heat + 1000*@max.heat + 10000*@target.heat + 100000*@recipe.grain + 1000000*@status.molten + 10000000*@circumstance.good + 100000000*@sessionCount';
+  '@counter.heat + 10*@counter.ember + 100*@min.heat + 1000*@max.heat + 10000*@target.heat + 100000*4 + 1000000*@status.molten + 10000000*@circumstance.good + 100000000*@sessionCount';
 
 const CASES = {
   'entry free no-check action': () => go({ act: { usesSession: false } }),
@@ -564,14 +551,12 @@ const instances = (extra = {}) => [
 ];
 
 /** The terms of a one-step recipe from the fixture library, with `componentRules`. */
-function termsOf({ lib = {}, rules = [], stepValues } = {}) {
+function termsOf({ lib = {}, rules = [] } = {}) {
   const held = library({ ...lib });
   const { instances: counters, step: stepConfig, resultGroups: _groups, ...iterative } = held;
   return {
     iterative: { ...iterative, componentRules: rules },
-    recipe: {
-      iterative: { counters, step: { ...stepConfig, ...(stepValues && { values: stepValues }) } },
-    },
+    recipe: { iterative: { counters, step: stepConfig } },
   };
 }
 
@@ -602,19 +587,17 @@ const START = {
       }),
       script: [20, 3, 4],
     }),
-  'start formula reads min max target and recipe': () =>
+  'start formula reads min max and target': () =>
     prepare({
       terms: termsOf({
         lib: {
-          recipeValues: [{ id: 'grain', label: 'Grain', defaultValue: 1 }],
           instances: instances({
             heat: {
-              startFormula: '@min.heat + 10*@max.heat + 100*@target.heat + 1000*@recipe.grain',
+              startFormula: '@min.heat + 10*@max.heat + 100*@target.heat + 1000*4',
               max: 90_000,
             },
           }),
         },
-        stepValues: [{ recipeValueId: 'grain', value: 4 }],
       }),
     }),
   'start formula failing refuses with draws counted': () =>
@@ -654,14 +637,12 @@ const START = {
       ],
     }),
   'start run without iterative terms': () => prepare({ terms: { recipe: {} } }),
-  'start contributions read recipe min max target and keep dice order': () =>
+  'start contributions read min max target and keep dice order': () =>
     prepare({
       terms: termsOf({
         lib: {
-          recipeValues: [{ id: 'grain', label: 'Grain', defaultValue: 1 }],
           instances: instances({ heat: { startFormula: '1d6' }, ember: { startFormula: '1d6' } }),
         },
-        stepValues: [{ recipeValueId: 'grain', value: 4 }],
         rules: [
           {
             componentId: 'ore',
@@ -670,7 +651,7 @@ const START = {
                 id: 'r1',
                 counterId: 'heat',
                 op: 'add',
-                amount: '1d4 + @recipe.grain',
+                amount: '1d4 + 4',
                 per: 'unit',
               },
               {
@@ -2600,7 +2581,7 @@ const WANT = {
     },
     requested: [20, 4, 4],
   },
-  'start formula reads min max target and recipe': {
+  'start formula reads min max and target': {
     result: {
       state: {
         version: 4,
@@ -2695,7 +2676,7 @@ const WANT = {
     requested: [],
   },
   'start run without iterative terms': { result: null, requested: [] },
-  'start contributions read recipe min max target and keep dice order': {
+  'start contributions read min max target and keep dice order': {
     result: {
       state: {
         version: 4,

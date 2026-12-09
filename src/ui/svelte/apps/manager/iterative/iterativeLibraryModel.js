@@ -1,6 +1,6 @@
 /**
- * The GM's view of the iterative library, as pure functions: where a Counter, Crafting Action or
- * Recipe Value is used, and each Crafting Action's issue counts as Validation reports them.
+ * The GM's view of the iterative library, as pure functions: where a Counter or Crafting Action is
+ * used, and each Crafting Action's issue counts as Validation reports them.
  */
 import { iterativeStepsOf } from '../../../../../models/iterativeStepConfig.js';
 import { analyzeIterativeExpression } from '../../../../../systems/iterative/expression.js';
@@ -262,47 +262,6 @@ export const usageCounts = (uses) => ({
   steps: uses.steps.length,
   others: arrayOrEmpty(uses.others).length,
 });
-
-const readsValue = (text, profile, id) =>
-  analyzeIterativeExpression(text, profile).roots.recipe.includes(id);
-
-/** How `action` reads Recipe Value `id`: `'costEffect'`, `'cost'` or `'effect'`, else `null`. */
-function valueUseKind(action, id) {
-  const reads = (entries, profile) =>
-    arrayOrEmpty(entries).some((entry) => readsValue(entry?.amount, profile, id));
-  return costEffectKind(reads(action?.costs, 'cost'), reads(action?.effects, 'effect'));
-}
-
-/**
- * Where Recipe Value `id` is used, for its delete confirmation: the Crafting Actions whose cost or
- * effect amount reads `@recipe.<id>`, the recipe steps that set it, as `formulas` the recipes
- * whose start formulas read it, and as `others` the Action Adjustments and the components'
- * Starting Counter Rules whose amount reads it.
- * @returns {{ actions: object[], steps: object[], formulas: object[], others: object[] }}
- */
-export function recipeValueUses(library, recipes, id, components = []) {
-  const formulaReads = (recipe) =>
-    arrayOrEmpty(recipe?.iterative?.counters).some((entry) =>
-      readsValue(entry?.startFormula, 'start', id)
-    );
-  return {
-    ...usesOf({
-      actions: library?.actions,
-      recipes,
-      useKind: valueUseKind,
-      stepNames: (step) =>
-        arrayOrEmpty(step.view.iterative?.values).some((entry) => entry?.recipeValueId === id),
-      id,
-    }),
-    formulas: arrayOrEmpty(recipes).filter(formulaReads).map(recipeRef),
-    others: [
-      ...adjustmentUses(library, (entry) =>
-        readsValue(entry.amount, entry.target === 'cost' ? 'cost' : 'actionAdjustment', id)
-      ),
-      ...startRuleUses(library, (rule) => readsValue(rule?.amount, 'start', id), components),
-    ],
-  };
-}
 
 const bump = (counts, id) => counts.set(id, (counts.get(id) ?? 0) + 1);
 

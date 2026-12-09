@@ -14,7 +14,7 @@
   | `recipes` | the system's recipes | `[]` | read for where each status is used |
   | `systemName` | string | `''` | named by the duplicate-name sentence |
   | `adjustments` | `Map` of status id → its Action Adjustments | empty | drawn in line under each status |
-  | `counters` / `actions` / `recipeValues` | the library's lists | `[]` | what an adjustment may name |
+  | `counters` / `actions` | the library's lists | `[]` | what an adjustment may name |
   | `circumstances` | the circumstances block | `null` | what an adjustment's rules may name |
   | `system` | the selected system | `null` | read for each adjustment's readiness marks |
   | `onAdd()` | async function → new id or falsy | — | the add |
@@ -50,7 +50,6 @@
     adjustments = new Map(),
     counters: counterList = [],
     actions: actionList = [],
-    recipeValues: recipeValueList = [],
     circumstances: circumstanceBlock = null,
     system = null,
     text = (_key, fallback) => fallback,
@@ -67,7 +66,6 @@
   const actions = $derived(labelled(actionList));
   const statusChoices = $derived(labelled(statuses));
   const categories = $derived(actionCategoryNames(actionList));
-  const recipeValues = $derived(labelled(recipeValueList));
   const circumstanceReads = $derived(ruleCircumstances(circumstanceBlock));
   const marks = $derived(libraryEntryFaults(system, 'actionAdjustment'));
 
@@ -105,7 +103,6 @@
       {categories}
       circumstances={circumstanceReads.list}
       circumstancesOn={circumstanceReads.on}
-      {recipeValues}
       marksOf={(id) => marks.get(id) ?? []}
       {text}
       onAdd={onAddAdjustment}

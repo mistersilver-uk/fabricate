@@ -1039,7 +1039,6 @@ describe('the attempt library', () => {
       actions: system.actions,
       check: null,
       actionAdjustments: [],
-      recipeValues: [],
       prerequisites: [],
       statuses: [],
       everySession: [],

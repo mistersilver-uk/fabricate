@@ -1,6 +1,6 @@
 /**
  * The system's iterative library, `CraftingSystem.iterative = { version, counters, actions,
- * sessionSupply?, actionAdjustments?, recipeValues?, componentRules?, check?, statuses?,
+ * sessionSupply?, actionAdjustments?, componentRules?, check?, statuses?,
  * everySession?, circumstances? }`, rebuilt with a fixed key set at every level (`data-models`
  * CraftingSystem 37). A counter or action whose id is missing, malformed or repeated is dropped; a
  * cost, effect, material or material option that does not parse is kept with only its known keys,
@@ -18,11 +18,7 @@ import {
 } from '../../utils/scalars.js';
 
 import { everySessionEntry } from './everySessionEffects.js';
-import {
-  actionAdjustmentsEntry,
-  prerequisiteIdsEntry,
-  recipeValuesEntry,
-} from './iterativeAdjustments.js';
+import { actionAdjustmentsEntry, prerequisiteIdsEntry } from './iterativeAdjustments.js';
 import { difficultyEntry, difficultyFault, iterativeCheckEntry } from './iterativeCheck.js';
 import { circumstancesEntry } from './iterativeCircumstances.js';
 import {
@@ -343,7 +339,6 @@ export function normalizeIterativeLibrary(raw) {
     actions: uniqueIdentified(raw.actions).map(normalizeAction),
     ...sessionSupplyEntry(raw.sessionSupply),
     ...actionAdjustmentsEntry(raw.actionAdjustments),
-    ...recipeValuesEntry(raw.recipeValues),
     ...componentRulesEntry(raw.componentRules),
     ...iterativeCheckEntry(raw.check),
     ...statusesEntry(raw.statuses),

@@ -57,13 +57,12 @@ test('overviewIssueGroup lists an issue under its library entity, else its kind'
   const table = [
     [{ kind: 'system', entityKind: 'counter' }, 'counter'],
     [{ kind: 'system', entityKind: 'action' }, 'action'],
-    // E6 (#3018): Action Adjustments and Recipe Values list under the shared `statusesAdjustmentsAndValues` group.
-    [{ kind: 'system', entityKind: 'actionAdjustment' }, 'statusesAdjustmentsAndValues'],
-    [{ kind: 'system', entityKind: 'recipeValue' }, 'statusesAdjustmentsAndValues'],
+    // E6 (#3018): Action Adjustments list under the shared `statusesAndAdjustments` group.
+    [{ kind: 'system', entityKind: 'actionAdjustment' }, 'statusesAndAdjustments'],
     [{ kind: 'system', entityKind: 'componentRule' }, 'system'],
     [{ kind: 'recipe', entityKind: 'actionAdjustment' }, 'recipe'],
-    // E4 (#3016): statuses list under the shared `statusesAdjustmentsAndValues` group, every-session effects under Sessions.
-    [{ kind: 'system', entityKind: 'status' }, 'statusesAdjustmentsAndValues'],
+    // E4 (#3016): statuses list under the shared `statusesAndAdjustments` group, every-session effects under Sessions.
+    [{ kind: 'system', entityKind: 'status' }, 'statusesAndAdjustments'],
     [{ kind: 'system', entityKind: 'everySession' }, 'sessions'],
     [{ kind: 'recipe', entityKind: 'status' }, 'recipe'],
     // A circumstance is a Sessions setting, so its issues list under Sessions.

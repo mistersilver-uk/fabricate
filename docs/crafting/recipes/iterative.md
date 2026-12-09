@@ -203,14 +203,13 @@ It can be a number, dice such as `1d6`, character data such as `@abilities.dex.m
 | `@target.<id>` | The value the counter is working toward in this recipe step. |
 | `@sessionCount` | How many sessions the step has had. |
 | `@check.value` | The total of the action's check, in an effect. |
-| `@recipe.<id>` | A [recipe value](#recipe-values). |
 | `@status.<id>` | The workpiece's current stacks of the status. |
 | `@circumstance.<id>` | 1 while that circumstance is the current one, otherwise 0. |
 
-`<id>` is the id of the counter, status, recipe value or circumstance, and the **Insert a value** menu writes it for you.
+`<id>` is the id of the counter, status or circumstance, and the **Insert a value** menu writes it for you.
 Not every amount reads every token.
 A cost cannot roll dice or read the check.
-A start formula reads `@min`, `@max`, `@target` and `@recipe`, and no other workpiece value.
+A start formula reads `@min`, `@max` and `@target`, and no other workpiece value.
 An amount that reads a token it may not read is marked, and so is one that names a counter that does not exist.
 
 {% include screenshot.html case="manager-iterative-actions-narrow" caption="The Actions screen, with each action's costs and effects." %}
@@ -354,7 +353,7 @@ With refunds on, the cancel confirmation of a step that used a material adds "Ma
 Each action a character completes uses one session, on any workpiece in the system.
 A free action does not.
 Open **Crafting** > **Sessions** to set where characters get sessions, what changes between sessions, the circumstance each session is worked in and the statuses and adjustments that actions share.
-The **Session supply**, **Circumstances**, **Every session**, **Statuses** and **Recipe values** cards save each change as you make it, so the screen has no header buttons.
+The **Session supply**, **Circumstances**, **Every session** and **Statuses** cards save each change as you make it, so the screen has no header buttons.
 
 - **Session supply** is **No limit**, **Game time**, **GM grants** or **Both**.
   With **No limit**, characters can complete as many sessions as they like.
@@ -494,33 +493,10 @@ With none, the status says every cost and effect is exactly what its action says
 
 {% include screenshot.html case="manager-iterative-modifiers" caption="A status with its adjustments, each with its Effect, While rules and summary." %}
 
-### Recipe Values
-
-A recipe value is a number that each recipe sets for itself, such as a target quality.
-The **Recipe values** card is the last card on the Sessions screen.
-Amounts read a value through its token, `@recipe.` followed by the value's id, and the token is shown on the value's row.
-The id is made when you add the value and never changes, so renaming a value breaks nothing that reads it.
-
-- **Add recipe value** appends "New value" with a default of 0.
-- Each row has a name and a **Default** number.
-  An empty or repeated name, or a default that is not a number, is shown on the row and not saved.
-- A value's default is what a recipe uses until it sets its own.
-  Each step of a recipe can set its own, as [Recipe Values in a Step](#recipe-values-in-a-step) describes.
-- Remove a value with its remove button.
-
-Removing a recipe value asks first.
-The confirmation lists every amount that reads it and every start formula that reads it, and it names the steps that set it.
-Amounts that read it will block new workpieces until you change them.
-Workpieces in progress keep the values they started with.
-
-A field offers only the tokens it may read.
-A start formula offers `@recipe` and not counters or the session count.
-
 ### Validation and the Rail
 
 The **Sessions** item in the Crafting menu counts every-session effects, statuses and Adjustments, plus circumstances while the Circumstances switch is on.
-Recipe values are not counted.
-A status, adjustment or recipe value issue is listed under **Statuses, adjustments and values** in the system's validation report.
+A status or adjustment issue is listed under **Statuses and adjustments** in the system's validation report.
 An every-session issue is listed under **Sessions**.
 Both link to the Sessions screen with **Open sessions**.
 
@@ -773,7 +749,6 @@ An override with no rules means this recipe ignores the component's rules for th
 Tag options never carry an override.
 Swapping an option to another component clears its override.
 
-A start formula can read a [recipe value](#recipe-values) with its `@recipe` token.
 The Preview applies them when a step starts, as [Starting a Step](#starting-a-step) describes.
 
 {% include screenshot.html case="manager-recipe-edit-iterative-docs" caption="The Overview of an Iterative recipe, with its Counters card." %}
@@ -806,13 +781,6 @@ Each step, or the single piece of work, sets up these things.
 The recipe's **Tools** and its time requirement apply to each step as in other modes.
 A step that needs a Tool cannot be worked while the character does not hold it, and the Tools are used when the step ends.
 A step with a time requirement cannot be worked until that time has passed.
-
-### Recipe Values in a Step
-
-Each step card has a **Recipe values** block with one number for every recipe value the system defines.
-Leave a number blank and the step uses the value's default, which the field shows as "Default {n}".
-Each value also shows its `@recipe.` token.
-A value that is set on a step but has since been deleted from the Sessions screen is listed with a notice and a **Remove** button.
 
 ### Requirements
 
@@ -908,7 +876,7 @@ An issue in the system's counters or actions stops players starting the recipe, 
 Under **Requirements** it says who may start the recipe: "Requires" and its prerequisites, or "Any character can attempt it".
 Under **Results** each result set says which routes produce it, such as "Longsword: produced by step 2 route 3", where route 3 is the step's third Produced when line, counted down through its result sets.
 A set that no line produces is a warning, "is never produced", which does not stop you enabling the recipe.
-The system's own iterative issues are also grouped under **Counters**, **Actions**, **Sessions** and **Statuses, adjustments and values** in the system's validation report, and none of them hides the system from players.
+The system's own iterative issues are also grouped under **Counters**, **Actions**, **Sessions** and **Statuses and adjustments** in the system's validation report, and none of them hides the system from players.
 
 {% include screenshot.html case="manager-recipe-edit-iterative-validation" caption="The Validation tab, with the blocking issues of an unfinished recipe." %}
 

@@ -151,7 +151,6 @@ manager-recipe-edit-iterative-requirements
 manager-recipe-edit-iterative-requirements-gone
 manager-recipe-edit-iterative-requirements-no-characters
 manager-recipe-edit-iterative-validation-requirement-gone
-manager-recipe-edit-iterative-step-values
 manager-recipe-edit-iterative-ingredient-rules
 manager-recipe-edit-iterative-ingredient-override
 manager-recipe-edit-iterative-ingredient-override-seeded

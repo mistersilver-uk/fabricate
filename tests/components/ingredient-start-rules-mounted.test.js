@@ -58,7 +58,6 @@ async function open(
   opened = [];
   const route = {
     counters,
-    recipeValues: [],
     library: { componentRules: [{ componentId: 'ore', rules: ORE_RULES }] },
     openComponent: (id) => {
       opened.push(id);

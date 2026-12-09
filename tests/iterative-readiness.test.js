@@ -128,15 +128,6 @@ const FIRES = {
   iterativeAdjustmentMatchesNothing: ({ library }) => {
     library.actionAdjustments = [adjustment({ counterId: 'cold' })];
   },
-  iterativeInvalidRecipeValue: ({ library }) => {
-    library.recipeValues = [{ id: 'temper', label: 'Temper', defaultValue: 'hot' }];
-  },
-  iterativeUnknownRecipeValue: ({ library }) => {
-    cost(library).amount = '@recipe.temper';
-  },
-  iterativeStepValueUnused: ({ recipe }) => {
-    step(recipe).values = [{ recipeValueId: 'temper', value: 2 }];
-  },
   iterativeInvalidStartRule: ({ library, recipe }) => {
     library.componentRules = [{ componentId: 'ore', rules: [startRule({ op: 'divide' })] }];
     useOre(recipe);

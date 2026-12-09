@@ -1,4 +1,4 @@
-/** Readiness: the start blockers, Action Adjustments, Recipe Values, prerequisites and start rules. */
+/** Readiness: the start blockers, Action Adjustments, prerequisites and start rules. */
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
@@ -126,7 +126,7 @@ describe('iterativeStartBlockers', () => {
   });
 });
 
-describe('Modifiers, Recipe Values, prerequisites and start rules', () => {
+describe('Modifiers, prerequisites and start rules', () => {
   const blockersAfter = (edit) => {
     const { sys, recipe, references } = worldAfter(edit);
     const issues = evaluateIterativeReadiness(sys, [recipe], references);
@@ -134,20 +134,13 @@ describe('Modifiers, Recipe Values, prerequisites and start rules', () => {
   };
   const severityOf = (edit, code) =>
     issuesAfter(edit).find((issue) => issue.code === code)?.severity;
-  const values = (library) => {
-    library.recipeValues = [{ id: 'temper', label: 'Temper', defaultValue: 2 }];
-  };
 
-  it('raises nothing for a well-formed Modifier, value, step value, prerequisite and start rule', () => {
+  it('raises nothing for a well-formed Modifier, prerequisite and start rule', () => {
     const codes = codesAfter(({ library, recipe }) => {
-      values(library);
-      library.actionAdjustments = [adjustment({ amount: '@recipe.temper' })];
+      library.actionAdjustments = [adjustment({ amount: '2' })];
       library.actions[0].prerequisiteIds = ['strong'];
-      library.componentRules = [
-        { componentId: 'ore', rules: [startRule({ amount: '@recipe.temper' })] },
-      ];
+      library.componentRules = [{ componentId: 'ore', rules: [startRule({ amount: '2' })] }];
       recipe.iterative.prerequisiteIds = ['strong'];
-      step(recipe).values = [{ recipeValueId: 'temper', value: 3 }];
       useOre(recipe);
       return { references: prerequisiteStore('strong') };
     });
@@ -208,7 +201,7 @@ describe('Modifiers, Recipe Values, prerequisites and start rules', () => {
     assert.ok(blockersAfter(edit).includes('iterativeInvalidEntry'));
   });
 
-  it('refuses every new start for an unreadable Modifier or Recipe Value, on its own row', () => {
+  it('refuses every new start for an unreadable Modifier, on its own row', () => {
     const modifier = ({ library }) => {
       library.actionAdjustments = [adjustment({ from: { kind: 'tool' } })];
     };
@@ -220,12 +213,7 @@ describe('Modifiers, Recipe Values, prerequisites and start rules', () => {
       ];
     };
     assert.deepEqual(blockersAfter(whileRule), ['iterativeInvalidAdjustment']);
-    const value = ({ library }) => {
-      library.recipeValues = [{ id: 'temper', label: ' ', defaultValue: 2 }];
-    };
-    assertRaisedOn(value, 'iterativeInvalidRecipeValue', onLibrary('recipeValue', 'temper'));
-    assert.deepEqual(blockersAfter(value), ['iterativeInvalidRecipeValue']);
-    const row = issuesAfter(value).find((issue) => issue.entityKind === 'recipeValue');
+    const row = issuesAfter(modifier).find((issue) => issue.entityKind === 'actionAdjustment');
     assert.equal(row.blocks, undefined, 'never blocks the system itself');
   });
 
@@ -342,51 +330,25 @@ describe('Modifiers, Recipe Values, prerequisites and start rules', () => {
     assert.deepEqual(codesAfter(effectSide), []);
   });
 
-  it('raises a critical iterativeUnknownRecipeValue for each amount reading a missing value', () => {
-    assertRaisedOn(
+  it('raises nothing for an amount reading @recipe, which is no reserved root', () => {
+    const edits = [
       ({ library }) => {
         cost(library).amount = '@recipe.temper';
       },
-      'iterativeUnknownRecipeValue',
-      ON_STOKE
-    );
-    assertRaisedOn(
       ({ recipe }) => {
         recipe.iterative.counters[0].startFormula = '@recipe.temper';
       },
-      'iterativeUnknownRecipeValue',
-      ON_RECIPE
-    );
-    assertRaisedOn(
       ({ library }) => {
         library.actionAdjustments = [adjustment({ amount: '@recipe.temper' })];
       },
-      'iterativeUnknownRecipeValue',
-      onLibrary('actionAdjustment', 'thrift')
-    );
-    assertRaisedOn(
       ({ library, recipe }) => {
         library.componentRules = [
           { componentId: 'ore', rules: [startRule({ amount: '@recipe.temper' })] },
         ];
         useOre(recipe);
       },
-      'iterativeUnknownRecipeValue',
-      ON_RECIPE
-    );
-  });
-
-  it('warns, and blocks nothing, for a step value naming no Recipe Value', () => {
-    const edit = ({ recipe }) => {
-      step(recipe).values = [{ recipeValueId: 'temper', value: 2 }];
-    };
-    assert.equal(severityOf(edit, 'iterativeStepValueUnused'), 'warning');
-    assert.deepEqual(blockersAfter(edit), []);
-    const unreadable = ({ library, recipe }) => {
-      values(library);
-      step(recipe).values = [{ recipeValueId: 'temper', value: 'hot' }];
-    };
-    assertRaisedOn(unreadable, 'iterativeInvalidNumber', ON_RECIPE);
+    ];
+    for (const edit of edits) assert.deepEqual(codesAfter(edit), []);
   });
 
   it('raises iterativeInvalidStartRule on a recipe whose option override is not a list', () => {

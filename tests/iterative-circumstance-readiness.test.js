@@ -550,23 +550,6 @@ describe('a circumstance rule inside a Modifier’s While', () => {
   });
 });
 
-describe('a circumstance roll that reads a Recipe Value', () => {
-  const rollWith = (formula) => (world) => {
-    block(world.library).roll = formula;
-  };
-
-  it('reads a known Recipe Value, and flags an unknown one as an invalid roll', () => {
-    const known = (world) => {
-      world.library.recipeValues = [{ id: 'temper', label: 'Temper', defaultValue: 1 }];
-      rollWith('1d100 + @recipe.temper')(world);
-    };
-    assert.deepEqual(tagsAfter(known), []);
-    assert.deepEqual(tagsAfter(rollWith('1d100 + @recipe.temper')), [
-      'iterativeCircumstanceRollInvalid@circumstance:null',
-    ]);
-  });
-});
-
 describe('the roots a circumstance roll reads', () => {
   const rollWith = (formula) => (world) => {
     block(world.library).roll = formula;

@@ -229,7 +229,7 @@ function sessionRulesCases() {
       steps: VALIDATION_STEPS,
       expectView: 'system-edit',
       expectSelector:
-        '[data-system-overview-group="statusesAdjustmentsAndValues"] [data-overview-issue="iterativeStatusNameInvalid"]',
+        '[data-system-overview-group="statusesAndAdjustments"] [data-overview-issue="iterativeStatusNameInvalid"]',
       sourceMatches: OVERVIEW_SOURCES,
     }),
   ];
@@ -431,12 +431,10 @@ function difficultyCases() {
 }
 
 const MODIFIER = (id) => `[data-iterative-adjustment="${id}"]`;
-const RECIPE_VALUE = (id) => `[data-iterative-recipe-value="${id}"]`;
 const MODIFIERS_CARD = {
   selector: `${STATUS('roaring')} [data-iterative-status-adjustments]`,
   scroll: true,
 };
-const RECIPE_VALUES_CARD = { selector: '[data-iterative-recipe-values-card]', scroll: true };
 
 /** The action editor's Character prerequisites, over `labIterativeRequirements.js`. */
 function prerequisiteCases() {
@@ -498,7 +496,7 @@ function prerequisiteCases() {
   ];
 }
 
-/** The Adjustments and Recipe values cards, over the Ironworks states in `labIterativeModifiers.js`. */
+/** A status's inline Action Adjustments, over the Ironworks states in `labIterativeModifiers.js`. */
 function modifiersCases() {
   const card = ({ id, label, state = 'modifiers', steps = [], ...entry }) =>
     iterativeCase({
@@ -557,45 +555,13 @@ function modifiersCases() {
       steps: [MODIFIERS_CARD],
       expectSelector: `${MODIFIER('slagTithe')} [data-issue-code="iterativeAdjustmentMatchesNothing"]`,
     }),
-    card({
-      id: 'recipe-values',
-      label: 'Recipe values, populated',
-      state: 'recipeValues',
-      steps: [RECIPE_VALUES_CARD],
-      expectSelector: `${RECIPE_VALUE('quality')} [data-iterative-recipe-value-token]`,
-    }),
-    card({
-      id: 'recipe-values-empty',
-      label: 'Recipe values, empty',
-      state: 'modifiersEmpty',
-      steps: [RECIPE_VALUES_CARD],
-      expectSelector: '[data-iterative-recipe-values-empty]',
-    }),
-    card({
-      id: 'recipe-value-invalid',
-      label: 'a recipe value with no name',
-      state: 'recipeValueInvalid',
-      steps: [RECIPE_VALUES_CARD],
-      expectSelector: `${RECIPE_VALUE('quality')} .manager-iterative-fault`,
-    }),
-    card({
-      id: 'recipe-value-delete',
-      label: 'deleting a recipe value in use',
-      state: 'recipeValues',
-      steps: [
-        { selector: '[data-iterative-recipe-value-remove="quality"]', scroll: true },
-        { selector: '[data-iterative-recipe-value-remove="quality"]' },
-      ],
-      query: { dialog: 'open' },
-      expectSelector: '.application.dialog [data-iterative-delete-uses="recipeValue"]',
-    }),
     iterativeCase({
       id: 'manager-iterative-rail-sessions-count-modifiers',
-      label: 'Manager — Iterative rail, the Sessions count with Adjustments and recipe values',
+      label: 'Manager — Iterative rail, the Sessions count with Adjustments',
       state: 'modifiers',
       steps: ['Crafting'],
       expectView: 'recipes',
-      // Two Action Adjustments; the two recipe values do not count.
+      // Two Action Adjustments.
       expectSelector: '[id="manager-crafting-nav-sessions"] .manager-nav-count:text-is("2")',
     }),
     iterativeCase({
@@ -605,7 +571,7 @@ function modifiersCases() {
       steps: VALIDATION_STEPS,
       expectView: 'system-edit',
       expectSelector:
-        '[data-system-overview-group="statusesAdjustmentsAndValues"] [data-overview-issue="iterativeInvalidAdjustment"]',
+        '[data-system-overview-group="statusesAndAdjustments"] [data-overview-issue="iterativeInvalidAdjustment"]',
       sourceMatches: OVERVIEW_SOURCES,
     }),
   ];
@@ -681,7 +647,7 @@ export const CASES = Object.freeze([
   ...difficultyCases(),
   // The Circumstances card (`labIterativeCircumstances.js`).
   ...circumstancesCases(),
-  // The Adjustments and Recipe values cards (`labIterativeModifiers.js`).
+  // A status's inline Action Adjustments (`labIterativeModifiers.js`).
   ...modifiersCases(),
   // The action editor's Character prerequisites (`labIterativeRequirements.js`).
   ...prerequisiteCases(),

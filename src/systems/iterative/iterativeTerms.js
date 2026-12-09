@@ -105,9 +105,9 @@ function actionPrerequisites(actions, system, seam) {
 }
 
 /**
- * The Action Adjustments that can match a reachable action, plus every one kept as authored; every
- * Recipe Value; the Start Rules of the components the recipe's options name; and the Character
- * Prerequisite definitions its actions name.
+ * The Action Adjustments that can match a reachable action, plus every one kept as authored; the
+ * Start Rules of the components the recipe's options name; and the Character Prerequisite
+ * definitions its actions name.
  */
 function referencedTerms(recipe, system, actions, seam) {
   const library = system.iterative;
@@ -116,7 +116,6 @@ function referencedTerms(recipe, system, actions, seam) {
     actionAdjustments: arrayOrEmpty(library.actionAdjustments).filter(
       (entry) => actionAdjustmentFault(entry) !== null || fromMatches(entry.from, actions)
     ),
-    recipeValues: arrayOrEmpty(library.recipeValues),
     componentRules: arrayOrEmpty(library.componentRules).filter((entry) =>
       componentIds.has(entry?.componentId)
     ),

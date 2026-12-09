@@ -30,7 +30,6 @@ import {
   actionIssueCounts,
   actionUses,
   counterUses,
-  recipeValueUses,
   usageCounts,
 } from '../src/ui/svelte/apps/manager/iterative/iterativeLibraryModel.js';
 import {
@@ -49,7 +48,7 @@ describe('deriveIterativeId', () => {
 
   it('falls back to the list kind when the label has no ASCII letter or digit', () => {
     const kinds = ['counter', 'action', 'cost', 'effect', 'material'];
-    for (const kind of [...kinds, 'actionAdjustment', 'recipeValue', 'startRule']) {
+    for (const kind of [...kinds, 'actionAdjustment', 'startRule']) {
       assert.equal(deriveIterativeId('', kind), kind);
       assert.equal(deriveIterativeId('  ', kind), kind);
       assert.equal(deriveIterativeId('日本語 ✨', kind), kind);
@@ -76,9 +75,8 @@ describe('deriveIterativeId', () => {
     }
   });
 
-  it('mints an Action Adjustment, Recipe Value or Starting Counter Rule id from its label', () => {
+  it('mints an Action Adjustment or Starting Counter Rule id from its label', () => {
     assert.equal(deriveIterativeId('Half cost', 'actionAdjustment', ['halfCost']), 'halfCost2');
-    assert.equal(deriveIterativeId('Quench time', 'recipeValue'), 'quenchTime');
     assert.equal(deriveIterativeId('2 heat', 'startRule'), 'startRule2Heat');
   });
 
@@ -304,7 +302,7 @@ describe('actionUses', () => {
   });
 });
 
-describe('Modifier, start-rule and Recipe Value uses', () => {
+describe('Modifier and start-rule uses', () => {
   const adjustment = (id, extra = {}) => ({
     id,
     name: `${id} name`,
@@ -322,19 +320,14 @@ describe('Modifier, start-rule and Recipe Value uses', () => {
       adjustment('heatTax', { counterId: 'heat' }),
       adjustment('emberRead', { amount: '@counter.ember' }),
       adjustment('whileHeat', { when: { combine: 'all', rules: [counterRule('heat')] } }),
-      adjustment('onStoke', {
-        from: { kind: 'action', actionId: 'stoke' },
-        amount: '@recipe.temper',
-      }),
+      adjustment('onStoke', { from: { kind: 'action', actionId: 'stoke' } }),
       adjustment('afterInspect', { when: { combine: 'all', rules: [previous('inspect')] } }),
     ],
     componentRules: [
       { componentId: 'ore', rules: [{ id: 'warm', counterId: 'heat', op: 'add', amount: '1' }] },
       {
         componentId: 'coal',
-        rules: [
-          { id: 'glow', counterId: 'idle', op: 'add', amount: '@target.ember + @recipe.temper' },
-        ],
+        rules: [{ id: 'glow', counterId: 'idle', op: 'add', amount: '@target.ember' }],
       },
     ],
   };
@@ -363,43 +356,6 @@ describe('Modifier, start-rule and Recipe Value uses', () => {
       actionUses(library, [], 'inspect').others.map((use) => use.id),
       ['afterInspect']
     );
-  });
-
-  it('lists every amount reading a Recipe Value and every step setting it', () => {
-    const lib = structuredClone(library);
-    lib.actions[0].costs[0].amount = '@recipe.temper';
-    const recipes = [
-      {
-        id: 'r-a',
-        name: 'Axe',
-        iterative: { counters: [{ counterId: 'heat', startFormula: '@recipe.temper' }] },
-        steps: [{ name: 'Rough', iterative: { values: [{ recipeValueId: 'temper', value: 2 }] } }],
-      },
-      { id: 'r-b', name: 'Bow', iterative: { counters: [{ counterId: 'heat', start: 0 }] } },
-    ];
-    const uses = recipeValueUses(lib, recipes, 'temper', [{ id: 'coal', name: 'Coal' }]);
-    assert.deepEqual(
-      uses.actions.map((use) => [use.id, use.kind]),
-      [['stoke', 'cost']]
-    );
-    assert.deepEqual(
-      uses.steps.map((step) => `${step.recipeId}#${step.stepIndex}`),
-      ['r-a#0']
-    );
-    assert.deepEqual(uses.formulas, [{ recipeId: 'r-a', recipeName: 'Axe' }]);
-    assert.deepEqual(
-      uses.others.map((use) => [use.kind, use.label]),
-      [
-        ['actionAdjustment', 'onStoke name'],
-        ['startRule', 'Coal'],
-      ]
-    );
-    assert.deepEqual(recipeValueUses(lib, recipes, 'unused'), {
-      actions: [],
-      steps: [],
-      formulas: [],
-      others: [],
-    });
   });
 });
 

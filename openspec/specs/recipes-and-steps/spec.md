@@ -298,7 +298,7 @@ Roll data — ability scores, proficiency and any other actor-derived value the 
    An option that consumed no units contributes nothing, once rules included.
 2. An option's `startingCounterRules`, even an empty list, replaces its component's rules for this recipe (`source: 'recipe'`); otherwise the component's rules in the terms snapshot apply (`source: 'component'`).
    Tag, essence and currency options contribute nothing.
-3. A per-unit rule's amount is evaluated once, under the `start` profile with live roll data and the starting step's `@recipe` values, then multiplied by the units consumed and capped in magnitude; a once rule adds its amount a single time.
+3. A per-unit rule's amount is evaluated once, under the `start` profile with live roll data, then multiplied by the units consumed and capped in magnitude; a once rule adds its amount a single time.
    `op: 'subtract'` gives the delta its sign, and an amount that evaluates negative is signed through it like any other, so adding it lowers the counter and subtracting it raises the counter.
    A rule with `floorAtZero` holds the evaluated amount at 0 first, before the units multiply it, so a subtract of -2 subtracts nothing.
 4. Each Counter Instance, in authored order, takes its contributions in consumption order and then rule order, and its value is then held to bounds once more.

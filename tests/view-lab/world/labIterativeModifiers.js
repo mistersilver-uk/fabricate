@@ -1,5 +1,5 @@
 /**
- * The Modifier and Recipe Value lab states (issue 3088), each over the Ironworks library it is
+ * The Modifier lab states (issue 3088), each over the Ironworks library it is
  * given, whose one Modifier is Forge bonus (+1 to Strike's Temper gain). Every Modifier belongs to
  * the Roaring status, which draws it. This module imports nothing, so the world files that install
  * it share no cycle.
@@ -45,17 +45,14 @@ const steadyHands = () =>
     amount: '0.5',
   });
 
-const QUALITY = Object.freeze({ id: 'quality', label: 'Quality', defaultValue: 2 });
-const HEAT_CAP = Object.freeze({ id: 'heatCap', label: 'Heat cap', defaultValue: 10 });
-
-/** Forge bonus reads the Quality recipe value and holds only while Heat is at least 3. */
+/** Forge bonus adds 2 and holds only while Heat is at least 3. */
 function modifiers(library) {
   return inRoaring({
     ...library,
     actionAdjustments: [
       ...library.actionAdjustments.map((entry) => ({
         ...entry,
-        amount: '@recipe.quality',
+        amount: '2',
         when: {
           combine: 'all',
           rules: [{ source: 'counter', counterId: 'heat', op: '>=', value: 3 }],
@@ -63,11 +60,10 @@ function modifiers(library) {
       })),
       steadyHands(),
     ],
-    recipeValues: [{ ...QUALITY }, { ...HEAT_CAP }],
   });
 }
 
-/** The Sessions screen's Modifiers and Recipe values states. */
+/** The Sessions screen's Modifiers states. */
 export const LAB_MODIFIER_STATES = Object.freeze({
   modifiers,
   // Steady hands stores its category as `fire`, which the picker reads as the listed Fire.
@@ -79,8 +75,6 @@ export const LAB_MODIFIER_STATES = Object.freeze({
         : entry;
     return { ...held, actionAdjustments: held.actionAdjustments.map(folded) };
   },
-  // No Modifier and no recipe value, so the Roaring-less Statuses card and Recipe values say so.
-  modifiersEmpty: (library) => ({ ...library, actionAdjustments: [], recipeValues: [] }),
   // Forge bonus's amount does not parse, and Broken tithe's change is unknown, kept as authored.
   modifierInvalid: (library) =>
     inRoaring({
@@ -101,15 +95,6 @@ export const LAB_MODIFIER_STATES = Object.freeze({
         }),
       ],
     }),
-  recipeValues: modifiers,
-  // Quality has no name and Heat cap's default cannot be read.
-  recipeValueInvalid: (library) => ({
-    ...library,
-    recipeValues: [
-      { ...QUALITY, label: '' },
-      { ...HEAT_CAP, defaultValue: null },
-    ],
-  }),
   // Iron Bar adds 2 Heat per bar, up to 6, and 1 Temper once; Tempered Blade tracks only Heat.
   startRules: (library) => ({ ...library, componentRules: [ironBarRules()] }),
   // Iron Bar's rules were saved as something other than a list.

@@ -58,10 +58,6 @@ manager-iterative-modifier-from-folded
 manager-iterative-modifier-invalid
 manager-iterative-modifier-always
 manager-iterative-modifier-matches-nothing
-manager-iterative-recipe-values
-manager-iterative-recipe-values-empty
-manager-iterative-recipe-value-invalid
-manager-iterative-recipe-value-delete
 manager-iterative-rail-sessions-count-modifiers
 manager-iterative-validation-modifiers
 manager-iterative-action-prerequisites

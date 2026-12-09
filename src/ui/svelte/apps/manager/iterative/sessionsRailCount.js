@@ -13,7 +13,7 @@ const SESSIONS_COUNT_TERMS = Object.freeze([
   (library) => listLength(library?.everySession) + listLength(library?.statuses),
   // Circumstances, counted only while they are on.
   (library) => (circumstancesOn(library) ? listLength(library.circumstances.list) : 0),
-  // Action Adjustments; recipe values are configuration, so they never count.
+  // Action Adjustments.
   (library) => listLength(library?.actionAdjustments),
 ]);
 

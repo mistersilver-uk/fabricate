@@ -185,7 +185,7 @@ export const LAB_ITERATIVE_STATES = Object.freeze({
         ],
       }),
     ],
-    // A status with no name, so the Statuses, adjustments and values group raises its warning.
+    // A status with no name, so the Statuses and adjustments group raises its warning.
     statuses: [{ id: 'molten', label: '', maxStacks: 1 }],
   }),
   // The routed crafting check has no roll formula (see `ROUTED_CHECKS`), so a rolling action warns.
@@ -250,7 +250,7 @@ export const LAB_ITERATIVE_STATES = Object.freeze({
   }),
   // Issue 3090: the Sessions screen's Circumstances card over Ironworks (see labIterativeCircumstances.js).
   ...LAB_CIRCUMSTANCE_STATES,
-  // Issue 3088: the Sessions screen's Modifiers and Recipe values cards (see labIterativeModifiers.js).
+  // Issue 3088: the Sessions screen's Modifiers (see labIterativeModifiers.js).
   ...LAB_MODIFIER_STATES,
   // Issue 3088: the action editor's Character prerequisites (see labIterativeRequirements.js).
   ...LAB_REQUIREMENT_STATES,
@@ -597,7 +597,7 @@ export const LAB_ITERATIVE_RECIPE_STATES = Object.freeze({
       },
     ])
   ),
-  // Issue 3088: the Requirements tab and step values, over the authored Ironworks (see labIterativeRequirements.js).
+  // Issue 3088: the Requirements tab, over the authored Ironworks (see labIterativeRequirements.js).
   ...Object.fromEntries(
     Object.entries(LAB_REQUIREMENT_RECIPE_STATES).map(([id, state]) => [
       id,

@@ -1,5 +1,5 @@
 /**
- * The five Sessions library cards, mounted through `SessionsView` over the real route
+ * The three Sessions library cards, mounted through `SessionsView` over the real route
  * model: the focus and open row on add, the delete announcement and the focus after a delete, the
  * live region that outlives the list, and the seven hook attributes each card carries.
  */
@@ -68,11 +68,6 @@ const LIBRARY = Object.freeze({
     adjustment('bonus', 'Bonus'),
     adjustment('tax', 'Tax'),
   ],
-  recipeValues: [
-    { id: 'quality', label: 'Quality', defaultValue: 2 },
-    { id: 'purity', label: 'Purity', defaultValue: 1 },
-    { id: 'weight', label: 'Weight', defaultValue: 3 },
-  ],
   circumstances: {
     enabled: true,
     startId: 'normal',
@@ -120,23 +115,6 @@ const CARDS = [
     opens: false,
     ids: ['cool', 'vent', 'settle'],
     names: ['Cool', 'Vent', 'Settle'],
-  },
-  {
-    title: 'Recipe values',
-    root: '[data-iterative-recipe-values-card]',
-    hooks: {
-      list: 'data-iterative-recipe-value-list',
-      row: 'data-iterative-recipe-value',
-      remove: 'data-iterative-recipe-value-remove',
-      adder: 'data-iterative-add-recipe-value',
-      empty: 'data-iterative-recipe-values-empty',
-      status: 'data-iterative-recipe-values-status',
-      name: 'data-iterative-recipe-value-name',
-    },
-    handle: REMOVE,
-    opens: false,
-    ids: ['quality', 'purity', 'weight'],
-    names: ['Quality', 'Purity', 'Weight'],
   },
   {
     title: 'Circumstances',

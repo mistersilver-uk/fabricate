@@ -11,7 +11,7 @@
   | --- | --- | --- | --- |
   | `status` | `{ id, label }` | — | the owning Status |
   | `entries` | the Action Adjustments that belong to it | `[]` | drawn in library order |
-  | `counters` / `actions` / `statuses` / `recipeValues` | `{ id, label }[]` | `[]` | what an adjustment may name |
+  | `counters` / `actions` / `statuses` | `{ id, label }[]` | `[]` | what an adjustment may name |
   | `categories` | string[] | `[]` | the action categories "from" offers |
   | `circumstances` / `circumstancesOn` | `{ id, label }[]` / boolean | `null` / `false` | as `ActionAdjustmentRowBody` takes them |
   | `marksOf(id)` | function → `{ code, severity }[]` | `() => []` | one adjustment's readiness marks |
@@ -43,7 +43,6 @@
     categories = [],
     circumstances = null,
     circumstancesOn = false,
-    recipeValues = [],
     marksOf = () => [],
     text = (_key, fallback) => fallback,
     onAdd,
@@ -122,7 +121,6 @@
         {categories}
         {circumstances}
         {circumstancesOn}
-        {recipeValues}
         marks={marksOf(entry.id)}
         statusId={status.id}
         removeLabel={text(

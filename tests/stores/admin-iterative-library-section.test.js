@@ -555,7 +555,6 @@ describe('the iterative library section: saving the Sessions table', () => {
 describe('the iterative library section: keys no Counter or Action write edits', () => {
   const EXTENSIONS = {
     actionAdjustments: [{ id: 'halfCost', op: 'multiply', target: 'cost', amount: '0.5' }],
-    recipeValues: [{ id: 'quench', label: 'Quench', defaultValue: 2 }],
     componentRules: [
       { componentId: 'comp-ore', rules: [{ id: 'warm', counterId: 'heat', op: 'add' }] },
     ],
@@ -985,7 +984,7 @@ describe('the iterative library section: Action Adjustments', () => {
       target: 'increase',
       counterId: 'iron',
       from: { kind: 'action', actionId: 'stoke' },
-      amount: '1 + @recipe.quality',
+      amount: '1 + @counter.iron',
       when,
     };
     assert.equal(await section.updateActionAdjustment('halve', patch), true);
@@ -1063,64 +1062,5 @@ describe('the iterative library section: Action Adjustments', () => {
     const kept = harness({ iterative: { ...LIBRARY, actionAdjustments: 'kept' } });
     assert.equal(await kept.section.addActionAdjustment(), false);
     assert.deepEqual(kept.calls.updates, []);
-  });
-});
-
-describe('the iterative library section: Recipe values', () => {
-  const WITH_VALUES = {
-    ...LIBRARY,
-    recipeValues: [
-      { id: 'quality', label: 'Quality', defaultValue: 2 },
-      { id: 'heatCap', label: 'Heat cap', defaultValue: 10 },
-    ],
-  };
-
-  it('adds a value under a unique placeholder name defaulting to 0, and answers its id', async () => {
-    const { section, calls } = harness();
-    assert.equal(await section.addRecipeValue(), 'newValue');
-    assert.equal(await section.addRecipeValue(), 'newValue2');
-    assert.deepEqual(lastWrite(calls).recipeValues, [
-      { id: 'newValue', label: 'New value', defaultValue: 0 },
-      { id: 'newValue2', label: 'New value 2', defaultValue: 0 },
-    ]);
-  });
-
-  it('writes the name and the default, keeping the id, and refuses a bad name or default', async () => {
-    const { section, calls } = harness({ iterative: WITH_VALUES });
-    assert.equal(
-      await section.updateRecipeValue('quality', { label: ' Finish ', defaultValue: -1.5 }),
-      true
-    );
-    assert.deepEqual(lastWrite(calls).recipeValues[0], {
-      id: 'quality',
-      label: 'Finish',
-      defaultValue: -1.5,
-    });
-    for (const patch of [
-      { label: 'heat cap' },
-      { label: ' ' },
-      { defaultValue: null },
-      { defaultValue: Number('not a number') },
-      { defaultValue: '3' },
-    ]) {
-      assert.equal(await section.updateRecipeValue('quality', patch), false, JSON.stringify(patch));
-    }
-    assert.equal(calls.updates.length, 1);
-  });
-
-  it('reorders and deletes, and refuses a list held as authored', async () => {
-    const { section, calls } = harness({ iterative: WITH_VALUES });
-    assert.equal(await section.reorderRecipeValues(0, 1), true);
-    assert.deepEqual(
-      lastWrite(calls).recipeValues.map((entry) => entry.id),
-      ['heatCap', 'quality']
-    );
-    assert.equal(await section.deleteRecipeValue('quality'), true);
-    assert.deepEqual(
-      lastWrite(calls).recipeValues.map((entry) => entry.id),
-      ['heatCap']
-    );
-    const kept = harness({ iterative: { ...LIBRARY, recipeValues: {} } });
-    assert.equal(await kept.section.addRecipeValue(), false);
   });
 });

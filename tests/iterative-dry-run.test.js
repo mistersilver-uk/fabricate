@@ -784,7 +784,7 @@ describe('the oracle', () => {
     assert.deepEqual(workpiece.map(comparable), ends.map(comparable));
   });
 
-  it('agrees on a start formula, a cost-halving Modifier and a step’s recipe value', async () => {
+  it('agrees on a start formula and a cost-halving Modifier', async () => {
     const library = crossingLibrary();
     library.actionAdjustments = [
       {
@@ -798,33 +798,14 @@ describe('the oracle', () => {
         when: { combine: 'all', rules: [] },
       },
     ];
-    library.recipeValues = [{ id: 'bite', label: 'Bite', defaultValue: 1 }];
-    library.actions
-      .find((entry) => entry.id === 'grind')
-      .effects.push({
-        id: 'bite',
-        when: { combine: 'all' },
-        target: { kind: 'counter', counterId: 'edge' },
-        op: 'add',
-        amount: '@recipe.bite',
-      });
     const json = daggerJson();
     json.iterative.counters[0].startFormula = '1d4';
-    json.steps[0].iterative.values = [{ recipeValueId: 'bite', value: 2 }];
     const { workpiece, ends } = await bothEnds(library, json);
     const entries = workpiece.flatMap((state) => state.log);
     assert.ok(workpiece[0].startedWith[0].rolls.length > 0, 'the premise: the formula rolled');
     assert.ok(
       entries.some((entry) => entry.adjustments?.length > 0),
       'the premise: the Modifier applied'
-    );
-    const bites = workpiece[0].log.flatMap((entry) =>
-      entry.actionId === 'grind' ? entry.changed.filter((row) => row.counterId === 'edge') : []
-    );
-    assert.ok(bites.length > 0, 'the premise: grind moved edge');
-    assert.ok(
-      bites.every((row) => row.delta === 2),
-      'the step’s value, not the default'
     );
     assert.deepEqual(workpiece.map(comparable), ends.map(comparable));
   });

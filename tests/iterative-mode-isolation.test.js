@@ -145,15 +145,14 @@ describe('iterative issues never hide the system or a recipe', () => {
     assert.ok(withData.every((code) => !ITERATIVE_CODE.test(code)));
   });
 
-  it('keeps the Action Adjustment, Recipe Value, Character Prerequisite and component rule keys inert in a simple system, one kept as authored included', async () => {
+  it('keeps the Action Adjustment, Character Prerequisite and component rule keys inert in a simple system, one kept as authored included', async () => {
     const extensions = {
       actions: [{ id: 'stoke', label: 'Stoke', prerequisiteIds: 'strong' }],
       actionAdjustments: [{ id: 'odd', op: 'divide', target: 'cost', amount: '1' }],
-      recipeValues: [{ id: 'quench', label: 'Quench', defaultValue: 'x' }],
       componentRules: [{ componentId: 'blade', rules: [{ id: 'warm', op: 'x' }] }],
     };
     const inert = await hydratedIn('simple', { ...LIBRARY, ...extensions });
-    for (const key of ['actionAdjustments', 'recipeValues', 'componentRules']) {
+    for (const key of ['actionAdjustments', 'componentRules']) {
       assert.equal(inert.iterative[key].length, 1, `${key} is kept`);
     }
     assert.equal(inert.iterative.actions[0].prerequisiteIds, 'strong');

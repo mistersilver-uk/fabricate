@@ -516,7 +516,7 @@ const ITERATIVE_RECIPE_CASE_IDS = Object.freeze([
   'manager-recipe-edit-iterative-step-circumstances',
   'manager-recipe-edit-iterative-step-circumstances-single',
   'manager-recipe-edit-iterative-step-no-circumstance',
-  // The Requirements tab, its Validation row and a step's recipe values.
+  // The Requirements tab and its Validation row.
   'manager-recipe-edit-iterative-requirements-none',
   'manager-recipe-edit-iterative-requirements-library-empty',
   'manager-recipe-edit-iterative-requirements',
@@ -539,7 +539,6 @@ const ITERATIVE_RECIPE_CASE_IDS = Object.freeze([
   'manager-recipe-edit-iterative-ingredient-override-seeded',
   'manager-recipe-edit-iterative-ingredient-tag-option',
   'manager-recipe-edit-iterative-validation-requirement-gone',
-  'manager-recipe-edit-iterative-step-values',
 ]);
 
 /** The rows the smoke's iterative section also photographs, each under its own id. */

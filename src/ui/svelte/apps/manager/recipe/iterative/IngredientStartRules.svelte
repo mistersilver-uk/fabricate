@@ -9,7 +9,7 @@
   | prop | values | default | contract |
   | --- | --- | --- | --- |
   | `option` | the ingredient option | — | `{ match, startingCounterRules? }` |
-  | `context` | `ingredientStartRulesContext(...)` | — | counters, component rules, recipe values, tracked counters, components by id, the two openers |
+  | `context` | `ingredientStartRulesContext(...)` | — | counters, component rules, tracked counters, components by id, the two openers |
   | `text` | the shell's localizer | — | `(key, fallback)` |
   | `onChange(option)` | function | no-op | the option with its override set or deleted |
 
@@ -235,7 +235,6 @@
           rules={override}
           counters={context.counters}
           tracked={context.tracked}
-          recipeValues={context.recipeValues}
           {text}
           onChange={setOverride}
           focusFallback={() => focusFirst('[data-start-rule-add]')}

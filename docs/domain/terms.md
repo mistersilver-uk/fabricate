@@ -694,7 +694,7 @@ Its tiers card is "Action difficulty tiers", and each tier names the actions, re
 Its sections are The roll, Outcomes, Triggers and Modifiers, and it draws no On failure section, because those policies are inert for an iterative check.
 The rail's switch stages and saves the library's iterative check with Save checks, and beneath it "When off, every session lands on" stages the **Landing Outcome**, disabled while the check is on.
 While the check is off the shared off pane replaces the editor, says every session succeeds and keeps the difficulty and outcome tiers.
-The system's iterative issues are grouped under Counters, Actions, Sessions and Statuses, adjustments and values in the Crafting › Validation report (a shared validation surface that opens with a ready / ready with warnings / blocked verdict, lists blocking rows above warnings and shows a kind with no issue as a passing group), which the Crafting submenu of an iterative system opens, with a badge counting blocking issues only, and none of them blocks the system.
+The system's iterative issues are grouped under Counters, Actions, Sessions and Statuses and adjustments in the Crafting › Validation report (a shared validation surface that opens with a ready / ready with warnings / blocked verdict, lists blocking rows above warnings and shows a kind with no issue as a passing group), which the Crafting submenu of an iterative system opens, with a badge counting blocking issues only, and none of them blocks the system.
 While the saved mode is `iterative`, Crafting Settings adds a read-only Crafting check summary, which edits nothing and reads the saved mode, so a staged mode does not draw it.
 A change into or out of `iterative` is refused while the system has an active run, and Crafting Settings states that on each card the refusal applies to and disables Save.
 
@@ -882,7 +882,7 @@ The countdown phase counts the Workpiece Statuses down and then advances the **C
 Dice draw in a fixed order: start formulas in Counter Instance order at step start, then effects in authored order, then Every-session Effects in authored order, each amount's terms left to right, and each term's base dice before its explosions, then a rolled follower's roll and each Circumstance Roll.
 A skipped effect or Every-session Effect draws nothing, and a cost draws nothing.
 **Reserved expression roots.** A cost, effect or start amount is an iterative expression: the deterministic grammar plus `abs`, `min`, `max` and `NdF` dice with an optional `x` and then an optional `kh` or `kl`.
-The reserved roots `@counter.<id>`, `@min.<id>`, `@max.<id>`, `@target.<id>`, `@recipe.<id>`, `@status.<id>`, `@circumstance.<id>`, `@sessionCount` and `@check.value` resolve before actor roll data and are never shadowed by it, and every other root reads roll data.
+The reserved roots `@counter.<id>`, `@min.<id>`, `@max.<id>`, `@target.<id>`, `@status.<id>`, `@circumstance.<id>`, `@sessionCount` and `@check.value` resolve before actor roll data and are never shadowed by it, and every other root reads roll data.
 A reserved root ends at the first character that cannot continue it, so `@counter.heat-1` is the counter minus one, because an id never holds a hyphen.
 `@status.<id>` reads a Workpiece Status's stacks while it is active and 0 otherwise, and `@circumstance.<id>` is 1 while that Circumstance is in force and 0 otherwise; every field profile but the start formula reads both.
 `@check.value` is the only check fact an expression reads.
@@ -1170,7 +1170,7 @@ Spec reference: openspec/specs/data-models/spec.md, openspec/specs/recipes-and-s
 
 The Iterative Macro Facts are `context.iterative` of the Property Macro Contract, present only when an iterative step's result group is awarded: `{ counters: { [counterId]: number }, terminal: { kind, attempt, resultGroupId }, check }`.
 `counters` holds the step's final counter values, `terminal` is how the step ended, and `check` is the terminal attempt's logged check, cloned whole, `null` when that action rolls no check and carrying a `null` value on a landed check.
-They carry no Workpiece Status, Circumstance, recipe value or Action Adjustment; recipe values reach a macro through `context.recipe`.
+They carry no Workpiece Status, Circumstance or Action Adjustment.
 Each Result Macro and essence property macro call receives its own copy, so a macro cannot change the run or another macro's view, and facts that cannot be copied skip that one macro with a console warning while the award goes on.
 The facts are read from actor flags the owning player can write, so they are bounded first: at most 64 counters whose id matches `[\w-]+` and is no prototype key and whose value is finite, a string `terminal.kind`, a `terminal.attempt` that is a finite number or a numeric string read as its number, and `0` otherwise, a string or `null` `terminal.resultGroupId`, and a `check` over 16,384 serialised characters reads `null`.
 They remain player input, so a macro looks a counter up by an id it knows and never builds a returned path from a counter id.

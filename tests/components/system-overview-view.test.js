@@ -391,7 +391,7 @@ describe('SystemOverviewView (mounted)', () => {
     harness.remount();
   });
 
-  it('lists Action Adjustment and Recipe Value issues as Statuses, adjustments and values, after Sessions', async () => {
+  it('lists Action Adjustment and status issues as Statuses and adjustments, after Sessions', async () => {
     const target = await mountShipped({
       system: ITERATIVE,
       report: {
@@ -399,34 +399,34 @@ describe('SystemOverviewView (mounted)', () => {
         issues: [
           ...iterativeReport.issues,
           libraryIssue('actionAdjustment', 'thrift', 'iterativeInvalidAdjustment'),
-          libraryIssue('recipeValue', 'temper', 'iterativeInvalidRecipeValue'),
+          libraryIssue('status', 'molten', 'iterativeStatusNameInvalid'),
           libraryIssue('system', null, 'iterativeSessionSupplyInvalid')
         ]
       }
     });
     const order = groupOrder(target);
-    assert.deepEqual(order, ['system', 'counter', 'action', 'sessions', 'statusesAdjustmentsAndValues', 'recipe']);
-    const statuses = target.querySelector('[data-system-overview-group="statusesAdjustmentsAndValues"]');
-    assert.match(statuses.textContent, /Statuses, adjustments and values/);
+    assert.deepEqual(order, ['system', 'counter', 'action', 'sessions', 'statusesAndAdjustments', 'recipe']);
+    const statuses = target.querySelector('[data-system-overview-group="statusesAndAdjustments"]');
+    assert.match(statuses.textContent, /Statuses and adjustments/);
     assert.ok(statuses.querySelector('[data-overview-issue="iterativeInvalidAdjustment"]'));
-    assert.ok(statuses.querySelector('[data-overview-issue="iterativeInvalidRecipeValue"]'));
+    assert.ok(statuses.querySelector('[data-overview-issue="iterativeStatusNameInvalid"]'));
     const links = [...statuses.querySelectorAll('[data-overview-link]')];
     assert.equal(links.length, 2, 'each opens the Sessions screen, which holds both');
     for (const link of links) {
-      assert.equal(link.getAttribute('data-overview-link'), 'statusesAdjustmentsAndValues');
+      assert.equal(link.getAttribute('data-overview-link'), 'statusesAndAdjustments');
       assert.match(link.textContent, /Open sessions/);
     }
     harness.remount();
   });
 
-  it('heads the group "Statuses, adjustments and values" from en.json and its fallback alike', async () => {
+  it('heads the group "Statuses and adjustments" from en.json and its fallback alike', async () => {
     const report = {
       ...iterativeReport,
-      issues: [...iterativeReport.issues, libraryIssue('recipeValue', 'temper', 'iterativeInvalidRecipeValue')]
+      issues: [...iterativeReport.issues, libraryIssue('status', 'molten', 'iterativeStatusNameInvalid')]
     };
     const heading = async () => {
       const target = await harness.mount({ report });
-      const group = target.querySelector('[data-system-overview-group="statusesAdjustmentsAndValues"]');
+      const group = target.querySelector('[data-system-overview-group="statusesAndAdjustments"]');
       const text = group.querySelector('.manager-recipe-val-group-label').textContent.trim();
       harness.remount();
       return text;
@@ -435,11 +435,11 @@ describe('SystemOverviewView (mounted)', () => {
     const original = globalThis.game.i18n.localize;
     globalThis.game.i18n.localize = shippedString;
     try {
-      assert.equal(await heading(), 'Statuses, adjustments and values');
+      assert.equal(await heading(), 'Statuses and adjustments');
     } finally {
       globalThis.game.i18n.localize = original;
     }
-    assert.equal(fallback, 'Statuses, adjustments and values');
+    assert.equal(fallback, 'Statuses and adjustments');
   });
 
   it("reaches the lab's Modifiers Validation case selector from its library's readiness report", async () => {
@@ -463,13 +463,13 @@ describe('SystemOverviewView (mounted)', () => {
     });
     assert.ok(target.querySelector(lab.expectSelector), `the case selector ${lab.expectSelector} matches a rendered row`);
     assert.match(
-      target.querySelector('[data-system-overview-group="statusesAdjustmentsAndValues"]').textContent,
-      /Statuses, adjustments and values/
+      target.querySelector('[data-system-overview-group="statusesAndAdjustments"]').textContent,
+      /Statuses and adjustments/
     );
     harness.remount();
   });
 
-  it('lists status issues as Statuses, adjustments and values and every-session ones under Sessions', async () => {
+  it('lists status issues as Statuses and adjustments and every-session ones under Sessions', async () => {
     const target = await mountShipped({
       system: ITERATIVE,
       report: {
@@ -482,9 +482,9 @@ describe('SystemOverviewView (mounted)', () => {
       }
     });
     const order = groupOrder(target);
-    assert.deepEqual(order, ['system', 'counter', 'action', 'sessions', 'statusesAdjustmentsAndValues', 'recipe']);
-    const statuses = target.querySelector('[data-system-overview-group="statusesAdjustmentsAndValues"]');
-    assert.match(statuses.textContent, /Statuses, adjustments and values/);
+    assert.deepEqual(order, ['system', 'counter', 'action', 'sessions', 'statusesAndAdjustments', 'recipe']);
+    const statuses = target.querySelector('[data-system-overview-group="statusesAndAdjustments"]');
+    assert.match(statuses.textContent, /Statuses and adjustments/);
     assert.ok(statuses.querySelector('[data-overview-issue="iterativeStatusNameInvalid"]'));
     const sessions = target.querySelector('[data-system-overview-group="sessions"]');
     assert.ok(sessions.querySelector('[data-overview-issue="iterativeInvalidExpression"]'));
@@ -615,7 +615,7 @@ describe('SystemOverviewView (mounted)', () => {
     assert.ok(target.querySelector('[data-system-overview-empty]'), 'the clean report is marked');
     assert.deepEqual(groupOrder(target), [], 'no group carries an issue');
     assert.deepEqual(groupOrder(target, { passing: true }), [
-      'system', 'counter', 'action', 'sessions', 'statusesAdjustmentsAndValues', 'recipe'
+      'system', 'counter', 'action', 'sessions', 'statusesAndAdjustments', 'recipe'
     ]);
     assert.equal(target.querySelector('[data-overview-count="passing"]').textContent.trim(), '6');
     assert.ok(
@@ -632,7 +632,7 @@ describe('SystemOverviewView (mounted)', () => {
     });
     assert.deepEqual(groupOrder(target), ['counter']);
     assert.deepEqual(groupOrder(target, { passing: true }), [
-      'system', 'action', 'sessions', 'statusesAdjustmentsAndValues', 'recipe'
+      'system', 'action', 'sessions', 'statusesAndAdjustments', 'recipe'
     ]);
     assert.ok(!target.querySelector('[data-system-overview-empty]'), 'a report with an issue is not clean');
     harness.remount();
@@ -706,8 +706,7 @@ describe('the Validation deep links to Sessions', () => {
     selectIssue({ kind: 'system', entityKind: 'status', entityId: 'roaring' });
     selectIssue({ kind: 'system', entityKind: 'everySession', entityId: 'cool' });
     selectIssue({ kind: 'system', entityKind: 'actionAdjustment', entityId: 'halve' });
-    selectIssue({ kind: 'system', entityKind: 'recipeValue', entityId: 'quality' });
-    assert.deepEqual(opened, ['roaring', 'cool', 'halve', 'quality']);
+    assert.deepEqual(opened, ['roaring', 'cool', 'halve']);
   });
 });
 

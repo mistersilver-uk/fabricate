@@ -204,12 +204,6 @@ const ALLOWLIST = Object.freeze({
   'src/ui/svelte/apps/manager/iterative/sessions/StatusAdjustments.svelte': {
     '<script': 1,
   },
-  'src/ui/svelte/apps/manager/iterative/sessions/RecipeValueRowBody.svelte': {
-    '<script': 1,
-  },
-  'src/ui/svelte/apps/manager/iterative/sessions/RecipeValuesSection.svelte': {
-    '<script': 1,
-  },
   'src/ui/svelte/apps/manager/library/LibraryShelf.svelte': {
     '<script': 1,
   },
