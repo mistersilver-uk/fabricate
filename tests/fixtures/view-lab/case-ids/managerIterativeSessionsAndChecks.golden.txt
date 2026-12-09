@@ -17,10 +17,12 @@ manager-iterative-sessions-not-active-gm
 manager-iterative-sessions-invalid
 manager-iterative-validation-sessions
 manager-iterative-sessions-every-session
+manager-iterative-sessions-every-session-description
 manager-iterative-sessions-every-session-empty
 manager-iterative-sessions-every-session-invalid
 manager-iterative-sessions-statuses
 manager-iterative-sessions-statuses-empty
+manager-iterative-sessions-status-adjustments-empty
 manager-iterative-sessions-status-open
 manager-iterative-sessions-status-duplicate
 manager-iterative-rail-sessions-count

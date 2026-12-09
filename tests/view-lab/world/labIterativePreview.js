@@ -166,6 +166,7 @@ export function seedPreviewRecipes(content) {
 
 const LONG_ACTION_NAME = 'Draw the tang out long and true across the horn of the anvil';
 const LONG_CHARACTER_NAME = 'Brenna Karrunsdottir of the Ninefold Anvil, Smith of Ashfall';
+const LONG_COUNTER_NAME = 'Shape of the blade as the smith reads it along the whole edge';
 
 /** Five routed tiers on the d20, so Choose mode's chooser lists five tiers. */
 const FIVE_TIERS = Object.freeze([
@@ -330,6 +331,15 @@ export const LAB_PREVIEW_RECIPE_STATES = Object.freeze({
     system.iterative.actions.push(long);
     const character = actors.find((entry) => (entry.type ?? 'character') === 'character');
     if (character) character.name = LONG_CHARACTER_NAME;
+  },
+  // The goal's counter renamed to 60 characters, so its goal chip ellipsizes inside the step card.
+  previewLongGoal: (content) => {
+    const system = seedPreviewRecipes(content);
+    if (!system) return;
+    const counters = system.iterative.counters.map((entry) =>
+      entry.id === 'shape' ? { ...entry, label: LONG_COUNTER_NAME } : entry
+    );
+    system.iterative = { ...system.iterative, counters };
   },
   // Longsword requires both world prerequisites, which Idrin's guild rank fails; the
   // `previewRequirements` prefix seeds them (`labIterativeRequirements.js`).

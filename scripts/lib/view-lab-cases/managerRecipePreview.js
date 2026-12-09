@@ -65,9 +65,9 @@ const chooserFits = (outcomes) => [
 const NARROW = Object.freeze({ width: 880, height: 1000 });
 /** Back to the tab strip, so `-long-names` shows the clamped trigger, the step card and Counters. */
 const TO_TOP = Object.freeze({ selector: '#recipe-tab-preview', scroll: true });
-/** Down to the Actions heading, so an 880 frame shows the mode row and the card grid. */
-const ACTIONS = Object.freeze({
-  selector: `${PREVIEW} [data-iterative-preview-actions]`,
+/** Down to the mode row itself, which the last session's ledger pushes past an 880 frame's Actions heading. */
+const ACTIONS_ROW = Object.freeze({
+  selector: `${PREVIEW} .iterative-preview-actions-row`,
   scroll: true,
 });
 /** The running face at 880: the mode row wraps inside its card, and the Roll segment is whole. */
@@ -488,9 +488,26 @@ export const CASES = Object.freeze([
       { container: '.iterative-preview-cards', target: '[data-iterative-action="longName"]' },
     ],
   }),
+  // A 60-character goal counter at 880: each goal chip ellipsizes inside the step card's value column.
+  previewCase({
+    id: 'manager-recipe-edit-iterative-preview-goal-long-name',
+    label: 'Manager — Recipe edit iterative preview, a long goal counter at 880',
+    recipeId: 'iw-r-longsword',
+    recipes: 'previewLongGoal',
+    position: NARROW,
+    steps: [{ selector: `${PREVIEW} .iterative-preview-goal`, scroll: true }],
+    expectSelector: `${PREVIEW} [data-iterative-preview-goal-rule].is-truncated`,
+    expectNoHorizontalOverflow: [`${PREVIEW} .iterative-preview-goal`],
+    expectContained: [
+      {
+        container: `${PREVIEW} .iterative-preview-goal`,
+        target: '[data-iterative-preview-goal-rule]',
+      },
+    ],
+  }),
   previewCase({
     id: 'manager-recipe-edit-iterative-preview-narrow',
-    steps: script('narrow', [ACTIONS]),
+    steps: script('narrow', [ACTIONS_ROW]),
     label: 'Manager — Recipe edit iterative preview, stacked at 880',
     recipeId: 'iw-r-longsword',
     position: NARROW,

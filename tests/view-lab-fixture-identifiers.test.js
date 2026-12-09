@@ -584,6 +584,7 @@ const ITERATIVE_PREVIEW_CASE_IDS = Object.freeze(
     'focus',
     'long-names',
     'long-names-actions',
+    'goal-long-name',
     'narrow',
     'materials-cards',
     'statuses',
@@ -780,6 +781,7 @@ const RECIPE_STATE_EXPECTATIONS = Object.freeze({
     recipeIds: PREVIEW_IDS,
     actionIds: [...PREVIEW_ACTIONS, 'longName'],
   },
+  previewLongGoal: { base: 'workpiece', recipeIds: PREVIEW_IDS, actionIds: PREVIEW_ACTIONS },
   stepCircumstances: { base: 'populated', recipeIds: AUTHORED_IDS, actionIds: AUTHORED_ACTIONS },
   stepCircumstancesSingle: {
     base: 'populated',

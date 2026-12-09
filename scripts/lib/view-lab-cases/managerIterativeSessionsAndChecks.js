@@ -88,7 +88,8 @@ function sessionsCases() {
       suffix: '-add-all',
       label: '+1 to the searched rows',
       steps: [searchFor('Ash')],
-      expectSelector: '[data-iterative-supply-add-all][data-count="2"]',
+      // Idrin Ashfall, Tessaly Quillfeather-Ashgrove and Wren Ashby.
+      expectSelector: '[data-iterative-supply-add-all][data-count="3"]',
       expectCenterHit: '[data-iterative-supply-add-all]',
     }),
     sessionsCase({
@@ -173,6 +174,14 @@ function sessionRulesCases() {
       expectSelector: `${EVERY_SESSION('strain')} [data-counter-rule="0"]`,
       steps: [{ selector: `${EVERY_SESSION('strain')} [data-counter-rule="0"]`, scroll: true }],
     }),
+    // The description players see is the row's header line, typed in place.
+    rules({
+      suffix: '-every-session-description',
+      label: 'Every session, the description on the row’s line',
+      expectSelector: 'input[data-iterative-every-session-description="strain"]',
+      expectCenterHit: '[data-iterative-every-session-description="strain"]',
+      steps: [{ selector: '[data-iterative-every-session-description="strain"]', scroll: true }],
+    }),
     rules({
       suffix: '-every-session-empty',
       label: 'Every session, empty',
@@ -200,6 +209,16 @@ function sessionRulesCases() {
       state: 'sessionRulesEmpty',
       expectSelector: '[data-iterative-status-list-empty]',
       steps: [{ selector: '[data-iterative-add-status]', scroll: true }],
+    }),
+    // A status with no adjustments says so inside it, above its adder.
+    rules({
+      suffix: '-status-adjustments-empty',
+      label: 'a status with no adjustments',
+      steps: [
+        { selector: `${STATUS('veneration')} [data-iterative-add-adjustment-to]`, scroll: true },
+      ],
+      expectSelector: `${STATUS('veneration')} [data-iterative-status-adjustments-empty]`,
+      expectCenterHit: `${STATUS('veneration')} [data-iterative-add-adjustment-to]`,
     }),
     rules({
       suffix: '-status-open',
@@ -452,14 +471,14 @@ function prerequisiteCases() {
       suffix: 's',
       label: 'character prerequisites chosen',
       state: 'actionPrerequisites',
-      expectSelector: `${CARD} [data-iterative-prerequisite="lab-guild-crafter"]`,
+      expectSelector: `${CARD} .fabricate-set-picker:has([data-set-picker-token="lab-guild-crafter"])`,
       expectCenterHit: `${CARD} [data-iterative-prerequisites-add]`,
     }),
     card({
       suffix: 's-empty',
       label: 'no character prerequisite chosen',
       state: 'actionPrerequisitesEmpty',
-      expectSelector: `${CARD} [data-iterative-prerequisites-empty]`,
+      expectSelector: `${CARD}:has(.fabricate-set-picker) [data-iterative-prerequisites-empty]`,
     }),
     card({
       suffix: 's-none',
@@ -490,8 +509,9 @@ function prerequisiteCases() {
         { selector: `${CARD} [data-iterative-prerequisites-add]` },
       ],
       // The panel is portaled to the manager root.
-      expectSelector: '[data-popover-option="lab-guild-crafter"]',
-      expectCenterHit: '[data-popover-option="lab-guild-crafter"]',
+      expectSelector:
+        '.fabricate-set-picker-popover [data-popover-option="lab-guild-crafter"] .fabricate-set-picker-option-meta',
+      expectCenterHit: '.fabricate-set-picker-popover [data-popover-option="lab-guild-crafter"]',
     }),
   ];
 }
