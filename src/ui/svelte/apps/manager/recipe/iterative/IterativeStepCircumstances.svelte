@@ -163,6 +163,8 @@
     height: 9px;
     margin-inline-end: var(--fab-space-1);
     border-radius: 50%;
-    background: var(--fab-circumstance-dot, var(--fab-text-subtle));
+    /* The dot is a glyph in its tag's colour, read as ink and filled with it. */
+    color: var(--fab-circumstance-dot, var(--fab-text-subtle));
+    background: currentColor;
   }
 </style>

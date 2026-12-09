@@ -467,28 +467,30 @@ describe('the Sessions library cards', () => {
   });
 
   describe('Circumstances', () => {
+    const CIRCUMSTANCES = CARDS.find((entry) => entry.title === 'Circumstances');
+
     it('keeps its live region and text through the off state', async () => {
       await open();
-      const read = over(CARDS.find((entry) => entry.title === 'Circumstances'));
+      const read = over(CIRCUMSTANCES);
       const region = read.region();
       await read.remove('poor');
-      assert.equal(region.textContent.trim(), deleted(CARDS[4], CARDS[4].names[2]));
+      assert.equal(region.textContent.trim(), deleted(CIRCUMSTANCES, CIRCUMSTANCES.names[2]));
       await press('[data-iterative-circumstances-switch]');
       assert.ok(!$('[data-iterative-circumstance-list]'), 'the list is gone while off');
       assert.ok(Boolean($('[data-iterative-circumstances-off]')), 'the off state stands in');
       assert.ok(read.region() === region, 'the same live region node');
       assert.equal(region.getAttribute('aria-live'), 'polite');
-      assert.equal(region.textContent.trim(), deleted(CARDS[4], CARDS[4].names[2]));
+      assert.equal(region.textContent.trim(), deleted(CIRCUMSTANCES, CIRCUMSTANCES.names[2]));
     });
 
     it('keeps its live region after the last row, then with circumstances off', async () => {
       await open();
-      const read = over(CARDS.find((entry) => entry.title === 'Circumstances'));
+      const read = over(CIRCUMSTANCES);
       const region = read.region();
       await read.deleteAll();
       await press('[data-iterative-circumstances-switch]');
       assert.ok(read.region() === region, 'the same live region node');
-      assert.equal(region.textContent.trim(), deleted(CARDS[4], CARDS[4].names[2]));
+      assert.equal(region.textContent.trim(), deleted(CIRCUMSTANCES, CIRCUMSTANCES.names[2]));
     });
   });
 });

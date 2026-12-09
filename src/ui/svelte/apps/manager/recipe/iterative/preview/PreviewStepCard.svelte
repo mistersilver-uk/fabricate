@@ -41,6 +41,7 @@
   import Notice from '../../../../../components/Notice.svelte';
   import OutcomeLadder from '../../../../../components/OutcomeLadder.svelte';
   import Select from '../../../../../components/Select.svelte';
+  import Well from '../../../../../components/Well.svelte';
   import AttemptTable from '../../../../journal/iterative/AttemptTable.svelte';
   import WorkpieceStatusRow from '../../../../journal/iterative/WorkpieceStatusRow.svelte';
   import PreviewActionsSection from './PreviewActionsSection.svelte';
@@ -118,7 +119,7 @@
     {#if model.description}<p class="iterative-preview-step-description">
         {model.description}
       </p>{/if}
-    <div class="iterative-preview-goal" role="group" aria-label={model.goal.ariaLabel}>
+    <Well class="iterative-preview-goal" role="group" aria-label={model.goal.ariaLabel}>
       {#each model.goal.ends as end (end.kind)}
         <div class="iterative-preview-goal-row" data-iterative-preview-goal={end.kind}>
           <span class="iterative-preview-goal-label"><Kicker as="span">{end.label}</Kicker></span>
@@ -174,7 +175,7 @@
           {/snippet}
         </OutcomeLadder>
       </div>
-    </div>
+    </Well>
     {#if model.prerequisites?.warning}
       <Notice
         tone="warning"
@@ -270,13 +271,10 @@
     min-width: 0;
   }
   /* The prototype's Goal panel: one framed box, a label column, then each row's rule chips. */
-  .iterative-preview-goal {
+  /* The goal is a well; `:global()` because `Well` writes it. */
+  .iterative-preview-step > :global(.iterative-preview-goal) {
     display: grid;
     gap: var(--fab-space-2) var(--fab-space-3);
-    padding: var(--fab-space-3);
-    border: 1px solid var(--fab-border);
-    border-radius: 9px;
-    background: var(--fab-bg-1);
     min-width: 0;
   }
   .iterative-preview-goal-row {

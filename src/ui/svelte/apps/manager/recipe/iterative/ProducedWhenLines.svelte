@@ -29,6 +29,7 @@
   import Select from '../../../../components/Select.svelte';
   import Stepper from '../../../../components/Stepper.svelte';
   import { stepperLabels } from '../../../../components/stepperLabels.js';
+  import Well from '../../../../components/Well.svelte';
   import { producedWhenLineFault } from '../../../../../../models/iterativeStepConfig.js';
   import { fill } from '../../../../../../utils/fillPlaceholders.js';
   import { arrayOrEmpty, isPlainObject } from '../../../../../../utils/scalars.js';
@@ -137,7 +138,7 @@
     {@const view = viewOf(line)}
     {@const fault = producedWhenLineFault(line)}
     {@const rule = ruleOf(view)}
-    <div class="manager-produced-when-line" data-produced-when-line={index}>
+    <Well class="manager-produced-when-line" data-produced-when-line={index}>
       <SegmentedControl
         options={ends}
         value={view.end ?? ''}
@@ -203,7 +204,7 @@
           />
         </div>
       {/if}
-    </div>
+    </Well>
   {/each}
   <FaultLine
     faults={held.length === 0
@@ -239,17 +240,13 @@
   }
 
   /* Each line is its own bordered row: the controls read left to right, the remove fixed at the end. */
-  .manager-produced-when-line {
+  .manager-produced-when > :global(.manager-produced-when-line) {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: var(--fab-space-2);
     box-sizing: border-box;
     min-width: 0;
-    padding: var(--fab-space-2);
-    border: 1px solid var(--fab-border);
-    border-radius: 9px;
-    background: var(--fab-bg-1);
   }
 
   .manager-produced-when-remove {

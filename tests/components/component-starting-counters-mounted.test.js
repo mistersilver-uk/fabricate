@@ -290,9 +290,9 @@ describe('the component editor’s Starting counters card', () => {
   it('words the checkbox Floor at 0 under Add and Ceiling at 0 under Subtract', async () => {
     await open();
     const label = () => $(`${ROW} .manager-start-rule-floor-label`).textContent.trim();
-    assert.equal(label(), 'Floor at 0');
+    assert.equal(label(), localized('FABRICATE.Admin.Manager.Component.StartRules.Floor'));
     await pick(`${ROW} [data-start-rule-op="subtract"]`);
-    assert.equal(label(), 'Ceiling at 0');
+    assert.equal(label(), localized('FABRICATE.Admin.Manager.Component.StartRules.Ceiling'));
   });
 
   it('draws each rule as its own bordered row, with the picker rows’ cross and no reading', async () => {

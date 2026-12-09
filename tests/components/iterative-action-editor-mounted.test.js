@@ -231,8 +231,9 @@ describe('the Crafting Action editor', () => {
     await type('[data-iterative-amount="cost"]', '1d6');
     const mark = $('[data-iterative-cost] [data-issue-code="iterativeInvalidExpression"]');
     assert.ok(mentions(mark.textContent, `${I}.ReasonDice`));
-    assert.ok(
-      !mentions($('[data-iterative-cost]').textContent, `${I}.AmountUnresolved`),
+    assert.equal(
+      $('[data-iterative-cost] [data-expr-input-reading]'),
+      null,
       'an amount that does not parse draws no reading'
     );
     const tokens = $$(

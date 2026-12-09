@@ -31,6 +31,7 @@
 
   import Button from '../../../../components/Button.svelte';
   import Kicker from '../../../../components/Kicker.svelte';
+  import Well from '../../../../components/Well.svelte';
 
   import ActionAdjustmentRowBody from './ActionAdjustmentRowBody.svelte';
 
@@ -107,7 +108,7 @@
     </p>
   {/if}
   {#each entries as entry (entry.id)}
-    <div
+    <Well
       class="manager-iterative-status-adjustment"
       role="group"
       aria-label={status.label}
@@ -131,7 +132,7 @@
         {text}
         onUpdate={(patch) => onUpdate(entry.id, patch)}
       />
-    </div>
+    </Well>
   {/each}
   <Button
     role="dashed"
@@ -163,12 +164,9 @@
     line-height: 1.45;
   }
 
-  .manager-iterative-status-adjustment {
+  /* Each adjustment is a well across the status; `:global()` because `Well` writes it. */
+  .manager-iterative-status-adjustments > :global(.manager-iterative-status-adjustment) {
     box-sizing: border-box;
     width: 100%;
-    padding: var(--fab-space-3);
-    border: 1px solid var(--fab-border);
-    border-radius: 9px;
-    background: var(--fab-bg-1);
   }
 </style>

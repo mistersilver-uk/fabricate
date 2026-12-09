@@ -232,14 +232,16 @@
     {@const names = stepperLabels(
       text('FABRICATE.Admin.Manager.Iterative.RuleValueLabel', 'Rule value')
     )}
-    <Stepper
-      value={rule.value ?? null}
-      ariaLabel={names.ariaLabel}
-      decrementLabel={names.decrementLabel}
-      incrementLabel={names.incrementLabel}
-      inputProps={{ 'data-counter-rule-value': '' }}
-      onChange={(value) => change({ ...rule, value })}
-    />
+    <span class="manager-iterative-rule-value">
+      <Stepper
+        value={rule.value ?? null}
+        ariaLabel={names.ariaLabel}
+        decrementLabel={names.decrementLabel}
+        incrementLabel={names.incrementLabel}
+        inputProps={{ 'data-counter-rule-value': '' }}
+        onChange={(value) => change({ ...rule, value })}
+      />
+    </span>
   {/if}
 {/snippet}
 
@@ -371,7 +373,9 @@
     min-width: 6rem;
   }
 
-  .manager-iterative-rules-list.is-columns :global(.fab-stepper) {
+  /* The value keeps its stepper's own width beside the source and comparison that share the rest. */
+  .manager-iterative-rules-list.is-columns .manager-iterative-rule-value {
+    display: inline-flex;
     flex: 0 0 auto;
   }
 

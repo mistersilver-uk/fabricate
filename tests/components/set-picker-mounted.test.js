@@ -164,14 +164,14 @@ describe('SetPicker (mounted)', () => {
       assert.ok(token.classList.contains('is-info'), 'the prerequisite chip’s tone');
       assert.ok(token.classList.contains('is-action'), 'and its density');
       const cross = token.querySelector('[data-chip-remove]');
-      assert.equal(cross.getAttribute('aria-label'), 'Remove Refined');
+      assert.equal(cross.getAttribute('aria-label'), copy('Remove', { name: 'Refined' }));
       cross.click();
       await settle();
       assert.deepEqual(picker.calls.at(-1).next, ['metal']);
       assert.deepEqual(picker.calls.at(-1).change.removed, ['refined']);
-      assert.match(
-        picker.root.querySelector('[data-set-picker-status]').textContent,
-        /Removed Refined/
+      assert.equal(
+        picker.root.querySelector('[data-set-picker-status]').textContent.trim(),
+        copy('Removed', { name: 'Refined' })
       );
     });
 

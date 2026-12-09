@@ -31,6 +31,7 @@
   import Kicker from '../../../components/Kicker.svelte';
   import Select from '../../../components/Select.svelte';
   import StatusToggle from '../../../components/StatusToggle.svelte';
+  import Well from '../../../components/Well.svelte';
   import { arrayOrEmpty } from '../../../../../utils/scalars.js';
   import { interpolate } from '../checks/checksCopy.js';
 
@@ -164,7 +165,7 @@
           {@const own = costFaults(cost, entryFaults[index], context)}
           {@const rowFaults = own.filter((fault) => !isAmountFault(fault))}
           {@const rowFaultId = `${uid}-cost-${index}-fault`}
-          <div class="manager-iterative-cost" role="listitem" data-iterative-cost={cost.id}>
+          <Well class="manager-iterative-cost" role="listitem" data-iterative-cost={cost.id}>
             <div class="manager-iterative-cost-line">
               <ActionExpressionField
                 value={String(cost.amount ?? '')}
@@ -226,7 +227,7 @@
               >
             </div>
             <FaultLine faults={rowFaults} id={rowFaultId} {text} />
-          </div>
+          </Well>
         {/each}
       </div>
     {/if}
@@ -266,14 +267,11 @@
   }
 
   /* Each cost is its own bordered row, its toggle and cross at the far end. */
-  .manager-iterative-cost {
+  /* Each cost is a well; `:global()` because `Well` writes the row. */
+  .manager-iterative-costs > :global(.manager-iterative-cost) {
     display: grid;
     gap: var(--fab-space-1);
     min-width: 0;
-    padding: var(--fab-space-2);
-    border: 1px solid var(--fab-border);
-    border-radius: 9px;
-    background: var(--fab-bg-1);
   }
 
   .manager-iterative-cost-spacer {
