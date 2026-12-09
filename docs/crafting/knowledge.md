@@ -29,7 +29,7 @@ See [The Crafting Menu]({% link crafting/index.md %}) for the rest of the menu.
 In **Knowledge** mode a character learns a recipe from a book or scroll, either from the **Inventory** tab or when the item is added to them.
 See [Learning Recipes]({% link crafting/books-scrolls.md %}#learning-recipes).
 A learned recipe stays known when the book is gone.
-In an Alchemy system, brewing a recipe can also teach it.
+In an Alchemy system, brewing a recipe also teaches it while **Learn a recipe when its ingredients are matched** is on, which it is by default.
 
 You can also grant a recipe to a character with no book at all.
 That is only available through the API, so see [GM knowledge grant facade]({% link api/visibility-service.md %}#gm-knowledge-grant-facade).
@@ -39,7 +39,7 @@ A granted recipe shows **Learned by grant** on the **Learned recipes** tab.
 
 ## Spend a use or delete a copy
 
-The **Recipe items** tab lists every copy of a recipe item the character carries, with its type, how many recipes it teaches and its remaining uses.
+The **Recipe items** tab lists every copy of a recipe item the character carries, with its type, how many recipes it teaches and how many of its uses are spent.
 
 - **Expend use** spends one use of the copy straight away, as if the character had spent it in play.
   There is no confirmation.
@@ -47,7 +47,7 @@ The **Recipe items** tab lists every copy of a recipe item the character carries
   The button is disabled for a copy that is already spent and for a copy with unlimited uses.
 - **Delete** removes the copy from the character's pack.
   Select it once to arm it and again to confirm.
-  Deleting a stack removes every unit in it.
+  Deleting a stack removes every unit in it, and a dialog asks you to confirm that first.
   Deleting a copy never touches recipes the character has already learned from it.
 
 A copy that has run out of uses shows **Spent**.
@@ -82,5 +82,5 @@ The reset buttons at the top of the character's pane clear what they have learne
   Only this button clears those leftovers, and the pane shows them as **Orphaned entries**.
 
 Both ask you to confirm first.
-A reset does not take the character's items away, so delete copies on the **Recipe items** tab if you want those gone.
+A reset does not take the character's items away, and a character who still holds a book can craft its recipes without learning them again, so delete copies on the **Recipe items** tab if you want those gone.
 Macros can run the same reset through the Fabricate API, described in the [Recipe Visibility Service API]({% link api/visibility-service.md %}).
