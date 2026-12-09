@@ -106,7 +106,7 @@ In this mode a failure tier produces a result only when you assign a result set 
 **Decided per recipe** and **Always** therefore behave the same here, because each recipe decides by assigning a result set or leaving the tier empty.
 The **Award results on a failed check** toggle on the Results tab is not part of this mode.
 A failure tier with no result set produces nothing.
-While failed checks may produce a result, the **Validation** tab still warns about such a tier, and you can ignore the warning when producing nothing is what you want.
+While failed checks may produce a result, the **Validation** tab warns about such a tier in a recipe that routes by tier, and you can ignore the warning when producing nothing is what you want.
 The system's failure policy still decides what the failed attempt consumes, as [What a failure costs]({% link checks/crafting.md %}#what-a-failure-costs) describes.
 
 Under **Never**, a failure tier is not offered for assignment, and an assignment you made earlier stays saved but stops routing.
@@ -158,6 +158,7 @@ The player's recipe lists every outcome the roll can land in, success and failur
 A tier that awards nothing reads **No award**, and tiers that award the same results appear together as one row.
 After a successful roll, the tier it reached is marked **Your roll**.
 A failed roll marks no tier.
+A secret roll or a blind GM roll marks none either, because the player is not shown the result.
 
 {% include screenshot.html case="player-crafting-routed-by-check" caption="The same recipe as a player sees it, listing the outcomes the roll can land in." %}
 
