@@ -32,11 +32,13 @@ A player who drops one gets a warning and nothing is placed.
    Fabricate places a one-grid-square region and a tile marker at the drop point.
    The tile shows the tool's or task's image, or a generic bag when it has none.
 
-Each row also has two buttons, for when you cannot drag.
+Each row also has two icon buttons, for when you cannot drag.
+Hover them to see their names.
 **Place region + Tile** places at the centre of your view, exactly as a drag does.
 **Place region only (no marker)** places a region with no marker.
 
 A region-only interactable starts with **Hidden from players** on, so players get no prompt until you turn it off in its configuration.
+Turn it off when you want an invisible trigger players can walk into.
 See [Hide, lock or disable an interactable](#hide-lock-or-disable-an-interactable).
 
 Two more ways to place a Tool station skip the browser.
@@ -50,17 +52,11 @@ Two more ways to place a Tool station skip the browser.
 ### Choose the environment for a gathering task
 
 A Tool station needs no environment.
-A gathering point must belong to one, and Fabricate picks it in this order.
-
-1. A scene region tagged with an environment that contains the drop point.
-   Fabricate names the environment in a notice when this tier applies.
-Fabricate has no screen for tagging regions, so in practice it rarely does.
-2. The task's **Default environment (canvas drop)**, which you set on the task's **Overview** tab.
-   See [Gathering tasks]({% link gathering/tasks.md %}).
-3. A dialog that asks you to choose.
-   Cancelling it places nothing.
-
-Hold **Alt** while you drop or press a place button to skip the first two steps and always get the dialog.
+A gathering point must belong to one, so its system needs at least one environment.
+Fabricate uses the task's **Default environment (canvas drop)**, which you set on the task's **Overview** tab.
+See [Gathering tasks]({% link gathering/tasks.md %}).
+If the task has none, a dialog asks you to choose, and cancelling it places nothing.
+Hold **Alt** while you drop or press a place button to skip the default and always get the dialog.
 
 ## Configure an interactable
 
@@ -73,6 +69,9 @@ From there you can:
 - Replace or remove its marker.
 - Choose whether a gathering point shares or owns its supply.
 - Run **Test as player**.
+
+The panel also shows **Who can activate** and **If the marker is missing**.
+Neither changes anything, so leave them as they are.
 
 **Test as player** needs a selected token that has an actor.
 It asks for the interaction as that actor, so a token standing outside the region is refused as it would be for a player.
@@ -101,14 +100,17 @@ In **Manage interactables** it shows **Needs configuration**.
 If a marker is deleted, the interactable keeps working as a region.
 Its configuration then reads **Linked marker is missing.**
 Choose **Recreate tile**, **Create drawing marker** or **Relink selected**, or **Clear visual link** to leave it region-only.
+**Clear visual link** asks the same question as **Remove visual marker**.
 **Relink selected** points the interactable at the tile, drawing or token you have selected, which is how you attach one of your own tokens, such as a merchant.
 A region-only interactable offers **Create marker** and **Create drawing marker** instead.
 
 **Remove visual marker** asks whether to unlink only or unlink and delete the marker.
 A token is never offered for deletion, because it is yours.
+Unlinking a marker does not turn **Hidden from players** back on.
 
 ### Share or own a gathering point's supply
 
+Supplies only apply when resource nodes are switched on for the crafting system.
 A gathering point starts **Linked to gathering task**.
 It then has no supply of its own.
 Every route to that environment and task draws on the same supply, including other interactables and the Gathering tab, so two points for the same task run out together.
@@ -118,6 +120,7 @@ Depletion and respawn are set on the environment and the task, as described in [
 Turn the **Task node link** switch off to make the point **Independent (this interactable only)**.
 It then keeps its own pool and starts with one use.
 Set **Node count**, **Deplete** and **Respawn**, and use **Restock** to refill it.
+This panel has no interval setting, so choose **Manual** and restock by hand, or link the point to its task if you want timed respawn.
 A pool set to **Does not regenerate** cannot be restocked.
 Switching back to linked discards the independent pool.
 
@@ -136,6 +139,7 @@ An independent supply has no depleted-image setting in its configuration.
 If Fabricate created the region and nothing else is on it, the whole region goes.
 A region you drew yourself, or one carrying other behaviours, keeps its shape and its other behaviours.
 Choose **Delete interactable + visual** to take a tile or drawing marker with it.
+Plain **Delete interactable** leaves the marker on the scene.
 A token is never deleted.
 
 ## Manage the interactables on a scene
@@ -155,7 +159,8 @@ To make an interactable out of a region you already drew, of any shape, use **Pr
 5. Select **Promote region**.
 
 The region keeps its shape.
-A gathering task chooses its environment the same way a drop does.
+A gathering task uses its default environment or asks with the dialog.
+Alt does not apply here.
 A region-only promotion is hidden from players until you turn that off.
 
 ## Use an interactable (players)
@@ -206,8 +211,14 @@ If you are on an older version, update Foundry before you remove Fabricate.
 
 Remove the interactables first, while Fabricate is still enabled.
 Fabricate has no button for this.
-It is a GM-only command in the module API, `game.fabricate.cleanupInteractables`, which you run from a script macro.
+It is a GM-only command in the module API.
 See the [API overview]({% link api/index.md %}) for how to call the module API.
+In a new macro of type **Script**, enter this and run it as a GM:
+
+```js
+game.fabricate.cleanupInteractables();
+```
+
 It asks you to confirm, then removes on every scene:
 
 - every interactable
