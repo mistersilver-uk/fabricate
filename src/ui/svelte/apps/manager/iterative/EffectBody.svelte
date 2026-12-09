@@ -141,21 +141,21 @@
           )}</IterativeWord
         >
         {#each outcomes as outcome, position (outcome.id)}
-          <SelectionCheckbox
-            density="comfortable"
-            checked={ticked.includes(outcome.id)}
-            ariaLabel={outcome.name}
-            data-iterative-effect-outcome={outcome.id}
-            onChange={(on) => toggleOutcome(outcome.id, on)}
-          >
-            {#snippet label()}
-              <Chip
-                density="row"
-                tone={BAND_CHIP_TONES[bandToneFor(position, outcomes.length)] ?? 'neutral'}
-                >{outcome.name}</Chip
-              >
-            {/snippet}
-          </SelectionCheckbox>
+          <label class="manager-iterative-outcome">
+            <SelectionCheckbox
+              wrapper="contents"
+              density="comfortable"
+              checked={ticked.includes(outcome.id)}
+              ariaLabel={outcome.name}
+              data-iterative-effect-outcome={outcome.id}
+              onChange={(on) => toggleOutcome(outcome.id, on)}
+            />
+            <Chip
+              density="row"
+              tone={BAND_CHIP_TONES[bandToneFor(position, outcomes.length)] ?? 'neutral'}
+              >{outcome.name}</Chip
+            >
+          </label>
         {/each}
         {#if ticked.length === 0}
           <span class="manager-iterative-note"
@@ -321,6 +321,15 @@
     flex-wrap: wrap;
     align-items: center;
     gap: var(--fab-space-2);
+  }
+
+  /* The tick and its outcome chip, centred on one line: the library's label form is built for a
+     line of text and pads its label down, which would leave a chip below the box. */
+  .manager-iterative-outcome {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--fab-space-2);
+    cursor: pointer;
   }
 
   .manager-iterative-subheading {

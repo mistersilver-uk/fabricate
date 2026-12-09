@@ -21,7 +21,7 @@
   | `joiner` | `'and'` \| `'or'` | unset | with `combineControl={false}`, the localized word drawn above every rule after the first; success rules join with "and" and failure rules with "or" |
   | `adderLabel` | string | the "Rule" copy | overrides the adder button's label; `IterativeStepConfig.svelte` and `ProducedWhenLines.svelte` pass "Condition" as its fallback |
   | `boxed` | boolean | `false` | each rule is its own bordered row, left-aligned with a quiet cross at the end, no glyph or leading "When", and the `joiner` word leading every row after the first instead of standing above it; `IterativeStepConfig.svelte`'s success and failure rules |
-  | `columns` | boolean | `false` | with `boxed`, the rules lie three to a line (one on a narrow card) rather than one to a line; the Crafting Action editor's counter rules |
+  | `columns` | boolean | `false` | with `boxed`, the rules lie up to three to a line, none narrower than a rule's whole chain (one on a narrow card), rather than one to a line; the Crafting Action editor's counter rules |
   | `outcome` | boolean | `false` | the rules decide an outcome, so the source `Select` omits Session number and Previous action; a step's Ends when rules |
   | `leadWord` | boolean | `true` | `false` draws no leading "When" before each rule, for a caller whose own heading already says it (`ProducedWhenLines.svelte`) |
   | `showFaults` | boolean | `true` | `false` hides each rule's mark, for a caller drawing them elsewhere |
@@ -182,6 +182,7 @@
 {#snippet sourceStep(rule, change, describedBy = '')}
   <Select
     size="inline"
+    class="manager-iterative-rule-source"
     ariaLabel={text('FABRICATE.Admin.Manager.Iterative.RuleSourceLabel', 'Rule source')}
     value={ruleSourceKey(rule)}
     options={sourceOptions(rule)}
@@ -322,7 +323,11 @@
   }
 
   .manager-iterative-rules-list.is-columns {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    /* Up to three to a line, none narrower than a rule's whole chain, so no rule wraps. */
+    grid-template-columns: repeat(
+      auto-fill,
+      minmax(max(21rem, calc((100% - 2 * var(--fab-space-2)) / 3)), 1fr)
+    );
     align-items: start;
   }
 
@@ -332,7 +337,7 @@
     }
   }
 
-  /* In a column the quiet cross sits in the box's corner, so it never wraps onto a line of its own. */
+  /* In a column the quiet cross sits at the box's end, centred on its height, so it never wraps onto a line of its own. */
   .manager-iterative-rules-list.is-columns :global(.fabricate-rule-row-line.is-boxed) {
     position: relative;
     padding-inline-end: var(--fab-space-6);
@@ -340,9 +345,16 @@
 
   .manager-iterative-rules-list.is-columns :global(.fabricate-rule-row-remove) {
     position: absolute;
-    inset-block-start: 6px;
+    inset-block-start: 50%;
     inset-inline-end: 2px;
+    transform: translateY(-50%);
     margin: 0;
+  }
+
+  /* The first select keeps room for a counter's whole name rather than clipping it. */
+  .manager-iterative-rules :global(.manager-iterative-rule-source),
+  .manager-iterative-rules :global(.manager-iterative-rule-source button) {
+    min-width: 8rem;
   }
 
   .manager-iterative-rules-joiner {

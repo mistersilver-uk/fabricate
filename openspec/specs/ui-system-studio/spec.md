@@ -1724,7 +1724,7 @@ The count and the blocking notice count only critical issues, so a Crafting Acti
 - "How it is taken" also edits the Character Prerequisites a character must meet.
   Each chosen one is an info chip with a glyph and a cross.
   The "+ Prerequisite" picker beside them searches the world library, lists only the entries not yet chosen with each entry's test, and adds the one picked at once; it is disabled once every entry is chosen.
-- The counter rules in "How it is taken" are each a bordered box like a cost row, three to a line, and one to a line on a narrow card.
+- The counter rules in "How it is taken" are each a bordered box like a cost row, up to three to a line and never narrower than a rule's whole chain, so none wraps; a narrow card has one to a line.
 - An effect's workpiece rules are drawn the same way, and its amount has no token buttons under it.
   An effect's operation control, counter select and amount are all 34px, and each outcome tick is a 22px box with its outcome chip level with it on one line.
   Availability rules come before Character Prerequisites.
