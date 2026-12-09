@@ -14,7 +14,7 @@ The system's gathering **Settings** page carries the rules that apply to every e
 The gathering **Settings** tab has no resolution control.
 Each Gathering Task chooses how its own attempts are resolved, on the **Gathering resolution** card of its **Overview** tab.
 That card offers **Direct**, **d100** and **Check**.
-See [Editor tabs]({% link gathering/tasks.md %}#editor-tabs) for the task editor.
+See [Create a task]({% link gathering/tasks.md %}#create-a-task) for the task editor.
 
 ## Gathering Limitations
 
@@ -69,6 +69,10 @@ Once authored, they apply to every gathering environment in that system.
 | **Events** | Highest ranked triggered event, all triggered events, or a limited number of triggered events |
 | **Event limit** | A positive number used when Events is set to a limited number of triggered events |
 | **Event outcome** | Whether a triggered event still lets the attempt succeed, or makes it fail |
+| **Event visibility** | How much event information players see: **Danger level only**, **Encounter chance** or **Full details** |
+| **Tool breakage outcome** | Whether a broken required tool makes the attempt fail (**Attempt fails on break**, the default) or lets it keep its success (**Attempt succeeds despite break**) |
+| **Modifier mode** | Whether drop and event modifiers add percentage points (**Additive**) or scale the chance (**Multiplicative**), for every modifier in the system |
+| **Biome modifiers** | How several matching biome modifiers combine into one adjustment: **Strongest of each**, **Cumulative** or **Dominant biome** |
 | **Blind candidate gate** | Whether a blind action only draws from tasks the character can attempt right now (the default), or from every matching task (see Blind Mode) |
 | **Blind reveal** | When a blind task is revealed to the player: never (the default), on success, or on any attempt |
 | **Reveal scope** | Who learns a revealed task: the character, the player, the party, or everyone |
