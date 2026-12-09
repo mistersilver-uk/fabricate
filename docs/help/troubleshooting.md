@@ -58,13 +58,16 @@ See [Settings]({% link crafting/settings.md %}#recipe-visibility) for the four m
   The player learns it from the **Inventory** tab.
   See [Learning Recipes]({% link crafting/books-scrolls.md %}#learning-recipes).
 - **Out of uses.** Every copy of the recipe's book or scroll the character holds has no uses left.
-  Give the character a fresh copy, or raise the use cap on that book's page in **Books & Scrolls**.
+  Give the character a fresh copy, or in **Item** mode open the book in **Books & Scrolls**, go to its **Limits** tab and raise **Uses per copy**.
 - **Undiscovered.** The recipe is in teaser mode and the character has not earned enough discovery progress.
   See [Teaser Mode]({% link crafting/teaser-mode.md %}).
 - **Missing materials.** The character lacks an ingredient.
   If they do own it, see [A Player Owns the Item but Fabricate Does Not Recognise It](#a-player-owns-the-item-but-fabricate-does-not-recognise-it).
-- **Check can't roll.** The recipe's check cannot work out its target for this character, for example because it reads a character value their sheet does not have.
-  See [Crafting Checks]({% link checks/crafting.md %}) for what each kind of target reads.
+- **Check can't roll.** The recipe's check cannot be rolled for this character.
+  The usual reason is that its target or dice pool reads a character value their sheet does not have.
+  A blank or invalid target, pool or roll formula causes it too, and **System Overview** > **Validation** lists those.
+  Fix the check on **Checks** > **Crafting**.
+  See [Warnings you may see on Validation]({% link checks/crafting.md %}#warnings-you-may-see-on-validation).
 - **Requirements unmet.** The character fails a prerequisite of an Iterative recipe.
   See [Iterative Mode]({% link crafting/recipes/iterative.md %}).
 
@@ -81,7 +84,10 @@ That happens in two cases.
 
 **Fix:** Deleted recipes cannot be recovered from inside Fabricate.
 The warning shown before you choose **Switch to** names every recipe it will delete, so read it first and cancel if you are not ready.
-To keep a copy, choose **Export system** from the system's actions menu before you switch, then import the bundle to get the recipes back.
+To keep a copy, choose **Export system** from the system's actions menu before you switch.
+To get the recipes back, choose **Import** in the system library, pick the file and select **Overwrite existing system and recipes**.
+That returns the system to how it was when you exported it, including its old resolution mode, and undoes any edit you made to those recipes since.
+Select **Import as new copy** instead to keep your current system and get the old one beside it as a separate system.
 A recipe that only vanished from players is still in the **Recipes** list, which makes it a visibility problem, so see [A Recipe Is Missing From a Player's Crafting Tab](#a-recipe-is-missing-from-a-players-crafting-tab).
 
 See [Change the recipe resolution mode]({% link crafting-systems/index.md %}#change-the-recipe-resolution-mode) and [Import & Export]({% link crafting-systems/import-export.md %}).
@@ -111,7 +117,7 @@ See [Crafting Checks]({% link checks/crafting.md %}).
 
 **Cause and fix:** The control appears only when all of these are true.
 
-1. The system's **Combination rule** is **By recipe**.
+1. The **How they combine** card is set to **By recipe**.
    Under **Apply all**, **Highest** and **Player picks** the system decides, so there is nothing for a recipe to choose.
    Change the rule on the **How they combine** card of **Checks** > **Crafting** > **Modifiers**.
 2. The system's modifier library has at least one modifier.
@@ -315,7 +321,7 @@ A component that already absorbed several items stays merged until you un-merge 
 1. Check what uses the merged component, because removing it rewrites the recipes that name it.
 2. Open the **Component catalogue** in the **World** section of the navigation rail and open the merged component's entry.
    On its **Systems using this component** card, choose **Remove from this system** for every crafting system that holds it.
-3. Delete the merged component's entry from the same screen.
+3. Choose **Delete entry** on the same screen and confirm.
    Removing a component from a system does not delete its entry, and the entry can be deleted only once no system holds the component.
    If you leave it, one of the items you import adopts it and the rest are left without an entry.
 4. Import the items again by dropping them or using the bulk import.
@@ -334,7 +340,6 @@ A component that already absorbed several items stays merged until you un-merge 
   The split is permanent, so restoring the entry later does not rejoin them.
   To undo an unwanted split, delete the extra component and restore the entry.
   Then drop the item onto the **Source identity** card of the original component's entry in the **Component catalogue** to link it.
-- Editing an item's name, image or description refreshes only the component linked to that item.
 
 See [Adding Components]({% link components/index.md %}#adding-components).
 
@@ -423,7 +428,7 @@ Some game systems use another type for some player characters, such as a robot s
 Find **Player Character Actor Types**, choose **Choose Actor Types**, tick the missing type, and choose **Save**.
 The change reaches every connected player at once.
 
-This setting only changes which actors those five lists offer.
+This setting only changes which actors those lists offer.
 It does not change who may craft or gather, which always depends on who owns the actor.
 The lists share the one setting, so adding a type for a vehicle or caravan travel actor also makes that type eligible as a party member.
 To avoid that, drag the actor onto the travel-actor panel instead, because a drop assigns any actor.
@@ -479,12 +484,11 @@ Using up only part of a stack is not affected.
 
 **Cause:** Another module vetoed the item's deletion, then deleted it itself a moment later.
 Fabricate was told the deletion was refused, so it stopped without granting anything.
-The Foundry Graph module is a known cause when a GM performs the attempt.
-Fabricate does not work around a module that changes how Foundry deletions behave.
+The Foundry Graph module is a known example when a GM performs the attempt.
 
 **Fix:**
 
-1. Disable the module that vetoes deletions while you craft or salvage in Fabricate, or remove it from the world.
+1. Disable the module that vetoes deletions, such as Foundry Graph, while you craft or salvage in Fabricate, or remove it from the world.
 2. If an attempt already removed an item without granting its results, grant the results by hand.
    Nothing is left in progress, and the next attempt runs normally.
 3. If the message appears with no such module, check the other two causes it names.
@@ -518,11 +522,10 @@ See [The Validation tab]({% link gathering/tasks.md %}#the-validation-tab) and [
 
 **Symptom:** Saving a gathering environment fails with an error saying it references an unknown realm.
 
-**Cause:** The environment still lists a realm that was deleted from the realm library.
-Deleting a realm now removes it from every environment that listed it, so this affects a world where a realm was deleted by an older Fabricate.
+**Cause:** An older Fabricate left a deleted realm on every environment that listed it, and one unknown realm makes every environment save fail.
 
-**Fix:** As the GM, save the environment again.
-A save removes the missing realm from every environment that carries it.
+**Fix:** Update Fabricate to the latest version, then as the GM save any environment.
+That save removes the missing realm from every environment that carries it.
 An environment left with no realm is no longer restricted to a realm, and it is not disabled or deleted.
 A party whose current-realm override named the deleted realm still shows **Unknown realm**, so clear that override on the party card.
 
