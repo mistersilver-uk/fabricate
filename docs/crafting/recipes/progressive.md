@@ -48,14 +48,14 @@ Any recipe or salvage that uses that component in a progressive result then uses
 
 1. Open **Component Rules**, select the component, and choose **Edit system rules**.
    You can also choose **Edit** on a stage in the recipe editor.
-2. In **This component's Progressive DC**, enter a whole number from 1 to 35.
+2. In **This component’s Progressive DC**, enter a whole number from 1 to 35.
    Enter 0 to clear it.
 3. Choose **Save rules**.
 
 To give many components the same difficulty, tick them in **Component Rules** and set **Progressive DC** in the bulk panel.
 A component with no difficulty is never produced as a progressive result.
 
-The card appears only while the crafting system resolves crafting, salvage or gathering progressively.
+The **This component’s Progressive DC** card appears only while the crafting system resolves crafting, salvage or gathering progressively.
 
 ## How the roll is spent
 

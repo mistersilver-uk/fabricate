@@ -27,6 +27,7 @@ Iterative mode uses the same switch, and [Iterative recipes]({% link crafting/re
 
 1. Open **Crafting** > **Recipes** and choose **New recipe**, as in [Create a Recipe]({% link crafting/recipes/index.md %}#create-a-recipe).
 2. On the **Overview** tab, choose **Multi-step** under **Step mode**.
+   Any ingredients, results and tools the recipe already has become step 1.
 3. Choose **Add step** and give each step a name and a description.
    Drag the steps into the order they are crafted.
    When the system uses time requirements, set each step's duration here too, or leave it at zero for an instant step.
@@ -43,11 +44,13 @@ In Simple mode, for example, every step has one ingredient set and one result se
 
 {: .warning }
 > Deleting a step deletes its ingredients, results and tools with it.
-> Switching the recipe back to **Single step** removes its extra steps and their names, descriptions and time requirements.
+> Switching the recipe back to **Single step** removes every step, with its name, description, time requirement, ingredients, results and tools.
+> The recipe goes back to the ingredients and results it had before you made it multi-step, so anything you added to step 1 since then is lost.
+> Global tools stay.
 > Fabricate asks you to confirm each, and neither can be undone.
 
 A recipe saves while a step is unfinished.
-A step with no result set at all is unfinished, and **Validation** reports it.
+A step with no ingredient set or no result set is unfinished, and **Validation** reports it.
 
 ### Example: Enchanted Armour
 
@@ -62,7 +65,9 @@ A three-step recipe for enchanted plate armour in Simple mode.
 ### Steps that produce nothing
 
 A step before the last does not have to produce anything.
-Leave its result set empty and the step still costs its materials, its tools, its time and its check.
+In a routed mode, choose **Add result set** for the step on the **Results** tab and leave it with no results.
+In Simple mode, add a result and remove it again, which leaves the step's result set empty.
+The step still costs its materials, its tools, its time and its check.
 The run moves on to the next step with nothing awarded.
 Use this for preparation work that has no item to show for it.
 The Results tab and the recipe browser then note that the step only advances the craft.
@@ -74,10 +79,12 @@ In Progressive mode every step must award results, because a stage is defined by
 ## Time requirements
 
 A step with a duration waits on world time.
-The crafter begins the step, which locks that step's choices, consumes its materials and starts the clock.
-When world time has passed the duration, the crafter completes the step.
-A crafter can set a run to complete its steps as time passes, and by default completes them by hand.
-A step with no duration is begun and finished in one action.
+The crafter begins the step with **Begin step**, which locks that step's choices, consumes its materials and starts the clock.
+The first step begins when the run starts.
+When world time has passed the duration, the crafter completes the step with **Complete stage**.
+By default the crafter completes each step by hand.
+A crafter can choose **Complete** under **When ready** so that steps finish as time passes, but a step that needs a roll or any other choice still waits for the crafter.
+A step with no duration is begun and resolved in one action, and so is every step while time requirements are off.
 
 Time requirements are on by default, and you can turn them off for the system.
 See [Time Requirements]({% link crafting-systems/index.md %}#time-requirements).
@@ -105,13 +112,14 @@ The other modes list the recipe differently.
 - **Routed by ingredients** lists the first step's ingredient options with a **Produces** row for the last step's result.
   A hint reminds players that the option they choose only decides what that step consumes.
 - **Routed by check** lists one outcome per check result, read from the last step, and has no single **Produces** row.
-- **Progressive** lists the first step's ingredients and result stages without per-step blocks.
+- **Progressive** shows only the first step's ingredients and result stages, with no per-step blocks.
 
 ## Turn multi-step recipes off
 
 Turning **Multi-step recipes** off deletes nothing.
 Fabricate asks you to confirm first when recipes would be affected.
 Each multi-step recipe keeps its steps but runs as one combined action, which crafts every step back to back with no stopping in between.
+Every step still uses its own materials and check and awards its own results.
 Any step durations are added together into a single wait.
 In the editor the recipe shows as single-step, its steps are read-only, and you edit its final results.
 In an Iterative system the recipes cannot be started until you turn the feature back on.
