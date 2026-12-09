@@ -23,7 +23,6 @@
 -->
 <script>
   import Button from '../../../components/Button.svelte';
-  import Chip from '../../../components/Chip.svelte';
   import Field from '../../../components/Field.svelte';
   import IconButton from '../../../components/IconButton.svelte';
   import Kicker from '../../../components/Kicker.svelte';
@@ -33,7 +32,7 @@
   import Stepper from '../../../components/Stepper.svelte';
   import { stepperLabels } from '../../../components/stepperLabels.js';
   import { arrayOrEmpty } from '../../../../../utils/scalars.js';
-  import { BAND_CHIP_TONES, bandToneFor } from '../checks/checkBandModel.js';
+  import { bandToneFor } from '../checks/checkBandModel.js';
   import { interpolate } from '../checks/checksCopy.js';
 
   import CounterRuleList from './CounterRuleList.svelte';
@@ -150,11 +149,15 @@
               data-iterative-effect-outcome={outcome.id}
               onChange={(on) => toggleOutcome(outcome.id, on)}
             />
-            <Chip
-              density="row"
-              tone={BAND_CHIP_TONES[bandToneFor(position, outcomes.length)] ?? 'neutral'}
-              >{outcome.name}</Chip
-            >
+            <span class="manager-iterative-outcome-name">
+              <span
+                class="manager-iterative-outcome-dot"
+                data-iterative-outcome-dot={outcome.id}
+                style={`--manager-outcome-dot: var(--fab-${bandToneFor(position, outcomes.length)});`}
+                aria-hidden="true"
+              ></span>
+              {outcome.name}
+            </span>
           </label>
         {/each}
         {#if ticked.length === 0}
@@ -185,6 +188,7 @@
         {#if compare}
           <Select
             size="inline"
+            class="manager-iterative-compare-op"
             ariaLabel={text('FABRICATE.Admin.Manager.Iterative.CompareOpLabel', 'Total comparison')}
             value={compare.op ?? null}
             options={counterOpOptions(text)}
@@ -316,6 +320,12 @@
     gap: var(--fab-space-3);
   }
 
+  /* The comparison keeps room for its longest phrase, "is at least", with air around it. */
+  .manager-iterative-when-line :global(.manager-iterative-compare-op),
+  .manager-iterative-when-line :global(.manager-iterative-compare-op button) {
+    min-width: 8rem;
+  }
+
   .manager-iterative-when-line {
     display: flex;
     flex-wrap: wrap;
@@ -323,13 +333,31 @@
     gap: var(--fab-space-2);
   }
 
-  /* The tick and its outcome chip, centred on one line: the library's label form is built for a
-     line of text and pads its label down, which would leave a chip below the box. */
+  /* The tick and its outcome, centred on one line: the library's label form is built for a line of
+     text and pads its label down, which would leave the name below the box. */
   .manager-iterative-outcome {
     display: inline-flex;
     align-items: center;
     gap: var(--fab-space-2);
     cursor: pointer;
+  }
+
+  /* The prototype's key: a 9px dot in the outcome's band tone, then its name as plain text. */
+  .manager-iterative-outcome-name {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--fab-space-chip);
+    color: var(--fab-text);
+    font-size: 11.5px;
+    font-weight: 500;
+  }
+
+  .manager-iterative-outcome-dot {
+    flex: 0 0 auto;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--manager-outcome-dot);
   }
 
   .manager-iterative-subheading {

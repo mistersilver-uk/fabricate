@@ -182,6 +182,7 @@
 {#snippet sourceStep(rule, change, describedBy = '')}
   <Select
     size="inline"
+    fill
     class="manager-iterative-rule-source"
     ariaLabel={text('FABRICATE.Admin.Manager.Iterative.RuleSourceLabel', 'Rule source')}
     value={ruleSourceKey(rule)}
@@ -219,6 +220,8 @@
   {:else}
     <Select
       size="inline"
+      fill
+      class="manager-iterative-rule-op"
       ariaLabel={text('FABRICATE.Admin.Manager.Iterative.RuleOpLabel', 'Comparison')}
       value={rule.op ?? null}
       options={opOptions}
@@ -326,7 +329,7 @@
     /* Up to three to a line, none narrower than a rule's whole chain, so no rule wraps. */
     grid-template-columns: repeat(
       auto-fill,
-      minmax(max(21rem, calc((100% - 2 * var(--fab-space-2)) / 3)), 1fr)
+      minmax(max(23rem, calc((100% - 2 * var(--fab-space-2)) / 3)), 1fr)
     );
     align-items: start;
   }
@@ -354,7 +357,24 @@
   /* The first select keeps room for a counter's whole name rather than clipping it. */
   .manager-iterative-rules :global(.manager-iterative-rule-source),
   .manager-iterative-rules :global(.manager-iterative-rule-source button) {
-    min-width: 8rem;
+    min-width: 10rem;
+  }
+
+  /* In a column the source and the comparison share whatever the box has to spare, so the chain
+     fills the card up to the cross; the stepper keeps its own width. */
+  .manager-iterative-rules-list.is-columns :global(.manager-iterative-rule-source),
+  .manager-iterative-rules-list.is-columns :global(.manager-iterative-rule-op) {
+    flex: 1 1 0;
+    width: auto;
+  }
+
+  .manager-iterative-rules-list.is-columns :global(.manager-iterative-rule-op),
+  .manager-iterative-rules-list.is-columns :global(.manager-iterative-rule-op button) {
+    min-width: 6rem;
+  }
+
+  .manager-iterative-rules-list.is-columns :global(.fab-stepper) {
+    flex: 0 0 auto;
   }
 
   .manager-iterative-rules-joiner {

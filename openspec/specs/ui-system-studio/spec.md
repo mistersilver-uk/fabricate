@@ -1726,7 +1726,7 @@ The count and the blocking notice count only critical issues, so a Crafting Acti
   The "+ Prerequisite" picker beside them searches the world library, lists only the entries not yet chosen with each entry's test, and adds the one picked at once; it is disabled once every entry is chosen.
 - The counter rules in "How it is taken" are each a bordered box like a cost row, up to three to a line and never narrower than a rule's whole chain, so none wraps; a narrow card has one to a line.
 - An effect's workpiece rules are drawn the same way, and its amount has no token buttons under it.
-  An effect's operation control, counter select and amount are all 34px, and each outcome tick is a 22px box with its outcome chip level with it on one line.
+  An effect's operation control, counter select and amount are all 34px, and each outcome tick is a 22px box with its outcome, a band-coloured dot and its name as plain text, level with it on one line.
   Availability rules come before Character Prerequisites.
   With none chosen, known or gone, it says anyone at the workbench can take the action, and with none in the world it offers "Manage prerequisites", which opens World › Character prerequisites.
   An id the world library no longer holds is never a picker token: it is a danger notice saying it is no longer a character prerequisite, with Remove, a picker change keeps it, and it counts in the blocking notice.

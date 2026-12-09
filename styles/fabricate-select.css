@@ -125,8 +125,9 @@
   max-width: 320px;
 }
 
-/* THE ROW. `align-items: flex-start` rather than the shared row's `center`, and that is the whole geometry of a ticked-and-hinted row: with a hint the row is two lines, and a centred tick would float between them instead of sitting on the line it marks. */
+/* THE ROW. `align-items: flex-start` rather than the shared row's `center`, and that is the whole geometry of a ticked-and-hinted row: with a hint the row is two lines, and a centred tick would float between them instead of sitting on the line it marks. `flex-shrink: 0` keeps a row its own height when the list overflows, so the list scrolls rather than squeezing a two-line row below its content and letting the hint spill into the row beneath. */
 .fabricate-select-popover .fabricate-select-option {
+  flex-shrink: 0;
   align-items: flex-start;
 }
 
