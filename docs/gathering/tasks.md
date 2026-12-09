@@ -27,6 +27,7 @@ The task is added to the library at once, named **New Gathering Task**, and sele
 6. On **Requirements**, set when it can be attempted and what it needs.
 7. Open **Validation** to see anything that blocks saving, then select **Save task**.
 You stay in the editor after saving.
+Adding the first component to a task that still has its default name renames the task "Gather" followed by the component name, so check the name before you save.
 
 {% include screenshot.html case="manager-gathering-task-editor-normal" caption="The Gathering Task editor, opened from the task browser, on its Overview tab." %}
 
@@ -55,7 +56,8 @@ A d100 task authors **drop rules** there instead.
 ## Set what a d100 task drops
 
 On **Results**, a d100 task lists its drop rules.
-Add a rule with **Add drop rule**, then drag a component from the **Components** browser onto a rule row to assign or replace its component.
+Add a rule with **Add drop rule**.
+Set a rule's component by dragging a component from the **Components** browser onto its row.
 Each rule has a drop chance from 0 to 100 and a **Count**.
 Select a rule to edit its chance, count and modifiers in the inspector beside the list.
 
@@ -64,7 +66,7 @@ Fabricate also refuses a rule that points at a component or item that no longer 
 
 The system's **Rewards** rule decides how many of the successful rules are awarded.
 The order of the rules is their rank, and the rank matters when **Rewards** is **Highest ranked successful drop** or **Limit successful drops**.
-The **Drop rank** column, with its move up and move down controls, appears only under **Highest ranked successful drop**.
+The **#** column, with its move up and move down controls, appears only under **Highest ranked successful drop**.
 See [Gathering Rules]({% link gathering/settings.md %}#gathering-rules).
 
 ### How a drop chance is worked out
@@ -86,9 +88,10 @@ The player sees each rule's current chance, and what makes it up, in the [Gather
 
 ## Set a task's result sets
 
-A Direct task needs exactly one result set, and the set needs at least one result.
+A Direct task has one result set, which is already there on **Results**, and it needs at least one result.
+Choose **Add item** and pick a component to add a result.
 A Check task needs one result set for each success outcome of the gathering check.
-Add a set with **Add result set**.
+Choose **Add result set**, name the set after an outcome, then choose **Add item** in it for each result.
 Each result has a component and an amount, and the amount can be **Fixed** or **Rolled**.
 See [Result Amounts]({% link crafting/recipes/index.md %}#result-amounts-fixed-or-rolled) for how a rolled amount is written and checked.
 
@@ -144,7 +147,7 @@ Choose **Save Anyway** to go ahead or **Keep Editing** to go back.
 
 ## Set stamina and nodes
 
-Two cards appear only when the matching limitation is switched on for the system.
+The **Stamina cost** card appears only when stamina is switched on for the system, and the **Resource node** card only becomes editable when resource nodes are switched on.
 See [Gathering Limitations]({% link gathering/settings.md %}#gathering-limitations) for the switches.
 
 - **Stamina cost** on **Requirements** holds a whole number, the **Cost per attempt**, spent once when the attempt starts.
@@ -194,18 +197,17 @@ For a worked example, see [Breakable Gathering Tools]({% link help/how-to/breaka
 
 Gathering tasks are immediate by default.
 The task editor has no field for a time requirement.
-A task that already carries one, for example one brought in from an imported world, runs as a timed attempt instead.
+A task that came in with an imported crafting system can carry one, and it then runs as a timed attempt instead.
 The attempt starts a run that finishes after that much world time, and the player collects it from the [Journal]({% link player-app/journal.md %}).
 Time requirements are separate from the stamina and node limits.
+Saving the task in the editor keeps it.
 
-## Failure feedback and visibility gates
+## Failure feedback
 
-Two further task settings exist in task data but have no field in the task editor.
-A task that already carries one still obeys it.
-
-- A **failure outcome** replaces the default failure message with custom text or runs a macro when an attempt fails.
-- A **visibility gate** hides the task from characters whose roll data does not meet a formula and threshold.
-See [Expressions]({% link expressions.md %}) for formula syntax.
+The task editor has no field for failure feedback.
+A task that came in with an imported crafting system can carry a failure outcome.
+It replaces the default failure message with custom text, or runs a macro, when an attempt fails.
+Saving the task in the editor keeps it.
 
 ## Legacy Progressive Tasks
 
@@ -234,6 +236,7 @@ These rows block saving.
 - A d100 task with no drop rule, or a drop rule that is incomplete.
 - A Direct task without exactly one result set, or a result set that is empty or incomplete.
 - A Check task whose success outcome does not have exactly one matching result set.
+- A Check task whose failure outcome has more than one matching result set, when the gathering check lets failures produce results.
 
 These rows warn.
 

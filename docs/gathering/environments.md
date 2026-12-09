@@ -33,6 +33,7 @@ An environment saves even while incomplete, but it can only be turned on once it
 If you leave with unsaved changes, Fabricate asks whether to **Save**, **Discard Changes** or **Keep Editing**.
 **Duplicate environment** copies an environment into a new draft.
 **Delete environment** also removes the active and past gathering runs that reference it.
+**Delete environment** becomes available once the environment has been saved.
 
 ## What you set on Overview
 
@@ -96,6 +97,7 @@ Neither mode can use a task or event that is switched off in its library.
 - **Automatic** includes every matching task and event.
 You can **Exclude** one, and you can **Force add** a non-matching one from the **Non-matching** section.
 A record you both force add and exclude stays out.
+Switching from manual to automatic never makes force added records available that you did not add in automatic mode.
 - **Manual** includes only what you add.
 It does not filter by biome or danger, so the **Tasks** and **Events** tabs show **Included in this environment** and **Available to add** only.
 Use **Add** to include a record and **Remove** to take it back out, and there is no Force add or Exclude.
@@ -139,7 +141,7 @@ See [Gathering Rules]({% link gathering/settings.md %}#gathering-rules).
 The **Validation** tab lists what is missing.
 You can save an environment that is off with any of these open, but this one stops it being turned on.
 
-- The environment composes no task.
+- The environment composes no task, or every task it composes is waiting on the current weather or time of day.
 
 These only warn.
 
