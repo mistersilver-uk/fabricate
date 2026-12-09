@@ -32,7 +32,8 @@ You need Gathering turned on for the crafting system first, because the switch a
 1. Open **System Overview** and go to the **Settings** tab.
 2. Under **Optional features**, turn on **Travel & Realms**.
 
-The system's environment editor now shows a **Realms** field, and the **Current realm override** on each party card becomes available for that system.
+The system's environment editor now shows a **Realms** field.
+The **Current realm override** on party cards can be set while a system with **Travel & Realms** on is selected, and a party has one override that applies in every crafting system.
 Realms are shared by every crafting system that turns this on, so you author them once under World > Realms & travel.
 
 While **Travel & Realms** is off for a system, every one of its environments is available wherever the party is.
@@ -62,7 +63,7 @@ Wherever that actor's token stands, the party is in the linked realm.
 The override wins over the map, and **Auto** hands the party back to the travel actor.
 
 See [Setting A Party's Current Realm]({% link world/parties.md %}#setting-a-partys-current-realm) for the steps.
-A character in no enabled party, or in a party whose travel actor stands outside every linked region, has no current realm.
+A character in no enabled party, a party with no travel actor and no override, or a party whose travel actor stands outside every linked region, has no current realm.
 
 ## How availability is decided
 
@@ -115,5 +116,6 @@ See [Realms, Parties, And Location]({% link api/index.md %}#realms-parties-and-l
 
 The realm library, its reveal mode and each realm's map links are world data, so every crafting-system export carries them.
 On import, a world with no realms adopts the whole library.
-A world that already has realms only gains the realms it lacked, never replaces one, and keeps its own reveal mode.
-See [Import & Export]({% link crafting-systems/import-export.md %}) for the rest of what an export carries.
+A world that already has realms only gains the realms it lacked, never replaces one, and keeps its own reveal mode and its own map links.
+Map links that point at a scene or region your world does not have are kept and listed in the import report, so relink those realms on [Map Region Links]({% link world/travel/map-region-links.md %}).
+See [Import & Export]({% link crafting-systems/import-export.md %}#how-unresolved-references-are-handled) for the report and the rest of what an export carries.

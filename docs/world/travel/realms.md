@@ -22,7 +22,7 @@ See [Realms & travel]({% link world/travel/index.md %}) for how realms decide wh
 1. Open World > Realms & travel > Realms.
 2. Select **Create realm**.
 A realm called **New realm** appears in the list and is selected.
-3. In the inspector on the right, type the new name in **Realm name**.
+3. In the inspector on the right, type the new name in **Realm name** and press Enter.
 
 Use the search field above the list to find a realm once the library grows.
 
@@ -44,7 +44,7 @@ When environments or party overrides still use the realm, the confirmation says 
 - The realm is removed from every environment that listed it.
 An environment left with no realms is no longer limited to a realm, and it is not disabled or deleted.
 - A party whose override named the realm keeps it and shows **Unknown realm**.
-Clear the override from the party card to repair it.
+That party has no current realm, and does not fall back to its travel actor, until you clear the override from the party card.
 
 If environments will not save after a realm was deleted, see [Environments will not save after a realm was deleted]({% link help/troubleshooting.md %}#environments-will-not-save-after-a-realm-was-deleted).
 
@@ -60,6 +60,6 @@ That happens on [Map Region Links]({% link world/travel/map-region-links.md %}).
 The Realms page creates, renames and deletes realms and sets their environments.
 A realm's description, image, biomes, secret flag and disabled flag are set through the API, and so are the world's reveal mode and modifier visibility.
 A realm marked secret is hidden from players until their character discovers it (see [Secret realms and discovery]({% link world/travel/index.md %}#secret-realms-and-discovery)).
-A realm marked disabled shows a **Disabled** chip and still works as a destination.
+A realm marked disabled shows a **Disabled** chip, and a GM override can still pick it.
 Realm modifiers, which would change event chance, yields and similar values by realm, are planned and not yet available.
 See [API]({% link world/travel/index.md %}#api) for what macros can do.

@@ -18,9 +18,9 @@ A Scene Region is a shape drawn on a scene, and a realm is the place Fabricate g
 
 ## Link a region to a realm
 
-1. Make the scene you want the active scene.
+1. Open the scene you want in Foundry, so it is the scene you are viewing.
 2. Open World > Realms & travel > Map Region Links.
-The page lists the regions of the active scene.
+The page lists the regions of that scene.
 3. On a region's row, open the realm picker and choose a realm.
 Choose **Not linked** to remove the link.
 4. Repeat for each region.
@@ -34,9 +34,10 @@ Draw regions with Foundry's own region tools, since this page cannot create them
 ## Check the link
 
 Select a region's row to see, in the inspector, its linked realm and the parties whose travel actors are inside it.
-Fabricate does not need the scene to be active at play time, because it checks the travel actor's token on whichever scene it stands.
+Deleting a realm removes its links, so its regions read **Not linked** again.
+Fabricate does not need the scene to be open at play time, because it checks the travel actor's token on whichever scene it stands.
 
-{% include screenshot.html case="manager-world-travel-map-normal" caption="Map Region Links, pairing one of the active scene's regions with a realm." %}
+{% include screenshot.html case="manager-world-travel-map-normal" caption="Map Region Links, pairing one of the scene's regions with a realm." %}
 
 ## What the links do
 
