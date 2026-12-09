@@ -28,6 +28,8 @@ Each environment belongs to one crafting system and stores:
 | **Danger Level**   | Optional single danger ceiling used to match reusable events                                                              |
 | **Scene**          | Optional scene gate for environments tied to a specific scene, linked from the Linked scene card on the Overview tab      |
 
+{% include screenshot.html case="manager-environment-edit-placeholder" caption="The environment editor's Overview tab, where these fields are set." %}
+
 {: .note }
 
 > **Biomes** and **Danger Level** above are the composition match tags.
