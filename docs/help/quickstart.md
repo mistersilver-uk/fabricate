@@ -72,12 +72,14 @@ Each item you drop appears in the list.
    Set how many the recipe needs.
 5. On the **Results** tab, choose **Result**, then **Component**, and pick the component the recipe makes.
 6. Choose **Save recipe**.
-7. Back on the **Overview** tab, turn on **Enabled**.
+   Fabricate returns you to the recipe list.
+7. Turn on the switch on your recipe's row.
 
 {% include screenshot.html case="manager-recipes-normal" %}
 
 A new recipe starts disabled, so players cannot craft it until you enable it.
-If **Enabled** is dimmed, the **Validation** tab lists what the recipe still needs.
+If the recipe will not turn on, reopen it.
+Its **Validation** tab lists what the recipe still needs.
 
 ## Let players see the recipe
 
