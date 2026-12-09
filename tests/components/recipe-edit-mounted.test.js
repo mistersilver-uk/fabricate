@@ -4452,6 +4452,36 @@ describe('RecipeEditView (mounted)', () => {
     editHarness.remount();
   });
 
+  it('keeps a reopened recipe-wide any-one-of group when a single Tool is added beside it', async () => {
+    const group = { id: 'tool-group-1', toolIds: ['tool-tongs', 'tool-pliers'] };
+    const patches = [];
+    const target = await editHarness.mount(
+      identityProps({
+        recipe: { ...RECIPE, toolIds: [], toolAlternatives: [group] },
+        toolsLibrary: [
+          ...TOOLS_LIBRARY,
+          { id: 'tool-tongs', label: 'Tongs', componentId: 'cmp-tongs' },
+          { id: 'tool-pliers', label: 'Pliers', componentId: 'cmp-pliers' },
+        ],
+        onUpdateRecipe: (patch) => {
+          patches.push(patch);
+        },
+      })
+    );
+    clickTab(target, 'tools');
+    await flushRender();
+    target.querySelector('[data-recipe-section="tools"] [data-recipe-add="tool"]').click();
+    await flushRender();
+    await searchTools(target, 'a');
+    [...document.querySelectorAll('[data-recipe-option-suggestion]')]
+      .find((option) => /Hammer/.test(option.textContent))
+      .click();
+    await flushRender();
+    assert.deepEqual(patches.at(-1).toolIds, ['tool-hammer']);
+    assert.deepEqual(patches.at(-1).toolAlternatives, [group], 'the group is written back whole');
+    editHarness.remount();
+  });
+
   it('renders a selected recipe-level tool as a removable row that calls onUpdateRecipe', async () => {
     const patches = [];
     const target = await editHarness.mount(

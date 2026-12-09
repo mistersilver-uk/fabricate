@@ -34,7 +34,7 @@ const chipCase = (id, label, iterative, chip) =>
     label,
     scenario: 'list',
     iterative,
-    expectSelector: `${TOP_BAR}:has([data-world-clock]) ${chip}`,
+    expectSelector: `${TOP_BAR}:has(> [data-world-clock]) ${chip}`,
   });
 
 /** The card frames: the `cards` scenario over a supply state, scrolled to the card it names. */
@@ -106,7 +106,7 @@ const SUPPLY_CASES = [
     label: 'crafting sessions with no workpiece begun',
     scenario: 'no-workpiece',
     iterative: 'supply',
-    expectSelector: `${TOP_BAR}:has([data-world-clock]) [data-iterative-supply="lab-ironworks"][data-iterative-supply-next]`,
+    expectSelector: `${TOP_BAR}:has(> [data-world-clock]) [data-iterative-supply="lab-ironworks"][data-iterative-supply-next]`,
   }),
   // Two chips and the clock in the narrow window: the cluster wraps rather than crowd the actor.
   supplyCase({

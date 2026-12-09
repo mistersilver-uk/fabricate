@@ -120,12 +120,16 @@
     rule.statusIds[0] === statusId;
   const tied = $derived(allRules.filter(tie));
   const rules = $derived(allRules.filter((rule) => !tie(rule)));
+  // Inside a Status the rules all hold, unless a stored list says Any: then it reads Any and its
+  // switch shows, so the row never claims All over a list the engine combines as Any.
+  const storedAny = $derived(when.combine === 'any');
+  const combine = $derived(statusId && !storedAny ? 'all' : (when.combine ?? 'all'));
   // The summary counts only the rules the GM sees, never the implied tie.
   const sentence = $derived(
     unreadable
       ? null
       : actionAdjustmentSentence(
-          { ...entry, when: { ...when, rules, combine: statusId ? 'all' : when.combine } },
+          { ...entry, when: { ...when, rules, combine } },
           { counters, actions, categories }
         )
   );
@@ -136,7 +140,7 @@
 
   function writeWhen({ rules: next, combine }) {
     onUpdate({
-      when: { combine: statusId ? 'all' : combine, rules: [...tied, ...next] },
+      when: { combine: statusId && !storedAny ? 'all' : combine, rules: [...tied, ...next] },
     });
   }
 </script>
@@ -256,9 +260,9 @@
         {rules}
         boxed
         columns
-        combine={statusId ? 'all' : (when.combine ?? 'all')}
-        combineControl={!statusId}
-        joiner={statusId ? 'and' : ''}
+        {combine}
+        combineControl={!statusId || storedAny}
+        joiner={statusId && !storedAny ? 'and' : ''}
         counterSources={counters}
         {actions}
         statuses={statusId ? [] : statuses}

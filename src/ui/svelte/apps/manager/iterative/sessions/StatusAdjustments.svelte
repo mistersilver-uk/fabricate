@@ -16,14 +16,14 @@
   | `circumstances` / `circumstancesOn` | `{ id, label }[]` / boolean | `null` / `false` | as `ActionAdjustmentRowBody` takes them |
   | `marksOf(id)` | function → `{ code, severity }[]` | `() => []` | one adjustment's readiness marks |
   | `text` | the shell's localizer | — | `(key, fallback)` |
-  | `onAdd()` | async function → new id or falsy | — | the add |
+  | `onAdd(statusId)` | async function → new id or falsy | — | adds one this Status owns, in one write |
   | `onUpdate(id, patch)` | function | no-op | writes an Action Adjustment |
   | `onDelete(id)` | async function → boolean | — | deletes an Action Adjustment |
 
   Invariants:
   - Every adjustment is open, so a faulted one is never hidden.
-  - A new adjustment is seeded with the "Active status includes this status" rule, which the row
-    neither shows nor offers, and its first control takes focus once it is in `entries`.
+  - A new adjustment is written with the "Active status includes this status" rule in the one add,
+    which the row neither shows nor offers, and its first control takes focus once in `entries`.
   - Deleting an adjustment asks nothing, because nothing else names it; focus returns to the Add.
 -->
 <script>
@@ -71,11 +71,8 @@
   });
 
   async function add() {
-    const id = await onAdd();
+    const id = await onAdd(status.id);
     if (!id) return;
-    await onUpdate(id, {
-      when: { combine: 'all', rules: [{ source: 'status', op: 'in', statusIds: [status.id] }] },
-    });
     pendingId = id;
   }
 

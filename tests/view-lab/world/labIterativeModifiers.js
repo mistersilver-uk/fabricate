@@ -30,7 +30,10 @@ const inRoaring = (library) => ({
     ...entry,
     when: {
       combine: 'all',
-      rules: [{ source: 'status', op: 'in', statusIds: ['roaring'] }, ...(entry.when?.rules ?? [])],
+      rules: [
+        { source: 'status', op: 'in', statusIds: ['roaring'] },
+        ...(entry.when?.rules ?? []).filter((rule) => rule?.source !== 'status'),
+      ],
     },
   })),
 });

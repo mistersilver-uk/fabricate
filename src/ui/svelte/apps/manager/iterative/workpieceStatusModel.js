@@ -3,6 +3,7 @@
  * functions over the iterative library.
  */
 import { statusReads } from '../../../../../systems/iterative/workpieceStatusPhase.js';
+import { adjustmentAppliesWhile } from '../../../../../systems/normalize/iterativeAdjustments.js';
 import { arrayOrEmpty } from '../../../../../utils/scalars.js';
 
 import {
@@ -70,13 +71,6 @@ export function statusUses(library, recipes, id) {
   };
 }
 
-/** Whether `entry`'s While rules say Status `id` is active, which is what ties an Action Adjustment to it. */
-const appliesWhileActive = (entry, id) =>
-  arrayOrEmpty(entry?.when?.rules).some(
-    (rule) =>
-      rule?.source === 'status' && rule.op !== 'notIn' && arrayOrEmpty(rule.statusIds).includes(id)
-  );
-
 /**
  * Maps each Status id to the Action Adjustments whose While rules say it is active, each in library
  * order and under the FIRST such status in the Statuses' order, so none is drawn twice. An
@@ -86,7 +80,7 @@ const appliesWhileActive = (entry, id) =>
 export function adjustmentsByStatus(statuses, adjustments) {
   const byStatus = new Map(arrayOrEmpty(statuses).map((status) => [status.id, []]));
   for (const entry of arrayOrEmpty(adjustments)) {
-    const owner = arrayOrEmpty(statuses).find((status) => appliesWhileActive(entry, status.id));
+    const owner = arrayOrEmpty(statuses).find((status) => adjustmentAppliesWhile(entry, status.id));
     if (owner) byStatus.get(owner.id).push(entry);
   }
   return byStatus;

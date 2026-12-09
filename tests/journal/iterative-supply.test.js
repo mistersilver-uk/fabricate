@@ -169,6 +169,18 @@ describe('actorSupplies, the character’s supply per iterative system', () => {
     assert.deepEqual(read([iron], null), []);
     assert.deepEqual(read(undefined), []);
   });
+
+  test('hands out a copy of the stored entry, never the flag’s own object', () => {
+    const stored = { available: 2, accruedThrough: 100 };
+    const actor = {
+      getFlag: (_scope, key) => (key.endsWith('sessionSupply') ? { iron: stored } : null),
+    };
+    const [supply] = actorSupplies({ actor, systems: [iron], toSeconds: () => 8 * HOUR });
+    assert.deepEqual(supply.entry, stored);
+    assert.notEqual(supply.entry, stored);
+    supply.entry.available = 99;
+    assert.equal(stored.available, 2, 'a caller’s edit never reaches the document');
+  });
 });
 
 describe('timeLeftText, to the nearest whole unit the span’s size picks', () => {
@@ -198,6 +210,11 @@ describe('timeLeftText, to the nearest whole unit the span’s size picks', () =
       assert.equal(timeLeftText(seconds, localize), text);
     });
   }
+
+  test('reads at least one second for no time or a past moment', () => {
+    assert.equal(timeLeftText(0, localize), timeLeftText(1, localize));
+    assert.equal(timeLeftText(-30, localize), timeLeftText(1, localize));
+  });
 
   test('a day is the calendar’s own when one is given', () => {
     assert.equal(timeLeftText(10 * HOUR, localize, 10 * HOUR), '1 day');

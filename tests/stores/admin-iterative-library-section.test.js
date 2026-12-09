@@ -972,6 +972,19 @@ describe('the iterative library section: Action Adjustments', () => {
     });
   });
 
+  it('adds one a Status owns in the one write, and refuses a status the library lacks', async () => {
+    const statuses = [{ id: 'roaring', label: 'Roaring', maxStacks: 1 }];
+    const { section, calls } = harness({ iterative: { ...LIBRARY, statuses } });
+    assert.equal(await section.addActionAdjustment('roaring'), 'actionAdjustment');
+    assert.equal(calls.updates.length, 1, 'one write');
+    assert.deepEqual(lastWrite(calls).actionAdjustments[0].when, {
+      combine: 'all',
+      rules: [{ source: 'status', op: 'in', statusIds: ['roaring'] }],
+    });
+    assert.equal(await section.addActionAdjustment('ghost'), false);
+    assert.equal(calls.updates.length, 1, 'nothing written for an unknown status');
+  });
+
   it('writes every key, forwarding the whole library and keeping the id', async () => {
     const { section, calls } = harness({ iterative: WITH_MODIFIERS });
     const when = {

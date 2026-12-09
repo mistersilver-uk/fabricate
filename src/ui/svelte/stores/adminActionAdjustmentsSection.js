@@ -72,10 +72,16 @@ function patchedEntryOf(library, key, id, patch) {
   };
 }
 
-/** The library with an unnamed Action Adjustment adding 0 to every cost, so it changes nothing until edited; its `value` is its id. */
-export function addedAdjustment(library) {
+/**
+ * The library with an unnamed Action Adjustment adding 0 to every cost, so it changes nothing until
+ * edited; its `value` is its id. Given `statusId`, it is written owned by that Status in the same
+ * write, so a refused second write can never leave one no Status owns.
+ */
+export function addedAdjustment(library, statusId = null) {
   const list = listOf(library, 'actionAdjustments');
   if (!list) return null;
+  if (statusId !== null && !holds(library.statuses, statusId)) return null;
+  const rules = statusId === null ? [] : [{ source: 'status', op: 'in', statusIds: [statusId] }];
   const entry = {
     id: deriveIterativeId('', 'actionAdjustment', idsOf(list)),
     name: '',
@@ -84,7 +90,7 @@ export function addedAdjustment(library) {
     counterId: null,
     from: { kind: 'all' },
     amount: '0',
-    when: { combine: 'all', rules: [] },
+    when: { combine: 'all', rules },
   };
   return { library: { ...library, actionAdjustments: [...list, entry] }, value: entry.id };
 }
@@ -98,8 +104,9 @@ export const updatedAdjustment = (library, id, patch) =>
 /** The Action Adjustments writers over the section's `commit`. */
 export function actionAdjustmentWriters(commit) {
   return {
-    /** Adds an unnamed Action Adjustment that changes nothing; answers its id. */
-    addActionAdjustment: () => commit(addedAdjustment),
+    /** Adds an unnamed Action Adjustment that changes nothing, owned by `statusId`; answers its id. */
+    addActionAdjustment: (statusId = null) =>
+      commit((library) => addedAdjustment(library, statusId)),
     updateActionAdjustment: (id, patch) =>
       commit((library) => updatedAdjustment(library, id, patch ?? {})),
     reorderActionAdjustments: (from, to) =>

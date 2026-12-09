@@ -112,7 +112,8 @@ export function toolMatchesItem(recipe, deps, tool, item) {
   return matchComponentByName(
     item,
     { name: fallbackName, id: tool.id },
-    { caseSensitive: false, systemId: recipe?.craftingSystemId }
+    // A Tool alone folds typography, so a held "Smith's hammer" is the "Smith’s hammer" Tool.
+    { caseSensitive: false, fold: true, systemId: recipe?.craftingSystemId }
   );
 }
 

@@ -1,10 +1,11 @@
-// ratchet-exempt(file-size): the any-one-of Tool groups resolve to stand-in Tools at the one seam that lists a scope's Tools and answers their states; the grouping logic itself lives in models/toolAlternatives.js.
+// ratchet-exempt(file-size): getToolsForSet and _buildToolStates are the one seam that lists a scope's Tools and answers their states, so the any-one-of groups must join there; their logic and naming live in models/toolAlternatives.js, leaving only the calls here.
 import { isSafeFlagKeySegment } from '../config/flags.js';
 import { SETTING_KEYS } from '../config/settings.js';
 import { matchGatheringTools, classifyGatheringToolStates } from '../gatheringToolRuntime.js';
 import { DEFAULT_RECIPE_IMAGE, Recipe } from '../models/Recipe.js';
 import {
   alternativesOf,
+  linkedToolLook,
   toolAlternativeStandIns,
   toolStatesWithAlternatives,
 } from '../models/toolAlternatives.js';
@@ -1352,14 +1353,10 @@ export class RecipeManager {
             : []),
         ],
         library,
-        {
-          nameOf: (tool) =>
-            String(tool?.label || tool?.name || '').trim() ||
-            (tool?.componentId ? this.resolveComponentName(recipe, tool.componentId) : tool?.id),
-          imgOf: (tool) =>
-            tool?.img ||
-            (tool?.componentId ? this.resolveComponentImg(recipe, tool.componentId) : null),
-        }
+        linkedToolLook(
+          (componentId) => this.resolveComponentName(recipe, componentId),
+          (componentId) => this.resolveComponentImg(recipe, componentId)
+        )
       )
     );
     return tools;

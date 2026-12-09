@@ -9,7 +9,7 @@ import {
   readSupplyPolicy,
   supplyView,
 } from '../../../systems/iterative/sessionSupply.js';
-import { arrayOrEmpty } from '../../../utils/scalars.js';
+import { arrayOrEmpty, cloneJson } from '../../../utils/scalars.js';
 
 const K = Object.freeze({
   countOne: 'FABRICATE.App.Journal.Iterative.Supply.CountOne',
@@ -172,7 +172,8 @@ export function supplyCaption(view, localize) {
 
 /**
  * `{ systemId, systemName, policy, entry, derived }`: the actor's supply for the run's system;
- * `toSeconds` reads the policy's period.
+ * `toSeconds` reads the policy's period. `entry` is a copy, since a flag read hands out the
+ * document's own object and this reaches the public facade.
  */
 export function supplyOf({ systemId, actor, system, toSeconds }) {
   const { raw, derived } = actor
@@ -182,7 +183,7 @@ export function supplyOf({ systemId, actor, system, toSeconds }) {
     systemId,
     systemName: system?.name ?? systemId,
     policy: readSupplyPolicy(system?.iterative, toSeconds),
-    entry: raw,
+    entry: cloneJson(raw),
     derived,
   };
 }

@@ -211,7 +211,7 @@ describe('a step’s Circumstances in this step', () => {
     assert.ok(!noneFault(), 'All allows whatever is added later');
   });
 
-  it('offers no Session number or Previous action source to Ends when', async () => {
+  it('offers no Session number, Previous action or Circumstance source to Ends when, even while on', async () => {
     const heat = { source: 'counter', counterId: 'heat', op: '>=', value: 2 };
     await mountStep({ success: [heat] }, { multi: true, stepNumber: 2 });
     openSelectPanel(target, '[data-iterative-step-end="success"] [data-counter-rule-source]');
@@ -220,5 +220,6 @@ describe('a step’s Circumstances in this step', () => {
     ].map((option) => option.getAttribute('data-popover-option'));
     assert.ok(offered.includes('counter:heat') || offered.length > 0, 'the panel opened');
     assert.ok(!offered.includes('previousAction') && !offered.includes('sessionCount'));
+    assert.ok(!offered.includes('circumstance'));
   });
 });

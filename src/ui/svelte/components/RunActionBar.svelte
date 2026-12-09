@@ -250,8 +250,7 @@
 
   /* An irreversible control ends the single control line: the run's other controls read left to
      right and it is the end of that sentence. The bar's `justify-content: flex-end` places the whole
-     line, so no control carries an auto margin: one on the begin decision alone pushed it away from
-     Cancel, which stayed at the start of the row. */
+     line, so no control carries an auto margin. */
 
   /* A callout UNDER the controls. It carries a long, localizable sentence, so it must never
      participate in sizing the control row — `flex-basis: 100%` puts it on its own line at every

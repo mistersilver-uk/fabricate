@@ -28,6 +28,37 @@ import {
 export const ADJUSTMENT_OPS = Object.freeze(['add', 'subtract', 'multiply']);
 export const ADJUSTMENT_TARGETS = Object.freeze(['cost', 'increase', 'reduction']);
 
+/**
+ * Whether a While rule of `entry` says Status `id` is active, which is what ties an Action
+ * Adjustment to that status. A `notIn` rule ties it to none.
+ */
+export const adjustmentAppliesWhile = (entry, id) =>
+  arrayOrEmpty(entry?.when?.rules).some(
+    (rule) =>
+      rule?.source === 'status' && rule.op !== 'notIn' && arrayOrEmpty(rule.statusIds).includes(id)
+  );
+
+/**
+ * Whether a Status owns `entry`: a While rule says one is active, one of `statusIds` when given.
+ * An adjustment no Status owns applies to no attempt, raises nothing and counts nowhere, since
+ * there is no adjustment that applies to every action.
+ */
+export const adjustmentStatusOwned = (entry, statusIds = null) =>
+  arrayOrEmpty(entry?.when?.rules).some(
+    (rule) =>
+      rule?.source === 'status' &&
+      rule.op !== 'notIn' &&
+      arrayOrEmpty(rule.statusIds).some((id) => statusIds === null || statusIds.has(id))
+  );
+
+/** The library's Action Adjustments a Status it holds owns, in library order. */
+export function ownedActionAdjustments(library) {
+  const statusIds = new Set(arrayOrEmpty(library?.statuses).map((status) => status?.id));
+  return arrayOrEmpty(library?.actionAdjustments).filter((entry) =>
+    adjustmentStatusOwned(entry, statusIds)
+  );
+}
+
 const ADJUSTMENT_KEYS = Object.freeze([
   'id',
   'name',

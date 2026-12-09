@@ -313,8 +313,8 @@ function circumstancesCases() {
       state: 'circumstancesOn',
       steps: ['Crafting'],
       expectView: 'recipes',
-      // Three circumstances and Ironworks' one Action Adjustment.
-      expectSelector: '[id="manager-crafting-nav-sessions"] .manager-nav-count:text-is("4")',
+      // Three circumstances, Ironworks' Kindled status and the one Action Adjustment it owns.
+      expectSelector: '[id="manager-crafting-nav-sessions"] .manager-nav-count:text-is("5")',
     }),
     iterativeCase({
       id: 'manager-system-edit-validation-circumstances',
@@ -561,8 +561,8 @@ function modifiersCases() {
       state: 'modifiers',
       steps: ['Crafting'],
       expectView: 'recipes',
-      // Two Action Adjustments.
-      expectSelector: '[id="manager-crafting-nav-sessions"] .manager-nav-count:text-is("2")',
+      // The Roaring status and the two Action Adjustments it owns.
+      expectSelector: '[id="manager-crafting-nav-sessions"] .manager-nav-count:text-is("3")',
     }),
     iterativeCase({
       id: 'manager-iterative-validation-modifiers',

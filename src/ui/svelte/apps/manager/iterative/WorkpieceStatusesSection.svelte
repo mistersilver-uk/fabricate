@@ -21,7 +21,7 @@
   | `onUpdate(id, patch)` | function | no-op | writes a status |
   | `onReorder(from, to)` | function | no-op | moves a status |
   | `onDelete(status, uses)` | async function → boolean | — | confirms with `uses`, then deletes |
-  | `onAddAdjustment()` / `onUpdateAdjustment(id, patch)` / `onDeleteAdjustment(id)` | functions | — | the adjustments' writes |
+  | `onAddAdjustment(statusId)` / `onUpdateAdjustment(id, patch)` / `onDeleteAdjustment(id)` | functions | — | the adjustments' writes |
   | `text` | the shell's localizer | — | `(key, fallback)` |
 
   Invariants:

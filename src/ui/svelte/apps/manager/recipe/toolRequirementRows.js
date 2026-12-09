@@ -5,6 +5,8 @@
  * `{ [key]: blankCount }` map the tab holds) carries it: the key of a group, of a single Tool
  * (`single:<id>`), or of a brand-new row (`new:<n>`).
  */
+import { alternativesOf } from '../../../../../models/toolAlternatives.js';
+
 const SINGLE = 'single:';
 const NEW = 'new:';
 
@@ -13,16 +15,15 @@ const blanks = (count) => Array.from({ length: Math.max(0, count ?? 0) }, () => 
 const toolIdOf = (option) => option?.match?.toolId || null;
 
 const singlesOf = (scope) => (Array.isArray(scope?.toolIds) ? scope.toolIds : []);
-const groupsOf = (scope) => (Array.isArray(scope?.toolAlternatives) ? scope.toolAlternatives : []);
 
 /** Every Tool id the scope names, in a single or a group. */
 export const usedToolIds = (scope) =>
-  new Set([...singlesOf(scope), ...groupsOf(scope).flatMap((group) => group.toolIds ?? [])]);
+  new Set([...singlesOf(scope), ...alternativesOf(scope).flatMap((group) => group.toolIds ?? [])]);
 
 /** The scope's requirements as `ChoiceGroup` groups: any-one-of groups, singles, then rows being named. */
 export function toolRequirementGroups(scope, pending = {}) {
   return [
-    ...groupsOf(scope).map((group) => ({
+    ...alternativesOf(scope).map((group) => ({
       id: group.id,
       options: [...(group.toolIds ?? []).map(optionOf), ...blanks(pending[group.id])],
     })),
@@ -55,7 +56,7 @@ export function editToolRequirement(scope, pending, id, next, mintId) {
   const named = [...new Set(options.map(toolIdOf).filter(Boolean))];
   const blankCount = options.filter((option) => !toolIdOf(option)).length;
   const singles = [...singlesOf(scope)];
-  const groups = groupsOf(scope).map((group) => ({ ...group, toolIds: [...group.toolIds] }));
+  const groups = alternativesOf(scope).map((group) => ({ ...group, toolIds: [...group.toolIds] }));
   const wasSingle = id.startsWith(SINGLE);
   const singleAt = wasSingle ? singles.indexOf(id.slice(SINGLE.length)) : -1;
   const groupAt = groups.findIndex((group) => group.id === id);

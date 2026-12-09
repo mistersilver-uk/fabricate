@@ -252,8 +252,9 @@ export function resolveToolForItem(item, tools, systemId) {
 /**
  * Whether `item` durably belongs to a DIFFERENT live definition than `tool`: it resolves to another
  * Tool of the system, or its stamped `componentId` names a Component other than the one `tool` is
- * linked to, unless the item is also a source of `tool`. A stamp that resolves to nothing, a deleted Tool or Component, is no claim. The name
- * fallback consults this so a display name never overrides what an item is stamped as.
+ * linked to, unless the item is also a source of `tool`. A stamp that resolves to nothing, a
+ * deleted Tool or Component, is no claim. The name fallback consults this so a display name never
+ * overrides what an item is stamped as.
  */
 export function itemBelongsToAnotherDefinition(item, tool, tools, systemId, components = []) {
   if (!item || typeof item !== 'object' || !tool) return false;

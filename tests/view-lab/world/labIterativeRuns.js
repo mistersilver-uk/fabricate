@@ -859,7 +859,7 @@ function startRules(run) {
   return run;
 }
 
-/** `run` with Bellows, a Modifier adding 1 to Stoke's heat gain. */
+/** `run` with Bellows, a Modifier adding 1 to Stoke's heat gain while Kindled is active. */
 function adjusted(run) {
   const bellows = {
     id: 'bellows',
@@ -869,9 +869,12 @@ function adjusted(run) {
     counterId: 'heat',
     from: { kind: 'action', actionId: 'stoke' },
     amount: '1',
-    when: { combine: 'all', rules: [] },
+    when: { combine: 'all', rules: [{ source: 'status', op: 'in', statusIds: ['kindled'] }] },
   };
-  run.termsSnapshot.iterative.actionAdjustments = [bellows];
+  const terms = run.termsSnapshot.iterative;
+  terms.actionAdjustments = [bellows];
+  const statuses = (terms.statuses ?? []).filter((status) => status.id !== 'kindled');
+  terms.statuses = [...statuses, { id: 'kindled', label: 'Kindled', maxStacks: 1 }];
   return run;
 }
 
@@ -900,7 +903,15 @@ const REQUIREMENT_SCENARIOS = {
   },
   'iterative-adjusted': {
     runId: 'iw-run-longsword',
-    build: (c) => only(adjusted(longsword(c, 'iw-run-longsword', READY))),
+    build: (c) =>
+      only(
+        adjusted(
+          longsword(c, 'iw-run-longsword', {
+            ...READY,
+            statuses: [{ statusId: 'kindled', remaining: null, stacks: 1 }],
+          })
+        )
+      ),
   },
 };
 

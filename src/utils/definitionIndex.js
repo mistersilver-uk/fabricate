@@ -8,8 +8,9 @@
 import { getItemMatchUuids } from './sourceReferenceUnion.js';
 
 /**
- * The key a case-insensitive NAME fallback compares by: the last-resort tier that matches an owned
- * item to a Component or Tool once every durable link and source reference has missed.
+ * The key the Tool NAME fallback compares by: the last-resort tier that matches an owned item to a
+ * Tool once every durable link and source reference has missed. Component and ingredient name
+ * matching keeps its plain case fold, so a consumed ingredient is never widened by this.
  *
  * It folds what a person cannot see and a string compare can: letter case, the typographic
  * apostrophes and quotes a keyboard, an import and a copy-paste each spell differently ("Smith's"
@@ -88,8 +89,8 @@ function buildIndex(definitions) {
     const name = definition.name;
     if (name) {
       if (!byName.has(name)) byName.set(name, definition);
-      const folded = matchNameKey(name);
-      if (!byNameLower.has(folded)) byNameLower.set(folded, definition);
+      const lower = String(name).toLowerCase();
+      if (!byNameLower.has(lower)) byNameLower.set(lower, definition);
     }
 
     if (Array.isArray(definition.recipeIds)) {
@@ -160,7 +161,7 @@ export function findByName(index, itemName, caseSensitive) {
   if (!itemName) return null;
   const found = caseSensitive
     ? index.byName.get(itemName)
-    : index.byNameLower.get(matchNameKey(itemName));
+    : index.byNameLower.get(String(itemName).toLowerCase());
   if (!found) return null;
   _counters.candidatesExamined += 1;
   return found;

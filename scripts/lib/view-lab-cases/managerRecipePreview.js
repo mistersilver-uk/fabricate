@@ -122,8 +122,8 @@ export const PREVIEW_PRESS_SCRIPTS = Object.freeze({
   [id('macro-off')]: [HIT, HIT, 'next', HIT, HIT],
   [id('macro-missing')]: [HIT, HIT, 'next', HIT, HIT],
   [id('macro-many')]: [HIT, HIT, 'next', HIT, HIT],
-  // Stoke under the Bellows Modifier.
-  [id('modifier')]: [{ action: 'stoke' }],
+  // The first Stoke leaves Kindled, so the second takes the Bellows Modifier.
+  [id('modifier')]: [{ action: 'stoke' }, { action: 'stoke' }],
   // Step 1 started unmet, then two Hammer successes and Next.
   [id('requirements-later-step')]: [HIT, HIT, 'next'],
 });

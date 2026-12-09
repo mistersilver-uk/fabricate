@@ -26,18 +26,30 @@ const { resolveAttempt } = await import('../src/systems/iterative/resolveAttempt
 const OPEN = Object.freeze({ success: [atLeast('heat', 99)] });
 const HIT = Object.freeze({ success: true, outcomeId: 'hit', value: 14 });
 
-/** A well-formed adjustment; `extra` overrides any key. */
-const modifier = (id, op, target, amount, extra = {}) => ({
-  id,
-  name: id,
-  op,
-  target,
-  counterId: null,
-  from: { kind: 'all' },
-  amount,
-  when: { combine: 'all', rules: [] },
-  ...extra,
-});
+/**
+ * The status every adjustment here applies while, active in every attempt `resolve` makes, since an
+ * adjustment no status owns applies to nothing.
+ */
+const KINDLED = Object.freeze({ id: 'kindled', label: 'Kindled', maxStacks: 1 });
+const KINDLED_ROW = Object.freeze({ statusId: 'kindled', remaining: null, stacks: 1 });
+const TIE = Object.freeze({ source: 'status', op: 'in', statusIds: ['kindled'] });
+const owned = (when = {}) => ({ combine: 'all', ...when, rules: [TIE, ...(when.rules ?? [])] });
+
+/** A well-formed adjustment Kindled owns; `extra` overrides any key, and its While keeps the tie. */
+function modifier(id, op, target, amount, extra = {}) {
+  const entry = {
+    id,
+    name: id,
+    op,
+    target,
+    counterId: null,
+    from: { kind: 'all' },
+    amount,
+    when: { combine: 'all', rules: [] },
+    ...extra,
+  };
+  return { ...entry, when: owned(entry.when) };
+}
 
 /** Resolves one attempt of `work` on frozen inputs; `actionExtra` and `libraryExtra` override keys. */
 function resolve({
@@ -53,7 +65,7 @@ function resolve({
   rollDie,
 } = {}) {
   const inputs = deepFreeze({
-    state: state(stateExtra),
+    state: state({ ...stateExtra, statuses: [KINDLED_ROW, ...(stateExtra.statuses ?? [])] }),
     action: {
       id: 'work',
       label: 'Work',
@@ -69,6 +81,7 @@ function resolve({
       actionAdjustments: adjustments,
       step: step({ ...OPEN, ...stepExtra }),
       ...libraryExtra,
+      statuses: [KINDLED, ...(libraryExtra.statuses ?? [])],
     }),
     rollData: {},
     check,
@@ -353,9 +366,12 @@ describe('the evidence of Action Adjustments', () => {
 
   it('prices preflight at the adjusted amount, as the cards read it', () => {
     const outcome = preflightAttempt({
-      state: state(),
+      state: state({ statuses: [KINDLED_ROW] }),
       action: { ...resolve().inputs.action, costs: [cost('burn', 'fuel', '2')] },
-      stepTerms: library({ actionAdjustments: [modifier('m', 'multiply', 'cost', '0.5')] }),
+      stepTerms: library({
+        statuses: [KINDLED],
+        actionAdjustments: [modifier('m', 'multiply', 'cost', '0.5')],
+      }),
     });
     assert.deepEqual(outcome, {
       ok: true,
@@ -366,13 +382,14 @@ describe('the evidence of Action Adjustments', () => {
 
   it('prices preflight at the adjusted amount for a category held in another case', () => {
     const outcome = preflightAttempt({
-      state: state(),
+      state: state({ statuses: [KINDLED_ROW] }),
       action: {
         ...resolve().inputs.action,
         categories: ['smithing'],
         costs: [cost('burn', 'fuel', '2')],
       },
       stepTerms: library({
+        statuses: [KINDLED],
         actionAdjustments: [
           modifier('m', 'multiply', 'cost', '0.5', {
             from: { kind: 'category', category: 'Smithing' },
@@ -383,10 +400,19 @@ describe('the evidence of Action Adjustments', () => {
     assert.deepEqual(outcome.costs, [{ costId: 'burn', counterId: 'fuel', amount: 1 }]);
   });
 
-  it('refuses invalid-entry for an adjustment kept as authored', () => {
-    const { result } = resolve({ adjustments: [{ id: 'half', op: 'halve' }] });
+  it('refuses invalid-entry for an adjustment a status owns kept as authored', () => {
+    const { result } = resolve({ adjustments: [{ id: 'half', op: 'halve', when: owned() }] });
     assert.equal(result.reason, 'invalid-entry');
     assert.deepEqual(result.detail, { entryId: 'half', kind: 'actionAdjustment' });
+  });
+
+  it('ignores an adjustment no status owns, however it is authored', () => {
+    const orphan = { ...modifier('m', 'add', 'cost', '5'), when: { combine: 'all', rules: [] } };
+    assert.equal(fuelPaid('2', [orphan]), 2, 'it never applies');
+    const { result } = resolve({ adjustments: [{ id: 'half', op: 'halve' }] });
+    assert.equal(result.ok, true, 'and an unreadable one refuses nothing');
+    const notIn = { ...orphan, when: { combine: 'all', rules: [{ ...TIE, op: 'notIn' }] } };
+    assert.equal(fuelPaid('2', [notIn]), 2, 'a notIn status rule owns nothing');
   });
 
   it('reads @counter in its amount', () => {
@@ -442,7 +468,10 @@ describe('Modifiers with Workpiece Statuses', () => {
     });
     assert.equal(paidOf(result, 'fuel'), -2);
     assert.equal(changedOf(result, 'ember'), 4);
-    assert.deepEqual(result.next.statuses, [{ statusId: 'molten', remaining: 2, stacks: 1 }]);
+    assert.deepEqual(
+      result.next.statuses.filter((row) => row.statusId !== KINDLED.id),
+      [{ statusId: 'molten', remaining: 2, stacks: 1 }]
+    );
     assert.equal(result.entry.adjustments, undefined);
   });
 
@@ -522,7 +551,7 @@ describe('Modifiers with circumstances', () => {
   });
 
   it('judges the While on the facts stateFacts reads', () => {
-    const before = stateFacts(state({ circumstanceId: 'storm' }));
+    const before = stateFacts(state({ circumstanceId: 'storm', statuses: [KINDLED_ROW] }));
     const ctx = { action: { id: 'work' }, stepTerms: { actionAdjustments: [inStorm] }, before };
     assert.deepEqual(adjustAmount(ctx, { kind: 'cost', counterId: 'fuel' }, 1).adjustmentIds, [
       'storm',

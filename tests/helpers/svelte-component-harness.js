@@ -1,6 +1,14 @@
 // ratchet-exempt(file-size): the Workpiece view's rosters gained the shared select it now draws
 // Shared harness for mounted Svelte component tests.
-import { existsSync, readFileSync, writeFileSync, mkdirSync, mkdtempSync, rmSync, symlinkSync } from 'node:fs';
+import {
+  existsSync,
+  readFileSync,
+  writeFileSync,
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  symlinkSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -12,7 +20,8 @@ import { rewriteClientImports } from './rewriteClientImports.js';
 import { FOUNDRY_BRIDGE_RAW_MODULES, LOCALIZE_OR_RAW_MODULES } from './foundryBridgeModules.js';
 import { IMPLIED_MODULES } from './impliedComponentModules.js';
 
-const STATIC_IMPORT_PATTERN = /(?:^|[;\n])\s*(?:import|export)\s+(?:[^'"]*?\s+from\s+)?['"]([^'"]+)['"]/g;
+const STATIC_IMPORT_PATTERN =
+  /(?:^|[;\n])\s*(?:import|export)\s+(?:[^'"]*?\s+from\s+)?['"]([^'"]+)['"]/g;
 
 function toRepoPath(repoRoot, absolutePath) {
   return relative(repoRoot, absolutePath).replaceAll('\\', '/');
@@ -26,7 +35,7 @@ function resolveLocalModule(repoRoot, importerPath, specifier) {
     `${absolutePath}.svelte`,
     `${absolutePath}.svelte.js`,
     join(absolutePath, 'index.js'),
-    join(absolutePath, 'index.svelte')
+    join(absolutePath, 'index.svelte'),
   ];
   const match = candidates.find((candidate) => existsSync(candidate));
   return match ? toRepoPath(repoRoot, match) : null;
@@ -49,13 +58,24 @@ function formatImporterChain(importerChain) {
   return importerChain.join(' -> ');
 }
 
-function validateMountedComponentDependencies({ repoRoot, rawModules, runeModules, compiledModules, componentPath }) {
-  const declaredModules = new Set([...rawModules, ...runeModules, ...compiledModules, componentPath]);
+function validateMountedComponentDependencies({
+  repoRoot,
+  rawModules,
+  runeModules,
+  compiledModules,
+  componentPath,
+}) {
+  const declaredModules = new Set([
+    ...rawModules,
+    ...runeModules,
+    ...compiledModules,
+    componentPath,
+  ]);
   const pending = [
     ...[...declaredModules]
       .filter((modulePath) => modulePath !== componentPath)
       .map((modulePath) => ({ modulePath, importerChain: [modulePath] })),
-    { modulePath: componentPath, importerChain: [componentPath] }
+    { modulePath: componentPath, importerChain: [componentPath] },
   ];
   const visited = new Set();
   const missing = [];
@@ -92,7 +112,9 @@ function validateMountedComponentDependencies({ repoRoot, rawModules, runeModule
   }
 
   if (missing.length > 0) {
-    throw new Error(`Mounted Svelte harness dependency closure is incomplete:\n- ${missing.join('\n- ')}`);
+    throw new Error(
+      `Mounted Svelte harness dependency closure is incomplete:\n- ${missing.join('\n- ')}`
+    );
   }
 }
 
@@ -112,21 +134,22 @@ export { rewriteClientImports };
  */
 export function assertClientSvelteReactivity() {
   const packagePath = fileURLToPath(import.meta.resolve('svelte/package.json'));
-  const browserTarget = JSON.parse(readFileSync(packagePath, 'utf8')).exports?.['./reactivity']?.browser;
+  const browserTarget = JSON.parse(readFileSync(packagePath, 'utf8')).exports?.['./reactivity']
+    ?.browser;
   if (!browserTarget) {
     throw new Error(
-      "The installed Svelte does not declare a 'browser' condition for 'svelte/reactivity'; "
-        + 'the vacuous-pass guard in tests/helpers/svelte-component-harness.js needs updating.'
+      "The installed Svelte does not declare a 'browser' condition for 'svelte/reactivity'; " +
+        'the vacuous-pass guard in tests/helpers/svelte-component-harness.js needs updating.'
     );
   }
   const expected = resolve(dirname(packagePath), browserTarget);
   const actual = fileURLToPath(import.meta.resolve('svelte/reactivity'));
   if (actual !== expected) {
     throw new Error(
-      `'svelte/reactivity' resolved to ${actual}, not the client build ${expected}. `
-        + 'Without the browser export condition, SvelteSet IS globalThis.Set and every '
-        + 'reactivity assertion passes vacuously. Run the suite via `npm test` (which passes '
-        + '--conditions=browser), or add --conditions=browser to a bare `node --test` run.'
+      `'svelte/reactivity' resolved to ${actual}, not the client build ${expected}. ` +
+        'Without the browser export condition, SvelteSet IS globalThis.Set and every ' +
+        'reactivity assertion passes vacuously. Run the suite via `npm test` (which passes ' +
+        '--conditions=browser), or add --conditions=browser to a bare `node --test` run.'
     );
   }
 }
@@ -142,11 +165,11 @@ export function installComponentTestGlobals({ i18n } = {}) {
   globalThis.Comment = document.createComment('').constructor;
   const labels = {
     'FABRICATE.App.Crafting.Detail.Duration': 'Duration',
-    'FABRICATE.App.Crafting.Detail.TotalDuration': 'Total duration'
+    'FABRICATE.App.Crafting.Detail.TotalDuration': 'Total duration',
   };
   const stub = {
     localize: (key) => labels[key] ?? key,
-    format: (key, data) => `${key}:${JSON.stringify(data)}`
+    format: (key, data) => `${key}:${JSON.stringify(data)}`,
   };
   globalThis.game = { i18n: { ...(i18n ?? stub) } };
 }
@@ -164,7 +187,12 @@ export function createSvelteCompiler(repoRoot, getTempRoot) {
       else writeCompiledSvelte(implied);
     }
     const source = readFileSync(resolve(repoRoot, sourcePath), 'utf8');
-    const compiled = compile(source, { filename: sourcePath, generate: 'client', dev: true, css: 'injected' });
+    const compiled = compile(source, {
+      filename: sourcePath,
+      generate: 'client',
+      dev: true,
+      css: 'injected',
+    });
     const destination = join(getTempRoot(), `${sourcePath}.js`);
     mkdirSync(dirname(destination), { recursive: true });
     writeFileSync(destination, rewriteClientImports(compiled.js.code));
@@ -206,12 +234,12 @@ export const SEARCHABLE_POPOVER_RAW_MODULES = Object.freeze([
   'src/ui/svelte/actions/anchoredPopover.js',
   // The typeahead combobox's portalled suggestion list, a wrapper over the action above.
   'src/ui/svelte/actions/typeaheadPanel.js',
-  'src/ui/svelte/util/overlayBounds.js'
+  'src/ui/svelte/util/overlayBounds.js',
 ]);
 
 /** The typeahead combobox's controller, compiled into every tree that renders a typeahead field. */
 export const TYPEAHEAD_RUNE_MODULES = Object.freeze([
-  'src/ui/svelte/util/typeaheadCombobox.svelte.js'
+  'src/ui/svelte/util/typeaheadCombobox.svelte.js',
 ]);
 
 // The compiled `.svelte` modules `SearchablePopover` ITSELF needs when it is the component under
@@ -221,7 +249,7 @@ export const SEARCHABLE_POPOVER_COMPILED_MODULES = Object.freeze([
   'src/ui/svelte/components/EmptyState.svelte',
   'src/ui/svelte/components/Button.svelte',
   'src/ui/svelte/components/SearchablePopover.svelte',
-  'src/ui/svelte/components/SearchablePopoverPanel.svelte'
+  'src/ui/svelte/components/SearchablePopoverPanel.svelte',
 ]);
 
 // The app's one Select, plus `Field` (its labelled-form wrapper) and the popover closure above —
@@ -233,14 +261,14 @@ export const SELECT_COMPILED_MODULES = Object.freeze([
   'src/ui/svelte/components/EmptyState.svelte',
   'src/ui/svelte/components/Button.svelte',
   'src/ui/svelte/components/SearchablePopover.svelte',
-  'src/ui/svelte/components/SearchablePopoverPanel.svelte'
+  'src/ui/svelte/components/SearchablePopoverPanel.svelte',
 ]);
 
 // The pager's compiled closure: the arrow buttons and the segmented page-size control it composes.
 export const PAGINATION_COMPILED_MODULES = Object.freeze([
   'src/ui/svelte/components/IconButton.svelte',
   'src/ui/svelte/components/SegmentedControl.svelte',
-  'src/ui/svelte/components/Pagination.svelte'
+  'src/ui/svelte/components/Pagination.svelte',
 ]);
 
 // The requirement row's `or…` kind menu: `PickerRow` imports it whether or not a
@@ -250,7 +278,7 @@ export const KIND_MENU_COMPILED_MODULES = Object.freeze([
   'src/ui/svelte/components/IconButton.svelte',
   'src/ui/svelte/components/Kicker.svelte',
   'src/ui/svelte/components/ActionMenu.svelte',
-  'src/ui/svelte/components/PickerRowKindMenu.svelte'
+  'src/ui/svelte/components/PickerRowKindMenu.svelte',
 ]);
 
 // The result rows beyond `<Select>`: the requirement row, its amount slot, its kind
@@ -284,7 +312,7 @@ export const RESULT_ROW_RAW_MODULES = Object.freeze([
   // The shared draft-id mint and pending focus the card and the group read.
   'src/ui/svelte/util/draftId.js',
   'src/utils/randomId.js',
-  'src/ui/svelte/util/pendingFocus.js'
+  'src/ui/svelte/util/pendingFocus.js',
 ]);
 
 export const RESULT_ROW_COMPILED_MODULES = Object.freeze([
@@ -308,7 +336,7 @@ export const RESULT_ROW_COMPILED_MODULES = Object.freeze([
   'src/ui/svelte/components/Callout.svelte',
   'src/ui/svelte/components/PickerRowRangeCell.svelte',
   'src/ui/svelte/components/ChoiceGroupAwardHeader.svelte',
-  'src/ui/svelte/components/ChoiceGroup.svelte'
+  'src/ui/svelte/components/ChoiceGroup.svelte',
 ]);
 
 // What `ChoiceGroup`'s result-side form adds to every tree compiling the group — its
@@ -334,7 +362,7 @@ export const CHOICE_GROUP_RAW_MODULES = Object.freeze([
   'src/utils/scalars.js',
   'src/ui/svelte/util/draftId.js',
   'src/utils/randomId.js',
-  'src/ui/svelte/util/pendingFocus.js'
+  'src/ui/svelte/util/pendingFocus.js',
 ]);
 
 export const CHOICE_GROUP_COMPILED_MODULES = Object.freeze([
@@ -347,14 +375,14 @@ export const CHOICE_GROUP_COMPILED_MODULES = Object.freeze([
   'src/ui/svelte/components/RollDataExpressionInput.svelte',
   'src/ui/svelte/components/PickerRowAmount.svelte',
   'src/ui/svelte/components/PickerRowRangeCell.svelte',
-  'src/ui/svelte/components/ChoiceGroupAwardHeader.svelte'
+  'src/ui/svelte/components/ChoiceGroupAwardHeader.svelte',
 ]);
 
 // The one tone map the status chip's call sites read, with the quantity readings that ride
 // with it.
 export const STATUS_TONE_RAW_MODULES = Object.freeze([
   'src/ui/svelte/util/statusChipTone.js',
-  'src/ui/svelte/util/craftingQuantityReading.js'
+  'src/ui/svelte/util/craftingQuantityReading.js',
 ]);
 
 // The design-system marks and notices, as one closure.
@@ -606,7 +634,10 @@ export const RUN_DETAIL_COMPILED_MODULES = Object.freeze([
   'src/ui/svelte/apps/journal/StepDetails.svelte',
   'src/ui/svelte/apps/journal/TimeRemainingBox.svelte',
   'src/ui/svelte/apps/journal/ActionsPanel.svelte',
-  'src/ui/svelte/apps/journal/RunDetail.svelte', 'src/ui/svelte/apps/journal/GatheringYieldPreview.svelte', 'src/ui/svelte/apps/journal/RunSummary.svelte', 'src/ui/svelte/apps/journal/StageFutureInputs.svelte',
+  'src/ui/svelte/apps/journal/RunDetail.svelte',
+  'src/ui/svelte/apps/journal/GatheringYieldPreview.svelte',
+  'src/ui/svelte/apps/journal/RunSummary.svelte',
+  'src/ui/svelte/apps/journal/StageFutureInputs.svelte',
   'src/ui/svelte/apps/journal/RunAwardChoice.svelte',
   'src/ui/svelte/apps/journal/HistoricalRunDetail.svelte',
   'src/ui/svelte/apps/journal/RecoveryEvidence.svelte',
@@ -777,6 +808,7 @@ export const CRAFTING_APP_RAW_MODULES = Object.freeze([
   // The builder shares its step->recipe view projection and its active-run step read with
   // CraftingEngine through this leaf, so it must be copied alongside the builder.
   'src/systems/stepRecipeView.js',
+  'src/models/toolAlternatives.js',
   // The builder projects each browsable recipe through the canonical summary projection, which
   // reads held quantities from the per-pass inventory snapshot.
   'src/ui/presenters/summaryProjection.js',
@@ -824,7 +856,7 @@ export const CRAFTING_APP_RAW_MODULES = Object.freeze([
   'src/ui/svelte/util/rollPromptOrigin.js',
   // `craftingStore` words a refused additional-dice choice through the prompt presenter.
   ...ADDITIONAL_DICE_NOTICE_RAW_MODULES,
-  ...CHECK_EVIDENCE_RAW_MODULES
+  ...CHECK_EVIDENCE_RAW_MODULES,
 ]);
 
 // Every transitive `.svelte` module in the player Crafting tab tree (plus the shared Pagination
@@ -925,7 +957,7 @@ export const CRAFTING_APP_COMPILED_MODULES = Object.freeze([
   'src/ui/svelte/components/Notice.svelte',
   // The identity row `RecipeDetailHeader` composes.
   'src/ui/svelte/apps/PlayerDetailHeader.svelte',
-  'src/ui/svelte/apps/crafting/CraftingView.svelte'
+  'src/ui/svelte/apps/crafting/CraftingView.svelte',
 ]);
 
 /**
@@ -938,7 +970,15 @@ export const CRAFTING_APP_COMPILED_MODULES = Object.freeze([
  * @param {string} [args.rootClass] application root class the mount target carries, for a component
  * whose production host is not the manager (see `mount()` below)
  */
-export function createMountedComponentHarness({ repoRoot, tmpPrefix, rawModules: declaredRawModules = [], compiledModules: declaredCompiledModules = [], runeModules: declaredRuneModules = [], componentPath, rootClass = 'fabricate-manager' }) {
+export function createMountedComponentHarness({
+  repoRoot,
+  tmpPrefix,
+  rawModules: declaredRawModules = [],
+  compiledModules: declaredCompiledModules = [],
+  runeModules: declaredRuneModules = [],
+  componentPath,
+  rootClass = 'fabricate-manager',
+}) {
   const paths = [...declaredCompiledModules, componentPath];
   const isRaw = (module) => module.endsWith('.js') && !module.endsWith('.svelte.js');
   const rawModules = [...declaredRawModules, ...impliedModules(paths, declaredRawModules, isRaw)];
@@ -954,11 +994,20 @@ export function createMountedComponentHarness({ repoRoot, tmpPrefix, rawModules:
   let mounted = null;
   let target = null;
   let Component = null;
-  const { writeCompiledSvelte, writeRawModule, writeCompiledModule } = createSvelteCompiler(repoRoot, () => tempRoot);
+  const { writeCompiledSvelte, writeRawModule, writeCompiledModule } = createSvelteCompiler(
+    repoRoot,
+    () => tempRoot
+  );
 
   return {
     async setup() {
-      validateMountedComponentDependencies({ repoRoot, rawModules, runeModules, compiledModules, componentPath });
+      validateMountedComponentDependencies({
+        repoRoot,
+        rawModules,
+        runeModules,
+        compiledModules,
+        componentPath,
+      });
       setupDOM();
       installComponentTestGlobals();
       tempRoot = mkdtempSync(join(tmpdir(), tmpPrefix));
@@ -977,10 +1026,19 @@ export function createMountedComponentHarness({ repoRoot, tmpPrefix, rawModules:
     // The same for a declared raw module, so a test reads the module state the mounted tree writes.
     loadRawModule: (modulePath) => import(pathToFileURL(join(tempRoot, modulePath)).href),
     teardown() {
-      if (mounted) { mounted.$destroy(); mounted = null; }
-      if (target) { target.remove(); target = null; }
+      if (mounted) {
+        mounted.$destroy();
+        mounted = null;
+      }
+      if (target) {
+        target.remove();
+        target = null;
+      }
       teardownDOM();
-      if (tempRoot) { rmSync(tempRoot, { recursive: true, force: true }); tempRoot = null; }
+      if (tempRoot) {
+        rmSync(tempRoot, { recursive: true, force: true });
+        tempRoot = null;
+      }
     },
     // `context` is the Svelte context map a Fabricate root mounts its tree with,
     // `ownerDocument` is the document the target is made in, a second window's for a detached one.
@@ -1006,12 +1064,22 @@ export function createMountedComponentHarness({ repoRoot, tmpPrefix, rawModules:
       return target;
     },
     remount() {
-      if (mounted) { mounted.$destroy(); mounted = null; }
-      if (target) { target.remove(); target = null; }
+      if (mounted) {
+        mounted.$destroy();
+        mounted = null;
+      }
+      if (target) {
+        target.remove();
+        target = null;
+      }
     },
-    get target() { return target; },
+    get target() {
+      return target;
+    },
     // The mounted instance, so a suite can call an `export function` while the target is connected
     // (`disposeBeforeRemoval`).
-    get component() { return mounted; }
+    get component() {
+      return mounted;
+    },
   };
 }

@@ -3,12 +3,31 @@
  * `evaluateSelectedSet`) and the write side (`CraftingEngine`), so a requirement tile never
  * disagrees with the craft it drives. Tool ids are the UNION of recipe- and step-level ids, never a
  * step-else-recipe fallback: `RecipeManager.getToolsForSet` dedupes by id, and the step's ids alone
- * would drop every recipe-level tool. Import-free, because the mounted-component harness copies
- * `CraftingListingBuilder` and everything it imports.
+ * would drop every recipe-level tool. It imports only import-free leaves, because the
+ * mounted-component harness copies `CraftingListingBuilder` and everything it imports.
  */
+import { alternativesOf } from '../models/toolAlternatives.js';
 
-/** A scope's any-one-of Tool groups; like the ids, a recipe's and its step's are unioned. */
-const groupsOf = (scope) => (Array.isArray(scope?.toolAlternatives) ? scope.toolAlternatives : []);
+/** One group's identity: its id with its Tool ids sorted, since `tool-group-<n>` repeats across scopes. */
+const groupKey = (group) =>
+  `${group?.id ?? ''}|${(Array.isArray(group?.toolIds) ? group.toolIds : [])
+    .map(String)
+    .toSorted((a, b) => a.localeCompare(b))
+    .join(',')}`;
+
+/**
+ * A recipe's any-one-of groups unioned with its step's, each once: a single-step recipe's implicit
+ * step carries the recipe's own groups, so a plain concatenation would require each twice.
+ */
+function unionGroups(recipe, step) {
+  const seen = new Set();
+  return [...alternativesOf(recipe), ...alternativesOf(step)].filter((group) => {
+    const key = groupKey(group);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
 
 /** A step's array wins even when empty (it declares nothing); else the recipe's, else `[]`. */
 function stepArrayOrRecipe(stepValue, recipeValue) {
@@ -26,7 +45,7 @@ export function buildStepRecipeView(recipe, step) {
       ...(Array.isArray(recipe?.toolIds) ? recipe.toolIds : []),
       ...(Array.isArray(step?.toolIds) ? step.toolIds : []),
     ],
-    toolAlternatives: [...groupsOf(recipe), ...groupsOf(step)],
+    toolAlternatives: unionGroups(recipe, step),
   };
 }
 

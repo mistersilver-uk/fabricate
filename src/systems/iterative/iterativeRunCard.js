@@ -8,7 +8,11 @@ import { toolChatEntries } from '../craftChatEntries.js';
 
 const FINALIZE_EFFECT_ID = 'finalize-iterative-step';
 
-/** The key `toolChatEntries` de-dupes by: the component, else the Item, else the name. */
+/**
+ * The key one used Tool counts once by: the component, else the Item, else the entry's display name.
+ * `toolChatEntries` keys by the held Item's own name instead, so two Items named alike stay apart
+ * there and join here, where the card shows one row per name.
+ */
 const toolKey = (entry) => entry.componentId || entry.itemUuid || entry.name || null;
 const lookKey = (entry) => JSON.stringify([entry.name ?? '', entry.img ?? '']);
 const cardQuantity = (quantity) => Number(quantity || 1);
@@ -80,13 +84,14 @@ export function runCardReceipt(run, stepIndex) {
 export function cardInputs(state, receipts) {
   const runCard = receipts?.[FINALIZE_EFFECT_ID]?.runCard;
   if (!runCard) return { consumedIngredients: state.consumedItems, tools: state.toolPairs };
+  // ratchet-exempt(world-scope): not-a-system, the run card's recorded tool entries
+  const recordedTools = arrayOrEmpty(runCard.tools);
   return {
     consumedIngredients: arrayOrEmpty(runCard.consumed).map(({ name, img, quantity }) => ({
       item: { name, img },
       quantity,
     })),
-    // ratchet-exempt(world-scope): not-a-system, the run card's recorded tool entries
-    tools: arrayOrEmpty(runCard.tools).map((entry, index) => ({
+    tools: recordedTools.map((entry, index) => ({
       tool: { name: entry.name, img: entry.img },
       item: { uuid: toolKey(entry) ?? `tool-${index}`, name: entry.name, img: entry.img },
     })),

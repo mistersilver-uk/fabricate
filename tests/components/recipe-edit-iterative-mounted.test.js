@@ -11,6 +11,7 @@ import { mount, unmount } from 'svelte';
 import { SvelteMap } from 'svelte/reactivity';
 import { get } from 'svelte/store';
 
+import { producedWhenLineFault } from '../../src/models/iterativeStepConfig.js';
 import { Recipe } from '../../src/models/Recipe.js';
 import { evaluateIterativeReadiness } from '../../src/systems/iterative/iterativeReadiness.js';
 import {
@@ -1037,6 +1038,33 @@ describe('iterative recipe Results', () => {
     assert.equal('producedWhen' in groupsOf(calls)[0], false, 'no line leaves no key');
     assert.equal(groupsOf(calls)[0].id, 'rg', 'the set keeps its id');
     assert.ok(document.activeElement === lines().querySelector('[data-produced-when-add]'));
+  });
+
+  it('resolves a stored status line by choosing a counter, then edits its comparison and value', async () => {
+    const world = ironworks();
+    const draft = await draftOf(world, 'iw-r-hinge');
+    const status = { source: 'status', op: 'in', statusIds: ['molten'] };
+    draft.resultGroups[0].producedWhen = [{ end: 'success', rules: [status] }];
+    const { calls } = await mountEditor(world, draft);
+    await press($('#recipe-tab-results'), 'Results');
+    const lines = () => setRow('rg').querySelector('[data-produced-when]');
+    const counter = () => lines().querySelector('[data-produced-when-counter]');
+    assert.equal(counter().textContent.trim(), iterative('AnyValue'), 'a status is no counter');
+    await press(counter(), 'the counter');
+    await press(panelOption('heat'), 'Heat');
+    const [line] = groupsOf(calls)[0].producedWhen;
+    assert.deepEqual(line.rules, [{ source: 'counter', counterId: 'heat', op: '>=', value: 0 }]);
+    assert.equal(producedWhenLineFault(line), null, 'the line it writes is well formed');
+
+    await press(lines().querySelector('[data-produced-when-op]'), 'the comparison');
+    await press(panelOption('<='), 'at most');
+    assert.equal(groupsOf(calls)[0].producedWhen[0].rules[0].op, '<=');
+    await press(lines().querySelector('[data-stepper-increment]'), 'up');
+    assert.equal(groupsOf(calls)[0].producedWhen[0].rules[0].value, 1);
+
+    await press(counter(), 'the counter');
+    await press(panelOption('__unchanged__'), 'Any value');
+    assert.deepEqual(groupsOf(calls)[0].producedWhen[0].rules, [], 'any value again');
   });
 
   it('marks only the failure set, and moves a set with the rocker in its step', async () => {

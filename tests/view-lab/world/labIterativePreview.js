@@ -223,7 +223,16 @@ const BELLOWS = Object.freeze({
   counterId: 'heat',
   from: { kind: 'action', actionId: 'stoke' },
   amount: '1',
-  when: { combine: 'all', rules: [] },
+  when: { combine: 'all', rules: [{ source: 'status', op: 'in', statusIds: ['kindled'] }] },
+});
+
+/** Stoke also leaves the forge Kindled, so the next Stoke takes Bellows. */
+const KINDLES = Object.freeze({
+  id: 'kindle',
+  when: { combine: 'all' },
+  target: { kind: 'status', statusId: 'kindled' },
+  op: 'apply',
+  amount: '1',
 });
 
 /** The status Longsword's step 2 fails on, and the one step 1's Sear applies. */
@@ -348,11 +357,18 @@ export const LAB_PREVIEW_RECIPE_STATES = Object.freeze({
   },
   // Step 2 ends in failure naming Molten, which runs out in that same session.
   previewMoltenEnd: moltenEnd,
-  // Bellows adds 1 to Stoke's heat gain, applied when Stoke is taken.
+  // Bellows adds 1 to Stoke's heat gain while Kindled is active, which the first Stoke leaves.
   previewModifier: (content) => {
     const system = seedPreviewRecipes(content);
     if (!system) return;
     const actionAdjustments = [...(system.iterative.actionAdjustments ?? []), { ...BELLOWS }];
-    system.iterative = { ...system.iterative, actionAdjustments };
+    const actions = system.iterative.actions.map((entry) =>
+      entry.id === 'stoke'
+        ? { ...entry, effects: [...entry.effects, structuredClone(KINDLES)] }
+        : entry
+    );
+    const statuses = (system.iterative.statuses ?? []).filter((entry) => entry.id !== 'kindled');
+    statuses.push({ id: 'kindled', label: 'Kindled', maxStacks: 1 });
+    system.iterative = { ...system.iterative, actions, actionAdjustments, statuses };
   },
 });

@@ -3,6 +3,7 @@
  * across its steps, and a single-step one reads the recipe's own arrays. Tools in multi-step mode
  * also counts the recipe-level tools.
  */
+import { alternativesOf } from '../../../../../models/toolAlternatives.js';
 import { arrayOrEmpty } from '../../../../../utils/scalars.js';
 
 function countIngredients(scope) {
@@ -21,8 +22,7 @@ function countResults(scope) {
   );
 }
 
-const countTools = (scope) =>
-  arrayOrEmpty(scope?.toolIds).length + arrayOrEmpty(scope?.toolAlternatives).length;
+const countTools = (scope) => arrayOrEmpty(scope?.toolIds).length + alternativesOf(scope).length;
 
 /** `{ ingredients, results, tools }` for `recipe`, multi-step while `steps` is non-empty. */
 export function recipeTabCounts(recipe, steps) {

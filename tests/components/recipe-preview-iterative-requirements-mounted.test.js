@@ -267,6 +267,8 @@ describe('the step start’s contributions', () => {
     unmount(dom.mounted);
     dom.target.remove();
     await running('iw-r-longsword', { world: ironworks('workpiece', 'previewModifier') });
+    // The first Stoke leaves Kindled, which Bellows applies while.
+    await press('stoke');
     await press('stoke');
     assert.ok(Boolean(dom.target.querySelector(CASE('modifier'))));
     const ledger = $('[data-iterative-preview-last="result"] [data-iterative-ledger]');
@@ -278,6 +280,8 @@ describe('the step start’s contributions', () => {
 
   it('names the Modifier an attempt applied beside the delta it moved, in the last session', async () => {
     await running('iw-r-longsword', { world: ironworks('workpiece', 'previewModifier') });
+    // The first Stoke leaves Kindled, which Bellows applies while.
+    await press('stoke');
     await press('stoke');
     const ledger = $('[data-iterative-preview-last="result"] [data-iterative-ledger]');
     const adjusted = ledger.querySelector('[data-iterative-ledger-adjusted]');

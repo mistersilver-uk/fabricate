@@ -69,8 +69,13 @@
     stepperLabels(text('FABRICATE.Admin.Manager.Iterative.RuleValueLabel', 'Rule value'))
   );
   const counterIds = $derived(new Set(sources.map((source) => source.id)));
-  /** The line's one counter rule, or `null` for any value. */
-  const ruleOf = (view) => arrayOrEmpty(view.rules).find((rule) => isPlainObject(rule)) ?? null;
+  /**
+   * The line's counter rule, or `null` for any value. A stored rule of another source is not one, so
+   * choosing a counter over it writes a fresh comparison rather than carrying its `in`.
+   */
+  const ruleOf = (view) =>
+    arrayOrEmpty(view.rules).find((rule) => isPlainObject(rule) && rule.source === 'counter') ??
+    null;
   /** Any value, each tracked counter, then a counter the sources lack so its line still reads. */
   const counterChoices = (rule) => [
     {

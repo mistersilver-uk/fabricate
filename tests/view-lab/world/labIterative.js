@@ -97,6 +97,13 @@ function ironworksActions() {
   ];
 }
 
+/** The status Forge bonus applies while, since an adjustment no status owns applies nowhere. */
+const KINDLED = Object.freeze({ id: 'kindled', label: 'Kindled', maxStacks: 1 });
+const whileStatus = (statusId) => ({
+  combine: 'all',
+  rules: [{ source: 'status', op: 'in', statusIds: [statusId] }],
+});
+
 /** A Modifier (an Action Adjustment) over Strike's Temper gain, so Temper reads "1 other use". */
 const forgeBonus = () => ({
   id: 'forgeBonus',
@@ -106,7 +113,7 @@ const forgeBonus = () => ({
   counterId: 'temper',
   from: { kind: 'action', actionId: 'strike' },
   amount: '1',
-  when: { combine: 'all', rules: [] },
+  when: whileStatus(KINDLED.id),
 });
 
 /** A Modifier whose counter the library lacks, so Validation lists its "matches nothing" warning. */
@@ -118,7 +125,7 @@ const oreTithe = () => ({
   counterId: 'ore',
   from: { kind: 'all' },
   amount: '1',
-  when: { combine: 'all', rules: [] },
+  when: whileStatus(KINDLED.id),
 });
 
 /** Each state's library, from the populated one; later states edit it rather than restate it. */
@@ -186,7 +193,7 @@ export const LAB_ITERATIVE_STATES = Object.freeze({
       }),
     ],
     // A status with no name, so the Statuses and adjustments group raises its warning.
-    statuses: [{ id: 'molten', label: '', maxStacks: 1 }],
+    statuses: [...library.statuses, { id: 'molten', label: '', maxStacks: 1 }],
   }),
   // The routed crafting check has no roll formula (see `ROUTED_CHECKS`), so a rolling action warns.
   noCheck: (library) => ({
@@ -300,6 +307,7 @@ export function seedIterativeState(content, stateId) {
     version: ITERATIVE_LIBRARY_VERSION,
     counters: structuredClone(IRONWORKS_COUNTERS),
     actions: ironworksActions(),
+    statuses: [{ ...KINDLED }],
     actionAdjustments: [forgeBonus()],
   });
   content.systems.push({

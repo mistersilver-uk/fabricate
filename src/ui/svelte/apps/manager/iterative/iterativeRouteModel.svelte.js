@@ -68,7 +68,7 @@ function sessionsLibraryHandlers({ section, services, text, library, recipes }) 
 
 /** The Action Adjustments' writes over the library section. */
 const actionAdjustmentHandlers = (section) => ({
-  addActionAdjustment: () => section()?.addActionAdjustment(),
+  addActionAdjustment: (statusId) => section()?.addActionAdjustment(statusId),
   updateActionAdjustment: (id, patch) => section()?.updateActionAdjustment(id, patch) ?? false,
   reorderActionAdjustments: (from, to) => section()?.reorderActionAdjustments(from, to) ?? false,
   deleteActionAdjustment: (id) => section()?.deleteActionAdjustment(id) ?? false,

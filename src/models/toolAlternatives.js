@@ -83,6 +83,17 @@ export function toolAlternativeStandIn(
   };
 }
 
+/**
+ * The `{ nameOf, imgOf }` a stand-in takes for library Tools: a Tool's own label, name and image,
+ * else its linked component's through `componentName(id)` and `componentImg(id)`, else its id.
+ */
+export const linkedToolLook = (componentName, componentImg) => ({
+  nameOf: (tool) =>
+    toolName({ label: tool?.label, name: tool?.name }) ||
+    (tool?.componentId ? componentName(tool.componentId) : tool?.id),
+  imgOf: (tool) => tool?.img || (tool?.componentId ? componentImg(tool.componentId) : null),
+});
+
 /** The stand-ins of `groups` that resolve against `library`, in order. */
 export const toolAlternativeStandIns = (groups, library, describe) =>
   groups.map((group) => toolAlternativeStandIn(group, library, describe)).filter(Boolean);

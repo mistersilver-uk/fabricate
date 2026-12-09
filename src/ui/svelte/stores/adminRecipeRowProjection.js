@@ -45,6 +45,7 @@
  * Deliberately a LEAF under `stores/`: no `.svelte` imports from `src/ui/svelte/stores/`,
  * so this module cannot reach a mounted-component test's dependency closure.
  */
+import { alternativesOf } from '../../../models/toolAlternatives.js';
 import { isIncompleteByCounts, modeValidationFlags } from '../../../systems/recipeValidation.js';
 import { ingredientSetToolsAreActive } from '../../../systems/toolCheckBonus.js';
 import { normalizeRecipeCategory } from '../../../utils/recipeCategories.js';
@@ -93,8 +94,7 @@ function _getRecipeExecutionSteps(recipe) {
 
 /** A scope's required Tools: each single one, and each any-one-of group as one. */
 const toolRequirementCount = (scope) =>
-  (Array.isArray(scope?.toolIds) ? scope.toolIds.length : 0) +
-  (Array.isArray(scope?.toolAlternatives) ? scope.toolAlternatives.length : 0);
+  (Array.isArray(scope?.toolIds) ? scope.toolIds.length : 0) + alternativesOf(scope).length;
 
 function _usesExplicitRecipeSteps(recipe, executionSteps) {
   return (Array.isArray(recipe?.steps) && recipe.steps.length > 0) || executionSteps.length > 1;
@@ -300,6 +300,7 @@ const RECIPE_DETAIL_FIELDS = Object.freeze([
   'structureKey',
   'structureLabel',
   'timeRequirement',
+  'toolAlternatives',
   'toolCount',
   'toolIds',
   'tools',
@@ -387,6 +388,8 @@ function _buildRecipeRowDetail(recipe, executionSteps, summary, context) {
     timeRequirement: raw.timeRequirement ?? null,
     complex: raw.complex === true,
     toolIds: Array.isArray(raw.toolIds) ? raw.toolIds : [],
+    // The recipe-wide any-one-of groups, so the editor's Tools card seeds and saves them.
+    toolAlternatives: alternativesOf(raw),
     visibilitySummary: _visibilitySummary(recipe),
     // The raw `{ restricted, allowedUserIds }` object (display string aside) so
     // the per-recipe restriction editor can seed, stage, and save an edit. Without

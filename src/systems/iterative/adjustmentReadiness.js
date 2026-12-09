@@ -11,6 +11,7 @@ import {
 import {
   actionAdjustmentEntryFault,
   fromMatchesAction,
+  ownedActionAdjustments,
 } from '../normalize/iterativeAdjustments.js';
 
 import { circumstanceRuleCodes } from './circumstanceReadiness.js';
@@ -68,7 +69,7 @@ export function prerequisiteCodes(ids, { characterPrerequisiteIds: basis }) {
 /** The ids of the library's adjustments whose `from` matches one of `actions`. */
 export const carriedAdjustmentIds = (library, actions) =>
   new Set(
-    arrayOrEmpty(library?.actionAdjustments)
+    ownedActionAdjustments(library)
       .filter((entry) => actions.some((action) => fromMatchesAction(entry?.from, action)))
       .map((entry) => entry?.id)
   );
@@ -129,9 +130,9 @@ function adjustmentCodes(adjustment, context) {
   ];
 }
 
-/** The library rows, `{ record, code, entityKind }`: each Action Adjustment's codes. */
+/** The library rows, `{ record, code, entityKind }`: each Status-owned Action Adjustment's codes. */
 export function adjustmentLibraryRows(context) {
-  return arrayOrEmpty(context.library.actionAdjustments).flatMap((entry) =>
+  return ownedActionAdjustments(context.library).flatMap((entry) =>
     [...new Set(adjustmentCodes(entry, context))].map((code) => ({
       record: { id: entry?.id, label: entry?.name },
       code,

@@ -2999,14 +2999,18 @@ export function createAdminStore(services) {
   }
 
   /**
-   * Every tool id one recipe requires, from all four places a recipe names them: a top-level
-   * `toolIds`, one per ingredient set, and both repeated per step on a multi-step recipe.
+   * Each any-one-of group's Tool id list on one scope; inline, since this gateway's import surface
+   * is pinned and `models/toolAlternatives.js` is not on it.
    */
   const groupToolLists = (scope) =>
     (Array.isArray(scope?.toolAlternatives) ? scope.toolAlternatives : []).map(
       (group) => group?.toolIds
     );
 
+  /**
+   * Every tool id one recipe requires, from all four places a recipe names them: a top-level
+   * `toolIds`, one per ingredient set, and both repeated per step on a multi-step recipe.
+   */
   function _recipeToolIds(recipe) {
     const ids = new Set();
     const lists = [recipe?.toolIds, ...groupToolLists(recipe)];

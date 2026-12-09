@@ -129,6 +129,35 @@ describe('RecipeManager', () => {
     );
   });
 
+  it('requires a single-step recipe’s group once, though its implicit step carries it too', () => {
+    const model = new Recipe({
+      id: 'r',
+      name: 'R',
+      craftingSystemId: 's1',
+      toolAlternatives: [{ id: 'tool-group-1', toolIds: ['hammer', 'tongs'] }],
+    });
+    const view = buildStepRecipeView(model, model.getExecutionSteps()[0]);
+    assert.deepEqual(view.toolAlternatives, [{ id: 'tool-group-1', toolIds: ['hammer', 'tongs'] }]);
+    const tools = manager.getToolsForSet(view, null);
+    assert.deepEqual(
+      tools.map((tool) => tool.name),
+      ['Smith’s hammer or Tongs'],
+      'one stand-in'
+    );
+    const states = manager.resolveToolStates(view, tools, [{ items: [] }], {
+      presentTools: { systemId: 's1', toolIds: ['tongs'], componentIds: [] },
+    });
+    assert.equal(states.length, 1, 'so usage and breakage reach the held Tool once');
+  });
+
+  it('keeps a step’s group that shares a minted id with the recipe’s but names other Tools', () => {
+    const view = buildStepRecipeView(
+      { toolAlternatives: [{ id: 'tool-group-1', toolIds: ['hammer', 'tongs'] }] },
+      { toolAlternatives: [{ id: 'tool-group-1', toolIds: ['bellows', 'tongs'] }] }
+    );
+    assert.equal(view.toolAlternatives.length, 2);
+  });
+
   it('is satisfied by any one alternative the station supplies, and breaks that one', () => {
     const tools = manager.getToolsForSet(recipe, null);
     const present = { systemId: 's1', toolIds: ['tongs', 'bellows'], componentIds: [] };

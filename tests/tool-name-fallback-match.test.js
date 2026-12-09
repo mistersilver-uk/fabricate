@@ -39,23 +39,31 @@ describe('matchNameKey', () => {
 });
 
 describe('the name fallback', () => {
-  it('matches a component by name across apostrophe styles, still refusing a blank name', () => {
-    assert.ok(matchComponentByName({ name: STRAIGHT }, { name: CURLY }));
-    assert.ok(!matchComponentByName({ name: '' }, { name: CURLY }));
-    assert.ok(!matchComponentByName({ name: STRAIGHT }, { name: "Smith's tools" }));
+  it('folds typography only when the Tool fallback asks, still refusing a blank name', () => {
+    const fold = { fold: true };
+    assert.ok(matchComponentByName({ name: STRAIGHT }, { name: CURLY }, fold));
+    assert.ok(!matchComponentByName({ name: '' }, { name: CURLY }, fold));
+    assert.ok(!matchComponentByName({ name: STRAIGHT }, { name: "Smith's tools" }, fold));
     assert.ok(
-      !matchComponentByName({ name: STRAIGHT }, { name: CURLY }, { caseSensitive: true }),
+      !matchComponentByName(
+        { name: STRAIGHT },
+        { name: CURLY },
+        { caseSensitive: true, fold: true }
+      ),
       'a case-sensitive caller still compares exactly'
     );
+    assert.ok(
+      !matchComponentByName({ name: STRAIGHT }, { name: CURLY }),
+      'a Component or ingredient name compares by case alone'
+    );
+    assert.ok(matchComponentByName({ name: 'iron INGOT' }, { name: 'Iron ingot' }));
   });
 
-  it('finds a component in a list by name across apostrophe styles', () => {
+  it('finds a component in a list by case alone, as ingredient matching always has', () => {
     const hammer = { id: 'hammer', name: CURLY };
-    const found = findComponentByNameSilently({ name: STRAIGHT }, [
-      { id: 'anvil', name: 'Anvil' },
-      hammer,
-    ]);
-    assert.equal(found, hammer);
+    const list = [{ id: 'anvil', name: 'Anvil' }, hammer];
+    assert.equal(findComponentByNameSilently({ name: STRAIGHT }, list), null);
+    assert.equal(findComponentByNameSilently({ name: CURLY.toUpperCase() }, list), hammer);
   });
 });
 

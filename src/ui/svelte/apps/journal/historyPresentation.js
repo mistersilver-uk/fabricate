@@ -164,7 +164,6 @@ export function presentEssenceSpend(stage, localize) {
   return { carriers, totals, labels: stage.essenceSpend.labels ?? {}, requirements };
 }
 
-/** One attempted or browsed stage. Absence is distinct from a captured empty receipt. */
 const toolPrefix = 'FABRICATE.App.Journal.StepDetails.';
 
 /** The held state of one stage tool as a chip, or `null` when the tool carries no state (authored only). */
@@ -216,6 +215,7 @@ export function presentStageTools(tools, localize) {
   });
 }
 
+/** One attempted or browsed stage. Absence is distinct from a captured empty receipt. */
 export function presentStage(stage, localize) {
   const check = checkText(stage?.lastCheckResult, localize);
   const kind = stage?.resolutionSnapshot?.kind ?? (check ? 'check' : 'unknown');
