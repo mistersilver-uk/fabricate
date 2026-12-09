@@ -93,6 +93,7 @@ describe('The Workpiece view', () => {
       edit(run);
       return run;
     };
+    const COPPER = 'Copper bar';
     /** A second source of the one requirement: copper, held, beside the iron the run already holds. */
     const withChoice = (run) => {
       const { selectionAvailability: availability } = run.currentStep;
@@ -101,12 +102,12 @@ describe('The Workpiece view', () => {
         ...iron,
         index: 1,
         id: 's1-g1:1',
-        name: 'Copper bar',
+        name: COPPER,
         held: 2,
         candidates: [
           {
             itemId: 'Item.copper',
-            name: 'Copper bar',
+            name: COPPER,
             img: null,
             held: 2,
             available: true,
@@ -171,7 +172,7 @@ describe('The Workpiece view', () => {
       const root = await mount(run, journal);
       await click(query(root, '[data-iterative-start-inputs] [data-slot-id="s1-g1"] button'));
       const copper = all(root, '[data-iterative-start-inputs] [data-choice-id]').find((node) =>
-        node.textContent.includes('Copper bar')
+        node.textContent.includes(COPPER)
       );
       assert.ok(Boolean(copper), 'the other stock is offered');
       await click(copper);

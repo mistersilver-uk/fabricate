@@ -8,6 +8,8 @@ import {
   startRuleClause,
 } from '../src/ui/svelte/apps/manager/component/startRuleEdits.js';
 
+import { createKeyedI18n, rendered } from './helpers/localizedCopy.js';
+
 const rule = (extra = {}) => ({
   id: 'grip',
   counterId: 'integrity',
@@ -16,7 +18,9 @@ const rule = (extra = {}) => ({
   per: 'once',
   ...extra,
 });
-const text = (_key, fallback) => fallback;
+const KEYED = createKeyedI18n({ fillSlots: true });
+const text = (key) => KEYED.localize(key);
+const RULES = 'FABRICATE.Admin.Manager.Component.StartRules';
 
 describe('floorAtZero', () => {
   it('is kept when authored true and written nowhere else', () => {
@@ -40,14 +44,19 @@ describe('floorAtZero', () => {
 
   it('reads in the summary clause only while set', () => {
     const counters = [{ id: 'integrity', label: 'Integrity' }];
-    assert.equal(startRuleClause(rule(), counters, text), 'Integrity +@abilities.dex.mod');
+    const clause = (sign) =>
+      rendered(`${RULES}.ClauseOnce`, {
+        counter: counters[0].label,
+        amount: `${sign}${rule().amount}`,
+      });
+    assert.equal(startRuleClause(rule(), counters, text), clause('+'));
     assert.equal(
       startRuleClause(rule({ floorAtZero: true }), counters, text),
-      'Integrity +@abilities.dex.mod, floor at 0'
+      rendered(`${RULES}.ClauseFloored`, { clause: clause('+') })
     );
     assert.equal(
       startRuleClause(rule({ op: 'subtract', floorAtZero: true }), counters, text),
-      'Integrity −@abilities.dex.mod, ceiling at 0'
+      rendered(`${RULES}.ClauseCeilinged`, { clause: clause('−') })
     );
   });
 });

@@ -3,11 +3,10 @@
  * runs, built by the real `RunJournalBuilder` over a fake run source and localized from the real
  * `lang/en.json`, so a test can read a state's run exactly as the Journal does.
  */
+import { Fabricate } from '../../src/bootstrap/Fabricate.js';
 import { Recipe } from '../../src/models/Recipe.js';
 import { archiveRunTerms } from '../../src/systems/iterative/iterativeStepState.js';
 import { ResolutionModeService } from '../../src/systems/ResolutionModeService.js';
-import { actorSupplies } from '../../src/ui/presenters/iterative/iterativeSupply.js';
-import { durationToSeconds } from '../../src/ui/presenters/runJournalActions.js';
 import { RunJournalBuilder } from '../../src/ui/presenters/RunJournalBuilder.js';
 import { makeGetFlag, seedFabricateFlag } from '../view-lab/world/labFlags.js';
 import {
@@ -94,18 +93,16 @@ const MATERIAL_READS = Object.freeze({
 });
 
 /**
- * The listing for `active` and `history` runs. `hidden` names the recipes the viewer may not see,
+ * The builder that lists `active` and `history` runs. `hidden` names the recipes the viewer may not see,
  * `missing` the ones that do not resolve, `toolMissing` gives every stage one Tool the actor
  * lacks, `edit(system)` changes Ironworks before the build, and `iterative` names the lab state
  * Ironworks is seeded in; a material state reads the actor's stock and the `reads` given, and
  * `units` is the currency ladder the recipe manager answers (none by default), and `localize`
  * is the builder's localizer.
  */
-export function workpieceListing({
+export function workpieceBuilder({
   active = [],
   history = [],
-  viewer = WORKPIECE_PLAYER,
-  actor = WORKPIECE_ACTOR,
   hidden = [],
   missing = [],
   toolMissing = false,
@@ -148,14 +145,23 @@ export function workpieceListing({
     ...(iterative !== 'workpiece' && MATERIAL_READS),
     ...reads,
   });
-  return builder.buildListing({ actor, viewer });
+  return builder;
+}
+
+/** The listing `viewer` reads of `actor`'s runs, by `workpieceBuilder` under the same options. */
+export function workpieceListing({
+  viewer = WORKPIECE_PLAYER,
+  actor = WORKPIECE_ACTOR,
+  ...options
+} = {}) {
+  return workpieceBuilder(options).buildListing({ actor, viewer });
 }
 
 /**
  * `{ actor, listing }`: a `scenario`'s active runs over the lab's `iterative` supply state, read
  * at `now`, the character holding the entry that state names or `entry` for Ironworks;
- * `edit(active)` changes the persisted runs first. The listing carries `sessionSupplies` as the
- * Journal facade adds them.
+ * `edit(active)` changes the persisted runs first. The listing is the real Journal facade's
+ * `listJournalForActor` over `workpieceBuilder`, so it carries the facade's `sessionSupplies`.
  */
 export function supplyListing(
   scenario,
@@ -178,15 +184,19 @@ export function supplyListing(
   );
   const active = Object.values(containers.craftingRuns.active);
   edit(active);
-  const sessionSupplies = actorSupplies({
-    actor,
-    systems: content.systems,
-    toSeconds: durationToSeconds,
+  const facade = Object.assign(new Fabricate(), {
+    ready: true,
+    craftingSystemManager: { getSystems: () => content.systems },
+    _runJournalBuilder: workpieceBuilder({ active, iterative, now }),
+    _resolveJournalActor: () => actor,
   });
-  return {
-    actor,
-    listing: { ...workpieceListing({ active, iterative, actor, now }), sessionSupplies },
-  };
+  const user = game.user;
+  game.user = WORKPIECE_PLAYER;
+  try {
+    return { actor, listing: facade.listJournalForActor({ rememberedActorId: actor.id }) };
+  } finally {
+    game.user = user;
+  }
 }
 
 /** The model of a state's selected run, after `mutate(run)` edits the persisted run. */

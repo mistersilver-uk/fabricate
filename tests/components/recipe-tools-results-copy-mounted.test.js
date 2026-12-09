@@ -93,6 +93,41 @@ describe('Tools and Results copy', () => {
     assert.deepEqual(edits.at(-1), { toolIds: ['t3', 't2'], toolAlternatives: [] });
   });
 
+  it('forms an any-one-of group when “or…” names a second tool beside a single one', async () => {
+    const edits = [];
+    const library = [
+      { id: 't1', name: 'Smith’s hammer' },
+      { id: 't2', name: 'Tongs' },
+    ];
+    const root = await render('RecipeToolsSection.svelte', {
+      toolIds: ['t1'],
+      toolsLibrary: library,
+      onChange: (patch) => {
+        edits.push(patch);
+      },
+    });
+    root
+      .querySelector(':scope [data-recipe-group-id="single:t1"] .manager-recipe-or-trigger')
+      .click();
+    await tick();
+    flushSync();
+    const search = [...root.querySelectorAll('[data-recipe-option-search]')].at(-1);
+    search.focus();
+    search.value = library[1].name;
+    search.dispatchEvent(new globalThis.window.Event('input', { bubbles: true }));
+    await tick();
+    flushSync();
+    document.querySelector('[data-recipe-option-suggestion="t2"]').click();
+    await tick();
+    flushSync();
+    const { toolIds, toolAlternatives } = edits.at(-1);
+    assert.deepEqual(toolIds, [], 'the single tool joins the group');
+    assert.deepEqual(
+      toolAlternatives.map((group) => group.toolIds),
+      [['t1', 't2']]
+    );
+  });
+
   it('draws the Kicker in each multi-step body and none on the global or single-step list', async () => {
     const steps = [
       { id: 's1', name: 'Forge the blade', toolIds: [] },

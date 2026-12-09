@@ -14,6 +14,8 @@ import {
   INVALIDATION_STORES,
 } from '../../src/systems/invalidationDomains.js';
 import { createPlayerExtensionsRegistry } from '../../src/ui/playerExtensions.js';
+import { supplyOf } from '../../src/ui/presenters/iterative/iterativeSupply.js';
+import { durationToSeconds } from '../../src/ui/presenters/runJournalActions.js';
 import { deriveExtensionSurfaces, resolveActiveTab } from '../../src/ui/playerNavModel.js';
 import {
   FOUNDRY_BRIDGE_RAW_MODULES,
@@ -336,22 +338,24 @@ const harness = createMountedComponentHarness({
 const DEFAULT_TAB = 'crafting';
 
 /** The character's supply of an iterative system that banks sessions from game time, as the listing carries it. */
-const TIMED_SUPPLY = Object.freeze({
-  systemId: 'sys-iron',
-  systemName: 'Ironworks',
-  entry: { available: 2, accruedThrough: 28_800 },
-  derived: null,
-  policy: {
-    readable: true,
-    mode: 'time',
-    start: 0,
-    every: 8,
-    unit: 'hours',
-    bankLimited: true,
-    bankLimit: 5,
-    period: 28_800,
-  },
-});
+const TIMED_SUPPLY = Object.freeze(
+  supplyOf({
+    systemId: 'sys-iron',
+    actor: {
+      getFlag: (_scope, key) =>
+        key.endsWith('sessionSupply')
+          ? { 'sys-iron': { available: 2, accruedThrough: 28_800 } }
+          : null,
+    },
+    system: {
+      name: 'Ironworks',
+      iterative: {
+        sessionSupply: { mode: 'time', start: 0, every: 8, unit: 'hours', bankLimit: 5 },
+      },
+    },
+    toSeconds: durationToSeconds,
+  })
+);
 
 /**
  * A player provider whose tab set is its OWN — three tabs, none of them a Core id.

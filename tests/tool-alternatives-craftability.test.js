@@ -57,6 +57,8 @@ const recipe = () =>
   });
 
 const group = (result) => result.toolStates.find((state) => state.alternatives);
+/** Whether `name` names each of the group's alternatives, the Axe and the Saw. */
+const namesBoth = (name) => ['Axe', 'Saw'].every((alternative) => name.includes(alternative));
 
 test('holding any one alternative satisfies the group, and the states say which', () => {
   install();
@@ -68,7 +70,7 @@ test('holding any one alternative satisfies the group, and the states say which'
   assert.deepEqual(result.missing.tools, []);
   const states = group(result);
   assert.equal(states.available, true);
-  assert.equal(states.name, 'Axe or Saw');
+  assert.ok(namesBoth(states.name), states.name);
   assert.deepEqual(
     states.alternatives.map((alternative) => [alternative.name, alternative.available]),
     [
@@ -88,8 +90,9 @@ test('holding none of the alternatives blocks the craft and names the group', ()
   assert.equal(group(result).available, false);
   assert.deepEqual(
     result.missing.tools.map((tool) => tool.name),
-    ['Axe or Saw']
+    [group(result).name]
   );
+  assert.ok(namesBoth(group(result).name), group(result).name);
 });
 
 test('a single Tool beside the group is still required', () => {

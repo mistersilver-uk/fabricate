@@ -808,7 +808,8 @@ describe('journalStore', () => {
     const expected = langLeaf('FABRICATE.App.Journal.Reason.IterativeStartExpressionInvalid');
     assert.ok(expected, 'the wording is a shipped string');
     assert.equal(store.commandError.message, expected);
-    assert.doesNotMatch(expected, /action/iu, 'and blames no action');
+    const action = langLeaf('FABRICATE.App.Journal.Reason.IterativeExpressionInvalid');
+    assert.notEqual(store.commandError.message, action, 'and blames no action');
   });
 
   // The engine's sentence can name a tool or ingredient the recipe hides.

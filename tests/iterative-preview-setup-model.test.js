@@ -27,6 +27,7 @@ import { atLeast } from './helpers/iterativeAttemptFixtures.js';
 import { forgeRecipe, ROUTED_CHECK } from './helpers/iterativeCommandWorld.js';
 import { forgeSystem } from './helpers/iterativePreviewWorld.js';
 import { createLangBackedI18n } from './helpers/langBackedI18n.js';
+import { createKeyedI18n, localized } from './helpers/localizedCopy.js';
 import { recordedRollDouble } from './helpers/recordedRollParse.js';
 import { repoRoot } from './helpers/sourceScan.js';
 import { createLabRoll } from './view-lab/foundry/labRoll.js';
@@ -263,19 +264,23 @@ describe('the start gate’s prerequisite ids', () => {
 });
 
 describe('the Requirements row', () => {
-  const read = (dryRun) => previewPrerequisites({ dryRun, localize });
+  const KEYED = createKeyedI18n();
+  const keyed = (key, data) => (data ? KEYED.format(key, data) : KEYED.localize(key));
+  const read = (dryRun) => previewPrerequisites({ dryRun, localize: keyed });
   const started = (dryRun) => startDryRunStep(dryRun);
+  const PREVIEW = 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview';
+  const NONE = localized(`${PREVIEW}.RequirementsNone`);
 
   it('reads None with no requirement, and no warning', () => {
     const model = read(required([]));
     assert.deepEqual(
       [model.label, model.none, model.warning, model.fault, model.rows],
-      ['Requirements', 'None, so anyone can attempt it.', null, '', []]
+      [localized(`${PREVIEW}.Requirements`), NONE, null, '', []]
     );
   });
 
   it('reads None for a union with no requirements, and nothing with no gate', () => {
-    assert.equal(read(required([])).none, 'None, so anyone can attempt it.');
+    assert.equal(read(required([])).none, NONE);
     assert.equal(read(required([], { gate: null })), null, 'no gate draws no row');
     const bare = required([], { gate: { system: null, recipe: null, prerequisites: null } });
     assert.equal(read(bare), null, 'a gate with no union draws no row');
@@ -283,7 +288,10 @@ describe('the Requirements row', () => {
 
   it('reads a requirement list that is not a list as a fault, never None', () => {
     const model = read(required('steady'));
-    assert.equal(model.fault, 'These requirements can’t be read.');
+    assert.equal(
+      model.fault,
+      localized('FABRICATE.Admin.Manager.Recipe.Iterative.RequirementsInvalid')
+    );
     assert.deepEqual([model.none, model.rows], ['', []]);
   });
 
@@ -291,11 +299,20 @@ describe('the Requirements row', () => {
     const dry = required(['steady', 'guild']);
     const model = read(dry);
     const [steady, guild] = model.rows;
-    assert.deepEqual([steady.name, steady.met, steady.verdict], ['Steady hand', false, 'Not met']);
-    assert.deepEqual([guild.met, guild.verdict], [true, 'Met']);
-    assert.equal(model.warning.title, 'Requirements not met');
-    assert.match(model.warning.detail, /Steady hand/u);
-    assert.doesNotMatch(model.warning.detail, /Guild/u, 'a met one is not named');
+    const verdict = (met, name) =>
+      localized(`${PREVIEW}.Requirement${met ? 'Met' : 'Unmet'}`, { name });
+    assert.deepEqual(
+      [steady.name, steady.met, steady.verdict],
+      [STEADY_HAND.name, false, verdict(false, STEADY_HAND.name)]
+    );
+    assert.deepEqual([guild.met, guild.verdict], [true, verdict(true, GUILD.name)]);
+    assert.deepEqual(model.warning, {
+      title: localized(`${PREVIEW}.RequirementsWarning`),
+      detail: localized(`${PREVIEW}.RequirementsWarningNoActor`, {
+        name: '',
+        requirements: STEADY_HAND.name,
+      }),
+    });
     const running = started(dry);
     assert.equal(running.phase, 'running', 'an unmet requirement does not block');
     assert.equal(read(running).warning, null, 'the warning leaves with the ready face');
@@ -305,6 +322,6 @@ describe('the Requirements row', () => {
 
   it('names a gone prerequisite as an unknown requirement', () => {
     const [row] = read(required(['retired'])).rows;
-    assert.equal(row.name, 'Unknown requirement (retired)');
+    assert.equal(row.name, localized(`${PREVIEW}.RequirementUnknown`, { id: 'retired' }));
   });
 });
