@@ -28,7 +28,7 @@ Choose **Not linked** to remove the link.
 Each link saves as you choose it.
 A region links to one realm, and several regions can link to the same realm, so one realm can cover several drawn areas.
 
-The page reads **Activate a scene to link its regions.** with no active scene, and **The active scene has no regions.** when none are drawn.
+The page reads **Activate a scene to link its regions.** when there is no scene to show, and **The active scene has no regions.** when none are drawn.
 Draw regions with Foundry's own region tools, since this page cannot create them.
 
 ## Check the link

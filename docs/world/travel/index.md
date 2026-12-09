@@ -33,7 +33,7 @@ You need Gathering turned on for the crafting system first, because the switch a
 2. Under **Optional features**, turn on **Travel & Realms**.
 
 The system's environment editor now shows a **Realms** field.
-The **Current realm override** on party cards can be set while a system with **Travel & Realms** on is selected, and a party has one override that applies in every crafting system.
+The **Current realm override** on party cards can be set while a system with **Travel & Realms** on is selected, and a party has one override that every system with **Travel & Realms** on reads.
 Realms are shared by every crafting system that turns this on, so you author them once under World > Realms & travel.
 
 While **Travel & Realms** is off for a system, every one of its environments is available wherever the party is.
@@ -57,9 +57,9 @@ Both routes edit the same list, and the Realms page saves each add or remove str
 
 A party's current realm comes from one of two places:
 
-- **The travel actor on the map.** Link scene regions to realms on [Map Region Links]({% link world/travel/map-region-links.md %}), then set the party's travel actor on its card.
+- **The travel actor on the map:** link scene regions to realms on [Map Region Links]({% link world/travel/map-region-links.md %}), then set the party's travel actor on its card.
 Wherever that actor's token stands, the party is in the linked realm.
-- **A GM override.** Choose a realm in the **Current realm override** picker on the party card.
+- **A GM override:** choose a realm in the **Current realm override** picker on the party card.
 The override wins over the map, and **Auto** hands the party back to the travel actor.
 
 See [Setting A Party's Current Realm]({% link world/parties.md %}#setting-a-partys-current-realm) for the steps.
@@ -71,7 +71,7 @@ Membership in a realm is the usual rule: an environment is available when the pa
 An environment can carry a few more rules, and Fabricate applies them in this order.
 
 1. An environment with no location rules is never blocked.
-2. **Exclusions win.** A current realm that is excluded, or that has an excluded biome, blocks the environment even when an inclusion also matches.
+2. **Exclusions win:** a current realm that is excluded, or that has an excluded biome, blocks the environment even when an inclusion also matches.
 3. An environment with inclusions is available when a current realm is one of its included realms or has one of its included biomes.
 4. An environment with inclusions and no current realm is blocked.
 5. An environment with only exclusions and no current realm is available.
