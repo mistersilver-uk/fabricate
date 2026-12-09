@@ -14,68 +14,57 @@ How do I require a Tool for gathering and decide what happens when it breaks?
 
 ## Short answer
 
-Create the Tool once in the crafting system's **Tools** library, configure its breakage behavior, and add it to the Gathering Task.
-Then choose the system's **Tool breakage outcome** under **Gathering Rules**.
+Set the Tool up and add it to the crafting system, as described in [Tools]({% link tools.md %}).
+Add it to the task's required Tools, then choose what a break does to the attempt with **Tool breakage outcome** under the gathering **Settings**.
 
 ## Steps
 
-1. Open the Crafting System Manager and select the crafting system.
-2. Open the top-level **Tools** page.
-3. Create the Tool by dropping a world or compendium Item onto the library.
-4. Open **Breakage** in the Tool editor.
-5. Under a **Tool-specific** breakage source, choose **Limited uses**, **Breakage chance**, or **Dice expression**.
-6. Under a **Check-driven** breakage source, choose whether this Tool is **Breakable** or **Immune**.
-7. Choose **Destroy the item**, **Mark as broken**, or **Replace with component** as the **On-break action**.
-8. Open **Validation**, resolve every issue, and choose **Save changes**.
-9. Open **Gathering Tasks** and edit the task.
-10. Add the saved Tool to the task's required Tools.
-11. Open **System Settings**, then **Gathering Rules**.
-12. Set **Tool breakage outcome** to **Attempt fails on break** or **Attempt succeeds despite break**.
+1. Make the Item a Tool and add it to the crafting system.
+See [Create a Tool]({% link tools.md %}#create-a-tool) and [Add a Tool to a crafting system]({% link tools.md %}#add-a-tool-to-a-crafting-system).
+2. In **Tool Rules**, choose **Edit rules** on the Tool and open **Breakage**.
+Set how it breaks and what happens when it breaks, as in [Tools]({% link tools.md %}#how-a-tool-wears-out), then choose **Save rules**.
+3. Open the system's **Gathering** section, choose **Tasks**, and choose **Edit** on the task.
+4. Open the **Requirements** tab.
+Under **Required Tools**, select the Tool, and choose **Save task**.
+5. Open the gathering **Settings** tab.
+In the gathering rules, set **Tool breakage outcome** to **Attempt fails on break** or **Attempt succeeds despite break**.
 
-## Shared prerequisites
-
-The Tool's **Requirements** tab can require shared character prerequisites.
-Choose **Tool is unusable** when a failed prerequisite should block gathering.
-Choose **Bonus is withheld** when it should preserve Tool usability.
-
-Gathering never applies the Tool's numeric check bonus.
-The bonus can still apply when the same Tool is used for crafting or salvage.
-
-## Check-driven breakage
-
-Set **Tool breakage source** to **Check-driven** when the gathering check should decide whether Tools break.
-Configure the gathering check's breakage conditions under **Checks**.
-An individual trigger on that check can also break the required Tools whenever it fires, whatever the failure policy says.
-
-{% include screenshot.html case="manager-checks-crafting-trigger-break-tools" caption="The Crafting check's Triggers tab, whose break-tools card the Gathering check carries too." %}
-
-The active check can break all required **Breakable** Tools.
-An **Immune** Tool is excluded.
-Its retained Tool-specific mechanic is not evaluated until the system returns to **Tool-specific**.
-
-{% include screenshot.html case="manager-tool-stress-immune" caption="An immune Tool, with its on-break actions greyed out because it never runs one." %}
-
-Immediate d100 gathering has no engine-evaluated check that can trigger check-driven Tool breakage.
-Use **Tool-specific** when an immediate d100 task needs per-attempt breakage.
+Required Tools can be picked only from Tools that have been added to this crafting system.
+A Tool you have not added does not appear in the list.
 
 ## What happens at the table
 
-Fabricate first checks that every required Tool is enabled, present, not broken, and usable.
-A failed **Tool is unusable** prerequisite blocks the attempt as though the Tool were missing.
+Before an attempt, Fabricate checks that every required Tool is enabled, owned by the character, not broken and usable.
+A Tool that fails its prerequisites with **Tool is unusable** blocks the attempt as though it were missing.
+Gathering never applies a Tool's check bonus.
 
-Breakage resolves before gathering rewards are created.
-The chosen **On-break action** still commits when a Tool breaks.
-**Tool breakage outcome** then decides whether rewards are withheld or awarded.
+When a Tool breaks, its on-break action always happens.
+**Tool breakage outcome** then decides whether the attempt fails and its rewards are withheld, or the attempt keeps its success.
+It does not decide whether the Tool breaks.
 
-Presence accepts familiar Item copies, but usage and breakage require a durable identity match.
-A loosely recognized copy can allow the attempt while being spared from destructive changes.
-See [Tools Not Breaking or Tracking Usage]({% link help/troubleshooting.md %}#tools-not-breaking-or-tracking-usage) when that happens.
+## When the check decides
+
+By default each Tool decides for itself when it breaks.
+To let the gathering check decide, set the **Breakage mode** at the top of **Tool Rules** to **Check-driven**, then add a Tool-breaking trigger to the gathering check under **Checks**.
+This works only for a task resolved by **Check**.
+A system left at the default shows a read-only **Fixed d100 roll** under **Checks** then **Gathering**, with no **Triggers** section, so the trigger can be added only where the gathering check is editable.
+See [Gathering Checks]({% link checks/gathering.md %}), [Tool breakage triggers]({% link checks/crafting.md %}#tool-breakage-triggers) and [Tools]({% link tools.md %}#tool-breakage-source).
+Mark a Tool **Immune** on its **Breakage** tab to keep it out of that breakage.
+
+{% include screenshot.html case="manager-checks-crafting-trigger-break-tools" caption="The Crafting check's Triggers tab, whose break-tools card the Gathering check carries too." %}
+
+{% include screenshot.html case="manager-tool-stress-immune" caption="A Tool marked Immune under a Check-driven breakage mode." %}
+
+A **Direct** or **d100** task rolls no check, so a Check-driven mode never breaks its Tools.
+Keep **Tool-specific** for such a task.
+
+If a Tool never wears out or breaks as you expect, see [Tools Not Breaking or Tracking Usage]({% link help/troubleshooting.md %}#tools-not-breaking-or-tracking-usage).
 
 ## Learn more
 
 - [Tools]({% link tools.md %}).
-  Learn the complete shared Tool authoring workflow.
+  Learn the full Tool workflow.
 - [Degrading Tools]({% link help/how-to/degrading-tools.md %}).
-  Build a limited-use crafting Tool.
+  Build a limited-use Tool.
 - [Canvas Interactables]({% link canvas-interactables.md %}).
-  Provide a Tool station without requiring actor ownership.
+  Provide a Tool from a station without the character owning it.
