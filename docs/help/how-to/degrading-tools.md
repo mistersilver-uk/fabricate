@@ -14,51 +14,51 @@ How do I make a Tool or workstation wear out and eventually break after repeated
 
 ## Short answer
 
-Create the Tool in the system's **Tools** library, choose **Limited uses**, set **Maximum uses**, and select an **On-break action**.
-Then add the saved Tool from the recipe's **Tools** tab.
+Make the Item a Tool in the Tools Catalogue, add it to the crafting system, and give it **Limited uses** and an on-break action in **Tool Rules**.
+Then require it on a recipe.
 
 ## Steps
 
-1. Open the Crafting System Manager and select the crafting system.
-2. Open **Tools**.
-3. Drop a world or compendium Item onto the creation area.
-4. Choose **Create from Item** to open the Tool editor.
-5. Open **Breakage** and choose **Limited uses**.
-6. Set **Maximum uses** to the number of tracked uses the Tool allows before it breaks.
-7. Choose **Destroy the item**, **Mark as broken**, or **Replace with component**.
-8. For **Replace with component**, choose the managed Component awarded when the Tool breaks.
-9. Open **Validation** and resolve every issue.
-10. Choose **Save changes**.
-11. Edit the recipe and open its **Tools** tab.
-12. Add the Tool at the recipe, step, or ingredient-set scope where it is required.
+1. Open the Crafting System Manager and choose **Tools Catalogue** in the World section of the navigation rail.
+2. Drag the Item from the Items directory or a compendium onto **Drag an Item here to make it a Tool**.
+3. Select the crafting system, choose **Tool Rules**, set the filter to **All world tools**, and choose **Add to system** on the Tool.
+4. Choose **Edit rules** and open **Breakage**.
+5. Check that the **Breakage mode** at the top of **Tool Rules** is **Tool-specific**, or **World default** while the world default is **Tool-specific**.
+6. On the **How this Tool breaks** card, turn on **Override the world default for this system**, choose **Limited uses**, and set **Uses per copy**.
+7. On the **When it breaks** card, turn on the override and choose **Destroy the item**, **Mark as broken** or **Replace with component**.
+8. For **Replace with component**, choose the **Replacement component** the Tool leaves behind.
+9. Open **Validation**, clear any issue, and choose **Save rules**.
+10. Open the recipe from **Recipes**, go to its **Tools** tab, and choose **Add global tool** to require the Tool for the whole recipe.
 
-## How usage is tracked
+Choose **Unlimited uses** instead of **Limited uses** for a Tool that is tracked but never breaks.
+See [Tools]({% link tools.md %}#how-a-tool-wears-out) for the other breakage mechanics.
 
-A **Limited uses** Tool stores its use count on the owned Item.
-Crafting, salvage, and gathering attempts can all count as tracked uses.
-Failed crafting or salvage attempts count when their **Break tools on a failed check** policy allows Tool breakage.
-The count increases before Fabricate checks the maximum.
-A maximum of 5 therefore breaks the Tool on its fifth tracked use.
+## How usage is counted
 
-Leave **Maximum uses** blank for unlimited use with tracking.
+Each copy of the Item counts its own uses.
+A Tool with **Uses per copy** set to 5 breaks on its fifth use, and a fresh copy starts again at zero.
+A successful craft, salvage or gather counts as a use.
+A failed crafting or salvage check counts only when **Break tools on a failed check** is on for that check.
+See [Tools]({% link tools.md %}#how-a-tool-wears-out) for where to set it.
 
 ## Damaged and repairable Tools
 
-**Replace with component** is useful when a damaged variant should become a crafting ingredient.
-Choose a managed Component as the replacement, then create a separate repair recipe that consumes that Component and awards the working Tool Item.
+**Replace with component** suits a damaged variant that should become a crafting ingredient.
+Choose a Component other than the Tool's own, then make a repair recipe that consumes it and awards the working Tool Item.
 
 {% include screenshot.html case="manager-tool-stress-replacement" caption="A Tool set to break on a dice expression and leave a component behind when it does." %}
 
-**Mark as broken** can store **Repair materials** made from Components, tags, essences, and currency.
-The editor saves and validates those materials, but repair execution is planned and is not yet available.
+**Mark as broken** keeps the Item but it stops counting as the Tool, and it can hold **Repair requirements**.
+Repair is planned and is not yet available, so those requirements are saved but not used.
+See [On-break actions]({% link tools.md %}#on-break-actions).
 
 {% include screenshot.html case="manager-tool-stress-repair" caption="A Tool set to mark itself broken when it breaks, over the ingredient groups its repair would take." %}
 
-If a replacement cannot be resolved or created, Fabricate keeps the original Tool.
+If a replacement cannot be created, Fabricate keeps the original Tool.
 
 ## Learn more
 
 - [Tools]({% link tools.md %}).
-  Learn about Tool sources, prerequisites, bonuses, breakage authority, and validation.
+  Learn about creating Tools, adding them to systems, prerequisites, bonuses and breakage.
 - [Breakable Gathering Tools]({% link help/how-to/breakable-gathering-tools.md %}).
   Use the same Tool in a gathering task.
