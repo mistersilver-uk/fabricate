@@ -45,7 +45,7 @@ When any step fails the whole run fails, the inputs already taken stay spent, an
 4. Select **Switch to Iterative**.
    Fabricate opens **Counters**, the first thing a new Iterative system needs.
 
-To back out, select **Keep** with the current mode's name, or choose the saved mode's card again.
+To back out, select **Keep** followed by the current mode's name, such as **Keep Simple**, or choose the saved mode's card again.
 
 {% include screenshot.html case="manager-crafting-settings-iterative-switch-in-docs" caption="The warning for a switch into Iterative mode, with its Switch to Iterative button." %}
 
@@ -339,7 +339,7 @@ Select **Save recipe** when you are done, which returns you to the Recipes list.
 ### Counters, Steps and Actions
 
 The **Counters** card holds the counters the recipe uses.
-Select **+ Counter**, or the button that adds every counter the recipe does not use yet.
+Select **+ Counter**, or **Add all** to add every counter the recipe does not use yet.
 Give each a **Start** value, a **Min**, a **Max** and a **Target**.
 The max and the target are optional.
 A start can be a number, or a formula whose dice roll once when the step starts.

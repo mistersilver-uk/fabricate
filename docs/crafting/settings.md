@@ -193,7 +193,7 @@ It appears in every mode, and a card is shown only while the system carries that
 Each switch does the same thing as the matching switch on the System Overview, so both share one name, one confirmation and one refusal.
 Features apply at once, and they keep a resolution mode you have selected but not saved.
 
-{% include screenshot.html case="manager-crafting-settings-iterative-narrow-features" caption="Crafting Settings for an Iterative system, showing the Crafting check section and the Features." %}
+{% include screenshot.html case="manager-crafting-settings-iterative-narrow-features" caption="Crafting Settings for an Iterative system, showing the Features." %}
 
 Multi-step recipes counts the recipes that turning it off would affect.
 Outside Iterative mode it reads that those recipes keep their steps but run as one combined step until the feature is turned back on.
