@@ -580,7 +580,7 @@ Pausing one run does not pause the world's clock.
 
 ## See Also
 
-- [Quickstart]({% link help/quickstart.md %}) walks through creating systems, gathering, and trying Fabricate as a player.
+- [Quickstart]({% link help/quickstart.md %}) walks through creating a crafting system and a first recipe, then crafting it as a player.
 - [Crafting Checks]({% link checks/crafting.md %}) explains the checks a crafting step rolls.
 - [Salvage]({% link components/salvage.md %}) covers how components break down into salvage results.
 - [Gathering Environments]({% link gathering/index.md %}) covers gathering, where gathering runs begin.
