@@ -21,7 +21,7 @@ A complication fires from a progressive result in these places:
 
 - A progressive crafting recipe, for each stage that produces the component.
 - A progressive salvage, for each stage that produces the component.
-- A gathering task that still uses the legacy Progressive mode.
+- A legacy Progressive gathering task, which a system can still carry from before Progressive was removed for new tasks.
   See [Legacy Progressive Tasks]({% link gathering/tasks.md %}#legacy-progressive-tasks).
 
 A complication never fires when its component is itself salvaged or spent as an ingredient, only when it is produced as a stage.
@@ -59,10 +59,12 @@ It applies to each activity that already resolves progressively.
 - **Applies to** picks **Gathering**, **Salvage** and **Crafting**.
   You can pick an activity the system does not resolve progressively yet, so you can prepare ahead of a mode change.
   It is stored and does nothing until that activity does resolve progressively.
+  **Gathering** is the exception.
+  New gathering tasks cannot be Progressive, so a **Gathering** complication only matters for a legacy Progressive task that already exists.
+  To give a gathering attempt a consequence, use a [Gathering Event]({% link gathering/events.md %}).
 
 {% include screenshot.html case="manager-component-complications-expanded" caption="An expanded complication, with its conditions above and its effects below." %}
 
-Each complication's row summarises its conditions and effects in one sentence, so you can read what it does without opening it.
 **Remove complication** takes it out of the component, and the removal is kept when you save.
 
 ### Choose when it fires
@@ -72,7 +74,7 @@ Tick any of these:
 
 - **The award is missed** fires on the stage where the check value runs out and on every stage after it.
 - **The award is only partly covered** fires when the check covers part of the stage's difficulty but not all of it.
-  This only matches in a system whose award mode is **Partial**.
+  This only matches where the progressive check's **Award mode** is **Partial**.
 - **The award is granted** fires when the stage is awarded in full, for a consequence that comes with the prize.
 - **A named progressive check trigger fires** fires when one of the progressive check's triggers matches the roll.
   Pick the trigger in **Check trigger**, where each one reads as its own condition and the activity it belongs to.
@@ -118,33 +120,26 @@ A complication you told the player about shows up in three places.
 
 - **Before a roll.**
   In a progressive crafting or salvage stage list, a stage whose component could cause a complication shows a **This can go wrong** strip with its name, severity and description.
-  When a stage could cause several, the strip shows the first and a **+N more** note.
   A complication that none of its conditions can ever trigger is left out, so the strip never overstates the risk.
 - **In bulk salvage.**
-  Before the player commits a batch, a **What could go wrong** card lists each queued component with a forecast.
-  It names how many complications could fire and lists the affected results by their position in the order they will be spent, with each one's difficulty.
-  Each card also says whose order that is, the player's own saved order, your order that they can still rearrange, or an order you fixed.
+  A **What could go wrong** card forecasts how many complications could fire for each queued component, before the player commits.
 - **After a roll.**
   In a finished progressive salvage, the strip reads **This happened** or **This didn't happen**.
   Progressive crafting's strip keeps showing the forecast.
   When the system has **Chat output** on, the summary card in chat also gains a **Complications** section naming each complication that fired, the component it fired for, and its description.
-  When two fired rows would read the same, each gets a **Result N** note so players can tell them apart.
 
-A complication you did not tell the player about appears in none of these.
-If it has an effect roll, the roll is posted as a private GM roll, so players see only a notice that you rolled privately and not the result.
+A complication you did not tell the player about appears in none of these, though the private roll below still leaves a notice.
+If it has an effect roll, the roll is posted as a private GM roll, so players see only Foundry's notice that a GM rolled privately and not the result.
 A complication you did tell the player about with an effect roll posts that roll publicly, from the acting player's own client.
 This roll does not need a GM signed in.
 
 ### What you see
 
 When a complication fires that you kept from the players, or one that links a macro, Fabricate whispers a **Complications (GM only)** card to the GMs.
-It shows the acting character and the player who reported it, then one entry per complication with:
-
-- Its name, severity and component, and a **Shown to the player** note when you told them.
-- Its description.
-- **Why it fired**, which words a stage outcome as what the player's game reported, because Fabricate cannot confirm it.
-- **What happens**, which is the effect roll's total.
-- **Needs your attention**, when the linked macro did not resolve to a script macro or threw an error, with the macro's address so you can find it.
+It names the acting character and the player who reported it.
+Each entry names the complication, its component and severity, why it fired and the effect roll's total, and marks one you also told the player about.
+**Why it fired** is worded as what the player's game reported, because Fabricate cannot confirm it.
+An entry also gets a **Needs your attention** line when its linked macro did not resolve to a script macro or threw an error, with the macro's address so you can find it.
 
 This card follows the system's **Chat output** feature, set under [Choose optional features]({% link crafting-systems/index.md %}#choose-optional-features).
 With **Chat output** off, you only get the card when a linked macro was skipped or failed.
