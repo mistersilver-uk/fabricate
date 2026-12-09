@@ -24,7 +24,7 @@ A complication never fires for a component that is itself being salvaged or spen
 
 ## Authoring a Complication
 
-Open the **Items** tab of the Crafting Admin panel, open a component, and scroll to **Complications**.
+Open a crafting system, choose **Component Rules**, open a component, and scroll to **Complications**.
 The section only appears once at least one activity in your crafting system uses progressive resolution, because a complication has nothing to fire from otherwise.
 
 Select **Add complication** to create one, then fill in:
@@ -140,7 +140,7 @@ A complication that matches three of those occurrences fires three times, once f
 
 ## See Also
 
-- [Crafting Systems]({% link components/index.md %}#editing-components).
+- [Components]({% link components/index.md %}#setting-what-a-component-does-in-a-system).
 Open a component to author its complications.
 - [Salvage]({% link components/salvage.md %}).
 Progressive salvage is one of the two activities complications can fire from today.

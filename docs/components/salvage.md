@@ -57,7 +57,7 @@ Everything a player is shown when they salvage comes from the salvage check, nev
 
 Every component decides for itself whether it can be salvaged and what it yields.
 You set this up in the **Salvage** panel of the component editor.
-Open the **Items** tab of the Crafting Admin panel, open a component, and scroll to **Salvage**.
+Open a crafting system, choose **Component Rules**, open a component, and scroll to **Salvage**.
 
 The panel shows a read-only label naming the system's salvage resolution mode, such as **Routed by check**.
 That mode is a system setting and decides the shape of the panel below it.
