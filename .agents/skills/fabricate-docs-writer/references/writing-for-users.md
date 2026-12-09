@@ -56,9 +56,9 @@ Each of these grows our pages without helping a reader act.
 Before (`docs/crafting/recipes/iterative.md`): the switch warning's rows each get a bullet, from kept recipes to unused outcome-tier assignments.
 After, three sentences in place of a list:
 
-> Fabricate warns you before switching and lists what each recipe keeps and loses.
-> No recipe is deleted.
-> Recipes marked **Needs iterative setup** cannot be crafted until you add counters and a success rule to each step.
+> Fabricate warns you before switching and says what is kept, flagged and dropped.
+> Switching into Iterative deletes no recipe.
+> A recipe marked **Needs iterative setup** cannot be crafted until it has counters and each step has a success rule.
 
 **Inventorying a row or panel.**
 Before (`docs/essences/index.md`): "Each library row shows the essence's icon, name, colour, an **Effects** pill and a **Macro** pill..., a **Disabled** marker..., how many components carry it, how many recipes require it, and a per-row enable/disable switch."

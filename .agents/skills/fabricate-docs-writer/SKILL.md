@@ -30,7 +30,7 @@ The Jekyll site under `docs/` is for GMs and players who use the UI, except `doc
 
 - Outside `docs/api/*`: write a task page, not an inventory of the screen.
 Each page serves one dominant reader need, gives the common task the main narrative, and keeps a detail only when it passes the deletion and misunderstanding tests in `references/writing-for-users.md`.
-Use on-screen labels in place of code: object shapes, field, flag or setting names, method names, and console instructions stay out of end-user pages.
+Use on-screen labels in place of code: code samples, object shapes, field, flag or setting names, method names, and console and other developer instructions stay out of end-user pages.
 - Inside `docs/api/*`: code samples and identifiers are expected.
 Use real Fabricate APIs, and show example code running after the `fabricate.ready` hook.
 - Document only what the target head does.
@@ -55,11 +55,13 @@ Place each change where the reader makes that decision and prune the text it mad
 
 ## Evidence
 
+Do not invent API behavior.
 Verify every capability claim against `src/` and the shipped canonical spec.
 An existing doc is a claim to check, never evidence for another.
 When the source is ambiguous, leave a TODO note in the doc in place of a guess.
 
 The handover carries a **claim check**: each new or changed behavioural claim on an end-user page, grouped where related, with the `src/`, spec or test path that supports it.
+Write one line per claim group, not per sentence.
 The claim check lives in the handover only, never on the page.
 
 ## Self-verification (run before DOCS APPROVED)
