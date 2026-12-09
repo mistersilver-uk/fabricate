@@ -46,7 +46,7 @@ Fabricate asks you to confirm, and then switches salvage off on every component 
 Switching into Simple also cuts any component with several result sets back to its first.
 Fabricate warns you and names each component it changed.
 Going to **Routed by check** switches off a component that has a success outcome with no result set routed to it.
-Going to **Progressive** switches off a component that does not have exactly one results list, one whose results lack a difficulty, and every component while the salvage check has no roll formula.
+Going to **Progressive** switches off a component that does not have exactly one results list, one whose results lack a difficulty, and every component while the salvage check has no roll set up.
 
 You can also set the mode through the API.
 See the [CraftingSystemManager API]({% link api/system-manager.md %}).

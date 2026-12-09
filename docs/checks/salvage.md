@@ -27,8 +27,8 @@ In Simple mode the check is optional.
 The switch beside the page turns it on or off, and while it is off the page offers **Turn this check on** in place of the editor.
 Routed by check and Progressive need the check, so the switch is locked on.
 The switch does not decide whether a salvage rolls.
-A Simple salvage rolls whenever the check has a roll formula, whichever way the switch is set.
-To award a Simple result with no roll, clear the roll formula.
+A Simple salvage rolls whenever the check has a roll formula or a **Count successes** dice pool, whichever way the switch is set.
+To award a Simple result with no roll, clear the roll formula and set **What the roll produces** to **Add the dice**.
 
 The page has the same five sections as the Crafting page, and they work the same way.
 See [The Checks screen]({% link checks/index.md %}#the-checks-screen) for the editor, and [Check modifiers]({% link checks/index.md %}#check-modifiers) for the named modifiers all three checks draw on.
