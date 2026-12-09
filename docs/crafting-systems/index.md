@@ -133,7 +133,7 @@ See [Salvage]({% link components/salvage.md %}#salvage-resolution-mode).
 
 While **Chat output** is on, Fabricate posts a card to chat after each craft, salvage and gathering attempt, spoken as the acting character.
 A craft or salvage card lists the items made, the ingredients used up and the tools involved, and a failure card adds the reason.
-A gathering card lists what was gathered and what the attempt cost.
+A gathering card lists what was gathered, any events that fired and what the attempt cost.
 
 When a check ran, the card shows its rolled total on its own row.
 A craft or salvage that needs no roll has no such row.
