@@ -25,6 +25,7 @@
 <script>
   import { tick } from 'svelte';
 
+  import IconButton from '../../../components/IconButton.svelte';
   import SegmentedControl from '../../../components/SegmentedControl.svelte';
   import Select from '../../../components/Select.svelte';
   import SelectionCheckbox from '../../../components/SelectionCheckbox.svelte';
@@ -265,16 +266,16 @@
               {/if}
             </span>
           {/if}
-          <!-- The picker rows' own subtle cross, fixed at the row's right end. -->
-          <button
-            type="button"
-            class="manager-recipe-option-remove manager-start-rule-remove"
-            data-keyboard-focus="true"
+          <!-- The quiet cross, fixed at the row's right end. -->
+          <IconButton
+            role="ghost-danger"
+            size="24"
+            icon="fas fa-xmark"
+            class="manager-start-rule-remove"
+            ariaLabel={removeName(rule, index)}
             data-start-rule-remove={rule.id}
-            aria-label={removeName(rule, index)}
-            title={removeName(rule, index)}
-            onclick={() => remove(index)}><i class="fas fa-xmark" aria-hidden="true"></i></button
-          >
+            onclick={() => remove(index)}
+          />
         </div>
         <FaultLine faults={rowFaults(rule)} sentence={issueSentence} {text} />
       </Well>
@@ -302,7 +303,7 @@
     min-width: 0;
   }
 
-  .manager-start-rule-remove {
+  .manager-start-rule-line > :global(.manager-start-rule-remove) {
     margin-left: auto;
   }
 

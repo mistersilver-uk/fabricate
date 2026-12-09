@@ -19,6 +19,7 @@
 -->
 <script>
   import Button from '../../../../components/Button.svelte';
+  import Field from '../../../../components/Field.svelte';
   import IconButton from '../../../../components/IconButton.svelte';
   import PickerRowAmount from '../../../../components/PickerRowAmount.svelte';
   import StatusToggle from '../../../../components/StatusToggle.svelte';
@@ -119,18 +120,16 @@
 
 {#snippet bound(field)}
   {#if row.limit === 'global' || row.limit === 'none'}
-    <span
-      class="manager-iterative-counter-bound"
-      role="textbox"
-      aria-readonly="true"
-      tabindex="0"
-      aria-label={lockedName(field)}
-      title={lockedTitle}
-      data-iterative-counter-bound={field}
-    >
-      <i class={row.limit === 'none' ? 'fas fa-infinity' : 'fas fa-globe'} aria-hidden="true"
-      ></i>{row.bounds[field] ?? '—'}
-    </span>
+    <Field as="div" size={28} face="mono" align="center" readOnly={true}>
+      <input
+        readonly
+        value={row.bounds[field] ?? '—'}
+        aria-label={lockedName(field)}
+        title={lockedTitle}
+        data-iterative-counter-bound={field}
+        data-iterative-counter-limit={row.limit}
+      />
+    </Field>
   {:else}
     {@const labels = stepperLabels(boundName(field))}
     <Stepper
@@ -247,36 +246,6 @@
     color: var(--fab-text);
     font-weight: 600;
     overflow-wrap: anywhere;
-  }
-
-  /* A read-only bound: the stepper's own outer size (2px padding, two 22px buttons, a 48px input, the
-     gaps and a 1px border), drawn dashed and empty-grounded so it reads as not editable here. */
-  .manager-iterative-counter-bound {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: var(--fab-space-2xs);
-    box-sizing: border-box;
-    width: 102px;
-    height: 28px;
-    border: 1px dashed var(--fab-border);
-    border-radius: 7px;
-    background: transparent;
-    color: var(--fab-text-muted);
-    font-family: var(--fab-font-mono);
-    font-size: 12px;
-    font-weight: 500;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .manager-iterative-counter-bound i {
-    color: var(--fab-text-subtle);
-    font-size: 9px;
-  }
-
-  .manager-iterative-counter-bound:focus-visible {
-    outline: 2px solid var(--fab-accent);
-    outline-offset: 2px;
   }
 
   .manager-counter-instance-label.is-unknown {

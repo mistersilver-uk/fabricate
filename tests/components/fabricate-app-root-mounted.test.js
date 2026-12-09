@@ -527,8 +527,13 @@ describe('FabricateAppRoot (mounted, against a real player registry)', () => {
     assert.ok(clock.querySelector('button, input') === null, 'the clock is read-only');
     const sessions = clock.previousElementSibling;
     assert.ok(
-      sessions.matches('[data-iterative-supply="sys-iron"][role="status"]'),
+      sessions.matches('[data-iterative-supply="sys-iron"]:not([role])'),
       'the sessions chip, left of the clock'
+    );
+    assert.match(
+      sessions.querySelector(':scope > [role="status"]').textContent,
+      /Supply\.CountBanked:\{"n":2,"bankLimit":5\}/,
+      'only the count is a polite status'
     );
     assert.match(
       sessions.textContent,

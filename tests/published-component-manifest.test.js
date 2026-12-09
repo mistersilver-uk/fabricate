@@ -2162,8 +2162,8 @@ describe('each entry matches its component declaration', () => {
   for (const [claim, from, to, fault] of [
     [
       'a fourth call of its content snippet in the button branch',
-      '      onclick={open}>{@render content(true)}</button',
-      '      onclick={open}>{@render content(true)}{@render content(true)}</button',
+      '      >{@render content(true)}{#if chevron',
+      '      >{@render content(true)}{@render content(true)}{#if chevron',
       'leading is a slot key more than one render tag draws',
     ],
     [

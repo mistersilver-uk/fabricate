@@ -34,6 +34,9 @@ const rowHarness = createMountedComponentHarness({
     component('Button'),
     component('IconButton'),
     component('RuleSentence'),
+    // A boxed row draws its line as a Well.
+    component('Kicker'),
+    component('Well'),
     component('RuleRow'),
   ],
   componentPath: component('RuleRow'),

@@ -27,6 +27,7 @@
 
   import Button from '../../../components/Button.svelte';
   import Callout from '../../../components/Callout.svelte';
+  import IconButton from '../../../components/IconButton.svelte';
   import InspectorCard from '../../../components/InspectorCard.svelte';
   import Kicker from '../../../components/Kicker.svelte';
   import Select from '../../../components/Select.svelte';
@@ -212,19 +213,18 @@
                     entry.needsEnough = entry.needsEnough === false;
                   })}
               />
-              <!-- The picker rows' own subtle cross, as the counter rules draw it. -->
-              <button
-                type="button"
-                class="manager-recipe-option-remove"
-                data-keyboard-focus="true"
-                data-iterative-cost-remove={cost.id}
-                aria-label={interpolate(
+              <!-- The quiet cross, as the counter rules draw it. -->
+              <IconButton
+                role="ghost-danger"
+                size="24"
+                icon="fas fa-xmark"
+                ariaLabel={interpolate(
                   text('FABRICATE.Admin.Manager.Iterative.RemoveCost', 'Remove {counter} cost'),
                   { counter: counterName(cost) }
                 )}
+                data-iterative-cost-remove={cost.id}
                 onclick={() => removeCost(index)}
-                ><i class="fas fa-xmark" aria-hidden="true"></i></button
-              >
+              />
             </div>
             <FaultLine faults={rowFaults} id={rowFaultId} {text} />
           </Well>

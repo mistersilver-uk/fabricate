@@ -297,7 +297,6 @@ const ALLOWLIST = Object.freeze({
     '.fabricate-nav .manager-nav-subitem border-radius: 7px': 1,
     '.fabricate-search.fabricate-search.is-compact min-height: 32px': 1,
     '.fabricate-picker .manager-travel-portrait, .fabricate-picker-popover .manager-travel-portrait height: 32px': 1,
-    '.fabricate-manager .iterative-preview-setup-picker .fabricate-picker .manager-travel-portrait height: 26px': 1,
     ".fabricate-picker-popover .manager-travel-popover-options[data-picker-tiles='square'] margin: -3px": 1,
     ".fabricate-picker-popover .manager-travel-popover-options[data-picker-tiles='square'] padding: 3px": 1,
     '.fabricate-select-popover-ticked [data-popover-group] > p padding-inline-start: calc(var(--fab-space-2) * 2 + var(--fab-space-3))': 1,

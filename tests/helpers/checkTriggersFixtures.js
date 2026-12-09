@@ -49,6 +49,9 @@ export const CHECK_TRIGGERS_HARNESS = Object.freeze({
     // Each trigger is a rule row restating itself as a rule sentence.
     'src/ui/svelte/components/RuleSentence.svelte',
     'src/ui/svelte/components/RuleRow.svelte',
+    // A boxed rule row draws its line as a Well.
+    'src/ui/svelte/components/Well.svelte',
+    'src/ui/svelte/components/Kicker.svelte',
     'src/ui/svelte/apps/manager/checks/CheckTriggers.svelte',
   ],
   componentPath: 'src/ui/svelte/apps/manager/checks/CheckTriggers.svelte',

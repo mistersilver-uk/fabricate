@@ -275,16 +275,10 @@
   }
 
   /* `formula.fill`: the toggle keeps its width and the field takes the rest of the slot's first line,
-     notes wrapping beneath. The doubled attribute outranks the editor sheet's fixed 102px field. */
+     notes wrapping beneath; the editor sheet widens the input itself. */
   .fab-picker-row-amount-formula.is-fill .fab-picker-row-amount-field {
     flex: 1 1 0;
     align-items: stretch;
-  }
-
-  .fab-picker-row-amount-formula.is-fill
-    .fab-picker-row-amount-field
-    :global(input[data-recipe-option-formula][data-recipe-option-formula]) {
-    width: 100%;
   }
 
   .fab-picker-row-amount-note {

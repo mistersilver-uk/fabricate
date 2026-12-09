@@ -151,7 +151,6 @@
       {#if overriding}
         <Button
           size="24"
-          class="manager-ingredient-start-rules-button"
           icon="fas fa-rotate-left"
           ariaLabel={named(
             'FABRICATE.Admin.Manager.Recipe.StartRules.UseComponentNamed',
@@ -168,7 +167,6 @@
       {:else}
         <Button
           size="24"
-          class="manager-ingredient-start-rules-button"
           icon="fas fa-pen"
           ariaLabel={named(
             'FABRICATE.Admin.Manager.Recipe.StartRules.OverrideNamed',
@@ -183,7 +181,6 @@
       {#if canOpen}
         <Button
           size="24"
-          class="manager-ingredient-start-rules-button"
           icon="fas fa-cubes"
           ariaLabel={named(
             'FABRICATE.Admin.Manager.Recipe.StartRules.OpenNamed',

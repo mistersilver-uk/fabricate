@@ -33,6 +33,7 @@
 -->
 <script>
   import Button from '../../../../../components/Button.svelte';
+  import Callout from '../../../../../components/Callout.svelte';
   import Chip from '../../../../../components/Chip.svelte';
   import DataTable from '../../../../../components/DataTable.svelte';
   import InspectorCard from '../../../../../components/InspectorCard.svelte';
@@ -130,20 +131,19 @@
                     >, {end.join}</span
                   ></span
                 >{/if}
-              <span
-                class={['iterative-preview-goal-chip', rule.tone && `is-${rule.tone}`]}
+              <Chip
+                tone={rule.tone ?? ''}
+                icon={rule.icon}
+                truncate
                 data-iterative-preview-goal-rule={rule.holds ? 'holds' : 'open'}
-              >
-                <i class={rule.icon} aria-hidden="true"></i>
-                {#if rule.counter}<span class="iterative-preview-goal-name">{rule.counter}</span
-                  ><span class="visually-hidden">, {model.goal.nowWord}</span>
-                  <span class="iterative-preview-goal-now">{rule.now}</span><span
-                    class="visually-hidden">,</span
+                >{#if rule.counter}{rule.counter}<span class="visually-hidden"
+                    >, {model.goal.nowWord}</span
                   >
-                  <span class="iterative-preview-goal-rule">{rule.rule}</span>{:else}<span
-                    class="iterative-preview-goal-name">{rule.text}</span
-                  >{/if}<span class="visually-hidden">, {rule.state}</span>
-              </span>
+                  {rule.now}<span class="visually-hidden">,</span>
+                  {rule.rule}{:else}{rule.text}{/if}<span class="visually-hidden"
+                  >, {rule.state}</span
+                ></Chip
+              >
             {:else}
               <span class="iterative-preview-goal-aside">{end.none}</span>
             {/each}
@@ -177,21 +177,21 @@
       </div>
     </Well>
     {#if model.prerequisites?.warning}
-      <Notice
+      <Callout
         tone="warning"
         title={model.prerequisites.warning.title}
-        detail={model.prerequisites.warning.detail}
+        text={model.prerequisites.warning.detail}
         data-iterative-preview-requirements-warning=""
       />
     {/if}
     {#if model.contributionsSkipped}
-      <Notice
+      <Callout
         tone="info"
         title={text(
           'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.ContributionsSkipped',
           'Component counter contributions are not applied'
         )}
-        detail={text(
+        text={text(
           'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.ContributionsSkippedDetail',
           'The simulation treats the recipe as craftable with its ingredients met, so no component adds to or takes from a starting counter. Real crafts apply them.'
         )}
@@ -270,8 +270,7 @@
     gap: var(--fab-space-3);
     min-width: 0;
   }
-  /* The prototype's Goal panel: one framed box, a label column, then each row's rule chips. */
-  /* The goal is a well; `:global()` because `Well` writes it. */
+  /* The goal is a well (`:global()` because `Well` writes it): a label column, then each row's chips. */
   .iterative-preview-step > :global(.iterative-preview-goal) {
     display: grid;
     gap: var(--fab-space-2) var(--fab-space-3);
@@ -279,7 +278,7 @@
   }
   .iterative-preview-goal-row {
     display: grid;
-    grid-template-columns: 104px minmax(0, 1fr);
+    grid-template-columns: var(--iterative-preview-label-column) minmax(0, 1fr);
     gap: var(--fab-space-3);
     align-items: start;
     min-width: 0;
@@ -297,52 +296,6 @@
   .iterative-preview-goal-aside {
     font-size: 10.5px;
     font-weight: 500;
-    color: var(--fab-text-muted);
-  }
-  .iterative-preview-goal-chip {
-    box-sizing: border-box;
-    display: inline-flex;
-    align-items: center;
-    gap: var(--fab-space-chip);
-    min-height: 28px;
-    padding: 0 var(--fab-space-3);
-    border: 1px solid var(--fab-border);
-    border-radius: 7px;
-    background: var(--fab-bg-2);
-    white-space: nowrap;
-    color: var(--fab-text);
-  }
-  .iterative-preview-goal-chip > i {
-    font-size: 11px;
-    color: var(--fab-text-muted);
-  }
-  .iterative-preview-goal-chip.is-positive {
-    border-color: var(--fab-success-border);
-    background: var(--fab-success-soft);
-  }
-  .iterative-preview-goal-chip.is-positive > i {
-    color: var(--fab-success);
-  }
-  .iterative-preview-goal-chip.is-danger {
-    border-color: var(--fab-danger-border);
-    background: var(--fab-danger-soft);
-  }
-  .iterative-preview-goal-chip.is-danger > i {
-    color: var(--fab-danger);
-  }
-  .iterative-preview-goal-name {
-    font-size: 11.5px;
-    font-weight: 600;
-  }
-  .iterative-preview-goal-now {
-    font-family: var(--fab-font-mono);
-    font-size: 12px;
-    font-weight: 500;
-    font-variant-numeric: tabular-nums;
-  }
-  .iterative-preview-goal-rule {
-    font-family: var(--fab-font-mono);
-    font-size: 10.5px;
     color: var(--fab-text-muted);
   }
   .iterative-preview-step-description {

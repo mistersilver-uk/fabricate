@@ -240,14 +240,15 @@ describe('The Workpiece view', () => {
         );
         const root = await mount(run);
         const group = query(root, '[data-iterative-start-inputs] [data-stage-io-group]');
-        assert.ok(mentions(group.textContent, `${SD}ToolAnyOneOf`), 'ToolAnyOneOf');
+        const IO = 'FABRICATE.App.Crafting.Io.';
+        assert.ok(mentions(group.textContent, `${IO}AnyOneOf`), 'AnyOneOf');
         const rows = [...group.querySelectorAll('[data-list-row]')];
         assert.deepEqual(
           rows.map((row) => /Hammer|Mallet/u.exec(row.textContent)[0]),
           ['Hammer', 'Mallet']
         );
-        assert.ok(mentions(rows[0].textContent, `${SD}ToolMissing`), 'ToolMissing');
-        assert.ok(mentions(rows[1].textContent, `${SD}ToolHave`), 'ToolHave');
+        assert.ok(mentions(rows[0].textContent, `${IO}Missing`), 'Missing');
+        assert.ok(mentions(rows[1].textContent, `${IO}Have`), 'Have');
       });
 
       it('draw the card for a step that needs only a tool', async () => {

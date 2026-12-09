@@ -86,12 +86,13 @@ describe('presentStageTools', () => {
       ],
       localize
     );
-    assert.equal(row.groupCaption, `${S}ToolAnyOneOf`);
+    const IO = 'FABRICATE.App.Crafting.Io.';
+    assert.equal(row.groupCaption, `${IO}AnyOneOf`, 'the Tools table’s caption key');
     assert.deepEqual(
-      row.alternatives.map((option) => [option.name, option.chip.label]),
+      row.alternatives.map((option) => [option.name, option.chip.label, option.chip.tone]),
       [
-        ['Hammer', `${S}ToolMissing`],
-        ['Mallet', `${S}ToolHave`],
+        ['Hammer', `${IO}Missing`, 'neutral'],
+        ['Mallet', `${IO}Have`, 'positive'],
       ]
     );
   });

@@ -24,6 +24,7 @@
   import { tick } from 'svelte';
 
   import Button from '../../../../components/Button.svelte';
+  import IconButton from '../../../../components/IconButton.svelte';
   import Kicker from '../../../../components/Kicker.svelte';
   import SegmentedControl from '../../../../components/SegmentedControl.svelte';
   import Select from '../../../../components/Select.svelte';
@@ -190,16 +191,16 @@
           onChange={(value) => replaceAt(index, withRule(view, { value }))}
         />
       {/if}
-      <!-- The picker rows' own subtle cross, fixed at the row's right end. -->
-      <button
-        type="button"
-        class="manager-recipe-option-remove manager-produced-when-remove"
-        data-keyboard-focus="true"
+      <!-- The quiet cross, fixed at the row's right end. -->
+      <IconButton
+        role="ghost-danger"
+        size="24"
+        icon="fas fa-xmark"
+        class="manager-produced-when-remove"
+        ariaLabel={removeName(index)}
         data-produced-when-remove={index}
-        aria-label={removeName(index)}
-        title={removeName(index)}
-        onclick={() => removeAt(index)}><i class="fas fa-xmark" aria-hidden="true"></i></button
-      >
+        onclick={() => removeAt(index)}
+      />
       {#if fault}
         <div class="manager-produced-when-fault">
           <FaultLine
@@ -254,7 +255,7 @@
     min-width: 0;
   }
 
-  .manager-produced-when-remove {
+  .manager-produced-when :global(.manager-produced-when-remove) {
     margin-left: auto;
   }
 

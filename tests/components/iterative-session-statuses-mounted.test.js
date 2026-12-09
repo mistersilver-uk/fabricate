@@ -53,6 +53,14 @@ describe('the Sessions screen: Statuses', () => {
       ),
       ['warm']
     );
+    assert.equal(
+      $(`${STATUS('roaring')} [data-iterative-adjustment="warm"]`).getAttribute('aria-label'),
+      rendered('FABRICATE.Admin.Manager.Iterative.Statuses.AdjustmentGroup', {
+        status: 'Roaring',
+        n: 1,
+      }),
+      'each adjustment box names its status and its place'
+    );
     assert.ok(!$(`${STATUS('veneration')} [data-iterative-adjustment]`));
     assert.ok(
       Boolean($(`${STATUS('veneration')} [data-iterative-status-adjustments-empty]`)),

@@ -133,13 +133,6 @@
   <span class="manager-iterative-action-effects" data-iterative-action-effects>{effectsText}</span>
 {/snippet}
 
-<!-- The row's own button opens it, so the chevron only signals that it does. -->
-{#snippet chevron()}
-  <span class="manager-iterative-action-chevron" aria-hidden="true">
-    <i class="fas fa-chevron-right"></i>
-  </span>
-{/snippet}
-
 <ListRow
   name={action.label}
   icon={action.icon || 'fas fa-hand-back-fist'}
@@ -156,27 +149,10 @@
   badges={blockingCount > 0 ? badges : undefined}
   children={summary}
   {meta}
-  trailing={isCard ? undefined : chevron}
+  chevron={!isCard}
 />
 
 <style>
-  /* The shared row lifts its trailing slot above the open overlay so a trailing control takes its
-     own click; this one is only a signal, so a click on it falls through and opens the row. */
-  :global(.manager-iterative-action-row .fabricate-list-row-trailing) {
-    pointer-events: none;
-  }
-
-  .manager-iterative-action-chevron {
-    flex: 0 0 auto;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 28px;
-    height: 28px;
-    color: var(--fab-text-subtle);
-    font-size: 11px;
-  }
-
   .manager-iterative-action-description {
     display: block;
     overflow: hidden;

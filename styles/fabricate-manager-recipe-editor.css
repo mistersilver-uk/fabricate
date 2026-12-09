@@ -1091,7 +1091,7 @@
   gap: var(--fab-space-2);
 }
 
-/* The amount slot has one size: the horizontal `Stepper`'s own 102 x 28 (two 22px adjuncts, a 48px input, two 2px gaps, 2px padding and a 1px border each side), so a Rolled row is exactly as tall and as wide as a Fixed one, under every host. */
+/* The amount slot has one size: the horizontal `Stepper`'s own 102 x 28 (two 22px adjuncts, a 48px input, two 2px gaps, 2px padding and a 1px border each side), so a Rolled row is exactly as tall and as wide as a Fixed one, under every host; `formula.fill` alone runs it on to the end of its slot. */
 .fabricate-manager input[data-recipe-option-formula] {
   box-sizing: border-box;
   width: 102px;
@@ -1109,6 +1109,10 @@
 .fabricate-manager input[data-recipe-option-formula][aria-invalid="true"] {
   border-color: var(--fab-danger-border);
   background: var(--fab-danger-soft);
+}
+
+.fabricate-manager .fab-picker-row-amount-formula.is-fill input[data-recipe-option-formula] {
+  width: 100%;
 }
 
 /* The unit right of the amount, in the body face (library `<PickerRow>`'s `.k-unit`). Capped at the presets' width, so a long abbreviation ellipsizes rather than moving the wrap points. */

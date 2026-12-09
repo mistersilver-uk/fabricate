@@ -214,14 +214,16 @@ describe('iterative recipe Overview: the Counters table', () => {
       iterative('MaxGlobal', { counter: temper, n: 5 })
     );
     assert.equal(temperMax.title, iterative('GlobalTitle', { counter: temper }));
-    assert.ok(Boolean(temperMax.querySelector('.fa-globe')));
+    assert.ok(temperMax.readOnly, 'a global bound is a read-only field');
+    assert.equal(temperMax.dataset.iterativeCounterLimit, 'global');
     const slagMin = row('slag').querySelector('[data-iterative-counter-bound="min"]');
     const slagName = counterName(world, 'slag');
     assert.equal(
       slagMin.getAttribute('aria-label'),
       iterative('MinNoLimit', { counter: slagName })
     );
-    assert.match(slagMin.textContent, /—/);
+    assert.equal(slagMin.value, '—');
+    assert.equal(slagMin.dataset.iterativeCounterLimit, 'none');
     assert.equal(slagMin.title, iterative('NoLimitTitle', { counter: slagName }));
     const heatMin = $('[data-iterative-counter-min="heat"]');
     assert.equal(heatMin.placeholder, '0', 'a per-recipe bound shows the counter default unset');

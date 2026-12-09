@@ -5,7 +5,7 @@
   Props:
   | prop | values | default | contract |
   | --- | --- | --- | --- |
-  | `schema` | `{ head, steps, sentence?, missingClauseKey?, boxed?, labels }` | `{}` | `head(value)` returns `{ glyph, tone?, title, chip?, connective? }`, already localized; `connective` is read by the one-line form only, which draws a title such as "When" muted and smaller than a heading. `steps` is the field chain in order, each `{ key, legend?, render }` with `render` a snippet taking `(value, change)`; the caller derives it, so each step narrows the next. `sentence(value)` returns a `RuleSentence` sentence. `boxed` (one-line form only) draws the row as its own bordered box with the field chain left-aligned and the picker rows' subtle × at the right end in place of the trash, and draws no glyph when `head` gives none; its `title`, if any, is a joining word ("and", "or") that leads the row. `labels` is `{ remove?, expand?, collapse? }`, localized; each unset name reads its own key under `Common.RuleRow`. |
+  | `schema` | `{ head, steps, sentence?, missingClauseKey?, boxed?, labels }` | `{}` | `head(value)` returns `{ glyph, tone?, title, chip?, connective? }`, already localized; `connective` is read by the one-line form only, which draws a title such as "When" muted and smaller than a heading. `steps` is the field chain in order, each `{ key, legend?, render }` with `render` a snippet taking `(value, change)`; the caller derives it, so each step narrows the next. `sentence(value)` returns a `RuleSentence` sentence. `boxed` (one-line form only) draws the row as a `Well` with the field chain left-aligned and a 24px ghost-danger × at the right end in place of the trash, and draws no glyph when `head` gives none; its `title`, if any, is a joining word ("and", "or") that leads the row. `labels` is `{ remove?, expand?, collapse? }`, localized; each unset name reads its own key under `Common.RuleRow`. |
   | `value` | rule object or `null` | `null` | Bindable. `null` is a rule not yet authored, drawn as its presets alone. |
   | `presets` | `{ id, label, icon?, value }[]` | `[]` | Starting points for an unauthored rule; a function `value` is called on choice, so every chosen rule is fresh. |
   | `collapsible` | boolean or `{ open, onToggle(next) }` | `false` | A head that discloses the field chain, which scrolls itself into the nearest view on opening; the object form lets a list keep one rule open. Without it the head, the chain and the remove sit on one line. |
@@ -28,6 +28,7 @@
   import Button from './Button.svelte';
   import IconButton from './IconButton.svelte';
   import RuleSentence from './RuleSentence.svelte';
+  import Well from './Well.svelte';
   import { localizeOr } from '../util/localizeOr.js';
 
   let {
@@ -97,27 +98,31 @@
 </script>
 
 {#snippet removeButton()}
-  {#if boxed}
-    <!-- The picker rows' own subtle cross: 24px, danger-soft on hover, never a loud trash button. -->
-    <button
-      type="button"
-      class="manager-recipe-option-remove fabricate-rule-row-remove"
-      data-rule-row-remove=""
-      data-keyboard-focus="true"
-      aria-label={removeLabel}
-      title={removeLabel}
-      onclick={remove}><i class="fas fa-xmark" aria-hidden="true"></i></button
-    >
-  {:else}
-    <IconButton
-      role="danger"
-      class="fabricate-rule-row-remove"
-      data-rule-row-remove=""
-      ariaLabel={removeLabel}
-      icon="fas fa-trash"
-      onclick={remove}
-    />
+  <IconButton
+    role={boxed ? 'ghost-danger' : 'danger'}
+    size={boxed ? '24' : ''}
+    class="fabricate-rule-row-remove"
+    data-rule-row-remove=""
+    ariaLabel={removeLabel}
+    icon={boxed ? 'fas fa-xmark' : 'fas fa-trash'}
+    onclick={remove}
+  />
+{/snippet}
+
+{#snippet line()}
+  {#if head.glyph || !boxed}
+    <span class="fabricate-rule-row-icon"><i class={head.glyph} aria-hidden="true"></i></span>
   {/if}
+  {#if head.title}
+    <span
+      class={['fabricate-rule-row-label', head.connective && 'is-connective']}
+      data-rule-row-title="">{head.title}</span
+    >
+  {/if}
+  {#each schema.steps ?? [] as step (step.key)}
+    {@render step.render(value, change)}
+  {/each}
+  {@render removeButton()}
 {/snippet}
 
 {#if value == null}
@@ -181,20 +186,10 @@
   </div>
 {:else}
   <div class={classes} {...rest} bind:this={node}>
-    <div class={['fabricate-rule-row-line', boxed && 'is-boxed']}>
-      {#if head.glyph || !boxed}
-        <span class="fabricate-rule-row-icon"><i class={head.glyph} aria-hidden="true"></i></span>
-      {/if}
-      {#if head.title}
-        <span
-          class={['fabricate-rule-row-label', head.connective && 'is-connective']}
-          data-rule-row-title="">{head.title}</span
-        >
-      {/if}
-      {#each schema.steps ?? [] as step (step.key)}
-        {@render step.render(value, change)}
-      {/each}
-      {@render removeButton()}
-    </div>
+    {#if boxed}
+      <Well class="fabricate-rule-row-line is-boxed">{@render line()}</Well>
+    {:else}
+      <div class="fabricate-rule-row-line">{@render line()}</div>
+    {/if}
   </div>
 {/if}

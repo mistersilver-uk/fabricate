@@ -729,24 +729,24 @@ describe('the Crafting Action editor', () => {
     const { route } = await openEditor('strike');
     await type('#iterative-action-new-category', 'forging');
     assert.ok(
-      $('.manager-iterative-category-hint.is-danger').textContent.includes(
+      $('.manager-vocabulary-hint.is-danger').textContent.includes(
         copyOf('CategoryExists', { name: LIBRARY.actions[0].categories[0] })
       )
     );
-    assert.equal($('[data-iterative-category-create]').disabled, true);
+    assert.equal($('[data-vocabulary-add]').disabled, true);
     await type('#iterative-action-new-category', 'Forgin');
     assert.ok(
-      $('.manager-iterative-category-hint.is-warning').textContent.includes(
+      $('.manager-vocabulary-hint.is-warning').textContent.includes(
         copyOf('CategoryDidYouMean', { name: LIBRARY.actions[0].categories[0] })
       )
     );
     await type('#iterative-action-new-category', 'Tempering');
-    $('[data-iterative-category-create]').click();
+    $('[data-vocabulary-add]').click();
     await settle();
     assert.deepEqual(route.actionDraft.categories, ['Forging', 'Tempering']);
     await type('#iterative-action-new-category', 'tempering');
     assert.equal(
-      $('[data-iterative-category-create]').disabled,
+      $('[data-vocabulary-add]').disabled,
       true,
       'the created category is now a candidate'
     );
@@ -772,38 +772,56 @@ describe('the Crafting Action editor', () => {
       assert.equal($(note).textContent.trim(), copyOf('CategoriesAll', { label: 'Hammer' }));
     });
 
-    it('disables the select beside the note, and drops the note when a category is removed', async () => {
+    it('leaves the Add enabled, below the picker, and drops the note when a category is removed', async () => {
       const { route } = await openEditor('strike');
       route.editAction((d) => {
         d.categories = ['Forging', 'Fire'];
       });
       await settle();
       const add = $('[data-iterative-category-add]');
-      assert.equal(add.getAttribute('aria-disabled') === 'true' || add.disabled, true);
+      assert.equal(add.disabled, false);
       assert.ok(add.compareDocumentPosition($(note)) & Node.DOCUMENT_POSITION_FOLLOWING);
-      await press('[data-iterative-category="Fire"] [data-chip-remove]');
+      route.editAction((d) => {
+        d.categories = ['Forging'];
+      });
+      await settle();
+      assert.ok(!$(note));
+    });
+
+    it('reaches the note through the picker, each category option carrying its hook', async () => {
+      await openEditor('strike');
+      await press('[data-iterative-category-add]');
+      const fire = document.querySelector(
+        '.fabricate-set-picker-popover [data-popover-option="Fire"]'
+      );
+      assert.ok(
+        fire,
+        'the Fire option carries data-popover-option, which the View Lab case drives'
+      );
+      fire.click();
+      await settle();
+      document.querySelector('.fabricate-set-picker-popover [data-set-picker-apply]').click();
+      await settle();
+      assert.equal($(note).textContent.trim(), copyOf('CategoriesAll', { label: STRIKE }));
+    });
+
+    it('removes a category at once from its token’s cross', async () => {
+      const { route } = await openEditor('strike');
+      route.editAction((d) => {
+        d.categories = ['Forging', 'Fire'];
+      });
+      await settle();
+      await press(
+        '[data-iterative-action-categories] [data-set-picker-token="Fire"] [data-chip-remove]'
+      );
       assert.deepEqual(route.actionDraft.categories, ['Forging']);
       assert.ok(!$(note));
     });
 
-    it('adds a category from the select at once, each option carrying its hook', async () => {
-      const { route } = await openEditor('strike');
-      await press('[data-iterative-category-add]');
-      const fire = document.querySelector('[data-popover-option="Fire"]');
-      assert.ok(Boolean(fire), 'the Fire option carries data-popover-option');
-      fire.click();
-      await settle();
-      assert.deepEqual(route.actionDraft.categories, ['Forging', 'Fire']);
-      assert.equal($(note).textContent.trim(), copyOf('CategoriesAll', { label: STRIKE }));
-    });
-
-    it('says there are no categories yet when the system has none', async () => {
+    it('is hidden when the system has no category at all, which still reads None.', async () => {
       await openEditor('quench', { library: noCategories() });
       assert.ok(!$(note));
-      assert.equal(
-        $('[data-iterative-categories-none]').textContent.trim(),
-        copyOf('CategoriesPickerEmpty')
-      );
+      assert.ok(Boolean($('[data-iterative-categories-none]')));
     });
   });
 
@@ -1331,15 +1349,19 @@ describe('the Crafting Action editor', () => {
       },
     });
     const card = '[data-iterative-action-prerequisites]';
-    const option = (id) => document.querySelector(`[data-popover-option="${id}"]`);
+    const popover = (selector) =>
+      document.querySelector(`.fabricate-set-picker-popover ${selector}`);
     async function pick(id) {
       await press(`${card} [data-iterative-prerequisites-add]`);
-      option(id).click();
+      popover(`[data-popover-option="${id}"]`).click();
+      await settle();
+      popover('[data-set-picker-apply]').click();
       await settle();
     }
 
-    it('offers the world library through a searchable picker, never a Typeahead, staged until Save', async () => {
+    it('offers the world library through a SetPicker, never a Typeahead, staged until Save', async () => {
       const { route, calls } = await openEditor('strike');
+      assert.ok(Boolean($(`${card} .fabricate-set-picker`)), 'the picker is a SetPicker');
       assert.ok(!$(`${card} [class*="fabricate-typeahead"]`), 'no Typeahead draws it');
       assert.equal(
         $(`${card} [data-iterative-prerequisites-empty]`).textContent.trim(),
@@ -1347,7 +1369,7 @@ describe('the Crafting Action editor', () => {
       );
       await pick('trained');
       assert.deepEqual($state_snapshot(route.actionDraft).prerequisiteIds, ['trained']);
-      assert.ok(Boolean($(`${card} [data-iterative-prerequisite="trained"]`)), 'an info chip');
+      assert.ok(Boolean($(`${card} [data-set-picker-token="trained"]`)));
       assert.ok(!$(`${card} [data-iterative-prerequisites-empty]`));
       assert.equal(calls.updates.length, 0, 'the choice is staged');
       assert.equal(await route.saveAction(), true);
@@ -1355,19 +1377,18 @@ describe('the Crafting Action editor', () => {
       assert.deepEqual(saved.prerequisiteIds, ['trained']);
     });
 
-    it('lists only the prerequisites not chosen, and disables the picker once all are', async () => {
-      const { route } = await openEditor('strike', gated(['trained']));
-      await press(`${card} [data-iterative-prerequisites-add]`);
-      assert.ok(!option('trained'), 'a chosen prerequisite is not offered again');
-      assert.ok(Boolean(option('ranked')));
-      option('ranked').click();
-      await settle();
-      assert.deepEqual($state_snapshot(route.actionDraft).prerequisiteIds, ['trained', 'ranked']);
+    it('keeps the Add enabled when every prerequisite is chosen, since its panel also removes', async () => {
+      const { route } = await openEditor('strike', gated(['trained', 'ranked']));
       const add = $(`${card} [data-iterative-prerequisites-add]`);
-      assert.ok(add.disabled || add.getAttribute('aria-disabled') === 'true');
-      await press(`${card} [data-iterative-prerequisite="ranked"] button`);
+      assert.equal(add.disabled, false);
+      assert.ok(!add.hasAttribute('aria-disabled'));
+      await press(`${card} [data-iterative-prerequisites-add]`);
+      popover('[data-popover-option="ranked"]').click();
+      await settle();
+      popover('[data-set-picker-apply]').click();
+      await settle();
       assert.deepEqual($state_snapshot(route.actionDraft).prerequisiteIds, ['trained']);
-      await press(`${card} [data-iterative-prerequisite="trained"] button`);
+      await press(`${card} [data-set-picker-token="trained"] [data-chip-remove]`);
       assert.ok(
         !('prerequisiteIds' in $state_snapshot(route.actionDraft)),
         'an emptied list drops the key'
@@ -1376,8 +1397,8 @@ describe('the Crafting Action editor', () => {
 
     it('draws an unknown id as a danger notice with Remove, never a token, and blocks on it', async () => {
       const { route } = await openEditor('strike', gated(['trained', 'gone']));
-      assert.ok(!$('[data-iterative-prerequisite="gone"]'), 'no raw token');
-      assert.ok(Boolean($(`${card} [data-iterative-prerequisite="trained"]`)));
+      assert.ok(!$('[data-set-picker-token="gone"]'), 'no raw token');
+      assert.ok(Boolean($(`${card} [data-set-picker-token="trained"]`)));
       const notice = $(
         `${card} [data-iterative-prerequisite-missing="gone"] .fab-notice.is-danger`
       );
@@ -1408,7 +1429,7 @@ describe('the Crafting Action editor', () => {
     it('offers Manage prerequisites, opening the world library, when the world defines none', async () => {
       world = [];
       const { calls } = await openEditor('strike');
-      assert.ok(!$(`${card} [data-iterative-prerequisites-add]`));
+      assert.ok(!$(`${card} .fabricate-set-picker`));
       assert.ok(Boolean($(`${card} [data-iterative-prerequisites-none]`)));
       await press(`${card} [data-iterative-prerequisites-manage]`);
       assert.equal(calls.views.at(-1), 'world-prerequisites');
@@ -1425,10 +1446,7 @@ describe('the Crafting Action editor', () => {
         ...gated(['legacy']),
         prerequisiteLibrary: [legacy],
       });
-      assert.ok(
-        Boolean($(`${card} [data-iterative-prerequisite="legacy"]`)),
-        'the picker knows it'
-      );
+      assert.ok(Boolean($(`${card} [data-set-picker-token="legacy"]`)), 'the picker knows it');
       assert.ok(!$('[data-iterative-prerequisite-missing]'));
       assert.ok(
         route.actionIssues.every((issue) => issue.code !== 'iterativeUnknownPrerequisite'),

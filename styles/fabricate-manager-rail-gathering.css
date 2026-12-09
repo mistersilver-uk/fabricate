@@ -582,6 +582,23 @@
   overflow-wrap: anywhere;
 }
 
+/* `noteInline`: the note follows the title on its line, and the head centres the trailing controls on them. */
+.fabricate-card.is-note-inline > .fab-card-head,
+.fabricate-card.is-note-inline > .fab-card-head > .fab-card-identity {
+  align-items: center;
+}
+
+.fabricate-card.is-note-inline .fab-card-identity > .fab-card-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--fab-space-chip) var(--fab-space-3);
+}
+
+.fabricate-card.is-note-inline .fab-card-heading > .fab-card-note {
+  margin: 0;
+}
+
 /* The muted ink falls under 4.5:1 on a tone's translucent fill, so a toned card's note takes the secondary ink. */
 .fabricate-card.fabricate-card.is-tone-warning .fab-card-note,
 .fabricate-card.fabricate-card.is-tone-success .fab-card-note,

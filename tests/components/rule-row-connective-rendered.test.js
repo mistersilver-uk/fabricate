@@ -92,6 +92,9 @@ before(async () => {
       component('Button'),
       component('IconButton'),
       component('RuleSentence'),
+      // A boxed row draws its line as a Well, which heads itself with a Kicker.
+      component('Kicker'),
+      component('Well'),
       component('RuleRow'),
     ],
     componentPath: component('RuleRow'),

@@ -1,5 +1,6 @@
 /** Read-only presentation of the builder's entitled evidence, with no catalogue or runtime reads. */
 import { RESULT_KIND_GLYPHS } from '../../../presenters/resultKindGlyphs.js';
+import { TOOL_ANY_ONE_OF_KEY, toolAlternativeChip } from '../../util/toolAlternativeChip.js';
 
 import { formatCountRoll, formatGradedRoll } from './runDetailPresentation.js';
 
@@ -198,17 +199,12 @@ export function presentStageTools(tools, localize) {
       icon: 'fas fa-hammer',
       chip: toolChip(tool, localize),
       ...(alternatives.length > 1 && {
-        groupCaption: localize(`${toolPrefix}ToolAnyOneOf`),
+        groupCaption: localize(TOOL_ANY_ONE_OF_KEY),
         alternatives: alternatives.map((option) => ({
           name: option?.name ?? '',
           img: option?.img ?? null,
           icon: 'fas fa-hammer',
-          chip: {
-            tone: option?.available === true ? 'positive' : '',
-            label: localize(
-              `${toolPrefix}${option?.available === true ? 'ToolHave' : 'ToolMissing'}`
-            ),
-          },
+          chip: toolAlternativeChip(option, localize),
         })),
       }),
     };

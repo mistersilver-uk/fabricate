@@ -201,11 +201,8 @@
     gap: var(--fab-space-2);
   }
 
-  /* The controls cluster at the END of the line, so Cancel sits beside Pause, the completion switch
-     and the begin or primary control rather than drifting off alone at the start of the row. */
   .fab-run-action-bar {
     min-width: 0;
-    justify-content: flex-end;
   }
 
   :global(.fab-run-action-control) {
@@ -248,9 +245,15 @@
     padding-block: 0;
   }
 
-  /* An irreversible control ends the single control line: the run's other controls read left to
-     right and it is the end of that sentence. The bar's `justify-content: flex-end` places the whole
-     line, so no control carries an auto margin. */
+  /* An irreversible control sits at the FAR RIGHT of the single control line: the run's other
+     controls read left to right and the irreversible one is the end of that sentence.
+     `margin-left: auto` eats the free space rather than a spacer element, so the row still
+     collapses correctly when the bar is narrow. Both decisions take it, so beginning and
+     cancelling read the same way. */
+  .fab-run-begin-decision,
+  .fab-run-cancel-decision {
+    margin-left: auto;
+  }
 
   /* A callout UNDER the controls. It carries a long, localizable sentence, so it must never
      participate in sizing the control row — `flex-basis: 100%` puts it on its own line at every

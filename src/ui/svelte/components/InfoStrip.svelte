@@ -10,7 +10,7 @@
   | `note` | string | `''` | One muted prose line, already localized, drawn between the head and the facts. |
   | `ariaLabelledBy` / `ariaLabel` | string / string | `''` | The group's name when no kicker is drawn, in that order. |
 
-  A detailed strip (any fact has a `detail`) draws each fact that has none as a lead line of mono text over the rest, its `label` read but not drawn, and each fact that has one as a column: the `label` as a kicker, the `value` in body type, then the `detail`. A column's glyph is not drawn.
+  A detailed strip (any fact has a `detail`) draws each fact that has none as a lead line of mono text over the rest, its `label` read but not drawn, and each fact that has one as a column: the `label` as a 9px `Kicker`, the `value` in body type, then the `detail`. A column's glyph is not drawn.
 
   Naming: a caller passes one of `label`, `ariaLabelledBy` or `ariaLabel`; with none the group renders
   unnamed rather than throwing.
@@ -65,7 +65,7 @@
       {#each facts as fact, index (index)}
         {#if fact.detail}
           <span {...fact.props} class="fabricate-info-strip-fact fabricate-info-strip-fact--detail">
-            {#if fact.label}<span class="fabricate-info-strip-label">{fact.label}</span>{/if}
+            {#if fact.label}<Kicker as="span" size="9">{fact.label}</Kicker>{/if}
             <span class="fabricate-info-strip-value">{fact.value}</span>
             <span class="fabricate-info-strip-detail">{fact.detail}</span>
           </span>
@@ -146,6 +146,8 @@
     font-size: 12px;
   }
 
+  /* Its own hidden-text rule, not the module's `visually-hidden`: the strip is published, and a
+     companion's tree carries no ancestor that defines that class. */
   .fabricate-info-strip-sr {
     position: absolute;
     width: 1px;
@@ -162,14 +164,6 @@
     display: grid;
     align-content: start;
     gap: var(--fab-space-2xs);
-  }
-
-  .fabricate-info-strip-fact--detail :global(.fabricate-info-strip-label) {
-    color: var(--fab-text-subtle);
-    font-size: 9px;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
   }
 
   .fabricate-info-strip-fact--detail .fabricate-info-strip-value {

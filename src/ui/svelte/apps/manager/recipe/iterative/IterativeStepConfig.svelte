@@ -1,5 +1,5 @@
 <!-- Svelte 5 runes mode -->
-<!-- ratchet-exempt(design-system): a composition of SegmentedControl, SetPicker, DataTable, SelectionCheckbox and CounterRuleList for one recipe step, shared by the single-step Working the recipe card and the multi-step Steps card rather than offered as a vocabulary member -->
+<!-- ratchet-exempt(design-system): a composition of Kicker, the step's rest, actions, circumstances and counters sections (Field, SegmentedControl, SelectionCheckbox and DataTable) and CounterRuleList for one recipe step, shared by the single-step Working the recipe card and the multi-step Steps card rather than offered as a vocabulary member -->
 <!--
   One recipe step's iterative configuration: the rest after its goal is met, its allowed actions,
   the circumstances it may be worked in, the Counters in this step it hides or locks, and Ends when:
@@ -15,7 +15,7 @@
   | `iterative` | the iterative route model | — | reads `library` (its actions) and `counters` |
   | `multi` | boolean | `false` | a multi-step recipe always shows its Counters in this step |
   | `stepNumber` | integer | `1` | the 1-based step the per-counter names say, and with `multi` its Validation address |
-  | `disabled` | boolean | `false` | the All / Only segments and the hide and lock checkboxes off; the allowed-action picker and Ends when stay live, because `SetPicker` and `RuleRow` take no `disabled` |
+  | `disabled` | boolean | `false` | the rest fields, the All / Only segments and every box off; Ends when stays live, because `RuleRow` takes no `disabled` |
   | `text` | the shell's localizer | — | `(key, fallback)` |
 
   Callbacks:

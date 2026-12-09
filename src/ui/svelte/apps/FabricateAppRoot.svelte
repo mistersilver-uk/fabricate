@@ -611,7 +611,7 @@
 
   .fabricate-app-topbar.has-journal-clock {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-columns: minmax(0, max-content) minmax(min-content, 1fr);
     align-items: center;
     background: var(--fab-bg-1);
     border-bottom: 1px solid var(--fab-border);

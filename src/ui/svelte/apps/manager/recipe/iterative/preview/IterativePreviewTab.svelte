@@ -230,7 +230,9 @@
 </div>
 
 <style>
+  /* The Setup card and the step card's goal share one label column. */
   .iterative-preview {
+    --iterative-preview-label-column: 104px;
     display: grid;
     gap: var(--fab-space-4);
     min-width: 0;

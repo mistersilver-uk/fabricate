@@ -32,6 +32,7 @@
   import Button from '../../../../components/Button.svelte';
   import Kicker from '../../../../components/Kicker.svelte';
   import Well from '../../../../components/Well.svelte';
+  import { interpolate } from '../../checks/checksCopy.js';
 
   import ActionAdjustmentRowBody from './ActionAdjustmentRowBody.svelte';
 
@@ -104,11 +105,17 @@
       )}
     </p>
   {/if}
-  {#each entries as entry (entry.id)}
+  {#each entries as entry, index (entry.id)}
     <Well
       class="manager-iterative-status-adjustment"
       role="group"
-      aria-label={status.label}
+      aria-label={interpolate(
+        text(
+          'FABRICATE.Admin.Manager.Iterative.Statuses.AdjustmentGroup',
+          '{status}, adjustment {n}'
+        ),
+        { status: status.label, n: index + 1 }
+      )}
       data-iterative-adjustment={entry.id}
     >
       <ActionAdjustmentRowBody

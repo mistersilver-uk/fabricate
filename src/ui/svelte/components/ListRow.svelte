@@ -11,6 +11,8 @@
      `markSize` is a rung of Medallion's art ladder, drawn by a literal tag each.
      Without `onOpen`, `selected` draws the face alone; `current` and `busy` write their ARIA on the
      button, else on the root, and `busy` swaps the mark or `leading` for a spinner.
+     `chevron` (with `onOpen`, unpublished) ends the open button with a hidden chevron, a mark and not a
+     control, so a press on it opens the row.
      `tooltip` is the open button's plain-text tooltip, opened on hover and on keyboard focus, and it
      keeps the button's description while Foundry's tooltip rewrites it.
      `asideControls` lifts the aside's own controls, and the whole box of a radiogroup, above the
@@ -68,6 +70,7 @@
     busy = false,
     disabled = false,
     onOpen = null,
+    chevron = false,
     openProps = null,
     tooltip = '',
     asideControls = false,
@@ -235,7 +238,12 @@
         passed.onkeydown?.(event);
         closeOnEscape(event);
       }}
-      onclick={open}>{@render content(true)}</button
+      onclick={open}
+      >{@render content(true)}{#if chevron === true}<i
+          class="fas fa-chevron-right fabricate-list-row-chevron"
+          aria-hidden="true"
+          data-list-row-chevron=""
+        ></i>{/if}</button
     >
   {:else if openProps}
     <div

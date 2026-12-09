@@ -8,6 +8,7 @@
   | --- | --- | --- | --- |
   | `flush` | boolean | `false` | Emits `is-flush`, padding 0, for a card whose head and body inset themselves. Unpublished. |
   | `tone` | `''` \| `'warning'` \| `'success'` \| `'accent'` \| `'info'` | `''` | Emits `is-tone-<tone>`: the family's `-border` edge on its `-soft` fill, and a second, inset edge under forced colours. Anything else draws no tone. In-app callers: `accent` is Crafting Settings' mode-change warning, `success` the salvage ribbon and `info` the waiting salvage roll summary. |
+  | `noteInline` | boolean | `false` | Unpublished. Emits `is-note-inline`: the `note` follows the title on its line, wrapping beneath it when the head is narrow, and the head centres its trailing controls on them. |
   | `class` | class string | `''` | An EXTRA class, appended to the primitive's own, never a replacement. |
 
   Snippets:
@@ -31,6 +32,7 @@
   let {
     flush = false,
     tone = '',
+    noteInline = false,
     title = undefined,
     note = undefined,
     leading = undefined,
@@ -50,6 +52,7 @@
   class:is-tone-success={tone === 'success'}
   class:is-tone-accent={tone === 'accent'}
   class:is-tone-info={tone === 'info'}
+  class:is-note-inline={noteInline === true}
   {...rest}
 >
   {#if title}

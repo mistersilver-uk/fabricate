@@ -45,7 +45,7 @@
   );
 </script>
 
-<InspectorCard class="iterative-preview-setup-card" data-iterative-preview-setup="">
+<InspectorCard noteInline data-iterative-preview-setup="">
   {#snippet title()}{text(
       'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.SetupTitle',
       'Simulate this recipe'
@@ -56,8 +56,9 @@
     )}{/snippet}
   {#snippet trailing()}
     <Button
+      role="ghost"
+      size="28"
       icon="fas fa-rotate-left"
-      class="iterative-preview-restart"
       {disabled}
       onclick={onRestart}
       data-iterative-preview-restart=""
@@ -144,7 +145,7 @@
   /* The prototype's grid: a label column, then the value, one row per setup fact. */
   .iterative-preview-setup {
     display: grid;
-    grid-template-columns: 100px minmax(0, 1fr);
+    grid-template-columns: var(--iterative-preview-label-column) minmax(0, 1fr);
     align-items: center;
     gap: var(--fab-space-2) var(--fab-space-3);
     min-width: 0;

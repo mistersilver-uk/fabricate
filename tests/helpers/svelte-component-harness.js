@@ -383,6 +383,8 @@ export const CHOICE_GROUP_COMPILED_MODULES = Object.freeze([
 export const STATUS_TONE_RAW_MODULES = Object.freeze([
   'src/ui/svelte/util/statusChipTone.js',
   'src/ui/svelte/util/craftingQuantityReading.js',
+  // The any-one-of Tools caption and held chip, which the Tools table and the stage card share.
+  'src/ui/svelte/util/toolAlternativeChip.js',
 ]);
 
 // The design-system marks and notices, as one closure.

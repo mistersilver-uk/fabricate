@@ -149,12 +149,12 @@ describe('a step’s Circumstances in this step', () => {
     assert.ok(Boolean(noneFault()), 'iterativeStepNoCircumstance is drawn');
   });
 
-  it('names each box with a colour dot and its plain label, not a chip', async () => {
+  it('names each box with a bare chip, its colour swatch and its label', async () => {
     await mountStep({});
     const label = box('good').closest('label');
-    assert.ok(!label.querySelector('.manager-chip'), 'no chip');
-    const dot = label.querySelector('.manager-iterative-step-circumstance-dot');
-    assert.match(dot.getAttribute('style') ?? '', /--fab-tag-sage/);
+    const chip = label.querySelector('.manager-chip');
+    assert.ok(chip?.classList.contains('is-bare'), 'a bare chip');
+    assert.equal(chip.querySelector('[data-chip-swatch]')?.dataset.chipSwatch, 'sage');
     const good = ON.circumstances.list.find((entry) => entry.id === 'good');
     assert.equal(label.textContent.trim(), good.label);
   });

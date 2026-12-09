@@ -432,13 +432,11 @@ describe('run primitives mounted behavior', () => {
       /height:\s*34px/u,
       /border-radius:\s*9px/u,
     ]);
-    // The controls cluster at the end of the line, Cancel beside the begin or primary control.
-    expectGeometry('RunActionBar', '.fab-run-action-bar', [/justify-content:\s*flex-end/u]);
-    assert.equal(
-      ruleBody(sourceOf('RunActionBar'), '.fab-run-begin-decision,\n  .fab-run-cancel-decision'),
-      null,
-      'no decision carries an auto margin of its own'
-    );
+    // The library specimen: the controls read from the start of the line and an irreversible
+    // decision, begin or the armed cancel, takes the far right.
+    expectGeometry('RunActionBar', '.fab-run-begin-decision,\n  .fab-run-cancel-decision', [
+      /margin-left:\s*auto/u,
+    ]);
     // An unbounded prompt sentence would size the header as a `flex: 0 1 auto` item and push
     // the Begin/Cancel button off the card's right edge. Taking its own line keeps the buttons
     // — not the prose — in control of the bar's width.

@@ -295,10 +295,14 @@ describe('the component editor’s Starting counters card', () => {
     assert.equal(label(), localized('FABRICATE.Admin.Manager.Component.StartRules.Ceiling'));
   });
 
-  it('draws each rule as its own bordered row, with the picker rows’ cross and no reading', async () => {
+  it('draws each rule as its own well, with the quiet ghost-danger cross and no reading', async () => {
     await open();
     const row = $(ROW);
-    assert.ok(Boolean(row.querySelector('.manager-recipe-option-remove[data-start-rule-remove]')));
+    assert.ok(
+      Boolean(
+        row.querySelector('.fabricate-icon-button.is-ghost.is-danger[data-start-rule-remove]')
+      )
+    );
     assert.ok(
       !row.querySelector('[data-expr-input-reading]'),
       'no "=2" or "Resolves each attempt"'

@@ -19,8 +19,8 @@
   - An id the library no longer holds is a danger notice with Remove, never a row.
   - The roster is one flush `Well` holding one named list of frameless rows divided by a rule; a
     row no player controls has no sub-line.
-  - Each roster row's "played by" text is the Access tab's `controllerSubline`, so a set of
-    controllers is never one "played by" name; it follows the character's name on the same line.
+  - Each roster row's sub-line is ListRow's `meta`, the Access tab's `controllerSubline`, so a set
+    of controllers is never one "played by" name.
   - A requirement list kept as authored but not a list is a danger notice whose Clear is the only
     write: the checkboxes are disabled and every roster row is blocked, as the start refusal is.
 -->
@@ -281,15 +281,14 @@
           {#each roster as row (row.id)}
             {@const meets = meetsOf(row)}
             {@const subline = controllerSubline(row, sublineCopy)}
-            {#snippet played()}<span class="manager-iterative-attempt-played">{subline}</span
-              >{/snippet}
+            {#snippet sublineMeta()}{subline}{/snippet}
             <li class="manager-iterative-attempt-item" data-iterative-attempt-item>
               <ListRow
                 name={row.name}
                 inset="row"
                 bodyBasis="fill"
                 frame="none"
-                badges={subline.trim() === '' ? null : played}
+                meta={subline.trim() === '' ? null : sublineMeta}
                 data-iterative-attempt-row={row.id}
                 data-meets={String(meets)}
               >
@@ -334,11 +333,6 @@
 
   .manager-iterative-requirements-body :global(.manager-iterative-requirements-manage) {
     align-self: flex-start;
-  }
-
-  /* Who plays the character, on the name's line and after it. */
-  .manager-iterative-attempt-played {
-    color: var(--fab-text-muted);
   }
 
   .manager-iterative-attempt-verdict {

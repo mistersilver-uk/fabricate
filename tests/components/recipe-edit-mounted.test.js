@@ -422,6 +422,8 @@ const stepsHarness = createMountedComponentHarness({
     'src/ui/svelte/apps/manager/iterative/CounterRuleList.svelte',
     'src/ui/svelte/apps/manager/iterative/FaultLine.svelte',
     'src/ui/svelte/components/RuleRow.svelte',
+    // A boxed rule row draws its line as a Well.
+    'src/ui/svelte/components/Well.svelte',
     'src/ui/svelte/components/RuleSentence.svelte',
     'src/ui/svelte/components/SetPicker.svelte',
     'src/ui/svelte/components/Avatar.svelte',

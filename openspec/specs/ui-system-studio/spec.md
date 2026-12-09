@@ -1674,7 +1674,6 @@ Its lede reads "What changes between sessions in {system}: where sessions come f
   The Status "Name" is the row's header line, beside its number and controls; the body holds the Description and the Max stacks on one line, then "Applied by {n} actions", "Applied by 1 action" or "Not applied by any action yet", then the status's Adjustments.
   A status's Adjustments are the Action Adjustments whose While rules say that status is active, drawn in line, in library order, each as its Effect and While controls and summary, with no name field, in its own box with a bin button on the Effect line that removes it with no confirm, and under the first such status in the list so none is drawn twice; the While rule that names the status alone is kept but neither listed nor offered, no Active status source is offered there, and the remaining rules all must hold; "Add adjustment" inside a status appends an adjustment whose While rule says the status is active and focuses its first control, and a status with none says so.
   The Max stacks stepper is as tall as the Description input beside it.
-  A SetPicker's selected members are blue, removable chips at the action chip density, as the action editor's prerequisite chips are, each with a cross that removes it at once, announced politely, and the Action editor's category chips share that tone.
   A duplicate or empty name is shown as an error on its row and not written.
   Deleting a status asks first, naming every use.
 - The Circumstances card's switch writes at once; off, the card says every session plays the same way, and turning it on with no circumstances seeds Normal (1–75) and Good (76–100, +2, then Normal always), starting Normal.
@@ -1712,17 +1711,20 @@ That status is drawn as the recipe editor draws its own, beside the title at the
 The count and the blocking notice count only critical issues, so a Crafting Action with only warnings reads `Ready` and each warning is drawn only as its field mark.
 
 - A Crafting Action with blocking issues still saves, and the editor states that players cannot take it until those issues are fixed, marking each affected field.
-- Identity edits the icon, the label, a player-facing description, and categories, each a removable chip, added from the categories the system's Crafting Actions already use through the "+ Category" select, or created in place.
-  The select lists only the categories the action lacks and adds the one chosen at once.
-  While every category the system's Crafting Actions use is already on the action, the select is disabled and a note beside it reads "{label} is already in every category.", where `{label}` is the action's draft label.
-  With no category in the system the note instead says there are none yet.
+- Identity edits the icon, the label, a player-facing description, and categories, chosen from the categories the system's Crafting Actions already use through a staged set picker, or created in place.
+  Each chosen category is a removable token whose cross removes it at once.
+  While every category the system's Crafting Actions use is already on the action, a note under the category Add reads "{label} is already in every category.", where `{label}` is the action's draft label.
+  The category Add stays enabled, because its panel is also where a category is removed.
+  With no category in the system the note is hidden.
 - Creating a category refuses an exact case-insensitive duplicate and suggests a near match.
 - "How it is taken" edits whether the Crafting Action is taken as a Crafting Session (the default) or as a free action, and its availability rules, combined as All or Any.
   A free action says that nothing counts down, that every-session effects do not apply and that the circumstance stays.
   An availability rule may test whether a Workpiece Status is active, as "includes" or "doesn’t include" one or more statuses, offered only while the system has statuses.
-- "How it is taken" also edits the Character Prerequisites a character must meet.
-  Each chosen one is an info chip with a glyph and a cross.
-  The "+ Prerequisite" picker beside them searches the world library, lists only the entries not yet chosen with each entry's test, and adds the one picked at once; it is disabled once every entry is chosen.
+  In every iterative rule list, a status or circumstance rule's chosen members are removable tokens whose cross removes one at once.
+- "How it is taken" also edits the Character Prerequisites a character must meet, picked from the world library through a staged set picker whose options show each entry's test.
+  Each chosen prerequisite is a removable token whose cross removes it at once.
+  The picker's Add never disables, because its panel is also where a chosen prerequisite is removed.
+  The prerequisite picker's Add reads "Prerequisite".
 - The counter rules in "How it is taken" are each a bordered box like a cost row, up to three to a line and never narrower than a rule's whole chain, so none wraps; a narrow card has one to a line.
 - An effect's workpiece rules are drawn the same way, and its amount has no token buttons under it.
   An effect's operation control, counter select and amount are all 34px, and each outcome tick is a 22px box with its outcome, a band-coloured dot and its name as plain text, level with it on one line.

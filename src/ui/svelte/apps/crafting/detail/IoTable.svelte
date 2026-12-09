@@ -23,6 +23,8 @@
   import { statusChipTone } from '../../../util/statusChipTone.js';
   import { countText } from '../../../util/craftingQuantityReading.js';
   import Chip from '../../../components/Chip.svelte';
+  import Kicker from '../../../components/Kicker.svelte';
+  import { TOOL_ANY_ONE_OF_KEY, toolAlternativeChip } from '../../../util/toolAlternativeChip.js';
   import IngredientOptionSelector from './IngredientOptionSelector.svelte';
   import RequirementRail from './RequirementRail.svelte';
   import EssencePoolPanel from './EssencePoolPanel.svelte';
@@ -144,11 +146,10 @@
   {#if column.key === 'name' && tool.alternatives?.length > 1}
     <!-- An any-one-of requirement: each alternative, and which of them the crafter holds. -->
     <span class="crafting-io-tool-group" data-io-tool-group>
-      <span class="crafting-io-tool-group-label"
-        >{localize('FABRICATE.App.Crafting.Io.AnyOneOf')}</span
-      >
+      <Kicker as="span">{localize(TOOL_ANY_ONE_OF_KEY)}</Kicker>
       <ul class="crafting-io-tool-options">
         {#each tool.alternatives as option, optionIndex (`${option.name}-${optionIndex}`)}
+          {@const chip = toolAlternativeChip(option, localize)}
           <li
             class="crafting-io-tool-option"
             data-io-tool-option
@@ -160,11 +161,7 @@
               'crafting-io-tool-label',
               'crafting-io-name'
             )}
-            <Chip density="list" tone={statusChipTone(option.available ? 'success' : 'neutral')}
-              >{option.available
-                ? localize('FABRICATE.App.Crafting.Io.Have')
-                : localize('FABRICATE.App.Crafting.Io.Missing')}</Chip
-            >
+            <Chip density="list" tone={statusChipTone(chip.status)}>{chip.label}</Chip>
           </li>
         {/each}
       </ul>
@@ -326,11 +323,6 @@
     display: flex;
     flex-direction: column;
     gap: var(--fab-space-chip);
-  }
-
-  .crafting-io-tool-group-label {
-    font-size: 11px;
-    color: var(--fab-text-muted);
   }
 
   .crafting-io-tool-options {

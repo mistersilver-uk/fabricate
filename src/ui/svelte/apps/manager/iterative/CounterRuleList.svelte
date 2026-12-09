@@ -34,7 +34,8 @@
     action, Active status, then Circumstance. A counter or Session number takes an op and a value;
     Previous action takes a `SetPicker` of actions and has no "is not", because the rule carries
     only `actionIds`; Active status takes an includes / doesn't include `Select` and a `SetPicker`
-    of statuses; Circumstance takes an is / is not `Select` and a `SetPicker` of circumstances.
+    of statuses; Circumstance takes an is / is not `Select` and a `SetPicker` of circumstances. The
+    status and circumstance pickers opt in to `removableTokens`.
   - A rule that does not parse, or names a counter, action, status or circumstance the lists lack,
     draws its mark, which describes its source; a Circumstance rule while circumstances are off
     draws a warning instead, and its source `Select` is not marked invalid.
@@ -215,6 +216,7 @@
       emptyLabel={list.empty}
       addLabel={list.add}
       addProps={{ [list.hook]: '' }}
+      removableTokens={Boolean(list.polarity)}
       onChange={(next) => change({ ...rule, [list.ids]: next })}
     />
   {:else}
@@ -342,18 +344,9 @@
     }
   }
 
-  /* In a column the quiet cross sits at the box's end, centred on its height, so it never wraps onto a line of its own. */
+  /* In a column the chain shares the box up to the cross, which never wraps onto a line of its own. */
   .manager-iterative-rules-list.is-columns :global(.fabricate-rule-row-line.is-boxed) {
-    position: relative;
-    padding-inline-end: var(--fab-space-6);
-  }
-
-  .manager-iterative-rules-list.is-columns :global(.fabricate-rule-row-remove) {
-    position: absolute;
-    inset-block-start: 50%;
-    inset-inline-end: 2px;
-    transform: translateY(-50%);
-    margin: 0;
+    flex-wrap: nowrap;
   }
 
   /* The first select keeps room for a counter's whole name rather than clipping it. */
