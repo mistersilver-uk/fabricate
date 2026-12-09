@@ -19,10 +19,10 @@ A better roll pays for more of the list, so crafting grades from nothing to ever
 
 Progressive mode needs three things.
 
-- **A crafting check.** It is required, and its roll is the number that gets spent.
+- A crafting check is required, and its roll is the number that gets spent.
   See [Crafting Checks]({% link checks/crafting.md %}).
-- **One ingredient set and one ordered list of results.** The editor offers no way to add more.
-- **A difficulty on every result's component.** See [Setting Component Difficulty](#setting-component-difficulty).
+- One ingredient set and one ordered list of results, because the editor offers no way to add more.
+- A difficulty on every result's component, as [Setting Component Difficulty](#setting-component-difficulty) explains.
 
 ## Set up a progressive recipe
 
