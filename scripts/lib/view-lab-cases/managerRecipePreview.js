@@ -488,7 +488,7 @@ export const CASES = Object.freeze([
       { container: '.iterative-preview-cards', target: '[data-iterative-action="longName"]' },
     ],
   }),
-  // A 60-character goal counter at 880: each goal chip ellipsizes inside the step card's value column.
+  // A goal counter named past the value column's width at 880: each goal chip ellipsizes inside it.
   previewCase({
     id: 'manager-recipe-edit-iterative-preview-goal-long-name',
     label: 'Manager — Recipe edit iterative preview, a long goal counter at 880',

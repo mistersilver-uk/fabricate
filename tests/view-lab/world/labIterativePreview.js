@@ -166,7 +166,9 @@ export function seedPreviewRecipes(content) {
 
 const LONG_ACTION_NAME = 'Draw the tang out long and true across the horn of the anvil';
 const LONG_CHARACTER_NAME = 'Brenna Karrunsdottir of the Ninefold Anvil, Smith of Ashfall';
-const LONG_COUNTER_NAME = 'Shape of the blade as the smith reads it along the whole edge';
+/** Longer than an 880 frame's goal column, so the goal chip has to ellipsize. */
+const LONG_COUNTER_NAME =
+  'Shape of the blade as the smith reads it along the whole edge, from the ricasso to the very point';
 
 /** Five routed tiers on the d20, so Choose mode's chooser lists five tiers. */
 const FIVE_TIERS = Object.freeze([
@@ -332,7 +334,7 @@ export const LAB_PREVIEW_RECIPE_STATES = Object.freeze({
     const character = actors.find((entry) => (entry.type ?? 'character') === 'character');
     if (character) character.name = LONG_CHARACTER_NAME;
   },
-  // The goal's counter renamed to 60 characters, so its goal chip ellipsizes inside the step card.
+  // The goal's counter renamed past the goal column's width, so its goal chip ellipsizes.
   previewLongGoal: (content) => {
     const system = seedPreviewRecipes(content);
     if (!system) return;
