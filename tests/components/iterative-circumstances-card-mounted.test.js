@@ -304,14 +304,21 @@ describe('the Sessions screen: Circumstances', () => {
     assert.ok(!$('[data-issue-code="iterativeCircumstanceStartMissing"]'));
   });
 
-  it('reads the circumstance roll, and marks one that does not work', async () => {
+  it('draws the circumstance roll bare, and marks one that does not work', async () => {
     await open();
-    const reading = () =>
-      $('[data-iterative-circumstances] [data-expr-input-reading]')?.textContent.trim();
-    assert.equal(reading(), 'Rolls 1 to 100');
+    assert.ok(
+      !$('[data-iterative-circumstances] [data-expr-input-reading]'),
+      'no summary chip explains the roll'
+    );
+    const field = $('[data-iterative-amount="circumstanceRoll"]').closest(
+      '.manager-iterative-circumstances-field'
+    );
+    const tokens = [
+      ...field.querySelectorAll(':scope .fab-expr-token, :scope [role="group"] button'),
+    ].map((token) => token.textContent.trim());
+    assert.deepEqual(tokens, [], 'no quick-add property buttons sit under it');
     await change('[data-iterative-amount="circumstanceRoll"]', '2d6');
     assert.equal(lastBlock().roll, '2d6');
-    assert.equal(reading(), 'Rolls 2 to 12');
     await change('[data-iterative-amount="circumstanceRoll"]', '1d100 +');
     assert.ok(Boolean($('[data-issue-code="iterativeCircumstanceRollInvalid"]')));
   });
@@ -532,9 +539,9 @@ describe('the Sessions screen: Circumstances', () => {
     assert.equal(ODDS_SAMPLES, 4000);
     const odds = (id) => $(`${ROW(id)} [data-iterative-circumstance-odds]`).textContent.trim();
     assert.deepEqual([odds('normal'), odds('good')], ['≈75%', '≈25%']);
-    assert.equal(
-      $('[data-iterative-circumstances] [data-expr-input-reading]').textContent.trim(),
-      'Dice and character data'
+    assert.ok(
+      !$('[data-iterative-circumstances] [data-expr-input-reading]'),
+      'a roll that is not exact draws no summary either'
     );
   });
 

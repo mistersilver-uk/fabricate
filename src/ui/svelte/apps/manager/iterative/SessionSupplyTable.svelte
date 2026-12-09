@@ -176,6 +176,7 @@
   <span class="manager-iterative-sessions-tools">
     <SearchField
       value={browse.searchTerm}
+      density="inline"
       class="manager-iterative-sessions-search"
       onChange={(next) => route.searchSessions(next)}
       placeholder={say(
@@ -186,7 +187,7 @@
       inputProps={{ 'data-iterative-supply-search': '' }}
     />
     <Button
-      size="28"
+      size="30"
       class="manager-iterative-sessions-action"
       disabled={!live || shown.length === 0}
       data-iterative-supply-add-all
@@ -206,7 +207,7 @@
         : say('FABRICATE.Admin.Manager.Iterative.Sessions.NoChanges', 'No changes')}</span
     >
     <Button
-      size="28"
+      size="30"
       class="manager-iterative-sessions-action"
       disabled={dirtyCount === 0 || saving}
       data-iterative-supply-discard
@@ -215,7 +216,7 @@
     >
     <Button
       role="primary"
-      size="28"
+      size="30"
       icon="fas fa-check"
       class="manager-iterative-sessions-action"
       busy={saving}

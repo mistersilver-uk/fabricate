@@ -216,6 +216,7 @@
                 onChange={(every) => write({ every })}
               />
               <SegmentedControl
+                density="inline"
                 options={UNIT_OPTIONS}
                 value={fields.unit}
                 ariaLabel={text(
@@ -232,9 +233,11 @@
                 )}</span
               >
             </span>
+            <span class="manager-iterative-sessions-divider" aria-hidden="true"></span>
             <span class="manager-iterative-sessions-inline">
               <span>{text('FABRICATE.Admin.Manager.Iterative.Sessions.Bank', 'Bank')}</span>
               <SegmentedControl
+                density="inline"
                 options={BANK_OPTIONS}
                 value={fields.bankLimited ? 'limited' : 'none'}
                 ariaLabel={text(
@@ -354,6 +357,15 @@
     flex-direction: column;
     gap: var(--fab-space-3);
     min-width: 0;
+  }
+
+  /* A hairline between the interval and the bank, so they read as two parts of one control. */
+  .manager-iterative-sessions-divider {
+    flex: none;
+    align-self: center;
+    width: 1px;
+    height: var(--fab-space-6);
+    background: var(--fab-border-strong);
   }
 
   .manager-iterative-sessions-inline {
