@@ -25,13 +25,13 @@ Those rules cover its category, tags, essences, salvage setup, difficulty and co
 A system follows the world category and world essence values until you override them there.
 World tags are recorded on the entry, but no crafting system applies them yet, so they change nothing about how a component matches.
 
-Without Fabricate Premium installed, both screens can show a dismissable advert for crafting icons.
-
 ## Adding components
 
 Open the Crafting System Manager, select a crafting system, and choose **Component Rules** in its rail.
 Drag an item from the Items sidebar or a compendium onto the drop zone at the top of the page, or anywhere on the list below it.
 The item appears in the list as a component.
+To import a whole pack and sort its folders into categories and tags as you go, drop the pack header onto the drop zone.
+The Compendium Directory menu imports every item uncategorised.
 
 Dragging in an item that is already a component of this system reuses that component and refreshes its stored name, image and link, so you never get a duplicate.
 Dropping an Actor, a Journal Entry, or anything that is not an Item shows a warning and imports nothing.
@@ -53,7 +53,7 @@ The category you pick is this system's own value for those components, and it is
 Right-click an Item compendium in Foundry's Compendium Directory, choose **Import Items into Crafting System**, pick the crafting system, and choose **Import**.
 Only a GM sees this option, and only on compendiums that hold Items.
 The picker always opens, even when only one crafting system exists, and Fabricate tells you to create a system first when none exists.
-This route imports every item without the folder-categorising step, so drop the pack onto the drop zone instead when you want to sort folders into categories.
+This route sets no categories or tags.
 
 ### Duplicated and renamed items
 
@@ -71,7 +71,9 @@ Delete it and import the items again, as described in [Every item I import updat
 See [Repairing Item Data]({% link help/troubleshooting.md %}#repairing-item-data) for copies players already hold.
 
 If an item's recorded compendium source no longer exists, Fabricate links to the item you dropped instead, remembers the broken link, and warns you once.
-Items that share a compendium entry which cannot be found are registered as separate components, and that split is permanent.
+Items that share a compendium entry which cannot be found are registered as separate components, and restoring the entry later does not rejoin them.
+To undo the split, delete the extra component, restore the entry, and import the item again.
+Or, once the extra is deleted, relink the original component by dropping the item onto the **Source identity** card of its catalogue entry.
 
 ### Imports also register world components
 
@@ -114,7 +116,8 @@ Components this system has not adopted appear marked **Not in this system**, eac
 ## Setting what a component does in a system
 
 Select a component in **Component Rules** and choose **Edit system rules**, or choose **Edit rules** on its row.
-Change what you need and choose **Save rules**.
+Change what you need and choose **Save rules**, which returns you to the component list.
+Category, tags, essences, salvage and difficulty save together, and the **Starting counters** card saves at once.
 Name, image and description are never typed here, because they come from the linked item.
 The **Edit shared identity** link opens the component's catalogue entry, which also says how many other systems share it.
 
@@ -137,7 +140,8 @@ Tags under **From the world** are shown for reference and are not applied, as de
 ### Essence contribution
 
 Set how much of each of this system's essences the component carries.
-While **Essence values** reads **Inherited**, the steppers show the world values and are locked.
+When the world has set essence values for the component, **Essence values** reads **Inherited** and the steppers show them locked.
+When the world has set none, there is no switch and the system supplies its own.
 Turn on **Override the world default for this system** to give this system its own, which starts from the values you were looking at.
 See [Essences]({% link essences/index.md %}#give-components-essence-values) for how essences count towards recipes.
 
@@ -166,9 +170,13 @@ See [Complications]({% link components/complications.md %}).
 
 ### Remove a component from a system
 
-Open **More component actions** on the selected component for **Copy source UUID**, **Unlink component** and **Delete component**.
+Open **More component actions** on the selected component.
+**Delete component** is always there, and **Copy source UUID** and **Unlink component** appear only while the component is linked to an item.
 **Delete component** removes the component from this system and rewrites every recipe in it that names the component.
-Fabricate counts the recipes and the enabled ones it will disable before you confirm, and deleting is permanent.
+Before you confirm, Fabricate counts the recipes it will rewrite and the enabled ones it will disable.
+It also lists any crafting actions that use the component as a material, which will need another component, and workpieces in progress keep the materials they started with.
+Deleting is permanent, and re-creating the component makes a new one.
+A salvage result that names the deleted component is left in place, so check your other components' salvage results afterwards.
 The catalogue entry stays, so the component can be added again.
 
 ## Finding and editing many components
@@ -213,14 +221,16 @@ This does not add the component to any crafting system, which you do from the en
 A component linked to an item shows its name and description read-only, because they refresh from the item.
 Only a component with no linked item takes a typed **Name** and **Description**.
 Edit what you can change, then choose **Save entry**.
+Changing the source and adding or removing systems do not wait for it.
 If part of the save fails, Fabricate says which part, and whatever was already written stays written.
 
-- **Source identity.** Drop an item onto the card to link or replace the source, or choose **Unlink**.
-Replacing the source takes effect in every crafting system at once.
+- **Source identity.** Dropping an item onto the card, or choosing **Unlink**, takes effect at once in every crafting system, without **Save entry**.
+Either one clears the aliases, so add them again afterwards.
 Add an alias when the same component has been represented by more than one item, so copies players already hold keep matching it.
 - **World classification.** Choose a **Category** from the world's vocabulary and click tag pills to apply them.
 The note beneath says how many systems follow the world category and how many override it.
 The reserved **General** category cannot be a world category.
+World tags have no effect on matching yet.
 **Edit world vocabulary** opens [Tags & Categories]({% link tags-categories.md %}), because a new category or tag has to exist there first.
 - **Essence contribution.** Step up the world value for each essence.
 Every system that follows the world values changes with it, and a system that overrides keeps its own.
@@ -241,8 +251,9 @@ The button at the foot names what it will write, and a change that is refused is
 
 ### Delete a component from the world
 
-Choose **Delete entry** at the foot of an entry, or **Delete from the world** in the bulk panel.
-Fabricate refuses while any crafting system holds the component, and the entry says which, so remove it from those systems first.
+Choose **Delete entry** at the foot of an entry, or the delete button at the foot of the bulk panel.
+Fabricate refuses an entry while any crafting system holds the component, and the entry says which, so remove it from those systems first.
+The bulk panel deletes the components no system holds and skips the rest, naming them.
 After an upgrade or an import this refusal is the usual state, because the system that imported the component holds it.
 Deleting removes the world record and its world defaults, and recipes that reference the component stop resolving.
 Deleting a crafting system also releases every component it held.

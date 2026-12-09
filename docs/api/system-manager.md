@@ -486,7 +486,7 @@ Hooks.once('fabricate.ready', async () => {
 ```
 
 {: .note }
-> You can also trigger bulk import from the UI by dragging a compendium pack header onto the **Items** tab drop zone in the Crafting Admin panel.
+> You can also trigger bulk import from the UI by dragging a compendium pack header onto the drop zone on a crafting system's **Component Rules** screen.
 > The same deduplication logic applies.
 > See [Bulk compendium pack drop]({% link components/index.md %}#drop-a-whole-pack-or-folder) for details.
 
