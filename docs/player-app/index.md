@@ -7,44 +7,62 @@ has_children: true
 
 # Player App
 
-Everything in this section describes the window your **players** use, rather than the GM's Crafting System Manager.
+Players do everything in one Fabricate window, so this section is for you rather than the GM's Crafting System Manager.
+Open the window with **Craft Item** in the Items sidebar, which lands on the **Crafting** tab.
+When a crafting system has gathering turned on, the **Gathering** button beside it lands on the **Gathering** tab.
 
-Players conduct the whole loop in a single Fabricate window, opened from the **Craft Item** button in the Items sidebar.
-The window carries one tab per activity, and a tab is only offered when at least one crafting system the player can see enables it.
-Each tab is a labelled icon in the window's left rail, and the **Journal** icon carries a count of the selected character's active runs on its corner.
-The selected item, recipe, environment, or run leads with a header naming it beside its picture, and that header holds the main action, such as **Craft**, **Attempt**, or **Salvage**, when one is available.
+The tabs run down the window's left rail.
+Choose your character in the bar above them, and the tabs show that character's recipes, items and runs.
 
 <!-- markdownlint-disable markdownlint-sentences-per-line -->
 
 | Tab | What players do there | Reference |
 |:----|:----------------------|:----------|
-| **Crafting** | Browse recipes, pick an actor and component sources, roll the crafting check, and craft. | [Recipes]({% link crafting/recipes/index.md %}), [Checks]({% link checks/index.md %}) |
-| **Alchemy** | Submit a combination of items and let Fabricate match it against known recipe signatures. | [Alchemy Mode]({% link crafting/recipes/alchemy.md %}) |
-| **Gathering** | Choose an environment and task, then follow its run through collection in the Journal. | [Player Gathering]({% link player-app/gathering.md %}) |
-| **Inventory** | Inspect owned items, learn recipes from books and scrolls, and salvage components. | [Salvage]({% link components/salvage.md %}), [Knowledge]({% link crafting/knowledge.md %}) |
-| **Journal** | Continue crafting, alchemy, and gathering runs, pause eligible waits, and browse or dismiss finished history alongside salvage. | [Journal]({% link player-app/journal.md %}) |
+| **Crafting** | Browse recipes, choose where the materials come from, and craft. | [Recipes]({% link crafting/recipes/index.md %}), [Checks]({% link checks/index.md %}) |
+| **Alchemy** | Place items on the bench and brew a recipe they match. | [Alchemy Mode]({% link crafting/recipes/alchemy.md %}) |
+| **Gathering** | Choose an environment and a task, then collect what you find. | [Gathering]({% link player-app/gathering.md %}) |
+| **Inventory** | Inspect what you carry, learn recipes from books and scrolls, and salvage components. | [Salvage]({% link components/salvage.md %}), [Knowledge]({% link crafting/knowledge.md %}) |
+| **Journal** | Continue and pause crafting, alchemy and gathering runs, and browse finished history. | [Journal]({% link player-app/journal.md %}) |
 
 <!-- markdownlint-enable markdownlint-sentences-per-line -->
 
-A Craft, a Brew or an Attempt can be refused until a GM releases an interrupted operation's execution claim, as [GM authority and recovery]({% link player-app/journal.md %}#gm-authority-and-recovery) describes.
-A **Shopping List** sits alongside the Crafting tab, so a player can queue several recipes and see one consolidated list of what they still need.
+The **Alchemy** tab appears only while an enabled alchemy crafting system has at least one recipe.
+The **Journal** icon shows how many active runs the selected character has.
+Other modules can add tabs of their own.
+
+## Whose items you craft with
+
+The **Crafting**, **Alchemy** and **Inventory** tabs show **Component sources** in the bar.
+These are the characters whose items count toward a craft.
+The selected character is always included, and you can add other characters you own.
+
+## Plan a craft
+
+Queue recipes in the **Shopping List**, in the right-hand column of the **Crafting** tab, to see everything you still need to gather or buy.
 See [Shopping List]({% link player-app/shopping-list.md %}).
 
-The **Inventory** tab lists everything the selected character carries, with filters across the top and the selected item's sources beside the grid.
+## See what you carry
+
+The **Inventory** tab lists everything the selected character carries.
+Filter it by **Components**, **Essences**, **Tools** or **Books & Scrolls**, and sort it by name, quantity or type.
 
 {% include screenshot.html case="player-inventory" caption="The Inventory tab." %}
 
 ## Results in chat
 
-A finished craft or gather posts a result card to the chat log, naming the roll, what was created or found, and what was consumed.
+A finished craft or gather posts a result card to the chat log.
+It names what was made or found, and a craft card also names what was consumed.
 
 {% include screenshot.html case="player-crafting-chat-card-rewards" caption="The card a successful craft posts, beside the Crafting tab." %}
 
 {% include screenshot.html case="player-gathering-chat-card-event" caption="The cards a gather posts, with the event that occurred." %}
 
-Which recipes a player sees in the Crafting tab is decided by the system's visibility mode.
-See [Settings]({% link crafting/settings.md %}) for the modes, and [Access]({% link crafting/access.md %}) for per-recipe grants.
+## Which recipes you see
 
-New crafting and gathering runs default to manual completion when ready.
-The [Journal]({% link player-app/journal.md %}) explains eligible automatic completion, cancellation, GM run authority, and recovery.
-Older runs and salvage retain their existing behavior.
+The crafting system's visibility mode decides which recipes appear in the **Crafting** tab.
+See [Settings]({% link crafting/settings.md %}#recipe-visibility) for the modes, and [Access]({% link crafting/access.md %}) for per-recipe grants.
+
+## Runs wait for you
+
+A craft, brew or gathering attempt that has to wait, or that needs a check from you, continues in the [Journal]({% link player-app/journal.md %}).
+The Journal also explains automatic completion, cancellation, and what to do when a GM has to release an interrupted run, as [GM authority and recovery]({% link player-app/journal.md %}#gm-authority-and-recovery) describes.
