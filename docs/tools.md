@@ -20,8 +20,8 @@ It holds the linked Item and a set of defaults for how the Tool breaks, what hap
 Each crafting system takes its own copy of the Item's name, art and description when it adds the Tool, and that copy is what recipes, gathering tasks and Tool Rules show there.
 Renaming the Item later does not change it.
 The Tool's catalogue page shows the Item's current details.
-To change the name Fabricate shows, set a **Display label** on the Tool's catalogue page.
-A crafting system can give the Tool its own name on the **Breakage** tab in **Tool Rules**.
+To change the name Fabricate shows, set a **Display label** on the Tool's catalogue page, which a crafting system copies when it adds the Tool.
+To rename the Tool in a system that already has it, use the **Display label** card on the **Breakage** tab in **Tool Rules**.
 A crafting system that adds the Tool follows those defaults until it overrides one.
 Each system also decides for itself whether the Tool is enabled and what name it shows.
 
