@@ -6,6 +6,7 @@ player-journal-iterative-supply-capped
 player-journal-iterative-supply-unlimited
 player-journal-iterative-supply-no-workpiece
 player-journal-iterative-supply-two-systems-narrow
+player-journal-iterative-supply-three-systems-long
 player-journal-iterative-supply-two-systems
 player-journal-iterative-supply-unreadable
 player-journal-iterative-supply-caption

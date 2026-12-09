@@ -119,6 +119,18 @@ const SUPPLY_CASES = [
     position: { width: 1024, height: 860 },
     kinds: ['player', 'journal', 'iterative', 'responsive'],
   }),
+  // Three long-named systems' chips beside a long-named crafter at 1024: the crafter's name
+  // ellipsizes and the chips wrap one to a line, so neither pushes the top bar past the window.
+  supplyCase({
+    id: 'supply-three-systems-long',
+    label: 'three long-named systems’ chips beside a long-named crafter in a narrow window',
+    scenario: 'list',
+    iterative: 'supplyThreeSystemsLong',
+    expectSelector: `${TOP_BAR} [data-iterative-supply="lab-enamelworks"][data-iterative-supply-named]`,
+    expectNoHorizontalOverflow: ['.fabricate-app-topbar'],
+    position: { width: 1024, height: 860 },
+    kinds: ['player', 'journal', 'iterative', 'responsive'],
+  }),
   chipCase(
     'supply-two-systems',
     'two systems, each with its own chip',

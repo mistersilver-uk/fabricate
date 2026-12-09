@@ -1,4 +1,4 @@
-// ratchet-exempt(file-size): the no-workpiece state reuses the made Spear record built here, and the adjusted state applies Kindled so its Bellows has a status that owns it
+// ratchet-exempt(file-size): the no-workpiece state reuses the made Spear record built here, and the adjusted state applies Kindled so its Bellows has a status that owns it; the start-inputs and run-card states build their runs from the longsword builders here, and the run-card reply wraps the take this controller answers
 /**
  * The iterative workbench's lab world: the Ironworks `workpiece` library, its three
  * recipes, the runs each `iterative-*` Journal state persists, and the controller that answers the
@@ -39,6 +39,7 @@ import { seedFabricateFlag } from './labFlags.js';
 import { LONG_GOOD, ROLLED_FOLLOWER, workpieceCircumstances } from './labIterativeCircumstances.js';
 import { isWorkpieceState, LAB_MATERIAL_STATES } from './labIterativeMaterials.js';
 import { LAB_PREREQUISITE_IDS } from './labIterativeRequirements.js';
+import { endingWithRunCard, RUN_CARD_STATE, withStageRecords } from './labIterativeRunCard.js';
 import { GLASSWORKS, GLASSWORKS_POLICY, seedSupplyEntries } from './labIterativeSupply.js';
 
 const NOW = 1_209_600;
@@ -376,6 +377,9 @@ export function seedWorkpieceJourney(content, actors, iterative, journalCaseStat
   if (journalCaseState?.startsWith('iterative-check-off')) {
     system.iterative = { ...system.iterative, check: { ...OFF_CHECK } };
   }
+  if (journalCaseState === RUN_CARD_STATE) {
+    system.features = { ...system.features, chatOutput: true };
+  }
   if (journalCaseState === 'iterative-cancel') {
     system.features = { ...system.features, refundOnPlayerCancel: false };
   }
@@ -694,6 +698,13 @@ const madeSpear = (context) =>
 
 const only = (run) => flags([run]);
 
+/** `run` with the world's own recipe as its terms' recipe, as a begun run snapshots it. */
+function underWorldRecipe(context, run) {
+  const world = context.recipes.find((entry) => entry?.id === run.recipeId);
+  run.termsSnapshot.recipe = cloneJson(world);
+  return run;
+}
+
 /** Roaring with 2 sessions left, Veneration twice with 3 left, and Sealed until removed. */
 const ACTIVE_STATUSES = Object.freeze([
   { statusId: 'roaring', remaining: 2, stacks: 1 },
@@ -984,6 +995,25 @@ export const ITERATIVE_SCENARIOS = Object.freeze({
   'iterative-starting': {
     runId: 'iw-run-boundary',
     build: (c) => only(longswordStepTwo(c, 'iw-run-boundary', { started: false })),
+  },
+  // The same boundary under the world's own longsword, whose start-input state edits its step 2.
+  'iterative-start-inputs': {
+    runId: 'iw-run-boundary',
+    build: (c) =>
+      only(underWorldRecipe(c, longswordStepTwo(c, 'iw-run-boundary', { started: false }))),
+  },
+  // One Hammer success from the longsword's goal, each step's consumption and Tools recorded.
+  [RUN_CARD_STATE]: {
+    runId: 'iw-run-longsword',
+    build: (c) =>
+      only(
+        withStageRecords(
+          longswordStepTwo(c, 'iw-run-longsword', {
+            values: { shape: 90, integrity: 7, heat: 25 },
+            log: [HAMMERED(HIT, 30)],
+          })
+        )
+      ),
   },
   'iterative-begin-stale': {
     runId: 'iw-run-boundary',
@@ -1447,7 +1477,9 @@ export function iterativeFixtureCommand({ state, command, container, run, now, a
       return refusal('stale-run');
     }
     const canned = TAKE_ACTION_REPLIES[state];
-    return canned ? canned() : takeAction({ state, command, container, run, now, actor, persist });
+    if (canned) return canned();
+    const act = () => takeAction({ state, command, container, run, now, actor, persist });
+    return state === RUN_CARD_STATE ? endingWithRunCard({ run, actor, act }) : act();
   }
   if (command.action === 'beginStep') {
     if (state === 'iterative-starting') return NEVER();

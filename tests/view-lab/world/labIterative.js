@@ -29,6 +29,7 @@ import {
   LAB_SESSIONS_STATES,
   isRestState,
   LAB_SUPPLY_STATES,
+  nameSystemsLong,
   seedSessionCharacters,
 } from './labIterativeSupply.js';
 import { LAB_MACRO_UUIDS } from './labMacros.js';
@@ -345,6 +346,7 @@ export function seedIterativeState(content, stateId) {
     LAB_MATERIAL_STATES[stateId]?.system?.(content.systems.at(-1), content);
     LAB_HEADER_VARIANTS[stateId]?.system?.(content.systems.at(-1));
     if (LAB_SUPPLY_STATES[stateId]?.second) installGlassworks(content, content.systems.at(-1));
+    if (LAB_SUPPLY_STATES[stateId]?.longNames) nameSystemsLong(content);
   } else if (!RECIPELESS_STATES.has(stateId)) {
     content.recipes.push(...structuredClone(IRONWORKS_RECIPES));
     LAB_CHECK_STATES[stateId]?.recipes?.(content);

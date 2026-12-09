@@ -67,6 +67,10 @@ const MATRIX_STATES = Object.freeze([
   'refusal-unknown-counter',
   'step-done',
   'starting',
+  // The step waiting to start under a start-input state's routes and Tools.
+  'start-inputs',
+  // The press that ends a two-step run, and the craft card it posts.
+  'run-card',
   'begin-stale',
   'step-started',
   'routes',
