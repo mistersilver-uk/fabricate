@@ -78,7 +78,7 @@ Each switch applies at once and affects every later attempt in that system.
 | Feature | Default | What turning it on gives you |
 |:--------|:--------|:-----------------------------|
 | Gathering | Off | The **Gathering** group for authoring environments, tasks and events. Players also get a **Gathering** button in the Items Directory while any system has Gathering on. See [Gathering]({% link gathering/index.md %}). |
-| Salvage | On | Component salvage, its check, and the player **Salvage** tab in the Inventory inspector. Turning it off keeps the salvage you authored. See [Salvage]({% link components/salvage.md %}). |
+| Salvage | On | Component salvage, its check, and the player **Salvage** tab in the Inventory inspector. Turning it off keeps the salvage you authored, but cancels salvage runs in progress and deletes every character's salvage history for the system. See [Salvage]({% link components/salvage.md %}). |
 | Essences | Off | Essences as ingredient properties. See [Essences]({% link essences/index.md %}). |
 | Multi-step recipes | Off | Recipes made of sequential steps. Turning it off asks first when recipes would be affected. Those recipes keep their steps and run as one combined step until you turn it back on, or in an Iterative system cannot be started until then. It is locked off in Alchemy mode. |
 | Property macros | Off | A script macro can rewrite the items a recipe makes. With Essences on, each essence can run its own macro too. |
