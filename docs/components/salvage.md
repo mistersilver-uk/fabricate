@@ -222,7 +222,7 @@ Remove any item from either list, or choose **Clear** to start over.
 | Essences can't be broken down | An essence is never salvageable. |
 | Books and scrolls can't be broken down | A book or scroll is never salvageable. |
 | Not salvageable | Salvage is not turned on for this component or system. |
-| Your GM still has this item's salvage results to finish | A Simple component still holds more than one result set. Fix it in the component editor. |
+| Your GM still has this item's salvage results to finish | A Simple component still holds more than one result set, which you fix in the component editor. |
 | Your GM hasn't set this item's salvage roll yet | The mode is Routed by check or Progressive and the salvage check has no roll formula. |
 | Needs the named Tool | A required Tool is unavailable to this character. |
 | None left to break down | The character holds none of it. |
