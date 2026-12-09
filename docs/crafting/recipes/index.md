@@ -34,7 +34,7 @@ Add the crafting system's components first, because ingredients and results are 
    A recipe saves while it is still incomplete.
 7. Reopen the recipe, open the **Validation** tab and fix anything it lists as blocking, saving again after each fix.
    An issue's **View** button takes you to the tab it concerns.
-8. On the **Overview** tab, turn **Enabled** on, or use the switch on the recipe's row in the list.
+8. Turn **Enabled** on, either with the switch on the recipe's row in the list or on the **Overview** tab of the reopened recipe.
 
 The **Enabled** switch stays off while **Validation** lists a blocking issue.
 Turning it on checks the saved recipe, so save your edits first.
@@ -48,8 +48,9 @@ Depending on the system, the **Overview** tab also offers:
 - A **Step mode** choice between **Single step** and **Multi-step**, when multi-step recipes are on.
   See [Multi-Step Recipes](#multi-step-recipes).
 - A check tier or a minimum success tier.
+  See [Crafting Checks]({% link checks/crafting.md %}).
 - A pick of check modifiers, only when the system's combination rule is **By recipe**.
-  See [Crafting Checks]({% link checks/crafting.md %}) and [Check modifiers]({% link checks/index.md %}#check-modifiers).
+  See [Check modifiers]({% link checks/index.md %}#check-modifiers).
 - A **Routing** card in the routed modes, showing which result set each ingredient set or outcome produces.
   See [Routed Modes]({% link crafting/recipes/routed.md %}).
 
@@ -204,8 +205,8 @@ A player sees the taught recipe's name in the results only if they could already
 See [Knowledge]({% link crafting/knowledge.md %}) for what a character has learned.
 
 Two states leave a row in the recipe but make it read-only.
-A currency row reads **Currency off** when the system's currency is off, and a recipe knowledge row reads **Learning off** when none of those conditions holds.
-You can still remove the row, and it is editable again once you turn the setting back on.
+A currency row reads **Currency off** when the system's currency is off, and a recipe knowledge row reads **Learning off** when the system no longer reveals learned recipes, as set out under Recipe knowledge above.
+You can still remove the row, and it is editable again once the setting or mode allows it.
 A recipe knowledge row whose recipe was deleted reads **Missing recipe**, and the recipe cannot be enabled until you remove the row.
 A row for a deleted item or an unknown currency is flagged the same way and must be removed.
 
