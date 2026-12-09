@@ -40,7 +40,7 @@ See [Crafting Systems]({% link crafting-systems/index.md %}#change-the-recipe-re
 
 While any crafting runs are in progress in the system, a switch into or out of Iterative mode is blocked.
 Each card the block applies to says so, the warning repeats it, and Save is unavailable until the runs are finished or cancelled.
-See [Iterative Mode]({% link crafting/recipes/iterative.md %}#choosing-the-mode) for the warning's rows and the block.
+See [Iterative Mode]({% link crafting/recipes/iterative.md %}#choosing-the-mode) for what the warning keeps, flags and drops, and for the block.
 Changing the salvage resolution mode keeps its own confirmation dialog.
 
 ---
