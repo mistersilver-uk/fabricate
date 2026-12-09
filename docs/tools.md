@@ -17,10 +17,11 @@ Only a GM can set Tools up, in the Crafting System Manager.
 
 Each Tool has one record in the world, in the **Tools Catalogue**.
 It holds the linked Item and a set of defaults for how the Tool breaks, what happens when it breaks, who may use it and what bonus it gives.
-The Tool takes its name, art and description from the Item when you link it, and recipes, gathering tasks and Tool Rules show that copy.
+Each crafting system takes its own copy of the Item's name, art and description when it adds the Tool, and that copy is what recipes, gathering tasks and Tool Rules show there.
 Renaming the Item later does not change it.
 The Tool's catalogue page shows the Item's current details.
-To refresh the copy, drop the Item again on the Tool's linked Item card.
+To change the name Fabricate shows, set a **Display label** on the Tool's catalogue page.
+A crafting system can give the Tool its own name on the **Breakage** tab in **Tool Rules**.
 A crafting system that adds the Tool follows those defaults until it overrides one.
 Each system also decides for itself whether the Tool is enabled and what name it shows.
 

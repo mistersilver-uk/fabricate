@@ -26,7 +26,7 @@ Then require it on a recipe.
 5. Check that the **Breakage mode** at the top of **Tool Rules** is **Tool-specific**, or **World default** while the world default is **Tool-specific**.
 6. On the **How this Tool breaks** card, turn on its override switch if the card is marked **Inheriting**, choose **Limited uses**, and set **Uses per copy**.
 7. On the **When it breaks** card, turn on its override switch if it is marked **Inheriting**, and choose **Destroy the item**, **Mark as broken** or **Replace with component**.
-8. For **Replace with component**, choose the **Replacement component** the Tool leaves behind.
+8. For **Replace with component**, drop a Component on **Replacement component**, or click to search for one.
 9. Open **Validation**, clear any issue, and choose **Save rules**.
 10. Open the recipe from **Recipes**, go to its **Tools** tab, and choose **Add global tool** to require the Tool for the whole recipe.
 
@@ -44,7 +44,8 @@ See [Tools]({% link tools.md %}#how-a-tool-wears-out) for where to set it.
 ## Damaged and repairable Tools
 
 **Replace with component** suits a damaged variant that should become a crafting ingredient.
-Choose a Component other than the Tool's own, then make a repair recipe that consumes it and awards the working Tool Item.
+Choose a Component other than the Tool's own, then make a repair recipe that consumes it.
+A recipe can award only a Component, so the recipe gives back the working Tool only if the Tool's Item is also a Component in this system.
 
 {% include screenshot.html case="manager-tool-stress-replacement" caption="A Tool set to break on a dice expression and leave a component behind when it does." %}
 
