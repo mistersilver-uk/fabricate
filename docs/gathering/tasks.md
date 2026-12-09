@@ -27,7 +27,6 @@ The task is added to the library at once, named **New Gathering Task**, and sele
 6. On **Requirements**, set when it can be attempted and what it needs.
 7. Open **Validation** to see anything that blocks saving, then select **Save task**.
 You stay in the editor after saving.
-Adding the first component to a task that still has its default name renames the task "Gather" followed by the component name, so check the name before you save.
 
 {% include screenshot.html case="manager-gathering-task-editor-normal" caption="The Gathering Task editor, opened from the task browser, on its Overview tab." %}
 
@@ -60,6 +59,7 @@ Add a rule with **Add drop rule**.
 Set a rule's component by dragging a component from the **Components** browser onto its row.
 Each rule has a drop chance from 0 to 100 and a **Count**.
 Select a rule to edit its chance, count and modifiers in the inspector beside the list.
+Assigning the first component to a drop rule on a task that still has its default name renames the task "Gather" followed by the component name, so check the name before you save.
 
 A task needs at least one drop rule to save.
 Fabricate also refuses a rule that points at a component or item that no longer exists.
@@ -198,9 +198,9 @@ For a worked example, see [Breakable Gathering Tools]({% link help/how-to/breaka
 Gathering tasks are immediate by default.
 The task editor has no field for a time requirement.
 A task that came in with an imported crafting system can carry one, and it then runs as a timed attempt instead.
+Saving the task in the editor keeps its time requirement.
 The attempt starts a run that finishes after that much world time, and the player collects it from the [Journal]({% link player-app/journal.md %}).
 Time requirements are separate from the stamina and node limits.
-Saving the task in the editor keeps it.
 
 ## Failure feedback
 
