@@ -33,6 +33,9 @@ const ALLOWLIST = Object.freeze({
     '<script': 1,
     '<Button': 1,
   },
+  'src/ui/svelte/apps/alchemy/Workbench.svelte': {
+    '.alchemy-status {': 1,
+  },
   'src/ui/svelte/apps/crafting/ComponentSourcesBar.svelte': {
     '.crafting-source-avatar height: 32px': 1,
     '.crafting-source-avatar min-height: 32px': 1,
@@ -40,6 +43,7 @@ const ALLOWLIST = Object.freeze({
   },
   'src/ui/svelte/apps/crafting/detail/AwardPill.svelte': {
     '<script': 1,
+    '<Medallion': 1,
   },
   'src/ui/svelte/apps/crafting/detail/ProgressiveStageBand.svelte': {
     '<script': 1,
@@ -49,9 +53,6 @@ const ALLOWLIST = Object.freeze({
   },
   'src/ui/svelte/apps/inventory/detail/InventoryBookDetail.svelte': {
     '.inventory-detail-accordion-body padding: 0 var(--fab-space-2) var(--fab-space-2) calc(38px + var(--fab-space-2) + var(--fab-space-3))': 1,
-  },
-  'src/ui/svelte/apps/inventory/detail/salvage/SalvageRollSummary.svelte': {
-    '<Medallion': 1,
   },
   'src/ui/svelte/apps/journal/RecoveryEvidence.svelte': {
     '<script': 1,
@@ -85,6 +86,9 @@ const ALLOWLIST = Object.freeze({
   },
   'src/ui/svelte/apps/manager/PartyTravelActorPanel.svelte': {
     '.manager-party-actor-portrait height: 32px': 1,
+  },
+  'src/ui/svelte/apps/manager/RosterRow.svelte': {
+    '<Well': 1,
   },
   'src/ui/svelte/apps/manager/SystemOverviewView.svelte': {
     '<script': 1,
@@ -123,7 +127,7 @@ const ALLOWLIST = Object.freeze({
     '<Medallion': 1,
   },
   'src/ui/svelte/apps/manager/gathering-task/GatheringTaskCard.svelte': {
-    '<script': 1,
+    '<InspectorCard': 1,
   },
   'src/ui/svelte/apps/manager/gathering-task/GatheringTaskCheckOverrideCard.svelte': {
     '<Stepper': 3,

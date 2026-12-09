@@ -1,4 +1,4 @@
-/** THE GM NOTICES (issue 1363, criterion 11). */
+/** The GM notices. */
 
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -217,7 +217,7 @@ test('the shipped Created toast keeps its View Lab anchor, and the detail keeps 
   assert.match(detail, /c9 → c1 \(sys-b ← sys-a\)/);
 });
 
-// The REMAP notice — criterion 11's locked-pack and unsafe-systemId counts
+// The remap notice: its locked-pack and unsafe-systemId counts.
 
 test('the remap notice counts the unsafe systemId skips and the detail names them', () => {
   const { message, detail } = buildWorldScopeIdentityRemapNotice(
@@ -317,9 +317,8 @@ test('each clause of the essence remap notice appears independently of the other
   assert.doesNotMatch(failedOnly, /merged essence set|refused the update/);
 });
 
-// The `1.34.0` equivalent-essence merge notice (issue 1654). The system-side essence create minted
-// essence ids with `crypto.randomUUID()`, so these assertions hold the toast to readable names: no
-// id enumeration, and no `oldId → newId` arrow of the kind the `Renames` clause prints.
+// The `1.34.0` equivalent-essence merge notice. These assertions hold the toast to readable
+// names: no id enumeration, and no `oldId → newId` arrow of the kind the `Renames` clause prints.
 
 /** A merge report with one of everything, in the shape `buildWorldEssenceEquivalence` emits. */
 function mergeReport(overrides = {}) {
@@ -631,8 +630,7 @@ test('the 1.34.0 merge notice is ALWAYS a permanent warning, off a key the runne
     'one info line through the helper the release build keeps, and no bare console statement'
   );
 
-  // The key the pass reads is one the real runner emits: `main.js` once read an underscored field
-  // `MigrationRunner.run()` never produced, and the notice was dead code (issue 1654).
+  // The key the pass reads is one the real runner emits, so the notice cannot be dead code.
   const store = new Map([['migrationVersion', getHighestRegisteredMigrationVersion()]]);
   const summary = await new MigrationRunner({
     getSetting: (key) => store.get(key),

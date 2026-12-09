@@ -29,7 +29,7 @@ after(async () => {
   await vite.close();
 });
 
-/** `src/main.js` imports the module sheet, which a boot never needs, so it is not read (issue 1711). */
+/** `src/main.js` imports the module sheet, which a boot never needs, so it is not read. */
 function withoutModuleSheet() {
   const emptyId = '\0composition-module-sheet';
   return {
@@ -106,7 +106,13 @@ export async function withFabricateLifecycleReplay(run) {
  * and `hooks` is the `globalThis.Hooks` the class registers against.
  */
 export async function withProductionApplication(
-  { modulePath, exportName, ApplicationV2, hooks },
+  {
+    modulePath,
+    exportName,
+    ApplicationV2,
+    hooks,
+    i18n = { localize: (key) => key, format: (key) => key },
+  },
   run
 ) {
   const originalFoundry = globalThis.foundry;
@@ -116,7 +122,7 @@ export async function withProductionApplication(
   try {
     globalThis.foundry = { applications: { api: { ApplicationV2 } } };
     globalThis.Hooks = hooks;
-    globalThis.game = { i18n: { localize: (key) => key, format: (key) => key } };
+    globalThis.game = { i18n };
     const module = await load(modulePath);
     const ApplicationClass = module[exportName];
     assert.equal(typeof ApplicationClass, 'function', `${modulePath} should export ${exportName}`);

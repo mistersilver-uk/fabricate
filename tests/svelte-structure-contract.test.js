@@ -1,6 +1,6 @@
 /**
  * Proves every structure predicate, the module-AST predicates beside them, the AST-only read seam
- * they are reached through (issues 1658, 1691).
+ * they are reached through.
  */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';

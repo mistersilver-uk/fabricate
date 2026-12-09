@@ -162,10 +162,10 @@ describe('the published Well draws its well', () => {
     const { handle, root } = mountWell();
     await settle();
     assert.equal(root().getAttribute('role'), 'group');
-    assert.equal(root().getAttribute('aria-label'), 'Chosen reagents');
+    assert.equal(root().getAttribute('aria-label'), LABELLED.label);
     const kicker = root().querySelector('.fab-kicker');
     assert.equal(kicker.localName, 'p', 'not a heading');
-    assert.equal(kicker.textContent.trim(), 'Chosen reagents', 'the kicker reads the label too');
+    assert.equal(kicker.textContent.trim(), LABELLED.label, 'the kicker reads the label too');
     const slot = handle.slot('children');
     assert.equal(slot.localName, 'div');
     assert.ok(slot.parentElement.parentElement === root(), 'one private wrapper below the well');
@@ -179,12 +179,13 @@ describe('the published Well draws its well', () => {
   });
 
   it('draws a title line after the kicker that describes the well and never names it', async () => {
-    const { handle, root } = mountWell({ ...LABELLED, title: 'Ready to bottle' });
+    const line = 'Ready to bottle';
+    const { handle, root } = mountWell({ ...LABELLED, title: line });
     await settle();
     const title = root().querySelector('.fab-well-title');
-    assert.equal(title.textContent, 'Ready to bottle');
+    assert.equal(title.textContent, line);
     assert.equal(root().getAttribute('aria-describedby'), title.id, 'it describes the well');
-    assert.equal(root().getAttribute('aria-label'), 'Chosen reagents', 'the name stays the label');
+    assert.equal(root().getAttribute('aria-label'), LABELLED.label, 'the name stays the label');
     assert.ok(root().children[0].contains(root().querySelector('.fab-kicker')), 'kicker first');
     assert.equal(root().children[1], title, 'then the title');
     assert.ok(root().children[2].contains(handle.slot('children')), 'then the content slot');
@@ -241,11 +242,12 @@ describe("a companion's content in the published Well", () => {
     const chipTarget = target.ownerDocument.createElement('span');
     chipTarget.style.display = 'flex';
     content.append(chipTarget);
-    const chip = seam.mount('Chip', { target: chipTarget, props: { children: 'Ready' } });
+    const props = { children: 'Ready' };
+    const chip = seam.mount('Chip', { target: chipTarget, props });
     await settle();
     const drawn = target.querySelector(':scope > .fabricate-card .fab-well');
     assert.ok(drawn?.contains(content), 'the companion content sits in the well, in the card');
-    assert.equal(drawn.querySelector('.manager-chip').textContent, 'Ready');
+    assert.equal(drawn.querySelector('.manager-chip').textContent, props.children);
     card.destroy();
     assert.equal(well.update(LABELLED), false, 'the nested well ended');
     assert.equal(chip.update({ children: 'Again' }), false, 'and the chip inside it');

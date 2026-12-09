@@ -56,8 +56,8 @@ Selected-system navigation:
 - Feature-scoped left-nav items are visible only when their feature is enabled or otherwise available for the selected system.
 - Feature-scoped routes that have been implemented must be enabled navigation controls, not disabled placeholders.
   If a route is still planned only, it may remain in the placeholder/deferred-view set.
-- The Manager V2 selected-system `Crafting` nav group (recipes, crafting settings, access, books & scrolls, recipe item editor) is **unconditional**: it renders whenever a crafting system is selected, regardless of `fabricate.experimentalFeatures` (issue 745, the v1.3 headline).
-  The only experimental-gated selected-system rail item is `Graph`: it renders as a disabled planned rail item with the `Soon` treatment **only** while `fabricate.experimentalFeatures` is enabled, and cannot become the active route until its v2 route content is implemented (#442).
+- The Manager V2 selected-system `Crafting` nav group (recipes, crafting settings, access, books & scrolls, recipe item editor) is **unconditional**: it renders whenever a crafting system is selected, regardless of `fabricate.experimentalFeatures`.
+  The only experimental-gated selected-system rail item is `Graph`: it renders as a disabled planned rail item with the `Soon` treatment **only** while `fabricate.experimentalFeatures` is enabled, and cannot become the active route until its v2 route content is implemented.
   There is no `Recipes` placeholder rail item and no `Rules` rail item; the deferred-placeholder set is `graph` alone, shown only under the experimental toggle.
   The top-level `Checks` rail item — an expandable nav GROUP whose Crafting / Salvage / Gathering / Validation entries are rail CHILDREN owning the routes `CHECKS_VIEWS` declares, not tabs inside one view — and the `Tags & Categories` rail item are fully implemented and **not** experimental-gated.
   "Sub-tab" names the five SECTIONS inside an activity route and must not be reused for these children.
@@ -108,7 +108,7 @@ Selected-system navigation:
   It hosts the system-level crafting rules that used to live on the System Overview page, in one column with no context panel: the recipe **resolution mode** card, the **Recipe Visibility** card — a single radio-card selector for the flat `visibilityMode` enum (`global` / `restricted` / `item` / `knowledge`) written through `setVisibilityMode` — the salvage **resolution mode** card, the **Crafting check** summary (in an `iterative` system) and **Features**.
   Leaving it with a staged resolution mode runs its route-exit guard; a Features toggle keeps the staged mode and raises no prompt, and the Crafting check summary's Open Checks is a navigation the guard covers.
   The Recipe Visibility control no longer lives on the System Overview page, and it authors the flat `visibilityMode` rather than the legacy `listMode` + `knowledge.mode` pair.
-  Because the `Crafting` nav group is unconditional (issue 745), these controls are reachable for every selected system, independent of `fabricate.experimentalFeatures`.
+  Because the `Crafting` nav group is unconditional, these controls are reachable for every selected system, independent of `fabricate.experimentalFeatures`.
   Per-recipe-item use and learn caps are NOT on this page — each recipe item's caps are authored in its `recipe-item-edit` tabbed editor (or the quick-limit toggle in the `ItemPageInspector` aside).
 - The selected-system Gathering rail item shows an expand/collapse control instead of an environment count.
   Activating the parent item opens the Environments browser by default and expands the submenu **only when the active route is outside Gathering**; when a Gathering child page or Gathering edit subroute is already active, activating the parent item must not navigate away from the current Gathering page.
@@ -128,11 +128,11 @@ Selected-system navigation:
   has currency switched off, because a GM authors the world's coins before a system opts in.
   World remains available with no system
   selected and across selected-system capability changes; the heading changes no aggregate ownership.
-- `Travel` is a WORLD group, not a selected-system one (issue 1282).
+- `Travel` is a WORLD group, not a selected-system one.
   It sits inside the World navigation section beside `Parties` and `Currency`, and like them it is
   UNGATED: it is not hidden by any crafting system's toggles and stays reachable with no system
   selected, because a GM authors the world's geography before a system opts in.
-  It is labelled **Realms & travel** (issue 3205): its visible label, accessible name and breadcrumb
+  It is labelled **Realms & travel**: its visible label, accessible name and breadcrumb
   crumb, with toggles reading "Expand Realms & travel" and "Collapse Realms & travel"; its ids,
   `data-world-nav-item` (`travel`), children and routes keep the `travel` token.
   Its children are `Realms` and `Map Region Links`, and it starts collapsed.
@@ -243,7 +243,7 @@ The filter bar's state MUST therefore outlive the surface: search term, filter a
 The trip differs by surface and each kind counts.
 Where an editor route exists the trip is the editor round-trip — the system library, the environment library, the gathering task and encounter libraries, the three studios, the world scoped-entity catalogues, and the Counters and Actions libraries.
 Where no editor exists the trip is leaving the route or switching a sub-tab, which unmounts the surface just as completely: the tool library, the six vocabulary panels, the Knowledge roster, the grant-access rosters, World Travel's realm list and a realm row's environment pickers.
-For the vocabulary panels that trip is leaving the route alone, because neither vocabulary route has a sub-tab to switch (issue 1915).
+For the vocabulary panels that trip is leaving the route alone, because neither vocabulary route has a sub-tab to switch.
 
 The Counters and Actions libraries hold their search, filters, page, page size and view mode in the shell's `createBrowserListState`, so they survive the Crafting Action editor round trip, and they are never persisted.
 

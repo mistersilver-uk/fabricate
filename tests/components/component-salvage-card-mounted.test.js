@@ -10,10 +10,13 @@ import {
   cardText,
   componentCardHarness,
 } from '../helpers/componentEditViewModules.js';
+import { installKeyedI18n, rendered } from '../helpers/localizedCopy.js';
 import { chooseSelectOption, selectTriggerText } from '../helpers/select-control.js';
 import { chooseSetCardAction } from '../helpers/setCardActions.js';
 
 const harness = componentCardHarness('ComponentSalvageCard');
+const UNROUTED = 'Unrouted';
+let restoreI18n;
 
 const COMPONENTS = Object.freeze([
   { id: 'cmp-scrap', name: 'Scrap Metal' },
@@ -43,7 +46,7 @@ async function mountWith(overrides = {}) {
     salvageShowChrome: true,
     salvageOutcomeNames: ['Success'],
     salvageRouteOptions: [
-      { value: '', label: 'Unrouted' },
+      { value: '', label: UNROUTED },
       { value: 'grp-1', label: 'Scraps' },
     ],
     salvageAdderOptions: COMPONENTS.map((option) => ({ id: option.id, label: option.name })),
@@ -62,8 +65,14 @@ async function mountWith(overrides = {}) {
 }
 
 describe('ComponentSalvageCard', () => {
-  before(() => harness.setup());
-  after(() => harness.teardown());
+  before(async () => {
+    await harness.setup();
+    restoreI18n = installKeyedI18n({ fillSlots: true });
+  });
+  after(() => {
+    restoreI18n();
+    harness.teardown();
+  });
 
   it('draws every result set and result when two of them share an id', async () => {
     const twins = [
@@ -148,11 +157,12 @@ describe('ComponentSalvageCard', () => {
         resultGroups: GROUPS,
       },
     });
-    assert.deepEqual(markers(target, 'Fine'), ['shared · 2']);
-    assert.deepEqual(markers(target, 'Masterwork'), ['shared · 2']);
+    const shared = rendered('FABRICATE.Common.RoutingOverview.Shared', { count: 2 });
+    assert.deepEqual(markers(target, 'Fine'), [shared]);
+    assert.deepEqual(markers(target, 'Masterwork'), [shared]);
     assert.deepEqual(markers(target, 'Ruined'), [], 'two unrouted outcomes share nothing');
     assert.deepEqual(markers(target, 'Botched'), []);
-    assert.equal(selectTriggerText(target, '[data-salvage-route="Ruined"]'), 'Unrouted');
+    assert.equal(selectTriggerText(target, '[data-salvage-route="Ruined"]'), UNROUTED);
     assert.equal(
       target.querySelector('[data-validation-target="component-salvage-routing"]').dataset
         .salvageRoute,

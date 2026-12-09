@@ -1,5 +1,5 @@
 /**
- * Unit tests for getCompendiumSourceUuid() helper (T-087). Covers: 1. Returns
+ * Unit tests for getCompendiumSourceUuid() helper. Covers: 1. Returns
  * _stats.compendiumSource when present (Foundry v12+) 2. Falls back to flags.core.sourceId when
  * _stats.compendiumSource is absent 3. Returns null when neither field is set 4. Prefers
  * _stats.compendiumSource over flags.core.sourceId when both are set 5. Handles null/undefined item

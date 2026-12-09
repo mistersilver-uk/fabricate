@@ -3,9 +3,8 @@ import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { after, afterEach, before, describe, it } from 'node:test';
 
-import { fill } from '../../src/utils/fillPlaceholders.js';
-import { shippedLocalize } from '../helpers/checkEvidenceFixtures.js';
 import { FOUNDRY_BRIDGE_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
+import { installKeyedI18n, localized } from '../helpers/localizedCopy.js';
 import {
   CHECK_CARD_COMPILED_MODULES,
   createMountedComponentHarness,
@@ -248,12 +247,15 @@ describe('the crafting check card on the strip', () => {
     componentPath: CHECK_CARD,
     rootClass: 'fabricate fabricate-app',
   });
+  let restoreCopy;
   before(async () => {
     await card.setup();
-    globalThis.game.i18n.localize = shippedLocalize;
-    globalThis.game.i18n.format = (key, data) => fill(shippedLocalize(key), data);
+    restoreCopy = installKeyedI18n();
   });
-  after(() => card.teardown());
+  after(() => {
+    restoreCopy();
+    card.teardown();
+  });
   afterEach(() => card.remount());
 
   const check = (extra) => ({
@@ -267,23 +269,25 @@ describe('the crafting check card on the strip', () => {
     ...extra,
   });
   const section = (root) => root.querySelector('section[data-recipe-section="check"]');
+  const copy = (name, data = {}) => localized(`FABRICATE.App.Crafting.Check.${name}`, data);
 
   it('keeps the card hooks on its root and every fact hook on its fact, untinted', async () => {
-    const root = section(await card.mount({ check: check({}) }));
+    const given = check({});
+    const root = section(await card.mount({ check: given }));
     assert.equal(root.getAttribute('data-check-mandatory'), 'true');
     assert.equal(root.getAttribute('data-check-usable'), 'true');
     assert.equal(root.className.split(/\s+/u).filter((name) => name.startsWith('is-')).length, 0);
     const strip = root.querySelector(':scope > .fabricate-info-strip');
-    assert.equal(strip.querySelector('.fab-kicker').textContent, 'Crafting check');
+    assert.equal(strip.querySelector('.fab-kicker').textContent, copy('Title'));
     const named = labelOf(strip);
-    assert.equal(named?.textContent, 'Crafting check', 'the kicker names the strip');
+    assert.equal(named?.textContent, copy('Title'), 'the kicker names the strip');
     const fact = (hook) => strip.querySelector(`.fabricate-info-strip-fact[${hook}]`);
-    assert.equal(fact('data-check-dc').textContent.trim(), 'DC 15');
-    assert.equal(fact('data-check-skill').textContent.trim(), 'Smithing');
+    assert.equal(fact('data-check-dc').textContent.trim(), copy('DcLabel', { dc: given.dc }));
+    assert.equal(fact('data-check-skill').textContent.trim(), given.skill);
     const formula = fact('data-check-formula');
-    assert.equal(formula.textContent.trim(), '1d20 + 2');
+    assert.equal(formula.textContent.trim(), given.resolvedFormula);
     assert.equal(formula.getAttribute('data-check-formula-resolved'), 'true');
-    assert.equal(formula.getAttribute('title'), '1d20 + @prof', 'the raw formula is the title');
+    assert.equal(formula.getAttribute('title'), given.rollFormula, 'the raw formula is the title');
     assert.equal(strip.querySelectorAll(FOCUSABLE).length, 0, 'nothing in it is focusable');
     assert.ok(!root.querySelector('.fab-notice'), 'a readable check raises no notice');
   });
@@ -291,12 +295,12 @@ describe('the crafting check card on the strip', () => {
   it('badges a required check in info and an optional one in neutral', async () => {
     const required = section(await card.mount({ check: check({}) }));
     const chip = required.querySelector(':scope .fabricate-info-strip-head .manager-chip');
-    assert.equal(chip.textContent, 'Required');
+    assert.equal(chip.textContent, copy('Mandatory'));
     assert.ok(chip.classList.contains('is-info'));
     card.remount();
     const optional = section(await card.mount({ check: check({ mandatory: false }) }));
     const plain = optional.querySelector(':scope .fabricate-info-strip-head .manager-chip');
-    assert.equal(plain.textContent, 'Optional');
+    assert.equal(plain.textContent, copy('Optional'));
     assert.ok(plain.classList.contains('is-neutral'));
     assert.equal(optional.getAttribute('data-check-mandatory'), 'false');
   });
@@ -322,6 +326,7 @@ describe('the crafting check card on the strip', () => {
     assert.equal(notices[0].getAttribute('data-check-target-unresolved'), '');
     assert.equal(notices[0].textContent.trim(), 'No number.', 'it carries only its reason');
     assert.equal(notices[1].getAttribute('data-check-formula-error'), '');
+    assert.equal(notices[1].textContent.trim(), copy('FormulaUnresolved'));
     const formula = root.querySelector('[data-check-formula]');
     assert.equal(formula.textContent.trim(), '1d20 + @prof', 'the raw formula stays shown');
     assert.equal(formula.getAttribute('data-check-formula-resolved'), 'false');
@@ -351,7 +356,8 @@ describe('the crafting check card on the strip', () => {
     const root = section(
       await card.mount({ check: check({ usable: false, rollFormula: '', formulaResolved: false }) })
     );
-    assert.ok(root.querySelector(':scope > p.crafting-check-note'), 'the muted line renders');
+    const note = root.querySelector(':scope > p.crafting-check-note');
+    assert.equal(note?.textContent, copy('NoFormula'), 'the muted line renders');
     assert.ok(!root.querySelector('.fab-notice'), 'no notice for a missing formula');
     assert.equal(root.getAttribute('data-check-usable'), 'false');
   });

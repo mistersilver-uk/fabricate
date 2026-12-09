@@ -1,5 +1,5 @@
 /**
- * The canvas station the player window mounts with (issue 2277): the Tool a Tool-station region
+ * The canvas station the player window mounts with: the Tool a Tool-station region
  * granted, as `SvelteFabricateApp` holds it in `_activeCanvasTool`. Both are the herbalist's alembic,
  * which `hb-task-icecap` and `hb-r-antitoxin` need and the lab actor lacks. `named` carries the
  * Tool's label for the chip; `unnamed` carries none, so the chip falls back to its localized label.

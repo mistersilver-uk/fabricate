@@ -8,7 +8,8 @@ import { after, afterEach, describe, it } from 'node:test';
 
 import { flushSync, mount, tick, unmount } from 'svelte';
 
-import { shippedString, useShippedLocalization } from '../helpers/manager/managerLocalization.js';
+import { createKeyedI18n, localized } from '../helpers/localizedCopy.js';
+import { useKeyedLocalization } from '../helpers/manager/managerLocalization.js';
 
 import {
   disposeManagerSuite,
@@ -17,14 +18,15 @@ import {
 } from './manager-mounted-shared.js';
 
 const RECIPE = 'src/ui/svelte/apps/manager/recipe/';
-const text = (key, fallback) => (shippedString(key) === key ? fallback : shippedString(key));
+const keyed = createKeyedI18n();
+const text = (key, fallback) => (keyed.has(key) ? keyed.localize(key) : fallback);
 
 let mounted;
 let target;
 
 async function render(path, props) {
   const Component = await managerComponent(`${RECIPE}${path}`);
-  useShippedLocalization();
+  useKeyedLocalization(keyed);
   target = document.createElement('div');
   target.className = 'fabricate-manager';
   document.body.appendChild(target);
@@ -45,13 +47,17 @@ after(disposeManagerSuite);
 
 describe('Tools and Results copy', () => {
   it('draws a Tools Kicker above a step’s rows only when given a heading', async () => {
+    const heading = 'Tools heading under test';
     const root = await render('RecipeToolsSection.svelte', {
-      heading: 'Tools',
+      heading,
       toolIds: ['t1'],
       toolsLibrary: [{ id: 't1', name: 'Smith’s hammer' }],
     });
-    assert.equal(root.querySelector('[data-recipe-tools-heading]').textContent.trim(), 'Tools');
-    assert.match(root.querySelector('[data-recipe-tools-hint]').textContent, /“or…”/);
+    assert.equal(root.querySelector('[data-recipe-tools-heading]').textContent.trim(), heading);
+    assert.equal(
+      root.querySelector('[data-recipe-tools-hint]').textContent.trim(),
+      localized('FABRICATE.Admin.Manager.Recipe.ToolsOrHint')
+    );
     assert.ok(root.querySelector('[data-recipe-group-id="single:t1"]'), 'a picker row per tool');
   });
 
@@ -72,7 +78,10 @@ describe('Tools and Results copy', () => {
       group.querySelector('[data-recipe-any-one-of]'),
       'the group draws its Any one of pill'
     );
-    assert.match(group.textContent, /crafter needs any one of these tools/);
+    assert.ok(
+      group.textContent.includes(localized('FABRICATE.Admin.Manager.Recipe.AnyOneOfToolsHint')),
+      'the group says any one will do'
+    );
     assert.equal(group.querySelectorAll('[data-recipe-option]').length, 2);
     const bare = root.querySelector('[data-recipe-group-id="single:t3"]');
     assert.ok(!bare.querySelector('[data-recipe-any-one-of]'), 'a single tool is a bare row');
@@ -143,9 +152,13 @@ describe('Tools and Results copy', () => {
       iterative: { counters: [], library: null },
     });
     const add = root.querySelector('[data-recipe-add="result-set"]');
-    assert.equal(add.textContent.trim(), 'Result set');
-    assert.equal(add.getAttribute('aria-label'), 'Add result set');
-    const name = add.getAttribute('aria-label').toLowerCase();
-    assert.ok(name.includes(add.textContent.trim().toLowerCase()), 'the name contains the label');
+    assert.equal(
+      add.textContent.trim(),
+      localized('FABRICATE.Admin.Manager.Recipe.Iterative.AddResultSet')
+    );
+    assert.equal(
+      add.getAttribute('aria-label'),
+      localized('FABRICATE.Admin.Manager.Recipe.AddResultSet')
+    );
   });
 });

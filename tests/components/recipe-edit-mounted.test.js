@@ -15,8 +15,16 @@ import {
   LOCALIZE_OR_RAW_MODULES,
 } from '../helpers/foundryBridgeModules.js';
 import { assertOneCard } from '../helpers/inspectorCardShell.js';
-import { installLangBackedI18n } from '../helpers/langBackedI18n.js';
 import { settle } from '../helpers/listboxKeyboardDriver.js';
+import {
+  commonText,
+  complicationText,
+  managerText,
+  recipeHas,
+  recipeMentions,
+  recipeText,
+  withKeyedI18n,
+} from '../helpers/recipeEditCopy.js';
 import { missingCensusHooks } from '../helpers/resultRowCensus.js';
 // The Overview cells and the ingredient row's kind control are the shared `<Select>`
 // so choosing a value is an open-then-click on a panel portaled onto the mount target.
@@ -31,9 +39,7 @@ import {
 import { chooseSetCardAction } from '../helpers/setCardActions.js';
 import {
   CHOICE_GROUP_RAW_MODULES,
-  CHOICE_GROUP_COMPILED_MODULES,
   createMountedComponentHarness,
-  KIND_MENU_COMPILED_MODULES,
   KIND_MENU_RAW_MODULES,
   SEARCHABLE_POPOVER_RAW_MODULES,
   TYPEAHEAD_RUNE_MODULES,
@@ -42,6 +48,8 @@ import {
   TOOL_DISPLAY_PRECEDENCE_CASES,
   flattenToolForRecipeLibrary,
 } from '../helpers/toolDisplayPrecedenceCases.js';
+
+import { RECIPE_COMPILED } from './recipe-edit-compiled-modules.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(__dirname, '../..');
@@ -365,176 +373,19 @@ const RAW_MODULES = [
   'src/utils/sourceReferenceUnion.js',
 ];
 
-// The new tab + section components the editor shell composes.
-const RECIPE_COMPILED = [
-  // An iterative recipe's ingredient Starting counters and their rule rows.
-  'src/ui/svelte/apps/manager/recipe/iterative/IngredientStartRules.svelte',
-  'src/ui/svelte/apps/manager/component/StartRuleRows.svelte',
-  'src/ui/svelte/apps/manager/iterative/ActionExpressionField.svelte',
-  'src/ui/svelte/apps/manager/iterative/IterativeWord.svelte',
-  'src/ui/svelte/apps/manager/iterative/ActionDifficultyPick.svelte',
-  'src/ui/svelte/apps/manager/recipe/iterative/IterativeActionDifficulty.svelte',
-  // The Preview's shared action card draws a material choice through it.
-  'src/ui/svelte/components/ChoiceOptionList.svelte',
-  // The manager's one chip. A `.svelte` the tree renders but the
-  // harness omits HANGS the suite (# cancelled) rather than failing it.
-  'src/ui/svelte/components/Chip.svelte',
-  // The shared no-state primitive. A `.svelte` the tree renders but
-  // the harness omits HANGS the suite (# cancelled) rather than failing it.
-  'src/ui/svelte/components/EmptyState.svelte',
-  'src/ui/svelte/components/Field.svelte',
-  // The manager's labelled push-button. Eight components in this tree render
-  // their adds, deep-links and issue views through it, and a `.svelte` the tree renders but
-  // the harness omits HANGS the suite (# cancelled) rather than failing it.
-  'src/ui/svelte/components/Button.svelte',
-  'src/ui/svelte/components/IconButton.svelte',
-  'src/ui/svelte/components/SearchablePopover.svelte',
-  'src/ui/svelte/components/SearchablePopoverPanel.svelte',
-  // The shared one-of-N picker. The Overview tab's three select cells and the
-  // ingredient row's kind control render it, and a `.svelte` the tree renders but this list omits
-  // HANGS the suite (# cancelled) rather than failing it.
-  'src/ui/svelte/components/Select.svelte',
-  'src/ui/svelte/components/SegmentedControl.svelte',
-  // The Results tab's progressive reorder-permission card. A component the
-  // mounted tree renders but the harness does not list HANGS the suite (# cancelled)
-  // rather than failing it.
-  'src/ui/svelte/components/ToggleCard.svelte',
-  // The switch that card composes. Omitting it hangs the suite.
-  'src/ui/svelte/components/StatusToggle.svelte',
-  // The resolution-mode callout heads the tabs the mode shapes.
-  'src/ui/svelte/apps/manager/recipe/RecipeModeCallout.svelte',
-  // The failed save's blocking notice.
-  'src/ui/svelte/components/Notice.svelte',
-  'src/ui/svelte/apps/manager/recipe/RecipeIngredientsSection.svelte',
-  'src/ui/svelte/apps/manager/recipe/RecipeIngredientSetCard.svelte',
-  'src/ui/svelte/components/ChoiceGroup.svelte',
-  'src/ui/svelte/components/PickerRow.svelte',
-  'src/ui/svelte/components/PickerRowAmount.svelte',
-  'src/ui/svelte/components/PickerRowNameField.svelte',
-  'src/ui/svelte/components/PickerRowRewardBody.svelte',
-  'src/ui/svelte/components/KindAdder.svelte',
-  ...KIND_MENU_COMPILED_MODULES,
-  ...CHOICE_GROUP_COMPILED_MODULES,
-  'src/ui/svelte/components/RollDataExpressionInput.svelte',
-  'src/ui/svelte/apps/manager/recipe/RecipeResultsSection.svelte',
-  'src/ui/svelte/apps/manager/recipe/RecipeResultGroupCard.svelte',
-  // The set card and the routing line every result set draws.
-  'src/ui/svelte/components/SetCard.svelte',
-  'src/ui/svelte/components/RouteSources.svelte',
-  // The ONE complication summary row.
-  'src/ui/svelte/apps/manager/ComplicationSummaryRow.svelte',
-  'src/ui/svelte/components/RowDisclosure.svelte',
-  'src/ui/svelte/apps/manager/recipe/RecipeToolsSection.svelte',
-  'src/ui/svelte/apps/manager/recipe/RecipeEditorTabs.svelte',
-  'src/ui/svelte/components/EditorTabs.svelte',
-  'src/ui/svelte/apps/manager/recipe/RecipeOverviewTab.svelte',
-  'src/ui/svelte/apps/manager/recipe/RecipeCraftingModifierField.svelte',
-  // The Overview's routing card and the overview it draws per step scope.
-  'src/ui/svelte/apps/manager/recipe/RecipeRoutingCard.svelte',
-  'src/ui/svelte/components/RoutingOverview.svelte',
-  // The Overview tab's recipe art.
-  'src/ui/svelte/components/ArtPicker.svelte',
-  // The Overview tab's eligible-modifier override renders the shared pill multi-select.
-  // A `.svelte` the tree renders but the harness omits hangs the suite.
-  'src/ui/svelte/components/ModifierPillSelect.svelte',
-  'src/ui/svelte/apps/manager/recipe/RecipeIngredientsTab.svelte',
-  // The Results tab's two standing notes became the shared strip. A `.svelte`
-  // the tree renders but the harness omits does not fail this suite, it CANCELS it.
-  'src/ui/svelte/components/Callout.svelte',
-  'src/ui/svelte/apps/manager/recipe/RecipeResultsTab.svelte',
-  'src/ui/svelte/apps/manager/recipe/RecipeToolsTab.svelte',
-  // The two mode-conditional tabs, rehomed from the deleted context rail.
-  'src/ui/svelte/apps/manager/recipe/RecipeAccessTab.svelte',
-  'src/ui/svelte/apps/manager/recipe/RecipeBooksScrollsTab.svelte',
-  // The validation surface. The Validation tab hands it the readiness and
-  // renders none of the markup itself, so omitting it CANCELS this suite.
-  'src/ui/svelte/components/EditorValidationSurface.svelte',
-  'src/ui/svelte/apps/manager/recipe/RecipeValidationTab.svelte',
-  'src/ui/svelte/components/Stepper.svelte',
-  'src/ui/svelte/apps/manager/recipe/RecipeDurationEditor.svelte',
-  'src/ui/svelte/apps/manager/recipe/RecipeDurationSteppers.svelte',
-  // The product's one ordered list and the row disclosure it renders: the step
-  // accordion, the progressive result stage list and its complication band are all built on it.
-  'src/ui/svelte/components/SortableList.svelte',
-  // The read-only stage complication list's muted label.
-  'src/ui/svelte/components/Kicker.svelte',
-  'src/ui/svelte/components/InspectorCard.svelte',
-  'src/ui/svelte/apps/manager/StageComplicationList.svelte',
-  'src/ui/svelte/apps/manager/ProgressiveStageList.svelte',
-  'src/ui/svelte/apps/manager/recipe/RecipeStepAccordion.svelte',
-  'src/ui/svelte/apps/manager/RecipeStepsCard.svelte',
-  // The iterative Overview and its Counters table.
-  'src/ui/svelte/apps/manager/recipe/iterative/IterativeOverview.svelte',
-  'src/ui/svelte/apps/manager/recipe/iterative/IterativeCountersCard.svelte',
-  'src/ui/svelte/apps/manager/recipe/iterative/IterativeCounterCell.svelte',
-  'src/ui/svelte/components/DataTable.svelte',
-  'src/ui/svelte/components/Pagination.svelte',
-  'src/ui/svelte/apps/manager/iterative/FaultLine.svelte',
-  // The iterative step card, its rule lists and the per-step chip.
-  'src/ui/svelte/apps/manager/recipe/iterative/IterativeStepConfig.svelte',
-  'src/ui/svelte/apps/manager/recipe/iterative/IterativeStepRest.svelte',
-  'src/ui/svelte/apps/manager/recipe/iterative/IterativeStepActions.svelte',
-  'src/ui/svelte/apps/manager/recipe/iterative/IterativeStepCircumstances.svelte',
-  'src/ui/svelte/apps/manager/recipe/iterative/IterativeStepCounters.svelte',
-  'src/ui/svelte/apps/manager/recipe/iterative/IterativeStepIssueChip.svelte',
-  // The Requirements tab.
-  'src/ui/svelte/apps/manager/recipe/iterative/IterativeRequirementsTab.svelte',
-  'src/ui/svelte/apps/manager/recipe/iterative/PrerequisiteGlyph.svelte',
-  'src/ui/svelte/apps/manager/iterative/MissingPrerequisiteNotices.svelte',
-  'src/ui/svelte/apps/manager/ModifierLibraryRow.svelte',
-  'src/ui/svelte/apps/manager/iterative/CounterRuleList.svelte',
-  'src/ui/svelte/components/RuleRow.svelte',
-  'src/ui/svelte/components/RuleSentence.svelte',
-  'src/ui/svelte/components/SetPicker.svelte',
-  'src/ui/svelte/components/Avatar.svelte',
-  'src/ui/svelte/components/SelectionCheckbox.svelte',
-  // The iterative Results tab's sets and their Produced when lines.
-  'src/ui/svelte/apps/manager/recipe/iterative/IterativeResultsSection.svelte',
-  'src/ui/svelte/apps/manager/recipe/iterative/ProducedWhenLines.svelte',
-  // Each set's Result macros and the drop zone they draw.
-  'src/ui/svelte/apps/manager/recipe/iterative/IterativeResultMacros.svelte',
-  'src/ui/svelte/components/ItemDropZone.svelte',
-  'src/ui/svelte/apps/manager/recipe/iterative/IterativeMidRunBanner.svelte',
-  // The iterative Preview tab and the primitives it draws.
-  'src/ui/svelte/apps/manager/checks/PreviewAsPicker.svelte',
-  'src/ui/svelte/apps/manager/recipe/iterative/preview/IterativePreviewTab.svelte',
-  'src/ui/svelte/apps/manager/recipe/iterative/preview/PreviewSetupCard.svelte',
-  'src/ui/svelte/apps/manager/recipe/iterative/preview/PreviewActionsSection.svelte',
-  'src/ui/svelte/apps/manager/recipe/iterative/preview/PreviewEndSection.svelte',
-  'src/ui/svelte/apps/manager/recipe/iterative/preview/PreviewStepCard.svelte',
-  // The step card's per-click outcome chooser and the popover it draws.
-  'src/ui/svelte/apps/manager/recipe/iterative/preview/PreviewOutcomeChooser.svelte',
-  'src/ui/svelte/components/Popover.svelte',
-  'src/ui/svelte/apps/manager/recipe/iterative/preview/PreviewLatestAttempt.svelte',
-  'src/ui/svelte/apps/journal/iterative/StartedSentence.svelte',
-  'src/ui/svelte/apps/manager/recipe/iterative/preview/PreviewMacroLines.svelte',
-  'src/ui/svelte/apps/manager/recipe/iterative/preview/PreviewProducedCard.svelte',
-  'src/ui/svelte/apps/journal/iterative/ActionCard.svelte',
-  'src/ui/svelte/apps/journal/iterative/AttemptTable.svelte',
-  'src/ui/svelte/apps/journal/iterative/AttemptLedger.svelte',
-  'src/ui/svelte/apps/journal/iterative/WorkpieceStatusRow.svelte',
-  'src/ui/svelte/apps/journal/JournalFactRow.svelte',
-  'src/ui/svelte/apps/crafting/detail/CheckEvidenceRows.svelte',
-  'src/ui/svelte/components/DiceTiles.svelte',
-  'src/ui/svelte/components/ListRow.svelte',
-  'src/ui/svelte/components/InfoStrip.svelte',
-  'src/ui/svelte/components/Medallion.svelte',
-  'src/ui/svelte/components/OutcomeLadder.svelte',
-  'src/ui/svelte/components/Well.svelte',
-  'src/ui/svelte/apps/manager/RecipeEditView.svelte',
-];
-
-const editHarness = createMountedComponentHarness({
-  repoRoot,
-  tmpPrefix: 'fabricate-recipe-edit-',
-  rawModules: RAW_MODULES,
-  runeModules: [
-    ...TYPEAHEAD_RUNE_MODULES,
-    'src/ui/svelte/apps/manager/recipe/iterative/preview/previewController.svelte.js',
-  ],
-  compiledModules: RECIPE_COMPILED,
-  componentPath: 'src/ui/svelte/apps/manager/RecipeEditView.svelte',
-});
+const editHarness = withKeyedI18n(
+  createMountedComponentHarness({
+    repoRoot,
+    tmpPrefix: 'fabricate-recipe-edit-',
+    rawModules: RAW_MODULES,
+    runeModules: [
+      ...TYPEAHEAD_RUNE_MODULES,
+      'src/ui/svelte/apps/manager/recipe/iterative/preview/previewController.svelte.js',
+    ],
+    compiledModules: RECIPE_COMPILED,
+    componentPath: 'src/ui/svelte/apps/manager/RecipeEditView.svelte',
+  })
+);
 
 const stepsHarness = createMountedComponentHarness({
   repoRoot,
@@ -899,9 +750,9 @@ const KIND_TRIGGER = '[data-recipe-option] [data-recipe-option-kind]';
 
 // The three eligible-set labels, keyed by the mode each one publishes.
 const MODIFIER_SET_MODE_BY_LABEL = Object.freeze({
-  'Inherit system default': 'inherit',
-  'Custom set': 'custom',
-  'No modifiers': 'none',
+  [recipeText('CraftingModifierSetInherit')]: 'inherit',
+  [recipeText('CraftingModifierSetCustom')]: 'custom',
+  [recipeText('CraftingModifierSetNone')]: 'none',
 });
 
 /**
@@ -996,7 +847,7 @@ describe('RecipeEditView (mounted)', () => {
     // The name is pinned against its pre-conversion value.
     assert.equal(
       assertSelectHasResolvedName(target, TIER_TRIGGER),
-      'Check tier',
+      recipeText('CheckTier'),
       'the demoted wrapper still names its trigger, through `aria-labelledby`'
     );
     // Default option + the two simple tiers, the blank row on the primitive's own sentinel.
@@ -1007,7 +858,7 @@ describe('RecipeEditView (mounted)', () => {
     ]);
     assert.deepEqual(
       selectOptionLabels(target, TIER_TRIGGER),
-      ['Default DC', 'Easy (DC 8)', 'Hard (DC 20)'],
+      [recipeText('CheckTierDefault'), 'Easy (DC 8)', 'Hard (DC 20)'],
       'every option label is carried verbatim from the `<option>` text it replaced'
     );
     closeSelectPanel(target, TIER_TRIGGER);
@@ -1038,11 +889,21 @@ describe('RecipeEditView (mounted)', () => {
       target: { source, expression: '@skills.smith.value', adjustmentKind },
     });
     const cases = [
-      [evaluation('under', 'fixed'), ['Default target', 'Easy (Target 12)', 'Hard (Target 8)']],
-      [evaluation('over', 'attribute'), ['Default · base adjustment', 'Easy (−2)', 'Hard (+0.5)']],
+      [
+        evaluation('under', 'fixed'),
+        [
+          recipeText('CheckTierDefaultTarget'),
+          `Easy (${recipeText('CheckTierTarget', { dc: 12 })})`,
+          `Hard (${recipeText('CheckTierTarget', { dc: 8 })})`,
+        ],
+      ],
+      [
+        evaluation('over', 'attribute'),
+        [recipeText('CheckTierDefaultAdjustment'), 'Easy (−2)', 'Hard (+0.5)'],
+      ],
       [
         evaluation('under', 'attribute', 'multiply'),
-        ['Default · base adjustment', 'Easy (×−2)', 'Hard (×½)'],
+        [recipeText('CheckTierDefaultAdjustment'), 'Easy (×−2)', 'Hard (×½)'],
       ],
     ];
     for (const [checkEvaluation, labels] of cases) {
@@ -1070,9 +931,9 @@ describe('RecipeEditView (mounted)', () => {
       })
     );
     assert.deepEqual(selectOptionLabels(target, TIER_TRIGGER), [
-      'Default · 1 success',
-      'Easy · 3 successes',
-      'Unset · — successes',
+      recipeText('Count.CheckTierOne', { name: recipeText('Count.CheckTierDefault') }),
+      recipeText('Count.CheckTier', { name: 'Easy', count: 3 }),
+      recipeText('Count.CheckTier', { name: 'Unset', count: '—' }),
     ]);
     chooseSelectOption(target, TIER_TRIGGER, 'tier-easy');
     await flushRender();
@@ -1103,7 +964,7 @@ describe('RecipeEditView (mounted)', () => {
     assert.ok(field.querySelector(MIN_SUCCESS_TRIGGER), 'the trigger carries its own hook');
     assert.equal(
       assertSelectHasResolvedName(target, MIN_SUCCESS_TRIGGER),
-      'Minimum success tier',
+      recipeText('MinSuccessTier'),
       'the demoted wrapper still names its trigger'
     );
     assert.deepEqual(
@@ -1273,7 +1134,7 @@ describe('RecipeEditView (mounted)', () => {
     // The WCAG 2.5.3 name this cell keeps rather than re-pointing at its shared caption.
     assert.equal(
       assertSelectHasResolvedName(target, MODIFIER_SET_TRIGGER),
-      'Eligible modifiers source',
+      recipeText('CraftingModifierPickSource'),
       'the one demoted wrapper here whose control keeps its own `aria-label`'
     );
     assert.deepEqual(selectOptionValues(target, MODIFIER_SET_TRIGGER), [
@@ -1283,8 +1144,10 @@ describe('RecipeEditView (mounted)', () => {
     ]);
     assert.deepEqual(
       selectOptionLabels(target, MODIFIER_SET_TRIGGER),
-      ['Inherit system default', 'Custom set', 'No modifiers'],
-      'the three labels are carried verbatim from the `<option>` text they replaced'
+      ['CraftingModifierSetInherit', 'CraftingModifierSetCustom', 'CraftingModifierSetNone'].map(
+        (name) => recipeText(name)
+      ),
+      'the three labels, in order'
     );
     closeSelectPanel(target, MODIFIER_SET_TRIGGER);
     assert.equal(
@@ -1573,9 +1436,10 @@ describe('RecipeEditView (mounted)', () => {
       recipe: { ...RECIPE, craftingModifier: { modifierIds: ['med', 'herb'] } },
     });
     assert.equal(one.count, '1', 'the COUNT rides the attribute, not only the localized sentence');
-    assert.ok(
-      !/\b1 chosen\b/i.test(one.text),
-      'the singular reading is its own sentence, never "1 chosen modifiers"'
+    assert.equal(
+      one.text,
+      recipeText('CraftingModifierSuppressedOne'),
+      'the singular reading is its own sentence, never the plural one'
     );
 
     // Two suppressed, which needs a catalogue with two unmarked entries.
@@ -1589,7 +1453,11 @@ describe('RecipeEditView (mounted)', () => {
       recipe: { ...RECIPE, craftingModifier: { modifierIds: ['med', 'herb', 'alch'] } },
     });
     assert.equal(two.count, '2', 'both un-marked picks are counted');
-    assert.ok(two.text.includes('2'), 'and the number reaches the sentence a GM reads');
+    assert.equal(
+      two.text,
+      recipeText('CraftingModifierSuppressed', { count: 2 }),
+      'and the number reaches the sentence a GM reads'
+    );
   });
 
   it('counts a stored pick naming a deleted modifier apart, and never promises it returns', async () => {
@@ -1603,16 +1471,18 @@ describe('RecipeEditView (mounted)', () => {
     const deleted = await pickerOf(['med', 'gone']);
     const missing = deleted.querySelector('[data-recipe-crafting-modifier-missing]');
     assert.equal(missing?.getAttribute('data-recipe-crafting-modifier-missing'), '1');
-    assert.match(missing.textContent, /no longer exists in the Modifiers library/);
-    assert.match(missing.textContent, /Inherit system default or No modifiers/);
+    assert.ok(recipeMentions(missing.textContent, 'CraftingModifierMissingOne'));
+    assert.ok(recipeMentions(missing.textContent, 'CraftingModifierMissingClear'));
     assert.ok(
       !deleted.querySelector('[data-recipe-crafting-modifier-suppressed]'),
       'a deleted modifier is not an un-marked one, so the return-promising note stays away'
     );
-    assert.ok(
-      !/returns?\b/i.test(deleted.textContent),
-      'no sentence says the deleted pick returns'
-    );
+    for (const returning of ['CraftingModifierSuppressed', 'CraftingModifierSuppressedOne']) {
+      assert.ok(
+        !recipeMentions(deleted.textContent, returning),
+        'no sentence says the deleted pick returns'
+      );
+    }
     editHarness.remount();
 
     // the un-marked case keeps its copy and count, beside a deleted pick
@@ -1638,7 +1508,10 @@ describe('RecipeEditView (mounted)', () => {
     // only deleted picks: the placeholder must not claim they are kept and return
     const only = await pickerOf(['gone']);
     assert.ok(
-      !/hidden/i.test(only.querySelector('.manager-availability-any').textContent),
+      !recipeMentions(
+        only.querySelector('.manager-availability-any').textContent,
+        'CraftingModifierAllSuppressed'
+      ),
       'the all-hidden placeholder promises a return, which a deleted pick cannot keep'
     );
     assert.ok(Boolean(only.querySelector('[data-recipe-crafting-modifier-missing]')));
@@ -1659,7 +1532,10 @@ describe('RecipeEditView (mounted)', () => {
       '1'
     );
     assert.ok(
-      !/currently hidden/i.test(both.querySelector('.manager-availability-any').textContent),
+      !recipeMentions(
+        both.querySelector('.manager-availability-any').textContent,
+        'CraftingModifierAllSuppressed'
+      ),
       'the placeholder does not promise the deleted pick returns'
     );
     editHarness.remount();
@@ -1667,8 +1543,7 @@ describe('RecipeEditView (mounted)', () => {
     const plural = await pickerOf(['med', 'gone', 'gone2']);
     const pluralNote = plural.querySelector('[data-recipe-crafting-modifier-missing]');
     assert.equal(pluralNote.getAttribute('data-recipe-crafting-modifier-missing'), '2');
-    // this harness's localizer echoes the key and its data rather than interpolating
-    assert.match(pluralNote.textContent, /CraftingModifierMissing:\{"count":2\}/);
+    assert.ok(recipeHas(pluralNote.textContent, 'CraftingModifierMissing', { count: 2 }));
     editHarness.remount();
   });
 
@@ -1706,10 +1581,13 @@ describe('RecipeEditView (mounted)', () => {
       ['live status', status],
     ]) {
       assert.ok(
-        !/nothing is added/i.test(sentence),
+        !recipeMentions(sentence, 'CraftingModifierEmptySet'),
         `the ${where} must not tell a GM the recipe adds nothing while both picks are kept`
       );
-      assert.match(sentence, /hidden/i, `the ${where} names the state the note explains`);
+      assert.ok(
+        recipeMentions(sentence, 'CraftingModifierAllSuppressed'),
+        `the ${where} names the state the note explains`
+      );
     }
     editHarness.remount();
 
@@ -1720,9 +1598,11 @@ describe('RecipeEditView (mounted)', () => {
       markProps({ recipe: { ...RECIPE, craftingModifier: { modifierIds: [] } } })
     );
     const zeroPicker = authoredZero.querySelector('[data-recipe-crafting-modifier-picker]');
-    assert.match(
-      zeroPicker.querySelector('.manager-availability-any').textContent,
-      /nothing is added/i,
+    assert.ok(
+      recipeMentions(
+        zeroPicker.querySelector('.manager-availability-any').textContent,
+        'CraftingModifierEmptySet'
+      ),
       'a real pick of zero still reads as a pick of zero'
     );
     assert.ok(
@@ -1863,7 +1743,7 @@ describe('RecipeEditView (mounted)', () => {
     assert.ok(description, 'description textarea renders');
     // Named by its wrapping label. Never assert `labels.length`: happy-dom returns the
     // Overview's `<label>` twice.
-    assert.match(description.labels[0].textContent.trim(), /^Flavour text/);
+    assert.ok(description.labels[0].textContent.trim().startsWith(recipeText('FlavourLabel')));
     assert.ok(target.querySelector('[data-recipe-field="enabled"]'), 'enabled toggle renders');
     assert.ok(
       target.querySelector('[data-recipe-section="recipe-item"]') === null,
@@ -2066,13 +1946,16 @@ describe('RecipeEditView (mounted)', () => {
       { id: 'iset-2', name: '', ingredientGroups: [] },
     ]);
     const card = resultCard(target, 0);
-    assert.equal(card.querySelector('.fab-kicker')?.textContent.trim(), 'Result set');
+    assert.equal(
+      card.querySelector('.fab-kicker')?.textContent.trim(),
+      commonText('SetCard.Kicker.ResultSet')
+    );
     assert.equal(card.querySelector('[data-recipe-result-set-field="name"]').value, 'Group A');
     assert.ok(Boolean(card.querySelector('[data-route-sources-line]')), 'the routing line renders');
 
     const labels = (await openAssign(target, 0)).map((row) => row.textContent);
     assert.ok(
-      labels.some((text) => text.includes('Set 2')),
+      labels.some((text) => text.includes(`${recipeText('SetLabel')} 2`)),
       'a blank set shows as "Set N"'
     );
     assignOptions()
@@ -2091,7 +1974,11 @@ describe('RecipeEditView (mounted)', () => {
     const { target, patches } = await ingredientRouted(sets);
     const options = await openAssign(target, 1);
     assert.ok(
-      options.find((row) => row.textContent.includes('Beta')).textContent.includes('now → Group A'),
+      options
+        .find((row) => row.textContent.includes('Beta'))
+        .textContent.includes(
+          commonText('RouteSources.RoutedTo', { name: ROUTED_RESULT_GROUPS[0].name })
+        ),
       'Beta names where it routes today'
     );
     options.find((row) => row.textContent.includes('Alpha')).click();
@@ -2126,7 +2013,10 @@ describe('RecipeEditView (mounted)', () => {
       { id: 'iset-1', name: 'Alpha', ingredientGroups: [] },
     ]);
     const chip = chipFor(resultCard(target, 0), 'iset-1');
-    assert.equal(chip.querySelector('.fabricate-route-sources-hint').textContent, 'default');
+    assert.equal(
+      chip.querySelector('.fabricate-route-sources-hint').textContent,
+      recipeText('RoutingDefault')
+    );
     assert.ok(!chip.querySelector('[data-chip-remove]'), 'a fallback source cannot be removed');
     const unreached = resultCard(target, 1);
     assert.ok(
@@ -2135,7 +2025,7 @@ describe('RecipeEditView (mounted)', () => {
     );
     assert.equal(
       unreached.querySelector('[data-route-sources-unreachable]').textContent,
-      'Nothing — unreachable'
+      commonText('RouteSources.Unreachable')
     );
     editHarness.remount();
   });
@@ -2153,7 +2043,7 @@ describe('RecipeEditView (mounted)', () => {
     assert.ok(failure.classList.contains('is-warning'), 'the failure-role set takes the edge');
     assert.equal(
       failure.querySelector('[data-route-sources-unreachable]')?.textContent,
-      'Nothing — unreachable'
+      commonText('RouteSources.Unreachable')
     );
     editHarness.remount();
   });
@@ -2166,7 +2056,7 @@ describe('RecipeEditView (mounted)', () => {
     assert.deepEqual(chipIds(resultCard(target, 0)), ['iset-1', 'iset-2']);
     assert.equal(
       resultCard(target, 0).querySelector('.fabricate-set-card-note').textContent.trim(),
-      '2 ingredient sets route here, so editing these results changes what each of them awards.'
+      recipeText('RoutingSharedIngredientSets', { count: 2 })
     );
     assert.ok(
       !resultCard(target, 1).querySelector('.fabricate-set-card-note'),
@@ -2181,7 +2071,7 @@ describe('RecipeEditView (mounted)', () => {
     assert.ok(!card.querySelector('[data-route-sources-assign]'));
     assert.equal(
       card.querySelector('[data-route-sources-hint]').textContent,
-      'Add an ingredient set first.'
+      commonText('RouteSources.Empty')
     );
     editHarness.remount();
   });
@@ -2238,7 +2128,9 @@ describe('RecipeEditView (mounted)', () => {
     assert.ok(
       options
         .find((row) => row.textContent.includes('Mythic'))
-        .textContent.includes('now → Group B')
+        .textContent.includes(
+          commonText('RouteSources.RoutedTo', { name: ROUTED_RESULT_GROUPS[1].name })
+        )
     );
     options.find((row) => row.textContent.includes('Mythic')).click();
     await flushRender();
@@ -2279,14 +2171,18 @@ describe('RecipeEditView (mounted)', () => {
       { ...ROUTED_RESULT_GROUPS[0], checkOutcomeIds: ['tier-std', 'tier-botch', 'tier-gone'] },
       { ...ROUTED_RESULT_GROUPS[1], checkOutcomeIds: ['tier-myth'] },
     ];
+    const botched = { id: 'tier-botch', name: 'Botched' };
     const { target, patches } = await checkRouted(groups, {
-      routedCheck: { tiers: [...TIER_OPTIONS, { id: 'tier-botch', name: 'Botched' }] },
+      routedCheck: { tiers: [...TIER_OPTIONS, botched] },
     });
     const card = resultCard(target, 0);
     const struck = [...card.querySelectorAll('[data-route-sources-struck]')];
     assert.deepEqual(
       struck.map((chip) => chip.getAttribute('title')),
-      ['Botched, does not route', 'Deleted outcome tier, does not route'],
+      [botched.name, recipeText('RoutingDeletedTier')].map(
+        (name) =>
+          `${name}${commonText('RouteSources.Separator')}${commonText('RouteSources.NotRouting')}`
+      ),
       'an unoffered tier keeps its system name, and an undefined one reads as deleted'
     );
     await removeChip(card, 'tier-gone');
@@ -2300,7 +2196,7 @@ describe('RecipeEditView (mounted)', () => {
     await openAssign(view.target, 0);
     assert.equal(
       document.querySelector('[data-route-sources-note]')?.textContent,
-      'Assigning a tier stops the other tiers reaching a result set by default.'
+      recipeText('RoutingAssignNote')
     );
     editHarness.remount();
 
@@ -2318,15 +2214,18 @@ describe('RecipeEditView (mounted)', () => {
       editHarness.remount();
       return text;
     };
-    assert.match(await hintFor({ routedCheck: { tiers: [] } }), /Define outcome tiers/);
-    assert.match(
+    assert.equal(
+      await hintFor({ routedCheck: { tiers: [] } }),
+      recipeText('RoutingNoOutcomeTiers')
+    );
+    assert.equal(
       await hintFor({ routedFailureResultsAllowed: false }),
-      /produces nothing on a failed check/,
+      recipeText('RoutingNoSuccessOutcomeTiersPolicy'),
       'failure-only tiers under a forbidding policy name the policy too'
     );
-    assert.match(
+    assert.equal(
       await hintFor({ routedFailureResultsAllowed: true }),
-      /marked as a Success/,
+      recipeText('RoutingNoSuccessOutcomeTiers'),
       'under a permitting policy the success-tier hint stands'
     );
   });
@@ -2338,7 +2237,7 @@ describe('RecipeEditView (mounted)', () => {
     ]);
     assert.equal(
       resultCard(target, 1).querySelector('.fabricate-set-card-note').textContent.trim(),
-      '2 outcome tiers route here, so editing these results changes what each of them awards.'
+      recipeText('RoutingSharedOutcomeTiers', { count: 2 })
     );
     assert.ok(!resultCard(target, 0).querySelector('.fabricate-set-card-note'));
     editHarness.remount();
@@ -2370,7 +2269,10 @@ describe('RecipeEditView (mounted)', () => {
     ];
     const { target, patches } = await checkRouted(groups);
     const name = resultCard(target, 1).querySelector('[data-recipe-result-set-field="name"]');
-    assert.equal(name.getAttribute('aria-label'), 'Result set name');
+    assert.equal(
+      name.getAttribute('aria-label'),
+      commonText('SetCard.NameLabel', { kicker: commonText('SetCard.Kicker.ResultSet') })
+    );
     name.value = 'Standard';
     name.dispatchEvent(new globalThis.window.Event('change', { bubbles: true }));
     await flushRender();
@@ -2378,7 +2280,7 @@ describe('RecipeEditView (mounted)', () => {
     assert.equal(patches.at(-1).resultGroups[1].id, 'grp-b');
     assert.equal(
       resultCard(target, 1).querySelector('[data-route-sources-assign]').getAttribute('aria-label'),
-      'Assign to Group B',
+      commonText('RouteSources.AssignTo', { name: ROUTED_RESULT_GROUPS[1].name }),
       'Assign is named for its set'
     );
     editHarness.remount();
@@ -2496,11 +2398,11 @@ describe('RecipeEditView (mounted)', () => {
       node.textContent.trim()
     );
     assert.ok(
-      labels.some((label) => label.includes('On success')),
+      labels.some((label) => recipeHas(label, 'AlchemyOnSuccess')),
       'the success set shows a static "On success" label'
     );
     assert.ok(
-      labels.some((label) => label.includes('On a failed check')),
+      labels.some((label) => recipeHas(label, 'AlchemyOnFailure')),
       'the reserved failure set shows a static "On a failed check" label'
     );
     assert.ok(
@@ -2519,7 +2421,7 @@ describe('RecipeEditView (mounted)', () => {
       assert.ok(Boolean(card.querySelector('.fabricate-set-card-name.is-static i.fa-lock')));
       assert.equal(
         card.querySelector('[data-set-card-reserved]').textContent.trim(),
-        'reserved role'
+        commonText('SetCard.ReservedRole')
       );
     }
     // The line's label already says "Produced by", so the role's words, the line and its summary
@@ -2530,21 +2432,23 @@ describe('RecipeEditView (mounted)', () => {
         .filter((child) => !child.classList.contains('visually-hidden'))
         .map((child) => child.textContent.trim())
         .join(' ');
+    const producedBy = commonText('RouteSources.ProducedBy');
+    const implicit = [recipeText('RoutingImplicitSuccess'), recipeText('RoutingImplicitFailure')];
     assert.deepEqual(
       cards.map((card) => card.querySelector('[data-route-sources-implicit]').textContent),
-      ['a passed check — no assignment', 'a failed check — no assignment']
+      implicit
     );
     assert.deepEqual(
       cards.map((card) => visibleText(lineOf(card))),
-      ['Produced by a passed check — no assignment', 'Produced by a failed check — no assignment']
+      implicit.map((sources) => `${producedBy} ${sources}`)
     );
     for (const card of cards) {
       const summary = lineOf(card).querySelector('[data-route-sources-summary]').textContent;
-      assert.equal(summary.match(/Produced by/g)?.length, 1, `"${summary}" says it once`);
+      assert.equal(summary.split(producedBy).length - 1, 1, `"${summary}" says it once`);
     }
     assert.equal(
       lineOf(success).querySelector('[data-route-sources-summary]').textContent,
-      'Produced by a passed check — no assignment'
+      commonText('RouteSources.Summary', { label: producedBy, sources: implicit[0] })
     );
 
     // Neither set is removable, and there is no "Add result set" affordance.
@@ -2725,10 +2629,7 @@ describe('RecipeEditView (mounted)', () => {
       assert.ok(!card.querySelector('[data-recipe-result-empty]'), 'no "Nothing produced" panel');
       assert.ok(!card.querySelector('.fabricate-set-card-body'), 'no empty body');
       assert.ok(Boolean(card.querySelector('[data-recipe-failure-set-note="optional"]')));
-      assert.match(
-        card.textContent,
-        /Optional\. Leave it empty and a failed check produces nothing\./u
-      );
+      assert.ok(recipeHas(card.textContent, 'FailureSetOptionalNote'));
 
       await addResultRow(target, FAILURE_CARD);
       const groups = patches.at(-1).resultGroups;
@@ -2748,12 +2649,9 @@ describe('RecipeEditView (mounted)', () => {
       const toggle = target.querySelector(FAILURE_TOGGLE);
 
       assert.equal(toggle.disabled, true);
-      assert.equal(
-        toggle.getAttribute('title'),
-        'This system produces nothing on a failed check, so there is no failure set to add.'
-      );
+      assert.equal(toggle.getAttribute('title'), recipeText('FailureResultsBlockedTooltip'));
       const callout = target.querySelector('[data-recipe-failure-results-policy]');
-      assert.match(callout.textContent, /Failed checks produce nothing on this system/u);
+      assert.ok(recipeHas(callout.textContent, 'FailureResultsPolicyTitle'));
       callout.querySelector('[data-recipe-failure-results-checks]').click();
       await flushRender();
       assert.deepEqual(opened, ['checks']);
@@ -2832,7 +2730,7 @@ describe('RecipeEditView (mounted)', () => {
     assert.equal(checkName.value, 'Alpha', 'it shows the stored name, not a default');
     assert.equal(
       checkName.closest('[data-recipe-set]').querySelector('.fab-kicker').textContent.trim(),
-      'Ingredient set'
+      commonText('SetCard.Kicker.IngredientSet')
     );
     editHarness.remount();
 
@@ -2875,7 +2773,7 @@ describe('RecipeEditView (mounted)', () => {
     const name = target.querySelector(
       '[data-recipe-set-id="iset-1"] [data-recipe-set-field="name"]'
     );
-    assert.equal(name.value, 'Set 1', 'an unnamed set shows its default');
+    assert.equal(name.value, `${recipeText('SetLabel')} 1`, 'an unnamed set shows its default');
     name.value = 'Ore';
     name.dispatchEvent(new globalThis.window.Event('input', { bubbles: true }));
     assert.equal(patches.length, 0, 'typing alone writes nothing');
@@ -3028,7 +2926,7 @@ describe('RecipeEditView (mounted)', () => {
     );
     assert.deepEqual(
       names,
-      ['Set 1', 'Set 2'],
+      [`${recipeText('SetLabel')} 1`, `${recipeText('SetLabel')} 2`],
       'unnamed sets show their default name, not a blank field'
     );
     editHarness.remount();
@@ -3329,7 +3227,7 @@ describe('RecipeEditView (mounted)', () => {
     );
     const button = target.querySelector('button[data-recipe-field="img"]');
     assert.ok(button, 'the editable picker button renders even when linked');
-    assert.equal(button.getAttribute('aria-label'), 'Choose recipe image');
+    assert.equal(button.getAttribute('aria-label'), recipeText('ChooseImage'));
     assert.equal(button.disabled, false, 'a host with a file picker can open it');
     assert.ok(button.querySelector('.fa-pen'), 'shows the edit (pen) affordance, not a lock');
     assert.ok(
@@ -3463,7 +3361,7 @@ describe('RecipeEditView (mounted)', () => {
       target.querySelector('[data-recipe-section="tools"]'),
       'tools section renders on the Tools tab'
     );
-    assert.match(target.textContent, /No tools required/, 'tools empty panel shown');
+    assert.ok(recipeHas(target.textContent, 'ToolsEmptyPanel'), 'tools empty panel shown');
     editHarness.remount();
   });
 
@@ -3543,7 +3441,7 @@ describe('RecipeEditView (mounted)', () => {
     // The between-set OR now wraps its label in a pill span.
     assert.equal(
       setOr.querySelector('span')?.textContent.trim(),
-      'OR',
+      recipeText('Or'),
       'the set OR label sits in a pill span'
     );
     assert.ok(
@@ -3698,7 +3596,11 @@ describe('RecipeEditView (mounted)', () => {
     assert.equal(nextSets[2].id, 'set-2', 'the unrelated set stays last');
     const copy = nextSets[1];
     assert.ok(copy.id && copy.id !== 'set-1', 'the copy gets a fresh set id');
-    assert.equal(copy.name, 'Primary (Copy)', 'the copy name is suffixed for clarity');
+    assert.equal(
+      copy.name,
+      `${nextSets[0].name} (${recipeText('SetCopySuffix')})`,
+      'the copy name is suffixed for clarity'
+    );
     assert.equal(copy.resultGroupId, null, 'the copy drops the result-group routing assignment');
     assert.deepEqual(copy.resultMapping, [], 'the copy drops the result mapping');
     assert.ok(
@@ -4026,11 +3928,14 @@ describe('RecipeEditView (mounted)', () => {
     const status = outerList.nextElementSibling;
     assert.ok(status.matches('[data-sortable-list-status]'), 'the region follows its own list');
     assert.equal(status.getAttribute('aria-live'), 'polite', 'the change is announced politely');
-    // This harness installs no `game.i18n`, so the shared helper renders the KEY with its
-    // interpolations rather than the English sentence; both spellings are accepted for that reason.
-    assert.match(
-      status.textContent,
-      /(Pure Water to position 1 of 2|"name":"Pure Water".*"position":"1".*"total":"2")/u,
+    assert.ok(
+      status.textContent.includes(
+        managerText('ListErgonomics.ReorderedAnnouncement', {
+          name: COMPONENT_OPTIONS[1].name,
+          position: 1,
+          total: 2,
+        })
+      ),
       'and it names the move'
     );
     editHarness.remount();
@@ -4083,9 +3988,9 @@ describe('RecipeEditView (mounted)', () => {
     const card = reorderCard(target);
     assert.ok(strip && results && card);
     // …and it is the one place a progressive recipe says a stage offers no choice.
-    assert.match(strip.textContent, /so no stage offers a choice of reward/);
+    assert.ok(recipeHas(strip.textContent, 'ResultsProgressiveInfo'));
     const saying = [...target.querySelectorAll('.manager-callout')].filter((callout) =>
-      /choice of reward/.test(callout.textContent)
+      recipeHas(callout.textContent, 'ResultsProgressiveInfo')
     );
     assert.equal(saying.length, 1, 'said once, never again per set');
     assert.ok(
@@ -4173,7 +4078,10 @@ describe('RecipeEditView (mounted)', () => {
     const dc = target.querySelector('[data-recipe-result-difficulty]');
     assert.ok(dc, 'the DC renders');
     assert.equal(dc.getAttribute('data-recipe-result-difficulty'), '12', 'it shows the value');
-    assert.match(dc.textContent, /DC 12/, 'and reads it out as a DC, like the salvage stage row');
+    assert.ok(
+      dc.textContent.includes(`${recipeText('DifficultyShort')} 12`),
+      'and reads it out as a DC, like the salvage stage row'
+    );
     // The DC is a read-only FACT: not a control at all, and carrying no editor.
     assert.equal(dc.tagName, 'SPAN', 'the DC is not a button');
     assert.ok(dc.querySelector('input') === null, 'the DC carries no editable control');
@@ -4186,7 +4094,7 @@ describe('RecipeEditView (mounted)', () => {
     const edit = target.querySelector('[data-recipe-result-edit]');
     assert.ok(edit, 'a separate Edit link renders beside the DC');
     assert.equal(edit.getAttribute('data-recipe-result-edit'), 'cmp-herb');
-    assert.match(edit.textContent, /Edit/, 'it reads as Edit');
+    assert.ok(recipeHas(edit.textContent, 'EditDifficulty'), 'it reads as Edit');
     edit.click();
     assert.deepEqual(opened, ['cmp-herb'], 'it routes to the component that owns the difficulty');
     editHarness.remount();
@@ -4214,7 +4122,7 @@ describe('RecipeEditView (mounted)', () => {
     );
     const dc = target.querySelector('[data-recipe-result-difficulty]');
     assert.equal(dc.getAttribute('data-recipe-result-difficulty'), '', 'no fabricated value');
-    assert.match(dc.textContent, /No difficulty/, 'it says so rather than showing a 0');
+    assert.ok(recipeHas(dc.textContent, 'DifficultyUnset'), 'it says so rather than showing a 0');
     editHarness.remount();
   });
 
@@ -4267,7 +4175,10 @@ describe('RecipeEditView (mounted)', () => {
     assert.equal(found.length, 1, 'only the stage whose component authors one gets a list');
     assert.equal(found[0].getAttribute('data-stage-complications'), 'cmp-herb');
     assert.ok(found[0].matches('ul.fabricate-sortable-list'), 'a list of the shared list’s rows');
-    assert.equal(found[0].getAttribute('aria-label'), '1 complication on Mountain Herb');
+    assert.equal(
+      found[0].getAttribute('aria-label'),
+      complicationText('StripTitleOne', { name: COMPLICATED_COMPONENT_OPTIONS[0].name })
+    );
     assert.ok(!found[0].querySelector('.fab-complication-severity'), 'and no severity tile');
 
     const rows = [...found[0].querySelectorAll('[data-stage-complication]')];
@@ -4277,11 +4188,23 @@ describe('RecipeEditView (mounted)', () => {
       'a complication authored for salvage alone says nothing about a recipe stage, and ' +
         'listing it would tell the GM this result carries a consequence it does not'
     );
-    assert.match(rows[0].textContent, /The spring lets go/, 'the row names it');
-    assert.match(rows[0].textContent, /When the award is missed/, 'and states when it fires');
-    assert.match(rows[0].textContent, /rolls 2d6/, 'and what it does');
+    const rowText = rows[0].textContent;
+    assert.ok(rowText.includes(CRAFTING_COMPLICATION.name), 'the row names it');
+    assert.ok(
+      rowText.includes(complicationText('Summary.StageMissed')),
+      'and states when it fires'
+    );
+    assert.ok(
+      rowText.includes(
+        complicationText('Summary.EffectRoll', { expr: CRAFTING_COMPLICATION.effectRoll.expr })
+      ),
+      'and what it does'
+    );
     // The severity word, as the chip alone.
-    assert.match(rows[0].textContent, /Severe/, 'the severity is named, not only tinted');
+    assert.ok(
+      rowText.includes(complicationText('Severity.severe')),
+      'the severity is named, not only tinted'
+    );
     editHarness.remount();
   });
 
@@ -4292,45 +4215,48 @@ describe('RecipeEditView (mounted)', () => {
       when: { checkTrigger: 'trig-snap' },
       macroUuid: 'Macro.burst',
     };
+    const macro = { uuid: named.macroUuid, name: 'Shrapnel Burst' };
+    const trigger = { id: 'trig-snap', label: 'the spring snaps', activity: 'crafting' };
     const { target } = await mountProgressiveResults(
       [{ id: 'res-1', componentId: 'cmp-herb', quantity: 1 }],
       {
         props: {
           componentOptions: [{ ...COMPLICATED_COMPONENT_OPTIONS[0], complications: [named] }],
-          macroOptions: [{ uuid: 'Macro.burst', name: 'Shrapnel Burst' }],
-          complicationTriggerOptions: [
-            { id: 'trig-snap', label: 'the spring snaps', activity: 'crafting' },
-          ],
+          macroOptions: [macro],
+          complicationTriggerOptions: [trigger],
         },
       }
     );
     const sentence = stageStrips(target)[0]
       .querySelector('.fab-complication-row-body')
       .getAttribute('title');
-    assert.match(sentence, /the spring snaps fires/, 'the trigger is named, not "a check trigger"');
-    assert.match(sentence, /runs Shrapnel Burst/, 'the macro is named, not "runs a macro"');
+    const namedTrigger = complicationText('Summary.CheckTriggerNamed', { name: trigger.label });
+    assert.ok(sentence.includes(namedTrigger), 'the trigger is named, not "a check trigger"');
+    const namedMacro = complicationText('Summary.EffectMacro', { name: macro.name });
+    assert.ok(sentence.includes(namedMacro), 'the macro is named, not "runs a macro"');
     editHarness.remount();
   });
 
   it('names a crafting trigger by its own label when a salvage trigger shares its id', async () => {
     const named = { ...CRAFTING_COMPLICATION, when: { checkTrigger: 'trig-snap' } };
+    const crafting = { id: 'trig-snap', label: 'the spring snaps', activity: 'crafting' };
+    const salvage = { id: 'trig-snap', label: 'the salvage jams', activity: 'salvage' };
     const { target } = await mountProgressiveResults(
       [{ id: 'res-1', componentId: 'cmp-herb', quantity: 1 }],
       {
         props: {
           componentOptions: [{ ...COMPLICATED_COMPONENT_OPTIONS[0], complications: [named] }],
-          complicationTriggerOptions: [
-            { id: 'trig-snap', label: 'the spring snaps', activity: 'crafting' },
-            { id: 'trig-snap', label: 'the salvage jams', activity: 'salvage' },
-          ],
+          complicationTriggerOptions: [crafting, salvage],
         },
       }
     );
     const sentence = stageStrips(target)[0]
       .querySelector('.fab-complication-row-body')
       .getAttribute('title');
-    assert.match(sentence, /the spring snaps fires/, 'the crafting trigger keeps its own label');
-    assert.ok(!/salvage jams/.test(sentence), 'a salvage trigger does not overwrite it');
+    const fires = (trigger) =>
+      complicationText('Summary.CheckTriggerNamed', { name: trigger.label });
+    assert.ok(sentence.includes(fires(crafting)), 'the crafting trigger keeps its own label');
+    assert.ok(!sentence.includes(fires(salvage)), 'a salvage trigger does not overwrite it');
     editHarness.remount();
   });
 
@@ -4422,25 +4348,18 @@ describe('RecipeEditView (mounted)', () => {
   });
 
   it('the stage row Edit names complications as well as difficulty', async () => {
-    const restoreI18n = installLangBackedI18n(repoRoot);
-    try {
-      const { target } = await mountProgressiveResults(
-        [{ id: 'res-1', componentId: 'cmp-herb', quantity: 1 }],
-        { props: { componentOptions: COMPLICATED_COMPONENT_OPTIONS } }
-      );
-      const edit = target.querySelector('[data-recipe-result-edit]');
-      assert.equal(
-        edit.getAttribute('aria-label'),
-        'Edit difficulty and complications on the component — Mountain Herb'
-      );
-      assert.equal(
-        edit.getAttribute('title'),
-        'Edit difficulty and complications on the component'
-      );
-    } finally {
-      restoreI18n();
-      editHarness.remount();
-    }
+    const { target } = await mountProgressiveResults(
+      [{ id: 'res-1', componentId: 'cmp-herb', quantity: 1 }],
+      { props: { componentOptions: COMPLICATED_COMPONENT_OPTIONS } }
+    );
+    const edit = target.querySelector('[data-recipe-result-edit]');
+    const hint = recipeText('OpenComponentDifficulty');
+    assert.equal(
+      edit.getAttribute('aria-label'),
+      `${hint} — ${COMPLICATED_COMPONENT_OPTIONS[0].name}`
+    );
+    assert.equal(edit.getAttribute('title'), hint);
+    editHarness.remount();
   });
 
   // Red when the row's has-band is decided from the unfiltered list.
@@ -4581,9 +4500,8 @@ describe('RecipeEditView (mounted)', () => {
     );
 
     const orphanRow = toolRow(target, 'tool-orphan');
-    assert.match(
-      orphanRow.textContent,
-      /Unnamed tool/,
+    assert.ok(
+      recipeHas(orphanRow.textContent, 'UnnamedTool'),
       'a tool with no label or component name shows a placeholder'
     );
     assert.equal(
@@ -4619,7 +4537,7 @@ describe('RecipeEditView (mounted)', () => {
       assert.ok(row, `${testCase.id}: a row renders`);
       assert.equal(
         row.querySelector('.manager-recipe-option-chosen-name').textContent.trim(),
-        testCase.expectedName === null ? 'Unnamed tool' : testCase.expectedName,
+        testCase.expectedName === null ? recipeText('UnnamedTool') : testCase.expectedName,
         `${testCase.id}: ${testCase.summary}`
       );
       assert.equal(
@@ -4642,7 +4560,8 @@ describe('RecipeEditView (mounted)', () => {
     await flushRender();
 
     for (const testCase of TOOL_DISPLAY_PRECEDENCE_CASES) {
-      const expectedName = testCase.expectedName === null ? 'Unnamed tool' : testCase.expectedName;
+      const expectedName =
+        testCase.expectedName === null ? recipeText('UnnamedTool') : testCase.expectedName;
       await searchTools(target, expectedName);
       const option = [...document.querySelectorAll('[data-recipe-option-suggestion]')].find(
         (node) => node.textContent.includes(expectedName)
@@ -4658,15 +4577,13 @@ describe('RecipeEditView (mounted)', () => {
   });
 
   it('opens every step’s ingredient groupings, with no disclosure, for a multi-step recipe', async () => {
+    const steps = [
+      { id: 'sa', name: 'Forge' },
+      { id: 'sb', name: 'Quench' },
+    ];
     const target = await editHarness.mount(
       identityProps({
-        recipe: {
-          ...RECIPE,
-          steps: [
-            { id: 'sa', name: 'Forge' },
-            { id: 'sb', name: 'Quench' },
-          ],
-        },
+        recipe: { ...RECIPE, steps },
         multiStepEnabled: true,
       })
     );
@@ -4685,7 +4602,11 @@ describe('RecipeEditView (mounted)', () => {
     const deleteNames = ['sa', 'sb'].map((id) =>
       tab.querySelector(`[data-recipe-step-delete="${id}"]`).getAttribute('aria-label')
     );
-    assert.deepEqual(deleteNames, ['Delete Forge', 'Delete Quench'], 'each delete names its step');
+    assert.deepEqual(
+      deleteNames,
+      steps.map(({ name }) => recipeText('DeleteStepNamed', { name })),
+      'each delete names its step'
+    );
     editHarness.remount();
   });
 
@@ -4890,8 +4811,8 @@ describe('RecipeEditView (mounted)', () => {
       'one adder'
     );
     const [adder] = buttons;
-    assert.equal(adder.textContent.trim(), 'Ingredient');
-    assert.equal(adder.getAttribute('aria-label'), 'Add an ingredient');
+    assert.equal(adder.textContent.trim(), recipeText('IngredientAdder'));
+    assert.equal(adder.getAttribute('aria-label'), recipeText('AddAnIngredient'));
     assert.equal(adder.getAttribute('aria-haspopup'), 'menu');
     assert.ok(adder.classList.contains('is-dashed'), 'the adder is dashed');
     assert.ok(!/\bis-size-/.test(adder.className), 'at the manager button’s 34, not a group’s 28');
@@ -4901,7 +4822,7 @@ describe('RecipeEditView (mounted)', () => {
       document
         .querySelector('.manager-recipe-ingredient-menu .manager-action-menu-heading')
         ?.textContent.trim(),
-      'Add an ingredient'
+      recipeText('AddAnIngredient')
     );
     const fromSet = menuHooks(INGREDIENT_MENU_ITEMS);
     await openOrMenu(target, 'grp-1');
@@ -5249,7 +5170,9 @@ describe('RecipeEditView (mounted)', () => {
       ];
       assert.deepEqual(
         removes.map((button) => button.getAttribute('aria-label')),
-        ['Remove Mountain Herb', 'Remove Tag'].slice(0, options.length)
+        [COMPONENT_OPTIONS[0].name, recipeText('TagTypeLabel')]
+          .map((name) => recipeText('RemoveNamed', { name }))
+          .slice(0, options.length)
       );
       assert.ok(
         removes.every((button) => button.dataset.keyboardFocus === 'true'),
@@ -5344,8 +5267,8 @@ describe('RecipeEditView (mounted)', () => {
       'exactly one adder'
     );
     const [adder] = buttons;
-    assert.equal(adder.textContent.trim(), 'Alternative');
-    assert.equal(adder.getAttribute('aria-label'), 'Add an alternative');
+    assert.equal(adder.textContent.trim(), recipeText('AlternativeAdder'));
+    assert.equal(adder.getAttribute('aria-label'), recipeText('AddAnAlternative'));
     assert.equal(adder.getAttribute('aria-haspopup'), 'menu');
     assert.ok(adder.classList.contains('is-dashed'), 'the adder is dashed');
     assert.ok(adder.classList.contains('is-size-28'), 'on the 28px rung');
@@ -5408,7 +5331,7 @@ describe('RecipeEditView (mounted)', () => {
         tones.map((tone) => `alternative-${tone}`),
         `the "or..." menu's kinds for ${named}`
       );
-      assert.equal(fromRow.heading, 'Accept instead');
+      assert.equal(fromRow.heading, recipeText('AcceptInstead'));
       assert.deepEqual(fromBox, { ...fromRow, converting: 0 }, `one menu from both for ${named}`);
     }
   });
@@ -5605,7 +5528,7 @@ describe('RecipeEditView (mounted)', () => {
         },
       }
     );
-    const NEUTRAL = 'Accept instead';
+    const NEUTRAL = recipeText('AcceptInstead');
 
     const trigger = target.querySelector(
       '[data-recipe-group-id="grp-1"] .manager-recipe-or-trigger'
@@ -5655,7 +5578,7 @@ describe('RecipeEditView (mounted)', () => {
     // The header is what makes a one-word entry legible.
     const heading = popover.querySelector('.manager-action-menu-heading');
     assert.ok(Boolean(heading), 'the panel carries the eyebrow that names what choosing does');
-    assert.equal(heading.textContent.trim(), 'Accept instead');
+    assert.equal(heading.textContent.trim(), recipeText('AcceptInstead'));
 
     const entries = [...popover.querySelectorAll('[role="menu"] [data-recipe-add]')];
     assert.deepEqual(
@@ -5849,7 +5772,7 @@ describe('RecipeEditView (mounted)', () => {
     );
     assert.equal(
       qty.getAttribute('aria-label'),
-      'Quantity for Mountain Herb',
+      recipeText('QuantityFor', { name: COMPONENT_OPTIONS[0].name }),
       'the quantity input is named for its subject'
     );
     const row = qty.closest('[data-recipe-option]');
@@ -5916,7 +5839,7 @@ describe('RecipeEditView (mounted)', () => {
     assert.ok(has(kids[1], '[data-recipe-add-tag]'), 'and + Tag follows it');
     assert.equal(
       tagArm.textContent.replaceAll(/\s+/gu, ' ').trim(),
-      '#herbal Tag',
+      `#${tags[0]} ${recipeText('TagTypeLabel')}`,
       'no word leads the run, and the chip reads # and the stored tag'
     );
     // And the control that writes it is the row's next sibling, not a second line's.
@@ -6210,12 +6133,12 @@ describe('RecipeEditView (mounted)', () => {
     // The kind word is what the trigger publishes; the value lives inside the primitive.
     assert.equal(
       selectTriggerText(target, KIND_TRIGGER),
-      'Component',
+      recipeText('ComponentTypeLabel'),
       'it reads back the row current kind'
     );
     assert.equal(
       assertSelectHasResolvedName(target, KIND_TRIGGER),
-      'Kind of Mountain Herb',
+      recipeText('KindFor', { name: COMPONENT_OPTIONS[0].name }),
       'the bare call site keeps its own `aria-label` verbatim'
     );
     chooseSelectOption(target, KIND_TRIGGER, 'tags');
@@ -6513,7 +6436,11 @@ describe('RecipeEditView (mounted)', () => {
       arm.children[0].querySelector('[data-recipe-add-tag]'),
       'the + Tag control is on the row'
     );
-    assert.equal(arm.textContent.replaceAll(/\s+/gu, ' ').trim(), 'Tag', 'and no word leads it');
+    assert.equal(
+      arm.textContent.replaceAll(/\s+/gu, ' ').trim(),
+      recipeText('TagTypeLabel'),
+      'and no word leads it'
+    );
     assert.ok(
       row.querySelector('[data-recipe-tag-match="all"]'),
       'and so is the Any of / All of control'
@@ -6757,7 +6684,7 @@ describe('RecipeEditView (mounted)', () => {
     );
     assert.match(chosen.textContent, /Life/, 'the authored disabled essence still names itself');
     // And the kind select still says what the row IS, though `Essence` would be offered anyway.
-    assert.equal(selectTriggerText(target, KIND_TRIGGER), 'Essence');
+    assert.equal(selectTriggerText(target, KIND_TRIGGER), recipeText('EssenceTypeLabel'));
 
     // And it is still CLEARABLE: the option can be removed outright.
     target
@@ -7097,12 +7024,12 @@ describe('RecipeEditView (mounted)', () => {
     assert.equal(name.value, 'Hot forge', 'the field restores the set’s name');
     const note = card.querySelector('[data-recipe-tools-set-note]');
     assert.ok(!note.hasAttribute('role'), 'the visible note is not itself live');
-    assert.match(note.textContent, /needs a name to carry Tools/);
+    assert.ok(recipeHas(note.textContent, 'ToolsSetNameRequired'));
     assert.ok(
       target.querySelector('[data-recipe-tools-set-status]') === status,
       'the same region announces'
     );
-    assert.match(status.textContent, /needs a name to carry Tools/);
+    assert.ok(recipeHas(status.textContent, 'ToolsSetNameRequired'));
 
     name.value = 'Warm forge';
     name.dispatchEvent(new globalThis.window.Event('change', { bubbles: true }));
@@ -7345,9 +7272,11 @@ describe('RecipeEditView (mounted)', () => {
       target.querySelector('[data-check="choiceGroupsValid"]')?.dataset.satisfied,
       'false'
     );
-    assert.match(
-      target.querySelector('[data-check="choiceGroupsValid"]').textContent,
-      /awards every stage in order/
+    assert.ok(
+      recipeHas(
+        target.querySelector('[data-check="choiceGroupsValid"]').textContent,
+        'Validation.IssueChoiceGroupInProgressive'
+      )
     );
     editHarness.remount();
   });
@@ -7721,7 +7650,7 @@ describe('RecipeEditView (mounted)', () => {
 
     const intermediate = panelFor('step-1');
     assert.ok(Boolean(intermediate), 'the intermediate step still explains its empty group');
-    assert.match(intermediate.textContent, /only advances the craft/);
+    assert.ok(recipeHas(intermediate.textContent, 'ResultSetEmptyIntermediatePanel'));
     assert.ok(
       !intermediate.classList.contains('manager-recipe-result-empty'),
       'and drops the danger-bordered panel'
@@ -7729,7 +7658,7 @@ describe('RecipeEditView (mounted)', () => {
 
     const terminal = panelFor('step-2');
     assert.ok(Boolean(terminal), 'the terminal step keeps its empty panel');
-    assert.match(terminal.textContent, /Nothing produced on this outcome/);
+    assert.ok(recipeHas(terminal.textContent, 'ResultSetEmptyPanel'));
     assert.ok(
       terminal.classList.contains('manager-recipe-result-empty'),
       'in the unchanged danger tone'
@@ -7743,7 +7672,7 @@ describe('RecipeEditView (mounted)', () => {
     });
     const recipeScope = single.target.querySelector('[data-recipe-result-empty]');
     assert.ok(Boolean(recipeScope), 'a step-less recipe still shows the empty panel');
-    assert.match(recipeScope.textContent, /Nothing produced on this outcome/);
+    assert.ok(recipeHas(recipeScope.textContent, 'ResultSetEmptyPanel'));
     assert.ok(
       recipeScope.classList.contains('manager-recipe-result-empty'),
       'and keeps the danger tone by default'
@@ -7908,7 +7837,11 @@ describe('RecipeEditView — the tag adder counts the system’s components (mou
         await flushRender();
         assert.deepEqual(
           await openTagAdder(target.querySelector(scope)),
-          ['#herbal 2 components', '#liquid 1 component', '#rare 0 components'],
+          [
+            `#herbal ${recipeText('TagComponentCount', { count: 2 })}`,
+            `#liquid ${recipeText('TagComponentCountOne')}`,
+            `#rare ${recipeText('TagComponentCount', { count: 0 })}`,
+          ],
           `${shape}: every tag carries its exact count`
         );
       } finally {
@@ -7941,7 +7874,9 @@ describe('RecipeEditView — the tag adder counts the system’s components (mou
       assert.ok(Boolean(openPanel()), `the panel stays open after choosing ${tag}`);
       assert.equal(
         optionText(optionTitled(tag)),
-        tag === 'herbal' ? '#herbal 2 components' : '#liquid 1 component'
+        tag === 'herbal'
+          ? `#herbal ${recipeText('TagComponentCount', { count: 2 })}`
+          : `#liquid ${recipeText('TagComponentCountOne')}`
       );
     }
     editHarness.remount();
@@ -8256,18 +8191,19 @@ describe('RecipeEditView — surfaces rehomed from the deleted context rail (mou
 
   // --- the RESTRICTED branch ----------------------------------------------------
   const RESTRICTED = { showAccess: true, showBooksScrolls: false };
+  const ADA = 'Ada';
 
   it('lists players and characters with access under the restricted mode, and no books tab', async () => {
     const target = await editHarness.mount(
       contextProps({
         visibilityEffect: RESTRICTED,
-        accessPlayers: [{ id: 'u1', name: 'Ada', avatar: 'icons/ada.webp' }],
+        accessPlayers: [{ id: 'u1', name: ADA, avatar: 'icons/ada.webp' }],
         accessCharacters: [
           {
             id: 'a1',
             name: 'Thorin',
             img: 'icons/thorin.webp',
-            controlledBy: [{ id: 'u1', name: 'Ada', avatar: '', assigned: true }],
+            controlledBy: [{ id: 'u1', name: ADA, avatar: '', assigned: true }],
             sharedWithAllPlayers: false,
           },
         ],
@@ -8295,7 +8231,7 @@ describe('RecipeEditView — surfaces rehomed from the deleted context rail (mou
       target
         .querySelector('[data-recipe-access-character="a1"] [data-recipe-access-subline]')
         .textContent.trim(),
-      'Played by Ada',
+      `${recipeText('AccessTab.PlayedBy')} ${ADA}`,
       'a single controller reads "Played by <name>"'
     );
     editHarness.remount();
@@ -8323,7 +8259,7 @@ describe('RecipeEditView — surfaces rehomed from the deleted context rail (mou
     await openTab(target, 'access');
     assert.equal(
       target.querySelector('[data-recipe-access-subline]').textContent.trim(),
-      'Shared with all players',
+      recipeText('AccessTab.SharedWithAllPlayers'),
       'the whole-table grant is stated as such, never as "Played by <one name>"'
     );
     editHarness.remount();
@@ -8356,7 +8292,7 @@ describe('RecipeEditView — surfaces rehomed from the deleted context rail (mou
             name: 'Shared Hireling',
             img: '',
             controlledBy: [
-              { id: 'u1', name: 'Ada', avatar: '', assigned: true },
+              { id: 'u1', name: ADA, avatar: '', assigned: true },
               { id: 'u2', name: 'Brin', avatar: '', assigned: false },
               { id: 'u3', name: 'Cade', avatar: '', assigned: false },
             ],
@@ -8367,7 +8303,11 @@ describe('RecipeEditView — surfaces rehomed from the deleted context rail (mou
     );
     await openTab(target, 'access');
     const subline = target.querySelector('[data-recipe-access-subline]');
-    assert.equal(subline.textContent.trim(), 'Played by Ada +2', 'collapses to +N');
+    assert.equal(
+      subline.textContent.trim(),
+      `${recipeText('AccessTab.PlayedBy')} ${ADA} +2`,
+      'collapses to +N'
+    );
     assert.equal(
       subline.getAttribute('title'),
       'Ada, Brin, Cade',
@@ -8396,17 +8336,15 @@ describe('RecipeEditView — surfaces rehomed from the deleted context rail (mou
     // The element-level `disabled` maps to the primitive's `disabled` prop, which reaches the
     // trigger BUTTON, so the state is read off the button rather than off a `<select>`.
     assert.equal(trigger.disabled, true, 'selector is disabled with no custom categories');
-    // Disabled or not, the trigger shows the sole offer. `getRecipeCategoryLabel` routes the
-    // General fallback through `localize` and this harness's stub returns the key, so the assertion
-    // is on the key, exactly as the pre-conversion one was on the VALUE.
+    // Disabled or not, the trigger shows the sole offer, the General fallback.
     assert.equal(
       selectTriggerText(target, CATEGORY_TRIGGER),
-      'FABRICATE.Common.General',
+      commonText('General'),
       'the sole option is the General fallback'
     );
     assert.equal(
       trigger.getAttribute('title'),
-      'No categories defined. Add some under Tags and Categories.',
+      recipeText('CategoryNoneHint'),
       'the disabled trigger still tells the GM where to add one'
     );
     editHarness.remount();
@@ -8437,13 +8375,13 @@ describe('RecipeEditView — surfaces rehomed from the deleted context rail (mou
     );
     assert.equal(
       assertSelectHasResolvedName(target, CATEGORY_TRIGGER),
-      'Category',
+      recipeText('Category'),
       'the demoted wrapper still names its trigger, through `aria-labelledby`'
     );
     // The tooltip rides `triggerTitle`: `triggerProps` cannot carry one.
     assert.equal(
       target.querySelector(CATEGORY_TRIGGER).getAttribute('title'),
-      'Select recipe category',
+      recipeText('CategorySelectLabel'),
       'the enabled-state tooltip survived the conversion'
     );
     editHarness.remount();
@@ -8640,7 +8578,9 @@ describe('RecipeEditView — surfaces rehomed from the deleted context rail (mou
       ['ingredients', 'results', 'tools'].map((id) =>
         tabMarks(target, id).getAttribute('aria-label')
       ),
-      ['Ingredients, 1 ingredient', 'Results, 1 result', 'Tools, 1 tool'],
+      ['Ingredients', 'Results', 'Tools'].map(
+        (tab) => `${recipeText(`Tabs.${tab}`)}, ${managerText(`TabCounts.${tab}One`, { count: 1 })}`
+      ),
       'each count tab is spoken with the unit its numeral counts'
     );
     editHarness.remount();
@@ -8879,7 +8819,7 @@ describe('RecipeEditView — surfaces rehomed from the deleted context rail (mou
     await flushAnnouncement();
     assert.equal(
       announcement(target),
-      'Overview — Recipe name',
+      `${recipeText('Tabs.Overview')} — ${recipeText('NameLabel')}`,
       'the region names the destination it reached, once the focus utterance has had its turn'
     );
     editHarness.remount();
@@ -8894,14 +8834,15 @@ describe('RecipeEditView — surfaces rehomed from the deleted context rail (mou
     const target = await openValidation(NAMELESS_RECIPE);
     await activateIssueView(target, 'noName');
     await flushAnnouncement();
-    assert.equal(announcement(target), 'Overview — Recipe name');
+    const arrival = `${recipeText('Tabs.Overview')} — ${recipeText('NameLabel')}`;
+    assert.equal(announcement(target), arrival);
 
     await openTab(target, 'validation');
     await activateIssueView(target, 'noName');
     assert.equal(announcement(target), '', 'the second activation clears the region first');
 
     await flushAnnouncement();
-    assert.equal(announcement(target), 'Overview — Recipe name', 'and writes it again');
+    assert.equal(announcement(target), arrival, 'and writes it again');
     editHarness.remount();
   });
 
@@ -8981,7 +8922,7 @@ describe('RecipeEditView — surfaces rehomed from the deleted context rail (mou
     await flushAnnouncement();
     assert.equal(
       announcement(target),
-      'Results',
+      recipeText('Tabs.Results'),
       'and the region names the destination alone, with no control — the panel is not one'
     );
     editHarness.remount();
@@ -9014,8 +8955,8 @@ describe('RecipeEditView — the Overview section shells (mounted)', () => {
     const target = await editHarness.mount(
       identityProps({ recipe: { ...RECIPE, steps: [] }, multiStepEnabled: true })
     );
-    assertOneCard(target, 'recipe-step-mode', 'Step mode', { note: true });
-    assertOneCard(target, 'duration', 'Duration', { note: true });
+    assertOneCard(target, 'recipe-step-mode', recipeText('StepMode'), { note: true });
+    assertOneCard(target, 'duration', recipeText('Duration'), { note: true });
     const mode = target.querySelector('[data-recipe-section="recipe-step-mode"]');
     assert.ok(mode.classList.contains('manager-recipe-step-mode-card'));
     assert.ok(
@@ -9031,8 +8972,8 @@ describe('RecipeEditView — the Overview section shells (mounted)', () => {
     const target = await editHarness.mount(
       identityProps({ recipe: { ...RECIPE, steps: [STEP] }, multiStepEnabled: true })
     );
-    assertOneCard(target, 'recipe-step-mode', 'Step mode', { note: true });
-    assertOneCard(target, 'steps', 'Step durations', { note: true });
+    assertOneCard(target, 'recipe-step-mode', recipeText('StepMode'), { note: true });
+    assertOneCard(target, 'steps', recipeText('StepDurations'), { note: true });
     editHarness.remount();
   });
 
@@ -9044,7 +8985,7 @@ describe('RecipeEditView — the Overview section shells (mounted)', () => {
         onUpdateStep: () => {},
       })
     );
-    assertOneCard(target, 'collapsed-steps', 'Steps (multi-step disabled)', { note: true });
+    assertOneCard(target, 'collapsed-steps', recipeText('CollapsedStepsTitle'), { note: true });
     const note = target.querySelector('[data-recipe-collapsed-note]');
     assert.equal(note.tagName, 'SPAN');
     assert.ok(note.parentElement.classList.contains('fab-card-note'));
@@ -9109,7 +9050,7 @@ describe('RecipeEditView — the Overview routing card (mounted)', () => {
 
   it('draws the Routing card as one card, holding none, on one scope and on several', async () => {
     const single = await mountRouted({ ...RECIPE, resultGroups: [group('g-a', ['t-high'])] });
-    assertOneCard(single.target, 'routing', 'Routing', { note: true });
+    assertOneCard(single.target, 'routing', recipeText('RoutingCard.Title'), { note: true });
     editHarness.remount();
     const steps = ['s1', 's2'].map((id) => ({
       id,
@@ -9118,7 +9059,7 @@ describe('RecipeEditView — the Overview routing card (mounted)', () => {
       resultGroups: [group(`${id}-a`)],
     }));
     const several = await mountRouted({ ...RECIPE, steps }, { multiStepEnabled: true });
-    assertOneCard(several.target, 'routing', 'Routing', { note: true });
+    assertOneCard(several.target, 'routing', recipeText('RoutingCard.Title'), { note: true });
     assert.equal(several.target.querySelectorAll('[data-recipe-routing-scope]').length, 2);
     editHarness.remount();
   });
@@ -9165,7 +9106,7 @@ describe('RecipeEditView — the Overview routing card (mounted)', () => {
     const high = routingRow(target, 'tier:t-high');
     assert.equal(
       high.querySelector('.fabricate-routing-overview-blocked').textContent,
-      'below this recipe’s minimum success tier'
+      recipeText('RoutingCard.BlockedMinimum')
     );
     assert.equal(routingRow(target, 'tier:t-low').dataset.routingOverviewKind, 'source');
     clickTab(target, 'results');
@@ -9245,7 +9186,10 @@ describe('RecipeEditView — the Overview routing card (mounted)', () => {
     await flushRender();
     assert.deepEqual(recipePatches.at(-1).resultGroups[0].checkOutcomeIds, ['t-high']);
     assert.ok(!target.querySelector('[data-recipe-routing-fallback-note]'), 'the note goes');
-    assert.equal(selectTriggerText(target, tierTrigger('t-low')), 'Not routed');
+    assert.equal(
+      selectTriggerText(target, tierTrigger('t-low')),
+      recipeText('RoutingCard.NotRouted')
+    );
     editHarness.remount();
   });
 
@@ -9254,7 +9198,11 @@ describe('RecipeEditView — the Overview routing card (mounted)', () => {
     view.target.querySelector('[data-recipe-routing-add="resultGroup"]').click();
     await flushRender();
     for (const id of ['t-high', 't-low']) {
-      assert.deepEqual(selectOptionLabels(view.target, tierTrigger(id)), ['Set 1'], id);
+      assert.deepEqual(
+        selectOptionLabels(view.target, tierTrigger(id)),
+        [`${recipeText('SetLabel')} 1`],
+        id
+      );
       closeSelectPanel(view.target, tierTrigger(id));
     }
     editHarness.remount();

@@ -1615,28 +1615,13 @@
   color: var(--fab-text);
 }
 
-.fabricate-manager .manager-task-core-card,
-.fabricate-manager .manager-task-availability-card,
 .fabricate-manager .manager-task-component-browser-card,
-.fabricate-manager .manager-task-overview-card,
 .fabricate-manager .manager-task-drops-card,
 .fabricate-manager .manager-selected-drop-editor {
   min-width: 0;
   border: 1px solid var(--fab-border);
   border-radius: 11px;
   background: var(--fab-bg-3);
-}
-
-.fabricate-manager .manager-task-core-card {
-  display: grid;
-  gap: var(--fab-space-2);
-  padding: var(--fab-space-3) var(--fab-space-4);
-}
-
-.fabricate-manager .manager-task-availability-card {
-  display: grid;
-  gap: var(--fab-space-2);
-  padding: var(--fab-space-3) var(--fab-space-4);
 }
 
 .fabricate-manager .manager-task-component-browser-card {
@@ -1994,7 +1979,6 @@
   text-align: center;
 }
 
-.fabricate-manager .manager-task-overview-card h3,
 .fabricate-manager .manager-task-card-header h3,
 .fabricate-manager .manager-selected-drop-editor h3,
 .fabricate-manager .manager-drop-modifier-panel h4 {
@@ -2206,24 +2190,22 @@
   display: none;
 }
 
+/* The card draws its box; this holds it at the browser's height and lets the list scroll. */
 .fabricate-manager .manager-task-required-tools-card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--fab-space-2);
-  padding: var(--fab-space-4);
   height: 340px;
   min-height: 340px;
   max-height: 340px;
-  border: 1px solid var(--fab-border);
-  border-radius: 11px;
-  background: var(--fab-bg-3);
   overflow: hidden;
 }
 
-.fabricate-manager .manager-task-required-tools-card > .manager-task-card-heading,
-.fabricate-manager .manager-task-required-tools-card > .manager-task-required-tools-attached,
-.fabricate-manager .manager-task-required-tools-card > .manager-task-required-tools-search,
-.fabricate-manager .manager-task-required-tools-card > .manager-task-required-tools-footer {
+.fabricate-manager .manager-task-required-tools-card > .manager-task-card-body {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.fabricate-manager .manager-task-card-body > .manager-task-required-tools-attached,
+.fabricate-manager .manager-task-card-body > .manager-task-required-tools-search,
+.fabricate-manager .manager-task-card-body > .manager-task-required-tools-footer {
   flex: 0 0 auto;
 }
 

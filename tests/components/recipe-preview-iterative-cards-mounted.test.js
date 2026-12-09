@@ -4,6 +4,8 @@ import { describe, it } from 'node:test';
 
 import { unmount } from 'svelte';
 
+import { localizedIn, rendered } from '../helpers/localizedCopy.js';
+
 import {
   $,
   assertLabelsHeld,
@@ -27,6 +29,13 @@ import {
 } from './recipe-preview-iterative-harness.js';
 
 installPreviewSuite();
+
+const PREVIEW = 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview';
+const JOURNAL = 'FABRICATE.App.Journal.Iterative';
+const option = (component, quantity) =>
+  rendered(`${JOURNAL}.Material.Option`, { component, quantity });
+const either = (first, last) => rendered(`${JOURNAL}.List.Or`, { first, last });
+const uses = (materials) => rendered(`${PREVIEW}.Uses`, { materials });
 
 describe('a card’s effect tooltip and long names', () => {
   it('holds the card’s description while Foundry’s tooltip rewrites it', async () => {
@@ -79,11 +88,14 @@ describe('a card’s effect tooltip and long names', () => {
   });
 
   it('names the 60-character action in full on its card', async () => {
-    await running('iw-r-longsword', { world: ironworks('workpiece', 'previewLongNames') });
+    const world = ironworks('workpiece', 'previewLongNames');
+    await running('iw-r-longsword', { world });
     assert.ok(Boolean(dom.target.querySelector(CASE('long-names'))));
+    const { label: name } = world.system.iterative.actions.find((entry) => entry.id === 'longName');
+    assert.ok(name.length >= 60, 'the fixture action carries the long name');
     assert.equal(
       openButton('longName').getAttribute('aria-label'),
-      'Take Draw the tang out long and true across the horn of the anvil'
+      rendered(`${PREVIEW}.Take`, { action: name })
     );
     assertLabelsHeld();
   });
@@ -120,15 +132,15 @@ describe('Action Materials in the Preview', () => {
 
   it('draws no Used up strip: a simulation uses nothing', async () => {
     await openPreview('iw-r-longsword', { world: ironworks('materials') });
-    assert.equal($('[data-iterative-preview-used]'), null);
+    assert.ok(!$('[data-iterative-preview-used]'), 'no Used up strip');
   });
 
   it('states what each card uses, with no picker and no materials note', async () => {
     await materialRunning();
     assert.ok(Boolean(dom.target.querySelector(CASE('materials-cards'))));
-    const uses = (id) => cardOf(id).querySelector('[data-iterative-preview-uses]')?.textContent;
-    assert.equal(uses('stoke'), 'Uses Coal ×1 or Charcoal ×2');
-    assert.equal(uses('normalise'), 'Uses Charcoal ×1');
+    const usesOf = (id) => cardOf(id).querySelector('[data-iterative-preview-uses]')?.textContent;
+    assert.equal(usesOf('stoke'), uses(either(option('Coal', 1), option('Charcoal', 2))));
+    assert.equal(usesOf('normalise'), uses(option('Charcoal', 1)));
     assert.ok(!cardOf('hammer').querySelector('[data-iterative-preview-uses]'), 'hammer uses none');
     assert.ok(!preview().querySelector('[data-iterative-material-choice]'), 'no picker');
     assert.equal(cardOf('stoke').getAttribute('data-iterative-card-state'), 'ready');
@@ -140,8 +152,8 @@ describe('Action Materials in the Preview', () => {
     await press('stoke');
     await press('stoke');
     assert.ok(Boolean(dom.target.querySelector(CASE('used'))));
-    assert.equal($('[data-iterative-preview-used]'), null);
-    assert.equal(ledgerUsed(), 'Coal ×1');
+    assert.ok(!$('[data-iterative-preview-used]'), 'no Used up strip');
+    assert.equal(ledgerUsed(), option('Coal', 1));
     assert.equal(controller.dryRun.state.log.length, 2);
   });
 
@@ -154,10 +166,18 @@ describe('Action Materials in the Preview', () => {
     await materialRunning(world);
     assert.equal(
       cardOf('stoke').querySelector('[data-iterative-preview-uses]').textContent,
-      'Uses 5 Gold or Coal ×1 or Charcoal ×2'
+      uses(
+        either(
+          either(
+            rendered(`${JOURNAL}.Material.Currency`, { amount: 5, unit: 'Gold' }),
+            option('Coal', 1)
+          ),
+          option('Charcoal', 2)
+        )
+      )
     );
     await press('stoke');
-    assert.equal(ledgerUsed(), 'Coal ×1');
+    assert.equal(ledgerUsed(), option('Coal', 1));
   });
 
   it('presses with the staged units the Start gate judged, not the world store’s', async (t) => {
@@ -179,7 +199,7 @@ describe('Action Materials in the Preview', () => {
     await materialRunning(world);
     assert.equal(hook('phase'), 'running', 'the gate judged the staged Gold');
     await press('stoke');
-    assert.equal(ledgerUsed(), '5 Gold');
+    assert.equal(ledgerUsed(), rendered(`${JOURNAL}.Material.Currency`, { amount: 5, unit: 'Gold' }));
   });
 });
 
@@ -229,7 +249,7 @@ describe('the active statuses and every session then', () => {
     assert.ok(!table.contains(row()), 'outside the table');
     assert.ok(row().previousElementSibling.contains(table), 'directly under it');
     assert.equal(row().getAttribute('data-iterative-statuses-empty'), '');
-    assert.match(row().textContent, /None active/);
+    assert.ok(row().textContent.includes(rendered(`${JOURNAL}.Statuses.None`)));
   });
 
   it('reads each status a press applies, and THEN in the ledger and the sessions', async () => {
@@ -237,13 +257,16 @@ describe('the active statuses and every session then', () => {
     await press('stoke');
     assert.ok(Boolean(dom.target.querySelector(CASE('every-session'))));
     assert.deepEqual(chipIds(), ['roaring']);
-    assert.match(row().textContent, /Roaring · 2 sessions left/);
+    assert.ok(
+      row().textContent.includes(rendered(`${JOURNAL}.Statuses.Left`, { n: 2, status: 'Roaring' }))
+    );
+    const heat3 = rendered(`${JOURNAL}.Chip.Subtract`, { amount: 3, counter: 'Heat' });
     const after = $('[data-iterative-preview-last="result"] [data-iterative-ledger-then]');
     assert.ok(Boolean(after), 'the latest press reads THEN');
-    assert.match(after.textContent, /Heat −3/);
+    assert.ok(after.textContent.includes(heat3));
     const marked = [...preview().querySelectorAll('[data-iterative-session-then]')];
     assert.equal(marked.length, 1);
-    assert.match(marked[0].textContent, /· then Heat −3/);
+    assert.ok(marked[0].textContent.includes(heat3));
     await press('stoke');
     assert.ok(Boolean(dom.target.querySelector(CASE('statuses'))));
   });
@@ -282,8 +305,13 @@ describe('the circumstance picker, its bonus and the log', () => {
     await click($('[data-iterative-preview-start]'), 'Start');
     assert.ok(Boolean(dom.target.querySelector(CASE('circumstance'))));
     assert.ok(Boolean(trigger().closest('.fab-card-trailing')), 'in the step card’s head');
-    assert.match(trigger().closest('.fab-card-trailing').textContent, /Circumstance/);
-    assert.match(trigger().textContent, /Normal/, 'the start circumstance is in force');
+    assert.ok(
+      trigger()
+        .closest('.fab-card-trailing')
+        .textContent.includes(rendered(`${PREVIEW}.Circumstance`)),
+      'the picker is labelled'
+    );
+    assert.ok(trigger().textContent.includes('Normal'), 'the start circumstance is in force');
     unmount(dom.mounted);
     dom.target.remove();
     await running('iw-r-longsword');
@@ -307,9 +335,12 @@ describe('the circumstance picker, its bonus and the log', () => {
     await pick('poor');
     await press('stoke');
     const logged = $('[data-iterative-sessions] [data-iterative-session-circumstance]');
-    assert.match(
+    assert.equal(
       logged.textContent,
-      /Attempts\.Circumstance$/,
+      rendered(`${JOURNAL}.Attempts.Circumstance`, {
+        action: 'Stoke the forge',
+        circumstance: 'Poor',
+      }),
       'the plain form, not the foreign one'
     );
   });
@@ -320,7 +351,17 @@ describe('the circumstance picker, its bonus and the log', () => {
     await press('hammer');
     assert.ok(Boolean(dom.target.querySelector(CASE('circumstance-bonus'))));
     assert.match(plans[0].formula, /\+ 2\[Circumstance\]$/, 'the roll carries the bonus');
-    assert.match(ledger().textContent, /Success · 12 \+ 2 Good = 14/);
+    assert.ok(
+      ledger().textContent.includes(
+        rendered(`${JOURNAL}.Ledger.CheckBonus`, {
+          bonus: 2,
+          circumstance: 'Good',
+          outcome: 'Success',
+          raw: 12,
+          value: 14,
+        })
+      )
+    );
   });
 
   it('re-derives the plan after a later pick, so the roll states Poor’s bonus, not Good’s', async () => {
@@ -329,8 +370,18 @@ describe('the circumstance picker, its bonus and the log', () => {
     await pick('poor');
     await press('hammer');
     assert.match(plans[0].formula, /- 2\[Circumstance\]$/);
-    assert.match(ledger().textContent, /Success · 16 − 2 Poor = 14/);
-    assert.doesNotMatch(ledger().textContent, /Good/);
+    assert.ok(
+      ledger().textContent.includes(
+        rendered(`${JOURNAL}.Ledger.CheckPenalty`, {
+          bonus: 2,
+          circumstance: 'Poor',
+          outcome: 'Success',
+          raw: 16,
+          value: 14,
+        })
+      )
+    );
+    assert.ok(!ledger().textContent.includes('Good'));
   });
 
   it('states no bonus for a chosen tier, which stands at its band value', async () => {
@@ -348,7 +399,11 @@ describe('the circumstance picker, its bonus and the log', () => {
     });
     const bonus = ledger().querySelector('[data-iterative-ledger-bonus]');
     assert.ok(Boolean(bonus), 'the ledger states the bonus');
-    assert.match(ledger().textContent, /\+ 2 Good =/);
+    const stated = localizedIn(ledger().textContent).find(
+      (entry) => entry.key === `${JOURNAL}.Ledger.CheckBonus`
+    );
+    assert.equal(stated.data.bonus, '2');
+    assert.equal(stated.data.circumstance, 'Good');
   });
 
   it('disables the picker while a roll is pending, and the controller refuses a pick', async () => {

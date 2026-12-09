@@ -24,7 +24,7 @@ From `data-models/spec.md`:
 - `CraftingSystem.recipeItemDefinitions`
 - `RecipeItemDefinition.recipeIds` (canonical recipe↔book membership, many-to-many)
 - `RecipeItemDefinition.caps` (per-recipe-item use/learn caps, including `caps.learn.prerequisiteIds` and `caps.learn.characterPrerequisiteIds`)
-- The `characterLibraries` world setting's `characterPrerequisites` (the WORLD character-prerequisite library referenced by `caps.learn.characterPrerequisiteIds`; moved off the crafting system by issue 1308, so a book learns the same rule whichever system owns it)
+- The `characterLibraries` world setting's `characterPrerequisites` (the WORLD character-prerequisite library referenced by `caps.learn.characterPrerequisiteIds`; world scope rather than per crafting system, so a book learns the same rule whichever system owns it)
 - `Recipe.access` (canonical restricted-mode grants: `characterIds`, `playerIds`)
 - `Recipe.visibility` (legacy restricted-mode player list; `access` read-forward source)
 - `Recipe.recipeItemId` (legacy; removed by the 1.13.0 migration, read as an un-migrated fallback)
@@ -59,7 +59,7 @@ This ensures consistent behaviour across Foundry versions.
 
 ## Recipe Item Matching
 
-A candidate owned item is matched to a recipe item definition through one shared, system-scoped matcher (`matchRecipeItemDefinition(item, definitions, systemId)`) that evaluates four tiers (issue 555, made per-system by issue 567), mirroring `resolveComponentForItem`.
+A candidate owned item is matched to a recipe item definition through one shared, system-scoped matcher (`matchRecipeItemDefinition(item, definitions, systemId)`) that evaluates four tiers, mirroring `resolveComponentForItem`.
 The durable identity tier (tier 1) is evaluated first and is LIST-AWARE (a claimed id naming nothing in the candidate set falls through); among the source-reference tiers 2–4 the FIRST that yields a matching definition wins, with NO fall-through to a lower source tier.
 Tiers 2–4 test membership in the definition's UNION of source references — its `registeredItemUuid` (the registered live document), its `originItemUuid` (the canonical compendium/source uuid), and any `aliasItemUuids`.
 
@@ -68,11 +68,11 @@ Tiers 2–4 test membership in the definition's UNION of source references — i
 3. `compendium` — `resolveSourceUuid(candidate)` is among the definition's source references.
 4. `duplicate` — `resolveDuplicateSourceUuid(candidate)` (the transitive `_stats.duplicateSource`) is among the definition's source references.
 
-Tier 1 is the durable identity-of-record: `flags.fabricate.roles[systemId].recipeItemDefinitionId` is the third per-system `roles` sibling after `componentId` (#556) and `toolId` (#561), a transferable marker copied into every drag/duplicate copy that survives Foundry's transitive `_stats.duplicateSource` template chaining, which source-uuid matching cannot.
+Tier 1 is the durable identity-of-record: `flags.fabricate.roles[systemId].recipeItemDefinitionId` is the third per-system `roles` sibling after `componentId` and `toolId`, a transferable marker copied into every drag/duplicate copy that survives Foundry's transitive `_stats.duplicateSource` template chaining, which source-uuid matching cannot.
 The legacy scalar `flags.fabricate.recipeItemDefinitionId` is a transitional read-only fallback tier honored until the one-shot restamp backfills the map.
 Definition ids are NOT globally unique (generated per system), so `systemId` scopes the identity tier exactly as it does for components; a dotted/unsafe id degrades to the legacy-scalar + source-uuid tiers (warning once) rather than throwing.
 Tiers 3 and 4 cover compendium-derived and world-duplicate copies; on Foundry v12+, `_stats.compendiumSource` carries the tier-3 value and on v11 `flags.core.sourceId` does, and the resolver handles both transparently.
-The tier-4 `_stats.duplicateSource` condition was matched at runtime before issue 555 but undocumented here; it is now part of the precedence.
+The tier-4 `_stats.duplicateSource` condition is part of the precedence.
 
 There is no clone-gate in this matcher: tier 3 is always trusted at match time, because an actor-owned copy legitimately carries an inherited `_stats.compendiumSource` (provenance) and may also carry a `_stats.duplicateSource`, depending on the core build.
 The clone gate and the derivative gate are registration rules, and the clone gate a source-repair rule too (see the data-models spec, **Registration Source Identity**); neither reaches this matcher.
@@ -92,14 +92,14 @@ Tier 4 is therefore the only signal such an item can ever produce, so refusing i
 Explicit learn, the item-sheet picker (`mode: 'manual'`), and every display path still honour tier 4.
 This gate is paired with the mandatory primary-GM auto-stamp (see the data-models spec), which flags every registered book so real books resolve at tier 1 and keep auto-learning.
 
-> Authoring note (issue 511, PR-B): recipe↔book membership is authored **book-side** on the Books & Scrolls item Contents tab — each recipe item definition owns a `recipeIds[]` list of the recipes it contains.
+> Authoring note: recipe↔book membership is authored **book-side** on the Books & Scrolls item Contents tab — each recipe item definition owns a `recipeIds[]` list of the recipes it contains.
 The recipe editor no longer writes a book link.
 When a definition's `originItemUuid` no longer resolves, the editor surfaces a missing/stale state and retains the reference.
 The matching rules above are unchanged; UI rendering specifics defer to `ui-system-studio` § Books & Scrolls Surface.
 
 ## Visibility Mode (Canonical Strategy)
 
-`CraftingSystem.visibilityMode` is the **canonical** recipe-visibility strategy (issue 511, PR-B): a single flat enum `global` | `restricted` | `item` | `knowledge` that supersedes the legacy compound `recipeVisibility.listMode` + `knowledge.mode` pair.
+`CraftingSystem.visibilityMode` is the **canonical** recipe-visibility strategy: a single flat enum `global` | `restricted` | `item` | `knowledge` that supersedes the legacy compound `recipeVisibility.listMode` + `knowledge.mode` pair.
 
 - `global` — every enabled recipe is visible to all players.
 - `restricted` — recipes are gated by per-recipe/character grants (the legacy `player` list mode; see Restricted Visibility below).
@@ -113,8 +113,8 @@ The player book affordances (Learn vs Craft) are classified from this flat mode 
 
 ## Recipe↔Book Membership
 
-The recipes a book/scroll contains are the canonical many-to-many membership `RecipeItemDefinition.recipeIds[]` (issue 511, PR-B) — a recipe may belong to several books, and each book carries its own caps.
-The runtime reads `recipeIds[]`; it falls back to the legacy scalar reverse ref (`recipe.recipeItemId`, or `recipe.linkedRecipeItemUuid` → a definition `originItemUuid`) **only** while the system's monotonic `membershipResolvesByRecipeIds` marker is unset (issue 1010).
+The recipes a book/scroll contains are the canonical many-to-many membership `RecipeItemDefinition.recipeIds[]` — a recipe may belong to several books, and each book carries its own caps.
+The runtime reads `recipeIds[]`; it falls back to the legacy scalar reverse ref (`recipe.recipeItemId`, or `recipe.linkedRecipeItemUuid` → a definition `originItemUuid`) **only** while the system's monotonic `membershipResolvesByRecipeIds` marker is unset.
 Once that marker is set, only `recipeIds` resolves membership, so an empty `recipeIds` array means "this book has no members" rather than "this system has not migrated"; the basis is recorded on the system and is never re-derived per read.
 The `1.13.0` migration inverts each recipe's former book onto `recipeIds` and strips `recipe.recipeItemId` unconditionally; it strips `recipe.linkedRecipeItemUuid` only when that uuid itself resolved a book, preserving a `linkedRecipeItemUuid` that instead links a standalone alchemy formula item.
 
@@ -124,7 +124,7 @@ The use cap (craft charges) and the learn cap are **per recipe item**, not a sin
 They are read from the recipe's member book definition (`RecipeItemDefinition.recipeIds` → that definition's `caps`), so two books in one crafting system may enforce different caps.
 Because membership is many-to-many, the learn/use paths anchor caps on the **specific owned book** the reader holds (`_matchDefinitionForItem` selects the definition the owned item matches through the shared four-tier matcher).
 
-Cap resolution has two distinct fallback cases (issue 555, R6):
+Cap resolution has two distinct fallback cases:
 
 - A **supplied** item that matches no member definition resolves to **no** definition (`null`), so its caps are uncapped — the reader is not held to some other book's cap it does not hold.
 - An **absent** item (`null`) resolves to the recipe's **first** member book, used for system-wide defaults and previews.
@@ -261,8 +261,8 @@ Alchemy visibility is **reveal-not-gate**: `visibilityMode` selects which source
    - `item` — a linked book/scroll held on the crafting actor OR a component source (ephemeral; follows possession, computed synchronously from live `actor.items`, recomputed per build — a dropped book un-reveals on the next build with no flag write).
    - `knowledge` — a recipe learned via the Inventory learn path (`learnedRecipes`).
    - `restricted`/Manual — the per-recipe `access` grant admits the viewer (`_isRecipeVisibleByAccessGrant`).
-2. Discovery-by-brew reveal is unioned across ALL modes and is on a MATCHED SIGNATURE, decoupled from check success (issue 554):
-   - `alchemy.learnOnCraft` DEFAULTS ON (issue 966): `_normalizeAlchemyConfig` reads `!== false`, so only an explicitly stored `false` disables it.
+2. Discovery-by-brew reveal is unioned across ALL modes and is on a MATCHED SIGNATURE, decoupled from check success:
+   - `alchemy.learnOnCraft` DEFAULTS ON: `_normalizeAlchemyConfig` reads `!== false`, so only an explicitly stored `false` disables it.
 Under `global` the learned map is the ONLY reveal source, so an off default left the most permissive-sounding mode revealing nothing to any player **except a recipe a GM grants**; `systemValidation` raises the non-blocking `alchemyGlobalNoDiscovery` warning for a `global` alchemy system that turns it off.
 `learnedRecipes` has TWO writers under `global` alchemy — `alchemy.learnOnCraft` and the GM Knowledge Grant below — because the alchemy reveal switch's `default:` arm reads the learned map unconditionally and `learnOnCraft` gates only the brew-discovery union.
 The warning is retained, and its GM-facing message is scoped to match rather than left asserting that no player will ever see a recipe: that claim is false in the same release that adds the way they can.
@@ -270,7 +270,7 @@ The same claim is restated in four places that nothing mechanically ties togethe
    - if `alchemy.learnOnCraft === true`, a matched-signature attempt writes `learnedRecipes` REGARDLESS of the check outcome — a passed OR failed Simple brew (and any matched Tiered brew) learns it; the recipe is then revealed under any mode.
    - if `alchemy.learnOnCraft !== true`, a brew writes nothing to `learnedRecipes`; `learnOnCraft` governs ONLY the brew-discovery union, not whether anything is revealed (a book/grant/learn under item/knowledge/Manual still reveals independent of `learnOnCraft`).
    - The write happens wherever the brew RESOLVES, which for a time-gated brew is the matured FINISH, not the START that armed the gate.
-Both alchemy tails at FINISH (`learnRecipeOnCraft` and the reserved-failure-group branch) derive alchemy-ness from the RECIPE'S OWN SYSTEM, never from a per-call submission flag: a matured brew resumes through `advanceCraftingRun`, which carries no `isAlchemyAttempt` (issue 966).
+Both alchemy tails at FINISH (`learnRecipeOnCraft` and the reserved-failure-group branch) derive alchemy-ness from the RECIPE'S OWN SYSTEM, never from a per-call submission flag: a matured brew resumes through `advanceCraftingRun`, which carries no `isAlchemyAttempt`.
 3. Learning is never granted by a NO-SIGNATURE fizzle (which still grants nothing — dead-end/`no-reaction` memory only).
 A matched-signature check FAILURE is a genuine discovery, not a fizzle.
 4. No-signature attempts are treated as failed attempts (fizzles, not misconfiguration errors).
@@ -505,7 +505,7 @@ Exact craft submission continues to revalidate against current documents before 
 - The recipe's **Required Knowledge** is satisfied (see Learn Prerequisite below).
 - The book's **character-prerequisite learning gate** is satisfied (see Character Prerequisite Learning Gate below).
 
-Both learning gates are only enforced when the book's `caps.learn.limitLearning` is `true`; with Limited learning off, neither gate applies and the book's recipes learn freely (issue 544).
+Both learning gates are only enforced when the book's `caps.learn.limitLearning` is `true`; with Limited learning off, neither gate applies and the book's recipes learn freely.
 
 The "at least one matched, owned recipe item exists" precondition is evaluated against the crafting actor's actual inventory for every viewer, including a GM.
 The learn operation must collect and filter candidate items directly rather than reusing the GM access-grant's matched-items output (which is empty — see GM Access-Grant Semantics).
@@ -569,7 +569,7 @@ Every learn path enforces this gate on the same entry points as the character ga
 
 ### Character Prerequisite Learning Gate
 
-A book/scroll may carry a **character-prerequisite learning gate** (issue 544): the recipe item definition's `caps.learn.characterPrerequisiteIds`, a list of ids into the WORLD character-prerequisite library (issue 1308; resolved through `resolveCharacterPrerequisiteLibrary`, which unions the world library with any surviving legacy in-system copy so an unmigrated client still resolves every id).
+A book/scroll may carry a **character-prerequisite learning gate**: the recipe item definition's `caps.learn.characterPrerequisiteIds`, a list of ids into the WORLD character-prerequisite library (world scope; resolved through `resolveCharacterPrerequisiteLibrary`, which unions the world library with any surviving legacy in-system copy so an unmigrated client still resolves every id).
 This is **distinct** from Required Knowledge above: `prerequisiteIds` gates on **prior recipe knowledge** (has the reader already learned recipe X), while the character-prerequisite gate gates on the acting **actor's roll data** (a stat, level, proficiency, or flag comparison).
 The gate is **per-book**: every recipe a book teaches shares that book's `characterPrerequisiteIds`, so the gate is evaluated once per definition, not per recipe.
 Like Required Knowledge, it is only enforced when `caps.learn.limitLearning` is `true` (`_meetsCharacterPrerequisites` returns `{ met: true }` immediately when Limited learning is off).
@@ -620,7 +620,7 @@ It **counts across all actors** that hold the document and is **not reset** on t
 
 Players learn from an owned recipe item one recipe at a time in the player Inventory tab, which is the manual learn surface for every knowledge mode; a **batch "Read & learn all N recipes"** affordance (below) is defined as a sequence of that single-recipe primitive, not a distinct engine path.
 A recipe item with an **effective** learn cap (its own `caps.learn.limitRecipes === true` AND a finite positive `caps.learn.maxRecipes`) is a **capped recipe item** and does not auto-learn every linked recipe on drop.
-A recipe item that toggled `limitRecipes` on but carries a missing or invalid `maxRecipes` is normalized so that `learnsAllowed` (and its legacy `maxRecipes` mirror) seeds to `1` — a limit of "0/undefined" is meaningless and would wrongly read as uncapped downstream (issue 544), so the observable behaviour for stored, normalized systems is a 1-learn budget rather than an uncapped auto-learn path.
+A recipe item that toggled `limitRecipes` on but carries a missing or invalid `maxRecipes` is normalized so that `learnsAllowed` (and its legacy `maxRecipes` mirror) seeds to `1` — a limit of "0/undefined" is meaningless and would wrongly read as uncapped downstream, so the observable behaviour for stored, normalized systems is a 1-learn budget rather than an uncapped auto-learn path.
 The runtime uncapped fallback survives only as a defensive dead path for raw, un-normalized data.
 
 - Owned recipe items surface in the Inventory listing (`InventoryListingBuilder`) as learnable rows for any `knowledge` list-mode system, carrying their linked recipes (each with a per-actor `learned` flag) and their applicable limits.
@@ -629,8 +629,8 @@ The runtime uncapped fallback survives only as a defensive dead path for raw, un
 - Learning one recipe (`RecipeVisibilityService.learnRecipeFromOwnedBook`) resolves the owned document deterministically, writes one `learnedRecipes` entry, and — for a capped recipe item — increments the document's learn budget count and removes the item when the budget is then spent if `caps.learn.destroyWhenSpent === true`.
 - `caps.learn.consumeOnLearn` is ignored on this path (it would delete a multi-recipe book on the first learn); only `destroyWhenSpent` on a spent cap removes the book.
 - A capped recipe item is refused a further learn once `count` reaches `maxRecipes`.
-- **Batch "Read & learn all N recipes"** (knowledge-mode book detail, `InventoryBookDetail` → `inventoryStore.learnAll()`; shipped in feat(#511), PR #527): offered only under a conservative eligibility rule — the book is learnable, its learn budget is not already spent, at least one recipe is unlearned, and either there is no learn limit or the projected cap covers the FULL book size (`caps.learn.learnsAllowed >= recipeTotal`).
-Gate-blocked recipes (`learnBlocked`, issue 544) are excluded so the batch never sends a recipe the runtime would refuse.
+- **Batch "Read & learn all N recipes"** (knowledge-mode book detail, `InventoryBookDetail` → `inventoryStore.learnAll()`): offered only under a conservative eligibility rule — the book is learnable, its learn budget is not already spent, at least one recipe is unlearned, and either there is no learn limit or the projected cap covers the FULL book size (`caps.learn.learnsAllowed >= recipeTotal`).
+Gate-blocked recipes (`learnBlocked`) are excluded so the batch never sends a recipe the runtime would refuse.
 It executes as sequential single-recipe learns through the same `learnRecipeFromInventory` seam, stopping on the first failure and surfacing its message, with a single reload if anything was learned.
 
 ### Drag-and-Drop Learn Configuration

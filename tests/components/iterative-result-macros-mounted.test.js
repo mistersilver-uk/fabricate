@@ -12,6 +12,7 @@ import { SvelteMap } from 'svelte/reactivity';
 
 import { recipeResultKinds } from '../../src/ui/svelte/components/resultRows.js';
 import { dispatchDrop } from '../helpers/dropPayloads.js';
+import { installKeyedI18n, mentions, rendered } from '../helpers/localizedCopy.js';
 import { installMacroHooks } from '../helpers/macroHooksFake.js';
 import { chooseSelectOption } from '../helpers/select-control.js';
 
@@ -22,10 +23,12 @@ const QUALITY = 'Macro.quality';
 const CHAT = 'Macro.announce';
 const RETIRED = 'Macro.retired';
 const PACKED = 'Compendium.world.lab.quality';
+const QUALITY_NAME = 'Quality from counters';
+const PACKED_NAME = 'Packed quality';
 const MACROS = new Map([
-  [QUALITY, { uuid: QUALITY, name: 'Quality from counters', type: 'script' }],
+  [QUALITY, { uuid: QUALITY, name: QUALITY_NAME, type: 'script' }],
   [CHAT, { uuid: CHAT, name: 'Announce', type: 'chat' }],
-  [PACKED, { uuid: PACKED, name: 'Packed quality', type: 'script' }],
+  [PACKED, { uuid: PACKED, name: PACKED_NAME, type: 'script' }],
 ]);
 const lookup = async (uuid) => MACROS.get(uuid) ?? null;
 const COMPONENTS = [
@@ -38,10 +41,16 @@ const KINDS = recipeResultKinds({
   currencyEnabled: true,
 });
 const LINE = { end: 'success', rules: [] };
-const NOT_SCRIPT =
-  'That macro is not a script macro, so Fabricate cannot run it. Change its type to Script and drop it again.';
-const UNRESOLVED =
-  'That macro could not be found. Drop a macro from this world or an installed compendium.';
+const [BAR, BLADE] = COMPONENTS.map((component) => component.name);
+const MACRO = 'FABRICATE.Admin.Manager.Essence.Macro';
+const NOT_SCRIPT = rendered(`${MACRO}.NotScript`);
+const UNRESOLVED = rendered(`${MACRO}.Unresolved`);
+const RESULT_MACROS = 'FABRICATE.Admin.Manager.Recipe.Iterative.ResultMacros';
+const copyOf = (key, data = null) => rendered(`${RESULT_MACROS}.${key}`, data);
+const dropTitle = (item) => copyOf('DropTitle', { item });
+const repeated = (item, row) => copyOf('Repeat', { item, row });
+const keyedText = (key) => game.i18n.localize(key);
+let restoreI18n;
 
 let Section;
 let mounted;
@@ -66,6 +75,7 @@ async function mountSection(groups, { propertyMacros = true } = {}) {
   mounted = mount(Section, {
     target,
     props: {
+      text: keyedText,
       get resultGroups() {
         return live.get('groups');
       },
@@ -140,6 +150,7 @@ const set = (results, extra = {}) => ({
 
 before(async () => {
   Section = await managerComponent(SECTION);
+  restoreI18n = installKeyedI18n({ fillSlots: true });
 });
 
 beforeEach(() => {
@@ -152,7 +163,10 @@ afterEach(() => {
   target?.remove();
 });
 
-after(() => disposeManagerSuite());
+after(() => {
+  restoreI18n();
+  return disposeManagerSuite();
+});
 
 describe('iterative Result macros', () => {
   it('is absent while Property macros is off, keeps the link, and draws once turned on', async () => {
@@ -167,13 +181,10 @@ describe('iterative Result macros', () => {
     live.set('on', true);
     await settle();
     assert.ok(Boolean(block('g1')), 'the block draws once on');
-    assert.match(block('g1').textContent, /Result macros/);
-    assert.match(
-      block('g1').textContent,
-      /Optional\. A script macro changes the item a result makes, using this step’s final counter values\./
-    );
+    assert.ok(mentions(block('g1').textContent, `${RESULT_MACROS}.Title`));
+    assert.ok(mentions(block('g1').textContent, `${RESULT_MACROS}.Note`));
     assert.ok(zone('r1').classList.contains('is-linked'), 'the kept link reads linked');
-    assert.match(zone('r1').textContent, /Quality from counters/);
+    assert.ok(zone('r1').textContent.includes(QUALITY_NAME));
     assert.deepEqual(writes, [], 'turning it on writes nothing');
   });
 
@@ -182,7 +193,9 @@ describe('iterative Result macros', () => {
       set([{ id: 'r1', componentId: 'bar', quantity: 2 }], { role: 'failure' }),
     ]);
     assert.ok(!zone('r1').classList.contains('is-linked'), 'an empty zone');
-    assert.match(zone('r1').textContent, /Drop a script macro for Iron Bar/);
+    assert.ok(zone('r1').textContent.includes(dropTitle(BAR)));
+    assert.ok(mentions(zone('r1').textContent, `${MACRO}.EmptyHint`));
+    assert.ok(!mentions(zone('r1').textContent, `${MACRO}.ReplaceHint`));
     assert.equal(zone('r1').getAttribute('data-item-drop-zone'), 'iterative-result-macro');
 
     await drop('r1', QUALITY);
@@ -197,7 +210,9 @@ describe('iterative Result macros', () => {
       },
     ]);
     assert.ok(zone('r1').classList.contains('is-linked'));
-    assert.equal(subline('r1'), 'Runs on Iron Bar, with this step’s final counter values.');
+    assert.ok(mentions(zone('r1').textContent, `${MACRO}.ReplaceHint`));
+    assert.ok(!mentions(zone('r1').textContent, `${MACRO}.EmptyHint`));
+    assert.equal(subline('r1'), copyOf('Linked', { item: BAR }));
   });
 
   it('refuses a chat or an unresolved macro with its reason, and writes nothing', async () => {
@@ -229,7 +244,7 @@ describe('iterative Result macros', () => {
       ]),
     ]);
     assert.equal(zone('r2').getAttribute('data-item-drop-state'), 'missing');
-    assert.equal(subline('r2'), 'This macro no longer resolves, so Steel Blade is made unchanged.');
+    assert.equal(subline('r2'), copyOf('Missing', { item: BLADE }));
     assert.ok(!zone('r1').hasAttribute('data-item-drop-state'), 'a resolved link is not missing');
 
     await press(zone('r1').querySelector('[data-iterative-result-macro-unlink]'), 'unlink r1');
@@ -248,16 +263,13 @@ describe('iterative Result macros', () => {
     await mountSection([
       set([{ id: 'r1', componentId: 'bar', quantity: 1, propertyMacroUuid: RETIRED }]),
     ]);
-    assert.equal(zone('r1').querySelector('strong')?.textContent.trim(), 'Missing macro');
+    assert.equal(zone('r1').querySelector('strong')?.textContent.trim(), copyOf('MissingName'));
     assert.equal(
       zone('r1').querySelector('[data-item-drop-zone-uuid]')?.textContent.trim(),
       RETIRED
     );
     const hint = [...zone('r1').querySelectorAll('small')].map((line) => line.textContent.trim());
-    assert.ok(
-      hint.includes('Drop a script macro here to relink it, or unlink it.'),
-      hint.join(' | ')
-    );
+    assert.ok(hint.includes(copyOf('MissingHint')), hint.join(' | '));
     assert.ok(Boolean(zone('r1').querySelector('[data-iterative-result-macro-unlink]')));
   });
 
@@ -278,12 +290,12 @@ describe('iterative Result macros', () => {
       ['r1', 'r2']
     );
     assert.ok(!zone('gold'), 'a currency result has no zone');
-    assert.match(zone('r1').textContent, /Drop a script macro for Iron Bar \(1\)/);
-    assert.match(zone('r2').textContent, /Drop a script macro for Iron Bar \(2\)/);
+    assert.ok(zone('r1').textContent.includes(dropTitle(repeated(BAR, 1))));
+    assert.ok(zone('r2').textContent.includes(dropTitle(repeated(BAR, 2))));
     assert.ok(!block('g1').querySelector('[data-iterative-result-macros-empty]'));
     assert.equal(
       block('g3').querySelector('[data-iterative-result-macros-empty]').textContent.trim(),
-      'Add a component result to give it a macro.'
+      copyOf('Empty')
     );
     assert.ok(!block('g3').querySelector('[data-item-drop-zone]'));
   });
@@ -315,7 +327,7 @@ describe('iterative Result macros', () => {
     const unnamed = { id: 'r1', componentId: null, quantity: 1, propertyMacroUuid: QUALITY };
     const { writes } = await mountSection([set([unnamed])]);
     const row = () => $('[data-iterative-result-set="g1"] [data-recipe-result-item]');
-    assert.match(zone('r1').textContent, /an unnamed result/);
+    assert.equal(subline('r1'), copyOf('Linked', { item: copyOf('Unnamed') }));
 
     const search = row().querySelector('[data-recipe-option-search]');
     search.focus();
@@ -347,7 +359,7 @@ describe('iterative Result macros', () => {
     assert.equal(statusOf('r2').textContent.trim(), NOT_SCRIPT, 'the refusal is announced there');
     assert.equal(
       zone('r1').querySelector('[data-iterative-result-macro-unlink]').getAttribute('aria-label'),
-      'Unlink macro from Iron Bar'
+      copyOf('Unlink', { item: BAR })
     );
   });
 
@@ -359,11 +371,11 @@ describe('iterative Result macros', () => {
         { id: 'r3', componentId: null, quantity: 1 },
       ]),
     ]);
-    assert.match(zone('r1').textContent, /Drop a script macro for a missing component/);
-    assert.match(zone('r3').textContent, /Drop a script macro for an unnamed result \(3\)/);
+    assert.ok(zone('r1').textContent.includes(dropTitle(copyOf('MissingComponent'))));
+    assert.ok(zone('r3').textContent.includes(dropTitle(repeated(copyOf('Unnamed'), 3))));
     const zones = block('g1').querySelectorAll('[data-item-drop-zone="iterative-result-macro"]');
     assert.equal(zones.length, 3);
-    assert.match(zones[1].textContent, /an unnamed result \(2\)/);
+    assert.ok(zones[1].textContent.includes(dropTitle(repeated(copyOf('Unnamed'), 2))));
     assert.ok(!zones[1].hasAttribute('data-iterative-result-macro'), 'no empty identity hook');
   });
 
@@ -379,7 +391,7 @@ describe('iterative Result macros', () => {
     await lookups.answer(QUALITY, MACROS.get(QUALITY));
     assert.equal(writes.length, 1);
     assert.deepEqual(writes[0][0].results, [{ ...r2, propertyMacroUuid: QUALITY }, r1]);
-    assert.match(zone('r2').textContent, /Quality from counters/, 'the drop’s name shows at once');
+    assert.ok(zone('r2').textContent.includes(QUALITY_NAME), 'the drop’s name shows at once');
 
     await drop('r1', QUALITY);
     live.set('groups', [set([{ ...r2, propertyMacroUuid: QUALITY }])]);
@@ -444,7 +456,7 @@ describe('iterative Result macros', () => {
     try {
       const linked = { id: 'r1', componentId: 'bar', quantity: 1, propertyMacroUuid: QUALITY };
       const { writes } = await mountSection([set([linked])]);
-      assert.match(zone('r1').textContent, /Quality from counters/);
+      assert.ok(zone('r1').textContent.includes(QUALITY_NAME));
       MACROS.set(QUALITY, { ...MACROS.get(QUALITY), name: 'Quality v2' });
       globalThis.Hooks.callAll('updateMacro', MACROS.get(QUALITY), { name: 'Quality v2' });
       await settle();
@@ -459,7 +471,7 @@ describe('iterative Result macros', () => {
       await settle();
       assert.equal(zone('r1').getAttribute('data-item-drop-state'), 'missing', 'still missing');
     } finally {
-      MACROS.set(QUALITY, { uuid: QUALITY, name: 'Quality from counters', type: 'script' });
+      MACROS.set(QUALITY, { uuid: QUALITY, name: QUALITY_NAME, type: 'script' });
       hooks.restore();
     }
   });
@@ -480,7 +492,7 @@ describe('iterative Result macros', () => {
       globalThis.Hooks.callAll('updateMacro', MACROS.get(QUALITY), { flags: { a: 1 } });
       await settle();
       assert.deepEqual(asked, [QUALITY], 'no second read');
-      assert.match(zone('r1').textContent, /Quality from counters/);
+      assert.ok(zone('r1').textContent.includes(QUALITY_NAME));
     } finally {
       hooks.restore();
     }
@@ -531,7 +543,7 @@ describe('iterative Result macros', () => {
     dispatchDrop(zone('r1'), { type: 'Macro', pack: 'world.lab', id: 'quality' });
     await settle();
     assert.equal(writes.at(-1)[0].results[0].propertyMacroUuid, PACKED);
-    assert.match(zone('r1').textContent, /Packed quality/);
+    assert.ok(zone('r1').textContent.includes(PACKED_NAME));
   });
 
   it('clears a shown refusal when Property macros turns off and on', async () => {

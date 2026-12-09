@@ -212,6 +212,8 @@ export const CASES = Object.freeze([
       { selector: '#manager-nav-component-rules' },
       { selector: 'label:has(input[data-component-select="hb-moonleaf"])' },
       { selector: 'label:has(input[data-component-select="hb-sunroot"])' },
+      // The progressive DC well sits at the panel's foot.
+      { selector: '.manager-component-bulk-dc-row', scroll: true },
     ],
     expectView: 'components',
     position: { width: 1280, height: 900 },

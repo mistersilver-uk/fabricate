@@ -259,6 +259,40 @@
     }
   },
   {
+    "spec": "<DropTarget>",
+    "cap": "banner · idle",
+    "draws": ":scope > div",
+    "path": "src/ui/svelte/components/DropTarget.svelte",
+    "props": {
+      "title": "Drop items to add components",
+      "hint": "World, compendium, pack or folder",
+      "icon": "fas fa-plus"
+    }
+  },
+  {
+    "spec": "<DropTarget>",
+    "cap": "banner · rejected",
+    "draws": ":scope > div",
+    "path": "src/ui/svelte/components/DropTarget.svelte",
+    "props": {
+      "title": "Drop an item to create a recipe item",
+      "hint": "That drop was not an Item",
+      "rejected": true
+    }
+  },
+  {
+    "spec": "<DropTarget>",
+    "cap": "stack · idle, with a picker",
+    "draws": ":scope > div",
+    "path": "src/ui/svelte/components/DropTarget.svelte",
+    "props": {
+      "title": "Drop a managed Component here",
+      "icon": "fas fa-plus",
+      "layout": "stack"
+    },
+    "content": [{ "tag": "button", "attrs": { "type": "button" }, "text": "Click to search" }]
+  },
+  {
     "spec": "<ArtPicker>",
     "cap": "filled",
     "draws": ":scope > div > div",
@@ -443,7 +477,7 @@
       "width": 272,
       "height": 402
     },
-    "note": "Opened as the New-biome swatch opens it (issue 2459): the fixture's trigger snippet stands where the swatch would, the panel is open from the start and portaled to the Lab's root below it, and No colour is offered with a handler, as the drawing draws it.",
+    "note": "Opened as the New-biome swatch opens it: the fixture's trigger snippet stands where the swatch would, the panel is open from the start and portaled to the Lab's root below it, and No colour is offered with a handler, as the drawing draws it.",
     "undrawn": {
       "New biome colour": "the swatch trigger's accessible name; the drawing draws the panel alone"
     },
@@ -491,7 +525,7 @@
       "presetsKey": "FABRICATE.Admin.Manager.Essence.Colour.Presets",
       "noneKey": "FABRICATE.Admin.Manager.Essence.Colour.None"
     },
-    "note": "Wired as `EssenceIdentityTab` wires its colour strip: the No-colour radio first, checked because the row is `unset`. The No-colour cell's fa-slash inks --fab-text-secondary, which clears 3:1 on bg-3 in all seven themes (issue 2368)."
+    "note": "Wired as `EssenceIdentityTab` wires its colour strip: the No-colour radio first, checked because the row is `unset`. The No-colour cell's fa-slash inks --fab-text-secondary, which clears 3:1 on bg-3 in all seven themes."
   },
   {
     "spec": "<TintSwatches>",

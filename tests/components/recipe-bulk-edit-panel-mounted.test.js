@@ -5,7 +5,15 @@ import { describe, it, before, after, afterEach } from 'node:test';
 
 import { flushSync } from '../../node_modules/svelte/src/index-client.js';
 import { createRecipeBulkDraft } from '../../src/ui/model/recipeBulkEditModel.js';
+import { assertWell } from '../helpers/containerLevels.js';
 import { LOCALIZE_OR_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
+import {
+  managerText,
+  recipeHas,
+  recipeMentions,
+  recipeText,
+  withKeyedI18n,
+} from '../helpers/recipeEditCopy.js';
 import {
   chooseSelectOption,
   openSelectPanel,
@@ -18,9 +26,30 @@ import {
   SELECT_COMPILED_MODULES,
 } from '../helpers/svelte-component-harness.js';
 
+import {
+  addButton,
+  BOOKS,
+  FULL_IMPACT,
+  bookTrigger,
+  chooseSegment,
+  focusHolder,
+  MEMBERSHIP,
+  pickBook,
+  pickCard,
+  press,
+  removeButton,
+  settleFocus,
+  stageBook,
+  stagedIds,
+  stagedList,
+  stagedRow,
+  stagedState,
+  TIERS,
+} from './recipe-bulk-edit-panel-support.js';
+
 const repoRoot = resolve(import.meta.dirname, '../..');
 
-const panel = createMountedComponentHarness({
+const panel = withKeyedI18n(createMountedComponentHarness({
   repoRoot,
   tmpPrefix: 'fabricate-recipe-bulk-panel-',
   rawModules: [
@@ -46,6 +75,8 @@ const panel = createMountedComponentHarness({
     'src/utils/scalars.js'
   ],
   compiledModules: [
+    'src/ui/svelte/components/Kicker.svelte',
+    'src/ui/svelte/components/Well.svelte',
     'src/ui/svelte/components/Callout.svelte',
     'src/ui/svelte/components/SegmentedControl.svelte',
     // The shared bulk-edit chrome: this panel renders its header, hero.
@@ -63,49 +94,26 @@ const panel = createMountedComponentHarness({
     'src/ui/svelte/apps/manager/recipes/RecipeBulkEditPanel.svelte'
   ],
   componentPath: 'src/ui/svelte/apps/manager/recipes/RecipeBulkEditPanel.svelte'
-});
-
-/** The books in the shape the PROJECTION actually emits. */
-const BOOKS = [
-  {
-    id: 'book-alchemy',
-    originItemUuid: 'Item.alchemy',
-    resolvedName: 'Alchemist Primer',
-    resolvedImg: 'icons/svg/item-bag.svg',
-    derivedType: 'Book',
-    recipeIds: [],
-    linkMissing: false,
-    recipes: [],
-    learnedByCount: 0
-  },
-  {
-    id: 'book-forge',
-    originItemUuid: 'Item.forge',
-    resolvedName: 'Forge Manual',
-    resolvedImg: 'icons/svg/item-bag.svg',
-    derivedType: 'Scroll',
-    recipeIds: [],
-    linkMissing: false,
-    recipes: [],
-    learnedByCount: 0
-  }
-];
-
-/**
- * The basis-aware membership the manager root derives from the SELECTED projected rows'
- * `recipeItemIds`: over a selection of three, the Primer holds two of them and the Manual
- * holds none. Both books' own `recipeIds` are empty above, so these numbers are reachable
- * only through the map.
- */
-const MEMBERSHIP = new Map([['book-alchemy', 2]]);
-
-// The second tier is deliberately UNNAMED.
-const TIERS = [
-  { id: 'tier-easy', name: 'Easy', dc: 8 },
-  { id: 'tier-unnamed', name: '', dc: 18 }
-];
+}));
 
 const OPEN_AXIS = { available: true, reason: null };
+
+const PRIMER = BOOKS[0].resolvedName;
+const MANUAL = BOOKS[1].resolvedName;
+const bulk = (name, data = {}) => recipeText(`BulkEdit.${name}`, data);
+const bulkMentions = (output, name) => recipeMentions(output, `BulkEdit.${name}`);
+const bulkHas = (output, name, data) => recipeHas(output, `BulkEdit.${name}`, data);
+const UNCHANGED_LABEL = managerText('BulkEdit.CategoryUnchanged');
+const holds = (count, total) => bulk('BookHoldsSome', { count, total });
+const bookMeta = (kind, held) => bulk('BookMeta', { kind: bulk(kind), holds: held });
+// The row's label, then its hint; the hint is a bare token that fills no slot.
+const HINT_JOIN = / ⟦FABRICATE\.Admin\.Manager\.Recipe\.BulkEdit\.(?:Count\.)?CheckTier(?:Unchanged|Default)Hint\w*⟧$/;
+const withoutHint = (text) => text.replace(HINT_JOIN, '');
+// A DC is named by the DC tier label, the Default DC row, or either DC hint.
+const namesDc = (text) =>
+  /\bDC\b/.test(text) ||
+  recipeMentions(text, 'CheckTierDefault') ||
+  bulkMentions(text, 'CheckTierDefaultHint');
 
 /** Mount the panel the way the manager root drives it: the caller owns the draft. */
 async function mountPanel(props = {}) {
@@ -137,80 +145,7 @@ const UNCHANGED_OPTION_ID = '__unchanged__';
 /** The value the trigger currently shows, which is a LABEL now rather than an option value. */
 const tierLabel = (root) => selectTriggerText(root, TIER_HOOK);
 
-// ── The book axis ────────────────────────────────────────────────────────────────
-const bookTrigger = (root) => root.querySelector('.fab-bulk-book-trigger');
-const pickCard = (root) => root.querySelector('[data-recipe-bulk-book-pick]');
-const addButton = (root) => root.querySelector('[data-recipe-bulk-book-add]');
-const removeButton = (root) => root.querySelector('[data-recipe-bulk-book-remove]');
-const stagedList = (root) => root.querySelector('[data-recipe-bulk-books-staged]');
-const stagedRow = (root, id) => root.querySelector(`[data-bulk-book="${id}"]`);
-const stagedState = (root, id) => stagedRow(root, id)?.getAttribute('data-bulk-book-state');
-const stagedIds = (root) =>
-  [...root.querySelectorAll('[data-bulk-book]')].map((row) => row.getAttribute('data-bulk-book'));
-
-/** Activate a control the way a KEYBOARD user does: focus it, then press it. */
-function press(node) {
-  node.focus();
-  node.click();
-  flushSync();
-}
-
-/** Open the picker popover and click one book's option row by id. */
-function pickBook(root, bookId) {
-  press(bookTrigger(root));
-  press(root.querySelector(`[data-popover-option="${bookId}"]`));
-}
-
-/** Pick a book and press one of its two actions — the whole gesture, as a GM performs it. */
-function stageBook(root, bookId, op) {
-  pickBook(root, bookId);
-  press(op === 'add' ? addButton(root) : removeButton(root));
-}
-
-/** Drain the microtask queue so a `queueMicrotask`-deferred focus hop has run. */
-async function settleFocus() {
-  await Promise.resolve();
-  await Promise.resolve();
-}
-
-/** What holds focus, as a SHORT STRING. */
-function focusHolder() {
-  const active = document.activeElement;
-  if (!active || active === document.body) return 'document.body';
-  const name = controlName(active);
-  return active.isConnected === false ? `detached ${name}` : name;
-}
-
-function controlName(node) {
-  const unstage = node.getAttribute?.('data-recipe-bulk-book-unstage');
-  if (unstage) return `unstage ${unstage}`;
-  for (const [attribute, name] of [
-    ['data-recipe-bulk-book-add', 'add'],
-    ['data-recipe-bulk-book-remove', 'remove'],
-    ['data-recipe-bulk-book-clear-pick', 'clear pick']
-  ]) {
-    if (node.hasAttribute?.(attribute)) return name;
-  }
-  if (node.classList?.contains?.('fab-bulk-book-trigger')) return 'trigger';
-  return `<${String(node.tagName ?? 'unknown').toLowerCase()}>`;
-}
-
-// The segmented axes render REAL radios.
-function chooseSegment(root, axis, value) {
-  root
-    .querySelector(`[data-recipe-bulk-${axis}-option="${value}"] input`)
-    .dispatchEvent(new globalThis.Event('change', { bubbles: true }));
-  flushSync();
-}
-
-/**
- * Choose a value on a converted `<Select>`.
- *
- * @param {HTMLElement} root The harness mount target.
- * @param {string} hook The control's own `data-*` hook, which rides across the conversion.
- * @param {string} value The option's value; the sentinel's is the empty string.
- * @returns {void}
- */
+/** Chooses `value` (the sentinel's is `''`) on the `<Select>` carrying the `data-*` `hook`. */
 function chooseOption(root, hook, value) {
   chooseSelectOption(root, hook, value === '' ? UNCHANGED_OPTION_ID : value);
 }
@@ -264,8 +199,8 @@ describe('RecipeBulkEditPanel book picker', () => {
     const metaOf = (id) =>
       root.querySelector(`[data-popover-option="${id}"] .manager-travel-option-meta`).textContent;
 
-    assert.equal(metaOf('book-alchemy'), 'Recipe book · holds 2 of 3 selected');
-    assert.equal(metaOf('book-forge'), 'Scroll · holds none of the 3 selected');
+    assert.equal(metaOf('book-alchemy'), bookMeta('BookKindBook', holds(2, 3)));
+    assert.equal(metaOf('book-forge'), bookMeta('BookKindScroll', bulk('BookHoldsNone', { total: 3 })));
     assert.ok(
       BOOKS.every((book) => book.recipeIds.length === 0),
       'the fixture really is legacy-basis: no definition knows its own membership'
@@ -280,13 +215,19 @@ describe('RecipeBulkEditPanel book picker', () => {
     bookTrigger(root).click();
     flushSync();
 
-    assert.match(
-      root.querySelector('[data-popover-option="book-alchemy"]').textContent,
-      /holds all 3 selected/
+    assert.ok(
+      bulkHas(
+        root.querySelector('[data-popover-option="book-alchemy"]').textContent,
+        'BookHoldsAll',
+        { total: 3 }
+      )
     );
-    assert.match(
-      root.querySelector('[data-popover-option="book-forge"]').textContent,
-      /holds none of the 3 selected/
+    assert.ok(
+      bulkHas(
+        root.querySelector('[data-popover-option="book-forge"]').textContent,
+        'BookHoldsNone',
+        { total: 3 }
+      )
     );
   });
 
@@ -295,7 +236,7 @@ describe('RecipeBulkEditPanel book picker', () => {
     bookTrigger(root).click();
     flushSync();
 
-    for (const [id, name] of [['book-alchemy', 'Alchemist Primer'], ['book-forge', 'Forge Manual']]) {
+    for (const [id, name] of [['book-alchemy', PRIMER], ['book-forge', MANUAL]]) {
       const option = root.querySelector(`[data-popover-option="${id}"]`);
       assert.equal(
         option.querySelector('.manager-travel-option-name').textContent,
@@ -335,8 +276,9 @@ describe('RecipeBulkEditPanel book pick card', () => {
     const card = pickCard(root);
     assert.ok(Boolean(card), 'picking a book opens the composer');
     assert.equal(card.getAttribute('data-recipe-bulk-book-pick'), 'book-alchemy');
-    assert.match(card.textContent, /Alchemist Primer/);
-    assert.match(card.textContent, /Recipe book · holds 2 of 3 selected/);
+    assertWell(card, 'the picked book', { tone: 'accent' });
+    assert.ok(card.textContent.includes(PRIMER));
+    assert.ok(card.textContent.includes(bookMeta('BookKindBook', holds(2, 3))));
     assert.ok(!bookTrigger(root), 'the search and the composer are two steps of one gesture');
   });
 
@@ -347,10 +289,14 @@ describe('RecipeBulkEditPanel book pick card', () => {
     const { root } = await mountPanel();
     pickBook(root, 'book-alchemy');
 
-    assert.match(addButton(root).textContent, /Add 1/, '3 selected, 2 already held — 1 to add');
-    assert.match(removeButton(root).textContent, /Remove 2/);
     assert.ok(
-      !/Add 3|Remove 3/.test(pickCard(root).textContent),
+      bulkHas(addButton(root).textContent, 'BookAdd', { count: 1 }),
+      '3 selected, 2 already held — 1 to add'
+    );
+    assert.ok(bulkHas(removeButton(root).textContent, 'BookRemove', { count: 2 }));
+    assert.ok(
+      !bulkHas(pickCard(root).textContent, 'BookAdd', { count: 3 }) &&
+        !bulkHas(pickCard(root).textContent, 'BookRemove', { count: 3 }),
       'never the selection size, which is not the number either button writes'
     );
   });
@@ -363,7 +309,7 @@ describe('RecipeBulkEditPanel book pick card', () => {
     assert.equal(removeButton(root).disabled, true, 'so there is nothing to remove');
     assert.equal(
       removeButton(root).textContent.trim(),
-      'Remove',
+      bulk('BookOpRemove'),
       'and the count is dropped rather than rendered as "Remove 0"'
     );
   });
@@ -388,12 +334,12 @@ describe('RecipeBulkEditPanel book pick card', () => {
     assert.equal(addButton(root).getAttribute('type'), 'button');
     assert.equal(
       addButton(root).getAttribute('aria-label'),
-      'Add 1 — add Alchemist Primer to every selected recipe that is missing it.',
+      bulk('BookAddAction', { count: 1, book: PRIMER }),
       'WCAG 2.5.3: the name opens with the label a speech-input user can read'
     );
     assert.equal(
       removeButton(root).getAttribute('aria-label'),
-      'Remove 2 — remove Alchemist Primer from every selected recipe that has it.'
+      bulk('BookRemoveAction', { count: 2, book: PRIMER })
     );
     assert.ok(
       !addButton(root).hasAttribute('aria-pressed'),
@@ -406,7 +352,7 @@ describe('RecipeBulkEditPanel book pick card', () => {
     pickBook(root, 'book-forge');
     assert.equal(
       removeButton(root).getAttribute('aria-label'),
-      'Remove — no selected recipe has Forge Manual.'
+      bulk('BookRemoveNone', { book: MANUAL })
     );
   });
 
@@ -467,10 +413,10 @@ describe('RecipeBulkEditPanel staged book list', () => {
     stageBook(root, 'book-alchemy', 'add');
 
     const row = stagedRow(root, 'book-alchemy');
-    assert.match(row.textContent, /Add/);
-    assert.match(row.textContent, /Alchemist Primer/);
-    assert.match(row.textContent, /1 recipe/, '3 selected, 2 already held');
-    assert.ok(!/1 recipes/.test(row.textContent), 'never the plural at one');
+    assert.ok(row.textContent.includes(bulk('BookOpAdd')));
+    assert.ok(row.textContent.includes(PRIMER));
+    assert.ok(row.textContent.includes(bulk('BookStagedRecipesOne')), '3 selected, 2 already held');
+    assert.ok(!bulkMentions(row.textContent, 'BookStagedRecipes'), 'never the plural at one');
   });
 
   // "no change" is not reachable from the pick card.
@@ -481,9 +427,9 @@ describe('RecipeBulkEditPanel staged book list', () => {
     });
 
     assert.equal(stagedState(root, 'book-alchemy'), 'remove');
-    assert.match(stagedRow(root, 'book-alchemy').textContent, /no change/);
+    assert.ok(stagedRow(root, 'book-alchemy').textContent.includes(bulk('BookStagedNoChange')));
     assert.ok(
-      !/0 recipes/.test(stagedRow(root, 'book-alchemy').textContent),
+      !bulkMentions(stagedRow(root, 'book-alchemy').textContent, 'BookStagedRecipes'),
       'a quantity where the honest statement is that there is nothing to do'
     );
   });
@@ -495,9 +441,15 @@ describe('RecipeBulkEditPanel staged book list', () => {
 
     await panel.setProps({ books: BOOKS.filter((book) => book.id !== 'book-forge') });
 
-    assert.deepEqual(stagedIds(root), ['book-alchemy', 'book-forge'], 'no staged id loses its row');
+    // Rows sort by displayed name, and the missing book's name is its own copy.
+    const named = { 'book-alchemy': PRIMER, 'book-forge': bulk('BookMissing') };
+    assert.deepEqual(
+      stagedIds(root),
+      Object.keys(named).sort((left, right) => named[left].localeCompare(named[right])),
+      'no staged id loses its row'
+    );
     const row = stagedRow(root, 'book-forge');
-    assert.match(row.textContent, /This book or scroll is no longer in this system/);
+    assert.ok(row.textContent.includes(bulk('BookMissing')));
     assert.ok(!row.textContent.includes('book-forge'), 'a raw definition id never reaches the GM');
     const nameStyle = (id) =>
       globalThis.getComputedStyle(stagedRow(root, id).querySelector('.fab-bulk-book-staged-name'));
@@ -507,7 +459,13 @@ describe('RecipeBulkEditPanel staged book list', () => {
     assert.ok(row.hasAttribute('data-bulk-book-missing'), 'the row is marked as a missing book');
     assert.ok(row.classList.contains('is-missing'), 'and claims neither the add nor remove tone');
     assert.ok(!stagedRow(root, 'book-alchemy').hasAttribute('data-bulk-book-missing'));
-    assert.match(row.textContent, /no change/, 'and it says nothing will be written for it');
+    const op = stagedRow(root, 'book-alchemy').querySelector('.fab-bulk-book-staged-op');
+    assert.ok(Boolean(op.querySelector(':scope > i.fa-minus')), 'the removal keeps its glyph');
+    assert.ok(Boolean(op.querySelector(':scope > .fab-kicker.is-size-9')), 'its word is a kicker');
+    assert.ok(
+      row.textContent.includes(bulk('BookStagedNoChange')),
+      'and it says nothing will be written for it'
+    );
     assert.equal(applyButton(root).disabled, false, 'Apply is armed, and every change is on screen');
 
     root.querySelector('[data-recipe-bulk-book-unstage="book-forge"]').click();
@@ -548,7 +506,7 @@ describe('RecipeBulkEditPanel staged book list', () => {
     await panel.setProps({ books: [] });
 
     assert.deepEqual(stagedIds(root), ['book-alchemy']);
-    assert.match(stagedRow(root, 'book-alchemy').textContent, /This book or scroll is no longer in this system/);
+    assert.ok(stagedRow(root, 'book-alchemy').textContent.includes(bulk('BookMissing')));
   });
 
   it('unstages one book without disturbing the others', async () => {
@@ -559,7 +517,7 @@ describe('RecipeBulkEditPanel staged book list', () => {
     const unstage = root.querySelector('[data-recipe-bulk-book-unstage="book-alchemy"]');
     assert.equal(
       unstage.getAttribute('aria-label'),
-      'Alchemist Primer — leave this book unchanged.'
+      bulk('BookUnstage', { book: PRIMER })
     );
     unstage.click();
     flushSync();
@@ -575,9 +533,8 @@ describe('RecipeBulkEditPanel staged book list', () => {
 
     bookTrigger(root).click();
     flushSync();
-    assert.match(
-      root.querySelector('[data-popover-option="book-alchemy"]').textContent,
-      /Remove/,
+    assert.ok(
+      root.querySelector('[data-popover-option="book-alchemy"]').textContent.includes(bulk('BookOpRemove')),
       're-picking must be a deliberate revision, not a blind overwrite'
     );
   });
@@ -586,16 +543,15 @@ describe('RecipeBulkEditPanel staged book list', () => {
     const { root } = await mountPanel();
 
     assert.ok(!stagedList(root));
-    assert.match(
-      root.textContent,
-      /Pick one, then add it where missing or remove it where present/
-    );
+    assert.ok(bulkMentions(root.textContent, 'BooksHint'));
 
     stageBook(root, 'book-alchemy', 'add');
-    assert.match(root.textContent, /1 change staged/);
+    assert.ok(bulkMentions(root.textContent, 'BooksStagedHintOne'));
+    assert.ok(!bulkMentions(root.textContent, 'BooksStagedHint'));
 
     stageBook(root, 'book-forge', 'add');
-    assert.match(root.textContent, /2 changes staged/);
+    assert.ok(bulkHas(root.textContent, 'BooksStagedHint', { count: 2 }));
+    assert.ok(!bulkMentions(root.textContent, 'BooksStagedHintOne'));
   });
 });
 
@@ -689,7 +645,10 @@ describe('RecipeBulkEditPanel apply enablement', () => {
       true,
       'a no-op Apply would report success and write nothing'
     );
-    assert.match(applyButton(root).textContent, /Apply to 3 recipes/, 'and names the blast radius');
+    assert.ok(
+      bulkHas(applyButton(root).textContent, 'Apply', { count: 3 }),
+      'and names the blast radius'
+    );
 
     chooseSegment(root, 'status', 'disable');
 
@@ -717,12 +676,11 @@ describe('RecipeBulkEditPanel apply enablement', () => {
 
   it('names one recipe in the singular', async () => {
     const { root } = await mountPanel({ count: 1 });
-    assert.match(applyButton(root).textContent, /Apply to 1 recipe/);
-    assert.match(
-      root.querySelector('[data-recipe-bulk-count]').textContent,
-      /1 recipe selected/,
-      'never "1 recipes selected"'
-    );
+    assert.ok(bulkMentions(applyButton(root).textContent, 'ApplyOne'));
+    assert.ok(!bulkMentions(applyButton(root).textContent, 'Apply'));
+    const heading = root.querySelector('[data-recipe-bulk-count]').textContent;
+    assert.ok(bulkMentions(heading, 'SelectedHeadingOne'));
+    assert.ok(!bulkMentions(heading, 'SelectedHeading'), 'never the plural heading at one');
   });
 
   it('clears the selection without applying anything', async () => {
@@ -754,18 +712,18 @@ describe('RecipeBulkEditPanel blocked-enable forecast', () => {
     chooseSegment(root, 'status', 'enable');
     const warning = root.querySelector('[data-recipe-bulk-blocked-warning]');
     assert.ok(Boolean(warning), 'a staged Enable over blocked rows is exactly the hazard');
-    assert.match(
-      warning.textContent,
-      /At least 2 of 3 selected recipes can't be enabled yet and will stay off/,
+    assert.ok(
+      bulkHas(warning.textContent, 'BlockedWarning', { count: 2, total: 3 }),
       'both the blocked count and the selection size, and "At least" — it is a lower bound'
     );
     // A bound with no authority behind it is a shrug. The write reports the real figure
     // (`AppliedBlocked`), so the strip says where the exact number comes from.
-    assert.match(
+    assert.ok(
       // Trimmed: the shared strip wraps its sentence in a body element so a
       // title can sit above it, which puts the template's own whitespace after the text node.
-      warning.textContent.trim(),
-      /applying reports the exact number\.$/,
+      warning.textContent
+        .trim()
+        .endsWith(bulk('BlockedWarning', { count: 2, total: 3 })),
       'the hedge names the post-apply report as the authority, making it a promise'
     );
   });
@@ -780,8 +738,11 @@ describe('RecipeBulkEditPanel blocked-enable forecast', () => {
     const { root } = await mountPanel({ count: 1, blockedCount: 1 });
     chooseSegment(root, 'status', 'enable');
     const warning = root.querySelector('[data-recipe-bulk-blocked-warning]');
-    assert.match(warning.textContent.trim(), /^The selected recipe can't be enabled yet/);
-    assert.ok(!/1 of 1/.test(warning.textContent), 'the plural string is unreachable at one');
+    assert.ok(warning.textContent.trim().startsWith(bulk('BlockedWarningOne')));
+    assert.ok(
+      !bulkMentions(warning.textContent, 'BlockedWarning'),
+      'the plural string is unreachable at one'
+    );
   });
 
   // "At least 3 of 3" is degenerate: the lower bound equals the maximum.
@@ -792,10 +753,12 @@ describe('RecipeBulkEditPanel blocked-enable forecast', () => {
 
     assert.equal(
       warning.textContent.trim(),
-      'None of the 3 selected recipes can be enabled yet — they will all stay off.'
+      bulk('BlockedWarningAll', { count: 3 })
     );
-    assert.ok(!/At least/.test(warning.textContent), 'a bound at its maximum is not a bound');
-    assert.ok(!/3 of 3/.test(warning.textContent), 'and never the degenerate "n of n" form');
+    assert.ok(
+      !bulkMentions(warning.textContent, 'BlockedWarning'),
+      'a bound at its maximum is not a bound, and never the degenerate "n of n" form'
+    );
   });
 });
 
@@ -807,18 +770,18 @@ describe('RecipeBulkEditPanel check-tier axis', () => {
     // trigger renders the chosen option's label, so what a GM reads is `Leave unchanged` where
     // a native `<select>`'s `.value` read `''`. The staged VALUE is asserted on the draft
     // beside it, which is the fact this case is actually about.
-    assert.equal(tierLabel(root), 'Leave unchanged', 'a fresh draft leaves the axis unstaged');
+    assert.equal(tierLabel(root), UNCHANGED_LABEL, 'a fresh draft leaves the axis unstaged');
     assert.equal(state.draft.checkTierStaged, false);
 
     chooseOption(root, TIER_HOOK, '__default__');
     assert.equal(state.draft.checkTierStaged, true, 'Default DC is a REAL instruction');
     assert.equal(state.draft.checkTierId, null);
-    assert.equal(tierLabel(root), 'Default DC', 'and the control shows it');
+    assert.equal(tierLabel(root), recipeText('CheckTierDefault'), 'and the control shows it');
     assert.equal(applyButton(root).disabled, false);
 
     chooseOption(root, TIER_HOOK, 'tier-easy');
     assert.equal(state.draft.checkTierId, 'tier-easy');
-    assert.equal(tierLabel(root), 'Easy (DC 8)');
+    assert.equal(tierLabel(root), `${TIERS[0].name} (DC ${TIERS[0].dc})`);
 
     chooseOption(root, TIER_HOOK, '');
     assert.equal(state.draft.checkTierStaged, false, 'back to leave-alone, not to Default DC');
@@ -828,15 +791,15 @@ describe('RecipeBulkEditPanel check-tier axis', () => {
   it('renders a tier as {name} (DC {dc}), falling back to Unnamed tier', async () => {
     const { root } = await mountPanel();
     // Read off the OPEN panel's rows, and with each row's HINT stripped.
-    const HINT_JOIN = / (?:Every|Clears) .*$/;
-    assert.deepEqual(
-      selectOptionLabels(root, TIER_HOOK).map((text) => text.replace(HINT_JOIN, '')),
-      ['Leave unchanged', 'Default DC', 'Easy (DC 8)', 'Unnamed tier (DC 18)']
-    );
+    assert.deepEqual(selectOptionLabels(root, TIER_HOOK).map(withoutHint), [
+      UNCHANGED_LABEL,
+      recipeText('CheckTierDefault'),
+      `${TIERS[0].name} (DC ${TIERS[0].dc})`,
+      `${recipeText('CheckTierUnnamed')} (DC ${TIERS[1].dc})`
+    ]);
   });
 
   it('names a roll-under Target and a character-value adjustment instead of a DC', async () => {
-    const HINT_JOIN = / (?:Every|Clears) .*$/;
     const evaluation = (direction, source = 'fixed', adjustmentKind = 'add') => ({
       product: 'sum',
       direction,
@@ -847,23 +810,38 @@ describe('RecipeBulkEditPanel check-tier axis', () => {
       { id: 'tier-hard', name: 'Hard', dc: 18, adjustment: 0.5 }
     ];
     const cases = [
-      [evaluation('under'), ['Default target', 'Easy (Target 8)', 'Hard (Target 18)'], /default target\.$/, /^The target/],
+      [
+        evaluation('under'),
+        [
+          recipeText('CheckTierDefaultTarget'),
+          `${tiers[0].name} (${recipeText('CheckTierTarget', { dc: 8 })})`,
+          `${tiers[1].name} (${recipeText('CheckTierTarget', { dc: 18 })})`
+        ],
+        'CheckTierDefaultHintTarget',
+        'CheckTierHintTarget'
+      ],
       [
         evaluation('under', 'attribute', 'multiply'),
-        ['Default · base adjustment', 'Easy (×1)', 'Hard (×½)'],
-        /base adjustment\.$/,
-        /^The adjustment/
+        [recipeText('CheckTierDefaultAdjustment'), `${tiers[0].name} (×1)`, `${tiers[1].name} (×½)`],
+        'CheckTierDefaultHintAdjustment',
+        'CheckTierHintAdjustment'
       ]
     ];
     for (const [checkEvaluation, labels, defaultHint, subhint] of cases) {
       panel.remount();
       const { root } = await mountPanel({ checkEvaluation, checkTierOptions: tiers });
       const rows = selectOptionLabels(root, TIER_HOOK);
-      assert.deepEqual(rows.slice(1).map((text) => text.replace(HINT_JOIN, '')), labels);
-      assert.match(rows[1], defaultHint, 'the Default row hint names what it clears to');
-      assert.ok(rows.every((text) => !/\bDC\b/.test(text)), 'no row says DC');
+      assert.deepEqual(rows.slice(1).map(withoutHint), labels);
+      assert.ok(
+        rows[1].endsWith(bulk(defaultHint)),
+        'the Default row hint names what it clears to'
+      );
+      assert.ok(!rows.some(namesDc), 'no row says DC');
       const hints = [...root.querySelectorAll('.fab-bulk-edit-subhint')].map((node) => node.textContent);
-      assert.ok(hints.some((text) => subhint.test(text)), 'the section hint names the same unit');
+      assert.ok(
+        hints.some((text) => text.startsWith(bulk(subhint))),
+        'the section hint names the same unit'
+      );
     }
   });
 
@@ -881,20 +859,22 @@ describe('RecipeBulkEditPanel check-tier axis', () => {
       });
       return root.querySelector('[data-recipe-bulk-check-tier-unavailable]').textContent.trim();
     };
-    assert.match(await callout('dynamic', null), /resolves its DC dynamically/);
-    assert.match(await callout('noTiers', null), /its default DC\./);
+    assert.equal(await callout('dynamic', null), bulk('CheckTierDynamic'));
+    assert.equal(await callout('noTiers', null), bulk('CheckTierNoTiers'));
     for (const checkEvaluation of [evaluation('under'), evaluation('over', 'attribute')]) {
-      assert.match(await callout('dynamic', checkEvaluation), /resolves its target dynamically/);
+      assert.equal(await callout('dynamic', checkEvaluation), bulk('CheckTierDynamicTarget'));
     }
-    assert.match(await callout('noTiers', evaluation('under')), /its default target\./);
-    assert.match(await callout('noTiers', evaluation('under', 'attribute')), /its base adjustment\./);
-    for (const reason of ['dynamic', 'noTiers']) {
-      assert.doesNotMatch(await callout(reason, evaluation('under')), /\bDC\b/, reason);
+    assert.equal(await callout('noTiers', evaluation('under')), bulk('CheckTierNoTiersTarget'));
+    assert.equal(
+      await callout('noTiers', evaluation('under', 'attribute')),
+      bulk('CheckTierNoTiersAdjustment')
+    );
+    for (const [reason, dcKey] of [['dynamic', 'CheckTierDynamic'], ['noTiers', 'CheckTierNoTiers']]) {
+      assert.ok(!bulkMentions(await callout(reason, evaluation('under')), dcKey), reason);
     }
   });
 
   it('names a count tier by its successes needed, and stages it when chosen', async () => {
-    const HINT_JOIN = / (?:Every|Clears) .*$/;
     const checkEvaluation = { product: 'count', direction: 'under', pool: { required: 2 } };
     const tiers = [
       { id: 'tier-easy', name: 'Easy', dc: 8, successes: 1 },
@@ -902,23 +882,28 @@ describe('RecipeBulkEditPanel check-tier axis', () => {
     ];
     const { root, state } = await mountPanel({ checkEvaluation, checkTierOptions: tiers });
     const rows = selectOptionLabels(root, TIER_HOOK);
-    assert.deepEqual(rows.slice(1).map((text) => text.replace(HINT_JOIN, '')), [
-      'Default · 2 successes',
-      'Easy · 1 success',
-      'Hard · — successes',
+    assert.deepEqual(rows.slice(1).map(withoutHint), [
+      recipeText('Count.CheckTier', { name: recipeText('Count.CheckTierDefault'), count: 2 }),
+      recipeText('Count.CheckTierOne', { name: tiers[0].name }),
+      recipeText('Count.CheckTier', { name: tiers[1].name, count: '—' }),
     ]);
-    assert.match(rows[1], /default successes needed\.$/, 'the Default row clears to the count');
-    assert.ok(rows.every((text) => !/\bDC\b/.test(text)), 'no row says DC');
+    assert.ok(
+      rows[1].endsWith(bulk('Count.CheckTierDefaultHint')),
+      'the Default row clears to the count'
+    );
+    assert.ok(!rows.some(namesDc), 'no row says DC');
     const hints = [...root.querySelectorAll('.fab-bulk-edit-subhint')].map((node) => node.textContent);
-    assert.ok(hints.some((text) => text.startsWith('The successes needed these recipes')));
+    assert.ok(hints.some((text) => text.startsWith(bulk('Count.CheckTierHint'))));
     chooseOption(root, TIER_HOOK, 'tier-easy');
     assert.equal(state.draft.checkTierId, 'tier-easy');
-    assert.equal(tierLabel(root), 'Easy · 1 success');
+    assert.equal(tierLabel(root), recipeText('Count.CheckTierOne', { name: tiers[0].name }));
     panel.remount();
     const unavailable = await mountPanel({ checkEvaluation, checkTierAxis: { available: false, reason: 'dynamic' } });
-    assert.match(
-      unavailable.root.querySelector('[data-recipe-bulk-check-tier-unavailable]').textContent,
-      /takes its successes needed from a macro/
+    assert.ok(
+      bulkMentions(
+        unavailable.root.querySelector('[data-recipe-bulk-check-tier-unavailable]').textContent,
+        'Count.CheckTierDynamic'
+      )
     );
   });
 
@@ -936,7 +921,7 @@ describe('RecipeBulkEditPanel check-tier axis', () => {
     );
     assert.deepEqual(
       headings,
-      ['Instructions', 'Authored tiers'],
+      [bulk('CheckTierGroupInstructions'), bulk('CheckTierGroupTiers')],
       'two localized headings, instructions first — the group VALUE is the heading TEXT, which ' +
         'is why nothing may key off `data-popover-group`'
     );
@@ -958,8 +943,8 @@ describe('RecipeBulkEditPanel check-tier axis', () => {
     assert.deepEqual(
       hints,
       [
-        'Every selected recipe keeps the tier it has.',
-        "Clears every selected recipe to the system's default DC.",
+        bulk('CheckTierUnchangedHint'),
+        bulk('CheckTierDefaultHint'),
         '',
         '',
       ],
@@ -976,13 +961,13 @@ describe('RecipeBulkEditPanel check-tier axis', () => {
 
   // One case per `describeRecipeCheckTierAxis` reason. The panel STATES which case it is
   // rather than hiding the axis, and it must never render a picker beside that statement.
-  for (const [reason, fragment] of [
-    ['progressive', /difficulty lives on each result component/],
-    ['dynamic', /resolves its DC dynamically at craft time/],
-    ['fixed', /comes from its minimum success tier/],
-    ['noCheck', /rolls no crafting check, so there are no check tiers to assign/],
-    ['unrecognisedMode', /doesn't recognise this system's resolution mode/],
-    ['noTiers', /authors no tiers, so every recipe uses its default DC/]
+  for (const [reason, copyKey] of [
+    ['progressive', 'CheckTierProgressive'],
+    ['dynamic', 'CheckTierDynamic'],
+    ['fixed', 'CheckTierFixed'],
+    ['noCheck', 'CheckTierNoCheck'],
+    ['unrecognisedMode', 'CheckTierUnrecognisedMode'],
+    ['noTiers', 'CheckTierNoTiers']
   ]) {
     it(`states the ${reason} case in place of the control`, async () => {
       const { root } = await mountPanel({
@@ -993,10 +978,10 @@ describe('RecipeBulkEditPanel check-tier axis', () => {
       const callout = root.querySelector('[data-recipe-bulk-check-tier-unavailable]');
       assert.ok(Boolean(callout), 'a hidden axis reads as a missing feature');
       assert.equal(callout.getAttribute('data-recipe-bulk-check-tier-unavailable'), reason);
-      assert.match(callout.textContent, fragment, 'each reason has its OWN message');
+      assert.ok(bulkMentions(callout.textContent, copyKey), 'each reason has its OWN message');
       assert.ok(!tierSelect(root), 'and no picker sits beside the statement');
       assert.ok(
-        !/The DC these recipes roll against/.test(root.textContent),
+        !bulkMentions(root.textContent, 'CheckTierHint'),
         'the sub-hint lives INSIDE the available branch — outside it, it would contradict '
           + 'the Callout one line below'
       );
@@ -1005,7 +990,7 @@ describe('RecipeBulkEditPanel check-tier axis', () => {
 
   it('states the sub-hint when the axis IS available', async () => {
     const { root } = await mountPanel();
-    assert.match(root.textContent, /The DC these recipes roll against — not the check's outcome tiers\./);
+    assert.ok(bulkMentions(root.textContent, 'CheckTierHint'));
     assert.ok(!root.querySelector('[data-recipe-bulk-check-tier-unavailable]'));
   });
 });
@@ -1089,15 +1074,6 @@ const deleteCard = (root) => root.querySelector('[data-recipe-bulk-delete-card]'
 const deleteButton = (root) => deleteCard(root).querySelector('.fabricate-button.is-danger');
 const impactRow = (root, key) => root.querySelector(`[data-recipe-bulk-impact-row="${key}"]`);
 
-const FULL_IMPACT = {
-  deletable: 3,
-  deletableIds: ['r1', 'r2', 'r3'],
-  recipeItemsAffected: 2,
-  recipeItemIds: ['book-alchemy', 'book-forge'],
-  learnersAffected: 4,
-  learnerIds: ['a1', 'a2', 'a3', 'a4']
-};
-
 describe('RecipeBulkEditPanel set delete', () => {
   it("renders the card in the shell's dock, with this studio's hook names", async () => {
     const { root } = await mountPanel({ deleteImpact: FULL_IMPACT });
@@ -1121,27 +1097,16 @@ describe('RecipeBulkEditPanel set delete', () => {
   it('turns the impact prop into three sentences, keyed for the suites that query them', async () => {
     const { root } = await mountPanel({ deleteImpact: FULL_IMPACT });
 
-    assert.match(impactRow(root, 'recipes').textContent, /3 recipes will be deleted\./);
-    assert.match(
-      impactRow(root, 'items').textContent,
-      /Will be removed from 2 books & scrolls\./
-    );
-    assert.match(impactRow(root, 'learners').textContent, /Will be forgotten by 4 characters/);
-    // The qualifier is the load-bearing half of the learners sentence.
-    assert.match(
-      impactRow(root, 'learners').textContent,
-      /spent learn slots are not given back/
-    );
+    assert.ok(bulkHas(impactRow(root, 'recipes').textContent, 'ImpactRecipes', { count: 3 }));
+    assert.ok(bulkHas(impactRow(root, 'items').textContent, 'ImpactItems', { count: 2 }));
+    assert.ok(bulkHas(impactRow(root, 'learners').textContent, 'ImpactLearners', { count: 4 }));
   });
 
   it('always states the permanence, which is a PROPERTY and has no count to gate it on', async () => {
     // It is also what stops the card degrading to a bare heading and an arm when both
     // consequence rows are zero-gated away — the state the next test reaches.
     const { root } = await mountPanel({ deleteImpact: FULL_IMPACT });
-    assert.match(
-      deleteCard(root).textContent,
-      /Deleting is permanent\. A recipe you recreate is a new recipe\./
-    );
+    assert.ok(bulkMentions(deleteCard(root).textContent, 'DeleteStandingHint'));
   });
 
   it('omits a consequence row at zero while the subject row and the hint stay', async () => {
@@ -1149,31 +1114,63 @@ describe('RecipeBulkEditPanel set delete', () => {
       deleteImpact: { ...FULL_IMPACT, deletable: 1, recipeItemsAffected: 0, learnersAffected: 0 }
     });
 
-    assert.match(impactRow(root, 'recipes').textContent, /1 recipe will be deleted\./);
+    assert.ok(bulkMentions(impactRow(root, 'recipes').textContent, 'ImpactRecipesOne'));
+    assert.ok(!bulkMentions(impactRow(root, 'recipes').textContent, 'ImpactRecipes'));
     assert.ok(!impactRow(root, 'items'), '"0 books & scrolls will lose them." is noise');
     assert.ok(!impactRow(root, 'learners'), 'and so is "0 characters will forget them"');
-    assert.match(deleteCard(root).textContent, /Deleting is permanent/);
+    assert.ok(bulkMentions(deleteCard(root).textContent, 'DeleteStandingHint'));
   });
 
-  it('singularizes every sentence at a count of one', async () => {
-    const { root } = await mountPanel({
-      deleteImpact: {
-        deletable: 1,
-        deletableIds: ['r1'],
-        recipeItemsAffected: 1,
-        recipeItemIds: ['book-alchemy'],
-        learnersAffected: 1,
-        learnerIds: ['a1']
-      }
-    });
+  // Each of the three picks its `…One` key at exactly one and the plural key otherwise; the
+  // delete label and its accessible name are separate keys, so each is pinned on its own.
+  for (const [size, one] of [[1, true], [2, false]]) {
+    it(`picks the ${one ? 'singular' : 'plural'} keys at ${size} for the delete label, name and impact rows`, async () => {
+      const { root } = await mountPanel({
+        deleteImpact: {
+          ...FULL_IMPACT,
+          deletable: size,
+          recipeItemsAffected: size,
+          learnersAffected: size
+        }
+      });
+      const data = { count: size };
+      const picked = (shown, name) =>
+        one
+          ? bulkMentions(shown, `${name}One`) && !bulkMentions(shown, name)
+          : bulkHas(shown, name, data) && !bulkMentions(shown, `${name}One`);
 
-    assert.match(impactRow(root, 'recipes').textContent, /1 recipe will be deleted\./);
-    assert.match(
-      impactRow(root, 'items').textContent,
-      /Will be removed from 1 book or scroll\./
+      assert.ok(picked(deleteButton(root).textContent, 'Delete'), 'delete label');
+      assert.ok(picked(deleteButton(root).getAttribute('aria-label'), 'DeleteAria'), 'aria label');
+      assert.ok(picked(impactRow(root, 'recipes').textContent, 'ImpactRecipes'), 'recipes row');
+      assert.ok(picked(impactRow(root, 'items').textContent, 'ImpactItems'), 'items row');
+      assert.ok(picked(impactRow(root, 'learners').textContent, 'ImpactLearners'), 'learners row');
+    });
+  }
+
+  it('tells the three counts apart: the label and name read the recipe count, each row its own', async () => {
+    const { root } = await mountPanel({ deleteImpact: FULL_IMPACT });
+    const count = (name, data) => bulk(name, data);
+
+    assert.ok(deleteButton(root).textContent.includes(count('Delete', { count: 3 })));
+    assert.equal(deleteButton(root).getAttribute('aria-label'), count('DeleteAria', { count: 3 }));
+    await panel.setProps({ deleteArmed: true });
+    assert.equal(
+      deleteButton(root).getAttribute('aria-label'),
+      bulk('DeleteConfirmAria', { count: 3, items: 2, learners: 4 }),
+      'the armed name carries each count in its own slot'
     );
-    assert.match(impactRow(root, 'learners').textContent, /Will be forgotten by 1 character/);
-    assert.match(deleteButton(root).textContent, /Delete 1 recipe/);
+  });
+
+  it('gates each consequence row on its own count', async () => {
+    for (const [items, learners] of [[0, 4], [2, 0]]) {
+      panel.remount();
+      const { root } = await mountPanel({
+        deleteImpact: { ...FULL_IMPACT, recipeItemsAffected: items, learnersAffected: learners }
+      });
+      assert.equal(Boolean(impactRow(root, 'items')), items > 0, `items row at ${items}`);
+      assert.equal(Boolean(impactRow(root, 'learners')), learners > 0, `learners row at ${learners}`);
+      assert.ok(Boolean(impactRow(root, 'recipes')), 'the subject row always stays');
+    }
   });
 
   it('hands the confirm the RESOLVED ids, not the selection', async () => {
@@ -1213,7 +1210,7 @@ describe('RecipeBulkEditPanel set delete', () => {
     const { root } = await mountPanel({ deleteImpact: FULL_IMPACT });
     await panel.setProps({ deleting: true, deleteArmed: false });
 
-    assert.match(deleteButton(root).textContent, /Deleting…/);
+    assert.ok(deleteButton(root).textContent.includes(managerText('BulkEdit.Deleting')));
     assert.equal(deleteButton(root).disabled, false);
     assert.equal(deleteButton(root).getAttribute('aria-disabled'), 'true');
   });

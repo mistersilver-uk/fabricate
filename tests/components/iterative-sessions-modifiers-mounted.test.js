@@ -17,7 +17,20 @@ import {
 } from '../../src/systems/normalize/iterativeLibrary.js';
 import { createIterativeLibrarySection } from '../../src/ui/svelte/stores/adminIterativeLibrarySection.js';
 import { craftingAction as action } from '../helpers/iterativeAttemptFixtures.js';
-import { shippedString, useShippedLocalization } from '../helpers/manager/managerLocalization.js';
+import {
+  BARE,
+  LIBRARY,
+  TIE,
+  adjustment,
+  counter,
+} from '../helpers/iterativeSessionsModifiersFixtures.js';
+import {
+  installKeyedI18n,
+  localized,
+  localizedIn,
+  mentions,
+  rendered,
+} from '../helpers/localizedCopy.js';
 import { chooseSelectOption } from '../helpers/select-control.js';
 import { LAB_CIRCUMSTANCE_STATES } from '../view-lab/world/labIterativeCircumstances.js';
 import { LAB_MODIFIER_STATES } from '../view-lab/world/labIterativeModifiers.js';
@@ -27,71 +40,39 @@ import { disposeManagerSuite, managerComponent, managerModule } from './manager-
 const VIEW = 'src/ui/svelte/apps/manager/iterative/SessionsView.svelte';
 const FIELD = 'src/ui/svelte/apps/manager/iterative/ActionExpressionField.svelte';
 const MODEL = 'src/ui/svelte/apps/manager/iterative/iterativeRouteModel.svelte.js';
-const text = (_key, fallback) => fallback;
-const shippedText = (key, fallback) => (shippedString(key) === key ? fallback : shippedString(key));
+const text = (key) => game.i18n.localize(key);
+const ITERATIVE = 'FABRICATE.Admin.Manager.Iterative';
+const ADJUSTMENTS = `${ITERATIVE}.Adjustments`;
+const STATUSES = `${ITERATIVE}.Statuses`;
+const SENTENCE = `${ADJUSTMENTS}.Sentence`;
 
-const counter = (id, label) => ({ id, label, limit: 'none' });
-// Every adjustment belongs to the Roaring status, which draws it, so its While rules open with the tie.
-const TIE = { source: 'status', op: 'in', statusIds: ['roaring'] };
-const adjustment = (id, name, { when, ...extra } = {}) => ({
-  id,
-  name,
-  op: 'add',
-  target: 'cost',
-  counterId: null,
-  from: { kind: 'all' },
-  amount: '1',
-  when: { combine: 'all', rules: [TIE, ...(when?.rules ?? [])] },
-  ...extra,
-});
-const LIBRARY = Object.freeze({
-  version: ITERATIVE_LIBRARY_VERSION,
-  counters: [counter('heat', 'Heat'), counter('integrity', 'Integrity')],
-  actions: [
-    action('stoke', 'Stoke', {
-      categories: ['Fire'],
-      costs: [{ id: 'fuel', counterId: 'heat', amount: '2', needsEnough: true }],
-    }),
-    action('planish', 'Planish', {
-      categories: ['Forging'],
-      effects: [
-        {
-          id: 'firm',
-          when: { combine: 'all' },
-          target: { kind: 'counter', counterId: 'integrity' },
-          op: 'add',
-          amount: '1',
-        },
-      ],
-    }),
-  ],
-  sessionSupply: { mode: 'none' },
-  statuses: [{ id: 'roaring', label: 'Roaring', maxStacks: 1 }],
-  actionAdjustments: [
-    adjustment('halve', 'Halve', {
-      op: 'multiply',
-      counterId: 'heat',
-      from: { kind: 'category', category: 'Fire' },
-      amount: '0.5',
-      when: {
-        combine: 'all',
-        rules: [{ source: 'counter', counterId: 'heat', op: '>=', value: 3 }],
-      },
-    }),
-    adjustment('bonus', 'Bonus', {
-      target: 'increase',
-      counterId: 'integrity',
-      from: { kind: 'action', actionId: 'planish' },
-      amount: '2',
-    }),
-  ],
-});
-const BARE = Object.freeze({
-  version: ITERATIVE_LIBRARY_VERSION,
-  counters: LIBRARY.counters,
-  actions: LIBRARY.actions,
-  sessionSupply: { mode: 'none' },
-});
+/** An Adjustment's sentence: its effect clause, then its While clause when it has one. */
+const sentenceOf = (effect, whileClause) =>
+  rendered(`${SENTENCE}.Frame`, {
+    effect: [effect, whileClause && localized(`${SENTENCE}.Join`) + whileClause]
+      .filter(Boolean)
+      .join(''),
+  });
+
+const [HEAT, INTEGRITY] = LIBRARY.counters;
+const [STOKE, PLANISH] = LIBRARY.actions;
+const [HALVE, BONUS] = LIBRARY.actionAdjustments;
+const HALVE_SENTENCE = sentenceOf(
+  rendered(`${SENTENCE}.Multiply`, {
+    amount: HALVE.amount,
+    counter: HEAT.label,
+    from: rendered(`${SENTENCE}.FromCategory`, { category: STOKE.categories[0] }),
+    target: localized(`${SENTENCE}.TargetCost`),
+  }),
+  localized(`${SENTENCE}.WhileOne`)
+);
+const bonusEffect = (counter, from) =>
+  rendered(`${SENTENCE}.Add`, {
+    amount: '1',
+    counter,
+    from,
+    target: localized(`${SENTENCE}.TargetCost`),
+  });
 
 let View;
 let Field;
@@ -195,10 +176,12 @@ async function choose(selector, value) {
 }
 
 describe('the Sessions screen: Modifiers', () => {
+  let restoreI18n;
   before(async () => {
     View = await managerComponent(VIEW);
     Field = await managerComponent(FIELD);
     ({ createIterativeRouteModel: createRoute } = await managerModule(MODEL));
+    restoreI18n = installKeyedI18n({ fillSlots: true });
   });
 
   afterEach(async () => {
@@ -206,11 +189,13 @@ describe('the Sessions screen: Modifiers', () => {
     mounted = null;
     target?.remove();
     target = null;
-    globalThis.game.i18n.localize = (key) => key;
     await settle();
   });
 
-  after(disposeManagerSuite);
+  after(() => {
+    restoreI18n();
+    disposeManagerSuite();
+  });
 
   it('draws Statuses last, with the Modifiers inside them, and counts the Modifiers', async () => {
     await open();
@@ -222,20 +207,29 @@ describe('the Sessions screen: Modifiers', () => {
     assert.equal(ctx.route.navCounts.sessionsCount, 3, 'a status and two Modifiers');
   });
 
-  it('draws the adjustments under their status, never "Action Adjustments", and draws no Save', async () => {
-    useShippedLocalization();
-    await open({ localize: shippedText });
+  it('draws the adjustments under their status with their own heading, and draws no Save', async () => {
+    await open();
     const section = $('[data-iterative-status-adjustments="roaring"]');
-    assert.match(section.textContent, /Adjustments/);
-    assert.ok(!/modifier/i.test(section.textContent), 'the world library keeps "Modifier"');
-    assert.ok(!/Action Adjustment/i.test(section.textContent), 'the domain term stays in code');
+    assert.ok(mentions(section.textContent, `${STATUSES}.Adjustments`), 'the heading');
+    const keys = localizedIn(section.textContent).map(({ key }) => key);
+    assert.ok(
+      keys.every((key) => key.startsWith(`${ITERATIVE}.`)),
+      'the section draws only Iterative copy'
+    );
+    assert.ok(
+      keys.every((key) => !/Modifier|ActionAdjustment/.test(key)),
+      keys.join(',')
+    );
     const buttons = [...section.querySelectorAll('button')].map((button) =>
       button.textContent.trim()
     );
-    assert.ok(
-      buttons.every((label) => !/^(Save|Discard)\b/.test(label)),
-      buttons.join(', ')
-    );
+    assert.ok(buttons.length > 0, 'the section draws its buttons');
+    for (const key of ['Save', 'Discard']) {
+      assert.ok(
+        buttons.every((label) => !mentions(label, `${ITERATIVE}.Sessions.${key}`)),
+        buttons.join(', ')
+      );
+    }
   });
 
   it('draws every Modifier row open, with no disclosure', async () => {
@@ -251,20 +245,23 @@ describe('the Sessions screen: Modifiers', () => {
   });
 
   it('states each Modifier as a sentence', async () => {
-    useShippedLocalization();
     await open();
-    assert.equal(
-      $(`${MODIFIER('halve')} [data-rule-sentence]`).textContent,
-      'Multiplies the cost of Heat for Fire actions by 0.5, while its rule holds.'
-    );
+    assert.equal($(`${MODIFIER('halve')} [data-rule-sentence]`).textContent, HALVE_SENTENCE);
     assert.equal(
       $(`${MODIFIER('bonus')} [data-rule-sentence]`).textContent,
-      'Adds 2 to the increase of Integrity for Planish.'
+      sentenceOf(
+        rendered(`${SENTENCE}.Add`, {
+          amount: BONUS.amount,
+          counter: INTEGRITY.label,
+          from: rendered(`${SENTENCE}.FromAction`, { action: PLANISH.label }),
+          target: localized(`${SENTENCE}.TargetIncrease`),
+        }),
+        ''
+      )
     );
   });
 
-  it('words "all" alike on the controls and in the summary, and counts its rules', async () => {
-    useShippedLocalization();
+  it('names "all" on the controls and in the summary by key, and counts its rules', async () => {
     const library = structuredClone(LIBRARY);
     library.actionAdjustments[1] = adjustment('bonus', 'Bonus', {
       when: {
@@ -275,17 +272,26 @@ describe('the Sessions screen: Modifiers', () => {
         ],
       },
     });
-    await open({ library, localize: shippedText });
+    await open({ library });
+    const effect = bonusEffect(
+      localized(`${SENTENCE}.AllCounters`),
+      localized(`${SENTENCE}.FromAll`)
+    );
     assert.equal(
       $(`${MODIFIER('bonus')} [data-rule-sentence]`).textContent,
-      'Adds 1 to the cost of all counters for all actions, while all 2 of its rules hold.'
+      sentenceOf(effect, rendered(`${SENTENCE}.WhileAll`, { count: 2 }))
     );
     const from = $(`${MODIFIER('bonus')} [data-iterative-adjustment-from]`);
-    assert.match(from.textContent, /all actions/);
-    assert.equal(from.getAttribute('aria-label'), 'Actions it applies to: all actions');
-    assert.match(
-      $(`${MODIFIER('bonus')} [data-iterative-adjustment-counter]`).textContent,
-      /all counters/
+    assert.ok(mentions(from.textContent, `${ADJUSTMENTS}.FromAllActions`));
+    assert.equal(
+      from.getAttribute('aria-label'),
+      rendered(`${ADJUSTMENTS}.FromNamed`, { value: localized(`${ADJUSTMENTS}.FromAllActions`) })
+    );
+    assert.ok(
+      mentions(
+        $(`${MODIFIER('bonus')} [data-iterative-adjustment-counter]`).textContent,
+        `${ADJUSTMENTS}.AllCounters`
+      )
     );
     assert.ok(
       !$(`${MODIFIER('bonus')} [data-counter-rules-combine]`),
@@ -294,7 +300,6 @@ describe('the Sessions screen: Modifiers', () => {
   });
 
   it('states no summary for a Modifier that cannot be read', async () => {
-    useShippedLocalization();
     const library = structuredClone(LIBRARY);
     library.actionAdjustments.push(
       adjustment('broken', 'Broken', { op: 'divide' }),
@@ -307,7 +312,7 @@ describe('the Sessions screen: Modifiers', () => {
         !$(`${MODIFIER(id)} [data-rule-sentence]`),
         `${id}: no sentence guesses its change`
       );
-      assert.ok(!/Adds/.test($(MODIFIER(id)).textContent), id);
+      assert.ok(!mentions($(MODIFIER(id)).textContent, `${SENTENCE}.Add`), id);
     }
   });
 
@@ -322,10 +327,9 @@ describe('the Sessions screen: Modifiers', () => {
   });
 
   it('notes that increases and decreases apply before multipliers', async () => {
-    await open({ localize: shippedText });
-    assert.match(
-      $('[data-iterative-status-adjustments]').textContent,
-      /Increases and decreases apply before multipliers, whatever the order\./
+    await open();
+    assert.ok(
+      mentions($('[data-iterative-status-adjustments]').textContent, `${ADJUSTMENTS}.OrderNote`)
     );
   });
 
@@ -360,9 +364,9 @@ describe('the Sessions screen: Modifiers', () => {
     );
     const labels = (group) =>
       [...group.querySelectorAll('[role="option"]')].map((row) => row.textContent.trim());
-    assert.deepEqual(labels(groups[0]), ['All actions']);
-    assert.deepEqual(labels(groups[1]), ['Fire', 'Forging']);
-    assert.deepEqual(labels(groups[2]), ['Stoke', 'Planish']);
+    assert.deepEqual(labels(groups[0]), [localized(`${ADJUSTMENTS}.AllActions`)]);
+    assert.deepEqual(labels(groups[1]), [STOKE.categories[0], PLANISH.categories[0]]);
+    assert.deepEqual(labels(groups[2]), [STOKE.label, PLANISH.label]);
     await press('.fabricate-picker-popover [data-popover-option="action:stoke"]');
     assert.deepEqual(persisted().actionAdjustments[0].from, { kind: 'action', actionId: 'stoke' });
     await press(`${MODIFIER('halve')} [data-iterative-adjustment-from]`);
@@ -394,7 +398,6 @@ describe('the Sessions screen: Modifiers', () => {
   });
 
   it('names a stored category in another case as the listed one in its summary', async () => {
-    useShippedLocalization();
     const [halve, ...rest] = LIBRARY.actionAdjustments;
     const sentence = `${MODIFIER('halve')} [data-rule-sentence]`;
     for (const category of ['fire', ' fire ']) {
@@ -406,11 +409,7 @@ describe('the Sessions screen: Modifiers', () => {
           actionAdjustments: [{ ...halve, from: { kind: 'category', category } }, ...rest],
         },
       });
-      assert.equal(
-        $(sentence).textContent,
-        'Multiplies the cost of Heat for Fire actions by 0.5, while its rule holds.',
-        JSON.stringify(category)
-      );
+      assert.equal($(sentence).textContent, HALVE_SENTENCE, JSON.stringify(category));
     }
   });
 
@@ -438,10 +437,7 @@ describe('the Sessions screen: Modifiers', () => {
   it('adds While rules beside the tie; an empty While is a line, not a fault', async () => {
     await open();
     const always = `${MODIFIER('bonus')} [data-iterative-adjustment-always]`;
-    assert.match(
-      $(always).textContent,
-      /No extra rule, so it applies whenever the status is active\./
-    );
+    assert.ok(mentions($(always).textContent, `${ADJUSTMENTS}.AlwaysInStatus`));
     assert.ok(!$(`${always} .manager-iterative-fault`), 'the no-rule line is not a FaultLine');
     assert.ok(!$(`${MODIFIER('bonus')} .manager-iterative-fault`), 'the row draws no fault');
     await press(`${MODIFIER('bonus')} [data-counter-rules-add] [data-rule-row-preset]`);
@@ -482,52 +478,37 @@ describe('the Sessions screen: Modifiers', () => {
     }
   });
 
-  it('reads its shipped Adjustments copy, and each fallback says the same', async () => {
+  it('reads its Adjustments copy by key', async () => {
     const library = { ...LIBRARY, actionAdjustments: [adjustment('blank', '')] };
     const row = MODIFIER('blank');
-    const read = () => ({
-      adder: $('[data-iterative-add-adjustment-to]')?.textContent.trim(),
-      note: $('[data-iterative-status-adjustments-note]')
-        ?.textContent.replaceAll(/\s+/g, ' ')
-        .trim(),
-      remove: $('[data-iterative-adjustment-remove="blank"]')?.getAttribute('aria-label'),
-      always: $(`${row} [data-iterative-adjustment-always]`)
-        ?.textContent.replace(/\s+Rule$/, '')
-        .trim(),
-      amount: $(`${row} [data-iterative-amount="adjustment"]`)?.getAttribute('aria-label'),
-    });
-    const renders = [];
-    // en.json alone, so a key it lacks renders as the key and never as its fallback.
-    const strictShipped = (key) => shippedString(key);
-    for (const localize of [strictShipped, text]) {
-      if (localize === strictShipped) useShippedLocalization();
-      else globalThis.game.i18n.localize = (key) => key;
-      await open({ library, localize });
-      const filled = read();
-      await press('[data-iterative-adjustment-remove="blank"]');
-      renders.push({
-        ...filled,
-        empty: $('[data-iterative-status-adjustments-empty]')
-          ?.textContent.replaceAll(/\s+/g, ' ')
-          .trim(),
-      });
-      unmount(mounted);
-      mounted = null;
-      target.remove();
-    }
-    const [shipped, fallback] = renders;
-    assert.deepEqual(shipped, fallback, 'the fallbacks say what en.json says');
-    assert.equal(shipped.adder, 'Add adjustment');
-    assert.equal(shipped.remove, 'Remove adjustment');
-    assert.equal(shipped.amount, 'Adjustment amount');
+    await open({ library });
     assert.equal(
-      shipped.note,
-      'Increases and decreases apply before multipliers, whatever the order.'
+      $('[data-iterative-add-adjustment-to]')?.textContent.trim(),
+      localized(`${ADJUSTMENTS}.Add`)
     );
-    assert.equal(shipped.always, 'No extra rule, so it applies whenever the status is active.');
     assert.equal(
-      shipped.empty,
-      'None yet. While this status is active, every cost and effect is exactly what its action says.'
+      $('[data-iterative-adjustment-remove="blank"]')?.getAttribute('aria-label'),
+      localized(`${STATUSES}.AdjustmentRemove`)
+    );
+    assert.equal(
+      $(`${row} [data-iterative-amount="adjustment"]`)?.getAttribute('aria-label'),
+      localized(`${ADJUSTMENTS}.AmountLabel`)
+    );
+    assert.equal(
+      $('[data-iterative-status-adjustments-note]')?.textContent.trim(),
+      localized(`${ADJUSTMENTS}.OrderNote`)
+    );
+    assert.ok(
+      mentions(
+        $(`${row} [data-iterative-adjustment-always]`)?.textContent,
+        `${ADJUSTMENTS}.AlwaysInStatus`
+      ),
+      'the no-rule line'
+    );
+    await press('[data-iterative-adjustment-remove="blank"]');
+    assert.equal(
+      $('[data-iterative-status-adjustments-empty]')?.textContent.trim(),
+      localized(`${STATUSES}.AdjustmentsEmpty`)
     );
   });
 

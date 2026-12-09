@@ -1,5 +1,5 @@
 <!--
-  A View Lab specimen, not a Fabricate surface (issue 2646). It mounts two `Pagination`s through
+  A View Lab specimen, not a Fabricate surface. It mounts two `Pagination`s through
   the page-session seam `game.fabricate.api.ui` binds, as a companion does: a reagent browse bar of
   60 records at 25 a page on its second page, at the default density; and a compact reagent rail of
   40 records at 10 a page. The browse bar's `onPageChange` passes the reached page back in its own

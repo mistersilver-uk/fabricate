@@ -217,9 +217,10 @@ describe('a value key the companion sets', () => {
     const { handle, query, target } = mountProbe({ text: 'One', onQueryChange: change.record });
     await settle();
     type(query(), 'typed');
-    assert.equal(handle.update({ text: 'Two', onQueryChange: change.record }), true);
+    const text = 'Two';
+    assert.equal(handle.update({ text, onQueryChange: change.record }), true);
     await settle();
-    assert.equal(target.querySelector('.probe-text').textContent, 'Two');
+    assert.equal(target.querySelector('.probe-text').textContent, text);
     assert.equal(query().value, 'typed', 'an omitted value key keeps its value');
     assert.equal(handle.update({ query: undefined, onQueryChange: change.record }), true);
     await settle();

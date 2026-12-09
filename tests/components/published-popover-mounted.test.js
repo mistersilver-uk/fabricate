@@ -370,21 +370,23 @@ describe('the published Popover names', () => {
   });
 
   it('is named by its visible title heading when no ariaLabel is passed', async () => {
-    mountPopover({ ariaLabel: undefined, title: 'Strength' });
+    const title = 'Strength';
+    mountPopover({ ariaLabel: undefined, title });
     await settle();
     const panel = panelIn();
     const heading = panel.querySelector('h3');
-    assert.equal(heading.textContent, 'Strength');
+    assert.equal(heading.textContent, title);
     assert.equal(panel.getAttribute('aria-labelledby'), heading.id);
     assert.equal(heading.id, `${ANCHOR_ID}-popover-title`);
     assert.equal(panel.hasAttribute('aria-label'), false);
   });
 
   it('takes ariaLabel over the title when both are passed and it holds the title', async () => {
-    mountPopover({ title: 'Strength', ariaLabel: 'Adjust Strength' });
+    const named = { title: 'Strength', ariaLabel: 'Adjust Strength' };
+    mountPopover(named);
     await settle();
-    assert.equal(panelIn().getAttribute('aria-label'), 'Adjust Strength');
-    assert.equal(panelIn().querySelector('h3').textContent, 'Strength');
+    assert.equal(panelIn().getAttribute('aria-label'), named.ariaLabel);
+    assert.equal(panelIn().querySelector('h3').textContent, named.title);
   });
 });
 

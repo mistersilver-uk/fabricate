@@ -894,7 +894,7 @@ export function seedSettings(content, actors, managedSystemId, experimentalFeatu
             // has no such key — so authoring one asserts a scoping that does not exist and is
             // dropped on read.
             enabled: true,
-            memberActorUuids: characterActors.map((actor) => actor.uuid),
+            memberActorUuids: characterActors.slice(0, 3).map((actor) => actor.uuid),
             // A party cannot enable without one. The mule carries the load, which is also why he holds
             // the multi-source stock the crafting frames draw from.
             travelActorUuid: characterActors[2]?.uuid ?? characterActors[0].uuid,
@@ -903,7 +903,7 @@ export function seedSettings(content, actors, managedSystemId, experimentalFeatu
             id: 'lab-party-long-haul',
             name: 'The Long Haul',
             enabled: true,
-            memberActorUuids: [],
+            memberActorUuids: characterActors.slice(5).map((actor) => actor.uuid),
             travelActorUuid: uuidOf('lab-actor-wagon'),
           },
           {
@@ -924,7 +924,7 @@ export function seedSettings(content, actors, managedSystemId, experimentalFeatu
             id: 'lab-party-wagonwright',
             name: 'The Wagonwright Circle',
             enabled: false,
-            memberActorUuids: characterActors.slice(2).map((actor) => actor.uuid),
+            memberActorUuids: characterActors.slice(2, 3).map((actor) => actor.uuid),
             travelActorUuid: null,
           },
         ]

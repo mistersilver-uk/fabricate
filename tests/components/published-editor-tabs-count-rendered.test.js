@@ -26,6 +26,10 @@ const TABS = Object.freeze([
   { id: 'journal', label: 'Journal', count: 1250 },
   { id: 'notes', label: 'Notes' },
 ]);
+const STRIP_NAME = 'Player sections';
+/** A tab's name: its label, then a comma and its count when it has one. */
+const tabName = ({ label, count }) => (count === undefined ? label : `${label}, ${count}`);
+const [FACTIONS, JOURNAL, NOTES] = TABS;
 
 let browser;
 let page;
@@ -44,7 +48,7 @@ before(async () => {
     const root = await harness.mount({
       tabs: TABS,
       activeTab: 'factions',
-      ariaLabel: 'Player sections',
+      ariaLabel: STRIP_NAME,
       idStem: 'acme-player',
       onSelect: () => {},
     });
@@ -88,17 +92,17 @@ const spaced = (computed) => {
 describe('a published tab’s count in Chromium’s accessibility tree', () => {
   it('names the tab "<label>, <count>" and keeps one tab with its selected state, in an unchanged tablist', async () => {
     await single();
-    const factions = page.getByRole('tab', { name: 'Factions, 2', exact: true });
+    const factions = page.getByRole('tab', { name: tabName(FACTIONS), exact: true });
     assert.equal(await factions.count(), 1);
     assert.equal(await factions.getAttribute('aria-selected'), 'true');
     assert.equal(await factions.getAttribute('tabindex'), '0');
     assert.equal(
-      await page.getByRole('tablist', { name: 'Player sections' }).ariaSnapshot(),
+      await page.getByRole('tablist', { name: STRIP_NAME }).ariaSnapshot(),
       [
-        '- tablist "Player sections":',
-        '  - tab "Factions, 2" [selected]: Factions',
-        '  - tab "Journal, 1250": Journal',
-        '  - tab "Notes"',
+        `- tablist "${STRIP_NAME}":`,
+        `  - tab "${tabName(FACTIONS)}" [selected]: ${FACTIONS.label}`,
+        `  - tab "${tabName(JOURNAL)}": ${JOURNAL.label}`,
+        `  - tab "${NOTES.label}"`,
       ].join('\n')
     );
     const client = await page.context().newCDPSession(page);
@@ -107,12 +111,16 @@ describe('a published tab’s count in Chromium’s accessibility tree', () => {
     const tabs = exposed.filter((node) => node.role?.value === 'tab');
     assert.deepEqual(
       tabs.map((node) => node.name?.value),
-      ['Factions, 2', 'Journal, 1250', 'Notes']
+      TABS.map(tabName)
     );
     const texts = exposed
       .filter((node) => node.role?.value === 'StaticText')
       .map((node) => node.name?.value);
-    assert.ok(!texts.includes('2') && !texts.includes('1250'), 'the hidden mark is not read again');
+    const marks = [FACTIONS, JOURNAL].map(({ count }) => String(count));
+    assert.ok(
+      marks.every((mark) => !texts.includes(mark)),
+      'the hidden mark is not read again'
+    );
   });
 });
 

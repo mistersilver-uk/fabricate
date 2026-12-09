@@ -9,10 +9,15 @@ import { after, afterEach, before, describe, it } from 'node:test';
 import { flushSync, mount, tick, unmount } from 'svelte';
 import { SvelteMap } from 'svelte/reactivity';
 
+import { NAME_GOLDEN } from '../helpers/faultCopyGolden.js';
+import { installKeyedI18n, rendered } from '../helpers/localizedCopy.js';
+
 import { disposeManagerSuite, managerComponent } from './manager-mounted-shared.js';
 
 const DIR = 'src/ui/svelte/apps/manager/iterative';
-const text = (_key, fallback) => fallback;
+const text = (key) => game.i18n.localize(key);
+const SYSTEM = 'Ironworks';
+const ITERATIVE = 'FABRICATE.Admin.Manager.Iterative';
 
 const entry = (id, label) => ({ id, label });
 const ENTRIES = [entry('a', 'Heat'), entry('b', 'Ember')];
@@ -30,12 +35,13 @@ const HOSTS = [
       get counters() {
         return store.get('entries');
       },
-      systemName: 'Ironworks',
+      systemName: SYSTEM,
       onUpdate: write,
     }),
-    caption: 'Name',
+    caption: `${ITERATIVE}.NameField`,
     ariaLabel: null,
     wrapper: true,
+    slots: true,
   },
   {
     kind: 'status',
@@ -48,12 +54,13 @@ const HOSTS = [
       get statuses() {
         return store.get('entries');
       },
-      systemName: 'Ironworks',
+      systemName: SYSTEM,
       onUpdate: write,
     }),
-    caption: 'Name',
+    caption: `${ITERATIVE}.Statuses.NameField`,
     ariaLabel: null,
     wrapper: true,
+    slots: true,
   },
   {
     kind: 'circumstance',
@@ -68,8 +75,8 @@ const HOSTS = [
       },
       onUpdate: write,
     }),
-    caption: 'Circumstance',
-    ariaLabel: 'Circumstance name: Heat',
+    caption: `${ITERATIVE}.Circumstances.NameField`,
+    ariaLabel: [`${ITERATIVE}.Circumstances.NameLabel`, { label: ENTRIES[0].label }],
     wrapper: true,
   },
 ];
@@ -113,8 +120,10 @@ async function type(input, value) {
 }
 
 describe('the library-name field in its three hosts', () => {
+  let restoreI18n;
   before(async () => {
     for (const host of HOSTS) components[host.kind] = await managerComponent(host.path);
+    restoreI18n = installKeyedI18n({ fillSlots: true });
   });
 
   afterEach(async () => {
@@ -125,7 +134,10 @@ describe('the library-name field in its three hosts', () => {
     await settle();
   });
 
-  after(disposeManagerSuite);
+  after(() => {
+    restoreI18n();
+    disposeManagerSuite();
+  });
 
   for (const host of HOSTS) {
     describe(host.kind, () => {
@@ -142,7 +154,10 @@ describe('the library-name field in its three hosts', () => {
           const note = target.querySelector(`#${input().getAttribute('aria-describedby')}`);
           assert.ok(Boolean(note), 'aria-describedby resolves to the fault line');
           assert.ok(note.classList.contains('manager-iterative-fault'));
-          assert.ok(note.textContent.trim().length > 0);
+          const { key } = NAME_GOLDEN.find((row) => row.kind === host.kind && row.fault === fault);
+          const data =
+            host.slots && fault === 'duplicate' ? { system: SYSTEM, label: value } : undefined;
+          assert.equal(note.textContent.trim(), rendered(key, data));
           const wrapper = target.querySelector('[data-iterative-name-error]');
           assert.equal(Boolean(wrapper), host.wrapper, 'the name-error wrapper');
           if (wrapper) assert.equal(wrapper.getAttribute('data-iterative-name-error'), fault);
@@ -204,8 +219,11 @@ describe('the library-name field in its three hosts', () => {
       it('names the input by its caption or its aria-label', async () => {
         const { input } = await open(host);
         const caption = input().closest('label')?.querySelector('span')?.textContent.trim() ?? null;
-        assert.equal(caption, host.caption);
-        assert.equal(input().getAttribute('aria-label'), host.ariaLabel);
+        assert.equal(caption, rendered(host.caption));
+        assert.equal(
+          input().getAttribute('aria-label'),
+          host.ariaLabel && rendered(...host.ariaLabel)
+        );
       });
     });
   }

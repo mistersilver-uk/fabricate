@@ -3,7 +3,7 @@
  * replaces or stands beside (`liveness.js`). A row names one drawing by its `draws` selector, and
  * every other node in the unit stays. Rows sharing a `(spec, cap, draws)` address must equal the
  * elements that selector matches; every mismatch is collected rather than thrown, so the page
- * reports each stale row (issue 1487).
+ * reports each stale row.
  */
 import { normalize, specBlocks, unitsOf } from './library.js';
 import { decideLiveness, libraryNamesByPath } from './liveness.js';

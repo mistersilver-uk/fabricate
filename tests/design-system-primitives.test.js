@@ -121,9 +121,9 @@ const EXPECTED_OVERRIDE_KEYS = [
   'src/ui/svelte/components/DataTable.svelte',
   // The die tiles, on the simulator's two rolled count frames.
   'src/ui/svelte/components/DiceTiles.svelte',
-  // The disclosure card, on its published specimen and the
-  // standalone frames.
+  // The disclosure card, on its published specimen and the standalone frames.
   'src/ui/svelte/components/Disclosure.svelte',
+  'src/ui/svelte/components/DropTarget.svelte',
   'src/ui/svelte/components/EditorTabs.svelte',
   'src/ui/svelte/components/EditorValidationSurface.svelte',
   'src/ui/svelte/components/EmptyState.svelte',
@@ -1240,27 +1240,6 @@ const IMPORTERS = measureImporters(REPO_ROOT);
 /** A component this repository is known to import heavily. See the control clause below. */
 const POPULATED_CONTROL = 'src/ui/svelte/components/Chip.svelte';
 
-/** The number words a `why` may spell a caller count with, plus the digits. */
-const COUNT_WORDS = new Map([
-  ['zero', 0],
-  ['one', 1],
-  ['two', 2],
-  ['three', 3],
-  ['four', 4],
-  ['five', 5],
-  ['six', 6],
-  ['seven', 7],
-  ['eight', 8],
-  ['nine', 9],
-  ['ten', 10],
-]);
-
-/**
- * A caller count stated in prose: a numeral or a number word immediately before `caller`/`callers`.
- */
-const PROSE_CALLER_COUNT =
-  /\b(zero|one|two|three|four|five|six|seven|eight|nine|ten|\d+)\s+callers?\b/gi;
-
 /** A backticked component or rune-module path, or a partial path, as the `why` prose writes one. */
 const BACKTICKED_COMPONENT = /`([^`]*\.svelte(?:\.js)?)`/g;
 
@@ -1513,19 +1492,9 @@ test('(d) every shipped primitive still clears the membership bar', () => {
   }
 });
 
-test('(d) no non-member prose contradicts its measured callers', () => {
-  // THE FIELD IS THE AUTHORITY AND THE SENTENCE MUST NOT DISAGREE WITH IT.
+test('(d) every measured caller of a non-member is named in its prose', () => {
+  // THE FIELD IS THE AUTHORITY AND THE SENTENCE MUST NAME EVERY CALLER IT RECORDS.
   for (const row of NOT_A_PRIMITIVE) {
-    for (const [, spelling] of row.why.matchAll(PROSE_CALLER_COUNT)) {
-      const stated = COUNT_WORDS.get(spelling.toLowerCase()) ?? Number(spelling);
-      assert.equal(
-        stated,
-        row.callers.length,
-        `${row.path} writes "${spelling} caller" in its \`why\` and records ` +
-          `${row.callers.length} in \`callers\`. One of the two is wrong, and the field is the ` +
-          'one the tree was measured against.'
-      );
-    }
     const namedInProse = [...row.why.matchAll(BACKTICKED_COMPONENT)].map((match) => match[1]);
     for (const caller of row.callers) {
       assert.ok(

@@ -16,6 +16,8 @@ import {
 } from '../../src/systems/normalize/iterativeLibrary.js';
 import { createIterativeLibrarySection } from '../../src/ui/svelte/stores/adminIterativeLibrarySection.js';
 import { installFixedFaceRoll } from '../helpers/fixedFaceRoll.js';
+import { NON_ITERATIVE, ROUTED } from '../helpers/iterativeChecksFixtures.js';
+import { createKeyedI18n, installKeyedI18n, mentions, rendered } from '../helpers/localizedCopy.js';
 import { normalizedMarkup } from '../helpers/markupBaseline.js';
 import {
   chooseSelectOption,
@@ -30,6 +32,7 @@ const VIEW = 'src/ui/svelte/apps/manager/checks/ChecksView.svelte';
 const MODEL = 'src/ui/svelte/apps/manager/checks/checksRouteModel.svelte.js';
 
 let View;
+let restoreI18n;
 let mounted = null;
 let target = null;
 
@@ -64,28 +67,11 @@ async function openSection(section) {
   await settle();
 }
 
-/** A relative routed check with two difficulty tiers, three outcome tiers and a trigger. */
-const ROUTED = Object.freeze({
-  rollFormula: '1d20',
-  dc: 12,
-  thresholdMode: 'meet',
-  type: 'relative',
-  tiers: [
-    { id: 'delicate', name: 'Delicate', dc: 16 },
-    { id: 'rough', name: 'Rough', dc: 8 },
-  ],
-  relativeOutcomes: [
-    { id: 'failure', name: 'Failure', dc: -99, success: false, breakTools: false },
-    { id: 'success', name: 'Success', dc: 0, success: true, breakTools: false },
-    { id: 'great', name: 'Great Success', dc: 10, success: true, breakTools: false },
-  ],
-  fixedOutcomes: [],
-  checkBreakage: { triggers: [] },
-});
-const SIMPLE = Object.freeze({ rollFormula: '1d20', dc: 15, thresholdMode: 'meet' });
-const PROGRESSIVE = Object.freeze({ rollFormula: '1d20', awardMode: 'equal' });
-
-const OFF = (activity, mode) => ({ [activity]: { mode, optional: true, enabled: false } });
+const CHECKS = 'FABRICATE.Admin.Manager.Checks';
+const copyOf = (key, data = null) => rendered(`${CHECKS}.${key}`, data);
+const [DELICATE, ROUGH] = ROUTED.tiers.map(({ name }) => name);
+const BRUTAL = 'Brutal';
+const [FAILURE, SUCCESS, GREAT] = ROUTED.relativeOutcomes.map(({ name }) => name);
 
 /** The regions the iterative branch shares with every other crafting, salvage and gathering screen. */
 const REGIONS = Object.freeze({
@@ -110,95 +96,17 @@ function regionMarkup() {
   );
 }
 
-const NON_ITERATIVE = Object.freeze({
-  routed: {
-    props: {
-      resolutionMode: 'routedByCheck',
-      craftingCheck: ROUTED,
-      activation: { crafting: { mode: 'routedByCheck', optional: false, enabled: true } },
-    },
-    sections: ['roll', 'outcomes', 'triggers', 'modifiers'],
-  },
-  simple: {
-    props: {
-      resolutionMode: 'simple',
-      craftingCheckSimple: SIMPLE,
-      activation: { crafting: { mode: 'simple', optional: true, enabled: true } },
-    },
-    sections: ['roll', 'on-failure'],
-  },
-  progressive: {
-    props: { resolutionMode: 'progressive', craftingCheckProgressive: PROGRESSIVE },
-    sections: ['roll', 'outcomes'],
-  },
-  salvageOn: {
-    props: {
-      activity: 'salvage',
-      salvageResolutionMode: 'simple',
-      salvageCheckSimple: SIMPLE,
-      activation: { salvage: { mode: 'simple', optional: true, enabled: true } },
-    },
-    sections: ['roll'],
-  },
-  gatheringOn: {
-    props: {
-      activity: 'gathering',
-      gatheringResolutionMode: 'routed',
-      gatheringCheckRouted: ROUTED,
-      features: { gathering: true },
-      activation: { gathering: { mode: 'routed', optional: false, enabled: true } },
-    },
-    sections: ['roll'],
-  },
-  simpleOff: {
-    props: {
-      resolutionMode: 'simple',
-      craftingCheckSimple: SIMPLE,
-      activation: OFF('crafting', 'simple'),
-    },
-    sections: ['roll'],
-  },
-  ingredientsOff: {
-    props: {
-      resolutionMode: 'routedByIngredients',
-      craftingCheckSimple: SIMPLE,
-      activation: OFF('crafting', 'routedByIngredients'),
-    },
-    sections: ['roll'],
-  },
-  alchemyOff: {
-    props: { resolutionMode: 'alchemy', alchemyCheckMode: 'none' },
-    sections: ['roll'],
-  },
-  salvageOff: {
-    props: {
-      activity: 'salvage',
-      salvageResolutionMode: 'simple',
-      salvageCheckSimple: SIMPLE,
-      activation: OFF('salvage', 'simple'),
-    },
-    sections: ['roll'],
-  },
-  gatheringOff: {
-    props: {
-      activity: 'gathering',
-      gatheringResolutionMode: 'routed',
-      gatheringCheckRouted: ROUTED,
-      features: { gathering: true },
-      activation: { gathering: { mode: 'routed', optional: false, enabled: false } },
-    },
-    sections: ['roll'],
-  },
-});
-
 /** The routed check an iterative Ironworks rolls: Solo is named by a recipe's Check tier alone. */
+const SOLO = 'Solo';
 const IRONWORKS_ROUTED = Object.freeze({
   ...ROUTED,
-  tiers: [...ROUTED.tiers, { id: 'solo', name: 'Solo', dc: 20 }],
+  tiers: [...ROUTED.tiers, { id: 'solo', name: SOLO, dc: 20 }],
 });
 const action = (id, label, extra = {}) => ({ id, label, check: 'none', ...extra });
+const STOKE = 'Stoke the forge';
+const ANNEAL = 'Anneal';
 const ACTIONS = Object.freeze([
-  action('stoke', 'Stoke the forge', { check: 'roll', difficulty: { tierId: 'delicate' } }),
+  action('stoke', STOKE, { check: 'roll', difficulty: { tierId: 'delicate' } }),
   action('strike', 'Strike', { check: 'roll' }),
   action('quench', 'Quench'),
 ]);
@@ -306,9 +214,14 @@ async function press(selector) {
   await settle();
 }
 
-/** The language's own "a, b and c", as `formatList` reads it with no world language. */
+/** The "a, b and c" list as the keyed stand-in's `formatList` draws it. */
 const andList = (items) =>
-  new Intl.ListFormat(undefined, { style: 'long', type: 'conjunction' }).format(items);
+  createKeyedI18n().getListFormatter({ style: 'long', type: 'conjunction' }).format(items);
+const usedBy = (...uses) => copyOf('Iterative.UsedBy', { list: andList(uses) });
+const overrideUse = (count) =>
+  copyOf(count === 1 ? 'Iterative.UsageOverrideOne' : 'Iterative.UsageOverrideOther', { count });
+const checkTiers = (count) =>
+  copyOf(count === 1 ? 'Iterative.UsageCheckTierOne' : 'Iterative.UsageCheckTierOther', { count });
 const usageOf = (tierId) =>
   $(`[data-routed-tiers] [data-tier-row="${tierId}"] [data-tier-usage]`)?.textContent.trim();
 const LANDING = '[data-iterative-check-landing] button[aria-haspopup="listbox"]';
@@ -440,7 +353,6 @@ function roleCounts(roots) {
   return counts;
 }
 
-const ITERATIVE_COPY = /session|Landing Outcome|The crafting check is off/i;
 function assertNoIterativeLeak(root, label) {
   for (const node of root.querySelectorAll('*')) {
     for (const { name } of node.attributes) {
@@ -448,7 +360,7 @@ function assertNoIterativeLeak(root, label) {
     }
   }
   assert.ok(!root.querySelector('[data-tier-usage]'), `${label} draws a tier usage`);
-  assert.doesNotMatch(root.textContent, ITERATIVE_COPY, `${label} draws iterative copy`);
+  assert.ok(!root.textContent.includes(`⟦${CHECKS}.Iterative.`), `${label} draws iterative copy`);
 }
 
 const text = (node) => node?.textContent.trim();
@@ -471,97 +383,98 @@ const checkedRadios = (scope) =>
 const assertAriaHidden = (node, label) =>
   assert.ok(Boolean(node.closest('[aria-hidden="true"]')), `${label} is aria-hidden`);
 
+const TIERS = ROUTED.relativeOutcomes.length;
 const ROUTED_FACTS = [
-  ['check', 'Required'],
-  ['outcomes', '3 tiers'],
-  ['results', 'Bound to tiers'],
+  ['check', copyOf('Mode.StateRequired')],
+  ['outcomes', copyOf('Mode.OutcomesTiers', { count: TIERS })],
+  ['results', copyOf('Mode.ResultsTiers')],
 ];
 const SIMPLE_FACTS = [
-  ['check', 'Optional'],
-  ['outcomes', 'Pass or fail'],
-  ['results', 'One result set'],
+  ['check', copyOf('Mode.StateOptional')],
+  ['outcomes', copyOf('Mode.OutcomesPassFail')],
+  ['results', copyOf('Mode.ResultsSingle')],
 ];
 const CALLOUTS = Object.freeze({
-  'routed:roll': ['crafting:routedByCheck', 'Routed by check', ROUTED_FACTS],
-  'simple:roll': ['crafting:simple', 'Simple', SIMPLE_FACTS],
+  'routed:roll': ['crafting:routedByCheck', copyOf('Mode.RoutedByCheck'), ROUTED_FACTS],
+  'simple:roll': ['crafting:simple', copyOf('Mode.Simple'), SIMPLE_FACTS],
   'progressive:roll': [
     'crafting:progressive',
-    'Progressive',
+    copyOf('Mode.Progressive'),
     [
-      ['check', 'Required'],
-      ['outcomes', 'An ordered list'],
-      ['results', 'Spent down the list'],
+      ['check', copyOf('Mode.StateRequired')],
+      ['outcomes', copyOf('Mode.OutcomesOrdered')],
+      ['results', copyOf('Mode.ResultsSpent')],
     ],
   ],
-  'salvageOn:roll': ['salvage:simple', 'Simple', SIMPLE_FACTS],
-  'gatheringOn:roll': ['gathering:routed', 'Routed by check', ROUTED_FACTS],
+  'salvageOn:roll': ['salvage:simple', copyOf('Mode.Simple'), SIMPLE_FACTS],
+  'gatheringOn:roll': ['gathering:routed', copyOf('Mode.RoutedByCheck'), ROUTED_FACTS],
 });
 
 const SECTIONS = Object.freeze([
-  ['roll', 'The roll'],
-  ['outcomes', 'Outcomes'],
-  ['triggers', 'Triggers'],
-  ['modifiers', 'Modifiers'],
-  ['on-failure', 'On failure'],
+  ['roll', copyOf('Sections.Roll')],
+  ['outcomes', copyOf('Sections.Outcomes')],
+  ['triggers', copyOf('Sections.Triggers')],
+  ['modifiers', copyOf('Sections.Modifiers')],
+  ['on-failure', copyOf('Sections.OnFailure')],
 ]);
 const COUNTS_OUTCOMES = /^(routed|gatheringOn):/;
 
 const option = (value, title, description) => ({ value, title, description });
-const TARGET_FIELDSET = [
-  'What the roll is measured against',
+const noun = (key) => copyOf(`RecordNoun.${key}`);
+const targetFieldset = (record, tiered = true) => [
+  copyOf('Evaluation.SourceTitle'),
   [
     option(
       'fixed',
-      'Fixed difficulty',
-      'The same number for every character, set here and per recipe tier.'
+      copyOf('Evaluation.SourceFixed'),
+      tiered
+        ? copyOf('Evaluation.SourceFixedDesc', { owner: record })
+        : copyOf('Evaluation.SourceFixedDescOverride', { record })
     ),
     option(
       'attribute',
-      'Character value',
-      'Read from the crafting character. Difficulty adjusts it rather than replacing it.'
+      copyOf('Evaluation.SourceAttribute'),
+      copyOf('Evaluation.SourceAttributeDesc')
     ),
   ],
 ];
-const dcModeFieldset = (subject) => [
-  'How the number is set',
+const TARGET_LEGEND = copyOf('Evaluation.SourceTitle');
+const dcModeFieldset = (record) => [
+  copyOf('Evaluation.NumberSourceTitle'),
   [
-    option(
-      'static',
-      'Static',
-      `A fixed DC for every ${subject}, with optional named difficulty tiers.`
-    ),
-    option(
-      'dynamic',
-      'Dynamic',
-      `A macro computes the DC from the ingredients, the ${subject} and the actor.`
-    ),
+    option('static', copyOf('Crafting.DcStatic'), copyOf('Crafting.DcStaticDesc', { record })),
+    option('dynamic', copyOf('Crafting.DcDynamic'), copyOf('Crafting.DcDynamicDesc', { record })),
   ],
 ];
 const DIFFICULTY = Object.freeze({
-  'routed:roll': [TARGET_FIELDSET, dcModeFieldset('recipe')],
-  'simple:roll': [TARGET_FIELDSET, dcModeFieldset('recipe')],
-  'salvageOn:roll': [TARGET_FIELDSET],
-  'gatheringOn:roll': [TARGET_FIELDSET, dcModeFieldset('gathering task')],
+  'routed:roll': [targetFieldset(noun('Crafting')), dcModeFieldset(noun('Crafting'))],
+  'simple:roll': [targetFieldset(noun('Crafting')), dcModeFieldset(noun('Crafting'))],
+  'salvageOn:roll': [targetFieldset(noun('Salvage'), false)],
+  'gatheringOn:roll': [targetFieldset(noun('Gathering'), false), dcModeFieldset(noun('Gathering'))],
 });
 
 const ROLL_TOGGLES = [
-  ['Offer a situational bonus', 'true'],
-  ['Also offer disadvantage', 'true'],
+  [copyOf('Evaluation.OfferBonus'), 'true'],
+  [copyOf('Advantage.OfferDisadvantage'), 'true'],
 ];
 const AXES = [
   ['check-evaluation-product', 'sum'],
   ['check-evaluation-direction', 'over'],
   ['advantage-mode', 'keep'],
 ];
-const AXIS_GROUPS = ['What the roll produces', 'Which way is better', 'Advantage and disadvantage'];
+const AXIS_GROUPS = [
+  copyOf('Count.ProductTitle'),
+  copyOf('Evaluation.DirectionTitle'),
+  copyOf('Advantage.ModeTitle'),
+];
 const DIFFICULTY_CHECKED = [
   ['check-target-source', 'fixed'],
   ['check-dc-mode', 'static'],
   ['check-threshold-mode', 'meet'],
 ];
 const ROLL_PANEL = {
-  groups: [...AXIS_GROUPS, 'Comparison'],
-  legends: [TARGET_FIELDSET[0], 'How the number is set'],
+  groups: [...AXIS_GROUPS, copyOf('Crafting.ThresholdComparison')],
+  legends: [TARGET_LEGEND, copyOf('Evaluation.NumberSourceTitle')],
   toggles: ROLL_TOGGLES,
   checked: [...AXES, ...DIFFICULTY_CHECKED],
 };
@@ -569,8 +482,8 @@ const ROLL_PANEL = {
 const PANELS = Object.freeze({
   'routed:roll': ROLL_PANEL,
   'routed:outcomes': {
-    groups: ['Success', 'Success', 'Success'],
-    legends: ['Check type'],
+    groups: Array.from({ length: TIERS }, () => copyOf('Crafting.OutcomeSuccess')),
+    legends: [copyOf('Crafting.TypeTitle')],
     toggles: [],
     checked: [
       ['crafting-check-type', 'relative'],
@@ -582,60 +495,54 @@ const PANELS = Object.freeze({
   'routed:triggers': { groups: [], legends: [], toggles: [], checked: [] },
   'routed:modifiers': {
     groups: [],
-    legends: ['How they combine'],
+    legends: [copyOf('Crafting.ModifierPolicyHeading')],
     toggles: [],
     checked: [['check-modifier-policy-crafting', 'addAll']],
   },
   'simple:roll': ROLL_PANEL,
   'simple:on-failure': {
     groups: [],
-    legends: ['Produce a result on a failed check'],
+    legends: [copyOf('FailureResults.Heading')],
     toggles: [
-      ['Consume ingredients on a failed check', 'true'],
-      ['Break tools on a failed check', 'false'],
+      [copyOf('Crafting.ConsumeIngredientsOnFail'), 'true'],
+      [copyOf('Crafting.BreakToolsOnFail'), 'false'],
     ],
     checked: [['checks-crafting-failure-result-policy', 'perRecord']],
   },
   'progressive:roll': { groups: AXIS_GROUPS, legends: [], toggles: ROLL_TOGGLES, checked: AXES },
   'progressive:outcomes': {
     groups: [],
-    legends: ['Award mode'],
+    legends: [copyOf('Crafting.AwardModeTitle')],
     toggles: [],
     checked: [['crafting-progressive-award-mode', 'equal']],
   },
   'salvageOn:roll': {
     ...ROLL_PANEL,
-    legends: [TARGET_FIELDSET[0]],
+    legends: [TARGET_LEGEND],
     checked: [...AXES, ['check-target-source', 'fixed'], ['check-threshold-mode', 'meet']],
   },
   'gatheringOn:roll': ROLL_PANEL,
 });
 
-const ATTEMPT_FORMULA =
-  'Rolled once per attempt. Modifiers from the Modifiers tab are applied by the check; they never appear in the formula.';
+const ATTEMPT_FORMULA = copyOf('Crafting.FormulaLead');
 const FORMULA_DESCRIPTIONS = Object.freeze({
   'routed:roll': ATTEMPT_FORMULA,
   'simple:roll': ATTEMPT_FORMULA,
-  'progressive:roll':
-    'Resolves to a numeric value, not a pass or fail. Modifiers from the Modifiers tab are applied by the check; they never appear in the formula.',
+  'progressive:roll': copyOf('Crafting.ProgressiveLead'),
   'salvageOn:roll': ATTEMPT_FORMULA,
   'gatheringOn:roll': ATTEMPT_FORMULA,
 });
 
-const ROLL_LEDE =
-  'How this system turns an attempt into a result — the formula that is rolled and the difficulty it is measured against. Any modifier set on the Modifiers section is added to this roll automatically; it does not appear in the formula.';
+const ROLL_LEDE = copyOf('Sections.RollLead');
 const PANE_LEDES = Object.freeze({
   'routed:roll': ROLL_LEDE,
-  'routed:outcomes':
-    'What each result of the roll produces. A record binds its result sets to the tiers set here.',
-  'routed:triggers':
-    'Conditions that override what the roll would otherwise produce. Each one watches a die group, the roll total or the applied modifier.',
-  'routed:modifiers':
-    'Named character values that are added to the roll automatically, whenever the crafter has them. Nothing needs to be written into the formula.',
+  'routed:outcomes': copyOf('Sections.OutcomesLeadRouted'),
+  'routed:triggers': copyOf('Sections.TriggersLead'),
+  'routed:modifiers': copyOf('Sections.ModifiersLead'),
   'simple:roll': ROLL_LEDE,
-  'simple:on-failure': 'What a failed check costs the character.',
+  'simple:on-failure': copyOf('Sections.OnFailureLead'),
   'progressive:roll': ROLL_LEDE,
-  'progressive:outcomes': 'How the rolled value is spent down an ordered list of results.',
+  'progressive:outcomes': copyOf('Sections.OutcomesLeadProgressive'),
   'salvageOn:roll': ROLL_LEDE,
   'gatheringOn:roll': ROLL_LEDE,
 });
@@ -648,11 +555,13 @@ const TOGGLED_OFF = [
   'salvageOff:roll',
   'gatheringOff:roll',
 ];
-const SIMPLE_OFF_HEADING = 'This activity needs no check';
-const SIMPLE_OFF_BODY =
-  'This system can roll a check here, but it is switched off. Every attempt that meets its requirements succeeds outright — no formula, no DC, no failure policy.';
+const SIMPLE_OFF_HEADING = copyOf('Off.Title');
+const SIMPLE_OFF_BODY = copyOf('Off.Lead');
 const DOCS = 'https://mistersilver-uk.github.io/fabricate';
-const STEPPER = ['FABRICATE.Common.Stepper.Decrease', 'FABRICATE.Common.Stepper.Increase'];
+const stepper = (label) => [
+  rendered('FABRICATE.Common.Stepper.Decrease', { label }),
+  rendered('FABRICATE.Common.Stepper.Increase', { label }),
+];
 const stepperNames = (input) =>
   [
     input.parentElement.querySelector('[data-stepper-decrement]'),
@@ -698,6 +607,7 @@ describe('Checks › Crafting, iterative', () => {
   before(async () => {
     View = await managerComponent(VIEW);
     ({ createChecksRouteModel } = await managerModule(MODEL));
+    restoreI18n = installKeyedI18n({ fillSlots: true });
   });
 
   afterEach(async () => {
@@ -705,7 +615,10 @@ describe('Checks › Crafting, iterative', () => {
     await new Promise((resolve) => setImmediate(resolve));
   });
 
-  after(disposeManagerSuite);
+  after(() => {
+    restoreI18n();
+    return disposeManagerSuite();
+  });
 
   it('draws each routed, simple and progressive screen and off pane with its regions, roles and editors, and none of the iterative branch', async () => {
     const seen = [];
@@ -743,7 +656,7 @@ describe('Checks › Crafting, iterative', () => {
     await visit(Object.keys(PRESENT), (key, section) => {
       const strip = $(REGIONS.sections);
       assert.equal(strip.getAttribute('role'), 'tablist');
-      assert.equal(strip.getAttribute('aria-label'), 'Checks sections');
+      assert.equal(strip.getAttribute('aria-label'), copyOf('Tabs.Label'));
       const order = OFF_SCREENS.includes(key) ? SECTIONS.slice(0, 1) : SECTIONS;
       const tabs = [...strip.querySelectorAll('[data-checks-section-button]')];
       assert.deepEqual(
@@ -767,25 +680,42 @@ describe('Checks › Crafting, iterative', () => {
       const counted = COUNTS_OUTCOMES.test(key);
       assert.equal(
         outcomes?.getAttribute('aria-label') ?? null,
-        counted ? 'Outcomes, 3 outcomes' : null
+        counted
+          ? `${copyOf('Sections.Outcomes')}, ${rendered(
+              'FABRICATE.Admin.Manager.TabCounts.OutcomesOther',
+              { count: TIERS }
+            )}`
+          : null
       );
       assert.equal(
         text(strip.querySelector('[data-checks-section-count="outcomes"]')),
-        counted ? '3' : undefined
+        counted ? String(TIERS) : undefined
       );
     });
+  });
+
+  it('counts a single outcome tier on the Outcomes tab in its singular form', async () => {
+    const only = ROUTED.relativeOutcomes.find(({ success }) => success);
+    await mountView({
+      activity: 'crafting',
+      ...NON_ITERATIVE.routed.props,
+      craftingCheck: { ...ROUTED, relativeOutcomes: [only] },
+    });
+    const tab = $('[data-checks-section-button="outcomes"]');
+    assert.equal(
+      tab.getAttribute('aria-label'),
+      `${copyOf('Sections.Outcomes')}, ${rendered('FABRICATE.Admin.Manager.TabCounts.OutcomesOne', { count: 1 })}`
+    );
+    assert.equal(text($('[data-checks-section-count="outcomes"]')), '1');
   });
 
   it('lists the recipe difficulty tiers as named, stepped and reorderable rows', async () => {
     await visit(['routed:roll'], () => {
       const tiers = $(REGIONS.tiers);
-      assert.equal(text(tiers.querySelector('h3')), 'Recipe difficulty tiers');
-      assert.equal(
-        text(tiers.querySelector(':scope h3 + p')),
-        'A recipe picks one of these; its DC anchors the outcome bands on the Outcomes section.'
-      );
+      assert.equal(text(tiers.querySelector('h3')), copyOf('Crafting.TiersTitle'));
+      assert.equal(text(tiers.querySelector(':scope h3 + p')), copyOf('Crafting.TiersLeadBands'));
       const list = tiers.querySelector('[role="list"]');
-      assert.equal(list.getAttribute('aria-label'), 'Recipe difficulty tiers');
+      assert.equal(list.getAttribute('aria-label'), copyOf('Crafting.TiersTitle'));
       const rows = [...list.querySelectorAll('[data-tier-row]')];
       assert.deepEqual(
         rows.map((row) => [
@@ -798,31 +728,42 @@ describe('Checks › Crafting, iterative', () => {
         ]
       );
       for (const [index, row] of rows.entries()) {
-        const tier = ['Delicate', 'Rough'][index];
-        assert.equal(row.querySelector('[data-tier-name]').getAttribute('aria-label'), 'Name');
+        const tier = [DELICATE, ROUGH][index];
+        assert.equal(
+          row.querySelector('[data-tier-name]').getAttribute('aria-label'),
+          copyOf('Crafting.TierName')
+        );
         const dc = row.querySelector('[data-tier-dc]');
-        assert.equal(dc.getAttribute('aria-label'), 'DC');
+        assert.equal(dc.getAttribute('aria-label'), copyOf('Crafting.TierDc'));
         assert.equal(dc.type, 'number');
         assert.equal(dc.getAttribute('min'), '0', 'a tier DC never steps below zero');
-        assert.deepEqual(stepperNames(dc), STEPPER);
-        const unit = [...row.querySelectorAll('span')].find((span) => text(span) === 'DC');
+        assert.deepEqual(stepperNames(dc), stepper(copyOf('Crafting.TierDc')));
+        const unit = [...row.querySelectorAll('span')].find(
+          (span) => text(span) === copyOf('Crafting.TierDc')
+        );
         assert.equal(unit.getAttribute('aria-hidden'), 'true', 'the DC unit is silent');
         assert.equal(
           row.querySelector('[data-sortable-grip]').getAttribute('aria-label'),
-          `Reorder ${tier} — use the up and down arrow keys`
+          rendered('FABRICATE.Common.SortableList.Reorder', { name: tier })
         );
         const up = row.querySelector('[data-sortable-move="up"]');
         const down = row.querySelector('[data-sortable-move="down"]');
-        assert.equal(up.getAttribute('aria-label'), `Move ${tier} up`);
-        assert.equal(down.getAttribute('aria-label'), `Move ${tier} down`);
+        assert.equal(
+          up.getAttribute('aria-label'),
+          rendered('FABRICATE.Common.SortableList.MoveUp', { name: tier })
+        );
+        assert.equal(
+          down.getAttribute('aria-label'),
+          rendered('FABRICATE.Common.SortableList.MoveDown', { name: tier })
+        );
         assert.equal(
           row.querySelector('[data-remove-tier]').getAttribute('aria-label'),
-          `Remove ${tier}`
+          rendered('FABRICATE.Common.SortableList.Remove', { name: tier })
         );
         assert.equal(up.disabled, index === 0, `${tier} up`);
         assert.equal(down.disabled, index === rows.length - 1, `${tier} down`);
       }
-      assert.equal(text(tiers.querySelector('[data-add-tier]')), 'Add difficulty tier');
+      assert.equal(text(tiers.querySelector('[data-add-tier]')), copyOf('Crafting.AddTier'));
       assert.ok(Boolean(tiers.querySelector('[aria-live="polite"]')), 'a polite status');
     });
   });
@@ -830,28 +771,27 @@ describe('Checks › Crafting, iterative', () => {
   it('sets the difficulty in radio-card fieldsets, a Base DC stepper and a Comparison radiogroup', async () => {
     await visit(Object.keys(DIFFICULTY), (key) => {
       const card = $(REGIONS.difficulty);
-      assert.equal(text(card.querySelector('h3')), 'Difficulty');
-      assert.equal(
-        text(card.querySelector(':scope h3 + p')),
-        'The number the roll is measured against, and where that number comes from.'
-      );
+      assert.equal(text(card.querySelector('h3')), copyOf('Crafting.DifficultyTitle'));
+      assert.equal(text(card.querySelector(':scope h3 + p')), copyOf('Crafting.DifficultyLead'));
       assert.deepEqual(fieldsets(card), DIFFICULTY[key], key);
       const checked = checkedRadios(card).map(([, value]) => value);
       assert.deepEqual(checked, [...DIFFICULTY[key].map(([, [first]]) => first.value), 'meet']);
       const base = card.querySelector('[data-check-dc]');
-      assert.equal(base.getAttribute('aria-label'), 'Base DC');
+      assert.equal(base.getAttribute('aria-label'), copyOf('Crafting.BaseDc'));
       assert.equal(base.type, 'number');
       assert.equal(base.getAttribute('min'), '0', 'the Base DC never steps below zero');
-      assert.deepEqual(stepperNames(base), STEPPER);
-      const comparison = card.querySelector('[role="radiogroup"][aria-label="Comparison"]');
+      assert.deepEqual(stepperNames(base), stepper(copyOf('Crafting.BaseDc')));
+      const comparison = card.querySelector(
+        `[role="radiogroup"][aria-label="${copyOf('Crafting.ThresholdComparison')}"]`
+      );
       assert.deepEqual(
         [...comparison.querySelectorAll('label')].map((label) => [
           label.querySelector('input').value,
           text(label),
         ]),
         [
-          ['meet', 'Meet or exceed'],
-          ['exceed', 'Strictly exceed'],
+          ['meet', copyOf('Crafting.ThresholdMeet')],
+          ['exceed', copyOf('Crafting.ThresholdExceed')],
         ]
       );
     });
@@ -860,28 +800,36 @@ describe('Checks › Crafting, iterative', () => {
   it('draws the outcome bands as a previewed strip of two sliders over a list of tiers', async () => {
     await visit(['routed:outcomes'], () => {
       const bands = $(REGIONS.bands);
-      assert.equal(text(bands.querySelector('h3')), 'Outcome bands');
-      assert.equal(
-        text(bands.querySelector(':scope h3 + p')),
-        'Transition points between the tiers below. Anything under the first band or over the last clamps into the end band.'
-      );
+      assert.equal(text(bands.querySelector('h3')), copyOf('Crafting.BandsTitle'));
+      assert.equal(text(bands.querySelector(':scope h3 + p')), copyOf('Crafting.BandsLead'));
       const preview = bands.querySelector(':scope [data-preview-against] [role="combobox"]');
       assert.equal(preview.getAttribute('aria-haspopup'), 'listbox');
       assert.equal(preview.getAttribute('aria-expanded'), 'false');
-      assert.deepEqual(referenced(preview, 'aria-labelledby').map(text), ['Preview against']);
-      assert.equal(text(preview), 'Default · DC 12');
+      assert.deepEqual(referenced(preview, 'aria-labelledby').map(text), [
+        copyOf('Crafting.PreviewAgainst'),
+      ]);
+      assert.equal(
+        text(preview),
+        `${copyOf('PreviewAs.DefaultRecord')} · ${copyOf('Crafting.TierDc')} ${ROUTED.dc}`
+      );
       const strip = bands.querySelector('[data-band-strip-track]');
       assert.equal(strip.getAttribute('role'), 'group');
-      assert.equal(strip.getAttribute('aria-label'), 'Outcome bands — Default');
+      assert.equal(
+        strip.getAttribute('aria-label'),
+        rendered('FABRICATE.Common.RangeBar.LabelWithRecord', {
+          label: copyOf('Crafting.BandsTitle'),
+          record: copyOf('PreviewAs.DefaultRecord'),
+        })
+      );
       assert.deepEqual(
         [...strip.querySelectorAll('[data-band-strip-band]')].map((band) => [
           band.dataset.bandStripBand,
           text(band),
         ]),
         [
-          ['failure', 'Failure'],
-          ['success', 'Success'],
-          ['great', 'Great Success'],
+          ['failure', FAILURE],
+          ['success', SUCCESS],
+          ['great', GREAT],
         ]
       );
       const SLIDER = [
@@ -891,23 +839,29 @@ describe('Checks › Crafting, iterative', () => {
         'aria-valuemax',
         'aria-valuetext',
       ];
+      const against = (value, offset) =>
+        rendered('FABRICATE.Common.RangeBar.RelativeValueTextAgainst', {
+          offset,
+          record: copyOf('PreviewAs.DefaultRecord'),
+          value,
+        });
       const sliders = [...bands.querySelectorAll('[role="slider"]')];
       assert.deepEqual(
         sliders.map((slider) => SLIDER.map((name) => slider.getAttribute(name))),
         [
           [
-            'Threshold between Failure and Success',
+            copyOf('Crafting.BandsBoundary', { from: FAILURE, to: SUCCESS }),
             '12',
             '-86',
             '21',
-            '12 — DC +0 against Default',
+            against('12', '+0'),
           ],
           [
-            'Threshold between Success and Great Success',
+            copyOf('Crafting.BandsBoundary', { from: SUCCESS, to: GREAT }),
             '22',
             '13',
             '31',
-            '22 — DC +10 against Default',
+            against('22', '+10'),
           ],
         ]
       );
@@ -919,17 +873,20 @@ describe('Checks › Crafting, iterative', () => {
       assertAriaHidden(bands.querySelector('.fab-band-strip-ticks'), 'the ticks');
       assert.equal(
         text(bands.querySelector('[data-outcome-band-strip-hint]')),
-        'Drag or arrow-key a band edge to move its threshold, or type the numbers below. The numbers are the authority.'
+        copyOf('Crafting.BandsHint')
       );
       const list = bands.querySelector('[role="list"]');
-      assert.equal(list.getAttribute('aria-label'), 'Outcome tiers');
+      assert.equal(list.getAttribute('aria-label'), copyOf('Crafting.OutcomesTitle'));
       const rows = [...list.querySelectorAll('[role="listitem"]')];
       const drawn = rows.map((row) => {
         const dc = row.querySelector('[role="spinbutton"]');
         const success = row.querySelector('[role="radiogroup"]');
-        assert.equal(row.querySelector('[data-outcome-name]').getAttribute('aria-label'), 'Name');
-        assert.deepEqual(stepperNames(dc), STEPPER);
-        assert.equal(success.getAttribute('aria-label'), 'Success');
+        assert.equal(
+          row.querySelector('[data-outcome-name]').getAttribute('aria-label'),
+          copyOf('Crafting.OutcomeName')
+        );
+        assert.deepEqual(stepperNames(dc), stepper(copyOf('Crafting.OutcomeDc')));
+        assert.equal(success.getAttribute('aria-label'), copyOf('Crafting.OutcomeSuccess'));
         assert.ok(Boolean(row.querySelector('[data-remove-outcome]')), 'a remove button');
         assertAriaHidden(row.querySelector('[data-outcome-swatch]'), 'the swatch');
         return [
@@ -941,9 +898,9 @@ describe('Checks › Crafting, iterative', () => {
         ];
       });
       assert.deepEqual(drawn, [
-        ['failure', 'DC ±', '-99', '−99', ['failure']],
-        ['success', 'DC ±', '0', '0', ['success']],
-        ['great', 'DC ±', '10', '+10', ['success']],
+        ['failure', copyOf('Crafting.OutcomeDc'), '-99', '−99', ['failure']],
+        ['success', copyOf('Crafting.OutcomeDc'), '0', '0', ['success']],
+        ['great', copyOf('Crafting.OutcomeDc'), '10', '+10', ['success']],
       ]);
     });
   });
@@ -1003,40 +960,46 @@ describe('Checks › Crafting, iterative', () => {
     await visit(Object.keys(FORMULA_DESCRIPTIONS), (key) => {
       const panel = $(REGIONS.panel);
       const card = panel.querySelector('[data-roll-formula-card]');
-      assert.equal(text(card.querySelector('h3')), 'Formula');
+      assert.equal(text(card.querySelector('h3')), copyOf('Crafting.FormulaTitle'));
       assert.equal(text(card.querySelector(':scope h3 + p')), FORMULA_DESCRIPTIONS[key], key);
       const formula = panel.querySelector('[data-check-roll-formula]');
-      assert.equal(formula.getAttribute('aria-label'), 'Formula');
+      assert.equal(formula.getAttribute('aria-label'), copyOf('Crafting.FormulaLabel'));
       const [average] = referenced(formula, 'aria-describedby');
       assert.ok(average.hasAttribute('data-check-formula-average'), 'it reads the average');
       assert.equal(
         panel.querySelector('[data-check-product]').getAttribute('aria-label'),
-        'What the roll produces'
+        copyOf('Count.ProductTitle')
       );
       assert.equal(
         panel.querySelector('[data-check-direction]').getAttribute('aria-label'),
-        'Which way is better'
+        copyOf('Evaluation.DirectionTitle')
       );
       assert.ok(
-        Boolean(panel.querySelector('[role="group"][aria-label="Add a term to this formula"]'))
+        Boolean(
+          panel.querySelector(
+            `[role="group"][aria-label="${copyOf('Crafting.FormulaTokensLabel')}"]`
+          )
+        )
       );
       const prompt = panel.querySelector('[data-check-prompt-options]');
       assert.equal(prompt.getAttribute('role'), 'group');
-      assert.deepEqual(referenced(prompt, 'aria-labelledby').map(text), ['In the roll prompt']);
+      assert.deepEqual(referenced(prompt, 'aria-labelledby').map(text), [
+        copyOf('Evaluation.PromptTitle'),
+      ]);
       assert.equal(
         prompt.querySelector('[data-check-advantage-mode]').getAttribute('aria-label'),
-        'Advantage and disadvantage'
+        copyOf('Advantage.ModeTitle')
       );
       const dice = prompt.querySelector('[role="spinbutton"]');
       assert.deepEqual(
         ['aria-label', 'aria-valuemin', 'aria-valuemax', 'aria-valuenow', 'aria-valuetext'].map(
           (name) => dice.getAttribute(name)
         ),
-        ['Dice rolled for d20', '1', '4', '1', '2d20']
+        [copyOf('Advantage.KeepLabel', { die: 'd20' }), '1', '4', '1', '2d20']
       );
       assert.deepEqual(stepperNames(dice), [
-        'Decrease dice rolled with advantage',
-        'Increase dice rolled with advantage',
+        copyOf('Advantage.KeepDecrease'),
+        copyOf('Advantage.KeepIncrease'),
       ]);
       assert.equal(dice.parentElement.querySelector('[data-stepper-decrement]').disabled, true);
       assert.equal(dice.parentElement.querySelector('[data-stepper-increment]').disabled, false);
@@ -1056,14 +1019,14 @@ describe('Checks › Crafting, iterative', () => {
         assert.deepEqual(cards(panel), ['addAll', 'highest', 'bySubject', 'playerPicks']);
         assert.equal(
           text(panel.querySelector('[role="note"]')),
-          'These are defined once for the whole world, in system settings — this check only decides which of them apply and how.'
+          copyOf('Crafting.ModifierLibraryNote')
         );
       },
       'simple:on-failure': (panel) => {
         assert.deepEqual(cards(panel), ['never', 'perRecord', 'always']);
         const [, breakTools] = panel.querySelectorAll('button[aria-pressed]');
         assert.deepEqual(referenced(breakTools, 'aria-describedby').map(text), [
-          'Required tools break when the crafting check fails. Off by default.',
+          copyOf('Crafting.BreakToolsOnFailDesc'),
         ]);
       },
       'routed:triggers': (panel) => {
@@ -1085,7 +1048,7 @@ describe('Checks › Crafting, iterative', () => {
       const turnOn = off.querySelector('[data-checks-turn-on]');
       assert.equal(turnOn.tagName, 'BUTTON', `${key} offers to turn the check on`);
       assert.equal(turnOn.getAttribute('type'), 'button');
-      assert.equal(text(turnOn), 'Turn this check on');
+      assert.equal(text(turnOn), copyOf('Off.TurnOn'));
       assertAriaHidden(turnOn.querySelector('i'), 'the power icon');
       assertAriaHidden(off.querySelector(':scope [data-checks-off-empty] i'), 'the dice icon');
     });
@@ -1102,11 +1065,11 @@ describe('Checks › Crafting, iterative', () => {
           assert.equal(lock.getAttribute('role'), 'img');
           assert.equal(
             lock.getAttribute('aria-label'),
-            'Check is on — locked by the resolution mode'
+            `${copyOf('Active.LockedOn')} — ${copyOf('Active.LockedSuffix')}`
           );
           assert.equal(
             text(card.querySelector('[data-checks-active-required]')),
-            'The current resolution mode requires this check, so it cannot be turned off here.'
+            copyOf('Active.RequiredHint')
           );
           assertAriaHidden(lock.querySelector('i'), 'the lock');
           assertAriaHidden(lock.querySelector('.manager-status-toggle-track'), 'the track');
@@ -1118,11 +1081,8 @@ describe('Checks › Crafting, iterative', () => {
         const toggle = card.querySelector('[data-checks-active-toggle]');
         assert.equal(toggle.tagName, 'BUTTON');
         assert.equal(toggle.getAttribute('aria-pressed'), String(on), key);
-        assert.equal(text(toggle), on ? 'Check is on' : 'Check is off');
-        assert.equal(
-          text(card.querySelector('p')),
-          'Turn this check on to require a roll for the activity, or off to resolve it without one.'
-        );
+        assert.equal(text(toggle), copyOf(on ? 'Active.LockedOn' : 'Active.LockedOff'));
+        assert.equal(text(card.querySelector('p')), copyOf('Active.OptionalHint'));
       }
     );
   });
@@ -1136,8 +1096,8 @@ describe('Checks › Crafting, iterative', () => {
         text(link),
       ]);
       assert.deepEqual(links, [
-        [`${DOCS}/checks/${activityOf(key)}`, '_blank', 'noreferrer', 'Documentation'],
-        [`${DOCS}/help/quickstart`, '_blank', 'noreferrer', 'Quickstart'],
+        [`${DOCS}/checks/${activityOf(key)}`, '_blank', 'noreferrer', copyOf('Documentation')],
+        [`${DOCS}/help/quickstart`, '_blank', 'noreferrer', copyOf('Quickstart')],
       ]);
     });
   });
@@ -1146,22 +1106,22 @@ describe('Checks › Crafting, iterative', () => {
     installFixedFaceRoll(15);
     try {
       await mountView({ activity: 'crafting', ...NON_ITERATIVE.routed.props });
-      assert.match(
-        $('[data-checks-pane-head="roll"] .manager-checks-pane-lead').textContent,
-        /^How this system turns an attempt into a result — /
+      assert.equal(
+        $('[data-checks-pane-head="roll"] .manager-checks-pane-lead').textContent.trim(),
+        ROLL_LEDE
       );
-      assert.match(
-        $('[data-roll-formula-card] .manager-checks-card-description').textContent,
-        /^Rolled once per attempt./
+      assert.equal(
+        $('[data-roll-formula-card] .manager-checks-card-description').textContent.trim(),
+        ATTEMPT_FORMULA
       );
       assert.equal(
         $('[data-checks-simulator-state="pre-roll"]').textContent.trim(),
-        'Roll a test check to see exactly which outcome a recipe lands on and what it costs the character.'
+        copyOf('Simulator.WaitingHint', { record: noun('Crafting') })
       );
       await press('[data-checks-simulator-roll]');
       assert.equal(
         $('[data-checks-simulator-band-detail]').textContent.trim(),
-        'Counts as a success · result set bound to this tier'
+        copyOf('Simulator.CountsSuccess')
       );
       assert.deepEqual(
         [...target.querySelectorAll('[data-checks-simulator-fact]')].map(
@@ -1186,43 +1146,39 @@ describe('Checks › Crafting, iterative', () => {
       ),
       'the sections frame’s hook holds only once On failure is gone'
     );
-    assert.match(
-      $('[data-checks-pane-head="roll"] .manager-checks-pane-lead').textContent,
-      /^How this system turns a session into a result — /
+    assert.equal(
+      $('[data-checks-pane-head="roll"] .manager-checks-pane-lead').textContent.trim(),
+      copyOf('Iterative.RollLead')
     );
     assert.equal(
       $('[data-roll-formula-card] .manager-checks-card-description').textContent.trim(),
-      'Rolled once per session by any action that rolls the check.'
+      copyOf('Iterative.FormulaLead')
     );
     const facts = [...target.querySelectorAll('[data-checks-mode-fact]')].map((fact) => [
       fact.dataset.checksModeFact,
       fact.querySelector('b').textContent.trim(),
     ]);
     assert.deepEqual(facts, [
-      ['check', 'Optional'],
-      ['outcomes', '3 tiers'],
-      ['difficulty', 'Per action'],
+      ['check', copyOf('Mode.StateOptional')],
+      ['outcomes', copyOf('Mode.OutcomesTiers', { count: TIERS })],
+      ['difficulty', copyOf('Mode.StatePerAction')],
     ]);
-    assert.match(
-      $('[data-checks-mode-callout="crafting:iterative"]').textContent,
-      /Actions that roll the check roll it once per session\. The outcome decides/
+    assert.ok(
+      mentions(
+        $('[data-checks-mode-callout="crafting:iterative"]').textContent,
+        `${CHECKS}.Mode.IterativeBody`
+      )
     );
     const tiers = $('[data-routed-tiers]');
-    assert.equal(tiers.querySelector('h3').textContent.trim(), 'Action difficulty tiers');
-    assert.match(tiers.textContent, /its DC replaces the base above\. A recipe can override/);
+    assert.equal(tiers.querySelector('h3').textContent.trim(), copyOf('Iterative.TiersTitle'));
+    assert.ok(mentions(tiers.textContent, `${CHECKS}.Iterative.TiersLead`));
     const difficulty = $('[data-check-difficulty-card]').textContent;
-    assert.match(
-      difficulty,
-      /Each action is measured against the base, or against the difficulty tier it picks\./
-    );
-    assert.match(difficulty, /A fixed DC for every action, with optional named difficulty tiers\./);
-    assert.match(difficulty, /set here and per action tier\./);
-    assert.equal(
-      usageOf('delicate'),
-      `Used by ${andList(['Stoke the forge', '1 recipe Check tier'])}`
-    );
-    assert.equal(usageOf('rough'), 'Used by 2 recipe overrides');
-    assert.equal(usageOf('solo'), 'Used by 1 recipe Check tier', 'a Check tier alone uses a tier');
+    assert.ok(difficulty.includes(copyOf('Iterative.DifficultyLead')));
+    assert.ok(difficulty.includes(copyOf('Crafting.DcStaticDesc', { record: noun('Action') })));
+    assert.ok(difficulty.includes(copyOf('Evaluation.SourceFixedDesc', { owner: noun('Action') })));
+    assert.equal(usageOf('delicate'), usedBy(STOKE, checkTiers(1)));
+    assert.equal(usageOf('rough'), usedBy(overrideUse(2)));
+    assert.equal(usageOf('solo'), usedBy(checkTiers(1)), 'a Check tier alone uses a tier');
     const usage = $('[data-tier-row="delicate"] [data-tier-usage]');
     assert.equal(usage.getAttribute('title'), usageOf('delicate'), 'the truncated text is titled');
   });
@@ -1231,17 +1187,14 @@ describe('Checks › Crafting, iterative', () => {
     await open();
     await openSection('outcomes');
     const lede = $('[data-checks-pane-head="outcomes"] .manager-checks-pane-lead').textContent;
-    assert.equal(
-      lede.trim(),
-      'What each result of the roll means. The outcome decides which of an action’s effects apply.'
+    assert.equal(lede.trim(), copyOf('Iterative.OutcomesLead'));
+    assert.ok(!mentions(lede, `${CHECKS}.Sections.OutcomesLeadRouted`));
+    assert.ok(
+      target.textContent.includes(
+        copyOf('Iterative.TypeFixedDesc', { records: noun('ActionPlural') })
+      )
     );
-    assert.doesNotMatch(lede, /record|result sets/);
-    const fixed = target.textContent.match(/Bands are absolute roll values[^.]*\.[^.]*\./)?.[0];
-    assert.equal(
-      fixed,
-      'Bands are absolute roll values and never move — 13 to 17 is always Good. Actions carry no DC at all; the outcome decides which of their effects apply.'
-    );
-    assert.doesNotMatch(target.textContent, /route their result sets/);
+    assert.ok(!mentions(target.textContent, `${CHECKS}.Crafting.TypeFixedDesc`));
   });
 
   it('keeps the routed Outcomes lede and Fixed type on their result-set words', async () => {
@@ -1249,29 +1202,42 @@ describe('Checks › Crafting, iterative', () => {
     await openSection('outcomes');
     assert.equal(
       $('[data-checks-pane-head="outcomes"] .manager-checks-pane-lead').textContent.trim(),
-      'What each result of the roll produces. A record binds its result sets to the tiers set here.'
+      copyOf('Sections.OutcomesLeadRouted')
     );
-    assert.match(
-      target.textContent,
-      /Recipes carry no DC at all; they only route their result sets to these tiers\./
+    assert.ok(
+      target.textContent.includes(
+        copyOf('Crafting.TypeFixedDesc', { records: noun('CraftingPlural') })
+      )
     );
+    assert.ok(!mentions(target.textContent, `${CHECKS}.Iterative.TypeFixedDesc`));
   });
 
   it('names all three uses of a tier, and a tier nothing names', async () => {
     await open({
       actions: [
         ...ACTIONS,
-        action('anneal', 'Anneal', { check: 'roll', difficulty: { tierId: 'rough' } }),
+        action('anneal', ANNEAL, { check: 'roll', difficulty: { tierId: 'rough' } }),
       ],
       recipes: [...RECIPES, { id: 'nail', checkTierId: 'rough', iterative: {} }],
     });
-    assert.equal(
-      usageOf('rough'),
-      `Used by ${andList(['Anneal', '2 recipe overrides', '1 recipe Check tier'])}`
-    );
+    assert.equal(usageOf('rough'), usedBy(ANNEAL, overrideUse(2), checkTiers(1)));
     await press('[data-routed-tiers] [data-add-tier]');
     const added = [...target.querySelectorAll(':scope [data-routed-tiers] [data-tier-row]')].at(-1);
-    assert.equal(added.querySelector('[data-tier-usage]').textContent.trim(), 'Not used yet');
+    assert.equal(
+      added.querySelector('[data-tier-usage]').textContent.trim(),
+      copyOf('Iterative.NotUsed')
+    );
+  });
+
+  it('counts a tier’s single override and its several recipe Check tiers on their own forms', async () => {
+    await open({
+      recipes: [
+        RECIPES[0],
+        { id: 'nail', checkTierId: 'rough', iterative: {} },
+        { id: 'tack', checkTierId: 'rough', iterative: {} },
+      ],
+    });
+    assert.equal(usageOf('rough'), usedBy(overrideUse(1), checkTiers(2)));
   });
 
   it('adds, renames, reorders and removes a tier in the draft, and saves it with the check', async () => {
@@ -1279,22 +1245,22 @@ describe('Checks › Crafting, iterative', () => {
     await press('[data-routed-tiers] [data-add-tier]');
     const rows = () => [...target.querySelectorAll(':scope [data-routed-tiers] [data-tier-row]')];
     const name = rows().at(-1).querySelector('[data-tier-name]');
-    name.value = 'Brutal';
+    name.value = BRUTAL;
     name.dispatchEvent(new Event('input', { bubbles: true }));
     await settle();
-    assert.equal(route.checkRoutedDraft.tiers.at(-1).name, 'Brutal');
+    assert.equal(route.checkRoutedDraft.tiers.at(-1).name, BRUTAL);
     const moveUp = rows().at(-1).querySelector('[data-sortable-move="up"]');
     assert.ok(Boolean(moveUp), 'the row offers the shared rocker');
     moveUp.click();
     await settle();
     assert.deepEqual(
       route.checkRoutedDraft.tiers.map((tier) => tier.name),
-      ['Delicate', 'Rough', 'Brutal', 'Solo']
+      [DELICATE, ROUGH, BRUTAL, SOLO]
     );
     await press('[data-tier-row="rough"] [data-remove-tier]');
     assert.deepEqual(
       route.checkRoutedDraft.tiers.map((tier) => tier.name),
-      ['Delicate', 'Brutal', 'Solo']
+      [DELICATE, BRUTAL, SOLO]
     );
     assert.equal(route.checksDirty, true);
     assert.equal(calls.saves.length, 0, 'nothing is written before Save checks');
@@ -1309,14 +1275,15 @@ describe('Checks › Crafting, iterative', () => {
   it('stages the switch in the library, never craftingCheck.enabled, and saves it once', async () => {
     const { route, calls, live } = await open();
     assert.ok(!$('[data-checks-off]'));
-    assert.match($('[data-checks-active]').textContent, /against their own difficulty\./);
+    assert.ok(mentions($('[data-checks-active]').textContent, `${CHECKS}.Iterative.SwitchOnHint`));
     await press('[data-checks-active-toggle]');
     const off = $('[data-checks-panel="crafting"][data-checks-off][data-iterative-check-off]');
     assert.ok(Boolean(off), 'an off check collapses to the shared off pane');
-    assert.match(off.textContent, /The crafting check is off/);
-    assert.match(off.textContent, /Difficulty tiers and outcome tiers are kept/);
+    assert.ok(mentions(off.textContent, `${CHECKS}.Iterative.OffPaneTitle`));
+    assert.ok(mentions(off.textContent, `${CHECKS}.Iterative.OffPaneHint`));
     assert.deepEqual(sectionIds(), ['roll'], 'and to one section');
-    assert.match($('[data-checks-active]').textContent, /succeeds at the outcome below, with no/);
+    assert.ok(mentions($('[data-checks-active]').textContent, `${CHECKS}.Iterative.SwitchOffHint`));
+    assert.ok(!mentions($('[data-checks-active]').textContent, `${CHECKS}.Iterative.SwitchOnHint`));
     assert.equal(route.checksDirty, true);
     await press('[data-checks-turn-on]');
     assert.ok(!$('[data-checks-off]'), 'the off pane turns the check back on');
@@ -1335,20 +1302,20 @@ describe('Checks › Crafting, iterative', () => {
     const { route, calls } = await open();
     const trigger = () => $(LANDING);
     assert.equal(trigger().disabled, true, 'the landing is disabled while the check is on');
-    assert.equal(selectTriggerText(target, LANDING), 'Success', 'the least demanding success');
+    assert.equal(selectTriggerText(target, LANDING), SUCCESS, 'the least demanding success');
     await press('[data-checks-active-toggle]');
     assert.equal(trigger().disabled, false);
-    assert.deepEqual(selectOptionLabels(target, LANDING), ['Success', 'Great Success']);
+    assert.deepEqual(selectOptionLabels(target, LANDING), [SUCCESS, GREAT]);
     chooseSelectOption(target, LANDING, 'great');
     await settle();
-    assert.equal(selectTriggerText(target, LANDING), 'Great Success');
+    assert.equal(selectTriggerText(target, LANDING), GREAT);
     assert.equal(route.checkActivation.crafting.landing.value, 'great');
     assert.equal(calls.updates.length, 0, 'the landing is staged, not saved');
     route.discardChecksDrafts();
     await settle();
     assert.ok(!$('[data-checks-off]'), 'Discard turns the check back on');
     assert.equal(trigger().disabled, true);
-    assert.equal(selectTriggerText(target, LANDING), 'Success', 'and restores the landing');
+    assert.equal(selectTriggerText(target, LANDING), SUCCESS, 'and restores the landing');
     assert.equal(route.checksDirty, false);
   });
 
@@ -1357,10 +1324,16 @@ describe('Checks › Crafting, iterative', () => {
     const blocker = $('[data-checks-off] .fab-notice[role="alert"]');
     assert.ok(Boolean(blocker), 'the blocker is a blocking Notice');
     assert.ok(blocker.hasAttribute('data-iterative-check-landing-unknown'));
-    assert.match(blocker.textContent, /the outcome a rolling action lands on can.t be found/);
-    assert.match(
-      blocker.textContent,
-      /Choose a success tier under “When off, every session lands on”./,
+    assert.ok(
+      mentions(
+        blocker.textContent,
+        'FABRICATE.Admin.Manager.SystemOverview.IssueIterativeCheckLandingUnknown'
+      )
+    );
+    assert.ok(
+      blocker.textContent.includes(
+        copyOf('Iterative.LandingBlockerDetail', { label: copyOf('Iterative.LandingLabel') })
+      ),
       'and says where to fix it'
     );
     assert.ok(!$('[data-checks-off-empty] .fab-notice'), 'drawn above the empty state');
@@ -1373,11 +1346,11 @@ describe('Checks › Crafting, iterative', () => {
 
   it('captions the rail record selector when tiered and not while the check is off', async () => {
     await open();
-    assertPreviewRecordCaptions(target, 1);
+    assertPreviewRecordCaptions(target, 1, copyOf('Crafting.PreviewAgainst'));
     assert.ok(!$('[data-checks-digest-row="off"]'), 'a tiered check carries no off row to wrap');
     unmountView();
     await open({ check: { enabled: false, landingOutcomeId: null } });
-    assertPreviewRecordCaptions(target, 0);
+    assertPreviewRecordCaptions(target, 0, copyOf('Crafting.PreviewAgainst'));
     assert.ok(
       $('[data-checks-digest-row="off"]').classList.contains('is-wrapping'),
       'the iterative off row wraps'
@@ -1389,20 +1362,20 @@ describe('Checks › Crafting, iterative', () => {
     try {
       await open();
       const RECORD = '[data-checks-preview-record]';
+      const dcOf = (name, dc) => `${name} · ${copyOf('Crafting.TierDc')} ${dc}`;
       assert.deepEqual(selectOptionLabels(target, RECORD), [
-        'Default · DC 12',
-        'Delicate · DC 16',
-        'Rough · DC 8',
-        'Solo · DC 20',
+        dcOf(copyOf('PreviewAs.DefaultRecord'), ROUTED.dc),
+        ...IRONWORKS_ROUTED.tiers.map(({ name, dc }) => dcOf(name, dc)),
       ]);
       chooseSelectOption(target, RECORD, 'delicate');
       await settle();
-      assert.equal(selectTriggerText(target, RECORD), 'Delicate · DC 16');
+      assert.equal(selectTriggerText(target, RECORD), dcOf(DELICATE, ROUTED.tiers[0].dc));
       await press('[data-checks-simulator-roll]');
       await settle();
       const band = $('[data-checks-simulator-readout] [data-checks-simulator-band]');
       assert.ok(Boolean(band), 'the readout names the band the roll landed in');
-      assert.match(band.textContent, /Failure/, 'a 15 misses the Delicate DC of 16');
+      assert.ok(band.textContent.includes(FAILURE), 'a 15 misses the Delicate DC of 16');
+      assert.ok(!band.textContent.includes(SUCCESS), 'and does not land in a success band');
     } finally {
       delete globalThis.Roll;
     }
@@ -1415,7 +1388,7 @@ describe('Checks › Crafting, iterative', () => {
       const RECORD = '[data-checks-preview-record]';
       assert.equal(
         $('[data-checks-simulator-state="pre-roll"]').textContent.trim(),
-        'Roll a test check to see which outcome an action lands on at this difficulty.'
+        copyOf('Iterative.WaitingHint')
       );
       const card = () =>
         $(
@@ -1424,7 +1397,7 @@ describe('Checks › Crafting, iterative', () => {
       chooseSelectOption(target, RECORD, 'delicate');
       await settle();
       await press('[data-checks-simulator-roll]');
-      assert.equal(card(), 'Counts as failure', 'a 15 misses the Delicate DC of 16');
+      assert.equal(card(), copyOf('Iterative.CountsFailure'), 'a 15 misses the Delicate DC of 16');
       assert.ok(
         !$('[data-checks-simulator-facts-heading]'),
         'so "What happens" has nothing to say'
@@ -1433,7 +1406,7 @@ describe('Checks › Crafting, iterative', () => {
       chooseSelectOption(target, RECORD, 'rough');
       await settle();
       await press('[data-checks-simulator-roll]');
-      assert.equal(card(), 'Counts as success', 'a 15 meets the Rough DC of 8');
+      assert.equal(card(), copyOf('Iterative.CountsSuccess'), 'a 15 meets the Rough DC of 8');
       assert.ok(!$('[data-checks-simulator-facts-heading]'), 'and binds no result set');
     } finally {
       delete globalThis.Roll;
@@ -1454,8 +1427,8 @@ describe('Checks › Crafting, iterative', () => {
       normalizedMarkup({ innerHTML: withoutText(simple).outerHTML })
     );
     assert.deepEqual(iterativeCopy, [
-      'The crafting check is off',
-      'The check is off, so every session succeeds. Difficulty tiers and outcome tiers are kept for when you turn it back on.',
+      copyOf('Iterative.OffPaneTitle'),
+      copyOf('Iterative.OffPaneHint'),
     ]);
     assert.deepEqual(offCopy(simple), [SIMPLE_OFF_HEADING, SIMPLE_OFF_BODY]);
   });
@@ -1465,7 +1438,7 @@ describe('Checks › Crafting, iterative', () => {
   it('keeps the check off while a Landing Outcome is picked, and keeps the landing across the switch', async () => {
     const { route, calls } = await open();
     await press('[data-checks-active-toggle]');
-    assert.match($('[data-checks-active]').textContent, /When off, every session lands on/);
+    assert.ok(mentions($('[data-checks-active]').textContent, `${CHECKS}.Iterative.LandingLabel`));
     chooseSelectOption(target, LANDING, 'great');
     await settle();
     assert.equal(route.checkActivation.crafting.enabled, false, 'picking a landing leaves it off');
@@ -1474,13 +1447,13 @@ describe('Checks › Crafting, iterative', () => {
     await press('[data-checks-turn-on]');
     assert.equal(route.checkActivation.crafting.landing.value, 'great', 'turning on keeps it');
     await press('[data-checks-active-toggle]');
-    assert.equal(selectTriggerText(target, LANDING), 'Great Success', 'and turning off again');
+    assert.equal(selectTriggerText(target, LANDING), GREAT, 'and turning off again');
     assert.equal(calls.updates.length, 0, 'none of it is written before Save');
   });
 
   it('reads the placeholder in the trigger while the landing names no success tier', async () => {
     await open({ check: { enabled: false, landingOutcomeId: 'shattered' } });
-    assert.equal(selectTriggerText(target, LANDING), 'Choose a success tier…');
+    assert.equal(selectTriggerText(target, LANDING), copyOf('Iterative.LandingChoose'));
   });
 
   it('turning another activity on or off never writes the iterative switch', async () => {

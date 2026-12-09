@@ -11,7 +11,7 @@ import { ITERATIVE_LIBRARY_VERSION } from '../../src/systems/normalize/iterative
 import { CHECK_TO_ISSUES } from '../../src/ui/svelte/apps/manager/recipe/recipeReadiness.js';
 import { createOverviewDeepLinks } from '../../src/ui/svelte/apps/manager/systemOverviewDeepLinks.js';
 import { FOUNDRY_BRIDGE_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
-import { shippedString } from '../helpers/manager/managerLocalization.js';
+import { installKeyedI18n, rendered } from '../helpers/localizedCopy.js';
 import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
 import { LAB_ITERATIVE_STATES } from '../view-lab/world/labIterative.js';
 
@@ -64,16 +64,17 @@ function groupOrder(target, { passing = false } = {}) {
     .map((group) => group.getAttribute('data-system-overview-group'));
 }
 
-/** Mounts with the shipped en.json copy, so a verb the surface localizes reads as a GM sees it. */
-async function mountShipped(props) {
-  const original = globalThis.game.i18n.localize;
-  globalThis.game.i18n.localize = shippedString;
-  try {
-    return await harness.mount(props);
-  } finally {
-    globalThis.game.i18n.localize = original;
-  }
-}
+const OVERVIEW = 'FABRICATE.Admin.Manager.SystemOverview';
+const overviewCopy = (name, data = {}) => rendered(`${OVERVIEW}.${name}`, data);
+const STATUSES_GROUP = '[data-system-overview-group="statusesAndAdjustments"]';
+/** The verdict card's title, then its sub line. */
+const summaryCopy = (summary) =>
+  ['title', 'sub'].map(
+    (part) => summary.querySelector(`.manager-recipe-rail-summary-${part}`).textContent
+  );
+/** A group's drawn heading. */
+const groupHeading = (group) =>
+  group.querySelector('.manager-recipe-val-group-label').textContent.trim();
 
 function flushRender() {
   return new Promise((resolve) => setTimeout(resolve, 0));
@@ -143,11 +144,15 @@ const populatedReport = {
 };
 
 describe('SystemOverviewView (mounted)', () => {
+  let restoreCopy;
   before(async () => {
     await harness.setup();
+    // The verdict and the issue sentences localize first and fill each `{slot}` themselves.
+    restoreCopy = installKeyedI18n({ fillSlots: true });
   });
 
   after(() => {
+    restoreCopy();
     harness.teardown();
   });
 
@@ -168,7 +173,10 @@ describe('SystemOverviewView (mounted)', () => {
     const recipeRow = recipeGroup.querySelector('[data-overview-issue="noResultGroup"]');
     assert.ok(recipeRow, 'recipe issue row renders');
     assert.ok(recipeRow.querySelector('.manager-chip.is-danger'), 'critical row carries a danger chip');
-    assert.match(recipeRow.textContent, /Iron Ingot/, 'recipe entity name shows');
+    assert.ok(
+      recipeRow.textContent.includes(populatedReport.issues[1].entityName),
+      'recipe entity name shows'
+    );
 
     const environmentRow = environmentGroup.querySelector('[data-overview-issue="noScene"]');
     assert.ok(environmentRow.querySelector('.manager-chip.is-warning'), 'warning row carries a warning chip');
@@ -206,7 +214,15 @@ describe('SystemOverviewView (mounted)', () => {
       system: { iterative: library }
     });
     const names = [...target.querySelectorAll(':scope [data-overview-issue] .manager-recipe-val-title')].map((el) => el.textContent);
-    assert.deepEqual(names, ['Decrement Heat by 1', 'The piece warms.', 'gone']);
+    const [cool, warm] = library.everySession;
+    assert.deepEqual(names, [
+      rendered('FABRICATE.Admin.Manager.Iterative.EffectSummarySubtract', {
+        counter: library.counters[0].label,
+        amount: cool.amount,
+      }),
+      warm.description,
+      'gone',
+    ]);
     harness.remount();
   });
 
@@ -392,7 +408,7 @@ describe('SystemOverviewView (mounted)', () => {
   });
 
   it('lists Action Adjustment and status issues as Statuses and adjustments, after Sessions', async () => {
-    const target = await mountShipped({
+    const target = await harness.mount({
       system: ITERATIVE,
       report: {
         ...iterativeReport,
@@ -406,40 +422,17 @@ describe('SystemOverviewView (mounted)', () => {
     });
     const order = groupOrder(target);
     assert.deepEqual(order, ['system', 'counter', 'action', 'sessions', 'statusesAndAdjustments', 'recipe']);
-    const statuses = target.querySelector('[data-system-overview-group="statusesAndAdjustments"]');
-    assert.match(statuses.textContent, /Statuses and adjustments/);
+    const statuses = target.querySelector(STATUSES_GROUP);
+    assert.equal(groupHeading(statuses), overviewCopy('GroupStatusesAndAdjustments'));
     assert.ok(statuses.querySelector('[data-overview-issue="iterativeInvalidAdjustment"]'));
     assert.ok(statuses.querySelector('[data-overview-issue="iterativeStatusNameInvalid"]'));
     const links = [...statuses.querySelectorAll('[data-overview-link]')];
     assert.equal(links.length, 2, 'each opens the Sessions screen, which holds both');
     for (const link of links) {
       assert.equal(link.getAttribute('data-overview-link'), 'statusesAndAdjustments');
-      assert.match(link.textContent, /Open sessions/);
+      assert.equal(link.textContent.trim(), overviewCopy('LinkSessions'));
     }
     harness.remount();
-  });
-
-  it('heads the group "Statuses and adjustments" from en.json and its fallback alike', async () => {
-    const report = {
-      ...iterativeReport,
-      issues: [...iterativeReport.issues, libraryIssue('status', 'molten', 'iterativeStatusNameInvalid')]
-    };
-    const heading = async () => {
-      const target = await harness.mount({ report });
-      const group = target.querySelector('[data-system-overview-group="statusesAndAdjustments"]');
-      const text = group.querySelector('.manager-recipe-val-group-label').textContent.trim();
-      harness.remount();
-      return text;
-    };
-    const fallback = await heading();
-    const original = globalThis.game.i18n.localize;
-    globalThis.game.i18n.localize = shippedString;
-    try {
-      assert.equal(await heading(), 'Statuses and adjustments');
-    } finally {
-      globalThis.game.i18n.localize = original;
-    }
-    assert.equal(fallback, 'Statuses and adjustments');
   });
 
   it("reaches the lab's Modifiers Validation case selector from its library's readiness report", async () => {
@@ -462,15 +455,15 @@ describe('SystemOverviewView (mounted)', () => {
       report: { issues, counts: { critical: issues.length, warning: 0, info: 0, blockers: 0 }, blocksSystem: false }
     });
     assert.ok(target.querySelector(lab.expectSelector), `the case selector ${lab.expectSelector} matches a rendered row`);
-    assert.match(
-      target.querySelector('[data-system-overview-group="statusesAndAdjustments"]').textContent,
-      /Statuses and adjustments/
+    assert.equal(
+      groupHeading(target.querySelector(STATUSES_GROUP)),
+      overviewCopy('GroupStatusesAndAdjustments')
     );
     harness.remount();
   });
 
   it('lists status issues as Statuses and adjustments and every-session ones under Sessions', async () => {
-    const target = await mountShipped({
+    const target = await harness.mount({
       system: ITERATIVE,
       report: {
         ...iterativeReport,
@@ -483,15 +476,15 @@ describe('SystemOverviewView (mounted)', () => {
     });
     const order = groupOrder(target);
     assert.deepEqual(order, ['system', 'counter', 'action', 'sessions', 'statusesAndAdjustments', 'recipe']);
-    const statuses = target.querySelector('[data-system-overview-group="statusesAndAdjustments"]');
-    assert.match(statuses.textContent, /Statuses and adjustments/);
+    const statuses = target.querySelector(STATUSES_GROUP);
+    assert.equal(groupHeading(statuses), overviewCopy('GroupStatusesAndAdjustments'));
     assert.ok(statuses.querySelector('[data-overview-issue="iterativeStatusNameInvalid"]'));
     const sessions = target.querySelector('[data-system-overview-group="sessions"]');
     assert.ok(sessions.querySelector('[data-overview-issue="iterativeInvalidExpression"]'));
     for (const group of [statuses, sessions]) {
       const link = group.querySelector('[data-overview-link]');
       assert.equal(link?.getAttribute('data-overview-link'), group.getAttribute('data-system-overview-group'));
-      assert.match(link.textContent, /Open sessions/);
+      assert.equal(link.textContent.trim(), overviewCopy('LinkSessions'));
     }
     harness.remount();
   });
@@ -529,15 +522,21 @@ describe('SystemOverviewView (mounted)', () => {
   }
 
   it('falls back to the message the issue carries for an iterative code with no localization', async () => {
-    const target = await harness.mount({ report: iterativeReport });
-    const row = target.querySelector('[data-overview-issue="iterativeBoundsInverted"]');
-    assert.match(row.textContent, /headless iterativeBoundsInverted/);
-    harness.remount();
+    // A language that carries none of these keys: each one comes back as itself.
+    const { localize } = globalThis.game.i18n;
+    globalThis.game.i18n.localize = (key) => key;
+    try {
+      const target = await harness.mount({ report: iterativeReport });
+      const row = target.querySelector('[data-overview-issue="iterativeBoundsInverted"]');
+      const issue = iterativeReport.issues.find((entry) => entry.code === 'iterativeBoundsInverted');
+      assert.ok(row.textContent.includes(issue.message));
+    } finally {
+      globalThis.game.i18n.localize = localize;
+      harness.remount();
+    }
   });
 
   it('names the counter or action of a recipe issue, and leaves a library issue unnamed', async () => {
-    const original = globalThis.game.i18n.localize;
-    globalThis.game.i18n.localize = shippedString;
     try {
       const recipeIssue = (code, extra) => ({
         ...libraryIssue('recipe', 'r-blade', code),
@@ -555,30 +554,29 @@ describe('SystemOverviewView (mounted)', () => {
           blocksSystem: false
         }
       });
-      const sentences = [...target.querySelectorAll('[data-overview-issue]')].map((row) =>
-        row.textContent.replaceAll(/\s+/g, ' ')
-      );
-      assert.equal(sentences.length, 3);
-      const group = (kind) => target.querySelector(`[data-system-overview-group="${kind}"]`);
-      assert.ok(
-        group('recipe').textContent.includes('The minimum of Heat is above its maximum.'),
-        sentences.join(' | ')
-      );
-      assert.ok(group('recipe').textContent.includes('anneal is not a crafting action in this system.'));
-      assert.ok(
-        group('counter').textContent.includes('A counter minimum is above its maximum.'),
+      const sentences = (kind) =>
+        [
+          ...target.querySelectorAll(
+            `[data-system-overview-group="${kind}"] [data-overview-issue] .manager-recipe-val-detail`
+          ),
+        ].map((title) => title.textContent);
+      assert.deepEqual(sentences('recipe'), [
+        overviewCopy('IssueIterativeBoundsInvertedNamed', { counter: 'Heat' }),
+        overviewCopy('IssueIterativeUnknownActionNamed', { action: 'anneal' }),
+      ]);
+      assert.deepEqual(
+        sentences('counter'),
+        [overviewCopy('IssueIterativeBoundsInverted')],
         'a library issue reads the unnamed sentence'
       );
-      assert.ok(!group('counter').textContent.includes('The minimum of'));
     } finally {
-      globalThis.game.i18n.localize = original;
       harness.remount();
     }
   });
 
   it('links a counter row to Open counter and an action row to Open action', async () => {
     const selected = [];
-    const target = await mountShipped({
+    const target = await harness.mount({
       report: iterativeReport,
       onSelectIssue: (issue) => {
         selected.push(issue);
@@ -590,8 +588,8 @@ describe('SystemOverviewView (mounted)', () => {
     const actionLink = linkOf('iterativeUnknownCounter');
     assert.equal(counterLink.getAttribute('data-overview-link'), 'counter');
     assert.equal(actionLink.getAttribute('data-overview-link'), 'action');
-    assert.match(counterLink.textContent, /Open counter/);
-    assert.match(actionLink.textContent, /Open action/);
+    assert.equal(counterLink.textContent.trim(), overviewCopy('LinkCounter'));
+    assert.equal(actionLink.textContent.trim(), overviewCopy('LinkAction'));
     counterLink.click();
     actionLink.click();
     await flushRender();
@@ -618,6 +616,11 @@ describe('SystemOverviewView (mounted)', () => {
       'system', 'counter', 'action', 'sessions', 'statusesAndAdjustments', 'recipe'
     ]);
     assert.equal(target.querySelector('[data-overview-count="passing"]').textContent.trim(), '6');
+    assert.deepEqual(
+      summaryCopy(target.querySelector('[data-editor-validation-summary]')),
+      [overviewCopy('VerdictReady', { system: overviewCopy('ThisSystem') }), overviewCopy('VerdictReadySub')],
+      'an unnamed system is called this system'
+    );
     assert.ok(
       target.querySelector('[data-system-overview-blocker]') === null,
       'no blocker banner with no blocker'
@@ -635,15 +638,23 @@ describe('SystemOverviewView (mounted)', () => {
       'system', 'action', 'sessions', 'statusesAndAdjustments', 'recipe'
     ]);
     assert.ok(!target.querySelector('[data-system-overview-empty]'), 'a report with an issue is not clean');
+    assert.equal(
+      summaryCopy(target.querySelector('[data-editor-validation-summary]'))[0],
+      overviewCopy('VerdictBlockedOne', { system: overviewCopy('ThisSystem'), count: '1' }),
+      'one blocking issue is counted in the singular'
+    );
     harness.remount();
   });
 
   it('reads the verdict and the warning and blocking tiles from the rows it draws', async () => {
-    const target = await harness.mount({ report: populatedReport, system: { name: 'Ironworks' } });
+    const system = { name: 'Ironworks' };
+    const target = await harness.mount({ report: populatedReport, system });
     const summary = target.querySelector('[data-editor-validation-summary]');
     assert.equal(summary.getAttribute('data-editor-validation-summary'), 'block');
-    assert.match(summary.textContent, /Ironworks isn’t ready: 3 blocking issues/);
-    assert.match(summary.textContent, /Players can’t use it/, 'the report blocks the system');
+    assert.deepEqual(summaryCopy(summary), [
+      overviewCopy('VerdictBlocked', { system: system.name, count: '3' }),
+      overviewCopy('VerdictBlockedSub'),
+    ], 'the report blocks the system');
     const tile = (name) =>
       target.querySelector(`[data-overview-count="${name}"]`).textContent.trim();
     assert.deepEqual([tile('warning'), tile('blocking')], ['2', '3']);
@@ -651,13 +662,32 @@ describe('SystemOverviewView (mounted)', () => {
   });
 
   it('softens the subtitle when criticals do not block the system', async () => {
+    const system = { name: 'Ironworks' };
     const target = await harness.mount({
       report: { ...populatedReport, blocksSystem: false },
-      system: { name: 'Ironworks' }
+      system
     });
     const summary = target.querySelector('[data-editor-validation-summary]');
-    assert.ok(!/can’t use it/.test(summary.textContent));
-    assert.match(summary.textContent, /Fix the blocking issues/);
+    assert.deepEqual(summaryCopy(summary), [
+      overviewCopy('VerdictBlocked', { system: system.name, count: '3' }),
+      overviewCopy('VerdictBlockedSoftSub'),
+    ]);
+    harness.remount();
+  });
+
+  it('says a system with only warnings is ready, counting them', async () => {
+    const system = { name: 'Ironworks' };
+    const warnings = populatedReport.issues.filter((issue) => issue.severity === 'warning');
+    const target = await harness.mount({
+      report: { issues: warnings, counts: { critical: 0, warning: 2, info: 0, blockers: 0 }, blocksSystem: false },
+      system
+    });
+    const summary = target.querySelector('[data-editor-validation-summary]');
+    assert.equal(summary.getAttribute('data-editor-validation-summary'), 'warn');
+    assert.deepEqual(summaryCopy(summary), [
+      overviewCopy('VerdictWarnings', { system: system.name, count: String(warnings.length) }),
+      overviewCopy('VerdictWarningsSub')
+    ]);
     harness.remount();
   });
 

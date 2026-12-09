@@ -21,6 +21,7 @@
     toolSourceSnapshot,
   } from '../tools/toolStudio.js';
   import InspectorCard from '../../../components/InspectorCard.svelte';
+  import SegmentedControl from '../../../components/SegmentedControl.svelte';
   import EntityCatalogueShell from './EntityCatalogueShell.svelte';
   import ToolCatalogueBulkPanel from './ToolCatalogueBulkPanel.svelte';
   import {
@@ -397,30 +398,20 @@
         </span>
       {/if}
     </div>
-    <div
-      class="manager-world-tool-break-segments"
-      role="radiogroup"
-      aria-label={text(
+    <SegmentedControl
+      options={breakModeOptions}
+      value={breakModeOptions.find((option) => option.selected)?.value ?? ''}
+      groupName="world-tool-breakage-authority"
+      ariaLabel={text(
         'FABRICATE.Admin.Manager.Tools.WorldAuthorityTitle',
         'World breakage default'
       )}
-    >
-      {#each breakModeOptions as option (option.value)}
-        <label class:is-selected={option.selected} data-world-tool-break-segment={option.value}>
-          <input
-            type="radio"
-            name="world-tool-breakage-authority"
-            value={option.value}
-            checked={option.selected}
-            onchange={() => actions?.setWorldToolBreakage?.(option.value)}
-          />
-          <span class="manager-world-tool-break-option">
-            <i class={option.icon} aria-hidden="true"></i>
-            <span>{option.label}</span>
-          </span>
-        </label>
-      {/each}
-    </div>
+      optionDataAttr="data-world-tool-break-segment"
+      fill
+      tone="accent"
+      surface="panel"
+      onChange={(value) => actions?.setWorldToolBreakage?.(value)}
+    />
     <!-- WHAT THE SELECTED MODE MEANS, not a sentence naming the segment already highlighted two
        lines above it and the override count on either side of it. -->
     <p class="manager-muted manager-world-tool-break-note">
@@ -568,55 +559,6 @@
     font-size: 0.6rem;
     font-weight: 600;
     text-align: right;
-  }
-
-  /* The shipped segmented-control treatment, matched to `.manager-tools-authority-segments`, and
-     WRAPPING rather than shrinking as a floor under a narrow card. THE TRACK'S FILL IS STATED
-     rather than inherited: the prototype paints it `--bg1` inside a `--bg2` card, and removing the
-     declaration shows not the pane but the card's own lightening overlay — the one value the
-     design says the track is not. */
-  .manager-world-tool-break-segments {
-    display: flex;
-    flex: 1 1 auto;
-    flex-wrap: wrap;
-    gap: var(--fab-space-2xs);
-    padding: var(--fab-space-2xs);
-    border: 1px solid var(--fab-border);
-    border-radius: 9px;
-    background: var(--fab-bg-0);
-    min-width: 0;
-  }
-
-  .manager-world-tool-break-segments label {
-    display: flex;
-    flex: 1 1 0;
-    align-items: center;
-    justify-content: center;
-    min-width: 0;
-    padding: var(--fab-space-chip) var(--fab-space-2);
-    border-radius: 7px;
-    cursor: pointer;
-  }
-
-  .manager-world-tool-break-segments label.is-selected {
-    background: var(--fab-accent);
-    color: var(--fab-on-accent);
-  }
-
-  .manager-world-tool-break-segments input {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    opacity: 0;
-  }
-
-  .manager-world-tool-break-option {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--fab-space-1);
-    font-size: 0.72rem;
-    font-weight: 600;
-    line-height: 1.2;
   }
 
   .manager-world-tool-break-note {

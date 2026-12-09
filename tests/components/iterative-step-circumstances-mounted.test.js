@@ -10,6 +10,7 @@ import { after, afterEach, before, describe, it } from 'node:test';
 import { flushSync, mount, tick, unmount } from 'svelte';
 import { SvelteMap } from 'svelte/reactivity';
 
+import { installKeyedI18n, mentions, rendered } from '../helpers/localizedCopy.js';
 import { openSelectPanel } from '../helpers/select-control.js';
 import { LAB_CIRCUMSTANCE_STATES } from '../view-lab/world/labIterativeCircumstances.js';
 
@@ -18,6 +19,8 @@ import { disposeManagerSuite, managerComponent } from './manager-mounted-shared.
 const STEP_CONFIG = 'src/ui/svelte/apps/manager/recipe/iterative/IterativeStepConfig.svelte';
 const ON = LAB_CIRCUMSTANCE_STATES.circumstancesOn({ actions: [] });
 const OFF = LAB_CIRCUMSTANCE_STATES.circumstancesOff({ actions: [] });
+const STEP = 'FABRICATE.Admin.Manager.Recipe.Iterative';
+const say = (key) => game.i18n.localize(key);
 const iterativeOver = (library) => ({ counters: [], actions: [], library });
 
 let StepConfig;
@@ -45,6 +48,7 @@ async function mountStep(raw, { library = ON, ...extra } = {}) {
       },
       instances: [],
       iterative: iterativeOver(library),
+      text: say,
       ...extra,
       onChange: (next) => {
         writes.push(structuredClone(next));
@@ -77,11 +81,16 @@ async function untick(id) {
   await settle();
 }
 
+let restoreI18n;
 before(async () => {
   StepConfig = await managerComponent(STEP_CONFIG);
+  restoreI18n = installKeyedI18n({ fillSlots: true });
 });
 afterEach(dispose);
-after(() => disposeManagerSuite());
+after(() => {
+  restoreI18n();
+  disposeManagerSuite();
+});
 
 describe('a step’s Circumstances in this step', () => {
   it('sits after the step’s actions, headed per step and addressed for Validation', async () => {
@@ -92,14 +101,15 @@ describe('a step’s Circumstances in this step', () => {
     assert.equal(parts[parts.indexOf('actions') + 1], 'circumstances');
     assert.equal(list().dataset.iterativeStepCircumstances, 'steps');
     assert.equal(list().dataset.validationTarget, 'iterative-step-1-circumstances');
-    assert.match(list().textContent, /Circumstances in this step/);
+    assert.ok(mentions(list().textContent, `${STEP}.CircumstancesHeading`));
+    assert.ok(!mentions(list().textContent, `${STEP}.CircumstancesHeadingSingle`));
   });
 
   it('reads "Circumstances" on a single step', async () => {
     await mountStep({});
     assert.equal(list().dataset.iterativeStepCircumstances, 'single');
-    assert.doesNotMatch(list().textContent, /in this step/);
-    assert.match(list().textContent, /Circumstances/);
+    assert.ok(!mentions(list().textContent, `${STEP}.CircumstancesHeading`));
+    assert.ok(mentions(list().textContent, `${STEP}.CircumstancesHeadingSingle`));
   });
 
   it('writes every other circumstance on the first untick, with mode only', async () => {
@@ -119,13 +129,13 @@ describe('a step’s Circumstances in this step', () => {
     assert.equal(box('normal').disabled, true);
     assert.equal(box('normal').checked, true);
     assert.equal(box('good').disabled, false);
-    assert.match(box('normal').closest('label').textContent, /first session/);
+    assert.ok(mentions(box('normal').closest('label').textContent, `${STEP}.CircumstanceStart`));
   });
 
   it('leaves step 2’s start box enabled', async () => {
     await mountStep({}, { multi: true, stepNumber: 2 });
     assert.equal(box('normal').disabled, false);
-    assert.doesNotMatch(list().textContent, /first session/);
+    assert.ok(!mentions(list().textContent, `${STEP}.CircumstanceStart`));
   });
 
   it('marks a later step whose last box is unticked', async () => {
@@ -145,7 +155,8 @@ describe('a step’s Circumstances in this step', () => {
     assert.ok(!label.querySelector('.manager-chip'), 'no chip');
     const dot = label.querySelector('.manager-iterative-step-circumstance-dot');
     assert.match(dot.getAttribute('style') ?? '', /--fab-tag-sage/);
-    assert.equal(label.textContent.trim(), 'Good');
+    const good = ON.circumstances.list.find((entry) => entry.id === 'good');
+    assert.equal(label.textContent.trim(), good.label);
   });
 
   it('renders a step with no list byte-identical while circumstances are off', async () => {
@@ -164,10 +175,7 @@ describe('a step’s Circumstances in this step', () => {
     );
     assert.ok(Boolean(list()), 'the list is drawn while off');
     const mark = $('[data-issue-code="iterativeUnknownCircumstance"]');
-    assert.equal(
-      mark.textContent.trim(),
-      'This names a circumstance that isn’t set up in Sessions. Untick it.'
-    );
+    assert.equal(mark.textContent.trim(), rendered(`${STEP}.FaultStepUnknownCircumstance`));
     assert.equal(list().getAttribute('aria-describedby'), mark.id, 'the group is described');
     await untick('gone');
     assert.ok(!list().hasAttribute('aria-describedby'), 'no description once fixed');
@@ -188,7 +196,7 @@ describe('a step’s Circumstances in this step', () => {
   it('explains the locked start box to assistive technology', async () => {
     await mountStep({});
     const note = $(`#${box('normal').getAttribute('aria-describedby')}`);
-    assert.equal(note.textContent.trim(), 'The first session always starts in this circumstance.');
+    assert.equal(note.textContent.trim(), rendered(`${STEP}.CircumstanceStartNote`));
     assert.ok(note.classList.contains('visually-hidden'));
     assert.ok(!box('good').hasAttribute('aria-describedby'), 'only the start box is described');
   });

@@ -75,11 +75,8 @@ const harness = createMountedComponentHarness({
   compiledModules: [
     ...TOOL_TREE_COMPILED_MODULES,
     'src/ui/svelte/components/ArmedDangerButton.svelte',
-    // The manager's standing-statement strip. `ToolRequirementsTab` imports it STATICALLY for
-    // the system editor's opening info strip, and this page renders
-    // that tab. World scope passes no `intro`, so the strip never appears here — but a static
-    // import is in the tree's graph whether or not its branch is taken, and a `.svelte` the
-    // harness omits HANGS this suite and reports `# cancelled` rather than `# fail`.
+    // `ToolRequirementsTab` imports it statically, so it is in the graph though world scope never
+    // draws it, and an omitted `.svelte` hangs this suite as `# cancelled`.
     'src/ui/svelte/components/Callout.svelte',
     // The world modifier library's row. The prerequisite list
     // and the bonus list are both this one component, so omitting it HANGS the suite.
@@ -94,14 +91,11 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/components/Chip.svelte',
     'src/ui/svelte/components/RadioCardGroup.svelte',
     'src/ui/svelte/components/RollDataExpressionInput.svelte',
-    // The shared world-modifier row. Both the Tool bonus
-    // list and the Checks Studio catalogue render it, so it is static in this tree's graph
-    // and an omission HANGS this suite rather than failing it.
+    // The shared world-modifier row the Tool bonus list renders: an omission hangs this suite.
     'src/ui/svelte/apps/manager/ModifierLibraryRow.svelte',
     'src/ui/svelte/components/Kicker.svelte',
     'src/ui/svelte/apps/manager/tools/ToolRequirementsTab.svelte',
-    // `ToolRequirementsTab` draws each of its two sections as a `ToolInheritCard`, so the
-    // card and the shared inherit row it wraps are in this tree's static graph.
+    // Each requirements section is a `ToolInheritCard` over the shared inherit row.
     'src/ui/svelte/apps/manager/tools/ToolInheritCard.svelte',
     'src/ui/svelte/apps/manager/scoped/InheritRow.svelte',
     'src/ui/svelte/components/SelectionCheckbox.svelte',
@@ -112,6 +106,7 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/apps/manager/tools/ToolBehaviorPreview.svelte',
     // The Breakage tab's two mode-argument controls.
     'src/ui/svelte/apps/manager/tools/ToolReplacementTarget.svelte',
+    'src/ui/svelte/components/DropTarget.svelte',
     'src/ui/svelte/apps/manager/tools/ToolRepairRequirements.svelte',
     // Every ingredient set is drawn in the set card.
     'src/ui/svelte/components/SetCard.svelte',
@@ -135,6 +130,7 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/components/IconButton.svelte',
     'src/ui/svelte/components/StatusToggle.svelte',
     'src/ui/svelte/components/InspectorCard.svelte',
+    'src/ui/svelte/components/Well.svelte',
   ],
 });
 
@@ -262,6 +258,12 @@ async function mountTab({
 async function flushDraft() {
   assert.ok(Boolean(draftHandle), 'the page reported no draft handle, so nothing can flush it');
   await draftHandle.save();
+}
+
+/** A well inside a card, holding and sitting in no other well. */
+function assertWellInCard(node, what) {
+  assert.ok(node?.classList.contains('fab-well') && node.closest('.fabricate-card'), what);
+  assert.ok(!node.querySelector('.fab-well') && !node.parentElement.closest('.fab-well'), what);
 }
 
 describe('the world Tool entry', () => {
@@ -519,6 +521,9 @@ describe('the world Tool entry', () => {
         },
         tab: 'breakage',
       });
+      const band = target.querySelector('[data-world-tool-entry-break-mode]');
+      assert.ok(band.matches('.fabricate-card.is-tone-info'), 'the break mode is an info card');
+      assertWellInCard(target.querySelector('[data-world-tool-entry-breakage-value]'), 'value');
       const input = target.querySelector('[data-world-tool-entry-max-uses]');
       assert.ok(Boolean(input), 'the mode a GM selected has a value they can move');
       assert.equal(input.value, '3');
@@ -677,11 +682,8 @@ describe('the world Tool entry', () => {
       assert.ok(!empty.querySelector('[data-world-tool-entry-formula-error]'));
     });
 
-    // The formula error message's DANGER COLOUR is arbitrated in a real browser, against the
-    // actual stylesheet and the actual competing selectors, in
-    // `tests/components/manager-muted-danger-cascade.test.js`. happy-dom mounts this
-    // component with no `styles/fabricate.css` attached at all, so a `getComputedStyle` check here
-    // would resolve against nothing and prove nothing.
+    // The error's danger colour is arbitrated in a real browser by
+    // `tests/components/manager-muted-danger-cascade.test.js`; happy-dom has no sheet to resolve.
   });
 
   // The linked-item card.
@@ -697,6 +699,8 @@ describe('the world Tool entry', () => {
       const target = await mountTab({ scope: scopeFor(), worldItems: [LINKED_ITEM] });
       const card = target.querySelector('[data-world-tool-entry-card="linked-item"]');
       assert.ok(Boolean(card), 'the world entry owns the card now');
+      assert.ok(card.matches('.fabricate-card') && !card.parentElement.closest('.fabricate-card'));
+      assertWellInCard(card.querySelector('[data-world-tool-entry-source-description]'), 'desc');
 
       const zone = card.querySelector('[data-tool-source-card]');
       assert.ok(Boolean(zone), 'and it is the SHIPPED drop zone rather than a static tile');
@@ -1095,11 +1099,8 @@ describe('the world Tool entry', () => {
         rows.map((row) => row.dataset.toolBonusModifier),
         ['mod-prof', 'mod-int']
       );
-      // The row is the Checks Studio's row at this scope too.
-      // The tab is one component, so this cannot diverge from the system editor by markup —
-      // what it CAN diverge on is the sheet, because the row's geometry is anchored on a
-      // container class this tab writes, and the world entry is a different route. The
-      // classes are asserted at both scopes for that reason.
+      // The Checks Studio's row at this scope too: the markup is shared, but the geometry hangs on
+      // a container class this tab writes, so the classes are asserted at both scopes.
       assert.deepEqual(
         rows.map((row) => row.classList.contains('manager-modifier-readonly-row')),
         [true, true],
@@ -1235,11 +1236,8 @@ describe('the world Tool entry', () => {
       }
     });
 
-    // The system editor’s opening info strip is not drawn here. The system Tool rules editor’s
-    // Requirements card opens with a strip naming the crafting system whose rules those are;
-    // the world entry has no system to name. The strip is a caller’s sentence rather than a
-    // scope test inside the shared tab, so its absence here is what proves this page passes
-    // none - `tool-studio-mounted` asserts its presence.
+    // The system editor's strip names its crafting system; the world entry has none to name, so
+    // this page passes no strip, and `tool-studio-mounted` asserts its presence.
     it('draws no scope strip, which is the system editor’s own', async () => {
       const target = await mountTab({ scope: scopeFor(), tab: 'requirements' });
       assert.ok(
@@ -1248,11 +1246,8 @@ describe('the world Tool entry', () => {
       );
     });
 
-    // AND THE TAB IS NOT WRAPPED IN A CARD OF ITS OWN. `ToolRequirementsTab` draws a
-    // `ToolInheritCard` per section, so the wrapper made three nested bordered surfaces where
-    // the design draws one, with every inner card's padding compounding the wrapper's. The
-    // region keeps its `data-world-tool-entry-card="requirements"` name — the capture case
-    // addresses the tab through it — but is no longer a card.
+    // The tab is not wrapped in a card: its sections are the card. The region keeps its
+    // `data-world-tool-entry-card="requirements"` name, which the capture case addresses.
     it('does not enclose the Requirements tab in a card of its own', async () => {
       const target = await mountTab({ scope: scopeFor(), tab: 'requirements' });
       const region = target.querySelector('[data-world-tool-entry-card="requirements"]');
@@ -1428,7 +1423,7 @@ describe('the world Tool entry', () => {
       assert.ok(Boolean(card), 'the card renders for the mode that needs it');
       assert.equal(card.dataset.toolReplacementDrop, undefined);
       const zone = card.querySelector('[data-tool-replacement-drop]');
-      assert.ok(Boolean(zone), 'the empty face is a drop target');
+      assert.ok(zone?.matches('.fab-drop-target.is-stack'), 'the empty face is the drop target');
       assert.match(zone.textContent, /Drop a managed Component here/);
       assert.match(zone.textContent, /Click to search/);
     });
@@ -1462,6 +1457,7 @@ describe('the world Tool entry', () => {
         replacementTarget: { type: 'component', componentId: 'ingot' },
       });
       const tile = target.querySelector('[data-tool-replacement-tile]');
+      assert.ok(tile.matches('.fab-well') && !tile.parentElement.closest('.fab-well'), 'one well');
       const trigger = tile.querySelector('.manager-tool-replacement-component-trigger');
       assert.ok(Boolean(trigger), 'the tile holds the trigger the Foundry smoke clicks');
       assert.match(
@@ -1496,11 +1492,11 @@ describe('the world Tool entry', () => {
       zone.dispatchEvent(new Event('dragover', { bubbles: true, cancelable: true }));
       await tick();
       assert.equal(zone.getAttribute('data-tool-replacement-drop'), 'over');
-      assert.ok(zone.classList.contains('is-over'), 'the over accent is drawn');
+      assert.equal(zone.dataset.dropTarget, 'over', 'the shared drop target draws its over face');
       zone.dispatchEvent(new Event('dragleave', { bubbles: true, cancelable: true }));
       await tick();
       assert.equal(zone.getAttribute('data-tool-replacement-drop'), 'idle');
-      assert.ok(!zone.classList.contains('is-over'), 'and cleared');
+      assert.equal(zone.dataset.dropTarget, 'idle', 'and clears it');
     });
 
     // THE DROP RESOLVES PURELY, against the option list the caller passed. Both Tool editors are

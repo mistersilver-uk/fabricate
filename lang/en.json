@@ -104,6 +104,7 @@
         "Label": "Outcome bands",
         "LabelWithRecord": "{label} — {record}",
         "Boundary": "{from} / {to}",
+        "DescribedLine": "{label}: {value}",
         "ValueText": "{value} — {record}",
         "RelativeValueText": "{value} — DC {offset}",
         "RelativeValueTextAgainst": "{value} — DC {offset} against {record}"
@@ -2345,7 +2346,7 @@
           "Empty": "Place components on the bench to begin.",
           "Assembling": "Assembling “{name}” — add the missing components.",
           "Ready": "Known recipe — “{name}”. Ready to brew.",
-          "Untried": "You haven't tried this combination. Brew to find out what it does.",
+          "Untried": "Untried combination — experiment to discover what it does.",
           "NoReaction": "No reaction. This exact set of ingredients makes nothing."
         },
         "BrewAction": {
@@ -2385,7 +2386,7 @@
         "Signature": "Signature",
         "Produces": "Produces",
         "UnknownReactionTitle": "Unknown outcome",
-        "UnknownReactionDesc": "You haven't tried this combination. Brew to find out what it does.",
+        "UnknownReactionDesc": "You don't know the result yet. Experiment to discover whether it makes anything.",
         "StillNeeded": "Still needed",
         "MissingRow": "{name} ×{need}"
       }
@@ -6601,6 +6602,17 @@
           "Condition": "Condition",
           "Path": "Property path",
           "Operator": "Operator",
+          "Operators": {
+            "Equals": "equals",
+            "NotEquals": "not equals",
+            "GreaterThan": "greater than",
+            "AtLeast": "at least",
+            "LessThan": "less than",
+            "AtMost": "at most",
+            "IsTrue": "is true",
+            "IsFalse": "is false",
+            "Exists": "exists"
+          },
           "Value": "Value",
           "Note": "Resolves against the character's roll data. Boolean comparisons (is true / is false / exists) hide the value field. Unknown paths fall back to 0 / false."
         },
@@ -6849,22 +6861,22 @@
             "Tabs": {
               "Tracking": {
                 "Label": "Tracking",
-                "AccessibleName": "Open the Tracking preview",
+                "AccessibleName": "Open the {label} preview",
                 "Tooltip": "Preview Downtime Tracking · Fabricate Premium"
               },
               "Activities": {
                 "Label": "Activities",
-                "AccessibleName": "Open the Activities preview",
+                "AccessibleName": "Open the {label} preview",
                 "Tooltip": "Preview Downtime Activities · Fabricate Premium"
               },
               "Factions": {
                 "Label": "Factions",
-                "AccessibleName": "Open the Factions preview",
+                "AccessibleName": "Open the {label} preview",
                 "Tooltip": "Preview Factions & Reputation · Fabricate Premium"
               },
               "Settings": {
                 "Label": "Settings",
-                "AccessibleName": "Open the Settings preview",
+                "AccessibleName": "Open the {label} preview",
                 "Tooltip": "Preview Downtime Settings · Fabricate Premium"
               }
             },
@@ -7490,11 +7502,11 @@
             "PreviewBonusDisabled": "No check bonus",
             "ToggleEnabled": "Toggle Tool enabled",
             "LiveUpdate": "This preview updates live as you change the controls on the left.",
-            "CheckSource": "A game-world Item is linked",
-            "CheckBreakage": "Breakage roll has an expression",
-            "CheckOnBreak": "Replacement item is set",
-            "CheckRequirements": "At least one prerequisite is selected",
-            "CheckRepair": "Bonus expression is set",
+            "CheckBreakage": "Breakage settings are complete",
+            "CheckOnBreak": "On-break action is complete",
+            "CheckPrerequisites": "Character prerequisites are complete",
+            "CheckBonus": "Check bonus is complete",
+            "CheckRepair": "Repair requirements are complete",
             "DomainErrors": "Save blockers",
             "OnBreakNotApplicable": "Not applicable while this Tool cannot break",
             "PrerequisiteOne": "1 prerequisite",
@@ -8377,12 +8389,13 @@
             "OfferBonusOff": "The prompt shows no bonus field.",
             "SourceTitle": "What the roll is measured against",
             "SourceFixed": "Fixed difficulty",
-            "SourceFixedDesc": "The same number for every character, set here and per {owner} tier.",
+            "SourceFixedDesc": "The same number for every character, set here and per tier; each {owner} picks a tier.",
+            "SourceFixedDescOverride": "The same number for every character, set here and overridable per {record}.",
             "SourceAttribute": "Character value",
             "SourceAttributeDesc": "Read from the crafting character. Difficulty adjusts it rather than replacing it.",
             "AdjustmentSourceTitle": "How the adjustment is set",
             "NumberSourceTitle": "How the number is set",
-            "AdjustmentStaticDesc": "A base adjustment here, with one per {owner} tier.",
+            "AdjustmentStaticDesc": "A base adjustment here, with one per tier; each {owner} picks a tier.",
             "AdjustmentDynamicOverDesc": "A macro receives the computed target and returns the one to reach.",
             "AdjustmentDynamicUnderDesc": "A macro receives the computed target and returns the one to roll under.",
             "LeadFixedUnder": "The number the roll must stay {cmp}, and where that number comes from.",
@@ -8553,7 +8566,7 @@
               "Lead": "How many successes the roll must reach, and where that number comes from.",
               "Required": "Successes needed",
               "SourceTitle": "How the successes needed are set",
-              "StaticDesc": "Successes needed, set here and per {owner} tier. The intended route for counting checks.",
+              "StaticDesc": "Successes needed, set here and per tier; each {owner} picks a tier. The intended route for counting checks.",
               "DynamicDesc": "A macro returns the successes needed. Use it only when no recipe tier can express the rule.",
               "ZeroPool": "This pool is reduced to zero, so the check fails automatically unless modifiers add dice.",
               "MacroHint": "The macro runs with the ingredient set, the recipe and the actor, and must return the number of successes needed."

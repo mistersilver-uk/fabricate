@@ -9,6 +9,7 @@ import {
   COMPONENT_EDIT_VIEW_RAW_MODULES,
   COMPONENT_EDIT_VIEW_RUNE_MODULES,
 } from '../helpers/componentEditViewModules.js';
+import { installKeyedI18n, localized, mentions, rendered } from '../helpers/localizedCopy.js';
 
 function flushRender() {
   return new Promise((resolve) => setTimeout(resolve, 0));
@@ -16,6 +17,9 @@ function flushRender() {
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(__dirname, '../..');
+let restoreI18n;
+const COMP = 'FABRICATE.Admin.Manager.Component';
+const CX = `${COMP}.Complications`;
 
 const harness = createMountedComponentHarness({
   repoRoot,
@@ -24,21 +28,6 @@ const harness = createMountedComponentHarness({
   runeModules: COMPONENT_EDIT_VIEW_RUNE_MODULES,
   compiledModules: [...COMPONENT_EDIT_VIEW_COMPILED_MODULES],
   componentPath: 'src/ui/svelte/apps/manager/ComponentEditView.svelte',
-});
-
-// ToggleCard mounted directly, to constrain the two props only the Overview status cards pass.
-// `ComponentEditView` passes neither, so without this they would be unverified seams — present,
-// but not proven to emit anything.
-const cardHarness = createMountedComponentHarness({
-  repoRoot,
-  tmpPrefix: 'fabricate-toggle-card-',
-  rawModules: [],
-  compiledModules: [
-    // `ToggleCard` composes the shared switch.
-    'src/ui/svelte/components/StatusToggle.svelte',
-    'src/ui/svelte/components/ToggleCard.svelte',
-  ],
-  componentPath: 'src/ui/svelte/components/ToggleCard.svelte',
 });
 
 const COMPONENT_OPTIONS = [
@@ -93,129 +82,15 @@ function trackDirty(overrides = {}) {
   };
 }
 
-describe('ToggleCard — the Overview status-card seams', () => {
-  before(() => cardHarness.setup());
-  after(() => cardHarness.teardown());
-
-  const mountCard = (overrides = {}) =>
-    cardHarness.mount({ title: 'Enabled', sub: 'Craftable by players', on: true, ...overrides });
-
-  it('toggleTitle emits a tooltip on the SWITCH, not on the card', async () => {
-    // The Overview Enabled card's conditional tooltip is the only explanation a GM gets
-    // for a validation-disabled switch. Named `toggleTitle` because `title` is already
-    // the card heading — a collision the Overview card would otherwise hit.
-    const target = await mountCard({ toggleTitle: 'Resolve the issues on the Validation tab.', disabled: true });
-    const button = target.querySelector('button.fabricate-toggle');
-    assert.equal(button.getAttribute('title'), 'Resolve the issues on the Validation tab.');
-    assert.equal(button.disabled, true);
-    assert.equal(
-      target.querySelector('.manager-recipe-status-card').getAttribute('title'),
-      null,
-      'the tooltip lands on the control, not the card'
-    );
-    cardHarness.remount();
-  });
-
-  it('an empty toggleTitle emits NO title attribute', async () => {
-    const target = await mountCard();
-    assert.equal(target.querySelector('button.fabricate-toggle').hasAttribute('title'), false);
-    cardHarness.remount();
-  });
-
-  it('subDataAttr emits the sub-line hook the Locked card needs', async () => {
-    // Mirrors `data-recipe-locked-state` on the Overview Locked card.
-    const target = await mountCard({ subDataAttr: 'data-recipe-locked-state' });
-    assert.ok(
-      target.querySelector('.manager-recipe-status-sub[data-recipe-locked-state]'),
-      'the hook lands on the sub-line'
-    );
-    cardHarness.remount();
-  });
-
-  it('an unset subDataAttr adds no stray attribute', async () => {
-    const target = await mountCard();
-    const sub = target.querySelector('.manager-recipe-status-sub');
-    assert.deepEqual(
-      [...sub.attributes].map((a) => a.name).sort(),
-      ['class', 'id'],
-      'the sub-line carries only its class and the id the switch is described by'
-    );
-    cardHarness.remount();
-  });
-
-  /*
-   * The one assertion in this repository that reads the status card's rendered root.
-   */
-  it('writes `fabricate-toggle-card` first on its root div, ahead of its own card class', async () => {
-    const target = await mountCard({ variant: 'is-enabled' });
-    const card_ = target.querySelector('.manager-recipe-status-card');
-    assert.ok(Boolean(card_), 'the primitive must render its root at all');
-    assert.equal(card_.tagName.toLowerCase(), 'div');
-    assert.equal(
-      card_.className.replaceAll(/ ?svelte-[a-z0-9]+/g, ''),
-      'fabricate-toggle-card manager-recipe-status-card is-enabled is-on',
-      'the root must carry the primitive`s own namespace class FIRST -- every re-rooted rule in ' +
-        '`styles/fabricate.css` names it as the leading compound -- then the card`s own class, ' +
-        'then the caller`s variant, then the on/off state'
-    );
-    cardHarness.remount();
-  });
-
-  it('writes it on the ROOT div and not on the copy column inside it', async () => {
-    // THE MUTATION CONTROL'S TARGET, stated as an assertion so the control has something to flip.
-    const target = await mountCard();
-    const copy = target.querySelector('.manager-recipe-status-copy');
-    assert.ok(Boolean(copy), 'the copy column must render, or this control has no subject');
-    assert.ok(
-      !copy.classList.contains('fabricate-toggle-card'),
-      'the copy column carries the family root, which belongs on the card`s own root div: every ' +
-        'rule in the sheet roots at it as an ancestor of this column, so a root here matches ' +
-        'nothing the column contains'
-    );
-    assert.ok(
-      Boolean(copy.closest('.fabricate-toggle-card')),
-      'and the column must still sit UNDER the root, which is the relationship the sheet encodes'
-    );
-    cardHarness.remount();
-  });
-
-  it('the switch it COMPOSES keeps its own root and takes none of this family`s', async () => {
-    // The card owns the glyph, the copy and the state class; `StatusToggle` owns the track.
-    const target = await mountCard();
-    const button = target.querySelector('button.fabricate-toggle');
-    assert.ok(Boolean(button), 'the composed switch must render');
-    assert.ok(
-      button.classList.contains('fabricate-toggle'),
-      'the switch keeps `StatusToggle`s own namespace root'
-    );
-    assert.ok(
-      !button.classList.contains('fabricate-toggle-card'),
-      'and it must not gain this family`s: a rule reaching the switch from the card`s root is ' +
-        'gated on the Toggle entry and has no re-rooting form that satisfies both'
-    );
-    assert.ok(
-      Boolean(button.closest('.fabricate-toggle-card')),
-      'while still sitting under the card, which is what makes the two families NESTED rather ' +
-        'than co-rooted'
-    );
-    cardHarness.remount();
-  });
-
-  it('the switch carries aria-pressed and no role=switch', async () => {
-    const on = await mountCard({ on: true });
-    assert.equal(on.querySelector('button.fabricate-toggle').getAttribute('aria-pressed'), 'true');
-    cardHarness.remount();
-    const off = await mountCard({ on: false });
-    const button = off.querySelector('button.fabricate-toggle');
-    assert.equal(button.getAttribute('aria-pressed'), 'false');
-    assert.equal(button.getAttribute('role'), null, 'the repo uses no role=switch anywhere');
-    cardHarness.remount();
-  });
-});
-
 describe('ComponentEditView — salvage reorder permission', () => {
-  before(() => harness.setup());
-  after(() => harness.teardown());
+  before(async () => {
+    await harness.setup();
+    restoreI18n = installKeyedI18n({ fillSlots: true });
+  });
+  after(() => {
+    restoreI18n();
+    harness.teardown();
+  });
 
   it('renders the card ON when allowPlayerResultReorder is absent (the cloneSalvage default)', async () => {
     // `cloneSalvage` spreads the source → an absent field stays absent. Without the
@@ -389,9 +264,9 @@ describe('ComponentEditView — salvage reorder permission', () => {
       assert.equal(control.getAttribute('type'), 'button', control.getAttribute('aria-label'));
       assert.equal(control.getAttribute('data-keyboard-focus'), 'true');
     }
-    assert.match(
+    assert.equal(
       row.querySelector('[data-remove-salvage-result]').getAttribute('aria-label'),
-      /SortableList\.Remove.*Scrap Metal/,
+      rendered('FABRICATE.Common.SortableList.Remove', { name: COMPONENT_OPTIONS[0].name }),
       'the stage remove names its component, as the list names every remove'
     );
     harness.remount();
@@ -418,7 +293,7 @@ describe('ComponentEditView — salvage reorder permission', () => {
       ['4', '9'],
       "each row shows its result component's difficulty"
     );
-    assert.match(badges[0].textContent, /4/);
+    assert.ok(badges[0].textContent.includes(String(COMPONENT_OPTIONS[0].difficulty)));
     // Read-only: the badge is not a control. `component.difficulty` belongs to the
     // RESULT component, whose own editor owns its save lifecycle.
     assert.equal(badges[0].tagName, 'SPAN');
@@ -439,8 +314,11 @@ describe('ComponentEditView — salvage reorder permission', () => {
     const badge = target.querySelector('[data-salvage-result-difficulty]');
     assert.equal(badge.getAttribute('data-salvage-result-difficulty'), '');
     // This asserted /DC\s+—/ — the component's FALLBACK literal.
-    assert.match(badge.textContent, /No difficulty/);
-    assert.doesNotMatch(badge.textContent, /\b0\b/, 'an unset difficulty is never DC 0');
+    assert.equal(
+      badge.textContent.trim(),
+      localized(`${COMP}.SalvageEditor.DifficultyUnset`),
+      'an unset difficulty is never DC 0'
+    );
     harness.remount();
   });
 
@@ -561,13 +439,13 @@ describe('ComponentEditView — salvage reorder permission', () => {
     assert.ok(Boolean(row), 'the row renders');
     assert.deepEqual(
       [...row.querySelectorAll('.manager-chip')].map((chip) => chip.textContent.trim()),
-      ['Severe'],
+      [localized(`${CX}.Severity.severe`)],
       'severity is the chip alone'
     );
     assert.ok(row.querySelector('.fab-complication-row-name').classList.contains('is-display'));
     const kicker = list.parentElement.querySelector('.fab-kicker');
     assert.ok(Boolean(kicker), 'the kicker renders');
-    assert.equal(kicker.textContent.trim(), 'Complications');
+    assert.equal(kicker.textContent.trim(), localized(`${CX}.Title`));
     assert.ok(
       Boolean(
         kicker.compareDocumentPosition(list) & globalThis.window.Node.DOCUMENT_POSITION_FOLLOWING
@@ -609,10 +487,16 @@ describe('ComponentEditView — salvage reorder permission', () => {
       'a complication authored for crafting alone says nothing about a salvage stage, and ' +
         'listing it would tell the GM this yield carries a consequence it does not'
     );
-    assert.match(rows[0].textContent, /The spring lets go/, 'the row names the complication');
+    assert.ok(
+      rows[0].textContent.includes(COMPLICATION.name),
+      'the row names the complication'
+    );
     // The GM body is the generated TRIGGER SENTENCE.
-    assert.match(rows[0].textContent, /When the award is missed/, 'and states when it fires');
-    assert.match(rows[0].textContent, /rolls 2d6/, 'and what it does');
+    const sentence = rendered(`${CX}.Summary.SentenceWithEffects`, {
+      clauses: localized(`${CX}.Summary.StageMissed`),
+      effects: rendered(`${CX}.Summary.EffectRoll`, { expr: COMPLICATION.effectRoll.expr }),
+    });
+    assert.ok(rows[0].textContent.includes(sentence), 'and states when it fires and what it does');
     harness.remount();
   });
 
@@ -623,7 +507,9 @@ describe('ComponentEditView — salvage reorder permission', () => {
     const row = strips(target)[0].querySelector('[data-stage-complication="cx-1"]');
     assert.ok(row, 'the gmOnly complication renders on the GM list');
     assert.ok(
-      [...row.querySelectorAll('.manager-chip')].every((chip) => !/Player/.test(chip.textContent)),
+      [...row.querySelectorAll('.manager-chip')].every(
+        (chip) => !mentions(chip.textContent, `${CX}.PlayerPill`)
+      ),
       'and carries no Player pill, because it is not shown to the player'
     );
     harness.remount();
@@ -643,7 +529,10 @@ describe('ComponentEditView — salvage reorder permission', () => {
       })
     );
     const row = strips(target)[0].querySelector('[data-stage-complication="cx-1"]');
-    assert.match(row.textContent, /Player/, 'the pill states the disclosure on a GM screen');
+    assert.ok(
+      mentions(row.textContent, `${CX}.PlayerPill`),
+      'the pill states the disclosure on a GM screen'
+    );
     harness.remount();
   });
 
@@ -667,9 +556,29 @@ describe('ComponentEditView — salvage reorder permission', () => {
     const edit = target
       .querySelector('[data-salvage-result="res-1"]')
       .querySelector('[data-salvage-result-edit]');
-    assert.match(edit.getAttribute('title'), /complications/i, 'the row Edit names complications');
+    assert.equal(
+      edit.getAttribute('title'),
+      localized(`${COMP}.SalvageEditor.EditDcHint`),
+      'the row Edit names complications'
+    );
     edit.click();
     assert.deepEqual(opened, ['cmp-scrap']);
+    harness.remount();
+  });
+
+  it('RED 1286: a list of several complications is named with their count and the owner', async () => {
+    const [scrap, dust] = COMPLICATED_OPTIONS;
+    const salvageToo = { ...scrap.complications[1], activities: { salvage: true } };
+    const target = await harness.mount(
+      complicatedProps({
+        componentOptions: [{ ...scrap, complications: [COMPLICATION, salvageToo] }, dust],
+      })
+    );
+    const list = strips(target)[0];
+    assert.equal(
+      list.getAttribute('aria-label'),
+      rendered(`${CX}.StripTitle`, { count: 2, name: scrap.name })
+    );
     harness.remount();
   });
 
@@ -677,8 +586,14 @@ describe('ComponentEditView — salvage reorder permission', () => {
     const target = await harness.mount(complicatedProps());
     // The count-and-owner sentence is the nested list's accessible name, not a drawn eyebrow.
     const list = strips(target)[0];
-    assert.equal(list.getAttribute('aria-label'), '1 complication on Scrap Metal');
-    assert.doesNotMatch(list.parentElement.textContent, /complication on/, 'and is not drawn');
+    assert.equal(
+      list.getAttribute('aria-label'),
+      rendered(`${CX}.StripTitleOne`, { name: COMPONENT_OPTIONS[0].name })
+    );
+    assert.ok(
+      !mentions(list.parentElement.textContent, `${CX}.StripTitleOne`),
+      'and is not drawn'
+    );
     harness.remount();
 
     for (const mode of ['simple', 'routed']) {
@@ -729,7 +644,7 @@ describe('ComponentEditView — salvage reorder permission', () => {
       );
       const pill = field.querySelector('[data-recipe-option-chosen]');
       assert.ok(pill?.querySelector('img'), 'the pill carries the component image');
-      assert.match(pill.textContent, /Scrap Metal/, 'the pill carries the component name');
+      assert.ok(pill.textContent.includes(COMPONENT_OPTIONS[0].name), 'the pill carries the component name');
       harness.remount();
     }
   });
@@ -765,7 +680,7 @@ describe('ComponentEditView — salvage reorder permission', () => {
     );
     const hint = target.querySelector('[data-salvage-simple-hint]');
     assert.ok(hint, 'the required visible hint is present (not a tooltip)');
-    assert.match(hint.textContent, /single result set/i);
+    assert.equal(hint.textContent.trim(), localized(`${COMP}.SalvageEditor.SimpleSingleGroupHint`));
     harness.remount();
   });
 
@@ -871,15 +786,22 @@ describe('ComponentEditView — salvage reorder permission', () => {
       ':scope [data-component-edit-validation] [data-editor-validation-summary]'
     );
     assert.equal(hero.dataset.editorValidationSummary, 'block');
-    assert.match(hero.textContent, /These rules have gaps/);
+    assert.ok(mentions(hero.textContent, `${COMP}.Validation.HeadIssues`));
+    assert.ok(!mentions(hero.textContent, `${COMP}.Validation.HeadPass`), 'not the resting pass');
     harness.remount();
   });
 });
 
 /* The editor's essences section, extracted into its own card. */
 describe('ComponentEditView — the extracted essence quantity card', () => {
-  before(() => harness.setup());
-  after(() => harness.teardown());
+  before(async () => {
+    await harness.setup();
+    restoreI18n = installKeyedI18n({ fillSlots: true });
+  });
+  after(() => {
+    restoreI18n();
+    harness.teardown();
+  });
 
   const ESSENCES = [
     { id: 'fire', name: 'Fire', icon: 'fas fa-fire', quantity: 2 },

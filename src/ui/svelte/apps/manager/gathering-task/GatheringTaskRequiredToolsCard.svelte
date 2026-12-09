@@ -5,6 +5,7 @@
   `onRemoveToolReference(id)`.
 -->
 <script>
+  import GatheringTaskCard from './GatheringTaskCard.svelte';
   import Chip from '../../../components/Chip.svelte';
   import EmptyState from '../../../components/EmptyState.svelte';
   import Pagination from '../../../components/Pagination.svelte';
@@ -106,21 +107,15 @@
   }
 </script>
 
-<section class="manager-task-required-tools-card" data-gathering-task-required-tools>
-  <div class="manager-task-card-heading">
-    <div>
-      <h3>
-        {text('FABRICATE.Admin.Manager.Environment.Tasks.RequiredToolsTitle', 'Required Tools')}
-      </h3>
-      <p class="manager-muted">
-        {text(
-          'FABRICATE.Admin.Manager.Environment.Tasks.RequiredToolsHint',
-          'Pick tools the actor must wield to attempt this task. All listed tools are required.'
-        )}
-      </p>
-    </div>
-  </div>
-
+<GatheringTaskCard
+  class="manager-task-required-tools-card"
+  title={text('FABRICATE.Admin.Manager.Environment.Tasks.RequiredToolsTitle', 'Required Tools')}
+  hint={text(
+    'FABRICATE.Admin.Manager.Environment.Tasks.RequiredToolsHint',
+    'Pick tools the actor must wield to attempt this task. All listed tools are required.'
+  )}
+  data-gathering-task-required-tools=""
+>
   <div class="manager-task-required-tools-attached" data-gathering-task-required-tools-attached>
     <!-- The last rung of the chip's focus ladder, so it renders in both states: a row
          present only beside chips would be focused and replaced in the same removal. -->
@@ -283,7 +278,7 @@
       />
     </div>
   {/if}
-</section>
+</GatheringTaskCard>
 
 <style>
   .manager-required-tool-content {

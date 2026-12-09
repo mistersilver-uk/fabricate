@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 
 import { CHECKS_TREE_RAW_MODULES } from '../helpers/checksHarnessModules.js';
+import { installKeyedI18n, mentions, rendered } from '../helpers/localizedCopy.js';
 import { installMacroHooks } from '../helpers/macroHooksFake.js';
 import {
   createMountedComponentHarness,
@@ -386,5 +387,49 @@ describe('SimpleCraftingCheckEditor DC macro zone follows a renamed macro', () =
     await settle();
     assert.match(zoneOf(target).textContent, /Fresh/);
     assert.ok(!zoneOf(target).textContent.includes('Stale'));
+  });
+});
+
+describe('SimpleCraftingCheckEditor names its record by the localized crafting noun', () => {
+  let restore;
+  before(async () => {
+    await harness.setup();
+    restore = installKeyedI18n({ fillSlots: true });
+  });
+  afterEach(() => harness.remount());
+  after(() => {
+    restore();
+    harness.teardown();
+  });
+
+  it('fills the difficulty copy with the crafting noun when none is passed', async () => {
+    const target = await harness.mount({
+      value: dynamicValue({ dcMode: 'static' }),
+      onChange: () => {},
+    });
+    const record = rendered('FABRICATE.Admin.Manager.Checks.RecordNoun.Crafting');
+    assert.ok(
+      target.textContent.includes(
+        rendered('FABRICATE.Admin.Manager.Checks.Crafting.DcStaticDesc', { record })
+      )
+    );
+    assert.ok(
+      target.textContent.includes(
+        rendered('FABRICATE.Admin.Manager.Checks.Evaluation.SourceFixedDesc', { owner: record })
+      )
+    );
+  });
+
+  it('names the record, not a tier, in the fixed source of a screen with no tier table', async () => {
+    const record = rendered('FABRICATE.Admin.Manager.Checks.RecordNoun.Salvage');
+    const target = await harness.mount({
+      value: dynamicValue({ dcMode: 'static' }),
+      showDcSource: false,
+      recordNoun: record,
+      onChange: () => {},
+    });
+    const key = 'FABRICATE.Admin.Manager.Checks.Evaluation';
+    assert.ok(target.textContent.includes(rendered(`${key}.SourceFixedDescOverride`, { record })));
+    assert.ok(!mentions(target.textContent, `${key}.SourceFixedDesc`));
   });
 });

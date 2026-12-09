@@ -25,13 +25,13 @@ From `data-models/spec.md`:
 - `CraftingSystem` and its `recipeItemDefinitions` and `tools`.
 - The `gatheringEnvironments` world setting (per-system environment records).
 - The `gatheringConfig` world setting (per-system `rules`, `conditions`, `vocabularies`, `economy`, reusable `tasks`, reusable `events`).
-  The modifier library moved onto the crafting system in issue 1117 and off it again, to world scope, in issue 1308; it now travels in the `characterLibraries` slice.
+  The modifier library is world scope; it travels in the `characterLibraries` slice.
 - The `currencyConfig` world setting (the world coin ladder, spend strategy, provider, and macro set; see `data-models/spec.md` -> CurrencyConfig).
-  Currency moved to world scope in issue 1278; each crafting system carries only `requirements.currency.enabled`.
+  Currency is world scope; each crafting system carries only `requirements.currency.enabled`.
 - The `travelConfig` world setting (the world realm library, its reveal mode and its modifier visibility, including each realm's Foundry Scene Region `sceneMappings`; see `data-models/spec.md` -> TravelConfig).
-  Travel moved to world scope in issue 1282; each crafting system carries only `gatheringRealmSettings.enabled`.
+  Travel is world scope; each crafting system carries only `gatheringRealmSettings.enabled`.
 - The `characterLibraries` world setting (the world character-prerequisite library and the world modifier library; see `data-models/spec.md` -> CharacterLibraries).
-  Both libraries moved to world scope in issue 1308; a crafting system carries neither key and no participation flag over them.
+  Both libraries are world scope; a crafting system carries neither key and no participation flag over them.
 - The excluded `gatheringParties` world setting.
 
 ## Requirements
@@ -49,7 +49,7 @@ The whole library travels rather than the subset one system's environments happe
 
 The world character libraries MUST ride along as their own envelope slice, on the same terms and for the same reason: an exported book's `caps.learn.characterPrerequisiteIds`, an exported tool's `prerequisites.ids` and an exported check's `defaultModifierIds` all name entries by `id` and are unusable in the destination world unless those entries arrive with them.
 The slice carries BOTH libraries under one key, `characterLibraries`, mirroring the setting — but each is assembled by its own normalizer, and every rule below treats the two independently.
-The whole of each library travels, because since issue 1308 there is no owning system to filter by.
+The whole of each library travels, because there is no owning system to filter by.
 
 The three WORLD-SCOPE ENTITY settings — `componentScope`, `essenceScope` and `toolScope` — MUST ride along as their own envelope slices, one per setting, each carrying the three layers `data-models/spec.md` -> Scoped Entity Definitions requirement 13 names: the world entity roster, the world defaults, and the per-`(entity, system)` membership records.
 
@@ -67,7 +67,7 @@ It is `toolScope`'s fourth sub-key, world scope rather than entity scope, and th
 Omitting it from the export assembler is necessary but NOT SUFFICIENT, because a HAND-EDITED payload never reaches that assembler and the shared migration preserves every unrecognised key through its extras spread.
 It MUST therefore be DROPPED BY THE PAYLOAD UPCAST, and REPORTED.
 
-Completeness is a property of the authoring DATA, not of the key set: an exported recipe carries whatever `Recipe.toJSON()` emits, which since issue 1087 omits the flat top-level `results` alias and every field whose absence the constructor rebuilds to the identical value (see `data-models/spec.md` requirement 18).
+Completeness is a property of the authoring DATA, not of the key set: an exported recipe carries whatever `Recipe.toJSON()` emits, which omits the flat top-level `results` alias and every field whose absence the constructor rebuilds to the identical value (see `data-models/spec.md` requirement 18).
 An export produced after that change is therefore smaller and key-sparser than one produced before it while describing the same system, and MUST NOT be treated as incomplete for the keys it leaves out.
 Import MUST keep ACCEPTING both, permanently: the read fallbacks are what let an export authored by any earlier version — or by third-party content that never round-tripped through this module — still import with every result and every authored value intact.
 
@@ -83,7 +83,7 @@ Schema `6` added the three envelope-level world-scope entity slices (`componentS
 **Schema `6` is NOT A LIFT, and that breaks with the previous three bumps.**
 Schemas `3`, `4` and `5` each moved data OFF the system and reduced or deleted the system's own copy, pairing a hoist with a strip.
 Schema `6` has no hoist and no strip half, because the source data has not left the system: the in-system `components`, `essenceDefinitions` and `tools` arrays survive and the in-system record remains AUTHORITATIVE, for every key it still decides, while `data-models/spec.md` -> CraftingSystem requirement 36 holds.
-Readers now ENTER through the world-scope read union, and that changes nothing here even after issue 1372 made an INHERITED section resolve to its world default: **no import path reads the union to build a system**, so what an import carries and what it merges are decided from the persisted records themselves.
+Readers ENTER through the world-scope read union, and that changes nothing here even though an INHERITED section resolves to its world default: **no import path reads the union to build a system**, so what an import carries and what it merges are decided from the persisted records themselves.
 The union's answer is a READ, and a read is not a payload.
 The invariant is therefore ONE-DIRECTIONAL, and is stated in the only form that is true of the whole upcast: it MUST NOT REMOVE a key from any record of `system.components`, `system.essenceDefinitions` or `system.tools`, nor change the value of a key the input carried.
 "Deep-equal to the input" is false for a schema-`1` payload independently of this change, because the first-class tool upcast already ADDS keys to a component-linked tool.
@@ -120,7 +120,7 @@ A schema-`3` export from a world that chose the macro spend strategy before auth
 That is the exact opposite of the character-libraries guard above, and the two differ because those two slices carry SCALARS while the character-libraries slice carries none.
 
 **The unified-modifier-library upcast MUST run AFTER the check-modifier catalogue lift, and here the ORDER IS OBSERVABLE** rather than merely symmetrical with the world ladder.
-A pre-`1.22.0` bundle still holds its catalogue at the old `craftingCheck.checkModifiers` key while the merge reads only the new system-level one, so the reverse order would merge an EMPTY catalogue and then retire it, dropping every check modifier in the bundle (issue 1117).
+A pre-`1.22.0` bundle still holds its catalogue at the old `craftingCheck.checkModifiers` key while the merge reads only the new system-level one, so the reverse order would merge an EMPTY catalogue and then retire it, dropping every check modifier in the bundle.
 
 A pre-`5` payload carries both character libraries on the system at `characterPrerequisites` and `modifiers`, and `migrateExportPayload` MUST hoist them to the envelope-level `characterLibraries` and DELETE the system's own keys, using the SAME transforms the world-side `1.28.0` migration applies (`buildWorldCharacterLibraries` / `stripSystemCharacterLibraries`), not a second implementation of them.
 Nothing is left behind on the system: unlike currency and travel there is no participation flag, so the strip is a deletion rather than a reduction.
@@ -165,11 +165,11 @@ The pass is therefore an OBSERVER on this path: it MUST report the refusal, and 
 A REFUSED pair MUST yield an empty slice AND a REPORTED refusal, never a silently empty slice: an empty slice alone is indistinguishable from a system with no world members.
 
 A payload whose activity check sits on the `bySubject` rule with an AUTHORED EMPTY `defaultModifierIds` MUST have the world-side `1.33.0` transform applied to its one system, its recipes and its gathering slice, using the SAME function that migration applies (`applySubjectModifierMarks`), not a second implementation of it.
-Import is a second ingress for exactly the records that migration rescues: a bundle exported before the upgrade carries subject picks the destination's empty mark would bound away, and the world migration cannot reach it (issue 1608, see *destructive-changes-and-migrations/spec.md* § Subject Modifier Mark Seed).
+Import is a second ingress for exactly the records that migration rescues: a bundle exported before the upgrade carries subject picks the destination's empty mark would bound away, and the world migration cannot reach it (see *destructive-changes-and-migrations/spec.md* § Subject Modifier Mark Seed).
 It MUST run AFTER the character-libraries lift above, because the seed is intersected with the world modifier catalogue and on a pre-`5` bundle that catalogue exists only as the system's own copy until that lift has run.
 
 **This seed MUST run, on either branch, only for a bundle whose own `schemaVersion` is absent, not an integer, or below `6`.**
-It is keyed on that version rather than run branch-independently because its guard is a DATA SHAPE that issue 1608 turned into a legitimate ANSWER: an empty mark under `bySubject` now MEANS "nothing is selectable", so a GM who un-marks the last row authors exactly the shape the seed keys on.
+It is keyed on that version rather than run branch-independently because its guard is a DATA SHAPE that is a legitimate ANSWER: an empty mark under `bySubject` now MEANS "nothing is selectable", so a GM who un-marks the last row authors exactly the shape the seed keys on.
 Seeding a bundle exported since `1.33.0` would restore that mark and PIN every sibling subject of the activity to an authored `[]` on every export/import round trip, permanently — reverting the GM's own answer and breaking the selection triple's round-trip requirement in § Round-trip integrity.
 A bundle below schema `6` MUST still be seeded, because it predates `1.33.0` by construction and its empty mark is the un-asked question `1.33.0` repairs.
 The residual case is a schema-`6` bundle exported before `1.33.0`: it is not seeded, so its subjects arrive bound by an empty mark and the destination GM must re-mark them.
@@ -260,7 +260,7 @@ A single object-level merge would let a destination holding entities but no defa
 `membership` MUST be merged AFTER it, because the destination's system id does not exist until then — copy-mode import removes the payload's id, and a keep-mode overwrite may resolve an existing system by NAME under a different id — and every incoming membership record's `systemId` MUST be REWRITTEN to the resolved destination system id.
 The persisted map key follows for free, because it is re-derived from the record on every normalize.
 
-**System creation receives the incoming Essence and Tool membership records as registration seeds** (issue 2554), keyed by entity id with each `systemId` rewritten to the destination's, so the save chokepoint of `data-models/spec.md` -> Scoped Entity Definitions requirement 17 writes them in place of a registration-built shape and the later membership merge finds them already written.
+**System creation receives the incoming Essence and Tool membership records as registration seeds**, keyed by entity id with each `systemId` rewritten to the destination's, so the save chokepoint of `data-models/spec.md` -> Scoped Entity Definitions requirement 17 writes them in place of a registration-built shape and the later membership merge finds them already written.
 Rows the payload carries no membership for are registered by that chokepoint, and a merge that skipped an unseeded scope does not stop registration seeding it.
 
 The two writes are NOT atomic, and the intermediate state is stated rather than hidden, but in a world that registers at the chokepoint it narrows to Essence and Tool rows whose payload carried no membership and whose registration was reported `conflicting`, plus the component layer: a set of world entities with no membership record for the imported system.
@@ -325,7 +325,7 @@ Import MUST surface that collection to the GM in a readable report, grouped by r
 Every `kind` and every `ownerType` the import can emit MUST have a localized label, including the values that reach the report only through a dynamic pass-through helper; the report MUST never display a raw localization key.
 A component's salvage result and catalyst references are owned by that COMPONENT, not by a recipe, and the report MUST label them accordingly.
 
-A component **complication**'s `macroUuid` (issue 1286) is an external macro reference and MUST be collected as one, with `ownerType: 'component'` — a type that already carries a localized label — and with the OWNING COMPONENT's id and name.
+A component **complication**'s `macroUuid` is an external macro reference and MUST be collected as one, with `ownerType: 'component'` — a type that already carries a localized label — and with the OWNING COMPONENT's id and name.
 It is collected by a dedicated walk rather than by the flat one-level-deep collector, for a REPORTING reason as much as a structural one: the flat collector cannot reach a nested list, and a flattened form would take the owner id and name from the complication, so the report would name a record the GM cannot open instead of the component they have to go and fix.
 Left uncollected, the uuid is never remapped and the complication runs the WRONG macro in the importing world.
 
@@ -359,7 +359,7 @@ A generic `worldEntity` or `worldScope` ownerType is the unsearchable generic th
 ### Copy-mode identifier rebinding
 
 Copy-mode import MUST rebind record-container identifiers: the system identifier and environment record identifiers.
-Realm identifiers are deliberately NOT among them since issue 1282 (see the travel-configuration merge above): they are world scope, and a copy that minted fresh ones would duplicate the world's geography rather than recognise it.
+Realm identifiers are deliberately NOT among them (see the travel-configuration merge above): they are world scope, and a copy that minted fresh ones would duplicate the world's geography rather than recognise it.
 **Copy-mode import MUST bind an incoming component to the destination's existing world entity where their source references say they are the same item, and MUST mint a fresh identifier only where they do not.**
 This RETRACTS the previous rule that copy-mode import regenerate every component identifier.
 That rule was correct while component ids were per system; once they name WORLD entities it became the duplication epic 1357 exists to end, because re-importing a pack the destination already has created a second world record for every real item in it.
@@ -398,7 +398,7 @@ Dropping rather than re-keying is stated deliberately: re-keying and relying on 
 
 Tool and essence identifiers are unaffected by COPY-MODE REBINDING — copy mode never regenerated them — and an id collision on either is REPORTED rather than repaired, except the single-exact-source-match Tool rebind below.
 
-**In copy mode only, an incoming Tool whose source references intersect exactly ONE destination world Tool under a different id is rebound to that id** (issue 2554), injectively in incoming order, with every in-payload reference — the system, recipes, gathering slice, and the `toolScope` slice's `defaults` and `membership` records — rewritten key-aware through the same shared walk.
+**In copy mode only, an incoming Tool whose source references intersect exactly ONE destination world Tool under a different id is rebound to that id**, injectively in incoming order, with every in-payload reference — the system, recipes, gathering slice, and the `toolScope` slice's `defaults` and `membership` records — rewritten key-aware through the same shared walk.
 Binding is injective: a destination id already claimed by an earlier incoming Tool, or held by another incoming Tool, is not bound again, and that Tool keeps its incoming id.
 Source references are read by the registration accessor (`data-models/spec.md` -> Tool scope requirement 7), so the rebind and the destination's save chokepoint never decide one Tool differently.
 A matched incoming Tool's roster record is DROPPED rather than re-keyed, as for a component.
@@ -407,7 +407,7 @@ Keep and replace modes never re-key a Tool; zero matches keep the incoming id, a
 That is a statement about REBINDING alone: the `1.34.0` upcast may MERGE two equivalent essences inside the bundle BEFORE copy mode runs, and such a merge is REPORTED rather than silent.
 
 Copy-mode import MUST preserve task, event, character-modifier, recipe-item-definition, and salvage-group identifiers so environment-to-library linkages and routing survive.
-Character-prerequisite and modifier-library entry identifiers are preserved for a stronger reason since issue 1308: they are world scope, so a copy that minted fresh ones would fork the world's own rules rather than duplicate a per-system record.
+Character-prerequisite and modifier-library entry identifiers are preserved for a stronger reason: they are world scope, so a copy that minted fresh ones would fork the world's own rules rather than duplicate a per-system record.
 Component **complication** identifiers join that preserve list: nothing outside the owning component references one, and every runtime key that names a complication pairs its id with a component id or a result id the component-id remap already rebinds on its own half.
 Keep-mode import MUST NOT regenerate component identifiers or any reference; under keep mode the map is the identity map and every one of the targets above is inert.
 
@@ -471,12 +471,12 @@ For supported authoring data, a single-store keep-mode `export → import → ex
 Equivalence is over the RECONSTRUCTED authoring data, not the literal key set: a bundle carrying the flat top-level `results` alias, or carrying a field at the value its constructor rebuilds from absence, MUST come back describing the same recipes even though the re-export omits those keys (`data-models/spec.md` requirement 18 and § Write-Retired Aliases).
 Losing a result that reached the payload only through the flat alias would be a round-trip failure, which is why the read fallback is permanent rather than a migration window.
 `craftingCheck.maxModifierPicks` MUST round-trip through `export → import → export` under keep mode, and an ABSENT cap MUST stay absent for every rule the derivation above does not stamp — absence is the "unlimited" value, so writing a bound where the source had none would truncate recipe picks the bundle carries.
-The world modifier library (issues 1095, 1117, 1308), with each entry's absence-preserving `min` / `max`, MUST round-trip under keep mode, as MUST each of the three activity checks' `defaultModifierPolicy` / `defaultModifierIds` / `maxModifierPicks` selection triple.
+The world modifier library, with each entry's absence-preserving `min` / `max`, MUST round-trip under keep mode, as MUST each of the three activity checks' `defaultModifierPolicy` / `defaultModifierIds` / `maxModifierPicks` selection triple.
 An entry that authored NEITHER bound MUST come back with neither key, because a `min: 0` acquired in transit is a legal-looking library entry that silently zeroes the modifier.
-Since issue 1308 the library round-trips through the `characterLibraries` envelope slice rather than through the system object, and a full export's system object MUST carry NEITHER `modifiers` NOR `characterPrerequisites`.
+The library round-trips through the `characterLibraries` envelope slice rather than through the system object, and a full export's system object MUST carry NEITHER `modifiers` NOR `characterPrerequisites`.
 Every SUBJECT pick MUST round-trip, including an AUTHORED EMPTY array, which is distinct from an absent one: `Recipe.craftingModifier.modifierIds`, `Component.salvage.checkModifierIds` and `GatheringTask.checkModifierIds`.
-A bundle carrying the pre-1095 `craftingCheck.checkModifiers`, the pre-1117 `CraftingSystem.checkModifiers`, a gathering-slice `characterModifiers` library, or the legacy `byRecipe` token is upcast by the export-payload transforms (`applySystemCheckModifierCatalogue`, then `applyUnifiedModifierLibrary`) and is NOT required to round-trip in its legacy form.
-The two run in that order because it is observable: the merge reads only the system-level key, so running it first would merge an empty catalogue out of a pre-1095 bundle and then retire it.
+A bundle carrying the legacy `craftingCheck.checkModifiers`, the legacy `CraftingSystem.checkModifiers`, a gathering-slice `characterModifiers` library, or the legacy `byRecipe` token is upcast by the export-payload transforms (`applySystemCheckModifierCatalogue`, then `applyUnifiedModifierLibrary`) and is NOT required to round-trip in its legacy form.
+The two run in that order because it is observable: the merge reads only the system-level key, so running it first would merge an empty catalogue out of a bundle carrying only the per-check catalogue and then retire it.
 The gathering slice therefore carries NO `characterModifiers` on export, and a re-keyed entry's references inside the slice are rewritten with it.
 A legacy recipe-level `craftingModifier.policy` in a source bundle is inert and is not required to round-trip: `Recipe._normalizeCraftingModifier` drops it on read (see `data-models/spec.md` requirement 13a), and no resolver consults it.
 The world `currencyConfig` slice MUST round-trip under keep mode into an UNCONFIGURED destination world — every unit, its `contains[]` breakdown, the spend strategy, the provider, and the macro set.

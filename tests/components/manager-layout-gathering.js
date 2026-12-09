@@ -1539,7 +1539,7 @@ test('both converted chance-slider sites render a real fill, not a bare thumb', 
       percentHeight: 38,
       markup:
         '<main class="manager-main manager-gathering-event-edit-view" style="width:640px">' +
-        '<section class="manager-task-availability-card" data-gathering-event-drop-rate>' +
+        '<section class="fabricate-card manager-task-availability-card" data-gathering-event-drop-rate>' +
         '<div class="manager-task-availability-row">' +
         '<label class="fabricate-field manager-drop-rate-editor">' +
         `<span>Drop rate (%)</span>${CHANCE_SLIDER_FIXTURE}</label>` +

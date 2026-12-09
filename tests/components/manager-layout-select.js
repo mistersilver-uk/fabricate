@@ -10,7 +10,7 @@ import { dirname, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { computeIconPickerPopoverLayout } from '../../src/ui/svelte/util/iconPickerPopover.js';
-import { scopedComponentCss, withScopeHash } from '../helpers/scoped-component-css.js';
+import { scopedComponentCss } from '../helpers/scoped-component-css.js';
 import { openLayoutContext } from '../helpers/layout-harness.js';
 
 import {
@@ -874,9 +874,6 @@ test('the shared Select paints identically in both areas, and beats the paint it
   const frameScoped = scopedComponentCss(framePath);
 
   // `Select.svelte` has NO scoped block to compile.
-  const stamp = (markup) =>
-    withScopeHash(markup, 'manager-scoped-list-direction', frameScoped.hashClass);
-
   const areaBody = (area, panels) =>
     `${`<button type="button" data-probe="${area}-anchor">anchor</button>`}
      ${SELECT_RUNGS.map(({ rung }) => selectTriggerFixture(area, rung)).join('\n')}
@@ -920,7 +917,6 @@ test('the shared Select paints identically in both areas, and beats the paint it
           </style>
         </head>
         <body>
-          ${stamp(`
           <div class="${PLAYER_FRAME_CLASSES}" data-area="player">
             ${areaBody(
               'player',
@@ -946,12 +942,12 @@ test('the shared Select paints identically in both areas, and beats the paint it
                 <div class="fabricate-filter-bar manager-scoped-list-toolbar">
                   <div class="fabricate-search"><input type="text" data-probe="shipped-search"></div>
                   <div class="fabricate-picker manager-travel-picker fabricate-select"><button type="button" class="fabricate-select-trigger fabricate-select-trigger-toolbar" data-probe="shipped-select" data-select-size="toolbar"><span class="manager-travel-picker-value fabricate-select-value">Name</span><i class="fas fa-chevron-down" aria-hidden="true"></i></button></div>
-                  <button type="button" class="manager-scoped-list-direction" data-probe="shipped-direction"
+                  <button type="button" class="fabricate-button manager-scoped-list-direction" data-probe="shipped-direction"
                     ><i class="fas fa-arrow-up" aria-hidden="true"></i><span>Asc</span></button>
                 </div>
               </div>
             </main>
-          </div>`)}
+          </div>
           <div class="probe" data-probe="surface-soft" style="background: var(--fab-surface-soft)"></div>
           <div class="probe" data-probe="bg-2" style="background: var(--fab-bg-2)"></div>
           <div class="probe" data-probe="bg-1" style="background: var(--fab-bg-1)"></div>
@@ -1144,9 +1140,9 @@ test('the shared Select paints identically in both areas, and beats the paint it
     assert.equal(report.shipped.direction.size, '11.52px', 'and its direction toggle`s');
     assert.deepEqual(
       [report.shipped.select.weight, report.shipped.search.weight, report.shipped.direction.weight],
-      ['600', '500', '400'],
-      'the sort takes the rung`s 600 and the search the ramp`s 500, while the bare direction ' +
-        'toggle declares no weight and computes `normal`, which is off the published ramp'
+      ['600', '500', '700'],
+      'the sort takes the rung`s 600, the search the ramp`s 500 and the direction toggle the ' +
+        'shared button`s own weight'
     );
     assert.equal(
       report.triggers['manager:toolbar'].fontWeight,
@@ -1645,7 +1641,7 @@ test('the bulk-panel and toolbar triggers own their own pointer targets', async 
                   ><span class="manager-travel-picker-value fabricate-select-value">Name</span><i
                     class="fas fa-chevron-down" aria-hidden="true"></i></button>
                 </div>
-                <button type="button" class="manager-scoped-list-direction"
+                <button type="button" class="fabricate-button manager-scoped-list-direction"
                   ><i class="fas fa-arrow-up" aria-hidden="true"></i><span>Asc</span></button>
               </div>
             </main>

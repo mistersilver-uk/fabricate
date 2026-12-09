@@ -94,7 +94,7 @@ test('a step view keeps the mark and accepted check; one terms recipe reports on
   assert.equal(isRunRecord(live), false, 'the live recipe is never marked');
 });
 
-test('3175 F1: a live recipe stored with a padded uuid links the trimmed uuid a run record names', () => {
+test('a live recipe stored with a padded uuid links the trimmed uuid a run record names', () => {
   const live = liveRecipe('  Macro.step  ');
   assert.deepEqual([...linkedResultMacros(live)], ['Macro.step']);
   const terms = markRunRecord({ id: 'r-live' });

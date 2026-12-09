@@ -276,6 +276,7 @@ const SITES = Object.freeze([
         'src/ui/svelte/apps/crafting/detail/CheckEvidenceRows.svelte',
         'src/ui/svelte/apps/crafting/detail/ProgressiveStageBand.svelte',
         'src/ui/svelte/apps/crafting/detail/ProgressiveStageRow.svelte',
+        'src/ui/svelte/apps/crafting/detail/AwardPill.svelte',
         ...[
           'SalvageMisconfiguredBody',
           'SalvageProgressiveBody',

@@ -155,7 +155,7 @@ function makeMockRecipeManager({
 
 // Tests
 
-test('T-097: successful import creates system and recipes', async () => {
+test('successful import creates system and recipes', async () => {
   globalThis.fromUuid = async (uuid) => uuid === 'Compendium.source.items.iron-ore' ? {} : null;
 
   const createdSystems = [];
@@ -177,7 +177,7 @@ test('T-097: successful import creates system and recipes', async () => {
   assert.equal(summary.recipes.errors.length, 0, 'No recipe errors');
 });
 
-test('T-097: exact UUID match retains UUID, method=exact', async () => {
+test('exact UUID match retains UUID, method=exact', async () => {
   globalThis.fromUuid = async (uuid) => uuid === 'Compendium.source.items.iron-ore' ? { id: 'found' } : null;
 
   const createdSystems = [];
@@ -270,7 +270,7 @@ test('exact match preserves baked img and does not overwrite an authored descrip
   globalThis.fromUuid = async () => null;
 });
 
-test('T-097: source+name match remaps UUID, old UUID added to fallbacks', async () => {
+test('source+name match remaps UUID, old UUID added to fallbacks', async () => {
   // fromUuid fails for the original UUID (stale)
   globalThis.fromUuid = async () => null;
 
@@ -313,7 +313,7 @@ test('T-097: source+name match remaps UUID, old UUID added to fallbacks', async 
   globalThis.fromUuid = async () => null;
 });
 
-test('T-097: unresolved component reported correctly', async () => {
+test('unresolved component reported correctly', async () => {
   globalThis.fromUuid = async () => null;
   globalThis.game = { ...globalThis.game, packs: [] };
 
@@ -330,7 +330,7 @@ test('T-097: unresolved component reported correctly', async () => {
   assert.equal(summary.components.unresolved[0].originItemUuid, 'Compendium.source.items.iron-ore');
 });
 
-test('T-097: fallback IDs retained on re-import when retainFallbackIds=true', async () => {
+test('fallback IDs retained on re-import when retainFallbackIds=true', async () => {
   globalThis.fromUuid = async () => null;
   globalThis.game = { ...globalThis.game, packs: [] };
 
@@ -375,7 +375,7 @@ test('T-097: fallback IDs retained on re-import when retainFallbackIds=true', as
     'Existing fallback ID should be retained on re-import');
 });
 
-test('T-097: additional fallback IDs merged from options', async () => {
+test('additional fallback IDs merged from options', async () => {
   globalThis.fromUuid = async (uuid) => uuid === 'Compendium.source.items.iron-ore' ? {} : null;
   globalThis.game = { ...globalThis.game, packs: [] };
 
@@ -399,7 +399,7 @@ test('T-097: additional fallback IDs merged from options', async () => {
     'Additional fallback 2 should be merged');
 });
 
-test('T-097: overwriteExisting:false skips existing system', async () => {
+test('overwriteExisting:false skips existing system', async () => {
   const existingSystem = { id: 'test-system', name: 'Test System', items: [] };
   const createdSystems = [];
   const systemManager = makeMockSystemManager({ systems: [existingSystem], createdSystems });
@@ -416,7 +416,7 @@ test('T-097: overwriteExisting:false skips existing system', async () => {
   assert.equal(summary.collisions[0].resolution, 'skipped');
 });
 
-test('T-097: __SYSTEM_ID__ placeholder replaced in all recipes', async () => {
+test('__SYSTEM_ID__ placeholder replaced in all recipes', async () => {
   globalThis.fromUuid = async (uuid) => uuid === 'Compendium.source.items.iron-ore' ? {} : null;
 
   const createdRecipes = [];
@@ -442,7 +442,7 @@ test('T-097: __SYSTEM_ID__ placeholder replaced in all recipes', async () => {
   }
 });
 
-test('T-097: existing recipe generates collision entry when skipped', async () => {
+test('existing recipe generates collision entry when skipped', async () => {
   globalThis.fromUuid = async (uuid) => uuid === 'Compendium.source.items.iron-ore' ? {} : null;
 
   const systemManager = makeMockSystemManager();
@@ -592,7 +592,7 @@ test('import accepts gathering task drops with valid component or item UUID targ
   assert.equal(createdSystems.length, 1);
 });
 
-test('T-097: invalid pack data (missing system) throws error', async () => {
+test('invalid pack data (missing system) throws error', async () => {
   const systemManager = makeMockSystemManager();
   const recipeManager = makeMockRecipeManager();
   const importer = new CompendiumImporter(systemManager, recipeManager);
@@ -606,7 +606,7 @@ test('T-097: invalid pack data (missing system) throws error', async () => {
   );
 });
 
-test('T-097: null pack data throws error', async () => {
+test('null pack data throws error', async () => {
   const systemManager = makeMockSystemManager();
   const recipeManager = makeMockRecipeManager();
   const importer = new CompendiumImporter(systemManager, recipeManager);

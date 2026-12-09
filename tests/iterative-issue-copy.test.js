@@ -1,4 +1,4 @@
-/** The Validation tab's words for the iterative readiness codes (issue 3009). */
+/** The Validation tab's words for the iterative readiness codes. */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -57,11 +57,12 @@ test('overviewIssueGroup lists an issue under its library entity, else its kind'
   const table = [
     [{ kind: 'system', entityKind: 'counter' }, 'counter'],
     [{ kind: 'system', entityKind: 'action' }, 'action'],
-    // E6 (#3018): Action Adjustments list under the shared `statusesAndAdjustments` group.
+    // Action Adjustments list under the shared `statusesAndAdjustments` group.
     [{ kind: 'system', entityKind: 'actionAdjustment' }, 'statusesAndAdjustments'],
     [{ kind: 'system', entityKind: 'componentRule' }, 'system'],
     [{ kind: 'recipe', entityKind: 'actionAdjustment' }, 'recipe'],
-    // E4 (#3016): statuses list under the shared `statusesAndAdjustments` group, every-session effects under Sessions.
+    // Statuses list under the shared `statusesAndAdjustments` group, every-session effects under
+    // Sessions.
     [{ kind: 'system', entityKind: 'status' }, 'statusesAndAdjustments'],
     [{ kind: 'system', entityKind: 'everySession' }, 'sessions'],
     [{ kind: 'recipe', entityKind: 'status' }, 'recipe'],

@@ -209,31 +209,17 @@ function measureToolbarType() {
       fontWeight: style.fontWeight,
       letterSpacing: style.letterSpacing,
       color: style.color,
+      classes: [...element.classList],
+      height: element.getBoundingClientRect().height,
+      pressed: element.getAttribute('aria-pressed'),
+      order: element.dataset.scopedListDirection,
     };
   };
   return {
-    membershipLabel: read('[data-scoped-list-filter-label="membership"]'),
-    sortLabel: read('.manager-scoped-list-sort-label'),
+    membershipLabel: read('[data-scoped-list-filter-label="membership"] > .fab-kicker'),
+    sortLabel: read('.manager-scoped-list-sort-label > .fab-kicker'),
     direction: read('[data-scoped-list-direction]'),
-    // The ink the reference gives the direction toggle.
-    secondaryInk: readTokenAsColor('--fab-text-secondary'),
   };
-
-  /**
-   * One theme token, in the same computed notation `getComputedStyle().color` answers in.
-   *
-   * @param {string} token
-   * @returns {string}
-   */
-  function readTokenAsColor(token) {
-    const root = document.querySelector('.fabricate-manager');
-    const probe = document.createElement('span');
-    probe.style.color = `var(${token})`;
-    root.append(probe);
-    const value = getComputedStyle(probe).color;
-    probe.remove();
-    return value;
-  }
 }
 
 /**
@@ -551,39 +537,29 @@ describe('the catalogue’s rendered pointer targets and toolbar micro-type', ()
     });
   }
 
-  it('draws `SORT BY` exactly as it draws `MEMBERSHIP`, which is what the reference does', () => {
-    // The two labels share one declaration.
-    assert.ok(toolbarType.membershipLabel.found, 'the membership micro-label renders');
-    assert.ok(toolbarType.sortLabel.found, 'and so does the sort one');
+  it('draws `SORT BY` exactly as it draws `MEMBERSHIP`: one default kicker treatment', () => {
+    assert.ok(toolbarType.membershipLabel.found, 'the membership kicker renders');
+    assert.ok(toolbarType.sortLabel.found, 'and so does the sort kicker');
+    const type = ({ fontSize, fontWeight, letterSpacing }) => ({ fontSize, fontWeight, letterSpacing });
     assert.deepEqual(
-      {
-        fontSize: toolbarType.sortLabel.fontSize,
-        fontWeight: toolbarType.sortLabel.fontWeight,
-        letterSpacing: toolbarType.sortLabel.letterSpacing,
-      },
-      {
-        fontSize: toolbarType.membershipLabel.fontSize,
-        fontWeight: toolbarType.membershipLabel.fontWeight,
-        letterSpacing: toolbarType.membershipLabel.letterSpacing,
-      },
+      type(toolbarType.sortLabel),
+      type(toolbarType.membershipLabel),
       'the two micro-labels on one toolbar row resolve to ONE treatment'
     );
+    const { classes } = toolbarType.sortLabel;
+    assert.ok(classes.includes('fab-kicker') && classes.every((name) => !name.startsWith('is-size-')));
     // NON-VACUITY: two labels that both resolved to nothing would satisfy the equality above.
     assert.equal(toolbarType.sortLabel.fontWeight, '700');
     assert.match(toolbarType.sortLabel.fontSize, /^8\.\d+px$/);
   });
 
-  it('inks the direction toggle at the reference’s weight and secondary ink', () => {
-    // The toggle is `font:600 11px var(--sans);color:var(--text2)`.
-    assert.ok(toolbarType.direction.found, 'the direction toggle renders');
-    assert.equal(toolbarType.direction.fontWeight, '600');
-    assert.equal(toolbarType.direction.fontSize, '11px');
-    assert.equal(
-      toolbarType.direction.color,
-      toolbarType.secondaryInk,
-      'and takes the secondary ink the reference gives it — compared against the TOKEN the ' +
-        'theme resolves, so a theme change moves both sides together'
-    );
+  it('draws the direction toggle as the library button at its default rung, pressed when ascending', () => {
+    const { direction } = toolbarType;
+    assert.ok(direction.found, 'the direction toggle renders');
+    assert.ok(direction.classes.includes('fabricate-button'), 'the shared Button');
+    assert.ok(direction.classes.every((name) => !name.startsWith('is-size-')), 'the default rung');
+    assert.ok(Math.abs(direction.height - 34) <= 1, `the 34px rung (measured ${direction.height})`);
+    assert.equal(direction.pressed, String(direction.order === 'asc'));
   });
 
   it('draws the essence select as the source select’s twin: same rung, corner, type and paint, to its right', () => {

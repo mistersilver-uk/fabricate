@@ -199,7 +199,7 @@ describe('BulkSelectionToolbar hook and row-class parameters', () => {
     }
   });
 
-  // ── THE TWO PARAMETERS ISSUE 1373 ADDED, AND WHERE THEIR CSS HAS TO LIVE ───────────────────
+  // ── The hint and bare-type parameters, and where their CSS has to live ──────────────────────
   it('renders the standing hint only when one is given', async () => {
     const bare = await toolbar.mount({ count: 3 });
     assert.ok(

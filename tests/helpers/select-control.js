@@ -257,8 +257,9 @@ export async function chooseSelectOptionByKeyboard(root, triggerSelector, value)
  *
  * @param {HTMLElement} root The harness mount target.
  * @param {number} expected The number of record triggers the route renders.
+ * @param {string} [label] The caption's text; the English default fits the unkeyed harness.
  */
-export function assertPreviewRecordCaptions(root, expected) {
+export function assertPreviewRecordCaptions(root, expected, label = 'Preview against') {
   const triggers = root.querySelectorAll('[data-checks-preview-record]');
   const captions = root.querySelectorAll('[data-checks-preview-record-caption]');
   assert.equal(triggers.length, expected, 'the route renders the expected record selectors');
@@ -269,11 +270,11 @@ export function assertPreviewRecordCaptions(root, expected) {
   for (const [index, caption] of [...captions].entries()) {
     const trigger = triggers[index];
     assert.ok(caption.id.length > 0, 'every caption carries an id');
-    assert.equal(caption.textContent.trim(), 'Preview against', 'the caption is the localized key');
+    assert.equal(caption.textContent.trim(), label, 'the caption is the localized key');
     assert.equal(trigger.getAttribute('aria-labelledby'), caption.id, 'and names its own trigger');
     assert.equal(
       assertSelectHasResolvedName(trigger.parentElement, '[data-checks-preview-record]'),
-      'Preview against',
+      label,
       'so the trigger resolves its name through it'
     );
   }

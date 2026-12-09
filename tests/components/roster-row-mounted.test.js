@@ -1,6 +1,7 @@
 import { describe, it, before, after, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
+import { assertWell } from '../helpers/containerLevels.js';
 import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
 import { FOUNDRY_BRIDGE_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
 
@@ -10,7 +11,12 @@ const harness = createMountedComponentHarness({
   repoRoot,
   tmpPrefix: 'fabricate-roster-row-',
   rawModules: [...FOUNDRY_BRIDGE_RAW_MODULES],
-  compiledModules: ['src/ui/svelte/components/StatusToggle.svelte', 'src/ui/svelte/apps/manager/RosterRow.svelte'],
+  compiledModules: [
+    'src/ui/svelte/components/StatusToggle.svelte',
+    'src/ui/svelte/components/Kicker.svelte',
+    'src/ui/svelte/components/Well.svelte',
+    'src/ui/svelte/apps/manager/RosterRow.svelte'
+  ],
   componentPath: 'src/ui/svelte/apps/manager/RosterRow.svelte'
 });
 
@@ -57,6 +63,7 @@ describe('RosterRow (mounted)', () => {
       dataAttr: 'data-roster-row'
     });
     assert.ok(root.querySelector('.manager-roster-icon i.fa-users'));
-    assert.ok(root.querySelector('[data-roster-row]'));
+    assertWell(root.querySelector('[data-roster-row]'), 'the row', { tone: '' });
+    assert.equal(root.querySelector('[data-roster-row]').getAttribute('data-roster-row'), '');
   });
 });

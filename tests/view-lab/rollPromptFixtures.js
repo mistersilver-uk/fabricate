@@ -26,7 +26,7 @@ export async function seedRollPromptFixture(world, state) {
         simple: {
           ...system.craftingCheck.simple,
           rollFormula: state === 'advantage' ? '1d20 + @abilities.int.mod' : '2d6 + @abilities.int.mod',
-          // The single-Roll captures: a plain `2d6` would otherwise offer keep (issue 2007).
+          // The single-Roll captures: a plain `2d6` would otherwise offer keep.
           ...(state !== 'advantage' && {
             advantage: { ...system.craftingCheck.simple.advantage, mode: 'off' },
           }),
@@ -45,7 +45,7 @@ export async function seedRollPromptFixture(world, state) {
     await patchSimpleCheck(world, 'lab-smithing', { advantage: COUNT_ADVANTAGE[state] });
   }
   if (state === 'journal-bonus') await seedJournalBonus(world);
-  // Issue 1521: a formula naming a value the crafter lacks, and a smithing stamina pool of 6/10.
+  // A formula naming a value the crafter lacks, and a smithing stamina pool of 6/10.
   if (state === 'formula-unresolved') {
     await patchSimpleCheck(world, 'lab-smithing', { rollFormula: '1d20 + @skills.missing.level' });
   }
@@ -87,8 +87,8 @@ export async function seedRollPromptFixture(world, state) {
 }
 
 /**
- * Frame 29: Sera Vane's Smithing level of 12, less the recipe's Hard Work tier of -2, is the
- * target a bare `1d20` must stay at or under, which the one applied modifier raises by 1.
+ * Sera Vane's Smithing level of 12, less the recipe's Hard Work tier of -2, is the target a bare
+ * `1d20` must stay at or under, which the one applied modifier raises by 1.
  */
 async function seedRollUnder(world) {
   const crafter = world.actorList.find((actor) => actor.id === 'lab-actor-brenna');
@@ -122,8 +122,8 @@ async function seedRollUnder(world) {
 }
 
 /**
- * Issue 2005's player result box, chat card and prompt states. Each outcome is forced by formula
- * rather than by seed: frame 29's target of 11 holds any `1d4` and no `1d4 + 20`. `chatOutput`
+ * The player result box, chat card and prompt states. Each outcome is forced by formula
+ * rather than by seed: a target of 11 holds any `1d4` and no `1d4 + 20`. `chatOutput`
  * narrates the craft or salvage so a `chatLog=1` case can photograph its result card.
  */
 const EVIDENCE_STATES = {
@@ -140,7 +140,7 @@ const EVIDENCE_STATES = {
   'under-unresolved': { rollFormula: '1d20', expression: '@skills.missing.level' },
   'over-evidence': { control: true },
   'salvage-under-evidence': { salvage: true },
-  // Issue 2092: the same fixed target, missed by a wide margin, so the panel's failure box
+  // The same fixed target, missed by a wide margin, so the panel's failure box
   // states its evidence rows instead of clearing to a toast.
   'salvage-under-evidence-fail': { salvage: true, rollFormula: '1d4 + 20' },
 };
@@ -192,8 +192,8 @@ async function seedCheckEvidence(
       salvageCraftingCheck: {
         ...system.salvageCraftingCheck,
         enabled: true,
-        // The passed formula overrides the default `1d4` (issue 2092's failing case forces a
-        // wide miss against the fixed target); every other salvage evidence case keeps `1d4`.
+        // The passed formula overrides the default `1d4` (the failing case forces a wide
+        // miss against the fixed target); every other salvage evidence case keeps `1d4`.
         simple: {
           rollFormula: rollFormula || '1d4',
           dc: 12,
@@ -231,7 +231,7 @@ function seedCircumstanceBonus(world) {
   };
 }
 
-/** Frame 29's modifier and a second, "Sure grip +2", of which the player picks one. */
+/** The modifier and a second, "Sure grip +2", of which the player picks one. */
 async function seedPlayerPicks(world) {
   const store = world.fabricate.characterLibrariesStore;
   await store.saveModifiers([
@@ -273,7 +273,7 @@ const SALVAGE_CHECKS = {
     under({ source: 'attribute', expression: '@abilities.int.value' }),
   ],
   'salvage-count': () => [pooled(2), pooled(1)],
-  // Issue 2137: Runework cancels on the worst face, so its routed panel closes on a Botch row.
+  // Runework cancels on the worst face, so its routed panel closes on a Botch row.
   'salvage-count-cancel': () => [
     pooled(2),
     pooled(1, { enabled: true, faces: { kind: 'worst' } }),
@@ -288,8 +288,8 @@ const SALVAGE_CHECKS = {
 };
 
 /**
- * Issue 2007: both salvage checks offer a bonus die. `-mixed` differs in size, so the batch agrees
- * on the buttons and on no note; `-shared` (frame 36, `pBulk`) offers the SAME `1d6` bonus, so the
+ * Both salvage checks offer a bonus die. `-mixed` differs in size, so the batch agrees
+ * on the buttons and on no note; `-shared` (`pBulk`) offers the same `1d6` bonus, so the
  * batch's sub-label shows once for both rows.
  */
 const SALVAGE_ADVANTAGE = {
@@ -344,7 +344,7 @@ async function seedSalvageChecks(world, state) {
 }
 
 /**
- * Issue 2152: Runework's routed salvage on authored fixed segments of a `1d20 - 3`, its Ruined
+ * Runework's routed salvage on authored fixed segments of a `1d20 - 3`, its Ruined
  * tier wholly below zero. The tier names keep the slag's outcome routing.
  */
 async function seedFixedRoutedSalvage(world) {
@@ -366,10 +366,10 @@ async function seedFixedRoutedSalvage(world) {
 
 /**
  * Smithing's simple slot counts successes with one applied modifier, "Steady hands +1". `count` is
- * frame 35: six d10s, each qualifying at 8 or more, the best face exploding and the worst
- * cancelling. `count-threshold` is frame 30: two d20s, each qualifying at or under a threshold
+ * six d10s, each qualifying at 8 or more, the best face exploding and the worst
+ * cancelling. `count-threshold` is two d20s, each qualifying at or under a threshold
  * read from the character, and modifiers move the threshold. `count-explode` explodes once from a
- * chosen face and cancels from another, so the note names the actual faces (issue 2006), and
+ * chosen face and cancels from another, so the note names the actual faces, and
  * `count-zero` rolls a pool of no dice that the modifier cannot grow. Each needs two successes; the
  * retained roll formula stays authored and inert, so the prompt must not show it. The subtitles
  * are the frames': "Sera Vane · Fine Craft" and "Sera Vane · Complex Work".
@@ -473,9 +473,9 @@ async function seedCompactChoice(world) {
 }
 
 /**
- * Issue 2007's prompt footers on Smithing's simple crafting check: each state names its formula,
+ * The prompt footers on Smithing's simple crafting check: each state names its formula,
  * its advantage rule over the default (keep, one extra die, disadvantage offered), whether it
- * rolls under frame 29's target, and whether it narrates to chat for a result-card case.
+ * rolls under its target, and whether it narrates to chat for a result-card case.
  */
 const BONUS_1D6 = Object.freeze({ mode: 'bonus', bonusExpression: '1d6' });
 const ADVANTAGE_STATES = {
@@ -492,7 +492,7 @@ const ADVANTAGE_STATES = {
     advantage: { mode: 'bonus', bonusExpression: '2d4 + 1d6 + 1d8 + 1d10 + 2' },
   },
   'advantage-result-keep': { chat: true, rollFormula: '1d20 + @abilities.int.mod' },
-  // Disadvantage lowers frame 29's target of 11 by the pre-rolled `1d8 + 1`, to 2 at the least,
+  // Disadvantage lowers the target of 11 by the pre-rolled `1d8 + 1`, to 2 at the least,
   // which a `1d2` never exceeds.
   'advantage-under-disadvantage': {
     under: true,
@@ -503,7 +503,7 @@ const ADVANTAGE_STATES = {
   'advantage-result-bonus': { chat: true, rollFormula: '1d4 + 20', advantage: BONUS_1D6 },
 };
 
-/** Frame 35's pool: the default single die either way, two dice, then one offering none. */
+/** The pool: the default single die either way, two dice, then one offering none. */
 const COUNT_ADVANTAGE = {
   'count-advantage-one': {},
   'count-advantage': { countDice: 2 },

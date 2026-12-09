@@ -1,5 +1,6 @@
 /**
- * System scope: the essence browser, its bulk sets and the essence editor.
+ * System scope: the essence browser, its bulk sets and the essence editor, and the world essence
+ * entry's danger zone, which `worldCatalogues.js` has no room left to hold.
  */
 
 import {
@@ -305,6 +306,25 @@ export const CASES = Object.freeze([
     ],
   }),
   managerCase({
+    id: 'manager-essence-edit-copy-rules-open',
+    label: 'Manager — Essence edit, copy rules picker open',
+    reaches: 'beyond',
+    smokeLabels: [],
+    // The destination picker, a well inside the reuse card.
+    query: {},
+    steps: [
+      { selector: '#manager-nav-essence-rules' },
+      { selector: '.manager-essence-row[data-essence-id="aether"] [data-essence-edit]' },
+      { selector: '[data-scoped-copy-rules]', scroll: true },
+      { selector: '[data-scoped-copy-rules-open]' },
+      { selector: '[data-scoped-copy-rules-picker]', scroll: true },
+    ],
+    expectView: 'essence-edit',
+    expectSelector: '[data-scoped-copy-rules] > [data-scoped-copy-rules-picker]',
+    kinds: ['manager', 'essences'],
+    sourceMatches: [/^src\/ui\/svelte\/apps\/manager\/scoped\/CopyRulesCard\.svelte$/],
+  }),
+  managerCase({
     id: 'manager-essence-edit-unscoped-on-craft',
     label: 'Manager — Essence edit On craft, unscoped',
     reaches: 'beyond',
@@ -388,5 +408,59 @@ export const CASES = Object.freeze([
       /^src\/ui\/svelte\/apps\/manager\/EssenceBrowserView\.svelte$/,
       /^src\/ui\/svelte\/apps\/manager\/essences\/EssenceRow\.svelte$/,
     ],
+  }),
+  managerCase({
+    id: 'world-essence-entry-danger',
+    label: 'Manager — World Essence entry, danger zone',
+    reaches: 'beyond',
+    smokeLabels: [],
+    // The standing delete statement at the foot of the definition tab, with its armed control.
+    steps: [
+      { selector: '#manager-world-nav-essence-catalogue' },
+      { selector: '[data-scoped-list-action="open-entry"]' },
+      { selector: '[data-scoped-entry-delete]', scroll: true },
+    ],
+    expectView: 'world-essence-entry',
+    expectSelector: '[data-scoped-entry-delete][data-callout-tone="danger"]',
+    expectContained: [
+      {
+        container: '[data-scoped-entry-delete]',
+        target: '[data-scoped-entry-delete] [data-arm-token]',
+      },
+    ],
+    position: { width: 1280, height: 900 },
+    kinds: ['manager', 'world', 'scoped'],
+    sourceMatches: [/^src\/ui\/svelte\/apps\/manager\/scoped\/WorldEssenceEntryPage\.svelte$/],
+  }),
+  managerCase({
+    id: 'world-essence-entry-danger-armed',
+    label: 'Manager — World Essence entry, danger zone armed',
+    reaches: 'beyond',
+    smokeLabels: [],
+    // The same statement once its delete is armed: the confirm label sits inside the Callout.
+    steps: [
+      { selector: '#manager-world-nav-essence-catalogue' },
+      { selector: '[data-scoped-list-action="open-entry"]' },
+      { selector: '[data-scoped-entry-delete]', scroll: true },
+      { selector: '[data-scoped-entry-delete] [data-arm-token]' },
+    ],
+    expectView: 'world-essence-entry',
+    expectSelector: '[data-scoped-entry-delete][data-callout-tone="danger"]',
+    expectAttributes: [
+      {
+        selector: '[data-scoped-entry-delete] [data-arm-token]',
+        name: 'data-armed',
+        value: 'true',
+      },
+    ],
+    expectContained: [
+      {
+        container: '[data-scoped-entry-delete]',
+        target: '[data-scoped-entry-delete] [data-arm-token]',
+      },
+    ],
+    position: { width: 1280, height: 900 },
+    kinds: ['manager', 'world', 'scoped'],
+    sourceMatches: [/^src\/ui\/svelte\/apps\/manager\/scoped\/WorldEssenceEntryPage\.svelte$/],
   }),
 ]);

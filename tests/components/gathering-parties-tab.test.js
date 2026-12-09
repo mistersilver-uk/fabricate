@@ -55,6 +55,12 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/components/Notice.svelte',
     'src/ui/svelte/apps/manager/RealmOverridePicker.svelte',
     'src/ui/svelte/components/Field.svelte',
+    'src/ui/svelte/components/Button.svelte',
+    'src/ui/svelte/components/InspectorCard.svelte',
+    'src/ui/svelte/components/Kicker.svelte',
+    'src/ui/svelte/components/Well.svelte',
+    'src/ui/svelte/components/ListRow.svelte',
+    'src/ui/svelte/components/Medallion.svelte',
     'src/ui/svelte/apps/manager/InlineRenameField.svelte',
     'src/ui/svelte/apps/manager/PartyMemberRow.svelte',
     'src/ui/svelte/apps/manager/PartyAddMemberPanel.svelte',
@@ -119,6 +125,40 @@ describe('GatheringPartiesTab (mounted)', () => {
     root.querySelector('[data-manager-party-create]').click();
     flushSync();
     assert.deepEqual(created, [true]);
+  });
+
+  it('draws each party as a card, its add panel as a well in it, and its eyebrows as kickers', async () => {
+    const root = await mountTab({
+      parties: [makeParty({ id: 'p1', enabled: true }), makeParty({ id: 'p2', name: 'Scouts' })],
+      actorOptions: [{ uuid: 'Actor.a', id: 'a', name: 'Alara', img: '', isPlayerCharacter: true }],
+    });
+    assert.equal(cards(root).length, 2);
+    for (const card of cards(root)) {
+      assert.ok(card.classList.contains('fabricate-card'));
+      assert.ok(!card.parentElement.closest('.fabricate-card'), 'a card never holds a card');
+    }
+
+    root.querySelector('[data-manager-party-add-open="p1"]').click();
+    flushSync();
+    const panel = root.querySelector('[data-manager-party-add]');
+    assert.ok(panel.classList.contains('fab-well'), 'the add panel is a well');
+    assert.ok(Boolean(panel.closest('.fabricate-card')), 'the well sits inside a card');
+    for (const well of root.querySelectorAll('.fab-well')) {
+      assert.ok(!well.parentElement.closest('.fab-well'), 'a well never holds a well');
+    }
+    assert.ok(
+      Boolean(panel.querySelector('[data-manager-party-candidate].fabricate-list-row-open')),
+      'a candidate is a list row'
+    );
+
+    for (const hook of [
+      'data-manager-party-actor-eyebrow',
+      'data-manager-party-override-eyebrow',
+    ]) {
+      const eyebrows = root.querySelectorAll(`[${hook}]`);
+      assert.equal(eyebrows.length, 2, hook);
+      for (const node of eyebrows) assert.ok(node.classList.contains('fab-kicker'), hook);
+    }
   });
 
   it('suppresses the search bar at one party and shows it at two', async () => {

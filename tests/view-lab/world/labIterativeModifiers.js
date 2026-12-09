@@ -1,8 +1,7 @@
 /**
- * The Modifier lab states (issue 3088), each over the Ironworks library it is
- * given, whose one Modifier is Forge bonus (+1 to Strike's Temper gain). Every Modifier belongs to
- * the Roaring status, which draws it. This module imports nothing, so the world files that install
- * it share no cycle.
+ * The Modifier lab states, each over the Ironworks library it is given, whose one Modifier is
+ * Forge bonus (+1 to Strike's Temper gain). Every Modifier belongs to the Roaring status, which
+ * draws it. This module imports nothing, so the world files that install it share no cycle.
  */
 const adjustment = (id, name, extra = {}) => ({
   id,
