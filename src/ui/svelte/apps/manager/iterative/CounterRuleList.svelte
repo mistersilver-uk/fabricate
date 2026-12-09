@@ -355,8 +355,7 @@
   }
 
   /* The first select keeps room for a counter's whole name rather than clipping it. */
-  .manager-iterative-rules :global(.manager-iterative-rule-source),
-  .manager-iterative-rules :global(.manager-iterative-rule-source button) {
+  .manager-iterative-rules :global(.manager-iterative-rule-source) {
     min-width: 10rem;
   }
 
@@ -368,8 +367,7 @@
     width: auto;
   }
 
-  .manager-iterative-rules-list.is-columns :global(.manager-iterative-rule-op),
-  .manager-iterative-rules-list.is-columns :global(.manager-iterative-rule-op button) {
+  .manager-iterative-rules-list.is-columns :global(.manager-iterative-rule-op) {
     min-width: 6rem;
   }
 

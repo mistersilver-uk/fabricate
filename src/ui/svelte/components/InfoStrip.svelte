@@ -36,8 +36,6 @@
   const kickerId = `${uid}-kicker`;
   const labelledBy = $derived(label ? kickerId : ariaLabelledBy);
   const detailed = $derived(facts.some((fact) => fact.detail));
-  const leads = $derived(facts.filter((fact) => !fact.detail));
-  const columns = $derived(facts.filter((fact) => fact.detail));
 </script>
 
 <div
@@ -55,19 +53,23 @@
   {/if}
   {#if note}<p class="fabricate-info-strip-note">{note}</p>{/if}
   {#if detailed}
-    {#each leads as fact, index (index)}
-      <span {...fact.props} class="fabricate-info-strip-lead">
-        {#if fact.label}<span class="fabricate-info-strip-sr">{fact.label}</span>{/if}
-        <span class="fabricate-info-strip-value">{fact.value}</span>
-      </span>
+    {#each facts as fact, index (index)}
+      {#if !fact.detail}
+        <span {...fact.props} class="fabricate-info-strip-lead">
+          {#if fact.label}<span class="fabricate-info-strip-sr">{fact.label}</span>{/if}
+          <span class="fabricate-info-strip-value">{fact.value}</span>
+        </span>
+      {/if}
     {/each}
     <div class="fabricate-info-strip-facts fabricate-info-strip-facts--detailed">
-      {#each columns as fact, index (index)}
-        <span {...fact.props} class="fabricate-info-strip-fact fabricate-info-strip-fact--detail">
-          {#if fact.label}<span class="fabricate-info-strip-label">{fact.label}</span>{/if}
-          <span class="fabricate-info-strip-value">{fact.value}</span>
-          <span class="fabricate-info-strip-detail">{fact.detail}</span>
-        </span>
+      {#each facts as fact, index (index)}
+        {#if fact.detail}
+          <span {...fact.props} class="fabricate-info-strip-fact fabricate-info-strip-fact--detail">
+            {#if fact.label}<span class="fabricate-info-strip-label">{fact.label}</span>{/if}
+            <span class="fabricate-info-strip-value">{fact.value}</span>
+            <span class="fabricate-info-strip-detail">{fact.detail}</span>
+          </span>
+        {/if}
       {/each}
     </div>
   {:else if facts.length > 0}

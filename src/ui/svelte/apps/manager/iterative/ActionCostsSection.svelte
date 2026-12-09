@@ -261,31 +261,8 @@
   }
 
   /* A counter's name reads whole in the select rather than clipping to a narrow trigger. */
-  .manager-iterative-cost-line :global(.manager-iterative-cost-counter),
-  .manager-iterative-cost-line :global(.manager-iterative-cost-counter button) {
+  .manager-iterative-cost-line :global(.manager-iterative-cost-counter) {
     min-width: 8rem;
-  }
-
-  /* The cost row's switch and its name are set at the prototype's smaller scale. */
-  .manager-iterative-cost-line :global(.fabricate-toggle .manager-status-toggle-name) {
-    font-size: 11.5px;
-    font-weight: 400;
-  }
-
-  .manager-iterative-cost-line :global(.fabricate-toggle .manager-status-toggle-track) {
-    width: 30px;
-    height: 18px;
-    flex-basis: 30px;
-  }
-
-  .manager-iterative-cost-line :global(.fabricate-toggle .manager-status-toggle-knob) {
-    width: 14px;
-    height: 14px;
-  }
-
-  .manager-iterative-cost-line :global(.fabricate-toggle.is-on .manager-status-toggle-knob) {
-    /* ratchet-exempt(design-system): knob travel derived from the track and knob sizes, not spacing */
-    margin-left: 12px;
   }
 
   /* Each cost is its own bordered row, its toggle and cross at the far end. */

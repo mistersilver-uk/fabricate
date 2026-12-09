@@ -321,8 +321,7 @@
   }
 
   /* The comparison keeps room for its longest phrase, "is at least", with air around it. */
-  .manager-iterative-when-line :global(.manager-iterative-compare-op),
-  .manager-iterative-when-line :global(.manager-iterative-compare-op button) {
+  .manager-iterative-when-line :global(.manager-iterative-compare-op) {
     min-width: 8rem;
   }
 

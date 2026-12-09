@@ -85,6 +85,7 @@ export function cardInputs(state, receipts) {
       item: { name, img },
       quantity,
     })),
+    // ratchet-exempt(world-scope): not-a-system, the run card's recorded tool entries
     tools: arrayOrEmpty(runCard.tools).map((entry, index) => ({
       tool: { name: entry.name, img: entry.img },
       item: { uuid: toolKey(entry) ?? `tool-${index}`, name: entry.name, img: entry.img },

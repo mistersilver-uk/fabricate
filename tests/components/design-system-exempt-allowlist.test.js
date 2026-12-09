@@ -134,9 +134,6 @@ const ALLOWLIST = Object.freeze({
   'src/ui/svelte/apps/manager/gathering-task/GatheringTaskStaminaCard.svelte': {
     '<Stepper': 3,
   },
-  'src/ui/svelte/apps/manager/iterative/ActionCostsSection.svelte': {
-    '.manager-iterative-cost-line :global(.fabricate-toggle.is-on .manager-status-toggle-knob) margin-left: 12px': 1,
-  },
   'src/ui/svelte/apps/manager/iterative/ActionDifficultyPick.svelte': {
     '<script': 1,
   },

@@ -236,8 +236,7 @@
   }
 
   /* Room for "Roll again" and its sub-line, in the control and in the list it opens. */
-  .manager-iterative-circumstance-follow :global(.manager-iterative-circumstance-next),
-  .manager-iterative-circumstance-follow :global(.manager-iterative-circumstance-next button) {
+  .manager-iterative-circumstance-follow :global(.manager-iterative-circumstance-next) {
     min-width: 9rem;
   }
 
