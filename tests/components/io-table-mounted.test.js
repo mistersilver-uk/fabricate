@@ -369,7 +369,7 @@ describe('IoTable mounted behavior', () => {
       openSlotId: 'essence-pool',
       onAllocateEssence: (itemKey, units) => calls.push([itemKey, units]),
     });
-    target.querySelector('[data-essence-carrier="Item.prism-1"] [data-stepper-increment]').click();
+    target.querySelector(':scope [data-essence-carrier="Item.prism-1"] [data-stepper-increment]').click();
     assert.deepEqual(calls.at(-1), ['Item.prism-1', 1]);
   });
 
@@ -389,7 +389,7 @@ describe('IoTable mounted behavior', () => {
         ],
       }),
     });
-    assert.ok(target.querySelector('[data-io-group="essences"] .crafting-io-essence-icon'));
+    assert.ok(target.querySelector(':scope [data-io-group="essences"] .crafting-io-essence-icon'));
     assert.equal(
       target.querySelectorAll('[data-slot-kind="essence"]').length,
       0,
@@ -414,7 +414,7 @@ describe('IoTable mounted behavior', () => {
         ],
       }),
     });
-    const group = target.querySelector('[data-io-group="tools"] [data-io-tool-group]');
+    const group = target.querySelector(':scope [data-io-group="tools"] [data-io-tool-group]');
     assert.ok(group, 'an any-one-of Tool draws its alternatives');
     assert.match(group.textContent, /Io\.AnyOneOf/u);
     const options = [...group.querySelectorAll('[data-io-tool-option]')];
@@ -430,11 +430,11 @@ describe('IoTable mounted behavior', () => {
       ]
     );
     assert.equal(
-      target.querySelectorAll('[data-io-group="tools"] [data-io-tool-group]').length,
+      target.querySelectorAll(':scope [data-io-group="tools"] [data-io-tool-group]').length,
       1,
       'a single Tool beside it keeps its plain row'
     );
-    const rows = target.querySelectorAll('[data-io-group="tools"] tbody tr');
+    const rows = target.querySelectorAll(':scope [data-io-group="tools"] tbody tr');
     assert.deepEqual(
       [...rows].map((row) => row.dataset.ioSatisfied),
       ['true', 'true']
@@ -448,9 +448,9 @@ describe('IoTable mounted behavior', () => {
       }),
       result: { items: [{ name: 'Potion', img: null, qty: 2 }] },
     });
-    assert.ok(target.querySelector('[data-io-group="tools"] .crafting-io-tool-label'));
+    assert.ok(target.querySelector(':scope [data-io-group="tools"] .crafting-io-tool-label'));
     assert.equal(
-      target.querySelector('[data-io-group="outputs"] .crafting-io-output-qty').textContent.trim(),
+      target.querySelector(':scope [data-io-group="outputs"] .crafting-io-output-qty').textContent.trim(),
       '×2'
     );
   });
@@ -474,7 +474,7 @@ describe('IoTable mounted behavior', () => {
       }),
     });
 
-    const [have, need] = [...target.querySelectorAll('[data-io-group="essences"] .manager-chip')];
+    const [have, need] = [...target.querySelectorAll(':scope [data-io-group="essences"] .manager-chip')];
     assert.equal(chipToneOf(have), 'positive', 'a satisfied holding still reads as green');
     assert.equal(chipToneOf(need), 'neutral', 'and the requirement beside it is a plain fact');
     assert.ok(have.classList.contains('is-list'), 'both take the browser row scale');
@@ -641,7 +641,7 @@ describe('IoTable mounted behavior', () => {
       }),
     });
 
-    const chip = target.querySelector('[data-io-group="tools"] .manager-chip');
+    const chip = target.querySelector(':scope [data-io-group="tools"] .manager-chip');
     assert.equal(chipToneOf(chip), 'danger', 'a missing tool is red');
     assert.ok(chip.querySelector('i.fa-triangle-exclamation'), 'and keeps its warning glyph');
   });

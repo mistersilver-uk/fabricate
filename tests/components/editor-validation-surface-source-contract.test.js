@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { parse } from 'svelte/compiler';
 
+import { byCodePoint } from '../helpers/codePointOrder.js';
 import {
   SOURCES,
   definePrimitiveAdoptionContract,
@@ -283,7 +284,7 @@ test('the sites hooking the row action are exactly the listed tabs, and none res
     .map(([file]) => file);
   // Both sides in code-point order, so the pin does not depend on the file system's listing order.
   assert.deepEqual(
-    withHook.toSorted(),
+    withHook.toSorted(byCodePoint),
     [
       'src/ui/svelte/apps/manager/SystemOverviewView.svelte',
       'src/ui/svelte/apps/manager/component/ComponentRulesValidationTab.svelte',
@@ -292,7 +293,7 @@ test('the sites hooking the row action are exactly the listed tabs, and none res
       'src/ui/svelte/apps/manager/recipe/RecipeValidationTab.svelte',
       'src/ui/svelte/apps/manager/recipe-item/RecipeItemValidationTab.svelte',
       'src/ui/svelte/apps/manager/scoped/ScopedValidationTab.svelte',
-    ].toSorted(),
+    ].toSorted(byCodePoint),
     'the set of sites hooking the row action changed. The recipe-item tab hooks its ' +
       'own route and `ScopedValidationTab` FORWARDS the prop on behalf of the essence and Tool ' +
       'validation tabs, which reach the surface only through it; the environment tab hooks it ' +

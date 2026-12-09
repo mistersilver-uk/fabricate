@@ -5,7 +5,7 @@ import { describe, it } from 'node:test';
 import { installFoundryUtilsEnv } from './helpers/foundryEnv.js';
 
 installFoundryUtilsEnv();
-globalThis.game = { user: { isGM: true, name: 'GM' } };
+Reflect.set(globalThis, 'game', { user: { isGM: true, name: 'GM' } });
 
 const { IngredientSet } = await import('../src/models/IngredientSet.js');
 const { Recipe } = await import('../src/models/Recipe.js');

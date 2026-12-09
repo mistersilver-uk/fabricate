@@ -2,7 +2,6 @@ import { getFabricateFlag } from '../config/flags.js';
 
 import { createIngredientSolver } from './ingredientAssignment.js';
 import { IngredientGroup } from './IngredientGroup.js';
-import { normalizeToolAlternatives } from './toolAlternatives.js';
 import {
   isEmptyArray,
   isEmptyMap,
@@ -10,6 +9,7 @@ import {
   isNull,
   omitReconstructibleDefaults,
 } from './reconstructibleDefaults.js';
+import { normalizeToolAlternatives } from './toolAlternatives.js';
 
 /** Fields the constructor rebuilds exactly from absence. */
 export const INGREDIENT_SET_OMITTED_WHEN_DEFAULT = {

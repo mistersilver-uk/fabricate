@@ -559,7 +559,7 @@ const toolRow = (root, toolId, scope = '[data-recipe-section="tools"]') =>
 /** Types `query` into the newest row's search, which lists nothing until something is typed. */
 async function searchTools(root, query, scope = '[data-recipe-section="tools"]') {
   const searches = root.querySelectorAll(`${scope} [data-recipe-option-search]`);
-  const search = searches[searches.length - 1];
+  const search = [...searches].at(-1);
   search.focus();
   search.value = query;
   search.dispatchEvent(new globalThis.window.Event('input', { bubbles: true }));

@@ -71,7 +71,9 @@ describe('Tools and Results copy', () => {
         { id: 't2', name: 'Tongs' },
         { id: 't3', name: 'Bellows' },
       ],
-      onChange: (patch) => edits.push(patch),
+      onChange: (patch) => {
+        edits.push(patch);
+      },
     });
     const group = root.querySelector('[data-recipe-group-id="g1"]');
     assert.ok(
@@ -129,7 +131,7 @@ describe('Tools and Results copy', () => {
     });
     assert.ok(root.querySelector('[data-rule-row-title]') === null, 'no leading When word');
     assert.ok(
-      root.querySelector('[data-produced-when-line] i.fa-circle-check') === null,
+      root.querySelector(':scope [data-produced-when-line] i.fa-circle-check') === null,
       'no glyph'
     );
     const order = [

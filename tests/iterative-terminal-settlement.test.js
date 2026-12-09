@@ -116,7 +116,7 @@ describe('a terminal success', () => {
         group.producedWhen = [
           {
             end: 'success',
-            rules: [{ source: 'counter', counterId: 'heat', op: '>', value: 99999 }],
+            rules: [{ source: 'counter', counterId: 'heat', op: '>', value: 99_999 }],
           },
         ];
     }

@@ -57,6 +57,7 @@ import {
 // of the builder re-reading `match.componentId` and missing every non-direct type.
 import { getMatchHandler } from '../../models/match/matchTypes.js';
 import { DEFAULT_RECIPE_IMAGE } from '../../models/Recipe.js';
+import { allToolIdsOf } from '../../models/toolAlternatives.js';
 import {
   TOOL_IMAGE_SENTINEL,
   linkedComponentFor,
@@ -80,7 +81,6 @@ import {
 import { computeSystemVisibility } from '../../systems/systemValidation.js';
 import { effectiveToolBreakageAuthority } from '../../systems/toolBreakageAuthority.js';
 import { ingredientSetToolsAreActive } from '../../systems/toolCheckBonus.js';
-import { allToolIdsOf } from '../../models/toolAlternatives.js';
 import { awardedResults } from '../../utils/choiceGroupShape.js';
 import { findMatchingComponent } from '../../utils/essenceResolver.js';
 // The player-visible per-stage complication forecast, attached to the stage rows this

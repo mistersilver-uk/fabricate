@@ -8,6 +8,8 @@ import {
   withNewToolRow,
 } from '../src/ui/svelte/apps/manager/recipe/toolRequirementRows.js';
 
+import { byCodePoint } from './helpers/codePointOrder.js';
+
 const option = (toolId) => ({ match: { type: 'tool', toolId }, quantity: 1 });
 const group = (id, ...ids) => ({ id, options: ids.map(option) });
 const mint = () => 'minted';
@@ -31,7 +33,12 @@ describe('toolRequirementGroups', () => {
   });
 
   it('names every Tool the scope holds', () => {
-    assert.deepEqual([...usedToolIds(scope)].sort(), ['a', 'b', 'bellows', 'hammer']);
+    assert.deepEqual([...usedToolIds(scope)].toSorted(byCodePoint), [
+      'a',
+      'b',
+      'bellows',
+      'hammer',
+    ]);
   });
 });
 

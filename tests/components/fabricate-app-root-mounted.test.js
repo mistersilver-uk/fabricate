@@ -326,8 +326,8 @@ const DEFAULT_TAB = 'crafting';
 
 /** The character's supply of an iterative system that banks sessions from game time, as the listing carries it. */
 const TIMED_SUPPLY = Object.freeze({
-  systemId: 'sys-iron', systemName: 'Ironworks', entry: { available: 2, accruedThrough: 28800 }, derived: null,
-  policy: { readable: true, mode: 'time', start: 0, every: 8, unit: 'hours', bankLimited: true, bankLimit: 5, period: 28800 },
+  systemId: 'sys-iron', systemName: 'Ironworks', entry: { available: 2, accruedThrough: 28_800 }, derived: null,
+  policy: { readable: true, mode: 'time', start: 0, every: 8, unit: 'hours', bankLimited: true, bankLimit: 5, period: 28_800 },
 });
 
 /**
@@ -389,10 +389,10 @@ function fakeServices({ selectedActorId = '', sessionSupplies = [] } = {}) {
       navCount: 0,
       loadedOnce: true,
       load: () => {},
-      worldTime: 28800,
+      worldTime: 28_800,
       listing: { selectedActorId: selectedActorId || null, sessionSupplies },
     },
-    getWorldTimeComponents: () => ({ day: 13, hour: 8, minute: 0, secondsPerDay: 86400 }),
+    getWorldTimeComponents: () => ({ day: 13, hour: 8, minute: 0, secondsPerDay: 86_400 }),
   };
 }
 
@@ -484,7 +484,7 @@ describe('FabricateAppRoot (mounted, against a real player registry)', () => {
     const host = makeHost(registry, 'journal', [TIMED_SUPPLY]);
     host.selectActor('actor-1');
     const root = await harness.mount(host.props());
-    const clock = root.querySelector('.fabricate-app-journal-clock > [data-world-clock]');
+    const clock = root.querySelector(':scope .fabricate-app-journal-clock > [data-world-clock]');
     assert.ok(clock, 'the Journal top bar contains the world clock');
     assert.equal(root.querySelector('.fabricate-app-actor-bar').style.background, 'transparent', 'the actor child releases its second translucent fill');
     assert.ok(clock.classList.contains('is-clock'));

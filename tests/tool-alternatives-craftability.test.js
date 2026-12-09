@@ -2,11 +2,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
+import { byCodePoint } from './helpers/codePointOrder.js';
 import { installFoundryUtilsEnv } from './helpers/foundryEnv.js';
 
 installFoundryUtilsEnv();
-globalThis.game = { user: { isGM: true }, fabricate: null };
-globalThis.ui = { notifications: { info() {}, warn() {}, error() {} } };
+Reflect.set(globalThis, 'game', { user: { isGM: true }, fabricate: null });
+Reflect.set(globalThis, 'ui', { notifications: { info() {}, warn() {}, error() {} } });
 
 const { Recipe } = await import('../src/models/Recipe.js');
 const { IngredientSet } = await import('../src/models/IngredientSet.js');
@@ -107,9 +108,14 @@ test('the shopping requirement lists every alternative of a group, as it lists e
     [actor([item('Iron'), item('Vise'), item('Saw')])],
     recipe()
   );
-  assert.deepEqual(result.toolStates.map((tool) => [tool.name, tool.available]).sort(), [
-    ['Axe', false],
-    ['Saw', true],
-    ['Vise', true],
-  ]);
+  assert.deepEqual(
+    result.toolStates
+      .map((tool) => [tool.name, tool.available])
+      .toSorted(([left], [right]) => byCodePoint(left, right)),
+    [
+      ['Axe', false],
+      ['Saw', true],
+      ['Vise', true],
+    ]
+  );
 });

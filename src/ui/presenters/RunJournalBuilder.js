@@ -1,6 +1,6 @@
 // ratchet-exempt(file-size): one import for the journal's authored tool list to read any-one-of Tool groups beside single Tools; no logic was added.
-import { completesAsTimePasses } from '../../systems/automaticStageBlocker.js';
 import { allToolIdsOf } from '../../models/toolAlternatives.js';
+import { completesAsTimePasses } from '../../systems/automaticStageBlocker.js';
 import { resolveActiveCraftingCheckFormula } from '../../systems/checkModifierResolver.js';
 import { craftingStepHistoryEvidence } from '../../systems/CraftingRunManager.js';
 import { gatheringRunNeedsPlayerCheck } from '../../systems/gatheringD100Check.js';

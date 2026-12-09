@@ -216,7 +216,10 @@ describe('iterative recipe Overview: the Counters table', () => {
     assert.ok(Boolean(temperMax.querySelector('.fa-globe')));
     const slagMin = row('slag').querySelector('[data-iterative-counter-bound="min"]');
     const slagName = counterName(world, 'slag');
-    assert.equal(slagMin.getAttribute('aria-label'), iterative('MinNoLimit', { counter: slagName }));
+    assert.equal(
+      slagMin.getAttribute('aria-label'),
+      iterative('MinNoLimit', { counter: slagName })
+    );
     assert.match(slagMin.textContent, /—/);
     assert.equal(slagMin.title, iterative('NoLimitTitle', { counter: slagName }));
     const heatMin = $('[data-iterative-counter-min="heat"]');

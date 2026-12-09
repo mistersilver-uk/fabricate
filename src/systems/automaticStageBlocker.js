@@ -2,9 +2,10 @@
  * Whether the world clock may finish a crafting stage with no player act. The engine refuses
  * an automatic execute on this answer and the Journal draws its bolt on it, so the two cannot drift.
  */
+import { allToolIdsOf } from '../models/toolAlternatives.js';
+
 import { resolveActiveCraftingCheckFormula } from './checkModifierResolver.js';
 import { owesClaimablePick } from './choiceGroupAward.js';
-import { allToolIdsOf } from '../models/toolAlternatives.js';
 import { ingredientSetToolsAreActive } from './toolCheckBonus.js';
 import { worldTimeDueStep } from './worldTimeDueStep.js';
 

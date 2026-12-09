@@ -3,6 +3,11 @@ import { isSafeFlagKeySegment } from '../config/flags.js';
 import { SETTING_KEYS } from '../config/settings.js';
 import { matchGatheringTools, classifyGatheringToolStates } from '../gatheringToolRuntime.js';
 import { DEFAULT_RECIPE_IMAGE, Recipe } from '../models/Recipe.js';
+import {
+  alternativesOf,
+  toolAlternativeStandIns,
+  toolStatesWithAlternatives,
+} from '../models/toolAlternatives.js';
 import { findById, getDefinitionIndex } from '../utils/definitionIndex.js';
 import {
   accumulateItemEssences,
@@ -64,11 +69,6 @@ import { SignatureValidator } from './SignatureValidator.js';
 import { selectedIngredientItems } from './stageReadiness.js';
 import { computeSystemVisibility } from './systemValidation.js';
 import { ingredientSetToolsAreActive, resolveToolPrerequisites } from './toolCheckBonus.js';
-import {
-  alternativesOf,
-  toolAlternativeStandIns,
-  toolStatesWithAlternatives,
-} from '../models/toolAlternatives.js';
 
 const DEFAULT_RECIPE_IMG = DEFAULT_RECIPE_IMAGE;
 const FALLBACK_RECIPE_IMG = 'icons/sundries/documents/document-bound-white-tan.webp';

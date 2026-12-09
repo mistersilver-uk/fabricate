@@ -199,7 +199,10 @@ describe('Action Materials in the Preview', () => {
     await materialRunning(world);
     assert.equal(hook('phase'), 'running', 'the gate judged the staged Gold');
     await press('stoke');
-    assert.equal(ledgerUsed(), rendered(`${JOURNAL}.Material.Currency`, { amount: 5, unit: 'Gold' }));
+    assert.equal(
+      ledgerUsed(),
+      rendered(`${JOURNAL}.Material.Currency`, { amount: 5, unit: 'Gold' })
+    );
   });
 });
 
