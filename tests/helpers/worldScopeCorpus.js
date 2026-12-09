@@ -1,4 +1,4 @@
-// ratchet-exempt(file-size): the corpus carries the any-one-of Tool groups every scope now serializes
+// ratchet-exempt(file-size): one `toolAlternatives` line sits beside each of the four `toolIds` sites `rawRecipe` builds, so every scope the migration walks carries a group
 /**
  * The one shared fixture builder for the `1.30.0` world-scope entity migration. The
  * generator is seeded, never `Math.random`, which SonarCloud reports as S2245 (insecure randomness)

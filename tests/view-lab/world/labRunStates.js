@@ -1,4 +1,4 @@
-// ratchet-exempt(file-size): the Journal's no-workpiece state is tabled beside the other iterative states
+// ratchet-exempt(file-size): a Journal state is named in both the run-id table and the factory table here, so the no-workpiece state adds one line to each
 /** Journal run states for the View Lab. */
 
 import {

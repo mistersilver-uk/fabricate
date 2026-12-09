@@ -1,4 +1,4 @@
-// ratchet-exempt(file-size): the omitted-when-default table gained the any-one-of Tool groups
+// ratchet-exempt(file-size): one any-one-of Tool group row joins the omitted-when-default table; the rest of the rise is prettier formatting the base's unformatted source
 /** Serialized ingredient payload contract. */
 
 import test from 'node:test';

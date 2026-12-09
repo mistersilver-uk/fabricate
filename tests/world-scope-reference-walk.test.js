@@ -1,4 +1,4 @@
-// ratchet-exempt(file-size): the reference walk's fixtures gained the any-one-of Tool group sites
+// ratchet-exempt(file-size): one `toolAlternatives` site sits beside each of the four `toolIds` sites the walk must reach in its produced recipe and gathering task
 /** THE DERIVED MARKER FIXTURE and its completeness closures. */
 
 import assert from 'node:assert/strict';

@@ -1,4 +1,4 @@
-// ratchet-exempt(file-size): the run action bar's controls geometry pin belongs beside its other primitive pins
+// ratchet-exempt(file-size): the rise is prettier formatting the base's unformatted source (387 of its 389 new lines); no case was added
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';

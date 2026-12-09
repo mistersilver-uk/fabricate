@@ -1,4 +1,4 @@
-// ratchet-exempt(file-size): the step-start refusal wording is a journal store command refusal, pinned beside the others
+// ratchet-exempt(file-size): the step-start refusal case drives the store through this file's `makeServices`, `loadedStore` and `run` fakes, beside the other command refusals
 /**
  * Coverage for the player-facing journalStore runes factory
  * (`src/ui/svelte/stores/journalStore.svelte.js`). Compiled like the actor-bar store so the

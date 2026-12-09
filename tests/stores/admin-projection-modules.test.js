@@ -1,4 +1,4 @@
-// ratchet-exempt(file-size): the detail allowlist and the editor draft it seeds are pinned together here, so the projected any-one-of Tool groups join them
+// ratchet-exempt(file-size): the `toolAlternatives` allowlist entry and its draft case pin the same projection as their neighbours, through this file's counting recipe manager
 /** The GM browser projection modules extracted from `adminStore.js`. */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';

@@ -1,4 +1,4 @@
-// ratchet-exempt(file-size): the one-line row and the hinted row are measured side by side, so the row probe gained a second row
+// ratchet-exempt(file-size): the hinted row is probed in the same browser pass as the one-line row, so its reading and the one-line row's centring pin join that pass's report
 /**
  * Shared Select, picker popover, browser toolbar control and pager layout, measured in Chromium.
  */

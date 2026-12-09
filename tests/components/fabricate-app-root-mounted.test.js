@@ -1,4 +1,4 @@
-// ratchet-exempt(file-size): the Journal tab's top bar now carries the sessions chips beside the world clock, and the root is the one mount that draws them over a real supply listing
+// ratchet-exempt(file-size): the sessions chip is drawn only by the root's Journal top bar, so its case and the supply it mounts with sit beside the world-clock case; most of the rise is prettier formatting the base's unformatted source
 /** The player shell's mounted tier. */
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
@@ -14,9 +14,9 @@ import {
   INVALIDATION_STORES,
 } from '../../src/systems/invalidationDomains.js';
 import { createPlayerExtensionsRegistry } from '../../src/ui/playerExtensions.js';
+import { deriveExtensionSurfaces, resolveActiveTab } from '../../src/ui/playerNavModel.js';
 import { supplyOf } from '../../src/ui/presenters/iterative/iterativeSupply.js';
 import { durationToSeconds } from '../../src/ui/presenters/runJournalActions.js';
-import { deriveExtensionSurfaces, resolveActiveTab } from '../../src/ui/playerNavModel.js';
 import {
   FOUNDRY_BRIDGE_RAW_MODULES,
   LOCALIZE_OR_RAW_MODULES,

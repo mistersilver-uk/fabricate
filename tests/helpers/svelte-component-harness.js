@@ -1,4 +1,4 @@
-// ratchet-exempt(file-size): the Workpiece view's rosters gained the shared select it now draws
+// ratchet-exempt(file-size): every mount's module roster lives in this one file, so the any-one-of Tool chip, the Workpiece select and its popover join them; most of the rise is prettier formatting the base's unformatted source
 // Shared harness for mounted Svelte component tests.
 import {
   existsSync,

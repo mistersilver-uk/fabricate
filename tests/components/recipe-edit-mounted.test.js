@@ -1,4 +1,4 @@
-// ratchet-exempt(file-size): the Tools tab tests moved onto picker rows, which need a search helper beside the row helper
+// ratchet-exempt(file-size): the Tools tab cases moved from the popover onto picker rows, which need the `searchTools`/`pickTool` drivers beside `toolRow`, and the reopened recipe-wide group case mounts this file's editor harness
 import assert from 'node:assert/strict';
 import { dirname, resolve } from 'node:path';
 import { describe, it, before, after, beforeEach } from 'node:test';

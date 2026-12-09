@@ -1,4 +1,4 @@
-// ratchet-exempt(file-size): the matrix keeps the shared surfaces, so the Tools tab's `tool` kind needs one filter line here
+// ratchet-exempt(file-size): the Tools tab's `tool` kind has one surface of its own, so the matrix leaves it out where `CELLS` is derived, and the filter has to sit beside that derivation
 /**
  * `PickerRow` over the matrix of authoring surfaces and kinds. The matrix is derived
  * from `SURFACES`, the offered-kind table; a reachable cell acts on the row and reads both the

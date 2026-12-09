@@ -1,4 +1,4 @@
-// ratchet-exempt(file-size): every helper that reads files must be listed in SCAN_HELPERS here, so a new mount harness grows the list
+// ratchet-exempt(file-size): `SCAN_HELPERS` must name every helper that reads files, and the session-rules harness is one new entry
 /**
  * Bounds the source-text pin sites per test file against the base commit, following text across
  * imports over the whole `tests/**` corpus. Every non-test module that reads files is listed with

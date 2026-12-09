@@ -1,4 +1,4 @@
-// ratchet-exempt(file-size): the starting-inputs card, the tool chips and the material select are the Workpiece view's own mounted cases, and share its harness and fakes
+// ratchet-exempt(file-size): the starting-inputs cases drive the Workpiece view through this file's own run builders and `mount`/`click` fakes, which no sibling shares; moving them out first needs those fakes in a helper
 // Mounted coverage for the Workpiece view: an active iterative run's
 // detail, built from the lab's real `workpiece` runs by the real `RunJournalBuilder`, acted on
 // through its own controls against a journal whose iterative store is a recording fake.

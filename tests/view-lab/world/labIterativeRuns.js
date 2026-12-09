@@ -1,4 +1,4 @@
-// ratchet-exempt(file-size): the no-workpiece state shares the library's made Spear record with it
+// ratchet-exempt(file-size): the no-workpiece state reuses the made Spear record built here, and the adjusted state applies Kindled so its Bellows has a status that owns it
 /**
  * The iterative workbench's lab world: the Ironworks `workpiece` library, its three
  * recipes, the runs each `iterative-*` Journal state persists, and the controller that answers the
