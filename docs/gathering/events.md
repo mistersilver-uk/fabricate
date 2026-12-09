@@ -7,40 +7,69 @@ nav_order: 3
 
 # Gathering Events
 
-Reusable **events** fire alongside a gathering attempt.
-An environment composes them out of this library by matching biome and danger, exactly as it composes [tasks]({% link gathering/tasks.md %}).
+An **event** is a complication that can trigger when a character gathers, such as a rockfall or an ambush.
+You write events once in a library, and each environment picks the ones it uses by matching biome and danger, the same way it picks [tasks]({% link gathering/tasks.md %}).
 See [Composition]({% link gathering/environments.md %}#composition).
 
-## The event library
+{: .gm }
 
-Reusable event records are edited from the Gathering **Events** tab.
+> Only GMs can create and edit events.
+
+## Create an event
+
+1. In the Crafting Admin panel, select the crafting system and choose **Gathering** > **Events**.
+2. Select **Create gathering event**.
+3. Open the new event to edit it, then name it and set when it can happen.
+4. Select **Save event**.
+You stay in the editor after saving.
+
+A new event is saved straight away and is on.
+It starts with the **Hazardous** danger and a drop rate of 25, and it matches any biome.
+Turn it off or edit it before players gather somewhere it would match.
 
 {% include screenshot.html case="manager-gathering-event-editor-normal" caption="The Gathering Event editor, opened from the event browser." %}
 
-Reusable event records support:
+## Decide when an event can happen
 
-<!-- markdownlint-disable markdownlint-sentences-per-line -->
+Under **Event Matching**, set what the event needs.
+Leave a field empty and the event matches anything for that field.
 
-| Field                                 | Description                                                                                                                   |
-| :------------------------------------ | :---------------------------------------------------------------------------------------------------------------------------- |
-| **Name, description, image, enabled** | GM-authored event identity and availability                                                                                   |
-| **Danger, biomes**                    | Optional environment composition match tags. Empty means any. The environment matches events up to its single danger ceiling. |
-| **Weather, time of day**              | Optional runtime availability gates. Empty means any                                                                          |
-| **Trigger rate**                      | The event trigger rate from 1 to 100                                                                                          |
-| **Modifier**                          | Optional event roll modifier formula                                                                                          |
+- **Danger** is the event's danger tags.
+An environment has one danger level, and it uses events up to and including that level.
+An event with no danger tags suits any level.
+- **Biome** limits the event to environments that share at least one of its biomes.
+- **Weather** and **Time of day** are checked while players play, not when the environment is built.
+An event whose weather or time of day does not match right now stays in the environment and is skipped until it matches.
 
-<!-- markdownlint-enable markdownlint-sentences-per-line -->
+**Drop rate** is the chance, from 1 to 100, that the event triggers on an attempt before modifiers.
+The modifier cards in the inspector beside the editor adjust that chance by weather, time of day, biome and the attempting character.
+See [Modifiers]({% link world/rules/modifiers.md %}).
 
-Disabled Gathering Tasks and events never match for player gathering.
+An event that is turned off never triggers for players.
+Fabricate warns you before a save that would remove an event from environments that use it today, and names them.
+Choose **Save Anyway** to go ahead or **Keep Editing** to go back.
 
-## How events are rolled
+## How events trigger
 
-Matched, enabled events that pass their condition gates roll separately from the task's drop rows, each with its own modifier and trigger rate.
+Each event that matches the environment and passes its weather and time of day rolls on its own, with its own drop rate.
+Events never share a roll with each other or with the task's drop rules.
+If no event is on and matched, the environment is mechanically safe even when it has a danger level.
 
-The system's Gathering Rules decide what a triggered event does: it can be recorded while the gathering still succeeds, or it can make the attempt fail, in which case no rewards are awarded.
+The system's rules decide what a triggered event does.
+It can leave the attempt successful, or it can make the attempt fail so that nothing is awarded.
+They also decide how many triggered events count, and how much of an event a player sees.
 See [Gathering Rules]({% link gathering/settings.md %}#gathering-rules).
 
-If no events are enabled or matched, the environment is mechanically safe even when it has a danger level.
+## Open a scene when an event triggers
 
-An environment's own event drop-rate adjustments can be kept on file but switched off by their apply toggles.
-While an adjustment is switched off, its saved value is preserved but counts as zero.
+Drag a scene from the Scenes sidebar onto the **Linked scene** card of an event to link it.
+Select **Unlink scene** to remove it.
+
+When the event triggers, the GM sees an **An event occurred** prompt that lists the active players.
+Select **Move players** to open the scene for yourself and pull the players you left ticked to it.
+If the scene cannot be found, the GM is warned instead.
+
+## Delete an event
+
+**Delete event** cannot be undone.
+Fabricate asks you to confirm and names the environments that use the event.
