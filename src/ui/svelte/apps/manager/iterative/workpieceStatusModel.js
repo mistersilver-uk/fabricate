@@ -78,18 +78,16 @@ const appliesWhileActive = (entry, id) =>
   );
 
 /**
- * The Action Adjustments split by the Status they belong to: `byStatus` maps a Status id to the
- * adjustments whose While rules say it is active, each in library order and under the FIRST such
- * status in the Statuses' order, so none is drawn twice; `rest` holds every other adjustment.
- * @returns {{ byStatus: Map<string, object[]>, rest: object[] }}
+ * Maps each Status id to the Action Adjustments whose While rules say it is active, each in library
+ * order and under the FIRST such status in the Statuses' order, so none is drawn twice. An
+ * adjustment that names no status belongs to none and is drawn nowhere.
+ * @returns {Map<string, object[]>}
  */
 export function adjustmentsByStatus(statuses, adjustments) {
   const byStatus = new Map(arrayOrEmpty(statuses).map((status) => [status.id, []]));
-  const rest = [];
   for (const entry of arrayOrEmpty(adjustments)) {
     const owner = arrayOrEmpty(statuses).find((status) => appliesWhileActive(entry, status.id));
     if (owner) byStatus.get(owner.id).push(entry);
-    else rest.push(entry);
   }
-  return { byStatus, rest };
+  return byStatus;
 }

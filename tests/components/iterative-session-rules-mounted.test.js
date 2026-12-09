@@ -480,7 +480,7 @@ describe('the Sessions screen: Every session and Statuses', () => {
       ],
     });
 
-    it('draws a status’s adjustments inside it, and the rest in the Adjustments card', async () => {
+    it('draws a status’s adjustments inside it, and no Adjustments card', async () => {
       await open({ library: withAdjustments() });
       assert.deepEqual(
         $$(`${STATUS('roaring')} [data-iterative-adjustment]`).map((row) =>
@@ -493,11 +493,10 @@ describe('the Sessions screen: Every session and Statuses', () => {
         Boolean($(`${STATUS('veneration')} [data-iterative-status-adjustments-empty]`)),
         'a status with none says so'
       );
-      assert.deepEqual(
-        $$('[data-iterative-adjustments-card] [data-iterative-adjustment]').map((row) =>
-          row.getAttribute('data-iterative-adjustment')
-        ),
-        ['plain']
+      assert.ok(!$('[data-iterative-adjustments-card]'), 'there is no card for the rest');
+      assert.ok(
+        !$('[data-iterative-adjustment="plain"]'),
+        'one tied to no status is drawn nowhere'
       );
       assert.ok(
         !$(`${STATUS('roaring')} .fab-expr-input-token`),

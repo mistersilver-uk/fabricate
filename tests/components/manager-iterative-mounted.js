@@ -179,11 +179,13 @@ export function registerIterativeCases() {
       counterId: null,
       from: { kind: 'all' },
       amount: '1',
-      when: { combine: 'all', rules: [] },
+      // Every Modifier belongs to a status, which draws it.
+      when: { combine: 'all', rules: [{ source: 'status', op: 'in', statusIds: ['roaring'] }] },
     });
     await openCrafting(
       iterative({
         ...LIBRARY,
+        statuses: [{ id: 'roaring', label: 'Roaring', maxStacks: 1 }],
         actionAdjustments: [modifier('thrift')],
         recipeValues: [
           { id: 'quality', label: 'Quality', defaultValue: 2 },
@@ -191,7 +193,7 @@ export function registerIterativeCases() {
         ],
       })
     );
-    assert.equal(countOf('sessions'), '1', 'one Modifier, and no recipe value');
+    assert.equal(countOf('sessions'), '2', 'a status and its Modifier, and no recipe value');
     craftingSubitem('Sessions').click();
     await settle();
     assert.ok(Boolean(target.querySelector('[data-iterative-adjustment="thrift"]')));

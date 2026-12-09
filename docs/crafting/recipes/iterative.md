@@ -251,7 +251,7 @@ The Preview shows the same cards and the same refusals, judged against the chara
 A card whose prerequisites are unmet says so and keeps its costs.
 A card whose cost the workpiece cannot pay reads "Needs {amount} {counter}; the piece has {value}", as the Journal does, and names a counter the players do not see.
 
-You author Adjustments on the **Adjustments** card of the Sessions screen, described under [Adjustments](#adjustments).
+You author Adjustments inside a status on the **Statuses** card of the Sessions screen, described under [Adjustments](#adjustments).
 You choose an action's prerequisites in the action editor, under **How it is taken**.
 The **Character** group there shows each one as a chip with a cross to remove it, and **+ Prerequisite** opens a searchable picker over the world's Character Prerequisites that are not yet chosen, where each option shows its rule and picking one adds it.
 **Manage prerequisites** opens the world's prerequisite library.
@@ -468,30 +468,30 @@ Both an action's availability rules and an effect's **Applies when** rules can u
 
 ### Adjustments
 
-The **Adjustments** card lists the system's Adjustments, which [Prerequisites and Adjustments](#prerequisites-and-adjustments) explains.
-It sits after **Statuses**.
-An adjustment whose **While** rules say a status is active is listed inside that status instead, so this card holds only the adjustments that do not depend on a status, and is not shown while there are none.
-It stays, with its **Add adjustment** and its empty line, until you leave the screen once one has been shown.
+Every adjustment belongs to a status: it changes what actions cost, or how much they move a counter, while that status is active.
+You author them under **Adjustments** inside the status on the **Statuses** card, which [Prerequisites and Adjustments](#prerequisites-and-adjustments) explains in general.
+There is no separate card, and no adjustment that applies to every action regardless of status.
 Every change saves as you make it.
-With none, the card says every cost and effect is exactly what its action says.
+With none, the status says every cost and effect is exactly what its action says.
 
-- **Add adjustment** appends an unnamed Adjustment that adds 0 to every cost, so it changes nothing until you edit it.
-- Each row has a name and these choices.
+- **Add adjustment** inside a status appends an adjustment that adds 0 to every cost, so it changes nothing until you edit it, and applies while that status is active.
+- Each adjustment has no name of its own, because players see only the status's name and description.
+  Its **Effect** line has these choices, with a bin at the end to remove it at once, with no confirmation.
   **Change** is **Increase**, **Decrease** or **Multiply**.
   **What it changes** is the cost, the increase or the reduction.
   **Counter** is one counter or all counters.
   **Actions it applies to** is all actions, one action or an action category, picked from a searchable list grouped as All actions, then categories, then actions.
   **Adjustment amount** is a number or a formula.
   A category matches regardless of letter case and surrounding space, so `Fire` matches `fire` and ` Fire ` but not `Fireball`.
-- **While** holds optional rules, and you choose whether all of them or any one must hold.
-  With no rule the Adjustment always applies, and that is not a fault.
-- Each row restates itself as a sentence, for example "Multiplies the cost of Heat for Fire actions by 0.5, while its rule holds."
-  An Adjustment that cannot be read states no sentence and is marked on its row.
+- **While** holds optional extra rules, all of which must hold as well as the status being active.
+  The status itself is never listed as a rule, and **Active status** is not offered there.
+  With no extra rule the adjustment applies whenever the status is, and that is not a fault.
+- Each adjustment restates itself as a sentence, for example "Multiplies the cost of Heat for Fire actions by 0.5."
+  One that cannot be read states no sentence and is marked on its row.
   One that matches no action is marked too.
-- Rows move up or down and are removed at once, with no confirmation.
-- The card notes that increases and decreases apply before multipliers, whatever the order.
+- A status notes that increases and decreases apply before multipliers, whatever the order.
 
-{% include screenshot.html case="manager-iterative-modifiers" caption="The Adjustments card, with each adjustment's From, While and amount." %}
+{% include screenshot.html case="manager-iterative-modifiers" caption="A status with its adjustments, each with its Effect, While rules and summary." %}
 
 ### Recipe Values
 

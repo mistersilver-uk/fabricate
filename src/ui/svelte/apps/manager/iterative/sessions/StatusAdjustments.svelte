@@ -92,7 +92,14 @@
   data-iterative-status-adjustments={status.id}
 >
   <Kicker>{text('FABRICATE.Admin.Manager.Iterative.Statuses.Adjustments', 'Adjustments')}</Kicker>
-  {#if entries.length === 0}
+  {#if entries.length > 0}
+    <p class="manager-iterative-status-adjustments-note" data-iterative-status-adjustments-note>
+      {text(
+        'FABRICATE.Admin.Manager.Iterative.Adjustments.OrderNote',
+        'Increases and decreases apply before multipliers, whatever the order.'
+      )}
+    </p>
+  {:else}
     <p class="manager-iterative-status-adjustments-empty" data-iterative-status-adjustments-empty>
       {text(
         'FABRICATE.Admin.Manager.Iterative.Statuses.AdjustmentsEmpty',
@@ -117,7 +124,6 @@
         {circumstancesOn}
         {recipeValues}
         marks={marksOf(entry.id)}
-        showName={false}
         statusId={status.id}
         removeLabel={text(
           'FABRICATE.Admin.Manager.Iterative.Statuses.AdjustmentRemove',
@@ -151,6 +157,7 @@
     min-width: 0;
   }
 
+  .manager-iterative-status-adjustments-note,
   .manager-iterative-status-adjustments-empty {
     margin: 0;
     color: var(--fab-text-subtle);

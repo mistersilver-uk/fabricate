@@ -1,9 +1,9 @@
 <!-- Svelte 5 runes mode -->
 <!-- ratchet-exempt(design-system): a composition of Field, Select, SearchablePopover, ActionExpressionField, RuleSentence and CounterRuleList for one Action Adjustment on the Sessions screen rather than offered as a vocabulary member -->
 <!--
-  The always-open body of one Action Adjustment on the Sessions screen: its name, the
-  effect sentence (change, what, counter, the actions it applies to, amount), its summary and its
-  While rules. Edits apply as they are made through `onUpdate(patch)`, so there is no Save.
+  The always-open body of one Action Adjustment of a Status on the Sessions screen: the effect
+  sentence (change, what, counter, the actions it applies to, amount) with an optional remove bin,
+  its summary and its While rules. It has no name, because players see only the Status's. Edits apply as they are made through `onUpdate(patch)`, so there is no Save.
 
   Props:
   | prop | values | default | contract |
@@ -14,6 +14,8 @@
   | `circumstances` / `circumstancesOn` | `{ id, label }[]` / boolean | `null` / `false` | as `CounterRuleList` takes them; the amount offers them as tokens only while on |
   | `recipeValues` | `{ id, label }[]` | `[]` | each offered to the amount as `@recipe.<id>` |
   | `marks` | `{ code, severity }[]` | `[]` | this Action Adjustment's readiness marks |
+  | `statusId` | string | `''` | the owning Status: the While rule naming it alone is kept but neither shown nor offered, no Active status source is offered, and the rest all must hold |
+  | `onRemove` / `removeLabel` | function / string | `null` / `''` | a bin beside the Effect controls, drawn only with `onRemove` |
   | `text` | the shell's localizer | — | `(key, fallback)` |
   | `onUpdate(patch)` | function | no-op | writes one key; answers `false` when refused |
 
@@ -21,11 +23,10 @@
   - "All counters" is written as `counterId: null`.
   - An empty While is said once, as the rule list's empty line, and is not a fault.
   - An Action Adjustment that cannot be read states no summary, so no sentence guesses its change.
-  - The name and amount show what was typed until the library echoes it back, so a write in
-    flight never rewinds them; a refused write gives them back to the library.
+  - The amount shows what was typed until the library echoes it back, so a write in flight never
+    rewinds it; a refused write gives it back to the library.
 -->
 <script>
-  import Field from '../../../../components/Field.svelte';
   import IconButton from '../../../../components/IconButton.svelte';
   import Kicker from '../../../../components/Kicker.svelte';
   import RuleSentence from '../../../../components/RuleSentence.svelte';
@@ -64,7 +65,6 @@
     circumstancesOn = false,
     recipeValues = [],
     marks = [],
-    showName = true,
     statusId = '',
     removeLabel = '',
     onRemove = null,
@@ -82,11 +82,9 @@
 
   const uid = $props.id();
   const rowFaultId = `${uid}-row-fault`;
-  let typedName = $state(null);
   let typedAmount = $state(null);
 
   $effect(() => {
-    if (typedName !== null && typedName.trim() === (entry.name ?? '')) typedName = null;
     if (typedAmount !== null && typedAmount === String(entry.amount ?? '')) typedAmount = null;
   });
 
@@ -113,9 +111,6 @@
   );
   const fromId = $derived(fromSelectedId(fromOptions, entry.from));
   const fromLabel = $derived(actionAdjustmentFromLabel(fromOptions, fromId, text));
-  const sentence = $derived(
-    unreadable ? null : actionAdjustmentSentence(entry, { counters, actions, categories })
-  );
   const when = $derived(entry.when ?? {});
   const allRules = $derived(arrayOrEmpty(when.rules));
   // Inside a Status the rule that ties the adjustment to it is implied by where it is drawn, so
@@ -128,6 +123,15 @@
     rule.statusIds[0] === statusId;
   const tied = $derived(allRules.filter(tie));
   const rules = $derived(allRules.filter((rule) => !tie(rule)));
+  // The summary counts only the rules the GM sees, never the implied tie.
+  const sentence = $derived(
+    unreadable
+      ? null
+      : actionAdjustmentSentence(
+          { ...entry, when: { ...when, rules, combine: statusId ? 'all' : when.combine } },
+          { counters, actions, categories }
+        )
+  );
 
   async function write(patch, release) {
     if ((await onUpdate(patch)) === false) release();
@@ -141,23 +145,6 @@
 </script>
 
 <div class="manager-iterative-adjustment-body" data-iterative-adjustment-body={entry.id}>
-  {#if showName}
-    <Field as="label">
-      <span>{text('FABRICATE.Admin.Manager.Iterative.Adjustments.Name', 'Name')}</span>
-      <input
-        type="text"
-        data-iterative-adjustment-name={entry.id}
-        placeholder={text(
-          'FABRICATE.Admin.Manager.Iterative.Adjustments.NamePlaceholder',
-          'Adjustment name'
-        )}
-        value={typedName ?? entry.name ?? ''}
-        oninput={(event) => (typedName = event.currentTarget.value)}
-        onchange={(event) => write({ name: event.currentTarget.value }, () => (typedName = null))}
-      />
-    </Field>
-  {/if}
-
   <div class="manager-iterative-adjustment-head">
     <Kicker>{text('FABRICATE.Admin.Manager.Iterative.Adjustments.Effect', 'Effect')}</Kicker>
   </div>

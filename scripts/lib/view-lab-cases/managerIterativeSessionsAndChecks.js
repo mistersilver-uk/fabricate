@@ -432,7 +432,10 @@ function difficultyCases() {
 
 const MODIFIER = (id) => `[data-iterative-adjustment="${id}"]`;
 const RECIPE_VALUE = (id) => `[data-iterative-recipe-value="${id}"]`;
-const MODIFIERS_CARD = { selector: '[data-iterative-adjustments-card]', scroll: true };
+const MODIFIERS_CARD = {
+  selector: `${STATUS('roaring')} [data-iterative-status-adjustments]`,
+  scroll: true,
+};
 const RECIPE_VALUES_CARD = { selector: '[data-iterative-recipe-values-card]', scroll: true };
 
 /** The action editor's Character prerequisites, over `labIterativeRequirements.js`. */
@@ -509,18 +512,9 @@ function modifiersCases() {
   return [
     card({
       id: 'modifiers',
-      label: 'Adjustments, populated',
+      label: 'a status with its adjustments in line',
       steps: [MODIFIERS_CARD],
       expectSelector: `${MODIFIER('forgeBonus')} [data-rule-sentence]`,
-    }),
-    card({
-      id: 'status-adjustments',
-      label: 'a status with its adjustments in line',
-      state: 'modifierInStatus',
-      steps: [
-        { selector: `${STATUS('roaring')} [data-iterative-status-adjustments]`, scroll: true },
-      ],
-      expectSelector: `${STATUS('roaring')} ${MODIFIER('forgeBonus')} [data-rule-sentence]`,
     }),
     card({
       id: 'modifier-from',

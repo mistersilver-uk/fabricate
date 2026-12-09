@@ -1650,7 +1650,7 @@ A Crafting Action with no non-blank category is listed under "No category".
 
 ## Sessions Screen
 
-The Sessions screen holds a Session supply card, then a Circumstances card, an Every session card, a Statuses card, an Adjustments card where one is drawn and, last, a Recipe values card, for the selected iterative system; it offers no starter set.
+The Sessions screen holds a Session supply card, then a Circumstances card, an Every session card, a Statuses card and, last, a Recipe values card, for the selected iterative system; it offers no starter set.
 Its lede reads "What changes between sessions in {system}: where sessions come from, the circumstance each is worked in, effects after every session, and statuses and adjustments that actions share.", circumstances ranked second among its clauses.
 
 - The card sets the starting count, the source (No limit, Game time, GM grants, Both), the game-time interval and the bank limit, each written as it changes, so the screen has no header buttons and no screen-level Save.
@@ -1687,19 +1687,19 @@ Its lede reads "What changes between sessions in {system}: where sessions come f
 - The Sessions rail item counts the circumstances while they are on, and never raises the Crafting group badge.
 - A range that overlaps another or is inverted marks both its ends.
 - A circumstance block kept as authored shows a blocking notice in place of the card's controls and writes nothing.
-- The Adjustments card is drawn only when an Action Adjustment is not tied to a status, so it is absent while every adjustment is drawn in its status, and once drawn it stays until the screen is left, so deleting its last row keeps its announcement and its Add; it lists those Action Adjustments as always-open rows that can be reordered and removed with no confirm, under "Adjustments"; an empty list says every cost and effect is exactly what its action says.
-  Each row holds a name and an effect sentence: Increase, Decrease or Multiply, the cost, increase or reduction, of all counters or one counter, from the actions it applies to, by an amount.
+- A Status's Adjustments are its Action Adjustments, drawn inside its row under "Adjustments"; the Sessions screen has no Adjustments card, and no Action Adjustment that applies regardless of status.
+  An Action Adjustment with no While rule naming a Status is drawn nowhere.
+  Each is open, has no name field, and holds an effect sentence: Increase, Decrease or Multiply, the cost, increase or reduction, of all counters or one counter, from the actions it applies to, by an amount, with a bin at its end that removes it with no confirm.
   "From" is a searchable picker grouped as All actions first, then categories, then actions.
   An Action Adjustment's stored "From" category that names a listed action category, ignoring letter case and surrounding space, is shown as that category: the picker lists it once, under Categories, and the trigger reads its name.
   The Action Adjustment's summary sentence names that category the same way the trigger does.
   A stored category that matches none is still listed, as stored.
   Nothing is written until the user picks.
   "All counters" is written as no counter, never a stand-in id.
-  The row restates itself as one sentence and holds While rules with All or Any; with no rule it says it always applies, which is not a fault.
+  The row restates itself as one sentence, counting only the rules it shows, and holds extra While rules that must all hold; with none it says it applies whenever the status is active, which is not a fault.
   The controls and the sentence both say "all counters" and "all actions".
   An Action Adjustment that cannot be read, or that matches no action, is marked on its row as Validation reports it, and one that cannot be read states no sentence.
-  The card notes that increases and decreases apply before multipliers, whatever the order.
-  "Add adjustment" appends an unnamed Action Adjustment adding 0 to every cost, which changes nothing until edited, and focuses its name.
+  A Status with Adjustments notes that increases and decreases apply before multipliers, whatever the order.
 - The Recipe values card lists the numbers each recipe step may set, each with its name, its default and the `@recipe.<id>` token amounts read it by; "Add recipe value" appends "New value" defaulting to 0 and focuses and selects its name.
   A duplicate or empty name is shown as an error and not written, and a rename keeps the id.
   A row shows one mark at a time: its name error, else "Set a number for the default." for a default that is not a number, else its Validation mark.

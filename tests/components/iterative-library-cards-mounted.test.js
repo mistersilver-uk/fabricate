@@ -122,23 +122,6 @@ const CARDS = [
     names: ['Cool', 'Vent', 'Settle'],
   },
   {
-    title: 'Adjustments',
-    root: '[data-iterative-adjustments-card]',
-    hooks: {
-      list: 'data-iterative-adjustment-list',
-      row: 'data-iterative-adjustment',
-      remove: 'data-iterative-adjustment-remove',
-      adder: 'data-iterative-add-adjustment',
-      empty: 'data-iterative-adjustments-empty',
-      status: 'data-iterative-adjustments-status',
-      name: 'data-iterative-adjustment-name',
-    },
-    handle: REMOVE,
-    opens: false,
-    ids: ['halve', 'bonus', 'tax'],
-    names: ['Halve', 'Bonus', 'Tax'],
-  },
-  {
     title: 'Recipe values',
     root: '[data-iterative-recipe-values-card]',
     hooks: {
@@ -496,7 +479,7 @@ describe('the Sessions library cards', () => {
   describe('Circumstances', () => {
     it('keeps its live region and text through the off state', async () => {
       await open();
-      const read = over(CARDS[4]);
+      const read = over(CARDS.find((entry) => entry.title === 'Circumstances'));
       const region = read.region();
       await read.remove('poor');
       assert.equal(region.textContent.trim(), 'Poor deleted.');
@@ -510,7 +493,7 @@ describe('the Sessions library cards', () => {
 
     it('keeps its live region after the last row, then with circumstances off', async () => {
       await open();
-      const read = over(CARDS[4]);
+      const read = over(CARDS.find((entry) => entry.title === 'Circumstances'));
       const region = read.region();
       await read.deleteAll();
       await press('[data-iterative-circumstances-switch]');

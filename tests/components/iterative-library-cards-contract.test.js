@@ -9,7 +9,6 @@ const CARDS = [
   ['CircumstancesCard', `${DIR}/CircumstancesCard.svelte`, ['Twister']],
   ['EverySessionSection', `${DIR}/EverySessionSection.svelte`, []],
   ['WorkpieceStatusesSection', `${DIR}/WorkpieceStatusesSection.svelte`, []],
-  ['ActionAdjustmentsSection', `${DIR}/sessions/ActionAdjustmentsSection.svelte`, []],
   ['RecipeValuesSection', `${DIR}/sessions/RecipeValuesSection.svelte`, []],
 ];
 
