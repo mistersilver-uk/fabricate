@@ -26,6 +26,7 @@ Changing the mode can delete recipes, so choosing one does not change anything y
 Fabricate shows a warning that counts what the switch keeps, flags, drops and deletes.
 Select **Switch to** followed by the mode to apply it, or **Keep** followed by the current mode to cancel.
 The **Switch to** button turns red when the switch deletes recipes.
+Selecting the saved mode's card again also cancels, and leaving the page with a switch selected asks whether to save or discard it.
 Saving a switch into Iterative opens **Counters**, where you set up the system's counters.
 See [Crafting Systems]({% link crafting-systems/index.md %}#change-the-recipe-resolution-mode) for which recipes are kept, adjusted or deleted.
 
@@ -44,9 +45,10 @@ GMs always see every recipe, whatever the mode.
 |:-----|:----------------------------------------------|:----------------------------------|
 | **Global** | Nothing, every recipe is open to everyone | Nothing |
 | **Restricted** | A grant to the player, or to a character they control | **Access** |
-| **Item** | A linked book or scroll in their pack | **Books & Scrolls**, with a use cap per item |
+| **Item** | A linked book or scroll in their pack | **Books & Scrolls**, with a use cap per item, and **Knowledge** |
 | **Knowledge** | To have learned the recipe, or to carry a linked book or scroll | **Books & Scrolls**, with learn limits per item, and **Knowledge** |
 
+In an Alchemy system the **Knowledge** section appears under every mode.
 Pick the mode for the way your table finds recipes.
 Use **Global** when recipe discovery is not part of your game.
 Use **Restricted** to hand recipes to chosen characters, and **Item** and **Knowledge** to gate crafting behind in-world recipe items.
@@ -66,8 +68,9 @@ In **Item** mode the recipe works only while the character carries the book or s
 Use it for reusable schematics, or for scrolls that run out.
 
 In **Knowledge** mode a character can learn the recipe from the book, and then keeps it even after the item is gone.
-Until it is learned, carrying the book is enough to see and craft it.
-Learning happens from the player's **Inventory** tab, or when the item is dropped on the character, and you can limit how many recipes one book teaches.
+Until it is learned, carrying the book is enough to see and craft it, unless the book has a spent use limit left over from Item mode.
+Learning happens from the player's **Inventory** tab, or automatically when a book with no learn limit is dropped on the character, which uses the book up by default.
+A book with a learn limit is not learned automatically on drop, so the player chooses which recipes to learn.
 See [Learning Recipes]({% link crafting/books-scrolls.md %}#learning-recipes).
 Use it for campaigns built around discovering and collecting recipes.
 
@@ -78,11 +81,14 @@ Any character can brew any recipe by matching its ingredients, and the mode only
 The card says so, and it names **Restricted** as **Manual (GM-granted access)**.
 Brewing a matched recipe reveals it under every mode while **Learn a recipe when its ingredients are matched** is on in [Crafting Checks]({% link checks/crafting.md %}).
 Under **Global** that is the only way a player reveals a recipe for themselves, so leave it on.
+See [Learn on Craft]({% link crafting/recipes/alchemy.md %}#learn-on-craft).
 
 ### Teaser mode
 
 Teaser mode is not a choice on this card.
-You can only turn it on through the API, and a system in teaser mode reveals recipes through discovery progress instead of through the mode above.
+You can only turn it on through the API.
+While it is on, players see recipes by discovery progress and the card's choice does not change what they see.
+Teaser mode does not apply to an Alchemy system.
 See [Teaser Mode]({% link crafting/teaser-mode.md %}).
 
 ### When a mode removes a menu section
@@ -104,9 +110,11 @@ A player who loses the book or grant partway through is refused with a notificat
 ## Choose the salvage resolution mode
 
 The **Salvage resolution mode** card decides how a salvage attempt is turned into returned components.
-Salvage has one ingredient, so only **Progressive** and **Routed by check** apply.
+The card offers **Simple**, **Progressive** and **Routed by check**, with **Simple** selected by default.
+Salvage has one ingredient, so it cannot route by ingredient set.
 Components that do not fit the new mode have salvage disabled.
 The card is unavailable while Salvage is off, so turn Salvage on in **Features** first.
+Fabricate asks you to confirm before it changes the salvage mode.
 See [Salvage]({% link components/salvage.md %}#salvage-resolution-mode) for what each mode does.
 
 ## Read the crafting check in an Iterative system
