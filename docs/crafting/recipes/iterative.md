@@ -28,7 +28,7 @@ You define the parts, and each recipe puts them together.
 - A **recipe** says which counters it tracks, which actions each step allows, when each step succeeds or fails, and which result set each ending produces.
 
 When a player starts the recipe, the work in progress is called a **workpiece**.
-Each action the player takes is a session that pays its costs, rolls the check if it has one, and applies its effects.
+Each action that uses a session pays its costs, rolls the check if it has one, and applies its effects.
 After every session Fabricate checks the step's end rules, success first.
 When the last step succeeds the run completes and the matching result set is produced.
 When any step fails the whole run fails, the inputs already taken stay spent, and only a failure result set is produced.
@@ -45,19 +45,16 @@ When any step fails the whole run fails, the inputs already taken stay spent, an
 4. Select **Switch to Iterative**.
    Fabricate opens **Counters**, the first thing a new Iterative system needs.
 
-To back out, choose the saved mode's card again.
+To back out, select **Keep** with the current mode's name, or choose the saved mode's card again.
 
 {% include screenshot.html case="manager-crafting-settings-iterative-switch-in-docs" caption="The warning for a switch into Iterative mode, with its Switch to Iterative button." %}
 
 ### Switching Into Iterative
 
-Fabricate does not guess an iterative setup.
 Switching into Iterative deletes no recipe.
-Recipes keep their steps, ingredients, tools, time gates and result sets.
+Recipes keep their steps, ingredients, tools, time gates and result sets, and a step with several ingredient sets keeps only its first.
 A recipe marked **Needs iterative setup** cannot be crafted until it has counters and each step has a success rule.
-An Iterative step takes one ingredient set, so a step with more keeps only its first, and the warning names what is dropped.
-A failure result set with no line is given a failure line, so it is produced when a step fails.
-Any other result set is produced only once you give it a line.
+A failure result set with no line is given a failure line, and any other result set is produced only once you give it a line.
 
 ### Switching Out of Iterative
 
@@ -69,16 +66,16 @@ A recipe is deleted only when its shape cannot fit the new mode.
 - Alchemy has no steps, so a recipe with more than one step is deleted.
   Switching into Alchemy also turns Multi-step recipes off, and the switch stays off if you later leave Alchemy.
 
-When a recipe would be deleted, the warning lists it by name and its Save button turns red.
+When a recipe would be deleted, the warning lists it by name and its **Switch to** button turns red.
 Switching back does not restore a deleted recipe.
 A recipe that survives is marked **Incomplete** until it has what the new mode needs.
 
-{% include screenshot.html case="manager-crafting-settings-iterative-switch-out-deletes" caption="The warning for a switch out of Iterative mode that deletes a recipe, with a red Save button." %}
+{% include screenshot.html case="manager-crafting-settings-iterative-switch-out-deletes" caption="The warning for a switch out of Iterative mode that deletes a recipe, with a red Switch to button." %}
 
 ### When Workpieces Are in Progress
 
 Fabricate does not switch a system into or out of Iterative mode while any of its crafting runs are in progress.
-The warning's Save button is unavailable until you finish or cancel them.
+The **Switch to** button is unavailable until you finish or cancel them.
 
 ---
 
@@ -91,7 +88,8 @@ Work in this order.
 3. Author the [Actions](#actions) players can take.
 4. Optionally set up [Sessions](#sessions), statuses and [Circumstances](#circumstances).
 5. Build each [recipe](#authoring-a-recipe) with its counters, steps, end rules and result lines.
-6. [Check and preview](#checking-a-recipe) each recipe, then enable it.
+6. [Check and preview](#checking-a-recipe) each recipe, save it, then enable it.
+   Enabling checks the saved recipe, not your unsaved edits.
 
 Deleting a counter, action, status, circumstance or recipe value asks first and names every place that uses it.
 Fabricate rewrites nothing, so each of those places needs another choice afterwards.
@@ -120,10 +118,6 @@ See [Crafting Checks]({% link checks/crafting.md %}) for how checks work.
 An action that rolls the check cannot be taken while the check has no roll formula.
 Its editor says so and carries a blocking issue until you set the check up or choose **No check**.
 
-**Crafting** > **Settings** summarises the check in its **Crafting check** section and has an **Open Checks** button.
-
-{% include screenshot.html case="manager-crafting-settings-iterative-narrow-features" caption="Crafting Settings for an Iterative system, showing the Crafting check section and the Features." %}
-
 {% include screenshot.html case="manager-iterative-checks-crafting" caption="The Crafting check settings for an Iterative system." %}
 
 ### Set an Action's Difficulty
@@ -141,7 +135,7 @@ A roll is measured against the first of these that applies, which are the recipe
 
 The switch on the Crafting rail turns the check off, and **Save checks** saves it.
 While it is off, no action rolls and every session succeeds.
-Under **When off, every session lands on**, pick the success tier, called the **Landing Outcome**, that every rolling action lands on.
+Under **When off, every session lands on**, pick the success tier that every rolling action lands on.
 With none chosen, the least demanding success tier is used.
 If an action rolls the check, the check is off and no success tier resolves, the setup is blocked until you choose one.
 
@@ -153,11 +147,11 @@ A run that has started follows the check as it was when the run began, so switch
 
 Open **Crafting** > **Actions** to author the choices players make.
 Select **New action**, which needs counters because an action spends and changes them.
-Every saved action is offered in every session of the system, subject to its prerequisites.
 
 The action editor has a card for each part of an action.
 
-- **Identity** holds the label, the description players read, an icon and categories, which let an [Adjustment](#prerequisites-and-adjustments) target a whole group.
+- **Identity** holds the label, the description players read and an icon.
+  Give the action categories so an [Adjustment](#prerequisites-and-adjustments) can target a group.
 - **How it is taken** says whether the action **Uses a session**.
   A free action uses none, counts nothing down, applies no every-session effects and leaves the circumstance as it is.
   Rules under **Counters** can read counters, the session number, the previous action, active statuses and, while circumstances are on, the current circumstance.
@@ -169,7 +163,7 @@ The action editor has a card for each part of an action.
   With it off, the action pays what is left.
   The same card holds the action's [Materials](#materials).
 - **Check** is **Roll the crafting check** or **No check**.
-  A failed check still uses the session, because its costs are paid and any effects that match a failure apply.
+  A failed check still uses the session.
 - **Effects** apply after the check, from top to bottom.
   Each changes a counter by incrementing, decrementing or setting it, or applies or removes a status.
   **Apply** takes an optional duration in sessions, and with none the status lasts until removed.
@@ -191,7 +185,6 @@ An action with a blocking issue still saves, but players cannot take it until yo
 An action can require [Character Prerequisites]({% link world/rules/character-prerequisites.md %}).
 In **How it is taken**, under **Character**, select **Prerequisite** to choose from the world's prerequisites, or **Manage prerequisites** to open the library.
 A character must meet every one to take the action.
-Fabricate checks them against the character's current data when the player takes the action, before anything is rolled, spent or counted.
 A character who does not meet one is refused, and nothing is spent.
 A prerequisite the world no longer has counts as unmet.
 
@@ -270,7 +263,7 @@ An every-session effect reads the state after the action has run.
 Select **Add status** and give it a name, a description under **Shown to players** and **Max stacks**.
 A name cannot be empty or repeat another status's name.
 A status counts down by one after each session, except the session that applied it.
-Rules can test the **Active status** in an action's availability, an effect's **Applies when**, a step's end rules and **Produced when** lines.
+Rules can test the **Active status** in an action's availability, an effect's **Applies when**, every-session rules and Adjustment **While** rules.
 
 ### Adjustments
 
@@ -287,7 +280,8 @@ Each row restates itself as a sentence, such as "Multiplies the cost of Heat for
 
 A recipe value is a number each recipe step sets for itself, such as a target quality.
 Select **Add recipe value** and give it a name and a **Default**.
-Amounts and start formulas read it with `@recipe.` followed by the value's id, which is shown on its row and never changes, so renaming a value breaks nothing.
+An action's amounts read a recipe value through the **Insert a value** menu, and a start formula reads it by typing the token shown on the value's row.
+Renaming a value breaks nothing.
 Amounts that read a deleted recipe value block new workpieces until you change them.
 
 ---
@@ -317,14 +311,9 @@ A name cannot be empty or repeat another circumstance's name.
 
 ### How the Next Circumstance Is Chosen
 
-After a session that does not end the step, a follower the step allows is taken when it is set to always, or when its own roll lands in its range.
-Otherwise the circumstance roll is drawn, and the first listed circumstance whose range holds the total is taken when the step allows it.
-A total on a circumstance the step does not allow is rolled again, up to 20 rolls.
-A total in no range, or 20 rolls with nothing allowed, keep the current circumstance.
-A free action, a resting step and an attempt that ends its step keep the circumstance and roll nothing.
-
-Step 1 starts in the start circumstance.
-A later step keeps the circumstance the earlier step ended in when it allows it, and otherwise starts in the first circumstance it allows.
+Step 1 starts in the start circumstance, and a later step keeps the circumstance the earlier step ended in when it allows it.
+After each session the next circumstance follows your **Next session** settings, so **Always** and **Only on a roll** behave as set and otherwise the circumstance roll decides.
+A free action, a resting step and an attempt that ends its step keep the circumstance.
 
 ### What a Circumstance Changes
 
@@ -335,7 +324,8 @@ A later step keeps the circumstance the earlier step ended in when it allows it,
 - **Rules.** A rule can use the **Circumstance** source, which holds while the current circumstance is, or is not, one you pick.
   The editor offers it only while circumstances are on, in an action's availability and effect rules, every-session rules and Adjustment **While** rules.
   It is not offered in a step's **Ends when** rules or a **Produced when** line.
-- **Amounts.** A cost, effect or roll formula can read `@circumstance.` followed by a circumstance's id, which is 1 while that circumstance is current and 0 otherwise.
+- **Amounts.** A cost, effect or roll formula can read a circumstance from the **Insert a value** menu while circumstances are on.
+  It reads 1 while that circumstance is current and 0 otherwise.
   A counter's start formula cannot read it.
 
 ---
@@ -349,7 +339,7 @@ Select **Save recipe** when you are done, which returns you to the Recipes list.
 ### Counters, Steps and Actions
 
 The **Counters** card holds the counters the recipe uses.
-Select **+ Counter**, or **Add all {count} counters** to add every counter the recipe does not use yet.
+Select **+ Counter**, or the button that adds every counter the recipe does not use yet.
 Give each a **Start** value, a **Min**, a **Max** and a **Target**.
 The max and the target are optional.
 A start can be a number, or a formula whose dice roll once when the step starts.
@@ -392,7 +382,6 @@ A step with a time requirement cannot be worked until that time has passed.
 The materials a step consumes when it starts can raise or lower the starting value of the counters the recipe tracks.
 A component carries the rules in the **Starting counters** card of its editor, described under [Starting counters]({% link components/index.md %}#starting-counters).
 The card appears only in an Iterative system.
-Each rule sets a counter, **Add** or **Subtract**, an amount, **Once** or **Per unit**, and an optional **Up to** cap.
 
 A recipe can replace those rules for one ingredient option.
 On the recipe's Ingredients tab, select **Override for this recipe** on a component option and edit the copy.
@@ -407,8 +396,7 @@ A contribution cannot be negative, so use Subtract to lower a value.
 
 The **Requirements** tab sets which [Character Prerequisites]({% link world/rules/character-prerequisites.md %}) a character must meet to start the recipe.
 Tick the prerequisites you want.
-Fabricate checks them against the character's current data when step 1 starts, and later steps do not check them again.
-A character who does not meet one is refused, nothing is spent and no workpiece is created.
+They are checked only when step 1 starts, and a character who does not meet one cannot start the recipe.
 A requirement the world no longer has still blocks everyone until you remove it.
 **Who can attempt it** lists each player character and whether they meet the requirements now.
 
@@ -430,7 +418,8 @@ Set **Rests after the goal is met** on the recipe's **Overview**, in years, mont
 Once the step succeeds, its result waits that long in game time, and sessions cannot speed it up.
 The next step cannot start until the rest has passed, and a step that fails never rests.
 A rest counts a day as 24 hours.
-A player cannot cancel while the step rests, and cancelling a workpiece whose result is still held forfeits that result.
+A player cannot cancel while the step rests.
+If a workpiece is cancelled while its result is still held, the result is forfeited.
 
 **Called** names the rest, such as "Tempering", and **What happens** is an optional description.
 Players see both as you write them, and a rest with no name shows only "Resting".
@@ -502,31 +491,19 @@ The Preview never runs a linked macro, and it names the macros that would run an
 
 ## What Players See
 
-In the **Crafting** tab an Iterative recipe shows a strip headed **What this recipe works toward**, which says what it **Succeeds when**, **Fails when** and **Produces**.
-**Start crafting** creates the workpiece and takes the first step's inputs once.
-A character who does not meet the recipe's requirements sees **Requirements unmet** and cannot start it.
-After the start the button reads **Continue in Journal**.
-
-The **Journal** opens the workpiece.
-Under **Choose an action** each action is a card that shows whether it rolls the check, what it costs and why it cannot be taken yet.
-Costs are paid even if the check fails.
-Counters you hide are not shown, and the player picks which option of an action's material to use.
-Each later step starts from a **Start step N** button, which takes that step's inputs.
-See the [Journal]({% link player-app/journal.md %}#iterative-workpieces) for the rest of the workpiece.
-
-When the system limits sessions, a player with none can take only a free action.
-While a step rests after its goal, players can neither take actions nor cancel until the rest has passed.
+A character who does not meet a recipe's requirements sees **Requirements unmet** on the **Crafting** tab and cannot start it.
+Otherwise **Start crafting** creates the workpiece, and the player works it from the **Journal**, choosing an action card each session.
 A GM must be online for a player's action to apply.
-A player can cancel a workpiece from the Journal after a confirmation, and there is no pause.
-Whether cancelling returns the inputs taken depends on the system's cancellation setting, and it never returns materials an action already used up.
+Whether cancelling a workpiece returns the inputs already taken depends on the system's cancellation setting.
+See the [Journal]({% link player-app/journal.md %}#iterative-workpieces) for what each part of the workpiece shows.
 
 ---
 
 ## Moving a World Back to an Older Version
 
 {: .warning }
-> An older version of Fabricate does not know Iterative mode, so an Iterative system's recipes would not behave as you set them up.
-> Switch the system out of Iterative mode before you move a world back, and back up your world first.
+> A version of Fabricate that predates Iterative mode does not recognise an Iterative system.
+> Switch the system out of Iterative mode, and back up your world, before you move a world back.
 
 ---
 

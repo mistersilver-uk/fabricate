@@ -39,7 +39,7 @@ Recipes are migrated to the new mode wherever they can be, and one is deleted on
 See [Crafting Systems]({% link crafting-systems/index.md %}#change-the-recipe-resolution-mode) for the details of a migration.
 
 While any crafting runs are in progress in the system, a switch into or out of Iterative mode is blocked.
-Each card the block applies to says so, the warning repeats it, and Save is unavailable until the runs are finished or cancelled.
+Each card the block applies to says so, the warning repeats it, and the **Switch to** button is unavailable until the runs are finished or cancelled.
 See [Iterative Mode]({% link crafting/recipes/iterative.md %}#choosing-the-mode) for what the warning keeps, flags and drops, and for the block.
 Changing the salvage resolution mode keeps its own confirmation dialog.
 
@@ -192,6 +192,8 @@ The page ends with a **Features** section of switch cards for **Multi-step recip
 It appears in every mode, and a card is shown only while the system carries that feature.
 Each switch does the same thing as the matching switch on the System Overview, so both share one name, one confirmation and one refusal.
 Features apply at once, and they keep a resolution mode you have selected but not saved.
+
+{% include screenshot.html case="manager-crafting-settings-iterative-narrow-features" caption="Crafting Settings for an Iterative system, showing the Crafting check section and the Features." %}
 
 Multi-step recipes counts the recipes that turning it off would affect.
 Outside Iterative mode it reads that those recipes keep their steps but run as one combined step until the feature is turned back on.
