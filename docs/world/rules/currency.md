@@ -28,7 +28,7 @@ The page subtitle tells you how many coins you have defined, and how many of you
 ## Turning currency on for a system
 
 The currency units configured here only matter to a crafting system once that system's own **Currency** toggle is switched on.
-That toggle lives in the **Optional features** section of the system's System Settings tab, and it decides only whether the system participates.
+That toggle lives in the **Optional features** section of the **Settings** tab of **System Overview**, and it decides only whether the system participates.
 See [Currency Requirements]({% link crafting-systems/index.md %}#currency-requirements) for what participation enables on a recipe.
 
 ## Choosing a spend strategy

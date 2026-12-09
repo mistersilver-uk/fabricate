@@ -47,7 +47,7 @@ This guide covers common issues GMs and players encounter when setting up or usi
 
 **See also:** [Recipes]({% link crafting/recipes/index.md %}) for enabling and disabling recipes.
 [Visibility & Knowledge]({% link crafting/settings.md %}) for list modes and knowledge access.
-[Crafting Systems]({% link crafting-systems/system-overview.md %}) for the System Overview and how broken systems and recipes are hidden.
+[System Overview]({% link crafting-systems/system-overview.md %}) for how broken systems and recipes are hidden.
 
 ---
 
@@ -75,9 +75,9 @@ It also names any ingredient sets a recipe will lose when it is collapsed into A
 2. Export the system first to keep a backup if you are unsure.
    You can re-import it to recover deleted recipes.
 3. If a recipe simply vanished from players but is still in the admin panel, the cause is a system or recipe problem, not deletion.
-   Open the **Overview** to find and fix it.
+   Open **System Overview** and its **Validation** tab to find and fix it.
 
-**See also:** [Crafting Systems]({% link crafting-systems/index.md %}#system-settings) for the migration-first mode change and the System Overview.
+**See also:** [Crafting Systems]({% link crafting-systems/index.md %}#change-the-recipe-resolution-mode) for the migration-first mode change and the System Overview.
 
 ---
 

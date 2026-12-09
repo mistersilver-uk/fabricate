@@ -253,7 +253,7 @@ In Routed by ingredients mode the **Validation** tab warns about a different gap
 A result set that no ingredient set leads to, by assignment or by default, is never produced.
 Assign an ingredient set to it, or remove it.
 The warning is not a blocker, and a result set that is reached by default raises nothing.
-The same warning appears in the system's **Overview**, which lists the validation issues across the whole system.
+The same warning appears on the **Validation** tab of **System Overview**, which lists the validation issues across the whole system.
 See [System Overview]({% link crafting-systems/system-overview.md %}).
 
 ---
@@ -266,7 +266,7 @@ Pick **Routed by check** when result quality should depend on a roll and you wan
 If you change the system's resolution mode later, Fabricate keeps your recipes and adapts them to the new mode wherever it can.
 Switching between the two routed modes never deletes a recipe.
 Routing data that no longer fits the new mode is kept and flagged in the System Overview so you can re-author it, rather than being silently mis-routed.
-See [Changing the resolution mode]({% link crafting-systems/index.md %}#feature-toggles).
+See [Changing the resolution mode]({% link crafting-systems/index.md %}#change-the-recipe-resolution-mode).
 
 Fabricate also carries your crafting check across when you switch modes.
 Routed by ingredients uses the same pass or fail check as Simple and Alchemy, while Routed by check uses named outcome tiers instead.

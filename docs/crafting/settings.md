@@ -36,7 +36,7 @@ If you leave the page while a mode is selected, Fabricate asks whether to **Save
 Turning a feature on or off on this page keeps your selection, and the leave-page prompt does not appear.
 Saving a switch into Iterative opens **Counters**, where the system's counters are set up.
 Recipes are migrated to the new mode wherever they can be, and one is deleted only when its shape cannot fit.
-See [Crafting Systems]({% link crafting-systems/index.md %}#feature-toggles) for the details of a migration.
+See [Crafting Systems]({% link crafting-systems/index.md %}#change-the-recipe-resolution-mode) for the details of a migration.
 
 While any crafting runs are in progress in the system, a switch into or out of Iterative mode is blocked.
 Each card the block applies to says so, the warning repeats it, and Save is unavailable until the runs are finished or cancelled.
@@ -76,7 +76,8 @@ All recipes in the system are visible to all users.
 
 - No per-recipe restrictions are applied.
 - The recipe editor does not show visibility controls because they have no effect in this mode.
-- This is the default for all new systems and for any existing system that has not had a visibility mode chosen.
+- A new system does not start here.
+  It starts in Knowledge mode, so choose Global if you want every recipe visible.
 
 Use global mode when recipe discovery is not part of your game design.
 For example, a simple crafting system where players just need to know what they can make.
@@ -150,8 +151,8 @@ Item mode uses a use cap, and Knowledge mode uses a learn cap.
 On top of the visibility modes above, Fabricate hides recipes that players could not use because of a setup problem, while still showing them to the GM.
 
 - If a crafting system has a blocker that makes it unusable, players see none of its recipes regardless of visibility mode, and crafting in it is refused.
-- If a single recipe or component is broken but the system as a whole is fine, only that one entity is hidden from players.
-  The rest of the system stays visible.
+- If the system as a whole is fine, the rest of it stays visible.
+  A recipe with a blocking problem cannot be enabled, and a component whose salvage setup is invalid is hidden from players.
 - A GM always sees the whole system and every recipe, so the problem can be found and fixed.
 
 These checks run live, so a recipe reappears for players as soon as the GM resolves the underlying problem.
