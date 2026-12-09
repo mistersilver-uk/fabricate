@@ -64,7 +64,7 @@
 
 {#snippet note()}{text(
     'FABRICATE.Admin.Manager.Iterative.Adjustments.Note',
-    'An adjustment changes what actions cost, or how much they move a counter, while its rules hold.'
+    'An adjustment changes what actions cost, or how much they move a counter, while its rules hold. Adjustments that apply while a status is active are listed in that status.'
   )}
   {text(
     'FABRICATE.Admin.Manager.Iterative.Adjustments.OrderNote',
@@ -104,7 +104,7 @@
   reorderable
   emptyHint={text(
     'FABRICATE.Admin.Manager.Iterative.Adjustments.Empty',
-    'No adjustments yet. Every cost and effect is exactly what its action says.'
+    'No adjustments outside a status. Every cost and effect is exactly what its action says.'
   )}
   {body}
   adderLabel={text('FABRICATE.Admin.Manager.Iterative.Adjustments.Add', 'Add adjustment')}

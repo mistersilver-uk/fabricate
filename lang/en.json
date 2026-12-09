@@ -27,7 +27,9 @@
         "Clear": "Clear all",
         "Apply": "Apply",
         "More": "+{count} more",
-        "MoreName": "and {count} more"
+        "MoreName": "and {count} more",
+        "Remove": "Remove {name}",
+        "Removed": "Removed {name}"
       },
       "SetCard": {
         "ReservedRole": "reserved role",
@@ -9415,7 +9417,7 @@
           "StatusNameEmpty": "Give this status a name.",
           "StatusNameDuplicate": "Another status in {system} is already called {label}. Names must be unique so GMs can tell them apart in pickers.",
           "StatusStacks": "Max stacks",
-          "StatusDescription": "Shown to players",
+          "StatusDescription": "Description",
           "StatusDescriptionPlaceholder": "What players see while it is active",
           "StatusUsageNone": "Not applied by any action yet",
           "StatusUsageOne": "Applied by 1 action",
@@ -9737,7 +9739,10 @@
             "Lede": "A status lasts a number of sessions. Actions apply or remove it.",
             "Empty": "No statuses yet. Add one for anything that should last a few sessions, such as a buff.",
             "Add": "Add status",
-            "NameField": "Status"
+            "NameField": "Name",
+            "Adjustments": "Adjustments",
+            "AdjustmentsEmpty": "None yet. While this status is active, every cost and effect is exactly what its action says.",
+            "AdjustmentRemove": "Remove adjustment"
           },
           "EverySession": {
             "Title": "Every session",
@@ -9893,12 +9898,13 @@
             "AllActions": "All actions",
             "AllCounters": "all counters",
             "Always": "No rule yet, so it always applies.",
+            "AlwaysInStatus": "No extra rule, so it applies whenever the status is active.",
             "AmountLabel": "Adjustment amount",
             "By": "by",
             "CounterLabel": "Counter",
             "Deleted": "{name} deleted.",
             "Effect": "Effect",
-            "Empty": "No adjustments yet. Every cost and effect is exactly what its action says.",
+            "Empty": "No adjustments outside a status. Every cost and effect is exactly what its action says.",
             "From": "from",
             "FromLabel": "Actions it applies to",
             "FromSearch": "Search actions and categories",
@@ -9906,7 +9912,7 @@
             "GroupCategories": "Categories",
             "Name": "Name",
             "NamePlaceholder": "Adjustment name",
-            "Note": "An adjustment changes what actions cost, or how much they move a counter, while its rules hold.",
+            "Note": "An adjustment changes what actions cost, or how much they move a counter, while its rules hold. Adjustments that apply while a status is active are listed in that status.",
             "Of": "of",
             "OpAdd": "Increase",
             "OpLabel": "Change",

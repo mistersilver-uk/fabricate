@@ -41,6 +41,7 @@
   import SessionSupplyTable from './SessionSupplyTable.svelte';
   import UnsupportedLibraryNotice from './UnsupportedLibraryNotice.svelte';
   import WorkpieceStatusesSection from './WorkpieceStatusesSection.svelte';
+  import { adjustmentsByStatus } from './workpieceStatusModel.js';
   import { iterativeIssueSentence } from './iterativeFaultCopy.js';
   import ActionAdjustmentsSection from './sessions/ActionAdjustmentsSection.svelte';
   import RecipeValuesSection from './sessions/RecipeValuesSection.svelte';
@@ -54,6 +55,20 @@
   const timed = $derived(fields !== null && TIMED_SESSION_MODES.includes(fields.mode));
   const granted = $derived(fields !== null && GRANTED_SESSION_MODES.includes(fields.mode));
   const write = (patch) => route.updateSessionSupply(patch);
+  // An adjustment whose rules say a status is active is drawn in that status; the rest keep a card
+  // that is drawn only once one exists, so none is left without a place to edit it. It then stays
+  // while this screen does, so deleting the last one keeps its announcement and its Add.
+  const adjustments = $derived(adjustmentsByStatus(route.statuses, route.actionAdjustments));
+  let keepAdjustmentsCard = $state(false);
+  $effect(() => {
+    if (adjustments.rest.length > 0) keepAdjustmentsCard = true;
+  });
+  // The card lists only the adjustments outside a status, so its positions are mapped back to the library's.
+  const reorderOtherAdjustments = (from, to) => {
+    const all = route.actionAdjustments ?? [];
+    const at = (position) => all.indexOf(adjustments.rest[position]);
+    return route.reorderActionAdjustments(at(from), at(to));
+  };
   const INVALID = {
     code: 'iterativeSessionSupplyInvalid',
     message: ITERATIVE_READINESS_MESSAGES.iterativeSessionSupplyInvalid,
@@ -319,26 +334,37 @@
       library={route.library}
       recipes={route.recipes}
       systemName={route.systemName}
+      adjustments={adjustments.byStatus}
+      counters={route.counters}
+      actions={route.actions}
+      recipeValues={route.recipeValues}
+      circumstances={route.circumstances}
+      system={route.system}
       {text}
       onAdd={route.addStatus}
       onUpdate={route.updateStatus}
       onReorder={route.reorderStatuses}
       onDelete={route.deleteStatus}
+      onAddAdjustment={route.addActionAdjustment}
+      onUpdateAdjustment={route.updateActionAdjustment}
+      onDeleteAdjustment={route.deleteActionAdjustment}
     />
-    <ActionAdjustmentsSection
-      entries={route.actionAdjustments}
-      counters={route.counters}
-      actions={route.actions}
-      statuses={route.statuses}
-      recipeValues={route.recipeValues}
-      circumstances={route.circumstances}
-      system={route.system}
-      {text}
-      onAdd={route.addActionAdjustment}
-      onUpdate={route.updateActionAdjustment}
-      onReorder={route.reorderActionAdjustments}
-      onDelete={route.deleteActionAdjustment}
-    />
+    {#if keepAdjustmentsCard || adjustments.rest.length > 0}
+      <ActionAdjustmentsSection
+        entries={adjustments.rest}
+        counters={route.counters}
+        actions={route.actions}
+        statuses={route.statuses}
+        recipeValues={route.recipeValues}
+        circumstances={route.circumstances}
+        system={route.system}
+        {text}
+        onAdd={route.addActionAdjustment}
+        onUpdate={route.updateActionAdjustment}
+        onReorder={reorderOtherAdjustments}
+        onDelete={route.deleteActionAdjustment}
+      />
+    {/if}
     <RecipeValuesSection
       values={route.recipeValues}
       system={route.system}
@@ -364,7 +390,7 @@
     flex: none;
     align-self: center;
     width: 1px;
-    height: var(--fab-space-6);
+    height: 24px;
     background: var(--fab-border-strong);
   }
 

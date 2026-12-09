@@ -137,6 +137,9 @@ const ALLOWLIST = Object.freeze({
   'src/ui/svelte/apps/manager/gathering-task/GatheringTaskStaminaCard.svelte': {
     '<Stepper': 3,
   },
+  'src/ui/svelte/apps/manager/iterative/ActionCostsSection.svelte': {
+    '.manager-iterative-cost-line :global(.fabricate-toggle.is-on .manager-status-toggle-knob) margin-left: 12px': 1,
+  },
   'src/ui/svelte/apps/manager/iterative/ActionDifficultyPick.svelte': {
     '<script': 1,
   },
@@ -186,10 +189,16 @@ const ALLOWLIST = Object.freeze({
   'src/ui/svelte/apps/manager/iterative/UnsupportedLibraryNotice.svelte': {
     '<script': 1,
   },
+  'src/ui/svelte/apps/manager/iterative/WorkpieceStatusRowLine.svelte': {
+    '<script': 1,
+  },
   'src/ui/svelte/apps/manager/iterative/WorkpieceStatusesSection.svelte': {
     '<script': 1,
   },
   'src/ui/svelte/apps/manager/iterative/sessions/ActionAdjustmentRowBody.svelte': {
+    '<script': 1,
+  },
+  'src/ui/svelte/apps/manager/iterative/sessions/StatusAdjustments.svelte': {
     '<script': 1,
   },
   'src/ui/svelte/apps/manager/iterative/sessions/ActionAdjustmentsSection.svelte': {

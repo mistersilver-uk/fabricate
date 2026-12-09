@@ -53,7 +53,7 @@ manager-iterative-action-edit-rule-circumstance
 manager-iterative-rail-sessions-count-circumstances
 manager-system-edit-validation-circumstances
 manager-iterative-modifiers
-manager-iterative-modifiers-empty
+manager-iterative-status-adjustments
 manager-iterative-modifier-from
 manager-iterative-modifier-from-folded
 manager-iterative-modifier-invalid

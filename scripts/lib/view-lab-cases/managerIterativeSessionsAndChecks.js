@@ -514,11 +514,13 @@ function modifiersCases() {
       expectSelector: `${MODIFIER('forgeBonus')} [data-rule-sentence]`,
     }),
     card({
-      id: 'modifiers-empty',
-      label: 'Adjustments, empty',
-      state: 'modifiersEmpty',
-      steps: [MODIFIERS_CARD],
-      expectSelector: '[data-iterative-adjustments-empty]',
+      id: 'status-adjustments',
+      label: 'a status with its adjustments in line',
+      state: 'modifierInStatus',
+      steps: [
+        { selector: `${STATUS('roaring')} [data-iterative-status-adjustments]`, scroll: true },
+      ],
+      expectSelector: `${STATUS('roaring')} ${MODIFIER('forgeBonus')} [data-rule-sentence]`,
     }),
     card({
       id: 'modifier-from',

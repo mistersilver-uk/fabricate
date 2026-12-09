@@ -281,8 +281,9 @@ test('the sites hooking the row action are exactly the listed tabs, and none res
   const withLabel = rendered
     .filter(([, attributes]) => attributes.has('viewLabel'))
     .map(([file]) => file);
+  // Both sides in code-point order, so the pin does not depend on the file system's listing order.
   assert.deepEqual(
-    withHook,
+    withHook.toSorted(),
     [
       'src/ui/svelte/apps/manager/SystemOverviewView.svelte',
       'src/ui/svelte/apps/manager/component/ComponentRulesValidationTab.svelte',
@@ -291,7 +292,7 @@ test('the sites hooking the row action are exactly the listed tabs, and none res
       'src/ui/svelte/apps/manager/recipe/RecipeValidationTab.svelte',
       'src/ui/svelte/apps/manager/recipe-item/RecipeItemValidationTab.svelte',
       'src/ui/svelte/apps/manager/scoped/ScopedValidationTab.svelte',
-    ],
+    ].toSorted(),
     'the set of sites hooking the row action changed. The recipe-item tab hooks its ' +
       'own route and `ScopedValidationTab` FORWARDS the prop on behalf of the essence and Tool ' +
       'validation tabs, which reach the surface only through it; the environment tab hooks it ' +

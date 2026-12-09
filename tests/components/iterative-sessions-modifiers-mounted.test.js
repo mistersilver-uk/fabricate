@@ -431,13 +431,13 @@ describe('the Sessions screen: Modifiers and Recipe values', () => {
     }
   });
 
-  it('writes the amount as typed, offers recipe values, and marks one that does not parse', async () => {
+  it('writes the amount as typed, offers no token buttons, and marks one that does not parse', async () => {
     await open();
-    const tokens = $$(`${MODIFIER('bonus')} .fab-expr-input-token`).map((token) =>
-      token.textContent.trim()
+    assert.deepEqual(
+      $$(`${MODIFIER('bonus')} .fab-expr-input-token`),
+      [],
+      'no quick-add property buttons sit under the amount'
     );
-    assert.ok(tokens.includes('@recipe.quality'), tokens.join(','));
-    assert.ok(tokens.includes('@check.value'), 'an increase may read the check');
     await change(`${MODIFIER('halve')} [data-iterative-amount]`, '1 +');
     assert.equal(persisted().actionAdjustments[0].amount, '1 +');
     assert.ok(Boolean($(`${MODIFIER('halve')} .manager-iterative-fault`)), 'its mark shows');
@@ -527,9 +527,8 @@ describe('the Sessions screen: Modifiers and Recipe values', () => {
       else globalThis.game.i18n.localize = (key) => key;
       await open({ library, localize });
       const filled = read();
-      unmount(mounted);
-      target.remove();
-      await open({ library: BARE, localize });
+      // The card has no empty state of its own on arrival, so deleting its last row shows it.
+      await press('[data-iterative-adjustment-remove="blank"]');
       renders.push({ ...filled, empty: readEmpty() });
       unmount(mounted);
       mounted = null;
@@ -548,13 +547,16 @@ describe('the Sessions screen: Modifiers and Recipe values', () => {
     );
     assert.match(
       shipped.empty,
-      /^No adjustments yet\. Every cost and effect is exactly what its action says\.$/
+      /^No adjustments outside a status\. Every cost and effect is exactly what its action says\.$/
     );
   });
 
   it('draws the empty states with no Modifier and no recipe value', async () => {
     await open({ library: BARE });
-    assert.ok(Boolean($('[data-iterative-adjustments-empty]')));
+    assert.ok(
+      !$('[data-iterative-adjustments-card]'),
+      'no card while every adjustment is in a status'
+    );
     assert.ok(Boolean($('[data-iterative-recipe-values-empty]')));
     assert.equal(ctx.route.navCounts.sessionsCount, 0, 'nothing to count');
     unmount(mounted);

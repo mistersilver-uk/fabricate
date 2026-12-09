@@ -69,3 +69,27 @@ export function statusUses(library, recipes, id) {
     ],
   };
 }
+
+/** Whether `entry`'s While rules say Status `id` is active, which is what ties an Action Adjustment to it. */
+const appliesWhileActive = (entry, id) =>
+  arrayOrEmpty(entry?.when?.rules).some(
+    (rule) =>
+      rule?.source === 'status' && rule.op !== 'notIn' && arrayOrEmpty(rule.statusIds).includes(id)
+  );
+
+/**
+ * The Action Adjustments split by the Status they belong to: `byStatus` maps a Status id to the
+ * adjustments whose While rules say it is active, each in library order and under the FIRST such
+ * status in the Statuses' order, so none is drawn twice; `rest` holds every other adjustment.
+ * @returns {{ byStatus: Map<string, object[]>, rest: object[] }}
+ */
+export function adjustmentsByStatus(statuses, adjustments) {
+  const byStatus = new Map(arrayOrEmpty(statuses).map((status) => [status.id, []]));
+  const rest = [];
+  for (const entry of arrayOrEmpty(adjustments)) {
+    const owner = arrayOrEmpty(statuses).find((status) => appliesWhileActive(entry, status.id));
+    if (owner) byStatus.get(owner.id).push(entry);
+    else rest.push(entry);
+  }
+  return { byStatus, rest };
+}

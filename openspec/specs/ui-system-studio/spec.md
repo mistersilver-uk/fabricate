@@ -1650,7 +1650,7 @@ A Crafting Action with no non-blank category is listed under "No category".
 
 ## Sessions Screen
 
-The Sessions screen holds a Session supply card, then a Circumstances card, an Every session card, a Statuses card, an Adjustments card and, last, a Recipe values card, for the selected iterative system; it offers no starter set.
+The Sessions screen holds a Session supply card, then a Circumstances card, an Every session card, a Statuses card, an Adjustments card where one is drawn and, last, a Recipe values card, for the selected iterative system; it offers no starter set.
 Its lede reads "What changes between sessions in {system}: where sessions come from, the circumstance each is worked in, effects after every session, and statuses and adjustments that actions share.", circumstances ranked second among its clauses.
 
 - The card sets the starting count, the source (No limit, Game time, GM grants, Both), the game-time interval and the bank limit, each written as it changes, so the screen has no header buttons and no screen-level Save.
@@ -1671,7 +1671,10 @@ Its lede reads "What changes between sessions in {system}: where sessions come f
 - The Every session card lists the effects applied in order after each session, as always-open numbered rows that can be reordered and removed with no confirm.
   Each row holds a counter change (operation, counter, amount), Only when rules (empty applies after every session) with All or Any, and a description shown to players; an empty list says nothing happens between sessions.
 - The Statuses card lists the statuses as always-open numbered rows that can be reordered, in the order the player's chips and the Preview use.
-  Each row holds, each under its own label, the Status name, the description Shown to players and the Max stacks, then "Applied by {n} actions", "Applied by 1 action" or "Not applied by any action yet".
+  The Status "Name" is the row's header line, beside its number and controls; the body holds the Description and the Max stacks on one line, then "Applied by {n} actions", "Applied by 1 action" or "Not applied by any action yet", then the status's Adjustments.
+  A status's Adjustments are the Action Adjustments whose While rules say that status is active, drawn in line, in library order, each as its Effect and While controls and summary, with no name field, in its own box with a bin button on the Effect line that removes it with no confirm, and under the first such status in the list so none is drawn twice; the While rule that names the status alone is kept but neither listed nor offered, no Active status source is offered there, and the remaining rules all must hold; "Add adjustment" inside a status appends an adjustment whose While rule says the status is active and focuses its first control, and a status with none says so.
+  The Max stacks stepper is as tall as the Description input beside it.
+  A SetPicker's selected members are blue, removable chips at the action chip density, as the action editor's prerequisite chips are, each with a cross that removes it at once, announced politely, and the Action editor's category chips share that tone.
   A duplicate or empty name is shown as an error on its row and not written.
   Deleting a status asks first, naming every use.
 - The Circumstances card's switch writes at once; off, the card says every session plays the same way, and turning it on with no circumstances seeds Normal (1–75) and Good (76–100, +2, then Normal always), starting Normal.
@@ -1684,7 +1687,7 @@ Its lede reads "What changes between sessions in {system}: where sessions come f
 - The Sessions rail item counts the circumstances while they are on, and never raises the Crafting group badge.
 - A range that overlaps another or is inverted marks both its ends.
 - A circumstance block kept as authored shows a blocking notice in place of the card's controls and writes nothing.
-- The Adjustments card lists the system's Action Adjustments as always-open rows that can be reordered and removed with no confirm, under "Adjustments"; an empty list says every cost and effect is exactly what its action says.
+- The Adjustments card is drawn only when an Action Adjustment is not tied to a status, so it is absent while every adjustment is drawn in its status, and once drawn it stays until the screen is left, so deleting its last row keeps its announcement and its Add; it lists those Action Adjustments as always-open rows that can be reordered and removed with no confirm, under "Adjustments"; an empty list says every cost and effect is exactly what its action says.
   Each row holds a name and an effect sentence: Increase, Decrease or Multiply, the cost, increase or reduction, of all counters or one counter, from the actions it applies to, by an amount.
   "From" is a searchable picker grouped as All actions first, then categories, then actions.
   An Action Adjustment's stored "From" category that names a listed action category, ignoring letter case and surrounding space, is shown as that category: the picker lists it once, under Categories, and the trigger reads its name.

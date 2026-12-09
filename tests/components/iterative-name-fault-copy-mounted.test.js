@@ -14,7 +14,7 @@ import { disposeManagerSuite, managerComponent } from './manager-mounted-shared.
 const DIR = 'src/ui/svelte/apps/manager/iterative';
 const HOSTS = {
   counter: { path: `${DIR}/CounterRowBody.svelte`, entry: 'counter', list: 'counters' },
-  status: { path: `${DIR}/WorkpieceStatusRowBody.svelte`, entry: 'status', list: 'statuses' },
+  status: { path: `${DIR}/WorkpieceStatusRowLine.svelte`, entry: 'status', list: 'statuses' },
   circumstance: {
     path: `${DIR}/CircumstanceRowLine.svelte`,
     entry: 'circumstance',

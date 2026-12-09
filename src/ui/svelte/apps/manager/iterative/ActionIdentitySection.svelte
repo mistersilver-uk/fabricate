@@ -134,6 +134,7 @@
         {#each categories as name (name)}
           <Chip
             density="action"
+            tone="info"
             removable
             removeLabel={interpolate(
               text('FABRICATE.Admin.Manager.Iterative.RemoveCategory', 'Remove category {name}'),

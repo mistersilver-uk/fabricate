@@ -461,6 +461,104 @@ describe('the Sessions screen: Every session and Statuses', () => {
   });
 
   describe('Statuses', () => {
+    const adjustment = (id, name, rules = []) => ({
+      id,
+      name,
+      op: 'add',
+      target: 'cost',
+      counterId: null,
+      from: { kind: 'all' },
+      amount: '1',
+      when: { combine: 'all', rules },
+    });
+    const whileActive = (statusId) => [{ source: 'status', op: 'in', statusIds: [statusId] }];
+    const withAdjustments = () => ({
+      ...LIBRARY,
+      actionAdjustments: [
+        adjustment('warm', 'Warm', whileActive('roaring')),
+        adjustment('plain', 'Plain'),
+      ],
+    });
+
+    it('draws a status’s adjustments inside it, and the rest in the Adjustments card', async () => {
+      await open({ library: withAdjustments() });
+      assert.deepEqual(
+        $$(`${STATUS('roaring')} [data-iterative-adjustment]`).map((row) =>
+          row.getAttribute('data-iterative-adjustment')
+        ),
+        ['warm']
+      );
+      assert.ok(!$(`${STATUS('veneration')} [data-iterative-adjustment]`));
+      assert.ok(
+        Boolean($(`${STATUS('veneration')} [data-iterative-status-adjustments-empty]`)),
+        'a status with none says so'
+      );
+      assert.deepEqual(
+        $$('[data-iterative-adjustments-card] [data-iterative-adjustment]').map((row) =>
+          row.getAttribute('data-iterative-adjustment')
+        ),
+        ['plain']
+      );
+      assert.ok(
+        !$(`${STATUS('roaring')} .fab-expr-input-token`),
+        'the amount offers no quick-add buttons'
+      );
+    });
+
+    it('puts the name at the top, and the description beside the max stacks', async () => {
+      await open();
+      const row = $(STATUS('roaring'));
+      const name = row.querySelector('[data-iterative-status-name]');
+      const description = row.querySelector('[data-iterative-status-description]');
+      const stacks = row.querySelector('[data-iterative-status-stacks]');
+      assert.ok(
+        name.compareDocumentPosition(description) & Node.DOCUMENT_POSITION_FOLLOWING,
+        'the name comes before the description'
+      );
+      assert.equal(
+        description.closest('.manager-iterative-status-fields'),
+        stacks.closest('.manager-iterative-status-fields'),
+        'the description and max stacks share a line'
+      );
+      assert.ok(!name.closest('[data-iterative-status-body]'), 'the name is not in the body');
+    });
+
+    it('adds an adjustment that applies while this status is active, and removes it', async () => {
+      await open({ library: withAdjustments() });
+      await press(`[data-iterative-add-adjustment-to="veneration"]`);
+      const added = persisted().actionAdjustments.at(-1);
+      assert.deepEqual(added.when.rules, whileActive('veneration'));
+      assert.ok(Boolean($(`${STATUS('veneration')} [data-iterative-adjustment="${added.id}"]`)));
+      await press(`${STATUS('veneration')} [data-iterative-adjustment-remove="${added.id}"]`);
+      assert.ok(persisted().actionAdjustments.every((entry) => entry.id !== added.id));
+      assert.ok(!$(`${STATUS('veneration')} [data-iterative-adjustment]`));
+    });
+
+    it('draws an inside adjustment with no name, a bin on the Effect line and no status rule', async () => {
+      await open({
+        library: {
+          ...LIBRARY,
+          actionAdjustments: [
+            adjustment('warm', 'Warm', [
+              ...whileActive('roaring'),
+              { source: 'counter', counterId: 'heat', op: 'gte', value: 3 },
+            ]),
+          ],
+        },
+      });
+      const row = `${STATUS('roaring')} [data-iterative-adjustment="warm"]`;
+      assert.ok(!$(`${row} [data-iterative-adjustment-name]`), 'it has no name field');
+      const bin = $(`${row} [data-iterative-adjustment-effect] [data-iterative-adjustment-remove]`);
+      assert.ok(Boolean(bin), 'the bin sits on the Effect line');
+      assert.ok(bin.querySelector('.fa-trash'), 'it is a bin');
+      assert.equal($$(`${row} [data-counter-rule]`).length, 1, 'the status rule is not listed');
+      assert.ok(!$(`${row} [data-counter-rule-statuses]`), 'no status is chosen in a rule');
+      await press(`${row} [data-counter-rules-add] [data-rule-row-preset]`);
+      const kept = persisted().actionAdjustments[0].when.rules;
+      assert.deepEqual(kept[0], whileActive('roaring')[0]);
+      assert.equal(kept.length, 3, 'the tie is kept and the new rule added');
+    });
+
     it('draws every status open, with no disclosure, no summary row and no stacks chip', async () => {
       await open();
       assert.equal($$('[data-iterative-status] [data-sortable-disclosure]').length, 0);
@@ -474,7 +572,7 @@ describe('the Sessions screen: Every session and Statuses', () => {
       const captions = $$(`${STATUS('roaring')} .fabricate-field > span:first-child`).map((span) =>
         span.textContent.trim()
       );
-      assert.deepEqual(captions, ['Status', 'Shown to players', 'Max stacks']);
+      assert.deepEqual(captions, ['Name', 'Description', 'Max stacks']);
     });
 
     it('lists the statuses in library order with their usage', async () => {

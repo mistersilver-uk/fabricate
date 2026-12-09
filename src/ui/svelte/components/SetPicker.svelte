@@ -24,6 +24,10 @@
   - `{...rest}` lands on the root, written after `class={…}`.
 
   Invariants:
+  - A token is a blue (`info`), removable `action`-density `Chip`, as the action editor's
+    prerequisite chips are; its cross writes the smaller membership at once, even in `staged`, and
+    a polite `[data-set-picker-status]` line says "Removed {name}", since a bare chip owns no
+    live region.
   - In `staged` nothing writes before Apply, which writes only a change; the buffer is a change
     laid over the live `value`, so a member changed under an open panel is kept, and the footer
     states it. Escape, an outside press, the trigger, focus leaving the panel and Tab or Shift+Tab
@@ -65,6 +69,7 @@
   let staging = $state(null);
   let moreButton = $state(null);
   let openedFromMore = false;
+  let announced = $state('');
 
   const staged = $derived(commit !== 'choose');
   const committed = $derived(Array.isArray(value) ? value : []);
@@ -115,6 +120,15 @@
       return;
     }
     const next = toggled(committed, id);
+    onChange(next, membershipChange(committed, next));
+  }
+
+  // A token's cross writes at once, even while a panel is staged, as the prerequisite chips do.
+  function remove(id) {
+    const next = committed.filter((member) => member !== id);
+    announced = localizeOr('FABRICATE.Common.SetPicker.Removed', 'Removed {name}', {
+      name: tokenLabel(id),
+    });
     onChange(next, membershipChange(committed, next));
   }
 
@@ -220,14 +234,24 @@
       aria-label={label ? undefined : ariaLabel || undefined}
     >
       {#each tokens as id (id)}
-        <Chip density="row" truncate title={tokenLabel(id)} data-set-picker-token={id}
-          >{tokenLabel(id)}</Chip
+        <Chip
+          density="action"
+          tone="info"
+          truncate
+          removable
+          title={tokenLabel(id)}
+          removeLabel={localizeOr('FABRICATE.Common.SetPicker.Remove', 'Remove {name}', {
+            name: tokenLabel(id),
+          })}
+          onRemove={() => remove(id)}
+          data-set-picker-token={id}>{tokenLabel(id)}</Chip
         >
       {/each}
       {#if hiddenCount > 0}
         <Chip
           tag="button"
-          density="row"
+          density="action"
+          tone="info"
           bind:element={moreButton}
           type="button"
           data-keyboard-focus="true"
@@ -246,6 +270,7 @@
       {/if}
       {@render panel()}
     </div>
+    <p class="visually-hidden" aria-live="polite" data-set-picker-status>{announced}</p>
   {:else}
     {@render panel()}
   {/if}

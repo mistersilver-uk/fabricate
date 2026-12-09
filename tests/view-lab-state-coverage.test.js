@@ -5,6 +5,7 @@
 import assert from 'node:assert/strict';
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import test from 'node:test';
 
 import { VIEW_LAB_CASES } from '../scripts/lib/viewLabCases.js';
@@ -211,7 +212,7 @@ test('every lab state map is audited above or excluded with a reason', async () 
   const found = new Set();
   const files = readdirSync(worldDir).filter((name) => name.endsWith('.js'));
   for (const file of files) {
-    const exports = await import(join(worldDir, file));
+    const exports = await import(pathToFileURL(join(worldDir, file)).href);
     for (const name of Object.keys(exports)) if (/^LAB_\w*STATES$/.test(name)) found.add(name);
   }
   const audited = new Set(['LAB_CHECK_STATES', ...Object.keys(STATE_MAPS)]);

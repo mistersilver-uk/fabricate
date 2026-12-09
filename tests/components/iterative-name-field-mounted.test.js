@@ -39,7 +39,7 @@ const HOSTS = [
   },
   {
     kind: 'status',
-    path: `${DIR}/WorkpieceStatusRowBody.svelte`,
+    path: `${DIR}/WorkpieceStatusRowLine.svelte`,
     input: (id) => `[data-iterative-status-name="${id}"]`,
     props: (store, write) => ({
       get status() {
@@ -51,7 +51,7 @@ const HOSTS = [
       systemName: 'Ironworks',
       onUpdate: write,
     }),
-    caption: 'Status',
+    caption: 'Name',
     ariaLabel: null,
     wrapper: true,
   },

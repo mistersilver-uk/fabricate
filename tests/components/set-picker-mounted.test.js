@@ -140,7 +140,7 @@ describe('SetPicker (mounted)', () => {
       assert.equal(more.tagName, 'BUTTON');
       assert.equal(more.getAttribute('type'), 'button');
       assert.ok(more.classList.contains('manager-chip'), 'it is the shared Chip');
-      assert.ok(more.classList.contains('is-row'), 'at the token run’s own row density');
+      assert.ok(more.classList.contains('is-action'), 'at the token run’s own action density');
       assert.equal(more.textContent.trim(), '+2 more');
       assert.equal(more.getAttribute('aria-label'), 'and 2 more');
       assert.equal(more.getAttribute('data-keyboard-focus'), 'true');
@@ -151,6 +151,23 @@ describe('SetPicker (mounted)', () => {
       await settle();
       assert.ok(Boolean(picker.panel()), 'the overflow opens the panel');
       assert.equal(more.getAttribute('aria-expanded'), 'true');
+    });
+
+    it('draws each token as a blue chip whose cross removes it at once', async () => {
+      const picker = await mountPicker({ value: ['refined', 'metal'] });
+      const token = picker.root.querySelector('[data-set-picker-token="refined"]');
+      assert.ok(token.classList.contains('is-info'), 'the prerequisite chip’s tone');
+      assert.ok(token.classList.contains('is-action'), 'and its density');
+      const cross = token.querySelector('[data-chip-remove]');
+      assert.equal(cross.getAttribute('aria-label'), 'Remove Refined');
+      cross.click();
+      await settle();
+      assert.deepEqual(picker.calls.at(-1).next, ['metal']);
+      assert.deepEqual(picker.calls.at(-1).change.removed, ['refined']);
+      assert.match(
+        picker.root.querySelector('[data-set-picker-status]').textContent,
+        /Removed Refined/
+      );
     });
 
     it('takes its own token bound, zero included, and draws no overflow while the set fits', async () => {

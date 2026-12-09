@@ -58,6 +58,21 @@ export const LAB_MODIFIER_STATES = Object.freeze({
         : entry;
     return { ...held, actionAdjustments: held.actionAdjustments.map(folded) };
   },
+  // Forge bonus holds only while Roaring is active, so the Statuses card draws it inside that status.
+  modifierInStatus: (library) => ({
+    ...library,
+    statuses: [{ id: 'roaring', label: 'Roaring', description: 'The forge is hot.', maxStacks: 2 }],
+    actionAdjustments: [
+      ...library.actionAdjustments.map((entry) => ({
+        ...entry,
+        when: {
+          combine: 'all',
+          rules: [{ source: 'status', op: 'in', statusIds: ['roaring'] }],
+        },
+      })),
+      steadyHands(),
+    ],
+  }),
   // No Modifier and no recipe value, so both cards draw their empty line.
   modifiersEmpty: (library) => ({ ...library, actionAdjustments: [], recipeValues: [] }),
   // Forge bonus's amount does not parse, and Broken tithe's change is unknown, kept as authored.

@@ -26,6 +26,7 @@
 -->
 <script>
   import Field from '../../../../components/Field.svelte';
+  import IconButton from '../../../../components/IconButton.svelte';
   import Kicker from '../../../../components/Kicker.svelte';
   import RuleSentence from '../../../../components/RuleSentence.svelte';
   import SearchablePopover from '../../../../components/SearchablePopover.svelte';
@@ -63,6 +64,10 @@
     circumstancesOn = false,
     recipeValues = [],
     marks = [],
+    showName = true,
+    statusId = '',
+    removeLabel = '',
+    onRemove = null,
     text = (_key, fallback) => fallback,
     onUpdate = () => {},
   } = $props();
@@ -112,32 +117,46 @@
     unreadable ? null : actionAdjustmentSentence(entry, { counters, actions, categories })
   );
   const when = $derived(entry.when ?? {});
-  const rules = $derived(arrayOrEmpty(when.rules));
+  const allRules = $derived(arrayOrEmpty(when.rules));
+  // Inside a Status the rule that ties the adjustment to it is implied by where it is drawn, so
+  // it is kept in the stored list but neither shown nor offered, and the rest all must hold.
+  const tie = (rule) =>
+    Boolean(statusId) &&
+    rule?.source === 'status' &&
+    rule.op !== 'notIn' &&
+    arrayOrEmpty(rule.statusIds).length === 1 &&
+    rule.statusIds[0] === statusId;
+  const tied = $derived(allRules.filter(tie));
+  const rules = $derived(allRules.filter((rule) => !tie(rule)));
 
   async function write(patch, release) {
     if ((await onUpdate(patch)) === false) release();
   }
 
   function writeWhen({ rules: next, combine }) {
-    onUpdate({ when: { combine, rules: next } });
+    onUpdate({
+      when: { combine: statusId ? 'all' : combine, rules: [...tied, ...next] },
+    });
   }
 </script>
 
 <div class="manager-iterative-adjustment-body" data-iterative-adjustment-body={entry.id}>
-  <Field as="label">
-    <span>{text('FABRICATE.Admin.Manager.Iterative.Adjustments.Name', 'Name')}</span>
-    <input
-      type="text"
-      data-iterative-adjustment-name={entry.id}
-      placeholder={text(
-        'FABRICATE.Admin.Manager.Iterative.Adjustments.NamePlaceholder',
-        'Adjustment name'
-      )}
-      value={typedName ?? entry.name ?? ''}
-      oninput={(event) => (typedName = event.currentTarget.value)}
-      onchange={(event) => write({ name: event.currentTarget.value }, () => (typedName = null))}
-    />
-  </Field>
+  {#if showName}
+    <Field as="label">
+      <span>{text('FABRICATE.Admin.Manager.Iterative.Adjustments.Name', 'Name')}</span>
+      <input
+        type="text"
+        data-iterative-adjustment-name={entry.id}
+        placeholder={text(
+          'FABRICATE.Admin.Manager.Iterative.Adjustments.NamePlaceholder',
+          'Adjustment name'
+        )}
+        value={typedName ?? entry.name ?? ''}
+        oninput={(event) => (typedName = event.currentTarget.value)}
+        onchange={(event) => write({ name: event.currentTarget.value }, () => (typedName = null))}
+      />
+    </Field>
+  {/if}
 
   <div class="manager-iterative-adjustment-head">
     <Kicker>{text('FABRICATE.Admin.Manager.Iterative.Adjustments.Effect', 'Effect')}</Kicker>
@@ -216,6 +235,7 @@
       {recipeValues}
       faults={amountFaults}
       kind="adjustment"
+      tokens={false}
       ariaLabel={text(
         'FABRICATE.Admin.Manager.Iterative.Adjustments.AmountLabel',
         'Adjustment amount'
@@ -226,6 +246,15 @@
         write({ amount }, () => (typedAmount = null));
       }}
     />
+    {#if onRemove}
+      <IconButton
+        role="danger"
+        icon="fas fa-trash"
+        ariaLabel={removeLabel}
+        data-iterative-adjustment-remove={entry.id}
+        onclick={onRemove}
+      />
+    {/if}
   </div>
   <FaultLine
     faults={rowFaults}
@@ -242,16 +271,25 @@
     <div data-iterative-adjustment-always={rules.length === 0 ? '' : undefined}>
       <CounterRuleList
         {rules}
-        combine={when.combine ?? 'all'}
+        boxed
+        columns
+        combine={statusId ? 'all' : (when.combine ?? 'all')}
+        combineControl={!statusId}
+        joiner={statusId ? 'and' : ''}
         counterSources={counters}
         {actions}
-        {statuses}
+        statuses={statusId ? [] : statuses}
         {circumstances}
         {circumstancesOn}
-        emptyText={text(
-          'FABRICATE.Admin.Manager.Iterative.Adjustments.Always',
-          'No rule yet, so it always applies.'
-        )}
+        emptyText={statusId
+          ? text(
+              'FABRICATE.Admin.Manager.Iterative.Adjustments.AlwaysInStatus',
+              'No extra rule, so it applies whenever the status is active.'
+            )
+          : text(
+              'FABRICATE.Admin.Manager.Iterative.Adjustments.Always',
+              'No rule yet, so it always applies.'
+            )}
         ariaLabel={text('FABRICATE.Admin.Manager.Iterative.Adjustments.While', 'While')}
         {text}
         data-iterative-adjustment-rules

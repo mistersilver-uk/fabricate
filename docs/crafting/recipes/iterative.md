@@ -448,9 +448,13 @@ An every-session effect reads the state after the action has run.
 A status counts down by one after each session, except the session that applied it.
 
 - **Add status** creates a status.
-  Every row is open, with a **Status** name, **Shown to players** (a description) and **Max stacks**, each under its own label.
+  Every row is open.
+  The **Name** is at the top of the row, then **Description** (what players see) and **Max stacks** share one line, the stepper as tall as the description.
   The name must not be empty and must not repeat another status's name in the system.
 - Each status reads **Applied by N actions**, **Applied by 1 action** or **Not applied by any action yet**.
+- Under that, a status lists its **Adjustments**: the adjustments that apply while it is active, each in line with the **Effect** and **While** controls the **Adjustments** card offers, but with no name of its own, because players see only the status's name and description.
+  A bin beside the **Effect** controls removes an adjustment.
+  **Add adjustment** inside a status adds one that applies while that status is active, so its **While** rules never list the status and offer no **Active status** source; the other rules must all hold.
 
 Deleting a status asks first and names every place that uses it.
 Each of those will need another status, because Fabricate does not rewrite them.
@@ -466,6 +470,8 @@ Both an action's availability rules and an effect's **Applies when** rules can u
 
 The **Adjustments** card lists the system's Adjustments, which [Prerequisites and Adjustments](#prerequisites-and-adjustments) explains.
 It sits after **Statuses**.
+An adjustment whose **While** rules say a status is active is listed inside that status instead, so this card holds only the adjustments that do not depend on a status, and is not shown while there are none.
+It stays, with its **Add adjustment** and its empty line, until you leave the screen once one has been shown.
 Every change saves as you make it.
 With none, the card says every cost and effect is exactly what its action says.
 
