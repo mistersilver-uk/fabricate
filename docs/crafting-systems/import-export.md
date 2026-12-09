@@ -7,129 +7,182 @@ parent: Crafting Systems
 
 # Import & Export
 
-Fabricate can export a complete crafting system to a JSON file and import it into another world.
-An export round-trips the whole GM-authored model of a system, so you can back up a system or move it between worlds without rebuilding newer features by hand.
+Export a crafting system to a file to back it up or to move it to another world, then import that file where you want it.
+An export carries everything you authored for the system, so the copy needs no rebuilding.
 
 {: .gm }
-> Only GMs can import a crafting system.
-> Import writes world-scoped settings and fails immediately for a non-GM before any change is made.
+> Only GMs can export or import a crafting system.
 
-Importing a large system shows a live progress bar so you can follow a long import as it runs.
-Fabricate saves all of a system's recipes together in a single write at the end of the import, which is much faster for systems with many recipes.
+## Export a system
 
-## What is included
+1. Open the **Crafting Systems** window.
+2. Open the actions menu on the system's row and choose **Export system**.
+   Selecting the system and choosing **Export** in the window header does the same.
 
-A system export carries every supported GM-authored record type for that system:
+Your browser downloads a file named `fabricate-<system name>-<date>.json`, and a message names the system and its recipe count.
+There is nothing to choose, and the export does not change the system.
 
-- The crafting system itself: metadata, feature flags, components (with categories, tags, difficulty, and source-item references), essences, recipe-item definitions, tools, and item tags.
-  An Iterative system also carries its iterative library: its counters, actions, crafting check and difficulty settings, session supply, statuses, every-session effects and circumstances.
-  Each action's difficulty and each recipe's action difficulty overrides travel with it.
-- Its recipes: identity, steps, ingredients (including grouped and alternative options), outputs, checks, tools, and outcomes.
-- Its gathering environments: identity, enabled state, selection and composition mode, scene gate, realm membership, biomes, danger, the manual include list and the automatic exclude and force lists, and local adjustments.
-  An automatic environment's force list survives an export and import unchanged; a manual one is folded into its include list on the way in, because manual composition is that list and has no force add.
-- Its per-system gathering configuration: gathering rules, the biome, danger, weather, and time-of-day options you have configured, reusable Gathering Tasks, reusable events, gathering tools, per-drop modifiers, and your stamina and resource-node settings.
-- Your world's currency configuration: the currency units, the spend strategy, the provider, and the currency macros.
-This is carried along with every export because currency is a world setting shared by every crafting system, not something each system configures on its own.
-See [World Currency]({% link world/rules/currency.md %}) for how it merges into the destination world on import.
-- Your world's travel configuration: the realm library, the reveal mode, and the modifier visibility.
-This is carried along with every export because travel is a world setting shared by every crafting system that enables Travel & Realms, not something each system configures on its own.
-Realms merge into the destination world by id, with the destination winning a collision, so an import never overwrites a realm the destination GM already authored.
-The reveal mode and modifier visibility carry over only into a world that has no realms of its own yet.
-A world that already has realms keeps its own reveal mode and modifier visibility, whatever the import carries.
-See [Gathering Realms & Travel]({% link world/travel/index.md %}) for how the realm library is authored.
+## Import a system
 
-Every export records a version marker so future format changes stay backward compatible.
-Older exports still import.
-Fabricate upcasts them automatically before validating.
+1. In the **Crafting Systems** window, choose **Import**.
+2. In **Import Crafting System**, choose the file.
+3. Under **Conflict handling**, choose what to do when the world already has the system (see [Choose an import mode](#choose-an-import-mode)).
+4. Choose **Import**.
 
-## What is excluded
+A progress bar follows a long import.
+When it finishes, a message counts the imported, skipped and failed recipes.
+The message does not say which recipes failed.
+Then the **Import report** opens (see [How unresolved references are handled](#how-unresolved-references-are-handled)).
+If the file cannot be read or has no system name, Fabricate refuses it with an error message and changes nothing.
+An export from an older version of Fabricate still imports.
+An export from a newer version is refused when it holds Iterative settings this version cannot read, and the message tells you to update Fabricate.
 
-Export includes authoring data and leaves out runtime and world state.
-Each export is marked as authoring-only.
-Excluded state includes:
+## Choose an import mode
 
-- The current weather and time of day (reset to defaults, while your authored weather and time-of-day options are kept).
-- Per-environment resource-node depletion and respawn timers.
-- Gathering parties, per-character stamina pools, per-character blind-task discovery, and recent gathering history.
-- Active timed gathering runs and any actor, token, or scene state.
-- Each player's own chosen order for progressive result stages.
-Your **Allow player result re-ordering** setting is authoring data, so it is exported with the recipe or the component, but the orders your players picked are theirs and stay behind.
+Fabricate treats a system as already existing when one in the world has the same identifier or the same name.
+The mode decides what happens then.
 
-## How unresolved references are handled
+<!-- markdownlint-disable markdownlint-sentences-per-line -->
 
-Some references point at world documents that may not exist in the target world: component source items, scene gates, scene regions, the items a drop row grants, and macros.
-Fabricate never silently drops these.
-It preserves each reference exactly as authored and, after import, shows a GM-readable report grouped by kind.
-The report separates references that need your attention from those it resolved automatically.
-The macro rows include the macros linked to recipe results, step results, alternative results and component salvage results, which are reported and remapped like recipe and complication macros.
-In an Iterative recipe, each [Result Macro]({% link crafting/recipes/iterative.md %}#result-macros) link is one of these rows, so it is reported and remapped the same way.
-Internal links inside the system (for example, an environment that points at a Gathering Task) are matched up within the imported data.
-A link that resolves to nothing is kept and reported as a data-integrity warning.
+| Mode | When the system already exists |
+|:-----|:-------------------------------|
+| **Skip if system already exists** | Nothing is imported or changed. A message says the system was skipped, and no report opens. |
+| **Overwrite existing system and recipes** | The existing system takes the file's version. |
+| **Import as new copy** | The file is imported as a separate system. |
 
-## Import modes
+<!-- markdownlint-enable markdownlint-sentences-per-line -->
 
-When you import a system you choose how to handle an existing system with the same identity:
+When the world does not have the system yet, every mode creates it.
 
-- **Skip** leaves the existing system untouched.
-- **Overwrite** replaces the existing system and its recipes, and replaces only that system's gathering environments.
-- **Copy** imports the data as a new system with fresh identifiers, so it never collides with the original.
+### Overwrite
 
-Copy mode regenerates the system, environment, and recipe identifiers while preserving realm, Gathering Task, event, and modifier identifiers, so the environment-to-library links keep working in the copy.
-Realm identifiers are deliberately left alone: realms are world-level and shared, and regenerating them would give the destination two records for one place and break every environment, party override and discovery flag that names it.
-Recipe book membership is carried across to the regenerated recipe identifiers, so every book in the copy still lists the same recipes.
+Overwrite replaces the system's settings and every recipe the file holds, and it replaces only that system's gathering environments.
+It discards any edit you made to those records since the export, and it cannot be undone, so export the current system first if you might want it back.
+Overwrite does not roll back [world-level data](#what-happens-to-world-level-data), which is merged and never replaced.
+
+Overwrite is refused, and writes nothing, when it would move a system into or out of Iterative mode while a character has a crafting run in progress in that system.
+
+Overwrite also removes recipes that a pack used to ship and no longer does.
+See [Reinstalling a pack](#reinstalling-a-pack).
+
+### Import as new copy
+
+Fabricate adds **(Copy)** to the system's name and gives the system, its recipes and its gathering environments new identifiers.
+Recipe books in the copy list the copy's recipes.
+Realms, coins, prerequisites, modifiers, essences and Tools are world-level, so the copy shares them with the original and does not duplicate them.
+A component or Tool whose source item matches one already in your world catalogue reuses that catalogue entry instead of adding a second.
+
+Because the copy has a new name, a second copy import counts as already existing and is skipped under **Skip if system already exists**.
+Rename or delete the first copy before you import another.
 
 ### Recipes in an Iterative system
 
-A recipe whose iterative setup is not finished cannot be enabled.
-When you import such a recipe into an Iterative system, Fabricate stores it disabled instead of refusing it, whatever its enabled switch said in the file.
-This holds whether the import creates the recipe or overwrites an existing one.
-A recipe refused for any other reason is still skipped and reported.
+A recipe whose Iterative setup is unfinished cannot be enabled.
+When you import one into an Iterative system, Fabricate stores it disabled, whatever its enabled switch said in the file.
+That holds when the import creates the recipe and when it overwrites one.
 Finish the recipe's setup, then enable it.
 See [Iterative Mode]({% link crafting/recipes/iterative.md %}#checking-a-recipe).
+A recipe refused for any other reason is skipped and counted as failed.
 
-An export written by a newer version of Fabricate, whose iterative counters and actions this version cannot read, is refused with a message that says so.
-Update Fabricate to import it.
+## What an export carries
 
-In an Iterative system, statuses, circumstances and the other library entries keep their ids, in a copy import as well as a keep import, because each is local to its system.
-A recipe's step circumstance lists and rules that name a status or circumstance therefore keep working in the copy.
-A Post-goal Rest travels with the step that carries it.
-The sessions that characters hold are not part of an export, so a character starts in the destination world with the sessions that world gives it.
+An export carries the system as you authored it:
 
-### Essences and Tools on import
+- The system's settings, components, essences, Tools, recipe books and recipes, with their steps, ingredients, outputs, checks and outcomes.
+  An Iterative system also carries its counters, actions, check and difficulty settings, session supply, statuses, every-session effects and circumstances.
+- The system's gathering environments, with their scene gates, realm membership, task and event lists and local adjustments, and its gathering setup: rules, options, tasks, events, stamina and resource-node settings.
+- The world-level data the system relies on: the currency, the realm library, the character prerequisites and modifiers, and the catalogue entries for the components, essences and Tools the system holds.
 
-Importing registers every essence and Tool in the world catalogue, because any system save does.
-An incoming essence adopts the catalogue entry with the same id, or is added to the catalogue under that id.
-An incoming Tool adopts the world Tool with the same id when both come from the same source Item, or neither has one, and is otherwise added to the catalogue unless another world Tool already claims its id or source Item.
-The membership records in the file, which hold the enabled switch and overrides, are kept.
-A row that cannot be linked, because the same id or source already describes something else, is imported and works in that system only.
-It is reported with a one-per-session warning.
+An export leaves behind what happens in play and in the world around the system:
 
-In Copy mode only, a Tool whose source Item matches exactly one Tool in the destination world is relinked to that world Tool, and every reference to it in the copy follows.
-Skip and Overwrite never relink a Tool.
-A Tool with no match, or with more than one, keeps its own id.
+- The current weather and time of day, and the resource-node stock and respawn timers of each environment.
+- Gathering parties, characters' stamina, blind-task discoveries and gathering history.
+- Runs in progress, characters' Iterative sessions, and any actor, token or scene state.
+- The order each player chose for progressive result stages.
+  **Allow player result re-ordering** is an authored setting, so it is exported.
+- The world's tool breakage rule, which the destination keeps as it is.
 
-{: .note }
-> Components created directly in a system, rather than by an import, are not yet held to the same rule.
-> That is planned as a follow-up.
+## What happens to world-level data
 
-{: .note }
-> A crafting system's identifier may only contain letters, digits, hyphens, and underscores.
-> Fabricate generates a valid identifier for every system you create, so any system you authored in Fabricate and exported imports cleanly.
-> If you hand-edit an export file and give a system an identifier that contains a dot or a space, importing it in Skip or Overwrite mode fails with an error that names the offending identifier, because those modes keep the original identifier.
-> Either fix the identifier in the file, or import it in Copy mode, which assigns a fresh valid identifier.
+Currency, realms, character prerequisites, modifiers and catalogue entries belong to the world, not to one system.
+An import merges them and never overwrites what the destination already has, in every mode.
+An entry that is already there keeps the destination's version, and an import never reorders or removes the destination's entries, so importing the same file twice is safe.
 
-## Recipes removed by a reinstall
+<!-- markdownlint-disable markdownlint-sentences-per-line -->
 
-When you Overwrite an existing system with a newer version of the same pack, Fabricate removes the recipes that the pack used to ship and no longer includes.
-It only removes recipes that came from that pack.
-A recipe you authored yourself in an imported system is never removed automatically by a reinstall.
+| Carried data | Into a world that already has some | Into a world with none |
+|:-------------|:------------------------------------|:-----------------------|
+| Currency (see [Currency]({% link world/rules/currency.md %})) | Adds coins it does not have. Your spend strategy, provider and macros stay. | Adopts the coins, spend strategy, provider and macros. |
+| Realms (see [Realms & travel]({% link world/travel/index.md %})) | Adds realms it does not have. Your realms keep their scene links, reveal mode and modifier visibility. | Adopts the realms, reveal mode and modifier visibility. |
+| Character prerequisites (see [Character Prerequisites]({% link world/rules/character-prerequisites.md %})) | Adds entries it does not have. | Adopts them all. |
+| Modifiers (see [Modifiers]({% link world/rules/modifiers.md %})) | Adds entries it does not have. | Adopts them all. |
 
-If you edited a recipe that came from the pack, that recipe still counts as the pack's recipe, so it is removed when a newer version of the pack no longer ships it.
-To keep a customization through a pack update, author a fresh recipe of your own rather than editing the pack's recipe.
-Recipes you author are never removed automatically, so a fresh recipe survives every reinstall.
+<!-- markdownlint-enable markdownlint-sentences-per-line -->
 
-Recipes that were imported before this behavior existed carry no record of the pack they came from, so a reinstall reports them instead of removing them.
-The next time you reinstall the pack, those recipes gain that record, and a later reinstall can then remove them if the pack has dropped them.
+Prerequisites and modifiers merge separately, so a world with prerequisites but no modifiers still receives every imported modifier.
+Catalogue entries for components, essences and Tools merge the same way, and an entry with the same identifier keeps the destination's version.
 
-Fabricate keeps a record of which recipes a reinstall removed and which it kept, but the import report shown in Foundry does not display that list yet.
-Showing it in the import dialog is a planned follow-up.
+### Essences and Tools
+
+An import adds each essence and Tool to the world catalogue, as saving a system does.
+An incoming essence uses the catalogue entry with the same identifier, or becomes a new entry.
+An incoming Tool uses the world Tool with the same identifier when both come from the same source item or neither has one.
+Otherwise it becomes a new entry, unless another world Tool already claims its identifier or source item.
+A row that cannot be linked, because the same identifier or source already describes something else, is imported and works in that system only.
+Fabricate warns you, naming up to five such rows per system, and does not repeat the warning in the same session.
+See [Essences]({% link essences/index.md %}) and [Tools]({% link tools.md %}).
+
+## How unresolved references are handled
+
+Some references in an export point at documents that may not exist in the destination world, such as a component's source item, a scene, a macro or an item that a gathering drop grants.
+Import never creates those documents.
+It keeps each reference exactly as authored and reports the ones it could not resolve.
+
+The **Import report** opens after the import, with a headline that says how many references need attention.
+Each group in the report holds rows that name the owner, for example **Component: Iron Ore**, and the reference as it was exported.
+A line at the bottom says how many references Fabricate resolved automatically, either because the document exists in your world or because it found the same item by name in the same compendium.
+When nothing needs attention, the report says so.
+The report opens only if the Crafting Systems window is still open when the import finishes.
+
+To fix a reported reference, open the owner the row names and point it at a document that exists in this world.
+For a component source item, use **Drop an item to replace the source** on the component's catalogue entry.
+
+<!-- markdownlint-disable markdownlint-sentences-per-line -->
+
+| Group in the report | What it means |
+|:--------------------|:--------------|
+| **Component source items** | The component's item is not in this world. |
+| **Scene gates** and **Scene regions** | An environment or a realm names a scene or a scene region this world lacks. |
+| **Macros** | A recipe, step, result, salvage result, complication, task, event or essence names a macro this world lacks. |
+| **Drop-row items** | A gathering drop grants an item this world lacks. |
+| **Component links**, **Task links**, **Event links**, **Recipe item links**, **Taught recipe links** and **Currency reward units** | A link inside the file points at something the file does not hold. Fabricate keeps the link as it was and does not repair it. |
+| **World entity identity collisions** | An incoming component, essence or Tool has the same identifier as a different item already in your catalogue. The imported system uses your existing entry. |
+| **Missing world entities** | The file names a catalogue component, essence or Tool that it does not carry and your world does not have. |
+| **Declined world defaults** | A catalogue default would not be valid in your world and was left out. Each imported system keeps its own values. |
+| **Dropped world tool breakage authority** | The file held a world tool breakage rule, and Fabricate kept yours. |
+| **Refused equivalent essence merge** | The file holds essences that look like duplicates of each other, and Fabricate left them as they were. |
+| **Other references** | A reference of a kind not listed above. |
+
+<!-- markdownlint-enable markdownlint-sentences-per-line -->
+
+In an Iterative recipe, each [Result Macro]({% link crafting/recipes/iterative.md %}#result-macros) link is a row under **Macros**.
+
+## Reinstalling a pack
+
+Overwriting an existing system with a newer version of the same pack removes the recipes that the pack used to ship and no longer includes.
+Fabricate removes only recipes it imported from that pack.
+It keeps recipes you authored yourself and recipes it has no record of importing from this pack, so a recipe you create survives every reinstall.
+It also keeps a recipe that a character's run in progress still uses, so deleting a recipe from under a craft never loses the player's work.
+Once no run uses the recipe, a later reinstall removes it.
+
+If you edited a recipe that came from the pack, it still counts as the pack's recipe and is removed when the pack drops it.
+To keep a customisation through a pack update, author a fresh recipe of your own instead of editing the pack's recipe.
+
+The import report does not list the recipes a reinstall removed.
+
+## If an import fails with an identifier error
+
+A system identifier may contain only letters, digits, hyphens and underscores.
+Fabricate generates valid identifiers, so a file you exported imports cleanly.
+If you hand-edited a file and gave a system an identifier with a dot or a space, **Skip if system already exists** and **Overwrite existing system and recipes** fail with an error that names it.
+Fix the identifier in the file, or choose **Import as new copy**, which assigns a fresh one.
