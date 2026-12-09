@@ -30,14 +30,15 @@ Add the crafting system's components first, because ingredients and results are 
 4. On the **Results** tab, say what a craft produces.
    See [Result Amounts](#result-amounts-fixed-or-rolled) and [Result Kinds](#result-kinds-items-currency-and-recipe-knowledge).
 5. If crafting needs a forge, a cauldron or another reusable item, add it on the **Tools** tab.
-6. Choose **Save recipe**.
+6. Choose **Save recipe**, which returns you to the recipe list.
    A recipe saves while it is still incomplete.
-7. Open the **Validation** tab and fix anything it lists as blocking.
+7. Reopen the recipe, open the **Validation** tab and fix anything it lists as blocking, saving again after each fix.
    An issue's **View** button takes you to the tab it concerns.
-8. On the **Overview** tab, turn **Enabled** on.
+8. On the **Overview** tab, turn **Enabled** on, or use the switch on the recipe's row in the list.
 
-The **Enabled** switch stays blocked until **Validation** has no blocking issue, and it checks the saved recipe.
-Save your edits first, because unsaved edits are not checked.
+The **Enabled** switch stays off while **Validation** lists a blocking issue.
+Turning it on checks the saved recipe, so save your edits first.
+If Fabricate still refuses, its message names what to fix.
 Warnings do not block enabling.
 
 Depending on the system, the **Overview** tab also offers:
@@ -46,7 +47,8 @@ Depending on the system, the **Overview** tab also offers:
   See [Time Requirements]({% link crafting-systems/index.md %}#time-requirements).
 - A **Step mode** choice between **Single step** and **Multi-step**, when multi-step recipes are on.
   See [Multi-Step Recipes](#multi-step-recipes).
-- A check tier or a minimum success tier, and a pick of check modifiers.
+- A check tier or a minimum success tier.
+- A pick of check modifiers, only when the system's combination rule is **By recipe**.
   See [Crafting Checks]({% link checks/crafting.md %}) and [Check modifiers]({% link checks/index.md %}#check-modifiers).
 - A **Routing** card in the routed modes, showing which result set each ingredient set or outcome produces.
   See [Routed Modes]({% link crafting/recipes/routed.md %}).
@@ -69,6 +71,8 @@ To show every enabled recipe to everyone, or to grant recipes to named character
 See [Recipe Visibility]({% link crafting/settings.md %}#recipe-visibility).
 The **Access** tab appears in the editor in **Restricted** mode and the **Books & Scrolls** tab in **Item** and **Knowledge** modes.
 Both only show who has the recipe, because you grant it from [Access]({% link crafting/access.md %}) and [Books & Scrolls]({% link crafting/books-scrolls.md %}).
+
+{% include screenshot.html case="manager-recipe-edit-access-rail" caption="The Access page, where a GM grants recipes to specific characters or players." %}
 
 To let players see a recipe but stop them crafting it, turn **Locked** on in the **Overview** tab.
 Only a GM can craft a locked recipe.
@@ -128,7 +132,9 @@ Choose what the requirement matches.
 - **Essence** matches an amount of an essence, met by any combination of items whose essence adds up to it.
   It is offered when the system uses essences.
   See [Essences]({% link essences/index.md %}#using-essences-in-recipes).
-- **Currency** is a cost paid from the crafter's coins in place of consumed items.
+- **Currency** is a cost paid from the crafting character's coins.
+  In a requirement that also accepts items, the coins are paid only when the crafter cannot supply an item option.
+  A craft is refused, with nothing spent, when the crafter cannot afford it.
   It is offered when currency is turned on for the system and the world has a currency unit.
   See [Currency]({% link world/rules/currency.md %}).
 
@@ -179,9 +185,12 @@ A result does not have to be an item.
 - **Currency** pays the crafting character an amount of one of the world's currency units.
   It is offered when currency is turned on for the system and the world has at least one unit.
 - **Recipe knowledge** teaches the crafting character a recipe.
-  It is offered when the system's visibility mode reveals recipes a character has learned, as Knowledge mode does.
+  It is offered in **Knowledge** mode.
+  In an Alchemy system it is also offered in **Global** mode.
+  In an Alchemy system it is offered in any mode while **Learn a recipe when its ingredients are matched** is on.
 
 When only one kind is available, **Result** adds that row at once.
+Then choose the item, currency unit or recipe in the new row's name field.
 
 A fixed currency amount must be a whole number.
 Two optional fields change what the player reads.
@@ -195,9 +204,10 @@ A player sees the taught recipe's name in the results only if they could already
 See [Knowledge]({% link crafting/knowledge.md %}) for what a character has learned.
 
 Two states leave a row in the recipe but make it read-only.
-A currency row reads **Currency off** when the system's currency is off, and a recipe knowledge row reads **Learning off** when the visibility mode does not reveal learned recipes.
+A currency row reads **Currency off** when the system's currency is off, and a recipe knowledge row reads **Learning off** when none of those conditions holds.
 You can still remove the row, and it is editable again once you turn the setting back on.
 A recipe knowledge row whose recipe was deleted reads **Missing recipe**, and the recipe cannot be enabled until you remove the row.
+A row for a deleted item or an unknown currency is flagged the same way and must be removed.
 
 ### Rewards the Player Chooses
 
