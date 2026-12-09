@@ -38,7 +38,7 @@ The selected character is always included, and you can add other characters you 
 
 ## Plan a craft
 
-Queue recipes in the **Shopping List** beside the **Crafting** tab to see everything you still need to gather or buy.
+Queue recipes in the **Shopping List**, in the right-hand column of the **Crafting** tab, to see everything you still need to gather or buy.
 See [Shopping List]({% link player-app/shopping-list.md %}).
 
 ## See what you carry

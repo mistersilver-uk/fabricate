@@ -37,14 +37,14 @@ Search by name, and available environments come first.
 
 A **locked** environment is one your party cannot reach right now.
 It shows its picture, name, biomes and a lock, with no tasks.
-It is locked because your GM disabled it, because it is outside the party's current realm, or because it is gated behind a scene you are not on.
+It is locked because your GM disabled it or because it is outside the party's current realm.
 Blind environments carry a **Blind** chip.
 Where your GM lets you reveal tasks, a blind card also shows how many tasks you have discovered out of the full pool.
 
 Turn on **Hide unavailable** to tidy the column when locked cards pile up.
 The label shows how many environments it would hide, such as **Hide unavailable (3)**.
 It hides only locked environments.
-An environment you can open stays listed even when one of its tasks is blocked, so you can read why.
+An environment you can open stays listed even when one of its tasks is blocked or its scene is not the one you are viewing, so you can read why.
 The switch starts off, applies only to your device, and changes nothing for other players.
 If it hides every environment, use **Show unavailable** to bring them back.
 
@@ -69,11 +69,12 @@ What you do next depends on how the GM set it up.
 
 A blocked task stays in the list, greyed, with its reasons beside it.
 Its **Attempt** button is disabled, and a **Can't attempt** note under the header says why.
-The usual reasons are the wrong time of day or weather, a missing or broken tool, too little stamina, a depleted node, a run of this task already in progress, a paused game, and an environment that is outside the party's realm.
+The usual reasons are the wrong time of day or weather, a missing or broken tool, too little stamina, a depleted node, a run of this task already in progress, and a paused game.
 A blind environment gives only a general reason, because the cause may be a task you cannot see.
 
-An environment tied to a scene is blocked until you are viewing that scene and your character has a token on it.
-Its panel shows a **View Scene** button, or asks you to wait until the GM activates the scene.
+An environment tied to a scene can still be selected, but its tasks are blocked until you are viewing that scene and your character has a token on it.
+When you may view the scene, the panel shows a **View Scene** button.
+Otherwise it asks you to wait until the GM activates the scene.
 
 {% include screenshot.html case="player-gathering-tool-blocked" caption="A task the character cannot attempt because it requires a tool they do not carry." %}
 
@@ -102,7 +103,7 @@ A d100 task can succeed with nothing found, so read the result and the run's sta
 How the attempt resolves depends on the task.
 
 - **No waiting time.**
-  The attempt resolves as soon as you choose **Attempt**.
+  The attempt resolves as soon as you choose **Attempt**, unless you dismiss its prompt or dialog.
   A d100 task first asks for a situational bonus and a roll mode, with no target, because each find and event has its own chance.
   The bonus also applies to every event roll, so a positive bonus makes hazards likelier as well as finds.
   A task that needs a check opens the check dialog.

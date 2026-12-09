@@ -48,8 +48,9 @@ An affordable one never appears on the list, and only a cost you cannot pay, or 
 - A cost the world's currency setup cannot price shows a **Setup needed** chip in a warning colour.
   You cannot acquire your way out of it, so it does not count toward **Missing components**.
   Ask your GM to fix it, as [Checking your currency setup]({% link world/rules/currency.md %}#checking-your-currency-setup) describes.
-- A cost queued for more than one craft shows a **×N** chip, which does not count toward **Missing components** either.
-  Fabricate only checks whether you can afford a single craft, so it shows the multiplier instead of guessing whether you can afford N of them.
+- A cost queued for more than one craft shows a **×N** chip when you can afford a single craft, and it does not count toward **Missing components**.
+  Fabricate only checks one craft, so it shows the multiplier instead of guessing whether you can afford N of them.
+  A cost you cannot afford even once shows **Can't afford** however many crafts are queued.
 
 ## See Also
 
