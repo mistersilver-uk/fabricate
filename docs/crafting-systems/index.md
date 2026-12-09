@@ -61,7 +61,7 @@ See [Import & Export]({% link crafting-systems/import-export.md %}).
 ### Turn a system on or off
 
 The **Status** switch on a system's library row does not take the whole system out of play.
-While it is off, players cannot gather in that system and its recipes are left out of the player Alchemy tab.
+While it is off, players cannot gather in that system and the system no longer appears on the player Alchemy tab.
 Recipes, crafting and salvage carry on as before.
 
 ---
