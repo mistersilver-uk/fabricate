@@ -40,7 +40,8 @@ This guide covers common issues GMs and players encounter when setting up or usi
 4. Check the **Recipe Visibility** card on the Systems tab.
    If the system is set to knowledge mode:
    - Does the player's actor own the item linked to the recipe?
-   - Has the player learned the recipe? Confirm this in the player's knowledge list.
+   - Has the player learned the recipe?
+     Confirm this in the player's knowledge list.
 5. Confirm the recipe still belongs to an existing crafting system.
    If its system was deleted, the recipe will not show for players.
 
@@ -327,11 +328,11 @@ Additional causes:
 **Step-by-step checks:**
 
 1. Open the Crafting Admin panel, go to the **Systems** tab, and check the **Features** card.
-   Are both the **Essences** toggle and the **Effect Transfer** toggle enabled?
-2. Open the recipe in the recipe editor.
-   Is **Transfer Effects** checked?
-3. In the system settings, open the **Essences** feature card.
-   Does each essence have a **Source item** selected?
+   Are both the **Essences** toggle and the **Effect transfer** toggle enabled?
+2. Check the recipe's effect transfer setting.
+   The recipe editor has no switch for it, so it must have been set through the [Crafting Engine API]({% link api/crafting-engine.md %}#effect-transfer-gating).
+3. In the system's **Essence Rules**, choose **Edit rules** on the essence.
+   Does its **Active effect source** card show a component, either as this system's own or as the world default?
 4. Open the source item linked to the essence.
    Does it have active effects defined?
    (Check the item sheet's Effects tab.)

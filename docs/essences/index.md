@@ -19,8 +19,9 @@ To use an essence, create it, add it to a crafting system, give components amoun
 
 ## What the world shares and what each system decides
 
-Each essence has one record in the world, in the Essence Catalogue.
-Its name, icon, colour and description live there, so every crafting system that uses the essence shows the same ones.
+Each essence has one record in the world, in the Essence Catalogue, which holds its name, icon, colour and description.
+A crafting system that holds its own copy of one of those fields keeps showing its copy.
+A colour change in the catalogue reaches GM screens, but not the recipe editor or player screens.
 Each crafting system decides for itself whether the essence is enabled, which item's active effects it passes on, and which macro it runs on craft.
 Effect source and macro can have a world default, which a system follows until it overrides it.
 
@@ -78,7 +79,7 @@ The surplus is spent with the rest, and the pool says so, for example "Earth: 2 
 ## Set what an essence does on craft
 
 In **Essence Rules**, choose **Edit rules** on an essence, make your changes, and choose **Save rules**.
-The name, icon, colour and description are not edited here, because every crafting system shares them.
+The name, icon, colour and description are not edited here, because they belong to the world record that every crafting system shares.
 **Edit shared definition** opens the catalogue entry that owns them.
 
 {% include screenshot.html case="manager-essence-edit-first-state" caption="The Essence rules tab beside the live preview, on an essence that is disabled in this system." %}
@@ -91,7 +92,7 @@ The **Active effect source** card needs **Effect transfer** turned on for the sy
 With both off, the tab says the system carries nothing on craft.
 
 The **Validation** tab lists anything unfinished, such as a macro or an effect source that no longer resolves.
-An essence always saves, so these are warnings and never block you.
+Nothing on this tab stops you saving the essence.
 
 **Reuse these rules** copies this essence's effect source and macro into another system's rules for the same essence, with **Copy to other systems…**.
 It is a one-time copy and does not stay linked.
@@ -100,6 +101,7 @@ It is a one-time copy and does not stay linked.
 
 Set **Active effect source** to the component whose active effects the essence should pass on.
 Effects transfer only when effect transfer is on for the system and for the recipe.
+The recipe editor has no switch for the recipe's setting, so it is set through the [Crafting Engine API]({% link api/crafting-engine.md %}#effect-transfer-gating).
 See [Effect Transfer]({% link essences/effect-transfer.md %}) for the full setup.
 
 ### Rewrite crafted items with a macro
@@ -140,14 +142,18 @@ Anywhere it is already used, it still shows, marked **Disabled**, and you can ed
 Tick the checkbox on several rows in **Essence Rules** to enable, disable or delete them together.
 To change the icon or colour of several essences, tick them in the Essence Catalogue, stage an **Icon** or a **Colour**, and choose **Apply to _N_ essences**.
 Anything you leave as **Leave unchanged** stays as it is.
+**Essence Rules** can also stage an **Icon**, which changes only this system's copy.
+To change the icon everywhere, edit it in the Essence Catalogue.
 
 Deleting from **Essence Rules** removes the essence from that crafting system only.
 It is stripped from every component that carries it and from every recipe that requires it, and a recipe left with nothing to craft is disabled.
 Fabricate states how many components and recipes are affected before you confirm.
 Several essences are deleted with **Delete _N_ essences**, then **Confirm delete**.
 
-Deleting an essence from its Essence Catalogue entry removes it from the world and from every crafting system that has it.
+Deleting an essence from its Essence Catalogue entry removes the world record, its world defaults and each crafting system's rules for it, and component rules lose its value.
 Choose **Delete essence**, then **Confirm?**.
+Fabricate says how many systems are affected before you confirm.
+Recipes are not rewritten or disabled, so a recipe that still requires the essence stays as it was.
 Deleting is permanent, and an essence you create again is a new essence.
 
 ## An essence that cannot be linked to the catalogue
