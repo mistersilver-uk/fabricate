@@ -20,7 +20,7 @@ The GM sets the system up below, and players brew from the **Alchemy** tab of th
 
 ## Set up an alchemy system
 
-1. On **Crafting** > **Settings**, choose **Alchemy** as the system's recipe resolution mode.
+1. On **Crafting** > **Settings**, choose **Alchemy** as the system's recipe resolution mode, then confirm with **Switch to Alchemy**.
    {% include screenshot.html case="manager-alchemy-settings" %}
 2. Add the components players will brew with to the system.
 3. In **Recipes**, create the recipes.
@@ -28,6 +28,7 @@ The GM sets the system up below, and players brew from the **Alchemy** tab of th
    An alchemy recipe has no steps.
    See [Ingredient Matching]({% link crafting/recipes/index.md %}#ingredient-matching) for how to add each kind of ingredient.
 4. Enable each recipe, because a disabled recipe is never matched.
+   A system appears on the **Alchemy** tab only while its **Status** switch is on and it has at least one recipe.
 5. Choose how a matched brew is resolved, under [Choose how a brew is resolved](#choose-how-a-brew-is-resolved).
 6. Choose how recipes are revealed, under [Reveal recipes to players](#reveal-recipes-to-players).
 
@@ -35,9 +36,11 @@ The GM sets the system up below, and players brew from the **Alchemy** tab of th
 > Switching an existing system into Alchemy deletes its multi-step recipes and keeps only the first ingredient set of any recipe that has several.
 > See [Change the recipe resolution mode]({% link crafting-systems/index.md %}#change-the-recipe-resolution-mode).
 
-Two recipes whose ingredients no combination can tell apart cannot coexist, because a brew could match either.
-Fabricate flags them as a system blocker that hides the system from players until you fix it.
-Give one recipe a different or additional required ingredient, as [System Overview]({% link crafting-systems/system-overview.md %}#fix-a-system-blocker) describes.
+Two recipes whose ingredients no combination can tell apart cannot both be enabled, because a brew could match either.
+Fabricate refuses to enable the second and names the shared components.
+If deleting a component or essence makes enabled recipes collide, Fabricate disables them and lists their names.
+Give one recipe a different or additional required ingredient.
+If such a pair does exist, it appears as a system blocker, as [System Overview]({% link crafting-systems/system-overview.md %}#fix-a-system-blocker) describes.
 
 ---
 
@@ -61,8 +64,8 @@ When it satisfies two recipes and neither asks for more than the other, Fabricat
 
 The alchemy check decides what a matched brew produces.
 It is one setting for the whole system.
-Choose **Simple check** or **Tiered check** under **Alchemy check** on **The roll** section of **Checks** > **Crafting**.
 A new alchemy system has the check off.
+On **Checks** > **Crafting**, choose **Turn this check on**, then choose **Simple check** or **Tiered check** under **Alchemy check** on **The roll** section, and choose **Save checks**.
 
 - **Check off.** A matched brew always succeeds and produces the recipe's one result set, with no roll.
 - **Simple check.** A matched brew rolls a pass or fail check.
@@ -101,11 +104,13 @@ Otherwise a failed Tiered brew produces nothing.
 ## What a failed brew costs {#consume-on-fail}
 
 Set these on the **Alchemy behaviour** card of the **On failure** section of **Checks** > **Crafting**.
+The section is hidden while the check is off, so turn the check on first.
+The settings keep their values if you switch the check off again.
 
 - **Consume ingredients on a failed brew** is on by default.
   It governs a combination that fizzles and a matched brew that fails a Simple check.
   Turn it off to leave the ingredients with the player.
-  With a Tiered check it governs only fizzles.
+  With a Tiered check it governs only fizzles, and a matched brew that fails the check always uses up its ingredients.
 - **Break tools on a failed brew** is off by default.
   Turn it on to let the tools a matched brew uses break when it fails its check, following the tools' own breakage rules.
   See [What a failure costs]({% link checks/crafting.md %}#what-a-failure-costs).
@@ -122,7 +127,7 @@ A player can always brew any combination, and a match always brews its recipe.
 A matched brew then reveals the recipe to that character, whether the check passed or failed.
 A fizzle never reveals anything.
 Turn it off and brewing reveals nothing.
-It sits on the same **Alchemy behaviour** card.
+It sits on the same **Alchemy behaviour** card, which is hidden while the check is off.
 
 Other ways to reveal a recipe depend on the **Recipe visibility** card on **Crafting** > **Settings**, and they work whether or not brewing reveals recipes.
 
@@ -147,7 +152,7 @@ Turn it off and a fizzled combination keeps reading as untried, and only you see
 ### Open the workbench
 
 A player opens the **Alchemy** tab and picks a character they own.
-When more than one alchemy system exists, the tab first asks them to **Choose a discipline**, with a card for each showing how many of its recipes they know.
+When more than one alchemy system is available to the player, the tab first asks them to **Choose a discipline**, with a card for each showing how many of its recipes they know.
 They choose a card and select **Enter**.
 **Switch discipline** returns to the cards and clears the bench.
 The workbench remembers the last discipline used on that device.
@@ -179,6 +184,7 @@ It reads **Ready** when the bench matches a recipe the player knows.
 Otherwise it reads **Untried** for any combination the character has not seen fizzle, and an undiscovered recipe reads the same.
 The workbench never hints that a mix is a dead end or that a hidden recipe is close.
 It reads **No reaction** only after that character has brewed that exact combination and seen it fizzle, and only while **Show attempt history to players** is on.
+**Brew** stays unavailable while the bench is empty, and while the bench is still short of a selected known recipe.
 
 ### Brew
 
