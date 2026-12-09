@@ -32,17 +32,11 @@ The resolution mode decides whether the check is required and what shape it take
 - **Routed by check** and **Progressive** require the check.
 Routed by check authors named outcome tiers, and Progressive rolls a number that is spent down the recipe's results.
 - **Simple** and **Routed by ingredients** author a pass or fail check, and the check is optional.
-With it off, every attempt that meets its requirements succeeds with no roll.
-In Routed by ingredients the ingredients choose the result and the check only decides whether the craft succeeds.
+In Routed by ingredients the ingredients choose the result, and the check only decides whether the craft succeeds.
 - **Alchemy** follows its own **Alchemy check** setting.
-A **Simple check** is a pass or fail check with an **Active** switch you can turn off, which resolves every matched brew as a success.
-A **Tiered check** authors outcome tiers and is required, because it routes result sets by tier.
+A **Simple check** is optional through its **Active** switch, and a **Tiered check** authors outcome tiers and is required.
 - **Iterative** rolls the check once per action, and the check is optional.
 See [Iterative recipes]({% link crafting/recipes/iterative.md %}).
-
-A stage you start and then resolve from the Journal spends its materials when the stage begins, and rolls the check when you resolve it.
-If the check fails and **Consume ingredients on a failed check** is off, what the stage spent is returned.
-A craft that resolves in one call, such as one started from a macro, rolls the check first and consumes afterwards, so a failure under that setting never takes anything.
 
 ## Set the difficulty
 
@@ -51,10 +45,8 @@ A recipe can use another number in two ways, either a named difficulty tier you 
 
 ### Give recipes named difficulty tiers
 
-Named tiers let each recipe have its own difficulty with no macro.
 Choose **Add difficulty tier** under **Recipe difficulty tiers**, then give each tier a **Name** and the DC it uses in place of the base DC.
 A recipe picks one with **Check tier** on its **Overview** tab.
-Drag a tier's handle, or focus it and use the arrow keys, to reorder the list.
 
 {% include screenshot.html case="manager-checks-crafting-recipe-tiers" caption="Two named recipe difficulty tiers on a crafting check, each with the DC a recipe picking it is measured against." %}
 
@@ -73,15 +65,11 @@ On **The roll**, find the **Difficulty** card and choose **Dynamic** under **How
 Then drag the Script Macro into the **DC macro** area.
 The area shows the macro's current name, so renaming the macro in Foundry needs no relinking.
 
-The macro calculates only the DC.
-It does not roll the check or choose the result.
-It starts from the recipe's chosen tier, or the base DC when the recipe has none.
+The macro calculates only the DC, and it starts from the recipe's chosen tier, or the base DC when the recipe has none.
 If no macro is linked, it fails, or it returns something that is not a number, that starting value stands.
 See the [Dynamic DC Macro API example]({% link api/crafting-engine.md %}#dynamic-dc-macro) for the inputs the macro receives and a working script.
 
-Under a **Character value** target the same control reads **How the adjustment is set**.
-Choosing **Dynamic** there hands the macro the target already worked out from the character value, and it returns the number to reach or roll under.
-See [Roll-under and character-value checks](#roll-under-and-character-value-checks).
+Under a **Character value** target the same control reads **How the adjustment is set**, and the macro returns the number to reach or roll under.
 
 ## Route results with outcome tiers
 
@@ -95,7 +83,6 @@ Each tier is marked as counting as a success or as a failure, and at least one m
 On an iterative system the **Name** card on **The roll** gives the check an optional name of up to 60 characters.
 End it with a noun, such as "Smithing check", because actions, the Journal and the Recipe Preview read "Rolls the Smithing check".
 With no name they read "Rolls the crafting check".
-The name is display text only, and other crafting modes do not show the card.
 
 ### Relative and fixed tiers
 
@@ -107,8 +94,7 @@ A recipe's difficulty tier or a dynamic macro moves every threshold together, so
 A roll below every tier still lands on the lowest one, so a high difficulty never leaves a craft with no outcome.
 - **Fixed** tiers each own a span of roll totals, and the roll lands on the tier whose span contains it.
 A fixed check has no DC, so difficulty tiers and the dynamic macro do not apply, and the **Difficulty** card, the player's check card and the roll prompt all drop the DC.
-Fixed tiers are shared by every recipe in the system.
-A recipe can still carry its own difficulty by setting a minimum success tier.
+Fixed tiers are shared by every recipe, and a recipe can still carry its own difficulty with a minimum success tier.
 See [Minimum success tier for fixed routed checks]({% link crafting/recipes/routed.md %}#minimum-success-tier-for-fixed-routed-checks).
 
 Fixed tiers must not overlap and must leave no unclaimed value between the lowest and the highest.
@@ -116,19 +102,10 @@ A roll landing in a gap matches no tier and cannot be routed, so **Validation** 
 
 ### Outcome bands
 
-The **Outcome bands** strip draws the tiers as one continuous bar with a handle on each boundary between two tiers.
-Drag a handle, or focus it and use the arrow keys, to move that threshold.
-A handle never passes its neighbour, so dragging narrows a tier and never reorders them.
-The bottom of the first tier and the top of the last are set in the tier rows.
-The numbers in the rows are the authority, and the strip edits the same values.
-
-On a relative check the handles read the difficulty each offset resolves to.
-**Preview against**, above the strip, chooses which difficulty that is, either the check's own DC or one of your named tiers.
-It is a reading aid and changes nothing you authored.
-
-The strip is draggable only for a **Higher is better** check against a **Fixed difficulty**.
-Otherwise it is a read-only picture and you edit the rows.
-If fixed tiers overlap or leave a gap, the strip steps aside with a note and leaves the rows to edit.
+The **Outcome bands** strip draws the tiers as one bar.
+It is draggable only for a **Higher is better** check against a **Fixed difficulty**, where you drag a boundary handle, or focus it and use the arrow keys.
+Otherwise it is a read-only picture and you edit the tier rows.
+The numbers in the rows are always the authority, and **Preview against** only chooses which difficulty a relative strip is read against.
 
 ### Tier stepping
 
@@ -146,10 +123,9 @@ A trigger does not have to break anything to step a tier.
 
 Say your check has the tiers Ruined, Poor, Fine and Masterwork, and you want a fumble to spoil the work.
 Add a trigger that watches the d20 group for a 1, and set **Tier step** to **Step down** by 1.
-A roll that would have landed on Poor now lands on Ruined.
+A roll that would have landed on Poor lands on Ruined instead.
 A second trigger watching for a 20 with **Step up** by 1 lifts a natural 20 on Fine to Masterwork.
-A step does not need the dice at all.
-Set **When** to **Outcome tier**, tick **Poor**, and choose **Step down**, and every roll that lands on Poor slides to Ruined.
+A trigger set to **Outcome tier** can step too, with no dice involved.
 
 Several triggers can match one roll, and their steps combine.
 Up and down steps add together, so two steps up move the tier up two, and one up with one down cancels.
@@ -165,13 +141,9 @@ Without a forced outcome the tier after stepping decides everything, including s
 - A recipe's minimum success tier is judged after stepping.
 - If the roll matched no tier at all, such as a total outside every fixed range, nothing steps.
 - A **Target tier** naming a tier the check no longer has does nothing.
-Switching between relative and fixed replaces the tier list, which makes this easy to hit, so **Validation** warns you and the trigger shows the missing tier.
+Switching between relative and fixed shows the other tier list, and its tiers are different tiers, which makes this easy to hit, so **Validation** warns you and the trigger shows the missing tier.
 
-When a step changes the tier, the crafting or salvage chat result says how many tiers it moved or that it moved to the target tier.
-Gathering checks step the same way but do not report it in chat.
-
-Systems that used the older Natural tier stepping setting have it converted to two triggers on each relative routed check that rolls a d20.
-One watches for a 20 and steps up one tier, and the other watches for a 1 and steps down one.
+A relative routed check that rolls a d20 and was set up with Natural tier stepping carries two triggers you did not author: a 20 that steps up one tier and a 1 that steps down one.
 You can edit, delete or extend them like any other trigger.
 
 ## On failure
@@ -186,7 +158,7 @@ The **Produce a result on a failed check** card decides whether a failed check c
 
 - **Never** means a failed check produces nothing.
 - **Decided per recipe** lets each recipe choose, so most fail with nothing while a few yield a failure result.
-A system you create now starts here.
+A system you create starts here.
 - **Always** gives every failed check its failure result.
 
 The setting selects a failure result you have already authored and never invents one.
@@ -203,10 +175,9 @@ While failure results are permitted, those tiers appear in the **Assign** list o
 Setting **Never** hides and stops them without deleting anything you authored.
 
 Progressive and Routed by ingredients have no failure outcome, so the setting does nothing there and the section says so.
-Salvage and gathering each keep their own copy on their own check.
-Gathering's applies to a task resolved by **Check**, and a d100 task has no failure outcome to produce.
+Salvage and gathering each keep their own copy on their own check, and gathering's applies only to a task resolved by **Check**.
 
-Systems that existed before this setting have it set to **Never**.
+A system created before this setting existed has it set to **Never**.
 Items may already carry a failure result set that was never awarded, and switching the setting on would start handing that loot out on every failed attempt.
 Turn it on yourself, per activity and per system, when you want it.
 
@@ -225,6 +196,11 @@ See [Consume on Fail]({% link crafting/recipes/alchemy.md %}#consume-on-fail).
 Salvage has its own pair on **Checks › Salvage**, **Consume the item on a failed check** (on by default) and **Break tools on a failed check** (off by default).
 See [Salvage]({% link components/salvage.md %}).
 
+When the cost is taken depends on how the craft started.
+A stage you start and then resolve from the Journal spends its materials when the stage begins, and rolls the check when you resolve it.
+If the check fails and **Consume ingredients on a failed check** is off, what the stage spent is returned.
+A craft that resolves in one call, such as one started from a macro, rolls the check first and consumes afterwards, so a failure under that setting never takes anything.
+
 ## Tool breakage triggers
 
 A check can decide whether the required Tools break, so the roll that picks the result also decides whether the Tools survive.
@@ -236,7 +212,9 @@ Each check's **Triggers** section holds one list of triggers, and a trigger can 
 It can force the outcome, step the outcome tier, or break Tools.
 Forcing and stepping work whatever the breakage mode is.
 Choose **Add trigger** to author the first condition.
+Under **And the outcome**, a trigger can also force **Automatic success** or **Automatic failure**, whatever the roll total says.
 The Tools break when any one trigger matches, so triggers stack as an "or".
+On a failed check this also needs **Break tools on a failed check** switched on under **On failure**, because a failed check evaluates no Tool breakage while it is off.
 
 Set what a trigger watches with **When**.
 
@@ -258,8 +236,7 @@ A trigger that breaks Tools breaks every required **Breakable** Tool, with no pe
 Set a Tool to **Immune** on its **Breakage** tab to exclude it.
 Stepping reads the tier the dice landed on, but breakage reads the tier after stepping, so one trigger that both steps and breaks Tools on an outcome-tier condition may step without breaking.
 
-The dice groups come from the formula, and a repeated shape such as two d20 rolls is numbered so you can tell them apart.
-Editing the formula can renumber the groups, so recheck your dice-group triggers after you change it.
+Editing the formula can renumber its dice groups, so recheck your dice-group triggers after you change it.
 
 ## Roll-under and character-value checks
 
@@ -272,7 +249,6 @@ Switching either setting keeps everything you authored, so trying one costs noth
 Choose **Character value** under **What the roll is measured against** and write a character-data path such as `@skills.craft.value`, the same way a modifier's expression is written.
 See [Defining modifiers]({% link checks/index.md %}#defining-modifiers).
 With a character chosen in **Preview as**, a chip under the field reads `= 12` when the value reduces to a number, or `Unresolved` with a sentence saying why.
-With no character chosen, the field asks you to choose one.
 
 A **Difficulty adjustment** then changes that value, either **Add a number** or **Multiply, rounded down**.
 A recipe difficulty tier, a salvage component's override or a gathering task's override supplies the number when one is authored, and otherwise the check's base adjustment does.
@@ -285,10 +261,9 @@ That tier is the **Otherwise** tier, the catch-all a roll lands on when no multi
 
 On a **Lower is better** check the roll prompt shows a **Target** chip in place of a **DC** chip, reading "stay at or under" or, on a strict comparison, "stay under".
 A situational bonus, Tool bonus, Circumstance bonus or eligible named modifier raises that target rather than joining the roll, and the prompt says so beneath the formula.
-Where a character-value target's tier supplies its own adjustment, the rule sentence names that tier and applies its adjustment first.
 
 On **Triggers**, **Add a common trigger** offers the same natural 1 and natural 20 presets whichever way the check reads.
-Under **Lower is better** the preset that named the highest face now names the lowest, and the reverse.
+Under **Lower is better** the preset for the highest face names the lowest instead, and the reverse.
 Triggers you already authored do not change when you switch direction.
 
 ### Offer a situational bonus in the prompt
@@ -296,31 +271,23 @@ Triggers you already authored do not change when you switch direction.
 Every roll-graded check's prompt offers a **Situational bonus** field by default.
 The **Offer a situational bonus** switch on the Formula card turns the field off for this check alone.
 Tool bonuses, eligible named modifiers and bonuses a macro or companion module supplies still apply.
-The switch only decides what the prompt shows.
 
 ### Salvage and gathering task overrides
 
-A salvage component's own override, on its Salvage section, replaces the check's difficulty for that component alone.
-Under **Fixed difficulty** it is a **Salvage DC override** (or **Target override** under **Lower is better**).
-It offers **System default**, one option per outcome tier, and **Custom** for a number of your own.
-Under **Character value** it is a **Difficulty adjustment override** with the same choices read as adjustments.
-
-A **Routed** gathering task carries the equivalent **DC override**, **Target override** or **Difficulty adjustment override** with a **System default** placeholder and no presets to choose from.
-See [Routed Result Selection]({% link gathering/tasks.md %}#routed-result-selection).
-
-Switching between **Fixed difficulty** and **Character value** keeps the override you authored for the old source and shows a note in its place, so switching back restores it.
+A salvage component and a gathering task can each override the check's difficulty for themselves, with a **System default** choice to fall back.
+Under **Fixed difficulty** the field is **Salvage DC override** on a component or **DC override** on a task, or **Target override** under **Lower is better**.
+Under **Character value** it is a **Difficulty adjustment override**, and an override you authored for the other source is kept for when you switch back.
+See [Salvage]({% link components/salvage.md %}) and [Routed Result Selection]({% link gathering/tasks.md %}#routed-result-selection).
 
 ### What players see
 
 A roll-under check, or one measured against a character value, shows a **Target** row and, once the roll settles, a **Margin** row on the chat card and the crafter's result box.
 A **Higher is better** check against a **Fixed difficulty** shows **Needed** and **Margin** instead.
-The **Target** row names where the number came from, such as the character and the formula, then any tier adjustment and any bonus that raised it.
-A rolled bonus such as `1d4` gets its own **Pre-rolled** row.
+The **Target** row names where the number came from, then any tier adjustment and any bonus that raised it, and a rolled bonus such as `1d4` gets its own **Pre-rolled** row.
 The **Margin** reads "under the target" on a **Lower is better** check, so a positive margin always means the roll did better.
 
-The chat card shows these rows and the roll total only for a public roll.
-A private, blind or self roll's card shows neither.
-The result box also shows the rows for a private or self roll to the person who rolled, and withholds them only for a blind roll.
+The chat card shows these rows, a counting check's dice and the roll total only for a public roll.
+The result box also shows them for a private or self roll to whoever rolled, and withholds them only for a blind roll, or a roll on a recipe the player cannot see.
 
 A pass or fail check's chat flavor names the settled target, for example "Crafting check (Target 14)", except on a **Higher is better** check against a **Fixed difficulty**.
 A routed check names no target, because each tier has its own threshold.
@@ -335,6 +302,7 @@ Set it on the Formula card, under **In the roll prompt**, with **Advantage and d
 It is the default.
 - **Bonus die** adds a separate dice expression.
 
+Both modes carry an **Also offer disadvantage** switch, on by default, and turning it off leaves Advantage only.
 A success-counting check has its own switch, covered in [Advantage and disadvantage on a counting check](#advantage-and-disadvantage-on-a-counting-check).
 
 ### Roll extra, keep one
@@ -345,8 +313,7 @@ On a **Higher is better** check Advantage keeps the highest and Disadvantage the
 On a **Lower is better** check the keep flips, because the low roll is the good one.
 
 A formula beginning `1d12 + @mod` rolls `2d12kh1 + @mod` on Advantage.
-A formula beginning `1d6 + 1d20` rolls extra d6s, never extra d20s, because the d6 comes first.
-When the first group is not a plain die, such as `(1d20 + 2) * 2`, the Formula card says the prompt has a single Roll button and **Validation** warns you.
+When the first group is not a plain die, such as `(1d20 + 2) * 2`, the prompt has a single Roll button and **Validation** warns you.
 Choose **Bonus die** or start the formula with a plain die.
 
 ### Bonus die
@@ -355,18 +322,7 @@ This mode adds a separate expression you write in **Bonus expression**, such as 
 Use it when the formula has several dice groups or your game system grants a fixed die.
 On a **Higher is better** check, Advantage adds the expression to the total and Disadvantage subtracts it.
 On a **Lower is better** check, Advantage raises the target and Disadvantage lowers it.
-The field takes dice and numbers joined by plus or minus.
-While it does not parse, the Formula card says so and the offer is withdrawn.
-
-### Also offer disadvantage
-
-Both modes carry an **Also offer disadvantage** switch, on by default.
-Turn it off and the prompt offers Advantage only.
-
-### In the roll prompt
-
-An offered check shows **Disadvantage**, **Roll** and **Advantage**, each captioned with what it does, such as "keep the better".
-The chat card and result box show the formula as rolled, extra dice included.
+While the expression does not parse, the offer is withdrawn.
 
 ### Advantage and disadvantage on a counting check
 
@@ -375,15 +331,11 @@ A **Dice added or removed** stepper sets how many dice Advantage adds to the poo
 It always changes the pool, whatever **Modifiers and bonuses** sends other bonuses to.
 A pool reduced to zero follows the check's **Zero pool** setting, covered in [Where a bonus lands, and a pool that runs dry](#where-a-bonus-lands-and-a-pool-that-runs-dry).
 
-**Validation** warns when **Roll extra, keep one** has no plain first die, when a character value comes before the formula's first dice group, and when the **Bonus expression** is empty or invalid.
-A character value that rolls dice never receives Advantage, which applies only to the formula's own first group.
-
 ## Success-counting checks
 
 Some games roll several dice and count how many individually clear a threshold, rather than adding them up.
 Choose **Count successes** for **What the roll produces** on **The roll** to author one.
 See [Choose between adding dice and counting successes]({% link checks/index.md %}#choose-between-adding-dice-and-counting-successes) for the switch itself.
-It is offered on every check that rolls.
 
 ### Build the pool
 
@@ -399,7 +351,6 @@ Both show the same `= 12` or `Unresolved` chip for the **Preview as** character.
 
 Beside **Success on**, a per-die test reads **At or above** or **Above** on a **Higher is better** check, and **At or under** or **Under** on a **Lower is better** one.
 This is the only place that comparison is edited for a counting check, because there is no single total to compare.
-Each resolution mode keeps its own per-die test, so recheck it after switching a check to Progressive.
 
 ### Explode and cancel
 
@@ -407,7 +358,6 @@ Each resolution mode keeps its own per-die test, so recheck it after switching a
 A die showing the explode face is rolled again and both dice count.
 **Keeps exploding** continues for as long as the new face qualifies, and **Once** stops after one extra die.
 A die showing the cancel face removes a success, so a very unlucky roll can fall below zero.
-A die that both qualifies and cancels contributes nothing.
 
 ### Where a bonus lands, and a pool that runs dry
 
@@ -420,11 +370,8 @@ It is never a free success.
 Switched on, the check fails automatically with no dice rolled.
 Switched off, Fabricate still rolls at least one die.
 
-### Check what will be rolled
-
-Under the pool controls, **What actually gets rolled** shows the composed roll, such as "2d6, each ≥ 4", with each applied modifier on the term it moves and a note such as "explodes on 6".
-**Expected successes** beside it is the average count for the **Preview as** character, marked "nearly exact" when exploding leaves a very small chance unaccounted for.
-A line below resolves the pool and threshold for that character, and names any value the character is missing rather than guessing zero.
+Under the pool controls, **What actually gets rolled** shows the composed roll, such as "2d6, each ≥ 4", with each applied modifier on the term it moves.
+The expected successes figure beside it is the average count for the **Preview as** character.
 
 ### How many successes the check needs
 
@@ -434,22 +381,14 @@ The **Difficulty** card reads **Successes needed**, from 0 to 20.
 **Dynamic** hands the number to a Script Macro, which returns the successes needed instead of a DC.
 Use it only when no recipe tier can express the rule.
 
-Recipe tiers carry a **Successes** column in place of DC.
-A tier with none reads "Set successes needed", falls back to the check's number, and is a blocking issue until set.
-
-On a routed check each outcome tier's threshold is **Extra successes** over what the check needs.
-The **Outcome bands** strip is then a read-only picture.
-With **Cancel** on, it shows a **Botch** band below zero net successes.
+Recipe tiers carry a **Successes** column in place of DC, and a tier with none falls back to the check's number.
+On a routed check each outcome tier's threshold is **Extra successes** over what the check needs, and the **Outcome bands** strip is a read-only picture.
 
 ### Successes-needed overrides
 
-A salvage component's **Successes needed override**, on its Salvage section, replaces the check's number for that component.
-It offers the named presets as plain success counts, **Custom**, and **System default**.
-A DC override already recorded is kept but has no effect while the check counts, and returns if you switch back to **Add the dice**.
-See [Salvage]({% link components/salvage.md %}).
-
-A **Routed** gathering task carries one **Successes needed override** field with a **System default** placeholder.
-See [Gathering Checks]({% link checks/gathering.md %}) and [Routed Result Selection]({% link gathering/tasks.md %}#routed-result-selection).
+A salvage component and a routed gathering task can each carry a **Successes needed override** that replaces the check's number for themselves.
+A DC override already recorded is kept, but ignored while the check counts.
+See [Salvage]({% link components/salvage.md %}) and [Routed Result Selection]({% link gathering/tasks.md %}#routed-result-selection).
 
 ### Botch and other count triggers
 
@@ -459,87 +398,45 @@ The worst face forces an automatic failure, and on a routed check the best face 
 With **Cancel** on, a **Botch** preset forces an automatic failure, or the lowest tier on a routed check, whenever net successes fall below zero.
 You can also write a trigger against **Net successes** for any other comparison.
 
-### What players see on a counting check
-
-A counting check shows its dice tiles, one per die, and its **Success on**, **Count** and **Needed** rows on the chat card and the crafter's result box.
-The same visibility rules apply as for [What players see](#what-players-see) above.
-The chat card shows them only for a public roll, and the result box also shows them for a private or self roll.
-
 ### Additional dice
 
 Turn on **Allow players to roll additional dice**, under the pool controls, to let a player spend a resource to roll more dice than the **Base pool** gives them.
 Bought dice always add to the pool, even when other bonuses move the threshold.
 **Most additional dice per roll** caps how many one roll can buy, from one to twenty.
+The roll prompt then offers a stepper for how many to buy, and disables a button that could never succeed even with every die the player can afford.
 
 **Paid for by** chooses the resource.
 
-- **Value on the crafting character** spends a number stored on the character.
-Type its path under **Path on the crafting character**.
-With a character chosen in **Preview as**, a chip shows the stored number or `Unresolved`.
-A player can only spend from a character they can edit, and the prompt says so when they cannot.
-A value an Active Effect is changing cannot be spent, because spending would not lower it.
+- **Value on the crafting character** spends a number stored on the character, at the path you type under **Path on the crafting character**.
+A player can only spend from a character they can edit, and a value an Active Effect is changing cannot be spent.
 - **Read and spend macros** hand the question to two Script Macros you drop into **Read macro** and **Spend macro**.
-This is also how you offer a resource no single player owns, such as a shared pool of points a party spends together.
+This is also how you offer a resource no single player owns, such as a shared pool a party spends together.
 
 Give the resource a **Resource name** so the prompt can say, for example, "Momentum 2 available · Spends 1 Momentum."
-With it blank the prompt names only the amount.
 
 #### Writing the macros
 
-Both macros must be Script Macros, and each receives everything it needs as its one argument.
-Read from that argument, not from the rolling character, the token or the active speaker, because Fabricate does not set those up.
-The read macro returns how many units can be spent.
-It also runs when the Journal describes a prepared counting check, so it must change nothing.
+Both macros must be Script Macros, and each receives everything it needs as its one argument, so read from that argument and not from the rolling character, the token or the speaker.
+The read macro returns how many units can be spent and must change nothing, because it also runs when the Journal describes the check.
 The spend macro deducts the cost and returns a truthy value once it has.
-A spend macro that returns a falsy value or throws tells Fabricate the spend failed and aborts the roll, even if it already took the cost.
-Fabricate never undoes what a macro changed, so report failure only when nothing was taken.
-Keep both macros quick, because a Journal-resolved check waits on them.
+A falsy result or a throw aborts the roll, but whatever the macro already changed stands.
+Fabricate never refunds additional dice, including when a stage or step resolved from the Journal fails after the check settles.
+An immediate roll reads and spends on the roller's computer.
+A check resolved later from the Journal is prepared and settled on the active Game Master's computer, so the macros read and spend there, on behalf of the player who started the attempt.
+Spends from different computers are not atomic, so a heavily contested shared resource needs a spend macro that protects itself.
 
-#### Where the macros run
+### Warnings you may see on Validation
 
-A salvage roll, and an immediate crafting, alchemy or gathering roll, reads, spends and rolls on the roller's own computer.
-A check the Game Master resolves later from the Journal reads and spends on the Game Master's computer, on behalf of the player who started the attempt.
+These counting-check issues block enabling the system until you fix them.
 
-#### No refunds
+- A face to explode or cancel from is not chosen, or every face explodes so the dice would explode forever.
+- The base pool or the success threshold cannot be worked out, or the base pool is over the 999 dice Foundry can roll.
+- A recipe tier sets no successes needed, or the successes needed are above the most dice that can be rolled.
+- An additional-dice setup has no resource, a path that is not a plain stored value, or a macro that is not a Script Macro.
 
-Fabricate never refunds additional dice.
-If the main roll cannot complete after the spend, the spend stands and the player is told.
-A Game Master-resolved stage or step that fails after the check settles also keeps whatever bought the dice, and a cancelled run that would hand back its ingredients never hands back a spent resource.
-
-#### Spending from more than one computer
-
-On one computer, spends through the same macro pair run one at a time, even for different characters.
-Across computers there is no such queue, and Foundry cannot update a stored value atomically.
-Two players buying from the same value at nearly the same moment can therefore lose a decrement.
-For a heavily contested shared resource, write the spend macro to protect itself.
-
-#### The roll prompt
-
-The prompt adds a stepper for how many dice to buy, up to what the resource and **Most additional dice per roll** allow, and states the cost.
-Each of **Roll**, **Advantage** and **Disadvantage** is judged on its own.
-A button that could never succeed, even with the most dice the player can afford, is disabled with a note, but a sibling that can still succeed stays enabled.
-If modifiers have reduced the pool to zero and no affordable number of dice lifts it, the roll is blocked outright.
-A batch of salvage rolls offers one shared control when every row uses the same character and resource, and spends that many dice for every roll.
-
-#### Preview and Validation
-
-The **Outcome preview** panel gains a stepper for trying numbers of bought dice.
-Rolling from the preview never spends anything or runs either macro.
-
-**Validation** blocks an additional-dice setup that has no resource, a path that is not a plain stored value, or a macro that is not a Script Macro.
-Bought dice also raise how many successes the check could reach, for [Warnings you may see on Validation](#warnings-you-may-see-on-validation).
-
-### Convert a free-text formula that counts successes
-
-A check you imported, or typed a formula into before switching, can use a success-counting die suffix while **What the roll produces** is still **Add the dice**.
-Fabricate warns about it, because every bonus then lands on the formula's total and corrupts the very count it was meant to help.
-
-Where the formula is simple enough, the warning offers **Convert to count successes**.
-It rebuilds the check with the pool controls, taking the die, pool, per-die test and any explode or cancel face from the formula.
-The check's DC and every recipe tier's DC become successes needed, and a check that passed only above its DC gets one extra success so it passes on exactly the same rolls.
-The old formula and DCs stay on the check for reference and no longer grade the roll.
-A formula that counts failures keeps the warning with no convert action, and you rebuild it by hand.
-A component's or task's own DC override is not rewritten, so the row names anything that now relies on the check's successes needed.
+A check you imported, or typed a formula into before switching, can use a success-counting die suffix while it is still set to **Add the dice**.
+Fabricate warns about it, because every bonus then lands on the formula's total and corrupts the count.
+Where the formula is simple enough, the warning offers **Convert to count successes**, which rebuilds the check with the pool controls and turns each DC into successes needed.
 
 ### What the previews will tell you
 
@@ -547,34 +444,9 @@ On an ordinary check, **Chance per outcome** works out each outcome's percentage
 
 {% include screenshot.html case="manager-checks-crafting-odds-enumerable" caption="Chance per outcome, on an ordinary formula the panel can enumerate." %}
 
-A counting check is charted by outcome too, with each percentage and the expected number of successes.
+A counting check is charted by outcome too, with the expected number of successes.
 When cancelling is on and every below-zero result fails, the panel shows a **Botch** row.
-If an outcome lets a below-zero result succeed, that result stays in its own outcome.
-
-**Outcome preview** rolls a real test and shows the net successes, the dice marked qualified, cancelled or exploded, and the outcome.
-A **What happens** list says what the result produces or withholds and whether it breaks the required Tools.
-See [Try a check before players do]({% link checks/index.md %}#try-a-check-before-players-do) for the panel itself.
-
-### Warnings you may see on Validation
-
-**Validation** reports a counting check's own issues, each with a title over a sentence that explains it.
-These block enabling the system.
-
-- **A face to explode or cancel from is not chosen** means **From a face** has no face set.
-- **The dice would explode forever** means every face explodes.
-- **The base pool cannot be worked out**, **The success threshold cannot be worked out** and **The base pool is too large to roll** mean the check cannot roll.
-The pool limit is 999 dice.
-- **A recipe tier sets no successes needed** means the tier falls back to the check's number.
-- **Successes needed above the most dice that can be rolled** means the check could never be met, even counting exploding and added dice.
-
-These are warnings only.
-
-- **A face is not on the die** means an explode or cancel face is higher than the die can roll.
-- **Successes needed above the base pool** means exploding or an added die would have to help.
-- **This formula counts successes, but the check adds the dice** is covered under [Convert a free-text formula that counts successes](#convert-a-free-text-formula-that-counts-successes).
-- **A trigger reads dice the pool never rolls** means the trigger is kept but cannot fire while the check counts, and works again if you switch back.
-
-With a **Preview as** character chosen, the panel may also warn that the character is missing a value the check reads, or that it is not a number.
+See [Try a check before players do]({% link checks/index.md %}#try-a-check-before-players-do) for what each preview shows.
 
 ## Rolling a check from the UI
 
@@ -586,19 +458,17 @@ An entry that is not a valid bonus is ignored and the check rolls with its base 
 
 {% include screenshot.html case="player-crafting-roll-prompt" caption="The roll prompt for a crafting check that offers modifiers to pick." %}
 
-A private, blind or self roll stays hidden from other players in the usual way.
-The card states the total only for a public roll.
 If the optional [Dice So Nice](https://foundryvtt.com/packages/dice-so-nice) module is installed, it animates the dice.
-
 The Crafting tab also reports the outcome in place, so the player sees what the attempt produced without leaving the window.
 
 {% include screenshot.html case="player-crafting-roll-result" %}
 
 Close the dialog, or press Escape, to abort the attempt.
-Nothing is consumed and no run is recorded.
+Nothing is rolled, consumed or recorded.
+A stage you already began from the Journal stays begun, with its materials spent, until you resolve it.
+The player who selects **Roll check** in the Journal gets the roll prompt.
 
 A bulk salvage prompts once and applies that one answer to every roll in the batch.
-That prompt sets the bonus, roll mode and advantage only.
 See [Salvage]({% link components/salvage.md %}) for the batch behaviour.
 Gathering's immediate d100 mode rolls without a prompt, and so does a batch with nothing to roll.
 A macro or automation that calls Fabricate directly never prompts.

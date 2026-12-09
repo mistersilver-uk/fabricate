@@ -72,7 +72,7 @@ The panel is hidden while the check is off.
 **Preview against** choices start with the check's own default difficulty and continue with each recipe difficulty tier you authored.
 **Outcome preview** then rolls a test and shows the outcome and what it would produce, consume and break.
 **Chance per outcome** shows the exact odds for that character, or says why a formula cannot be charted exactly.
-See [What the previews will tell you]({% link checks/crafting.md %}#what-the-previews-will-tell-you) for a worked example.
+See [What the previews will tell you]({% link checks/crafting.md %}#what-the-previews-will-tell-you) for what each preview shows.
 
 ## Choose between adding dice and counting successes
 
