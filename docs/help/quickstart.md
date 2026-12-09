@@ -15,7 +15,7 @@ You will install Fabricate, create a crafting system, add two items as component
 > Fabricate needs Foundry VTT version 13 or later.
 
 Before you start, put two items in your world's Items directory, one to use up and one to make, such as Moonpetal Herb and Healing Potion.
-You also need a player character to craft with.
+You also need a player character that a player owns.
 
 ## Install Fabricate
 
@@ -70,7 +70,7 @@ Each item you drop appears in the list.
 3. On the **Overview** tab, enter a **Recipe name**.
 4. On the **Ingredients** tab, choose **Ingredient**, then **Component**, and pick your ingredient.
    Set how many the recipe needs.
-5. On the **Results** tab, choose **Result**, and pick the component the recipe makes.
+5. On the **Results** tab, choose **Result**, then **Component**, and pick the component the recipe makes.
 6. Choose **Save recipe**.
 7. Back on the **Overview** tab, turn on **Enabled**.
 
