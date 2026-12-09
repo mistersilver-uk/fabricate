@@ -106,7 +106,7 @@ A region-only interactable offers **Create marker** and **Create drawing marker*
 
 **Remove visual marker** asks whether to unlink only or unlink and delete the marker.
 A token is never offered for deletion, because it is yours.
-Unlinking a marker does not turn **Hidden from players** back on.
+Unlinking a marker leaves **Hidden from players** as it was.
 
 ### Share or own a gathering point's supply
 
