@@ -343,7 +343,7 @@ A change the GM refuses shows the same refusal sentence as an on-time refusal, a
 ## Salvage and older runs
 
 Salvage runs resolve automatically when world time advances, and they have no pause or manual collection.
-Timed gathering runs started under an earlier version do the same.
+Timed gathering runs started under an earlier Fabricate version do the same.
 A crafting run started under an earlier Fabricate version still advances by hand, with the normal advance button once its wait is over.
 Cancelling one needs the active GM, who carries it out.
 Your system's refund setting still decides whether its consumed materials come back, and cancelling twice never returns them twice.
