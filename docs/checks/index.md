@@ -69,7 +69,7 @@ The panel beside each activity page lets you test the check without posting to c
 Choose a character in **Preview as**, and choose in **Preview against** which difficulty to test against.
 A progressive check has no difficulty, so it offers **Result difficulties** in place of **Preview against**, where you type the order its roll is spent down.
 The panel is hidden while the check is off.
-The choices start with the check's own default difficulty and continue with each recipe difficulty tier you authored.
+**Preview against** choices start with the check's own default difficulty and continue with each recipe difficulty tier you authored.
 **Outcome preview** then rolls a test and shows the outcome and what it would produce, consume and break.
 **Chance per outcome** shows the exact odds for that character, or says why a formula cannot be charted exactly.
 See [What the previews will tell you]({% link checks/crafting.md %}#what-the-previews-will-tell-you) for a worked example.
