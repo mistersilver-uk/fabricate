@@ -3874,6 +3874,9 @@ CraftingRunStepState = {
   // `usedTools`, for the rest's settlement to award and post with: each one Item snapshot
   // `{ actorUuid, itemUuid, data }` and its Tool's JSON.
   toolPairs?: Array<{ item: object, tool: object | null }>,
+  // An Iterative step's Tools as its craft card names them, one per Tool it used with an Item,
+  // written when the step completes; absent on a step that predates it, which reads as none.
+  toolsUsed?: Array<{ componentId: string | null, itemUuid: string | null, name: string, img: string }>,
   createdResults?: Array<{
     actorUuid: string,
     itemUuid: string,

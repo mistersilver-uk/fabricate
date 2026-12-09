@@ -891,6 +891,7 @@ A dice term of more than 1000 dice, or one whose explosions would pass 1000 resu
 At runtime the die source is `Math.ceil((1 - u) * faces)` for `u = CONFIG.Dice.randomUniform()`, built at the bootstrap edge, and effect dice post no chat roll.
 **Terminal routing.** At a step end the step's result groups are read in order, and the first with a **Produced When** line for that end whose rules all hold is selected, otherwise none.
 The selected group settles once, in the order `consume-materials` and `spend-materials` when the action uses materials, `record-attempt`, `apply-tools`, the award effects, `finalize-iterative-step`, `record-recipe-use` on a success, and `post-chat`.
+The `post-chat` card of the step end that ends the run lists every step's start inputs, summed by Item, and every Tool any step used, once, read from each step's `consumedIngredients` and `toolsUsed`; any other step end's card lists its own step's.
 A terminal success advances the run to its next step, unstarted, or completes it `succeeded`.
 A terminal failure ends the step and the run `failed` with `failureReason: 'iterativeFailure'`, keeps the inputs consumed, awards only a matching failure group, and never advances.
 No complication fires, because component complications are progressive-only.

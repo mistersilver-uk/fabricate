@@ -289,6 +289,12 @@ Roll data — ability scores, proficiency and any other actor-derived value the 
 - After a terminal failure, the step and run end `failed`, the step's inputs stay consumed, only a matching failure group is awarded, and the run never advances.
 - Tools are used and broken once per step, at its end, whether it succeeded or failed.
 - Under `checkDriven`, a `checkBreakage` trigger on any checked Iterative Attempt latches `toolBreakOwed`, which breaks the Tools at the step's end.
+- Every step end posts a craft card, and completing a step records its `toolsUsed`: each Tool it used with an Item, once, as its card names it.
+- The card of a step end that does not end the run lists only that step's start inputs and Tools.
+- The card of the step end that ends the run, a success on the last step or a failure on any step, lists every step's start inputs, summed by Item, and every Tool any step used, once.
+  Inputs of one Item, or failing that of one name and image, share a row, rows keep their first appearance's order, and Tools are one row per component, else per Item.
+  The lists are read from the steps' history and carried on the `finalize-iterative-step` receipt, so a re-applied `post-chat` posts the same card.
+  A step recorded without `toolsUsed` contributes no Tool.
 
 ### Starting-counter Contributions
 
@@ -330,7 +336,7 @@ Roll data — ability scores, proficiency and any other actor-derived value the 
   Any other failed, partial or unconfirmed consumption or spend leaves the run requiring recovery.
 - A replayed Attempt id uses up nothing.
 - Materials an Iterative Attempt used up are never returned: not by a later refusal, a terminal failure, a cancel or `refundOnPlayerCancel`.
-  The step's history and craft card list only the inputs it consumed at its start.
+  The step's history lists only the inputs it consumed at its start, and no craft card lists a used-up material.
 
 ### Session Supply on Crafting Sessions
 

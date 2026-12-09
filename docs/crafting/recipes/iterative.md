@@ -343,7 +343,8 @@ See [Journal]({% link player-app/journal.md %}#gm-authority-and-recovery).
 
 Materials are never refunded.
 Cancelling a workpiece does not return them, whatever the system's cancellation setting says.
-Neither does a failed step, and a step's history and its card on the **Crafting** tab list only the inputs it took when it started.
+Neither does a failed step.
+A step's history lists only the inputs it took when it started, and no chat card lists a material an action used up.
 With refunds on, the cancel confirmation of a step that used a material adds "Materials already used up stay spent."
 
 ---
@@ -1097,6 +1098,10 @@ Each later step starts from a **Start step N** button, where N is the step numbe
 While a step waits to start, the Journal lists what it takes above the progress, next to the button: each requirement with what the character holds, and any that the character cannot meet marked as short.
 The tools the step needs are listed too, each marked as available, needing repair or unavailable.
 Where a requirement can be met by more than one item, or the step has more than one route, you choose here which stock it takes, and **Start step N** uses your choice.
+
+When the system's **Chat output** feature is on, every step that ends posts a result card to chat.
+The card of a step that does not end the workpiece lists the inputs that step took and the tools it used.
+The card that ends the workpiece, when its last step succeeds or any step fails, lists every input the workpiece took across all its steps, adding up repeats, and every tool any step used, once.
 
 A player can cancel a workpiece from the Journal after a confirmation, and there is no pause.
 Whether cancelling returns the inputs taken depends on the system's cancellation setting.

@@ -18,6 +18,7 @@ import { materialEffects } from './attemptMaterialEffects.js';
 import { ITERATIVE_LANE } from './IterativeAttemptExecutor.js';
 import { iterativeMacroFacts } from './iterativeMacroContext.js';
 import { ITERATIVE_MATERIAL_REFUSALS, refusalReply } from './iterativeRefusals.js';
+import { cardInputs, runCardReceipt, stageToolsUsed } from './iterativeRunCard.js';
 import { recordAttemptOnRun } from './iterativeStepState.js';
 import { spendFlagPatch } from './sessionSupply.js';
 
@@ -130,8 +131,11 @@ function awardEffects(port, state, { actor, runId, prepared, step, selectedSet, 
   });
 }
 
-/** Completes the step on the step's own captured evidence, and never with a `lastCheckResult`. */
-function finalizeEffect(port, state, { actor, runId, stepIndex, selectedSet, success }) {
+/**
+ * Completes the step on the step's own captured evidence, and never with a `lastCheckResult`; a
+ * step end that ends the run receipts the run's card inputs.
+ */
+function finalizeEffect(port, state, { actor, runId, stepIndex, selectedSet, success, prepared }) {
   return {
     effectId: 'finalize-iterative-step',
     kind: 'finalizeIterativeStep',
@@ -143,6 +147,7 @@ function finalizeEffect(port, state, { actor, runId, stepIndex, selectedSet, suc
         selectedIngredientSetId: selectedSet?.id,
         consumedIngredients: state.consumedItems.map(mapConsumedIngredientRef),
         usedTools: state.usedTools,
+        toolsUsed: stageToolsUsed(state.toolPairs, port.recipes.system(prepared.executionRecipe)),
         ...stageAwardHistory(state),
         ...craftingStepHistoryEvidence(
           { resolutionSnapshot, presentationSnapshot },
@@ -163,7 +168,11 @@ function finalizeEffect(port, state, { actor, runId, stepIndex, selectedSet, suc
             payload,
             options
           );
-      return { status: completed.status, runRevision: completed.runRevision };
+      return {
+        status: completed.status,
+        runRevision: completed.runRevision,
+        ...runCardReceipt(completed, stepIndex),
+      };
     },
   };
 }
@@ -193,13 +202,12 @@ function postChatEffect(port, state, { actor, recipe, success, checkResult }) {
     effectId: 'post-chat',
     kind: 'postCraftChat',
     planned: { success },
-    apply: async () => {
+    apply: async ({ receipts } = {}) => {
       await port.chat.postCraftCard({
         success,
         craftingActor: actor,
         recipe,
-        consumedIngredients: state.consumedItems,
-        tools: state.toolPairs,
+        ...cardInputs(state, receipts),
         createdResults: state.resultItems,
         failureReason: success ? null : 'iterativeFailure',
         rollValue: checkResult ? rollTotalForCard(checkResult) : null,
