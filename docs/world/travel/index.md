@@ -8,162 +8,112 @@ has_children: true
 
 # Realms & travel
 
-Location-aware gathering lets a GM describe campaign geography as first-class **realms**, group actors into Fabricate-managed [parties]({% link world/parties.md %}), and make gathering environments available or unavailable based on where the party currently is.
-
-Token-driven realm sensing from the travel actor's placed token is available.
-Realm modifiers applied to gathering calculations remain planned.
-
-The **Realms & travel** group has two destinations: [Realms]({% link world/travel/realms.md %}), the realm library itself, and [Map Region Links]({% link world/travel/map-region-links.md %}), which pairs a realm with the Foundry Scene Regions that stand for it.
-The group is initially collapsed when the Crafting System Manager opens.
-
-{: .note }
-> A **Gathering Realm** is the Fabricate gathering-geography concept.
-> It is **not** a Foundry Scene Region drawn on the canvas.
-> That is the distinct Foundry object a realm maps onto.
-> Several Foundry Scene Regions can map onto one realm through the realm's scene mappings, so a single realm can span several drawn map areas.
-> A realm **never** decides which tasks or events belong to an environment (that is biome, plus danger for events).
-> It only decides location availability.
+Use **Realms & travel** to make gathering depend on where the party is.
+You name the places in your campaign as **realms**, say which gathering environments belong to which realm, and tell Fabricate where the party currently is.
+An environment the party is not in stays listed for players but locked.
 
 {: .gm }
-> Realm-aware travel is **off by default** per crafting system and is enabled with the **Enable Travel & Realms** toggle in gathering Settings (see [Enabling Travel & Realms](#enabling-travel--realms)).
-> Only GMs can manage realms and set current-realm overrides.
-> Players experience locations through the gathering app's blocked reasons and the redaction-safe location API.
+> Only GMs set this up.
+> It is off for every crafting system until you turn it on.
+> The group holds two pages: [Realms]({% link world/travel/realms.md %}) for the realm library and [Map Region Links]({% link world/travel/map-region-links.md %}) for pairing realms with the regions drawn on a scene.
+> Parties are on their own page, [Parties]({% link world/parties.md %}).
 
-## Concepts
-
-<!-- markdownlint-disable markdownlint-sentences-per-line -->
-
-| Concept | What it is |
-|:--------|:-----------|
-| **Realm** | Named geography (such as *The Verdant Expanse*) shared by every crafting system that enables Travel & Realms. The single Fabricate geography concept, geography only. Distinct from a Foundry Scene Region |
-| **Biome** | A descriptive terrain or ecology trait carried by a realm, such as forest, swamp, or coastal |
-| **Environment** | A reusable gathering place that can belong to one or more realms and declare location-availability rules |
-| **Party** | A world-level Fabricate record with actor members and exactly one travel actor |
-
-<!-- markdownlint-enable markdownlint-sentences-per-line -->
-
-Realms are geography, not environment containers.
-Environments declare which realms they belong to and keep owning their own availability rules.
+{: .note }
+> A realm is not a Foundry Scene Region.
+> A Scene Region is a shape drawn on a scene, and a realm is a place in your campaign that Fabricate knows about.
+> Several Scene Regions can stand for one realm, so one realm can span several drawn map areas.
+> A realm only decides whether an environment is available.
+> It never decides which tasks or events an environment offers.
 
 ## Enabling Travel & Realms
 
-The realm/travel/availability subsystem is **disabled by default** for every crafting system.
-Enable it per system with the **Enable Travel & Realms** toggle on the Gathering **Settings** tab in the Crafting System Manager.
+You need Gathering turned on for the crafting system first, because the switch appears only then.
 
-While the toggle is **off**, the system behaves as a non-location-aware system:
+1. Open **System Overview** and go to the **Settings** tab.
+2. Under **Optional features**, turn on **Travel & Realms**.
 
-- **World > Parties** remains available for global Party management; current-realm overrides are unavailable.
-- **World > Realms & travel** also remains available: realms are world geography, so the toggle never hides the place you author them.
-- The environment editor shows no realm selectors.
-- No current-realm, availability, or discovery surfaces appear for that system.
-- Every environment is available.
-  Composition (biome and danger) is unaffected.
+The system's environment editor now shows a **Realms** field, and the **Current realm override** on each party card becomes available for that system.
+Realms are shared by every crafting system that turns this on, so you author them once under World > Realms & travel.
 
-Turning the toggle on enables the selected system's current-realm override on **World > Parties** and reveals the environment editor's multi-realm selector.
-It does not reveal a navigation destination: **World > Realms & travel** is there whether or not any system has opted in.
+While **Travel & Realms** is off for a system, every one of its environments is available wherever the party is.
+Any realms you set on those environments are kept but ignored.
+Players see no realm information for that system.
+The World pages stay open either way, so you can author realms before any system uses them.
 
-## Environment Realm Membership
+## Put environments in realms
 
-An environment declares which realms it belongs to, and it can belong to **multiple** realms.
-When **Enable Travel & Realms** is on, the environment editor shows a multi-select chip control (like the biome selector) listing the world's realms.
-When the toggle is on but no realms exist yet, the selector shows an empty state pointing you to **World > Realms & travel** to create realms first.
-The selector is hidden while the toggle is off.
+Create the realms first on the [Realms]({% link world/travel/realms.md %}) page.
+Then use either route:
 
-## Environment Location Rules
+- In the environment editor, open **Overview** and add realms to the **Realms** field (see [Environments]({% link gathering/environments.md %})).
+- On the Realms page, open a realm and select **Add environment to realm** beside each environment that belongs there.
 
-On top of realm membership, environments can declare explicit location availability rules.
-All four are optional lists.
-An empty (or absent) list means "no rule":
+An environment can belong to several realms.
+An environment in no realm is open everywhere.
+Both routes edit the same list, and the Realms page saves each add or remove straight away.
 
-| Rule | Effect |
-|:------|:-------|
-| Included realms | Available only when a current realm is one of these realms |
-| Excluded realms | Blocked while any current realm is one of these realms |
-| Included biomes | Available when any current realm carries one of these biomes |
-| Excluded biomes | Blocked when any current realm carries one of these biomes |
+## Tell Fabricate where the party is
 
-{: .note }
-> Included realms are chosen in the environment editor's multi-realm selector (toggle on).
-> The biome and exclusion rules are authored through the API or by system import and export.
-> Saving checks that the chosen realms exist in the world realm library.
-> A realm id an environment already carried whose realm has since been deleted is dropped from it on the next save rather than blocking that save.
-> These rules gate **location availability** only.
-> The old single free-text region on an environment is **inert**.
-> It is not a composition or availability input and is no longer shown in the editor.
-> The migration moves it into the environment's included realms.
+A party's current realm comes from one of two places:
 
-Availability is only evaluated when **Enable Travel & Realms** is on.
-While the toggle is off, every environment is available regardless of these fields.
-When on, availability follows these rules:
+- **The travel actor on the map.** Link scene regions to realms on [Map Region Links]({% link world/travel/map-region-links.md %}), then set the party's travel actor on its card.
+Wherever that actor's token stands, the party is in the linked realm.
+- **A GM override.** Choose a realm in the **Current realm override** picker on the party card.
+The override wins over the map, and **Auto** hands the party back to the travel actor.
 
-1. An environment with **no** location rules is never location-blocked.
-   Existing environments behave exactly as before.
-2. **Exclusions win.**
-   A realm or biome exclusion matched by *any* current realm blocks the environment, even when an inclusion also matches.
-3. An environment with inclusions is available when any current realm's id is included **or** any current realm carries an included biome.
-4. An environment with inclusions and **no resolved current realm** is blocked with a *no current realm* reason.
-5. An exclusion-only environment with no resolved current realm is available.
+See [Setting A Party's Current Realm]({% link world/parties.md %}#setting-a-partys-current-realm) for the steps.
+A character in no enabled party, or in a party whose travel actor stands outside every linked region, has no current realm.
 
-At attempt time the engine re-resolves location fresh.
-A stale listing (for example, an override cleared between listing and clicking **Attempt**) can never start a location-gated attempt.
+## How availability is decided
 
-## What Players See
+Membership in a realm is the usual rule: an environment is available when the party is in one of its realms.
+An environment can carry a few more rules, and Fabricate applies them in this order.
 
-Location-gated environments stay listed but blocked, with a localized reason:
+1. An environment with no location rules is never blocked.
+2. **Exclusions win.** A current realm that is excluded, or that has an excluded biome, blocks the environment even when an inclusion also matches.
+3. An environment with inclusions is available when a current realm is one of its included realms or has one of its included biomes.
+4. An environment with inclusions and no current realm is blocked.
+5. An environment with only exclusions and no current realm is available.
 
-- *"Not available in the party's current realm."* when the environment is excluded or no inclusion matches.
-- *"No party realm is set.
-Ask the GM to set the party's current realm."* when the environment requires a realm and none is resolved.
+The environment editor sets included realms only.
+Excluded realms and the biome rules are set through the API or arrive with an imported system (see [API](#api)).
+Availability is checked again the moment a player selects **Attempt**, so a list that has gone stale can never start a gated attempt.
 
-Each listed environment also carries redaction-safe location information (whether it is gated, whether it is available, why, and disclosure-safe current-realm labels) and, on blocked rows, travel guidance.
-That guidance covers the destination realms the viewer is allowed to see (non-secret or already discovered), plus a count of secret undiscovered destinations.
-Macros and future player UI can use this to show travel goals such as "Travel to Ashen March" without leaking secret geography.
+## What players see
+
+A blocked environment stays in the list as a locked card with the **Not in current realm** chip.
+Hovering the chip gives the reason, which is **Not available in the party's current realm.** or **No party realm set.** when the party has no current realm and the environment needs one.
+Players cannot gather there until the party is in the right realm or you change the override.
 
 {% include screenshot.html case="player-gathering-realm-locked" caption="A realm-locked environment in the player's environment column, listed but out of reach." %}
 
-### The actor bar's current-realm chip
-
-The gathering app's actor selection bar carries a **current-realm chip** alongside the weather and time-of-day context.
-The chip's current realm belongs to the **party and system**, not to any one environment, so it is shown for the selected actor's active realm-enabled gathering system whether or not an environment is selected.
-The chip therefore appears whenever the realm subsystem is enabled, **including when every environment is locked** and none is selectable.
-It shows **"No current realm"** when the party has no resolved current realm, giving the player a diagnostic signal explaining why every environment is locked.
-When a current realm is resolved, the chip shows the realm name(s) with the same redaction behavior as everywhere else.
-A secret, undiscovered realm reads as **Undiscovered realm**, and the chip never fabricates a realm name.
-The chip carries an accessible name ("Realm: <value>") and announces its appearance and value changes through a polite live region.
-When more than one realm-enabled gathering system is present in the listing, a single chip cannot honestly represent both systems' realm contexts, so the listing-level chip is omitted and falls back to the selected environment's value.
-Its absence in that ambiguous case is intended.
+While Travel & Realms is on, the gathering app's actor bar also shows a realm chip.
+It names the party's current realm, and reads **No current realm** when the party has none, which is the usual reason every environment is locked.
+See [Player Gathering App]({% link player-app/gathering.md %}) for the rest of the player view.
 
 ### Secret realms and discovery
 
-Realm knowledge is **actor-scoped**: it follows the character across party changes and is stored on the actor.
-For a non-GM viewer, a *secret, undiscovered* realm never exposes its name anywhere.
-It reads as **Undiscovered realm**.
-GMs always see real names, non-secret realms are always disclosed, and the "always visible" reveal mode discloses every realm name.
+A realm marked secret hides its name from players until their character discovers it.
+Until then they see **Undiscovered realm** wherever the name would appear.
+GMs always see real names, and a realm that is not secret is always visible.
+Discovery belongs to the character, so it follows them between parties and applies in every crafting system.
 
-GMs reveal or hide a realm for an actor through the API (see below).
-Revealing a realm checks that it belongs to the right crafting system, and each discovery records when and how it was learned.
+The Manager has no controls for secrecy or discovery.
+A GM marks a realm secret, reveals or hides it for a character, and chooses the world's reveal mode through the API.
+The reveal mode is **manual** by default, so only a GM reveal discloses a secret realm.
+**Always visible** shows every realm name to players.
+Revealing a realm automatically when the party's token enters it is planned and not yet available.
 
 ## API
 
-Most realm and travel work is done in the UI described above.
-For macro authors, Fabricate also exposes the same capabilities programmatically.
-GM-facing entry points cover party management (members, travel actor, current-realm override) and world realm management and settings, including the few realm settings not surfaced in the UI.
-A player-callable lookup returns a redaction-safe current-realm summary for an actor: a non-GM caller never receives a secret undiscovered realm's name.
-GM-only calls set or clear a party's current-realm override and reveal or hide a realm's discovery for an actor.
-Older macros that used the pre-rename names keep working.
+Everything on this page is done in the Manager except the realm details it has no control for.
+Macros can set a realm's description, image, secret flag, biomes and disabled flag, set the reveal mode, reveal or hide a realm for a character, add excluded realms and biome rules to an environment, and set or clear a party's override.
+A player-callable lookup returns the party's current realm with secret names redacted, along with where a player could travel to unlock a blocked environment, which no player screen shows yet.
+See [Realms, Parties, And Location]({% link api/index.md %}#realms-parties-and-location) for exact signatures.
 
-See the [API Reference]({% link api/index.md %}) for exact signatures.
+## Exporting and importing
 
-## Data Persistence
-
-| What | Where it lives | Contents |
-|:---------|:----|:---------|
-| Realm library, reveal mode, and modifier visibility | At the world level | The realms and realm-disclosure settings shared by every crafting system that enables Travel & Realms |
-| Enable Travel & Realms toggle | On each crafting system | Whether that system's environments are gated by realm (see [Enabling Travel & Realms](#enabling-travel--realms)) |
-| Parties | At the world level | Fabricate-managed parties, members, travel actors, and per-system overrides |
-| Realm discovery | On each actor | Which realms that character has discovered; discovery is world-wide, so a place a character has found stays found whichever crafting system they were serving |
-
-Because the realm library is a world setting, it travels along with any crafting-system export as that export's own travel configuration, and merges into the destination world when you import (through the import dialog and the export API), automatically.
-Importing into a world with no realms of its own adopts the whole library, its reveal mode, and its modifier visibility.
-Importing into a world that already has realms only adds a realm it does not already have, by id, so an existing realm is never replaced, and the destination keeps its own reveal mode and modifier visibility.
+The realm library, its reveal mode and each realm's map links are world data, so every crafting-system export carries them.
+On import, a world with no realms adopts the whole library.
+A world that already has realms only gains the realms it lacked, never replaces one, and keeps its own reveal mode.
 See [Import & Export]({% link crafting-systems/import-export.md %}) for the rest of what an export carries.
