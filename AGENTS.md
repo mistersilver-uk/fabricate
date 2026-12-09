@@ -169,6 +169,7 @@ Review rejects each of these shapes; each already has a rule:
 - Redeclaring a shared helper locally, answered by `tests/scalar-helper-duplicates.test.js` and `tests/category-shim-bindings.test.js`.
 - An issue delta, assignment brief, or handover that runs to tens of kilobytes, answered by stating the decision rather than how it was reached.
 - A file or component header longer than [`.agents/component-header-template.md`](.agents/component-header-template.md).
+- An end-user page under `docs/` that inventories what the screen contains instead of what the reader can do, answered by [Writing for users](.agents/skills/fabricate-docs-writer/references/writing-for-users.md).
 
 The first three gates are ratchets, and every ratchet holds one rule: no new offender and no rise against the base commit.
 A ratchet computes that baseline at test time, from `RATCHET_BASE` when it is set and otherwise from the merge base with `origin/main`, so no ledger, baseline or pinned total is checked in, and a shrink needs no edit: it passes and is reported as a `shrank` line.
@@ -176,7 +177,7 @@ A legitimate exception carries a `ratchet-exempt(<family>): <reason>` marker at 
 Where a family's markers sit at single sites, a marker excuses only an offender new against the base, so marking one the base already had makes no room for another.
 The look-alike and token-role gates of the `design-system` family are the exception: a reasoned marker there also excuses a carried site, which then leaves the count.
 A PR whose stated purpose is condensation, extraction or pin conversion shows its reduction as `shrank` lines, and a reviewer treats one that reports none as `NEEDS_CHANGES`.
-The helper-duplicate gates are fixed rules with no exception, and the last two shapes have no gate and are caught in review.
+The helper-duplicate gates are fixed rules with no exception, and the last three shapes have no gate and are caught in review.
 
 ## FoundryVTT Notes and Architecture Pointers
 
