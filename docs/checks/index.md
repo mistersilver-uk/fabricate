@@ -42,7 +42,8 @@ Each activity page is one editor in five sections, which you move between along 
 <!-- markdownlint-enable markdownlint-sentences-per-line -->
 
 A section that cannot apply in the system's current resolution mode says so instead of showing controls.
-An optional check can be switched off, and its page then offers **Turn this check on**.
+An optional check can be switched off with the on and off switch in the panel beside the page, and the page then offers **Turn this check on**.
+A resolution mode that requires the check shows it locked on.
 While it is off, every attempt that meets its requirements succeeds outright, with no roll.
 
 ### Save your changes and fix what Fabricate flags
@@ -58,19 +59,22 @@ A blocking issue never stops you saving the check, only enabling the crafting sy
 
 The dots, counts and **Validation** read your unsaved edits, so you can see what an edit would fix before you commit to it.
 Enabling a crafting system reads what is saved instead, so choose **Save checks** before you enable the system.
-**Save checks** saves every activity you edited, not only the one on screen.
+**Save checks** is in the page header and stays disabled until something is unsaved.
+It saves every activity you edited, not only the one on screen.
 Leaving Checks with unsaved edits asks whether to save them, discard them or stay.
 
 ### Try a check before players do
 
 The panel beside each activity page lets you test the check without posting to chat or costing anything.
 Choose a character in **Preview as**, and choose in **Preview against** which difficulty to test against.
+A progressive check has no difficulty, so it offers **Result difficulties** in place of **Preview against**, where you type the order its roll is spent down.
+The panel is hidden while the check is off.
 The choices start with the check's own default difficulty and continue with each recipe difficulty tier you authored.
 **Outcome preview** then rolls a test and shows the outcome and what it would produce, consume and break.
 **Chance per outcome** shows the exact odds for that character, or says why a formula cannot be charted exactly.
 See [What the previews will tell you]({% link checks/crafting.md %}#what-the-previews-will-tell-you) for a worked example.
 
-## What the roll produces
+## Choose between adding dice and counting successes
 
 **What the roll produces** on **The roll** section chooses between **Add the dice** and **Count successes**.
 **Add the dice** adds the dice into one total, which is the classic check.
@@ -79,7 +83,7 @@ Switching between them keeps everything you authored on both sides, so you can t
 The setting does not appear where no check is rolled, which is gathering's immediate d100 mode and an Alchemy check switched off.
 See [Success-counting checks]({% link checks/crafting.md %}#success-counting-checks) for how to author one, and [Additional dice]({% link checks/crafting.md %}#additional-dice) for letting a player spend a resource to roll more dice.
 
-## Which way is better
+## Choose whether higher or lower wins
 
 A pass-or-fail or routed check's **The roll** section carries **Which way is better**.
 **Higher is better** is the classic roll over a difficulty, and **Lower is better** requires the roll to stay at or under it.
@@ -99,6 +103,8 @@ You define it once, choose which modifiers a check applies, and Fabricate adds t
 The chat card labels each one, so players see where the numbers came from.
 A `1d20 + 2` roll with a `+3` modifier is rolled and reported as `1d20 + 2 + 3[Modifiers]`.
 A modifier that rolls dice, such as `1d4`, gets its own labelled term beside it.
+On a **Count successes** check, **Modifiers and bonuses** decides whether a modifier adds dice to the pool or moves the threshold.
+See [Where a bonus lands, and a pool that runs dry]({% link checks/crafting.md %}#where-a-bonus-lands-and-a-pool-that-runs-dry).
 
 Crafting, salvage and gathering all choose from the same library.
 Each activity has its own combination rule, its own default set and its own pick limit.
@@ -133,7 +139,7 @@ Each shows the library read-only, with a link to the page above.
 
 Open **Checks**, choose the activity and open its **Modifiers** section.
 The **Named modifiers** card lists the library, and each entry has a switch that marks it eligible for this activity.
-The **How they combine** card holds the **Combination rule**, which decides how the eligible entries combine and who chooses them.
+The **How they combine** card holds the rule, which decides how the eligible entries combine and who chooses them.
 
 {% include screenshot.html case="manager-checks-crafting-modifiers" %}
 
@@ -160,12 +166,15 @@ Under **Highest** it reads **Considered** or **Not considered**.
 Under the two choosing rules it reads **Selectable** or **Not selectable**.
 Entries you mark are the activity's default set, which a record uses until it picks its own.
 
-Where modifiers compete, under **Highest** and under **Player picks** when nothing prompts, they are ranked by their average.
+Under **Highest** and under **Player picks**, modifiers are ranked by their average, and under **Player picks** that ranking sets the prompt's pre-chosen selection.
+When nothing prompts, the same ranking picks the winner.
 A `1d4` is worth 2.5 and beats a flat `+2`, and the winner is added as dice.
 The same winner is chosen every time, because no hidden roll decides it.
 A modifier whose dice total is transformed rather than summed, such as one using a counting suffix like `cs` or `cf`, has no average.
 It ranks after every modifier that has one, and it still rolls exactly as written whenever a place is left over.
-**Validation** warns when that ranking matters, and the warning blocks nothing.
+**Validation** warns when a modifier with no average competes for a place.
+That means under **Highest** with two or more eligible, or under **Player picks** with a **Maximum picks** below the number eligible.
+The warning blocks nothing.
 
 **Gathering check modifiers apply only to Check gathering.**
 A task resolved by **Check** rolls the gathering check, so the selected modifiers add to that roll.
@@ -180,7 +189,7 @@ Under the two choosing rules, **Maximum picks** caps how many modifiers a record
 It appears only under those two rules, because the other two have nobody to cap.
 Leave it empty for no limit.
 Set it to **1** for the classic "choose one skill" behaviour.
-Whatever the rule, the picks are summed.
+Under both rules the picks are summed.
 
 Lowering the cap never deletes a record's picks.
 A record that already picked more than the new cap keeps all of them and rolls only the first few, up to the cap.
@@ -195,10 +204,10 @@ Under the by-record rule, each recipe's **Overview** tab has an **Eligible modif
 - **No modifiers** adds nothing to that recipe's check, which is a deliberate choice and different from inheriting an empty set.
 
 Picks are summed when the check rolls, and the player is asked nothing.
-On Salvage, a component's Salvage section has the same control, behind **Pick check modifiers for this component**.
-On Gathering, the gathering task's editor has it behind **Pick check modifiers for this task**.
+On Salvage, the component's Salvage section has an equivalent choice, behind the **Pick check modifiers for this component** checkbox.
+On Gathering, the gathering task's editor has one behind **Pick check modifiers for this task**.
 
-If a recipe's **Eligible modifiers** control is missing, check the rule first.
+If a recipe's **Eligible modifiers** control is missing, check the rule first, on **Checks › Crafting** in the **Modifiers** section.
 The control appears only while the system's rule is **By recipe** and the library has at least one entry.
 Under the other three rules the recipe has nothing to choose, so the tab shows nothing.
 If the rule is already **By recipe**, the tab shows a banner in place of the control, naming which cause in [When check modifiers do nothing](#when-check-modifiers-do-nothing) applies.
@@ -240,26 +249,23 @@ Author one on **The roll** section.
 - The check is gathering's d100 mode, which rolls a d100 against each drop's chance and has no room for a modifier.
 Nothing on the check fixes this, so the notice states the reason.
 
-### Upgrading from an older version
+### Worlds that used the old modifier placeholder
 
-Upgrades move the modifier library automatically and need nothing from you, but they change what some worlds roll.
+Older versions needed a placeholder, `@craftingmod`, in a roll formula before a modifier counted.
+Fabricate removes it from stored formulas when a world first loads, and tells the GM which systems it changed.
+Three things can surprise you.
 
 - **A library you built but never used now applies.**
-Before 1.21.0, modifiers reached the roll only if you also typed a placeholder, `@craftingmod`, into the formula.
-That placeholder is retired, and Fabricate removes it from every stored formula on first load, then tells the GM which systems it changed.
 Modifiers you authored but never referenced now add to every crafting roll.
-To keep the previous total, switch every entry off on that system, or choose a combination rule whose set resolves to nothing.
-- **A formula that subtracted the placeholder now adds it.**
+To keep the earlier total, switch every entry off on that system, or choose a combination rule whose set resolves to nothing.
+- **A formula that subtracted the placeholder now adds the modifier.**
 `1d20 - @craftingmod` with a `+3` modifier used to roll `1d20 - 3` and now rolls `1d20 + 3[Modifiers]`.
 - **A placeholder Fabricate cannot safely remove is left alone.**
 That covers one inside brackets, a function argument or a multiplication.
-Fabricate names the system in the upgrade notice, treats that check as having no roll formula, and flags it on **Validation** until you rewrite it.
-- **The library moved to the world.**
-Gathering and check modifiers were merged into one library at **World › Rules & Resources › Modifiers**.
-Where two entries shared an id but were defined differently, only one definition survived, and the notice names them so you can review them.
+The notice names the system, the check is treated as having no roll formula, and **Validation** flags it until you rewrite the formula.
 
-Downgrading past either the placeholder change or the library moves has a cost, so read this before you roll a world back.
-Going back to 1.20.0 loses no data, but that version needs the placeholder you no longer have, so modifiers stop contributing until you type it back in.
-Going back past the library moves loses the library itself.
-Every check modifier stops contributing, and every gathering drop row, event and stamina cost loses the entry it referenced, until you author them again.
-Export the system first if you intend to move a world back.
+When an upgrade merges two modifiers that share an id but differ, it keeps one and names them in the notice.
+
+Before you move a world back to an older Fabricate, export the system.
+An older version does not know where the modifier library lives, so every check modifier stops contributing.
+Every gathering drop row, event and stamina cost also loses the entry it referenced until you author them again.
