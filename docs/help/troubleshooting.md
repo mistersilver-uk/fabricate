@@ -656,7 +656,7 @@ Fabricate runs the repair again on its own.
 Where Fabricate could not record a merge against a character's in-progress runs, it says so in a notice, and the browser console names the essences involved.
 Finishing or cancelling those runs clears it.
 
-**See also:** [Essences]({% link essences/index.md %}#one-shared-essence-per-behaviour) covers what the shared record holds and what each crafting system keeps for itself.
+**See also:** [Essences]({% link essences/index.md %}#what-the-world-shares-and-what-each-system-decides) covers what the shared record holds and what each crafting system keeps for itself.
 [Protecting Your Worlds]({% link technical/protecting-your-worlds.md %}#fail-safe-data-migrations) covers how Fabricate runs and aborts an upgrade pass.
 
 ---

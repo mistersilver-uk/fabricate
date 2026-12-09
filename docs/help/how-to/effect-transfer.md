@@ -30,4 +30,4 @@ Enable both the **Essences** and **Effect Transfer** feature toggles on the syst
 
 - [Effect Transfer]({% link essences/effect-transfer.md %})
 - [Essences]({% link essences/index.md %})
-- [Essences: Effect Transfer via Essences]({% link essences/index.md %}#effect-transfer-via-essences)
+- [Essences: Transfer effects to crafted items]({% link essences/index.md %}#transfer-effects-to-crafted-items)

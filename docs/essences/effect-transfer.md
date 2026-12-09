@@ -36,7 +36,7 @@ A disabled essence, an essence with no linked source item, or an essence whose l
 **Enabling via the UI.**
 Open the Crafting Admin panel, select your system, and look for the **Essences** toggle and the **Effect transfer** toggle in the Features card.
 Both must be enabled.
-Then open the [Essence Studio]({% link essences/index.md %}#open-the-essence-studio) and set an **Active effect source** on each essence's **On craft** tab.
+Then [set an **Active effect source**]({% link essences/index.md %}#set-what-an-essence-does-on-craft) in each essence's rules.
 
 **Enabling via the API.**
 You can also enable both required features programmatically.
