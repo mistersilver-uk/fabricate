@@ -16,12 +16,19 @@ Everything a player sees when they salvage comes from the salvage check.
 
 ## When you need one
 
-**Routed by check** and **Progressive** salvage need a salvage check with a roll formula.
+**Routed by check** and **Progressive** salvage need a salvage check that rolls, which means a roll formula or a **Count successes** dice pool.
 Simple salvage does not.
-Without a roll formula, a Simple salvage awards its result set with no roll.
+A Simple salvage with neither awards its result set with no roll.
 See [Salvage resolution mode]({% link components/salvage.md %}#salvage-resolution-mode) for what each mode awards.
 
 ## Set up the check
+
+In Simple mode the check is optional.
+The switch beside the page turns it on or off, and while it is off the page offers **Turn this check on** in place of the editor.
+Routed by check and Progressive need the check, so the switch is locked on.
+The switch does not decide whether a salvage rolls.
+A Simple salvage rolls whenever the check has a roll formula, whichever way the switch is set.
+To award a Simple result with no roll, clear the roll formula.
 
 The page has the same five sections as the Crafting page, and they work the same way.
 See [The Checks screen]({% link checks/index.md %}#the-checks-screen) for the editor, and [Check modifiers]({% link checks/index.md %}#check-modifiers) for the named modifiers all three checks draw on.
@@ -53,8 +60,13 @@ The **On failure** section sets what a failed salvage costs the player, and it i
 - **Break tools on a failed check** is off by default.
   Turn it on to allow normal Tool breakage after a failed check.
 
-The section also has the policy that decides whether a failed check can produce a result at all.
-See [Produce a result on a failed check]({% link checks/crafting.md %}#produce-a-result-on-a-failed-check).
+The section also has **Produce a result on a failed check**, which decides whether a failed salvage can still recover something.
+**Never** recovers nothing on a failure.
+**Decided per salvageable item** and **Always** behave the same here, because a component has no failure switch of its own.
+In Routed by check mode, mark an outcome tier as **Counts as failure**, then route that tier to a result set in the component's **Outcome routing** list.
+A Simple salvage has no manager control for a failure result set, so these settings change nothing unless a component already carries one from an import or the API.
+Progressive salvage has no failure outcome, so the setting does nothing there.
+See [Produce a result on a failed check]({% link checks/crafting.md %}#produce-a-result-on-a-failed-check) for the setting itself.
 
 {% include screenshot.html case="manager-checks-salvage-on-failure" caption="The salvage check's On failure tab." %}
 

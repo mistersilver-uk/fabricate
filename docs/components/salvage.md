@@ -22,8 +22,9 @@ Salvage is on by default.
 Open **System Overview** and use the **Salvage** switch under **Optional features**, or use the **Salvage** switch under **Crafting** > **Settings** > **Features**.
 Both are the same setting.
 
-Turning it off hides the **Checks › Salvage** page and the player **Salvage** tab, and keeps everything you authored.
-It also ends salvage runs that are in progress in that system and removes their history from the characters that hold them.
+Turning it off hides the **Checks › Salvage** page, the **Salvage** section of the component editor and the player **Salvage** tab, and keeps everything you authored.
+It also cancels every salvage run still in progress in that system and deletes the salvage history of every character, finished runs included.
+Fabricate does not ask you to confirm, and turning Salvage back on does not bring the history back.
 
 ## Salvage resolution mode
 
@@ -44,22 +45,25 @@ Changing the mode deletes no recipe and no run.
 Fabricate asks you to confirm, and then switches salvage off on every component whose setup does not fit the new mode, until you set it up again.
 Switching into Simple also cuts any component with several result sets back to its first.
 Fabricate warns you and names each component it changed.
+Going to **Routed by check** switches off a component that has a success outcome with no result set routed to it.
+Going to **Progressive** switches off a component that does not have exactly one results list, one whose results lack a difficulty, and every component while the salvage check has no roll formula.
 
 You can also set the mode through the API.
 See the [CraftingSystemManager API]({% link api/system-manager.md %}).
 
 ## Set up the salvage check
 
-**Routed by check** and **Progressive** need a salvage check with a roll formula.
+**Routed by check** and **Progressive** need a salvage check that rolls, which means a roll formula or a **Count successes** dice pool.
 Simple mode does not.
-Without a roll formula, a Simple salvage awards its result set with no roll, and the player sees each result marked **Guaranteed**.
+A Simple salvage with neither awards its result set with no roll, and the player sees each result marked **Guaranteed**.
 
 Set the check on **Checks › Salvage**.
 It is separate from the recipe crafting check, so a system can have both.
 See [Salvage Checks]({% link checks/salvage.md %}).
 
-When Routed or Progressive has no roll formula, the player's **Salvage** tab says **Salvage isn't ready**, asks them to speak to you, and disables the button.
+When Routed or Progressive has no roll set up, the player's **Salvage** tab says **Salvage isn't ready**, asks them to speak to you, and disables the button.
 Nothing is consumed.
+A Simple component that still holds more than one result set shows the GM the same notice, with a line asking you to fix it in the component editor.
 
 ## Component salvage
 
@@ -72,6 +76,7 @@ To make the component salvageable:
 
 1. Under **Result sets**, choose **Add result set**.
    Give the set a name if you like.
+   In Progressive mode there are no result sets, so choose **Add result** under **Results** and skip to step 3.
 2. In the set, choose **Add result** and pick the component the player recovers.
    Repeat for each result.
 3. Turn on **Salvage this component**.
@@ -113,7 +118,7 @@ See [Player result re-ordering](#player-result-re-ordering).
 ## Override the difficulty for one component
 
 A component can set its own difficulty for the salvage check, so one item is easier to break down than another.
-The override appears under the result list only while salvage is on for the component, the salvage check is set up, and the mode is Simple or Routed by check.
+The override appears under the result list only while salvage is on for the component, the check on **Checks › Salvage** is turned on, and the mode is Simple or Routed by check.
 A Progressive component has no override, because each of its results carries its own difficulty.
 
 Which override you see follows how the salvage check measures the roll.
@@ -123,9 +128,10 @@ Which override you see follows how the salvage check measures the roll.
 - **Difficulty adjustment override** for a check graded against a character value.
 - **Successes needed override** for a check that counts successes.
 
-Each offers **System default**, which stores nothing on the component, one option for each outcome tier you have authored, and **Custom…** for a number of your own.
+Each offers **System default**, which stores nothing on the component, and **Custom…** for a number of your own.
+If the salvage check already holds named difficulty tiers, each one is offered too.
 A value that matches no tier stays exactly as you typed it.
-**Manage presets** opens the Checks screen, where you author the tiers.
+**Manage presets** opens the Checks screen, but **Checks › Salvage** has no control for authoring difficulty tiers, so a tier list only appears when it came in with an import or the API.
 See [Salvage and gathering task overrides]({% link checks/crafting.md %}#salvage-and-gathering-task-overrides) and [Successes-needed overrides]({% link checks/crafting.md %}#successes-needed-overrides) for what each one changes and what is kept when you switch the check's type.
 
 When the salvage check's modifier rule is **By component**, the component can also choose which check modifiers it rolls.
@@ -158,7 +164,7 @@ A **Salvageable** marker on a card shows what can be broken down before the play
 | Simple, no roll | **You will recover**, with every result marked **Guaranteed**. |
 | Simple, with a roll | **On a success**, the materials, and what the roll must beat. It warns that a failed roll can cost the component. |
 | Routed by check | Every outcome and the materials each one recovers. |
-| Progressive | The **Ordered results**, each with its **DC** and the **Reach ≥** value a roll needs to claim it. |
+| Progressive | The **Ordered results**, each with its **DC** and the **Reach ≥** value a roll needs to claim it, plus a strip for any complications you made visible to the player. |
 
 <!-- markdownlint-enable markdownlint-sentences-per-line -->
 
@@ -208,7 +214,7 @@ You can select up to 25 items, and Fabricate refuses a 26th until you remove one
 
 The inspector shows two lists.
 **Will be broken down** holds what can be salvaged, with a **Best case** preview of the whole batch and a **What could go wrong** card for any queued component whose progressive results carry a complication.
-**Skipped** holds the rest, each with its reason, and Fabricate never removes a skipped item from the pack.
+**Skipped** holds the rest, each with its reason, and a salvage never removes a skipped item from the pack.
 Remove any item from either list, or choose **Clear** to start over.
 
 | Reason shown | Why, and what fixes it |
