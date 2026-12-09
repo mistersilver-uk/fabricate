@@ -37,6 +37,7 @@ It updates by itself when another player or the GM starts, advances or finishes 
   The action can still be unavailable, because of missing materials, a choice you owe or no GM online.
 - **In progress** means the run is underway and not paused.
   It covers a run counting game time down and a multi-stage run sitting between stages.
+  A workpiece with no session left to spend also reads **In progress**, and returns to **Ready** when a session arrives.
 - **Paused** means the run's remaining wait is frozen until you resume it.
 
 A countdown shows when a run is waiting on the game clock.
@@ -54,6 +55,8 @@ A second badge says what the run needs from you.
 
 A bolt labelled **Finishes this stage as time passes** means the current crafting stage will complete on its own once its wait is over.
 It shows only when the run is set to [finish itself](#let-a-run-finish-itself), is not paused, and has nothing that would stop it, such as missing materials, tools or a player check.
+Only crafting runs show this bolt.
+A gathering run set to **Complete** also finishes on its own, but its row never shows the bolt.
 A later stage can still stop and wait for you.
 
 ---
@@ -68,6 +71,7 @@ When one is not, the Journal says so beside the disabled action.
 1. Make the stage's choices.
    Where the recipe offers an **Ingredient route**, select the route you want.
    Changing the route replaces the previous route's ingredient choices and essence allocation.
+   Fill an essence allocation as [Essences]({% link essences/index.md %}#using-essences-in-recipes) describes.
    Open an ingredient choice to compare each candidate's held, needed and spare amounts.
    A choice that is no longer valid needs an explicit replacement, even when one option remains.
 2. Choose **Begin step**.
@@ -128,7 +132,7 @@ A recipe's result can be a group of alternatives you choose from.
 The recipe preview shows it as "You choose one of…" or "You choose up to N of…".
 A group the dice decide shows as "One of these, by roll", and you have nothing to pick.
 
-When a run reaches a result you choose, it shows **Choose your reward** and waits.
+When a run reaches a result you choose, its row in **Active** and its detail show **Choose your reward**, and it waits.
 Nothing from that result is yours until you pick.
 Tick the alternatives you want in the run's detail, then use the claim button, such as **Claim 2 rewards**.
 A line above the tiles states the ceiling, such as "Choose up to 2 rewards".
@@ -153,7 +157,8 @@ Its detail is a read-only account that keeps what the run required, what was act
 After a run, history reports awards as **Crafted**, **Brought back** or **Recovered**, according to the activity.
 A stage that never ran is not marked completed just because the run ended.
 
-A result whose amount is rolled shows its dice, such as "2d6", while it is only a preview.
+Before a run resolves, **Possible yields** lists what it could produce, and none of it is yours yet.
+A result whose amount is rolled shows its dice, such as "2d6", in that preview.
 Once awarded it states the roll beside the quantity, such as "Rolled 1d6 = 4".
 A result can also pay currency or teach a recipe.
 A recipe you are not entitled to see is named **Unknown recipe**.
@@ -332,15 +337,15 @@ While the GM's client is still working, the Journal keeps waiting, for at most 4
 It warns that the GM did not answer in time, and that you should refresh the Journal to see whether the change was applied, only when the GM has gone silent or that limit passes.
 If the GM finishes after the warning, a notice says the GM has now finished the change you were waiting for.
 A change the GM refuses shows the same refusal sentence as an on-time refusal, and a roll it produced is posted to chat once.
-A late result is announced for about two minutes after the Journal stops waiting.
 
 ---
 
 ## Salvage and older runs
 
 Salvage runs resolve automatically when world time advances, and they have no pause or manual collection.
-Older timed gathering runs do the same.
-Older crafting runs still advance by hand, and cancelling one needs the active GM, who carries it out.
+Timed gathering runs started under an earlier version do the same.
+A crafting run started under an earlier Fabricate version still advances by hand, with the normal advance button once its wait is over.
+Cancelling one needs the active GM, who carries it out.
 Your system's refund setting still decides whether its consumed materials come back, and cancelling twice never returns them twice.
 When the cancel is refused, for example because no GM is online, the Journal shows one warning and leaves the run active, so cancel again once a GM is available.
 
