@@ -234,7 +234,8 @@ A **modifier** is an entry in the world's shared library at **World › Rules & 
 It carries a roll formula and optional **Minimum** and **Maximum** bounds.
 Checks apply modifiers automatically, and Gathering drop rows, events and stamina costs attach them by reference.
 
-A gathering reference has an operator, its own bounds, and optionally its own formula.
+A gathering reference has an operator and its own bounds.
+On a drop row or event it can also have its own formula.
 
 - On a drop row or event, the operator is **Positive** or **Negative**.
 - On a task's **Per-actor cost modifiers**, the operator is `+` or `−`.
@@ -266,7 +267,7 @@ This matters when a formula rolls dice, because the same `1d6` can be fixed in o
 | Tool breakage **Formula** | Each time breakage is tested | Rolled again each test, and the Tool breaks when the result is below **Break below** |
 | **Maximum stamina** and **Starting stamina** | Once per character, when the pool is first rolled or the GM chooses **Roll** or **Reset** | Fixed for that character until rolled again |
 | Stamina **Amount per interval** | Once per regeneration pass | Rolled once and then multiplied by the whole intervals that have passed |
-| Node respawn **Amount per interval** | Once for each interval that has passed | Rolled separately for each interval, rounded, never below 0, and a malformed formula gains nothing |
+| Node respawn **Amount per interval** | Once for each interval that has passed, as far as the node has room | Rolled separately for each interval, rounded, never below 0, and a malformed formula gains nothing |
 | Gathering modifiers on a drop row, event or stamina cost | Every attempt | Rolled each time |
 | Iterative counter **Start** formula | Once, when the step starts | Fixed for that piece of work |
 
@@ -333,7 +334,8 @@ Under the other strategies a unit names a denomination or nothing at all, so see
 ## Check a formula before you rely on it
 
 The dice engine behind a roll formula is the one behind `/r`, so chat is a test bench for roll formulas.
-Run the formula there as described under [Any other game system](#any-other-game-system), and paste it into the field once the number is right.
+Select a character you own, run the formula there, and paste it into the field once the number is right.
+[Any other game system](#any-other-game-system) shows how to test a single path.
 Iterative formulas are the exception, because their rules differ from `/r`.
 
 Fabricate also tells you before you commit.
