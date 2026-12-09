@@ -117,6 +117,7 @@ Players learn a recipe from a book or scroll before they can craft it.
 - A character learns the recipe from a linked recipe item, and the recipe stays known afterwards even without the item.
 - Learning can happen from the player Inventory tab, or automatically when a recipe item is dropped on an actor.
 - You can cap how many recipes a player may learn from a single book with a learn cap, set per item in [Books & Scrolls]({% link crafting/books-scrolls.md %}).
+- This is the mode a new crafting system starts in.
 
 Knowledge mode suits campaigns built around discovering and collecting recipes.
 See [Learning Recipes]({% link crafting/books-scrolls.md %}#learning-recipes) for the full learn flow.
@@ -148,14 +149,14 @@ Item mode uses a use cap, and Knowledge mode uses a learn cap.
 
 ## Broken Systems and Recipes Are Hidden
 
-On top of the visibility modes above, Fabricate hides recipes that players could not use because of a setup problem, while still showing them to the GM.
+On top of the visibility modes above, Fabricate keeps players away from setups they could not use, while still showing everything to the GM.
 
 - If a crafting system has a blocker that makes it unusable, players see none of its recipes regardless of visibility mode, and crafting in it is refused.
 - If the system as a whole is fine, the rest of it stays visible.
   A recipe with a blocking problem cannot be enabled, and a component whose salvage setup is invalid is hidden from players.
 - A GM always sees the whole system and every recipe, so the problem can be found and fixed.
 
-These checks run live, so a recipe reappears for players as soon as the GM resolves the underlying problem.
+These checks run live, so whatever was hidden reappears for players as soon as the GM resolves the underlying problem.
 The GM finds and fixes these problems in the System Overview.
 See [System Overview]({% link crafting-systems/system-overview.md %}).
 

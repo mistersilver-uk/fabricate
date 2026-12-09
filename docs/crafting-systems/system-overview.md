@@ -37,13 +37,16 @@ A GM is never hidden from a system or a recipe.
 - **A system blocker hides the whole system.**
   Players see none of its recipes or gathering, and any attempt to craft or gather in it is refused.
 - **A recipe or gathering environment with a blocking problem cannot be enabled.**
-  Fix it first, and then enable it.
+  One that is already enabled shows the problem here until you fix it.
 - **A component whose salvage setup is invalid for the current salvage mode is hidden from players.**
   It disappears from their **Salvage** tab.
 - **A warning never hides anything.**
 
-A blocking issue that does not block the whole system leaves the rest of it visible.
-Routed salvage with no roll formula, once components can be salvaged, is one.
+A blocking issue that does not hide the whole system leaves the rest of it visible.
+Routed salvage with no roll formula or no outcome tiers is one once any component can be salvaged.
+It is listed under **System blockers**, and players keep everything else.
+Salvage will not resolve until you set it up in **Checks** > **Salvage**.
+Before any component can be salvaged, the same gap is only a warning.
 The verdict then asks you to fix it so players can use what it affects.
 
 Nothing is stored.
@@ -52,7 +55,7 @@ You never re-enable anything by hand.
 
 ## Fix a system blocker
 
-A blocker appears as a banner above the verdict, and as a **This system has a blocker** warning on the **Settings** tab.
+A blocker that hides the system appears as a banner above the verdict, and as a **This system has a blocker** warning on the **Settings** tab.
 The warning's **Open system overview** button takes you here.
 Blockers have no **Open** button of their own, because you resolve them in the setting they name.
 

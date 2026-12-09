@@ -58,6 +58,12 @@ Deleting removes the system's recipes, its gathering environments, tools and tas
 Choose **Export system** from the same menu first if you might want it back.
 See [Import & Export]({% link crafting-systems/import-export.md %}).
 
+### Turn a system on or off
+
+The **Status** switch on a system's library row does not take the whole system out of play.
+While it is off, players cannot gather in that system and its recipes are left out of the player Alchemy tab.
+Recipes, crafting and salvage carry on as before.
+
 ---
 
 ## Choose optional features
@@ -103,6 +109,7 @@ That happens in two cases.
 - Switching into Alchemy deletes a multi-step recipe.
 
 Every other recipe is kept and adjusted.
+Switching into Progressive also removes a kept recipe's failure result set.
 Switching into Alchemy keeps only the first ingredient set of a recipe that has several, and turns Multi-step recipes off.
 Switching into Iterative deletes nothing.
 A recipe marked **Needs iterative setup** cannot be crafted until it has counters and each step has a success rule.
@@ -117,6 +124,7 @@ Routed by check and Progressive instead make the whole system unusable for playe
 See [Crafting Checks]({% link checks/crafting.md %}) and [System Overview]({% link crafting-systems/system-overview.md %}).
 
 Salvage has its own resolution mode, which never deletes recipes or runs.
+Switching it to Simple trims a component with several salvage result sets back to its first.
 See [Salvage]({% link components/salvage.md %}#salvage-resolution-mode).
 
 ---
@@ -124,13 +132,13 @@ See [Salvage]({% link components/salvage.md %}#salvage-resolution-mode).
 ## Chat cards
 
 While **Chat output** is on, Fabricate posts a card to chat after each craft, salvage and gathering attempt, spoken as the acting character.
-A craft or salvage card names the character and the recipe or component, and lists the items made, the ingredients used up and the tools involved.
-A failure card adds the reason for the failure.
-A gathering card lists what was gathered and, when they apply, the events that fired, broken tools, stamina and nodes left.
+A craft or salvage card lists the items made, the ingredients used up and the tools involved, and a failure card adds the reason.
+A gathering card lists what was gathered and what the attempt cost.
 
 When a check ran, the card shows its rolled total on its own row.
 A craft or salvage that needs no roll has no such row.
 An item whose amount was rolled shows its own roll beside it, such as "Rolled 1d6 = 4".
+A gathering card does not show a rolled amount, and the [Journal]({% link player-app/journal.md %}) records it.
 A roll that comes up zero or lower still gets a row, which says nothing was produced.
 Dice So Nice animates these rolls along with the check.
 
