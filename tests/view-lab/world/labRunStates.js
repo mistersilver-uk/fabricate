@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): the Journal's no-workpiece state is tabled beside the other iterative states
 /** Journal run states for the View Lab (issue 901). */
 
 import {
@@ -120,6 +121,7 @@ export const LAB_JOURNAL_CASE_STATE_RUN_IDS = Object.freeze({
   'iterative-list': 'iw-run-longsword',
   'iterative-history': 'iw-run-failed',
   'iterative-record': 'iw-run-made',
+  'iterative-no-workpiece': 'iw-run-made',
   'iterative-resume': 'iw-run-longsword',
   'iterative-idle': 'iw-run-longsword',
   'iterative-fresh': 'iw-run-longsword',
@@ -794,6 +796,7 @@ function journalCaseFactories(context) {
     'iterative-list': () => seedIterativeWorkpieces(context, 'iterative-list'),
     'iterative-history': () => seedIterativeWorkpieces(context, 'iterative-history'),
     'iterative-record': () => seedIterativeWorkpieces(context, 'iterative-record'),
+    'iterative-no-workpiece': () => seedIterativeWorkpieces(context, 'iterative-no-workpiece'),
     'iterative-resume': () => seedIterativeWorkpieces(context, 'iterative-resume'),
     'iterative-idle': () => seedIterativeWorkpieces(context, 'iterative-idle'),
     'iterative-fresh': () => seedIterativeWorkpieces(context, 'iterative-fresh'),

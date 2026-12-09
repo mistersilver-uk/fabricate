@@ -280,7 +280,7 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/components/LogList.svelte',
     'src/ui/svelte/apps/journal/JournalCard.svelte',
     'src/ui/svelte/apps/journal/JournalFactRow.svelte',
-    'src/ui/svelte/apps/journal/JournalListShell.svelte',
+    'src/ui/svelte/apps/journal/JournalListShell.svelte', 'src/ui/svelte/apps/journal/JournalTopBarChips.svelte',
     'src/ui/svelte/apps/journal/JournalTips.svelte',
     'src/ui/svelte/apps/journal/JournalKindFilter.svelte',
     'src/ui/svelte/components/SelectionCheckbox.svelte',
@@ -324,6 +324,12 @@ const harness = createMountedComponentHarness({
 
 const DEFAULT_TAB = 'crafting';
 
+/** The character's supply of an iterative system that banks sessions from game time, as the listing carries it. */
+const TIMED_SUPPLY = Object.freeze({
+  systemId: 'sys-iron', systemName: 'Ironworks', entry: { available: 2, accruedThrough: 28800 }, derived: null,
+  policy: { readable: true, mode: 'time', start: 0, every: 8, unit: 'hours', bankLimited: true, bankLimit: 5, period: 28800 },
+});
+
 /**
  * A player provider whose tab set is its OWN — three tabs, none of them a Core id.
  *
@@ -363,14 +369,8 @@ function makeProvider({ id = 'downtime', throwOnMount = false } = {}) {
   return { provider, calls };
 }
 
-/**
- * The shared player services the shell reads.
- *
- * @param {object} [options] Selection state the actor bar holds.
- * @param {string} [options.selectedActorId] The bar's raw selection.
- * @returns {object} The services object the shell is given.
- */
-function fakeServices({ selectedActorId = '' } = {}) {
+/** The shared player services the shell reads; `sessionSupplies` are the Journal listing's. */
+function fakeServices({ selectedActorId = '', sessionSupplies = [] } = {}) {
   return {
     actorBar: {
       selectedActorId,
@@ -390,14 +390,14 @@ function fakeServices({ selectedActorId = '' } = {}) {
       loadedOnce: true,
       load: () => {},
       worldTime: 28800,
-      listing: { selectedActorId: selectedActorId || null },
+      listing: { selectedActorId: selectedActorId || null, sessionSupplies },
     },
     getWorldTimeComponents: () => ({ day: 13, hour: 8, minute: 0, secondsPerDay: 86400 }),
   };
 }
 
 /** Drive the shell exactly as the application host does. */
-function makeHost(registry, initialTab = DEFAULT_TAB) {
+function makeHost(registry, initialTab = DEFAULT_TAB, sessionSupplies = []) {
   let activeTab = initialTab;
   let selectedActorId = '';
   return {
@@ -415,7 +415,7 @@ function makeHost(registry, initialTab = DEFAULT_TAB) {
         onSelectTab: (tab) => {
           activeTab = tab;
         },
-        services: fakeServices({ selectedActorId }),
+        services: fakeServices({ selectedActorId, sessionSupplies }),
         // The gate is stated OPEN in this suite throughout.
         extensionSurfaces: deriveExtensionSurfaces(registry),
         playerExtensions: registry,
@@ -461,12 +461,7 @@ async function mountOnCompanionTab({ id = 'downtime', tabId = 'board', emitHook 
   return { registry, provider, calls, host, root, unregister };
 }
 
-/**
- * The shell's own compiled stylesheet, as injected into the mounted document.
- *
- * @param {HTMLElement} root Mounted root.
- * @returns {string} Declaration text.
- */
+/** The declaration text of the shell's own compiled stylesheet, as injected into `root`'s document. */
 function shellStyleSheet(root) {
   const css = Array.from(root.ownerDocument.querySelectorAll('style'))
     .map((node) => node.textContent ?? '')
@@ -484,22 +479,26 @@ after(() => harness.teardown());
 afterEach(() => harness.remount());
 
 describe('FabricateAppRoot (mounted, against a real player registry)', () => {
-  it('shows the read-only shared world clock only while the Journal tab is active', async () => {
+  it('shows the read-only shared world clock and the sessions chip only while the Journal tab is active', async () => {
     const registry = createPlayerExtensionsRegistry({ emitHook: () => {} });
-    const host = makeHost(registry, 'journal');
+    const host = makeHost(registry, 'journal', [TIMED_SUPPLY]);
     host.selectActor('actor-1');
     const root = await harness.mount(host.props());
-    const clock = root.querySelector('[data-world-clock]');
+    const clock = root.querySelector('.fabricate-app-journal-clock > [data-world-clock]');
     assert.ok(clock, 'the Journal top bar contains the world clock');
     assert.equal(root.querySelector('.fabricate-app-actor-bar').style.background, 'transparent', 'the actor child releases its second translucent fill');
     assert.ok(clock.classList.contains('is-clock'));
     assert.match(clock.textContent, /WorldClock\.Label.*Time\.ClockHeader.*"day":14,"time":"08:00"/s, 'the World clock label, then the clock-header formatter');
     assert.ok(clock.querySelector('button, input') === null, 'the clock is read-only');
+    const sessions = clock.previousElementSibling;
+    assert.ok(sessions.matches('[data-iterative-supply="sys-iron"][role="status"]'), 'the sessions chip, left of the clock');
+    assert.match(sessions.textContent, /Supply\.CountBanked:\{"n":2,"bankLimit":5\}.*Supply\.NextIn/s);
 
     railButton(root, 'crafting').click();
     await tick();
     await harness.setProps(host.props());
     assert.ok(root.querySelector('[data-world-clock]') === null, 'other tabs do not duplicate it');
+    assert.ok(!root.querySelector('[data-iterative-supply]'), 'nor draw the sessions chip');
     assert.equal(root.querySelector('.fabricate-app-actor-bar').style.background, '', 'other tabs keep the ordinary actor surface');
   });
 

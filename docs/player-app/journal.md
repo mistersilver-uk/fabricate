@@ -404,17 +404,23 @@ Several Adjustments on one cost are listed in the order they were applied.
 An Adjustment on a counter you cannot see is not named.
 The Preview's **Last session** shows the same sentences and ledger.
 
-### Sessions to spend
+### Crafting Sessions
 
-The Journal shows a chip above the Active list for each crafting system that holds one of the character's active workpieces.
-The chip states the pool whatever the Active list's filter, so it stays when the filter matches nothing.
-It reads "Sessions aren't limited" when there is no limit.
-It reads "No sessions to spend" at zero, "1 session to spend" for one, and "{n} sessions to spend" for more.
+On the Journal tab, the top bar shows a Crafting Sessions chip to the left of the world clock for each enabled Iterative crafting system that counts the selected character's sessions.
+It shows whether or not the character has begun a workpiece in that system.
+A system whose sessions are not limited shows no chip, and a world with no Iterative crafting system shows only the world clock.
+The chip reads "{n} Crafting Sessions", or "1 Crafting Session" for one.
+When the system banks sessions from game time up to a limit, it reads "{n}/{limit} Crafting Sessions" instead.
 It reads "Sessions can't be counted" when the system's session settings cannot be read.
-The title starts with the system's name and a "·" only when two or more systems show.
-Under the title, a line says when the next session arrives, that the bank is full, or that the GM grants more.
+At zero, and when the settings cannot be read, the chip is drawn in the warning colour.
+The chip starts with the system's name and a "·" only when two or more systems show.
 
-{% include screenshot.html case="player-journal-iterative-supply" caption="The sessions to spend, the next one in and the banked count." %}
+When the system adds sessions as game time passes, the chip ends "Next in {time}", the game time until the next session, rounded to the nearest whole unit.
+The unit is days past 23 hours, hours from an hour, minutes from a minute, and seconds below that, so 90 minutes reads "2 hours" and 59 minutes 30 seconds reads "1 hour".
+A full bank, and a system where only the GM grants sessions, show no "Next in".
+The chip updates as the GM advances the world clock.
+
+{% include screenshot.html case="player-journal-iterative-supply" caption="Three of five banked Crafting Sessions and the next one in, beside the world clock." %}
 
 When the pool is empty, the workpiece's row carries a **No sessions** badge.
 Every action card then reads "No sessions left to spend" and cannot be taken.

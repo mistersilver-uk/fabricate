@@ -6,6 +6,7 @@ player-alchemy-stacked
 player-journal-stacked
 player-journal-sort-list
 fabricate-journal
+player-journal-no-crafting-sessions
 fabricate-journal-craft-detail
 player-journal-check-roll-prompt
 player-journal-check-roll-prompt-bonus

@@ -1519,21 +1519,20 @@
             "SingleOne": "{sessions} session completed"
           },
           "Supply": {
+            "CountBanked": "{n}/{bankLimit} Crafting Sessions",
+            "CountMany": "{n} Crafting Sessions",
+            "CountOne": "1 Crafting Session",
             "DayMany": "{n} days",
             "DayOne": "1 day",
-            "GrantsBoth": "Your GM can also grant more.",
-            "GrantsGm": "Your GM grants more.",
             "HourMany": "{n} hours",
             "HourOne": "1 hour",
+            "MinuteMany": "{n} minutes",
+            "MinuteOne": "1 minute",
             "Named": "{system} · {title}",
-            "SubFull": "Banked to the limit of {bankLimit}. Complete one to keep building.",
-            "SubNext": "Next in {span} of game time · banks up to {bankLimit}.",
-            "SubNextUnbanked": "Next in {span} of game time.",
-            "SubUnreadable": "Ask your GM to review this system’s Sessions settings.",
-            "TitleMany": "{n} sessions to spend",
-            "TitleNone": "No sessions to spend",
-            "TitleOne": "1 session to spend",
-            "TitleUnreadable": "Sessions can’t be counted"
+            "NextIn": "Next in {span}",
+            "SecondMany": "{n} seconds",
+            "SecondOne": "1 second",
+            "Unreadable": "Sessions can’t be counted"
           },
           "Threshold": {
             "Above": "more than {value}",

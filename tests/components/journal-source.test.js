@@ -18,6 +18,7 @@ function read(relPath) {
 }
 
 const rootSource = read('../../src/ui/svelte/apps/FabricateAppRoot.svelte');
+const topBarSource = read('../../src/ui/svelte/apps/journal/JournalTopBarChips.svelte');
 const viewSource = read('../../src/ui/svelte/apps/journal/JournalView.svelte');
 const detailSource = read('../../src/ui/svelte/apps/journal/RunDetail.svelte');
 const statusSource = read('../../src/ui/svelte/apps/journal/journalRunStatus.js');
@@ -57,11 +58,11 @@ describe('FabricateAppRoot Journal wiring', () => {
     assert.ok(rootSource.includes('!store.loadedOnce'), 'shell guards its one-time initial load via loadedOnce');
   });
 
-  it('places the read-only shared world clock in the Journal top bar', () => {
-    assert.ok(rootSource.includes("import WorldClockChip from '../components/WorldClockChip.svelte'"));
-    assert.ok(rootSource.includes("activeTab === 'journal' && journalWorldClock"));
-    assert.ok(rootSource.includes('<WorldClockChip'));
-    assert.ok(rootSource.includes('worldClockLabel('), 'uses the Journal clock formatter');
+  it('places the read-only shared world clock and the sessions chips in the Journal top bar', () => {
+    assert.ok(importsModule(parseComponent(rootSource), './journal/JournalTopBarChips.svelte'));
+    const topBar = parseComponent(topBarSource);
+    assert.ok(importsModule(topBar, '../../components/WorldClockChip.svelte'));
+    assert.ok(importsModule(topBar, '../../../presenters/worldTimeLabel.js'), 'the clock formatter');
   });
 });
 

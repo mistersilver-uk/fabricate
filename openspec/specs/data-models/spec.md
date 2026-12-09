@@ -4289,8 +4289,11 @@ JournalListing = {
   activeRuns: RunModel[],               // projected non-terminal runs
   history: RunModel[],                  // projected terminal runs
   counts: { active: number, history: number },
+  sessionSupplies: SessionSupply[],     // the actor's supply per enabled iterative-mode system; [] with no actor
 }
 ```
+
+`listJournalForActor` adds `sessionSupplies` to the builder's listing: each is `{ systemId, systemName, policy, entry, derived }`, the live policy, the stored entry and the derived anchor of the _Session Supply Flag_, read at the Journal's world time so a tick needs no actor write.
 
 ### RunModel
 

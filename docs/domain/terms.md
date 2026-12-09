@@ -1014,9 +1014,9 @@ The word "grant" survives only in the refusal reasons and the `gm` mode name.
 A Session Supply adjustment is distinct from an **Action Adjustment**; GM copy calls only the latter "Adjustments".
 A frozen anchor under `time` has no GM remedy, and that remedy is the existing issue 894.
 The policy is read live, so a changed `every` or `unit` re-reads the elapsed time under the new period.
-**What the player sees.** The journal draws one chip per crafting system that holds one of the character's active iterative runs, and it states the pool whatever the Active list's filter.
-The chip reads "Sessions aren't limited" with no limit, "No sessions to spend" at zero, the count otherwise, and "Sessions can't be counted" when the policy cannot be read, and it names the system only when two or more show.
-Its sub-line says when the next session arrives, that the bank is full, or that the GM grants more.
+**What the player sees.** The Journal's top bar draws, left of the world clock, one Crafting Sessions chip per enabled iterative-mode crafting system whose policy limits sessions, whether or not the character has begun a workpiece in it.
+The chip reads "{n} Crafting Sessions", "{n}/{bankLimit} Crafting Sessions" under a bank on game-time accrual, and "Sessions can't be counted" when the policy cannot be read, and it names the system only when two or more show.
+Under `time` or `both`, and short of a full bank, it ends "Next in {span}", the time until the next session to the nearest whole day, hour, minute or second.
 An empty pool marks the run "No sessions" and disables every action card except a free action, which stays takeable, and an unreadable policy disables them the same way.
 Cards re-enable as game time accrues sessions, with no actor write.
 Durations in the supply, the chip and a rest use a fixed 24-hour day, because Foundry's time components carry no day length.

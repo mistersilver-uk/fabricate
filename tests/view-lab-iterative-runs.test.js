@@ -49,6 +49,7 @@ const MATRIX_STATES = Object.freeze([
   'list',
   'history',
   'record',
+  'no-workpiece',
   'resume',
   'idle',
   'fresh',

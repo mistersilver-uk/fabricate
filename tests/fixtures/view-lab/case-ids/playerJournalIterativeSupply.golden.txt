@@ -1,8 +1,11 @@
 player-journal-iterative-supply
 player-journal-iterative-supply-uncapped
+player-journal-iterative-supply-drained
 player-journal-iterative-supply-empty
 player-journal-iterative-supply-capped
 player-journal-iterative-supply-unlimited
+player-journal-iterative-supply-no-workpiece
+player-journal-iterative-supply-two-systems-narrow
 player-journal-iterative-supply-two-systems
 player-journal-iterative-supply-unreadable
 player-journal-iterative-supply-caption

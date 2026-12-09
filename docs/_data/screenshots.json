@@ -537,7 +537,7 @@
     },
     {
       "case": "player-journal-iterative-supply",
-      "alt": "The Journal with an Iterative workpiece selected, showing a chip above the Active list that reads 3 sessions to spend with the time of the next session and the bank limit, and Session 4 next in the workpiece header.",
+      "alt": "The Journal with an Iterative workpiece selected, showing in the top bar, left of the world clock, a chip that reads 3/5 Crafting Sessions, Next in 6 hours, and Session 4 next in the workpiece header.",
       "sha256": "841ac0c9ad92ce86ec0efa840a66f25981362bea194c2bf857de18660b972d27"
     },
     {

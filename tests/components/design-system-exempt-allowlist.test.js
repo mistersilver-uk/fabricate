@@ -74,9 +74,6 @@ const ALLOWLIST = Object.freeze({
   'src/ui/svelte/apps/journal/iterative/CounterSection.svelte': {
     '<script': 1,
   },
-  'src/ui/svelte/apps/journal/iterative/SessionSupplyStatus.svelte': {
-    '<script': 1,
-  },
   'src/ui/svelte/apps/journal/iterative/StartedSentence.svelte': {
     '<script': 1,
   },

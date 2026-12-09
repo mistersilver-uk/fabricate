@@ -41,6 +41,11 @@ export const LAB_SUPPLY_STATES = Object.freeze({
     entry: entryOf(3, 2),
   },
   supplyEmpty: { library: policyOf({ ...BOTH, mode: 'gm', start: 0 }), entry: entryOf(0) },
+  // Game time only, no bank, none left, so the empty pool still names the next one six hours away.
+  supplyDrained: {
+    library: policyOf({ ...BOTH, mode: 'time', bankLimited: false }),
+    entry: entryOf(0, 2),
+  },
   supplyFull: { library: policyOf({ ...BOTH, mode: 'time' }), entry: entryOf(5) },
   supplyUnlimited: { library: policyOf({ ...BOTH, mode: 'none' }), entry: null },
   // Kept as authored: no mode the build reads, so every count is unavailable.

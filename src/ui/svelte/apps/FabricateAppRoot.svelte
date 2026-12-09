@@ -30,13 +30,12 @@
   import CraftingView from './crafting/CraftingView.svelte';
   import AlchemyView from './alchemy/AlchemyView.svelte';
   import JournalView from './journal/JournalView.svelte';
+  import JournalTopBarChips from './journal/JournalTopBarChips.svelte';
   import InventoryView from './inventory/InventoryView.svelte';
   import ActorSelectTopBar from './ActorSelectTopBar.svelte';
   import PlayerExtensionHost from './PlayerExtensionHost.svelte';
   import NavSidebar from '../components/NavSidebar.svelte';
   import Notice from '../components/Notice.svelte';
-  import WorldClockChip from '../components/WorldClockChip.svelte';
-  import { worldClockLabel } from '../../presenters/worldTimeLabel.js';
   import { buildPlayerNavTabs, parseRouteKey } from '../../playerNavModel.js';
   import {
     DOMAIN_CONSUMERS,
@@ -93,12 +92,6 @@
   // The Journal nav entry carries a live active-run count badge fed by the shared
   // journal store's reactive `navCount` rune getter.
   const journalNavCount = $derived(Number(services?.journal?.navCount ?? 0));
-  const journalWorldClock = $derived(
-    worldClockLabel(
-      services?.getWorldTimeComponents?.(Number(services?.journal?.worldTime ?? 0)) ?? null,
-      { localize }
-    )
-  );
   // ONE derivation, three callers: this rail, the application host that owns the active tab,
   // and the View Lab's mount harness all read `playerNavModel.js` rather than each computing
   // its own answer. Its projection is an explicit allowlist, never a spread, so a field Core
@@ -513,14 +506,7 @@
         {activeCanvasTool}
         sharedSurface={activeTab === 'journal'}
       />
-      {#if activeTab === 'journal' && journalWorldClock}
-        <div class="fabricate-app-journal-clock">
-          <WorldClockChip
-            label={localize('FABRICATE.App.Journal.WorldClock.Label')}
-            value={journalWorldClock}
-          />
-        </div>
-      {/if}
+      {#if activeTab === 'journal'}<JournalTopBarChips {services} />{/if}
     </div>
 
     <!-- A `div`, not the `section` this used to be. Naming the panel is what makes it a
@@ -625,7 +611,7 @@
 
   .fabricate-app-topbar.has-journal-clock {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: auto minmax(0, 1fr);
     align-items: center;
     background: var(--fab-bg-1);
     border-bottom: 1px solid var(--fab-border);
@@ -633,10 +619,6 @@
 
   .fabricate-app-topbar.has-journal-clock :global(.fabricate-app-actor-bar) {
     border-bottom: 0;
-  }
-
-  .fabricate-app-journal-clock {
-    margin-right: var(--fab-space-4);
   }
 
   .fabricate-app-content {

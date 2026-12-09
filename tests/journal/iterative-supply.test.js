@@ -1,5 +1,5 @@
 /**
- * What a character's Session Supply reads in the Journal: the pool chip's rows,
+ * What a character's Session Supply reads in the Journal: the top bar's sessions chips,
  * a card's note when no session is left, the actions caption and the run badges, over the lab's
  * `supply*` states, each read at a world time so a tick recomputes it with no actor write.
  */
@@ -7,180 +7,202 @@ import assert from 'node:assert/strict';
 import { before, describe, test } from 'node:test';
 
 import {
+  actorSupplies,
+  sessionChips,
   supplyCaption,
-  supplyRows,
   readyCards,
   readyStatus,
   supplyViewOf,
+  timeLeftText,
   withSupply,
 } from '../../src/ui/presenters/iterative/iterativeSupply.js';
 import { runAttentionPresentation } from '../../src/ui/svelte/apps/journal/journalRunStatus.js';
 import {
   WORKPIECE_NOW as NOW,
-  WORKPIECE_ACTOR,
-  WORKPIECE_PLAYER,
   installWorkpieceEnv,
-  workpieceActor,
-  workpieceContent,
-  workpieceListing,
+  supplyListing as listingOf,
   workpieceLocalize as localize,
 } from '../helpers/iterativeJournalListing.js';
-import { makeGetFlag, seedFabricateFlag } from '../view-lab/world/labFlags.js';
-import { seedIterativeWorkpieces } from '../view-lab/world/labIterativeRuns.js';
-import { seedSupplyEntries } from '../view-lab/world/labIterativeSupply.js';
+import { GLASSWORKS } from '../view-lab/world/labIterativeSupply.js';
 
 before(installWorkpieceEnv);
 
 const HOUR = 3600;
 const IRONWORKS = 'lab-ironworks';
 
-/** A character holding the entry the lab `iterative` state names, or `entry`, read by `getFlag`. */
-function actorFor(iterative, entry = null) {
-  const actor = workpieceActor();
-  seedSupplyEntries([actor], iterative);
-  if (entry) seedFabricateFlag(actor, ['fabricate', 'sessionSupply'], { [IRONWORKS]: entry });
-  actor.getFlag = makeGetFlag(actor);
-  return actor;
-}
-
-/** The Journal's listing of a `state` scenario's runs over the lab's `iterative` supply state. */
-function listingOf(state, iterative, { entry = null, now = NOW, edit = () => {} } = {}) {
-  const actor = actorFor(iterative, entry);
-  const { content } = workpieceContent(iterative);
-  const containers = seedIterativeWorkpieces(
-    {
-      actorUuid: WORKPIECE_ACTOR.uuid,
-      userId: WORKPIECE_PLAYER.id,
-      systems: content.systems,
-      recipes: content.recipes,
-    },
-    state
-  );
-  const active = Object.values(containers.craftingRuns.active);
-  edit(active);
-  return { actor, listing: workpieceListing({ active, iterative, actor, now }) };
-}
-
 const runOf = (listing, id) => listing.activeRuns.find((run) => run.id === id);
-const rowsOf = (listing, now = NOW) => supplyRows(listing.activeRuns, now, localize);
+const chipsOf = (listing, now = NOW) => sessionChips(listing.sessionSupplies, now, localize);
 const hammerOf = (run) => run.iterative.cards.find((card) => card.actionId === 'hammer');
 
-describe('the pool chip, state by state', () => {
+describe('the sessions chip, state by state', () => {
   const CASES = [
     {
       state: 'supply',
-      tone: 'accent',
-      sub: 'next',
+      tone: 'info',
       bank: 5,
-      title: '3 sessions to spend',
-      text: 'Next in 6 hours of game time · banks up to 5. Your GM can also grant more.',
+      label: '3/5 Crafting Sessions',
+      value: 'Next in 6 hours',
     },
     {
       state: 'supplyUncapped',
-      tone: 'accent',
-      sub: 'next',
+      tone: 'info',
       bank: null,
-      title: '3 sessions to spend',
-      text: 'Next in 6 hours of game time.',
+      label: '3 Crafting Sessions',
+      value: 'Next in 6 hours',
     },
-    {
-      state: 'supplyEmpty',
-      tone: 'warning',
-      sub: 'granted',
-      bank: null,
-      title: 'No sessions to spend',
-      text: 'Your GM grants more.',
-    },
-    {
-      state: 'supplyFull',
-      tone: 'accent',
-      sub: 'full',
-      bank: 5,
-      title: '5 sessions to spend',
-      text: 'Banked to the limit of 5. Complete one to keep building.',
-    },
+    { state: 'supplyEmpty', tone: 'warning', bank: null, label: '0 Crafting Sessions', value: '' },
+    { state: 'supplyFull', tone: 'info', bank: 5, label: '5/5 Crafting Sessions', value: '' },
     {
       state: 'supplyInvalid',
       tone: 'warning',
-      sub: 'unreadable',
       bank: null,
-      title: 'Sessions can’t be counted',
-      text: 'Ask your GM to review this system’s Sessions settings.',
+      label: 'Sessions can’t be counted',
+      value: '',
     },
   ];
   for (const { state, ...expected } of CASES) {
-    test(`${state} reads ${expected.title}`, () => {
+    test(`${state} reads ${expected.label}`, () => {
       const { listing } = listingOf('iterative-list', state);
-      const rows = rowsOf(listing);
-      assert.equal(rows.length, 1, 'one chip for the one system');
-      assert.deepEqual(
-        { ...rows[0], systemId: undefined, named: undefined },
-        { ...expected, systemId: undefined, named: undefined }
-      );
-      assert.equal(rows[0].systemId, IRONWORKS);
-      assert.equal(rows[0].named, false);
+      const chips = chipsOf(listing);
+      assert.equal(chips.length, 1, 'one chip for the one system');
+      assert.deepEqual(chips[0], { systemId: IRONWORKS, named: false, ...expected });
     });
   }
 
-  test('an unlimited system has no supply to state, so it draws no row', () => {
+  test('an unlimited system has no supply to state, so it draws no chip', () => {
     const { listing } = listingOf('iterative-list', 'supplyUnlimited');
     assert.ok(listing.activeRuns.length > 0, 'NON-VACUITY: the system holds active runs');
-    assert.deepEqual(rowsOf(listing), []);
+    assert.deepEqual(chipsOf(listing), []);
   });
 
   test('a limited system beside an unlimited one is the only chip, and unnamed', () => {
-    const unlimited = listingOf('iterative-list', 'supplyUnlimited').listing.activeRuns;
-    const glassworks = listingOf('iterative-list', 'supplyTwoSystems').listing.activeRuns.filter(
-      (run) => run.iterative?.supply?.systemId === 'lab-glassworks'
-    );
-    assert.ok(unlimited.length > 0 && glassworks.length > 0, 'NON-VACUITY: both systems hold runs');
-    const rows = supplyRows([...unlimited, ...glassworks], NOW, localize);
+    const unlimited = listingOf('iterative-list', 'supplyUnlimited').listing.sessionSupplies;
+    const glassworks = listingOf(
+      'iterative-list',
+      'supplyTwoSystems'
+    ).listing.sessionSupplies.filter((supply) => supply.systemId === GLASSWORKS);
+    assert.ok(unlimited.length > 0 && glassworks.length > 0, 'NON-VACUITY: both systems read');
+    const chips = sessionChips([...unlimited, ...glassworks], NOW, localize);
     assert.deepEqual(
-      rows.map((row) => [row.systemId, row.named, row.title]),
-      [['lab-glassworks', false, '1 session to spend']]
+      chips.map((chip) => [chip.systemId, chip.named, chip.label]),
+      [[GLASSWORKS, false, '1 Crafting Session']]
     );
   });
 
-  test('one session reads in the singular', () => {
-    const { listing } = listingOf('iterative-list', 'supply', {
-      entry: { available: 1, accruedThrough: NOW },
+  test('one session reads in the singular only when no bank limit is shown', () => {
+    const one = { entry: { available: 1, accruedThrough: NOW } };
+    assert.equal(
+      chipsOf(listingOf('iterative-list', 'supplyUncapped', one).listing)[0].label,
+      '1 Crafting Session'
+    );
+    assert.equal(
+      chipsOf(listingOf('iterative-list', 'supply', one).listing)[0].label,
+      '1/5 Crafting Sessions'
+    );
+  });
+
+  test('a bank under GM grants alone is no limit the count shows, and no next session is coming', () => {
+    const { listing } = listingOf('iterative-list', 'supplyEmpty', {
+      entry: { available: 2, accruedThrough: NOW },
     });
-    assert.equal(rowsOf(listing)[0].title, '1 session to spend');
+    assert.deepEqual(
+      [chipsOf(listing)[0].label, chipsOf(listing)[0].value, chipsOf(listing)[0].bank],
+      ['2 Crafting Sessions', '', null]
+    );
   });
 
   test('two systems each get a chip, named only because two show', () => {
     const { listing } = listingOf('iterative-list', 'supplyTwoSystems');
-    const rows = rowsOf(listing);
     assert.deepEqual(
-      rows.map((row) => [row.systemId, row.named, row.title]),
+      chipsOf(listing).map((chip) => [chip.systemId, chip.named, chip.label, chip.value]),
       [
-        [IRONWORKS, true, 'Ironworks · 3 sessions to spend'],
-        ['lab-glassworks', true, 'Glassworks · 1 session to spend'],
+        [IRONWORKS, true, 'Ironworks · 3/5 Crafting Sessions', 'Next in 6 hours'],
+        [GLASSWORKS, true, 'Glassworks · 1 Crafting Session', 'Next in 18 hours'],
       ]
     );
-    assert.match(rows[1].text, /^Next in 18 hours of game time\./, 'its own policy');
   });
 
-  test('rows come from the unfiltered active runs, one per system however many runs', () => {
+  test('one chip per iterative system, however many runs it holds, or none', () => {
     const { listing } = listingOf('iterative-list', 'supply');
     assert.ok(listing.activeRuns.length > 1, 'several runs of the system');
-    assert.equal(rowsOf(listing).length, 1);
-    assert.equal(supplyRows([], NOW, localize).length, 0, 'no run, no chip');
+    assert.equal(chipsOf(listing).length, 1);
+    const idle = listingOf('iterative-list', 'supply', {
+      edit: (active) => {
+        active.length = 0;
+      },
+    });
+    assert.equal(idle.listing.activeRuns.length, 0, 'NON-VACUITY: no active workpiece');
+    assert.equal(chipsOf(idle.listing)[0].label, '3/5 Crafting Sessions');
+    assert.equal(sessionChips([], NOW, localize).length, 0, 'no iterative system, no chip');
   });
 
   test('a world-time tick recomputes the chip with no actor write', () => {
     const { actor, listing } = listingOf('iterative-list', 'supply');
     const before = JSON.stringify(actor.flags);
-    assert.equal(rowsOf(listing, NOW)[0].title, '3 sessions to spend');
-    assert.equal(rowsOf(listing, NOW + 6 * HOUR)[0].title, '4 sessions to spend');
-    assert.equal(rowsOf(listing, NOW + 6 * HOUR)[0].sub, 'next');
+    assert.equal(chipsOf(listing, NOW)[0].label, '3/5 Crafting Sessions');
+    const later = chipsOf(listing, NOW + 6 * HOUR)[0];
+    assert.deepEqual([later.label, later.value], ['4/5 Crafting Sessions', 'Next in 8 hours']);
+    assert.equal(chipsOf(listing, NOW + 5 * HOUR + 59 * 60)[0].value, 'Next in 1 minute');
     assert.equal(JSON.stringify(actor.flags), before, 'nothing was written');
   });
 
-  test('the bank stops a tick at its limit', () => {
+  test('the bank stops a tick at its limit, and a full bank names no next session', () => {
     const { listing } = listingOf('iterative-list', 'supply');
-    const later = rowsOf(listing, NOW + 100 * HOUR)[0];
-    assert.deepEqual([later.title, later.sub], ['5 sessions to spend', 'full']);
+    const later = chipsOf(listing, NOW + 100 * HOUR)[0];
+    assert.deepEqual([later.label, later.value, later.tone], ['5/5 Crafting Sessions', '', 'info']);
+  });
+});
+
+describe('actorSupplies, the character’s supply per iterative system', () => {
+  const iron = { id: 'iron', name: 'Iron', resolutionMode: 'iterative', iterative: {} };
+  const read = (systems, actor = { flags: {} }) =>
+    actorSupplies({ actor, systems, toSeconds: () => 8 * HOUR }).map((supply) => supply.systemId);
+
+  test('reads each enabled iterative-mode system in order, and no other', () => {
+    const glass = { ...iron, id: 'glass' };
+    const simple = { ...iron, id: 'simple', resolutionMode: 'simple' };
+    const off = { ...iron, id: 'off', enabled: false };
+    assert.deepEqual(read([iron, simple, off, glass]), ['iron', 'glass']);
+  });
+
+  test('reads nothing with no actor or no system', () => {
+    assert.deepEqual(read([iron], null), []);
+    assert.deepEqual(read(undefined), []);
+  });
+});
+
+describe('timeLeftText, to the nearest whole unit the span’s size picks', () => {
+  const MINUTE = 60;
+  const DAY = 24 * HOUR;
+  const CASES = [
+    [1, '1 second'],
+    [0.2, '1 second'],
+    [45, '45 seconds'],
+    [59, '59 seconds'],
+    [59.5, '1 minute'],
+    [90, '2 minutes'],
+    [59 * MINUTE + 29, '59 minutes'],
+    [59 * MINUTE + 30, '1 hour'],
+    [HOUR, '1 hour'],
+    [90 * MINUTE, '2 hours'],
+    [22 * HOUR + 29 * MINUTE, '22 hours'],
+    [23 * HOUR, '23 hours'],
+    [23 * HOUR + 1, '1 day'],
+    [DAY, '1 day'],
+    [36 * HOUR - 1, '1 day'],
+    [36 * HOUR, '2 days'],
+    [100 * HOUR, '4 days'],
+  ];
+  for (const [seconds, text] of CASES) {
+    test(`${seconds}s reads "${text}"`, () => {
+      assert.equal(timeLeftText(seconds, localize), text);
+    });
+  }
+
+  test('a day is the calendar’s own when one is given', () => {
+    assert.equal(timeLeftText(10 * HOUR, localize, 10 * HOUR), '1 day');
+    assert.equal(timeLeftText(9 * HOUR, localize, 10 * HOUR), '9 hours');
+    assert.equal(timeLeftText(9 * HOUR + 1, localize, 10 * HOUR), '1 day');
   });
 });
 

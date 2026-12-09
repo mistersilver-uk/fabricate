@@ -1,8 +1,8 @@
 /**
  * What a character's Session Supply reads in the Journal (`ui-journal-app`): the supply a run
- * carries, the pool chip's rows per system, a card's note when no session is left, and the actions
- * caption. Everything is a function of the run's own supply and the journal's world time, so a
- * tick recomputes it with no actor write. Pure: `localize` is injected.
+ * carries and the character's per iterative system, the top bar's sessions chips, a card's note
+ * when no session is left, and the actions caption. Everything is a function of a supply and the
+ * journal's world time, so a tick recomputes it with no actor write. Pure: `localize` is injected.
  */
 import {
   actorSupplyRead,
@@ -12,21 +12,12 @@ import {
 import { arrayOrEmpty } from '../../../utils/scalars.js';
 
 const K = Object.freeze({
-  titleNone: 'FABRICATE.App.Journal.Iterative.Supply.TitleNone',
-  titleOne: 'FABRICATE.App.Journal.Iterative.Supply.TitleOne',
-  titleMany: 'FABRICATE.App.Journal.Iterative.Supply.TitleMany',
-  titleUnreadable: 'FABRICATE.App.Journal.Iterative.Supply.TitleUnreadable',
+  countOne: 'FABRICATE.App.Journal.Iterative.Supply.CountOne',
+  countMany: 'FABRICATE.App.Journal.Iterative.Supply.CountMany',
+  countBanked: 'FABRICATE.App.Journal.Iterative.Supply.CountBanked',
+  unreadable: 'FABRICATE.App.Journal.Iterative.Supply.Unreadable',
   named: 'FABRICATE.App.Journal.Iterative.Supply.Named',
-  subFull: 'FABRICATE.App.Journal.Iterative.Supply.SubFull',
-  subNext: 'FABRICATE.App.Journal.Iterative.Supply.SubNext',
-  subNextUnbanked: 'FABRICATE.App.Journal.Iterative.Supply.SubNextUnbanked',
-  subUnreadable: 'FABRICATE.App.Journal.Iterative.Supply.SubUnreadable',
-  grantsBoth: 'FABRICATE.App.Journal.Iterative.Supply.GrantsBoth',
-  grantsGm: 'FABRICATE.App.Journal.Iterative.Supply.GrantsGm',
-  hourOne: 'FABRICATE.App.Journal.Iterative.Supply.HourOne',
-  hourMany: 'FABRICATE.App.Journal.Iterative.Supply.HourMany',
-  dayOne: 'FABRICATE.App.Journal.Iterative.Supply.DayOne',
-  dayMany: 'FABRICATE.App.Journal.Iterative.Supply.DayMany',
+  nextIn: 'FABRICATE.App.Journal.Iterative.Supply.NextIn',
   noSessions: 'FABRICATE.App.Journal.Iterative.Card.NoSessions',
   unavailable: 'FABRICATE.App.Journal.Iterative.Card.SupplyUnavailable',
   captionOne: 'FABRICATE.App.Journal.Iterative.Workpiece.CaptionLimitedOne',
@@ -34,6 +25,27 @@ const K = Object.freeze({
   captionEmpty: 'FABRICATE.App.Journal.Iterative.Workpiece.CaptionEmpty',
 });
 
+/** Each span unit's singular and plural keys. */
+const SPAN = Object.freeze({
+  day: [
+    'FABRICATE.App.Journal.Iterative.Supply.DayOne',
+    'FABRICATE.App.Journal.Iterative.Supply.DayMany',
+  ],
+  hour: [
+    'FABRICATE.App.Journal.Iterative.Supply.HourOne',
+    'FABRICATE.App.Journal.Iterative.Supply.HourMany',
+  ],
+  minute: [
+    'FABRICATE.App.Journal.Iterative.Supply.MinuteOne',
+    'FABRICATE.App.Journal.Iterative.Supply.MinuteMany',
+  ],
+  second: [
+    'FABRICATE.App.Journal.Iterative.Supply.SecondOne',
+    'FABRICATE.App.Journal.Iterative.Supply.SecondMany',
+  ],
+});
+
+const MINUTE = 60;
 const HOUR = 3600;
 /** The sources that accrue sessions from game time, the only ones a bank limits. */
 const TIMED = new Set(['time', 'both']);
@@ -45,14 +57,23 @@ const KEEPS_NOTE = new Set(['ended', 'waiting', 'resting']);
 export const supplyViewOf = (supply, now) =>
   supply ? supplyView(supply.entry, supply.policy, now, supply.derived) : null;
 
-/** Whole hours, or whole days once a day is left, rounded up: "3 hours", "1 day". */
+/** `[keys, amount]`: days past a day less an hour, else hours, minutes or seconds. */
+function spanUnit(seconds, dayLength) {
+  if (seconds > dayLength - HOUR) return [SPAN.day, seconds / dayLength];
+  if (seconds >= HOUR - MINUTE / 2) return [SPAN.hour, seconds / HOUR];
+  if (seconds >= MINUTE - 0.5) return [SPAN.minute, seconds / MINUTE];
+  return [SPAN.second, seconds];
+}
+
+/**
+ * A span in the unit its size picks, rounded to the nearest whole one and at least one: "2 days"
+ * past 23 hours of a 24-hour day, "3 hours", "45 minutes", "1 second". A count that rounds up to a
+ * whole larger unit reads in it, so 59 minutes 30 seconds is "1 hour".
+ */
 export function timeLeftText(seconds, localize, dayLength = DAY) {
-  if (seconds >= dayLength) {
-    const days = Math.ceil(seconds / dayLength);
-    return localize(days === 1 ? K.dayOne : K.dayMany, { n: days });
-  }
-  const hours = Math.max(1, Math.ceil(seconds / HOUR));
-  return localize(hours === 1 ? K.hourOne : K.hourMany, { n: hours });
+  const [[one, many], amount] = spanUnit(seconds, dayLength);
+  const n = Math.max(1, Math.round(amount));
+  return localize(n === 1 ? one : many, { n });
 }
 
 /** Whether the system counts no sessions, so there is no supply to state. */
@@ -61,62 +82,41 @@ const isUnlimited = ({ policy }) => policy.readable && policy.mode === 'none';
 /** `empty`: a readable limited supply with none to spend. */
 const isEmpty = (view) => view.limited && view.readable && view.available < 1;
 
-function titleOf(view, localize) {
-  if (!view.readable) return localize(K.titleUnreadable);
-  if (view.available < 1) return localize(K.titleNone);
-  return view.available === 1 ? localize(K.titleOne) : localize(K.titleMany, { n: view.available });
+/** "{n} Crafting Sessions", "{n}/{bank}" under a bank, and the singular only with no bank shown. */
+function countOf(view, bank, localize) {
+  if (!view.readable) return localize(K.unreadable);
+  const n = view.available;
+  if (bank !== null) return localize(K.countBanked, { n, bankLimit: bank });
+  return localize(n === 1 ? K.countOne : K.countMany, { n });
 }
 
-const toneOf = (view) => {
-  if (!view.readable || isEmpty(view)) return 'warning';
-  return 'accent';
-};
-
-/** `{ sub, text }`: the sub-line's kind and its words, with the GM-grant clause the mode adds. */
-function subLine(view, policy, localize) {
-  if (!view.readable) return { sub: 'unreadable', text: localize(K.subUnreadable) };
-  const grant = { both: localize(K.grantsBoth), gm: localize(K.grantsGm) }[policy.mode] ?? '';
-  if (policy.mode === 'gm') return { sub: 'granted', text: grant };
-  const { bankLimit } = view;
-  if (view.bankLimited && view.available >= bankLimit) {
-    return {
-      sub: 'full',
-      text: [localize(K.subFull, { bankLimit }), grant].filter(Boolean).join(' '),
-    };
-  }
-  const seconds = view.nextIn ?? policy.period;
+/** "Next in {span}" while game time will add a session, else `''`: GM grants only, or a full bank. */
+function nextInOf(view, policy, localize) {
+  if (!view.readable || !TIMED.has(policy.mode)) return '';
+  if (view.bankLimited && view.available >= view.bankLimit) return '';
   const dayLength = policy.unit === 'days' ? policy.period / policy.every : DAY;
-  const span = timeLeftText(seconds, localize, dayLength);
-  const next = view.bankLimited
-    ? localize(K.subNext, { span, bankLimit })
-    : localize(K.subNextUnbanked, { span });
-  return { sub: 'next', text: [next, grant].filter(Boolean).join(' ') };
+  const span = timeLeftText(view.nextIn ?? policy.period, localize, dayLength);
+  return localize(K.nextIn, { span });
 }
 
 /**
- * One chip row per system holding one of `activeRuns`' iterative runs, in first-seen order:
- * `{ systemId, tone, title, text, sub, bank, named }`. A system with unlimited sessions has no
- * supply to state and draws none. A title is prefixed with its system's name only when two or more
- * rows show.
+ * One top-bar chip per supply in `supplies` (`supplyOf`'s shape), in their order:
+ * `{ systemId, tone, label, value, bank, named }`. A system with unlimited sessions has no supply to
+ * state and draws none. A label is prefixed with its system's name only when two or more chips show.
  */
-export function supplyRows(activeRuns, now, localize) {
-  const supplies = new Map();
-  for (const run of arrayOrEmpty(activeRuns)) {
-    const supply = run?.iterative?.supply;
-    if (supply && !supplies.has(supply.systemId) && !isUnlimited(supply)) {
-      supplies.set(supply.systemId, supply);
-    }
-  }
-  const named = supplies.size > 1;
-  return [...supplies.values()].map((supply) => {
+export function sessionChips(supplies, now, localize) {
+  const counted = arrayOrEmpty(supplies).filter((supply) => supply && !isUnlimited(supply));
+  const named = counted.length > 1;
+  return counted.map((supply) => {
     const view = supplyViewOf(supply, now);
-    const title = titleOf(view, localize);
+    const bank = view.bankLimited && TIMED.has(supply.policy.mode) ? view.bankLimit : null;
+    const count = countOf(view, bank, localize);
     return {
       systemId: supply.systemId,
-      tone: toneOf(view),
-      title: named ? localize(K.named, { system: supply.systemName, title }) : title,
-      ...subLine(view, supply.policy, localize),
-      bank: view.bankLimited && TIMED.has(supply.policy.mode) ? view.bankLimit : null,
+      tone: !view.readable || isEmpty(view) ? 'warning' : 'info',
+      label: named ? localize(K.named, { system: supply.systemName, title: count }) : count,
+      value: nextInOf(view, supply.policy, localize),
+      bank,
       named,
     };
   });
@@ -185,4 +185,15 @@ export function supplyOf({ systemId, actor, system, toSeconds }) {
     entry: raw,
     derived,
   };
+}
+
+/**
+ * `actor`'s supply (`supplyOf`) per enabled iterative-mode system in `systems`, in their order;
+ * `[]` with no actor. `toSeconds` reads each policy's period.
+ */
+export function actorSupplies({ actor, systems, toSeconds }) {
+  if (!actor) return [];
+  return arrayOrEmpty(systems)
+    .filter((system) => system?.resolutionMode === 'iterative' && system.enabled !== false)
+    .map((system) => supplyOf({ systemId: system.id, actor, system, toSeconds }));
 }

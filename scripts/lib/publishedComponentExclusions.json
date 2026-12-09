@@ -62,7 +62,7 @@
     },
     {
       "path": "src/ui/svelte/components/WorldClockChip.svelte",
-      "reason": "no-consumer: three data props over Chip's private clock presentation, with one Fabricate caller; publishing it later is additive."
+      "reason": "no-consumer: four data props over Chip's private clock presentation, with one Fabricate caller; publishing it later is additive."
     },
     {
       "path": "src/ui/svelte/components/XrefList.svelte",

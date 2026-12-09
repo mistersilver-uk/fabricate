@@ -252,10 +252,12 @@ With refunds on, the cancel prompt of a step that used any material adds that ma
 
 ##### Session Supply and Post-goal Rest
 
-The Active list states, per system holding an active iterative run of the character, how many sessions it has to spend and where more come from, recomputed as world time passes.
-A system whose sessions are not limited has no supply to state, so it draws no notice and is not counted when naming systems.
-It reads the character's whole active list, not the page or the filter, so it stays when a filter leaves the list empty, and names the system only when two or more show.
-Only its title is announced as a status, since its sub-line changes as world time passes.
+The Journal tab's top bar shows, left of the world clock, one Crafting Sessions chip per enabled iterative-mode crafting system for the selected character, whether or not the character holds an active run of it, recomputed as world time passes with no actor write.
+A system whose sessions are not limited has no supply to state, so it draws no chip and is not counted when naming systems; with no such system, or no selected character, only the world clock shows.
+The chip is the WorldClockChip composition with the hourglass glyph, in the info tone, or the warning tone at zero sessions or under an unreadable policy.
+It reads "{n} Crafting Sessions", "1 Crafting Session" for one, "{n}/{bankLimit} Crafting Sessions" when the policy accrues from game time up to a bank, and "Sessions can’t be counted" under an unreadable policy, and names the system only when two or more show.
+Under game-time accrual short of a full bank it ends "Next in {span}": the time to the next session, in days past 23 hours of the day, else hours from an hour, minutes from a minute, or seconds, rounded to the nearest whole unit and at least one, a count that rounds to a whole larger unit reading in it.
+Each chip is a polite status, and the top bar's chips wrap rather than crowd the actor area in a narrow window.
 A run whose supply is empty reads "No sessions"; a resting run reads its rest's name and when it is ready.
 A card that would spend a session reads "No sessions left to spend" and cannot be taken while none are left, or "Sessions can’t be counted" while the policy is unreadable; a free action can.
 A run whose only enabled cards would spend a session reads "In progress", not "Ready", while no sessions are left or the policy is unreadable, and returns to "Ready" as world time refills it; a takeable free action keeps it "Ready".
@@ -263,7 +265,7 @@ The actions caption counts the sessions left, and at none states in a non-blocki
 A resting step's verdict says what it reached, what the rest is, when it is ready and what it will give; its cards read "{rest} until {when}", and it offers no cancel until the rest has passed.
 A rest that has passed but is not yet settled reads "{rest} is over" and offers cancel again, so a player is never held by a settle that waits on the GM’s client.
 A rest's name is shown exactly as authored.
-Where no calendar can name the ready moment, the verdict gives only the time left and a run's row keeps its session count.
+Where no calendar can name the ready moment, the verdict gives only the time left, rounded as the chip's "Next in", and a run's row keeps its session count.
 
 ##### Iterative notice precedence
 

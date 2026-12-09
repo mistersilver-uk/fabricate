@@ -397,7 +397,7 @@ A world with no player characters shows "No player characters in this world." in
 
 Switching to a source without grants discards unsaved rows.
 Leaving the screen with unsaved rows, including a switch to another system, asks whether to save or discard them first.
-See [Journal]({% link player-app/journal.md %}#sessions-to-spend) for how players see the pool.
+See [Journal]({% link player-app/journal.md %}#crafting-sessions) for how players see the pool.
 
 ### Circumstances Card
 
@@ -1085,11 +1085,11 @@ The **Journal** opens the workpiece.
 - The session's [circumstance](#circumstances) in a banner that says what comes next, and its check bonus in each attempt's ledger.
 - **Actions taken**, a table of each action taken, what it paid and changed, and the check it rolled.
 
-When the system limits sessions, a chip in the Journal shows how many a player has left, and a player with none cannot take any action except a free one.
+When the system limits sessions, a chip in the Journal's top bar shows how many Crafting Sessions a player has left, and a player with none cannot take any action except a free one.
 A card reads "No sessions left to spend", and it is available again when a session arrives.
 During a rest after a step's goal, the card reads "{rest} until {when}", and the verdict says sessions can't speed the rest up.
 Cancel returns once the rest has passed.
-See [Journal]({% link player-app/journal.md %}#sessions-to-spend) for what each looks like.
+See [Journal]({% link player-app/journal.md %}#crafting-sessions) for what each looks like.
 
 Choosing an action saves it before anything changes, and the GM's client applies it.
 The result appears above the workpiece, naming the session, the action and the check outcome.

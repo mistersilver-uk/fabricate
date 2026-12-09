@@ -282,6 +282,7 @@ Its one importer is the published-component seam's runtime adapter, through whic
 
 WorldClockChip MUST compose Chip's opt-in `presentation="clock"` around one baseline-aligned line of icon, label and value, centred inside a 28px border-box, 28px minimum height, radius 7, space-2 horizontal padding and gap.
 Its info-family fill, border and ink MUST remain distinct from the single shared player-header surface behind it.
+Its opt-in `tone="warning"` MUST draw the warning family's fill, border and ink, glyph, label and value alike, on the same geometry, and an empty `value` MUST draw no value.
 Other Chip presentations MUST retain their default geometry.
 Chip's `density="list"` MUST explicitly use the rendered library specimen's 1.6 line-height with 9px/600 type, 1px/space-2 padding and stadium radius: 18.4px bordered or 16.4px bare for a single text line.
 The independently specified icon-only list square MUST remain 15px; the default density's line-height MUST remain 1.

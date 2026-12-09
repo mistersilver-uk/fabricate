@@ -4719,9 +4719,10 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         <h5>Svelte API</h5>
         <ul>
           <li class="k-hint"><b>Read from <code>WorldClockChip.svelte</code>&rsquo;s <code>$props()</code>.</b></li>
-          <li><b>value</b> the formatted world time — a pre-localized string</li>
+          <li><b>value</b> the formatted world time — a pre-localized string; empty draws no value</li>
           <li><b>label</b> <span class="req">required</span> — the kicker text</li>
           <li><b>icon</b> Font Awesome classes, default <code>fas fa-clock</code></li>
+          <li><b>tone</b> <code>info</code> (default) or <code>warning</code>: the chip&rsquo;s family, whose ink the glyph, label and value take; the Journal&rsquo;s Crafting Sessions chip reads <code>warning</code> at none left</li>
           <li>No events and no rest spread.
             A surface that needs to advance the clock is a GM surface and uses its own control.</li>
         </ul>

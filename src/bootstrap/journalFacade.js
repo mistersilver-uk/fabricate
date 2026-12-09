@@ -18,6 +18,8 @@ import {
 import { authorityUnavailableRefusal } from '../systems/journalRunCommands.js';
 import { resolvedComponentsFor, resolvedToolsFor } from '../systems/scopedEntityReads.js';
 import { withStationPresence } from '../systems/stationPresence.js';
+import { actorSupplies } from '../ui/presenters/iterative/iterativeSupply.js';
+import { durationToSeconds } from '../ui/presenters/runJournalActions.js';
 import { RunJournalBuilder } from '../ui/presenters/RunJournalBuilder.js';
 import { findById, getDefinitionIndex } from '../utils/definitionIndex.js';
 import { findMatchingComponent, resolveItemEssences } from '../utils/essenceResolver.js';
@@ -268,8 +270,9 @@ export const journalFacade = {
   },
 
   /**
-   * The unified Journal listing, through the same remembered-actor seam as the gathering listing.
-   * An Active Canvas Tool `presentTools` answers stage Tool readiness for this listing only.
+   * The unified Journal listing, through the same remembered-actor seam as the gathering listing,
+   * with `sessionSupplies`, the actor's supply per enabled iterative-mode system. An Active Canvas
+   * Tool `presentTools` answers stage Tool readiness for this listing only.
    */
   listJournalForActor(options = {}) {
     this._requireReady();
@@ -280,6 +283,11 @@ export const journalFacade = {
       recipeManager === this.recipeManager
         ? this._getRunJournalBuilder()
         : createRunJournalBuilder(this, recipeManager, options.presentTools);
-    return builder.buildListing({ actor, viewer: game.user });
+    const sessionSupplies = actorSupplies({
+      actor,
+      systems: this.craftingSystemManager?.getSystems?.(),
+      toSeconds: durationToSeconds,
+    });
+    return { ...builder.buildListing({ actor, viewer: game.user }), sessionSupplies };
   },
 };

@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): the no-workpiece state shares the library's made Spear record with it
 /**
  * The iterative workbench's lab world (issue 3011): the Ironworks `workpiece` library, its three
  * recipes, the runs each `iterative-*` Journal state persists, and the controller that answers the
@@ -680,14 +681,16 @@ function libraryRuns(context) {
     'iw-run-failed',
     { actionId: 'hammer', attemptId: 'iw-fixed-failed', check: HIT }
   );
-  const made = archived(
+  return flags([ready, boundary, rest], [failed, madeSpear(context)]);
+}
+
+const madeSpear = (context) =>
+  archived(
     context,
     (ctx, id) => spear(ctx, id, { values: { finish: 90 }, log: [STOKED] }),
     'iw-run-made',
     { actionId: 'fitHilt', attemptId: 'iw-fixed-made', check: null }
   );
-  return flags([ready, boundary, rest], [failed, made]);
-}
 
 const only = (run) => flags([run]);
 
@@ -906,6 +909,8 @@ export const ITERATIVE_SCENARIOS = Object.freeze({
   'iterative-list': { runId: 'iw-run-longsword', build: libraryRuns },
   'iterative-history': { runId: 'iw-run-failed', build: libraryRuns },
   'iterative-record': { runId: 'iw-run-made', build: libraryRuns },
+  // The Journal with no workpiece begun: only the made Spear's record.
+  'iterative-no-workpiece': { runId: 'iw-run-made', build: (c) => flags([], [madeSpear(c)]) },
   'iterative-resume': {
     runId: 'iw-run-longsword',
     build: (c) => only(longsword(c, 'iw-run-longsword', READY)),

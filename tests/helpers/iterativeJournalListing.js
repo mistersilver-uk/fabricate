@@ -6,8 +6,16 @@
 import { Recipe } from '../../src/models/Recipe.js';
 import { archiveRunTerms } from '../../src/systems/iterative/iterativeStepState.js';
 import { ResolutionModeService } from '../../src/systems/ResolutionModeService.js';
+import { actorSupplies } from '../../src/ui/presenters/iterative/iterativeSupply.js';
+import { durationToSeconds } from '../../src/ui/presenters/runJournalActions.js';
 import { RunJournalBuilder } from '../../src/ui/presenters/RunJournalBuilder.js';
-import { applyAttempt, ITERATIVE_SCENARIOS } from '../view-lab/world/labIterativeRuns.js';
+import { makeGetFlag, seedFabricateFlag } from '../view-lab/world/labFlags.js';
+import {
+  applyAttempt,
+  ITERATIVE_SCENARIOS,
+  seedIterativeWorkpieces,
+} from '../view-lab/world/labIterativeRuns.js';
+import { seedSupplyEntries } from '../view-lab/world/labIterativeSupply.js';
 
 import { installFoundryUtilsEnv } from './foundryEnv.js';
 import { ironworksWorld } from './ironworksWorld.js';
@@ -135,6 +143,44 @@ export function workpieceListing({
     ...reads,
   });
   return builder.buildListing({ actor, viewer });
+}
+
+/**
+ * `{ actor, listing }`: a `scenario`'s active runs over the lab's `iterative` supply state, read
+ * at `now`, the character holding the entry that state names or `entry` for Ironworks;
+ * `edit(active)` changes the persisted runs first. The listing carries `sessionSupplies` as the
+ * Journal facade adds them.
+ */
+export function supplyListing(
+  scenario,
+  iterative,
+  { entry = null, now = WORKPIECE_NOW, edit = () => {} } = {}
+) {
+  const actor = workpieceActor();
+  seedSupplyEntries([actor], iterative);
+  if (entry) seedFabricateFlag(actor, ['fabricate', 'sessionSupply'], { 'lab-ironworks': entry });
+  actor.getFlag = makeGetFlag(actor);
+  const { content } = workpieceContent(iterative);
+  const containers = seedIterativeWorkpieces(
+    {
+      actorUuid: WORKPIECE_ACTOR.uuid,
+      userId: WORKPIECE_PLAYER.id,
+      systems: content.systems,
+      recipes: content.recipes,
+    },
+    scenario
+  );
+  const active = Object.values(containers.craftingRuns.active);
+  edit(active);
+  const sessionSupplies = actorSupplies({
+    actor,
+    systems: content.systems,
+    toSeconds: durationToSeconds,
+  });
+  return {
+    actor,
+    listing: { ...workpieceListing({ active, iterative, actor, now }), sessionSupplies },
+  };
 }
 
 /** The model of a state's selected run, after `mutate(run)` edits the persisted run. */

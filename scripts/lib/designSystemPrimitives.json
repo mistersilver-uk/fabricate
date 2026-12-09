@@ -1335,10 +1335,10 @@
       "path": "src/ui/svelte/components/WorldClockChip.svelte",
       "library": "<WorldClockChip>",
       "evidence": "broad",
-      "callers": ["src/ui/svelte/apps/FabricateAppRoot.svelte"],
+      "callers": ["src/ui/svelte/apps/journal/JournalTopBarChips.svelte"],
       "why": [
-        "The world clock chip, drawn through Chip's opt-in clock presentation, which owns the 28px/r7 box; the chip centres one baseline-aligned line of glyph, label and value.",
-        "ONE independent importer, `src/ui/svelte/apps/FabricateAppRoot.svelte`, is below the two-importer membership bar."
+        "The world clock chip, drawn through Chip's opt-in clock presentation, which owns the 28px/r7 box; the chip centres one baseline-aligned line of glyph, label and value, and the Journal's Crafting Sessions chips are drawn in it too.",
+        "ONE independent importer, `src/ui/svelte/apps/journal/JournalTopBarChips.svelte`, is below the two-importer membership bar."
       ]
     },
     {
