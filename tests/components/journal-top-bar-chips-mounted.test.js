@@ -105,14 +105,19 @@ describe('the Journal top bar', () => {
     supplyInvalid: { tone: 'warning', bank: null, next: false, text: `${SUPPLY}Unreadable` },
   };
   for (const [state, expected] of Object.entries(STATES)) {
-    it(`draws the sessions chip of ${state} as a status, then the clock`, async () => {
+    it(`draws the sessions chip of ${state} with its count as a status, then the clock`, async () => {
       const target = await mount(suppliesOf(state));
       const bar = target.querySelector('.fabricate-app-journal-clock');
       const [sessions, clock] = bar.children;
       assert.ok(clock.matches('[data-world-clock]'), 'the clock is rightmost');
       assert.match(text(clock), /WorldClock\.Label/u);
       assert.equal(chips(target).length, 1, 'one chip for the one system');
-      assert.ok(sessions.matches('[data-iterative-supply="lab-ironworks"][role="status"]'));
+      assert.ok(sessions.matches('[data-iterative-supply="lab-ironworks"]:not([role])'));
+      const status = sessions.querySelector(':scope > .visually-hidden[role="status"]');
+      const announced = status.textContent.trim();
+      assert.ok(announced.length > 0, 'the count is announced');
+      assert.ok(sessions.querySelector('.manager-chip.is-clock').textContent.includes(announced));
+      assert.ok(!/Next/u.test(announced), 'and its Next in reading is not');
       assert.deepEqual(
         [
           sessions.dataset.iterativeSupplyTone,
@@ -189,7 +194,8 @@ describe('the Journal top bar', () => {
     const noCalendar = { calendar: () => null };
     const target = await mount(suppliesOf('supply'), noCalendar);
     assert.equal(chips(target).length, 1);
-    assert.equal(target.querySelectorAll('[data-world-clock]').length, 1, 'only the sessions chip');
+    const row = target.querySelector('.fabricate-app-journal-clock');
+    assert.equal(row.querySelectorAll(':scope > [data-world-clock]').length, 0, 'no world clock');
     harness.remount();
     const empty = await mount([], noCalendar);
     assert.ok(!empty.querySelector('.fabricate-app-journal-clock'), 'no empty row');

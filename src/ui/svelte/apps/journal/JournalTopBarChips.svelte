@@ -34,7 +34,6 @@
     {#each sessions as chip (chip.systemId)}
       <span
         class="fabricate-app-journal-sessions"
-        role="status"
         data-iterative-supply={chip.systemId}
         data-iterative-supply-tone={chip.tone}
         data-iterative-supply-bank={chip.bank ?? undefined}
@@ -47,6 +46,8 @@
           label={chip.label}
           value={chip.value}
         />
+        <!-- The count is announced as it changes; the "Next in" reading is not, as world time passes. -->
+        <span class="visually-hidden" role="status">{chip.label}</span>
       </span>
     {/each}
     {#if clock}

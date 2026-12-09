@@ -257,7 +257,8 @@ A system whose sessions are not limited has no supply to state, so it draws no c
 The chip is the WorldClockChip composition with the hourglass glyph, in the info tone, or the warning tone at zero sessions or under an unreadable policy.
 It reads "{n} Crafting Sessions", "1 Crafting Session" for one, "{n}/{bankLimit} Crafting Sessions" when the policy accrues from game time up to a bank, and "Sessions can’t be counted" under an unreadable policy, and names the system only when two or more show.
 Under game-time accrual short of a full bank it ends "Next in {span}": the time to the next session, in days past 23 hours of the day, else hours from an hour, minutes from a minute, or seconds, rounded to the nearest whole unit and at least one, a count that rounds to a whole larger unit reading in it.
-Each chip is a polite status, and the top bar's chips wrap rather than crowd the actor area in a narrow window.
+Each chip's count is a polite status, and its "Next in" reading is not announced as world time passes.
+The top bar's chips wrap rather than crowd the actor area in a narrow window.
 A run whose supply is empty reads "No sessions"; a resting run reads its rest's name and when it is ready.
 A card that would spend a session reads "No sessions left to spend" and cannot be taken while none are left, or "Sessions can’t be counted" while the policy is unreadable; a free action can.
 A run whose only enabled cards would spend a session reads "In progress", not "Ready", while no sessions are left or the policy is unreadable, and returns to "Ready" as world time refills it; a takeable free action keeps it "Ready".
