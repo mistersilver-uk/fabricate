@@ -28,7 +28,7 @@ The GM sets the system up below, and players brew from the **Alchemy** tab of th
    An alchemy recipe has no steps.
    See [Ingredient Matching]({% link crafting/recipes/index.md %}#ingredient-matching) for how to add each kind of ingredient.
 4. Enable each recipe, because a disabled recipe is never matched.
-   A system appears on the **Alchemy** tab only while its **Status** switch is on and it has at least one recipe.
+   A system appears on the **Alchemy** tab only while its **Status** switch is on and it has at least one enabled recipe.
 5. Choose how a matched brew is resolved, under [Choose how a brew is resolved](#choose-how-a-brew-is-resolved).
 6. Choose how recipes are revealed, under [Reveal recipes to players](#reveal-recipes-to-players).
 
