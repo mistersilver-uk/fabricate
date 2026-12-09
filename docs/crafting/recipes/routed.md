@@ -106,6 +106,7 @@ In this mode a failure tier produces a result only when you assign a result set 
 **Decided per recipe** and **Always** therefore behave the same here, because each recipe decides by assigning a result set or leaving the tier empty.
 The **Award results on a failed check** toggle on the Results tab is not part of this mode.
 A failure tier with no result set produces nothing.
+While failed checks may produce a result, the **Validation** tab still warns about such a tier, and you can ignore the warning when producing nothing is what you want.
 The system's failure policy still decides what the failed attempt consumes, as [What a failure costs]({% link checks/crafting.md %}#what-a-failure-costs) describes.
 
 Under **Never**, a failure tier is not offered for assignment, and an assignment you made earlier stays saved but stops routing.
@@ -149,13 +150,14 @@ A roll on the chosen tier or higher produces its result as usual.
 This lets an easy recipe leave the override off while a demanding one requires a higher tier.
 The setting does nothing on relative checks or in Routed by ingredients mode, so the control is hidden there.
 A check trigger that forces a failure skips the minimum and lands on the lowest-ranked failure tier.
-So when a recipe sets a minimum, the result set of a failure tier is awarded only on such a forced failure.
+So when a recipe sets a minimum, only that lowest-ranked failure tier's result set can be awarded, and only on such a forced failure.
 
 ### What players see
 
 The player's recipe lists every outcome the roll can land in, success and failure tiers labelled as such, with what each one awards.
 A tier that awards nothing reads **No award**, and tiers that award the same results appear together as one row.
-After a successful roll, the tier it reached is marked **Your roll**, and a failed roll marks no tier.
+After a successful roll, the tier it reached is marked **Your roll**.
+A failed roll marks no tier.
 
 {% include screenshot.html case="player-crafting-routed-by-check" caption="The same recipe as a player sees it, listing the outcomes the roll can land in." %}
 
@@ -201,12 +203,15 @@ A result set reached by default raises nothing.
 
 In Routed by check, the warnings apply to a recipe with more than one result set, or with a result set that lists a tier.
 
-- A result set that lists no outcome tier will never be produced, so a roll that succeeds can silently make nothing.
+- A result set that lists no outcome tier the check currently offers will never be produced, so a roll that succeeds can silently make nothing.
+  Under **Never**, a result set listed only on a failure tier counts as listing none.
   Assign it to a tier.
 - An outcome tier that no result set lists produces nothing.
   Add a result set for it, or remove the tier from the check.
 
-Both warnings look for explicit assignments, so a recipe that routes purely by name raises them even though it works.
+Both warnings look only for tiers you have assigned, so a recipe with several result sets that routes purely by name raises them even though it works.
+To clear them, assign every success tier to its result set.
+Choosing the result set a row already reaches by default from its dropdown on the **Routing** card does this for that row in one step.
 The tier warning also covers a failure tier while failed checks may produce a result.
 A recipe with a single result set that lists no tier raises neither warning.
 The same warnings appear on the **Validation** tab of **System Overview**.
@@ -219,7 +224,7 @@ Open the affected recipes and assign those result sets to a current tier.
 
 ## When you switch between routed modes
 
-Switching modes never deletes a recipe that fits a routed mode.
+Switching between the two routed modes never deletes a recipe.
 Routing data that no longer fits the new mode is kept and flagged in **System Overview** for you to re-author, and it is never silently mis-routed.
 
 When you switch from Routed by ingredients to Routed by check, Fabricate copies the check's roll formula and its difficulty settings into the routed check on **Checks › Crafting**.
