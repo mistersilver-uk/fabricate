@@ -354,7 +354,7 @@ With refunds on, the cancel confirmation of a step that used a material adds "Ma
 Each action a character completes uses one session, on any workpiece in the system.
 A free action does not.
 Open **Crafting** > **Sessions** to set where characters get sessions, what changes between sessions, the circumstance each session is worked in and the statuses and adjustments that actions share.
-The **Session supply**, **Circumstances**, **Every session**, **Statuses**, **Adjustments** and **Recipe values** cards save each change as you make it, so the screen has no header buttons.
+The **Session supply**, **Circumstances**, **Every session**, **Statuses** and **Recipe values** cards save each change as you make it, so the screen has no header buttons.
 
 - **Session supply** is **No limit**, **Game time**, **GM grants** or **Both**.
   With **No limit**, characters can complete as many sessions as they like.
@@ -437,6 +437,7 @@ The list is always open, and each effect shows its own **Only when** rules.
   Leave it empty to apply the effect after every session.
   Choose whether **All must hold** or **Any one** is enough.
 - **Description** is shown to players, for example "The piece cools between sessions."
+  It sits at the top of the effect, on the same line as its number.
 - Remove an effect with its remove button.
   It is removed at once, with no confirmation.
 

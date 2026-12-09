@@ -174,6 +174,9 @@ const ALLOWLIST = Object.freeze({
     '<SortableList': 1,
     '<Button': 1,
   },
+  'src/ui/svelte/apps/manager/iterative/EverySessionRowLine.svelte': {
+    '<script': 1,
+  },
   'src/ui/svelte/apps/manager/iterative/LibraryNameField.svelte': {
     '<script': 1,
   },

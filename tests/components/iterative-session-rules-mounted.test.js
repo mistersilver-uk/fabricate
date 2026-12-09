@@ -367,6 +367,23 @@ describe('the Sessions screen: Every session and Statuses', () => {
       assert.ok(!selectOptionValues(target, source).includes('circumstance'));
     });
 
+    it('puts the description in the header line beside the number, above the effect', async () => {
+      await open();
+      const row = $(EFFECT('cool'));
+      const description = row.querySelector('[data-iterative-every-session-description]');
+      const effect = row.querySelector('[data-iterative-every-session-body]');
+      assert.ok(Boolean(description));
+      assert.ok(!effect.contains(description), 'it is not in the body');
+      assert.ok(
+        description.compareDocumentPosition(effect) & Node.DOCUMENT_POSITION_FOLLOWING,
+        'it comes first'
+      );
+      assert.equal(
+        description.closest('label').querySelector('span').textContent.trim(),
+        'Description'
+      );
+    });
+
     it('writes the description', async () => {
       await open();
       await change(

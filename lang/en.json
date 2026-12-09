@@ -9750,7 +9750,7 @@
             "Empty": "Nothing happens between sessions. Counters change only through actions.",
             "Add": "Add every-session effect",
             "Deleted": "{name} deleted.",
-            "Description": "Description · shown to players",
+            "Description": "Description",
             "DescriptionPlaceholder": "What players see, such as “The piece cools between sessions.”"
           },
           "Sessions": {

@@ -29,6 +29,7 @@
 
   import { labelled } from './counterRuleSources.js';
   import EverySessionBody from './EverySessionBody.svelte';
+  import EverySessionRowLine from './EverySessionRowLine.svelte';
   import { everySessionName } from './everySessionName.js';
   import LibraryListCard from './LibraryListCard.svelte';
   import { ruleCircumstances } from './ruleCircumstances.js';
@@ -59,6 +60,9 @@
     'FABRICATE.Admin.Manager.Iterative.EverySession.Lede',
     'Applied in order after each session.'
   )}{/snippet}
+{#snippet row(entry)}
+  <EverySessionRowLine {entry} {text} onUpdate={(patch) => onUpdate(entry.id, patch)} />
+{/snippet}
 {#snippet body(entry)}
   <EverySessionBody
     {entry}
@@ -92,6 +96,7 @@
     'FABRICATE.Admin.Manager.Iterative.EverySession.Empty',
     'Nothing happens between sessions. Counters change only through actions.'
   )}
+  {row}
   {body}
   adderLabel={text(
     'FABRICATE.Admin.Manager.Iterative.EverySession.Add',
