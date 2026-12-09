@@ -24,8 +24,8 @@ Then require it on a recipe.
 3. Select the crafting system, choose **Tool Rules**, set the filter to **All world tools**, and choose **Add to system** on the Tool.
 4. Choose **Edit rules** and open **Breakage**.
 5. Check that the **Breakage mode** at the top of **Tool Rules** is **Tool-specific**, or **World default** while the world default is **Tool-specific**.
-6. On the **How this Tool breaks** card, turn on **Override the world default for this system**, choose **Limited uses**, and set **Uses per copy**.
-7. On the **When it breaks** card, turn on the override and choose **Destroy the item**, **Mark as broken** or **Replace with component**.
+6. On the **How this Tool breaks** card, turn on its override switch if the card is marked **Inheriting**, choose **Limited uses**, and set **Uses per copy**.
+7. On the **When it breaks** card, turn on its override switch if it is marked **Inheriting**, and choose **Destroy the item**, **Mark as broken** or **Replace with component**.
 8. For **Replace with component**, choose the **Replacement component** the Tool leaves behind.
 9. Open **Validation**, clear any issue, and choose **Save rules**.
 10. Open the recipe from **Recipes**, go to its **Tools** tab, and choose **Add global tool** to require the Tool for the whole recipe.

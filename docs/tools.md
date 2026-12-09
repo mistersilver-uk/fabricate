@@ -16,7 +16,11 @@ Only a GM can set Tools up, in the Crafting System Manager.
 ## What the world shares and what each system decides
 
 Each Tool has one record in the world, in the **Tools Catalogue**.
-It holds the linked Item, which supplies the Tool's name, art and description, and a set of defaults for how the Tool breaks, what happens when it breaks, who may use it and what bonus it gives.
+It holds the linked Item and a set of defaults for how the Tool breaks, what happens when it breaks, who may use it and what bonus it gives.
+The Tool takes its name, art and description from the Item when you link it, and recipes, gathering tasks and Tool Rules show that copy.
+Renaming the Item later does not change it.
+The Tool's catalogue page shows the Item's current details.
+To refresh the copy, drop the Item again on the Tool's linked Item card.
 A crafting system that adds the Tool follows those defaults until it overrides one.
 Each system also decides for itself whether the Tool is enabled and what name it shows.
 
@@ -52,7 +56,8 @@ Turn a Tool off in this system with its row's switch.
 
 Choose **Edit rules** to change how the Tool behaves in this system.
 The editor has **Breakage**, **Requirements** and **Validation** tabs.
-Each section on them follows the world Tool until you turn on **Override the world default for this system**, and then it is this system's own and no other system changes.
+Each section on them follows the world Tool and is marked **Inheriting**.
+Turn on the switch beside its **World default** line and the mark changes to **Overridden**, and then the section is this system's own and no other system changes.
 The **Breakage** tab also holds **Enabled in** this system and an optional name for the Tool in this system.
 Choose **Save rules** when you are done.
 The **World Tool** button opens the Tool's catalogue page, which is the only place to change its Item.
@@ -63,13 +68,16 @@ Each issue's **View** button takes you to the part of the editor it concerns.
 To stop using a Tool in one crafting system, choose **Remove from system** at the foot of the **Breakage** tab, then **Confirm?**.
 That removes this system's rules for the Tool and its overrides.
 The world Tool and every other system are untouched.
+Recipes and gathering tasks in this system that named the Tool are not changed.
+See [Delete a Tool](#delete-a-tool) for what they do without it.
 
 ## Tool breakage source
 
 Each crafting system decides what makes a required Tool break.
 Set it with the **Breakage mode** control at the top of **Tool Rules**.
 Other pages call this setting the Tool breakage source.
-**World default** follows the **World breakage default** at the top of the Tools Catalogue, which is **Tool-specific** until you change it.
+The control offers **World default**, **Tool-specific** and **Check-driven**.
+**World default** follows the **World breakage default**, which you set with the control at the top of the Tools Catalogue and which is **Tool-specific** until you change it.
 
 <!-- markdownlint-disable markdownlint-sentences-per-line -->
 
@@ -80,7 +88,7 @@ Other pages call this setting the Tool breakage source.
 
 <!-- markdownlint-enable markdownlint-sentences-per-line -->
 
-Under **Check-driven**, each Tool is **Breakable** or **Immune** instead.
+Under **Check-driven**, the **Breakage** tab asks **Can this Tool break?** and you choose **Breakable** or **Immune** for each Tool.
 An **Immune** Tool is never broken by a check and never runs an on-break action.
 A Tool keeps its own mechanic and its use count while the source is **Check-driven**, but neither is used, and both apply again when you switch back.
 See [Tool breakage triggers]({% link checks/crafting.md %}#tool-breakage-triggers) for setting up the check.
@@ -88,7 +96,7 @@ See [Tool breakage triggers]({% link checks/crafting.md %}#tool-breakage-trigger
 ## How a Tool wears out
 
 Under **Tool-specific**, open the **Breakage** tab and choose one mechanic under **How this Tool breaks**.
-Turn on the override first if this system is still following the world default.
+If the section is marked **Inheriting**, turn on its override switch first.
 
 {% include screenshot.html case="manager-tool-parity-03-breakage-1280x720" caption="The Breakage tab, with the system's own breakage choice open and the player preview on the right." %}
 
@@ -150,7 +158,8 @@ A system receives that copy when it adds the Tool, and then edits it on its own,
 
 > Repair is planned and is not yet available.
 > Fabricate saves and validates the requirements, but a broken Tool cannot be repaired from them.
-> To give a player a working Tool again, give them a fresh copy of the Item, or have a recipe craft one from the replacement Component.
+> To give a player a working Tool again, give them a fresh copy of the Item.
+> Fabricate never clears the broken mark on the old copy, and the fresh copy works beside it.
 
 ## Prerequisites and check bonuses
 
@@ -197,12 +206,14 @@ See [Tools Not Breaking or Tracking Usage]({% link help/troubleshooting.md %}#to
 
 A player sees the Tools an activity needs and whether they have them.
 A crafting chat card lists **Tools Used**, and a salvage card names any Tool that broke.
-What the player is left with depends on the on-break action.
 
 ## Delete a Tool
 
 Open the Tool in the Tools Catalogue, choose **Delete**, then **Delete for good?**.
 That removes the Tool from the world catalogue and from every crafting system that has it.
+Recipes, steps, ingredient sets and salvage setups that named the Tool keep the reference, but Fabricate can no longer find the Tool, so they stop requiring it.
+A gathering task keeps the reference and shows **Deleted tool**, and it cannot be attempted until you remove the reference with its remove button.
+Remove the Tool from those recipes first if you still want them to work as before.
 To stop using a Tool in one system only, use **Remove from system** instead.
 
 ## A Tool that cannot be linked to the catalogue
