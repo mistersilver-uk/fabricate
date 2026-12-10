@@ -9,7 +9,8 @@ nav_order: 4
 
 Gathering **Settings** holds the rules that apply to every environment, task and event in one crafting system.
 Open it from the Crafting Admin panel by selecting the system and choosing **Gathering** > **Settings**.
-Only a GM can change these settings, and each change applies at once.
+Only a GM can change these settings.
+Each change applies at once, except edits in the **Actor stamina pools** table, which need **Save**.
 
 The tab has the **Limitation mode** card, panels for the system's times of day, weather and biomes, and a **Rules** panel in the inspector beside it.
 The times of day, weather and biomes are covered in [Current weather and time of day]({% link gathering/environments.md %}#current-weather-and-time-of-day).
@@ -27,11 +28,11 @@ See [Choose how a task resolves]({% link gathering/tasks.md %}#choose-how-a-task
 Two limits can slow gathering down, and you turn each one on or off on its own in the **Limitation mode** card.
 
 - **Stamina** gives each character a pool that every attempt spends from, and the pool refills over time.
-- **Resource nodes** give each task a finite number of uses in each environment, and each attempt uses some up.
+- **Resource nodes** give each task a finite number of uses in each environment, and attempts use them up, either when they start or when they succeed, as each task chooses.
 
 With neither on, characters can gather freely.
 Tools, conditions and any time requirements still apply.
-With both on, one attempt uses up a node and spends the character's stamina.
+With both on, one attempt uses up a node, either when it starts or when it succeeds as the task chooses, and spends the character's stamina.
 That stops a large party from stripping a place in one visit, because the nodes run out however much stamina the party has between them.
 
 GMs are held to the same limits as players.
@@ -40,6 +41,7 @@ GMs are held to the same limits as players.
 
 1. In the **Limitation mode** card, turn on **Stamina**.
 2. Under **Stamina regeneration**, enter **Maximum stamina** as a number or a formula, such as `4 * @abilities.con.mod`.
+See [Expressions]({% link expressions.md %}).
 Leave it blank and no one has a stamina pool, so stamina never blocks an attempt.
 3. Optionally enter **Starting stamina**, which is the value a pool begins at.
 Blank means full.
@@ -55,9 +57,12 @@ An attempt spends its cost once, when it starts, so a timed attempt is not charg
 A character who does not have enough stamina cannot start the attempt.
 
 Under **Actor stamina pools** you can see and adjust each player character's pool.
-A pool is rolled from your Maximum and Starting stamina the first time the character attempts a task that costs stamina, or when you select **Roll** on their row.
+A pool is rolled from your Maximum and Starting stamina the first time a player opens gathering for that character in a system with stamina on, or when you select **Roll** on their row.
+A character whose Maximum stamina was blank at that point has no pool until the next time they open gathering.
 Edit **Current** or **Max (override)** for a character and select **Save** to keep the change.
-Changing **Maximum stamina** later does not change pools that are already rolled, so select **Reset** on a row to roll that character again.
+Changing **Maximum stamina** later does not change pools that are already rolled.
+To roll a character again, select the **Reset** icon on their row.
+Reset also refills **Current** to **Starting stamina** and removes any **Max (override)** you set.
 
 ### Set up resource nodes
 

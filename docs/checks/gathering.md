@@ -29,7 +29,9 @@ See [Legacy Progressive Tasks]({% link gathering/tasks.md %}#legacy-progressive-
 
 On a system left at its default, **Checks › Gathering** shows a read-only **Fixed d100 roll**.
 You cannot author the roll there, and no screen switches the page to an editable check.
-A **Check** task on such a system has no gathering check to resolve with.
+A **Check** task on such a system has no gathering check to resolve with, so it cannot resolve until the system has one.
+Use **Direct** or **d100** for tasks you need to work now.
+The **Modifiers** and **On failure** sections still appear on this page.
 
 {% include screenshot.html case="manager-checks-gathering" %}
 

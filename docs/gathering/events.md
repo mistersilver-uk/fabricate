@@ -24,24 +24,25 @@ See [Composition]({% link gathering/environments.md %}#composition).
 You stay in the editor after saving.
 
 A new event is saved straight away and is on.
-It starts with the **Hazardous** danger and a drop rate of 25, and it matches any biome.
-Turn it off or edit it before players gather somewhere it would match.
+It starts with the **Hazardous** danger and a drop rate of 25.
+It matches any automatic environment at **Hazardous** danger or higher.
+Turn it off or edit it before players gather in one.
 
 {% include screenshot.html case="manager-gathering-event-editor-normal" caption="The Gathering Event editor, opened from the event browser." %}
 
 ## Decide when an event can happen
 
-Under **Event Matching**, set what the event needs.
+Use the **Event Matching** and **Danger tags** cards to set what the event needs.
 Leave a field empty and the event matches anything for that field.
 
-- **Danger** is the event's danger tags.
+- **Danger tags** are the event's danger levels.
 An environment has one danger level, and it uses events up to and including that level.
 An event with no danger tags suits any level.
 - **Biome** limits the event to environments that share at least one of its biomes.
 - **Weather** and **Time of day** are checked while players play, not when the environment is built.
 An event whose weather or time of day does not match right now stays in the environment and is skipped until it matches.
 
-**Drop rate** is the chance, from 1 to 100, that the event triggers on an attempt before modifiers.
+The **Drop rate** card sets the chance, from 1 to 100, that the event triggers on an attempt before modifiers.
 The modifier cards in the inspector beside the editor adjust that chance by weather, time of day, biome and the attempting character.
 See [Modifiers]({% link world/rules/modifiers.md %}).
 
