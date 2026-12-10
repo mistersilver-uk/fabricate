@@ -54,24 +54,37 @@ export function allToolIdsOf(scope) {
 const toolName = (tool) => String(tool?.label || tool?.name || tool?.id || '').trim();
 const toolImg = (tool) => tool?.img ?? null;
 
+// "or" between alternatives is a language rule, not an authored string: the conjunction, the
+// separator and the serial comma all vary by locale, so the list is joined by the formatter bound
+// to the language the world runs in, else the platform's.
+const DISJUNCTION = Object.freeze({ style: 'long', type: 'disjunction' });
+const joinAlternativeNames = (names) => {
+  const i18n = globalThis.game?.i18n;
+  const formatter =
+    typeof i18n?.getListFormatter === 'function'
+      ? i18n.getListFormatter(DISJUNCTION)
+      : new Intl.ListFormat(undefined, DISJUNCTION);
+  return formatter.format(names);
+};
+
 /**
  * The one entry an any-one-of group adds to a scope's resolved Tools: the lone Tool when only one
  * alternative is in the library, `null` when none is, else a stand-in that carries every
  * alternative in `alternatives` and is named for them all. Presence, usage and breakage read
  * the stand-in through its first available alternative (`RecipeManager._buildToolStates`).
  * `nameOf` and `imgOf` name an alternative a library Tool does not label itself, as one linked to a
- * component is.
+ * component is; `joinNames` joins the alternatives' names (default: the locale's "or" list).
  */
 export function toolAlternativeStandIn(
   group,
   library,
-  { nameOf = toolName, imgOf = toolImg } = {}
+  { nameOf = toolName, imgOf = toolImg, joinNames = joinAlternativeNames } = {}
 ) {
   const alternatives = (Array.isArray(group?.toolIds) ? group.toolIds : [])
     .map((id) => (Array.isArray(library) ? library.find((tool) => tool?.id === id) : null))
     .filter(Boolean);
   if (alternatives.length <= 1) return alternatives[0] ?? null;
-  const name = alternatives.map((tool) => nameOf(tool)).join(' or ');
+  const name = joinNames(alternatives.map((tool) => nameOf(tool)));
   return {
     id: `alternatives:${group.id}`,
     name,

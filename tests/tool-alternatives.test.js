@@ -75,6 +75,38 @@ describe('toolAlternativeStandIn', () => {
     assert.equal(stand.name, 'Smith’s hammer or Tongs');
     assert.deepEqual(stand.alternatives, [LIBRARY[0], LIBRARY[1]]);
   });
+
+  it('joins the names through the world’s disjunction list formatter, not a fixed word', () => {
+    const calls = [];
+    const world = globalThis.game;
+    Reflect.set(globalThis, 'game', {
+      ...world,
+      i18n: {
+        getListFormatter: (options) => {
+          calls.push(options);
+          return { format: (names) => names.join(' / ') };
+        },
+      },
+    });
+    try {
+      const stand = toolAlternativeStandIn(
+        { id: 'g', toolIds: ['hammer', 'tongs', 'bellows'] },
+        LIBRARY
+      );
+      assert.equal(stand.name, 'Smith’s hammer / Tongs / Bellows');
+      assert.equal(stand.label, stand.name);
+      assert.deepEqual(calls, [{ style: 'long', type: 'disjunction' }]);
+    } finally {
+      Reflect.set(globalThis, 'game', world);
+    }
+  });
+
+  it('takes a caller’s joiner in place of the locale’s', () => {
+    const stand = toolAlternativeStandIn({ id: 'g', toolIds: ['hammer', 'tongs'] }, LIBRARY, {
+      joinNames: (names) => names.join(' | '),
+    });
+    assert.equal(stand.name, 'Smith’s hammer | Tongs');
+  });
 });
 
 describe('toolStatesWithAlternatives', () => {
