@@ -33,7 +33,8 @@ Use the search field above the list to find a realm once the library grows.
 3. To take one out, select **Remove environment from realm** beside it in **Included environments**.
 
 Each change saves straight away and edits the same list as the **Realms** field in the environment editor.
-The row shows how many environments and how many parties the realm has, and the inspector names them.
+The two columns list only the environments of the selected crafting system.
+The row counts the realm's environments across every crafting system and its parties, and the inspector names them.
 Players only feel the change in a crafting system that has **Travel & Realms** on.
 
 ## Delete a realm

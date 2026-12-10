@@ -31,7 +31,7 @@ Three more pages sit beneath it:
 ## Create a system
 
 1. Choose **Manage Crafting Systems** in the header of the Items Directory.
-2. In the **Crafting Systems** window, choose **Create system**.
+2. In the **Crafting Systems** window, choose **Create**.
    Fabricate adds a system named "New Crafting System" and selects it in the library.
 3. Open it with its edit button.
    The **Settings** tab of **System Overview** opens.

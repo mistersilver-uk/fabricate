@@ -25,7 +25,7 @@ See [Settings]({% link crafting/settings.md %}#recipe-visibility) to change the 
 Each change applies as soon as you make it, so there is no save step.
 Use the **Access** filter above the list to show only **Granted** recipes or recipes with **No access**.
 
-{% include screenshot.html case="manager-recipe-edit-access-inspector" caption="A recipe's grants, character by character and player by player." %}
+{% include screenshot.html case="manager-recipe-edit-access-inspector" caption="A recipe's grants, character by character, with the players listed below them." %}
 
 ## Who sees a granted recipe
 

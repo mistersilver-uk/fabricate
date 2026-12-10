@@ -8,552 +8,552 @@
     {
       "case": "fabricate-app-shell",
       "alt": "The Fabricate player window on the Crafting tab, with the recipe browser on the left, the selected recipe and its requirements in the middle, and the shopping list on the right.",
-      "sha256": "4dd94668eb20ed5f12ed04c5c1b7a0189187a80f4b1e8f4498ef1fffb1d2a6bd"
+      "sha256": "a306f21f61d4a5deefb9290f67d166cbc45807b420187f2ab69517e7a1510260"
     },
     {
       "case": "manager-default-selection",
       "alt": "The Crafting Systems window showing the system library, with one system selected and its component, recipe and essence counts, enabled features and global conditions listed beside it.",
-      "sha256": "9cfacfc51e19d4d91e255da4c635fc97b184c1f8eb79fca55fd9754e2c6f9d02"
+      "sha256": "edbaaccbe95c6707f11a37322cf3bd49c5ed9245b42032b582ad33b557bb9509"
     },
     {
       "case": "manager-system-edit-normal",
       "alt": "The System Overview settings page for a crafting system, showing its name and description alongside the optional feature toggles for gathering, salvage, essences and multi-step recipes.",
-      "sha256": "4e40e7996d5914b7bc1059b5d1f038c3f60cab03eb1402ec764d42f99de40ff2"
+      "sha256": "1601c1fb8c24168716ead4a2ab4248367bad9904b16caf2d66a81819d5596119"
     },
     {
       "case": "manager-recipes-normal",
       "alt": "The recipe browser for a crafting system, with recipes grouped by category and each row showing its requirement counts, its crafting check and whether it is enabled, beside a summary of the selected recipe.",
-      "sha256": "b98d0e8f08bcf544f3ac189f9ccf8b419e45be23a8db304d142e12cd7c28a5ad"
+      "sha256": "d6ad064067d2a3046d5425553523ba0c2be8cd0e113a83a434c7d83c0854ebfb"
     },
     {
       "case": "manager-crafting-settings",
       "alt": "The Crafting settings page for a system, where the recipe resolution mode is chosen and recipe visibility is set.",
-      "sha256": "70747461ac9d15f107895116dead1b4521c93eab26e9f4307e8ef9312af0eed0"
+      "sha256": "da6e641921b9c6d3e58dce4c6cdcbaf9c2627fd7fb0e05d1dcd85f5d9e75e620"
     },
     {
       "case": "manager-checks-crafting-modifiers",
       "alt": "The Modifiers tab of a crafting check, listing the named check modifiers available to it, how they combine into the roll, and the cap on how many a player may pick.",
-      "sha256": "e0f5008665dc37ce55fda298df875e5b5e8e6b1369bb27ff0072018f5cf16e4f"
+      "sha256": "b353d9cfa11cde176cc5fc28ff4ce3704bf767059f3c49005085f38cee97a0ed"
     },
     {
       "case": "manager-checks-crafting-recipe-tiers",
       "alt": "The crafting page of the Checks screen with two named recipe difficulty tiers defined.",
-      "sha256": "3ca29156f901c998e5ff4dc69477aa23adb9eaded144b58841521eab1183152f"
+      "sha256": "d98a3dcd09da7c2d285d52ff3efaccfac807bc49a3046e9274067d2039c56abf"
     },
     {
       "case": "manager-checks-crafting-odds-enumerable",
       "alt": "The crafting page of the Checks screen showing the odds of each outcome for a chosen character.",
-      "sha256": "22eb6ef54f799f4da681218d8d79958023a77901248dd30f27982a6606e46683"
+      "sha256": "b53f7663be43972b83b47de1de02dcaa0fe1910ed8f6a17714251ce6b2c998f4"
     },
     {
       "case": "manager-checks-validation",
       "alt": "The Validation page of the Checks screen, reporting each activity check as passing, warning or blocking, with one warning raised against the salvage check.",
-      "sha256": "3983b4055079d9c7d411762b062a45dca2b7303623b301babc4916378bea5b6a"
+      "sha256": "4d1936acb2155d0597767e740e645dbf2782c94dbeda1363d2195b636bdd1ed3"
     },
     {
       "case": "player-crafting-roll-prompt",
-      "alt": "The crafting roll prompt, showing the formula, the check modifiers available to pick, a situational bonus field, the roll mode, and the advantage, normal and disadvantage buttons.",
-      "sha256": "2e012a52a050279979db1f85d9488073d8005ee3f0dd050b9e925f35c541a830"
+      "alt": "The crafting roll prompt, showing the formula, the check modifiers available to pick, a situational bonus field, the roll mode, and the Disadvantage, Roll and Advantage buttons.",
+      "sha256": "5ed65a4368e99a534837c45af027eb267a8e07bb68aa25edc46a17a2e647525b"
     },
     {
       "case": "player-crafting-roll-result",
       "alt": "A finished craft in the Crafting tab, showing the check that was rolled, what the craft used, what it produced, and a Craft complete confirmation.",
-      "sha256": "f53c3197b7018c21f5040765869356019c10809a9fd9958061e167d02e6065a8"
+      "sha256": "84fa09b9d37fdb61719895cf7fa14ae32021f3e64e9de6c5840d6f95d8d84e25"
     },
     {
       "case": "manager-component-edit-salvage",
-      "alt": "The salvage section of the component editor, showing the result sets a component breaks down into, the check outcome each set is awarded for, and the DC override set for this component.",
-      "sha256": "c973b1666d77ca224d0b0219ec9aa96edbd15b8c77fc4c733db96a7a4856967c"
+      "alt": "The salvage section of the component editor, showing the end of a result set, the Outcome routing list that names the set each check outcome produces, and the Salvage DC override for this component.",
+      "sha256": "5c84685657bee8cc911324b3c885ad3dc6dcbab443f48f858e216bf61d312408"
     },
     {
       "case": "player-salvage",
       "alt": "The salvage view for a selected item in the Inventory tab, listing the ordered results a roll can reach, the difficulty of each, and what can go wrong along the way.",
-      "sha256": "6a836e08ed2954e365b70b4ee965f0010e2c9f3828667ba6e7948c9b871b1f32"
+      "sha256": "b3bc86de2334dcfc6d0890926949f98b4d82e0931a3ffefb038c6c93ee09ceef"
     },
     {
       "case": "player-salvage-tools",
       "alt": "The salvage view for an item whose salvage needs tools, showing which tools are required and whether the character has them.",
-      "sha256": "7744d73c8692e7f21689e0fc0cd736400e4293cf1a6f7694832a706d0d8ef223"
+      "sha256": "559741b22f06429f6e6313e25057ba8feca85cf744e457da66b05cf1ad544653"
     },
     {
       "case": "player-inventory-bulk-mixed",
       "alt": "The Inventory tab with four items selected at once and the bulk salvage panel beside them, showing what could go wrong, which of the selection will be broken down, and the best case the batch could return.",
-      "sha256": "60be4f590c6eb5cd43c6061eb2e5720355cbb61b17ae683b828e86eb9bb0363b"
+      "sha256": "552dc199fabff028283e13126b92ee150a723e4eb12a2e5d2d318b74d76e86c1"
     },
     {
       "case": "manager-tool-parity-01-library-1280x720",
-      "alt": "The tool library for a crafting system, listing each tool with how it breaks and what happens when it does, below the system-wide breakage mode, with the selected tool summarised on the right.",
-      "sha256": "125320ab28a412c00a393e9640fc8bc27e1548b9e1d14c3c4ead53e42a59458d"
+      "alt": "The Tool Rules page for a crafting system, listing each tool with how it breaks, what it overrides and how many recipes need it, below the system-wide breakage mode, with the selected tool's effective rules on the right.",
+      "sha256": "77663d726676b722f3ba61b94d8cf37be439e31f5c891e9c05db0525160dbd81"
     },
     {
       "case": "manager-tool-parity-03-breakage-1280x720",
-      "alt": "The breakage tab of the tool editor, where the chance of breaking and what happens on a break are set.",
-      "sha256": "ed240a3339e74cf016813dfa9906cb318e8ce245bb28f9a6dfba9ec2afdb6752"
+      "alt": "The Breakage tab of the tool editor, with the switch that enables the tool in this system, its display label, the breakage mode and the first choices under How this Tool breaks, beside the tool's effective rules and a player preview.",
+      "sha256": "93c2849362ca38d23feed9a5d7143c847261efdbcc85bd6107dca95ccc6b0f1e"
     },
     {
       "case": "manager-tool-parity-04-requirements-1280x720",
-      "alt": "The Requirements tab of the tool editor, where the character prerequisites that gate who may wield a tool are chosen, and what happens to a character who does not meet them.",
-      "sha256": "241ce1e87304ac46f11d06cd3aca5e293c5c1ee6a788719d47d6d7430f9c7086"
+      "alt": "The Requirements tab of the tool editor, with the Require prerequisites and Add a check bonus switches both off, beside the tool's effective rules.",
+      "sha256": "703554a8752db08c1d073a945a410e86c741014a7c471fa9bb1a69bd68990f1b"
     },
     {
       "case": "manager-recipe-edit-normal",
       "alt": "The Overview tab of the recipe editor, showing a recipe’s name, flavour text, category and check tier, whether it is enabled or locked, and whether it crafts in one step or several.",
-      "sha256": "7e6bb68c3371f274d3f442ecd827fb3986c87158229a83c4662f637ac79c5cd9"
+      "sha256": "fb8f1b13662be1e69e68ae40e48520236a75bc3b0d5492358e5e8ac33a905570"
     },
     {
       "case": "manager-recipe-edit-ingredients",
-      "alt": "The Ingredients tab of the recipe editor, listing the components a recipe requires and how many of each, with the controls that add a component, a tag requirement or an essence requirement.",
-      "sha256": "7d4e18f3c0486da46bd0a1cf5eef79101321a8f531e41cea6e7a8b22a8236195"
+      "alt": "The Ingredients tab of the recipe editor, listing the three components a recipe requires and how many of each, with an or… button on each row and an Ingredient button below them.",
+      "sha256": "1a954220185fe2cd62e317639547b1f0c155f79012a6654ae76078e2ce3f6d47"
     },
     {
       "case": "manager-recipe-edit-results",
-      "alt": "The Results tab of the recipe editor for a simple recipe, showing what it produces on success and what it produces on a failed check.",
-      "sha256": "7cd0d56f40b95732170f1a7fd45f453e67a64c82c653ab1a294367031e4e5ce5"
+      "alt": "The Results tab of the recipe editor for a simple recipe, showing what it produces on success, the Award results on a failed check switch turned off, and a note that failed checks produce nothing on this system.",
+      "sha256": "9bf2383d7f895f2f506529cb309b5aa89bb136e4133d88fd6061ea22f224d657"
     },
     {
       "case": "manager-recipe-edit-validation",
-      "alt": "The Validation tab of the recipe editor, reporting five passing structural checks, no warnings and nothing blocking the recipe from being enabled.",
-      "sha256": "c9c010fe33047cdd54ac3db624901fc63ee180bcd93f6b35326935d5d8671aa6"
+      "alt": "The Validation tab of the recipe editor, reporting that a recipe cannot be enabled, with five passing checks, one warning and one blocking issue for a step with no result set.",
+      "sha256": "fa28a6fc660ec633fa3e1dae789696262024d37030ce02053a7a3d7677f5ae19"
     },
     {
       "case": "manager-recipe-edit-access-rail",
       "alt": "The Recipe access page, where individual recipes are granted to specific characters or players. Every recipe in this system currently shows No access.",
-      "sha256": "7f1561e05e5e013b5424376767782160e3ed0ac12ce81fa9c750894b947d3e4c"
+      "sha256": "39890ee15bc05adde04ff181b1aea20c4488f254fdba8fb90138d5ff030b267b"
     },
     {
       "case": "player-crafting-simple",
       "alt": "The Crafting tab with a simple recipe ready to craft and its requirements already satisfied.",
-      "sha256": "8c1e3956083d098525e4fa2c5cc0dc8c2d70786ca916d950c7eb8f9f08d15253"
+      "sha256": "8430c684c167a3c9bd309de461beeaf9751bf19a7da1e8aae44cb050dba12d76"
     },
     {
       "case": "coverage-mode-routed-ingredients-results",
       "alt": "The results tab of the recipe editor for a recipe routed by ingredients, showing one result set for each route.",
-      "sha256": "343ed1decf18bbb7d1f4ce099d02a33af1ef8be8ac6cc6fa47f57f18d2b04ec1"
+      "sha256": "a8a836cf4a159104044065573aaa4a598634a0670440a71b9ae7f7f46a6b2be1"
     },
     {
       "case": "coverage-mode-routed-check-checks",
       "alt": "The Outcomes tab of a routed crafting check, showing its Ruined, Standard and Masterwork tiers, the roll thresholds between them, and which of them count as a success.",
-      "sha256": "8fd68363492a6029e96c9710ba5ec7fde85ceb34894d8b61ac50258918c5f64a"
+      "sha256": "65e298c730593f17dcf167cfa57b66d7932a035f5875119d4e469382e9105bcc"
     },
     {
       "case": "player-crafting-ingredient-routed",
       "alt": "A recipe routed by ingredients selected in the Crafting tab, showing how the chosen ingredients decide the result.",
-      "sha256": "95b8bb7bff41d7608246cc28f62ba507624f4fdd27d02352a4ddb94da7eece33"
+      "sha256": "589b5395b7ef0c3afab25e1a0025d7880860345e196413a5412baa805a155d43"
     },
     {
       "case": "player-crafting-routed-by-check",
       "alt": "A recipe routed by check selected in the Crafting tab, showing the outcome tiers the roll can land in.",
-      "sha256": "7f34594788e672681f3f690fd3fe055576abc8ac66140ab12fd0b181778977cf"
+      "sha256": "57e22d55e7f97e390525b10c1de1a4d22dca07835b6374180e5642e88d8dfda8"
     },
     {
       "case": "manager-recipe-edit-results-progressive",
-      "alt": "The Results tab of the recipe editor for a progressive recipe, showing the ordered results, the difficulty attached to each, and the mishaps that some of them carry.",
-      "sha256": "5568d54008db491e55645baab6b1529b7496bcacece5bbe494da8232d20474fa"
+      "alt": "The Results tab of the recipe editor for a progressive recipe, showing its first two ordered stages, the DC of each, and the complications carried by the second.",
+      "sha256": "feeb595ac73a7ceaceb61dcc36c08634edccdcae8c307a35339191b1b424b760"
     },
     {
       "case": "player-crafting-progressive",
       "alt": "A progressive recipe selected in the Crafting tab, showing each ordered result, the roll it is reached at, and what can go wrong along the way.",
-      "sha256": "8bb9154be6b99d6184d5ae47ef17abeb95add2a0e59cb97beb75df40e463822f"
+      "sha256": "183b12c74369f93866a4e5ad4108efbedb778b207a83824d121f1a01c831f644"
     },
     {
       "case": "manager-recipe-edit-multistep",
       "alt": "The Overview tab of the recipe editor for a multi-step recipe, showing its three ordered steps and how long each one takes.",
-      "sha256": "9c599aee9ac5b3198eab66f87124e70ff1ffc5288e190457238f193092dd6ea9"
+      "sha256": "aac6b5bb2f95da731bcaede8a6471cfb0997b26488bc84fda57307af305ec0ed"
     },
     {
       "case": "player-crafting-multistep",
-      "alt": "A multi-step recipe selected in the Crafting tab, showing its total duration and the first of its three steps, with the materials and tool that step needs.",
-      "sha256": "a22f6ef3ed6b736293c8827fe96f2607149c6b9582fa23f7e9640370762f19c5"
+      "alt": "A multi-step recipe selected in the Crafting tab, showing its total duration and the second of its three steps, with the material and the two tools that step needs.",
+      "sha256": "edef4891dedc9a98d2a08a83bc7dc6715b509a1ff3d0ba1cfd4bec2af2bd48e1"
     },
     {
       "case": "manager-alchemy-settings",
       "alt": "The Crafting settings page for a system with Alchemy chosen as its recipe resolution mode.",
-      "sha256": "8e84ab2b5582e7ca35a452918d1c29932b0e15598917eba80f0ae49ed5dbaef8"
+      "sha256": "37865a92e2d6c8388ef7a5c9f54496edfa3f2efc56ddd4db7eded50b45c8ba30"
     },
     {
       "case": "manager-recipe-edit-results-alchemy",
       "alt": "The Results tab of the recipe editor for an alchemy recipe, showing what a successful brew produces and what a failed check produces instead.",
-      "sha256": "cda5b93ac65d61d4dc4270e802d17da9fbcd7adf049102ea1a567db49c735095"
+      "sha256": "e368b1485f15573a0b462b748627d9547fd7cb8ce3d82d432f1657e6281d487d"
     },
     {
       "case": "player-alchemy-chooser",
       "alt": "The Alchemy tab asking the player to choose a discipline, with each available discipline showing how many of its formulas the character knows.",
-      "sha256": "3321f2ea1726ea9fba82c5754d2d824fda0b82a124ac1a32784216016fc535d6"
+      "sha256": "e368897ad9b1809e4660383defe3d722257773b2e0ad47cb623edb065b2b543d"
     },
     {
       "case": "player-alchemy-workbench",
       "alt": "The Alchemy Workbench with an empty bench, the character’s known recipes on the left with none revealed yet, and the components available to place on it on the right.",
-      "sha256": "17f8a59213976eac4b64e0e23a525539d89bb74d2325c71e84502dd4b63c5149"
+      "sha256": "39fa3fa840908d71232bfee1976637204e680fc34a26c095c98cdaf36b661e2c"
     },
     {
       "case": "manager-environments-browse-normal",
       "alt": "The gathering environments browser, listing each environment with its selection mode, how many tasks it carries and whether it is on, and the selected environment summarised on the right.",
-      "sha256": "b20a3c49ae1bbd843e2424abcb2014d02de1778f50e8f4944c9b0939834a1402"
+      "sha256": "b693f8f0425800d74268d9af67950fd95578bcf29d92d5b0094ba79d781d4646"
     },
     {
       "case": "manager-gathering-task-editor-normal",
-      "alt": "The gathering task editor, showing a task’s identity and when it may be attempted, with the selected drop rule’s chance, count and modifiers on the right.",
-      "sha256": "77347c6f2fb8a39da2db62f16ae0ede21ba9bbd905675104d6b5fa59a10d4a2a"
+      "alt": "The Overview tab of the gathering task editor, showing a task’s name, description, image and on switch, its default environment, and the Gathering resolution choice of Direct, d100 or Check.",
+      "sha256": "b08bdd5e8ce88508e4b1b42f47d54413cc5917176ba5f262aba66a7330af5582"
     },
     {
       "case": "manager-gathering-event-editor-normal",
-      "alt": "The gathering event editor, showing an event’s identity, what it matches on, and the biome, time, weather and character modifiers that adjust its chance.",
-      "sha256": "5eb3555ac2e6bb30abe70b0c3cfa2b3aeea83226ca8c1f9258118c507f10fc0b"
+      "alt": "The gathering event editor, showing the biome, time of day, weather and danger an event matches on, its drop rate and linked scene, and the biome, time, weather and character modifiers that adjust its chance.",
+      "sha256": "28cee9ef7625bbfc81c790542a2bfc53eccfd8118a2df63914c3476cc90adc38"
     },
     {
       "case": "manager-checks-gathering",
       "alt": "The Gathering page of the Checks screen, showing that in d100 mode the gathering check is a fixed roll against each drop’s own chance, with nothing to configure.",
-      "sha256": "f4ee6642317e56171fd7e97cc5b1a2d98d7835cf97783e52eace4e43f20138de"
+      "sha256": "77edac1124917dce5aab6b7bf293f4db8cc9c88c99294692f99a4592eb997308"
     },
     {
       "case": "fabricate-journal",
-      "alt": "The Journal tab, listing a character’s active runs and the history of finished ones, with a multi-step run open beside them showing what its next step needs.",
-      "sha256": "569d845579b5cb59901c6b6d2f802a2bdb76307a4e07015b3d1fc72af73eacd8"
+      "alt": "The Journal tab, listing a character’s active runs and the history of finished ones, with a crafting run open beside them showing what it produces, the tool and materials it needs, and a Roll check button.",
+      "sha256": "279c1e9c0dc04edb27dd4d14f1519a00439f9b48758c563a29c9bc89176707ef"
     },
     {
       "case": "fabricate-journal-craft-detail",
-      "alt": "A finished crafting run opened in the Journal tab, showing all three of its steps succeeded, what the last step required, and when the run started.",
-      "sha256": "942101338749e58e817dcbc735fd01603cf6eb756d19b5badb56fa91cde49c41"
+      "alt": "A finished crafting run opened in the Journal tab, marked Succeeded, with a card for each of its three stages reading Not recorded, and when the run started and closed.",
+      "sha256": "8ff916a82fb14caa110cda3281dcd0ad7251988fc4b39453150ff46c6f03588e"
     },
     {
       "case": "manager-books-scrolls-normal",
       "alt": "The Books & Scrolls page, listing each recipe item with how many recipes it teaches and the learning cap set on it.",
-      "sha256": "7349ebac2e76fccc03e96aed6f10beb06236e33d9b4cf3859c6e1fb54b1410bb"
+      "sha256": "f6afb510d93237504f405bdef2a8db2a4461a1f44c6ac37a03057c29c02c39b5"
     },
     {
       "case": "manager-knowledge-owned-copies",
-      "alt": "The Knowledge page, listing the characters who hold copies of a system’s recipe items and, for the selected character, each copy with how many of its uses are spent.",
-      "sha256": "00742baa589bdb114ad586484099bb5f48f446a96c7ebdd5b2fbfbb6140adadb"
+      "alt": "The Knowledge page, listing the player characters with how many recipe items and learned recipes each one has and, for the selected character, each copy with its uses.",
+      "sha256": "b7b2bf820fc8a59ce7fefedb0c29c9df7f2c5e8fb6c89505c5fee701fb3749c2"
     },
     {
       "case": "player-gathering-task-ready",
       "alt": "The player Gathering tab with Frostmark Ridge selected. Its task rows each carry a success chance, and the panel on the right shows the chosen task with an Attempt button, a requirements card reading no special requirements, and what the task might yield.",
-      "sha256": "843ef6b05e0babe766929c4099a808a02f34a36908678eed6c81c93b13bb008d"
+      "sha256": "7592fe488e18fb5570933030767d2658673412703d3953bb3f2c4f506c7af545"
     },
     {
       "case": "player-gathering-events",
       "alt": "The player Gathering tab with the Old Karrun Mine detail column on its Events tab. The environment's danger level and event chance sit above a searchable list of three events, and the panel on the right shows the selected event with its own chance.",
-      "sha256": "a0900b4344f49a2fcedf72b20340440e94eab6284c5db5f05d66d89fa6083d75"
+      "sha256": "b3d66e39a5549a7d0fa2d1654126d51e7b0a469fe9a024e15a3a6b735399d65d"
     },
     {
       "case": "player-gathering-tool-blocked",
       "alt": "The player Gathering tab showing a task the selected character cannot attempt. Its row carries a missing tools pill and a padlock, the Attempt button is greyed out, and the requirements card on the right lists a required Glass Alembic marked missing.",
-      "sha256": "0a148b857ed48caada4704b3da7915bc88f6d5bfc79be5ed00c1cb74eba93be0"
+      "sha256": "15095908510d9c802c551ab499f9cafcfd30a78cc7bb8c2550009510a133be25"
     },
     {
       "case": "player-gathering-timed-active",
       "alt": "The player Gathering tab showing a timed task the selected character has already started. Its row carries an already in progress pill and a padlock, the Attempt button is greyed out, and the requirements card on the right says this actor already has an active gathering run for this task.",
-      "sha256": "5ee214e326121b31ee33c79dfb7e5346dd34287d445b1203f33a3f8ee0fb601a"
+      "sha256": "ff1a3a597da6da2c8f76e84201094e9af9dd3c8f9feeb7e62ca6f2666341aaa2"
     },
     {
       "case": "player-gathering-blind",
       "alt": "The player Gathering tab with the blind environment Shadow Thicket selected. A single Attempt gathering action stands in place of task rows, a discovered tasks heading reads zero of two with nothing found yet, and the panel on the right reads no available tasks.",
-      "sha256": "c8cfab0c10d04f9186fba90f7c3c3630a6a79928bc46badc69b801d85556c867"
+      "sha256": "3406404c1a9b1bdfa64391102b0242f93dfd90c5171cb8bcc645d7ea8059f09f"
     },
     {
       "case": "player-gathering-realm-locked",
       "alt": "The player Gathering tab with a realm-locked environment called The Deepvault in the environment list, greyed out under a not in current realm pill with a padlock over its image. The environment open in the detail column beside the list is blocked for a different reason, a linked scene the character has not visited.",
-      "sha256": "82122540b6460f12df62599056a0585e778dcfd2774031d2ad511accec5cd8b6"
+      "sha256": "8b14e2bef87bc15602089bee3671ea1b27f1589199686ac952c37212069dd25e"
     },
     {
       "case": "manager-environment-edit-placeholder",
       "alt": "The environment editor's Overview tab for Sunlit Grove, showing its image, name, description and active toggle, its danger level and biome tags, and its player-facing behaviour and composition mode choices, with the linked scene, validation and runtime counts summarised on the right.",
-      "sha256": "97b4c0de56a14c8c604691199b5296c4449600238c26ee57a18e940ac4c2f0e6"
+      "sha256": "d4b89267193f253798b5c8f815b852a2a1abea21c5bda688c293eb8c3ab10699"
     },
     {
       "case": "manager-components-normal",
-      "alt": "The Components page for a crafting system, with a drop zone for adding items above the component library grouped by category, and the selected component with its tags, essence contributions and actions in the panel on the right.",
-      "sha256": "e60dd23ada2992d27fd0f3d5da1405c968e680b6bbc84f09e280912e9eda18f9"
+      "alt": "The Component Rules page for a crafting system, with a drop zone for adding items above the component library grouped by category, and the selected component with its tags, category and salvage state in the panel on the right.",
+      "sha256": "fe64cea89e4b2b4cb59e3b8346a62d1218e2300e40cbfe862165944be8958d09"
     },
     {
       "case": "manager-environment-edit-automatic-force-add",
       "alt": "The environment editor's Tasks tab in automatic composition mode, showing the tasks included by match, an empty excluded section, and the non-matching section with a row menu open on its Force add action.",
-      "sha256": "2cfc996cb90bd35ec8ae4bd96cf63a4f62470a6f8c888c155a77156d65c38cf5"
+      "sha256": "57fb1dbfc6ecf31754032cdfb57e19a01058892f3fc9761fc99b03b744274be7"
     },
     {
       "case": "manager-world-travel-realms-normal",
-      "alt": "The Realms page under World and Travel. The Verdant Reach is expanded into a column of environments available to add beside an included environments column reading that no environments are in this realm yet, while the panel on the right carries the realm name, the two environments it records for the realm, and a note that no parties are currently in it.",
-      "sha256": "2b565c02bbe79618fbcb3689eaa02c4e4d9d0f40206dc27d622214accba1de5a"
+      "alt": "The Realms page under World and Realms & travel. The Verdant Reach is expanded into a column of environments available to add beside an included environments column reading that no environments are in this realm yet, while the panel on the right carries the realm name, the two environments it records for the realm, and a note that no parties are currently in it.",
+      "sha256": "1fa3ba8dda8c242a824692993456aa2593e459541b52e7ef8610a519e0963632"
     },
     {
       "case": "manager-world-parties-normal",
       "alt": "The World Parties page, with each party drawn as a full-width card carrying its name, an enabled pill, its member rows, and a travel actor panel with a current realm override picker beneath it.",
-      "sha256": "fb22280f481e574236b38b7730d1ccb56632efb8fa961624965dcf3e141ad7ca"
+      "sha256": "4e4f128102c4a6ef69fdc6ff71e128201f4d3361611a62755d7c443476143189"
     },
     {
       "case": "manager-world-travel-map-normal",
-      "alt": "The Map Region Links page under World and Travel, with one scene region called Deep Gate Approach and a picker beside it linking that region to the realm The Underdeep, and a panel on the right naming the linked realm and reporting no parties in either.",
-      "sha256": "e13090914ee2b03b6ee2a1ad7ba3330ce244038321f4899ede4cbe49b48623b0"
+      "alt": "The Map Region Links page under World and Realms & travel, with one scene region called Deep Gate Approach and a picker beside it linking that region to the realm The Underdeep, and a panel on the right naming the linked realm and reporting no parties in either.",
+      "sha256": "208f7adaf979f1b7ed12301d8f57b76bae036343289784467aef11782e66895c"
     },
     {
       "case": "manager-essences-normal",
-      "alt": "The Essences page for a crafting system. Each row carries the icon, name, description, effects and macro pills, component and recipe counts and an enable switch, and the panel on the right shows the selected essence and what it does on craft.",
-      "sha256": "cf6f9c1c46d7aa080822cd7ea464d560de9ba6ef464fd1037336c94af01038e5"
+      "alt": "The Essence Rules page for a crafting system. Each row carries the icon, name, a line naming its effect source and macro, pills for the ones it has, component and recipe counts and an enable switch, and the panel on the right shows the selected essence and what it does on craft.",
+      "sha256": "e2f2e20fc4e3d97b94344111a0b979e5647f3af974a85b38857ca1349fb962f4"
     },
     {
       "case": "manager-essence-edit-first-state",
       "alt": "The essence rules editor for one crafting system. A card names the shared world definition and offers Edit shared definition, an Enabled in Karrun Forgecraft switch sits below it turned off, and the Active effect source card carries its own override switch and the linked item. A live preview on the right shows how the essence reads on an inventory tile and on a component.",
-      "sha256": "9a10f31dfad2b5183532696bd28492ef10fb04a66deec5a87b07384e15cc1634"
+      "sha256": "cc3f16cc51c7d2fb5a607480e2dbeea87e6e9b651a78cf97c30da2735bc15c21"
     },
     {
       "case": "player-crafting-essence-pool",
       "alt": "The player Crafting tab with a recipe whose two essence requirements draw on one shared pool. The Earth and Fire totals are filled, and a list of components below them carries a stepper for adding each one to the pool.",
-      "sha256": "85d77116a6854498ce85c99acc4ab117812d3bd356fc01a7af6f8dd092ff93f5"
+      "sha256": "0c30fc328314268a6799c71eaa3443ed6a4dd1b74637e39a9c85ef4a2da6ddf1"
     },
     {
       "case": "player-crafting-essence-alternative",
       "alt": "The player Crafting tab with a recipe requirement offering two alternatives, a component called Coal and an amount of Fire essence. Coal is chosen, and a card below confirms what the craft will consume.",
-      "sha256": "cbc30f5a1cb49d55e3f5045b9f414f030692e785f6603527251ee116c2cafa42"
+      "sha256": "cbf5fc0eaa23c66dc3fccc0da1d1a18a4d81c092216a016065f2d19796c597b4"
     },
     {
       "case": "player-crafting-essence-shopping",
       "alt": "The player Crafting tab with a recipe the character cannot yet make. The shopping list on the right carries the queued recipe and the two shortfalls to acquire, an iron ingot and an amount of Fire essence.",
-      "sha256": "966f9613cd8a3f32e7997bad3096d0de57b909dc8a3bf179c2eacd75e8a310fe"
+      "sha256": "b33befece979dc4ef4c740b4b46150d344f543d2f2d9b1fa8249249dc0e28cfb"
     },
     {
       "case": "currency-actor-property",
       "alt": "The World Currency page with the spend strategy set to reading coins from a field on the actor sheet, above a list of five coins from copper to platinum with reorder, edit and delete controls on each.",
-      "sha256": "c5d1dafcd442a75a677e7e80177ee6d7b37eb41dfcadd2d4d62313f361c60c6a"
+      "sha256": "6750602b2cf5cd58c39da2c5ab62a044298fe161fecba0f6fa8b081a762dcf5e"
     },
     {
       "case": "currency-actor-inventory",
       "alt": "The World Currency page with the spend strategy set to reading coins from the actor's inventory, showing a warning that this game system has no preconfigured provider, above the same list of five coins.",
-      "sha256": "5ff9af40e947754f346ed690f70ceee3a2d0546d1684fb2190121136db89473e"
+      "sha256": "2b0dc10b2566cf14428a8c1543638d43e97ba91925d3bec34e8b2e524c894d4d"
     },
     {
       "case": "currency-macro",
       "alt": "The World Currency page with the spend strategy set to macros, showing four empty drop zones for the can afford, increment, decrement and balance macros with an explanation under each, above the list of coins.",
-      "sha256": "1474b0288140bdb5b964e022a82e87af92d9150923ff012ebc2ca0ae6e911255"
+      "sha256": "ba98de580bf4aa504482198231f78f16dc6738a20f1c99fa11f22f2d73d74a50"
     },
     {
       "case": "manager-component-complications-expanded",
       "alt": "A component's complication expanded in the component editor, showing the conditions it can watch with three ticked and a dice expression filled in, and the effects below with a dice roll turned on and an empty macro drop zone.",
-      "sha256": "1a9105ba68bc28ebe8311a71e2be98691e60b756eb98575f317a0389b7436fee"
+      "sha256": "213096560a77d9dd1656547f693f663a28e87ddb8ec285c4035a88e2fa1e5ef7"
     },
     {
       "case": "manager-recipe-edit-books-scrolls",
       "alt": "The recipe editor's Books and Scrolls tab, reading that no book or scroll teaches this recipe yet, with a note that a recipe is added to a book from the book's own editor and a button that opens the Books and Scrolls page.",
-      "sha256": "62d432d5b307ce2e8df1337d0437f010ef9cdeab2064d97a01895c8cadcd6ffb"
+      "sha256": "b804626b8ad0b5c0cd6a0fe2b03633d3cff4a7addcb5d42d20bef88a15e821eb"
     },
     {
       "case": "manager-knowledge-learned-lost-copy",
       "alt": "The Knowledge page's Learned recipes tab for one character, listing five recipes with how each was learned, a note reading either no owned copy or no source copy to refund, and an erase memory button on every row.",
-      "sha256": "cb8400ed4bd383d18af52eb7cf2a73a0d2300d3bf127bb5f3453d3535d077350"
+      "sha256": "6992c5ebae959db51450f094e3f34fb8acd63fd9d68a3347c8742298aa6dd049"
     },
     {
       "case": "world-prerequisites",
       "alt": "The Character prerequisites page under World and Rules and Resources, listing five reusable conditions, each showing its name and the character property, comparison and value it tests.",
-      "sha256": "7ee79900600ef78be5c495ba6a735aa68447f53d31e511adb6c8858fcdad5614"
+      "sha256": "a37a89e6a98de62b4714093c333c723bdff8ccb3deb988919aab60b4db598b7f"
     },
     {
       "case": "world-modifiers",
       "alt": "The Modifiers page under World and Rules and Resources, listing ten reusable expressions, each showing its name, an optional range and the character property or dice it resolves to.",
-      "sha256": "3c38e22a58d67d1328b2cfc22114c53c4d08fc68dc6f98ed3892ea84a187f1e6"
+      "sha256": "d8455ae0870a9afec061bd2e2e1f9ed88e26f0352f52758309344f2af0ced7d7"
     },
     {
       "case": "manager-tool-stress-repair",
-      "alt": "A tool's Breakage tab with its on-break action set to mark the tool as broken, and a repair materials section below listing the ingredient groups a crafter can satisfy, with the tool's effective rules summarised on the right.",
-      "sha256": "5a2554e1dd7ff41291393dcdf6434cfbfd4cb2a809ae021ee2abadac5f3b6037"
+      "alt": "A tool's Breakage tab with its on-break action set to mark the tool as broken, and a Repair requirements section below listing the ingredients that would mend it, with the tool's effective rules summarised on the right.",
+      "sha256": "e6f98eab36e4a6017cdf4b3e7f64244d668067702d61d8e43f5135b81f33533f"
     },
     {
       "case": "manager-tool-stress-replacement",
       "alt": "A tool's Breakage tab with breakage driven by a dice expression that breaks the tool below a threshold, an on-break action set to replace it with a component, and a picker naming the component produced when it breaks.",
-      "sha256": "c308f4a067bc3113512b7a7e5ace2123eab4560084f3db3abf099aca1ae949ab"
+      "sha256": "45778c55ff4d1875707400dff41d42e31ee631f151c60b0d6e2c19bb6b2b8c6f"
     },
     {
       "case": "manager-tool-stress-immune",
-      "alt": "A tool's Breakage tab in a system whose breakage is check-driven, with the tool marked immune, and the on-break actions greyed out under a note that immune tools never run one.",
-      "sha256": "7dab701b6caee149f0265415a31400767d07450a5910c68ee9b927f80a8daf64"
+      "alt": "A tool's Breakage tab in a system whose breakage mode is Check-driven, with the tool marked Immune, and the effective rules on the right saying the on-break action is inactive while the tool is immune.",
+      "sha256": "0dec7399de03364b67924709e6380dfe1cc506c5120db840dda6ef06ddf27a52"
     },
     {
       "case": "manager-checks-crafting-trigger-break-tools",
       "alt": "The crafting check's Triggers tab, with one trigger expanded to show the condition it watches and how the result moves, and a card beneath it for breaking the required tools whenever that trigger fires.",
-      "sha256": "29a243d9ad2bca43a6c685ef0fd0bf5e7ed9203fe6921aa74d901727c7073739"
+      "sha256": "1a51f97484d7227fc2dfc0955ad41dc2218bea2f622e75474300d4a742b92b76"
     },
     {
       "case": "manager-systems-empty",
       "alt": "The Crafting Systems window on a world with no crafting systems, showing the empty system library with a Create system button and a first run panel listing the three steps to set one up.",
-      "sha256": "f420b06d839c53677255a8e68de7001d3295ed501efd61c321722e36fd66a037"
+      "sha256": "18d985c0a5553fcaf7445f041ea8e31b6cbbacc5be4988a258799691ba38fcc5"
     },
     {
       "case": "manager-gathering-settings-normal",
       "alt": "The gathering Settings tab for a crafting system, showing the limitation mode card with neither limitation turned on, the times of day panel with its day and night periods, and the system gathering rules in the inspector beside them.",
-      "sha256": "e0245cc8dac89bdab5954c9c461e6b631e0f070f16012340ceb958591fb7b864"
+      "sha256": "6ab2cb4a3380c55447898b02af20f334eb4975b6aaa489194ee956825c1d4847"
     },
     {
       "case": "manager-environment-edit-events",
-      "alt": "The Events tab of the environment editor, showing two library events included by match, nothing excluded, no non-matching events, and the selected event with its matching evidence and base chance modifier beside it.",
-      "sha256": "8ed0361b0ba765c27db8fb6c2d9beff34b60d7a6525834b8d2645c4a6ae3606e"
+      "alt": "The Events tab of the environment editor, showing two library events included by match, nothing excluded, no non-matching events, and the selected event with the biome, weather, time and danger it matches on beside it.",
+      "sha256": "a39fdc8edc5ee6ce7d63a4a0a84e8fc20080f3c1ee24e75c4885f20c15356d85"
     },
     {
       "case": "player-inventory",
       "alt": "The player Inventory tab: a filterable grid of the character's items with quantity badges, beside the selected item's sources and the components that contribute to it.",
-      "sha256": "ef095cf506c3f2117fbc1260401fe6b5855f3aa325e2b771166458a5e4eac23c"
+      "sha256": "f051c428b5561e8320038da0ae1aaaa568947b372c17829b2022d8e54556eaeb"
     },
     {
       "case": "manager-recipe-edit-choice-group-menu",
       "alt": "The recipe editor's Ingredients tab with an any-one-of requirement open, and the Accept instead menu offering Component, Tag, Essence and Currency alternatives.",
-      "sha256": "8178f6a5c509d6b1ccb3b9bc0892a0261ade7cf3dac256b92c80ff17fb5dd394"
+      "sha256": "c4eefdbb568de951fdfaaeac75b353c194dc0742ed13740919ac1644f4b7e089"
     },
     {
       "case": "player-crafting-results-choice-group",
       "alt": "A recipe in the player Crafting tab whose produced results include a group headed You choose up to, listing the alternatives the player may take.",
-      "sha256": "c154f748d682cd4325a8fece26a8cfb34a28b6518955d33b8200be055beadc40"
+      "sha256": "cb8d80c30083eeefa62b914d6c763c5f0bd1e43779a0a75da4f93049004dc326"
     },
     {
       "case": "player-crafting-chooser-open",
-      "alt": "The player Crafting tab with a requirement's alternatives open, showing each candidate item and how many the player holds, beside the list of what the craft will use.",
-      "sha256": "4e926a5d6bee93fb58661f4a03d94d0437a52aec742afa9227b857665c69cbe6"
+      "alt": "The player Crafting tab with a requirement's alternatives open, showing each candidate item and how many the player holds, above the list of what the craft will use.",
+      "sha256": "e83381414ebef7efaa1a32f087c1ba12b9679a81312faade8886dbf255b668d3"
     },
     {
       "case": "player-crafting-chat-card-rewards",
       "alt": "The Crafting tab beside a Crafting Successful chat card that shows the roll against its target, what was created, a currency reward and a recipe learned, and what was consumed.",
-      "sha256": "38b058ecd97ad57356285ff8bad12aa01057a801438e9bb3f36f2b74cef0daf8"
+      "sha256": "a9382dfcb66dd5fb76ca641ea7512fa923fad8715c84c8da1cd6b8420bfa7dbc"
     },
     {
       "case": "player-gathering-chat-card-event",
-      "alt": "The Gathering tab beside two chat cards: the result card listing what was gathered and the event that occurred, and the d100 roll that decided it.",
-      "sha256": "78130df75f70e9a5820d114f0542ee8a761a4b8a4839028cad56a2b6ff58a7df"
+      "alt": "The Gathering tab beside two chat cards: the result card listing what was gathered and the event that occurred, and the d100 gathering check that decided the finds.",
+      "sha256": "7688c874a70a77108521b183bcfc2c672d3b126b0fda440219fce4ec49e9b715"
     },
     {
       "case": "player-journal-award-choice",
       "alt": "A Journal run waiting on a reward, with the alternatives offered as tiles under Choose your reward and a note that the reward is waiting for the player's choice.",
-      "sha256": "51d70a57c136ad07ff527f3758e9c68a8101b2ccd403a5d832a736012c6bec9f"
+      "sha256": "7661ec80e4f31ac87f02cbd5e5817baa9a420d09a4e022c98eaa61bd07eb259b"
     },
     {
       "case": "manager-tags-categories-normal",
       "alt": "The Tags & Categories screen, with the recipe category and component category panels side by side above the component tags panel, each with its own search, sort control and add form.",
-      "sha256": "1e0dfc9a88e60c9396f05d6e83dcec80fc71ca79403fb1670001073147bf9388"
+      "sha256": "4f604e1334622f686c747f97a7587d00a3816016fa051607bf855240bcef2a6e"
     },
     {
       "case": "manager-tags-categories-tags-tab",
-      "alt": "The component tags panel of Tags & Categories scrolled into view, listing each tag as a hash-prefixed chip with how many components reference it and a delete button.",
-      "sha256": "812e6c84a8ee13b9872f3db9752772621985f4a273513a3f5a2167fe731e4ec3"
+      "alt": "The component tags panel of Tags & Categories scrolled into view, listing each tag on a hash-prefixed row with its reference count and a delete button.",
+      "sha256": "6636b36bce5a365c1748d0d59aabae7376ddfd70dd910b956faa6ed841f02eb1"
     },
     {
       "case": "player-crafting-essence-overshoot",
       "alt": "The essence pool in the Crafting tab with a selection that overshoots, listing each carrier with a stepper and a note saying how much more of an essence was picked than required.",
-      "sha256": "342b37d1e7efeb4ee1ecb474b01a1fa34cfe697a0973a41aa3a9586f225fb078"
+      "sha256": "1e75daf654746a7ad67345323a4b492431963ff7d757aca7fee1ae98b0e3cbc7"
     },
     {
       "case": "manager-recipe-edit-access-inspector",
-      "alt": "The Access screen with a recipe selected, and its inspector listing each character and player with an on or off grant switch.",
-      "sha256": "823d1f8a29ed681879e454dfce0220c9696dd1ee8aa2ef512f31765858b6656d"
+      "alt": "The Recipe access page with a recipe selected, and its inspector listing each character with a grant switch, all of them off.",
+      "sha256": "70d7680eb37a33f3c2877a9512c687202a965072388ad8b94f56f58a546e124a"
     },
     {
       "case": "manager-component-edit-normal",
-      "alt": "A component's catalogue entry in Component Rules, with its category and tags cards, the Essence contribution card with a quantity for each essence, and a preview of how players see the component.",
-      "sha256": "e8925334374c2a8c058f1997a8cbb7606f17d90bcdffe9ac33f840a3e1edbb64"
+      "alt": "A component's rules in one crafting system, with its Category and Tags cards, the Essence contribution card with a quantity for each essence, and a preview of how players see the component.",
+      "sha256": "414d6c61bd90a10a86a7f7dd7cc62ad9a6ea02805e1645dc8c97b5a92a377776"
     },
     {
       "case": "manager-components-essence-chips",
       "alt": "The Component Rules screen listing the system's components, with each row's essence contribution shown as chips, and the selected component's summary and an Edit system rules button beside the list.",
-      "sha256": "603aec7e2a8f5b28721b590aafc145c49b093e7811dcf7b3a879f4891bc23220"
+      "sha256": "77e063bfa55b5b6bc63de8d10019e1a84948d409b95e705c4e7495a1cf073aa5"
     },
     {
       "case": "interactables-browser-tools",
       "alt": "The Interactable browser's Tools tab, listing tools with a place-region-and-marker button and a region-only button beside each.",
-      "sha256": "28d67cba42070f9675da5e3f6a0d1c60504b72fb93bcae6b005546a48ac4358d"
+      "sha256": "fe6ebf07ea5254754e3c826bb3f62c0876ce3aa55c842d647a529b4059eaca85"
     },
     {
       "case": "manager-world-downtime-tracking",
       "alt": "The Tracking tab of the Downtime preview, with a Run downtime without the spreadsheet panel and a compact example party board.",
-      "sha256": "0d27f8aca6bef49cd4563bc24a6cb7e33844b35e0ea872bfc7f6363c5ab1681e"
+      "sha256": "37849506996f7132ad6e51b2c41aedd5a9a367a72dc39ffe85aa9fb001d799fa"
     },
     {
       "case": "manager-checks-salvage-modifiers",
       "alt": "The Modifiers tab of the salvage check, listing the named check modifiers with each one marked as considered or not considered.",
-      "sha256": "5568bbf3c44a3a5ebe4a94ecd84d0d8ea36b54a967fd791cb79467863ae2db90"
+      "sha256": "1dcc8379f32700bfce937232fd0eddfa0151853f72c6a6f6eaa2882bef849bb9"
     },
     {
       "case": "manager-checks-salvage-on-failure",
       "alt": "The On failure tab of the salvage check, where the failure result policy is set to Never, Decided per salvageable item or Always, with the consume and break-tools toggles beneath.",
-      "sha256": "0a4e3c9bf20680e35bdfd910c13011b224bc3efa8b2f7bdb49574d85bd819d81"
+      "sha256": "67aa9e5aafb8e821120ce308cbf0102ba3df2a8a7e8dc8e2211085ce228efb9f"
     },
     {
       "case": "player-alchemy-known-recipe",
       "alt": "The Alchemy workbench with a known recipe loaded: three components on the bench with their signature and essence chips, and a banner naming the recipe and saying it is ready to brew above the item it produces.",
-      "sha256": "37f4725b371044e403030f82a219e2f6b64cb5d8aea4f3aeeef291b4b1eb07fc"
+      "sha256": "f662f0e0640aac9788af63b10a8e161afc38b49d612c02dd2d3fc3410631a059"
     },
     {
       "case": "manager-crafting-settings-iterative-switch-in-docs",
-      "alt": "The Crafting Settings page of a system with the Iterative mode card selected, and under the cards a warning that lists what the switch keeps, marks, drops and deletes, and what to do next.",
-      "sha256": "5e19ce95a143de49503020d86c2ca84c936555c04535a6e388550887c3bdaa2d"
+      "alt": "The Crafting settings page of a system with the Iterative mode card selected, and under the cards a warning that lists the recipes the switch keeps, how it marks them, what happens to their result sets, and what to do next.",
+      "sha256": "3ccd5997bf7527fb8fd2e4127e294afa0ebac70da521656503fe997eee2ebb90"
     },
     {
       "case": "manager-crafting-settings-iterative-switch-out-deletes",
-      "alt": "The Crafting Settings page of an Iterative system with the Simple mode card selected, and under the cards a warning that lists what the switch keeps, marks, drops and deletes, with a red Switch to Simple button because a recipe would be deleted.",
-      "sha256": "992e94642a82af1b4210da964126c61cd23a1e601cef445d38554a6a553e07f7"
+      "alt": "The Crafting Settings page of an Iterative system with the Simple mode card selected, and under the cards a warning that lists what the switch migrates, deletes, keeps and marks Incomplete, with a red Switch to Simple button because a recipe would be deleted.",
+      "sha256": "89ae543f0cec1f3533dc60e372ae70c69c4a06bdee9c528df879fc6d35d91e75"
     },
     {
       "case": "manager-crafting-settings-iterative-narrow-features",
       "alt": "The lower part of the Crafting Settings page of an Iterative system, showing the read-only Crafting check section with its Open Checks button and the Features section with the Multi-step recipes, Salvage and Result macros switches.",
-      "sha256": "d8cfe4cd5eaf861038d53f0dae5baa3e1eb17dbdbfdaa18535ca697f664e157b"
+      "sha256": "e945c4e1bbb7abe431588e3d2e2a91dab18ae16732df8125e547420a1d6bed58"
     },
     {
       "case": "manager-iterative-actions-narrow",
       "alt": "The Actions screen of an Iterative crafting system, listing each action with its costs and its number of effects.",
-      "sha256": "8533e0ebd891f57b17f5638e422cd77e37513122731f5d1cf5f8eb07f068f305"
+      "sha256": "c6d2bfa422a7c8842ff4e0e28b0dc06732888c0f68f08a2ad3eb361f036e7a60"
     },
     {
       "case": "manager-recipe-edit-iterative-docs",
       "alt": "The Overview of an Iterative recipe, with its Counters card listing each counter with its start value, minimum, maximum and target and a switch that hides it from players.",
-      "sha256": "ad7e3c8b3d41bd0fca6c2125e3f9551d7ea09091455d7cb7feb5eeacfbbfc052"
+      "sha256": "6c86dc6e4833d394949834866dc952dc8087ab3f79d6de45c36de3f32f0bd2fc"
     },
     {
       "case": "manager-recipe-edit-iterative-multistep",
       "alt": "The recipe editor of a multi-step Iterative recipe, showing a step with its counters that can be hidden from players or locked, and the success and failure rules that decide when the step ends.",
-      "sha256": "d93a50ad4dbcdb6873ae05cddfe4f2f4dcd88ddcac336b76737f5aeac7fa3610"
+      "sha256": "9af6139b7d1181f003c5a6193b2fbb1d5c6b894d30b6ca8d3a4f66aab05068c4"
     },
     {
       "case": "player-journal-iterative-cards-docs",
-      "alt": "The Journal showing an iterative workpiece, with a card for each action the player can take and its cost.",
-      "sha256": "ce31eabe4424432b4d270e285232cd9d345f007c767e570ad7abe571162ed368"
+      "alt": "The Journal showing an iterative workpiece, with a card for each action, its cost and why one of them cannot be taken yet.",
+      "sha256": "d487a5c38389f6342860701cf6bf1e8d31b173c1dfd8c6be589679ad1c12614f"
     },
     {
       "case": "manager-iterative-sessions-time",
       "alt": "The Sessions page with the Session supply card set to Game time, showing one session every 8 hours, a bank of up to 5 unspent sessions and the Character sessions table below.",
-      "sha256": "078cd1fd9924d46a0469ef64912352de4bba6ad55d98e45d08a84581f9db1908"
+      "sha256": "4b2514fd792a9c0ed4ed9704942698ed34f38365eded487b28649e01bbe3d50b"
     },
     {
       "case": "manager-iterative-modifiers",
-      "alt": "A status on the Sessions page with its adjustments listed beneath it, each showing its effect line, the action it applies to, its amount and the While rules that gate it.",
-      "sha256": "8248833180221335ea0177d03758afa286d44c741160e447774b6234beac440c"
+      "alt": "Two adjustments of a status on the Sessions page, each showing its Effect line, a sentence that restates it and its While section, with one While rule on the first and none on the second.",
+      "sha256": "e735fc1ff2668cb9d57b99ac902da332284fc391721fb91128e9a21183f1934a"
     },
     {
       "case": "manager-iterative-checks-crafting",
       "alt": "The Crafting check page for an Iterative system, with the check switched on, the roll formula and what is actually rolled, and the preview and outcome panels beside them.",
-      "sha256": "01cebd475491b01afc5e450b8b9b71a6ea5afb0e07a1669fa2990be7b83c6a5a"
+      "sha256": "922a830bcc166c20d2dca40cdb01d5fc5a90cbba7b33e5ec4468a79a3645f5cd"
     },
     {
       "case": "manager-recipe-edit-iterative-results-macros",
       "alt": "A result set on the Results tab with a linked Result macro, where the Result macros block shows the macro that runs on the Iron Bar result and a button to unlink it.",
-      "sha256": "f7f2567d8779423a9f9fd63b93b44c4ba5354b089c5fe12d090e1b82892c674b"
+      "sha256": "0976a8093ca84d695bb04845c7e0e03afaf84333d7a7b1f4d55dd91449bdd998"
     },
     {
       "case": "manager-recipe-edit-iterative-validation",
       "alt": "The Validation tab of an unfinished iterative recipe, reporting that it cannot be enabled, with two blocking issues under Steps and the passing checks for ingredients, results and requirements below.",
-      "sha256": "bbcc39114019efb97cd39b78348f1600d10c819d55534c6cb2e0b02ac81437d2"
+      "sha256": "92bfab7f2385d6016bf1b8b2d1fc12058e8bce969c025c2fd51a88f5dc1436c7"
     },
     {
       "case": "player-journal-iterative-supply",
       "alt": "The Journal with an Iterative workpiece selected, showing in the top bar, left of the world clock, a chip that reads 3/5 Crafting Sessions, Next in 6 hours, and Session 4 next in the workpiece header.",
-      "sha256": "841ac0c9ad92ce86ec0efa840a66f25981362bea194c2bf857de18660b972d27"
+      "sha256": "65a62d97ff8f88499f5254993ce4380d4a33852c708fef247d9eb592b2942cb4"
     },
     {
       "case": "player-journal-iterative-result",
       "alt": "The Journal detail of an Iterative workpiece after a failed Hammer attempt, with a notice giving the check as Failure 7, the costs paid and that nothing changed, above the step's counters and action cards.",
-      "sha256": "25ed8172a5a24b53def61f503574ac4a9aa2b1f368e8dc36ff58a6b47931e704"
+      "sha256": "1e5231a5b5a4cbaff392066d835983e5f3bc9d140c7c8929f397a9ea4e672515"
     },
     {
       "case": "player-journal-iterative-finished",
       "alt": "The Journal detail of a finished Iterative workpiece, with a verdict that the step succeeded and produced a Spearhead, the materials used, the final counters and the Actions taken table.",
-      "sha256": "c34aac5b08216aae1e3f5367517bfd945bcdd616219c03bcab4bfc7f664a731e"
+      "sha256": "6ddfb028cafc620c5ba7a57dcb81321cef77f0d9389c2507ff16a1ed1bf26793"
     },
     {
       "case": "player-journal-iterative-routes",
       "alt": "The Journal detail of an Iterative workpiece on its second step, listing the result sets Fine edge, Plain edge and Slag, with the Fine edge marked as the one it would produce now by its Integrity condition.",
-      "sha256": "4e0e06de4ab7baecd37f4182e2bff7a639f97addd1df0fc8b82f00a976ae16f8"
+      "sha256": "defe342969bf7b58a9908ceb07cdc73b6e0449749ac852154b334f7f96102aba"
     }
   ]
 }

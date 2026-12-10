@@ -43,7 +43,7 @@ See [Shopping List]({% link player-app/shopping-list.md %}).
 
 ## See what you carry
 
-The **Inventory** tab lists everything the selected character carries.
+The **Inventory** tab lists the crafting items and essences held by the selected character and the other **Component sources**.
 Filter it by **Components**, **Essences**, **Tools** or **Books & Scrolls**, and sort it by name, quantity or type.
 
 {% include screenshot.html case="player-inventory" caption="The Inventory tab." %}

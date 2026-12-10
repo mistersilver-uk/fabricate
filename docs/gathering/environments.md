@@ -47,7 +47,7 @@ A task or event matches when it shares at least one biome with the environment, 
 - **Danger level** is a ceiling for events.
 Events up to and including this level can appear, and it runs from **Safe** up to **Extreme**.
 An environment with a danger level is still mechanically safe if no matching event is enabled.
-- **Task selection mode** is **Targeted** or **Blind**.
+- **Player-facing behaviour** is **Targeted** or **Blind**.
 Targeted shows players each visible task.
 Blind shows one generic gather action that picks a hidden task for them.
 See [Blind Mode]({% link gathering/settings.md %}#blind-mode).
@@ -79,7 +79,7 @@ The gathering listings refresh for everyone.
 - Add, rename and remove values in the same panels.
 A system starts with default biomes, weather and times of day, so you only add your own.
 You cannot remove the last value of a weather or time-of-day list while its matching is on, so turn matching off instead.
-- **Disable matching** on a panel makes tasks and events ignore that condition altogether.
+- Turn a panel's switch **Off** to make tasks and events ignore that condition altogether.
 - Each time of day has a **Starts at** hour.
 The **Times of day** bar draws the day, and you can drag a divider or use the stepper to move a start hour.
 The day is as long as the world calendar says, or 24 hours when there is no calendar.
