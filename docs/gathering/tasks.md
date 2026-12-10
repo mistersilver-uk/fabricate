@@ -84,7 +84,7 @@ See [Events]({% link gathering/events.md %}).
 
 Modifiers never make an unavailable task available.
 They only change a rule's chance once the task is already attemptable.
-The player sees each rule's current chance, and what makes it up, in the [Gathering window]({% link player-app/gathering.md %}).
+The player sees each rule's current chance, and what makes it up, in the [Gathering window]({% link player-app/gathering.md %}#success-chance-and-what-you-might-find).
 
 ## Set a task's result sets
 
@@ -100,7 +100,7 @@ See [Result Amounts]({% link crafting/recipes/index.md %}#result-amounts-fixed-o
 A task uses these rules when you choose **Check** on its **Gathering resolution** card.
 
 Check tasks do not carry their own roll.
-They are resolved by the system's gathering check, which is authored on **Checks** > **Gathering**.
+They are resolved by the system's gathering check, which sits on **Checks** > **Gathering**.
 See [Gathering Checks]({% link checks/gathering.md %}).
 The check rolls and produces a named outcome, and the task awards the result set with the same name.
 Names are matched ignoring upper and lower case and surrounding spaces, so each result set needs a name that is unique once case is ignored.
@@ -113,16 +113,15 @@ It is awarded only when the gathering check's **Produce a result on a failed che
 
 If the system's gathering check defines no outcomes, the task saves with a warning and **Results by check** has nothing to match.
 
-One known limitation affects the check itself.
-**Checks** > **Gathering** still chooses its editor from a system-level gathering mode that no screen can set any more, so on a system left at the default it shows a read-only **Fixed d100 roll** and the gathering check's roll cannot be authored there ([issue #2696](https://github.com/mistersilver-uk/fabricate/issues/2696)).
+On a system left at its default, **Checks** > **Gathering** shows a read-only **Fixed d100 roll**, and the gathering check's roll cannot be authored there.
 
 A Check task can replace the check's own difficulty for that task alone.
-The **Requirements** tab shows one field, which you leave empty to use the check's own setting, and its label depends on how the check is graded.
+The **Requirements** tab shows one card for this, with a field you leave empty to use the check's own setting, and the card's title depends on how the check is graded.
 
-- **DC** when the roll is measured against a fixed difficulty.
-- **Target** when the roll must stay under a target.
-- **Adjustment** when the roll is measured against a character value.
-- **Successes needed** when the check counts successes.
+- **DC override** when the roll is measured against a fixed difficulty.
+- **Target override** when the roll must stay under a target.
+- **Difficulty adjustment override** when the roll is measured against a character value.
+- **Successes needed override** when the check counts successes.
 
 See [Salvage and gathering task overrides]({% link checks/crafting.md %}#salvage-and-gathering-task-overrides) and [Successes-needed overrides]({% link checks/crafting.md %}#successes-needed-overrides) for the full guide.
 
@@ -155,7 +154,9 @@ See [Gathering Limitations]({% link gathering/settings.md %}#gathering-limitatio
 - **Resource node** on **Overview** gives the task a finite pool in each environment that uses it.
 Set the **Node count**, then choose when a node is used up under **Deplete** (**On start** or **On success**).
 **Respawn** is **Manual**, **Over world time** or **Does not regenerate**.
-Over world time, choose how often and what each interval adds, which is one node, a chance of one, or a rolled amount of plain dice.
+Over world time, choose how often under **Every**, then what **Each interval** adds.
+**Add one node** adds one each interval, **Chance to add one** adds one with the **Chance** you set, and **Roll an amount** adds the **Amount per interval**, written as plain dice such as 1d4.
+A node pool never refills past its **Node count**.
 An optional depleted marker image swaps in on a placed canvas marker while the pool is empty.
 
 Each environment tracks its own remaining nodes for the task.
@@ -174,7 +175,7 @@ See [Tools]({% link tools.md %}) for how to create, enable and configure them.
 At the table, the character must hold a working copy of every required tool, unless a canvas tool station supplies it.
 A copy of the tool's source item counts, and a broken copy does not.
 The player app shows a tool the character lacks as **Missing** and one they cannot use as **Broken**.
-See [Player Gathering]({% link player-app/gathering.md %}).
+See [Gathering]({% link player-app/gathering.md %}).
 
 Whether a tool breaks depends on the **Tool breakage source** setting.
 The world sets a default on the **Tools Catalogue**, and each system can override it on its **Tool Rules** page.

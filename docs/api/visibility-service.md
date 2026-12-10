@@ -48,6 +48,8 @@ Possible `reason` values:
 - `"visibility"` means blocked by player list.
 - `"knowledge"` means blocked by knowledge requirements.
 - `"locked"` means the recipe is locked (non-GM).
+- `"teaser"` means a teaser-mode recipe the viewer has not yet discovered, which is visible but not craftable.
+- `"teaser-discovered"` means a teaser-mode recipe the viewer has discovered.
 - `"missing-system"` means the recipe's system was not found.
 - `"gm"` means an alchemy recipe seen by a GM, who has every recipe revealed and craftable.
 - `"alchemy-revealed"` means an alchemy recipe revealed to the viewer in the Known list.
@@ -79,6 +81,57 @@ An alchemy system set to `item` or `restricted` with brew-time auto-learn off is
 `game.fabricate.grantRecipeKnowledge` refuses to write onto a system this method reports as not observable, so a granted entry is never invisible by construction.
 
 **Returns:** `boolean`
+
+### Teaser mode
+
+While a system's `recipeVisibility.listMode` is `"teaser"`, `evaluateRecipeAccess` answers from discovery progress and ignores the system's `visibilityMode`.
+There is no manager control for it, so a macro turns it on through `updateSystem`, as [Teaser mode]({% link api/system-manager.md %}#teaser-mode) describes.
+An Alchemy system never uses it, because Alchemy reveals recipes by its own rules.
+
+A GM always gets `{ visible: true, craftable: true, reason: "ok" }`, as does any viewer for a recipe whose `teaser.enabled` is `false`.
+For any other viewer the recipe is discovered once the actor has a recorded discovery time or the effective progress reaches the recipe's `teaser.revealThreshold`.
+Effective progress is the actor's manual progress plus the `progressValue` of every discovered fragment that feeds the recipe, capped at 100.
+A discovered recipe returns `reason: "teaser-discovered"` with `craftable: true`.
+An undiscovered recipe returns `visible: true`, `craftable: false`, `reason: "teaser"` and a `teaserState` of `{ isTeaser, progress, hiddenFields, teaserDescription }`.
+The three methods below read and write the discovery progress stored on the actor.
+
+#### setDiscoveryProgress(actor, recipeId, progress)
+
+Sets the actor's manual progress for one recipe, clamped to 0 through 100, and marks it as manually set.
+It leaves any recorded fragments alone, and it does not record a discovery time, so a recipe unlocks when the effective progress reaches its threshold.
+
+**Returns:** `Promise<void>`
+
+#### discoverFragment(actor, fragmentId, system)
+
+Records a fragment as discovered for the actor on every recipe the fragment lists in `recipeIds`.
+`system` is the crafting system object that holds the fragment, for example from `getCraftingSystemManager().getSystem(systemId)`.
+An unknown `fragmentId` does nothing, and a fragment already recorded on a recipe is skipped for that recipe.
+When a recipe's effective progress reaches its threshold, the call records the discovery time.
+Fabricate also calls it itself when an actor receives an item that is, or was copied from, a fragment's `linkedItemUuid`, in a system whose `teaserConfig.enabled` is `true` and whose `discoveryMode` is `"fragments"` or `"both"`.
+
+**Returns:** `Promise<void>`
+
+#### getDiscoveryProgressForActor(actor, systemId)
+
+Returns the actor's stored discovery progress as an object keyed by recipe id.
+Each entry is `{ progress, fragments, discoveredAt, manuallySet }`, where `fragments` lists the discovered fragment ids.
+Recipes with no stored progress have no entry.
+`systemId` is accepted but not used, so the object covers every system.
+
+**Returns:** `object`
+
+```javascript
+Hooks.once('fabricate.ready', async () => {
+  const vis = game.fabricate.getRecipeVisibilityService();
+  const actor = game.actors.getName('Mira');
+  const system = game.fabricate.getCraftingSystemManager().getSystem('system-id');
+
+  await vis.setDiscoveryProgress(actor, 'recipe-id', 40);
+  await vis.discoverFragment(actor, 'fragment-id', system);
+  console.log(vis.getDiscoveryProgressForActor(actor, system.id));
+});
+```
 
 ### guardCraftStart(params)
 
@@ -194,9 +247,9 @@ await game.fabricate.resetActorKnowledge({
 The facade is GM-only and takes an actor id, not an actor uuid.
 It never throws.
 It returns `{ success, message, messageData }` so a macro can branch on the outcome and localize `message` at the presentation boundary.
-The Knowledge surface's per-character reset control, in the Crafting Admin panel, routes through this same facade for both of its reset grains.
+The Knowledge surface's per-character reset control, on **Crafting** > **Knowledge**, routes through this same facade for both of its reset grains.
 It remains available to macros and the console for the same reset outside that UI.
-See [Visibility & Knowledge]({% link crafting/knowledge.md %}#resetting-a-characters-knowledge) for the GM-facing surface.
+See [Knowledge]({% link crafting/knowledge.md %}#resetting-a-characters-knowledge) for the GM-facing surface.
 
 ### GM knowledge grant facade
 

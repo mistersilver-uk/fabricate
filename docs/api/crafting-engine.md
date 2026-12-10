@@ -178,7 +178,7 @@ Effect transfer in step 12 is controlled by an essence-based pipeline and requir
   The essences system must be enabled.
   Effect transfer is built on top of essence definitions and requires this feature to resolve source items.
 - `system.features.effectTransfer === true`.
-  The GM opts the system in via the Features card in the Crafting Admin panel.
+  The GM turns **Effect transfer** on under **Optional features** on the system's **System Overview** settings.
 - `recipe.transferEffects === true`.
   The recipe author opts this specific recipe in.
 

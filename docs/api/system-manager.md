@@ -104,7 +104,7 @@ The returned system object also includes the following top-level salvage fields,
 
 | Field | Type | Default | Description |
 |:------|:-----|:--------|:------------|
-| `enabled` | `boolean` | `false` | Whether the optional simple-mode salvage check is active. |
+| `enabled` | `boolean` | `false` | The stored state of the on and off switch on **Checks** > **Salvage**, which does not decide whether a salvage rolls. |
 | `simple` | `object` | see below | Simple pass/fail salvage check (`simple` salvage mode). Usable only when `simple.rollFormula` is set. |
 | `routed` | `object` | see below | Routed salvage check (`routed` salvage mode). Usable only when `routed.rollFormula` is set. |
 | `consumption.consumeComponentOnFail` | `boolean` | `true` | Consume the source component even when the check fails |
@@ -114,6 +114,8 @@ The returned system object also includes the following top-level salvage fields,
 | `outcomes` | `string[]` | `["fail","pass"]` | Named outcome labels used for routed check routing |
 
 <!-- markdownlint-enable markdownlint-sentences-per-line -->
+
+A salvage rolls whenever the active mode's check has a roll formula or a counting pool, whichever way `enabled` is set.
 
 The `craftingCheck` field is always present on the returned system object.
 It controls how skill/ability checks gate recipe outcomes in routed-by-check and progressive modes.
@@ -309,6 +311,58 @@ Hooks.once('fabricate.ready', async () => {
   }
 });
 ```
+
+#### Teaser mode
+
+A system reveals undiscovered recipes as teasers while `recipeVisibility.listMode` is `"teaser"`, the fourth list mode beside `"global"`, `"player"` and `"knowledge"`.
+The manager screens have no control for it, so `updateSystem` is the only way to set it.
+`updateSystem` replaces `recipeVisibility` whole, so spread the system's current value to keep its `knowledge` settings.
+While it is set, players see what teaser mode allows and the system's `visibilityMode` no longer decides, as [evaluateRecipeAccess]({% link api/visibility-service.md %}#teaser-mode) describes.
+It has no effect on an Alchemy system.
+
+`teaserConfig` holds the system's teaser settings.
+
+<!-- markdownlint-disable markdownlint-sentences-per-line -->
+
+| Field | Type | Default | Description |
+|:------|:-----|:--------|:------------|
+| `enabled` | `boolean` | `false` | Turns on automatic fragment discovery. |
+| `discoveryMode` | `string` | `"threshold"` | `"threshold"`, `"fragments"` or `"both"`. |
+| `fragments` | `object[]` | `[]` | The fragments players can find. |
+
+<!-- markdownlint-enable markdownlint-sentences-per-line -->
+
+Access in teaser mode does not read `enabled`.
+Fabricate watches for fragment items only under `"fragments"` and `"both"`.
+Each fragment is `{ id, name, linkedItemUuid, recipeIds, progressValue }`.
+An entry with no `id` is dropped.
+`name` defaults to `"Fragment"`, `linkedItemUuid` is the item whose arrival triggers discovery, `recipeIds` lists the recipes it feeds, and `progressValue` is clamped to 0 through 100.
+
+```javascript
+Hooks.once('fabricate.ready', async () => {
+  const mgr = game.fabricate.getCraftingSystemManager();
+  const system = mgr.getSystem('system-id');
+  await mgr.updateSystem(system.id, {
+    recipeVisibility: { ...system.recipeVisibility, listMode: 'teaser' },
+    teaserConfig: {
+      enabled: true,
+      discoveryMode: 'both',
+      fragments: [
+        {
+          id: 'torn-page',
+          name: 'Torn page',
+          linkedItemUuid: 'Item.abc123',
+          recipeIds: ['recipe-id'],
+          progressValue: 25
+        }
+      ]
+    }
+  });
+});
+```
+
+Set a player's progress with `setDiscoveryProgress` and read it back with `getDiscoveryProgressForActor` on the [RecipeVisibilityService]({% link api/visibility-service.md %}#teaser-mode), which a macro reaches with `game.fabricate.getRecipeVisibilityService()`.
+Each recipe's own teaser fields are set through [updateRecipe]({% link api/recipe-manager.md %}#teaser-fields).
 
 ### deleteSystem(systemId)
 
@@ -610,6 +664,9 @@ See [Component Salvage]({% link components/salvage.md %}#component-salvage) for 
 It is clamped to `false` whenever the normalised `salvage.resultGroups` is empty, because a component that is salvageable but yields nothing is a forbidden state.
 The clamp only ever turns `enabled` off, so it never enables salvage on a component that did not ask for it.
 This runs on every write, including imports, so `{ enabled: true, resultGroups: [] }` normalises to `{ enabled: false, resultGroups: [] }`.
+
+The manager has no control for a component's salvage `toolIds`, `timeRequirement` or `currencyRequirement`, so this call is the only way to set them.
+A salvage Tool listed in `toolIds` is required of the salvaging character, as [Tools]({% link tools.md %}) describes.
 
 ```javascript
 // Configure salvage for a Dragon Scale component
