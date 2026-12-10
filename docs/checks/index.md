@@ -44,7 +44,8 @@ Each activity page is one editor in five sections, which you move between along 
 A section that cannot apply in the system's current resolution mode says so instead of showing controls.
 An optional check can be switched off with the on and off switch in the panel beside the page, and the page then offers **Turn this check on**.
 A resolution mode that requires the check shows it locked on.
-While it is off, every attempt that meets its requirements succeeds outright, with no roll.
+While a crafting check is off, every attempt that meets its requirements succeeds outright, with no roll.
+The salvage switch does not decide whether a salvage rolls, as [Salvage Checks]({% link checks/salvage.md %}#set-up-the-check) explains.
 
 ### Save your changes and fix what Fabricate flags
 

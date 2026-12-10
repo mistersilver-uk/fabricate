@@ -210,7 +210,7 @@ See [Journal]({% link player-app/journal.md %}) for where a character's runs and
 
 - [Simple Mode]({% link crafting/recipes/simple.md %}).
   Standard A + B = C crafting without hidden combinations.
-- [Visibility & Knowledge]({% link crafting/settings.md %}).
+- [Settings]({% link crafting/settings.md %}).
   How each visibility mode reveals recipes.
 - [Crafting Systems]({% link crafting-systems/index.md %}).
   System-level settings and feature toggles.

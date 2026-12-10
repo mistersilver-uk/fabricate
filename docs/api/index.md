@@ -75,7 +75,7 @@ game.fabricate.setGatheringWeather(weatherTag) // GM-only gathering weather upda
 game.fabricate.setGatheringTimeOfDay(timeOfDayTag) // GM-only gathering time update
 game.fabricate.setGatheringConditions({ weather, timeOfDay }) // GM-only global conditions update
 game.fabricate.getGatheringPartyStore()      // Fabricate-managed gathering parties (world-level)
-game.fabricate.getGatheringRealmStore()      // Per-system gathering realm CRUD and settings (was getGatheringRegionStore — deprecated alias kept)
+game.fabricate.getGatheringRealmStore()      // World-level gathering realm CRUD and settings (was getGatheringRegionStore — deprecated alias kept)
 game.fabricate.getGatheringLocationService() // Party current-realm resolution
 game.fabricate.getGatheringLocationForActor({ actor, systemId }) // Redaction-safe current-realm summary
 game.fabricate.setGatheringPartyRealmOverride({ partyId, systemId, realmIds }) // GM-only realm override (was setGatheringPartyRegionOverride)
@@ -302,15 +302,15 @@ Hooks.once('fabricate.ready', async () => {
   `actorId` and `componentSourceActorIds` default to the persisted crafting selections when omitted.
 - `submitAlchemyAttempt({ actorId, craftingSystemId, submittedComponentIds, componentSourceActorIds, interactive, presentTools })` brews the submitted components as an attempt for the resolved actor.
   It is owner-scoped like `listAlchemyForActor` and delegates to the authoritative engine, which matches the submission against all enabled recipes in the system, known and undiscovered alike.
-  On a match the recipe is discovered when Learn on Craft is on, and every submitted unit is spent when the brew starts, drawn only from the submitted items.
+  On a match the recipe is discovered when **Learn a recipe when its ingredients are matched** is on, and every submitted unit is spent when the brew starts, drawn only from the submitted items.
   A matched brew that can resolve now resolves in this call through `executePublicBrew`, as `craftRecipe` does through `executePublicCraft`; a time-gated brew starts and returns the run for later completion in the Journal.
   If the execute is cancelled or refused after the start, the reply still carries the started run's `runId`; its units are already spent, and the run can be finished or cancelled from the Journal.
   A match the submitted units cannot fund is refused with nothing consumed.
   The system's alchemy check mode decides the result: `none` always produces the success set, a `simple` check produces the success set on a pass and the reserved failure set on a fail, and a `tiered` check routes to the result set for the rolled outcome tier.
-  A failed `simple` check still counts as a match, so it discovers the recipe, and its spent units are kept, or returned when Consume on Fail is off.
+  A failed `simple` check still counts as a match, so it discovers the recipe, and its spent units are kept, or returned when **Consume ingredients on a failed brew** is off.
   It produces the failure set when one is authored with results and the failure-result policy permits; otherwise nothing is produced.
   The reply carries `disposition: 'failed'`, with `createdResultUuids` listing any awarded items.
-  Otherwise the attempt fizzles with no check and no roll, consuming the components only when the system's Consume on Fail setting is on.
+  Otherwise the attempt fizzles with no check and no roll, consuming the components only when the system's **Consume ingredients on a failed brew** setting is on.
   `interactive` prompts a roll on a matched brew in `simple` or `tiered` check mode, and defaults to `false` for macros and automation, so it never triggers a roll on the fizzle path.
   `presentTools` is the optional station payload described for `hydrateCraftingRecipe`, so a matched recipe's Tool supplied by the station counts as present for the brew's start and its same-call execute, as for `craftRecipe`; a time-gated brew needs the station again when it is resolved from the Journal, because a crafting Journal command carries the station.
 - `getSelectedAlchemySystemId()` reads the persisted last-selected alchemy system from the `fabricate.lastAlchemySystem` client setting, returning `''` when unset.
@@ -539,8 +539,8 @@ Hooks.once('fabricate.ready', async () => {
 ```
 
 The flags map onto the rich-state service accessors `staminaEnabled(systemId)` and `nodesEnabled(systemId)` (the single read used by enforcement, world-time regen/respawn drivers, and every UI surface).
-The derived `economyMode(systemId)` accessor is retained for back-compat and now returns `'both' | 'stamina' | 'nodes' | 'none'` (the `'both'` value is new in `0.8.0`).
-Worlds upgraded from before `0.8.0` have their legacy `economy.mode` enum migrated into these flags automatically (see [Gathering Limitations]({% link gathering/settings.md %}#gathering-limitations)).
+The derived `economyMode(systemId)` accessor returns `'both' | 'stamina' | 'nodes' | 'none'` for external consumers, and the two flags are canonical.
+A legacy `economy.mode` enum on an older world is migrated into these flags automatically.
 
 ### Realms, Parties, And Location
 
@@ -548,7 +548,7 @@ Location-aware gathering adds stores for world-level realms and parties, a curre
 A **Gathering Realm** is the Fabricate geography concept (renamed from *Gathering Region* to avoid the collision with Foundry's own Scene `RegionDocument`).
 A realm maps many-to-one onto Foundry Scene Regions through its scene mappings.
 Realms, their reveal mode and their modifier visibility are **world** data shared by every crafting system, and realm discovery is world-wide: a character who has found a place has found it, whichever system they were serving at the time.
-What is per crafting system is participation — the `gatheringRealmSettings.enabled` flag (default off, the **Enable Travel & Realms** toggle in that system's Settings tab).
+What is per crafting system is participation, which is the `gatheringRealmSettings.enabled` flag (default off, the **Travel & Realms** switch under **Optional features** in that system's Settings tab).
 Every method below still takes a `systemId`, which acts purely as that gate: while the flag is off, `getGatheringLocationForActor`, the override setters, and the discovery reveal/hide methods are inert (return `null` / `false` / no-op).
 Each method also has a shorter alias on the `game.fabricate.gathering` facade (`getPartyStore`, `getRealmStore`, `getLocationService`, `getLocationForActor`, `setPartyRealmOverride`, `clearPartyRealmOverride`, `revealRealmForActor`, `hideRealmForActor`).
 The pre-rename `*Region*` method and alias names are retained as deprecated delegates that warn once and forward, so existing macros keep working:
@@ -573,7 +573,7 @@ Hooks.once('fabricate.ready', async () => {
 });
 ```
 
-See [Gathering Realms & Travel]({% link world/travel/index.md %}) for the full feature guide, including the GM Travel route, environment location rules, and the disclosure policy.
+See [Realms & travel]({% link world/travel/index.md %}) for the full feature guide, including the GM Travel route, environment location rules, and the disclosure policy.
 
 ### Icon Vocabulary
 

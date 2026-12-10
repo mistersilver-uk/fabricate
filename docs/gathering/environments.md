@@ -53,7 +53,7 @@ Blind shows one generic gather action that picks a hidden task for them.
 See [Blind Mode]({% link gathering/settings.md %}#blind-mode).
 - **Composition mode** is **Automatic** or **Manual**.
 See [Composition](#composition).
-- **Realms** appears only when **Enable Travel & Realms** is on for the system.
+- **Realms** appears only when **Travel & Realms** is on under **Optional features** for the system.
 Players can gather here when their party is in one of the chosen realms.
 See [Realms & travel]({% link world/travel/index.md %}) for the rest of the location rules.
 

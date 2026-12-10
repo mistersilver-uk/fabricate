@@ -21,7 +21,7 @@ Three more pages sit beneath it:
 | Page | Read it when |
 |:-----|:-------------|
 | [System Overview]({% link crafting-systems/system-overview.md %}) | Players cannot see or use part of a system, or you want to know whether it is ready. |
-| [Startup & Preferences Cleanup]({% link crafting-systems/startup-cleanup.md %}) | You want to know what Fabricate tidies away on load, and why. |
+| [Startup Cleanup]({% link crafting-systems/startup-cleanup.md %}) | You want to know what Fabricate tidies away on load, and why. |
 | [Import & Export]({% link crafting-systems/import-export.md %}) | You want to back up a system or move it to another world. |
 
 <!-- markdownlint-enable markdownlint-sentences-per-line -->
@@ -87,7 +87,7 @@ Each switch applies at once and affects every later attempt in that system.
 | Time requirements | On | Recipes and steps can take time. See [Time Requirements](#time-requirements). |
 | Refund on player cancel | On | A player who cancels a craft in progress gets their ingredients and spent currency back. Turn it off to forfeit them. It needs Time requirements on, because only a timed craft can be cancelled. |
 | Currency | Off | Recipe ingredients can cost coins. See [Currency Requirements](#currency-requirements). |
-| Travel & Realms | Off | Gates the system's gathering environments on where the party is. It appears only while Gathering is on. See [Gathering Realms & Travel]({% link world/travel/index.md %}). |
+| Travel & Realms | Off | Gates the system's gathering environments on where the party is. It appears only while Gathering is on. See [Realms & travel]({% link world/travel/index.md %}). |
 
 <!-- markdownlint-enable markdownlint-sentences-per-line -->
 

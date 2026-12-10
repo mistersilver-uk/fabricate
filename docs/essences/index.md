@@ -158,16 +158,16 @@ Deleting is permanent, and an essence you create again is a new essence.
 
 ## An essence that cannot be linked to the catalogue
 
-Occasionally Fabricate cannot link a saved essence to the catalogue, for example because its id was retired by the 1.34.0 merge below.
+Occasionally Fabricate cannot link a saved essence to the catalogue, for example because its id was retired when duplicate essences were merged, as [Worlds that had duplicate essences](#worlds-that-had-duplicate-essences) describes.
 The essence keeps working in its own system only, and the save still succeeds.
 Fabricate warns once per session, naming the affected essences.
 
 To bring such an essence back into the catalogue, create it with **+ New essence**, choose **Add to this system**, and assign the new essence on the components and recipes that used the old one.
 
-## Upgrading from a version before 1.34.0
+## Worlds that had duplicate essences
 
-Before 1.34.0 the catalogue held a separate record for each system's copy of an essence.
-On first load after upgrading, Fabricate made each set of essences with the same name (ignoring case), macro and effect source into one shared essence, updated every reference, and posted a standing notice.
+Older worlds kept a separate catalogue record for each system's copy of an essence.
+The first time such a world loads, Fabricate makes each set of essences with the same name (ignoring case), macro and effect source into one shared essence, updates every reference, and posts a standing notice.
 
 - **The merge cannot be undone.**
 Each retired record was deleted with the icon, colour and description it held in the catalogue, and rolling Fabricate back does not restore them.
@@ -185,11 +185,11 @@ Fabricate says so once per session, and nothing is wrong.
 Fabricate reached only the items your characters were carrying.
 See [An item stopped contributing an essence after updating]({% link help/troubleshooting.md %}#an-item-stopped-contributing-an-essence-after-updating).
 
-## Upgrading to 1.36.0
+## Worlds with essences the catalogue did not know
 
-Older versions let a crafting system hold an essence the catalogue did not know.
-On first load after upgrading to 1.36.0, Fabricate added each of those to the catalogue and reported what it did to the GM.
-Nothing was deleted, renamed or merged, and running it again changes nothing.
+Older worlds let a crafting system hold an essence the catalogue did not know.
+The first time such a world loads, Fabricate adds each of those to the catalogue and reports what it did to the GM.
+Nothing is deleted, renamed or merged, and running it again changes nothing.
 
 The notice is brief when Fabricate only added or linked essences.
 It stays on screen until you dismiss it when something needs a look, such as an essence that could not be linked, or essences that look like the same essence in more than one system and were kept separate.

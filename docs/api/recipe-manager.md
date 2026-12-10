@@ -60,6 +60,36 @@ Merges `updates` into the current recipe data.
 
 **Returns:** `Promise<Recipe>`
 
+#### Teaser fields
+
+A recipe's `teaser` object matters only while its system is in teaser mode, as [Teaser mode]({% link api/system-manager.md %}#teaser-mode) describes.
+The recipe editor has no control for it, so `updateRecipe` is the only way to set it.
+
+<!-- markdownlint-disable markdownlint-sentences-per-line -->
+
+| Field | Type | Default | Description |
+|:------|:-----|:--------|:------------|
+| `enabled` | `boolean` | `true` | When `false`, the recipe is visible and craftable to everyone, as if teaser mode were off for it. |
+| `hiddenFields` | `string[]` | `["ingredients", "results", "description"]` | The details to hide before discovery. Accepts `"ingredients"`, `"results"`, `"description"`, `"tools"` and `"essences"`, and drops anything else. |
+| `revealThreshold` | `number` | `100` | The discovery progress, from 0 to 100, at which the recipe becomes discovered. A value of 0 or a non-number reads as 100. |
+| `teaserDescription` | `string` | `""` | Text intended to stand in for the description until discovery. |
+
+<!-- markdownlint-enable markdownlint-sentences-per-line -->
+
+```javascript
+Hooks.once('fabricate.ready', async () => {
+  const rm = game.fabricate.getRecipeManager();
+  await rm.updateRecipe('recipe-id', {
+    teaser: {
+      enabled: true,
+      hiddenFields: ['ingredients', 'results'],
+      revealThreshold: 75,
+      teaserDescription: 'A formula only half remembered.'
+    }
+  });
+});
+```
+
 ### deleteRecipe(recipeId, options)
 
 Deletes a recipe.

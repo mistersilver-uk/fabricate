@@ -81,7 +81,7 @@ Any character can brew any recipe by matching its ingredients, and the mode only
 The card says so, and it names **Restricted** as **Manual (GM-granted access)**.
 Brewing a matched recipe reveals it under every mode while **Learn a recipe when its ingredients are matched** is on in [Crafting Checks]({% link checks/crafting.md %}).
 Under **Global** that is the only way a player reveals a recipe for themselves, so leave it on.
-See [Learn on Craft]({% link crafting/recipes/alchemy.md %}#learn-on-craft).
+See [Reveal recipes to players]({% link crafting/recipes/alchemy.md %}#reveal-recipes-to-players).
 
 ### Teaser mode
 
@@ -128,8 +128,10 @@ See [Iterative Mode]({% link crafting/recipes/iterative.md %}#the-crafting-check
 
 ## Turn features on and off {#features}
 
-The **Features** section has a switch for each feature the system carries, from **Multi-step recipes**, **Salvage** and **Property macros**.
-Each switch is the same setting as the matching switch on the System Overview, and it applies at once.
+The **Features** section has a switch for each of **Multi-step recipes**, **Salvage** and **Property macros** that the system carries.
+Each switch is the same setting as the matching switch under **Optional features** on the System Overview, and it applies at once.
+The other features, such as **Gathering**, **Essences**, **Effect transfer** and **Chat output**, are switched only there.
+See [Crafting Systems]({% link crafting-systems/index.md %}#choose-optional-features).
 
 {% include screenshot.html case="manager-crafting-settings-iterative-narrow-features" caption="Crafting Settings for an Iterative system, showing the Features." %}
 
