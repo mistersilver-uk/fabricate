@@ -44,7 +44,7 @@ The mode decides what happens then.
 
 | Mode | When the system already exists |
 |:-----|:-------------------------------|
-| **Skip if system already exists** | Nothing is imported or changed, and a message says the system was skipped instead of opening a report. |
+| **Skip if system already exists** | Nothing is imported or changed, and a message says the system was skipped, with no report. |
 | **Overwrite existing system and recipes** | The existing system takes the file's version. |
 | **Import as new copy** | The file is imported as a separate system. |
 
@@ -60,7 +60,7 @@ Overwrite is refused, and changes no system or recipe, when it would move a syst
 Finish or cancel the run, then import again.
 
 Overwrite also removes recipes that an earlier export brought in and the newer one no longer holds.
-See [Reinstalling a pack](#reinstalling-a-pack).
+See [Reinstalling an updated export](#reinstalling-an-updated-export).
 
 ### Import as new copy
 
@@ -86,7 +86,7 @@ A recipe refused for any other reason is not imported and counts as failed.
 
 An export carries the system as you authored it:
 
-- The system's settings, components, essences, Tools, recipe books, recipes and gathering environments, with everything you authored on them.
+- The system's settings, components, essences, Tools, recipe books, recipes, gathering environments and gathering setup, with everything you authored on them.
 - The world-level data the system relies on: the currency, the realm library, the character prerequisites and modifiers, and the catalogue entries for the components, essences and Tools the system holds.
 
 An export leaves behind what happens in play and in the world around the system:
@@ -153,7 +153,7 @@ For a component source item, use **Drop an item to replace the source** on the c
 
 In an Iterative recipe, each [Result Macro]({% link crafting/recipes/iterative.md %}#result-macros) link is a row under **Macros**.
 
-## Reinstalling a pack
+## Reinstalling an updated export
 
 Overwriting an existing system with a newer export of the same system removes the recipes that the earlier export brought in and the newer one no longer includes.
 Removing a recipe also removes characters' crafting history and learned-recipe records for it.
@@ -162,8 +162,8 @@ It keeps recipes you authored yourself and recipes it has no record of importing
 It also keeps a recipe that a character's run in progress still uses, so deleting a recipe from under a craft never loses the player's work.
 Once no run uses the recipe, a later reinstall removes it.
 
-If you edited a recipe that came from the pack, it still counts as the pack's recipe and is removed when the pack drops it.
-To keep a customisation through a pack update, author a fresh recipe of your own instead of editing the pack's recipe.
+If you edited a recipe that an earlier export brought in, it still counts as that export's recipe and is removed when a newer export drops it.
+To keep a customisation through an update, author a fresh recipe of your own instead of editing the imported recipe.
 
 The import report does not list the recipes a reinstall removed.
 
