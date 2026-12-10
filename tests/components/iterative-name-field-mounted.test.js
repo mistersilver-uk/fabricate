@@ -1,5 +1,5 @@
 /**
- * The library-name field in each of its four hosts: a refused name keeps its typed
+ * The library-name field in each of its three hosts: a refused name keeps its typed
  * text and writes nothing, a valid one commits and shows the persisted label, an unchanged one
  * writes nothing, and the fault line is the input's accessible description.
  */
@@ -45,7 +45,7 @@ const HOSTS = [
   },
   {
     kind: 'status',
-    path: `${DIR}/WorkpieceStatusRowBody.svelte`,
+    path: `${DIR}/WorkpieceStatusRowLine.svelte`,
     input: (id) => `[data-iterative-status-name="${id}"]`,
     props: (store, write) => ({
       get status() {
@@ -78,23 +78,6 @@ const HOSTS = [
     caption: `${ITERATIVE}.Circumstances.NameField`,
     ariaLabel: [`${ITERATIVE}.Circumstances.NameLabel`, { label: ENTRIES[0].label }],
     wrapper: true,
-  },
-  {
-    kind: 'recipeValue',
-    path: `${DIR}/sessions/RecipeValueRowBody.svelte`,
-    input: (id) => `[data-iterative-recipe-value-name="${id}"]`,
-    props: (store, write) => ({
-      get value() {
-        return { ...store.get('entries')[0], defaultValue: 1 };
-      },
-      get values() {
-        return store.get('entries');
-      },
-      onUpdate: write,
-    }),
-    caption: `${ITERATIVE}.RecipeValues.Name`,
-    ariaLabel: [`${ITERATIVE}.RecipeValues.NameLabel`, { label: ENTRIES[0].label }],
-    wrapper: false,
   },
 ];
 
@@ -136,7 +119,7 @@ async function type(input, value) {
   await settle();
 }
 
-describe('the library-name field in its four hosts', () => {
+describe('the library-name field in its three hosts', () => {
   let restoreI18n;
   before(async () => {
     for (const host of HOSTS) components[host.kind] = await managerComponent(host.path);

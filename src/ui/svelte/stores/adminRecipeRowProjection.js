@@ -45,6 +45,7 @@
  * Deliberately a LEAF under `stores/`: no `.svelte` imports from `src/ui/svelte/stores/`,
  * so this module cannot reach a mounted-component test's dependency closure.
  */
+import { alternativesOf } from '../../../models/toolAlternatives.js';
 import { isIncompleteByCounts, modeValidationFlags } from '../../../systems/recipeValidation.js';
 import { ingredientSetToolsAreActive } from '../../../systems/toolCheckBonus.js';
 import { normalizeRecipeCategory } from '../../../utils/recipeCategories.js';
@@ -91,6 +92,10 @@ function _getRecipeExecutionSteps(recipe) {
   ];
 }
 
+/** A scope's required Tools: each single one, and each any-one-of group as one. */
+const toolRequirementCount = (scope) =>
+  (Array.isArray(scope?.toolIds) ? scope.toolIds.length : 0) + alternativesOf(scope).length;
+
 function _usesExplicitRecipeSteps(recipe, executionSteps) {
   return (Array.isArray(recipe?.steps) && recipe.steps.length > 0) || executionSteps.length > 1;
 }
@@ -98,7 +103,7 @@ function _usesExplicitRecipeSteps(recipe, executionSteps) {
 function _buildRequirementPreviewStep(
   step,
   index,
-  sharedRecipeToolIds = [],
+  sharedRecipeToolCount = 0,
   craftingSystem = null
 ) {
   const ingredientSets = Array.isArray(step?.ingredientSets) ? step.ingredientSets : [];
@@ -106,12 +111,9 @@ function _buildRequirementPreviewStep(
     id: set?.id || `set-${setIndex + 1}`,
     name: set?.name || `Set ${setIndex + 1}`,
     ingredientCount: _ingredientCountForSet(set),
-    toolCount:
-      ingredientSetToolsAreActive(craftingSystem, set) && Array.isArray(set?.toolIds)
-        ? set.toolIds.length
-        : 0,
+    toolCount: ingredientSetToolsAreActive(craftingSystem, set) ? toolRequirementCount(set) : 0,
   }));
-  const stepToolCount = Array.isArray(step?.toolIds) ? step.toolIds.length : 0;
+  const stepToolCount = toolRequirementCount(step);
   const previewIngredientCount =
     ingredientSetSummaries.length > 0
       ? Math.max(...ingredientSetSummaries.map((set) => set.ingredientCount))
@@ -128,7 +130,7 @@ function _buildRequirementPreviewStep(
     name: step?.name || `Step ${index + 1}`,
     ingredientSetCount: ingredientSets.length,
     ingredientCount: previewIngredientCount,
-    toolCount: sharedRecipeToolIds.length + stepToolCount + previewSetToolCount,
+    toolCount: sharedRecipeToolCount + stepToolCount + previewSetToolCount,
     resultGroupCount: resultGroups.length,
     // The number of result ITEMS across the step's groups. Distinct from
     // `resultGroupCount`: the browser row's "N out" half is only meaningful in
@@ -252,12 +254,11 @@ function _recipeStructureCounts(executionSteps) {
  *   structureLabel: string}}
  */
 function _buildRecipeBrowserDisplay(recipe, executionSteps, isSimple, craftingSystem = null) {
-  const sharedRecipeToolIds =
-    _usesExplicitRecipeSteps(recipe, executionSteps) && Array.isArray(recipe?.toolIds)
-      ? recipe.toolIds
-      : [];
+  const sharedRecipeToolCount = _usesExplicitRecipeSteps(recipe, executionSteps)
+    ? toolRequirementCount(recipe)
+    : 0;
   const requirementsPreview = executionSteps.map((step, index) =>
-    _buildRequirementPreviewStep(step, index, sharedRecipeToolIds, craftingSystem)
+    _buildRequirementPreviewStep(step, index, sharedRecipeToolCount, craftingSystem)
   );
 
   return {
@@ -298,6 +299,7 @@ const RECIPE_DETAIL_FIELDS = Object.freeze([
   'structureKey',
   'structureLabel',
   'timeRequirement',
+  'toolAlternatives',
   'toolCount',
   'toolIds',
   'tools',
@@ -385,6 +387,8 @@ function _buildRecipeRowDetail(recipe, executionSteps, summary, context) {
     timeRequirement: raw.timeRequirement ?? null,
     complex: raw.complex === true,
     toolIds: Array.isArray(raw.toolIds) ? raw.toolIds : [],
+    // The recipe-wide any-one-of groups, so the editor's Tools card seeds and saves them.
+    toolAlternatives: alternativesOf(raw),
     visibilitySummary: _visibilitySummary(recipe),
     // The raw `{ restricted, allowedUserIds }` object (display string aside) so
     // the per-recipe restriction editor can seed, stage, and save an edit. Without

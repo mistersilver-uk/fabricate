@@ -24,7 +24,7 @@ const COMPONENTS = toRepositoryPaths(repoRoot, COMPONENT_FILES).map((path, index
 const MAP_READERS = COMPONENTS.filter(({ source }) => source.includes(MAP_MODULE));
 
 /** The converted sites, counted, so the clause below cannot pass over nothing. */
-const MAPPED_TONE_SITES = 25;
+const MAPPED_TONE_SITES = 26;
 
 /** The one shipped chip that asks for the flat plate. */
 const OUTLINED_CHIP = 'src/ui/svelte/apps/manager/component/ComponentIdentityStrip.svelte';

@@ -1,6 +1,7 @@
 /**
  * Starting Counter Rule edits shared by the component editor's card and a recipe ingredient's
- * override: a new rule, a patch that keeps `cap` only under `per: 'unit'`, a removal, the one-line
+ * override: a new rule, a patch that keeps `cap` only under `per: 'unit'` and `floorAtZero` only
+ * while set, a removal, the one-line
  * summary, where a system's recipes name a component, and what a recipe's ingredient rows read.
  */
 import { recipeComponentOptions } from '../../../../../systems/iterative/iterativeTerms.js';
@@ -30,12 +31,16 @@ export function capSeed(rule) {
   return Number.isFinite(amount) && amount > 0 ? amount : 1;
 }
 
-/** Rule `id` with `patch` applied; a `cap` of `null`, or any cap under `once`, is dropped. */
+/**
+ * Rule `id` with `patch` applied; a `cap` of `null`, or any cap under `once`, is dropped, and so is
+ * a `floorAtZero` that is not set.
+ */
 export function patchedStartRule(rules, id, patch) {
   return arrayOrEmpty(rules).map((rule) => {
     if (rule?.id !== id) return rule;
     const next = { ...rule, ...patch };
     if (next.per === 'once' || next.cap == null) delete next.cap;
+    if (next.floorAtZero !== true) delete next.floorAtZero;
     return next;
   });
 }
@@ -64,13 +69,29 @@ function clauseTemplate(rule) {
   return ['FABRICATE.Admin.Manager.Component.StartRules.ClauseEach', '{counter} {amount} each'];
 }
 
-/** One rule as "Heat +2 each", "Quality −1", "Heat +(-1) each" or "Heat +2 each, up to 6". */
+/**
+ * One rule as "Heat +2 each", "Quality −1", "Heat +(-1) each" or "Heat +2 each, up to 6", and
+ * ", floor at 0" (", ceiling at 0" under subtract) after one that holds a negative amount at 0.
+ */
 export function startRuleClause(rule, counters, text) {
   const counter = counters.find((entry) => entry.id === rule.counterId)?.label || rule.counterId;
   const sign = rule.op === 'subtract' ? '−' : '+';
   const params = { counter, amount: `${sign}${clauseAmount(rule.amount)}`, cap: rule.cap };
   const [key, fallback] = clauseTemplate(rule);
-  return interpolate(text(key, fallback), params);
+  const clause = interpolate(text(key, fallback), params);
+  if (rule.floorAtZero !== true) return clause;
+  return rule.op === 'subtract'
+    ? interpolate(
+        text(
+          'FABRICATE.Admin.Manager.Component.StartRules.ClauseCeilinged',
+          '{clause}, ceiling at 0'
+        ),
+        { clause }
+      )
+    : interpolate(
+        text('FABRICATE.Admin.Manager.Component.StartRules.ClauseFloored', '{clause}, floor at 0'),
+        { clause }
+      );
 }
 
 /** The rules as one line, clauses joined by " · ", or "No change" for none. */
@@ -103,9 +124,9 @@ export function startRuleUses(recipes, componentId) {
 
 /**
  * What a recipe's ingredient rows read to draw their Starting counters, or `null` outside an
- * iterative system or over a library newer than this build: the library's counters, component
- * rules and recipe values, the counters the recipe tracks, the system's components by id, and the
- * route's component and Counters openers.
+ * iterative system or over a library newer than this build: the library's counters and component
+ * rules, the counters the recipe tracks, the system's components by id, and the route's component
+ * and Counters openers.
  */
 export function ingredientStartRulesContext(iterative, recipe, componentOptions) {
   if (!iterative || iterative.unsupported) return null;
@@ -113,7 +134,6 @@ export function ingredientStartRulesContext(iterative, recipe, componentOptions)
   return {
     counters: labelled(iterative.counters),
     componentRules: arrayOrEmpty(iterative.library?.componentRules),
-    recipeValues: labelled(iterative.recipeValues),
     tracked: new Set(arrayOrEmpty(recipe?.iterative?.counters).map((entry) => entry?.counterId)),
     componentIds: new Set(components.map((entry) => entry?.id)),
     names: new Map(components.map((entry) => [entry?.id, entry?.name || entry?.id])),

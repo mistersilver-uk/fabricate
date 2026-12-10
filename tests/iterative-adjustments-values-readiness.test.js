@@ -1,19 +1,18 @@
-/** Adjustments and Recipe Values readiness: roots, prerequisites, Modifier matching, start rules, group table, uses and delete counts. */
+/** Adjustments readiness: an unreserved root, prerequisites, Modifier matching, start rules, group table, uses and delete counts. */
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import { evaluateIterativeExpression } from '../src/systems/iterative/expression.js';
-import { buildStepTerms, expressionRoots } from '../src/systems/iterative/stepTerms.js';
 import { confirmActionDelete } from '../src/ui/svelte/apps/manager/iterative/iterativeDeleteConfirm.js';
 import {
   actionUses,
   counterUses,
-  recipeValueUses,
   usageCounts,
 } from '../src/ui/svelte/apps/manager/iterative/iterativeLibraryModel.js';
 
 import { installFoundryEnv } from './helpers/foundryEnv.js';
 import { createReadinessWorld } from './helpers/iterativeReadinessWorld.js';
+import { KINDLED, kindledOwned } from './helpers/kindledAdjustments.js';
 
 installFoundryEnv();
 
@@ -27,67 +26,26 @@ const { startRuleLibraryRows } = await import('../src/systems/iterative/startRul
 const { overviewIssueGroup } =
   await import('../src/ui/svelte/apps/manager/systemOverviewDeepLinks.js');
 
-describe('Recipe Value roots: the step value, the default and a non-finite default', () => {
-  const system = (defaultValue) => ({
-    counters: [{ id: 'heat', label: 'Heat', limit: 'none' }],
-    actions: [],
-    recipeValues: [{ id: 'temper', label: 'Temper', defaultValue }],
-  });
-  const recipe = (values) => ({
-    iterative: { counters: [{ counterId: 'heat', start: 0 }] },
-    steps: [{ name: 'Rough', iterative: { values } }],
-  });
-  const rootsOf = (defaultValue, values) =>
-    expressionRoots(buildStepTerms(system(defaultValue), recipe(values), 0), {
-      counters: new Map([['heat', 0]]),
-      sessionCount: 1,
-      checkValue: null,
-    });
-  const read = (roots, text = '@recipe.temper') =>
-    evaluateIterativeExpression(text, { profile: 'effect', roots, rollData: {}, rollDie: () => 1 });
-
-  it('reads a step value of 0 over a non-zero default', () => {
-    const roots = rootsOf(2, [{ recipeValueId: 'temper', value: 0 }]);
-    assert.equal(roots.recipe.get('temper'), 0);
-    assert.equal(read(roots, '@recipe.temper + 1').value, 1);
-  });
-
-  it('reads an unreadable step value as unresolved, never as the default', () => {
-    for (const bad of [NaN, Infinity, null, 'hot']) {
-      const roots = rootsOf(2, [{ recipeValueId: 'temper', value: bad }]);
-      assert.deepEqual(read(roots), { ok: false, reason: 'unresolved-path' }, String(bad));
-    }
-  });
-
-  it('reads a negative step value over the default', () => {
-    assert.equal(rootsOf(2, [{ recipeValueId: 'temper', value: -3 }]).recipe.get('temper'), -3);
-  });
-
-  it('reads NaN, Infinity, a numeric string and a missing default as unresolved, never a number', () => {
-    for (const bad of [NaN, Infinity, '3', undefined]) {
-      assert.deepEqual(
-        read(rootsOf(bad, [])),
-        { ok: false, reason: 'unresolved-path' },
-        String(bad)
-      );
-    }
-  });
-
-  it('reads unresolved, not a throw, when the roots carry no recipe map, in every profile', () => {
+describe('@recipe is no reserved root', () => {
+  it('reads actor roll data like any other unreserved root, in every profile', () => {
+    const roots = { counters: new Map(), min: new Map(), max: new Map(), target: new Map() };
     for (const profile of ['cost', 'start', 'effect', 'actionAdjustment']) {
-      const result = evaluateIterativeExpression('@recipe.temper', {
-        profile,
-        roots: { counters: new Map(), min: new Map(), max: new Map(), target: new Map() },
-        rollData: { recipe: { temper: 9 } },
-        rollDie: () => 1,
-      });
-      assert.deepEqual(result, { ok: false, reason: 'unresolved-path' }, profile);
+      const read = (rollData) =>
+        evaluateIterativeExpression('@recipe.temper', {
+          profile,
+          roots,
+          rollData,
+          rollDie: () => 1,
+        });
+      assert.equal(read({ recipe: { temper: 9 } }).value, 9, profile);
+      assert.deepEqual(read({}), { ok: false, reason: 'unresolved-path' }, profile);
     }
   });
 });
 
 const LIBRARY = {
   counters: [{ id: 'heat', label: 'Heat', limit: 'perRecipe', min: 0, max: 20 }],
+  statuses: [KINDLED],
   actions: [
     {
       id: 'stoke',
@@ -120,7 +78,7 @@ const RECIPE = {
       actions: { mode: 'only', actionIds: ['stoke'] },
       hiddenCounterIds: ['heat'],
       success: [{ source: 'counter', counterId: 'heat', op: '>=', value: 10 }],
-      failure: [{ source: 'previousAction', actionIds: ['stoke'] }],
+      failure: [{ source: 'counter', counterId: 'heat', op: '<=', value: 0 }],
     },
   },
   ingredientSets: [{ id: 'set-1', ingredientGroups: [] }],
@@ -173,16 +131,17 @@ const store = (seeded, ...ids) => ({
     listCharacterPrerequisites: () => ids.map((id) => ({ id, name: id })),
   },
 });
-const adjustment = (extra = {}) => ({
-  id: 'thrift',
-  name: 'Thrift',
-  op: 'subtract',
-  target: 'cost',
-  counterId: 'heat',
-  from: { kind: 'action', actionId: 'stoke' },
-  amount: '1',
-  ...extra,
-});
+const adjustment = (extra = {}) =>
+  kindledOwned({
+    id: 'thrift',
+    name: 'Thrift',
+    op: 'subtract',
+    target: 'cost',
+    counterId: 'heat',
+    from: { kind: 'action', actionId: 'stoke' },
+    amount: '1',
+    ...extra,
+  });
 const startRule = (extra = {}) => ({
   id: 'warm',
   counterId: 'heat',
@@ -323,11 +282,6 @@ describe('the Modifier start-blocker predicate', () => {
     assert.ok(blockersAfter(edit, 'r-other').includes('iterativeUnknownCounter'));
   });
 
-  it('blocks a recipe allowing the matched action for an amount reading a missing Recipe Value', () => {
-    const edit = withAdjustments(adjustment({ amount: '@recipe.temper' }));
-    assert.ok(blockersAfter(edit, 'r-other').includes('iterativeUnknownRecipeValue'));
-  });
-
   it('judges the amount under its profile: dice and an empty amount are invalid, and block', () => {
     for (const extra of [
       { amount: '1d4' },
@@ -379,7 +333,7 @@ describe('overviewIssueGroup reads own table keys only', () => {
   });
 });
 
-describe('Modifier, start-rule and Recipe Value uses: dedupe, bad records, labels, totals', () => {
+describe('Modifier and start-rule uses: dedupe, bad records, labels, totals', () => {
   const base = { actions: [], counters: [{ id: 'heat' }] };
 
   it('lists a component once for two rules and a Modifier once for three reasons', () => {
@@ -432,33 +386,6 @@ describe('Modifier, start-rule and Recipe Value uses: dedupe, bad records, label
       { kind: 'startRule', id: 'ore', label: 'ore' },
     ]);
     assert.equal(usageCounts({ actions: [], steps: [] }).others, 0);
-  });
-
-  it('names a Recipe Value read by a cost and an effect costEffect, and by an effect alone effect', () => {
-    const library = {
-      actions: [
-        {
-          id: 'both',
-          label: 'Both',
-          costs: [{ counterId: 'heat', amount: '@recipe.t' }],
-          effects: [{ amount: '@recipe.t' }],
-        },
-        { id: 'fx', label: 'Fx', costs: [], effects: [{ amount: '@recipe.t' }] },
-        {
-          id: 'other',
-          label: 'Other',
-          costs: [{ counterId: 'heat', amount: '@recipe.u' }],
-          effects: [],
-        },
-      ],
-    };
-    assert.deepEqual(
-      recipeValueUses(library, [], 't').actions.map((use) => [use.id, use.kind]),
-      [
-        ['both', 'costEffect'],
-        ['fx', 'effect'],
-      ]
-    );
   });
 
   it('counts a Modifier that only names an action in a Crafting Action delete confirmation', async () => {

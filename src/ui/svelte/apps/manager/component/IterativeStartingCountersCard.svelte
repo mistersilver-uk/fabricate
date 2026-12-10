@@ -48,7 +48,6 @@
   const unreadable = $derived(held != null && !Array.isArray(held));
   const rules = $derived(Array.isArray(held) ? held : []);
   const counters = $derived(labelled(iterative?.counters));
-  const recipeValues = $derived(labelled(iterative?.recipeValues));
   const uses = $derived(shown ? startRuleUses(iterative.recipes, component.id) : null);
   const tiles = $derived([
     {
@@ -156,14 +155,7 @@
           />
         {/if}
         {#if rules.length > 0}
-          <StartRuleRows
-            {rules}
-            {counters}
-            {recipeValues}
-            {text}
-            onChange={write}
-            focusFallback={focusAdd}
-          />
+          <StartRuleRows {rules} {counters} {text} onChange={write} focusFallback={focusAdd} />
         {/if}
         <Button
           role="dashed"

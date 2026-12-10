@@ -1,3 +1,5 @@
+// ratchet-exempt(file-size): one import for the journal's authored tool list to read any-one-of Tool groups beside single Tools; no logic was added.
+import { allToolIdsOf } from '../../models/toolAlternatives.js';
 import { completesAsTimePasses } from '../../systems/automaticStageBlocker.js';
 import { resolveActiveCraftingCheckFormula } from '../../systems/checkModifierResolver.js';
 import { craftingStepHistoryEvidence } from '../../systems/CraftingRunManager.js';
@@ -1785,7 +1787,7 @@ export class RunJournalBuilder {
     // stage. An authored-only view has no held state to resolve and keeps the authored list.
     const tools =
       toolStates ??
-      iterableToArray(recipeStep?.toolIds)
+      iterableToArray(allToolIdsOf(recipeStep))
         .map((toolId) => this._getTool(systemId, toolId))
         .filter((tool) => stringOrEmpty(tool?.name))
         .map((tool) => ({
@@ -1793,9 +1795,9 @@ export class RunJournalBuilder {
           name: stringOrEmpty(tool.name),
           img: stringOrNull(tool.img),
         }));
+    const leading = system?.resolutionMode === 'iterative' ? null : recipeStep?.timeRequirement;
     const requiredSeconds =
-      laxNumberOrNull(runStep?.timeGate?.requiredSeconds) ??
-      durationToSeconds(recipeStep?.timeRequirement);
+      laxNumberOrNull(runStep?.timeGate?.requiredSeconds) ?? durationToSeconds(leading);
     const failureReason = stepFailureText(runStep?.failureReason, this.localize);
     return {
       requiredSeconds: requiredSeconds > 0 ? requiredSeconds : null,

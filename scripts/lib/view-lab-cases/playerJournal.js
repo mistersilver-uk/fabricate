@@ -185,6 +185,19 @@ export const CASES = Object.freeze([
     sourceMatches: [JOURNAL_SOURCES, /^src\/ui\/svelte\/stores\/journalStore/, PLAYER_VIEW_STATE],
   }),
   playerCase({
+    id: 'player-journal-no-crafting-sessions',
+    label: 'Player app — Journal with no iterative system, so only the world clock',
+    smokeLabels: [],
+    reaches: 'beyond',
+    // The default world holds no iterative-mode system, so its top bar draws no sessions chip.
+    query: { tab: 'journal' },
+    steps: [],
+    expectSelector:
+      '.fabricate-app-topbar .fabricate-app-journal-clock:not(:has([data-iterative-supply])) [data-world-clock]',
+    kinds: ['player', 'journal'],
+    sourceMatches: [/^src\/ui\/svelte\/apps\/journal\/JournalTopBarChips\.svelte$/],
+  }),
+  playerCase({
     id: 'fabricate-journal-craft-detail',
     label: 'Player app — Journal craft detail',
     smokeLabels: ['fabricate-journal-craft-detail'],

@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): the Tools tab's `tool` kind has one surface of its own, so the matrix leaves it out where `CELLS` is derived, and the filter has to sit beside that derivation
 /**
  * `PickerRow` over the matrix of authoring surfaces and kinds. The matrix is derived
  * from `SURFACES`, the offered-kind table; a reachable cell acts on the row and reads both the
@@ -60,9 +61,12 @@ const harness = createMountedComponentHarness({
 const mountRow = rowMounter(harness);
 let restoreI18n;
 
+/** The Tools tab's `tool` kind has one surface of its own, so the matrix of shared surfaces leaves it out. */
+const MATRIX_KINDS = KIND_ORDER.filter((kind) => kind !== 'tool');
+
 /** Every surface against every kind, split by whether the surface offers the kind. */
 const CELLS = Object.entries(SURFACES).flatMap(([surface, config]) =>
-  KIND_ORDER.map((kind) => ({ surface, kind, config, reachable: config.kinds.includes(kind) }))
+  MATRIX_KINDS.map((kind) => ({ surface, kind, config, reachable: config.kinds.includes(kind) }))
 );
 const hashedVocabulary = CATALOGUE.tags.map(({ label }) => `#${label}`);
 const REACHABLE = CELLS.filter((cell) => cell.reachable);
@@ -80,7 +84,7 @@ afterEach(() => harness.remount());
 
 describe('PickerRow: the matrix is the offered-kind table', () => {
   it('derives a cell for every surface and kind, and both populations are non-empty', () => {
-    assert.equal(CELLS.length, Object.keys(SURFACES).length * KIND_ORDER.length);
+    assert.equal(CELLS.length, Object.keys(SURFACES).length * MATRIX_KINDS.length);
     assert.equal(REACHABLE.length, 14, 'two surfaces of four kinds, one of three and three of one');
     assert.equal(UNREACHABLE.length, 16, 'knowledge twice, two kinds once and four kinds thrice');
     assert.ok(

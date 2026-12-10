@@ -3,6 +3,7 @@
  * Every term the rail counts is listed here and nowhere else.
  */
 import { circumstancesOn } from '../../../../../systems/iterative/circumstanceAdvance.js';
+import { ownedActionAdjustments } from '../../../../../systems/normalize/iterativeAdjustments.js';
 import { arrayOrEmpty } from '../../../../../utils/scalars.js';
 
 const listLength = (list) => arrayOrEmpty(list).length;
@@ -13,8 +14,8 @@ const SESSIONS_COUNT_TERMS = Object.freeze([
   (library) => listLength(library?.everySession) + listLength(library?.statuses),
   // Circumstances, counted only while they are on.
   (library) => (circumstancesOn(library) ? listLength(library.circumstances.list) : 0),
-  // Action Adjustments; recipe values are configuration, so they never count.
-  (library) => listLength(library?.actionAdjustments),
+  // Action Adjustments a status owns, the only ones the screen draws.
+  (library) => ownedActionAdjustments(library).length,
 ]);
 
 /** @returns {number} What the Sessions rail item counts for `library`. */

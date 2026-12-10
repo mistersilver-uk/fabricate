@@ -8,7 +8,6 @@ import { before, describe, test } from 'node:test';
 
 import { ITERATIVE_LIBRARY_VERSION } from '../../src/systems/normalize/iterativeLibrary.js';
 import { checkReading } from '../../src/ui/presenters/iterative/iterativeAttempts.js';
-import { labelReader } from '../../src/ui/presenters/iterative/iterativeLabels.js';
 import { resultNotice } from '../../src/ui/presenters/iterative/iterativeNotice.js';
 import {
   listText,
@@ -20,7 +19,6 @@ import {
   iterativeStepEndVerdict,
   iterativeVerdict,
 } from '../../src/ui/presenters/iterative/iterativeVerdict.js';
-import { previewStarted } from '../../src/ui/svelte/apps/manager/recipe/iterative/preview/previewStarted.js';
 import {
   WORKPIECE_ACTOR,
   WORKPIECE_GM,
@@ -31,7 +29,7 @@ import {
   workpieceModel,
   workpieceRuns,
 } from '../helpers/iterativeJournalListing.js';
-import { ITERATIVE_SCENARIOS, WORKPIECE_LIBRARY } from '../view-lab/world/labIterativeRuns.js';
+import { ITERATIVE_SCENARIOS } from '../view-lab/world/labIterativeRuns.js';
 
 before(installWorkpieceEnv);
 
@@ -604,43 +602,6 @@ describe('the contributions a step start’s consumption made', () => {
     assert.doesNotMatch(read, /\+9/u, 'the hidden counter’s contribution is not shown');
     const gm = contributed({ viewer: WORKPIECE_GM }).iterative;
     assert.match(gm.meta.startedWith, /Qzx-Hidden-Fit 7731 \(Iron bar \+9\)/u, 'a GM reads it');
-  });
-
-  test('the journal and the Preview read the same sentence, joiner, signs and fallback', () => {
-    const parts = {
-      shape: [contribution(-1)],
-      integrity: [contribution(2), { ...contribution(3), componentId: 'iw-gone' }],
-      heat: [contribution(4)],
-    };
-    const { iterative } = model('iterative-cards', {
-      mutate: (run) => {
-        for (const row of run.steps[0].iterative.startedWith) {
-          if (parts[row.counterId]) row.contributions = parts[row.counterId];
-        }
-      },
-    });
-    const drawn = ({ before, after, rows }) =>
-      [before, ...rows.flatMap((row) => [row.lead, row.text]), after].join('');
-    const journal = drawn(iterative.startedLine);
-    const startedWith = iterative.startedWith.map((row) => ({
-      counterId: row.counterId,
-      value: row.value,
-      contributions: parts[row.counterId],
-    }));
-    const preview = previewStarted(
-      { state: 'idle' },
-      {
-        dryRun: { state: { startedWith } },
-        labels: labelReader({ counters: WORKPIECE_LIBRARY.counters }, new Set()),
-        system: { components: [{ id: 'iw-iron-bar', name: 'Iron bar' }] },
-        localize,
-      }
-    ).started;
-    assert.equal(drawn(preview), journal);
-    assert.equal(
-      journal,
-      'Started with Shape 0 (Iron bar −1), Integrity 12 (Iron bar +2, Unknown Component +3) and Heat 60 (Iron bar +4).'
-    );
   });
 
   test('a start with no contribution reads as before, with no split sentence', () => {

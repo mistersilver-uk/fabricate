@@ -116,7 +116,7 @@ describe('a step whose goal is met with a rest', () => {
     recipe
       .getExecutionSteps()[0]
       .resultGroups.find((group) => group.id === 's0-plain').producedWhen = [
-      { end: 'success', rules: [{ source: 'sessionCount', op: '>', value: 99 }] },
+      { end: 'success', rules: [{ source: 'counter', counterId: 'heat', op: '>', value: 99_999 }] },
     ];
     const world = await restingWorld({ recipe });
     const reply = await toTheGoal(world);

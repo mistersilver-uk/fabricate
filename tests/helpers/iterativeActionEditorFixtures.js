@@ -93,10 +93,6 @@ export const MATERIAL_CODES = {
   iterativeMaterialCurrencyOff: (d) => {
     d.materials = material({ match: { type: 'currency', unit: 'gp', amount: 5 } });
   },
-  // An amount reading an undefined Recipe Value; it has no field mark of its own.
-  iterativeUnknownRecipeValue: (d) => {
-    d.costs[0].amount = '@recipe.ghost';
-  },
   // A status rule naming no status; it has no field mark of its own.
   iterativeUnknownStatus: (d) => {
     d.availability.rules = [{ source: 'status', op: 'in', statusIds: ['ghost'] }];
@@ -126,13 +122,11 @@ export const difficultyCodes = [
   'iterativeUnknownDifficultyTier',
   'iterativeDifficultyInvalidForKind',
 ];
-// Library rows of Modifiers, Recipe Values and start rules, a step value, and the
-// action's prerequisites, which have no editor field.
+// Library rows of Modifiers and start rules, and the action's prerequisites, which have no
+// editor field.
 export const libraryRowCodes = [
   'iterativeInvalidAdjustment',
   'iterativeAdjustmentMatchesNothing',
-  'iterativeInvalidRecipeValue',
-  'iterativeStepValueUnused',
   'iterativeInvalidStartRule',
   'iterativeUnknownPrerequisite',
 ];

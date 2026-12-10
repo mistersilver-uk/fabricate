@@ -106,6 +106,18 @@ export function knowledgeGrantRecord(entry) {
   };
 }
 
+/** An Iterative stage's Tool as its card names it, `{ componentId, itemUuid, name, img }`. */
+function toolUsedRecord(entry) {
+  if (!entry || typeof entry !== 'object') return null;
+  const label = (key) => (typeof entry[key] === 'string' ? entry[key] : '');
+  return {
+    componentId: text(entry.componentId),
+    itemUuid: text(entry.itemUuid),
+    name: label('name'),
+    img: label('img'),
+  };
+}
+
 /** An uncertain effect's confirmed prefix: Items, credits, spends and grants each keep their shape. */
 function historyReceipt(entry) {
   if (text(entry?.unit)) {
@@ -156,6 +168,7 @@ export function historyEvidenceFields(source = {}, options = {}) {
   for (const [key, record] of [
     ['currencyCredits', currencyCreditRecord],
     ['knowledgeGrants', knowledgeGrantRecord],
+    ['toolsUsed', toolUsedRecord],
   ]) {
     if (Array.isArray(source[key]))
       evidence[key] = source[key].map((entry) => record(entry)).filter(Boolean);

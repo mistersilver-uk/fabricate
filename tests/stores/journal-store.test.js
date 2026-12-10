@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): the step-start refusal case drives the store through this file's `makeServices`, `loadedStore` and `run` fakes, beside the other command refusals
 /**
  * Coverage for the player-facing journalStore runes factory
  * (`src/ui/svelte/stores/journalStore.svelte.js`). Compiled like the actor-bar store so the
@@ -787,6 +788,28 @@ describe('journalStore', () => {
     const expected = langLeaf('FABRICATE.App.Journal.Actions.LedgerMissing');
     assert.equal(store.commandError.message, expected, 'the retry notice is never blank');
     assert.deepEqual(setup.calls.notify, [expected], 'a refused command is never silent');
+  });
+
+  // A starting amount that fails is refused with the attempt's code; no action was taken.
+  it("words a step that cannot start on an authored amount as the step's, not an action's", async () => {
+    const refusal = {
+      success: false,
+      reason: 'expression-invalid',
+      detail: { entryId: 'gripIntegrity', expressionReason: 'negative-amount' },
+    };
+    const begin = { atStageStart: true, beginStep: true, cancel: true };
+    const current = run({ ...ACTIVE[0], lifecycleContract: 'current', lifecycleVersion: 1,
+      actions: begin });
+    const setup = makeServices({ listing: baseListing({ activeRuns: [current], history: [] }),
+      commandResult: refusal });
+    const store = await loadedStore(setup);
+    await store.beginStep(current);
+    flushSync();
+    const expected = langLeaf('FABRICATE.App.Journal.Reason.IterativeStartExpressionInvalid');
+    assert.ok(expected, 'the wording is a shipped string');
+    assert.equal(store.commandError.message, expected);
+    const action = langLeaf('FABRICATE.App.Journal.Reason.IterativeExpressionInvalid');
+    assert.notEqual(store.commandError.message, action, 'and blames no action');
   });
 
   // The engine's sentence can name a tool or ingredient the recipe hides.

@@ -9,7 +9,8 @@
       "why": [
         "The shared list row: art or a glyph mark, a name, a detail and a quantity, in a dense read-only form, a selectable form whose content is one native button, and a card layout.",
         "It draws the Journal's runs, the gathering environment, task and event rows, the crafting browser's recipe rows, the alchemy rows and the inventory grid's cards, so it is shared across both applications.",
-        "Its `trailing` track holds one or more controls on one line at the row's gap, after the button in tab order, and its `tone` tints the row neutral, positive, danger or accent without adding text."
+        "Its `trailing` track holds one or more controls on one line at the row's gap, after the button in tab order, and its `tone` tints the row neutral, positive, danger or accent without adding text.",
+        "Its `chevron` ends a row that opens with a hidden chevron, a mark and not a control, so a press on it opens the row; unpublished, the iterative Actions list draws it."
       ]
     },
     {
@@ -86,7 +87,7 @@
       "scope": "shared",
       "why": [
         "The routed outcome ladder: tiers, their bands and each tier's yields, marking the tier a roll reached.",
-        "The Journal's previews (`apps/journal/GatheringYieldPreview.svelte`), crafting's routed-by-check tiers (`apps/crafting/detail/OutcomeTierTable.svelte`) and salvage's routed body draw it, so it is shared."
+        "The Journal's previews (`apps/journal/GatheringYieldPreview.svelte`), crafting's routed-by-check tiers (`apps/crafting/detail/OutcomeTierTable.svelte`), salvage's routed body and the iterative Preview's step card (`PreviewStepCard.svelte`, whose `yieldRow` draws each yield as its own row) draw it, so it is shared."
       ]
     },
     {
@@ -653,7 +654,8 @@
       "scope": "shared",
       "why": [
         "The card shell, the library's `<Card>`, rendered as a `<section>` by every caller.",
-        "Both applications render it, so it is shared."
+        "Both applications render it, so it is shared.",
+        "Its head's unpublished `noteInline` draws the note on the title's line with the trailing controls centred on them, for the recipe Preview's Setup card."
       ]
     },
     {
@@ -920,7 +922,7 @@
       "evidence": "broad",
       "scope": "manager-only",
       "why": [
-        "The kind menu's adder, a dashed `Button` opening an `ActionMenu` of the offered kinds, with callers including `src/ui/svelte/components/ChoiceGroup.svelte` and `src/ui/svelte/apps/manager/recipe/RecipeIngredientSetCard.svelte`.",
+        "The kind menu's adder, a dashed `Button` opening an `ActionMenu` of the offered kinds, with callers including `src/ui/svelte/components/ChoiceGroup.svelte`, `src/ui/svelte/apps/manager/recipe/RecipeIngredientSetCard.svelte` and `src/ui/svelte/apps/manager/recipe/RecipeToolsSection.svelte`.",
         "`library.html`'s `<KindAdder>` specifies it, and it is manager-only."
       ]
     },
@@ -1083,6 +1085,7 @@
       "scope": "shared",
       "why": [
         "The condition-to-effect rule row, or one condition the caller combines (All/Any): a head stating the rule, a field chain the caller's `schema` draws step by step, a `RuleSentence` restating it, and presets offered while the rule is unauthored.",
+        "`schema.boxed` draws the one-line form as a `Well` with a 24px ghost-danger `IconButton` cross, for the iterative rule lists.",
         "It has several importers and is shared."
       ]
     },
@@ -1105,6 +1108,7 @@
       "scope": "shared",
       "why": [
         "The set-membership picker over `SearchablePopover`'s `multiple` panel: a token run bounded at `maxTokens`, a `+N more` button named \"and N more\", a dashed Add and a panel.",
+        "`removableTokens` is an opt-in, off by default: each token becomes an `info` `tag-run` chip whose cross removes that member at once, which the Crafting Action editor's categories and Character Prerequisites and the iterative rule lists' status and circumstance pickers take.",
         "`library.html`'s `<SetPicker>` specifies it, and it is shared."
       ]
     },
@@ -1346,10 +1350,10 @@
       "path": "src/ui/svelte/components/WorldClockChip.svelte",
       "library": "<WorldClockChip>",
       "evidence": "broad",
-      "callers": ["src/ui/svelte/apps/FabricateAppRoot.svelte"],
+      "callers": ["src/ui/svelte/apps/journal/JournalTopBarChips.svelte"],
       "why": [
-        "The world clock chip, drawn through Chip's opt-in clock presentation, which owns the 28px/r7 box; the chip centres one baseline-aligned line of glyph, label and value.",
-        "Its independent importer, `src/ui/svelte/apps/FabricateAppRoot.svelte`, is below the two-importer membership bar."
+        "The world clock chip, drawn through Chip's opt-in clock presentation, which owns the 28px/r7 box; the chip centres one baseline-aligned line of glyph, label and value, and the Journal's Crafting Sessions chips are drawn in it too.",
+        "Its independent importer, `src/ui/svelte/apps/journal/JournalTopBarChips.svelte`, is below the two-importer membership bar."
       ]
     },
     {

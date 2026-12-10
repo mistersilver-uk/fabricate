@@ -17,7 +17,7 @@ export const KIND_ORDER = Object.freeze([
   'counter',
   'action',
   'sessions',
-  'statusesAdjustmentsAndValues',
+  'statusesAndAdjustments',
   'recipe',
   'environment',
   'task',
@@ -31,7 +31,7 @@ const ITERATIVE_KINDS = new Set([
   'counter',
   'action',
   'sessions',
-  'statusesAdjustmentsAndValues',
+  'statusesAndAdjustments',
   'recipe',
 ]);
 
@@ -40,7 +40,7 @@ const KIND_ICONS = {
   counter: 'fas fa-gauge-simple-high',
   action: 'fas fa-hand-back-fist',
   sessions: 'fas fa-hourglass-half',
-  statusesAdjustmentsAndValues: 'fas fa-sliders',
+  statusesAndAdjustments: 'fas fa-sliders',
   recipe: 'fas fa-scroll',
   environment: 'fas fa-tree',
   task: 'fas fa-person-hiking',
@@ -54,10 +54,7 @@ const KIND_LABELS = {
   counter: ['GroupCounter', 'Counters'],
   action: ['GroupAction', 'Actions'],
   sessions: ['GroupSessions', 'Sessions'],
-  statusesAdjustmentsAndValues: [
-    'GroupStatusesAdjustmentsAndValues',
-    'Statuses, adjustments and values',
-  ],
+  statusesAndAdjustments: ['GroupStatusesAndAdjustments', 'Statuses and adjustments'],
   recipe: ['GroupRecipe', 'Recipes'],
   environment: ['GroupEnvironment', 'Gathering environments'],
   task: ['GroupTask', 'Gathering tasks'],
@@ -71,7 +68,7 @@ const KIND_LINK_LABELS = {
   counter: 'FABRICATE.Admin.Manager.SystemOverview.LinkCounter',
   action: 'FABRICATE.Admin.Manager.SystemOverview.LinkAction',
   sessions: 'FABRICATE.Admin.Manager.SystemOverview.LinkSessions',
-  statusesAdjustmentsAndValues: 'FABRICATE.Admin.Manager.SystemOverview.LinkSessions',
+  statusesAndAdjustments: 'FABRICATE.Admin.Manager.SystemOverview.LinkSessions',
   recipe: 'FABRICATE.Admin.Manager.SystemOverview.LinkRecipe',
   environment: 'FABRICATE.Admin.Manager.SystemOverview.LinkEnvironment',
   task: 'FABRICATE.Admin.Manager.SystemOverview.LinkTask',
@@ -202,13 +199,8 @@ const ISSUE_LABELS = {
 };
 
 const STATUS_OF_SEVERITY = { critical: 'block', warning: 'warn' };
-const SESSIONS_LINK_GROUPS = new Set(['sessions', 'statusesAdjustmentsAndValues']);
-const SESSIONS_LINK_ENTITIES = new Set([
-  'status',
-  'everySession',
-  'actionAdjustment',
-  'recipeValue',
-]);
+const SESSIONS_LINK_GROUPS = new Set(['sessions', 'statusesAndAdjustments']);
+const SESSIONS_LINK_ENTITIES = new Set(['status', 'everySession', 'actionAdjustment']);
 const ENVIRONMENT_KINDS = new Set(['environment', 'task', 'event']);
 
 // An every-session effect has no name of its own, so its row reads its description or change.

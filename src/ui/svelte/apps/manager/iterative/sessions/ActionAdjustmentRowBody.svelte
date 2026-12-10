@@ -1,9 +1,9 @@
 <!-- Svelte 5 runes mode -->
 <!-- ratchet-exempt(design-system): a composition of Field, Select, SearchablePopover, ActionExpressionField, RuleSentence and CounterRuleList for one Action Adjustment on the Sessions screen rather than offered as a vocabulary member -->
 <!--
-  The always-open body of one Action Adjustment on the Sessions screen: its name, the
-  effect sentence (change, what, counter, the actions it applies to, amount), its summary and its
-  While rules. Edits apply as they are made through `onUpdate(patch)`, so there is no Save.
+  The always-open body of one Action Adjustment of a Status on the Sessions screen: the effect
+  sentence (change, what, counter, the actions it applies to, amount) with an optional remove bin,
+  its summary and its While rules. It has no name, because players see only the Status's. Edits apply as they are made through `onUpdate(patch)`, so there is no Save.
 
   Props:
   | prop | values | default | contract |
@@ -12,8 +12,9 @@
   | `counters` / `actions` / `statuses` | `{ id, label }[]` | `[]` | what it may name and its rules may read |
   | `categories` | string[] | `[]` | the action categories "from" offers |
   | `circumstances` / `circumstancesOn` | `{ id, label }[]` / boolean | `null` / `false` | as `CounterRuleList` takes them; the amount offers them as tokens only while on |
-  | `recipeValues` | `{ id, label }[]` | `[]` | each offered to the amount as `@recipe.<id>` |
   | `marks` | `{ code, severity }[]` | `[]` | this Action Adjustment's readiness marks |
+  | `statusId` | string | `''` | the owning Status: the While rule naming it alone is kept but neither shown nor offered, no Active status source is offered, and the rest all must hold |
+  | `onRemove` / `removeLabel` | function / string | `null` / `''` | a bin beside the Effect controls, drawn only with `onRemove` |
   | `text` | the shell's localizer | — | `(key, fallback)` |
   | `onUpdate(patch)` | function | no-op | writes one key; answers `false` when refused |
 
@@ -21,11 +22,11 @@
   - "All counters" is written as `counterId: null`.
   - An empty While is said once, as the rule list's empty line, and is not a fault.
   - An Action Adjustment that cannot be read states no summary, so no sentence guesses its change.
-  - The name and amount show what was typed until the library echoes it back, so a write in
-    flight never rewinds them; a refused write gives them back to the library.
+  - The amount shows what was typed until the library echoes it back, so a write in flight never
+    rewinds it; a refused write gives it back to the library.
 -->
 <script>
-  import Field from '../../../../components/Field.svelte';
+  import IconButton from '../../../../components/IconButton.svelte';
   import Kicker from '../../../../components/Kicker.svelte';
   import RuleSentence from '../../../../components/RuleSentence.svelte';
   import SearchablePopover from '../../../../components/SearchablePopover.svelte';
@@ -61,8 +62,10 @@
     categories = [],
     circumstances = null,
     circumstancesOn = false,
-    recipeValues = [],
     marks = [],
+    statusId = '',
+    removeLabel = '',
+    onRemove = null,
     text = (_key, fallback) => fallback,
     onUpdate = () => {},
   } = $props();
@@ -71,17 +74,14 @@
   const ROW_CODES = new Set([
     'iterativeInvalidAdjustment',
     'iterativeAdjustmentMatchesNothing',
-    'iterativeUnknownRecipeValue',
     'iterativeUnknownStatus',
   ]);
 
   const uid = $props.id();
   const rowFaultId = `${uid}-row-fault`;
-  let typedName = $state(null);
   let typedAmount = $state(null);
 
   $effect(() => {
-    if (typedName !== null && typedName.trim() === (entry.name ?? '')) typedName = null;
     if (typedAmount !== null && typedAmount === String(entry.amount ?? '')) typedAmount = null;
   });
 
@@ -108,37 +108,44 @@
   );
   const fromId = $derived(fromSelectedId(fromOptions, entry.from));
   const fromLabel = $derived(actionAdjustmentFromLabel(fromOptions, fromId, text));
-  const sentence = $derived(
-    unreadable ? null : actionAdjustmentSentence(entry, { counters, actions, categories })
-  );
   const when = $derived(entry.when ?? {});
-  const rules = $derived(arrayOrEmpty(when.rules));
+  const allRules = $derived(arrayOrEmpty(when.rules));
+  // Inside a Status the rule that ties the adjustment to it is implied by where it is drawn, so
+  // it is kept in the stored list but neither shown nor offered, and the rest all must hold.
+  const tie = (rule) =>
+    Boolean(statusId) &&
+    rule?.source === 'status' &&
+    rule.op !== 'notIn' &&
+    arrayOrEmpty(rule.statusIds).length === 1 &&
+    rule.statusIds[0] === statusId;
+  const tied = $derived(allRules.filter(tie));
+  const rules = $derived(allRules.filter((rule) => !tie(rule)));
+  // Inside a Status the rules all hold, unless a stored list says Any: then it reads Any and its
+  // switch shows, so the row never claims All over a list the engine combines as Any.
+  const storedAny = $derived(when.combine === 'any');
+  const combine = $derived(statusId && !storedAny ? 'all' : (when.combine ?? 'all'));
+  // The summary counts only the rules the GM sees, never the implied tie.
+  const sentence = $derived(
+    unreadable
+      ? null
+      : actionAdjustmentSentence(
+          { ...entry, when: { ...when, rules, combine } },
+          { counters, actions, categories }
+        )
+  );
 
   async function write(patch, release) {
     if ((await onUpdate(patch)) === false) release();
   }
 
   function writeWhen({ rules: next, combine }) {
-    onUpdate({ when: { combine, rules: next } });
+    onUpdate({
+      when: { combine: statusId && !storedAny ? 'all' : combine, rules: [...tied, ...next] },
+    });
   }
 </script>
 
 <div class="manager-iterative-adjustment-body" data-iterative-adjustment-body={entry.id}>
-  <Field as="label">
-    <span>{text('FABRICATE.Admin.Manager.Iterative.Adjustments.Name', 'Name')}</span>
-    <input
-      type="text"
-      data-iterative-adjustment-name={entry.id}
-      placeholder={text(
-        'FABRICATE.Admin.Manager.Iterative.Adjustments.NamePlaceholder',
-        'Adjustment name'
-      )}
-      value={typedName ?? entry.name ?? ''}
-      oninput={(event) => (typedName = event.currentTarget.value)}
-      onchange={(event) => write({ name: event.currentTarget.value }, () => (typedName = null))}
-    />
-  </Field>
-
   <div class="manager-iterative-adjustment-head">
     <Kicker>{text('FABRICATE.Admin.Manager.Iterative.Adjustments.Effect', 'Effect')}</Kicker>
   </div>
@@ -213,9 +220,9 @@
       {profile}
       {counters}
       circumstances={circumstancesOn ? (circumstances ?? []) : []}
-      {recipeValues}
       faults={amountFaults}
       kind="adjustment"
+      tokens={false}
       ariaLabel={text(
         'FABRICATE.Admin.Manager.Iterative.Adjustments.AmountLabel',
         'Adjustment amount'
@@ -226,6 +233,15 @@
         write({ amount }, () => (typedAmount = null));
       }}
     />
+    {#if onRemove}
+      <IconButton
+        role="danger"
+        icon="fas fa-trash"
+        ariaLabel={removeLabel}
+        data-iterative-adjustment-remove={entry.id}
+        onclick={onRemove}
+      />
+    {/if}
   </div>
   <FaultLine
     faults={rowFaults}
@@ -242,16 +258,25 @@
     <div data-iterative-adjustment-always={rules.length === 0 ? '' : undefined}>
       <CounterRuleList
         {rules}
-        combine={when.combine ?? 'all'}
+        boxed
+        columns
+        {combine}
+        combineControl={!statusId || storedAny}
+        joiner={statusId && !storedAny ? 'and' : ''}
         counterSources={counters}
         {actions}
-        {statuses}
+        statuses={statusId ? [] : statuses}
         {circumstances}
         {circumstancesOn}
-        emptyText={text(
-          'FABRICATE.Admin.Manager.Iterative.Adjustments.Always',
-          'No rule yet, so it always applies.'
-        )}
+        emptyText={statusId
+          ? text(
+              'FABRICATE.Admin.Manager.Iterative.Adjustments.AlwaysInStatus',
+              'No extra rule, so it applies whenever the status is active.'
+            )
+          : text(
+              'FABRICATE.Admin.Manager.Iterative.Adjustments.Always',
+              'No rule yet, so it always applies.'
+            )}
         ariaLabel={text('FABRICATE.Admin.Manager.Iterative.Adjustments.While', 'While')}
         {text}
         data-iterative-adjustment-rules

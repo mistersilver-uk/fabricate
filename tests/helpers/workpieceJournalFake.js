@@ -11,7 +11,7 @@ export function journalFor(
   run,
   { notice = null, pressed = null, busy = false, settled = null, picks = {} } = {}
 ) {
-  const calls = { takeAction: [], beginStep: [], cancel: [], chooseMaterial: [] };
+  const calls = { takeAction: [], beginStep: [], cancel: [], chooseMaterial: [], setSelection: [] };
   return {
     calls,
     busyRunKey: busy ? run.key : '',
@@ -19,6 +19,9 @@ export function journalFor(
     commandError: null,
     cancel: (target) => {
       calls.cancel.push(target.id);
+    },
+    setSelection: async (_target, selection) => {
+      calls.setSelection.push(selection);
     },
     iterative: {
       pressed,

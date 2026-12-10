@@ -23,6 +23,8 @@
   import { statusChipTone } from '../../../util/statusChipTone.js';
   import { countText } from '../../../util/craftingQuantityReading.js';
   import Chip from '../../../components/Chip.svelte';
+  import Kicker from '../../../components/Kicker.svelte';
+  import { TOOL_ANY_ONE_OF_KEY, toolAlternativeChip } from '../../../util/toolAlternativeChip.js';
   import IngredientOptionSelector from './IngredientOptionSelector.svelte';
   import RequirementRail from './RequirementRail.svelte';
   import EssencePoolPanel from './EssencePoolPanel.svelte';
@@ -141,7 +143,30 @@
 {/snippet}
 
 {#snippet toolCell(tool, column)}
-  {#if column.key === 'name'}
+  {#if column.key === 'name' && tool.alternatives?.length > 1}
+    <!-- An any-one-of requirement: each alternative, and which of them the crafter holds. -->
+    <span class="crafting-io-tool-group" data-io-tool-group>
+      <Kicker as="span">{localize(TOOL_ANY_ONE_OF_KEY)}</Kicker>
+      <ul class="crafting-io-tool-options">
+        {#each tool.alternatives as option, optionIndex (`${option.name}-${optionIndex}`)}
+          {@const chip = toolAlternativeChip(option, localize)}
+          <li
+            class="crafting-io-tool-option"
+            data-io-tool-option
+            data-io-held={option.available ? 'true' : 'false'}
+          >
+            {@render identity(
+              resolveCraftingArt(option.img),
+              option.name,
+              'crafting-io-tool-label',
+              'crafting-io-name'
+            )}
+            <Chip density="list" tone={statusChipTone(chip.status)}>{chip.label}</Chip>
+          </li>
+        {/each}
+      </ul>
+    </span>
+  {:else if column.key === 'name'}
     {@render identity(
       resolveCraftingArt(tool.img),
       tool.name,
@@ -289,6 +314,31 @@
     min-width: 0;
     display: inline-flex;
     align-items: center;
+    gap: var(--fab-space-2);
+  }
+
+  /* An any-one-of Tool: its eyebrow over one line per alternative, each with the crafter's hold. */
+  .crafting-io-tool-group {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--fab-space-chip);
+  }
+
+  .crafting-io-tool-options {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: var(--fab-space-chip);
+  }
+
+  .crafting-io-tool-option {
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
     gap: var(--fab-space-2);
   }
 

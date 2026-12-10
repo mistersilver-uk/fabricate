@@ -213,12 +213,19 @@ A past or future step's card is frozen: what it consumed and produced, or will c
 A single step draws no browser and no number, and a redacted run draws no results, step name, sub-line or browser, names no material, and a card whose materials it cannot cover reads "{actor} doesn’t carry what this action uses up"; its progress still reads the goal's counter and threshold, which its counter card already shows.
 
 A card commits on press, so no card is a primary and the pane offers neither a primary nor a pause while a step is worked; at a step's successful end with a later step, "Start step N" is its only primary.
+While that step waits to start, the Workpiece view draws the inputs it takes above the progress, under the notice and beside "Start step N": the ordinary stage's requirement rail, headed with the step's number and name and "What starting this step takes".
+It shows each requirement with what the character holds, marks one the character cannot meet as short, offers each ingredient route with its shortfall, and lets the player pick which stock a requirement with several options takes, through the same selection command an ordinary stage uses; "Start step N" begins with the choice shown.
+The step's required tools sit above the rail, each with a chip stating whether the character holds it ("Available", "Needs repair" or "Unavailable"), and an any-one-of tool lists each alternative as "Have" or "Missing"; the ordinary stage card's required tools carry the same chips.
+It is drawn only while the step awaits its start and takes something, whether materials or tools, and never for a redacted run.
+A step that cannot start because a starting amount its components add fails to evaluate (for example a formula that cannot be worked out) is refused with a message about the step's starting amount, never about an action.
+The run's control line is the library's `RunActionBar`: cancel opens it and "Start step N", its one irreversible decision, takes its far end.
 A card names its action, whether it rolls the check, what it does and each cost and hazard it applies whatever its check gives and each material it uses up, else "No cost" with no material unless its setup needs the GM, and states the first of these that applies, in the authority's preflight order: it is saving; the step has ended or is resting; its time has not passed ("Waiting until" the world time); its setup needs the GM; the Character Prerequisites the character fails ("Needs {names}", muted, from the run's terms, or "Its requirements aren’t met yet" when one is not in them), and such a card cannot be taken; its unmet availability rules; a cost the workpiece cannot pay; a material the run's sources cannot cover ("Needs {alternatives}; {actor} carries {holdings}"); a hazard that already holds; whether it rolls the check.
 A rolling card reads "Rolls the {name}" with the live system's Check Name, and "Rolls the crafting check" while the check has none.
-A material with one option is a chip stating its quantity and, for a component, how many the run's sources hold.
-A material with several options is a single-choice group, named for its action, offering each option with what is held.
+A material with one option is a chip naming it with what the run's sources hold over what is needed, such as "Charcoal 3/1", the same reading a choice's options carry, or the amount of currency.
+A material with several options is a drop-down select, the app's one select, named for its action and filling the card's width, whose list offers each option as its name and a chip reading what is held over what is needed, such as "3/2".
+Its list always opens so the options can be browsed, even when only one option, or none, can be picked, listing each option the sources cannot cover as refused with its reason.
 An option the sources cannot cover, counting what the action's other materials' choices take, cannot be chosen.
-The choice starts at the first option the sources cover, keeps the player's pick while it stays covered, is not persisted, and is disabled while any attempt saves and while its card cannot be taken.
+The choice starts at the first option the sources cover, keeps the player's pick while it stays covered, is not persisted, and refuses every option while any attempt saves, though not while its card cannot be taken, so a held option stays selectable on a card the step has ended.
 Pressing the card sends the choice shown.
 A cost whose formula cannot be read is a setup fault found while pricing, so it is named only once its Character Prerequisites and availability rules are met.
 While an Iterative Attempt saves, the pressed card is busy, every other card and the cancel control are disabled, and the pane states which session is saving; once it settles, focus returns to the pressed card while it is enabled, else to the begin control, else to the first enabled card, and a step's start settles the same way.
@@ -245,10 +252,13 @@ With refunds on, the cancel prompt of a step that used any material adds that ma
 
 ##### Session Supply and Post-goal Rest
 
-The Active list states, per system holding an active iterative run of the character, how many sessions it has to spend and where more come from, recomputed as world time passes.
-A system whose sessions are not limited has no supply to state, so it draws no notice and is not counted when naming systems.
-It reads the character's whole active list, not the page or the filter, so it stays when a filter leaves the list empty, and names the system only when two or more show.
-Only its title is announced as a status, since its sub-line changes as world time passes.
+The Journal tab's top bar shows, left of the world clock, one Crafting Sessions chip per enabled iterative-mode crafting system for the selected character, whether or not the character holds an active run of it, recomputed as world time passes with no actor write.
+A system whose sessions are not limited has no supply to state, so it draws no chip and is not counted when naming systems; with no such system, or no selected character, only the world clock shows.
+The chip is the WorldClockChip composition with the hourglass glyph, in the info tone, or the warning tone at zero sessions or under an unreadable policy.
+It reads "{n} Crafting Sessions", "1 Crafting Session" for one, "{n}/{bankLimit} Crafting Sessions" when the policy accrues from game time up to a bank, and "Sessions can’t be counted" under an unreadable policy, and names the system only when two or more show.
+Under game-time accrual short of a full bank it ends "Next in {span}": the time to the next session, in days past 23 hours of the day, else hours from an hour, minutes from a minute, or seconds, rounded to the nearest whole unit and at least one, a count that rounds to a whole larger unit reading in it.
+Each chip's count is a polite status, and its "Next in" reading is not announced as world time passes.
+The top bar's chips wrap rather than crowd the actor area in a narrow window.
 A run whose supply is empty reads "No sessions"; a resting run reads its rest's name and when it is ready.
 A card that would spend a session reads "No sessions left to spend" and cannot be taken while none are left, or "Sessions can’t be counted" while the policy is unreadable; a free action can.
 A run whose only enabled cards would spend a session reads "In progress", not "Ready", while no sessions are left or the policy is unreadable, and returns to "Ready" as world time refills it; a takeable free action keeps it "Ready".
@@ -256,7 +266,7 @@ The actions caption counts the sessions left, and at none states in a non-blocki
 A resting step's verdict says what it reached, what the rest is, when it is ready and what it will give; its cards read "{rest} until {when}", and it offers no cancel until the rest has passed.
 A rest that has passed but is not yet settled reads "{rest} is over" and offers cancel again, so a player is never held by a settle that waits on the GM’s client.
 A rest's name is shown exactly as authored.
-Where no calendar can name the ready moment, the verdict gives only the time left and a run's row keeps its session count.
+Where no calendar can name the ready moment, the verdict gives only the time left, rounded as the chip's "Next in", and a run's row keeps its session count.
 
 ##### Iterative notice precedence
 

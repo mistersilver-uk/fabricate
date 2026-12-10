@@ -149,6 +149,7 @@
   badges={blockingCount > 0 ? badges : undefined}
   children={summary}
   {meta}
+  chevron={!isCard}
 />
 
 <style>

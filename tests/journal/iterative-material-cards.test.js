@@ -75,21 +75,25 @@ describe('a material with several options is a choice', () => {
     assert.equal(fuel.selectedId, 'coal');
     assert.equal(fuel.ariaLabel, 'Which to use for Stoke the forge');
     assert.deepEqual(
-      fuel.options.map((option) => [option.id, option.disabled, option.reason]),
+      fuel.options.map((option) => [option.id, option.label, option.disabled, option.reason]),
       [
-        ['coal', false, ''],
-        ['charcoal', false, ''],
-      ]
+        ['coal', 'coal', false, ''],
+        ['charcoal', 'charcoal', false, ''],
+      ],
+      'a component reads its name'
     );
-    assert.equal(fuel.held('charcoal'), 3);
-    assert.equal(fuel.candidateReading({ option: fuel.options[1], held: 3 }), '3 held');
+    assert.deepEqual(
+      fuel.options.map((option) => option.badge),
+      ['2/1', '3/2'],
+      'and a chip of what is held over what is needed'
+    );
   });
 
   test('an option short of its need is disabled and says why, and the next covered is chosen', () => {
     const [fuel] = views([FUEL], judgeOf({ coal: 0, charcoal: 4 }));
     assert.equal(fuel.selectedId, 'charcoal');
     const coal = optionOf(fuel, 'coal');
-    assert.deepEqual([coal.disabled, coal.reason], [true, 'Not enough held']);
+    assert.deepEqual([coal.disabled, coal.badge], [true, '0/1']);
   });
 
   test('a pick stays while covered, and falls back when it is not', () => {
@@ -105,7 +109,7 @@ describe('a material with several options is a choice', () => {
     assert.ok(fuel.options.every((option) => option.disabled));
   });
 
-  test('a busy or disabled card disables every option', () => {
+  test('a saving card disables every option, and says nothing more of a covered one', () => {
     const [fuel] = views([FUEL], judgeOf({ coal: 2, charcoal: 3 }), { disabled: true });
     assert.ok(fuel.options.every((option) => option.disabled));
     assert.equal(optionOf(fuel, 'coal').reason, '', 'a covered option gives no reason');
@@ -139,8 +143,11 @@ describe('two materials sharing one component claim it from each other', () => {
       [true, true],
       'each option the other card material claims is disabled'
     );
-    assert.deepEqual([a.claimed('char'), b.claimed('coal')], [1, 1]);
-    assert.deepEqual([a.claimed('coal'), b.claimed('char')], [0, 0]);
+    assert.deepEqual(
+      [optionOf(a, 'char').badge, optionOf(b, 'coal').badge],
+      ['1/1', '1/1'],
+      'what is held is read whole, whatever the other material claims'
+    );
   });
 
   test('stock for one leaves the second short', () => {
@@ -162,16 +169,15 @@ describe('a currency option reads affordability only', () => {
   test('an affordable one is held once, enabled, with no reading', () => {
     const [fee] = views([mixed], judgeOf({ coal: 0 }, 5));
     const gold = optionOf(fee, 'gold');
-    assert.deepEqual([gold.needed, fee.held('gold'), gold.disabled], [1, 1, false]);
-    assert.equal(fee.candidateReading({ option: gold, held: fee.held('gold') }), '');
+    assert.deepEqual([gold.needed, gold.badge, gold.disabled], [1, '', false]);
     assert.equal(fee.selectedId, 'gold');
   });
 
   test('an unaffordable one holds none, is disabled and reads "Not enough"', () => {
     const [fee] = views([mixed], judgeOf({ coal: 0 }, 4));
     const gold = optionOf(fee, 'gold');
-    assert.deepEqual([fee.held('gold'), gold.disabled, gold.reason], [0, true, 'Not enough']);
-    assert.equal(fee.candidateReading({ option: gold, held: 0 }), 'Not enough');
+    assert.deepEqual([gold.badge, gold.disabled, gold.reason], ['', true, 'Not enough']);
+    assert.equal(gold.label, '5 Gold', 'a currency option keeps its amount');
   });
 
   test('two currency materials affordable singly but not together', () => {
@@ -189,9 +195,9 @@ describe('a currency option reads affordability only', () => {
 });
 
 describe('a material with one option is a chip', () => {
-  test('a component reads its quantity and what is held, danger when short', () => {
+  test('a component reads its name and what is held over what is needed, danger when short', () => {
     assert.deepEqual(views([BED], judgeOf({ charcoal: 3 })), [
-      { id: 'bed', label: 'charcoal ×1 · 3 held', short: false, selectedId: 'charcoal' },
+      { id: 'bed', label: 'charcoal 3/1', short: false, selectedId: 'charcoal' },
     ]);
     assert.equal(views([BED], judgeOf({ charcoal: 0 }))[0].short, true);
   });
@@ -490,14 +496,14 @@ describe('what the cards draw beside the claims of other materials', () => {
       [lone('one', 'coal', 1), lone('two', 'coal', 1)],
       judgeOf({ coal: 1 })
     );
-    assert.deepEqual([first.label, second.label], ['coal ×1 · 1 held', 'coal ×1 · 1 held']);
+    assert.deepEqual([first.label, second.label], ['coal 1/1', 'coal 1/1']);
     assert.deepEqual([first.short, second.short], [false, true]);
   });
 
   test('a short chip has no option selected', () => {
     assert.deepEqual(views([BED], judgeOf({ charcoal: 0 }))[0], {
       id: 'bed',
-      label: 'charcoal ×1 · 0 held',
+      label: 'charcoal 0/1',
       short: true,
       selectedId: '',
     });

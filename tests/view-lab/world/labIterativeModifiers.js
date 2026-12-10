@@ -1,7 +1,7 @@
 /**
- * The Modifier and Recipe Value lab states, each over the Ironworks library it is
- * given, whose one Modifier is Forge bonus (+1 to Strike's Temper gain). This module imports
- * nothing, so the world files that install it share no cycle.
+ * The Modifier lab states, each over the Ironworks library it is given, whose one Modifier is
+ * Forge bonus (+1 to Strike's Temper gain). Every Modifier belongs to the Roaring status, which
+ * draws it. This module imports nothing, so the world files that install it share no cycle.
  */
 const adjustment = (id, name, extra = {}) => ({
   id,
@@ -15,7 +15,30 @@ const adjustment = (id, name, extra = {}) => ({
   ...extra,
 });
 
-/** Halves every Fire action's Heat cost, with no While rule, so it always applies. */
+const ROARING = Object.freeze({
+  id: 'roaring',
+  label: 'Roaring',
+  description: 'The forge is hot.',
+  maxStacks: 2,
+});
+
+/** Adds the Roaring status and ties every Modifier to it, as the Statuses card draws them. */
+const inRoaring = (library) => ({
+  ...library,
+  statuses: [{ ...ROARING }],
+  actionAdjustments: library.actionAdjustments.map((entry) => ({
+    ...entry,
+    when: {
+      combine: 'all',
+      rules: [
+        { source: 'status', op: 'in', statusIds: ['roaring'] },
+        ...(entry.when?.rules ?? []).filter((rule) => rule?.source !== 'status'),
+      ],
+    },
+  })),
+});
+
+/** Halves every Fire action's Heat cost, with no other While rule, so it applies whenever Roaring does. */
 const steadyHands = () =>
   adjustment('steadyHands', 'Steady hands', {
     op: 'multiply',
@@ -24,17 +47,14 @@ const steadyHands = () =>
     amount: '0.5',
   });
 
-const QUALITY = Object.freeze({ id: 'quality', label: 'Quality', defaultValue: 2 });
-const HEAT_CAP = Object.freeze({ id: 'heatCap', label: 'Heat cap', defaultValue: 10 });
-
-/** Forge bonus reads the Quality recipe value and holds only while Heat is at least 3. */
+/** Forge bonus adds 2 and holds only while Heat is at least 3. */
 function modifiers(library) {
-  return {
+  return inRoaring({
     ...library,
     actionAdjustments: [
       ...library.actionAdjustments.map((entry) => ({
         ...entry,
-        amount: '@recipe.quality',
+        amount: '2',
         when: {
           combine: 'all',
           rules: [{ source: 'counter', counterId: 'heat', op: '>=', value: 3 }],
@@ -42,11 +62,10 @@ function modifiers(library) {
       })),
       steadyHands(),
     ],
-    recipeValues: [{ ...QUALITY }, { ...HEAT_CAP }],
-  };
+  });
 }
 
-/** The Sessions screen's Modifiers and Recipe values states. */
+/** The Sessions screen's Modifiers states. */
 export const LAB_MODIFIER_STATES = Object.freeze({
   modifiers,
   // Steady hands stores its category as `fire`, which the picker reads as the listed Fire.
@@ -58,35 +77,26 @@ export const LAB_MODIFIER_STATES = Object.freeze({
         : entry;
     return { ...held, actionAdjustments: held.actionAdjustments.map(folded) };
   },
-  // No Modifier and no recipe value, so both cards draw their empty line.
-  modifiersEmpty: (library) => ({ ...library, actionAdjustments: [], recipeValues: [] }),
   // Forge bonus's amount does not parse, and Broken tithe's change is unknown, kept as authored.
-  modifierInvalid: (library) => ({
-    ...library,
-    actionAdjustments: [
-      ...library.actionAdjustments.map((entry) => ({ ...entry, amount: '1 +' })),
-      adjustment('brokenTithe', 'Broken tithe', { op: 'divide' }),
-    ],
-  }),
+  modifierInvalid: (library) =>
+    inRoaring({
+      ...library,
+      actionAdjustments: [
+        ...library.actionAdjustments.map((entry) => ({ ...entry, amount: '1 +' })),
+        adjustment('brokenTithe', 'Broken tithe', { op: 'divide' }),
+      ],
+    }),
   // A Modifier on Strike's Slag cost, which Strike never pays, so it matches nothing.
-  modifierMatchesNothing: (library) => ({
-    ...library,
-    actionAdjustments: [
-      adjustment('slagTithe', 'Slag tithe', {
-        counterId: 'slag',
-        from: { kind: 'action', actionId: 'strike' },
-      }),
-    ],
-  }),
-  recipeValues: modifiers,
-  // Quality has no name and Heat cap's default cannot be read.
-  recipeValueInvalid: (library) => ({
-    ...library,
-    recipeValues: [
-      { ...QUALITY, label: '' },
-      { ...HEAT_CAP, defaultValue: null },
-    ],
-  }),
+  modifierMatchesNothing: (library) =>
+    inRoaring({
+      ...library,
+      actionAdjustments: [
+        adjustment('slagTithe', 'Slag tithe', {
+          counterId: 'slag',
+          from: { kind: 'action', actionId: 'strike' },
+        }),
+      ],
+    }),
   // Iron Bar adds 2 Heat per bar, up to 6, and 1 Temper once; Tempered Blade tracks only Heat.
   startRules: (library) => ({ ...library, componentRules: [ironBarRules()] }),
   // Iron Bar's rules were saved as something other than a list.

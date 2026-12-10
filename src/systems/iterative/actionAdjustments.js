@@ -7,6 +7,7 @@
 import { arrayOrEmpty } from '../../utils/scalars.js';
 import {
   actionAdjustmentEntryFault,
+  adjustmentStatusOwned,
   fromMatchesAction,
 } from '../normalize/iterativeAdjustments.js';
 
@@ -24,14 +25,16 @@ const OPS = Object.freeze({
 export const effectAdjustmentKind = (op) =>
   ({ add: 'increase', subtract: 'reduction' })[op] ?? null;
 
+/** The step terms' adjustments a Status owns; one no Status owns is ignored. */
+const ownedOf = (stepTerms) =>
+  arrayOrEmpty(stepTerms?.actionAdjustments).filter((entry) => adjustmentStatusOwned(entry));
+
 /**
- * The `preflight` fault for an Action Adjustment kept as authored or with a While rule that does not
- * parse, as `{ entryId, kind }`, else `null`.
+ * The `preflight` fault for a Status-owned Action Adjustment kept as authored or with a While rule
+ * that does not parse, as `{ entryId, kind }`, else `null`.
  */
 export function adjustmentFault(stepTerms) {
-  const bad = arrayOrEmpty(stepTerms?.actionAdjustments).find(
-    (entry) => actionAdjustmentEntryFault(entry) !== null
-  );
+  const bad = ownedOf(stepTerms).find((entry) => actionAdjustmentEntryFault(entry) !== null);
   return bad === undefined ? null : { entryId: bad?.id ?? null, kind: 'actionAdjustment' };
 }
 
@@ -63,7 +66,7 @@ const readsAbsentCheck = (adjustment, profile, check) =>
  */
 export function adjustAmount(ctx, { kind, counterId }, amount) {
   const profile = kind === 'cost' ? 'cost' : 'actionAdjustment';
-  const applying = arrayOrEmpty(ctx.stepTerms?.actionAdjustments).filter(
+  const applying = ownedOf(ctx.stepTerms).filter(
     (adjustment) =>
       matches(adjustment, { kind, counterId }, ctx) &&
       !readsAbsentCheck(adjustment, profile, ctx.check)

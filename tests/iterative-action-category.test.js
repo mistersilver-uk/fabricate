@@ -4,6 +4,7 @@ import { describe, it } from 'node:test';
 
 import { installFoundryEnv } from './helpers/foundryEnv.js';
 import { action, cost, deepFreeze, library, state } from './helpers/iterativeAttemptFixtures.js';
+import { KINDLED, KINDLED_ROW, kindledOwned } from './helpers/kindledAdjustments.js';
 
 installFoundryEnv();
 
@@ -148,8 +149,9 @@ describe('one fixture, one answer across the engine', () => {
         effects: [],
       },
     ],
+    statuses: [KINDLED],
     actionAdjustments: [
-      {
+      kindledOwned({
         id: 'fireproof',
         name: 'Fireproof',
         op: 'multiply',
@@ -157,7 +159,7 @@ describe('one fixture, one answer across the engine', () => {
         counterId: null,
         from: from('Fire'),
         amount: '0.5',
-      },
+      }),
     ],
   };
   const recipe = (id = 'r') => ({
@@ -199,12 +201,15 @@ describe('one fixture, one answer across the engine', () => {
     );
     assert.deepEqual(iterative.actions[0].categories, ['fire']);
     const input = deepFreeze({
-      state: state({ values: { fuel: 9 } }),
+      state: state({ values: { fuel: 9 }, statuses: [KINDLED_ROW] }),
       action: {
         ...action({ id: 'work', categories: ['fire'] }),
         costs: [cost('burn', 'fuel', '2')],
       },
-      stepTerms: library({ actionAdjustments: sys.iterative.actionAdjustments }),
+      stepTerms: library({
+        statuses: sys.iterative.statuses,
+        actionAdjustments: sys.iterative.actionAdjustments,
+      }),
     });
     const result = resolveAttempt({ ...input, check: null, rollDie: () => 1 });
     assert.equal(result.ok, true, JSON.stringify(result));

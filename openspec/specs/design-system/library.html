@@ -4791,9 +4791,10 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         <h5>Svelte API</h5>
         <ul>
           <li class="k-hint"><b>Read from <code>WorldClockChip.svelte</code>&rsquo;s <code>$props()</code>.</b></li>
-          <li><b>value</b> the formatted world time — a pre-localized string</li>
+          <li><b>value</b> the formatted world time — a pre-localized string; empty draws no value</li>
           <li><b>label</b> <span class="req">required</span> — the kicker text</li>
           <li><b>icon</b> Font Awesome classes, default <code>fas fa-clock</code></li>
+          <li><b>tone</b> <code>info</code> (default) or <code>warning</code>: the chip&rsquo;s family, whose ink the glyph, label and value take; the Journal&rsquo;s Crafting Sessions chip reads <code>warning</code> at none left</li>
           <li>No events and no rest spread.
             A surface that needs to advance the clock is a GM surface and uses its own control.</li>
         </ul>
@@ -5123,23 +5124,24 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         <span class="k-hint"><code>note</code> is prose, not a figure: it inks <code>--fab-text-muted</code> in the body face, and the strip&rsquo;s name stays its kicker alone.</span>
         </div>
       <div class="unit">
-        <span class="cap">with detail &mdash; one muted line under a fact&rsquo;s value</span>
+        <span class="cap">with detail &mdash; a lead line, then a column per detailed fact</span>
         <div class="k-strip">
           <span class="k-kicker">Crafting check</span>
-          <div class="k-facts" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(10rem,1fr))">
-            <span class="k-fact" style="flex-wrap:wrap">
-              <svg class="i" aria-hidden="true"><use href="#i-star"/></svg>
-              <b>Higher is better</b>
-              <span style="flex:1 0 100%;font-size:12px;line-height:1.45;color:var(--fab-text-muted)">The total must meet or beat the target.</span>
+          <span style="font-family:var(--fab-font-mono);font-size:12px;color:var(--fab-text)">1d20 + @abilities.str.mod</span>
+          <div class="k-facts" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));gap:12px 16px">
+            <span style="display:grid;align-content:start;gap:2px">
+              <span class="k-kicker" style="font-size:9px;letter-spacing:.12em">Target</span>
+              <b style="font-size:12px">Higher is better</b>
+              <span style="font-size:11px;line-height:1.45;color:var(--fab-text-muted)">The total must meet or beat the target.</span>
             </span>
-            <span class="k-fact" style="flex-wrap:wrap">
-              <svg class="i" aria-hidden="true"><use href="#i-hammer"/></svg>
-              <b>Pass or fail</b>
-              <span style="flex:1 0 100%;font-size:12px;line-height:1.45;color:var(--fab-text-muted)">Failure, Success</span>
+            <span style="display:grid;align-content:start;gap:2px">
+              <span class="k-kicker" style="font-size:9px;letter-spacing:.12em">Outcomes</span>
+              <b style="font-size:12px">Pass or fail</b>
+              <span style="font-size:11px;line-height:1.45;color:var(--fab-text-muted)">Failure, Success</span>
             </span>
           </div>
           </div>
-        <span class="k-hint"><code>detail</code> is prose under the value, read with it; a strip with any detailed fact lays its facts out as a grid.</span>
+        <span class="k-hint">A strip with any detailed fact draws each fact without one as a lead line of mono text, its label spoken and not drawn, and each fact with one as a grid column: its label a 9px kicker, its value in body type, then the detail, with no glyph.</span>
         </div>
       <div class="unit">
         <span class="cap">empty &mdash; says what the emptiness means</span>
@@ -5274,7 +5276,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         <h5>InfoStrip API</h5>
         <ul>
           <li class="k-hint"><b>SHIPPED</b> &mdash; read from <code>components/InfoStrip.svelte</code>&rsquo;s <code>$props()</code>: the crafting check card, the gathering detail&rsquo;s stamina pool, the Crafting Action editor&rsquo;s Check card, the iterative recipe body&rsquo;s goal and workpiece strips, and the recipe editor Preview&rsquo;s goal are its importers.</li>
-          <li><b>Props:</b> <b>label</b> the optional kicker at the head of the strip, already localized &middot; <b>badge</b> <code>{label, tone, tint?}</code>, a read-only state beside it drawn through the chip primitive in its own tone, which is how the worked example says the check is required; <code>tint</code>, a bare <code>--fab-tag-*</code> key, is forwarded to the chip&rsquo;s own <code>tint</code> for a state that IS a colour, as the circumstance banner&rsquo;s authored circumstance is &middot; <b>note</b> one muted prose line, already localized, drawn between the head and the facts, which never joins the group&rsquo;s name &middot; <b>facts</b> <code>[{icon, label?, value, detail?, props}]</code>, an ordered list, each a decorative glyph, an optional body-type label, a caller-formatted mono value, an optional <code>detail</code>, one muted prose line under the value that is read with it (a strip with any detailed fact lays its facts out as a grid), and <code>props</code> spread on the fact for its hook and its <code>title</code>.
+          <li><b>Props:</b> <b>label</b> the optional kicker at the head of the strip, already localized &middot; <b>badge</b> <code>{label, tone, tint?}</code>, a read-only state beside it drawn through the chip primitive in its own tone, which is how the worked example says the check is required; <code>tint</code>, a bare <code>--fab-tag-*</code> key, is forwarded to the chip&rsquo;s own <code>tint</code> for a state that IS a colour, as the circumstance banner&rsquo;s authored circumstance is &middot; <b>note</b> one muted prose line, already localized, drawn between the head and the facts, which never joins the group&rsquo;s name &middot; <b>facts</b> <code>[{icon, label?, value, detail?, props}]</code>, an ordered list, each a decorative glyph, an optional body-type label, a caller-formatted mono value, an optional <code>detail</code>, one muted prose line under the value that is read with it (a strip with any detailed fact draws each fact without one as a mono lead line, its label spoken only, and each fact with one as a grid column with a 9px kicker label, a body-type value and no glyph), and <code>props</code> spread on the fact for its hook and its <code>title</code>.
             Caller-formatted is the contract: a strip is where a GM checks a figure, so the figure arrives already stated and no arithmetic happens here.
             There is no <code>tone</code>: the strip is never tinted, so a state is its badge&rsquo;s, and a fault is a danger notice after the strip.</li>
           <li><b>Long values and reading order:</b> a value is a caller-formatted figure, set in mono; a sentence-like value wraps in mono, and there is no per-fact type option to change that.
@@ -5426,6 +5428,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
             Colour never carries the state alone: the head&rsquo;s title or note says it in words.</li>
           <li><b>title &middot; note &middot; leading &middot; trailing</b> snippets &mdash; <b>recorded deviation</b>, for the published seam alone: one head, drawn only for a <code>title</code>, of a serif 15px level-3 title over an 11px note in the muted ink, or the secondary ink on a toned card, between a leading tile and trailing controls, which drop beneath the tile and heading once the two would fall under 8rem and wrap among themselves, never growing past the head.
             It is the one head every companion card shares, not a vocabulary a caller extends; no in-app card draws it.</li>
+          <li><b>noteInline</b> boolean, default <code>false</code>, unpublished &mdash; emits <code>is-note-inline</code>: the note follows the title on its line, wrapping beneath it in a narrow card, and the trailing controls centre on them; the recipe Preview&rsquo;s Setup card draws it.</li>
           <li><b>class</b> string, default <code>''</code> &mdash; an EXTRA class, appended after the primitive&rsquo;s own and never replacing it.
             Every modifier other than <code>flush</code> travels this way, and a caller rule it keys places the card without restating its box.</li>
           <li><b>Rest spread</b> &mdash; written after the class, landing on the element it renders, and carrying every <code>data-*</code> hook, <code>id</code> and <code>aria-label</code> a call site had before the extraction.
@@ -6237,6 +6240,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         &middot; <b>detailAlign</b> <code>start</code> (the default, the 50% detail column) | <code>end</code>, which holds a truncated row&rsquo;s detail at its trailing edge, at most 40% of the row, in the muted ink &middot; <b>bodyBasis</b> <code>auto</code> (the default) | <code>fill</code>, which gives a form&rsquo;s body <code>flex: 1 1 0</code>, so a reading set under the name wraps inside it and the trailing figures keep the first flex line (YieldScale&rsquo;s rows) &middot; <b>leading</b> replaces the mark &middot; <b>badges</b> inline after the name, wrapping, where <code>truncateName</code> keeps them on the name&rsquo;s line until the name would narrow past 6ch
         &middot; <b>meta</b> &middot; <b>children</b> &middot; <b>aside</b> &middot; <b>selected</b>, where <code>undefined</code> is an action row with no pressed state &middot; <b>disabled</b> &middot; <b>onOpen(event)</b> &middot; <b>openProps</b> &middot; <b>tooltip</b>, plain text, default <code>''</code>: the open button&rsquo;s tooltip, written as its <code>data-tooltip-text</code>, opened on hover and under <code>:focus-visible</code> with the <code>data-tooltip-class</code> its <code>openProps</code> carry, and holding the button&rsquo;s <code>aria-describedby</code> while Foundry&rsquo;s tooltip rewrites it &middot; <b>frame</b>, <code>box</code> by default and unpublished: <code>none</code> draws a dense row with no border, radius or fill of its own, keeping its padding, anatomy and ink, for rows a caller frames as one list in a flush <code>Well</code> and divides itself &middot; <b>asideControls</b>, default false and unpublished: the aside is no stacking context of its own, so its <code>button</code>, <code>input</code> and <code>a[href]</code>, and the whole box of a <code>radiogroup</code>, sit above the button&rsquo;s <code>::after</code> and take their own clicks, so a click between two radios presses neither, while its chips and text still open the row (the Workpiece action card&rsquo;s material choice) &middot; <b>nameClass</b>.
         With <code>onOpen</code> the content is ONE native <code>&lt;button type="button" data-keyboard-focus="true"&gt;</code> holding phrasing content only, pressed while <code>selected</code> is given and true; <code>openProps</code> alone draws an inert div, and with neither there is no wrapper.
+        <b>chevron</b> boolean, default <code>false</code>, with <code>onOpen</code>: the button ends in a hidden 11px muted chevron at the row&rsquo;s end, a mark that says the row opens and never a control of its own, so a press on it opens the row; unpublished, the iterative Actions list draws it.
         <code>openProps</code> lands on that control: a key the control owns (<code>type</code>, <code>role</code>, <code>tabindex</code>, <code>aria-pressed</code>, <code>disabled</code>, <code>data-keyboard-focus</code>, and any <code>onclick</code> handler) is dropped, its <code>class</code> follows <code>fabricate-list-row-open</code>, and its <code>aria-describedby</code> follows the meta, children and aside ids.
         Its <code>aria-label</code> is the item&rsquo;s name followed by every state the row only draws.
         <code>trailing</code> holds real controls beside the button and <code>aside</code> holds block content beneath it, both outside it, and the form draws <code>leading</code> and <code>trailing</code> inside wrappers of its own, so a caller&rsquo;s root keeps its own positioning; the button&rsquo;s <code>::after</code> covers the row, so the row opens it from anywhere but a trailing control, while the button&rsquo;s own content stays above it for its titles and tooltips.
@@ -8959,6 +8963,18 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         </div>
       </div>
       <div class="unit">
+        <span class="cap">removableTokens &mdash; the opt-in token run</span>
+        <div style="max-width:420px;display:grid;gap:8px">
+          <div style="display:flex;gap:4px;flex-wrap:wrap;align-items:center">
+            <span class="k-token" style="height:28px;padding:0 4px 0 12px;border-radius:999px;font-size:11px;font-weight:600;color:var(--fab-info-text);border-color:var(--fab-info-border);background:var(--fab-info-soft)">Forging<button class="k-btn icon" style="width:20px;height:20px;min-height:20px;border:0;border-radius:50%;background:transparent" aria-label="Remove Forging"><svg class="i"><use href="#i-x"/></svg></button></span>
+            <span class="k-token" style="height:28px;padding:0 4px 0 12px;border-radius:999px;font-size:11px;font-weight:600;color:var(--fab-info-text);border-color:var(--fab-info-border);background:var(--fab-info-soft)">Fire<button class="k-btn icon" style="width:20px;height:20px;min-height:20px;border:0;border-radius:50%;background:transparent" aria-label="Remove Fire"><svg class="i"><use href="#i-x"/></svg></button></span>
+            <button class="k-btn dashed" style="height:34px;min-height:34px;border-radius:9px;font-size:11px;font-weight:600"><svg class="i"><use href="#i-plus"/></svg>Category</button>
+          </div>
+          <span class="k-hint">A caller that opts in draws each token as an <code>info</code> chip at the <code>tag-run</code> density, and its cross removes that one member at once, said by a polite status line.
+            The panel still stages every choice it makes; without the opt-in a token is a read-only row chip.</span>
+        </div>
+      </div>
+      <div class="unit">
         <span class="cap">the picker it opens &mdash; searchable, scrolling, counted, staged</span>
         <div aria-label="Recipe tags" style="box-sizing:border-box;width:240px;border-radius:11px;background:var(--fab-bg-0);border:1px solid var(--fab-border-strong);box-shadow:var(--fab-shadow-lg);padding:6px;display:flex;flex-direction:column;gap:4px;line-height:1.25">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 8px 6px">
@@ -9003,6 +9019,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         <h5>Canonical spec</h5>
         <ul>
         <li><b>trigger</b> a bounded run of row chips (22px, pill), then a <code>+N more</code> button named &ldquo;and N more&rdquo; and a dashed Add</li>
+        <li><b>removable tokens</b> opt-in: <code>info</code> chips at the <code>tag-run</code> density (28px pill), each cross removing its member at once and announced politely</li>
         <li><b>panel</b> <code>SearchablePopover</code> in its <code>multiple</code> mode &mdash; portalled, measured, flipped</li>
         <li><b>list</b> the panel grows with its matches to at most 380px, less where the window has less room, and the list scrolls inside it beyond that; it never grows the host, because the panel is portalled</li>
         <li><b>count</b> matched-of-total above the search, so the GM knows to refine</li>
@@ -9018,6 +9035,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         <li><b>commit</b> &lsquo;staged&rsquo; | &lsquo;choose&rsquo; = &lsquo;staged&rsquo;</li>
         <li><b>onChange</b>(next, {added, removed}) <span class="req">required</span></li>
         <li><b>maxTokens</b> number = 3 &mdash; tokens before the overflow count</li>
+        <li><b>removableTokens</b> boolean = false &mdash; opt in to tokens whose cross removes at once</li>
         <li><b>label</b> | <b>ariaLabel</b> &mdash; exactly one; names the token group and the panel</li>
         <li><b>searchLabel</b> &middot; <b>emptyLabel</b> &middot; <b>loading</b> &middot; <b>error</b></li>
         <li><b>addLabel</b> = &ldquo;Add&rdquo; &middot; <b>addProps</b> {} &mdash; the dashed Add&rsquo;s name, and hooks stamped on that button</li>
@@ -9029,7 +9047,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
     <div class="delta"><b>Why it is not just a multi-select popover.</b>
       Three obligations the search popover does not carry: the trigger is <b>bounded</b>, so a record in forty books renders four tokens and a count rather than forty; selection is <b>staged</b> and applied on commit, so a mis-click costs nothing and Clear is always reachable; and the panel states <b>matched-of-total</b> beside its search, so a GM knows when to refine the query rather than keep scrolling.
       The MULTI-RECORD edit is NOT one of them: the third state a staged bulk edit needs is <b>&lt;BulkStagingInset&gt;</b>&rsquo;s, which ships it.
-      Used by: the recipe-item editor&rsquo;s contents tab (staged) &middot; the crafting component sources bar (<code>choose</code>, the session control).<span class="cite">Book membership is stored as <b>recipeIds</b> on the book, so the same control drives both directions of the relation</span></div>
+      Used by: the recipe-item editor&rsquo;s contents tab (staged) &middot; the Crafting Action editor&rsquo;s categories and Character Prerequisites and the iterative rule lists&rsquo; status and circumstance members (staged, with removable tokens) &middot; the crafting component sources bar (<code>choose</code>, the session control).<span class="cite">Book membership is stored as <b>recipeIds</b> on the book, so the same control drives both directions of the relation</span></div>
   </div>
 
   <div class="spec" data-status="shipped" data-status-RuleRow="shipped" data-status-RuleSentence="shipped">
@@ -9119,6 +9137,17 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         </div>
         <span class="k-hint">An iterative counter predicate: one condition on one line, with its source, comparison and value as the field chain. The caller combines its siblings with All or Any and states that once above the list, so the rule carries no sentence. Its &ldquo;When&rdquo; is a connective, so it is muted at weight 500 and .72rem rather than a 600 heading.</span>
         </div>
+      <div class="unit">
+        <span class="cap">boxed &mdash; one line drawn as a well</span>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:12px;border:1px solid var(--fab-border);border-radius:9px;background:var(--fab-bg-1)">
+          <span style="color:var(--fab-text-muted);font-size:.72rem;font-weight:500">and</span>
+          <div class="k-field inline" style="min-width:96px">Heat<svg class="i chev"><use href="#i-cd"/></svg></div>
+          <div class="k-field inline" style="min-width:56px">&ge;<svg class="i chev"><use href="#i-cd"/></svg></div>
+          <input type="number" aria-label="Value" value="3" readonly style="width:56px;height:28px;border:1px solid var(--fab-border);border-radius:6px;background:var(--fab-bg-2);color:var(--fab-text);font-variant-numeric:tabular-nums">
+          <button class="k-btn icon" style="width:24px;height:24px;min-height:24px;margin-left:auto;border-color:transparent;background:transparent;color:var(--fab-text-muted)" aria-label="Remove rule"><svg class="i"><use href="#i-x"/></svg></button>
+        </div>
+        <span class="k-hint"><code>schema.boxed</code>: the line is a <code>Well</code>, the chain left-aligned with any joining word leading it, no glyph unless the head gives one, and a 24px ghost-danger cross at the end in place of the trash.</span>
+        </div>
     </div>
     <div class="notes">
       <div>
@@ -9137,7 +9166,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         <h5>Svelte API</h5>
         <ul>
           <li class="k-hint"><b>SHIPPED</b> &mdash; read from <code>RuleRow.svelte</code>&rsquo;s and <code>RuleSentence.svelte</code>&rsquo;s <code>$props()</code>.</li>
-          <li><b>schema</b> the rule&rsquo;s anatomy: <code>head(value)</code> (<code>connective</code> is read by the one-line form only), the <code>steps</code> of the field chain (each a snippet the caller derives, so each step narrows the next), <code>sentence(value)</code> and the localized <code>labels</code></li>
+          <li><b>schema</b> the rule&rsquo;s anatomy: <code>head(value)</code> (<code>connective</code> is read by the one-line form only), <code>boxed</code> (one-line form only: the line as a well with a 24px ghost-danger cross), the <code>steps</code> of the field chain (each a snippet the caller derives, so each step narrows the next), <code>sentence(value)</code> and the localized <code>labels</code></li>
           <li><b>value</b> <span class="req">bindable</span> · <b>onChange</b> <span class="req">required</span> &mdash; the whole next rule, or <code>null</code> to remove it</li>
           <li><b>presets</b> starting points offered while the rule is unauthored &middot; <b>collapsible</b> a disclosing head, or an <code>{open, onToggle}</code> object so a list keeps one rule open</li>
           <li><b>sentence</b> {frameKey, clauseKeys, joinKey, params} — <b>never a string</b>; a param may be a nested <code>{key, params}</code> fragment, and casing is a key, never a lowered string &middot; <b>missingClauseKey</b> the sentence drawn for a rule with a missing clause</li>
@@ -10810,6 +10839,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
     <div class="delta"><b>The result-row override.</b>
       YieldScale&rsquo;s <code>perRow</code> evidence rows stay dense ListRows with a 22px Medallion, the name and its recorded fields inline, and a bordered chance chip; shared cuts and descending chance ordering retain their default behavior, and <code>order="authored"</code> opts out of both.
       OutcomeLadder retains tier headings, bands and empty-tier text, and takes each result&rsquo;s art/img and caller-formatted quantity onto its chip.
+      A caller may pass a <code>yieldRow(item)</code> snippet to draw each yield as its own row in place of the chip; the recipe Preview&rsquo;s step card draws <code>ListRow</code> cards this way, and the yields lay out as short cards in a column grid, as the journal&rsquo;s stage cards do.
       Neither turns previews into actual awards.
       Crafting&rsquo;s routed tiers and salvage&rsquo;s routed body draw through the same ladder, which marks the one tier a roll reached and a band is optional.</div>
     <div class="delta"><b>The YieldScale entry contract.</b> <code>YieldScale: entries=[{id,name,art?,icon?,tint?,qty?,chance,cleared?: boolean|null,rawRoll?,effectiveRoll?,threshold?}], roll=null, rollModel='shared', order='chance', labels={}, label='', hint=''</code>.

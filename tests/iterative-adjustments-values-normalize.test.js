@@ -1,4 +1,4 @@
-/** The adjustments-and-values iterative keys normalize, each emitted only when authored. */
+/** The adjustment, prerequisite and start-rule iterative keys normalize, each emitted only when authored. */
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
@@ -41,7 +41,7 @@ const componentOption = (extra = {}) => ({
 describe('an absent key stays absent', () => {
   it('on the library, an action, a recipe, a step and an ingredient option', async () => {
     const read = await hydrated({ iterative: { counters: [], actions: [{ id: 'stoke' }] } });
-    for (const key of ['actionAdjustments', 'recipeValues', 'componentRules']) {
+    for (const key of ['actionAdjustments', 'componentRules']) {
       assert.ok(!Object.hasOwn(read.iterative, key), key);
     }
     assert.ok(!Object.hasOwn(read.iterative.actions[0], 'prerequisiteIds'));
@@ -62,7 +62,6 @@ describe('an absent key stays absent', () => {
   it('when authored empty, or holding only entries that are dropped', () => {
     const read = library({
       actionAdjustments: [{ id: 'Bad' }],
-      recipeValues: [],
       componentRules: [
         { componentId: 'ore', rules: [] },
         { componentId: ' ', rules: [rule()] },
@@ -155,45 +154,15 @@ describe('Action Adjustments', () => {
   });
 });
 
-describe('Recipe Values and step values', () => {
-  it('read a default or a step value as a number, an unreadable one as null', () => {
-    const read = library({
-      recipeValues: [
-        { id: 'quench', label: ' Quench ', description: ' Minutes ', defaultValue: '3', junk: 1 },
-        { id: 'temper', label: 'Temper', defaultValue: 'hot' },
-        { id: 'quench', label: 'Repeat', defaultValue: 9 },
-      ],
-    });
-    assert.deepEqual(read.recipeValues, [
-      { id: 'quench', label: 'Quench', description: 'Minutes', defaultValue: 3 },
-      { id: 'temper', label: 'Temper', defaultValue: null },
-    ]);
-    const json = recipeJson({
-      steps: [
-        {
-          id: 's-1',
-          iterative: {
-            values: [
-              { recipeValueId: 'quench', value: '4', junk: 1 },
-              { recipeValueId: 'quench', value: 8 },
-              { recipeValueId: 'Bad', value: 1 },
-              { recipeValueId: 'temper', value: [] },
-            ],
-          },
-        },
-      ],
-    });
-    assert.deepEqual(json.steps[0].iterative.values, [
-      { recipeValueId: 'quench', value: 4 },
-      { recipeValueId: 'temper', value: null },
-    ]);
-  });
-
-  it('ride Recipe.iterative.step on a single-step recipe', () => {
-    const json = recipeJson({
-      iterative: { counters: [], step: { values: [{ recipeValueId: 'quench', value: 2 }] } },
-    });
-    assert.deepEqual(json.iterative.step.values, [{ recipeValueId: 'quench', value: 2 }]);
+describe('a key the normalizer does not know', () => {
+  it('is dropped from the library, a step and the implicit step alike', () => {
+    const read = library({ recipeValues: [{ id: 'quench', label: 'Quench', defaultValue: 3 }] });
+    assert.ok(!Object.hasOwn(read, 'recipeValues'));
+    const values = [{ recipeValueId: 'quench', value: 4 }];
+    const multi = recipeJson({ steps: [{ id: 's-1', iterative: { values } }] });
+    assert.ok(!Object.hasOwn(multi.steps[0].iterative, 'values'));
+    const single = recipeJson({ iterative: { counters: [], step: { values } } });
+    assert.ok(!Object.hasOwn(single.iterative.step, 'values'));
   });
 });
 
@@ -367,7 +336,6 @@ describe('the version and a second normalization', () => {
   const authored = {
     actions: [{ id: 'stoke', prerequisiteIds: ['strong'] }],
     actionAdjustments: [adjustment(), adjustment({ id: 'odd', op: 'divide' })],
-    recipeValues: [{ id: 'quench', label: 'Quench', defaultValue: 'x' }],
     componentRules: [
       { componentId: 'ore', rules: [rule({ per: 'once', cap: 2 }), rule({ id: 'bad', op: 'x' })] },
     ],
@@ -384,7 +352,7 @@ describe('the version and a second normalization', () => {
     assert.deepEqual(twice(once, normalizeIterativeLibrary), once);
     const recipe = recipeJson({
       iterative: { counters: [], prerequisiteIds: ['strong'] },
-      steps: [{ id: 's-1', iterative: { values: [{ recipeValueId: 'quench', value: 'x' }] } }],
+      steps: [{ id: 's-1', iterative: {} }],
       ingredientSets: [
         {
           id: 'set',

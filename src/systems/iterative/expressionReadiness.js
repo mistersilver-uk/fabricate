@@ -62,10 +62,6 @@ export const idsRead = ({ roots }) => [
   ...roots.target,
 ];
 
-/** Whether an analysis reads a Recipe Value absent from `recipeValueIds`. */
-export const readsUnknownValue = (analysis, recipeValueIds = new Set()) =>
-  analysis.roots.recipe.some((id) => !recipeValueIds.has(id));
-
 /** Whether an analysis reads, through `@status`, a status absent from `statusIds`. */
 export const readsUnknownStatus = (analysis, statusIds = new Set()) =>
   analysis.roots.status.some((id) => !statusIds.has(id));
@@ -85,9 +81,9 @@ export function circumstanceRootCodes(analyses, { libraryCircumstanceIds, circum
 
 /**
  * The codes `analyses` raise as amounts, in order: one fails its profile, explodes forever, or reads
- * a counter, Recipe Value or status the `known` library ids lack. Any readiness context is `known`.
+ * a counter or status the `known` library ids lack. Any readiness context is `known`.
  */
-export function amountCodes(analyses, { libraryCounterIds, recipeValueIds, libraryStatusIds }) {
+export function amountCodes(analyses, { libraryCounterIds, libraryStatusIds }) {
   const any = (raises, code) => (analyses.some(raises) ? [code] : []);
   return [
     ...any((analysis) => !analysis.ok, 'iterativeInvalidExpression'),
@@ -95,10 +91,6 @@ export function amountCodes(analyses, { libraryCounterIds, recipeValueIds, libra
     ...any(
       (analysis) => idsRead(analysis).some((id) => !libraryCounterIds.has(id)),
       'iterativeUnknownCounter'
-    ),
-    ...any(
-      (analysis) => readsUnknownValue(analysis, recipeValueIds),
-      'iterativeUnknownRecipeValue'
     ),
     ...any((analysis) => readsUnknownStatus(analysis, libraryStatusIds), 'iterativeUnknownStatus'),
   ];
@@ -140,8 +132,8 @@ const everySessionAnalyses = (library, known) =>
 
 /**
  * The library codes one parsed every-session entry's amount raises: a fault under the
- * `everySession` profile, an explosion that cannot stop, a root naming no library counter, Recipe
- * Value or status, and its circumstance reads.
+ * `everySession` profile, an explosion that cannot stop, a root naming no library counter or
+ * status, and its circumstance reads.
  */
 export function everySessionExpressionCodes(entry, context) {
   const analysis = analyzeIterativeExpression(entry.amount, 'everySession');
@@ -150,8 +142,8 @@ export function everySessionExpressionCodes(entry, context) {
 
 /**
  * The library codes one action's expressions raise: an amount that fails its profile, an
- * explosion that cannot stop, a reserved root naming no library counter, Recipe Value or status,
- * a check fact read where the action rolls no check, and its circumstance reads.
+ * explosion that cannot stop, a reserved root naming no library counter or status, a check fact
+ * read where the action rolls no check, and its circumstance reads.
  */
 export function libraryExpressionCodes(action, context) {
   const analyses = amountsOf(action);
@@ -184,19 +176,18 @@ const startFormulasOf = (instances) =>
   instances.filter((instance) => instance?.startFormula).map((instance) => instance.startFormula);
 
 /**
- * The recipe entries its expressions raise: a start formula that fails its profile, cannot stop
- * exploding or reads no Recipe Value of `recipeValueIds`, a reserved root naming no Counter
- * Instance, and a bound or target left unset. The last two carry the first offending root as
- * `counterId`. `actions` are the library actions the recipe's steps allow; `formulas` are the
- * start-profile texts judged, the instances' start formulas unless given. Every-session amounts are
- * read too when the recipe tracks their target, and `rollAnalyses` are judged for their roots.
+ * The recipe entries its expressions raise: a start formula that fails its profile or cannot stop
+ * exploding, a reserved root naming no Counter Instance, and a bound or target left unset. The
+ * last two carry the first offending root as `counterId`. `actions` are the library actions the
+ * recipe's steps allow; `formulas` are the start-profile texts judged, the instances' start
+ * formulas unless given. Every-session amounts are read too when the recipe tracks their target,
+ * and `rollAnalyses` are judged for their roots.
  */
 export function recipeExpressionCodes({
   library,
   instances,
   actions,
   formulas = startFormulasOf(instances),
-  recipeValueIds,
   rollAnalyses = [],
 }) {
   const starts = formulas.map((formula) => analyzeIterativeExpression(formula, 'start'));
@@ -214,9 +205,6 @@ export function recipeExpressionCodes({
       ...(starts.some((analysis) => !analysis.ok) ? ['iterativeInvalidExpression'] : []),
       ...(starts.some((analysis) => analysis.explodeUnbounded)
         ? ['iterativeExplodeUnbounded']
-        : []),
-      ...(starts.some((analysis) => readsUnknownValue(analysis, recipeValueIds))
-        ? ['iterativeUnknownRecipeValue']
         : []),
     ]),
     ...unknownEntries('iterativeUnknownCounter', 'counterId', analyses.flatMap(idsRead), known),

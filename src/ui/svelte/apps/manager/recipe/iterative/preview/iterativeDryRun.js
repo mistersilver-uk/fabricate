@@ -26,7 +26,6 @@ import {
   iterativeStartBlocker,
   iterativeStartRefusal,
 } from '../../../../../../../systems/iterative/iterativeCraftGate.js';
-import { consumedStartUnits } from '../../../../../../../systems/iterative/iterativeStartInputs.js';
 import { prepareIterativeStepStart } from '../../../../../../../systems/iterative/iterativeStepStart.js';
 import { appendAttemptEntry } from '../../../../../../../systems/iterative/iterativeStepState.js';
 import { materialAvailable } from '../../../../../../../systems/iterative/materialBasis.js';
@@ -68,7 +67,6 @@ export function createDryRun({ terms, actor = null, seed, Twister, gate = null }
     last: null,
     ended: null,
     requestCount: 0,
-    treatedAsMet: [],
     rollDie: createPreviewRollDie(seed, Twister),
   };
 }
@@ -105,26 +103,37 @@ const withStep = (steps, stepIndex, state) => {
 };
 
 /**
- * What step `stepIndex` of `recipe` consumes as `iterativeStartInputs` rows: each ingredient's first
- * component option at its quantity, since every ingredient counts as available. A tag option feeds none.
+ * Whether any component option of the recipe, on its own sets or any step's, carries
+ * starting-counter rules a dry start leaves unapplied: its own override, else its component's
+ * rules, non-empty.
  */
-export function dryRunConsumed(recipe, stepIndex) {
-  const steps = arrayOrEmpty(recipe?.steps);
-  const sets = arrayOrEmpty(
-    steps.length > 0 ? steps[stepIndex]?.ingredientSets : recipe?.ingredientSets
+export function dryRunSkipsContributions(dryRun) {
+  const { terms } = dryRun;
+  const recipe = terms?.recipe;
+  const byComponent = new Map(
+    arrayOrEmpty(terms?.iterative?.componentRules).map((entry) => [
+      entry?.componentId,
+      entry?.rules,
+    ])
   );
-  const plan = arrayOrEmpty(sets[0]?.ingredientGroups).flatMap((group) => {
-    const option = arrayOrEmpty(group?.options).find((entry) => entry?.match?.type === 'component');
-    return option ? [{ quantity: option.quantity ?? 1, ingredient: option }] : [];
-  });
-  return consumedStartUnits(plan);
+  const sets = [recipe, ...arrayOrEmpty(recipe?.steps)].flatMap((scope) =>
+    arrayOrEmpty(scope?.ingredientSets)
+  );
+  return sets
+    .flatMap((set) => arrayOrEmpty(set?.ingredientGroups))
+    .flatMap((group) => arrayOrEmpty(group?.options))
+    .filter((option) => option?.match?.type === 'component')
+    .some(
+      (option) =>
+        arrayOrEmpty(option.startingCounterRules ?? byComponent.get(option.match.componentId))
+          .length > 0
+    );
 }
 
 /**
- * The recipe's Character Prerequisites as `{ id, name, known, met, treated }`, judged on the
- * character's live roll data against the gate's live union; an id it lacks is unmet and
- * not `known`, named by its id. `treated` holds only for an unmet one the GM treats as met.
- * With no union on the gate (`null`) nothing is judged.
+ * The recipe's Character Prerequisites as `{ id, name, known, met }`, judged on the character's
+ * live roll data against the gate's live union; an id it lacks is unmet and not `known`, named by
+ * its id. With no union on the gate (`null`) nothing is judged.
  */
 export function dryRunRequirements(dryRun) {
   const prerequisites = dryRun.gate?.prerequisites ?? null;
@@ -144,30 +153,16 @@ export function dryRunRequirements(dryRun) {
   const names = new Map(
     arrayOrEmpty(prerequisites).map((entry) => [String(entry?.id), entry?.name])
   );
-  const treated = new Set(arrayOrEmpty(dryRun.treatedAsMet));
   return ids.map((id) => ({
     id,
     name: names.get(id) || id,
     known: names.has(id),
     met: !unmet.has(id),
-    treated: unmet.has(id) && treated.has(id),
   }));
 }
 
 /** Whether the requirements gate the ready face: only step 1's start checks them. */
 export const dryRunGating = (dryRun) => dryRun.phase === 'ready' && dryRun.stepIndex === 0;
-
-/**
- * `dryRun` with the unmet requirement `id` treated as met when `on`, else not, while the
- * requirements gate the start; else `dryRun`.
- */
-export function treatDryRunRequirement(dryRun, id, on) {
-  if (!dryRunGating(dryRun)) return dryRun;
-  const row = dryRunRequirements(dryRun).find((entry) => entry.id === id);
-  if (!row || row.met || row.treated === on) return dryRun;
-  const others = arrayOrEmpty(dryRun.treatedAsMet).filter((entry) => entry !== id);
-  return { ...dryRun, treatedAsMet: on ? [...others, id] : others };
-}
 
 /** The readiness references: the live union, and the staged components and units when given. */
 const startReferences = (prerequisites, materials) => ({
@@ -186,9 +181,9 @@ function judgedSystem(system, prerequisites) {
 }
 
 /**
- * The runtime start refusal the ready step meets under the gate, or `null` when it may start: no gate
- * system, a Character Prerequisite unmet only on a later step or with no live union, or every unmet
- * Character Prerequisite treated as met (those ids are removed from `prerequisiteIds`).
+ * The runtime start refusal the ready step meets under the gate, or `null` when it may start. An
+ * unmet Character Prerequisite never refuses a simulation, which only warns of it, and with no gate
+ * system there is nothing to judge.
  */
 export function dryRunStartRefusal(dryRun) {
   const { system, recipe, prerequisites, materials } = gateOf(dryRun);
@@ -199,13 +194,7 @@ export function dryRunStartRefusal(dryRun) {
     prerequisites: prerequisites ?? [],
     references,
   });
-  if (refusal?.reason !== 'recipe-prerequisite-unmet') return refusal;
-  if (prerequisites == null || dryRun.stepIndex !== 0) return null;
-  const treated = new Set(arrayOrEmpty(dryRun.treatedAsMet));
-  const prerequisiteIds = arrayOrEmpty(refusal.detail.prerequisiteIds).filter(
-    (id) => !treated.has(id)
-  );
-  return prerequisiteIds.length > 0 ? { ...refusal, detail: { prerequisiteIds } } : null;
+  return refusal?.reason === 'recipe-prerequisite-unmet' ? null : refusal;
 }
 
 /**
@@ -220,9 +209,9 @@ export function dryRunStartBlocker(dryRun) {
 }
 
 /**
- * Starts the ready step as a workpiece does: live starts on step 1, carried counters after it, then
- * the contributions of what this step consumes. The runtime start refusal comes first, judged as
- * the dry run's gate says.
+ * Starts the ready step as a workpiece does: live starts on step 1, carried counters after it. A
+ * dry start consumes nothing, so no component adds to or takes from a starting counter. The runtime
+ * start refusal comes first, judged as the dry run's gate says.
  */
 export function startDryRunStep(dryRun) {
   if (dryRun.phase !== 'ready') return dryRun;
@@ -230,8 +219,7 @@ export function startDryRunStep(dryRun) {
   if (refusal) return refuseDryRun(dryRun, refusal);
   const { terms, steps, stepIndex, actor, rollDie } = dryRun;
   const run = { termsSnapshot: terms, steps };
-  const consumed = dryRunConsumed(terms.recipe, stepIndex);
-  const prepared = prepareIterativeStepStart({ run, stepIndex, actor, rollDie, consumed });
+  const prepared = prepareIterativeStepStart({ run, stepIndex, actor, rollDie, consumed: [] });
   if (!prepared) return refuseDryRun(dryRun, dryRunRefusal('iterative-not-ready'));
   if (prepared.refusal) return refuseDryRun(dryRun, prepared.refusal);
   const { state } = prepared;

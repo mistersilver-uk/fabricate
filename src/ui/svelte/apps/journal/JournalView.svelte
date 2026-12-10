@@ -156,7 +156,6 @@
               onSelect={(run) => journal?.select?.(run)}
               {now}
               {services}
-              supplyRuns={journal?.listing?.activeRuns ?? []}
               sort={journal?.activeSort ?? 'soonestReady'}
               onSortChange={(value) => journal?.setActiveSort?.(value)}
               pageIndex={journal?.activePage ?? 0}

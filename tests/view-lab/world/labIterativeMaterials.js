@@ -7,6 +7,7 @@
  */
 import { component } from './labContent.js';
 import { LAB_HEADER_VARIANTS } from './labIterativeHeader.js';
+import { LAB_START_INPUT_STATES } from './labIterativeStartInputs.js';
 import { isSupplyState } from './labIterativeSupply.js';
 import { LAB_STATUS_STATES } from './labWorkpieceStatuses.js';
 
@@ -104,6 +105,8 @@ export const LAB_MATERIAL_STATES = Object.freeze({
       ]),
     system: addFuel,
   },
+  // A step waiting to start, whose states share this shape (see labIterativeStartInputs.js).
+  ...LAB_START_INPUT_STATES,
 });
 
 /**

@@ -26,3 +26,4 @@ scripts/lib/view-lab-cases/coverageMatrix.js
 scripts/lib/view-lab-cases/canvasInteractables.js
 scripts/lib/view-lab-cases/managerRecipePreview.js
 scripts/lib/view-lab-cases/managerRecipeRoster.js
+scripts/lib/view-lab-cases/managerRecipeTools.js

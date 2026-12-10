@@ -240,8 +240,8 @@ describe('design system: a programmatic focus target declares itself focused to 
 
     // A floor on the walk's reach: lower it only by the formless buttons a change deletes.
     assert.ok(
-      formlessButtons.length >= 142,
-      `only ${formlessButtons.length} buttons outside a form reached the walk, against the 142 ` +
+      formlessButtons.length >= 141,
+      `only ${formlessButtons.length} buttons outside a form reached the walk, against the 141 ` +
         'this tree holds'
     );
     assert.ok(

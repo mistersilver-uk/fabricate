@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): the sessions chip is drawn only by the root's Journal top bar, so its case and the supply it mounts with sit beside the world-clock case; most of the rise is prettier formatting the base's unformatted source
 /** The player shell's mounted tier. */
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
@@ -14,7 +15,12 @@ import {
 } from '../../src/systems/invalidationDomains.js';
 import { createPlayerExtensionsRegistry } from '../../src/ui/playerExtensions.js';
 import { deriveExtensionSurfaces, resolveActiveTab } from '../../src/ui/playerNavModel.js';
-import { FOUNDRY_BRIDGE_RAW_MODULES, LOCALIZE_OR_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
+import { supplyOf } from '../../src/ui/presenters/iterative/iterativeSupply.js';
+import { durationToSeconds } from '../../src/ui/presenters/runJournalActions.js';
+import {
+  FOUNDRY_BRIDGE_RAW_MODULES,
+  LOCALIZE_OR_RAW_MODULES,
+} from '../helpers/foundryBridgeModules.js';
 import {
   ADDITIONAL_DICE_NOTICE_RAW_MODULES,
   CHECK_EVIDENCE_RAW_MODULES,
@@ -100,6 +106,7 @@ const harness = createMountedComponentHarness({
     'src/systems/passInventorySnapshot.js',
     'src/systems/salvageCheckUsability.js',
     'src/systems/stepRecipeView.js',
+    'src/models/toolAlternatives.js',
     'src/ui/presenters/summaryProjection.js',
     'src/ui/presenters/summaryToolPresence.js',
     'src/systems/toolCheckBonus.js',
@@ -138,8 +145,8 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/util/essenceIcons.js',
     'src/ui/svelte/util/essenceTint.js',
     'src/ui/svelte/util/foundryIconVocabulary.js',
-  'src/ui/svelte/util/foundryIconCatalogue.js',
-  'src/ui/svelte/util/foundryIconCatalogue.json',
+    'src/ui/svelte/util/foundryIconCatalogue.js',
+    'src/ui/svelte/util/foundryIconCatalogue.json',
     'src/ui/svelte/util/formatDuration.js',
     ...FOUNDRY_BRIDGE_RAW_MODULES,
     ...LOCALIZE_OR_RAW_MODULES,
@@ -281,15 +288,21 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/apps/journal/JournalCard.svelte',
     'src/ui/svelte/apps/journal/JournalFactRow.svelte',
     'src/ui/svelte/apps/journal/JournalListShell.svelte',
+    'src/ui/svelte/apps/journal/JournalTopBarChips.svelte',
     'src/ui/svelte/apps/journal/JournalTips.svelte',
     'src/ui/svelte/apps/journal/JournalKindFilter.svelte',
     'src/ui/svelte/components/SelectionCheckbox.svelte',
     'src/ui/svelte/apps/journal/JournalView.svelte',
     'src/ui/svelte/apps/journal/RecentResults.svelte',
     'src/ui/svelte/apps/journal/RunCard.svelte',
-    'src/ui/svelte/apps/journal/RunDetail.svelte', 'src/ui/svelte/apps/journal/GatheringYieldPreview.svelte', 'src/ui/svelte/apps/journal/RunSummary.svelte', 'src/ui/svelte/apps/journal/StageFutureInputs.svelte',
+    'src/ui/svelte/apps/journal/RunDetail.svelte',
+    'src/ui/svelte/apps/journal/GatheringYieldPreview.svelte',
+    'src/ui/svelte/apps/journal/RunSummary.svelte',
+    'src/ui/svelte/apps/journal/StageFutureInputs.svelte',
     'src/ui/svelte/apps/journal/RunAwardChoice.svelte',
-    'src/ui/svelte/apps/journal/HistoricalRunDetail.svelte', 'src/ui/svelte/apps/journal/RecoveryEvidence.svelte', 'src/ui/svelte/apps/journal/ThisRun.svelte',
+    'src/ui/svelte/apps/journal/HistoricalRunDetail.svelte',
+    'src/ui/svelte/apps/journal/RecoveryEvidence.svelte',
+    'src/ui/svelte/apps/journal/ThisRun.svelte',
     'src/ui/svelte/apps/journal/StepDetails.svelte',
     'src/ui/svelte/components/Chip.svelte',
     'src/ui/svelte/components/RadioCardGroup.svelte',
@@ -323,6 +336,26 @@ const harness = createMountedComponentHarness({
 });
 
 const DEFAULT_TAB = 'crafting';
+
+/** The character's supply of an iterative system that banks sessions from game time, as the listing carries it. */
+const TIMED_SUPPLY = Object.freeze(
+  supplyOf({
+    systemId: 'sys-iron',
+    actor: {
+      getFlag: (_scope, key) =>
+        key.endsWith('sessionSupply')
+          ? { 'sys-iron': { available: 2, accruedThrough: 28_800 } }
+          : null,
+    },
+    system: {
+      name: 'Ironworks',
+      iterative: {
+        sessionSupply: { mode: 'time', start: 0, every: 8, unit: 'hours', bankLimit: 5 },
+      },
+    },
+    toSeconds: durationToSeconds,
+  })
+);
 
 /**
  * A player provider whose tab set is its OWN — three tabs, none of them a Core id.
@@ -363,14 +396,8 @@ function makeProvider({ id = 'downtime', throwOnMount = false } = {}) {
   return { provider, calls };
 }
 
-/**
- * The shared player services the shell reads.
- *
- * @param {object} [options] Selection state the actor bar holds.
- * @param {string} [options.selectedActorId] The bar's raw selection.
- * @returns {object} The services object the shell is given.
- */
-function fakeServices({ selectedActorId = '' } = {}) {
+/** The shared player services the shell reads; `sessionSupplies` are the Journal listing's. */
+function fakeServices({ selectedActorId = '', sessionSupplies = [] } = {}) {
   return {
     actorBar: {
       selectedActorId,
@@ -389,15 +416,15 @@ function fakeServices({ selectedActorId = '' } = {}) {
       navCount: 0,
       loadedOnce: true,
       load: () => {},
-      worldTime: 28800,
-      listing: { selectedActorId: selectedActorId || null },
+      worldTime: 28_800,
+      listing: { selectedActorId: selectedActorId || null, sessionSupplies },
     },
-    getWorldTimeComponents: () => ({ day: 13, hour: 8, minute: 0, secondsPerDay: 86400 }),
+    getWorldTimeComponents: () => ({ day: 13, hour: 8, minute: 0, secondsPerDay: 86_400 }),
   };
 }
 
 /** Drive the shell exactly as the application host does. */
-function makeHost(registry, initialTab = DEFAULT_TAB) {
+function makeHost(registry, initialTab = DEFAULT_TAB, sessionSupplies = []) {
   let activeTab = initialTab;
   let selectedActorId = '';
   return {
@@ -415,7 +442,7 @@ function makeHost(registry, initialTab = DEFAULT_TAB) {
         onSelectTab: (tab) => {
           activeTab = tab;
         },
-        services: fakeServices({ selectedActorId }),
+        services: fakeServices({ selectedActorId, sessionSupplies }),
         // The gate is stated OPEN in this suite throughout.
         extensionSurfaces: deriveExtensionSurfaces(registry),
         playerExtensions: registry,
@@ -461,12 +488,7 @@ async function mountOnCompanionTab({ id = 'downtime', tabId = 'board', emitHook 
   return { registry, provider, calls, host, root, unregister };
 }
 
-/**
- * The shell's own compiled stylesheet, as injected into the mounted document.
- *
- * @param {HTMLElement} root Mounted root.
- * @returns {string} Declaration text.
- */
+/** The declaration text of the shell's own compiled stylesheet, as injected into `root`'s document. */
 function shellStyleSheet(root) {
   const css = Array.from(root.ownerDocument.querySelectorAll('style'))
     .map((node) => node.textContent ?? '')
@@ -484,23 +506,50 @@ after(() => harness.teardown());
 afterEach(() => harness.remount());
 
 describe('FabricateAppRoot (mounted, against a real player registry)', () => {
-  it('shows the read-only shared world clock only while the Journal tab is active', async () => {
+  it('shows the read-only shared world clock and the sessions chip only while the Journal tab is active', async () => {
     const registry = createPlayerExtensionsRegistry({ emitHook: () => {} });
-    const host = makeHost(registry, 'journal');
+    const host = makeHost(registry, 'journal', [TIMED_SUPPLY]);
     host.selectActor('actor-1');
     const root = await harness.mount(host.props());
-    const clock = root.querySelector('[data-world-clock]');
+    const clock = root.querySelector(':scope .fabricate-app-journal-clock > [data-world-clock]');
     assert.ok(clock, 'the Journal top bar contains the world clock');
-    assert.equal(root.querySelector('.fabricate-app-actor-bar').style.background, 'transparent', 'the actor child releases its second translucent fill');
+    assert.equal(
+      root.querySelector('.fabricate-app-actor-bar').style.background,
+      'transparent',
+      'the actor child releases its second translucent fill'
+    );
     assert.ok(clock.classList.contains('is-clock'));
-    assert.match(clock.textContent, /WorldClock\.Label.*Time\.ClockHeader.*"day":14,"time":"08:00"/s, 'the World clock label, then the clock-header formatter');
+    assert.match(
+      clock.textContent,
+      /WorldClock\.Label.*Time\.ClockHeader.*"day":14,"time":"08:00"/s,
+      'the World clock label, then the clock-header formatter'
+    );
     assert.ok(clock.querySelector('button, input') === null, 'the clock is read-only');
+    const sessions = clock.previousElementSibling;
+    assert.ok(
+      sessions.matches('[data-iterative-supply="sys-iron"]:not([role])'),
+      'the sessions chip, left of the clock'
+    );
+    assert.match(
+      sessions.querySelector(':scope > [role="status"]').textContent,
+      /Supply\.CountBanked:\{"n":2,"bankLimit":5\}/,
+      'only the count is a polite status'
+    );
+    assert.match(
+      sessions.textContent,
+      /Supply\.CountBanked:\{"n":2,"bankLimit":5\}.*Supply\.NextIn/s
+    );
 
     railButton(root, 'crafting').click();
     await tick();
     await harness.setProps(host.props());
     assert.ok(root.querySelector('[data-world-clock]') === null, 'other tabs do not duplicate it');
-    assert.equal(root.querySelector('.fabricate-app-actor-bar').style.background, '', 'other tabs keep the ordinary actor surface');
+    assert.ok(!root.querySelector('[data-iterative-supply]'), 'nor draw the sessions chip');
+    assert.equal(
+      root.querySelector('.fabricate-app-actor-bar').style.background,
+      '',
+      'other tabs keep the ordinary actor surface'
+    );
   });
 
   it('appends provider tabs after the Core tabs and addresses them by route key', async () => {
@@ -637,7 +686,14 @@ describe('FabricateAppRoot (mounted, against a real player registry)', () => {
 
     assert.deepEqual(
       railKeys(root),
-      ['crafting', 'gathering', 'journal', 'inventory', 'ext:downtime:board', 'ext:downtime:ledger'],
+      [
+        'crafting',
+        'gathering',
+        'journal',
+        'inventory',
+        'ext:downtime:board',
+        'ext:downtime:ledger',
+      ],
       "the faulted surface's rail entries STAY — removing them is indistinguishable from a mis-click"
     );
     assert.equal(host.activeTab, 'ext:downtime:board', 'and the active tab does not move');
@@ -751,7 +807,11 @@ describe('FabricateAppRoot (mounted, against a real player registry)', () => {
     };
 
     press('crafting', 'ArrowUp');
-    assert.equal(host.activeTab, 'ext:downtime:ledger', 'Up from the first entry wraps to the last');
+    assert.equal(
+      host.activeTab,
+      'ext:downtime:ledger',
+      'Up from the first entry wraps to the last'
+    );
     await settle();
     assert.equal(focusedNavTab(root), 'ext:downtime:ledger', 'and focus wraps with it');
     press('crafting', 'End');
@@ -786,14 +846,14 @@ describe('FabricateAppRoot (mounted, against a real player registry)', () => {
     assert.deepEqual(
       railButtons(root).map((button) => button.getAttribute('tabindex')),
       ['0', '-1', '-1', '-1'],
-      'the tab stop falls back to the first entry rather than leaving every button at -1, '
-        + 'which would take the whole rail out of the Tab order'
+      'the tab stop falls back to the first entry rather than leaving every button at -1, ' +
+        'which would take the whole rail out of the Tab order'
     );
     assert.deepEqual(
       railButtons(root).map((button) => button.getAttribute('aria-selected')),
       ['false', 'false', 'false', 'false'],
-      'only the tab STOP falls back; aria-selected stays bound to the active tab, so nothing '
-        + 'claims a selection the panel is not showing'
+      'only the tab STOP falls back; aria-selected stays bound to the active tab, so nothing ' +
+        'claims a selection the panel is not showing'
     );
   });
 
@@ -804,8 +864,8 @@ describe('FabricateAppRoot (mounted, against a real player registry)', () => {
     assert.deepEqual(
       Array.from(tablist.children).map((child) => child.getAttribute('role')),
       ['tab', 'tab', 'tab', 'tab', 'tab', 'tab'],
-      "a tablist's only permitted owned role is tab, so a tooltip child is unallowed content "
-        + "axe-core's aria-required-children reports"
+      "a tablist's only permitted owned role is tab, so a tooltip child is unallowed content " +
+        "axe-core's aria-required-children reports"
     );
     // Selected by ATTRIBUTE, never by id: an id selector containing a colon is invalid CSS.
     const tooltip = root.querySelector('[id="player-nav-tooltip-ext:downtime:board"]');
@@ -813,8 +873,8 @@ describe('FabricateAppRoot (mounted, against a real player registry)', () => {
     assert.ok(!tablist.contains(tooltip), 'and it is no longer owned by the tablist');
     assert.ok(
       Boolean(tooltip.closest('.fabricate-app-shell')),
-      'it stays inside the shell, and an IDREF resolves document-wide, so the association the '
-        + 'rail button declares is unchanged'
+      'it stays inside the shell, and an IDREF resolves document-wide, so the association the ' +
+        'rail button declares is unchanged'
     );
     assert.equal(
       railButton(root, 'ext:downtime:board').getAttribute('aria-describedby'),
@@ -839,7 +899,11 @@ describe('FabricateAppRoot (mounted, against a real player registry)', () => {
     probe.style.background = 'var(--fab-bg-1)';
     ownerDoc.body.append(probe);
     const rail = root.querySelector('.fabricate-app-nav');
-    assert.equal(getComputedStyle(probe).backgroundColor, 'rgb(1, 2, 3)', 'NON-VACUITY: the probe resolves the token');
+    assert.equal(
+      getComputedStyle(probe).backgroundColor,
+      'rgb(1, 2, 3)',
+      'NON-VACUITY: the probe resolves the token'
+    );
     assert.equal(
       getComputedStyle(rail).backgroundColor,
       getComputedStyle(probe).backgroundColor,
@@ -850,13 +914,25 @@ describe('FabricateAppRoot (mounted, against a real player registry)', () => {
     assert.match(
       ruleBody(css, 'fabricate-app-nav'),
       /scrollbar-gutter:\s*stable/,
-      'the gutter is reserved up front, so crossing the entry count that starts the scroll does '
-        + 'not reflow the column'
+      'the gutter is reserved up front, so crossing the entry count that starts the scroll does ' +
+        'not reflow the column'
     );
     const item = ruleBody(css, 'fabricate-app-nav-item');
-    assert.match(item, /width:\s*100%/, 'an item fills the rail column rather than capping at 64px');
-    assert.match(item, /height:\s*auto/, 'and grows with its well and label rather than a fixed 64px');
-    assert.doesNotMatch(item, /position\s*:/, "the item declares no position, so it is never the pip's containing block");
+    assert.match(
+      item,
+      /width:\s*100%/,
+      'an item fills the rail column rather than capping at 64px'
+    );
+    assert.match(
+      item,
+      /height:\s*auto/,
+      'and grows with its well and label rather than a fixed 64px'
+    );
+    assert.doesNotMatch(
+      item,
+      /position\s*:/,
+      "the item declares no position, so it is never the pip's containing block"
+    );
     const well = ruleBody(css, 'fabricate-app-nav-well');
     assert.match(well, /position:\s*relative/, "the well is the pip's containing block");
     assert.match(well, /height:\s*44px/, 'each item is a 44px icon well');
@@ -864,8 +940,8 @@ describe('FabricateAppRoot (mounted, against a real player registry)', () => {
     assert.match(
       well,
       /width:\s*min\(44px,\s*100%\)/,
-      'a well that cannot shrink below 44px inside a 60px rail puts a visible horizontal '
-        + 'scrollbar in it once a thin classic scrollbar takes its ~12px'
+      'a well that cannot shrink below 44px inside a 60px rail puts a visible horizontal ' +
+        'scrollbar in it once a thin classic scrollbar takes its ~12px'
     );
     assert.match(ruleBody(css, 'fabricate-app-nav-label'), /font-size:\s*10px/, 'labels are 10px');
     assert.match(
@@ -889,7 +965,8 @@ describe('FabricateAppRoot (mounted, against a real player registry)', () => {
       'the pip is positioned against the icon well, never against the whole item'
     );
     const sheet = readStylesheet();
-    const pipRule = /\.fabricate-nav \.fabricate-app-nav-count\s*\{([^}]*)\}/.exec(sheet)?.[1] ?? '';
+    const pipRule =
+      /\.fabricate-nav \.fabricate-app-nav-count\s*\{([^}]*)\}/.exec(sheet)?.[1] ?? '';
     assert.match(pipRule, /top:\s*-3px/, 'the pip overhangs the top edge of the well');
     assert.match(pipRule, /right:\s*-3px/, 'and its right edge, clear of the glyph');
     assert.match(
@@ -1079,7 +1156,8 @@ describe('FabricateAppRoot invalidation-domain routing (mounted)', () => {
   /** Run `body` with a `foundry.utils.hasProperty` the run-flag filter can read a diff through. */
   async function withHasProperty(body) {
     const hasProperty = (object, path) =>
-      path.split('.').reduce((node, key) => (node == null ? node : node[key]), object) !== undefined;
+      path.split('.').reduce((node, key) => (node == null ? node : node[key]), object) !==
+      undefined;
     const prior = Object.getOwnPropertyDescriptor(globalThis, 'foundry');
     const value = { ...prior?.value, utils: { ...prior?.value?.utils, hasProperty } };
     Object.defineProperty(globalThis, 'foundry', { value, configurable: true, writable: true });
@@ -1106,7 +1184,11 @@ describe('FabricateAppRoot invalidation-domain routing (mounted)', () => {
       calls.journal = 0;
       fire('actor-2', runFlag);
       fire('actor-1', { system: { attributes: { hp: { value: 3 } } } });
-      assert.equal(calls.crafting + calls.journal, 0, 'another actor or a non-run change is ignored');
+      assert.equal(
+        calls.crafting + calls.journal,
+        0,
+        'another actor or a non-run change is ignored'
+      );
 
       await harness.remount();
       assert.equal(hooks.count('updateActor'), 0, 'unmount removes both listeners');
@@ -1271,8 +1353,8 @@ describe('FabricateAppRoot companion disposal (mounted)', () => {
     assert.deepEqual(
       calls.cleanups,
       [{ tabId: 'board', connected: true }],
-      'the {#if activeRoute} branch destroys the host, and destroy_effect removes its DOM '
-        + 'BEFORE running teardowns, so without the shell disposing first this ran detached'
+      'the {#if activeRoute} branch destroys the host, and destroy_effect removes its DOM ' +
+        'BEFORE running teardowns, so without the shell disposing first this ran detached'
     );
     assert.ok(!root.querySelector('[data-player-extension-mounted]'), 'and the target is gone');
   });
@@ -1380,8 +1462,8 @@ describe('FabricateAppRoot companion context stability (mounted)', () => {
     assert.equal(
       calls.mounts.length,
       1,
-      "another companion registering must not churn an unrelated live panel's scroll position, "
-        + 'focus and in-flight state'
+      "another companion registering must not churn an unrelated live panel's scroll position, " +
+        'focus and in-flight state'
     );
     assert.deepEqual(calls.cleanups, []);
   });

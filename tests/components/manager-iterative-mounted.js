@@ -170,7 +170,7 @@ export function registerIterativeCases() {
     );
   });
 
-  it('counts the Modifiers on the Sessions row and never the recipe values', async () => {
+  it('counts the Modifiers on the Sessions row', async () => {
     const modifier = (id) => ({
       id,
       name: id,
@@ -179,28 +179,20 @@ export function registerIterativeCases() {
       counterId: null,
       from: { kind: 'all' },
       amount: '1',
-      when: { combine: 'all', rules: [] },
+      // Every Modifier belongs to a status, which draws it.
+      when: { combine: 'all', rules: [{ source: 'status', op: 'in', statusIds: ['roaring'] }] },
     });
     await openCrafting(
       iterative({
         ...LIBRARY,
+        statuses: [{ id: 'roaring', label: 'Roaring', maxStacks: 1 }],
         actionAdjustments: [modifier('thrift')],
-        recipeValues: [
-          { id: 'quality', label: 'Quality', defaultValue: 2 },
-          { id: 'heatCap', label: 'Heat cap', defaultValue: 10 },
-        ],
       })
     );
-    assert.equal(countOf('sessions'), '1', 'one Modifier, and no recipe value');
+    assert.equal(countOf('sessions'), '2', 'a status and its Modifier');
     craftingSubitem('Sessions').click();
     await settle();
     assert.ok(Boolean(target.querySelector('[data-iterative-adjustment="thrift"]')));
-    assert.deepEqual(
-      [...target.querySelectorAll('[data-iterative-recipe-value]')].map(
-        (row) => row.dataset.iterativeRecipeValue
-      ),
-      ['quality', 'heatCap']
-    );
   });
 
   it('opens Counters full width with its header, trail and rail highlight', async () => {

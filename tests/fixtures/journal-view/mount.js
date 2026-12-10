@@ -2,7 +2,7 @@
  * Mount the real journal view in the shared player-window host, `?width=` by `?height=`, with
  * `?active=` and `?finished=` runs (six each by default) paged four at a time, Active showing
  * page `?activePage=` (the first by default). `?supply=1` gives each active run the banked-limit
- * session supply, so the Active list draws that notice above its rows.
+ * session supply, which the Active list does not draw.
  */
 import { mount } from 'svelte';
 

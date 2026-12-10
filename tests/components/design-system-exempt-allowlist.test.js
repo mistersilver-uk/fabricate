@@ -75,9 +75,6 @@ const ALLOWLIST = Object.freeze({
   'src/ui/svelte/apps/journal/iterative/CounterSection.svelte': {
     '<script': 1,
   },
-  'src/ui/svelte/apps/journal/iterative/SessionSupplyStatus.svelte': {
-    '<script': 1,
-  },
   'src/ui/svelte/apps/journal/iterative/StartedSentence.svelte': {
     '<script': 1,
   },
@@ -175,6 +172,9 @@ const ALLOWLIST = Object.freeze({
     '<SortableList': 1,
     '<Button': 1,
   },
+  'src/ui/svelte/apps/manager/iterative/EverySessionRowLine.svelte': {
+    '<script': 1,
+  },
   'src/ui/svelte/apps/manager/iterative/LibraryNameField.svelte': {
     '<script': 1,
   },
@@ -190,19 +190,16 @@ const ALLOWLIST = Object.freeze({
   'src/ui/svelte/apps/manager/iterative/UnsupportedLibraryNotice.svelte': {
     '<script': 1,
   },
+  'src/ui/svelte/apps/manager/iterative/WorkpieceStatusRowLine.svelte': {
+    '<script': 1,
+  },
   'src/ui/svelte/apps/manager/iterative/WorkpieceStatusesSection.svelte': {
     '<script': 1,
   },
   'src/ui/svelte/apps/manager/iterative/sessions/ActionAdjustmentRowBody.svelte': {
     '<script': 1,
   },
-  'src/ui/svelte/apps/manager/iterative/sessions/ActionAdjustmentsSection.svelte': {
-    '<script': 1,
-  },
-  'src/ui/svelte/apps/manager/iterative/sessions/RecipeValueRowBody.svelte': {
-    '<script': 1,
-  },
-  'src/ui/svelte/apps/manager/iterative/sessions/RecipeValuesSection.svelte': {
+  'src/ui/svelte/apps/manager/iterative/sessions/StatusAdjustments.svelte': {
     '<script': 1,
   },
   'src/ui/svelte/apps/manager/library/LibraryShelf.svelte': {

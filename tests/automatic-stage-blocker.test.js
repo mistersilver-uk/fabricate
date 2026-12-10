@@ -24,6 +24,11 @@ const HERB = { componentId: 'herb' };
 const EMPTY_SET = STEP.ingredientSets[0];
 const ROUTED = { resolutionMode: 'routedByIngredients' };
 const ROUTED_SET_TOOL = { ...EMPTY_SET, name: 'Forged', toolIds: ['hammer'] };
+const ANY_ONE_OF = Object.freeze({
+  toolIds: [],
+  toolAlternatives: [{ id: 'g', toolIds: ['a', 'b'] }],
+});
+const ROUTED_SET_GROUP = { ...EMPTY_SET, name: 'Forged', ...ANY_ONE_OF };
 
 /** One eligible stage, and each way the engine refuses it, as `[label, code, overrides]`. */
 const CASES = [
@@ -41,6 +46,9 @@ const CASES = [
     { sets: [{ ...ROUTED_SET_TOOL, name: '' }], system: ROUTED },
   ],
   ['a recipe tool', 'tools', { recipe: { toolIds: ['hammer'] } }],
+  ['a stage any-one-of Tool group', 'tools', { step: ANY_ONE_OF }],
+  ['a recipe any-one-of Tool group', 'tools', { recipe: ANY_ONE_OF }],
+  ['a named set Tool group in routed mode', 'tools', { sets: [ROUTED_SET_GROUP], system: ROUTED }],
   [
     'a usable check',
     'playerCheck',

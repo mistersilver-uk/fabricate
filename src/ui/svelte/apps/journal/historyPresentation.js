@@ -1,5 +1,6 @@
 /** Read-only presentation of the builder's entitled evidence, with no catalogue or runtime reads. */
 import { RESULT_KIND_GLYPHS } from '../../../presenters/resultKindGlyphs.js';
+import { TOOL_ANY_ONE_OF_KEY, toolAlternativeChip } from '../../util/toolAlternativeChip.js';
 
 import { formatCountRoll, formatGradedRoll } from './runDetailPresentation.js';
 
@@ -162,6 +163,52 @@ export function presentEssenceSpend(stage, localize) {
     }
   );
   return { carriers, totals, labels: stage.essenceSpend.labels ?? {}, requirements };
+}
+
+const toolPrefix = 'FABRICATE.App.Journal.StepDetails.';
+
+/** The held state of one stage tool as a chip, or `null` when the tool carries no state (authored only). */
+function toolChip(tool, localize) {
+  if (typeof tool?.available !== 'boolean') return null;
+  if (tool.available) {
+    return {
+      tone: 'positive',
+      icon: 'fas fa-screwdriver-wrench',
+      label: localize(`${toolPrefix}ToolAvailable`),
+    };
+  }
+  return tool.needsRepair === true
+    ? { tone: 'warning', icon: 'fas fa-wrench', label: localize(`${toolPrefix}ToolRepair`) }
+    : {
+        tone: 'danger',
+        icon: 'fas fa-triangle-exclamation',
+        label: localize(`${toolPrefix}ToolUnavailable`),
+      };
+}
+
+/**
+ * A stage's required tools as the stage card's rows: each with a chip stating whether the character
+ * holds it when the builder resolved that, and an any-one-of group with each alternative and
+ * whether it is held, as the Crafting tab's Tools table reads.
+ */
+export function presentStageTools(tools, localize) {
+  return list(tools).map((tool) => {
+    const alternatives = list(tool?.alternatives);
+    return {
+      ...tool,
+      icon: 'fas fa-hammer',
+      chip: toolChip(tool, localize),
+      ...(alternatives.length > 1 && {
+        groupCaption: localize(TOOL_ANY_ONE_OF_KEY),
+        alternatives: alternatives.map((option) => ({
+          name: option?.name ?? '',
+          img: option?.img ?? null,
+          icon: 'fas fa-hammer',
+          chip: toolAlternativeChip(option, localize),
+        })),
+      }),
+    };
+  });
 }
 
 /** One attempted or browsed stage. Absence is distinct from a captured empty receipt. */

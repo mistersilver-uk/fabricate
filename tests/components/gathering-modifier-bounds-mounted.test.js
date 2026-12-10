@@ -37,6 +37,9 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/components/IconButton.svelte',
     'src/ui/svelte/components/RuleSentence.svelte',
     'src/ui/svelte/components/RuleRow.svelte',
+    // A boxed rule row draws its line as a Well.
+    'src/ui/svelte/components/Well.svelte',
+    'src/ui/svelte/components/Kicker.svelte',
     // The character-modifier search is the shared typeahead over the search field.
     'src/ui/svelte/components/SearchField.svelte',
     'src/ui/svelte/components/Typeahead.svelte',

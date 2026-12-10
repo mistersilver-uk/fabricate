@@ -178,7 +178,7 @@ export const FIELD_GOLDEN = Object.freeze([
   },
 ]);
 
-/** The library-name sentences by kind and fault, as the four name fields draw them. */
+/** The library-name sentences by kind and fault, as the three name fields draw them. */
 export const NAME_GOLDEN = Object.freeze([
   {
     kind: 'counter',
@@ -225,19 +225,5 @@ export const NAME_GOLDEN = Object.freeze([
     key: 'FABRICATE.Admin.Manager.Iterative.Circumstances.NameDuplicate',
     fallback: 'Another circumstance already has this name.',
     output: 'Another circumstance already has this name.',
-  },
-  {
-    kind: 'recipeValue',
-    fault: 'empty',
-    key: 'FABRICATE.Admin.Manager.Iterative.RecipeValues.NameEmpty',
-    fallback: 'Give this value a name.',
-    output: 'Give this value a name.',
-  },
-  {
-    kind: 'recipeValue',
-    fault: 'duplicate',
-    key: 'FABRICATE.Admin.Manager.Iterative.RecipeValues.NameDuplicate',
-    fallback: 'Another recipe value already has this name.',
-    output: 'Another recipe value already has this name.',
   },
 ]);

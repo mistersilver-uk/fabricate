@@ -25,7 +25,6 @@
   import { tick } from 'svelte';
 
   import Button from '../../../components/Button.svelte';
-  import Chip from '../../../components/Chip.svelte';
   import Field from '../../../components/Field.svelte';
   import InspectorCard from '../../../components/InspectorCard.svelte';
   import SortableList from '../../../components/SortableList.svelte';
@@ -155,7 +154,6 @@
 </script>
 
 <InspectorCard data-iterative-section="effects">
-  {#snippet leading()}<Chip tone="neutral" mono>3</Chip>{/snippet}
   {#snippet title()}{text('FABRICATE.Admin.Manager.Iterative.SectionEffects', 'Effects')}{/snippet}
   {#snippet note()}{text(
       'FABRICATE.Admin.Manager.Iterative.SectionEffectsNote',

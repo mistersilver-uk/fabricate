@@ -24,7 +24,13 @@ async function seedWorld({ reversed = false } = {}) {
   const items = new Map();
   const item = (data) => {
     const uuid = `Item.${data._id ?? `parity${items.size + 1}`}`;
-    const made = { ...data, id: uuid.slice(5), uuid, toObject: () => structuredClone(data) };
+    const made = {
+      ...data,
+      id: uuid.slice(5),
+      uuid,
+      documentName: 'Item',
+      toObject: () => structuredClone(data),
+    };
     items.set(uuid, made);
     return made;
   };
@@ -156,6 +162,7 @@ test('each broken Parity recipe is two steps, with its fault where step 1 puts i
     ['empty', null, 'iterativeNoCounters'],
     ['empty', 0, 'iterativeNoSuccessRule'],
     ['empty', 0, 'iterativeNoAllowedActions'],
+    ['empty', 1, 'iterativeUnknownCounter'],
     ['bounds', null, 'iterativeStartOutOfBounds'],
     ['missing', 0, 'iterativeUnknownCounter'],
     ['nothing', 1, 'iterativeFinalStepProducesNothing'],
@@ -180,6 +187,27 @@ test('every broken-recipe parity row names a seeded broken recipe', async () => 
   }
   // The page receives the body as source text, so it must not name a module-scope binding.
   assert.doesNotMatch(String(seedBrokenRecipes), /\b(SHAPE_RULE|brokenRecipeSpecs|steps|config)\b/);
+});
+
+test('Forgecraft registers its Tools from their Items, as the UI does, not as hand-linked Components', async () => {
+  const { system, recipes } = await seedForgecraft();
+  const tools = new Map(system.tools.map((entry) => [entry.id, entry]));
+  assert.deepEqual(
+    [...tools.keys()].toSorted((a, b) => a.localeCompare(b)),
+    ['anvil', 'smithsHammer']
+  );
+  for (const entry of tools.values()) {
+    assert.equal(entry.componentId, null, `${entry.id} is sourced from its Item`);
+    assert.match(entry.registeredItemUuid, /^Item\./u, `${entry.id} keeps its source link`);
+  }
+  assert.equal(tools.get('smithsHammer').label, 'Smith’s hammer');
+  // Each Tool is bound to its OWN Item, never its neighbour's: the hammer to the hammer.
+  assert.equal(tools.get('smithsHammer').name, 'Smith’s hammer');
+  assert.equal(tools.get('anvil').name, 'Anvil');
+  assert.equal(tools.get('smithsHammer').breakage.mode, 'limitedUses');
+  const used = new Set(recipes.flatMap((recipe) => recipe.steps.flatMap((step) => step.toolIds)));
+  assert.ok(used.has('smithsHammer'), 'a recipe step still requires the hammer');
+  for (const id of used) assert.ok(tools.has(id), `${id} resolves to a registered Tool`);
 });
 
 test('the seeded Forgecraft check and every G16 variant are relative, at their tier counts', async () => {
@@ -304,6 +332,31 @@ test('Forgecraft holds Shape and Fit per recipe from 0, unbounded above, on ever
   }
   assert.equal(read, 6, 'the longsword’s two steps, the spearhead and the horseshoes');
   assert.deepEqual(evaluateIterativeReadiness(system, recipes), []);
+});
+
+test('every Forgecraft starting rule that reads an ability floors its amount at 0', async () => {
+  const { system } = await seedForgecraft();
+  const { evaluateIterativeExpression } = await import('../src/systems/iterative/expression.js');
+  const abilities = Object.fromEntries(
+    ['str', 'dex', 'con', 'int', 'wis', 'cha'].map((id) => [id, { mod: -5, value: 1 }])
+  );
+  let read = 0;
+  for (const { rules } of system.iterative.componentRules) {
+    for (const rule of rules) {
+      const outcome = evaluateIterativeExpression(rule.amount, {
+        profile: 'start',
+        roots: new Map(),
+        rollData: { abilities },
+      });
+      read += 1;
+      assert.ok(outcome.ok, `${rule.id} evaluates (${outcome.reason})`);
+      assert.ok(
+        outcome.value >= 0 || rule.floorAtZero === true,
+        `${rule.id} floors a negative amount rather than flipping its sign`
+      );
+    }
+  }
+  assert.ok(read >= 4, 'every component rule was read');
 });
 
 /**

@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): the starting-inputs cases drive the Workpiece view through this file's own run builders and `mount`/`click` fakes, which no sibling shares; moving them out first needs those fakes in a helper
 // Mounted coverage for the Workpiece view: an active iterative run's
 // detail, built from the lab's real `workpiece` runs by the real `RunJournalBuilder`, acted on
 // through its own controls against a journal whose iterative store is a recording fake.
@@ -84,6 +85,183 @@ describe('The Workpiece view', () => {
   });
   afterEach(() => harness.remount());
   after(() => teardown());
+
+  describe('the inputs a step waiting to start takes', () => {
+    /** The projected run, edited once projected: the projection is what the view reads. */
+    const projected = (edit) => {
+      const run = workpieceModel('iterative-starting');
+      edit(run);
+      return run;
+    };
+    const COPPER = 'Copper bar';
+    /** A second source of the one requirement: copper, held, beside the iron the run already holds. */
+    const withChoice = (run) => {
+      const { selectionAvailability: availability } = run.currentStep;
+      const iron = availability.choices[0].options[0];
+      const copper = {
+        ...iron,
+        index: 1,
+        id: 's1-g1:1',
+        name: COPPER,
+        held: 2,
+        candidates: [
+          {
+            itemId: 'Item.copper',
+            name: COPPER,
+            img: null,
+            held: 2,
+            available: true,
+            claimed: 0,
+          },
+        ],
+      };
+      availability.choices[0].options = [iron, copper];
+      availability.requirements[0].option = iron;
+    };
+
+    it('are drawn above the progress, with the requirement and what is held', async () => {
+      const run = workpieceModel('iterative-starting');
+      const root = await mount(run);
+      const inputs = query(root, '[data-iterative-start-inputs]');
+      assert.ok(Boolean(inputs), 'the starting step’s requirements are drawn');
+      assert.ok(
+        before_(
+          query(root, '[data-iterative-notice]') ?? query(root, '[data-player-detail-header]'),
+          inputs
+        ),
+        'beneath the verdict and the controls'
+      );
+      assert.ok(before_(inputs, query(root, '[data-run-progress]')), 'and above the progress');
+      assert.match(inputs.textContent, /Iron bar/);
+      assert.ok(mentions(inputs.textContent, K('Begin.Inputs')));
+    });
+
+    it('are not drawn for a step that has started, or one that is only being worked', async () => {
+      assert.ok(
+        !query(await mount(workpieceModel('iterative-cards')), '[data-iterative-start-inputs]')
+      );
+    });
+
+    it('are not drawn when the step takes nothing', async () => {
+      const run = projected((target) => {
+        target.currentStep.selectionAvailability.requirements = [];
+      });
+      assert.ok(!query(await mount(run), '[data-iterative-start-inputs]'));
+    });
+
+    it('name a requirement the character cannot meet', async () => {
+      const run = projected((target) => {
+        const { selectionAvailability: availability } = target.currentStep;
+        const option = availability.requirements[0].option;
+        option.held = 0;
+        option.available = false;
+        option.candidates = [];
+        availability.choices[0].options[0] = option;
+        availability.blocker = 'selectionRequired';
+        availability.success = false;
+      });
+      const root = await mount(run);
+      const slot = query(root, '[data-iterative-start-inputs] [data-slot-id]');
+      assert.ok(Boolean(slot), 'the requirement is drawn');
+      assert.equal(query(slot, '[data-slot-state]').getAttribute('data-slot-state'), 'short');
+    });
+
+    it('let the player pick which stock the step takes', async () => {
+      const run = projected(withChoice);
+      const journal = journalFor(run);
+      const root = await mount(run, journal);
+      await click(query(root, '[data-iterative-start-inputs] [data-slot-id="s1-g1"] button'));
+      const copper = all(root, '[data-iterative-start-inputs] [data-choice-id]').find((node) =>
+        node.textContent.includes(COPPER)
+      );
+      assert.ok(Boolean(copper), 'the other stock is offered');
+      await click(copper);
+      assert.equal(journal.calls.setSelection.length, 1);
+      assert.equal(journal.calls.setSelection[0].ingredientOptionOverrides['s1-g1'].optionIndex, 1);
+      assert.equal(
+        journal.calls.setSelection[0].ingredientOptionOverrides['s1-g1'].heldItemId,
+        'Item.copper'
+      );
+    });
+
+    it('are read only while the run is not the player’s to select for', async () => {
+      const run = projected((target) => {
+        withChoice(target);
+        target.actions.setSelection = false;
+      });
+      const root = await mount(run);
+      assert.ok(Boolean(query(root, '[data-iterative-start-inputs]')), 'still drawn');
+      const press = query(root, '[data-iterative-start-inputs] [data-slot-id="s1-g1"] button');
+      assert.ok(press === null || press.disabled, 'but the choice cannot be opened');
+    });
+
+    describe('and the tools it needs', () => {
+      const SD = 'FABRICATE.App.Journal.StepDetails.';
+      const withTools = (tools) => (target) => {
+        target.currentStep.detail = { ...target.currentStep.detail, tools };
+      };
+      const toolRows = (root) => [
+        ...root.querySelectorAll(
+          ':scope [data-iterative-start-inputs] [data-stage-io="tools"] [data-list-row]'
+        ),
+      ];
+
+      it('say which the character holds and which they lack', async () => {
+        const run = projected(
+          withTools([
+            { id: 't1', name: 'Hammer', available: true },
+            { id: 't2', name: 'Tongs', available: false },
+            { id: 't3', name: 'Anvil', available: false, needsRepair: true },
+          ])
+        );
+        const root = await mount(run);
+        const block = query(root, '[data-iterative-start-inputs] [data-stage-io="tools"]');
+        assert.ok(mentions(block.textContent, `${SD}RequiredTools`), 'RequiredTools');
+        const rows = toolRows(root);
+        assert.equal(rows.length, 3);
+        assert.ok(mentions(rows[0].textContent, `${SD}ToolAvailable`), 'ToolAvailable');
+        assert.ok(mentions(rows[1].textContent, `${SD}ToolUnavailable`), 'ToolUnavailable');
+        assert.ok(mentions(rows[2].textContent, `${SD}ToolRepair`), 'ToolRepair');
+      });
+
+      it('name each alternative of an any-one-of tool and whether it is held', async () => {
+        const run = projected(
+          withTools([
+            {
+              id: 't1',
+              name: 'Striker',
+              available: true,
+              alternatives: [
+                { name: 'Hammer', available: false },
+                { name: 'Mallet', available: true },
+              ],
+            },
+          ])
+        );
+        const root = await mount(run);
+        const group = query(root, '[data-iterative-start-inputs] [data-stage-io-group]');
+        const IO = 'FABRICATE.App.Crafting.Io.';
+        assert.ok(mentions(group.textContent, `${IO}AnyOneOf`), 'AnyOneOf');
+        const rows = [...group.querySelectorAll('[data-list-row]')];
+        assert.deepEqual(
+          rows.map((row) => /Hammer|Mallet/u.exec(row.textContent)[0]),
+          ['Hammer', 'Mallet']
+        );
+        assert.ok(mentions(rows[0].textContent, `${IO}Missing`), 'Missing');
+        assert.ok(mentions(rows[1].textContent, `${IO}Have`), 'Have');
+      });
+
+      it('draw the card for a step that needs only a tool', async () => {
+        const run = projected((target) => {
+          target.currentStep.selectionAvailability.requirements = [];
+          withTools([{ id: 't1', name: 'Tongs', available: false }])(target);
+        });
+        const root = await mount(run);
+        assert.ok(Boolean(query(root, '[data-iterative-start-inputs]')));
+        assert.equal(toolRows(root).length, 1);
+      });
+    });
+  });
 
   it('replaces the stages, time, yield and TIME/CHECK pair, in the specified order', async () => {
     const run = workpieceModel('iterative-resume');
@@ -682,6 +860,11 @@ describe('The Workpiece sessions', () => {
     harness.remount();
     const fresh = await mount(workpieceModel('iterative-fresh'));
     assert.ok(mentions(query(fresh, '[data-iterative-sessions]').textContent, K('Attempts.Empty')));
+    // The Journal's empty-state treatment: a glyph and a small muted line, never a serif title.
+    const panel = query(fresh, '[data-iterative-sessions] .manager-empty');
+    assert.ok(panel.querySelector('i'), 'the panel carries a glyph');
+    assert.ok(panel.querySelector('h3') === null, 'and no hero title');
+    assert.ok(mentions(panel.querySelector('p').textContent, K('Attempts.Empty')));
     assert.ok(!query(fresh, '.fabricate-data-table-footer'), 'no footer without compaction');
   });
 
@@ -747,19 +930,25 @@ describe('The Workpiece materials', () => {
   const STOCKED = { 'iw-coal': 2, 'iw-charcoal': 3 };
   const materialRun = (state, iterative, holdings = STOCKED, extra = {}) =>
     workpieceModel(state, { iterative, actor: workpieceActor(holdings), ...extra });
+  // The choice is the app's select, so `fuel` is its trigger and the options are drawn in its panel.
   const fuel = (root) => query(card(root, 'stoke'), '[data-iterative-material-choice="fuel"]');
-  const radio = (root, id) => query(fuel(root), `[data-choice-id="${id}"]`);
+  const open = async (root) => {
+    await click(fuel(root));
+    await new Promise((done) => setTimeout(done, 0));
+    return all(root, '[role="option"]');
+  };
+  const option = (rows, id) => rows.find((row) => row.getAttribute('data-popover-option') === id);
 
-  it('draws a choice named for its action, with no visible heading, and a one-option chip', async () => {
+  it('draws a select named for its action, with no visible heading, and a one-option chip', async () => {
     const run = materialRun('iterative-cards', 'materials');
     const root = await mount(run);
-    const group = query(fuel(root), '[role="radiogroup"]');
     assert.equal(
-      group.getAttribute('aria-label'),
+      fuel(root).getAttribute('aria-label'),
       L('Material.Which', { action: 'Stoke the forge' })
     );
-    assert.ok(!query(fuel(root), '.fab-kicker'), 'ariaLabel draws no Kicker');
-    assert.equal(radio(root, 'coal').getAttribute('aria-checked'), 'true');
+    assert.ok(!query(fuel(root).closest('.fabricate-list-row'), '.fab-kicker'), 'no heading');
+    assert.equal(fuel(root).textContent.trim(), 'Coal', 'the selected option reads');
+    assert.equal(fuel(root).getAttribute('aria-disabled'), null);
     assert.ok(card(root, 'stoke').classList.contains('is-aside-controls'));
     assert.ok(!card(root, 'hammer').classList.contains('is-aside-controls'), 'no choice, no lift');
     const bed = query(card(root, 'normalise'), '[data-iterative-material="bed"]');
@@ -772,37 +961,60 @@ describe('The Workpiece materials', () => {
     const run = materialRun('iterative-cards', 'materials');
     const journal = journalFor(run);
     const root = await mount(run, journal);
-    await click(radio(root, 'charcoal'));
+    const rows = await open(root);
+    assert.equal(option(rows, 'coal').getAttribute('aria-selected'), 'true');
+    await click(option(rows, 'charcoal'));
     assert.deepEqual(journal.calls.chooseMaterial, [['stoke', 'fuel', 'charcoal']]);
-    assert.deepEqual(journal.calls.takeAction, [], 'a radio takes its own click');
+    assert.deepEqual(journal.calls.takeAction, [], 'a pick takes no attempt');
     harness.remount();
     const picked = await mount(run, journalFor(run, { picks: { stoke: { fuel: 'charcoal' } } }));
-    assert.equal(radio(picked, 'charcoal').getAttribute('aria-checked'), 'true');
-    assert.equal(radio(picked, 'coal').getAttribute('aria-checked'), 'false');
+    const pickedRows = await open(picked);
+    assert.equal(option(pickedRows, 'charcoal').getAttribute('aria-selected'), 'true');
+    assert.equal(option(pickedRows, 'coal').getAttribute('aria-selected'), 'false');
   });
 
-  it('disables a short option, and a card no option covers shows no choice', async () => {
-    const oneShort = await mount(
-      materialRun('iterative-cards', 'materialsOneShort', { 'iw-charcoal': 4 })
+  it('opens with one option short, listing it refused and leaving only the held one to pick', async () => {
+    const run = materialRun('iterative-cards', 'materialsOneShort', { 'iw-charcoal': 4 });
+    const journal = journalFor(run);
+    const root = await mount(run, journal);
+    assert.equal(fuel(root).disabled, false);
+    assert.equal(fuel(root).textContent.trim(), 'Charcoal', 'the held option is shown by name');
+    const rows = await open(root);
+    assert.equal(rows.length, 2, 'the list opens with both');
+    const coal = option(rows, 'coal');
+    assert.equal(coal.getAttribute('aria-disabled'), 'true');
+    assert.equal(
+      query(coal, '[data-popover-option-badge]').textContent.trim(),
+      L('Material.Ratio', { held: 0, needed: 1 }),
+      'it says what is held over what is needed'
     );
-    assert.equal(radio(oneShort, 'coal').disabled, true);
-    assert.equal(radio(oneShort, 'charcoal').getAttribute('aria-checked'), 'true');
+    assert.equal(option(rows, 'charcoal').getAttribute('aria-selected'), 'true');
+    await click(coal);
+    assert.deepEqual(journal.calls.chooseMaterial, [], 'a refused option records no pick');
     harness.remount();
     const short = await mount(materialRun('iterative-cards', 'materialsShort', {}));
     assert.equal(card(short, 'stoke').getAttribute('data-iterative-card-note'), 'materials');
     assert.equal(card(short, 'stoke').getAttribute('data-iterative-card-state'), 'disabled');
-    assert.ok(!query(fuel(short), '[aria-checked="true"]'));
-    assert.ok(all(fuel(short), '[role="radio"]').every((option) => option.disabled));
-    const bed = query(card(short, 'normalise'), '[data-iterative-material="bed"]');
+    assert.equal(fuel(short).disabled, false, 'the options can still be browsed');
+    assert.ok(mentions(fuel(short).textContent, K('Material.NotEnoughHeld')));
+    const browsed = await open(short);
+    assert.equal(browsed.length, 2);
+    assert.ok(browsed.every((row) => row.getAttribute('aria-disabled') === 'true'));
+    harness.remount();
+    const shortAgain = await mount(materialRun('iterative-cards', 'materialsShort', {}));
+    const bed = query(card(shortAgain, 'normalise'), '[data-iterative-material="bed"]');
     assert.ok(bed.classList.contains('is-danger'), 'a short chip is danger');
   });
 
-  it('disables every option while the card saves', async () => {
+  it('refuses every option while the card saves, though the list still opens', async () => {
     const run = materialRun('iterative-busy', 'materials');
     const pressed = { runKey: run.key, actionId: 'stoke', sessionNumber: 2 };
     const root = await mount(run, journalFor(run, { pressed, busy: true }));
     assert.equal(card(root, 'stoke').getAttribute('data-iterative-card-state'), 'busy');
-    assert.ok(all(fuel(root), '[role="radio"]').every((option) => option.disabled));
+    assert.equal(fuel(root).disabled, false);
+    const rows = await open(root);
+    assert.equal(rows.length, 2);
+    assert.ok(rows.every((row) => row.getAttribute('aria-disabled') === 'true'));
   });
 
   it('draws a currency option held once while affordable, and refused short when not', async () => {
@@ -822,26 +1034,28 @@ describe('The Workpiece materials', () => {
     const judge = (purse) =>
       materialJudge(
         {
-          held: () => 0,
+          held: (componentId) => (componentId === 'iw-coal' ? 2 : 0),
           affords: (spends) => spends.reduce((sum, spend) => sum + spend.amount, 0) <= purse,
         },
         { componentIds: null, unitIds: null, currencyEnabled: true }
       );
     run.iterative.materialJudge = judge(5);
     const root = await mount(run);
-    const option = radio(root, 'gold');
-    assert.equal(option.disabled, false);
-    assert.ok(!option.classList.contains('is-short'));
-    assert.equal(query(option, '.fab-choice-option-reading').textContent, '');
+    const rows = await open(root);
+    const affordable = option(rows, 'gold');
+    assert.equal(affordable.getAttribute('aria-disabled'), null);
+    assert.ok(!query(affordable, '[data-popover-option-reason]'));
     harness.remount();
     run.iterative.materialJudge = judge(4);
     const poor = await mount(run);
-    const unaffordable = radio(poor, 'gold');
-    assert.equal(unaffordable.disabled, true);
-    assert.ok(unaffordable.classList.contains('is-short'), 'a refused short option keeps its face');
-    assert.equal(unaffordable.getAttribute('title'), L('Material.NotEnough'));
+    const refused = option(await open(poor), 'gold');
     assert.equal(
-      query(unaffordable, '.fab-choice-option-reading').textContent,
+      refused.getAttribute('aria-disabled'),
+      'true',
+      'an unaffordable option is refused'
+    );
+    assert.equal(
+      query(refused, '[data-popover-option-reason]').textContent.trim(),
       L('Material.NotEnough')
     );
   });
@@ -885,11 +1099,27 @@ describe('The Workpiece materials', () => {
     assert.doesNotMatch(root.textContent, /Coal|Charcoal|iw-coal|iw-charcoal/);
   });
 
-  it('reads what is held beside each option', async () => {
+  it('reads what is held over what is needed beside each option’s name', async () => {
     const root = await mount(materialRun('iterative-cards', 'materials'));
-    const reading = (id) => query(radio(root, id), '.fab-choice-option-reading').textContent;
-    assert.equal(reading('coal'), L('Material.Held', { count: 2 }));
-    assert.equal(reading('charcoal'), L('Material.Held', { count: 3 }));
+    const rows = await open(root);
+    const name = (id) => query(option(rows, id), '.fabricate-select-label').textContent.trim();
+    const badge = (id) => query(option(rows, id), '[data-popover-option-badge]').textContent.trim();
+    assert.equal(name('coal'), 'Coal');
+    assert.equal(badge('coal'), L('Material.Ratio', { held: 2, needed: 1 }));
+    assert.equal(name('charcoal'), 'Charcoal');
+    assert.equal(badge('charcoal'), L('Material.Ratio', { held: 3, needed: 2 }));
+  });
+
+  it('keeps a covered option pickable on a card that cannot be taken', async () => {
+    const run = materialRun('iterative-cards', 'materials');
+    run.iterative.cards.find((entry) => entry.actionId === 'stoke').enabled = false;
+    const journal = journalFor(run);
+    const root = await mount(run, journal);
+    assert.equal(card(root, 'stoke').getAttribute('data-iterative-card-state'), 'disabled');
+    const rows = await open(root);
+    assert.ok(rows.every((row) => row.getAttribute('aria-disabled') !== 'true'));
+    await click(option(rows, 'charcoal'));
+    assert.deepEqual(journal.calls.chooseMaterial, [['stoke', 'fuel', 'charcoal']]);
   });
 
   it('draws one Used up chip for each material the attempt used', async () => {

@@ -83,13 +83,6 @@ export const routeOf = (status, watched = []) => ({
   },
 });
 
-export const QUALITY = { id: 'quality', label: 'Quality', defaultValue: 2 };
-
-export const withValues = (world, recipeValues) => {
-  world.system.iterative = { ...world.system.iterative, recipeValues };
-  return world;
-};
-
 /** The text callback the code under test gets, filling its own slots. */
 export const localize = (key) => globalThis.game.i18n.localize(key);
 

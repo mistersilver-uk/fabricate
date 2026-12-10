@@ -2162,8 +2162,8 @@ describe('each entry matches its component declaration', () => {
   for (const [claim, from, to, fault] of [
     [
       'a fourth call of its content snippet in the button branch',
-      '      onclick={open}>{@render content(true)}</button',
-      '      onclick={open}>{@render content(true)}{@render content(true)}</button',
+      '      >{@render content(true)}{#if chevron',
+      '      >{@render content(true)}{@render content(true)}{#if chevron',
       'leading is a slot key more than one render tag draws',
     ],
     [
@@ -3468,13 +3468,13 @@ describe('the module sheet against the published Chip', () => {
 });
 
 describe('the module sheet and every component style against the published InspectorCard', () => {
-  it('names the card root in 33 selectors: its 21 family rules, two data-hook rules, and ten no published card can match', () => {
+  it('names the card root in 37 selectors: its 21 family rules, two data-hook rules, and fourteen no published card can match', () => {
     assert.ok(publishedManagerClasses().has('manager-chip'), 'the published closures were read');
     const selectors = shippedCensus(CARD, 'InspectorCard');
     assert.deepEqual(unsafeOf(selectors), [...CARD_FAMILY_RULES, ...CARD_DATA_HOOK_RULES]);
     assert.equal(
       selectors.length,
-      33,
+      37,
       'the census of the card family, its tones and head, less the essences inspector’s four shared-definition rules, which a `Well` draws'
     );
     assert.deepEqual(

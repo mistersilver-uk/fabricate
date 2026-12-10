@@ -37,7 +37,7 @@
   import RecipeResultGroupCard from '../RecipeResultGroupCard.svelte';
   import { addResultGroup } from '../recipeRoutingEdits.js';
   import { defaultSetName, setDisplayName } from '../setDrafts.js';
-  import { actionOptions, instanceSources } from './iterativeStepConfig.js';
+  import { instanceSources } from './iterativeStepConfig.js';
   import IterativeResultMacros from './IterativeResultMacros.svelte';
   import ProducedWhenLines from './ProducedWhenLines.svelte';
 
@@ -61,9 +61,6 @@
   const keys = $derived(uniqueRowKeys(groups));
   const counterNames = $derived(iterative?.counters ?? []);
   const sources = $derived(instanceSources(instances, counterNames));
-  const actions = $derived(
-    actionOptions(iterative?.library ?? null, sources, '').map(({ id, label }) => ({ id, label }))
-  );
 
   const nameOf = (group) => setDisplayName(group, groups.indexOf(group));
   const write = (index, next) => onChange(groups.map((group, at) => (at === index ? next : group)));
@@ -149,7 +146,6 @@
           lines={group.producedWhen ?? []}
           {sources}
           {counterNames}
-          {actions}
           {text}
           onChange={(lines) => write(index, withLines(group, lines))}
         />

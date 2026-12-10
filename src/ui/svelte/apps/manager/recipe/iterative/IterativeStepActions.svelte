@@ -1,15 +1,16 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  A recipe step's allowed actions: All, or Only the ones chosen through a staged `SetPicker`.
-  Switching to Only seeds every library action, and an empty Only list is stated as an error.
+  A recipe step's allowed actions: All, or Only the ones ticked in a grid of labelled checkboxes, one
+  per library action. Switching to Only seeds every library action, and an empty Only list is stated
+  as an error.
 
   Props:
   | prop | values | default | contract |
   | --- | --- | --- | --- |
   | `config` | a normalized `StepIterative` | — | from `stepConfigOf` |
-  | `options` | `SetPicker` options | `[]` | the library actions, from `actionOptions` |
-  | `address` | `'single'` or a step index | `'single'` | the picker's `iterative-step-<address>-actions` Validation target |
-  | `disabled` | boolean | `false` | the All / Only segments off; `SetPicker` takes no `disabled`, so the picker stays live |
+  | `options` | `{ id, label, meta? }` rows | `[]` | the library actions, from `actionOptions`; `meta` is a muted note on an action this recipe never uses |
+  | `address` | `'single'` or a step index | `'single'` | the grid's `iterative-step-<address>-actions` Validation target |
+  | `disabled` | boolean | `false` | the All / Only segments off; every box off |
   | `text` | the shell's localizer | — | `(key, fallback)` |
 
   Callbacks:
@@ -18,10 +19,10 @@
 <script>
   import Kicker from '../../../../components/Kicker.svelte';
   import SegmentedControl from '../../../../components/SegmentedControl.svelte';
-  import SetPicker from '../../../../components/SetPicker.svelte';
+  import SelectionCheckbox from '../../../../components/SelectionCheckbox.svelte';
   import { fill } from '../../../../../../utils/fillPlaceholders.js';
   import FaultLine from '../../iterative/FaultLine.svelte';
-  import { actionModeOf, allowedIdsOf } from './iterativeStepConfig.js';
+  import { actionModeOf, allowedIdsOf, toggledId } from './iterativeStepConfig.js';
 
   let {
     config,
@@ -111,24 +112,34 @@
     <span class="manager-iterative-step-count" data-iterative-step-actions-count>{countText}</span>
   </div>
   {#if mode === 'only'}
-    <SetPicker
-      value={allowed}
-      {options}
-      ariaLabel={text(
+    <div
+      class="manager-iterative-step-action-list"
+      role="group"
+      aria-label={text(
         'FABRICATE.Admin.Manager.Recipe.Iterative.ActionsPickerLabel',
         'Allowed actions'
       )}
-      searchLabel={text('FABRICATE.Admin.Manager.Iterative.RuleActionsSearch', 'Search actions')}
-      emptyLabel={text('FABRICATE.Admin.Manager.Iterative.RuleActionsEmpty', 'No actions yet.')}
-      addLabel={text('FABRICATE.Admin.Manager.Iterative.RuleActionsAdd', 'Choose actions')}
-      addProps={{
-        'data-iterative-step-actions': '',
-        'data-validation-target': `iterative-step-${address}-actions`,
-        ...(none && { 'aria-invalid': 'true' }),
-      }}
-      ariaDescribedBy={none ? faultId : ''}
-      onChange={(actionIds) => write({ mode: 'only', actionIds })}
-    />
+      data-invalid={none ? 'true' : undefined}
+      aria-describedby={none ? faultId : undefined}
+      tabindex="-1"
+      data-keyboard-focus="true"
+      data-iterative-step-actions
+      data-validation-target={`iterative-step-${address}-actions`}
+    >
+      {#each options as option (option.id)}
+        <SelectionCheckbox
+          checked={allowed.includes(option.id)}
+          {disabled}
+          data-iterative-step-action={option.id}
+          onChange={() => write({ mode: 'only', actionIds: toggledId(allowed, option.id) })}
+        >
+          {#snippet label()}
+            <span>{option.label}</span>
+            {#if option.meta}<span class="manager-muted">{option.meta}</span>{/if}
+          {/snippet}
+        </SelectionCheckbox>
+      {/each}
+    </div>
   {/if}
   <FaultLine
     id={faultId}
@@ -158,6 +169,13 @@
     flex-wrap: wrap;
     align-items: center;
     gap: var(--fab-space-3);
+  }
+
+  .manager-iterative-step-action-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: var(--fab-space-2) var(--fab-space-4);
+    min-width: 0;
   }
 
   .manager-iterative-step-count {

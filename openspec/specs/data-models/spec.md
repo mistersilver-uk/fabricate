@@ -467,8 +467,6 @@ CraftingSystem = {
       target: "cost" | "increase" | "reduction", counterId: string | null, // null: every counter
       from: { kind: "all" } | { kind: "category", category } | { kind: "action", actionId },
       amount: string, when: { combine: "all" | "any", rules: CounterRule[] } }],
-    // Recipe Values, read as @recipe.<id>, emitted only when non-empty.
-    recipeValues?: [{ id, label, description?, defaultValue: number | null }],
     // Each component's Starting Counter Rules, emitted only when non-empty.
     componentRules?: [{ componentId, rules: StartRule[] }],
     // Workpiece Statuses (GM label "Statuses"), emitted only when non-empty.
@@ -819,7 +817,7 @@ Checks Studio drafts carry the normalized record, a pass/fail slot move carries 
     Reading it is not authority, and neither is a shed: nothing is removed from any of the eight keys while this requirement holds.
     The world corpus is nevertheless part of each key's VALID ID BASIS — see `## Scoped Entity Definitions` requirement 16 — so a reference is pruned only when BOTH halves can vouch for the id set, and a world setting that has never been written vouches for nothing.
 
-37. `CraftingSystem.iterative`, when present, is `{ version, counters, actions, sessionSupply?, actionAdjustments?, recipeValues?, componentRules?, check?, statuses?, everySession?, circumstances? }`, rebuilt with a fixed key set at every level, and any key the normalizer does not know is dropped.
+37. `CraftingSystem.iterative`, when present, is `{ version, counters, actions, sessionSupply?, actionAdjustments?, componentRules?, check?, statuses?, everySession?, circumstances? }`, rebuilt with a fixed key set at every level, and any key the normalizer does not know is dropped.
     - A counter is `{ id, label, description?, limit, min?, max? }`.
     - An action is `{ id, label, description?, icon?, categories, usesSession, availability, costs, check, effects, materials?, prerequisiteIds?, difficulty? }`.
     - `prerequisiteIds` names world Character Prerequisites, never Required Knowledge recipe ids: trimmed, non-empty, de-duplicated strings, emitted only when non-empty.
@@ -836,7 +834,7 @@ Checks Studio drafts carry the normalized record, a pass/fail slot move carries 
     - An absent, `null` or non-object `iterative` normalizes to absent, so a system that never authored it persists no `iterative` key.
     - `version` is written as the build's `ITERATIVE_LIBRARY_VERSION` (`4`), and an absent `version` reads as `1`; a version-1 block needs no migration, because no version-1 build wrote `materials`, so it reads as a version-2 block whose actions have none.
       A version-2 block needs none either: it reads as version 3 with no `sessionSupply`, which means no limit.
-      A version-3 block reads as version 4 with no `prerequisiteIds`, `actionAdjustments`, `recipeValues` or `componentRules`, each of which means unused.
+      A version-3 block reads as version 4 with no `prerequisiteIds`, `actionAdjustments` or `componentRules`, each of which means unused.
       A version-3 block likewise reads as version 4 with no `check` and no `difficulty`, which means the check is on and every action rolls at its default difficulty.
       A version-3 block likewise reads as version 4 with no `statuses` and no `everySession`, which means none.
       A version-3 block also reads as version 4 with no `circumstances`, which means they are off.
@@ -883,10 +881,9 @@ Checks Studio drafts carry the normalized record, a pass/fail slot move carries 
       Matching it against an action's `categories` ignores case and surrounding space (`resolution-modes` § Action Adjustments).
       An adjustment with a missing, malformed or repeated id is dropped (the first wins).
       An adjustment or start rule that does not parse is kept with only its known keys and blocks: an unknown `op`, `target` or `from.kind`, a malformed `counterId`, `category` or `actionId`, an `amount` that is neither a string nor a finite number, or a `when` whose `combine` is unknown or whose present `rules` is not an array.
-    - A Recipe Value is `{ id, label, description?, defaultValue }`, unique by id, with `defaultValue` read as a number and an unreadable one written `null`.
     - A `componentRules` entry is `{ componentId, rules }`, one per component (the first holding a rule wins), an entry with no rule is dropped, and one whose `rules` is present and not a list is kept as authored and blocks.
-      A Starting Counter Rule is `{ id, counterId, op: 'add' | 'subtract', amount, per, cap? }`, unique by id within its list.
-      `cap` and `per` are coerced, because they can only narrow a contribution: `per` defaults to `'unit'`, and `cap` is dropped unless `per` is `unit` and it is a positive number.
+      A Starting Counter Rule is `{ id, counterId, op: 'add' | 'subtract', amount, per, cap?, floorAtZero? }`, unique by id within its list.
+      `cap`, `per` and `floorAtZero` are coerced, because they can only narrow a contribution: `per` defaults to `'unit'`, `cap` is dropped unless `per` is `unit` and it is a positive number, and `floorAtZero` is written only when it is `true`, holding the evaluated amount at 0 rather than letting a negative one flip the op's sign.
     - A Workpiece Status is `{ id, label, description?, maxStacks }`, and `statuses` is emitted only when non-empty; an absent, `null` or empty list emits no key, and a present non-array is kept as authored and raises `iterativeInvalidEntry`.
       A status with a missing, malformed or repeated id is dropped (the first wins), `label` is trimmed, and an absent `maxStacks` reads `1`.
       A present `maxStacks` that is not a positive integer keeps the whole status as authored, with its known keys, and raises `iterativeInvalidEntry`, because coercing it would change what `@status` reads.
@@ -1729,6 +1726,7 @@ Recipe = {
 
   transferEffects: boolean,
   toolIds: string[], // references library Tools that apply to all ingredient sets across all steps in this recipe
+  toolAlternatives?: ToolAlternatives[], // any-one-of Tool groups beside `toolIds`; see IngredientSet requirement 4
 
   // RETIRED result-group selection. `resultSelection.provider` is no longer a live
   // routing basis for any mode: alchemy now routes on the system-level
@@ -1827,8 +1825,6 @@ StepIterative = {
   failure: CounterRule[], // OR
   // The Post-goal Rest, emitted only when its units sum above zero.
   rest?: { time: { years, months, days, hours, minutes }, label: string, description: string },
-  // This step's Recipe Values, emitted only when non-empty.
-  values?: [{ recipeValueId: string, value: number | null }],
   // The circumstances this step allows, emitted only when authored; absent reads as mode "all".
   circumstances?: { mode: "all" | "only", circumstanceIds: string[] },
 }
@@ -1950,7 +1946,8 @@ StepIterative = {
     - `iterativeStepsOf` answers one `{ stepIndex, iterative, resultGroups }` per execution step, the implicit step included, where `resultGroups` holds each group's `id`, `role` and `producedWhen`, and an implicit step's groups are the recipe-level groups.
     - `toJSON()` emits `iterative` and each step's `iterative` as deep clones, so `termsSnapshot.recipe` carries them.
     - An out-of-enum `actions.mode`, and a `producedWhen` line that does not parse, are kept as authored and raise `iterativeInvalidEntry`.
-      A `producedWhen` line does not parse when it is not an object, its `end` is not `success` or `failure`, or a present `rules` is not an array.
+      A `producedWhen` line does not parse when it is not an object, its `end` is not `success` or `failure`, a present `rules` is not an array, or `rules` holds more than one rule or a rule that reads the session count, the previous action, a status or a circumstance: a line is an end and at most one counter comparison, and only counters decide which result set is produced.
+      A step's `success` or `failure` list that holds a rule reading the session count or the previous action is kept as authored and raises `iterativeInvalidEntry`.
     - The record follows CraftingSystem requirement 37's rules for unknown keys, defaults, ids and `CounterRule`.
 
 ### Validation Guidance
@@ -2106,6 +2103,7 @@ Step = {
   ingredientSets: IngredientSet[],
   resultGroups: ResultGroup[],
   toolIds: string[], // references library Tools that apply to all ingredient sets in this step
+  toolAlternatives?: ToolAlternatives[], // any-one-of Tool groups beside `toolIds`
 
   timeRequirement?: {
     minutes?: number,
@@ -2129,7 +2127,6 @@ Step = {
    A `rest` is coerced rather than kept as authored, because a malformed one can only lose a wait: a unit whose `Number()` is not a positive finite number reads `0`, a fractional one is truncated, and a non-object `rest`, or one whose units sum to zero, emits no key.
    `{ mode: 'only', actionIds: [] }` allows no action.
    A present `actions` that is not an object, and a present `actionIds`, `hiddenCounterIds` or `lockedCounterIds` that is not an array of ids, is kept as authored, never narrowed to a looser list, and blocks its recipe with `iterativeInvalidEntry`.
-   `values?: [{ recipeValueId, value }]` overrides Recipe Values for this step, one row per Recipe Value id (the first wins), with `value` read as a number and an unreadable one written `null`; it is emitted only when non-empty, on `Step.iterative` and `Recipe.iterative.step` alike.
    `circumstances?: { mode: 'all' | 'only', circumstanceIds }` is emitted only when authored, so an untouched step stays byte-identical, and an absent one reads `{ mode: 'all' }`; `only` with `[]` allows none, except that step 1 always allows the start circumstance.
    Its `mode` and `circumstanceIds` are read as `actions`' are, and a present non-object one is kept as authored and blocks with `iterativeInvalidEntry`.
 
@@ -2151,6 +2148,7 @@ IngredientSet = {
   // group; constructors keep reading it for one release, nothing new writes it.
   essences: { [essenceId: string]: number },
   toolIds: string[], // active only for a named set in routedByIngredients
+  toolAlternatives?: ToolAlternatives[], // any-one-of Tool groups beside `toolIds`, active under the same condition
 
   // routedByIngredients: routes the satisfied ingredient set to this result group
   resultGroupId?: string,
@@ -2166,6 +2164,12 @@ IngredientSet = {
    Ingredient-set Tool ids are active only when the owning Crafting System uses `routedByIngredients` and the set's trim-normalized name is non-empty.
    Outside that boundary the ids remain serialized for lossless round-tripping but are ignored by craftability, execution, inventory `requiredFor` projections, Recipe complexity, and admin Tool counts.
    For an active set, the applicable Tool set is the distinct union of recipe-level, active-step, and ingredient-set-level `toolIds`, resolved against the per-system Tools library; ids that miss the library are logged and dropped.
+   `ToolAlternatives` is `{ id: string, toolIds: string[] }`: an any-one-of requirement, satisfied when the actor holds ANY one of its Tools, beside the single `toolIds`, each of which is required.
+   `toolAlternatives` normalizes to `[]` when absent, each group's `toolIds` as `toolIds` does, a group left with no Tool id dropped, and a missing or repeated group `id` replaced by the first free `tool-group-<n>`; it is omitted from `toJSON()` while empty, and `toolIds` is unchanged by it, so a recipe authored before groups read the same.
+   A group's Tools resolve against the library like single ones; a group with one resolved Tool is that Tool, and with none is dropped.
+   The applicable requirements are the union of the same three scopes' `toolAlternatives`, each group appended after the single Tools.
+   Presence, usage and breakage use the first alternative the actor holds, in authored order, so a crafter holding two uses and breaks the first listed; when none is held the group's name lists every alternative, `A or B`.
+   Every reader of a scope's Tools reads its groups too: Recipe complexity, inventory `requiredFor`, admin Tool usage counts and the world-scope reference rewrite.
 5. `IngredientSet.toJSON()` OMITS a field whose value is the one the constructor rebuilds from absence, and omits the flat `ingredients` alias unconditionally.
    This is the same rule as Recipe requirement 18, applied to the set: absence and the written default already mean the same thing on read, so the omission needs no migration, loses nothing on downgrade, and does not change what any stored set means.
    The omitted set is `name`, `essences`, `toolIds`, `resultMapping` and `resultGroupId`; `id` and `ingredientGroups` are never omitted, being the set's identity and its authored shape.
@@ -3271,6 +3275,8 @@ Tool = {
    A station whose Tool cannot be resolved denies activation with a routed, player-facing reason; it never answers a click with no response.
 10. An owned item is selected for tool **usage OR breakage** — both, not breakage alone — only when it matches the tool by **durable-identity matching** against the tool's OWN identity.
     Durable-identity matching means: (a) the durable per-system tool-identity flag `flags.fabricate.roles[systemId].toolId`, OR (b) the item's own `uuid` or compendium source (`_stats.compendiumSource` / `flags.core.sourceId`) intersecting the tool's source references.
+    A Tool linked to a library Component (`componentId`) is also matched by (c) the item's durable identity AS that Component: its stamped `flags.fabricate.roles[systemId].componentId`, or its own `uuid` or compendium source intersecting that Component's source references.
+    An item whose durable identity names a different Component or a different Tool is never matched by (c), whatever it is called.
     Tools have no legacy scalar identity tier.
     An item is NEVER selected for usage or destruction by a transitive `_stats.duplicateSource` reference or by name alone, either of which still satisfies the non-destructive **presence** gate (the wide shared tool matcher).
     An item that satisfies presence only via a transitive duplicate-source reference or by name is spared from usage/breakage and recorded as a skipped tool.
@@ -3281,7 +3287,10 @@ Tool = {
     A whetstone that is both a component and a tool carries both leaves in one `roles[systemId]` object, and neither registration clobbers the other: deregistering or re-pointing a tool clears ONLY the `roles[systemId].toolId` leaf.
     A bulk-imported tool (via `createSystem`) matches by raw source references until a manual "Repair item data" stamps its owned copies, identical to imported components.
     The upsert rejects non-Item Documents, stages the description/name/image/source snapshots, clears only a changed old Tool role leaf, stamps the new leaf, and persists one normalized Tool atomically.
-12. Tool **presence** matching resolves the owned item against the system Tools library by the tool's own source references (durable `roles[systemId].toolId` first, then source-ref intersection including the transitive `_stats.duplicateSource`, then the tool's snapshot-name fallback), not through a managed component.
+12. Tool **presence** matching resolves the owned item against the system Tools library by the tool's own source references (durable `roles[systemId].toolId` first, then source-ref intersection including the transitive `_stats.duplicateSource`, then, for a Tool linked to a library Component, the item's own Component identity (its stamped `roles[systemId].componentId`, then its source references, as an ingredient resolves), then the tool's snapshot-name fallback), not through a managed component.
+    The case-insensitive name fallback compares names folded for case, typographic apostrophes and quotes, dash forms, and repeated or non-breaking spaces, so an item named `Smith's hammer` matches a Tool named `Smith’s hammer`.
+    The name fallback never applies to an item that is stamped as a different live Tool of the system, or whose stamped `componentId` names a library Component other than the one the Tool is linked to: what the item is stamped as outranks what it is called, unless the item is also a registered source of the Tool being matched (two Tools may share one source Item).
+    A stamp that resolves to no live Tool or Component, or that was made for another crafting system, is no claim and leaves the name fallback open.
     Tool **usage/breakage** selection matches by durable identity against the Tool's own identity per requirement 10.
     EVERY surface that answers "is this owned item a Tool, and which Tool is it" resolves through that shared matcher — the crafting and gathering tool gates, the canvas item-drop resolver, and the player Inventory listing (`InventoryListingBuilder`).
     Consulting `componentId` alone is invalid, for the same reason requirement 13 gives for display: a first-class item-sourced Tool carries `componentId: null`, so a component-only resolver finds nothing for a Tool whose identity is fully populated.
@@ -3375,7 +3384,7 @@ ResultGroup = {
   checkOutcomeIds?: string[],
   // Iterative routing: the lines are OR'd, each line's rules are AND'd, and an empty
   // `rules` always matches. Recipe and step groups only.
-  producedWhen?: [{ end: "success" | "failure", rules: CounterRule[] }],
+  producedWhen?: [{ end: "success" | "failure", rules: [] | [CounterRule /* source: "counter" */] }],
   results: Result[],
 }
 ```
@@ -3726,9 +3735,9 @@ CraftingRun = {
    Its `recipe.craftingSystemId` records the system the run began under and selects nothing while the live recipe exists: resolution takes the live recipe's system, and uses the recorded one only for a deleted recipe (`recipes-and-steps/spec.md` § A begun run keeps its accepted terms requirement 7).
    It is absent for a recipe that could not serialize itself and for any run begun before this field existed, and resolution for such a run falls back to the live recipe (`recipes-and-steps/spec.md` § A begun run keeps its accepted terms).
    It is removed from the run record when the run completes, before the record is archived to history, so a history entry never carries it.
-   `termsSnapshot` also carries `iterative`, written only for an iterative system as `{ version, counters, actions, actionAdjustments?, recipeValues?, componentRules?, prerequisites?, check?, circumstances? }`, the library subset the recipe's steps can reach plus the counters its circumstance rolls read while circumstances are on, with the library's `check` when it authors one and its `circumstances`, on or off, whenever it holds them, so a begun workpiece keeps its table, ranges and bonuses.
-   `actionAdjustments` holds those whose `from` can match a reachable action (by the `resolution-modes` § Action Adjustments match), plus every one kept as authored; `recipeValues` holds them all; `componentRules` holds the entries whose component a component option of the recipe names, alternatives included; and `prerequisites` holds the resolved definitions, from the Character Prerequisite read union, of every id a reachable action names, so a later world edit or delete changes no begun workpiece.
-   An id the union does not resolve is not snapshotted, and each of the four keys is written only when non-empty.
+   `termsSnapshot` also carries `iterative`, written only for an iterative system as `{ version, counters, actions, actionAdjustments?, componentRules?, prerequisites?, check?, circumstances? }`, the library subset the recipe's steps can reach plus the counters its circumstance rolls read while circumstances are on, with the library's `check` when it authors one and its `circumstances`, on or off, whenever it holds them, so a begun workpiece keeps its table, ranges and bonuses.
+   `actionAdjustments` holds those whose `from` can match a reachable action (by the `resolution-modes` § Action Adjustments match), plus every one kept as authored; `componentRules` holds the entries whose component a component option of the recipe names, alternatives included; and `prerequisites` holds the resolved definitions, from the Character Prerequisite read union, of every id a reachable action names, so a later world edit or delete changes no begun workpiece.
+   An id the union does not resolve is not snapshotted, and each of the three keys is written only when non-empty.
    A begun workpiece therefore keeps the check switch, the Landing Outcome and each action's `difficulty` it started with, and a recipe's `actionDifficulty` rides `termsSnapshot.recipe`.
    It carries the library's `statuses` and `everySession` whole when the library holds them, because `@status` and rules can name any status.
    It never carries `sessionSupply`, a character resource read live from the system, while a step's `rest` rides `termsSnapshot.recipe`, so a begun workpiece keeps the rest it started with.
@@ -3867,6 +3876,9 @@ CraftingRunStepState = {
   // `usedTools`, for the rest's settlement to award and post with: each one Item snapshot
   // `{ actorUuid, itemUuid, data }` and its Tool's JSON.
   toolPairs?: Array<{ item: object, tool: object | null }>,
+  // An Iterative step's Tools as its craft card names them, one per Tool it used with an Item,
+  // written when the step completes; absent on a step that predates it, which reads as none.
+  toolsUsed?: Array<{ componentId: string | null, itemUuid: string | null, name: string, img: string }>,
   createdResults?: Array<{
     actorUuid: string,
     itemUuid: string,
@@ -4279,8 +4291,11 @@ JournalListing = {
   activeRuns: RunModel[],               // projected non-terminal runs
   history: RunModel[],                  // projected terminal runs
   counts: { active: number, history: number },
+  sessionSupplies: SessionSupply[],     // the actor's supply per enabled iterative-mode system; [] with no actor
 }
 ```
+
+`listJournalForActor` adds `sessionSupplies` to the builder's listing: each is `{ systemId, systemName, policy, entry, derived }`, the live policy, the stored entry and the derived anchor of the _Session Supply Flag_, read at the Journal's world time so a tick needs no actor write.
 
 ### RunModel
 

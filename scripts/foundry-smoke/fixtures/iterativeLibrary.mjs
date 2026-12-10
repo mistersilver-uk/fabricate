@@ -235,9 +235,10 @@ export const ITERATIVE_SMOKE_E6_PREREQUISITE = Object.freeze({
 });
 
 /**
- * The prerequisite probe's library, which only phase E sees: `stoke` costs 2 fuel,
- * which Bellows halves, and `temper` requires `ITERATIVE_SMOKE_E6_PREREQUISITE`. The ingot's +2
- * heat rule joins it once the ingot exists, as `componentRules`.
+ * The prerequisite probe's library, which only phase E sees: `stoke` costs 2 fuel, which Bellows
+ * halves while `kindle` has left the workpiece Kindled, and `temper` requires
+ * `ITERATIVE_SMOKE_E6_PREREQUISITE`. The ingot's +2 heat rule joins it once the ingot exists, as
+ * `componentRules`.
  */
 export const ITERATIVE_SMOKE_E6_LIBRARY = Object.freeze({
   version: ITERATIVE_LIBRARY_VERSION,
@@ -245,10 +246,16 @@ export const ITERATIVE_SMOKE_E6_LIBRARY = Object.freeze({
     { id: 'heat', label: 'Heat', limit: 'none' },
     { id: 'fuel', label: 'Fuel', limit: 'global', min: 0, max: 10 },
   ],
+  statuses: [{ id: 'kindled', label: 'Kindled', maxStacks: 1 }],
   actions: [
     action('stoke', {
       costs: [{ id: 'burn', counterId: 'fuel', amount: '2', needsEnough: true }],
       effects: [heatUp('warm', { combine: 'all' })],
+    }),
+    action('kindle', {
+      effects: [
+        { id: 'light', target: { kind: 'status', statusId: 'kindled' }, op: 'apply', amount: '' },
+      ],
     }),
     action('temper', {
       prerequisiteIds: [ITERATIVE_SMOKE_E6_PREREQUISITE.id],
@@ -264,7 +271,7 @@ export const ITERATIVE_SMOKE_E6_LIBRARY = Object.freeze({
       counterId: 'fuel',
       from: { kind: 'action', actionId: 'stoke' },
       amount: '0.5',
-      when: { combine: 'all', rules: [] },
+      when: { combine: 'all', rules: [{ source: 'status', op: 'in', statusIds: ['kindled'] }] },
     },
   ],
 });

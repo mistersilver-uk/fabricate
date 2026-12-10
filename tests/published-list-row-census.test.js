@@ -75,6 +75,7 @@ const LIST_ROW_FAMILY = Object.freeze([
   '.fabricate-list-row > .fabricate-list-row-open',
   '.fabricate-list-row > .fabricate-list-row-open:enabled',
   '.fabricate-list-row > button.fabricate-list-row-open::after',
+  '.fabricate-list-row > .fabricate-list-row-open > .fabricate-list-row-chevron',
   '.fabricate-list-row > .fabricate-list-row-open > *',
   '.fabricate-list-row > .fabricate-list-row-open:focus-visible',
   '.fabricate-list-row > .fabricate-list-row-open:focus-visible::after',
@@ -144,9 +145,9 @@ const ringProperty = ([property]) =>
   property === 'all' || property === 'box-shadow' || property.startsWith('outline');
 
 describe('the module sheet and every component style against the published ListRow', () => {
-  it('reaches a published row through 46 of the 55 selectors that name its root', () => {
+  it('reaches a published row through 47 of the 56 selectors that name its root', () => {
     const shipped = census();
-    assert.equal(shipped.length, 55, 'the census of every selector naming the root');
+    assert.equal(shipped.length, 56, 'the census of every selector naming the root');
     assert.deepEqual(writtenOf(reachingOf(shipped)), inSheet(LIST_ROW_FAMILY));
     assert.deepEqual(
       staleAncestors(LIST_ROW, shipped, publishedManagerClasses()),

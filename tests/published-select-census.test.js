@@ -196,6 +196,7 @@ const SELECT_FAMILY_RULES = Object.freeze([
   "styles/fabricate-select.css: .fabricate-select-option[aria-disabled='true']",
   "styles/fabricate-select.css: .fabricate-select-option[aria-selected='true'] .fabricate-select-tick",
   'styles/fabricate-select.css: .fabricate-select-popover .fabricate-select-option',
+  'styles/fabricate-select.css: .fabricate-select-popover .fabricate-select-option:has(> .fabricate-select-label)',
   "styles/fabricate-select.css: .fabricate-select-popover .fabricate-select-option[aria-selected='true']",
   'styles/fabricate-select.css: .fabricate-select-popover [data-popover-group] > p',
   'styles/fabricate-select.css: .fabricate-select-popover-ticked [data-popover-group] > p',

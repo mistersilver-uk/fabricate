@@ -711,11 +711,11 @@ Issues are grouped by their `kind` —
 `system` (system blockers), `recipe`, `environment`, `task`, `event`, and `salvage` —
 except that a `system` issue whose `entityKind` is `counter` or `action` is grouped as `Counters` or `Actions`,
 `iterativeSessionSupplyInvalid` as `Sessions` with no link,
-a status, Action Adjustment or Recipe Value issue as `Statuses, adjustments and values`, and an every-session or circumstance issue as `Sessions`.
-Only status, every-session, Action Adjustment and Recipe Value rows link to the Sessions screen.
-The order is system blockers, Counters, Actions, Sessions, `Statuses, adjustments and values`, then the rest, so the system blockers surface first.
+a status or Action Adjustment issue as `Statuses and adjustments`, and an every-session or circumstance issue as `Sessions`.
+Only status, every-session and Action Adjustment rows link to the Sessions screen.
+The order is system blockers, Counters, Actions, Sessions, `Statuses and adjustments`, then the rest, so the system blockers surface first.
 A group with no issue renders as a passing group, so a GM sees what was checked:
-an iterative system answers for system blockers, Counters, Actions, Sessions, `Statuses, adjustments and values` and Recipes, and any other system for system blockers and Recipes.
+an iterative system answers for system blockers, Counters, Actions, Sessions, `Statuses and adjustments` and Recipes, and any other system for system blockers and Recipes.
 Either adds the gathering environment, task and event groups when its `gathering` feature is on and the salvage group when its `salvage` feature is on.
 An issue whose kind is none of the above is drawn under an `Other` group, only when it has issues.
 Each issue renders one row carrying the offending entity's name, the issue message and a status pill
@@ -1650,7 +1650,7 @@ A Crafting Action with no non-blank category is listed under "No category".
 
 ## Sessions Screen
 
-The Sessions screen holds a Session supply card, then a Circumstances card, an Every session card, a Statuses card, an Adjustments card and, last, a Recipe values card, for the selected iterative system; it offers no starter set.
+The Sessions screen holds a Session supply card, then a Circumstances card, an Every session card and, last, a Statuses card, for the selected iterative system; it offers no starter set.
 Its lede reads "What changes between sessions in {system}: where sessions come from, the circumstance each is worked in, effects after every session, and statuses and adjustments that actions share.", circumstances ranked second among its clauses.
 
 - The card sets the starting count, the source (No limit, Game time, GM grants, Both), the game-time interval and the bank limit, each written as it changes, so the screen has no header buttons and no screen-level Save.
@@ -1669,9 +1669,11 @@ Its lede reads "What changes between sessions in {system}: where sessions come f
 - A policy kept as authored shows only a blocking notice naming it, whose Reset to defaults writes the default policy, its one way out; a library made by a newer version of Fabricate shows only that blocking notice and writes nothing.
 
 - The Every session card lists the effects applied in order after each session, as always-open numbered rows that can be reordered and removed with no confirm.
-  Each row holds a counter change (operation, counter, amount), Only when rules (empty applies after every session) with All or Any, and a description shown to players; an empty list says nothing happens between sessions.
+  Each row's header line, beside its number and controls, holds the "Description" players see; its body holds a counter change (operation, counter, amount) and Only when rules (empty applies after every session) with All or Any; an empty list says nothing happens between sessions.
 - The Statuses card lists the statuses as always-open numbered rows that can be reordered, in the order the player's chips and the Preview use.
-  Each row holds, each under its own label, the Status name, the description Shown to players and the Max stacks, then "Applied by {n} actions", "Applied by 1 action" or "Not applied by any action yet".
+  The Status "Name" is the row's header line, beside its number and controls; the body holds the Description and the Max stacks on one line, then "Applied by {n} actions", "Applied by 1 action" or "Not applied by any action yet", then the status's Adjustments.
+  A status's Adjustments are the Action Adjustments whose While rules say that status is active, drawn in line, in library order, each as its Effect and While controls and summary, with no name field, in its own box with a bin button on the Effect line that removes it with no confirm, and under the first such status in the list so none is drawn twice; the While rule that names the status alone is kept but neither listed nor offered, no Active status source is offered there, and the remaining rules all must hold; "Add adjustment" inside a status appends an adjustment whose While rule says the status is active and focuses its first control, and a status with none says so.
+  The Max stacks stepper is as tall as the Description input beside it.
   A duplicate or empty name is shown as an error on its row and not written.
   Deleting a status asks first, naming every use.
 - The Circumstances card's switch writes at once; off, the card says every session plays the same way, and turning it on with no circumstances seeds Normal (1–75) and Good (76–100, +2, then Normal always), starting Normal.
@@ -1684,25 +1686,21 @@ Its lede reads "What changes between sessions in {system}: where sessions come f
 - The Sessions rail item counts the circumstances while they are on, and never raises the Crafting group badge.
 - A range that overlaps another or is inverted marks both its ends.
 - A circumstance block kept as authored shows a blocking notice in place of the card's controls and writes nothing.
-- The Adjustments card lists the system's Action Adjustments as always-open rows that can be reordered and removed with no confirm, under "Adjustments"; an empty list says every cost and effect is exactly what its action says.
-  Each row holds a name and an effect sentence: Increase, Decrease or Multiply, the cost, increase or reduction, of all counters or one counter, from the actions it applies to, by an amount.
+- A Status's Adjustments are its Action Adjustments, drawn inside its row under "Adjustments"; the Sessions screen has no Adjustments card, and no Action Adjustment that applies regardless of status.
+  An Action Adjustment with no While rule naming a Status is drawn nowhere.
+  Each is open, has no name field, and holds an effect sentence: Increase, Decrease or Multiply, the cost, increase or reduction, of all counters or one counter, from the actions it applies to, by an amount, with a bin at its end that removes it with no confirm.
   "From" is a searchable picker grouped as All actions first, then categories, then actions.
   An Action Adjustment's stored "From" category that names a listed action category, ignoring letter case and surrounding space, is shown as that category: the picker lists it once, under Categories, and the trigger reads its name.
   The Action Adjustment's summary sentence names that category the same way the trigger does.
   A stored category that matches none is still listed, as stored.
   Nothing is written until the user picks.
   "All counters" is written as no counter, never a stand-in id.
-  The row restates itself as one sentence and holds While rules with All or Any; with no rule it says it always applies, which is not a fault.
+  The row restates itself as one sentence, counting only the rules it shows, and holds extra While rules that must all hold; with none it says it applies whenever the status is active, which is not a fault.
   The controls and the sentence both say "all counters" and "all actions".
   An Action Adjustment that cannot be read, or that matches no action, is marked on its row as Validation reports it, and one that cannot be read states no sentence.
-  The card notes that increases and decreases apply before multipliers, whatever the order.
-  "Add adjustment" appends an unnamed Action Adjustment adding 0 to every cost, which changes nothing until edited, and focuses its name.
-- The Recipe values card lists the numbers each recipe step may set, each with its name, its default and the `@recipe.<id>` token amounts read it by; "Add recipe value" appends "New value" defaulting to 0 and focuses and selects its name.
-  A duplicate or empty name is shown as an error and not written, and a rename keeps the id.
-  A row shows one mark at a time: its name error, else "Set a number for the default." for a default that is not a number, else its Validation mark.
-  Deleting a recipe value asks first, naming every amount that reads it, every step that sets it and every start formula that reads it, and says those amounts block new workpieces until changed while workpieces in progress keep the values they started with.
-- An amount offers as tokens only the roots its field may read, so a starting value never offers `@counter` or `@sessionCount`, and an amount that reads recipe values offers each as `@recipe.<id>`.
-- Every card writes as it is made, and none of the Circumstances, Every session, Statuses, Adjustments or Recipe values cards draws for a library made by a newer version of Fabricate.
+  A Status with Adjustments notes that increases and decreases apply before multipliers, whatever the order.
+- An amount offers as tokens only the roots its field may read, so a starting value never offers `@counter` or `@sessionCount`.
+- Every card writes as it is made, and none of the Circumstances, Every session or Statuses cards draws for a library made by a newer version of Fabricate.
 
 ## Action Editor
 
@@ -1713,7 +1711,8 @@ That status is drawn as the recipe editor draws its own, beside the title at the
 The count and the blocking notice count only critical issues, so a Crafting Action with only warnings reads `Ready` and each warning is drawn only as its field mark.
 
 - A Crafting Action with blocking issues still saves, and the editor states that players cannot take it until those issues are fixed, marking each affected field.
-- Identity edits the icon, the label, a player-facing description, and categories, chosen from the categories the system's Crafting Actions already use or created in place.
+- Identity edits the icon, the label, a player-facing description, and categories, chosen from the categories the system's Crafting Actions already use through a staged set picker, or created in place.
+  Each chosen category is a removable token whose cross removes it at once.
   While every category the system's Crafting Actions use is already on the action, a note under the category Add reads "{label} is already in every category.", where `{label}` is the action's draft label.
   The category Add stays enabled, because its panel is also where a category is removed.
   With no category in the system the note is hidden.
@@ -1721,9 +1720,14 @@ The count and the blocking notice count only critical issues, so a Crafting Acti
 - "How it is taken" edits whether the Crafting Action is taken as a Crafting Session (the default) or as a free action, and its availability rules, combined as All or Any.
   A free action says that nothing counts down, that every-session effects do not apply and that the circumstance stays.
   An availability rule may test whether a Workpiece Status is active, as "includes" or "doesn’t include" one or more statuses, offered only while the system has statuses.
+  In every iterative rule list, a status or circumstance rule's chosen members are removable tokens whose cross removes one at once.
 - "How it is taken" also edits the Character Prerequisites a character must meet, picked from the world library through a staged set picker whose options show each entry's test.
+  Each chosen prerequisite is a removable token whose cross removes it at once.
   The picker's Add never disables, because its panel is also where a chosen prerequisite is removed.
   The prerequisite picker's Add reads "Prerequisite".
+- The counter rules in "How it is taken" are each a bordered box like a cost row, up to three to a line and never narrower than a rule's whole chain, so none wraps; a narrow card has one to a line.
+- An effect's workpiece rules are drawn the same way, and its amount has no token buttons under it.
+  An effect's operation control, counter select and amount are all 34px, and each outcome tick is a 22px box with its outcome, a band-coloured dot and its name as plain text, level with it on one line.
   Availability rules come before Character Prerequisites.
   With none chosen, known or gone, it says anyone at the workbench can take the action, and with none in the world it offers "Manage prerequisites", which opens World › Character prerequisites.
   An id the world library no longer holds is never a picker token: it is a danger notice saying it is no longer a character prerequisite, with Remove, a picker change keeps it, and it counts in the blocking notice.
@@ -1731,8 +1735,12 @@ The count and the blocking notice count only critical issues, so a Crafting Acti
   The picker, the blocking notice and the Actions library's chips judge an id against the Character Prerequisite union the start refusal reads, the world library with the system's legacy copy.
 - Availability, effect and every-session rules may read this session's circumstance, as "is" or "is not" one or more circumstances, offered only while circumstances are on and listed.
   A rule that already reads it keeps its source while they are off, marked with a warning that it reads no circumstance until they are turned on, and a rule naming a circumstance the Sessions screen lacks is marked as blocking.
-  While circumstances are on, cost, effect and every-session amounts offer each circumstance as an `@circumstance.<id>` token.
+  While circumstances are on, effect and every-session amounts offer each circumstance as an `@circumstance.<id>` token, and a cost's amount offers none.
 - Costs edit an amount expression, the Counter it is paid from, and "Needs enough", and an amount may not roll dice or read the check.
+  Each cost is its own bordered row with its toggle and the picker rows' subtle remove cross at the end, and its amount offers no token buttons.
+  An info callout above "From counters" names what a formula can read and carries a button that opens the documentation of formulas and counter properties.
+  "From counters" and "Materials" each lead with a glyph, and a rule separates them.
+- "How it is taken" draws "Uses a session" over its note beside the switch, and each counter rule as a counter, a comparison and a value with the subtle remove cross, with All or Any above two or more.
 - Costs also edit Materials, each used up once per Iterative Attempt from the crafting character's component sources and satisfied by any one of its options, a component and quantity or a currency amount.
   A reference to a missing component or currency unit is a blocking issue marked on its material; a currency option while the system's currency is off is marked, blocking only when every option of its material is currency.
 - Check chooses between rolling the system's routed crafting check and no check.

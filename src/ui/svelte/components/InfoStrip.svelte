@@ -5,10 +5,12 @@
   | prop | values | default | contract |
   | --- | --- | --- | --- |
   | `label` | string | `''` | The kicker, already localized; when drawn it names the group. |
-  | `facts` | `{ icon, label?, value, detail?, props? }[]` | `[]` | A decorative glyph, an optional body-type label, the caller-formatted value, an optional `detail` (one muted prose line under the value, read with it; in a detailed strip the last fact spans the row), and attributes (hooks, `title`) spread on the fact. |
+  | `facts` | `{ icon, label?, value, detail?, props? }[]` | `[]` | A decorative glyph, an optional body-type label, the caller-formatted value, an optional `detail` (one muted prose line under the value, read with it), and attributes (hooks, `title`) spread on the fact. |
   | `badge` | `{ label, tone, tint? }` \| `null` | `null` | A read-only state beside the kicker, drawn through `Chip`; `tint` is a bare `--fab-tag-*` key forwarded to its `tint`. |
   | `note` | string | `''` | One muted prose line, already localized, drawn between the head and the facts. |
   | `ariaLabelledBy` / `ariaLabel` | string / string | `''` | The group's name when no kicker is drawn, in that order. |
+
+  A detailed strip (any fact has a `detail`) draws each fact that has none as a lead line of mono text over the rest, its `label` read but not drawn, and each fact that has one as a column: the `label` as a 9px `Kicker`, the `value` in body type, then the `detail`. A column's glyph is not drawn.
 
   Naming: a caller passes one of `label`, `ariaLabelledBy` or `ariaLabel`; with none the group renders
   unnamed rather than throwing.
@@ -51,17 +53,23 @@
   {/if}
   {#if note}<p class="fabricate-info-strip-note">{note}</p>{/if}
   {#if detailed}
+    {#each facts as fact, index (index)}
+      {#if !fact.detail}
+        <span {...fact.props} class="fabricate-info-strip-lead">
+          {#if fact.label}<span class="fabricate-info-strip-sr">{fact.label}</span>{/if}
+          <span class="fabricate-info-strip-value">{fact.value}</span>
+        </span>
+      {/if}
+    {/each}
     <div class="fabricate-info-strip-facts fabricate-info-strip-facts--detailed">
       {#each facts as fact, index (index)}
-        <span
-          {...fact.props}
-          class={['fabricate-info-strip-fact', fact.detail && 'fabricate-info-strip-fact--detail']}
-        >
-          {#if fact.icon}<i class={fact.icon} aria-hidden="true"></i>{/if}
-          {#if fact.label}<span class="fabricate-info-strip-label">{fact.label}</span>{/if}
-          <span class="fabricate-info-strip-value">{fact.value}</span>
-          {#if fact.detail}<span class="fabricate-info-strip-detail">{fact.detail}</span>{/if}
-        </span>
+        {#if fact.detail}
+          <span {...fact.props} class="fabricate-info-strip-fact fabricate-info-strip-fact--detail">
+            {#if fact.label}<Kicker as="span" size="9">{fact.label}</Kicker>{/if}
+            <span class="fabricate-info-strip-value">{fact.value}</span>
+            <span class="fabricate-info-strip-detail">{fact.detail}</span>
+          </span>
+        {/if}
       {/each}
     </div>
   {:else if facts.length > 0}
@@ -124,23 +132,51 @@
 
   .fabricate-info-strip-facts--detailed {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+    gap: var(--fab-space-3) var(--fab-space-4);
   }
 
-  .fabricate-info-strip-facts--detailed > .fabricate-info-strip-fact:last-child {
-    grid-column: 1 / -1;
+  /* The lead line: the strip's headline value, in mono, its name spoken and not drawn. */
+  .fabricate-info-strip-lead {
+    min-width: 0;
+    color: var(--fab-text);
+  }
+
+  .fabricate-info-strip-lead .fabricate-info-strip-value {
+    font-size: 12px;
+  }
+
+  /* Its own hidden-text rule, not the module's `visually-hidden`: the strip is published, and a
+     companion's tree carries no ancestor that defines that class. */
+  .fabricate-info-strip-sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
   }
 
   .fabricate-info-strip-fact--detail {
-    flex-wrap: wrap;
+    display: grid;
+    align-content: start;
+    gap: var(--fab-space-2xs);
+  }
+
+  .fabricate-info-strip-fact--detail .fabricate-info-strip-value {
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
   }
 
   .fabricate-info-strip-detail {
-    flex: 1 0 100%;
     min-width: 0;
     overflow-wrap: anywhere;
     color: var(--fab-text-muted);
-    font-size: 12px;
+    font-size: 11px;
     line-height: 1.45;
   }
 

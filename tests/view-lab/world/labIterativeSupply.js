@@ -22,6 +22,9 @@ const policyOf = (sessionSupply) => (workpiece) => ({
 const BOTH = { mode: 'both', start: 3, every: 8, unit: 'hours', bankLimited: true, bankLimit: 5 };
 
 export const GLASSWORKS = 'lab-glassworks';
+const ENAMELWORKS = 'lab-enamelworks';
+/** The iterative systems a supply state adds after Ironworks, in the order it adds them. */
+export const ADDED_SYSTEM_IDS = Object.freeze([GLASSWORKS, ENAMELWORKS]);
 const entryOf = (available, hoursAgo = 0) => ({
   available,
   accruedThrough: NOW - hoursAgo * HOUR,
@@ -29,7 +32,8 @@ const entryOf = (available, hoursAgo = 0) => ({
 
 /**
  * Each player state: the `library` it makes from the workpiece one, the `entry` every lab actor
- * holds for Ironworks, and `second` for the one that adds a second iterative system. The rest
+ * holds for Ironworks, `second` for those that add a second iterative system, and `longNames` for
+ * the one that also adds a third and names every system and the crafter long. The rest
  * states (`resting`, `restDue`, `rested`, `restAhead`) keep the library and its default policy;
  * `restingStatuses` is the player's `statuses` library with the tempering rest.
  */
@@ -41,11 +45,22 @@ export const LAB_SUPPLY_STATES = Object.freeze({
     entry: entryOf(3, 2),
   },
   supplyEmpty: { library: policyOf({ ...BOTH, mode: 'gm', start: 0 }), entry: entryOf(0) },
+  // Game time only, no bank, none left, so the empty pool still names the next one six hours away.
+  supplyDrained: {
+    library: policyOf({ ...BOTH, mode: 'time', bankLimited: false }),
+    entry: entryOf(0, 2),
+  },
   supplyFull: { library: policyOf({ ...BOTH, mode: 'time' }), entry: entryOf(5) },
   supplyUnlimited: { library: policyOf({ ...BOTH, mode: 'none' }), entry: null },
   // Kept as authored: no mode the build reads, so every count is unavailable.
   supplyInvalid: { library: policyOf({ mode: 'sometimes' }), entry: null },
   supplyTwoSystems: { library: policyOf(BOTH), entry: entryOf(3, 2), second: true },
+  supplyThreeSystemsLong: {
+    library: policyOf(BOTH),
+    entry: entryOf(3, 2),
+    second: true,
+    longNames: true,
+  },
   resting: { library: (workpiece) => structuredClone(workpiece), entry: null },
   restDue: { library: (workpiece) => structuredClone(workpiece), entry: null },
   rested: { library: (workpiece) => structuredClone(workpiece), entry: null },
@@ -69,8 +84,38 @@ export const GLASSWORKS_POLICY = Object.freeze({
   bankLimit: 5,
 });
 
-/** Writes each supply state's entries onto every lab actor, which includes the Journal's own. */
+const LONG_SYSTEM_NAMES = Object.freeze({
+  [IRONWORKS]: 'The Ironworks of the Ninefold Anvil at Ashfall',
+  [GLASSWORKS]: 'The Glassworks of the Lantern Coast Furnaces',
+});
+const LONG_CRAFTER_NAME = 'Brenna Karrunsdottir of the Ninefold Anvil, Smith of Ashfall';
+
+/**
+ * Ironworks and Glassworks named long, and Enamelworks, a third system with Glassworks' limited
+ * policy, named longer still, so the top bar holds three long-named chips.
+ */
+export function nameSystemsLong(content) {
+  for (const system of content.systems) {
+    if (Object.hasOwn(LONG_SYSTEM_NAMES, system.id)) system.name = LONG_SYSTEM_NAMES[system.id];
+  }
+  const glassworks = content.systems.find((entry) => entry.id === GLASSWORKS);
+  content.systems.push({
+    ...structuredClone(glassworks),
+    id: ENAMELWORKS,
+    name: 'The Enamelworks of the Saltmarsh Kilns and Drying Sheds',
+    description: 'Enamel work in sessions.',
+  });
+}
+
+/**
+ * Writes each supply state's entries onto every lab actor, which includes the Journal's own, and
+ * names the first character long under a `longNames` state.
+ */
 export function seedSupplyEntries(actors, state) {
+  if (LAB_SUPPLY_STATES[state]?.longNames) {
+    const character = actors.find((entry) => (entry.type ?? 'character') === 'character');
+    if (character) character.name = LONG_CRAFTER_NAME;
+  }
   const entry = LAB_SUPPLY_STATES[state]?.entry;
   if (!entry) return;
   const entries = { [IRONWORKS]: { ...entry } };

@@ -192,7 +192,6 @@
     resetNotice={controller.resetNotice}
     disabled={busy}
     prerequisites={model?.prerequisites ?? null}
-    onTreatAsMet={(id, on) => controller.treatAsMet(id, on)}
     {text}
     onChooseActor={chooseActor}
     onRestart={restart}
@@ -231,7 +230,9 @@
 </div>
 
 <style>
+  /* The Setup card and the step card's goal share one label column. */
   .iterative-preview {
+    --iterative-preview-label-column: 104px;
     display: grid;
     gap: var(--fab-space-4);
     min-width: 0;

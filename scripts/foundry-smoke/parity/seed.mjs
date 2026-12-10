@@ -252,16 +252,16 @@ export async function buildForgecraft({ actorId, kit, ids }) {
     };
   });
 
+  // A Tool registered as the UI registers one: through `upsertTool` over the source Item, which
+  // snapshots its name, image and source links, leaves `componentId` null and stamps
+  // `roles[systemId].toolId` on that Item, so every copy handed to an actor is recognised as the
+  // Tool by that durable stamp, never by its name. Writing the Tool object by hand left the stamp
+  // off and linked it to the Component instead.
   const tool = (id, key, label) => ({
-    id,
-    componentId: componentId[key],
-    label,
-    name: itemByKey.get(key).name,
-    img: itemByKey.get(key).img,
-    registeredItemUuid: itemByKey.get(key).uuid,
-    originItemUuid: itemByKey.get(key).uuid,
-    breakage: { mode: 'limitedUses', maxUses: null },
+    data: { id, label, breakage: { mode: 'limitedUses', maxUses: null } },
+    itemUuid: itemByKey.get(key).uuid,
   });
+  const TOOLS = [tool('smithsHammer', 'hammer', 'Smith’s hammer'), tool('anvil', 'anvil', 'Anvil')];
 
   // ------------------------------------------------- iterative library
   const rule = (counterId, op, value) => ({ source: 'counter', counterId, op, value });
@@ -483,8 +483,10 @@ export async function buildForgecraft({ actorId, kit, ids }) {
             id: 'gripIntegrity',
             counterId: 'integrity',
             op: 'add',
+            // A poor dexterity would subtract, so the rule floors its amount at 0.
             amount: '@abilities.dex.mod',
             per: 'once',
+            floorAtZero: true,
           },
         ],
       },
@@ -586,10 +588,11 @@ export async function buildForgecraft({ actorId, kit, ids }) {
     itemTags: ITEM_TAGS,
     essences: ESSENCES,
     components,
-    tools: [tool('smithsHammer', 'hammer', 'Smith’s hammer'), tool('anvil', 'anvil', 'Anvil')],
     craftingCheck: { ...current.craftingCheck, routed },
     iterative: library,
   });
+
+  for (const { data, itemUuid } of TOOLS) await csm.upsertTool(systemId, data, { itemUuid });
 
   // ------------------------------------------------ Character Prerequisite
   const libraries = api.getCharacterLibrariesStore?.();

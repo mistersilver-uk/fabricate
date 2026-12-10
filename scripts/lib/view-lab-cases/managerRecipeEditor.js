@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): the cases of this registry stay beside their siblings; this round added the any-one-of Tools frame and the goal long-name frame
 /**
  * System scope: the recipe editor tabs, its crafting-modifier states and the Access route.
  */
@@ -181,7 +182,7 @@ const STEP_CARD = '[data-recipe-section="iterative-step"]';
 const STEPS_CARD = '[data-recipe-section="steps"]';
 const STEP_ROW = (id) => `${STEPS_CARD} [data-recipe-step-id="${id}"]`;
 const STEP_END = (end) => `[data-iterative-step-end="${end}"]`;
-const ACTION_OPTION = (id) => `.fabricate-set-picker-popover [data-popover-option="${id}"]`;
+const ACTION_BOX = (id) => `${STEP_CARD} label:has([data-iterative-step-action="${id}"])`;
 /** A step's rest editor, under `scope`, and the duration steppers it draws. */
 const REST = (scope) => `${scope} [data-iterative-step-rest]`;
 const REST_SOURCES = Object.freeze([
@@ -431,7 +432,7 @@ const REQUIREMENTS_SOURCES = Object.freeze([
 ]);
 const REQUIREMENTS_TAB = '[data-recipe-tab="requirements"]';
 
-/** The Requirements tab and a step's Recipe values, over `labIterativeRequirements.js`. */
+/** The Requirements tab, over `labIterativeRequirements.js`. */
 function requirementsCases() {
   const tab = ({ suffix, label, recipes, steps = [], ...entry }) =>
     iterativeRecipeCase({
@@ -492,15 +493,6 @@ function requirementsCases() {
         '[data-issue^="iterativeUnknownPrerequisite:"] [data-recipe-issue-view="requirements"]',
       expectCenterHit: '[data-recipe-issue-view="requirements"]',
       sourceMatches: [...ITERATIVE_VALIDATION_SOURCES, ...REQUIREMENTS_SOURCES],
-    }),
-    iterativeRecipeCase({
-      id: 'manager-recipe-edit-iterative-step-values',
-      label: 'Manager — Recipe edit iterative step, recipe values',
-      recipeId: 'iw-r-blade',
-      query: { system: 'lab-ironworks', iterative: 'recipeValues', iterativeRecipes: 'stepValues' },
-      steps: [SCROLL_TO('[data-iterative-step-values]')],
-      expectSelector: '[data-iterative-step-values] [data-recipe-value="quality"]',
-      expectCenterHit: '[data-iterative-step-value="quality"]',
     }),
   ];
 }
@@ -564,7 +556,8 @@ function ingredientStartRulesCases() {
       iterative: 'startRules',
       recipes: 'ingredientTagOption',
       line: 'component',
-      expectSelector: `${START_RULES_LINE('component')} + [data-recipe-option]:has([data-recipe-option-tags]):last-child`,
+      // The component row draws its Starting counters inside it; the tag row beside it draws none.
+      expectSelector: `[data-recipe-option]:has(${START_RULES_LINE('component')}) + [data-recipe-option]:has([data-recipe-option-tags]):not(:has([data-iterative-start-rules])):last-child`,
     }),
     ingredient({
       suffix: 'ingredient-override-empty',
@@ -958,6 +951,31 @@ export const CASES = Object.freeze([
       { selector: '#recipe-tab-tools' },
     ],
     expectView: 'recipe-edit',
+    kinds: ['manager', 'recipes'],
+    sourceMatches: [
+      /^src\/ui\/svelte\/apps\/manager\/RecipeEditView\.svelte$/,
+      /^src\/ui\/svelte\/apps\/manager\/recipe\//,
+    ],
+  }),
+  // A recipe-wide any-one-of Tools group: its box, its alternatives and its adder.
+  managerCase({
+    id: 'manager-recipe-edit-tools-any-one-of',
+    label: 'Manager — Recipe edit tools, an any-one-of group',
+    reaches: 'beyond',
+    smokeLabels: [],
+    query: { system: 'lab-smithing', resultRowState: 'tools-any-one-of' },
+    steps: [
+      'Crafting',
+      { selector: '[data-recipe-edit="sm-r-steel-ingot"]' },
+      { selector: '#recipe-tab-tools' },
+    ],
+    expectView: 'recipe-edit',
+    expectSelector:
+      '[data-recipe-section="tools"] [data-recipe-group]:has([data-recipe-any-one-of]) [data-recipe-option] + [data-recipe-option]',
+    expectCenterHit: [
+      '[data-recipe-section="tools"] [data-recipe-group]:not(:has([data-recipe-any-one-of])) .manager-recipe-or-trigger',
+      '[data-recipe-section="tools"] [data-recipe-group]:has([data-recipe-any-one-of]) [data-recipe-add="alternative"]',
+    ],
     kinds: ['manager', 'recipes'],
     sourceMatches: [
       /^src\/ui\/svelte\/apps\/manager\/RecipeEditView\.svelte$/,
@@ -2766,8 +2784,8 @@ export const CASES = Object.freeze([
     label: 'Manager — Recipe edit iterative counters, bounds and formula',
     recipeId: 'iw-r-hinge',
     expectSelector:
-      `.fabricate-manager:has(${COUNTER_ROW('temper')} [data-iterative-counter-bound="max"] .fa-globe)` +
-      `:has(${COUNTER_ROW('slag')} [data-iterative-counter-bound="min"] .fa-infinity) ` +
+      `.fabricate-manager:has(${COUNTER_ROW('temper')} [data-iterative-counter-bound="max"][data-iterative-counter-limit="global"])` +
+      `:has(${COUNTER_ROW('slag')} [data-iterative-counter-bound="min"][data-iterative-counter-limit="none"]) ` +
       `${COUNTER_ROW('slag')} [data-recipe-option-formula]`,
     expectCenterHit: `${COUNTER_ROW('slag')} [data-recipe-option-formula]`,
     expectLayout: FIXED_START_GEOMETRY,
@@ -2831,10 +2849,9 @@ export const CASES = Object.freeze([
     id: 'manager-recipe-edit-iterative-step-only',
     label: 'Manager — Recipe edit iterative step, only these actions',
     recipeId: 'iw-r-blade',
-    steps: [SCROLL_TO(STEP_CARD), { selector: `${STEP_CARD} [data-iterative-step-actions]` }],
-    // The panel is portaled to the manager root, over the editor's scroller.
-    expectSelector: `${ACTION_OPTION('quench')} .fabricate-set-picker-option-meta`,
-    expectCenterHit: [ACTION_OPTION('quench'), '[data-set-picker-apply]'],
+    steps: [SCROLL_TO(`${STEP_CARD} [data-iterative-step-actions]`)],
+    expectSelector: `${STEP_CARD} [data-iterative-step-actions] .manager-muted`,
+    expectCenterHit: [ACTION_BOX('quench'), ACTION_BOX('strike')],
   }),
   iterativeRecipeCase({
     id: 'manager-recipe-edit-iterative-step-none',
@@ -2842,15 +2859,14 @@ export const CASES = Object.freeze([
     recipeId: 'iw-r-blade',
     steps: [
       SCROLL_TO(STEP_CARD),
-      { selector: `${STEP_CARD} [data-iterative-step-actions]` },
-      { selector: ACTION_OPTION('strike') },
-      { selector: '[data-set-picker-apply]' },
+      // The Blade allows Strike alone, so unticking it leaves the step none.
+      { selector: ACTION_BOX('strike') },
       SCROLL_TO(`${STEP_CARD} [data-iterative-step-part="actions"]`),
     ],
     // The empty list is a blocking issue, so the header chip reads "1 blocking".
     expectSelector:
       '.fabricate-manager:has([data-recipe-edit-status="blocking"]) ' +
-      `${STEP_CARD} [data-iterative-step-actions][aria-invalid="true"]`,
+      `${STEP_CARD} [data-iterative-step-actions][data-invalid="true"]`,
     expectCenterHit: `${STEP_CARD} [data-iterative-step-actions]`,
   }),
   iterativeRecipeCase({
@@ -2959,7 +2975,8 @@ export const CASES = Object.freeze([
       `${STEPS_CARD}:has([data-recipe-step-add]) [data-recipe-step-id="iw-sword-heat"]` +
       ':has([data-iterative-step-hide="slag"]:checked:disabled)' +
       `:has([data-iterative-step-lock="temper"]:checked) [data-iterative-step-never-shown]`,
-    expectCenterHit: `${STEP_ROW('iw-sword-heat')} ${STEP_END('failure')} [data-rule-row-preset]`,
+    // The boxed success rule's cross, a control this frame shows beneath the counters.
+    expectCenterHit: `${STEP_ROW('iw-sword-heat')} ${STEP_END('success')} [data-rule-row-remove]`,
     sourceMatches: ITERATIVE_STEPS_SOURCES,
   }),
   iterativeRecipeCase({
@@ -3088,7 +3105,7 @@ export const CASES = Object.freeze([
     recipeId: 'iw-r-sword',
     width: 880,
     steps: [OPEN_RESULTS, SCROLL_TO(`${RESULT_SET_ROW('g1')} [data-produced-when-line="0"]`)],
-    expectSelector: `${RESULT_SET_ROW('g1')} [data-produced-when-line="0"] [data-counter-rules-empty]`,
+    expectSelector: `${RESULT_SET_ROW('g1')} [data-produced-when-line="0"] [data-produced-when-counter]`,
     expectCenterHit: [
       `${RESULT_SET_ROW('g1')} [data-produced-when-end="success"]`,
       `${RESULT_SET_ROW('g1')} [data-produced-when-remove="0"]`,

@@ -85,6 +85,7 @@ Their default absent-snippet forms retain existing geometry and behavior.
 
 A player-facing selectable list item (a run, an environment, a gathering task or event, a recipe, a component or an inventory item) MUST render through ListRow's selectable form, so its one native button, its pressed state, its name and its focus ring are the primitive's.
 A choice among alternatives of one entity, such as a recipe's ingredient sets, is exempt and renders through RadioCardGroup.
+A row that opens MAY say so with `chevron`, a hidden chevron at the end of its one button, which is a mark and not a control, so a press on it opens the row; a caller never puts a non-control in `trailing`, whose slot sits above the button and takes its own clicks.
 The inventory grid's cards render through ListRow's card layout and keep Shift selection of several cards: the inspected card is the pressed one, and while a bulk selection is open each bulk-selected card is the pressed one instead.
 A `ListRow`'s quantity and detail inherit its ink, `--fab-text-muted` at rest and `--fab-text-secondary` on the positive tone's success wash, the accent tone's accent wash and in its selected, hover and danger states, clearing 4.5:1 in all seven themes on the row's ground, the card layout's ground and those washes.
 
@@ -282,6 +283,7 @@ Its one importer is the published-component seam's runtime adapter, through whic
 
 WorldClockChip MUST compose Chip's opt-in `presentation="clock"` around one baseline-aligned line of icon, label and value, centred inside a 28px border-box, 28px minimum height, radius 7, space-2 horizontal padding and gap.
 Its info-family fill, border and ink MUST remain distinct from the single shared player-header surface behind it.
+Its opt-in `tone="warning"` MUST draw the warning family's fill, border and ink, glyph, label and value alike, on the same geometry, and an empty `value` MUST draw no value.
 Other Chip presentations MUST retain their default geometry.
 Chip's `density="list"` MUST explicitly use the rendered library specimen's 1.6 line-height with 9px/600 type, 1px/space-2 padding and stadium radius: 18.4px bordered or 16.4px bare for a single text line.
 The independently specified icon-only list square MUST remain 15px; the default density's line-height MUST remain 1.
@@ -889,6 +891,7 @@ Entity tint is a token NAME and never a hex, so a theme swap re-tints every enti
 `TintPickerButton`, the swatch that opens `TintPicker` as its popover through its `trigger` snippet, is a member of the `<TintPicker>` entry, its popover-trigger unit, since its second caller arrived: the New-biome swatch and each circumstance's colour on the Sessions screen draw it, and a caller whose model holds no authored tint passes `unset`, which paints a neutral swatch and marks no preset.
 A read-only state that IS an authored colour rides `Chip`'s `tint` rather than a tone, so its label is drawn as authored: `InfoStrip`'s `badge` MAY carry `tint`, a bare `--fab-tag-*` key forwarded to its chip, and its `note` draws one muted prose line between the head and the facts that never joins the strip's name.
 A fact's optional `detail` draws one muted prose line under its value, and it is read with the fact's value.
+A strip with any detailed fact draws each fact without a `detail` as a lead line of mono text above the rest, its `label` read and not drawn, and each fact with one as a column of a grid: its `label` a 9px `Kicker`, its `value` in body type, then its `detail`, with no glyph.
 An `InfoStrip` passed none of `tint`, `note` or `detail` renders exactly the markup it rendered before they existed, and `tests/components/info-strip-mounted.test.js` holds a strip with a kicker, a badge and facts against that baseline.
 Thirteen `--fab-tag-*` tokens are declared in every theme block and `src/ui/svelte/util/managerColorTokens.js` offers ten of them, so adding a token to the stylesheet does not add it to a picker.
 Which tokens are offered MUST follow a stated rule rather than an enumeration: a tint is pickable unless it is a NEUTRAL that would read as body text or as a disabled state, or it is BOUND to a fixed brand site.
@@ -1095,6 +1098,7 @@ It joins a rule to a same-selector twin elsewhere in the same file, so a family 
 `InspectorCard` (the library's `<Card>`) draws the specimen's box from the module sheet: radius 11, padding `--fab-space-4`, 1px `--fab-border`, `--fab-bg-2`.
 Its one variant, `flush`, emits `is-flush` and draws padding 0 for a card whose head and body inset themselves.
 Its `tone`, `warning`, `success`, `accent` or `info`, emits `is-tone-<tone>` and draws that ramp's `-border` edge on its `-soft` fill, with a second edge inset under forced colours; its head is drawn only for a `title`, a serif level-3 heading over an optional `note` between `leading` and `trailing` snippets, whose trailing one wraps beneath the leading one and the heading in a narrow card.
+A head's unpublished `noteInline` emits `is-note-inline` and draws the `note` on the title's line, wrapping beneath it in a narrow card, with the trailing controls centred on them; the recipe Preview's Setup card is its caller.
 Crafting Settings' sections and its mode-change warning are the in-app callers of the head, and the warning is the in-app caller of `tone="accent"`, the salvage ribbon of `tone="success"` and the waiting salvage roll summary of `tone="info"`; `warning` serves the published seam.
 A caller rule places a card (margin, flex or grid placement, gap, position) and never restates its padding, fill, radius or border; a status tone (`border-color` and a `--fab-*-soft` fill from one status ramp) is not a restatement, and nor are the card's own four tone rules, whose ramps take `accent` too.
 A card never contains a card.
@@ -1675,6 +1679,8 @@ Foundry owns the picker dialog, the path is an implementation detail, and a long
 A native `select` renders its option popup through the operating system, which reaches it only through the control’s own computed background and `color-scheme`, and differs by browser and platform even then.
 Whenever the options need a selected tick, a group heading, a per-option description, a badge, or a reason for being unavailable, the control MUST render its own option list using the floating-surface geometry instead of a native popup.
 All five of those affordances are now BUILDABLE IN ONE CONTROL, and each has a home: the tick, the badge and the description live in `Select`'s option row.
+Every `Select`'s option row keeps its own height in an overflowing list, which scrolls rather than squeezing a hinted row into the one beneath.
+A one-line row centres its tick and label on a taller trailing badge or reason, and a hinted row keeps its tick on its first line.
 The group heading is drawn by the shared panel's grouped branch, fed by a `Select`-side derivation of the group list from the options themselves.
 And the reason for being unavailable lives in the primitive rather than at a call site, because a row that merely LOOKS disabled and still selects on click is a lie in the DOM as well as on the screen.
 The key map SKIPS a disabled row rather than parking a cursor on one Enter cannot act on.
@@ -1784,6 +1790,7 @@ A continuous scale cut into named regions is a range bar whose spans tile; an or
 A counter's card is a composition of `Well`, `Kicker`, a `Meter` with marks and a `Chip`, so `<CounterGauge>` is ruled out.
 A `RuleRow` edits one condition→effect rule, or one condition the caller combines (All/Any): a Check Breakage trigger, a gathering condition modifier's condition and drop-chance change, or an iterative counter predicate.
 A one-line `RuleRow` (one with no `collapsible`) whose `head.title` is a connective, such as an iterative counter predicate's "When", passes `head.connective`, which draws the title in `--fab-text-muted` at weight 500 and 0.72rem rather than as a weight-600 heading; the collapsible form ignores it.
+A one-line `RuleRow` whose schema sets `boxed` draws its line as a `Well`, with the field chain left-aligned, no glyph unless `head` gives one, and its remove a 24px ghost-danger `IconButton` cross at the end in place of the danger trash.
 It is never a policy record (Gathering Rules, Advantage Rule), a Check Modifier or any other row of the World › Rules & Resources route.
 `Typeahead` is a trigger-less input whose list the query drives; each choice commits immediately, into a single slot, a filter, or one id appended to a short list the CALLER renders, and it owns no token run, no bound and no staging.
 `SetPicker` is a bounded trigger opening a staged panel committed on Apply, and its `choose` form exists only for the session control "Set membership is edited through a bounded, staged picker" exempts; a control that commits one choice into a single slot, a filter or a short list its caller renders is not a set picker.
@@ -2010,6 +2017,9 @@ The picker panel scrolls internally at a fixed maximum height and states how man
 
 Every selection MUST be reversible before it is committed.
 The panel stages changes and applies them on an explicit action, and a Clear action is reachable at all times.
+A caller MAY opt in to removable tokens (`removableTokens`): each token is then an `info` chip at the `tag-run` density whose cross removes that one member at once, announced by a polite status line, because removing a member the run already shows is its own gesture rather than a panel selection.
+Without the opt-in a token is a read-only `row` chip and the panel is the one way to remove a member.
+The Crafting Action editor's categories and Character Prerequisites, and the iterative rule lists' status and circumstance members, opt in.
 Escape, an outside press, focus leaving the panel and the trigger itself close the panel and DISCARD what it staged, and Apply writes only the members it adds and the members it removes.
 While the panel holds staged choices its footer states what Apply will add and remove rather than the size of the set, so a GM can see that a dismissal would discard something.
 
@@ -3576,6 +3586,7 @@ A caller MAY instead mark one tier per end kind by row: a tier with `reached` ca
 Its band is optional, and a tier with no band MUST draw no band.
 Each tier, its band, its pill and each yield MUST pass a caller's per-item `props` through as hooks.
 `OutcomeLadder` MUST draw each tier's status glyph at 10px, its band as a bare mono 10px figure in `--fab-text-secondary` (`--fab-danger-text` on a failing tier) at no less than 4.5:1 on its heading ground, and each yield as a radius-6 wrapping chip at least 24px tall, led by a 14px picture where the yield has art, else its 9px glyph, with its name, `×qty` and detail in `--fab-text-secondary`; a group's members wrap at whitespace and an item's name ellipsizes with its full name as its `title`.
+A caller MAY pass `yieldRow(item)` to draw each yield as its own row in place of the chip; row yields lay out as short cards in a column grid.
 `OutcomeLadder`'s hint and empty-tier text and `YieldScale`'s hint and cut note MUST ink `--fab-text-muted` and clear 4.5:1 in all seven themes on `--fab-bg-1`, `--fab-bg-2` and `--fab-surface`, and the empty-tier text on its tier.
 Crafting's routed-by-check tiers and salvage's routed body compose `OutcomeLadder`.
 

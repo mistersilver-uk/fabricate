@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): the rise is prettier formatting the base's unformatted source (387 of its 389 new lines); no case was added
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -7,17 +8,27 @@ import { chromium } from 'playwright';
 import { createRawSnippet } from 'svelte';
 
 import { readStylesheet } from '../../scripts/lib/stylesheetSource.js';
-import { FOUNDRY_BRIDGE_RAW_MODULES, LOCALIZE_OR_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
+import {
+  FOUNDRY_BRIDGE_RAW_MODULES,
+  LOCALIZE_OR_RAW_MODULES,
+} from '../helpers/foundryBridgeModules.js';
 import { installKeyedI18n, rendered } from '../helpers/localizedCopy.js';
 import { assertMatchesBaseline, normalizedMarkup } from '../helpers/markupBaseline.js';
 import { ruleBody } from '../helpers/ruleBody.js';
 import { ESSENCE_SLOT, OPEN_FACE_SLOTS } from '../helpers/runPrimitivesFixtures.js';
 import { styleSourcesOf } from '../helpers/splitComponentStyles.js';
-import { createMountedComponentHarness, OUTCOME_LADDER_RAW_MODULES, PAGINATION_COMPILED_MODULES } from '../helpers/svelte-component-harness.js';
+import {
+  createMountedComponentHarness,
+  OUTCOME_LADDER_RAW_MODULES,
+  PAGINATION_COMPILED_MODULES,
+} from '../helpers/svelte-component-harness.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
 const component = (name) => `src/ui/svelte/components/${name}.svelte`;
-const RUN_ACTION_BAR_BASELINE = resolve(import.meta.dirname, '../fixtures/runActionBarBaseline.json');
+const RUN_ACTION_BAR_BASELINE = resolve(
+  import.meta.dirname,
+  '../fixtures/runActionBarBaseline.json'
+);
 
 function createHarness(name, dependencies = [], rawModules = []) {
   return createMountedComponentHarness({
@@ -45,10 +56,19 @@ const chipHarness = createHarness('Chip');
 const FOCUS_WHEN_ENABLED = ['src/ui/svelte/util/focusWhenEnabled.js'];
 const slotRowHarness = createHarness(
   'SlotRow',
-  [component('SlotTile'), component('ChoiceOptionList'), component('Medallion'), component('Kicker')],
+  [
+    component('SlotTile'),
+    component('ChoiceOptionList'),
+    component('Medallion'),
+    component('Kicker'),
+  ],
   FOCUS_WHEN_ENABLED
 );
-const choiceListHarness = createHarness('ChoiceOptionList', [component('Medallion'), component('Kicker')], FOCUS_WHEN_ENABLED);
+const choiceListHarness = createHarness(
+  'ChoiceOptionList',
+  [component('Medallion'), component('Kicker')],
+  FOCUS_WHEN_ENABLED
+);
 const essenceHarness = createHarness('EssencePool', [
   component('FillBar'),
   component('Meter'),
@@ -127,27 +147,50 @@ describe('run primitives mounted behavior', () => {
 
   it('opts out of the shared cut without coercing unknown row outcomes or losing recorded fields', async () => {
     yieldHarness.remount();
-    const props = { roll: 12, entries: [
-      { id: 'known', name: 'Known', chance: 90, qty: 0, rawRoll: 12, cleared: true },
-      { id: 'unknown', name: 'Unknown', chance: null, qty: null, rawRoll: 94, cleared: null },
-    ], labels: { evidence: (entry) => `Raw ${entry.rawRoll}`, quantity: (entry) => entry.qty ?? 'Not recorded' } };
+    const props = {
+      roll: 12,
+      entries: [
+        { id: 'known', name: 'Known', chance: 90, qty: 0, rawRoll: 12, cleared: true },
+        { id: 'unknown', name: 'Unknown', chance: null, qty: null, rawRoll: 94, cleared: null },
+      ],
+      labels: {
+        evidence: (entry) => `Raw ${entry.rawRoll}`,
+        quantity: (entry) => entry.qty ?? 'Not recorded',
+      },
+    };
     const target = await yieldHarness.mount({ ...props, rollModel: 'perRow' });
     assert.ok(!target.querySelector('[data-yield-cut]'));
     assert.match(target.querySelector('[data-yield-entry="known"]').textContent, /Raw 12.*0/);
-    assert.match(target.querySelector('[data-yield-entry="unknown"]').textContent, /Raw 94.*Not recorded/);
-    assert.equal(target.querySelector('[data-yield-entry="unknown"]').classList.contains('is-missed'), false);
+    assert.match(
+      target.querySelector('[data-yield-entry="unknown"]').textContent,
+      /Raw 94.*Not recorded/
+    );
+    assert.equal(
+      target.querySelector('[data-yield-entry="unknown"]').classList.contains('is-missed'),
+      false
+    );
     await yieldHarness.setProps({ ...props, rollModel: 'unknown' });
     assert.ok(!target.querySelector('[data-yield-cut]'));
     await yieldHarness.setProps({ ...props, rollModel: 'shared' });
     assert.equal(target.querySelector('[data-yield-shared-roll]').textContent.trim(), '12');
     assert.ok(!target.querySelector('[data-yield-cut]'));
-    await yieldHarness.setProps({ ...props, entries: props.entries.map((entry) => ({ ...entry, cleared: true })), rollModel: 'shared' });
+    await yieldHarness.setProps({
+      ...props,
+      entries: props.entries.map((entry) => ({ ...entry, cleared: true })),
+      rollModel: 'shared',
+    });
     assert.equal(target.querySelectorAll('[data-yield-cut]').length, 1);
   });
 
   it('keeps the default pager face and opts into compact without changing its named controls', async () => {
-    const props = { totalCount: 12, pageSize: 4, pageSizeOptions: [4, 6, 12], persistent: true,
-      ariaLabel: 'Finished runs', navLabel: 'Finished pages' };
+    const props = {
+      totalCount: 12,
+      pageSize: 4,
+      pageSizeOptions: [4, 6, 12],
+      persistent: true,
+      ariaLabel: 'Finished runs',
+      navLabel: 'Finished pages',
+    };
     const target = await pagerHarness.mount(props);
     assert.ok(!target.querySelector('[data-pagination-compact], .manager-pagination-hidden'));
     const page = target.querySelector('[data-pagination-page]').textContent;
@@ -165,15 +208,29 @@ describe('run primitives mounted behavior', () => {
   it('draws the pager default copy by key and fills its range and page slots from the counts', async () => {
     const restore = installKeyedI18n({ fillSlots: true });
     try {
-      const { APP_LOCALIZER } = await pagerHarness.loadRawModule('src/ui/svelte/util/appLocalizer.js');
+      const { APP_LOCALIZER } = await pagerHarness.loadRawModule(
+        'src/ui/svelte/util/appLocalizer.js'
+      );
       const context = new Map([[APP_LOCALIZER, (key) => game.i18n.localize(key)]]);
       const target = await pagerHarness.mount(
-        { totalCount: 14, pageSize: 4, pageSizeOptions: [4, 6, 14], pageIndex: 2, persistent: true },
+        {
+          totalCount: 14,
+          pageSize: 4,
+          pageSizeOptions: [4, 6, 14],
+          pageIndex: 2,
+          persistent: true,
+        },
         { context }
       );
       const copy = (key) => `FABRICATE.Admin.Manager.Pagination.${key}`;
-      assert.equal(target.querySelector('section').getAttribute('aria-label'), rendered(copy('Label')));
-      assert.equal(target.querySelector('nav').getAttribute('aria-label'), rendered(copy('Navigation')));
+      assert.equal(
+        target.querySelector('section').getAttribute('aria-label'),
+        rendered(copy('Label'))
+      );
+      assert.equal(
+        target.querySelector('nav').getAttribute('aria-label'),
+        rendered(copy('Navigation'))
+      );
       assert.equal(
         target.querySelector('[data-pagination-summary]').textContent.trim(),
         rendered(copy('Range'), { first: 9, last: 12, total: 14 })
@@ -182,10 +239,21 @@ describe('run primitives mounted behavior', () => {
         target.querySelector('[data-pagination-page]').textContent.trim(),
         rendered(copy('PageOf'), { page: 3, total: 4 })
       );
-      assert.equal(target.querySelector('[data-pagination-prev]').getAttribute('aria-label'), rendered(copy('Previous')));
-      assert.equal(target.querySelector('[data-pagination-next]').getAttribute('aria-label'), rendered(copy('Next')));
-      const caption = target.querySelector('[data-pagination-size]').getAttribute('aria-labelledby');
-      assert.equal(target.querySelector(`[id="${caption}"]`).textContent.trim(), rendered(copy('PerPage')));
+      assert.equal(
+        target.querySelector('[data-pagination-prev]').getAttribute('aria-label'),
+        rendered(copy('Previous'))
+      );
+      assert.equal(
+        target.querySelector('[data-pagination-next]').getAttribute('aria-label'),
+        rendered(copy('Next'))
+      );
+      const caption = target
+        .querySelector('[data-pagination-size]')
+        .getAttribute('aria-labelledby');
+      assert.equal(
+        target.querySelector(`[id="${caption}"]`).textContent.trim(),
+        rendered(copy('PerPage'))
+      );
       pagerHarness.remount();
     } finally {
       restore();
@@ -234,16 +302,22 @@ describe('run primitives mounted behavior', () => {
 
     const target = await runActionHarness.mount(common);
     assert.deepEqual(
-      [...target.querySelectorAll('[data-run-action-bar] > [data-run-action], [data-run-action-bar] > [data-run-completion]')].map(
-        (control) => control.getAttribute('data-run-action') || 'completion'
-      ),
+      [
+        ...target.querySelectorAll(
+          '[data-run-action-bar] > [data-run-action], [data-run-action-bar] > [data-run-completion]'
+        ),
+      ].map((control) => control.getAttribute('data-run-action') || 'completion'),
       ['cancel-arm', 'pause', 'completion', 'primary'],
       'the four action families keep their fixed order'
     );
     const completionRow = target.querySelector('[data-run-completion]');
-    assert.equal(completionRow.querySelector(':scope > .fab-kicker').textContent, common.completion.label);
     assert.equal(
-      completionRow.querySelectorAll(':scope > :not(.fab-kicker):not([data-run-completion-switch])').length,
+      completionRow.querySelector(':scope > .fab-kicker').textContent,
+      common.completion.label
+    );
+    assert.equal(
+      completionRow.querySelectorAll(':scope > :not(.fab-kicker):not([data-run-completion-switch])')
+        .length,
       0,
       'the completion holds only the shared kicker and the switch'
     );
@@ -272,14 +346,29 @@ describe('run primitives mounted behavior', () => {
     assert.ok(!cancelArm.hasAttribute('title'), 'the cancel’s name is its tooltip');
     cancelArm.click();
     await flushRender();
-    assert.ok(target.querySelector('[data-run-cancel-decision]'), 'cancel decision appears in the bar');
-    assert.ok(!target.querySelector('[data-run-action="primary"]'), 'primary withdraws while cancel is armed');
-    assert.ok(!target.querySelector('[data-run-action="pause"]'), 'pause withdraws while cancel is armed');
-    assert.ok(!target.querySelector('[data-run-completion]'), 'completion switch withdraws while armed');
+    assert.ok(
+      target.querySelector('[data-run-cancel-decision]'),
+      'cancel decision appears in the bar'
+    );
+    assert.ok(
+      !target.querySelector('[data-run-action="primary"]'),
+      'primary withdraws while cancel is armed'
+    );
+    assert.ok(
+      !target.querySelector('[data-run-action="pause"]'),
+      'pause withdraws while cancel is armed'
+    );
+    assert.ok(
+      !target.querySelector('[data-run-completion]'),
+      'completion switch withdraws while armed'
+    );
 
     target.querySelector('[data-run-action="cancel-keep"]').click();
     await flushRender();
-    assert.ok(target.querySelector('[data-run-action="primary"]'), 'keeping restores sibling actions');
+    assert.ok(
+      target.querySelector('[data-run-action="primary"]'),
+      'keeping restores sibling actions'
+    );
 
     target.querySelector('[data-run-action="cancel-arm"]').click();
     await flushRender();
@@ -319,7 +408,11 @@ describe('run primitives mounted behavior', () => {
     const waiting = await runActionHarness.mount({
       ...common,
       pause: { ...common.pause, enabled: false, reason: 'Nothing is counting down' },
-      primary: { ...common.primary, enabled: false, reason: 'The clock has not reached this stage' },
+      primary: {
+        ...common.primary,
+        enabled: false,
+        reason: 'The clock has not reached this stage',
+      },
     });
     const waitingPrimary = waiting.querySelector('[data-run-action="primary"]');
     assert.equal(waitingPrimary.disabled, true);
@@ -339,14 +432,14 @@ describe('run primitives mounted behavior', () => {
       /height:\s*34px/u,
       /border-radius:\s*9px/u,
     ]);
+    // The library specimen: the controls read from the start of the line and an irreversible
+    // decision, begin or the armed cancel, takes the far right.
+    expectGeometry('RunActionBar', '.fab-run-begin-decision,\n  .fab-run-cancel-decision', [
+      /margin-left:\s*auto/u,
+    ]);
     // An unbounded prompt sentence would size the header as a `flex: 0 1 auto` item and push
     // the Begin/Cancel button off the card's right edge. Taking its own line keeps the buttons
     // — not the prose — in control of the bar's width.
-    expectGeometry(
-      'RunActionBar',
-      '.fab-run-begin-decision,\n  .fab-run-cancel-decision',
-      [/margin-left:\s*auto/u]
-    );
     expectGeometry('RunActionBar', '.fab-run-begin-prompt,\n  .fab-run-cancel-prompt', [
       /flex:\s*1 1 100%/u,
       /border:\s*1px solid var\(--fab-border\)/u,
@@ -388,9 +481,14 @@ describe('run primitives mounted behavior', () => {
     );
 
     const view = target.ownerDocument.defaultView;
-    keep.dispatchEvent(new view.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    keep.dispatchEvent(
+      new view.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
+    );
     await flushRender();
-    assert.ok(!target.querySelector('[data-run-cancel-decision]'), 'Escape disarms the confirmation');
+    assert.ok(
+      !target.querySelector('[data-run-cancel-decision]'),
+      'Escape disarms the confirmation'
+    );
     assert.ok(target.querySelector('[data-run-action="cancel-arm"]'), 'and the row comes back');
   });
 
@@ -451,7 +549,11 @@ describe('run primitives mounted behavior', () => {
 
   it('adds repeated essence needs before evaluating a shared physical allocation', async () => {
     const target = await essenceHarness.mount({
-      thresholds: [2, 2].map((amount) => ({ essence: 'fire', amount, sources: [{ id: 'ember', label: 'Ember' }] })),
+      thresholds: [2, 2].map((amount) => ({
+        essence: 'fire',
+        amount,
+        sources: [{ id: 'ember', label: 'Ember' }],
+      })),
       allocation: { ember: 1 },
       yield: () => 2,
       spare: () => 1,
@@ -499,15 +601,34 @@ describe('run primitives mounted behavior', () => {
   });
 
   it('uses canonical list line-height across bordered, bare and icon-only chip siblings', async () => {
-    for (const props of [{ tone: 'positive' }, { tone: 'danger' }, { emphasis: 'bare' }, { iconOnly: true, 'aria-label': 'Blocked' }]) {
+    for (const props of [
+      { tone: 'positive' },
+      { tone: 'danger' },
+      { emphasis: 'bare' },
+      { iconOnly: true, 'aria-label': 'Blocked' },
+    ]) {
       chipHarness.remount();
-      const children = props.iconOnly ? undefined : createRawSnippet(() => ({ render: () => '<span>Recorded status</span>' }));
-      const target = await chipHarness.mount({ density: 'list', icon: 'fas fa-check', children, ...props });
+      const children = props.iconOnly
+        ? undefined
+        : createRawSnippet(() => ({ render: () => '<span>Recorded status</span>' }));
+      const target = await chipHarness.mount({
+        density: 'list',
+        icon: 'fas fa-check',
+        children,
+        ...props,
+      });
       assert.ok(target.querySelector('.manager-chip.is-list'));
       if (!props.iconOnly) assert.match(target.textContent, /Recorded status/);
     }
-    expectGeometry('Chip', '.manager-chip.is-list', [/line-height:\s*1\.6/u, /font-size:\s*9px/u, /font-weight:\s*600/u]);
-    expectGeometry('Chip', '.manager-chip.is-icon-only.is-list', [/width:\s*15px/u, /height:\s*15px/u]);
+    expectGeometry('Chip', '.manager-chip.is-list', [
+      /line-height:\s*1\.6/u,
+      /font-size:\s*9px/u,
+      /font-weight:\s*600/u,
+    ]);
+    expectGeometry('Chip', '.manager-chip.is-icon-only.is-list', [
+      /width:\s*15px/u,
+      /height:\s*15px/u,
+    ]);
     chipHarness.remount();
   });
 
@@ -528,7 +649,14 @@ describe('run primitives mounted behavior', () => {
   it('opens one choice below the slot row, chooses spare stock, and locks to images', async () => {
     const choices = [];
     const requirements = [
-      { id: 'fixed', kind: 'fixed', componentId: 'charcoal', label: 'Charcoal', needed: 1, icon: 'fas fa-fire' },
+      {
+        id: 'fixed',
+        kind: 'fixed',
+        componentId: 'charcoal',
+        label: 'Charcoal',
+        needed: 1,
+        icon: 'fas fa-fire',
+      },
       {
         id: 'binder',
         kind: 'choice',
@@ -543,7 +671,7 @@ describe('run primitives mounted behavior', () => {
         ],
       },
     ];
-    const held = (id) => ({ charcoal: 4, resin: 3, glass: 2 }[id] ?? 0);
+    const held = (id) => ({ charcoal: 4, resin: 3, glass: 2 })[id] ?? 0;
     const claimed = (id) => (id === 'glass' ? 2 : 0);
     const target = await slotRowHarness.mount({
       requirements,
@@ -569,15 +697,28 @@ describe('run primitives mounted behavior', () => {
     const short = target.querySelector('[data-choice-id="ash"]');
     assert.equal(short.disabled, false, 'a candidate held short of the need is still offered');
     assert.equal(
-      target.querySelectorAll(':scope [data-choice-options="binder"] [role="radiogroup"] [role="radio"]').length,
+      target.querySelectorAll(
+        ':scope [data-choice-options="binder"] [role="radiogroup"] [role="radio"]'
+      ).length,
       3
     );
     target.querySelector('[data-choice-id="resin"]').click();
     assert.deepEqual(choices, [['binder', 'resin']]);
-    assert.equal(target.querySelectorAll('[data-choice-options]').length, 1, 'only one chooser is rendered');
+    assert.equal(
+      target.querySelectorAll('[data-choice-options]').length,
+      1,
+      'only one chooser is rendered'
+    );
     expectGeometry('SlotTile', '.fab-slot-tile-shell', [/width:\s*56px/u]);
-    expectGeometry('SlotTile', '.fab-slot-tile', [/width:\s*56px/u, /height:\s*56px/u, /border-radius:\s*11px/u]);
-    expectGeometry('ChoiceOptionList', '.fab-choice-option', [/height:\s*44px/u, /border-radius:\s*11px/u]);
+    expectGeometry('SlotTile', '.fab-slot-tile', [
+      /width:\s*56px/u,
+      /height:\s*56px/u,
+      /border-radius:\s*11px/u,
+    ]);
+    expectGeometry('ChoiceOptionList', '.fab-choice-option', [
+      /height:\s*44px/u,
+      /border-radius:\s*11px/u,
+    ]);
     slotRowHarness.remount();
 
     const locked = await slotRowHarness.mount({
@@ -748,7 +889,9 @@ describe('run primitives mounted behavior', () => {
     const target = await mountBinderChoices(chosen);
     const radios = [...target.querySelectorAll('[role="radio"]')];
     const press = (index, key) =>
-      radios[index].dispatchEvent(new globalThis.window.KeyboardEvent('keydown', { key, bubbles: true }));
+      radios[index].dispatchEvent(
+        new globalThis.window.KeyboardEvent('keydown', { key, bubbles: true })
+      );
     const focusedId = () => globalThis.document.activeElement?.dataset?.choiceId;
     press(0, 'ArrowRight');
     assert.deepEqual([chosen.at(-1)[1], focusedId()], ['chalk', 'chalk']);
@@ -771,7 +914,9 @@ describe('run primitives mounted behavior', () => {
 
     const unchosen = await mountBinderChoices([], '');
     assert.deepEqual(
-      [...unchosen.querySelectorAll('[role="radio"]')].map((radio) => radio.getAttribute('tabindex')),
+      [...unchosen.querySelectorAll('[role="radio"]')].map((radio) =>
+        radio.getAttribute('tabindex')
+      ),
       ['0', '-1', '-1', '-1'],
       'with nothing chosen the first offered candidate is the tab stop'
     );
@@ -779,7 +924,9 @@ describe('run primitives mounted behavior', () => {
 
     const chalkChosen = await mountBinderChoices([], 'chalk');
     assert.deepEqual(
-      [...chalkChosen.querySelectorAll('[role="radio"]')].map((radio) => radio.getAttribute('tabindex')),
+      [...chalkChosen.querySelectorAll('[role="radio"]')].map((radio) =>
+        radio.getAttribute('tabindex')
+      ),
       ['-1', '0', '-1', '-1'],
       'the checked candidate is the tab stop'
     );
@@ -804,7 +951,8 @@ describe('run primitives mounted behavior', () => {
       onChoose: (...args) => {
         chosen.push(args);
       },
-      candidateReading: ({ held, claimed, spare, needed }) => `${held}/${claimed}/${spare}/${needed}`,
+      candidateReading: ({ held, claimed, spare, needed }) =>
+        `${held}/${claimed}/${spare}/${needed}`,
     });
   }
 
@@ -816,7 +964,10 @@ describe('run primitives mounted behavior', () => {
       [true, false, false, true],
       'two spare of three needed is locked; one spare of one needed is offered; a refusal locks'
     );
-    assert.equal(target.querySelector(`[id="${full.getAttribute('aria-describedby')}"]`).textContent, '3/1/2/3');
+    assert.equal(
+      target.querySelector(`[id="${full.getAttribute('aria-describedby')}"]`).textContent,
+      '3/1/2/3'
+    );
     assert.deepEqual(
       [full, spare, exact, refused].map((radio) => radio.getAttribute('tabindex')),
       ['-1', '0', '-1', '-1'],
@@ -824,7 +975,11 @@ describe('run primitives mounted behavior', () => {
     );
     assert.ok(!exact.classList.contains('is-short'), 'held exactly the need is met');
     assert.ok(!exact.hasAttribute('aria-describedby'));
-    assert.equal(exact.getAttribute('title'), 'kept for the forge', "the caller's reason is the title");
+    assert.equal(
+      exact.getAttribute('title'),
+      'kept for the forge',
+      "the caller's reason is the title"
+    );
     assert.ok(!spare.hasAttribute('title'));
     choiceListHarness.remount();
   });
@@ -834,9 +989,15 @@ describe('run primitives mounted behavior', () => {
     const target = await mountFluxChoices(chosen);
     const [, spare, exact] = target.querySelectorAll('[role="radio"]');
     const press = (radio, key) =>
-      radio.dispatchEvent(new globalThis.window.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+      radio.dispatchEvent(
+        new globalThis.window.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })
+      );
     assert.equal(press(spare, 'ArrowUp'), false, 'an arrow is consumed');
-    assert.deepEqual(chosen.at(-1), ['flux', 'exact', { via: 'arrow' }], 'ArrowUp wraps to the last offered');
+    assert.deepEqual(
+      chosen.at(-1),
+      ['flux', 'exact', { via: 'arrow' }],
+      'ArrowUp wraps to the last offered'
+    );
     assert.equal(press(exact, 'Enter'), false, 'Enter is consumed');
     assert.deepEqual(chosen.at(-1), ['flux', 'exact'], 'activation carries no arrow origin');
     exact.click();
@@ -861,7 +1022,9 @@ describe('run primitives mounted behavior', () => {
       claimed: (id) => stock[id][1],
       candidateReading: ({ held, needed }) => `${held} held · needs ${needed}`,
     });
-    const styles = [...globalThis.document.head.querySelectorAll('style')].map((node) => node.textContent);
+    const styles = [...globalThis.document.head.querySelectorAll('style')].map(
+      (node) => node.textContent
+    );
     const browser = await chromium.launch();
     try {
       const page = await browser.newPage();
@@ -872,13 +1035,16 @@ describe('run primitives mounted behavior', () => {
         <div data-rail style="width:200px">${target.innerHTML}</div>
         <span data-probe style="color:var(--fab-text-disabled)"></span></div></body></html>`);
       const measured = await page.evaluate(() => {
-        const part = (id, selector) => document.querySelector(`[data-choice-id="${id}"] ${selector}`);
+        const part = (id, selector) =>
+          document.querySelector(`[data-choice-id="${id}"] ${selector}`);
         const name = part('long', '.fab-choice-option-name');
         const style = (element) => getComputedStyle(element);
         const right = (selector) => document.querySelector(selector).getBoundingClientRect().right;
         return {
           // Against the width the caller gives, not the list, which could grow with its content.
-          overflow: Math.max(right('[data-choice-id="long"]'), right('.fab-choice-option-list')) - right('[data-rail]'),
+          overflow:
+            Math.max(right('[data-choice-id="long"]'), right('.fab-choice-option-list')) -
+            right('[data-rail]'),
           truncated: name.scrollWidth > name.clientWidth,
           textOverflow: style(name).textOverflow,
           disabledInk: style(document.querySelector('[data-probe]')).color,
@@ -893,11 +1059,22 @@ describe('run primitives mounted behavior', () => {
           ].map((element) => style(element).opacity),
         };
       });
-      assert.ok(measured.overflow <= 0, `the long candidate stays inside its rail (${measured.overflow}px over)`);
+      assert.ok(
+        measured.overflow <= 0,
+        `the long candidate stays inside its rail (${measured.overflow}px over)`
+      );
       assert.ok(measured.truncated, 'the long name is cut');
       assert.equal(measured.textOverflow, 'ellipsis');
-      assert.deepEqual(measured.locked, [measured.disabledInk, measured.disabledInk], 'name and glyph');
-      assert.deepEqual(measured.short, ['1', '0.6', '0.6', '1'], 'the short reading keeps full opacity');
+      assert.deepEqual(
+        measured.locked,
+        [measured.disabledInk, measured.disabledInk],
+        'name and glyph'
+      );
+      assert.deepEqual(
+        measured.short,
+        ['1', '0.6', '0.6', '1'],
+        'the short reading keeps full opacity'
+      );
     } finally {
       await browser.close();
       choiceListHarness.remount();
@@ -941,8 +1118,15 @@ describe('run primitives mounted behavior', () => {
       incrementLabel: (source) => `Use one more ${source.label}`,
     });
 
-    assert.equal(target.querySelectorAll('[data-essence-source="duskglass"]').length, 1, 'shared carrier renders once');
-    assert.equal(target.querySelector('[data-essence-total="radiant"]').textContent.trim(), '4 / 4');
+    assert.equal(
+      target.querySelectorAll('[data-essence-source="duskglass"]').length,
+      1,
+      'shared carrier renders once'
+    );
+    assert.equal(
+      target.querySelector('[data-essence-total="radiant"]').textContent.trim(),
+      '4 / 4'
+    );
     assert.equal(target.querySelector('[data-essence-total="shadow"]').textContent.trim(), '4 / 3');
     assert.equal(
       target
@@ -957,16 +1141,24 @@ describe('run primitives mounted behavior', () => {
     assert.ok(head.id, 'the drawn essence name carries an id');
     assert.equal(radiantMeter.getAttribute('aria-labelledby'), head.id, 'and names the meter');
     assert.ok(!radiantMeter.querySelector('.fab-meter-hidden'), 'no second copy of the name');
-    assert.equal(radiantMeter.getAttribute('aria-valuetext'), '4 of 4', 'the caller words the reading');
+    assert.equal(
+      radiantMeter.getAttribute('aria-valuetext'),
+      '4 of 4',
+      'the caller words the reading'
+    );
     const overshoot = target.querySelector('.fab-essence-overshoots');
     assert.match(overshoot.textContent, /shadow channelled is 1 over/u);
     assert.ok(
       target.querySelector('[data-essence-sources]').compareDocumentPosition(overshoot) & 4,
       'overshoot follows the source list'
     );
-    const increment = target.querySelector(':scope [data-essence-source="duskglass"] [data-stepper-increment]');
+    const increment = target.querySelector(
+      ':scope [data-essence-source="duskglass"] [data-stepper-increment]'
+    );
     assert.equal(increment.disabled, true, 'all pools met disables further allocation');
-    const decrement = target.querySelector(':scope [data-essence-source="duskglass"] [data-stepper-decrement]');
+    const decrement = target.querySelector(
+      ':scope [data-essence-source="duskglass"] [data-stepper-decrement]'
+    );
     decrement.click();
     await flushRender();
     assert.deepEqual(steps, [['duskglass', -1]], 'one physical allocation is stepped once');
@@ -975,7 +1167,10 @@ describe('run primitives mounted behavior', () => {
       '2 / 4',
       'the bindable allocation updates before the callback returns control'
     );
-    expectGeometry('EssencePool', '.fab-essence-pool', [/border-radius:\s*9px/u, /padding:\s*var\(--fab-space-3\)/u]);
+    expectGeometry('EssencePool', '.fab-essence-pool', [
+      /border-radius:\s*9px/u,
+      /padding:\s*var\(--fab-space-3\)/u,
+    ]);
   });
 
   // Crafting's adapter opts into `capAtHeld`; the Journal keeps the freeze-when-met cap.
@@ -987,7 +1182,14 @@ describe('run primitives mounted behavior', () => {
           essence: 'fire',
           amount: 2,
           props: { 'data-meter': 'fire' },
-          sources: [{ id: 'ember', label: 'Ember', props: { 'data-carrier': 'ember' }, inputProps: { 'data-allocation': 'ember' } }],
+          sources: [
+            {
+              id: 'ember',
+              label: 'Ember',
+              props: { 'data-carrier': 'ember' },
+              inputProps: { 'data-allocation': 'ember' },
+            },
+          ],
         },
       ],
       allocation: { ember: 1 },
@@ -1002,7 +1204,9 @@ describe('run primitives mounted behavior', () => {
     });
     const capped = await essenceHarness.mount(props(true));
     assert.equal(capped.querySelector('[data-meter="fire"]').dataset.essenceThreshold, 'fire');
-    const input = capped.querySelector(':scope [data-carrier="ember"][data-essence-source="ember"] [data-allocation="ember"]');
+    const input = capped.querySelector(
+      ':scope [data-carrier="ember"][data-essence-source="ember"] [data-allocation="ember"]'
+    );
     assert.equal(input.getAttribute('max'), '3', 'a met pool still steps up to the held count');
     capped.querySelector('[aria-label="More ember"]').click();
     await flushRender();
@@ -1010,14 +1214,22 @@ describe('run primitives mounted behavior', () => {
     essenceHarness.remount();
 
     const journal = await essenceHarness.mount(props(false));
-    assert.equal(journal.querySelector('[data-allocation="ember"]').getAttribute('max'), '1', 'met freezes it');
+    assert.equal(
+      journal.querySelector('[data-allocation="ember"]').getAttribute('max'),
+      '1',
+      'met freezes it'
+    );
     essenceHarness.remount();
   });
 
   it('caps an unmet pool at the held count, not at allocation plus spare', async () => {
     const target = await essenceHarness.mount({
       thresholds: [
-        { essence: 'fire', amount: 10, sources: [{ id: 'ember', label: 'Ember', inputProps: { 'data-allocation': 'ember' } }] },
+        {
+          essence: 'fire',
+          amount: 10,
+          sources: [{ id: 'ember', label: 'Ember', inputProps: { 'data-allocation': 'ember' } }],
+        },
       ],
       allocation: { ember: 1 },
       yield: () => 1,
@@ -1038,13 +1250,19 @@ describe('run primitives mounted behavior', () => {
       allocation: { ember: 3 },
       yield: () => 0.1,
     });
-    assert.equal(target.querySelector('[data-essence-total="fire"]').textContent.trim(), '0.3 / 0.3');
+    assert.equal(
+      target.querySelector('[data-essence-total="fire"]').textContent.trim(),
+      '0.3 / 0.3'
+    );
     assert.ok(target.querySelector('[data-essence-total="fire"]').classList.contains('is-met'));
     essenceHarness.remount();
   });
 
   it('renders progress separately from a five-number viewed-stage window', async () => {
-    const stages = Array.from({ length: 8 }, (_, index) => ({ id: `s${index + 1}`, name: `Stage ${index + 1}` }));
+    const stages = Array.from({ length: 8 }, (_, index) => ({
+      id: `s${index + 1}`,
+      name: `Stage ${index + 1}`,
+    }));
     const viewed = [];
     const progress = await progressHarness.mount({
       stages,
@@ -1054,10 +1272,16 @@ describe('run primitives mounted behavior', () => {
       label: 'Progress',
     });
     assert.equal(progress.querySelectorAll('[data-stage-bars-stage]').length, 8);
-    assert.equal(progress.querySelector('[data-run-progress-blocker]').textContent, 'Materials needed');
+    assert.equal(
+      progress.querySelector('[data-run-progress-blocker]').textContent,
+      'Materials needed'
+    );
     const group = progress.querySelector('[role="group"]');
     const label = progress.querySelector(`[id="${group.getAttribute('aria-labelledby')}"]`);
-    assert.ok(label?.parentElement?.classList.contains('fab-run-progress-heading'), 'the group is named by the heading');
+    assert.ok(
+      label?.parentElement?.classList.contains('fab-run-progress-heading'),
+      'the group is named by the heading'
+    );
     assert.deepEqual(
       [...label.children].map((child) => child.classList[0]),
       ['fab-kicker'],
@@ -1065,15 +1289,20 @@ describe('run primitives mounted behavior', () => {
     );
     assert.equal(label.textContent, 'Progress');
     assert.equal(
-      [...label.parentElement.querySelectorAll(':scope > :not(.fab-kicker):not([data-run-progress-blocker])')].filter(
-        (child) => child !== label
-      ).length,
+      [
+        ...label.parentElement.querySelectorAll(
+          ':scope > :not(.fab-kicker):not([data-run-progress-blocker])'
+        ),
+      ].filter((child) => child !== label).length,
       0,
       'the heading holds only the kicker wrapper and the blocker'
     );
     assert.ok(!group.hasAttribute('aria-label'), 'exactly one naming route');
     assert.ok(!group.querySelector('.fab-stage-bars-caption'), 'the run heading draws no captions');
-    expectGeometry('StageBars', '.fab-stage-bars-track', [/height:\s*6px/u, /border-radius:\s*999px/u]);
+    expectGeometry('StageBars', '.fab-stage-bars-track', [
+      /height:\s*6px/u,
+      /border-radius:\s*999px/u,
+    ]);
 
     const nav = await stageNavHarness.mount({
       stages,
@@ -1090,8 +1319,14 @@ describe('run primitives mounted behavior', () => {
       returnLabel: (current) => `Back to stage ${current + 1}`,
     });
     assert.equal(nav.querySelectorAll('[data-stage-nav-index]').length, 5);
-    assert.equal(nav.querySelector('[aria-pressed="true"]').getAttribute('data-stage-nav-index'), '2');
-    assert.equal(nav.querySelector('[data-stage-nav-index="3"]').getAttribute('data-current'), 'true');
+    assert.equal(
+      nav.querySelector('[aria-pressed="true"]').getAttribute('data-stage-nav-index'),
+      '2'
+    );
+    assert.equal(
+      nav.querySelector('[data-stage-nav-index="3"]').getAttribute('data-current'),
+      'true'
+    );
     nav.querySelector('[data-stage-nav-index="4"]').click();
     nav.querySelector('[data-stage-nav-return]').click();
     assert.deepEqual(viewed, [4, 3]);
@@ -1121,7 +1356,10 @@ describe('run primitives mounted behavior', () => {
     assert.ok(card.querySelector('.fab-stage-card-heading'), 'headings remain on by default');
     assert.ok(!card.querySelector('button'), 'a future stage is inert');
     expectGeometry('StageCard', '.fab-stage-card', [/border-radius:\s*9px/u]);
-    expectGeometry('StageCard', '.fab-stage-card.is-inactive', [/background:\s*transparent/u, /border:\s*1px dashed/u]);
+    expectGeometry('StageCard', '.fab-stage-card.is-inactive', [
+      /background:\s*transparent/u,
+      /border:\s*1px dashed/u,
+    ]);
 
     stageCardHarness.remount();
     const headingless = await stageCardHarness.mount({
@@ -1130,12 +1368,18 @@ describe('run primitives mounted behavior', () => {
       state: 'current',
       showHeading: false,
     });
-    assert.ok(!headingless.querySelector('.fab-stage-card-heading'), 'a single-stage caller can suppress redundant numbering');
+    assert.ok(
+      !headingless.querySelector('.fab-stage-card-heading'),
+      'a single-stage caller can suppress redundant numbering'
+    );
   });
 
   it('keeps explicitly unrecorded outcomes neutral instead of applying the default comparison', async () => {
-    const target = await yieldHarness.mount({ entries: [{ id: 'unknown', name: 'Unknown', chance: 100, cleared: null }], roll: 1,
-      labels: { threshold: () => 'Not recorded' } });
+    const target = await yieldHarness.mount({
+      entries: [{ id: 'unknown', name: 'Unknown', chance: 100, cleared: null }],
+      roll: 1,
+      labels: { threshold: () => 'Not recorded' },
+    });
     assert.ok(!target.querySelector('.is-cleared, .is-missed, [data-yield-cut]'));
     assert.match(target.textContent, /Not recorded/);
     yieldHarness.remount();
@@ -1143,17 +1387,32 @@ describe('run primitives mounted behavior', () => {
 
   it('renders dense stage result identity, artwork, zero and unknown quantity without chip labels', async () => {
     stageCardHarness.remount();
-    const name = 'A very long recorded component name with several words and an unbrokenSuffix'.repeat(2);
+    const name =
+      'A very long recorded component name with several words and an unbrokenSuffix'.repeat(2);
     const target = await stageCardHarness.mount({
-      io: [{ kind: 'produced', label: 'Produced', items: [
-        { id: 'actual', name, img: 'icons/commodities/metal/ingot-stamped-steel.webp', quantityText: '×0' },
-        { id: 'unknown', name: 'Unknown material', quantityText: 'Not recorded' },
-      ] }],
+      io: [
+        {
+          kind: 'produced',
+          label: 'Produced',
+          items: [
+            {
+              id: 'actual',
+              name,
+              img: 'icons/commodities/metal/ingot-stamped-steel.webp',
+              quantityText: '×0',
+            },
+            { id: 'unknown', name: 'Unknown material', quantityText: 'Not recorded' },
+          ],
+        },
+      ],
     });
     const rows = [...target.querySelectorAll('[data-list-row="dense"]')];
     assert.equal(rows.length, 2);
     assert.equal(rows[0].querySelector('.fabricate-list-row-name').textContent, name);
-    assert.equal(rows[0].querySelector('img').getAttribute('src'), 'icons/commodities/metal/ingot-stamped-steel.webp');
+    assert.equal(
+      rows[0].querySelector('img').getAttribute('src'),
+      'icons/commodities/metal/ingot-stamped-steel.webp'
+    );
     assert.equal(rows[0].querySelector('[data-medallion]').style.width, '22px');
     assert.equal(rows[0].querySelector('.fabricate-list-row-quantity').textContent, '×0');
     assert.ok(rows[1].querySelector('[data-medallion="glyph"]'));
@@ -1164,12 +1423,27 @@ describe('run primitives mounted behavior', () => {
 
   it('sorts the d100 scale commonest first and inserts exactly one roll cut', async () => {
     const entries = [
-      { id: 'rare', name: 'Skyfall Shard', icon: 'fas fa-star', tint: 'lavender', qty: 1, chance: 5 },
-      { id: 'sure', name: 'Greyfell Scree', icon: 'fas fa-hammer', tint: 'slate', qty: 3, chance: 100 },
+      {
+        id: 'rare',
+        name: 'Skyfall Shard',
+        icon: 'fas fa-star',
+        tint: 'lavender',
+        qty: 1,
+        chance: 5,
+      },
+      {
+        id: 'sure',
+        name: 'Greyfell Scree',
+        icon: 'fas fa-hammer',
+        tint: 'slate',
+        qty: 3,
+        chance: 100,
+      },
       { id: 'mid', name: 'Iron Nodule', icon: 'fas fa-hammer', tint: 'mist', qty: 2, chance: 70 },
     ];
     const labels = {
-      threshold: (entry) => (entry.chance >= 100 ? 'always comes back' : `comes back on ${entry.chance} or less`),
+      threshold: (entry) =>
+        entry.chance >= 100 ? 'always comes back' : `comes back on ${entry.chance} or less`,
       cleared: () => 'came back',
       missed: (entry) => `needed ${entry.chance} or less`,
       chance: (entry) => `${entry.chance}%`,
@@ -1181,7 +1455,9 @@ describe('run primitives mounted behavior', () => {
     };
     const target = await yieldHarness.mount({ entries, roll: 41, labels });
     assert.deepEqual(
-      [...target.querySelectorAll('[data-yield-entry]')].map((row) => row.getAttribute('data-yield-entry')),
+      [...target.querySelectorAll('[data-yield-entry]')].map((row) =>
+        row.getAttribute('data-yield-entry')
+      ),
       ['sure', 'mid', 'rare']
     );
     assert.equal(target.querySelectorAll('[data-yield-cut]').length, 1);
@@ -1193,15 +1469,23 @@ describe('run primitives mounted behavior', () => {
     assert.match(top.querySelector('[data-yield-cut]').textContent, /over every chance/u);
     yieldHarness.remount();
     const bottom = await yieldHarness.mount({ entries, roll: 1, labels });
-    assert.match(bottom.querySelector('[data-yield-cut]').textContent, /every find on the scale cleared it/u);
+    assert.match(
+      bottom.querySelector('[data-yield-cut]').textContent,
+      /every find on the scale cleared it/u
+    );
     yieldHarness.remount();
 
     // An authored-rank caller keeps entry order and never cuts, even given a roll.
     const authored = await yieldHarness.mount({ entries, roll: 41, labels, order: 'authored' });
-    const ids = [...authored.querySelectorAll('[data-yield-entry]')].map((row) => row.getAttribute('data-yield-entry'));
+    const ids = [...authored.querySelectorAll('[data-yield-entry]')].map((row) =>
+      row.getAttribute('data-yield-entry')
+    );
     assert.deepEqual(ids, ['rare', 'sure', 'mid'], 'entry order, not chance order');
     assert.ok(!authored.querySelector('[data-yield-cut]'), 'no cut through an unsorted scale');
-    assert.equal(authored.querySelector('[data-yield-shared-roll]').textContent.trim(), 'Rolled 41');
+    assert.equal(
+      authored.querySelector('[data-yield-shared-roll]').textContent.trim(),
+      'Rolled 41'
+    );
     assert.ok(authored.querySelector('[data-yield-entry="rare"]').classList.contains('is-missed'));
     assert.ok(authored.querySelector('[data-yield-entry="mid"]').classList.contains('is-cleared'));
   });
@@ -1215,12 +1499,22 @@ describe('run primitives mounted behavior', () => {
       emptyTierText: 'nothing — the trail goes cold',
     });
     assert.equal(target.querySelectorAll('[data-outcome-tier]').length, 2);
-    assert.equal(target.querySelector('[data-outcome-tier].is-failure').textContent.includes('Barren'), true);
+    assert.equal(
+      target.querySelector('[data-outcome-tier].is-failure').textContent.includes('Barren'),
+      true
+    );
     assert.match(target.querySelector('[data-outcome-empty]').textContent, /trail goes cold/u);
     assert.equal(target.querySelectorAll('button, input, select').length, 0);
-    assert.equal(target.querySelectorAll('[data-outcome-yield]').length, 1, 'empty tier never gains a result');
+    assert.equal(
+      target.querySelectorAll('[data-outcome-yield]').length,
+      1,
+      'empty tier never gains a result'
+    );
     assert.equal(target.querySelector('.fab-outcome-yield-quantity').textContent, '×4');
-    expectGeometry('OutcomeLadder', '.fab-outcome-tier', [/border-radius:\s*9px/u, /background:\s*var\(--fab-bg-2\)/u]);
+    expectGeometry('OutcomeLadder', '.fab-outcome-tier', [
+      /border-radius:\s*9px/u,
+      /background:\s*var\(--fab-bg-2\)/u,
+    ]);
   });
 
   it('draws no primary for a null primary, with and without begin', async () => {
@@ -1237,13 +1531,30 @@ describe('run primitives mounted behavior', () => {
   });
 
   it('draws neither pause nor resume for a null pause, whatever the run says, and keeps begin and completion', async () => {
-    const completion = { label: 'Complete', value: 'manual', options: [{ value: 'manual', label: 'By hand' }] };
+    const completion = {
+      label: 'Complete',
+      value: 'manual',
+      options: [{ value: 'manual', label: 'By hand' }],
+    };
     const begin = { enabled: true, label: 'Start step 2' };
-    for (const run of [{ id: 'run-1', paused: true }, { id: 'run-1', pauseState: { reason: 'gm' } }, { id: 'run-1' }]) {
+    for (const run of [
+      { id: 'run-1', paused: true },
+      { id: 'run-1', pauseState: { reason: 'gm' } },
+      { id: 'run-1' },
+    ]) {
       const target = await runActionHarness.mount({
-        run, runLabel: 'Forge a Longsword', pause: null, resume: { label: 'Resume' }, primary: null, begin, completion,
+        run,
+        runLabel: 'Forge a Longsword',
+        pause: null,
+        resume: { label: 'Resume' },
+        primary: null,
+        begin,
+        completion,
       });
-      assert.ok(!target.querySelector('[data-run-action="pause"], [data-run-action="resume"]'), JSON.stringify(run));
+      assert.ok(
+        !target.querySelector('[data-run-action="pause"], [data-run-action="resume"]'),
+        JSON.stringify(run)
+      );
       assert.ok(target.querySelector('[data-run-completion]'), 'the completion switch stays');
       assert.ok(target.querySelector('[data-run-action="begin"]'), 'begin stays');
       runActionHarness.remount();
@@ -1251,10 +1562,21 @@ describe('run primitives mounted behavior', () => {
   });
 
   it('draws neither the cancel nor its armed decision for a null cancel, and keeps begin and completion', async () => {
-    const completion = { label: 'Complete', value: 'manual', options: [{ value: 'manual', label: 'By hand' }] };
+    const completion = {
+      label: 'Complete',
+      value: 'manual',
+      options: [{ value: 'manual', label: 'By hand' }],
+    };
     const begin = { enabled: true, label: 'Start step 2' };
-    const bar = { run: { id: 'run-1' }, runLabel: 'Forge a Longsword', cancel: null, pause: null, primary: null };
-    const actionsOf = (target) => [...target.querySelectorAll('[data-run-action]')].map((control) => control.dataset.runAction);
+    const bar = {
+      run: { id: 'run-1' },
+      runLabel: 'Forge a Longsword',
+      cancel: null,
+      pause: null,
+      primary: null,
+    };
+    const actionsOf = (target) =>
+      [...target.querySelectorAll('[data-run-action]')].map((control) => control.dataset.runAction);
     const empty = await runActionHarness.mount(bar);
     assert.deepEqual(actionsOf(empty), [], 'a resting bar holds nothing');
     assert.ok(empty.querySelector('[data-run-action-bar]'), 'the bar itself is still drawn');
@@ -1266,30 +1588,67 @@ describe('run primitives mounted behavior', () => {
   });
 
   it('never arms a null cancel, even when the bar is told it is armed', async () => {
-    const bar = { run: { id: 'run-1' }, runLabel: 'Forge a Longsword', cancel: null, pause: null, primary: null };
+    const bar = {
+      run: { id: 'run-1' },
+      runLabel: 'Forge a Longsword',
+      cancel: null,
+      pause: null,
+      primary: null,
+    };
     const target = await runActionHarness.mount({ ...bar, armed: true });
     assert.ok(target.querySelector('[data-run-action-bar]'), 'the bar is drawn');
-    assert.ok(!target.querySelector('[data-run-cancel-decision], [data-run-cancel-prompt]'), 'no decision');
-    assert.ok(!target.querySelector('[data-run-action^="cancel"]'), 'no cancel control of either kind');
+    assert.ok(
+      !target.querySelector('[data-run-cancel-decision], [data-run-cancel-prompt]'),
+      'no decision'
+    );
+    assert.ok(
+      !target.querySelector('[data-run-action^="cancel"]'),
+      'no cancel control of either kind'
+    );
     runActionHarness.remount();
-    const live = await runActionHarness.mount({ ...bar, cancel: { ariaLabel: 'Cancel', confirmLabel: 'Cancel run', keepLabel: 'Keep it' }, armed: true });
-    assert.ok(live.querySelector('[data-run-cancel-decision]'), 'a cancel that is passed still arms');
+    const live = await runActionHarness.mount({
+      ...bar,
+      cancel: { ariaLabel: 'Cancel', confirmLabel: 'Cancel run', keepLabel: 'Keep it' },
+      armed: true,
+    });
+    assert.ok(
+      live.querySelector('[data-run-cancel-decision]'),
+      'a cancel that is passed still arms'
+    );
     runActionHarness.remount();
   });
 
   it('disarms when the cancel goes away, so it returning does not spring a stale decision', async () => {
     const cancel = { ariaLabel: 'Cancel', confirmLabel: 'Cancel run', keepLabel: 'Keep it' };
-    const bar = { run: { id: 'run-1' }, runLabel: 'Forge a Longsword', cancel, pause: null, primary: null };
+    const bar = {
+      run: { id: 'run-1' },
+      runLabel: 'Forge a Longsword',
+      cancel,
+      pause: null,
+      primary: null,
+    };
     const target = await runActionHarness.mount(bar);
     target.querySelector('[data-run-action="cancel-arm"]').click();
     await runActionHarness.setProps({});
     assert.ok(target.querySelector('[data-run-cancel-decision]'), 'the decision is armed');
     await runActionHarness.setProps({ cancel: null });
-    assert.ok(!target.querySelector('[data-run-cancel-decision]'), 'no decision while there is no cancel');
+    assert.ok(
+      !target.querySelector('[data-run-cancel-decision]'),
+      'no decision while there is no cancel'
+    );
     await runActionHarness.setProps({ cancel });
-    assert.ok(!target.querySelector('[data-run-cancel-decision]'), 'the returning cancel is not armed');
-    assert.ok(target.querySelector('[data-run-action="cancel-arm"]'), 'it is the arm control again');
-    assert.ok(!target.contains(target.ownerDocument.activeElement), 'nothing inside the bar took focus');
+    assert.ok(
+      !target.querySelector('[data-run-cancel-decision]'),
+      'the returning cancel is not armed'
+    );
+    assert.ok(
+      target.querySelector('[data-run-action="cancel-arm"]'),
+      'it is the arm control again'
+    );
+    assert.ok(
+      !target.contains(target.ownerDocument.activeElement),
+      'nothing inside the bar took focus'
+    );
     runActionHarness.remount();
   });
 
@@ -1297,18 +1656,49 @@ describe('run primitives mounted behavior', () => {
     const bar = {
       run: { id: 'run-1' },
       runLabel: 'Forge Iron Rivets',
-      cancel: { ariaLabel: 'Cancel craft', title: 'Cancel craft', prompt: 'Cancel this run?', confirmLabel: 'Cancel run', keepLabel: 'Keep it' },
+      cancel: {
+        ariaLabel: 'Cancel craft',
+        title: 'Cancel craft',
+        prompt: 'Cancel this run?',
+        confirmLabel: 'Cancel run',
+        keepLabel: 'Keep it',
+      },
       pause: { enabled: true, label: 'Pause', reason: '' },
       resume: { disabled: false, label: 'Resume', title: '' },
-      primary: { enabled: true, busy: false, label: 'Roll check', busyLabel: 'Working…', icon: 'fas fa-dice-d20', reason: '' },
+      primary: {
+        enabled: true,
+        busy: false,
+        label: 'Roll check',
+        busyLabel: 'Working…',
+        icon: 'fas fa-dice-d20',
+        reason: '',
+      },
       begin: null,
     };
     const states = {
       ready: bar,
       busy: { ...bar, primary: { ...bar.primary, busy: true } },
-      begin: { ...bar, begin: { enabled: true, label: 'Begin step', busyLabel: 'Working…', icon: 'fas fa-play', prompt: 'Begin now?', reason: '' } },
+      begin: {
+        ...bar,
+        begin: {
+          enabled: true,
+          label: 'Begin step',
+          busyLabel: 'Working…',
+          icon: 'fas fa-play',
+          prompt: 'Begin now?',
+          reason: '',
+        },
+      },
       paused: { ...bar, run: { id: 'run-1', pauseState: { reason: 'gm' } } },
-      waiting: { ...bar, pause: { enabled: false, label: 'Pause', reason: 'Nothing counts down' }, completion: { label: 'Complete', value: 'manual', options: [{ value: 'manual', label: 'By hand' }] } },
+      waiting: {
+        ...bar,
+        pause: { enabled: false, label: 'Pause', reason: 'Nothing counts down' },
+        completion: {
+          label: 'Complete',
+          value: 'manual',
+          options: [{ value: 'manual', label: 'By hand' }],
+        },
+      },
       armed: { ...bar, armed: true },
     };
     const found = {};

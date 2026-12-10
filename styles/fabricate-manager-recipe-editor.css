@@ -120,28 +120,6 @@
   width: 100%;
 }
 
-.fabricate-manager .manager-recipe-req-rows,
-.fabricate-manager .manager-recipe-tool-rows {
-  display: flex;
-  flex-direction: column;
-  gap: var(--fab-space-2);
-  margin: 0 0 var(--fab-space-2);
-  padding: 0;
-  list-style: none;
-}
-
-.fabricate-manager .manager-recipe-req-row,
-.fabricate-manager .manager-recipe-tool-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--fab-space-2);
-  padding: var(--fab-space-2);
-  border: 1px solid var(--fab-border);
-  border-radius: 6px;
-  background: var(--fab-overlay-light-04);
-}
-
 /* ── Recipe editor tab intro + Tools tab ─────────────── */
 
 /* Mode-adaptive tab heading + intro copy, outside any card. */
@@ -175,68 +153,6 @@
   display: flex;
   flex-direction: column;
   gap: var(--fab-space-2);
-}
-
-/* Rebuilt tool row: medallion + identity + subtle ×. */
-.fabricate-manager .manager-recipe-tool-row {
-  display: flex;
-  align-items: center;
-  gap: var(--fab-space-3);
-  padding: var(--fab-space-2) var(--fab-space-3);
-  border: 1px solid var(--fab-border);
-  border-radius: 9px;
-  background: var(--fab-surface-soft);
-}
-
-.fabricate-manager .manager-recipe-tool-medallion {
-  flex: 0 0 auto;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 7px;
-  overflow: hidden;
-  background: var(--fab-bg-3);
-}
-
-.fabricate-manager .manager-recipe-tool-medallion img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.fabricate-manager .manager-recipe-tool-name {
-  flex: 1 1 auto;
-  min-width: 0;
-  font-weight: 600;
-}
-
-/* Subtle × remove — never a loud red trash button. */
-.fabricate-manager .manager-recipe-tool-remove {
-  position: relative;
-  overflow: visible;
-  appearance: none;
-  -webkit-appearance: none;
-  flex: 0 0 auto;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 22px;
-  height: 22px;
-  min-height: 0;
-  padding: 0;
-  border: 0;
-  border-radius: 6px;
-  color: var(--fab-text-subtle);
-  background: transparent;
-  cursor: pointer;
-}
-
-.fabricate-manager .manager-recipe-tool-remove:hover {
-  color: var(--fab-danger-text);
-  background: var(--fab-danger-soft);
 }
 
 /* Global-tools card (multi-step): accent border + accent-soft fill, globe medallion. */
@@ -1175,7 +1091,7 @@
   gap: var(--fab-space-2);
 }
 
-/* The amount slot has one size: the horizontal `Stepper`'s own 102 x 28 (two 22px adjuncts, a 48px input, two 2px gaps, 2px padding and a 1px border each side), so a Rolled row is exactly as tall and as wide as a Fixed one, under every host. */
+/* The amount slot has one size: the horizontal `Stepper`'s own 102 x 28 (two 22px adjuncts, a 48px input, two 2px gaps, 2px padding and a 1px border each side), so a Rolled row is exactly as tall and as wide as a Fixed one, under every host; `formula.fill` alone runs it on to the end of its slot. */
 .fabricate-manager input[data-recipe-option-formula] {
   box-sizing: border-box;
   width: 102px;
@@ -1193,6 +1109,10 @@
 .fabricate-manager input[data-recipe-option-formula][aria-invalid="true"] {
   border-color: var(--fab-danger-border);
   background: var(--fab-danger-soft);
+}
+
+.fabricate-manager .fab-picker-row-amount-formula.is-fill input[data-recipe-option-formula] {
+  width: 100%;
 }
 
 /* The unit right of the amount, in the body face (library `<PickerRow>`'s `.k-unit`). Capped at the presets' width, so a long abbreviation ellipsizes rather than moving the wrap points. */

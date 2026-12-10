@@ -40,7 +40,7 @@
   import StageFutureInputs from './StageFutureInputs.svelte';
   import RunNoticeEvidence from './RunNoticeEvidence.svelte';
   import WorkpieceView from './iterative/WorkpieceView.svelte';
-  import { presentStage } from './historyPresentation.js';
+  import { presentStage, presentStageTools } from './historyPresentation.js';
 
   let { run = null, journal = null, now = 0, services = null } = $props();
 
@@ -260,7 +260,7 @@
       io.push({
         kind: 'tools',
         label: localize('FABRICATE.App.Journal.StepDetails.RequiredTools'),
-        items: tools.map((tool) => ({ ...tool, icon: 'fas fa-hammer' })),
+        items: presentStageTools(tools, localize),
         emptyText: text('NotRecorded'),
       });
     return io;
@@ -357,7 +357,10 @@
     <HistoricalRunDetail {run} {services} {transient} {journal} />
   {:else}
     {#if workpiece}
-      <WorkpieceView {run} runKey={runIdentity} {journal} {services} {now} />
+      {#snippet startInputs(step)}
+        <StepDetails {step} {run} {journal} editable={run?.actions?.setSelection === true} />
+      {/snippet}
+      <WorkpieceView {run} runKey={runIdentity} {journal} {services} {now} {startInputs} />
     {:else if stages.length > 0}
       <section class="journal-detail-stages" data-journal-stages>
         <RunProgress

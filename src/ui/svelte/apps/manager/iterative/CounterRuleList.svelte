@@ -20,6 +20,9 @@
   | `counterNames` | `{ id, label }[]` | `[]` | names a rule's counter that `counterSources` lacks, else its stored id is shown |
   | `joiner` | `'and'` \| `'or'` | unset | with `combineControl={false}`, the localized word drawn above every rule after the first; success rules join with "and" and failure rules with "or" |
   | `adderLabel` | string | the "Rule" copy | overrides the adder button's label; `IterativeStepConfig.svelte` and `ProducedWhenLines.svelte` pass "Condition" as its fallback |
+  | `boxed` | boolean | `false` | each rule is its own bordered row, left-aligned with a quiet cross at the end, no glyph or leading "When", and the `joiner` word leading every row after the first instead of standing above it; `IterativeStepConfig.svelte`'s success and failure rules |
+  | `columns` | boolean | `false` | with `boxed`, the rules lie up to three to a line, none narrower than a rule's whole chain (one on a narrow card), rather than one to a line; the Crafting Action editor's counter rules |
+  | `outcome` | boolean | `false` | the rules decide an outcome, so the source `Select` omits Session number and Previous action; a step's Ends when rules |
   | `leadWord` | boolean | `true` | `false` draws no leading "When" before each rule, for a caller whose own heading already says it (`ProducedWhenLines.svelte`) |
   | `showFaults` | boolean | `true` | `false` hides each rule's mark, for a caller drawing them elsewhere |
   | `emptyText` / `ariaLabel` | strings | `''` | the line under an empty list, and the list's name |
@@ -31,7 +34,8 @@
     action, Active status, then Circumstance. A counter or Session number takes an op and a value;
     Previous action takes a `SetPicker` of actions and has no "is not", because the rule carries
     only `actionIds`; Active status takes an includes / doesn't include `Select` and a `SetPicker`
-    of statuses; Circumstance takes an is / is not `Select` and a `SetPicker` of circumstances.
+    of statuses; Circumstance takes an is / is not `Select` and a `SetPicker` of circumstances. The
+    status and circumstance pickers opt in to `removableTokens`.
   - A rule that does not parse, or names a counter, action, status or circumstance the lists lack,
     draws its mark, which describes its source; a Circumstance rule while circumstances are off
     draws a warning instead, and its source `Select` is not marked invalid.
@@ -81,6 +85,9 @@
     combineControl = true,
     showFaults = true,
     leadWord = true,
+    boxed = false,
+    columns = false,
+    outcome = false,
     joiner = '',
     adderLabel = '',
     emptyText = '',
@@ -113,6 +120,7 @@
         circumstancesOn,
         sourceScope,
         context,
+        outcome,
       },
       text
     );
@@ -145,14 +153,18 @@
     },
   ]);
 
-  const head = (rule) => ({
-    glyph: RULE_GLYPHS[rule.source] ?? 'fas fa-sliders',
-    title: leadWord ? text('FABRICATE.Admin.Manager.Iterative.RuleTitle', 'When') : '',
-    connective: true,
-  });
+  const head = (rule, index) =>
+    boxed
+      ? { glyph: '', title: index > 0 ? joinerWord : '', connective: true }
+      : {
+          glyph: RULE_GLYPHS[rule.source] ?? 'fas fa-sliders',
+          title: leadWord ? text('FABRICATE.Admin.Manager.Iterative.RuleTitle', 'When') : '',
+          connective: true,
+        };
   /** One rule's schema, its `source` step a snippet that knows the row's mark id. */
-  const schemaFor = (rule, source) => ({
-    head,
+  const schemaFor = (rule, source, index) => ({
+    head: (value) => head(value, index),
+    boxed,
     steps: [
       { key: 'source', render: source },
       { key: 'predicate', render: predicateStep },
@@ -171,6 +183,8 @@
 {#snippet sourceStep(rule, change, describedBy = '')}
   <Select
     size="inline"
+    fill={columns}
+    class="manager-iterative-rule-source"
     ariaLabel={text('FABRICATE.Admin.Manager.Iterative.RuleSourceLabel', 'Rule source')}
     value={ruleSourceKey(rule)}
     options={sourceOptions(rule)}
@@ -202,59 +216,76 @@
       emptyLabel={list.empty}
       addLabel={list.add}
       addProps={{ [list.hook]: '' }}
+      removableTokens={Boolean(list.polarity)}
       onChange={(next) => change({ ...rule, [list.ids]: next })}
     />
   {:else}
     <Select
       size="inline"
+      fill={columns}
+      class="manager-iterative-rule-op"
       ariaLabel={text('FABRICATE.Admin.Manager.Iterative.RuleOpLabel', 'Comparison')}
       value={rule.op ?? null}
       options={opOptions}
+      minWidth={140}
       triggerProps={{ 'data-counter-rule-op': '' }}
       onChange={(op) => change({ ...rule, op })}
     />
     {@const names = stepperLabels(
       text('FABRICATE.Admin.Manager.Iterative.RuleValueLabel', 'Rule value')
     )}
-    <Stepper
-      value={rule.value ?? null}
-      ariaLabel={names.ariaLabel}
-      decrementLabel={names.decrementLabel}
-      incrementLabel={names.incrementLabel}
-      inputProps={{ 'data-counter-rule-value': '' }}
-      onChange={(value) => change({ ...rule, value })}
-    />
+    <span class="manager-iterative-rule-value">
+      <Stepper
+        value={rule.value ?? null}
+        ariaLabel={names.ariaLabel}
+        decrementLabel={names.decrementLabel}
+        incrementLabel={names.incrementLabel}
+        inputProps={{ 'data-counter-rule-value': '' }}
+        onChange={(value) => change({ ...rule, value })}
+      />
+    </span>
   {/if}
 {/snippet}
 
-<div class="manager-iterative-rules" bind:this={root} data-counter-rules {...rest}>
+<div
+  class={['manager-iterative-rules', columns && 'has-columns']}
+  bind:this={root}
+  data-counter-rules
+  {...rest}
+>
   {#if combineControl && list.length > 1}
-    <SegmentedControl
-      options={combineChoices}
-      value={combine}
-      ariaLabel={text('FABRICATE.Admin.Manager.Iterative.CombineLabel', 'Rules combine')}
-      optionDataAttr="data-counter-rules-combine"
-      onChange={(next) => emit(arrayOrEmpty(rules), next)}
-    />
+    <div class="manager-iterative-rules-combine">
+      <SegmentedControl
+        options={combineChoices}
+        value={combine}
+        ariaLabel={text('FABRICATE.Admin.Manager.Iterative.CombineLabel', 'Rules combine')}
+        optionDataAttr="data-counter-rules-combine"
+        onChange={(next) => emit(arrayOrEmpty(rules), next)}
+      />
+    </div>
   {/if}
   {#if list.length === 0 && emptyText}
     <p class="manager-iterative-rules-empty" data-counter-rules-empty>{emptyText}</p>
   {/if}
   {#if list.length > 0}
-    <div class="manager-iterative-rules-list" role="list" aria-label={ariaLabel || undefined}>
+    <div
+      class={['manager-iterative-rules-list', columns && 'is-columns']}
+      role="list"
+      aria-label={ariaLabel || undefined}
+    >
       {#each list as rule, index (index)}
         {@const fault = ruleFault(rule, context)}
         {#snippet describedSource(value, change)}
           {@render sourceStep(value, change, showFaults && fault ? faultIdOf(index) : '')}
         {/snippet}
         <div class="manager-iterative-rules-item" role="listitem">
-          {#if joinerWord && index > 0}
+          {#if joinerWord && index > 0 && !boxed}
             <span class="manager-iterative-rules-joiner" data-counter-rules-joiner={joiner}
               >{joinerWord}</span
             >
           {/if}
           <RuleRow
-            schema={schemaFor(rule, describedSource)}
+            schema={schemaFor(rule, describedSource, index)}
             value={rule}
             data-counter-rule={index}
             onChange={(next) => replaceAt(index, next)}
@@ -285,6 +316,60 @@
     display: grid;
     gap: var(--fab-space-2);
     min-width: 0;
+  }
+
+  /* The combine control keeps its own width rather than stretching across the card. */
+  .manager-iterative-rules-combine {
+    justify-self: start;
+    max-width: 100%;
+  }
+
+  /* Three boxed rules to a line, one to a line once the card is narrow. */
+  .manager-iterative-rules.has-columns {
+    container: fabricate-counter-rules / inline-size;
+  }
+
+  .manager-iterative-rules-list.is-columns {
+    /* Up to three to a line, none narrower than a rule's whole chain, so no rule wraps. */
+    grid-template-columns: repeat(
+      auto-fill,
+      minmax(max(23rem, calc((100% - 2 * var(--fab-space-2)) / 3)), 1fr)
+    );
+    align-items: start;
+  }
+
+  @container fabricate-counter-rules (max-width: 34rem) {
+    .manager-iterative-rules-list.is-columns {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  /* In a column the chain shares the box up to the cross, which never wraps onto a line of its own. */
+  .manager-iterative-rules-list.is-columns :global(.fabricate-rule-row-line.is-boxed) {
+    flex-wrap: nowrap;
+  }
+
+  /* The first select keeps room for a counter's whole name rather than clipping it. */
+  .manager-iterative-rules :global(.manager-iterative-rule-source) {
+    min-width: 10rem;
+  }
+
+  /* In a column the source and the comparison share whatever the box has to spare, so the chain
+     fills the card up to the cross; the stepper keeps its own width. */
+  .manager-iterative-rules-list.is-columns :global(.manager-iterative-rule-source),
+  .manager-iterative-rules-list.is-columns :global(.manager-iterative-rule-op) {
+    flex: 1 1 0;
+    width: auto;
+  }
+
+  .manager-iterative-rules-list.is-columns :global(.manager-iterative-rule-op) {
+    min-width: 6rem;
+  }
+
+  /* The value keeps its stepper's own width beside the source and comparison that share the rest. */
+  .manager-iterative-rules-list.is-columns .manager-iterative-rule-value {
+    display: inline-flex;
+    flex: 0 0 auto;
   }
 
   .manager-iterative-rules-joiner {

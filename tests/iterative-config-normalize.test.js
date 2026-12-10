@@ -652,10 +652,6 @@ describe('normalization is idempotent across the corpus', () => {
             when: { combine: 'some', rules: [{ source: 'x', junk: 1 }] },
           },
         ],
-        recipeValues: [
-          { id: 'quench', label: ' Quench ', defaultValue: ' 4 ' },
-          { id: 'odd', defaultValue: {} },
-        ],
         componentRules: [
           {
             componentId: ' comp-ore ',
@@ -703,14 +699,6 @@ describe('normalization is idempotent across the corpus', () => {
     },
     {
       iterative: { counters: [], prerequisiteIds: [' strong', 'strong'] },
-      steps: [
-        {
-          id: 's-1',
-          iterative: {
-            values: [{ recipeValueId: 'quench', value: ' 2 ' }, { recipeValueId: 'quench' }],
-          },
-        },
-      ],
       ingredientSets: [
         {
           id: 'set',

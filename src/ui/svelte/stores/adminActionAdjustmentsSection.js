@@ -1,9 +1,8 @@
 /**
- * The library changes behind the Sessions screen's Adjustments and Recipe values cards, for
+ * The library changes behind the Sessions screen's Action Adjustments, for
  * `adminIterativeLibrarySection.js` to commit. Each takes the library clone and answers
  * `{ library, value }`, or `null` to refuse: a list held as authored that is not an array, an
- * unknown id, a value outside its enum, a counter or action the library lacks, a recipe value name
- * that is empty or another's, or a default that is not a finite number.
+ * unknown id, a value outside its enum, or a counter or action the library lacks.
  */
 import {
   ADJUSTMENT_OPS,
@@ -11,11 +10,7 @@ import {
 } from '../../../systems/normalize/iterativeAdjustments.js';
 import { RULE_COMBINES } from '../../../systems/normalize/iterativeCounterRule.js';
 import { arrayOrEmpty, isPlainObject, trimString } from '../../../utils/scalars.js';
-import {
-  deriveIterativeId,
-  libraryNameFault,
-  uniqueLibraryLabel,
-} from '../../model/iterativeLibraryNames.js';
+import { deriveIterativeId } from '../../model/iterativeLibraryNames.js';
 
 import { idsOf, listOf } from './adminStoreInternals.js';
 import { reorderedEntries, withoutEntry } from './adminWorkpieceStatusesSection.js';
@@ -77,10 +72,16 @@ function patchedEntryOf(library, key, id, patch) {
   };
 }
 
-/** The library with an unnamed Action Adjustment adding 0 to every cost, so it changes nothing until edited; its `value` is its id. */
-export function addedAdjustment(library) {
+/**
+ * The library with an unnamed Action Adjustment adding 0 to every cost, so it changes nothing until
+ * edited; its `value` is its id. Given `statusId`, it is written owned by that Status in the same
+ * write, so a refused second write can never leave one no Status owns.
+ */
+export function addedAdjustment(library, statusId = null) {
   const list = listOf(library, 'actionAdjustments');
   if (!list) return null;
+  if (statusId !== null && !holds(library.statuses, statusId)) return null;
+  const rules = statusId === null ? [] : [{ source: 'status', op: 'in', statusIds: [statusId] }];
   const entry = {
     id: deriveIterativeId('', 'actionAdjustment', idsOf(list)),
     name: '',
@@ -89,7 +90,7 @@ export function addedAdjustment(library) {
     counterId: null,
     from: { kind: 'all' },
     amount: '0',
-    when: { combine: 'all', rules: [] },
+    when: { combine: 'all', rules },
   };
   return { library: { ...library, actionAdjustments: [...list, entry] }, value: entry.id };
 }
@@ -100,43 +101,12 @@ export const updatedAdjustment = (library, id, patch) =>
     patchedAdjustment(library, entry, patch)
   );
 
-/** The library with a Recipe Value named `base` (uniquely) defaulting to 0; its `value` is its id. */
-export function addedRecipeValue(library, base) {
-  const list = listOf(library, 'recipeValues');
-  if (!list) return null;
-  const label = uniqueLibraryLabel(list, base);
-  const entry = {
-    id: deriveIterativeId(label, 'recipeValue', idsOf(list)),
-    label,
-    defaultValue: 0,
-  };
-  return { library: { ...library, recipeValues: [...list, entry] }, value: entry.id };
-}
-
-function patchedRecipeValue(list, entry, patch) {
-  const next = { ...entry };
-  if ('label' in patch) {
-    if (libraryNameFault(list, entry.id, patch.label)) return null;
-    next.label = trimString(patch.label);
-  }
-  if ('defaultValue' in patch) {
-    if (!Number.isFinite(patch.defaultValue)) return null;
-    next.defaultValue = patch.defaultValue;
-  }
-  return next;
-}
-
-/** Writes `patch` (`label`, `defaultValue`) onto Recipe Value `id`; its id never changes. */
-export const updatedRecipeValue = (library, id, patch) =>
-  patchedEntryOf(library, 'recipeValues', id, (list, entry) =>
-    patchedRecipeValue(list, entry, patch)
-  );
-
-/** The Action Adjustments and Recipe Values writers over the section's `commit`, with `localized(key, fallback)` for a new name. */
-export function actionAdjustmentWriters(commit, localized) {
+/** The Action Adjustments writers over the section's `commit`. */
+export function actionAdjustmentWriters(commit) {
   return {
-    /** Adds an unnamed Action Adjustment that changes nothing; answers its id. */
-    addActionAdjustment: () => commit(addedAdjustment),
+    /** Adds an unnamed Action Adjustment that changes nothing, owned by `statusId`; answers its id. */
+    addActionAdjustment: (statusId = null) =>
+      commit((library) => addedAdjustment(library, statusId)),
     updateActionAdjustment: (id, patch) =>
       commit((library) => updatedAdjustment(library, id, patch ?? {})),
     reorderActionAdjustments: (from, to) =>
@@ -144,19 +114,5 @@ export function actionAdjustmentWriters(commit, localized) {
     /** Removes the Action Adjustment; nothing else names it, so nothing asks first. */
     deleteActionAdjustment: (id) =>
       commit((library) => withoutEntry(library, 'actionAdjustments', id)),
-    /** Adds a Recipe Value under a placeholder name, defaulting to 0; answers its id. */
-    addRecipeValue: () =>
-      commit((library) =>
-        addedRecipeValue(
-          library,
-          localized('FABRICATE.Admin.Manager.Iterative.RecipeValues.NewLabel', 'New value')
-        )
-      ),
-    updateRecipeValue: (id, patch) =>
-      commit((library) => updatedRecipeValue(library, id, patch ?? {})),
-    reorderRecipeValues: (from, to) =>
-      commit((library) => reorderedEntries(library, 'recipeValues', from, to)),
-    /** Removes the Recipe Value and rewrites no reference to it; the caller has confirmed. */
-    deleteRecipeValue: (id) => commit((library) => withoutEntry(library, 'recipeValues', id)),
   };
 }

@@ -1,6 +1,6 @@
 /**
  * The Preview's goal model (`ui-entity-editors` § Iterative Recipe Preview): the step card's title,
- * status, step chips, goal, route strip, what it used up, counters and statuses, read over the
+ * status, step chips, goal, route strip, whether its counter contributions are skipped, counters and statuses, read over the
  * named fields of one dry run's `previewReads`.
  */
 import { authoredStepGroups } from '../../../../../../../models/iterativeStepConfig.js';
@@ -9,7 +9,6 @@ import { counterBounds } from '../../../../../../../systems/iterative/stepTerms.
 import { iterativeNumber } from '../../../../../../../systems/normalize/iterativeRecord.js';
 import { arrayOrEmpty } from '../../../../../../../utils/scalars.js';
 import { hiddenCounterIds } from '../../../../../../presenters/iterative/iterativeCounters.js';
-import { materialLabel } from '../../../../../../presenters/iterative/iterativeMaterials.js';
 import {
   NEXT_STEP_ROUTE,
   NOTHING_ROUTE,
@@ -17,12 +16,13 @@ import {
   routeViews,
 } from '../../../../../../presenters/iterative/iterativeRoutes.js';
 import {
-  commaText,
   RULE_SYMBOLS,
   ruleCounterId,
   ruleText,
 } from '../../../../../../presenters/iterative/iterativeRuleText.js';
 import { workpieceStatusChips } from '../../../../../../presenters/iterative/workpieceStatuses.js';
+
+import { dryRunSkipsContributions } from './iterativeDryRun.js';
 
 const K = Object.freeze({
   stepTitle: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.StepTitle',
@@ -38,8 +38,6 @@ const K = Object.freeze({
   notYet: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.GoalNotYet',
   nowWord: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.GoalNow',
   produces: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.Produces',
-  used: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.UsedUp',
-  usedNone: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.UsedNone',
   producesEmpty: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.ProducesEmpty',
   bounds: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.Bounds',
   noMin: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.NoMin',
@@ -215,36 +213,6 @@ function producesOf(ctx) {
   };
 }
 
-const usedKey = ({ type, unit, componentId }) =>
-  type === 'currency' ? `currency:${unit}` : `component:${componentId}`;
-
-/** The step's used-up totals per component or unit, in first-touch order: folded, then logged. */
-function usedTotals(state) {
-  const folded = arrayOrEmpty(state?.compacted?.used).map(({ match, total }) => ({
-    match,
-    quantity: total,
-  }));
-  const logged = arrayOrEmpty(state?.log).flatMap((entry) => arrayOrEmpty(entry?.used));
-  const totals = new Map();
-  for (const { match, quantity } of [...folded, ...logged]) {
-    const key = usedKey(match ?? {});
-    totals.set(key, { match, quantity: (totals.get(key)?.quantity ?? 0) + Number(quantity) });
-  }
-  return [...totals.values()];
-}
-
-/** The Used up strip: the step's totals, or what it counts before anything is used. */
-function usedOf({ state, names, localize }) {
-  const totals = usedTotals(state);
-  const labels = totals.map((row) => materialLabel(row, names, localize));
-  const value = totals.length > 0 ? commaText(labels, localize) : localize(K.usedNone);
-  return {
-    ariaLabel: localize(K.used),
-    none: totals.length === 0,
-    facts: [{ icon: 'fas fa-cubes', label: localize(K.used), value }],
-  };
-}
-
 function boundText(value, emptyKey, localize) {
   return value === null ? localize(emptyKey) : String(value);
 }
@@ -291,7 +259,6 @@ export function previewGoalModel({
   facts,
   labels,
   reader,
-  names,
   localize,
 }) {
   const { terms, stepIndex } = dryRun;
@@ -308,7 +275,6 @@ export function previewGoalModel({
     facts,
     labels,
     reader,
-    names,
     localize,
   };
   return {
@@ -322,7 +288,7 @@ export function previewGoalModel({
     steps: stepChipsOf(ctx),
     goal: goalOf(ctx),
     produces: producesOf(ctx),
-    used: usedOf(ctx),
+    contributionsSkipped: dryRunSkipsContributions(dryRun),
     counters: countersOf(ctx),
     statuses: workpieceStatusChips(state, terms.iterative?.statuses, localize),
   };

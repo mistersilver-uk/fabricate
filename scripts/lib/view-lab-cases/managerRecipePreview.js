@@ -2,7 +2,7 @@
  * System scope: the iterative recipe editor's Preview tab, a dry run of the staged
  * draft over the `workpiece` Ironworks and its Preview recipes, or its `materials` state, whose
  * `stoke` and `normalise` use up Action Materials. There is no `-materials` ready case:
- * every ready face shows the Used up strip, so `-materials-cards` is the frame that proves the state.
+ * `-materials-cards` is the ready frame that proves the state, and `-used` the last session's ledger.
  */
 
 import { managerCase, previewAsActor } from './caseFactories.js';
@@ -65,9 +65,9 @@ const chooserFits = (outcomes) => [
 const NARROW = Object.freeze({ width: 880, height: 1000 });
 /** Back to the tab strip, so `-long-names` shows the clamped trigger, the step card and Counters. */
 const TO_TOP = Object.freeze({ selector: '#recipe-tab-preview', scroll: true });
-/** Down to the Actions heading, so an 880 frame shows the mode row and the card grid. */
-const ACTIONS = Object.freeze({
-  selector: `${PREVIEW} [data-iterative-preview-actions]`,
+/** Down to the mode row itself, which the last session's ledger pushes past an 880 frame's Actions heading. */
+const ACTIONS_ROW = Object.freeze({
+  selector: `${PREVIEW} .iterative-preview-actions-row`,
   scroll: true,
 });
 /** The running face at 880: the mode row wraps inside its card, and the Roll segment is whole. */
@@ -75,9 +75,9 @@ const ACTIONS_FIT = Object.freeze([
   `${PREVIEW} .iterative-preview-actions-row`,
   `${PREVIEW} [data-iterative-preview-mode-option="roll"]`,
 ]);
-/** Back up to the Used up strip, so `-used` shows the total over the last session's ledger. */
-const USED_STRIP = `${PREVIEW} [data-iterative-preview-used]`;
-const TO_USED = Object.freeze({ selector: USED_STRIP, scroll: true });
+/** The last session's ledger, so `-used` shows the materials the press paid. */
+const LEDGER_USED = `${PREVIEW} [data-iterative-ledger-used]`;
+const TO_USED = Object.freeze({ selector: LEDGER_USED, scroll: true });
 const PAGER = `${PREVIEW} [data-iterative-sessions] [data-pagination-next]`;
 const SESSIONS = `${PREVIEW} [data-iterative-sessions]`;
 const CIRCUMSTANCE = `${PREVIEW} [data-iterative-preview-circumstance]`;
@@ -122,9 +122,9 @@ export const PREVIEW_PRESS_SCRIPTS = Object.freeze({
   [id('macro-off')]: [HIT, HIT, 'next', HIT, HIT],
   [id('macro-missing')]: [HIT, HIT, 'next', HIT, HIT],
   [id('macro-many')]: [HIT, HIT, 'next', HIT, HIT],
-  // Stoke under the Bellows Modifier.
-  [id('modifier')]: [{ action: 'stoke' }],
-  // Step 1 treated as met, then two Hammer successes and Next.
+  // The first Stoke leaves Kindled, so the second takes the Bellows Modifier.
+  [id('modifier')]: [{ action: 'stoke' }, { action: 'stoke' }],
+  // Step 1 started unmet, then two Hammer successes and Next.
   [id('requirements-later-step')]: [HIT, HIT, 'next'],
 });
 
@@ -192,9 +192,8 @@ function previewCase({
 /** A press case's steps: its press script, then any `after` steps. */
 const script = (row, after = []) => [...scriptSteps(PREVIEW_PRESS_SCRIPTS[id(row)]), ...after];
 
-/** Idrin, the lab character who is no guild crafter, and the unmet row's Treat as met. */
+/** Idrin, the lab character who is no guild crafter. */
 const AS_IDRIN = previewAsActor('lab-actor-idrin', CHARACTER);
-const TREAT = `${PREVIEW} [data-iterative-preview-requirement][data-met="false"] [data-iterative-preview-treat]`;
 
 export const CASES = Object.freeze([
   previewCase({
@@ -489,15 +488,32 @@ export const CASES = Object.freeze([
       { container: '.iterative-preview-cards', target: '[data-iterative-action="longName"]' },
     ],
   }),
+  // A goal counter named past the value column's width at 880: each goal chip ellipsizes inside it.
+  previewCase({
+    id: 'manager-recipe-edit-iterative-preview-goal-long-name',
+    label: 'Manager — Recipe edit iterative preview, a long goal counter at 880',
+    recipeId: 'iw-r-longsword',
+    recipes: 'previewLongGoal',
+    position: NARROW,
+    steps: [{ selector: `${PREVIEW} .iterative-preview-goal`, scroll: true }],
+    expectSelector: `${PREVIEW} [data-iterative-preview-goal-rule].is-truncated`,
+    expectNoHorizontalOverflow: [`${PREVIEW} .iterative-preview-goal`],
+    expectContained: [
+      {
+        container: `${PREVIEW} .iterative-preview-goal`,
+        target: '[data-iterative-preview-goal-rule]',
+      },
+    ],
+  }),
   previewCase({
     id: 'manager-recipe-edit-iterative-preview-narrow',
-    steps: script('narrow', [ACTIONS]),
+    steps: script('narrow', [ACTIONS_ROW]),
     label: 'Manager — Recipe edit iterative preview, stacked at 880',
     recipeId: 'iw-r-longsword',
     position: NARROW,
     expectSelector: `${PREVIEW}[data-iterative-preview-step="1"][data-iterative-preview-phase="running"]`,
     expectCenterHit: [MODE('roll'), MODE('choose')],
-    expectNoHorizontalOverflow: [...ACTIONS_FIT, USED_STRIP],
+    expectNoHorizontalOverflow: [...ACTIONS_FIT, `${PREVIEW} .iterative-preview-goal`],
     expectContained: [{ container: PREVIEW, target: '.iterative-preview-controls' }],
   }),
   previewCase({
@@ -537,10 +553,10 @@ export const CASES = Object.freeze([
     id: 'manager-recipe-edit-iterative-preview-used',
     steps: script('used', [TO_USED]),
     position: { width: 1280, height: 1000 },
-    label: 'Manager — Recipe edit iterative preview, used up totals',
+    label: 'Manager — Recipe edit iterative preview, used materials in the ledger',
     recipeId: 'iw-r-longsword',
     iterative: 'materials',
-    expectSelector: `${PREVIEW}:has([data-iterative-ledger-used]) [data-iterative-preview-used="counted"]`,
+    expectSelector: LEDGER_USED,
     sourceMatches: MATERIAL_SOURCES,
   }),
   // The Preview over the iterative check lab states, on Tempered Blade and Heavy Hinge.
@@ -643,14 +659,13 @@ export const CASES = Object.freeze([
       { container: PREVIEW, target: MACRO_MISSING },
     ],
   }),
-  // The step start's contributions, then a Modifier applied when its action is taken.
+  // The callout that the step start's contributions are not applied, then a Modifier applied when its action is taken.
   previewCase({
     id: 'manager-recipe-edit-iterative-preview-start-rules',
-    label: 'Manager — Recipe edit iterative preview, the step start’s contributions',
+    label: 'Manager — Recipe edit iterative preview, contributions not applied',
     recipeId: 'iw-r-longsword',
     recipes: 'previewStartRules',
-    steps: [{ selector: START }],
-    expectSelector: `${PREVIEW} [data-iterative-preview-started] [data-start-part="heat"]`,
+    expectSelector: `${PREVIEW} [data-iterative-preview-contributions-skipped]`,
   }),
   previewCase({
     id: 'manager-recipe-edit-iterative-preview-modifier',
@@ -674,36 +689,26 @@ export const CASES = Object.freeze([
     recipeId: 'iw-r-longsword',
     recipes: 'previewRequirements',
     steps: AS_IDRIN,
-    expectSelector: `${PREVIEW} [data-iterative-preview-requirement][data-met="false"] [data-iterative-preview-treat][aria-pressed="false"]`,
-    expectCenterHit: [TREAT],
+    expectSelector: `${PREVIEW} [data-iterative-preview-requirement][data-met="false"]`,
   }),
   previewCase({
-    id: 'manager-recipe-edit-iterative-preview-requirements-treated',
-    label: 'Manager — Recipe edit iterative preview, a requirement treated as met',
-    recipeId: 'iw-r-longsword',
-    recipes: 'previewRequirements',
-    steps: [...AS_IDRIN, { selector: TREAT }],
-    expectSelector: `${PREVIEW} [data-iterative-preview-requirement][data-treated] [data-iterative-preview-treat][aria-pressed="true"]`,
-    expectCenterHit: [TREAT],
-  }),
-  previewCase({
-    id: 'manager-recipe-edit-iterative-preview-requirements-start-blocked',
-    label: 'Manager — Recipe edit iterative preview, Start blocked by a requirement',
+    id: 'manager-recipe-edit-iterative-preview-requirements-warning',
+    label: 'Manager — Recipe edit iterative preview, a warning over an enabled Start',
     recipeId: 'iw-r-longsword',
     recipes: 'previewRequirements',
     steps: AS_IDRIN,
-    expectSelector: `${PREVIEW}:has([data-iterative-preview-requirement][data-met="false"]:not([data-treated])) [data-iterative-preview-start-note="blocked"]`,
-    expectCenterHit: [START, `${PREVIEW} [data-iterative-preview-start-note="blocked"]`, TREAT],
+    expectSelector: `${PREVIEW} [data-iterative-preview-requirements-warning]`,
+    expectCenterHit: [START],
   }),
   previewCase({
     id: 'manager-recipe-edit-iterative-preview-requirements-later-step',
     label: 'Manager — Recipe edit iterative preview, requirements on step 2',
     recipeId: 'iw-r-longsword',
     recipes: 'previewRequirements',
-    steps: [...AS_IDRIN, { selector: TREAT }, ...script('requirements-later-step')],
+    steps: [...AS_IDRIN, ...script('requirements-later-step')],
     expectSelector: `${PREVIEW}[data-iterative-preview-step="1"][data-iterative-preview-phase="ready"] [data-iterative-preview-requirement]`,
   }),
-  // Stoke's card names the prerequisite Idrin fails, with no Treat as met for it.
+  // Stoke's card names the prerequisite Idrin fails.
   previewCase({
     id: 'manager-recipe-edit-iterative-preview-prerequisite-card',
     label: 'Manager — Recipe edit iterative preview, a card needing a prerequisite',

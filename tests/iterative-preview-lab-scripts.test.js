@@ -167,7 +167,7 @@ const EXPECTED = Object.freeze({
     const row = { materialId: 'fuel', optionId: 'coal', match: coal, quantity: 1 };
     assert.deepEqual(used, [row, row], 'each stoke uses up fuel’s first option');
   },
-  // Step 2 is ready after step 1, its requirements treated as met in the case's clicks.
+  // Step 2 is ready after step 1, started with an unmet requirement, which only warns.
   'requirements-later-step': (dry) => assert.deepEqual([dry.phase, dry.stepIndex], ['ready', 1]),
   // Bellows adds 1 to Stoke's heat gain, and the entry records it.
   modifier: (dry) => {

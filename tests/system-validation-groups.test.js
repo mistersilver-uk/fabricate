@@ -46,7 +46,7 @@ describe('systemValidationGroups', () => {
       'counter',
       'action',
       'sessions',
-      'statusesAdjustmentsAndValues',
+      'statusesAndAdjustments',
       'recipe',
     ]);
     assert.equal(groups.length, 6);
@@ -116,7 +116,7 @@ describe('systemValidationGroups', () => {
     );
     const rowsOf = (id) => groups.find((group) => group.id === id).rows.length;
     assert.equal(rowsOf('action'), 1);
-    assert.equal(rowsOf('statusesAdjustmentsAndValues'), 1);
+    assert.equal(rowsOf('statusesAndAdjustments'), 1);
     assert.equal(rowsOf('sessions'), 1);
   });
 

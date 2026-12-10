@@ -344,7 +344,10 @@ export const CASES = Object.freeze([
     steps: ACTIONS_STEPS,
     expectView: 'iterative-actions',
     expectSelector: '[data-iterative-arrangement="list"] [data-iterative-action="stoke"]',
-    expectCenterHit: '[data-iterative-action="strike"] .fabricate-list-row-open',
+    expectCenterHit: [
+      '[data-iterative-action="strike"] .fabricate-list-row-open',
+      '[data-iterative-action="strike"] [data-list-row-chevron]',
+    ],
   }),
   iterativeCase({
     id: 'manager-iterative-actions-grid',
@@ -429,6 +432,17 @@ export const CASES = Object.freeze([
     steps: [...ACTIONS_STEPS, { selector: '[data-iterative-new-action]' }],
     expectView: 'iterative-action-edit',
     expectSelector: '[data-iterative-action-dirty]',
+  }),
+  // The row's chevron is a mark inside its one button, so a press on it opens the action.
+  iterativeCase({
+    id: 'manager-iterative-actions-row-chevron',
+    label: 'Manager — Iterative Actions list, a press on a row’s chevron opens it',
+    steps: [
+      ...ACTIONS_STEPS,
+      { selector: '[data-iterative-action="strike"] [data-list-row-chevron]' },
+    ],
+    expectView: 'iterative-action-edit',
+    expectSelector: '[data-iterative-check-facts]',
   }),
   editorCase({
     id: 'manager-iterative-action-edit-unknown-counter',
@@ -545,6 +559,16 @@ export const CASES = Object.freeze([
     state: 'everyCategory',
     expectSelector: '[data-iterative-categories-all]',
     expectCenterHit: '[data-iterative-category-add]:not([disabled])',
+  }),
+  // A category token's cross removes that one at once and says so; the panel is not opened.
+  editorCase({
+    id: 'manager-iterative-action-edit-category-token-remove',
+    label: 'Manager — Iterative action editor, a category removed by its token’s cross',
+    state: 'everyCategory',
+    steps: [{ selector: '[data-set-picker-token="Fire"] [data-chip-remove]' }],
+    expectSelector:
+      '.fabricate-set-picker:not(:has([data-set-picker-token="Fire"])) [data-set-picker-status]',
+    expectCenterHit: '[data-set-picker-token="Forging"] [data-chip-remove]',
   }),
   editorCase({
     id: 'manager-iterative-action-edit-discard-confirm',

@@ -23,6 +23,7 @@
 
   Snippets:
   - `trailing` — the caller's own controls, before the remove button.
+  - `detail` — a full-width line the caller owns, drawn last inside the row's card (Starting counters).
 
   Callbacks:
   - `onChange(value)` — the whole next `value`; the caller merges it with `fromValue(entry, value)`.
@@ -47,8 +48,7 @@
   - A pick on a row with no clear moves focus to the row's next control, never the document.
 -->
 <script module>
-  // Alternatives carry no id, so the tag-match radio group's `name` is minted per INSTANCE here:
-  // two tag rows sharing one `name` are ONE radio group to the browser.
+  // The tag-match radio group's `name` is minted per INSTANCE: two rows sharing one are ONE group.
   let tagMatchGroupSeq = 0;
 </script>
 
@@ -65,8 +65,7 @@
   import PickerRowKindMenu from './PickerRowKindMenu.svelte';
   import PickerRowNameField from './PickerRowNameField.svelte';
   import PickerRowRewardBody from './PickerRowRewardBody.svelte';
-  // The ONE kind table: the plate's glyph and tint and the kind select's words are read from it
-  // rather than restated here.
+  // The ONE kind table: the plate's glyph, tint and the kind select's words are read from it.
   import {
     INGREDIENT_KINDS,
     KIND_ORDER,
@@ -101,6 +100,7 @@
     menuHint = '',
     reward = false,
     trailing = null,
+    detail = null,
     onChange = () => {},
     onRemove = () => {},
     onSelect = () => {},
@@ -119,8 +119,7 @@
   const faceWord = (pair) => localizeOr(...pair);
   const hintId = `picker-row-hint-${tagMatchGroupId}`;
 
-  // Every entry of this row's kind, and the ones a GM may newly choose. `chosen` resolves against
-  // all of them, so a requirement on a since-withheld subject still reads back by name.
+  // Every entry of this row's kind, and the ones newly choosable; `chosen` resolves against all.
   const entries = $derived(Array.isArray(catalogue?.[matchType]) ? catalogue[matchType] : []);
   const chosen = $derived(
     value?.id ? entries.find((entry) => entry.id === value.id) || null : null
@@ -459,7 +458,7 @@
   {/if}
 
   <div class="manager-recipe-option-controls">
-    {#if amount !== false && !misconfigured && matchType !== 'knowledge'}
+    {#if amount !== false && !misconfigured && matchType !== 'knowledge' && matchType !== 'tool'}
       {#key matchType}
         <PickerRowAmount
           {value}
@@ -497,4 +496,5 @@
       onChange={emit}
     />
   {/if}
+  {@render detail?.()}
 </div>

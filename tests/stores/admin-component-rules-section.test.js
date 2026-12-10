@@ -33,6 +33,11 @@ describe('withComponentRules', () => {
     );
   });
 
+  it('writes a floored rule', () => {
+    const next = withComponentRules(library([]), 'ore', [rule({ floorAtZero: true })]);
+    assert.equal(next.library.componentRules[0].rules[0].floorAtZero, true);
+  });
+
   it('drops the entry when the list empties', () => {
     const next = withComponentRules(library([{ componentId: 'ore', rules: [rule()] }]), 'ore', []);
     assert.deepEqual(next.library.componentRules, []);
@@ -42,6 +47,7 @@ describe('withComponentRules', () => {
     assert.equal(withComponentRules(library([]), 'ore', [rule({ per: 'once', cap: 4 })]), null);
     assert.equal(withComponentRules(library([]), 'ore', [rule({ op: 'multiply' })]), null);
     assert.equal(withComponentRules(library([]), 'ore', [rule({ cap: 0 })]), null);
+    assert.equal(withComponentRules(library([]), 'ore', [rule({ floorAtZero: 'yes' })]), null);
     assert.equal(withComponentRules(library('kept'), 'ore', [rule()]), null);
     assert.equal(withComponentRules(library([]), '', [rule()]), null);
   });

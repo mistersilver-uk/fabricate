@@ -18,6 +18,7 @@ import {
   RELATIVE_ROUTED_CHECK,
   ROUTED_CHECK,
 } from './helpers/iterativeCommandWorld.js';
+import { armGate } from './helpers/iterativeGate.js';
 import { CAPTURE, chooseAward, macroWorld } from './helpers/iterativeMacroWorld.js';
 
 const FIXTURE = JSON.parse(
@@ -419,11 +420,12 @@ const SCENARIOS = {
     return { world, replies };
   },
 
-  async 'a session supply and a timed step record their time cost'() {
+  async 'a session supply and a gate armed before the rule change record their time cost'() {
     const library = forgeLibrary();
     library.sessionSupply = { mode: 'time', every: 1, unit: 'hours', bankLimited: false };
-    const world = iterativeCommandWorld({ library, timeRequirement: { hours: 1 } });
+    const world = iterativeCommandWorld({ library });
     await started(world);
+    await armGate(world);
     world.setSupply({ available: 2, accruedThrough: 1000 });
     const replies = [await world.take('stoke', { attemptId: 'pending' })];
     world.setWorldTime(1000 + 3600);
@@ -460,7 +462,8 @@ const SCENARIOS = {
   },
 
   async 'a gate that is not ready refuses'() {
-    const world = await started(iterativeCommandWorld({ timeRequirement: { hours: 1 } }));
+    const world = await started(iterativeCommandWorld());
+    await armGate(world);
     const replies = [await world.take('idle', { attemptId: 'early' })];
     assert.equal(replies[0].reason, 'step-time-pending', JSON.stringify(replies[0]));
     return { world, replies };

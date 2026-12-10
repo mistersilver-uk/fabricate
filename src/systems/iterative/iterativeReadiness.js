@@ -426,12 +426,11 @@ function recipeEntries(recipe, system, context) {
         library: context.library,
         instances,
         actions: views.flatMap((view) => allowedActions(view.iterative, context)),
-        recipeValueIds: context.recipeValueIds,
         rollAnalyses: circumstanceRollAnalyses(context.library),
       })
     ),
     ...entries(overrideEntries(recipe, context)),
-    ...adjustments.recipeReferenceEntries({ recipe, views, addressOf }, context),
+    ...adjustments.recipeReferenceEntries({ recipe }, context),
     ...entries(startRules.startRuleEntries(recipe, context)),
     ...circumstances.recipeCircumstanceEntries({ views, addressOf }, context),
   ];
@@ -481,7 +480,6 @@ function readinessContext(system, references, recipes) {
     check: normalizeIterativeCheck(library.check),
     difficultyTierIds: new Set(arrayOrEmpty(routed?.tiers).map((tier) => tier?.id)),
     characterPrerequisiteIds: adjustments.prerequisiteBasis(system, recipes, references),
-    recipeValueIds: idSetOf(library.recipeValues),
     libraryStatusIds: idSetOf(library.statuses),
     libraryCircumstanceIds: circumstances.circumstanceIdsOf(library),
     circumstancesOn: circumstancesOn(library),

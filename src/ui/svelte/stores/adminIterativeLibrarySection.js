@@ -276,7 +276,7 @@ export function createIterativeLibrarySection({
     deleteCounter: (id) => commit((library) => withoutEntry(library, 'counters', id)),
     ...sessionsLibraryWriters(commit, localized),
     ...circumstancesWriters(commit, localized),
-    ...actionAdjustmentWriters(commit, localized),
+    ...actionAdjustmentWriters(commit),
     ...componentRulesWriters(commit),
     newActionDraft: blankAction,
     /** Inserts or replaces the action; a draft with no id gets one from its label. Answers its id. */

@@ -174,6 +174,7 @@ export const RECIPE_FIELD_DOMAINS = Object.freeze({
   isVariable: Object.freeze([MATERIALS_AND_YIELD]),
   outcomeRouting: Object.freeze([MATERIALS_AND_YIELD, RESOLUTION_CONFIG]),
   toolIds: Object.freeze([RESOLUTION_CONFIG]),
+  toolAlternatives: Object.freeze([RESOLUTION_CONFIG]),
   timeRequirement: Object.freeze([RESOLUTION_CONFIG]),
   transferEffects: Object.freeze([RESOLUTION_CONFIG]),
   checkTierId: Object.freeze([RESOLUTION_CONFIG]),

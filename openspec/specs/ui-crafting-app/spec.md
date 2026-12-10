@@ -961,7 +961,7 @@ Marking the fired tense onto an already-attached list is the paired `markFiredSt
   - Before a workpiece exists, the body shows:
     - the requirements and the ingredient set;
     - a goal strip of Succeeds when, Fails when and Produces, each stated only when the recipe has it;
-    - the header primary "Start crafting", which stays "Start crafting" after an earlier roll;
+    - the header primary "Start crafting", which stays "Start crafting" after an earlier roll; a successful start opens the Journal on the run it created, for the crafting actor, with no further press, and a refused or failed start stays on the recipe;
     - when the crafting actor fails a recipe Character Prerequisite, a warning above the goal strip, "{actor} doesn’t meet this recipe’s requirements: {names}.", and no "Start crafting", because craftability never consults the iterative start refusal.
       It is judged as the start refusal judges it: on the actor's live roll data, never a clone, against the system's read union (the world library and the system's surviving legacy list), and only while no workpiece of the recipe exists.
       Its browser row and header then read "Requirements unmet" where they would read "Ready to craft", and the header draws no blocking callout, so the reason is stated once and never as missing materials; missing materials still outrank it, as the start refuses them first.

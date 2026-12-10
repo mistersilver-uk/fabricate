@@ -256,66 +256,14 @@ describe('the counters', () => {
   });
 });
 
-describe('Used up, and what a card uses', () => {
-  const NONE =
-    'Nothing yet. Materials an action uses are counted here; nothing leaves anyone’s inventory.';
-  const strip = (value) => ({
-    ariaLabel: 'Used up',
-    none: value === NONE,
-    facts: [{ icon: 'fas fa-cubes', label: 'Used up', value }],
-  });
-
-  it('says nothing is used up on the ready face and before the first press', () => {
+describe('a simulation uses nothing', () => {
+  it('answers no Used up strip, and no skipped contribution without a component rule', () => {
     const { dryRun, goalModel } = materialPreview();
-    assert.deepEqual(goalModel(dryRun).used, strip(NONE));
-    assert.deepEqual(goalModel(startDryRunStep(dryRun)).used, strip(NONE));
-  });
-
-  it('totals each component and currency unit in first-touch order, across materials', () => {
-    const { dryRun, goalModel } = materialPreview();
-    const dry = press(startDryRunStep(dryRun), 'stoke', 'idle', 'stoke', 'idle', 'hammer');
-    assert.deepEqual(goalModel(dry).used, strip('Coal ×2, Charcoal ×4, 10 gp'));
-  });
-
-  it('counts what the log has folded away before what it holds', () => {
-    const { dryRun, goalModel } = materialPreview();
-    const running = press(startDryRunStep(dryRun), 'stoke');
-    const charcoal = { type: 'component', componentId: 'charcoal' };
-    const used = [{ materialId: 'bed', optionId: 'charcoal', match: charcoal, total: 4 }];
-    const folded = { attempts: 4, sessions: 4, paid: [], changed: [], used };
-    const dry = { ...running, state: { ...running.state, compacted: folded } };
-    assert.deepEqual(goalModel(dry).used, strip('Charcoal ×5, Coal ×1'));
-    const long = press(startDryRunStep(dryRun), ...Array.from({ length: 27 }, () => 'idle'));
-    assert.ok(long.state.compacted?.used.length > 0, 'the log folded its oldest attempts');
-    assert.deepEqual(goalModel(long).used, strip('Charcoal ×27, 135 gp'));
-  });
-
-  it('totals each currency unit apart, folded and logged together', () => {
-    const { dryRun, goalModel } = materialPreview();
-    const running = press(startDryRunStep(dryRun), 'idle');
-    const used = [
-      { materialId: 'purse', optionId: 'coin', match: { type: 'currency', unit: 'gp' }, total: 20 },
-      {
-        materialId: 'purse',
-        optionId: 'silver',
-        match: { type: 'currency', unit: 'sp' },
-        total: 3,
-      },
-    ];
-    const folded = { attempts: 4, sessions: 4, paid: [], changed: [], used };
-    const dry = { ...running, state: { ...running.state, compacted: folded } };
-    assert.deepEqual(goalModel(dry).used, strip('25 gp, 3 sp, Charcoal ×1'));
-  });
-
-  it('keeps the ended step’s totals, and the next step starts at nothing', () => {
-    const { dryRun, goalModel } = materialPreview(twoSteps());
-    const ended = pressUntil(startDryRunStep(dryRun), 'stoke');
-    assert.equal(ended.phase, 'ended');
-    const count = ended.state.log.length;
-    assert.deepEqual(goalModel(ended).used, strip(`Coal ×${count}, Charcoal ×${count}`));
-    const next = nextDryRunStep(ended);
-    assert.deepEqual(goalModel(next).used, strip(NONE));
-    assert.deepEqual(goalModel(press(startDryRunStep(next), 'hammer')).used, strip(NONE));
+    const dry = press(startDryRunStep(dryRun), 'stoke');
+    for (const face of [dryRun, dry]) {
+      assert.equal(goalModel(face).used, undefined);
+      assert.equal(goalModel(face).contributionsSkipped, false);
+    }
   });
 });
 

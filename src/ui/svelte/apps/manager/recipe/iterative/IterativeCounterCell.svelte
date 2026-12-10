@@ -19,16 +19,12 @@
 -->
 <script>
   import Button from '../../../../components/Button.svelte';
-  import Chip from '../../../../components/Chip.svelte';
+  import Field from '../../../../components/Field.svelte';
   import IconButton from '../../../../components/IconButton.svelte';
   import PickerRowAmount from '../../../../components/PickerRowAmount.svelte';
   import StatusToggle from '../../../../components/StatusToggle.svelte';
   import Stepper from '../../../../components/Stepper.svelte';
   import { stepperLabels } from '../../../../components/stepperLabels.js';
-  import {
-    evaluateIterativeExpression,
-    refusingRollDie,
-  } from '../../../../../../systems/iterative/expression.js';
   import { fill } from '../../../../../../utils/fillPlaceholders.js';
   import FaultLine from '../../iterative/FaultLine.svelte';
   import { faultSentence } from '../../iterative/iterativeFaultCopy.js';
@@ -64,16 +60,6 @@
           'data-validation-target': validationTarget,
         }
       : {};
-  }
-
-  function resolveStart(expression) {
-    const outcome = evaluateIterativeExpression(expression, {
-      profile: 'start',
-      roots: {},
-      rollData: {},
-      rollDie: refusingRollDie,
-    });
-    return outcome.ok ? outcome.value : null;
   }
 
   /** The instance with `field` set to `value`, or without it when `value` is absent. */
@@ -134,13 +120,16 @@
 
 {#snippet bound(field)}
   {#if row.limit === 'global' || row.limit === 'none'}
-    <Chip
-      mono
-      icon={row.limit === 'none' ? 'fas fa-infinity' : 'fas fa-globe'}
-      ariaLabel={lockedName(field)}
-      title={lockedTitle}
-      data-iterative-counter-bound={field}>{row.bounds[field] ?? '—'}</Chip
-    >
+    <Field as="div" size={28} face="mono" align="center" readOnly={true}>
+      <input
+        readonly
+        value={row.bounds[field] ?? '—'}
+        aria-label={lockedName(field)}
+        title={lockedTitle}
+        data-iterative-counter-bound={field}
+        data-iterative-counter-limit={row.limit}
+      />
+    </Field>
   {:else}
     {@const labels = stepperLabels(boundName(field))}
     <Stepper
@@ -185,18 +174,7 @@
     name={row.label}
     {disabled}
     invalid={formulaInvalid}
-    formula={{
-      resolve: resolveStart,
-      unresolvedLabel: text(
-        'FABRICATE.Admin.Manager.Recipe.Iterative.StartUnresolved',
-        'Rolls when the step starts'
-      ),
-      placeholder: START_PLACEHOLDER,
-      hint: text(
-        'FABRICATE.Admin.Manager.Recipe.Iterative.StartHint',
-        'A number, dice, or character data such as @abilities.con.mod. Dice roll once, when the step starts.'
-      ),
-    }}
+    formula={{ placeholder: START_PLACEHOLDER, fill: true }}
     amount={{
       ...stepperLabels(startName),
       fixedLabel: text('FABRICATE.Admin.Manager.Recipe.AmountFixed', 'Fixed'),

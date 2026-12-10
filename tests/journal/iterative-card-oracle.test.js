@@ -27,7 +27,9 @@ import {
 import { supplyViewOf, withSupply } from '../../src/ui/presenters/iterative/iterativeSupply.js';
 import { RunJournalBuilder } from '../../src/ui/presenters/RunJournalBuilder.js';
 import { COOLING, forgeLibrary, iterativeCommandWorld } from '../helpers/iterativeCommandWorld.js';
+import { armGate } from '../helpers/iterativeGate.js';
 import { workpieceLocalize } from '../helpers/iterativeJournalListing.js';
+import { KINDLED, KINDLED_ROW, kindledOwned } from '../helpers/kindledAdjustments.js';
 import { pf2eRollData, TRAINED } from '../helpers/pf2eRollData.js';
 
 const PREFLIGHT_REASONS = new Set([
@@ -171,10 +173,12 @@ const pauseOf = (world) =>
 
 describe('each run-level cause disables every card, and the authority refuses each', () => {
   const CAUSES = {
-    'time gate': { options: { timeRequirement: { hours: 1 } } },
+    'time gate': { arrange: (world) => armGate(world) },
     paused: {
-      options: { timeRequirement: { hours: 1 } },
-      arrange: async (world) => assert.equal((await pauseOf(world)).success, true),
+      arrange: async (world) => {
+        await armGate(world);
+        assert.equal((await pauseOf(world)).success, true);
+      },
     },
     boundary: {
       arrange: async (world) => {
@@ -564,6 +568,12 @@ describe('a card needing a circumstance agrees with the authority', () => {
 });
 
 describe('every prerequisite and Modifier card agrees with the authority', () => {
+  /** The started workpiece made Kindled, the status that owns these Modifiers, in place. */
+  const kindle = (world) => {
+    const stored = world.actor._flags.fabricate['fabricate.craftingRuns'].active[world.runId];
+    stored.steps[0].iterative.statuses = [structuredClone(KINDLED_ROW)];
+    world.manager.invalidateCache(world.actor.id);
+  };
   const prerequisite = (id, value) => ({ id, name: id, path: 'skill', op: 'gte', value });
 
   /**
@@ -576,8 +586,9 @@ describe('every prerequisite and Modifier card agrees with the authority', () =>
     byId('stoke').prerequisiteIds = ['met'];
     byId('hammer').prerequisiteIds = ['unmet'];
     byId('idle').prerequisiteIds = ['gone'];
+    library.statuses = [...(library.statuses ?? []), KINDLED];
     library.actionAdjustments = [
-      {
+      kindledOwned({
         id: 'lighter',
         name: 'Lighter',
         op: 'subtract',
@@ -585,14 +596,14 @@ describe('every prerequisite and Modifier card agrees with the authority', () =>
         counterId: 'fuel',
         from: { kind: 'action', actionId: 'heave' },
         amount: '2',
-        when: { combine: 'all', rules: [] },
-      },
+      }),
     ];
     edit(library);
     const world = iterativeCommandWorld({ library });
     world.system.characterPrerequisites = [prerequisite('met', 3), prerequisite('unmet', 5)];
     const started = await world.start();
     assert.equal(started.success, true, JSON.stringify(started));
+    kindle(world);
     return world;
   }
 
@@ -654,8 +665,9 @@ describe('every prerequisite and Modifier card agrees with the authority', () =>
       amount: '1',
     };
     library.actions.find((action) => action.id === 'idle').effects = [singe];
+    library.statuses = [...(library.statuses ?? []), KINDLED];
     library.actionAdjustments = [
-      {
+      kindledOwned({
         id: 'harsh',
         name: 'Harsh',
         op: 'add',
@@ -663,10 +675,10 @@ describe('every prerequisite and Modifier card agrees with the authority', () =>
         counterId: null,
         from: { kind: 'all' },
         amount: '1',
-        when: { combine: 'all', rules: [] },
-      },
+      }),
     ];
     const world = await startedWorld({ library });
+    kindle(world);
     const idle = drawn(world).iterative.cards.find((entry) => entry.actionId === 'idle');
     assert.deepEqual(
       idle.hazards.map((chip) => chip.label),

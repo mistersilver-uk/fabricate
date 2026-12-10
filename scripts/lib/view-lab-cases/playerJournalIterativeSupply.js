@@ -11,6 +11,7 @@ import {
 } from './playerJournalIterative.js';
 
 const CAPTION = '[data-iterative-actions-caption]';
+const TOP_BAR = '.fabricate-app-topbar .fabricate-app-journal-clock';
 const NOTICE_VERDICT = '[data-iterative-notice="verdict"]';
 
 /**
@@ -26,9 +27,15 @@ const supplyCase = ({ id, label, scenario, iterative, steps = [], ...rest }) =>
     ...rest,
   });
 
-/** The pool chip frames: the Active list of the `list` scenario over each supply state. */
-const chipCase = (id, label, iterative, expectSelector) =>
-  supplyCase({ id, label, scenario: 'list', iterative, expectSelector });
+/** The sessions chip frames: the top bar beside the world clock, over each supply state. */
+const chipCase = (id, label, iterative, chip) =>
+  supplyCase({
+    id,
+    label,
+    scenario: 'list',
+    iterative,
+    expectSelector: `${TOP_BAR}:has(> [data-world-clock]) ${chip}`,
+  });
 
 /** The card frames: the `cards` scenario over a supply state, scrolled to the card it names. */
 const cardsCase = ({ id, label, scenario = 'cards', iterative, scroll, expectSelector }) =>
@@ -58,34 +65,72 @@ const refusedCase = (id, label, reason) =>
 const SUPPLY_CASES = [
   chipCase(
     'supply',
-    'sessions to spend, next in, banked',
+    'crafting sessions of a bank, the next one in',
     'supply',
-    '[data-iterative-supply="lab-ironworks"][data-iterative-supply-tone="accent"][data-iterative-supply-sub="next"][data-iterative-supply-bank]'
+    '[data-iterative-supply="lab-ironworks"][data-iterative-supply-tone="info"][data-iterative-supply-next][data-iterative-supply-bank="5"]'
   ),
   chipCase(
     'supply-uncapped',
-    'sessions to spend, no bank',
+    'crafting sessions with no bank, the next one in',
     'supplyUncapped',
-    '[data-iterative-supply-sub="next"]:not([data-iterative-supply-bank])'
+    '[data-iterative-supply-next]:not([data-iterative-supply-bank])'
+  ),
+  chipCase(
+    'supply-drained',
+    'no crafting sessions left, the next one in',
+    'supplyDrained',
+    '[data-iterative-supply-tone="warning"][data-iterative-supply-next]'
   ),
   chipCase(
     'supply-empty',
-    'no sessions, the GM grants more',
+    'no crafting sessions, the GM grants them',
     'supplyEmpty',
-    '[data-iterative-supply-tone="warning"][data-iterative-supply-sub="granted"]'
+    '[data-iterative-supply-tone="warning"]:not([data-iterative-supply-next], [data-iterative-supply-bank])'
   ),
   chipCase(
     'supply-capped',
-    'sessions banked to the limit',
+    'crafting sessions banked to the limit, none coming',
     'supplyFull',
-    '[data-iterative-supply-sub="full"]'
+    '[data-iterative-supply-bank="5"]:not([data-iterative-supply-next])'
   ),
-  chipCase(
-    'supply-unlimited',
-    'sessions not limited, so no supply chip',
-    'supplyUnlimited',
-    '[data-journal-list="active"]:not(:has([data-iterative-supply])) .journal-run-list'
-  ),
+  supplyCase({
+    id: 'supply-unlimited',
+    label: 'sessions not limited, so only the world clock',
+    scenario: 'list',
+    iterative: 'supplyUnlimited',
+    expectSelector: `${TOP_BAR}:not(:has([data-iterative-supply])) [data-world-clock]`,
+  }),
+  // No workpiece is begun, so the Active list holds no iterative run; the chip still shows.
+  supplyCase({
+    id: 'supply-no-workpiece',
+    label: 'crafting sessions with no workpiece begun',
+    scenario: 'no-workpiece',
+    iterative: 'supply',
+    expectSelector: `${TOP_BAR}:has(> [data-world-clock]) [data-iterative-supply="lab-ironworks"][data-iterative-supply-next]`,
+  }),
+  // Two chips and the clock in the narrow window: the cluster wraps rather than crowd the actor.
+  supplyCase({
+    id: 'supply-two-systems-narrow',
+    label: 'two systems’ chips beside the clock in a narrow window',
+    scenario: 'list',
+    iterative: 'supplyTwoSystems',
+    expectSelector: `${TOP_BAR} [data-iterative-supply="lab-glassworks"]`,
+    expectNoHorizontalOverflow: ['.fabricate-app-topbar'],
+    position: { width: 1024, height: 860 },
+    kinds: ['player', 'journal', 'iterative', 'responsive'],
+  }),
+  // Three long-named systems' chips beside a long-named crafter at 1024: the crafter's name
+  // ellipsizes and the chips wrap one to a line, so neither pushes the top bar past the window.
+  supplyCase({
+    id: 'supply-three-systems-long',
+    label: 'three long-named systems’ chips beside a long-named crafter in a narrow window',
+    scenario: 'list',
+    iterative: 'supplyThreeSystemsLong',
+    expectSelector: `${TOP_BAR} [data-iterative-supply="lab-enamelworks"][data-iterative-supply-named]`,
+    expectNoHorizontalOverflow: ['.fabricate-app-topbar'],
+    position: { width: 1024, height: 860 },
+    kinds: ['player', 'journal', 'iterative', 'responsive'],
+  }),
   chipCase(
     'supply-two-systems',
     'two systems, each with its own chip',

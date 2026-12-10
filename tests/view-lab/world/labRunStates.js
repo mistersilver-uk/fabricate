@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): a Journal state is named in both the run-id table and the factory table here, so the no-workpiece, start-inputs and run-card states add one line to each
 /** Journal run states for the View Lab. */
 
 import {
@@ -120,6 +121,7 @@ export const LAB_JOURNAL_CASE_STATE_RUN_IDS = Object.freeze({
   'iterative-list': 'iw-run-longsword',
   'iterative-history': 'iw-run-failed',
   'iterative-record': 'iw-run-made',
+  'iterative-no-workpiece': 'iw-run-made',
   'iterative-resume': 'iw-run-longsword',
   'iterative-idle': 'iw-run-longsword',
   'iterative-fresh': 'iw-run-longsword',
@@ -138,6 +140,8 @@ export const LAB_JOURNAL_CASE_STATE_RUN_IDS = Object.freeze({
   'iterative-refusal-material-short': 'iw-run-longsword',
   'iterative-step-done': 'iw-run-longsword',
   'iterative-starting': 'iw-run-boundary',
+  'iterative-start-inputs': 'iw-run-boundary',
+  'iterative-run-card': 'iw-run-longsword',
   'iterative-begin-stale': 'iw-run-boundary',
   'iterative-step-started': 'iw-run-boundary',
   'iterative-routes': 'iw-run-longsword',
@@ -794,6 +798,7 @@ function journalCaseFactories(context) {
     'iterative-list': () => seedIterativeWorkpieces(context, 'iterative-list'),
     'iterative-history': () => seedIterativeWorkpieces(context, 'iterative-history'),
     'iterative-record': () => seedIterativeWorkpieces(context, 'iterative-record'),
+    'iterative-no-workpiece': () => seedIterativeWorkpieces(context, 'iterative-no-workpiece'),
     'iterative-resume': () => seedIterativeWorkpieces(context, 'iterative-resume'),
     'iterative-idle': () => seedIterativeWorkpieces(context, 'iterative-idle'),
     'iterative-fresh': () => seedIterativeWorkpieces(context, 'iterative-fresh'),
@@ -816,6 +821,8 @@ function journalCaseFactories(context) {
       seedIterativeWorkpieces(context, 'iterative-refusal-material-short'),
     'iterative-step-done': () => seedIterativeWorkpieces(context, 'iterative-step-done'),
     'iterative-starting': () => seedIterativeWorkpieces(context, 'iterative-starting'),
+    'iterative-start-inputs': () => seedIterativeWorkpieces(context, 'iterative-start-inputs'),
+    'iterative-run-card': () => seedIterativeWorkpieces(context, 'iterative-run-card'),
     'iterative-begin-stale': () => seedIterativeWorkpieces(context, 'iterative-begin-stale'),
     'iterative-step-started': () => seedIterativeWorkpieces(context, 'iterative-step-started'),
     'iterative-routes': () => seedIterativeWorkpieces(context, 'iterative-routes'),

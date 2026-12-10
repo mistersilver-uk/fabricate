@@ -15,7 +15,7 @@
   | `ariaLabel` | string | `''` | replaces the derived name on the open button |
   | `effect` | `{ line, detail }` or `null` | `null` | `line` is drawn; `detail` is the open button's tooltip, one tier a line, and a hidden description, one tier a clause |
   | `popup` | `{ id, expanded }` or `null` | `null` | makes the open button the anchor of a dialog (`aria-haspopup`, `aria-expanded`, `aria-controls` while expanded); `null` adds nothing |
-  | `materials` | the card's materials | `[]` | `options` an array draws a `ChoiceOptionList`, `null` the Preview's "Uses" chip, else a chip, danger when `short` |
+  | `materials` | the card's materials | `[]` | `options` an array draws a `Select` that always opens, refusing each option the sources cannot cover and every option while any attempt saves, `null` the Preview's "Uses" chip, else a chip, danger when `short` |
   | `onChooseMaterial` | function | no-op | see Callbacks |
   | `onPress` | function | no-op | see Callbacks |
 
@@ -26,8 +26,8 @@
 <script>
   import { localize } from '../../../util/foundryBridge.js';
   import Chip from '../../../components/Chip.svelte';
-  import ChoiceOptionList from '../../../components/ChoiceOptionList.svelte';
   import ListRow from '../../../components/ListRow.svelte';
+  import Select from '../../../components/Select.svelte';
 
   const K = Object.freeze({
     busy: 'FABRICATE.App.Journal.Iterative.Card.Busy',
@@ -129,17 +129,22 @@
       {#if card.noCost}<span class="workpiece-action-free">{localize(K.noCost)}</span>{/if}
     </span>
     {#each choices as entry (entry.id)}
-      <ChoiceOptionList
+      <Select
         class="workpiece-action-choice"
-        slotId={entry.id}
-        options={entry.options}
-        selectedId={entry.selectedId}
-        held={entry.held}
-        claimed={entry.claimed}
-        candidateReading={entry.candidateReading}
+        size="inline"
+        fill
+        value={entry.selectedId || null}
+        options={entry.options.map((option) => ({
+          value: option.id,
+          label: option.label,
+          badge: option.badge,
+          disabled: option.disabled,
+          disabledReason: option.reason,
+        }))}
+        placeholder={entry.placeholder}
         ariaLabel={entry.ariaLabel}
-        onChoose={(materialId, optionId) => onChooseMaterial(card.actionId, materialId, optionId)}
-        data-iterative-material-choice={entry.id}
+        triggerProps={{ 'data-iterative-material-choice': entry.id }}
+        onChange={(optionId) => onChooseMaterial(card.actionId, entry.id, optionId)}
       />
     {/each}
   {/snippet}

@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import test from 'node:test';
+import { pathToFileURL } from 'node:url';
 
 import { VIEW_LAB_CASES } from '../scripts/lib/viewLabCases.js';
 
@@ -25,6 +26,7 @@ import {
   LAB_REQUIREMENT_RECIPE_STATES,
   LAB_REQUIREMENT_STATES,
 } from './view-lab/world/labIterativeRequirements.js';
+import { LAB_START_INPUT_STATES } from './view-lab/world/labIterativeStartInputs.js';
 import { LAB_SESSIONS_STATES, LAB_SUPPLY_STATES } from './view-lab/world/labIterativeSupply.js';
 import { LAB_STATUS_STATES } from './view-lab/world/labWorkpieceStatuses.js';
 
@@ -136,6 +138,7 @@ const STATE_MAPS = Object.freeze({
   LAB_REQUIREMENT_STATES,
   LAB_REQUIREMENT_RECIPE_STATES,
   LAB_MATERIAL_STATES,
+  LAB_START_INPUT_STATES, // spread into LAB_MATERIAL_STATES, and audited in its own name too
   LAB_PREVIEW_RECIPE_STATES,
   LAB_ITERATIVE_RECIPE_STATES, // the recipe rows, with the recipe maps above spread into it
 });
@@ -211,7 +214,7 @@ test('every lab state map is audited above or excluded with a reason', async () 
   const found = new Set();
   const files = readdirSync(worldDir).filter((name) => name.endsWith('.js'));
   for (const file of files) {
-    const exports = await import(join(worldDir, file));
+    const exports = await import(pathToFileURL(join(worldDir, file)).href);
     for (const name of Object.keys(exports)) if (/^LAB_\w*STATES$/.test(name)) found.add(name);
   }
   const audited = new Set(['LAB_CHECK_STATES', ...Object.keys(STATE_MAPS)]);

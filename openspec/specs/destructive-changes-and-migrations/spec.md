@@ -21,7 +21,7 @@ A change into or out of `iterative` is refused, with nothing written, while the 
 While runs are active, Crafting Settings states the block on each card it refuses and in the warning, and disables Save.
 The count covers the cached active runs of world actors, and is a check, not a lock: Foundry has no transaction and a write is invisible until acknowledged, so a start whose run is not yet written, a start acknowledged after the count but before the system write lands, a player client not yet on the new mode, and a start during the recipe migration that follows the system write are not counted.
 A run stranded that way is recovered by cancel, which reads no mode and refunds it.
-Out of `iterative`, `sessionSupply`, every `rest`, the Action Adjustments, Recipe Values, Starting Counter Rules and their recipe overrides, step values, Character Prerequisite ids and the actors' Session Supply entries are kept but inert; a resting workpiece is active, so the change is refused while one rests.
+Out of `iterative`, `sessionSupply`, every `rest`, the Action Adjustments, Starting Counter Rules and their recipe overrides, Character Prerequisite ids and the actors' Session Supply entries are kept but inert; a resting workpiece is active, so the change is refused while one rests.
 The check switch, each action's `difficulty` and each recipe's `actionDifficulty` are kept but inert too.
 So are `circumstances`, each step's `circumstances` and every circumstance rule.
 When `CraftingSystem.resolutionMode` changes:
@@ -257,13 +257,6 @@ For systems in `alchemy` mode:
    Each remaining reference becomes a blocking iterative readiness issue on its action or recipe, never `blocks: 'system'`.
 4. Active workpieces are unaffected.
 5. The accepted consequence is recorded rather than discovered later: the id is freed, so a Crafting Action created later whose derived id equals it satisfies every reference that still names it.
-
-### Delete Recipe Value
-
-1. Deletion is WARNED, not BLOCKED; its confirmation names each amount reading `@recipe.<id>`, each start formula reading it and each step setting it (`recipeValueUses`).
-2. References are deliberately NOT rewritten.
-   A read becomes the blocking `iterativeUnknownRecipeValue`, and a step still setting it raises the non-blocking `iterativeStepValueUnused`.
-3. Active workpieces keep the Recipe Values their accepted terms hold.
 
 ### Delete Character Prerequisite
 

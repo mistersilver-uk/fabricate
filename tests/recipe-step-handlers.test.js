@@ -333,6 +333,7 @@ describe('recipe step handlers under iterative', () => {
         ingredientSets: FORGE.ingredientSets,
         resultGroups: FORGE.resultGroups,
         toolIds: FORGE.toolIds,
+        toolAlternatives: [],
         timeRequirement: FORGE.timeRequirement,
         iterative: { counters: COUNTERS, step: STEP_CONFIG },
       },

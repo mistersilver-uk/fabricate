@@ -22,6 +22,11 @@ player-journal-iterative-step-done
 player-journal-iterative-starting
 player-journal-iterative-begin-refused
 player-journal-iterative-step-started
+player-journal-iterative-step-start-inputs
+player-journal-iterative-step-start-inputs-tools
+player-journal-iterative-chat-card-run-end
+player-journal-stage-tools-held
+player-journal-stage-tools-any-one-of
 player-journal-iterative-routes
 player-journal-iterative-finished
 player-journal-iterative-failed
@@ -40,6 +45,7 @@ player-journal-iterative-gm
 player-journal-iterative-redacted
 player-journal-iterative-sessions
 player-journal-iterative-materials
+player-journal-iterative-materials-open
 player-journal-iterative-materials-one-short
 player-journal-iterative-materials-picked
 player-journal-iterative-materials-short

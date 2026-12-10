@@ -189,7 +189,7 @@ export function classifyStageReadiness({
  * Every tool the stage requires, with whether the actor holds it, through the SAME recipe-manager
  * seam `CraftingEngine._validateTools` uses — `excludedItems` included, so an item the selection
  * will spend cannot also satisfy a tool here and be refused there. `null` when nothing can answer.
- * @returns {Array<{id, name, img, available, needsRepair}>|null}
+ * @returns {Array<{id, name, img, available, needsRepair, alternatives?}>|null}
  */
 export function resolveStageToolStates({
   recipeManager,
@@ -220,6 +220,15 @@ export function resolveStageToolStates({
       img: String(states?.[index]?.img ?? tool?.img ?? '').trim() || null,
       available: states?.[index]?.available === true,
       needsRepair: states?.[index]?.needsRepair === true,
+      // An any-one-of group names each alternative and whether the actor holds it.
+      ...(Array.isArray(states?.[index]?.alternatives) && {
+        alternatives: states[index].alternatives.map((alternative) => ({
+          name: String(alternative?.name ?? ''),
+          img: String(alternative?.img ?? '').trim() || null,
+          available: alternative?.available === true,
+          needsRepair: alternative?.needsRepair === true,
+        })),
+      }),
     }));
   } catch {
     return null;

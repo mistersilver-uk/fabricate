@@ -158,6 +158,31 @@ describe('SetPicker (mounted)', () => {
       assert.equal(more.getAttribute('aria-expanded'), 'true');
     });
 
+    it('draws read-only row tokens and no status line unless removable tokens are asked for', async () => {
+      const picker = await mountPicker({ value: ['refined', 'metal'] });
+      const token = picker.root.querySelector('[data-set-picker-token="refined"]');
+      assert.ok(token.classList.contains('is-row'));
+      assert.ok(!token.querySelector('[data-chip-remove]'), 'the panel is the one way to remove');
+      assert.ok(!picker.root.querySelector('[data-set-picker-status]'));
+    });
+
+    it('draws each opted-in token as a blue tag-run chip whose cross removes it at once', async () => {
+      const picker = await mountPicker({ value: ['refined', 'metal'], removableTokens: true });
+      const token = picker.root.querySelector('[data-set-picker-token="refined"]');
+      assert.ok(token.classList.contains('is-info'));
+      assert.ok(token.classList.contains('is-tag-run'), 'the published token-run density');
+      const cross = token.querySelector('[data-chip-remove]');
+      assert.equal(cross.getAttribute('aria-label'), copy('Remove', { name: 'Refined' }));
+      cross.click();
+      await settle();
+      assert.deepEqual(picker.calls.at(-1).next, ['metal']);
+      assert.deepEqual(picker.calls.at(-1).change.removed, ['refined']);
+      assert.equal(
+        picker.root.querySelector('[data-set-picker-status]').textContent.trim(),
+        copy('Removed', { name: 'Refined' })
+      );
+    });
+
     it('takes its own token bound, zero included, and draws no overflow while the set fits', async () => {
       const bounded = await mountPicker({ value: ['refined', 'metal'], maxTokens: 1 });
       assert.equal(bounded.tokens().length, 1);

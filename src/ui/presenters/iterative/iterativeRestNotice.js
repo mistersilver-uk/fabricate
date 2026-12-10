@@ -11,7 +11,8 @@ import { iterativeRestVerdict } from './iterativeVerdict.js';
 
 /**
  * The run's resting-step verdict, read at world time `now`, or `null` when no step rests. The
- * ready moment is the calendar's label of `readyAt`, the time left rounds as the pool chip does.
+ * ready moment is the calendar's label of `readyAt`, the time left rounds as the sessions chip's
+ * wait does (`timeLeftText`).
  */
 export function iterativeRestNotice(run, localize, { now, services } = {}) {
   const rest = run?.iterative?.rest;

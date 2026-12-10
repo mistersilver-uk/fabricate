@@ -18,7 +18,7 @@ import { worldMaterialBasisOf } from '../src/systems/iterative/worldMaterialBasi
 import { snapshotRunTerms } from '../src/systems/runTerms.js';
 import {
   createDryRun,
-  dryRunConsumed,
+  dryRunSkipsContributions,
   dryRunStartBlocker,
   dryRunTerms,
   firstOptionPicks,
@@ -29,7 +29,6 @@ import {
   refuseDryRun,
   startDryRunStep,
   takeDryRunAction,
-  treatDryRunRequirement,
   withDryRunGate,
 } from '../src/ui/svelte/apps/manager/recipe/iterative/preview/iterativeDryRun.js';
 import {
@@ -785,7 +784,7 @@ describe('the oracle', () => {
     assert.deepEqual(workpiece.map(comparable), ends.map(comparable));
   });
 
-  it('agrees on a start formula, a cost-halving Modifier, a step’s recipe value and an ore rule', async () => {
+  it('agrees on a start formula and a cost-halving Modifier Keen owns', async () => {
     const library = crossingLibrary();
     library.actionAdjustments = [
       {
@@ -796,44 +795,17 @@ describe('the oracle', () => {
         counterId: 'fuel',
         from: { kind: 'action', actionId: 'stoke' },
         amount: '0.5',
-        when: { combine: 'all', rules: [] },
+        when: { combine: 'all', rules: [{ source: 'status', op: 'in', statusIds: ['keen'] }] },
       },
     ];
-    library.recipeValues = [{ id: 'bite', label: 'Bite', defaultValue: 1 }];
-    library.actions
-      .find((entry) => entry.id === 'grind')
-      .effects.push({
-        id: 'bite',
-        when: { combine: 'all' },
-        target: { kind: 'counter', counterId: 'edge' },
-        op: 'add',
-        amount: '@recipe.bite',
-      });
-    library.componentRules = [{ componentId: 'ore', rules: [ORE_EDGE] }];
     const json = daggerJson();
     json.iterative.counters[0].startFormula = '1d4';
-    json.steps[0].iterative.values = [{ recipeValueId: 'bite', value: 2 }];
-    json.steps[0].ingredientSets[0].ingredientGroups[0].options[0].quantity = 2;
     const { workpiece, ends } = await bothEnds(library, json);
     const entries = workpiece.flatMap((state) => state.log);
     assert.ok(workpiece[0].startedWith[0].rolls.length > 0, 'the premise: the formula rolled');
-    const edge = workpiece[0].startedWith.find((row) => row.counterId === 'edge');
-    assert.deepEqual(
-      edge.contributions.map(({ componentId, units, rolls }) => [componentId, units, rolls.length]),
-      [['ore', 2, 1]],
-      'the premise: two ore contributed one 1d6, times two'
-    );
     assert.ok(
       entries.some((entry) => entry.adjustments?.length > 0),
       'the premise: the Modifier applied'
-    );
-    const bites = workpiece[0].log.flatMap((entry) =>
-      entry.actionId === 'grind' ? entry.changed.filter((row) => row.counterId === 'edge') : []
-    );
-    assert.ok(bites.length > 0, 'the premise: grind moved edge');
-    assert.ok(
-      bites.every((row) => row.delta === 2),
-      'the step’s value, not the default'
     );
     assert.deepEqual(workpiece.map(comparable), ends.map(comparable));
   });
@@ -960,76 +932,43 @@ describe('starting-counter contributions', () => {
     componentRules: [{ componentId: 'ore', rules: [ORE_EDGE] }],
   });
 
-  it('consumes each ingredient’s first component option at its quantity, never a tag option', () => {
+  it('applies no contribution on a dry start, from any option', () => {
     const json = withOptions(daggerJson(), 0, [tagOption(3), oreOption(2)]);
-    assert.deepEqual(dryRunConsumed(json, 0), [{ componentId: 'ore', units: 2, override: null }]);
-    const tagOnly = withOptions(daggerJson(), 0, [tagOption(3)]);
-    assert.deepEqual(dryRunConsumed(tagOnly, 0), []);
     const terms = dryRunTerms(json, system(oreLibrary()));
     const started = startDryRunStep(
       createDryRun({ terms, actor: IDRIN, seed: 7, Twister: scriptedTwister().Twister })
     );
-    assert.deepEqual(
-      contributionsOf(started).map(({ componentId, units }) => [componentId, units]),
-      [['ore', 2]],
-      'the component’s quantity, not the tag’s'
-    );
+    assert.deepEqual(contributionsOf(started), [], 'a dry start applies no contribution');
   });
 
-  it('reads a single-step recipe’s own set, and an option’s override as the recipe’s rules', () => {
-    const json = forgeRecipe({ steps: 1 }).toJSON();
-    const override = [{ ...ORE_EDGE, id: 'own', amount: '3', per: 'once' }];
-    json.ingredientSets[0].ingredientGroups[0].options[0].startingCounterRules = override;
-    const rows = dryRunConsumed(dryRunTerms(json, system()).recipe, 0);
-    assert.deepEqual(rows, [{ componentId: 'ore', units: 1, override }]);
-  });
-
-  it('applies a step start’s contributions from that step’s consumption only', () => {
-    const json = withOptions(daggerJson(), 1, [oreOption(1)]);
-    withOptions(json, 0, [oreOption(2)]);
-    const terms = deepFreeze(dryRunTerms(json, system(oreLibrary())));
-    let dry = startDryRunStep(
-      createDryRun({ terms, actor: IDRIN, seed: 7, Twister: scriptedTwister().Twister })
-    );
-    assert.deepEqual(
-      contributionsOf(dry).map(({ units }) => units),
-      [2]
-    );
-    for (let press = 0; dry.phase === 'running' && press < 30; press += 1) {
-      const actionId = SCRIPT[press % SCRIPT.length];
-      dry = takeDryRunAction(dry, actionId, checkOf(actionId));
-    }
-    assert.equal(dry.ended?.kind, 'success', 'the premise: step 1 succeeded');
-    const carried = dry.state.counters.find((row) => row.counterId === 'edge').value;
-    dry = startDryRunStep(nextDryRunStep(dry));
-    const [only, ...rest] = contributionsOf(dry);
-    assert.deepEqual([only.units, rest.length], [1, 0], 'step 2 applies its own one ore, once');
-    const edge = dry.state.counters.find((row) => row.counterId === 'edge').value;
-    assert.equal(edge, carried + only.delta, 'step 1’s contribution persists only as the carry');
-  });
-
-  it('rolls a contribution’s dice on the dry run’s seeded twister, never the global one', () => {
-    const previous = globalThis.CONFIG;
-    let reads = 0;
-    const randomUniform = () => {
-      reads += 1;
-      return 0.5;
-    };
-    const { Twister, made } = scriptedTwister();
-    const json = withOptions(daggerJson({ edge: '5' }), 0, [oreOption(2)]);
-    const terms = dryRunTerms(json, system(oreLibrary()));
-    Object.assign(globalThis, { CONFIG: { Dice: { randomUniform } } });
-    let started;
-    try {
-      started = startDryRunStep(createDryRun({ terms, actor: IDRIN, seed: 7, Twister }));
-    } finally {
-      Object.assign(globalThis, { CONFIG: previous });
-    }
-    assert.equal(reads, 0, 'the global twister is never read');
-    assert.deepEqual([made.length, made[0].seedValue, made[0].draws], [1, 7, 1]);
-    const [row] = contributionsOf(started);
-    const face = Math.ceil((1 - new (scriptedTwister().Twister)(7).random()) * 6);
-    assert.deepEqual([row.rolls, row.delta], [[face], face * 2]);
+  it('reports a skipped contribution while any step, set or option carries rules', () => {
+    const json = withOptions(daggerJson(), 0, [oreOption(2)]);
+    const make = (lib) =>
+      createDryRun({
+        terms: dryRunTerms(json, system(lib)),
+        actor: IDRIN,
+        seed: 7,
+        Twister: scriptedTwister().Twister,
+      });
+    assert.equal(dryRunSkipsContributions(make(oreLibrary())), true);
+    assert.equal(dryRunSkipsContributions(make(daggerLibrary())), false);
+    const later = withOptions(daggerJson(), 1, [oreOption(1)]);
+    const dry = createDryRun({
+      terms: dryRunTerms(later, system(oreLibrary())),
+      actor: IDRIN,
+      seed: 7,
+      Twister: scriptedTwister().Twister,
+    });
+    assert.equal(dryRunSkipsContributions(dry), true, 'a later step’s ore counts too');
+    const single = forgeRecipe({ steps: 1 }).toJSON();
+    single.ingredientSets[0].ingredientGroups[0].options[0].startingCounterRules = [ORE_EDGE];
+    const own = createDryRun({
+      terms: dryRunTerms(single, system()),
+      actor: IDRIN,
+      seed: 7,
+      Twister: scriptedTwister().Twister,
+    });
+    assert.equal(dryRunSkipsContributions(own), true, 'an option’s own override counts');
   });
 });
 
@@ -1144,11 +1083,5 @@ describe('the dry run’s gate', () => {
     const picked = setDryRunCircumstance(startDryRunStep(circumstance), 'hot');
     assert.equal(picked.state.circumstanceId, 'hot', 'the premise: the pick applied');
     assert.equal(picked.gate, gate, 'setDryRunCircumstance');
-    const json = daggerJson();
-    json.iterative.prerequisiteIds = ['guild'];
-    const union = { ...gate, prerequisites: [GUILD] };
-    const treated = treatDryRunRequirement(withDryRunGate(dagger({ json }), union), 'guild', true);
-    assert.deepEqual(treated.treatedAsMet, ['guild']);
-    assert.equal(treated.gate, union, 'treatDryRunRequirement');
   });
 });

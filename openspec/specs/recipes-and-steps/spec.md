@@ -264,14 +264,14 @@ Roll data — ability scores, proficiency and any other actor-derived value the 
 
 ### Iterative Step Lifecycle
 
-- Every iterative step has an explicit start, even an untimed one.
+- Every iterative step has an explicit start.
+  An iterative step has no leading time requirement: its only wait is the Post-goal Rest after its goal is met, and an authored `timeRequirement` on an iterative recipe or step is ignored by the engine and never drawn.
   Run start starts the first step, and the begin operation starts each later step.
-- Starting an iterative step consumes its inputs once through the shared stage-start commit, arms its gate when it has an honoured time requirement, and writes its Iterative Step State in that commit.
+- Starting an iterative step consumes its inputs once through the shared stage-start commit, arms no gate, and writes its Iterative Step State in that commit.
 - Counter Instance start formulas, and every step's starting-counter contributions, resolve against live actor roll data after the stage's consumption is prepared and before anything is consumed, and one that cannot resolve refuses the start with nothing spent; a preparation refusal comes first.
 - A step start writes the circumstance its first Crafting Session is worked in, carried from the previous step when the step allows it (`resolution-modes` § Iterative Circumstances), and the circumstance a session advances to is written in the same run write as the attempt.
 - A new iterative run is refused, with nothing spent, while its recipe has a critical iterative readiness issue, while a critical library issue names a counter or action in the subset its terms snapshot would carry, while its system's iterative library version is unsupported, or while its system's Session Supply policy is kept as authored.
-- A timed step arms its gate in the start commit, and the run and the step stay `waitingTime` until the first Iterative Attempt after maturity sets both to `inProgress`.
-- Iterative Attempts are refused until a timed step's gate matures, and world-time processing never executes an iterative step.
+- A started iterative step is `inProgress` and takes Iterative Attempts at once, and world-time processing never executes an iterative step.
 - An Iterative Attempt is the `takeAction` journal command, executed by the active-GM command authority, and the public `Fabricate#takeCraftingAction` uses the same authority.
 - The authority answers a replayed Attempt id from the run's attempt log, active or archived, once none of the run's execution journals is uncommitted.
   It then refuses a stale revision before any roll, re-reads the run under its claim, asserts the revision, checks Tool presence, whether the step has ended, the action's Character Prerequisites against the character's live roll data, the character's Session Supply, the rest of preflight and the action's materials, prepares and rolls the routed check only for an action with `check: 'roll'`, resolves the Iterative Attempt, and persists.
@@ -290,6 +290,12 @@ Roll data — ability scores, proficiency and any other actor-derived value the 
 - After a terminal failure, the step and run end `failed`, the step's inputs stay consumed, only a matching failure group is awarded, and the run never advances.
 - Tools are used and broken once per step, at its end, whether it succeeded or failed.
 - Under `checkDriven`, a `checkBreakage` trigger on any checked Iterative Attempt latches `toolBreakOwed`, which breaks the Tools at the step's end.
+- Every step end posts a craft card, and completing a step records its `toolsUsed`: each Tool it used with an Item, once, as its card names it.
+- The card of a step end that does not end the run lists only that step's start inputs and Tools.
+- The card of the step end that ends the run, a success on the last step or a failure on any step, lists every step's start inputs, summed by Item, and every Tool any step used, once.
+  Inputs of one Item, or failing that of one name and image, share a row, rows keep their first appearance's order, and Tools are one row per component, else per Item.
+  The lists are read from the steps' history and carried on the `finalize-iterative-step` receipt, so a re-applied `post-chat` posts the same card.
+  A step recorded without `toolsUsed` contributes no Tool.
 
 ### Starting-counter Contributions
 
@@ -299,13 +305,14 @@ Roll data — ability scores, proficiency and any other actor-derived value the 
    An option that consumed no units contributes nothing, once rules included.
 2. An option's `startingCounterRules`, even an empty list, replaces its component's rules for this recipe (`source: 'recipe'`); otherwise the component's rules in the terms snapshot apply (`source: 'component'`).
    Tag, essence and currency options contribute nothing.
-3. A per-unit rule's amount is evaluated once, under the `start` profile with live roll data and the starting step's `@recipe` values, then multiplied by the units consumed and capped in magnitude; a once rule adds its amount a single time.
-   `op: 'subtract'` gives the delta its sign.
+3. A per-unit rule's amount is evaluated once, under the `start` profile with live roll data, then multiplied by the units consumed and capped in magnitude; a once rule adds its amount a single time.
+   `op: 'subtract'` gives the delta its sign, and an amount that evaluates negative is signed through it like any other, so adding it lowers the counter and subtracting it raises the counter.
+   A rule with `floorAtZero` holds the evaluated amount at 0 first, before the units multiply it, so a subtract of -2 subtracts nothing.
 4. Each Counter Instance, in authored order, takes its contributions in consumption order and then rule order, and its value is then held to bounds once more.
    A rule on a counter the recipe has no instance of contributes nothing and draws no die; a locked counter still receives contributions.
 5. Dice roll once, at the start: every start formula's dice in instance order, then each instance's contributions' dice.
    A replayed start rolls nothing again.
-6. A contribution that does not evaluate refuses the step start `expression-invalid`, and one that evaluates negative refuses it with `expressionReason: 'negative-amount'`; a rule list or rule kept as authored refuses `invalid-entry`.
+6. A contribution that does not evaluate refuses the step start `expression-invalid`, and one that comes to an infinite amount refuses it with `expressionReason: 'non-finite'`; a negative amount is no fault; a rule list or rule kept as authored refuses `invalid-entry`.
    Each refusal comes before anything is consumed.
 7. The Recipe Preview passes no consumption, so its dry run shows no contributions.
 
@@ -330,7 +337,7 @@ Roll data — ability scores, proficiency and any other actor-derived value the 
   Any other failed, partial or unconfirmed consumption or spend leaves the run requiring recovery.
 - A replayed Attempt id uses up nothing.
 - Materials an Iterative Attempt used up are never returned: not by a later refusal, a terminal failure, a cancel or `refundOnPlayerCancel`.
-  The step's history and craft card list only the inputs it consumed at its start.
+  The step's history lists only the inputs it consumed at its start, and no craft card lists a used-up material.
 
 ### Session Supply on Crafting Sessions
 

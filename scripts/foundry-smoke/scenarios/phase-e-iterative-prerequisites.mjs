@@ -3,7 +3,8 @@
  * the raw world Character Prerequisite setting, then seeds a prerequisite the crafter fails before
  * any start, so the run's terms hold it. A fresh start records its ingot's +2 heat contribution in
  * `startedWith`; the gated action is refused `prerequisite-unmet` with the run unchanged and
- * nothing posted, and Bellows halves the ungated action's fuel cost in `paid`. A second recipe that
+ * nothing posted, and once Kindle leaves the workpiece Kindled, Bellows halves the ungated action's
+ * fuel cost in `paid`. A second recipe that
  * requires the prerequisite is refused `recipe-prerequisite-unmet` with no run created. A
  * `finally` writes the captured raw setting back and reloads the store, because a save through the
  * store marks both libraries seeded. Its system, items and recipes join the walk's cleanup.
@@ -36,8 +37,12 @@ export const PREREQUISITE_FORGE = Object.freeze({
     recipeName: 'Smoke guild bar',
   },
 });
-/** The gated and the ungated action the probe takes, in order. */
-export const PREREQUISITE_TAKES = Object.freeze({ gated: 'temper', adjusted: 'stoke' });
+/** The gated action, the one that makes Bellows' status active, and the adjusted one, in order. */
+export const PREREQUISITE_TAKES = Object.freeze({
+  gated: 'temper',
+  kindle: 'kindle',
+  adjusted: 'stoke',
+});
 /** The setting the store persists, read and written raw. */
 export const CHARACTER_LIBRARIES_SETTING = Object.freeze({
   namespace: 'fabricate',
@@ -228,6 +233,11 @@ export function judgeGatedRefusal(reply, before, after) {
   if (!ok) fail('the gated take', { reply, before, after });
 }
 
+/** The kindling take: committed, so the workpiece is Kindled when the adjusted take starts. */
+export function judgeKindled(reply) {
+  if (reply?.success !== true) fail('the kindling take', { reply });
+}
+
 /** The ungated take: committed, paying 1 fuel of its 2, Bellows named on its cost. */
 export function judgeHalvedCost(reply, run) {
   const ok =
@@ -261,7 +271,7 @@ export const PREREQUISITE_PAGE_OPS = Object.freeze({
   runSeen: awaitRunSeen,
 });
 
-/** The fresh start, the gated and adjusted takes, then the required start; answers nothing. */
+/** The fresh start, the gated, kindling and adjusted takes, then the required start; answers nothing. */
 async function walkPrerequisites({ ctx, player, takeFrom, forge, ops, timeoutMs }) {
   const { crafterId } = ctx.shared.cleanup;
   const { runId } = await ops.start(ctx.page, { crafterId, recipeId: forge.freshRecipeId });
@@ -281,6 +291,7 @@ async function walkPrerequisites({ ctx, player, takeFrom, forge, ops, timeoutMs 
     );
   const gated = await take(PREREQUISITE_TAKES.gated);
   judgeGatedRefusal(gated, begun, await ops.readRun(ctx.page, { crafterId, runId }));
+  judgeKindled(await take(PREREQUISITE_TAKES.kindle));
   const adjusted = await take(PREREQUISITE_TAKES.adjusted);
   judgeHalvedCost(adjusted, await ops.readRun(ctx.page, { crafterId, runId }));
   judgeRecipeRefusal(

@@ -2,7 +2,8 @@
  * Starting Counter Rules: the library's `componentRules`, each component's rules for how consuming
  * it at a step start changes a counter's starting value, and the same list a recipe ingredient
  * holds as an override (`data-models` CraftingSystem 37, Ingredient). A rule that does not parse is
- * kept with only its known keys, so it blocks; `per` and `cap` are coerced, as they only narrow it.
+ * kept with only its known keys, so it blocks; `per`, `cap` and `floorAtZero` are coerced, as they only
+ * narrow it.
  */
 import { arrayOrEmpty, cloneJson, trimString } from '../../utils/scalars.js';
 
@@ -27,11 +28,18 @@ export function startRuleFault(raw) {
   return normalizeAmount(raw.amount) === null ? 'amount' : null;
 }
 
-/** `per`, `'unit'` unless authored `'once'`, and a positive `cap`, offered only per unit. */
+/**
+ * `per`, `'unit'` unless authored `'once'`, a positive `cap`, offered only per unit, and
+ * `floorAtZero`, written only when authored `true`: the amount is held at 0 rather than signed.
+ */
 function perAndCap(raw) {
   const per = raw.per === 'once' ? 'once' : 'unit';
   const cap = iterativeNumber(raw.cap);
-  return { per, ...(per === 'unit' && cap > 0 && { cap }) };
+  return {
+    per,
+    ...(per === 'unit' && cap > 0 && { cap }),
+    ...(raw.floorAtZero === true && { floorAtZero: true }),
+  };
 }
 
 function normalizeStartRule(raw) {

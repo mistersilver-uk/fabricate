@@ -9,6 +9,7 @@
   | `options` / `source(query)` | `[{ id, label, meta?, img?, data? }]` / async function | `[]` / `undefined` | The candidates, or a source answering the query with an array or `{ options, total }`; the tokens read their names from `options`, so a caller with a `source` passes the members there. An `img` key draws a square `Avatar`, initials when it is empty. |
   | `commit` | `'staged'` \| `'choose'` | `'staged'` | `staged` buffers the panel's choices and writes them on Apply; `choose` is the session form, writing each choice as it is made and drawing no token run, since a session control draws its working set itself. |
   | `maxTokens` | integer | `3` | Tokens drawn before the `+N more` button, which is named "and N more" and opens the panel. |
+  | `removableTokens` | boolean | `false` | Opt-in: each token is an `info` `tag-run` chip whose cross writes the smaller membership at once, announced by a polite `[data-set-picker-status]` line; off, a token is a read-only `row` chip and the panel is the one way to remove. |
   | `label` / `ariaLabel` | localized strings | `''` | Exactly one names the token group and the panel; `label` also draws as the group's `Kicker`. |
   | `searchLabel` / `emptyLabel` | localized strings | `Common.SetPicker.Search` / `''` | The query field's placeholder and name, and the line a panel with no candidates shows. |
   | `addLabel` / `addProps` | localized string / attribute object | `Common.SetPicker.Add` / `{}` | The dashed Add's visible name, and hooks stamped on that button itself. |
@@ -24,6 +25,8 @@
   - `{...rest}` lands on the root, written after `class={…}`.
 
   Invariants:
+  - A removable token's cross writes even in `staged`, since removing one member is its own
+    gesture, and its status line is the announcement a bare chip cannot make.
   - In `staged` nothing writes before Apply, which writes only a change; the buffer is a change
     laid over the live `value`, so a member changed under an open panel is kept, and the footer
     states it. Escape, an outside press, the trigger, focus leaving the panel and Tab or Shift+Tab
@@ -46,6 +49,7 @@
     commit = 'staged',
     onChange,
     maxTokens = 3,
+    removableTokens = false,
     label = '',
     ariaLabel = '',
     searchLabel = '',
@@ -65,6 +69,7 @@
   let staging = $state(null);
   let moreButton = $state(null);
   let openedFromMore = false;
+  let announced = $state('');
 
   const staged = $derived(commit !== 'choose');
   const committed = $derived(Array.isArray(value) ? value : []);
@@ -115,6 +120,14 @@
       return;
     }
     const next = toggled(committed, id);
+    onChange(next, membershipChange(committed, next));
+  }
+
+  function remove(id) {
+    const next = committed.filter((member) => member !== id);
+    announced = localizeOr('FABRICATE.Common.SetPicker.Removed', 'Removed {name}', {
+      name: tokenLabel(id),
+    });
     onChange(next, membershipChange(committed, next));
   }
 
@@ -220,14 +233,30 @@
       aria-label={label ? undefined : ariaLabel || undefined}
     >
       {#each tokens as id (id)}
-        <Chip density="row" truncate title={tokenLabel(id)} data-set-picker-token={id}
-          >{tokenLabel(id)}</Chip
-        >
+        {#if removableTokens}
+          <Chip
+            density="tag-run"
+            tone="info"
+            truncate
+            removable
+            title={tokenLabel(id)}
+            removeLabel={localizeOr('FABRICATE.Common.SetPicker.Remove', 'Remove {name}', {
+              name: tokenLabel(id),
+            })}
+            onRemove={() => remove(id)}
+            data-set-picker-token={id}>{tokenLabel(id)}</Chip
+          >
+        {:else}
+          <Chip density="row" truncate title={tokenLabel(id)} data-set-picker-token={id}
+            >{tokenLabel(id)}</Chip
+          >
+        {/if}
       {/each}
       {#if hiddenCount > 0}
         <Chip
           tag="button"
-          density="row"
+          density={removableTokens ? 'tag-run' : 'row'}
+          tone={removableTokens ? 'info' : ''}
           bind:element={moreButton}
           type="button"
           data-keyboard-focus="true"
@@ -246,6 +275,9 @@
       {/if}
       {@render panel()}
     </div>
+    {#if removableTokens}
+      <p class="visually-hidden" aria-live="polite" data-set-picker-status>{announced}</p>
+    {/if}
   {:else}
     {@render panel()}
   {/if}

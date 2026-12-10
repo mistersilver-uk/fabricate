@@ -1,10 +1,9 @@
 /**
- * Readiness of the library's Action Adjustments and Recipe Values, and of the Character
- * Prerequisite and Recipe Value references actions, recipes and steps make (`resolution-modes`
- * § Iterative Validation). Producers return codes, `{ code }` entries or library rows;
- * `iterativeReadiness.js` turns them into issues.
+ * Readiness of the library's Action Adjustments, and of the Character Prerequisite references
+ * actions and recipes make (`resolution-modes` § Iterative Validation). Producers return codes,
+ * `{ code }` entries or library rows; `iterativeReadiness.js` turns them into issues.
  */
-import { arrayOrEmpty, trimString } from '../../utils/scalars.js';
+import { arrayOrEmpty } from '../../utils/scalars.js';
 import {
   resolveCharacterLibrariesStore,
   resolveCharacterPrerequisiteLibrary,
@@ -12,8 +11,8 @@ import {
 import {
   actionAdjustmentEntryFault,
   fromMatchesAction,
+  ownedActionAdjustments,
 } from '../normalize/iterativeAdjustments.js';
-import { isIterativeId } from '../normalize/iterativeRecord.js';
 
 import { circumstanceRuleCodes } from './circumstanceReadiness.js';
 import { analyzeIterativeExpression } from './expression.js';
@@ -26,21 +25,12 @@ export const ADJUSTMENT_READINESS_MESSAGES = Object.freeze({
   iterativeInvalidAdjustment: 'An adjustment can’t be read, so no new workpiece can start.',
   iterativeAdjustmentMatchesNothing:
     'An adjustment names a counter, action or category that no action has.',
-  iterativeInvalidRecipeValue: 'A recipe value’s name or default can’t be read.',
-  iterativeUnknownRecipeValue: 'An amount reads a recipe value that doesn’t exist.',
-  iterativeStepValueUnused: 'A step sets a recipe value that doesn’t exist.',
 });
 
-export const ADJUSTMENT_WARNING_CODES = Object.freeze([
-  'iterativeAdjustmentMatchesNothing',
-  'iterativeStepValueUnused',
-]);
+export const ADJUSTMENT_WARNING_CODES = Object.freeze(['iterativeAdjustmentMatchesNothing']);
 
 /** The codes here that refuse every new start, whatever the recipe. */
-export const ADJUSTMENT_START_BLOCKERS = Object.freeze([
-  'iterativeInvalidAdjustment',
-  'iterativeInvalidRecipeValue',
-]);
+export const ADJUSTMENT_START_BLOCKERS = Object.freeze(['iterativeInvalidAdjustment']);
 
 const holdsIds = (holder) =>
   Array.isArray(holder?.prerequisiteIds) && holder.prerequisiteIds.length > 0;
@@ -79,7 +69,7 @@ export function prerequisiteCodes(ids, { characterPrerequisiteIds: basis }) {
 /** The ids of the library's adjustments whose `from` matches one of `actions`. */
 export const carriedAdjustmentIds = (library, actions) =>
   new Set(
-    arrayOrEmpty(library?.actionAdjustments)
+    ownedActionAdjustments(library)
       .filter((entry) => actions.some((action) => fromMatchesAction(entry?.from, action)))
       .map((entry) => entry?.id)
   );
@@ -123,9 +113,9 @@ function matchesNothing({ target, counterId, from, when }, context) {
 
 /**
  * One adjustment's codes: `iterativeInvalidAdjustment` alone when it or a While rule does not
- * parse, else its amount judged under `cost` or `actionAdjustment` (counters, Recipe Values,
- * statuses and circumstances it reads), whether it matches nothing, and the codes its circumstance
- * While rules raise.
+ * parse, else its amount judged under `cost` or `actionAdjustment` (counters, statuses and
+ * circumstances it reads), whether it matches nothing, and the codes its circumstance While rules
+ * raise.
  */
 function adjustmentCodes(adjustment, context) {
   if (actionAdjustmentEntryFault(adjustment)) return ['iterativeInvalidAdjustment'];
@@ -140,55 +130,19 @@ function adjustmentCodes(adjustment, context) {
   ];
 }
 
-const recipeValueUnreadable = (entry) =>
-  !isIterativeId(entry?.id) ||
-  trimString(entry?.label) === '' ||
-  typeof entry?.defaultValue !== 'number' ||
-  !Number.isFinite(entry.defaultValue);
-
-/**
- * The library rows, `{ record, code, entityKind }`: each Action Adjustment's codes, and
- * `iterativeInvalidRecipeValue` for a Recipe Value whose id, name or default cannot be read.
- */
+/** The library rows, `{ record, code, entityKind }`: each Status-owned Action Adjustment's codes. */
 export function adjustmentLibraryRows(context) {
-  const { library } = context;
-  return [
-    ...arrayOrEmpty(library.actionAdjustments).flatMap((entry) =>
-      [...new Set(adjustmentCodes(entry, context))].map((code) => ({
-        record: { id: entry?.id, label: entry?.name },
-        code,
-        entityKind: 'actionAdjustment',
-      }))
-    ),
-    ...arrayOrEmpty(library.recipeValues)
-      .filter(recipeValueUnreadable)
-      .map((entry) => ({
-        record: entry,
-        code: 'iterativeInvalidRecipeValue',
-        entityKind: 'recipeValue',
-      })),
-  ];
+  return ownedActionAdjustments(context.library).flatMap((entry) =>
+    [...new Set(adjustmentCodes(entry, context))].map((code) => ({
+      record: { id: entry?.id, label: entry?.name },
+      code,
+      entityKind: 'actionAdjustment',
+    }))
+  );
 }
 
-/**
- * A recipe's reference entries: its Character Prerequisite codes, and per step a value that cannot
- * be read or that names no Recipe Value, carrying `addressOf(view)` as its step index.
- */
-export function recipeReferenceEntries({ recipe, views, addressOf }, context) {
+/** A recipe's reference entries: its Character Prerequisite codes, addressed to no step. */
+export function recipeReferenceEntries({ recipe }, context) {
   const prerequisites = prerequisiteCodes(recipe?.iterative?.prerequisiteIds, context);
-  return [
-    ...bareEntries(prerequisites).map((entry) => ({ ...entry, stepIndex: null })),
-    ...views.flatMap((view) => {
-      const values = arrayOrEmpty(view.iterative?.values);
-      const codes = [
-        ...(values.some((entry) => !Number.isFinite(entry?.value))
-          ? ['iterativeInvalidNumber']
-          : []),
-        ...(values.some((entry) => !context.recipeValueIds.has(entry?.recipeValueId))
-          ? ['iterativeStepValueUnused']
-          : []),
-      ];
-      return bareEntries(codes).map((entry) => ({ ...entry, stepIndex: addressOf(view) }));
-    }),
-  ];
+  return bareEntries(prerequisites).map((entry) => ({ ...entry, stepIndex: null }));
 }

@@ -171,7 +171,13 @@ describe('the Actions browser', () => {
       target.querySelector('[data-iterative-actions-count]').textContent.trim(),
       countOf(ACTIONS.length, ACTIONS.length)
     );
-    strike.querySelector('.fabricate-list-row-open').click();
+    const chevron = strike.querySelector('[data-list-row-chevron]');
+    assert.ok(
+      chevron?.closest('.fabricate-list-row-open'),
+      'the chevron is part of the open button, so a click on it opens the row'
+    );
+    assert.equal(chevron.getAttribute('aria-hidden'), 'true', 'a mark, not a control');
+    chevron.click();
     assert.deepEqual(calls.opened, ['strike']);
   });
 
@@ -199,6 +205,7 @@ describe('the Actions browser', () => {
     assert.ok(target.querySelector('[data-iterative-action-list]').classList.contains('is-grid'));
     const card = target.querySelector('[data-iterative-action="quench"]');
     assert.ok(card.classList.contains('is-card'));
+    assert.ok(card.querySelector('[data-list-row-chevron]') === null, 'a card draws no chevron');
     card.querySelector('.fabricate-list-row-open').click();
     assert.deepEqual(calls.opened, ['quench']);
   });

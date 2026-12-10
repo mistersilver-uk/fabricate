@@ -284,11 +284,15 @@ WHEN a stored pick is in the Modifiers library but not marked by the check, the 
 ### Tools tab
 
 The recipe editor's Tools tab authors Tool references only.
+Each requirement is the Ingredients tab's choice group, drawn with `PickerRow`s of the one kind `tool`: a single Tool is a bare row naming it, and its `or…` appends a second Tool row, turning the requirement into an **Any one of** box ("crafter needs any one of these tools") whose **Alternative** adder appends another.
+A row still choosing its Tool is not saved; naming it writes the scope's `toolIds` for one Tool and a `toolAlternatives` group for two or more, and a group removed down to one Tool is a single Tool again.
+A Tool another row of the scope names is not offered again.
+The dashed **Add tool** adder appends a new row and focuses its search; a step's body heads its rows with the **Tools** kicker and the hint "Use “or…” when any one of several tools will do."
 Recipe-wide Tools are available in every resolution mode, and explicit multi-step recipes may author additional Tool references per step; each step body heads its Tool rows with a **Tools** kicker, while the recipe-wide and single-step lists carry none.
 Named ingredient sets receive their own Tool card only when the Crafting System uses `routedByIngredients`; unnamed sets and every other resolution mode expose no per-set Tool authoring.
 The per-set card is the `SetCard` the Results tab draws, and the set is renamed in it.
 An empty name is refused there: the field restores the set's name, and the card notes that an ingredient set needs a name to carry Tools, because an unnamed set's Tool references are inert; they stay saved and apply again once the set is named.
-A row and the add-a-tool picker both resolve the Tool's name and image through the single precedence in `data-models/spec.md` `## Tool` requirement 13, so an item-sourced Tool renders its own snapshot rather than a placeholder.
+A row and its search suggestions both resolve the Tool's name and image through the single precedence in `data-models/spec.md` `## Tool` requirement 13, so an item-sourced Tool renders its own snapshot rather than a placeholder.
 Rows contain Tool identity and removal only: Recipe data exposes no breakage, consumption, prerequisite, or bonus policy control because those behaviors belong to Tool Studio and Crafting System check settings.
 
 ### Ingredients tab
@@ -539,9 +543,6 @@ An empty world library is stated, and "Manage prerequisites" opens World › Cha
 A Character Prerequisite the world library no longer holds is a danger notice saying it is no longer a character prerequisite, with Remove, and its Validation row offers "Go to requirements".
 "Who can attempt it" lists every player character, by name, as one row of ONE framed list named "Who can attempt it", each stating whether it can attempt the recipe or which requirements it does not meet, judged on that character's live roll data as the start refusal judges it, never on a copy; rows are divided by a rule, never drawn as a card each.
 Each row's sub-line names who plays the character as the Access tab does, as a set of players or "Shared with all players"; a character no player controls and not shared with all players has no sub-line, and a world with no player characters says so and draws no list.
-While the system defines Recipe values, each step card ends with them: one stepper per defined value, whose blank reads and uses its default.
-A step writes values only for defined Recipe values, so a value the library no longer defines is dropped on the step's next edit.
-Each value a step sets that no definition names is listed with a Remove, even while the system defines none.
 A prerequisite list kept as authored but not a list is a danger notice whose Clear is its only fix: the library rows are disabled and every roster row is blocked, as the start refusal is.
 Removing a gone prerequisite moves focus to the next gone notice, else to the first library row, else to "Manage prerequisites".
 The editor judges a prerequisite as gone against the same Character Prerequisite union the start refusal reads, the world library with the system's legacy copy, in the tab, its Validation rows and its status alike.
@@ -567,15 +568,15 @@ An end kind with no rule says so.
 Produces marks, for success and for failure, the first result set this step would produce if it ended that way now, and no result set of another step.
 A recipe that the start gate refuses cannot be started, and the Preview names the blocking issue and the tab that fixes it.
 The Setup card's Requirements row lists, on every step, each Character Prerequisite the recipe requires, judged against the character's live roll data and the live prerequisite library, never a copy; with none it reads "None, so anyone can attempt it."
-Each row states whether it is met, to assistive technology too, and a prerequisite the library no longer holds reads as an unknown requirement; a prerequisite list that is not a list reads as a fault, never as none.
-While step 1 is ready, each unmet Character Prerequisite offers "Treat as met", and only an unmet one does; once step 1 starts a treated row reads "Treated as met" and can no longer be changed, and the choice is dropped at Restart, a character change and a terms change.
-While a Character Prerequisite is unmet and not treated as met, step 1 cannot be started and the Preview says the character doesn't meet the recipe's requirements and how to simulate it anyway; a later step is never blocked by one.
+Each row is a colour-coded chip, three to a row: a met requirement is a positive chip with a check icon and an unmet one a danger chip with a warning icon; each states whether it is met, to assistive technology too, and a prerequisite the library no longer holds reads as an unknown requirement; a prerequisite list that is not a list reads as a fault, never as none.
+An unmet Character Prerequisite never blocks the Preview: step 1 starts, and a later step is never blocked either.
+While step 1 is ready, a warning callout above the Start button, beside the contributions callout, names the unmet requirements the character lacks and says they would be needed for a real craft; there is no "Treat as met".
 Starting resolves the start values as a workpiece's first step does, and a later step starts with the counters the previous step ended with.
-Each step start then applies the Starting Counter Rules of what that step consumes, counting each ingredient's first component option at its quantity as available; a tag option contributes nothing, and an earlier step's contributions persist only through the counters it carried.
-Until the first press, the latest session names each counter a contribution moved, its started value and each component's contribution.
+A simulated step start applies no Starting Counter Rules: the recipe counts as craftable with its ingredients met, so no component adds to or takes from a starting counter.
+While any component option on the recipe's or a step's ingredient sets carries such rules, an info callout above Start says they are not applied.
 Action Adjustments apply to a simulated Iterative Attempt as they do to a workpiece's, and the latest session's ledger names each Action Adjustment that applied, as the player journal's ledger does.
 While a step runs, each allowed Crafting Action is a card that takes one simulated Iterative Attempt when pressed, and a card that cannot be taken states why.
-A card whose Character Prerequisites the character fails, judged on live roll data, reads the player journal's "Needs {names}" note and offers no "Treat as met".
+A card whose Character Prerequisites the character fails, judged on live roll data, reads the player journal's "Needs {names}" note.
 A card whose cost the workpiece cannot pay reads the player journal's short-cost note, "Needs {amount} {counter}; the piece has {value}", naming for the GM a counter the players do not see.
 A card states its costs, whether it rolls the check and at what difficulty, and what it changes for each outcome.
 What a card changes lists its counter deltas ("Shape +8, Finish +8") and then each status effect it applies or removes, in the effect editor's words ("Apply Roaring forge for 2 sessions").
@@ -585,7 +586,7 @@ A rolling card reads "Rolls DC {n}" for a roll-over check and "Rolls under {n}" 
 A count pool, or a plan that states no target, reads "Rolls the {name}" with the Check Name of the routed check the dry run reads, or "Rolls the crafting check" while that check has none.
 A hazard that holds now leads the sub-line and the whole line reads in the danger tone.
 A card states the materials its action uses up.
-The Preview states what the dry run has used up in the current step, counting each material's first option the system can supply and totalled per component or currency, and nothing leaves any inventory; before anything is used it says so.
+The Preview draws no "Used up" total: a simulation uses nothing.
 A checked action's check is rolled for the character, or, in Choose mode, takes the outcome the GM chooses for that press.
 An outcome tier is choosable for an action when the action can take it at the difficulty the run would resolve for it.
 In Choose mode, pressing a checked action's card asks which of that action's choosable outcomes the press takes, each outcome stating what it changes.
@@ -727,7 +728,10 @@ The GM component surfaces: the component browser and the component editor.
     The stage row's own Edit link, which opens the referenced component, is the one route to changing a complication, because the complication belongs to that component, whose editor owns its save lifecycle; the list adds no second link, and that link's accessible name and tooltip name complications as well as difficulty.
     Neither list changes the stage row it sits under: a stage whose component authors no complication for the activity draws no body, so it renders exactly as it did before this feature.
 17. In an iterative system, the component editor draws a Starting counters card before Complications, and no other system draws it.
-    It lists the component's Starting Counter Rules, each a counter, Add or Subtract, an amount, and Once or Per unit, with No limit or Up to a cap in total offered only under Per unit, so choosing Once drops a cap.
+    It lists the component's Starting Counter Rules, each its own bordered row of a counter, Add or Subtract, an amount, a checkbox reading "Floor at 0" under Add and "Ceiling at 0" under Subtract, and Once or Per unit, with No limit or Up to a cap in total offered only under Per unit, so choosing Once drops a cap, and the picker rows' subtle remove cross fixed at the row's right end.
+    The row keeps its counter, change, amount, checkbox and Once or Per unit on one line while the card has room, the checkbox vertically centred with them, and a limit and its cap wrap together.
+    Ticking that checkbox holds a negative amount at 0 rather than letting it flip Add and Subtract, and an unticked rule writes no key.
+    A recipe ingredient's override draws the same rows, and no amount field in iterative mode draws a reading beside it, neither "=2" for a constant nor "Resolves each attempt" for the rest.
     An amount that does not parse states its fault under it, and a rule kept as authored or naming a counter the library lacks states its fault under its row while the other rules stay editable.
     A rule list kept as something other than a list is a danger notice whose Clear is its only fix, and a system with no counters says so and opens Counters.
     The rules are library data, so each edit is written at once and never staged in the component draft, and the card's note says changes save at once.

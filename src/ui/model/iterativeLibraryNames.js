@@ -12,7 +12,6 @@ const ID_FALLBACKS = Object.freeze({
   effect: 'effect',
   material: 'material',
   actionAdjustment: 'actionAdjustment',
-  recipeValue: 'recipeValue',
   startRule: 'startRule',
   circumstance: 'circumstance',
   status: 'status',

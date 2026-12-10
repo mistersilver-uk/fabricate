@@ -1,7 +1,7 @@
 <!-- Svelte 5 runes mode -->
 <!--
   "Circumstances in this step": one box per circumstance the step may be worked in, each named by a
-  chip in the circumstance's colour. Step 1's start circumstance is always allowed, so its box is
+  bare Chip, its colour swatch and its name. Step 1's start circumstance is always allowed, so its box is
   checked and disabled; the first untick narrows the step to every other circumstance.
 
   Props:
@@ -107,7 +107,7 @@
           onChange={() => press(row)}
         >
           {#snippet label()}
-            <Chip density="row" tint={row.tint}>{row.label}</Chip>
+            <Chip emphasis="bare" swatch={row.tint}>{row.label}</Chip>
             {#if row.start}
               <span class="manager-muted"
                 >{text(

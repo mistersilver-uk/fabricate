@@ -17,7 +17,6 @@ import { listText, ruleText } from '../../../../../../presenters/iterative/itera
 
 import { previewMacroLines } from './previewMacroLines.js';
 import { previewAttempts, previewLast } from './previewRunModel.js';
-import { previewStarted } from './previewStarted.js';
 
 const K = Object.freeze({
   startStep: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.StartStep',
@@ -163,7 +162,7 @@ export function previewResultsModel({
     localize,
   };
   return {
-    last: previewStarted(last, { dryRun, labels, system, localize }),
+    last,
     attempts,
     end: endOf(ctx),
     produced: producedOf({ dryRun, multi, localize, reader }),

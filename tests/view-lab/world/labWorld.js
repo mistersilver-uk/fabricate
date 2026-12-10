@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): the lab world's one assembly point; this round added the any-one-of tools and long-goal fixtures it wires
 /** Assemble the View Lab's world and boot the REAL Fabricate runtime against it. */
 import { installFoundryShim, settingsKey } from '../foundry/installFoundryShim.js';
 import { createLocalizer, toI18nStub } from '../labI18n.js';
@@ -428,6 +429,28 @@ function seedRoutedFailureSet(content) {
   ];
 }
 
+/** `tools-any-one-of`: Fold Steel Ingot needs the Hammer and any one of the Forge Tongs or a Swage
+ *  Block, which Smithing gains and Brenna does not carry, so its Tools read one Have and one Missing. */
+function seedToolsAnyOneOf(content) {
+  const { recipe, system } = recipeAndSystem(content, 'sm-r-steel-ingot', 'tools-any-one-of');
+  system.tools = [
+    ...(system.tools ?? []),
+    {
+      id: 'sm-tool-swage',
+      name: 'Swage Block',
+      registeredItemUuid: 'Item.sm-tool-swage',
+      originItemUuid: 'Item.sm-tool-swage',
+      img: `${ICON_BASE}/tools/smithing/anvil.webp`,
+      aliasItemUuids: [],
+      breakage: { mode: 'limitedUses', maxUses: null },
+    },
+  ];
+  recipe.toolIds = ['sm-tool-hammer'];
+  recipe.toolAlternatives = [
+    { id: 'sm-r-steel-ingot-grip', toolIds: ['sm-tool-tongs', 'sm-tool-swage'] },
+  ];
+}
+
 /** `failure-policy-never`: Verrin Alchemy produces nothing on a failed check, and the
  *  Elixir of Vigour keeps its failure set, which the editor then draws with the policy note. */
 function seedFailurePolicyNever(content) {
@@ -464,6 +487,7 @@ const RESULT_ROW_STATES = Object.freeze({
   'routing-distinct': seedRoutingDistinct,
   'routing-multistep': seedRoutingMultistep,
   'failure-policy-never': seedFailurePolicyNever,
+  'tools-any-one-of': seedToolsAnyOneOf,
 });
 
 function seedResultRowState(content, state) {

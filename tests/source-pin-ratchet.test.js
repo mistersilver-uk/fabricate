@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): `SCAN_HELPERS` must name every helper that reads files, and the session-rules harness is one new entry
 /**
  * Bounds the source-text pin sites per test file against the base commit, following text across
  * imports over the whole `tests/**` corpus. Every non-test module that reads files is listed with
@@ -43,6 +44,7 @@ const TEST_MODULE = /\.test\.m?js$/u;
  * hands out raw text that tests pin, and may only be retired, never added.
  */
 const SCAN_HELPERS = Object.freeze({
+  'tests/components/iterative-session-rules-harness.js': 'fixture',
   'tests/components/manager-bulk-mounted.js': 'fixture',
   'tests/components/manager-checks-mounted.js': 'fixture',
   'tests/components/manager-components-mounted.js': 'fixture',
