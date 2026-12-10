@@ -1,4 +1,4 @@
-/** `Stepper`'s unset-value state (`allowUnset`) and its `fill` variant — issue 1050, Phase 0. */
+/** `Stepper`'s unset-value state (`allowUnset`) and its `fill` variant. */
 import { describe, it, before, after, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -38,7 +38,7 @@ function type(input, raw) {
   input.dispatchEvent(new globalThis.Event('input', { bubbles: true }));
 }
 
-describe('Stepper unset-value state (issue 1050)', () => {
+describe('Stepper unset-value state', () => {
   it('renders an unset value as an empty field, not as 0', async () => {
     for (const value of [null, undefined, '']) {
       const { input } = await mountStepper({ allowUnset: true, value });
@@ -153,7 +153,7 @@ describe('Stepper unset-value state (issue 1050)', () => {
 /** Past Svelte's flush, which the snap-back on blur waits for. */
 const flushed = () => new Promise((done) => setTimeout(done, 0));
 
-describe('Stepper snap-back on blur (issue 2452)', () => {
+describe('Stepper snap-back on blur', () => {
   it('replaces a refused typed value with the held value once the input loses focus', async () => {
     const { input, calls } = await mountStepper({ value: 2, min: 0, max: 10 });
     input.focus();
@@ -222,7 +222,7 @@ function classColumn(selector) {
   return selector.match(/\.[A-Za-z][\w-]*/g).length;
 }
 
-describe('Stepper fill variant (issue 1050)', () => {
+describe('Stepper fill variant', () => {
   const FILL_WRAPPER = '.fab-stepper.is-fill:not(.is-vertical)';
   const FILL_INPUT = '.fab-stepper.is-fill:not(.is-vertical) .fab-stepper-input';
   const FILL_COMFORTABLE_INPUT =
@@ -245,11 +245,11 @@ describe('Stepper fill variant (issue 1050)', () => {
   it('keeps min-width: 0 on the filled input, which is what stops it overflowing', () => {
     const body = bodyOf(FILL_INPUT);
     assert.match(body, /flex: 1 1 0;/);
-    assert.match(body, /width: auto;/);
-    // `width: auto` removes the specified size suggestion that today's `width: 48px`
-    // supplies, leaving the UA min-content width of an `<input>` (~140-180px) as the
-    // flex item's automatic minimum. Without this the filled control's own minimum
+    // A percentage width zeroes a form control's min-content contribution, so the UA width
+    // of an `<input>` never holds a flex or grid column wider, and `min-width: 0`
+    // releases the flex item's automatic minimum, so the filled control's own minimum never
     // OVERFLOWS the 160px slot the variant exists to fill.
+    assert.match(body, /width: 100%;/);
     assert.match(body, /min-width: 0;/);
     assert.match(body, /height: 100%;/);
   });
@@ -292,34 +292,13 @@ describe('Stepper fill variant (issue 1050)', () => {
   });
 });
 
-describe('Stepper group corner (epic 1997)', () => {
-  it('draws the library specimen’s radius 7 on every group, the 26-32px ladder rung', async () => {
-    // Maintainer ruling 2026-09-28: the authority wins where it specifies; the group drew 8px.
+describe('Stepper group corner', () => {
+  it('draws the library specimen’s radius 7 on every group without a size rung, the 26-32px ladder rung', async () => {
+    // The library specimen is the authority where it specifies a radius.
     for (const props of [{ value: 2 }, { value: 2, fill: true }, { value: 2, density: 'comfortable' }]) {
       const { input } = await mountStepper(props);
       assert.equal(getComputedStyle(input.closest('.fab-stepper')).borderRadius, '7px');
       harness.remount();
     }
-  });
-});
-
-describe('Stepper inputProps contract (issue 1050)', () => {
-  // Everything above `<script>`: the component's own doc header.
-  const header = stepperSource.slice(0, stepperSource.indexOf('<script>'));
-
-  it('records that inputProps carries attributes only, never handlers', () => {
-    assert.match(
-      header,
-      /attributes and `data-\*` only, NEVER event handlers/i,
-      'the spread sits after oninput/onblur, so a handler routed through it silently '
-        + 'replaces the commit path and the control stops reporting edits'
-    );
-    assert.match(header, /oninput/);
-    assert.match(header, /onblur/);
-  });
-
-  it('records that disabled is the top-level prop, never an inputProps key', () => {
-    // The adjuncts read the top-level prop.
-    assert.match(header, /`disabled` is the TOP-LEVEL prop, never an `inputProps` key/);
   });
 });

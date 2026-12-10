@@ -1,4 +1,4 @@
-/** The Checks Studio's preview view-model and roll-under odds (issue 2003). */
+/** The Checks Studio's preview view-model and roll-under odds. */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -259,7 +259,7 @@ describe('previewAbstention', () => {
   });
 });
 
-describe('roll-under odds place the modifiers on the target (QE7)', () => {
+describe('roll-under odds place the modifiers on the target', () => {
   const SIMPLE_UNDER = { rollFormula: '1d20', dc: 10, thresholdMode: 'meet', evaluation: under({ source: 'fixed' }) };
 
   it('charts 60% for 1d20 at or under 10 with a +2 library scalar, and the runner agrees', async () => {
@@ -485,7 +485,7 @@ describe('the no-actor note and the invalidation signature', () => {
   });
 });
 
-describe('the Preview’s additional dice reach the simulated roll only (issue 2008)', () => {
+describe('the Preview’s additional dice reach the simulated roll only', () => {
   const PATH = 'system.resources.momentum.value';
   const rule = (source) => ({
     enabled: true,
@@ -545,7 +545,7 @@ describe('the Preview’s additional dice reach the simulated roll only (issue 2
     }
   }
 
-  it('rolls the stepped dice as bought, with no read, no spend and no macro (AD50)', async () => {
+  it('rolls the stepped dice as bought, with no read, no spend and no macro', async () => {
     for (const source of ['path', 'macro']) {
       const { result, formulas, calls } = await simulate(source, 2);
       assert.deepEqual(formulas, ['4d10'], `${source}: the base pool plus the two stepped dice`);

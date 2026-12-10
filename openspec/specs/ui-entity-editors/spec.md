@@ -13,17 +13,22 @@ The Manager recipe-edit view is a **five-tab editor** — Overview, Ingredients,
 Every edit stages into that draft and commits in one `updateRecipe` call on Save (through the `allowIncomplete` authoring path, which gates on structural validity only); the `enabled` toggle is the single immediate exception, because enabling validates against the persisted recipe.
 The shared header carries an `Unsaved` chip, `Back to recipes`, `Delete recipe` and `Save`, and every route exit runs the Manager confirm-discard guard.
 A recipe whose ingredients or results are still empty is a persistable _incomplete shell_: it stays non-craftable (the engine gates on completeness) and the browse row shows the derived authoring-state pill for a recipe the activation check would refuse — `Incomplete` while it is on, `Can't enable` while it is off.
+In an `iterative` system the browse row also shows "Needs iterative setup", or "N blocking", which counts the blocking iterative issues the editor's Validation tab lists.
+It shows "Ready" when it has neither and no structural gap blocks enabling, so "Ready" never sits beside `Incomplete` or `Can't enable`.
+The Recipes page lede then says that every recipe in the system resolves as Iterative.
+While recipes of an `iterative` system need iterative setup, the Recipes page shows one warning notice, above the filter bar, that counts them over the system (a search does not shrink the count) and states that a recipe switched in kept its ingredients, tools, time and result sets, and that counters, end rules and routes are not guessed, so it cannot be crafted until set up.
+It is absent at zero.
 
 ### Resolution-mode callout
 
 Overview, Ingredients, Results and Tools — the tabs the mode shapes — each carry in their heading block a neutral callout naming the system's `resolutionMode`, describing it, and offering an action that routes to Crafting Settings; the action gives it `role="note"`.
 Resolution mode is a property of the **system**, never of a recipe: the callout reports it and offers no per-recipe control, because the mode dictates the editor's whole shape (one ingredient set or many, tier routing, the alchemy result slots) from outside the recipe.
 Access, Books & Scrolls and Validation carry no mode callout.
-Its copy and icons come from the canonical `resolutionModeOptions` list that System Settings and Crafting Settings already render, so no second, drifting table exists.
+Its copy and icons come from the canonical `resolutionModeOptions` list that System Settings and Crafting Settings already render, whose iterative entry comes last, so no second, drifting table exists.
 
 ### No right rail
 
-The editor has no right rail (issue 676); Category and Step mode live on Overview, the access roster on the Access tab, and the books that teach the recipe on Books & Scrolls.
+The editor has no right rail; Category and Step mode live on Overview, the access roster on the Access tab, and the books that teach the recipe on Books & Scrolls.
 The Access tab is read-only; Books & Scrolls offers only the per-book remove described under `### Visibility Form`.
 Each renders only when the system's canonical `visibilityMode` asks for it through the `craftingEffect(mode)` matrix: Access under `restricted`, Books & Scrolls under `item` and `knowledge`, and neither under `global`.
 Authoring lives on the owning screen: the Access screen owns `recipe.access`, and Books & Scrolls owns book membership.
@@ -92,9 +97,9 @@ A locked recipe stays **visible** to players but only a GM can craft it, a disti
 The lock write path is **never gated**, in either direction, in explicit contrast with the enable toggle: a GM locks a recipe precisely while it is unfinished, so an enable-blocking validation issue must not also block locking it.
 The change persists immediately (like `enabled`), outside the recipe draft's Save.
 
-### Recipe crafting-check modifier control (issue 1055)
+### Recipe crafting-check modifier control
 
-The Overview tab's per-recipe crafting-check modifier control (`RecipeCraftingModifierField.svelte`) is shown **only** under the system's `bySubject` combination rule — rendered "By recipe" on this activity — and only when the WORLD modifier library resolves non-empty for that system (issue 1308).
+The Overview tab's per-recipe crafting-check modifier control (`RecipeCraftingModifierField.svelte`) is shown **only** under the system's `bySubject` combination rule — rendered "By recipe" on this activity — and only when the WORLD modifier library resolves non-empty for that system.
 `bySubject` is the one rule that defers the selection to the recipe author, so it is the only rule under which this tab has anything to say about check modifiers.
 Under `addAll`, `highest` and `playerPicks` the tab is **silent** — no control and no callout: a control the engine will ignore is worse than no control, and a callout explaining its absence would appear on every recipe of every system that never chose `bySubject`.
 
@@ -114,20 +119,30 @@ Check tier and Minimum success tier are mutually exclusive by construction and n
 Under a fixed roll-under target the Check tier options read `{name} (Target {dc})` and `Default target`, and under a character value `{name} (−2)` or `{name} (×½)` and `Default · base adjustment`, never a DC.
 Under a counting check the Check tier options read `{name} · {n} successes` (`{name} · 1 success`, or `{name} · — successes` when a tier sets none) and `Default · {required} successes`, and the editor header's check fact names the same count, never a DC.
 Selecting **Custom set** seeds the pill row from the recipe's own eligible ids (falling back to the system default set, so "customize" starts from what the recipe was inheriting), TRUNCATED to `craftingCheck.maxModifierPicks` so the seed never shows picks the engine would not roll; selecting **No modifiers** writes an authored empty `modifierIds` array (nothing is appended to that recipe's check roll); selecting **Inherit system default** drops the `modifierIds` key.
-Clearing the LAST selected pill under **Custom set** posts an authored empty array (`{ modifierIds: [] }`), never `null` — posting `null` would silently become _Inherit_, which is the pre-1055 defect this control replaces (a GM could not express "this recipe gets no check modifiers" at all).
+Clearing the LAST selected pill under **Custom set** posts an authored empty array (`{ modifierIds: [] }`), never `null` — posting `null` would silently become _Inherit_, which is the defect this control replaces (a GM could not express "this recipe gets no check modifiers" at all).
 Under **Inherit system default** the pill row is replaced by a read-only line naming the inherited set through the active language's list formatting (or stating that the system default set is empty, so no check modifier applies to this recipe).
+
+**Deleted-modifier note.**
+The control SHALL count a stored pick as eligible, un-marked or missing, through `partitionPickedModifierIds` in `checkModifierResolver.js`.
+WHEN a stored pick names a modifier that is no longer in the Modifiers library, the control SHALL show a note that the chosen modifier no longer exists, so it is hidden and does nothing.
+The note SHALL say how to clear it, because the deleted pick has no chip to remove: set Eligible modifiers to Inherit system default or No modifiers, which resets the other picks too.
+The note SHALL NOT promise that the modifier returns.
+The all-hidden placeholder SHALL NOT replace the row text while any stored pick is missing.
+The cap SHALL count only eligible picks.
+The note SHALL be part of the control's accessible description.
+WHEN a stored pick is in the Modifiers library but not marked by the check, the control SHALL show the un-marked note, which promises its return.
 
 **Pick cap disclosure.** When the system's cap is bounded, the picker states it in words beneath the pills ("This system lets a recipe pick one check modifier." at a cap of 1, otherwise "…up to N check modifiers."), and adds an at-cap clause once the recipe has picked that many.
 An unbounded (absent) cap renders no sentence at all, because there is nothing to disclose.
 The add-menu button is disabled at the cap and an add is refused a second time in the toggle handler, which is what holds when the cap is lowered on the Checks studio while this editor is open — but neither is the invariant: `resolveEligibleModifierIds` truncates on read, so a cap lowered below what a recipe already picked is honoured whatever is on disk, and the recipe's stored picks survive intact.
 
-A legacy `craftingModifier.policy` left on disk by a pre-1055 world is CARRIED FORWARD untouched by every writer on this tab.
+A legacy `craftingModifier.policy` left on disk by a legacy world is CARRIED FORWARD untouched by every writer on this tab.
 This surface no longer authors a rule and must not silently delete one either — dropping a key while editing a neighbouring one is data loss disguised as a set edit — and the key is inert regardless, because the resolver never reads it.
 
 The inert statement is the shared `Callout` (tone `warning`, its Checks action giving it `role="note"`), full-bleed below the modifier grid.
 It replaces the control the grid would otherwise hold rather than squeezing into a single grid cell, and it is never the tab's heading-block callout, which the resolution-mode callout already is.
 
-**Five-mode active-check-formula table.** WHICH `craftingCheck` sub-config the active resolution mode actually rolls — the precondition for every disposition above — is resolved by `resolveActiveCraftingCheckFormula(system)` (`checkModifierResolver.js`, which replaced the crafting-only `craftingModifierResolver.js` in issue 1095), which maps `resolutionMode` (and, for `alchemy`, the system's `alchemy.checkMode`) to that sub-config:
+**Five-mode active-check-formula table.** WHICH `craftingCheck` sub-config the active resolution mode actually rolls — the precondition for every disposition above — is resolved by `resolveActiveCraftingCheckFormula(system)` (`checkModifierResolver.js`), which maps `resolutionMode` (and, for `alchemy`, the system's `alchemy.checkMode`) to that sub-config:
 
 | Resolution mode       | Check config                 | Notes                                                        |
 |------------------------|-------------------------------|---------------------------------------------------------------|
@@ -137,7 +152,7 @@ It replaces the control the grid would otherwise hold rather than squeezing into
 | `progressive`          | `craftingCheck.progressive`   | required                                                       |
 | `alchemy`              | per `alchemy.checkMode`       | `none` → no check, `simple` → `simple`, `tiered` → `routed`   |
 
-A library selection can be inert for THREE DISTINCT reasons this selector distinguishes rather than collapsing into one boolean: the mode rolls no check slot at all (`noCheck`), a slot exists but carries no authored roll formula (`noFormula`), or the mode rolls a check that cannot take modifiers yet (`noModifierSupport`, reachable only on gathering `d100`) — each renders its own remedy-specific copy, both on this tab and on the Checks card.
+A library selection can be inert for THREE DISTINCT reasons this selector distinguishes rather than collapsing into one boolean: the mode rolls no check slot at all (`noCheck`), a slot exists but carries no authored roll formula (`noFormula`), or the mode rolls a check that cannot take modifiers (`noModifierSupport`, reachable only on gathering `d100`) — each renders its own remedy-specific copy, both on this tab and on the Checks card.
 The third cause is REMOVED with the placeholder, together with the remedy-specific copy it drove on both surfaces.
 The selector reports `rollFormula` and `checkUsable` POST-shim, so a stored formula whose only content was the retired placeholder reports `noFormula` rather than reporting usable.
 **Checks studio — Validation, the retired-placeholder readiness split.** `checksReadiness.js` derives `hasRollFormula` from the POST-shim formula, not the raw field, so the Validation route cannot tick "Has a roll formula" green for a check `checkUsable` reports as unusable — the invariant `resolution-modes/spec.md` states, on the one surface a GM consults to find out whether a check works.
@@ -159,15 +174,15 @@ It is kept here because `evaluateCheckReadiness` is a pure evaluator over a plai
 Both strings NAME `@craftingmod` explicitly rather than saying "a retired placeholder", which is unidentifiable in a formula carrying several `@` tokens.
 That is not in tension with the inert-cause copy: those two strings must not name a placeholder because they would be telling a GM to ADD one, and there is none to add.
 
-The catalogue card renders in **every** crafting activity route, including alchemy: it is no longer gated on a single "check usable" boolean, because that gate made two of the three inert causes AS THEY STOOD AT ISSUE 1055 (`noCheck` / `noFormula` / `noPlaceholder`) unreachable on the surfaces it hid the card from entirely.
-That historical triple is not the live one: `noPlaceholder` retired with the placeholder at issue 1094 and `noModifierSupport` was added at issue 1096, so the live set is again THREE and is stated below.
+The catalogue card renders in **every** crafting activity route, including alchemy: it is no longer gated on a single "check usable" boolean, because that gate made two of the three inert causes (`noCheck` / `noFormula` / `noPlaceholder`) unreachable on the surfaces it hid the card from entirely.
+The live set is THREE, stated below: `noPlaceholder` is retired with the placeholder and `noModifierSupport` is a live cause.
 
 **Checks studio — combination rule and pick cap.** `CraftingModifierCatalogueCard.svelte` authors everything the SYSTEM owns here, and the system owns all of it: there is no authority axis and no per-recipe rule override.
 It renders the **Combination rule** as one `RadioCardGroup` of four options in `MODIFIER_POLICIES` order — **Apply all**, **Highest**, **By recipe / By component / By gathering task** (`bySubject`, labelled from the activity), **Player picks** — so the two selecting rules sit adjacent and the 2x2 grid reads them as a pair.
-`MODIFIER_POLICIES` remains the source of that list and its order, and `normalizeModifierPolicy` validates the selection; neither is re-declared as a local literal, and the latter is what makes a world still carrying the pre-1095 `byRecipe` select the right card.
+`MODIFIER_POLICIES` remains the source of that list and its order, and `normalizeModifierPolicy` validates the selection; neither is re-declared as a local literal, and the latter is what makes a world still carrying the legacy `byRecipe` select the right card.
 The 2x2 grid MUST reflow to 1x4 under the container query rather than overflow the real ~700–760px pane: the card declares itself a named container (`container: fabricate-option-host / inline-size`), so the shipped `@container fabricate-option-host (max-width: 620px)` rule for `.fabricate-option-cards` measures the CARD rather than the whole manager shell.
 
-**NO ACTIVITY AUTHORS AN ENTRY (issue 1117).** The card renders each entry READ-ONLY on all three — identity, expression, a signed bounds chip (`-1 to +6`) and a `Rolls dice` chip on a roll-shaped one — with ONE deep link to the surface that does author it, World › Rules & Resources › Modifiers (issue 1311; it was System settings › Modifiers until the library moved to world scope).
+**NO ACTIVITY AUTHORS AN ENTRY.** The card renders each entry READ-ONLY on all three — identity, expression, a signed bounds chip (`-1 to +6`) and a `Rolls dice` chip on a roll-shaped one — with ONE deep link to the surface that does author it, World › Rules & Resources › Modifiers, since the library is world scope.
 Crafting used to carry an entry editor here, which made the Checks screen a second editor for a system-level library and made salvage and gathering second-class states of that asymmetry; two editors for one array is how two screens come to disagree about which wrote last.
 **Read-only applies to the ENTRIES alone**: the per-entry eligibility control and the combination-rule grid stay fully editable on all three activities, because deciding which entries apply and how they combine is exactly what each activity owns.
 The Checks saver carries no library half at all, so the removal is structural rather than a hidden control.
@@ -180,16 +195,16 @@ The GLYPH and the TONE stay constant across every off reading, deliberately: the
 **Where the state word is drawn TWICE — once in an operable control and once as a badge beside it — exactly ONE of the two is in the accessibility tree, and it is the operable one**: it carries the WHOLE accessible name, the entry's label and the state word, in its own `aria-label`, and the badge beside it is presentational and `aria-hidden`.
 Leaving both in the tree reads the state twice, and a badge that merely supplied `aria-labelledby` would still be a second copy of the same words.
 One of the two, never both.
-This is stated as a rule about ROLES rather than about two component names, because both names it used to carry have moved: the badge was a `StatusPill`, which issue 1506 retired into `Chip`, and the catalogue card's own pair was collapsed by issue 1373 into a single `aria-pressed` toggle button carrying the whole name — the rule's own limit case, where the badge IS the control and there is nothing beside it to hide.
+This is stated as a rule about ROLES rather than about two component names, because the component names can change: the badge is a `Chip`, and the catalogue card's own pair is a single `aria-pressed` toggle button carrying the whole name — the rule's own limit case, where the badge IS the control and there is nothing beside it to hide.
 `SubjectModifierPicker.svelte` still draws the pair, as a `SelectionCheckbox` beside an `aria-hidden` span, and cites this requirement for it.
 The checkbox is `aria-describedby` the ACTIVE RULE's eligibility sentence, which is what makes "Applied" mean something to a reader who never sees the rule grid.
 The two are adjacent and are NEVER nested — an interactive control inside an interactive pill lands invalid DOM.
 The not-selected state differs by more than colour: the checkbox is unchecked and the pill's word AND glyph both change, so the distinction survives a monochrome render.
 
-**Issue 1096 REVERSED this section's name, and the reversal is the requirement.** It was labelled "Check modifiers" on all three activities as a recorded deviation from the prototype; the studio's five-section strip now names the section **"Modifiers"**, and the two cards inside it are **"Named modifiers"** (the read-only library with the eligibility control) and **"How they combine"** (the rule grid and the pick cap).
+**The section is named "Modifiers", not "Check modifiers", and that name is the requirement.** The studio's five-section strip names the section **"Modifiers"**, and the two cards inside it are **"Named modifiers"** (the read-only library with the eligibility control) and **"How they combine"** (the rule grid and the pick cap).
 The disambiguation that name was carrying is not lost, because it moved to where the two concepts can actually be confused: a drop row and an event still head their references "Character modifiers", the one authoring surface is still plain "Modifiers", and the surviving "Check modifiers" heading names a SUBJECT's pick — its one consumer is the gathering task editor, where a task's check-modifier pick sits on the same screen as its drop rows' character modifiers.
 A Checks route needs no such qualifier: the route is already named for the activity whose check it authors.
-The **gathering section additionally renders the dormancy notice** naming issue 683.
+The **gathering section additionally renders a neutral note** that the failure result policy applies to gathering tasks resolved by Check and that a d100 task has no failure outcome to produce.
 
 Beneath it, a **Maximum picks** stepper authors `maxModifierPicks`.
 It renders **only** under a rule `policyDefersSelection` admits (`bySubject`, `playerPicks`), asked of the resolver live against the radio group the GM is clicking rather than re-derived from a local membership test or projected from the last persisted rule.
@@ -197,13 +212,13 @@ Its **empty field is a real value — unlimited — not a blank to be defaulted*
 An accompanying hint states "empty means no limit" and is the input's accessible description, since a blank number field cannot state it; the hint is keyed by rule AND by activity, because the cap bounds the SUBJECT AUTHOR at authoring time under `bySubject` and the PLAYER at roll time under `playerPicks`, and one sentence covering both would say nothing specific about either.
 
 The **eligibility intro** copy is keyed by rule for the same reason, in SIX readings: one each for `addAll`, `highest` and `playerPicks`, and one per ACTIVITY for `bySubject`, because the record doing the picking is a recipe, a component or a gathering task and a sentence covering all three could name none of them.
-There is no longer a **"Default modifiers"** sub-heading and no standing intro string above the rows: issue 1095 replaced the separate default-modifier pill row with a per-row eligibility control, so the rows ARE the default set and a heading naming a control that no longer exists was pointing at nothing.
+There is no **"Default modifiers"** sub-heading and no standing intro string above the rows: a per-row eligibility control replaces a separate default-modifier pill row, so the rows ARE the default set and there is no separate control for a heading to name.
 The intro sits **ABOVE the rows it governs**, not below the rule grid.
 It states what switching an entry on MEANS under the rule the GM just chose, so it belongs where that switching happens; below the grid it landed far under the controls it explains and read as a footnote about the pick cap.
 The rule grid re-renders it the moment the rule changes, so its position cannot leave it describing a rule the GM is about to change.
-The **empty-library state is ONE sentence on all three activities** (issue 1117): it names World › Rules & Resources › Modifiers, because no activity here has an add button and "Add one" would be an instruction this screen cannot carry out.
+The **empty-library state is ONE sentence on all three activities**: it names World › Rules & Resources › Modifiers, because no activity here has an add button and "Add one" would be an instruction this screen cannot carry out.
 
-### The system Modifiers library — the ONE authoring surface (issue 1117)
+### The system Modifiers library — the ONE authoring surface
 
 `SystemEditView.svelte`'s settings-list section, internally keyed `'modifiers'` and hooked `data-system-modifiers`, is renamed **Modifiers** and is the ONLY surface that adds, edits, reorders, seeds or deletes a modifier.
 
@@ -230,7 +245,7 @@ The section hint describes a modifier as a benefit a check applies the way it ap
 The summary row keeps its `@`-stripped inline expression and its `Roll` chip, and gains the signed bounds chip.
 The Checks screens' read-only modifier cards deep-link here, expanding the section and scrolling it into view; the link goes through the same route-exit guard every other manager navigation does, so leaving a dirty Checks draft still prompts.
 
-### Subject check-modifier picker — salvage and gathering (issue 1095)
+### Subject check-modifier picker — salvage and gathering
 
 `SubjectModifierPicker.svelte` is the ONE authoring surface for the two NEW `bySubject` subjects, `Component.salvage.checkModifierIds` and `GatheringTask.checkModifierIds`.
 It is one component with two hosts — `ComponentEditView` (the component's Salvage tab) and `GatheringTaskEditView` (the task card) — rather than two copies, because the pick's semantics are subtle in exactly the way a copy gets wrong, and because the two hosts disagreeing about them is a defect no screen shows.
@@ -255,19 +270,34 @@ The inherit sentences name the ACTIVITY's check rather than "the system", becaus
 - **The cap is stated STANDING**, not only once the add button has already gone dead, with an at-cap clause appended when it is reached.
 It is read through `resolveMaxModifierPicks`, so a stored `0`, `-2` or `"three"` shows no cap at all — the picker bounds exactly what the engine bounds.
 A cap of exactly **1 takes its own singular sentence**, never "up to 1 check modifiers", the same pair `RecipeCraftingModifierField` uses; every other bounded cap interpolates the number into a `{count}` placeholder whose fallback substitutes the count itself, so an unlocalized build reads a number rather than a raw brace.
+- **A pick naming a deleted modifier gets its own note.**
+The picker SHALL count a stored pick as eligible, un-marked or missing, through `partitionPickedModifierIds` in `checkModifierResolver.js`.
+WHEN a stored pick names a modifier that is no longer in the Modifiers library, the picker SHALL show a note that the chosen modifier no longer exists, so it is hidden and does nothing.
+The note SHALL say how to clear it, because the deleted pick has no chip to remove: turn off Pick check modifiers and turn it on again, which resets the other picks too.
+The note SHALL NOT promise that the modifier returns.
+The all-hidden placeholder SHALL NOT replace the row text while any stored pick is missing.
+The cap SHALL count only eligible picks.
+The note SHALL be part of the picker's accessible description.
+WHEN a stored pick is in the Modifiers library but not marked by the check, the picker SHALL show the un-marked note, which promises its return.
 - **The accessible control is the `SelectionCheckbox` and it carries the whole accessible name; the visible sentence beside it is `aria-hidden`.** One of the two, never both — the same rule the eligibility pill above follows, for the same reason.
 
 ### Tools tab
 
 The recipe editor's Tools tab authors Tool references only.
-Recipe-wide Tools are available in every resolution mode, and explicit multi-step recipes may author additional Tool references per step.
+Each requirement is the Ingredients tab's choice group, drawn with `PickerRow`s of the one kind `tool`: a single Tool is a bare row naming it, and its `or…` appends a second Tool row, turning the requirement into an **Any one of** box ("crafter needs any one of these tools") whose **Alternative** adder appends another.
+A row still choosing its Tool is not saved; naming it writes the scope's `toolIds` for one Tool and a `toolAlternatives` group for two or more, and a group removed down to one Tool is a single Tool again.
+A Tool another row of the scope names is not offered again.
+The dashed **Add tool** adder appends a new row and focuses its search; a step's body heads its rows with the **Tools** kicker and the hint "Use “or…” when any one of several tools will do."
+Recipe-wide Tools are available in every resolution mode, and explicit multi-step recipes may author additional Tool references per step; each step body heads its Tool rows with a **Tools** kicker, while the recipe-wide and single-step lists carry none.
 Named ingredient sets receive their own Tool card only when the Crafting System uses `routedByIngredients`; unnamed sets and every other resolution mode expose no per-set Tool authoring.
 The per-set card is the `SetCard` the Results tab draws, and the set is renamed in it.
 An empty name is refused there: the field restores the set's name, and the card notes that an ingredient set needs a name to carry Tools, because an unnamed set's Tool references are inert; they stay saved and apply again once the set is named.
-A row and the add-a-tool picker both resolve the Tool's name and image through the single precedence in `data-models/spec.md` `## Tool` requirement 13, so an item-sourced Tool renders its own snapshot rather than a placeholder.
+A row and its search suggestions both resolve the Tool's name and image through the single precedence in `data-models/spec.md` `## Tool` requirement 13, so an item-sourced Tool renders its own snapshot rather than a placeholder.
 Rows contain Tool identity and removal only: Recipe data exposes no breakage, consumption, prerequisite, or bonus policy control because those behaviors belong to Tool Studio and Crafting System check settings.
 
 ### Ingredients tab
+
+Each step body of a multi-step recipe heads its ingredient list with an **Ingredients** kicker, while the single-step list carries none.
 
 #### The requirement row
 
@@ -314,10 +344,10 @@ A stage row moves its DC and Edit below rather than squeeze its name under the n
 The lead plate, the subject plate's mark and each suggestion's take one colour per kind — component, tag, essence, currency and knowledge are five distinct hues — so a mixed list reads as one list with a mark per kind in it.
 The tint is on the MARK and never on the lead plate, the subject plate or the subject cell, which would make four rows of four kinds read as four differently-coloured cards; a tag row's own edge is the one row-level treatment, stated below.
 - **An unnamed row's lead plate is untinted.**
-Until a value resolves — a named subject, or a tag row's first tag — the lead plate is a dashed neutral outline around a subtle glyph, so a row still waiting for its value reads as unfinished; a missing recipe and a misconfigured row keep their own faces.
+Until a value resolves — a named subject, or a tag row's first tag — the lead plate is a dashed neutral outline around a subtle glyph, so a row still waiting for its value reads as unfinished; a missing recipe, a missing component or currency, and a misconfigured row keep their own faces.
 - **No row carries a `REQUIRED` badge.**
 A choice group states OR in its own `ANY ONE OF` pill, so every row OUTSIDE a group is AND-required by position and a per-row badge restates what the absence of the group already says.
-- **The kind is the shared select,** rendered through `components/Select.svelte` at its `inline` rung and never a native `<select>` (issue 1510), carrying the kinds the kind menu offers plus whichever kind the row already IS, so an authored requirement always reads back as what it is even where its kind is no longer offered.
+- **The kind is the shared select,** rendered through `components/Select.svelte` at its `inline` rung and never a native `<select>`, carrying the kinds the kind menu offers plus whichever kind the row already IS, so an authored requirement always reads back as what it is even where its kind is no longer offered.
 Changing it CLEARS the row's value, because an id belonging to the old kind means nothing to the new one and the new kind's own editor could neither see nor clear it.
 - **The name field has two faces.**
 Named, it is a neutral bordered subject cell, 34px tall and never narrower than 180px, carrying the subject's image or icon on a 26px subject plate, its name and a real clear BUTTON at the cell's end.
@@ -394,7 +424,7 @@ Neither may be rendered through the shared chip primitive: that component declar
 
 Currency and Essence appear only when the system can honour them, so the menu never offers a choice the system cannot satisfy.
 Currency affordances — the kind menu's Currency entry, from every trigger — render only when the system's currency feature is **enabled** (`requirements.currency.enabled === true`) AND the world configures units, not merely when units exist.
-Unit presence alone is not authorisation, and since issue 1278 it is emphatically not: the ladder is WORLD scope, so a world with a fully authored ladder still has systems that do not charge for anything, and the participation toggle is the only thing that says which do.
+Unit presence alone is not authorisation, and it is emphatically not: the ladder is WORLD scope, so a world with a fully authored ladder still has systems that do not charge for anything, and the participation toggle is the only thing that says which do.
 Essence appears when the system enables essences.
 An essence alternative may repeat across groups, so it is gated on the system HAVING essences (not on system-minus-already-required).
 A currency requirement persisted while currency was enabled remains **visible** when the feature is later disabled, but renders read-only (its unit and amount as static text, flagged inactive) rather than being silently hidden.
@@ -423,7 +453,7 @@ Focus moves to that row's `or…` control, never to the document.
 Removing any other result row, or an alternative from a group that stays a group, moves focus to the first control of the row taking its place, else of the row before it, else to the set's adder.
 
 Under a roll each alternative carries a RANGE CELL in its convert control's slot, after the row's divider: a d20 glyph titled **"Selection roll range"**, then two inline number fields named **"Lowest roll selecting {name}"** and **"Highest roll selecting {name}"**, `{name}` being the alternative's subject or, unnamed, its kind's word.
-It is never drawn beside the subject (ruled at issue 2534).
+It is never drawn beside the subject.
 A range overlapping another's, one whose lowest roll is above its highest, or one with an end that is not a whole number marks both fields invalid with its reason on a line of its own across the row.
 The reason is stated once a field is committed, on its `change` or `blur`, rather than on every keystroke; at a narrow width the cell follows the toggle and the amount on the row's second line.
 A rolled group with no rollable expression or a missing range, an up-to group with no N, a group of fewer than two alternatives, and any group in a progressive system's set are flagged by the Validation tab on their set and refused by the save, both reading one set of shape rules.
@@ -444,9 +474,152 @@ If multistep is enabled:
 - Step list with add/remove/reorder (drag and drop), on the Overview tab
 - One-step editor per step
 
+On the Ingredients, Results and Tools tabs, and on an iterative recipe's Overview Steps card, every step's body is open; the non-iterative Overview steps card opens one step at a time.
+
 If multistep is disabled:
 
 - Show implicit single-step editors at the recipe level
+
+### Iterative Recipe Editor
+
+In an `iterative` system, Overview lists the recipe's Counter Instances in a table with Start, Min, Max, Target and Player sees, and each row can be removed.
+Removing a row also removes its counter from every step's hide and lock lists in the same write, once no other row names it, and a rule that names it is kept.
+The table sits after the step-mode card, and its Counter Instances carry on across every step.
+Start is a fixed number, or a formula that rolls once when the first step starts, and switching back to a fixed number restores the kept start.
+Min and Max are editable only for a Per recipe counter, which shows the counter's defaults while unset, and a Global or No limit counter shows its system bound read-only.
+A row states each of its faults on its own line under its counter: a minimum above its maximum, a fixed start above the maximum or below the minimum, and a value that is not a number.
+Each faulted control is marked invalid and described by its line.
+A recipe with no Counter Instances offers to add every library counter, and says so when the library has none, and the adder states when every counter is already used.
+A Counter Instance naming no library counter is marked on its row and links to Counters.
+Each step card opens with "Rests after the goal is met": the shipped duration steppers, reading "No rest" at zero, then Called and What happens, both disabled at zero.
+A rest set to zero is not kept, so its name and what happens are dropped with it.
+A rest with no name warns that players see only "Resting", and the warning describes Called.
+Each step states its allowed actions as all, or as only those chosen through a staged picker, and choosing none is shown as an error and blocks enabling the recipe.
+After its actions, while circumstances are on and listed, each step card lists "Circumstances in this step", or "Circumstances" on a single step, as one box per circumstance named in its colour.
+Step 1's starting circumstance stays ticked and cannot be unticked, and the first untick narrows the step to every other circumstance.
+A later step that allows none is a blocking issue whose View lands on its list.
+A step that authors a list keeps it shown while circumstances are off, so a circumstance that no longer exists can be unticked.
+A multi-step recipe's step hides or locks each Counter Instance for that step, and a Counter Instance the player never sees offers no per-step hide.
+A single-step recipe shows its hide and lock lists once one is non-empty, and keeps them shown until the Overview tab is left, so clearing the last one keeps its focus.
+Each step's Ends when holds success rules, which must all hold, and failure rules, any one of which is enough.
+The rules range over the recipe's Counter Instances, Session number and Previous action.
+A rule naming a counter that is not a Counter Instance is marked as not tracked.
+A step with no success rule says it can never finish, and a step with no failure rule says it can only end in success.
+Each multi-step recipe's step header shows that step's blocking count, or else its warning count, and nothing when it has none.
+A single-step recipe shows no step header count.
+Turning a single-step recipe multi-step makes its ingredient set, result sets and step configuration step 1's in the same edit.
+Collapsing to one step keeps step 1 whole as the single step, and removes the other steps with their result sets.
+A sole step offers no remove.
+With multi-step recipes turned off, an iterative multi-step recipe is never presented as collapsed, and its Steps card warns that it cannot be started.
+In an iterative system, Results lists each scope's result sets in a reorderable list, checked top to bottom, and marks the failure set.
+Each set states its Produced when lines, each a Success or Failure end with rules that all hold, led by the end and not by a "When" word; the adder after the lines reads "When", and the list's adder reads "Result set" with the name "Add result set".
+A set with no line says it is never produced, and a scope with no set says it produces nothing.
+While Property macros is on, each result set lists its component results, choice-group members included, each with a script-macro drop zone that links, replaces or unlinks that result's macro.
+A zone whose macro no longer resolves is named "Missing macro", shows the macro's uuid under that name, and hints "Drop a script macro here to relink it, or unlink it."
+A zone shows the linked macro's current name, so renaming the Macro updates it while the link stays by uuid.
+A non-script or missing drop is refused with its reason, announced in that row's live region.
+An item name two rows share, two unnamed rows, or two rows whose component is missing carry each row's position among the set's component results.
+A set with no component result says so.
+While Property macros is off the block is absent and links are kept.
+The Validation tab groups the recipe's counter and step checks under Steps, first, with one row per step, which passes when the step has no issue.
+The Validation tab names each addressed issue's step and, where the issue carries one, the counter or action it concerns.
+Its View on an issue under "Counters are set up" whose address is one of the recipe's Counter Instances focuses that instance's row, at its first faulted control; on a recipe with no counters it focuses the add control; and on any other issue under that check it focuses the counters section.
+On an iterative counter fault under a step's check, its View focuses that step's configuration (`iterative-step-<address>`).
+It lists the library issues that refuse the recipe's start, using the copy the system Validation tab uses.
+A library issue counts as blocking on the Validation tab and in the status, because it refuses the recipe's start, but it does not block enabling the recipe.
+The Validation tab's Requirements group passes with "Requires {prerequisites}", naming the recipe's Character Prerequisites in order, or "Any character can attempt it" when it has none.
+The row is absent while a prerequisite id is unresolved or the list is unreadable, so it never sits beside a requirements issue.
+Its Results group lists one row per result set: "{name}: produced by step {n} route {m}", one source per route, where "route m" is the 1-based position of a well-formed Produced-when line among its step's lines, counted top to bottom across the step's sets, and a recipe without explicit steps reads "route {m}".
+A set with no Produced-when line that produces it reads "{name} is never produced" as a warning with no View; it counts in the warnings tile and does not block enabling.
+An unnamed set takes the "Set {n}" placeholder.
+While active workpieces of the recipe exist in the system, every tab except Preview and Validation states how many there are, and that they keep the terms they started with.
+The editor header shows "Needs iterative setup", "N blocking" or "Ready" by the same rule as the library row, and while Ready is withheld it shows the row's own "Incomplete" or "Can't enable"; its subline names the Iterative mode and a multi-step recipe's step count.
+After the steps, Action difficulty lists the recipe's overrides, each saying what the action would use without it, adds one for any rolling action the steps allow; when none remains, it shows its adder unavailable, with the reason as visible text, and is hidden while the check is off or fixed.
+The Check tier is the base for actions without their own difficulty.
+An override of an action that no longer rolls or is no longer allowed stays, with a warning.
+After Tools, an iterative recipe's editor offers a Requirements tab, which no other recipe has.
+It edits the Character Prerequisites a character must meet to start the recipe, as one checkbox row per world library entry, staged with the recipe, and a multi-step recipe's hint says they are checked when step 1 starts.
+An empty world library is stated, and "Manage prerequisites" opens World › Character prerequisites.
+A Character Prerequisite the world library no longer holds is a danger notice saying it is no longer a character prerequisite, with Remove, and its Validation row offers "Go to requirements".
+"Who can attempt it" lists every player character, by name, as one row of ONE framed list named "Who can attempt it", each stating whether it can attempt the recipe or which requirements it does not meet, judged on that character's live roll data as the start refusal judges it, never on a copy; rows are divided by a rule, never drawn as a card each.
+Each row's sub-line names who plays the character as the Access tab does, as a set of players or "Shared with all players"; a character no player controls and not shared with all players has no sub-line, and a world with no player characters says so and draws no list.
+A prerequisite list kept as authored but not a list is a danger notice whose Clear is its only fix: the library rows are disabled and every roster row is blocked, as the start refusal is.
+Removing a gone prerequisite moves focus to the next gone notice, else to the first library row, else to "Manage prerequisites".
+The editor judges a prerequisite as gone against the same Character Prerequisite union the start refusal reads, the world library with the system's legacy copy, in the tab, its Validation rows and its status alike.
+Beneath each component option of an iterative recipe's ingredients, a Starting counters line states the rules that option uses: its component's rules, "from the component’s rules", or "No change" when the component has none.
+A tag, essence or currency option draws no line.
+"Override for this recipe" stages a copy of the component's rules as the option's own, which reads "Set for this recipe" and edits its own rule rows, and an override with no rules reads "No change".
+"Use the component’s rules" deletes the option's override rather than leaving an empty list, which would override with no rules.
+An empty override of a component that has rules says the component's rules are not used here, and a new override rule names a counter the recipe tracks.
+Choosing another component or another kind for the option drops its override.
+A rule on a counter the recipe does not track reads "(not tracked here)", and "Component rules" opens the component's editor.
+
+### Iterative Recipe Preview
+
+In an `iterative` system the recipe editor offers a Preview tab, before Validation, that simulates the recipe for one character as a dry run.
+The dry run holds the terms a workpiece of the staged draft would start with, and it saves nothing, posts nothing to chat and changes no document.
+It starts over on Restart, and when the recipe, the character or those terms change, a rename and a crafting check edit included.
+A terms change says so.
+It survives switching tabs.
+The character is one of the world's player characters, or No actor, which has no character values: its check reads each as 0, and a start, cost or effect amount that reads one refuses.
+Before a step starts, the Preview states its goal, what it would produce now, and each counter's start, bounds, target and whether players see it.
+The goal states each success and failure rule as the counter, its current value and its threshold, "needs {op} {value}" or "ends at {op} {value}", and whether it holds now; a success's rules all hold together and a failure's rules are alternatives.
+An end kind with no rule says so.
+Produces marks, for success and for failure, the first result set this step would produce if it ended that way now, and no result set of another step.
+A recipe that the start gate refuses cannot be started, and the Preview names the blocking issue and the tab that fixes it.
+The Setup card's Requirements row lists, on every step, each Character Prerequisite the recipe requires, judged against the character's live roll data and the live prerequisite library, never a copy; with none it reads "None, so anyone can attempt it."
+Each row is a colour-coded chip, three to a row: a met requirement is a positive chip with a check icon and an unmet one a danger chip with a warning icon; each states whether it is met, to assistive technology too, and a prerequisite the library no longer holds reads as an unknown requirement; a prerequisite list that is not a list reads as a fault, never as none.
+An unmet Character Prerequisite never blocks the Preview: step 1 starts, and a later step is never blocked either.
+While step 1 is ready, a warning callout above the Start button, beside the contributions callout, names the unmet requirements the character lacks and says they would be needed for a real craft; there is no "Treat as met".
+Starting resolves the start values as a workpiece's first step does, and a later step starts with the counters the previous step ended with.
+A simulated step start applies no Starting Counter Rules: the recipe counts as craftable with its ingredients met, so no component adds to or takes from a starting counter.
+While any component option on the recipe's or a step's ingredient sets carries such rules, an info callout above Start says they are not applied.
+Action Adjustments apply to a simulated Iterative Attempt as they do to a workpiece's, and the latest session's ledger names each Action Adjustment that applied, as the player journal's ledger does.
+While a step runs, each allowed Crafting Action is a card that takes one simulated Iterative Attempt when pressed, and a card that cannot be taken states why.
+A card whose Character Prerequisites the character fails, judged on live roll data, reads the player journal's "Needs {names}" note.
+A card whose cost the workpiece cannot pay reads the player journal's short-cost note, "Needs {amount} {counter}; the piece has {value}", naming for the GM a counter the players do not see.
+A card states its costs, whether it rolls the check and at what difficulty, and what it changes for each outcome.
+What a card changes lists its counter deltas ("Shape +8, Finish +8") and then each status effect it applies or removes, in the effect editor's words ("Apply Roaring forge for 2 sessions").
+A card the step refuses states the effects it would apply in the same delta form while each is a numeric amount that applies every session, and otherwise in the effect editor's summary, so no formula or condition is lost.
+A card's sub-line reads the costs it pays and then whether it rolls, "Costs Heat 5, Integrity 3 · Rolls DC 10", "No cost · No check", and draws no chip for either.
+A rolling card reads "Rolls DC {n}" for a roll-over check and "Rolls under {n}" for a roll-under check, with the target its own plan resolves.
+A count pool, or a plan that states no target, reads "Rolls the {name}" with the Check Name of the routed check the dry run reads, or "Rolls the crafting check" while that check has none.
+A hazard that holds now leads the sub-line and the whole line reads in the danger tone.
+A card states the materials its action uses up.
+The Preview draws no "Used up" total: a simulation uses nothing.
+A checked action's check is rolled for the character, or, in Choose mode, takes the outcome the GM chooses for that press.
+An outcome tier is choosable for an action when the action can take it at the difficulty the run would resolve for it.
+In Choose mode, pressing a checked action's card asks which of that action's choosable outcomes the press takes, each outcome stating what it changes.
+Picking an outcome takes the action at it, and dismissing the question takes nothing.
+An action with exactly one choosable outcome takes it without asking.
+The choice holds for that press alone, and the next press asks again.
+Every outcome tier choosable for an action can be chosen for it, whether or not another action can take it.
+The key to the cards' per-outcome amounts names the outcomes only when every rolling action on the step has the same outcomes in the same order.
+Without it, a card names each outcome in its own line.
+While the key shows and exactly one counter's amount differs between outcomes, the card keys that counter's amounts and appends what every outcome shares, "Shape +5 / +10 / +15, Integrity −8".
+A roll states the difficulty it was measured against, resolved as the run resolves it: the recipe's override, else the action's own pick, else the recipe's Check tier, else the check's default.
+While the crafting check is off, the setup and the latest session say that every session succeeds, a checked action lands on the Landing Outcome with no roll and no value, and Choose mode is not offered.
+A rolled check draws Foundry's own dice, through the Checks Studio's outcome-preview runner, and posts nothing.
+Effect and start dice come from a generator the Preview owns, so a dry run never changes Foundry's dice.
+A simulated Iterative Attempt is resolved as a workpiece's is, and a refused start or attempt changes nothing and is not listed.
+The latest Iterative Attempt states its Crafting Session number (none for a free action), its action and its check, and what it paid, changed and used up.
+The latest session states its outcome as its own labelled row, headed "Outcome" and toned by whether it counts as success, after its circumstance and ledger rows, and states none for an action that rolls no check.
+Actions taken lists the step's Iterative Attempts newest first, five per page.
+In a system with statuses, the active statuses follow the Counters table on every face, as the Workpiece draws them, and the log's Changed appends "· then …"; before a step starts, its rules read the statuses it carries and the circumstance it would start in.
+While circumstances are on, the running step card's head offers a Circumstance picker that sets the circumstance of the next session, each option described as players see it, and the pick changes only the dry run.
+The dry run advances circumstances as a workpiece does, after each Crafting Session, and the action cards draw no die for it.
+A rolled check carries the bonus of the circumstance in force and its ledger states it; Choose mode applies none, so a chosen outcome stands at its band value.
+Actions taken names the circumstance each Iterative Attempt was taken in.
+When a step ends, the Preview states whether it succeeded or failed, the rule that ended it, and what it produces.
+The rule is the one the crafting session judged when the attempt was made: a status that runs out at the end of that same session still counts as active for that judgement.
+A success on a step that rests states the rest that would follow, its duration and its name as authored, and the dry run never waits for it.
+After a success on a non-final step it offers the next step.
+Produced lists, by step, what each ended step's selected result set produces.
+A choice between rewards, a rolled amount, a currency amount and a taught recipe read as authored, and the dry run resolves none of them.
+While Property macros is on, an ended step whose selected result set links a script macro on a component result or a choice-group member draws one standing note under the produced items for each distinct macro, naming the macro, the items that run it and every labelled counter's final value, hidden ones included, leaving out a counter with no label, and saying that what it changes depends on the macro.
+A choice wrapper and a currency or knowledge reward carry no macro, so they add no note.
+A note waits until its macro's name resolves, so it never shows a raw uuid, shows the macro's current name after a rename, and a macro that no longer resolves draws a warning note saying it won't run on those items and to relink it under Result macros.
+The note is absent while Property macros is off or when no item links a macro, and the dry run never runs a macro.
 
 ## Component Studio
 
@@ -490,11 +663,11 @@ The GM component surfaces: the component browser and the component editor.
    The selection is scoped to the selected crafting system, survives an editor round-trip exactly as the browser's other view-state does, is cleared by a crafting-system switch, and never retains an id that no longer resolves to a component.
 10. While the selection is non-empty, the component browser's right inspector rail renders the bulk edit panel IN PLACE OF the single-component inspector, from the first selected row.
     The panel stages changes without writing: category (single-valued, overwriting, left unchanged until a row is chosen and un-staged by choosing it again or by the group's Clear), tags (tri-state rows over the system's tag vocabulary cycling leave -> add -> remove -> leave, with the staged run painted above them), essences (one quantity control per system essence, shown only when the system enables essences, with OVERWRITE semantics), and the component progressive DC (shown under the same condition as the single-component control and the row badge).
-    **The panel's anatomy is the world Component catalogue's bulk panel's** (issue 1371, maintainer ruling M23): a `Bulk edit` head whose action reads `Clear`, a hero naming the system the staged changes are written to, a standing note saying what cannot be bulk-edited, and each of the category, tag and essence axes drawn as an INLINE staging inset — a search well over a fixed window of rows, each row stating how many of the SELECTED components already carry its value as `n/N`, and a pager — rather than as a select, a flat chip run or a card grid.
+    **The panel's anatomy is the world Component catalogue's bulk panel's**: a `Bulk edit` head whose action reads `Clear`, a hero naming the system the staged changes are written to, a standing note saying what cannot be bulk-edited, and each of the category, tag and essence axes drawn as an INLINE staging inset — a search well over a fixed window of rows, each row stating how many of the SELECTED components already carry its value as `n/N`, and a pager — rather than as a select, a flat chip run or a card grid.
     The essence rows read as unchanged while the axis is UNSTAGED and read the number the write will set — zero included — once it is staged, because the write replaces the whole map and a row reading "unchanged" beside a staged neighbour would state a consequence the store does not perform.
     The inset offers no `Inherit from world` row and the panel no salvage axis, because the bulk write primitive carries neither verb.
-    **AND A STAGED ESSENCE AXIS WRITES AN OVERRIDE, WHICH IS WHAT MAKES THE PANEL'S OWN SENTENCE TRUE** (issue 1371, revision 19).
-    The panel says what a GM changes here is this system's own rules, and for one revision that was false of the essence axis on the commonest pair there is: the write landed on the in-system row, the apply counted it, and the read union then answered the world map over it, so nothing the GM had just staged resolved anywhere.
+    **A staged essence axis writes an override, which is what makes the panel's own sentence true.**
+    The panel says what a GM changes here is this system's own rules, and that would be false of the essence axis on the commonest pair there is if the write landed only on the in-system row: the apply would count it, and the read union would then answer the world map over it, so nothing the GM had just staged would resolve anywhere.
     Recording that in a spec did not make it a usable surface — the escape hatch was the rules editor's switch, one component at a time, over a card that is LOCKED while the section inherits, so the GM's first instinct showed the world's values and no trace of their write.
     Every system-scope writer of the map therefore flips the pair's `inherit.essences` to `false` FIRST and writes the values second, on the rules editor's own flag-before-values order (`data-models/spec.md` `### Component scope` requirement 2a).
     The flag write is per PAIR and not per batch, so a refused pair costs that pair its ESSENCE AXIS ALONE — every other axis it staged still lands on it, and the rest of the cohort lands whole — and a pair the world corpus holds no membership record for is written unchanged because nothing shadows it.
@@ -505,11 +678,11 @@ The GM component surfaces: the component browser and the component editor.
     One action applies every staged axis to every selected component; it names the number of components it will affect and is inert until at least one axis is staged — reading `Stage a change to apply to N components` while inert, `Apply <axes> to N components` for one or two staged axes, and `Edit N components` for more.
     Applying persists through a single set-apply write, then clears the selection and the staged changes, returning the rail to the single-component inspector.
     The set delete specified at requirement 11 is the panel's other exit and ends the same way, so the panel has exactly two terminal actions and both return the rail to the single-component inspector.
-11. The component browser's bulk edit panel offers a set DELETE — the in-system remove, worded `Remove N components from {system}…` — rendered INSIDE the panel shell's pinned dock under the primary action with its consequence note beneath it (issue 1371, maintainer ruling M23; the reference's foot and the world Component catalogue's bulk panel both pin it there), on the danger treatment so it never reads as a second way of applying the staged edit.
+11. The component browser's bulk edit panel offers a set DELETE — the in-system remove, worded `Remove N components from {system}…` — rendered INSIDE the panel shell's pinned dock under the primary action with its consequence note beneath it (the reference's foot and the world Component catalogue's bulk panel both pin it there), on the danger treatment so it never reads as a second way of applying the staged edit.
     The set delete exists because the panel swap at requirement 10 otherwise removes the only delete affordance at exactly the moment the GM has selected the rows they want removed; unlink and copy-source-UUID stay inspector-only, because neither is destructive.
-    The delete states its impact BEFORE it is armed and recomputes it when the selection changes: the control's label carries how many components will be removed, and the note states that their rules are dropped in this system only with their catalogue entries and every other system untouched, then how many recipes will be rewritten, and how many of those recipes will be left with no ingredient sets or no results and clamped to disabled.
+    The delete states its impact BEFORE it is armed and recomputes it when the selection changes: the control's label carries how many components will be removed, and the note states that their rules are dropped in this system only with their catalogue entries and every other system untouched, then how many recipes will be rewritten, and how many of those recipes will be left with no ingredient sets or no results (for a recipe with steps, any step left without either) and clamped to disabled, and how many Crafting Actions keep a material naming them.
     It refuses per record on the store's own resolution: a selection this system holds none of reads an uncounted `Remove from {system}…`, arms to `Cannot remove`, and writes nothing, with the note saying why.
-    The strip behind those numbers retains a result group that ARRIVED empty and drops only one it emptied itself, so a non-terminal step's deliberately empty group and the reserved `role: 'failure'` group both survive a component delete and neither inflates the disabled count (issue 1907).
+    The strip behind those numbers retains a result group that ARRIVED empty and drops only one it emptied itself, so a non-terminal step's deliberately empty group and the reserved `role: 'failure'` group both survive a component delete and neither inflates the disabled count.
     The two recipe numbers are counts of DISTINCT recipes, so neither exceeds what the cascade will touch: a recipe naming two selected components is rewritten once, never counted once per component.
     The disabled number counts only recipes going from enabled to disabled, because it warns about craftability the GM is about to lose rather than restating what was already off, and it is worded as that transition rather than as the resulting state, so its exclusion of already-disabled recipes cannot read as an undercount.
     A recipe number of zero is omitted rather than stated as zero; the scope sentence always renders, because the note is what the armed confirmation is paired with and a control stating nothing has lost that pairing.
@@ -519,11 +692,14 @@ The GM component surfaces: the component browser and the component editor.
     The set write persists through a single crafting-system write and a single recipes write regardless of set size, then clears the selection and returns the rail to the single-component inspector.
     Because that exit unmounts the panel, the completion message is the surviving on-screen feedback and reports what happened — components deleted, recipes rewritten, and, when non-zero, recipes disabled — while a write that deleted nothing reports no success and leaves the selection intact.
     The keyboard is returned to the studio's toolbar and that same sentence is then announced through the manager's live region, per Emptying a bulk selection above.
+    The single-component confirmation states the same count of Crafting Actions from the same computation and names each.
     The single-component delete states the same arithmetic in its confirmation, from the same computation, so the two forms cannot report different numbers for the same component, worded in the FUTURE and gated on its own count so the commonest single delete of all — referenced by no recipe — states neither nought.
 12. The component editor carries a **Complications** authoring section (`data-models/spec.md` § Component requirements 19-25), authoring the component's `complications` list.
     Each complication authors its name, severity, audience, description, the activities it applies to, how its conditions combine, the condition set, and the two optional effects — a dice expression rolled to chat, and a script macro.
     Editing one marks the component draft dirty and survives Save and reload, on the component draft's OWN signature rather than on the salvage draft's, because `complications` is a top-level field and a component with salvage disabled must still be able to author one.
     The macro picker's options are the system's already-filtered script-macro list rather than a new projection, and a dropped macro that is not a script macro is REJECTED at the drop with a stated reason rather than stored to fail later.
+    The macro zone and the trigger sentence show the linked macro's current name, so renaming the Macro updates them while the link stays by uuid, even where the picker's list still holds the old name.
+    A deleted Macro reads missing, and the zone and the sentence then name it by its uuid.
     The section mints client-side complication ids through an INJECTED mint with a Foundry `randomID` fallback, and never through `Math.random()`.
 13. **The Complications section has its own visibility gate: it renders only when the SYSTEM resolves at least one activity progressively.**
     A complication has no moment to fire in a system with no progressive resolution anywhere, and offering a GM a consequence that can never happen is worse than offering none.
@@ -537,7 +713,7 @@ The GM component surfaces: the component browser and the component editor.
     The row clips the sentence rather than wrapping it, so it MUST carry the full sentence as a title, or a longer localized form is invisible past roughly sixty characters.
 15. **The section states what a complication fires ON, and discloses what it does not cover.**
     Its copy says a complication fires when the component is PRODUCED as a stage of a progressive result — a progressive craft, salvage or gathering — and that it does NOT fire when the component is itself salvaged or spent.
-    That second case is real and is deferred to issue 1287, so the copy discloses it rather than letting a GM author a complication for a moment this build never reaches.
+    That second case is real and is deferred, so the copy discloses it rather than letting a GM author a complication for a moment this build never reaches.
     The copy says nothing about a player's ability to read world data: `visibility: 'gmOnly'` is a DISCLOSURE guarantee rather than a confidentiality one (`data-models/spec.md` § Component requirement 23), and the place to state that limit is the specification and the field documentation, not a line of editor chrome that would read as a warning about this component.
 16. **Both GM read-only complication lists read the UNREDACTED authored list, and both studios draw it through one shared component.**
     The Component Studio's progressive salvage stages and the Recipe Studio's progressive stages each show, in the stage row's body, the complications authored on the component the ROW REFERENCES — never the component being edited — fed by the same component projection the row's read-only difficulty badge reads.
@@ -546,9 +722,21 @@ The GM component surfaces: the component browser and the component editor.
     The caller applies that filter once per stage, and that one result both feeds the list and decides whether the stage row draws a body, so the two cannot disagree.
     Both studios render ONE shared component, which introduces the list with the shared muted kicker "Complications" and renders a nested `SortableList` declared non-reorderable and unnumbered, with no remove and no body: each complication is one of that list's rows, showing its name over its trigger sentence, the Player chip when its `visibility` is `visible`, and its severity chip, and drawing no severity tile, grip, rocker, ordinal, delete or other control.
     The component draws no band, fill, accent rule or eyebrow of its own.
+    Both studios hand that shared component the selected system's macro-name and trigger-label vocabularies (the system's script-macro and check-trigger options), so the trigger sentence (requirement 14) names the same macro and trigger in each; only a macro the system no longer offers reads the nameless "runs a macro" form, alike in both.
+    That vocabulary is the script-macro list as the manager last read it, so a renamed macro can keep its old name in these read-only lists until the manager next refreshes, unlike the authoring zone of requirement 12.
     The nested list is named for its count and its owning component, and it sits inside the stage's own list item, so a screen reader announces it as a separate list without counting one more stage than the award loop spends down.
     The stage row's own Edit link, which opens the referenced component, is the one route to changing a complication, because the complication belongs to that component, whose editor owns its save lifecycle; the list adds no second link, and that link's accessible name and tooltip name complications as well as difficulty.
     Neither list changes the stage row it sits under: a stage whose component authors no complication for the activity draws no body, so it renders exactly as it did before this feature.
+17. In an iterative system, the component editor draws a Starting counters card before Complications, and no other system draws it.
+    It lists the component's Starting Counter Rules, each its own bordered row of a counter, Add or Subtract, an amount, a checkbox reading "Floor at 0" under Add and "Ceiling at 0" under Subtract, and Once or Per unit, with No limit or Up to a cap in total offered only under Per unit, so choosing Once drops a cap, and the picker rows' subtle remove cross fixed at the row's right end.
+    The row keeps its counter, change, amount, checkbox and Once or Per unit on one line while the card has room, the checkbox vertically centred with them, and a limit and its cap wrap together.
+    Ticking that checkbox holds a negative amount at 0 rather than letting it flip Add and Subtract, and an unticked rule writes no key.
+    A recipe ingredient's override draws the same rows, and no amount field in iterative mode draws a reading beside it, neither "=2" for a constant nor "Resolves each attempt" for the rest.
+    An amount that does not parse states its fault under it, and a rule kept as authored or naming a counter the library lacks states its fault under its row while the other rules stay editable.
+    A rule list kept as something other than a list is a danger notice whose Clear is its only fix, and a system with no counters says so and opens Counters.
+    The rules are library data, so each edit is written at once and never staged in the component draft, and the card's note says changes save at once.
+    "Where it is used" counts the system's recipes that name the component, their component options, and how many of those use its rules or set their own, the first tile reading "recipes use it", or says no recipe uses it yet.
+    The component browser's row shows a chip naming the component's rule count in an iterative system.
 
 ## Step Editor
 
@@ -582,7 +770,7 @@ The UI must expose required data fields from `resolution-modes/spec.md`, but mod
 - Ingredient-group editor within that set (including OR options)
 - One result set editor.
   With the crafting check enabled, a single-step recipe draws it as the reserved "On success" set, and the reserved "On a failed check" set and its "Award results on a failed check" toggle follow on the terms Alchemy Simple states below.
-  NOT SHIPPED here yet, issue 2523: a step of a multi-step recipe offers no "Award results on a failed check" toggle, so a step's failure set can be neither added nor removed in the editor.
+  Not yet supported: a step of a multi-step recipe offers no "Award results on a failed check" toggle, so a step's failure set can be neither added nor removed in the editor.
 
 ### Routed UI
 
@@ -602,17 +790,18 @@ The routing basis is the system **mode**, not a per-recipe provider: the recipe 
 - Every set drawn as a card is renameable in that card in both routed modes.
   A result set's card names its effective sources: an explicit source is removable, and a fallback source is marked "default" and is not.
   A set nothing reaches reads "Nothing — unreachable" beside its Assign control, and a shared set states how many sources route to it.
+  Under `routedByIngredients` this holds for a set with the `failure` role too, since that mode never awards one on a failed check, so the card and the Validation tab's `unreachableResultGroup` row name the same set.
+  Under `routedByCheck` a `failure`-role set does not read as unreachable.
   Assign lists every source the system offers, and choosing one routed elsewhere re-points it, with a "now → ⟨set⟩" note naming where it routes today.
   While no result set in the scope lists a tier, the Assign panel warns that assigning one stops the other tiers reaching a result set by default.
   A tier still listed on disk that does not route — not offered under the failure-result policy, listed first by another result set, no longer defined, or a success tier below the recipe's minimum success tier — shows struck, says it does not route, and stays removable.
-  NOT SHIPPED here yet, issue 2520: the unreachable reading skips a result set with the `failure` role, so such a set shows neither the "Nothing — unreachable" line nor the warning edge.
 - The Overview tab ends with a routing card in both routed modes: one routing overview per step scope, each row naming a source and the result set it effectively produces, marked "default" when inherited and "shared · N" when shared, re-pointed in place through the same fields the set card writes.
   Under check routing the card states that the tiers belong to the system and offers "Edit outcome tiers"; a failure tier the policy forbids reads "routing not permitted by this system", a success tier below the recipe's minimum success tier reads "below this recipe's minimum success tier", and a gap between fixed tiers is a blocked row with "Edit outcome tiers".
   Where the recipe sets a minimum success tier, a failure tier the policy permits is marked "only on a forced failure".
   While no result set in a scope lists a tier and more than one success tier is offered, the card warns that assigning one stops the other tiers reaching a result set by default.
   A step with no result sets of its own shows the recipe's, read-only, as the engine would award them, and the recipe cannot be enabled until the step has its own.
 
-### Alchemy check-mode selector (issue 554)
+### Alchemy check-mode selector
 
 - At the **top of the `checks-crafting` route's The roll section**, shown only when `resolutionMode === "alchemy"`: a native check-editor radio group (`manager-checks-type-options`) for `alchemy.checkMode`, rendered ABOVE the per-mode editor.
   It offers `simple` and `tiered` ONLY.
@@ -621,9 +810,9 @@ The routing basis is the system **mode**, not a per-recipe provider: the recipe 
   Discarding the studio's drafts restores it.
   The staged mode and the check formula staged beside it are saved together, so turning the check on and authoring its formula in one visit persists both.
 - The selector is NOT rendered on the Crafting Settings page; that page keeps only the Recipe resolution, Recipe visibility, and (when salvage is on) Salvage resolution cards.
-- The three behaviour flags the selector preserves (`learnOnCraft`, `consumeOnFail`, `showAttemptHistoryToPlayers`) are themselves authored by the **Alchemy behaviour-flag controls**, which since issue 1096 live on a DIFFERENT SECTION of the same route (**On failure**) and are never on screen with the selector; see that requirement for the sanctioned authoring path.
+- The three behaviour flags the selector preserves (`learnOnCraft`, `consumeOnFail`, `showAttemptHistoryToPlayers`) are themselves authored by the **Alchemy behaviour-flag controls**, which live on a DIFFERENT SECTION of the same route (**On failure**) and are never on screen with the selector; see that requirement for the sanctioned authoring path.
 
-### Alchemy behaviour-flag controls (issue 713)
+### Alchemy behaviour-flag controls
 
 - On the **On failure** section of the `checks-crafting` route (shown only when `resolutionMode === "alchemy"`, regardless of `checkMode`): three live-persisting toggle cards editing the system-level alchemy behaviour flags — `learnOnCraft` (default `false`), `consumeOnFail` (default `true`), and `showAttemptHistoryToPlayers` (default `true`).
 - Each toggle reflects the stored value (including a stored non-default value) and persists through `store.saveAlchemyConfig`, which spreads the nested `alchemy` block so `checkMode` and the other two flags are preserved.
@@ -631,12 +820,12 @@ The routing basis is the system **mode**, not a per-recipe provider: the recipe 
 - The controls' semantics are defined by `resolution-modes/spec.md` (consume-on-fail) and `recipe-visibility/spec.md` (learn-on-craft, attempt history); this requirement covers only the authoring surface.
   The failure-consumption toggles of §Crafting Check Controls are the distinct, non-alchemy `craftingCheck.consumption` policy and are NOT shown in alchemy mode.
 
-### Checks studio per-mode behaviour (issue 554)
+### Checks studio per-mode behaviour
 
 Which of the five sections renders in each mode.
 Crafting: `simple` and `routedByIngredients` render all five with Outcomes as the two-outcome statement; `routedByCheck` renders all five with the band strip and the tier rows; `progressive` renders all five with Outcomes as the `awardMode` selector; `alchemy` follows its `checkMode`, and `none` takes the shared switched-off panel.
 Salvage follows the same three-mode pattern.
-Gathering: `progressive` and `routed` render all five; `d100` renders Modifiers with the `noModifierSupport` inert notice, the check-modifier and character-modifier disambiguation copy and the dormancy notice, and renders the remaining inapplicable sections as `EmptyState`s naming the mode.
+Gathering: `progressive` and `routed` render all five; `d100` renders Modifiers with the `noModifierSupport` inert notice, the check-modifier and character-modifier disambiguation copy and the note naming which gathering modes take check modifiers, and renders the remaining inapplicable sections as `EmptyState`s naming the mode.
 
 - alchemy + `simple` → the simple pass/fail editor rendered below the selector, with a LIVE Active switch: simple is OPTIONAL, and turning it off stages `checkMode: "none"`.
 - alchemy + `tiered` → the routed editor below the selector, with the LOCKED always-on reading of the switch and the requiredHint (ungated by `checksEnabled`).
@@ -647,7 +836,7 @@ Gathering: `progressive` and `routed` render all five; `d100` renders Modifiers 
 
 ### Alchemy Recipe UI (GM Editor)
 
-- Removes the `resultSelection.provider` selector and the Complex/multi-set toggle (retired, issue 554).
+- Removes the `resultSelection.provider` selector and the Complex/multi-set toggle (retired).
   Ingredient-set vs result-set rendering is derived from `alchemy.checkMode`, not the single `complex` flag; the ingredient set is ALWAYS single.
   - **None** → single ingredient set + single result set.
   - **Simple** → a reserved "On success" result set, and a reserved "On a failed check" failure result set present only while the recipe carries a `role: 'failure'` group; `Recipe.validate` tolerates its absence.
@@ -671,10 +860,10 @@ Gathering: `progressive` and `routed` render all five; `d100` renders Modifiers 
   Result order is load-bearing in progressive mode (the award loop spends the check budget down the list), so a drag-only reorder is an accessibility gap, not a convenience one.
 - A **reorder-permission toggle card** (`ToggleCard`, `variant="is-info"`) leads the progressive block, above the roll-budget strip and the result sets.
   The card defaults **on** and writes `Recipe.allowPlayerResultReorder`.
-  The roll-budget strip is a neutral standing note (`Callout`, `tone="neutral"`, since issue 1505), placed directly above the result sets and below the card.
+  The roll-budget strip is a neutral standing note (`Callout`, `tone="neutral"`), placed directly above the result sets and below the card.
   The card is an info-tinted control over who may reorder, and the strip is a neutral statement of how the list is spent, so the two never read as one block.
   `tests/components/recipe-edit-mounted.test.js`, "progressive: the reorder card leads, and the info strip sits directly above the list", pins this order.
-  The salvage editor's `ComponentSalvageCard` inverts it: its neutral strip sits above the info-tinted card, and both sit above the stage list (issue 676).
+  The salvage editor's `ComponentSalvageCard` inverts it: its neutral strip sits above the info-tinted card, and both sit above the stage list.
   The strip's copy is NOT folded into the card's sub-line, because the strip states an invariant true of every progressive recipe while the card states a conditional the GM can switch off.
 - The **salvage editor** renders the same toggle card, gated on `salvageResolutionMode === 'progressive'`, writing `Component.salvage.allowPlayerResultReorder`.
 - The progressive **salvage** result list shows **ordinals** and a **read-only difficulty badge** per row.

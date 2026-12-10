@@ -1,4 +1,4 @@
-/** The roll section's mode callout (issue 1096). */
+/** The roll section's mode callout. */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -10,6 +10,9 @@ import {
   describeCheckMode,
 } from '../src/ui/svelte/apps/manager/checks/checkModeCallout.js';
 
+import { createSvelteModuleCompiler } from './helpers/compile-svelte-module.js';
+
+const ROUTE_MODEL = 'src/ui/svelte/apps/manager/checks/checksRouteModel.svelte.js';
 const LANG = JSON.parse(readFileSync(resolve(import.meta.dirname, '../lang/en.json'), 'utf8'));
 
 /** Every (activity, mode) pair the Checks Studio can render. */
@@ -18,6 +21,7 @@ const REACHABLE = [
   ['crafting', 'routedByIngredients', ''],
   ['crafting', 'routedByCheck', ''],
   ['crafting', 'progressive', ''],
+  ['crafting', 'iterative', ''],
   // No `['crafting', 'alchemy', 'none']`.
   ['crafting', 'alchemy', 'simple'],
   ['crafting', 'alchemy', 'tiered'],
@@ -46,9 +50,11 @@ test('every mode the studio can render is described', () => {
       described.body.fallback.length > 40,
       `${described.key} has no explanation worth the name`
     );
+    // An iterative check's results are each action's effects, so its third fact is the
+    // difficulty each action picks.
     assert.deepEqual(
       described.facts.map((entry) => entry.id),
-      ['check', 'outcomes', 'results'],
+      ['check', 'outcomes', mode === 'iterative' ? 'difficulty' : 'results'],
       `${described.key} does not state the prototype's three facts`
     );
   }
@@ -120,60 +126,108 @@ test('the outcome-tier fact carries the authored count, not a literal placeholde
   assert.equal(outcomes.data.count, '5');
 });
 
-test("gathering's routed mode is dormant and reuses the shipped dormancy sentence", () => {
-  const routed = describeCheckMode({ activity: 'gathering', mode: 'routed' });
-  const progressive = describeCheckMode({ activity: 'gathering', mode: 'progressive' });
-  for (const described of [routed, progressive]) {
-    assert.equal(described.dormant, true, `${described.key} is presented as a live mode`);
-    assert.equal(
-      described.body.key,
-      'FABRICATE.Admin.Manager.Checks.Gathering.ModifierDormantBody',
-      'the dormancy sentence must be the one the Modifiers section already ships, not a ' +
-        'second vocabulary for the same fact'
-    );
-    // The sentence must still SAY the modes are dormant, and must not do it by naming an
-    // internal issue: this is a GM-facing guide, and a tracker reference is a maintainer
-    // note that belongs in the module comment (where it still is), not on the screen.
-    assert.match(described.body.fallback, /not available yet/i);
+test("gathering's routed and progressive modes are live and state their own behaviour", () => {
+  for (const mode of ['routed', 'progressive']) {
+    const described = describeCheckMode({ activity: 'gathering', mode });
+    assert.match(described.body.key, /\.Checks\.Mode\.Gathering(Routed|Progressive)Body$/);
     assert.doesNotMatch(
       described.body.fallback,
-      /\bissues?\s+\d+/i,
-      'user-facing copy must not name an internal issue number'
+      /not available yet|ship|these modifiers|\bissues?\s+\d+/i,
+      'the body stands alone and names no internal issue'
     );
+    assert.notEqual(described.icon, 'fas fa-clock', `${described.key} is not presented as pending`);
     const check = described.facts.find((entry) => entry.id === 'check');
-    assert.equal(
-      check.value.key,
-      'FABRICATE.Admin.Manager.Checks.Gathering.ModifierDormantHeading'
-    );
-    assert.equal(check.value.fallback, 'Not in use yet');
+    assert.equal(check.value.fallback, 'Required');
   }
+  assert.match(
+    describeCheckMode({ activity: 'gathering', mode: 'progressive' }).body.fallback,
+    /Progressive is a legacy mode/
+  );
 });
 
-test('no crafting or salvage mode is marked dormant', () => {
+test('no mode reports a dormant state', () => {
   for (const [activity, mode, alchemyCheckMode] of REACHABLE) {
-    if (activity === 'gathering') continue;
     const described = describeCheckMode({ activity, mode, alchemyCheckMode });
-    assert.equal(described.dormant, false, `${described.key} must be a live configuration`);
+    assert.ok(!Object.hasOwn(described, 'dormant'), `${described.key} carries a dormant flag`);
   }
 });
 
 test('gathering d100 is live, and says the roll is not authored here', () => {
   const described = describeCheckMode({ activity: 'gathering', mode: 'd100' });
-  assert.equal(described.dormant, false);
   const check = described.facts.find((entry) => entry.id === 'check');
   assert.equal(check.value.fallback, 'Fixed d100');
 });
 
-test('every localization key the callout can ask for exists in lang/en.json', () => {
-  for (const [activity, mode, alchemyCheckMode] of REACHABLE) {
-    const described = describeCheckMode({ activity, mode, alchemyCheckMode });
-    const keys = [
-      described.title.key,
-      described.body.key,
-      ...described.facts.flatMap((entry) => [entry.label.key, entry.value.key]),
-    ];
-    for (const key of keys) {
-      assert.equal(typeof lookup(key), 'string', `${key} is missing from lang/en.json`);
+for (const outcomeCount of [0, 1, 2]) {
+  test(`every localization key the callout can ask for exists in lang/en.json at ${outcomeCount} tiers`, () => {
+    for (const [activity, mode, alchemyCheckMode] of REACHABLE) {
+      const described = describeCheckMode({ activity, mode, alchemyCheckMode, outcomeCount });
+      const keys = [
+        described.title.key,
+        described.body.key,
+        ...described.facts.flatMap((entry) => [entry.label.key, entry.value.key]),
+      ];
+      for (const key of keys) {
+        assert.equal(typeof lookup(key), 'string', `${key} is missing from lang/en.json`);
+      }
     }
+  });
+}
+
+test('the outcome-tier fact reads singular at exactly one tier and plural at 0 and 2', () => {
+  const expected = [
+    [0, 'OutcomesTiers', '{count} tiers', '0'],
+    [1, 'OutcomesTier', '{count} tier', '1'],
+    [2, 'OutcomesTiers', '{count} tiers', '2'],
+  ];
+  for (const [outcomeCount, keyName, fallback, count] of expected) {
+    const described = describeCheckMode({
+      activity: 'crafting',
+      mode: 'routedByCheck',
+      outcomeCount,
+    });
+    const outcomes = described.facts.filter((entry) => entry.id === 'outcomes');
+    assert.equal(outcomes.length, 1, 'the fact id stays outcomes');
+    assert.ok(outcomes[0].value.key.endsWith(`.Checks.Mode.${keyName}`), outcomes[0].value.key);
+    assert.equal(outcomes[0].value.fallback, fallback);
+    assert.equal(outcomes[0].data.count, count);
+  }
+});
+
+// The `Check ·` fact reads Optional exactly where the rail draws a live switch: an
+// iterative check has one, in its library, and states its difficulty per action instead.
+test('every crafting and salvage callout reads Optional exactly where its activation is optional', async () => {
+  const compiler = createSvelteModuleCompiler('fabricate-check-mode-activation-');
+  try {
+    const { createChecksRouteModel } = await compiler.loadWithClosure(ROUTE_MODEL);
+    const rows = REACHABLE.filter(([activity]) => activity !== 'gathering');
+    for (const [activity, mode, alchemyCheckMode] of rows) {
+      const system = {
+        id: 'sys',
+        resolutionMode: activity === 'crafting' ? mode : 'simple',
+        salvageResolutionMode: activity === 'salvage' ? mode : 'simple',
+        alchemy: { checkMode: alchemyCheckMode || 'none' },
+        iterative: { actions: [] },
+      };
+      const { checkActivation } = createChecksRouteModel({
+        selectedSystem: () => system,
+        gatheringResolutionMode: () => 'd100',
+      });
+      const described = describeCheckMode({ activity, mode, alchemyCheckMode });
+      const check = described.facts.find((entry) => entry.id === 'check').value;
+      assert.equal(
+        check.fallback === 'Optional',
+        checkActivation[activity].optional,
+        `${described.key} reads ${check.fallback} beside an activation that is ` +
+          `${checkActivation[activity].optional ? '' : 'not '}optional`
+      );
+    }
+    const iterative = describeCheckMode({ activity: 'crafting', mode: 'iterative' });
+    const difficulty = iterative.facts.find((entry) => entry.id === 'difficulty');
+    assert.equal(difficulty.value.fallback, 'Per action');
+    assert.equal(lookup(difficulty.label.key), 'Difficulty');
+    assert.equal(lookup(difficulty.value.key), difficulty.value.fallback);
+  } finally {
+    compiler.cleanup();
   }
 });

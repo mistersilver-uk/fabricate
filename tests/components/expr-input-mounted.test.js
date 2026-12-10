@@ -1,5 +1,5 @@
 /**
- * Issue 2465 — `<ExprInput>` (`RollDataExpressionInput.svelte`): one input that shows and writes
+ * `<ExprInput>` (`RollDataExpressionInput.svelte`): one input that shows and writes
  * the stored expression unchanged and carries its caller's class and attributes, the reading it
  * draws of what the expression resolves to, the row of tokens that each insert a term at the caret,
  * and the one status region that speaks the reading after an edit.
@@ -40,7 +40,7 @@ const harness = createMountedComponentHarness({
 const templates = parsedTemplates();
 const component = templates.find(({ file }) => file === RDE);
 
-/** Props the component took before issue 2465, which no call site may pass again. */
+/** Retired props the component does not take, which no call site may pass. */
 const RETIRED_PROPS = Object.freeze(['sigil', 'dataField', 'inputAttrs']);
 
 /** Hooks the hand-rolled rows this field replaced carried, which no template may write again. */
@@ -235,7 +235,7 @@ before(() => harness.setup());
 afterEach(() => harness.remount());
 after(() => harness.teardown());
 
-describe('ExprInput (issue 2465)', () => {
+describe('ExprInput', () => {
   it('renders one text input holding the stored expression, with no affix', async () => {
     const target = await harness.mount({ value: '@abilities.dex.mod' });
     assert.equal(target.children.length, 1, 'one root element');
@@ -380,10 +380,10 @@ describe('ExprInput (issue 2465)', () => {
     const tags = callSiteTags();
     assert.equal(
       new Set(tags.map(({ file }) => file)).size,
-      5,
-      "five files render it; a sixth importer updates this count and the manifest row's `why`, which names them"
+      6,
+      "six files render it; a seventh importer updates this count and the manifest row's `why`, which names them"
     );
-    assert.ok(tags.length >= 5, `only ${tags.length} tags were read`);
+    assert.ok(tags.length >= 6, `only ${tags.length} tags were read`);
     assert.deepEqual(
       tags
         .filter(({ names }) => names.some((name) => RETIRED_PROPS.includes(name)))
@@ -404,8 +404,12 @@ describe('ExprInput (issue 2465)', () => {
     const resolving = tags.filter(({ names }) => names.includes('resolve'));
     assert.deepEqual(
       [...new Set(resolving.map(({ file }) => file))],
-      [CCVF],
-      'a resolver needs an actor in scope, and one file has one: a second is read by hand first'
+      [
+        CCVF,
+        'src/ui/svelte/apps/manager/iterative/ActionExpressionField.svelte',
+        'src/ui/svelte/components/PickerRowAmount.svelte',
+      ],
+      'a resolver needs a reader in scope: the check field has an actor, the action editor reads constants only, and the amount slot forwards the formula caller’s; a fourth is read by hand first'
     );
     assert.deepEqual(
       resolving.filter(({ names }) => !names.includes('unresolvedLabel')).map(({ file }) => file),
@@ -444,7 +448,7 @@ describe('ExprInput (issue 2465)', () => {
   });
 });
 
-describe('ExprInput: the row of tokens (issue 2465)', () => {
+describe('ExprInput: the row of tokens', () => {
   it('draws no row when it has no token to draw', async () => {
     for (const tokens of [undefined, [], ['', ' ']]) {
       harness.remount();
@@ -652,7 +656,7 @@ describe('ExprInput: the row of tokens (issue 2465)', () => {
   });
 });
 
-describe('ExprInput: the reading (issue 2465)', () => {
+describe('ExprInput: the reading', () => {
   const NUMBER_CHIP = Object.freeze([
     'SPAN',
     'manager-chip',
@@ -891,7 +895,7 @@ describe('ExprInput: the reading (issue 2465)', () => {
   }
 });
 
-describe('ExprInput: the reading describes the field (issue 2465)', () => {
+describe('ExprInput: the reading describes the field', () => {
   const described = (target) => target.querySelector('input').getAttribute('aria-describedby');
 
   it("writes the reading's id ahead of the description its caller passes", async () => {
@@ -933,7 +937,7 @@ describe('ExprInput: the reading describes the field (issue 2465)', () => {
   });
 });
 
-describe('ExprInput: the announced reading (issue 2465)', () => {
+describe('ExprInput: the announced reading', () => {
   /** The caller's floating echoes, awaited by `settle` so none outlives its test. */
   const echoed = [];
 
@@ -972,8 +976,11 @@ describe('ExprInput: the announced reading (issue 2465)', () => {
 
   const ONE_TOKEN = Object.freeze({ tokens: ['1'], tokensLabel: 'Add a term' });
 
-  async function mountSpeaking(echo, props = {}) {
-    const target = await harness.mount({ value: '', ...READING, ...props, onChange: echo });
+  async function mountSpeaking(echo, props = {}, options = {}) {
+    const target = await harness.mount(
+      { value: '', ...READING, ...props, onChange: echo },
+      options
+    );
     const input = target.querySelector('input');
     return {
       target,
@@ -1226,6 +1233,33 @@ describe('ExprInput: the announced reading (issue 2465)', () => {
       });
     });
   }
+
+  it('waits out the focus move in a second window, reading focus from the field’s own document', async () => {
+    const second = new Window({ url: 'http://localhost/detached' });
+    try {
+      const [, echo] = ECHOES[0];
+      const field = await mountSpeaking(
+        echo,
+        { value: '5', ...ONE_TOKEN },
+        {
+          ownerDocument: second.document,
+        }
+      );
+      const [button] = tokenButtons(field.target);
+      button.focus();
+      button.click();
+      await settle();
+      assert.ok(second.document.activeElement === field.input, 'focus is on the field there');
+      assert.equal(field.drawn(), '= 6');
+      await advance(ANNOUNCE_AFTER_FOCUS_MS - 1);
+      assert.equal(field.said(), '', 'nothing is said before the focus move has been heard');
+      await advance(1);
+      assert.equal(field.said(), '= 6', `at ${ANNOUNCE_AFTER_FOCUS_MS}ms`);
+    } finally {
+      harness.remount();
+      await second.happyDOM.close();
+    }
+  });
 
   it('speaks an edit whose caller hands it a new resolver of the same readings, with the echo and after it', async () => {
     // The Studio's field re-derives its resolver on every write, and again when its route re-emits.

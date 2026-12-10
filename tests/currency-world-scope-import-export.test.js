@@ -1,7 +1,7 @@
 /**
- * The two halves of carrying the WORLD currency ladder through an export/import round trip (issue
- * 1278), and the pre-v3 upcast that reads a legacy per-system export. Both are decisions rather
- * than mechanics, which is why they are pinned here:
+ * The two halves of carrying the WORLD currency ladder through an export/import round trip,
+ * and the pre-v3 upcast that reads a legacy per-system export. Both are decisions rather
+ * than mechanics, which is why they are pinned here.
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
@@ -178,7 +178,6 @@ describe('upcasting a legacy export payload', () => {
 });
 
 describe('the export/import round trip carries the ladder into a fresh world', () => {
-  // The acceptance criterion issue 1278 states outright.
   const worldLadder = {
     spendStrategy: 'actorProperty',
     providerId: '',

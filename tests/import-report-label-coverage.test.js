@@ -1,4 +1,4 @@
-/** Issue 877 — the import report must never render a raw localization key. */
+/** The import report must never render a raw localization key. */
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -41,8 +41,8 @@ function everyReferencePayload() {
         {
           id: 'c1',
           name: 'Iron Ore',
-          // A progressive component complication's macro (issue 1286) reaches the report
-          // through a NESTED walk of its own, so the flat `collectMacroDescriptors` sweep
+          // A progressive component complication's macro reaches the report
+          // through a nested walk of its own, so the flat `collectMacroDescriptors` sweep
           // does not cover it and the behavioural view has to trip it here.
           complications: [{ id: 'cx1', name: 'Shrapnel Burst', macroUuid: 'Macro.missing0004' }],
           salvage: {
@@ -63,8 +63,30 @@ function everyReferencePayload() {
       recipeItemDefinitions: [
         { id: 'b1', name: 'Tome of Brewing', recipeIds: ['ghost-membership'] },
       ],
+      iterative: {
+        version: 2,
+        counters: [],
+        actions: [
+          {
+            id: 'stoke',
+            label: 'Stoke',
+            materials: [
+              {
+                id: 'fuel',
+                options: [
+                  {
+                    id: 'coal',
+                    quantity: 1,
+                    match: { type: 'component', componentId: 'ghost-material' },
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      },
     },
-    // Realms ride the ENVELOPE since issue 1282, so the scene + scene-region descriptors are
+    // Realms ride the envelope, so the scene + scene-region descriptors are
     // reachable only from the world travel config.
     travelConfig: {
       realms: [
@@ -132,7 +154,7 @@ function everyReferencePayload() {
   };
 }
 
-/** The four world-scope entity kinds (issue 1364). */
+/** The four world-scope entity kinds. */
 const IMPORTER_ONLY_KINDS = new Set([
   REFERENCE_KINDS.SOURCE_ITEM,
   REFERENCE_KINDS.WORLD_ENTITY_COLLISION,
@@ -148,6 +170,7 @@ const IMPORTER_ONLY_KINDS = new Set([
  * having added its own label.
  */
 const DECLARED_OWNER_TYPES = [
+  'action',
   'component',
   'dropRow',
   'environment',
@@ -167,6 +190,9 @@ async function emittedReferences() {
   });
   return unresolvedReferences;
 }
+
+/** The owner types the literal scan finds today; fewer means a scan pattern or `src/systems` moved. */
+const OWNER_TYPE_FLOOR = 9;
 
 /** Owner types written as string literals anywhere under `src/systems/`. */
 function literalOwnerTypesInSystems() {
@@ -212,7 +238,12 @@ test('every reference kind the report can group has a Kind label', () => {
 
 test('every owner type the import can emit has an OwnerType label', async () => {
   const emitted = new Set((await emittedReferences()).map((reference) => reference.ownerType));
-  for (const ownerType of literalOwnerTypesInSystems()) emitted.add(ownerType);
+  const literal = literalOwnerTypesInSystems();
+  assert.ok(
+    literal.size >= OWNER_TYPE_FLOOR,
+    `the src/systems scan found ${literal.size} literal owner types, against ${OWNER_TYPE_FLOOR}; lower OWNER_TYPE_FLOOR deliberately if modules moved`
+  );
+  for (const ownerType of literal) emitted.add(ownerType);
   // `unknown` is the fallback for an owner-type-less reference.
   emitted.add('unknown');
 
@@ -227,8 +258,7 @@ test('every owner type the import can emit has an OwnerType label', async () => 
 });
 
 test('no NEW ownerType is introduced — the declared set is exactly the shipped one', () => {
-  // The second arm of issue 1364's label criterion, and it points the OPPOSITE way to the guard
-  // above.
+  // The second arm of the label guard, and it points the opposite way to the guard above.
   assert.deepEqual(
     Object.keys(REPORT_STRINGS.OwnerType).sort(),
     [...DECLARED_OWNER_TYPES].sort(),
@@ -237,7 +267,7 @@ test('no NEW ownerType is introduced — the declared set is exactly the shipped
 });
 
 test('every world-scope reference kind has a Kind label', () => {
-  // Stated separately from the enum sweep above so the criterion it serves names itself in the
+  // Stated separately from the enum sweep above so the guard it serves names itself in the
   // failure output: adding a kind to REFERENCE_KINDS without its `lang/en.json` entry reddens here.
   for (const kind of [
     REFERENCE_KINDS.WORLD_ENTITY_COLLISION,

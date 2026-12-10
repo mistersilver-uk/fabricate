@@ -1,12 +1,13 @@
 /**
  * An activated canvas Tool station through the production app, facades, presenters, engine and lab
- * Journal authority (issue 2265): it counts as present for its own crafting system on every player
+ * Journal authority: it counts as present for its own crafting system on every player
  * crafting path, per call, and is never persisted.
  */
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { withFabricateLifecycleReplay } from './helpers/extension-composition-harness.js';
+import { hasJournalStep } from './helpers/journal-transitions.js';
 
 test('canvas stations reach the player crafting path', async (t) => {
   await withFabricateLifecycleReplay(async ({ world, loadModule }) => {
@@ -578,6 +579,34 @@ test('canvas stations reach the player crafting path', async (t) => {
     });
 
     await t.test(
+      'the shopping list asks for a station Tool only while no station supplies it',
+      async () => {
+        const { app, services, recipe, activeCanvasTool } = fixture();
+        const toolsToAcquire = () =>
+          services.crafting.shoppingAggregate.tools.filter((tool) => tool.available !== true);
+        app.rendered = true;
+        app.bringToFront = () => {};
+        App._instance = app;
+        try {
+          await services.crafting.load();
+          services.crafting.addToShoppingList(recipe.id, 2);
+          assert.equal(services.crafting.shoppingAggregate.tools.length, 1);
+          assert.deepEqual(toolsToAcquire(), [], 'the active station supplies the Tool');
+          await App.show('crafting', { actorId: actor.id });
+          assert.deepEqual(
+            toolsToAcquire().map((tool) => tool.name),
+            ['Station anvil'],
+            'a cleared station lists the Tool again'
+          );
+          await App.show('crafting', { activeCanvasTool, actorId: actor.id });
+          assert.deepEqual(toolsToAcquire(), [], 'a re-activated station supplies it again');
+        } finally {
+          App._instance = null;
+        }
+      }
+    );
+
+    await t.test(
       'closing the session removes the virtual Tool from retained services',
       async () => {
         const { app, services, options } = fixture();
@@ -638,7 +667,7 @@ test('canvas stations reach the player crafting path', async (t) => {
       const runManager = f.craftingRunManager;
       if (stopAt) {
         runManager.updateExecutionJournal = async (...args) => {
-          if (args[2]?.type === 'effectApplying' && args[2].effectId === stopAt) {
+          if (hasJournalStep(args[2], 'effectApplying', stopAt)) {
             throw new Error(`simulated stop before ${stopAt}`);
           }
           return Object.getPrototypeOf(runManager).updateExecutionJournal.apply(runManager, args);

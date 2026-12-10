@@ -1,6 +1,6 @@
 /**
- * Which of a counting check's triggers its pool can fire (issue 2006), and whether one can rescue an
- * attempt the dice alone cannot reach (issue 2008). It imports nothing under `src/ui/`.
+ * Which of a counting check's triggers its pool can fire, and whether one can rescue an
+ * attempt the dice alone cannot reach. It imports nothing under `src/ui/`.
  */
 import { normalizeCheckEvaluation } from './normalize/checkEvaluation.js';
 

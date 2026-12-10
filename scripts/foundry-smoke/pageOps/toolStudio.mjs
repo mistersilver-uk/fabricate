@@ -2,7 +2,7 @@
 
 import { assertPointerTarget } from './pageLifecycle.mjs';
 
-/** Open a requirement-rail slot's chooser only if it is not already open (issue 917). */
+/** Open a requirement-rail slot's chooser only if it is not already open. */
 export async function ensureSlotOpen(slotLocator) {
   await slotLocator.waitFor({ state: 'visible', timeout: 8000 });
   if ((await slotLocator.getAttribute('aria-expanded')) === 'true') return;
@@ -693,4 +693,47 @@ export async function assertToolStudioEditorLayout(page, { stacked = false } = {
       );
     }
   }
+}
+
+/**
+ * Let the Tool library's foot pager finish collapsing after the walk shrinks the list to one page.
+ * The pager keeps itself mounted while focus is inside it, so the click that paged to page 2 leaves
+ * focus on its Next arrow and the bar outlives the shrink. The next pointer press elsewhere then
+ * blurs it, the 59px bar unmounts, the scroll box grows under the pointer and the press and the
+ * release land on different rows, so the row's handler never fires. Blurring first moves that
+ * collapse ahead of the press instead of inside it.
+ */
+export async function releaseToolLibraryPagerHold(page) {
+  await page.evaluate(() => {
+    const slot = document.querySelector('.fabricate-manager [data-tool-browser-pagination]');
+    const active = document.activeElement;
+    if (slot && active instanceof HTMLElement && slot.contains(active)) active.blur();
+  });
+  await page.waitForFunction(
+    () =>
+      document.querySelectorAll(
+        '.fabricate-manager [data-tool-browser-pagination] .fabricate-pagination'
+      ).length === 0,
+    undefined,
+    { timeout: 5000 }
+  );
+}
+
+/**
+ * Open one section's own copy on a Tool that inherits it from the world record. A Tool created
+ * inside a system now gets a world catalogue identity whose sections it inherits wherever its
+ * values match, and an inheriting card renders no controls, so the walk's edits
+ * need the override first. A section that is already overridden, or that has no world half to
+ * inherit from, is left alone.
+ */
+export async function overrideInheritedToolSection(editor, section) {
+  const card = editor.locator(`[data-tool-rule-card="${section}"][data-tool-rule-state]`);
+  if ((await card.count()) !== 1) {
+    throw new Error(`the Tool ${section} section must state exactly one inheritance state`);
+  }
+  if ((await card.getAttribute('data-tool-rule-state')) !== 'inheriting') return;
+  await editor.locator(`[data-scoped-inherit-toggle="${section}"]`).click();
+  await editor
+    .locator(`[data-tool-rule-card="${section}"][data-tool-rule-state="overridden"]`)
+    .waitFor({ state: 'visible', timeout: 10_000 });
 }

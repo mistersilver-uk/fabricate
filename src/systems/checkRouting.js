@@ -31,7 +31,7 @@ export function effectiveTarget(anchor, grading, targetDelta = 0) {
 }
 
 /**
- * The forced outcome from the unified trigger list (issue 419): a matching `success`/`failure`
+ * The forced outcome from the unified trigger list: a matching `success`/`failure`
  * trigger forces that disposition, and a forced failure beats a forced success. `outcomeTier`
  * conditions are skipped here, because the tier is resolved after this, but stay live for tier
  * steps and tool breakage. Answers `{ disposition }` or `null`.
@@ -90,7 +90,8 @@ function tierThreshold(routing, outcome) {
  */
 function tierRanking(routing) {
   if (routing.type === 'fixed') {
-    return { valueOf: (outcome) => Number(outcome.start), direction: routing.direction };
+    const valueOf = (outcome) => (Number.isFinite(outcome.start) ? outcome.start : NaN);
+    return { valueOf, direction: routing.direction };
   }
   if (routing.multiply) {
     return { valueOf: (outcome) => tierThreshold(routing, outcome), direction: routing.direction };
@@ -106,17 +107,21 @@ function rankableTiers(routing) {
   );
 }
 
-/** Whether a whole-number fixed range holds `value`, floored first so it covers `[start, end + 1)`. */
+/**
+ * Whether a whole-number fixed range holds `value`, floored first so it covers `[start, end + 1)`.
+ * Bounds are read as authored: a range missing either holds nothing, never a bound of 0.
+ */
 export function fixedRangeHolds(outcome, value) {
   const floored = Math.floor(value);
-  const end = Number(outcome?.end);
-  return Number.isFinite(end) && floored >= Number(outcome?.start) && floored <= end;
+  const start = outcome?.start;
+  const end = outcome?.end;
+  return Number.isFinite(start) && Number.isFinite(end) && floored >= start && floored <= end;
 }
 
 /**
  * Match a total to a routed tier, or `null`. The best qualifying tier wins. Under, a fixed range
- * matches `total − targetDelta`, so a benefit shifts toward the better, lower end (ruling D3); the
- * matched value floors, so a whole-number range covers `[start, end + 1)` (issue 2059).
+ * matches `total − targetDelta`, so a benefit shifts toward the better, lower end; the
+ * matched value floors, so a whole-number range covers `[start, end + 1)`.
  * With nothing qualifying, Otherwise applies, else `clampToNearest` routes to the least demanding
  * tier; there is no top-end clamp.
  */
@@ -140,7 +145,7 @@ function matchRoutedOutcome(routing, { total, comparison, clampToNearest }) {
 }
 
 /**
- * The single derivation of routed tier order (issue 975), worst first: Otherwise tiers lowest in
+ * The single derivation of routed tier order, worst first: Otherwise tiers lowest in
  * authored order, then the rest by {@link tierRanking}, ties in authored order. Callers locate a
  * tier by id, never by identity, because this is a copy.
  */
@@ -272,7 +277,7 @@ function appliedTierStepTriggerIds(stepping, winningTarget) {
 }
 
 /**
- * Apply every matching trigger's `tierStep` to the rolled tier (issue 975); "up" is better.
+ * Apply every matching trigger's `tierStep` to the rolled tier; "up" is better.
  * Stepping preserves disposition: under a forced outcome the array in play is that disposition's
  * subset, so `data.success` always agrees with the final tier. A winning target sets the base,
  * the net relative offset applies, and the result clamps to the array (`stepClamped`, unrelated
@@ -325,10 +330,11 @@ function applyTierStepTriggers(
 function minSuccessTierFailed(routing, { minOutcomeId, matched }) {
   if (routing.type !== 'fixed' || !minOutcomeId) return false;
   const required = rankedRoutedOutcomes(routing).find((outcome) => outcome.id === minOutcomeId);
-  const requiredStart = Number(required?.start);
-  // A stale/unknown `minOutcomeId` no-ops gracefully, like `checkTierId`.
+  const requiredStart = required?.start;
+  // A stale/unknown `minOutcomeId` imposes no minimum, nor does a tier with no finite `start`,
+  // which `tierRanking` leaves unranked so `required` is absent.
   if (!Number.isFinite(requiredStart)) return false;
-  const matchedStart = Number(matched?.start);
+  const matchedStart = matched?.start;
   return (
     !Number.isFinite(matchedStart) ||
     !compareToTarget(matchedStart, requiredStart, 'meet', routing.direction)
@@ -337,10 +343,10 @@ function minSuccessTierFailed(routing, { minOutcomeId, matched }) {
 
 /**
  * Classify one total against a routed check's tiers: the whole post-roll resolution, which
- * `runFormulaRouted` calls so the Checks Studio's odds histogram cannot drift from it (issue
- * 1097). Order is load-bearing: forced reroute (an extreme tier), then the relative tier step,
- * then the minimum gate on the final tier. A caller synthesising `diceGroups` must build them
- * through `rolledDiceGroups`, or per-die triggers go silently invisible. `matched` is the
+ * `runFormulaRouted` calls so the Checks Studio's odds histogram cannot drift from it. Order is
+ * load-bearing: forced reroute (an extreme tier), then the relative tier step, then the minimum
+ * gate on the final tier. A caller synthesising `diceGroups` must build them through
+ * `rolledDiceGroups`, or per-die triggers go silently invisible. `matched` is the
  * effective tier (`null` when the gate blocked it, naming it in `blockedOutcomeId`). `dc` is the
  * resolved anchor; `evaluation` and the settled `targetDelta` supply direction and placement.
  */
@@ -390,6 +396,11 @@ export function classifyCheckTotal({
     minTierFailed,
     blockedOutcomeId: minTierFailed ? (matched?.id ?? null) : null,
   };
+}
+
+/** The crafting modes that roll the routed check and so draw its tier-routing editor. */
+export function usesRoutedCheck(resolutionMode) {
+  return resolutionMode === 'routedByCheck' || resolutionMode === 'iterative';
 }
 
 /** A routed check's tier ids, worst first, by the one ranking {@link classifyCheckTotal} uses. */

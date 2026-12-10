@@ -1,7 +1,21 @@
 <script>
   import { downtimePreviewDefinition } from './worldDowntimePreviewProvider.js';
   import { localize } from '../../../util/foundryBridge.js';
+  import Button from '../../../components/Button.svelte';
+  import InspectorCard from '../../../components/InspectorCard.svelte';
+  import ListRow from '../../../components/ListRow.svelte';
+  import Well from '../../../components/Well.svelte';
   import { PREMIUM_PATREON_URL as cta } from '../premiumIconsAdModel.js';
+
+  // A slot's tint name as the `--fab-tag-*` key the row's mark takes; `accent` is the mark's own ink.
+  const ROW_MARK_TINTS = {
+    accent: '',
+    info: 'azure',
+    vitality: 'verdant',
+    warning: 'butter',
+    tag: 'lavender',
+    ember: 'ember',
+  };
 
   let { tabId = 'tracking', hidden = false } = $props();
   const preview = $derived(downtimePreviewDefinition(tabId));
@@ -12,6 +26,7 @@
     preview.rows.map((row, index) => ({
       icon: row.icon,
       tint: row.tint,
+      markTint: ROW_MARK_TINTS[row.tint] ?? '',
       primary: localize(`${copyBase}.Rows.${index + 1}.Primary`),
       secondary: localize(`${copyBase}.Rows.${index + 1}.Secondary`),
       value: localize(`${copyBase}.Rows.${index + 1}.Value`),
@@ -28,7 +43,7 @@
   {hidden}
   data-downtime-panel={tabId}
 >
-  <section class="downtime-hero">
+  <InspectorCard class="downtime-hero">
     <div class="downtime-hero-copy">
       <span class="downtime-premium"
         ><i class="fas fa-crown" aria-hidden="true"></i>
@@ -37,11 +52,19 @@
       <h2>{localize(`${copyBase}.Headline`)}</h2>
       <p>{localize(`${copyBase}.Description`)}</p>
       <div class="downtime-cta-row">
-        <a class="downtime-cta" href={cta} target="_blank" rel="noopener noreferrer">
-          <i class="fas fa-crown" aria-hidden="true"></i>
+        <Button
+          tag="a"
+          role="urgent"
+          size="38"
+          class="downtime-cta"
+          href={cta}
+          target="_blank"
+          rel="noopener noreferrer"
+          icon="fas fa-crown"
+        >
           <span>{localize('FABRICATE.Admin.Manager.World.Downtime.Subscribe')}</span>
           <i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i>
-        </a>
+        </Button>
         <span class="downtime-cta-note" data-downtime-cta-note
           >{localize('FABRICATE.Admin.Manager.World.Downtime.SubscribeNote')}</span
         >
@@ -51,7 +74,7 @@
         {localize('FABRICATE.Admin.Manager.World.Downtime.PreviewNote')}
       </p>
     </div>
-    <div class="downtime-board" aria-label={localize(`${copyBase}.PreviewTitle`)}>
+    <Well class="downtime-board" role="group" aria-label={localize(`${copyBase}.PreviewTitle`)}>
       <header>
         <span class="downtime-board-icon" aria-hidden="true"><i class={preview.icon}></i></span>
         <span class="downtime-board-heading">
@@ -69,17 +92,18 @@
            which is also what keeps the first row's box identical to the other two. -->
       <div class="downtime-board-rows">
         {#each previewRows as row (row.primary)}
-          <div class="downtime-board-row" data-downtime-board-row={row.tint}>
-            <span
-              class={`downtime-board-icon downtime-board-row-icon is-tint-${row.tint}`}
-              aria-hidden="true"><i class={row.icon}></i></span
-            >
-            <span class="downtime-board-row-copy">
-              <span class="downtime-board-row-primary">{row.primary}</span>
-              <span class="downtime-board-row-secondary">{row.secondary}</span>
-            </span>
-            <span class="downtime-board-row-value">{row.value}</span>
-          </div>
+          <ListRow
+            name={row.primary}
+            icon={row.icon}
+            tint={row.markTint}
+            markSize={28}
+            inset="row"
+            bodyBasis="fill"
+            quantity={row.value}
+            data-downtime-board-row={row.tint}
+          >
+            <span class="downtime-board-row-secondary">{row.secondary}</span>
+          </ListRow>
         {/each}
       </div>
       <!-- The design leads this footnote with a Font Awesome PRO glyph that renders 0x0 in Free,
@@ -88,8 +112,8 @@
         <i class="fas fa-wand-magic-sparkles" aria-hidden="true"></i>
         {localize('FABRICATE.Admin.Manager.World.Downtime.BoardNote')}
       </p>
-    </div>
-  </section>
+    </Well>
+  </InspectorCard>
 
   <section class="downtime-benefits">
     <div class="downtime-benefits-header">
@@ -105,13 +129,13 @@
     </div>
     <div class="downtime-feature-grid">
       {#each preview.features as feature, index (feature.icon)}
-        <article>
+        <InspectorCard>
           <span class={`downtime-feature-icon is-tint-${feature.tint}`} aria-hidden="true"
             ><i class={feature.icon}></i></span
           >
           <h4>{localize(`${copyBase}.Features.${index + 1}.Title`)}</h4>
           <p>{localize(`${copyBase}.Features.${index + 1}.Description`)}</p>
-        </article>
+        </InspectorCard>
       {/each}
     </div>
   </section>
@@ -130,14 +154,11 @@
     color: var(--fab-text);
   }
 
-  .downtime-hero {
+  /* The card draws the box; the hero only lays it out as copy beside the board. */
+  :global(.fabricate-card.fabricate-card.downtime-hero) {
     display: grid;
     grid-template-columns: minmax(0, 1.35fr) minmax(260px, 0.65fr);
     gap: var(--fab-space-5);
-    padding: var(--fab-space-6);
-    border: 1px solid var(--fab-accent-border);
-    border-radius: 11px;
-    background: var(--fab-surface);
   }
 
   /* A centred stack against the board, with the design's 4px inner inset. */
@@ -202,27 +223,6 @@
     margin-top: var(--fab-space-2);
   }
 
-  .downtime-cta {
-    display: inline-flex;
-    min-height: 38px;
-    align-items: center;
-    justify-content: center;
-    gap: var(--fab-space-2);
-    padding: 0 var(--fab-space-4);
-    border: 1px solid var(--fab-accent-border);
-    border-radius: 9px;
-    background: var(--fab-accent);
-    color: var(--fab-on-accent);
-    font-size: 11.5px;
-    font-weight: 700;
-    text-decoration: none;
-  }
-
-  .downtime-cta:focus-visible {
-    outline: 2px solid var(--fab-text);
-    outline-offset: 2px;
-  }
-
   .downtime-cta-note {
     min-width: 0;
     flex: 1 1 180px;
@@ -247,27 +247,14 @@
     font-size: 9px;
   }
 
-  /*
-    The board is the screen's one RECESSED surface, a well cut into the hero. The design paints it
-    with a translucent ink its palette does not name, and `--fab-bg-0` composites within two levels
-    of it, preserving the tonal order without inventing a token for one fill. The exact value is
-    left red in the visual-parity run rather than papered over.
-  */
-  .downtime-board {
+  /* The board is the hero's well; the well draws the box, so the board only sits centred. */
+  :global(.downtime-board) {
     align-self: center;
-    padding: var(--fab-space-3);
-    border: 1px solid var(--fab-border-strong);
-    border-radius: 11px;
-    background: var(--fab-bg-0);
   }
 
-  .downtime-board header,
-  .downtime-board-row {
+  :global(.downtime-board) header {
     display: flex;
     align-items: center;
-  }
-
-  .downtime-board header {
     gap: var(--fab-space-2);
     padding-bottom: var(--fab-space-3);
   }
@@ -357,54 +344,11 @@
     letter-spacing: 0.08em;
   }
 
-  .downtime-board-row {
-    min-height: 48px;
-    gap: var(--fab-space-2);
-    padding: var(--fab-space-2);
-    border: 1px solid var(--fab-border);
-    border-radius: 9px;
-    background: var(--fab-bg-2);
-  }
-
-  .downtime-board-row-icon {
-    width: 28px;
-    height: 28px;
-    border-radius: 7px;
-    background: var(--fab-bg-0);
-  }
-
-  .downtime-board-row-icon i {
-    font-size: 11px;
-  }
-
-  .downtime-board-row-copy {
-    display: flex;
-    min-width: 0;
-    flex: 1;
-    flex-direction: column;
-  }
-
-  .downtime-board-row-primary {
-    font-size: 10.5px;
-    font-weight: 600;
-    overflow-wrap: anywhere;
-  }
-
   .downtime-board-row-secondary {
     color: var(--fab-text-subtle);
     font-size: 9px;
     line-height: 1.35;
     overflow-wrap: anywhere;
-  }
-
-  .downtime-board-row-value {
-    flex: 0 0 auto;
-    color: var(--fab-accent);
-    font-family: var(--fab-font-mono);
-    font-size: 9px;
-    font-weight: 500;
-    font-variant-numeric: tabular-nums;
-    text-align: right;
   }
 
   .downtime-board-note {
@@ -467,13 +411,6 @@
     gap: var(--fab-space-2);
   }
 
-  article {
-    padding: var(--fab-space-3);
-    border: 1px solid var(--fab-border);
-    border-radius: 11px;
-    background: var(--fab-bg-2);
-  }
-
   .downtime-feature-icon {
     width: 30px;
     height: 30px;
@@ -487,14 +424,14 @@
   }
 
   h4 {
-    margin: var(--fab-space-3) 0 0;
+    margin: 0;
     font-size: 12px;
     font-weight: 600;
     line-height: 1.3;
   }
 
-  article p {
-    margin: var(--fab-space-1) 0 0;
+  .downtime-feature-grid p {
+    margin: 0;
     font-size: 10px;
     line-height: 1.5;
   }
@@ -516,7 +453,7 @@
   }
 
   @container fabricate-downtime-preview (max-width: 720px) {
-    .downtime-hero {
+    :global(.fabricate-card.fabricate-card.downtime-hero) {
       grid-template-columns: minmax(0, 1fr);
     }
   }
@@ -532,7 +469,7 @@
       grid-template-columns: minmax(0, 1fr);
     }
 
-    .downtime-cta {
+    :global(.fabricate-button.fabricate-button.fabricate-button.downtime-cta) {
       width: 100%;
     }
 

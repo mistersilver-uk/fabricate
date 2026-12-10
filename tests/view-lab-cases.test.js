@@ -11,6 +11,7 @@ import { createManagerServices } from '../src/ui/managerServices.js';
 import {
   APP_CHROME,
   FOUNDRY_CHROME_SPEC,
+  frameClassesFor,
   minimumViewportFor,
 } from '../scripts/lib/foundryChromeSpec.js';
 import {
@@ -20,6 +21,7 @@ import {
   FALLBACK_CASE_ID,
   LAB_SURFACE_CASES,
   LAB_SURFACE_CASE_IDS,
+  WORLD_SHAPING_LAB_FLAGS,
   VIEW_LAB_CASES,
   VIEW_LAB_CASE_FILES,
   caseIds,
@@ -35,29 +37,47 @@ import {
   parseMountRegions,
   parseRunStateRegions,
   partitionConsoleErrors,
+  primaryCaseIds,
   publishableCases,
   WORLD_PARTIES_SEARCH_TERM,
   WORLD_TOOL_SEARCH_MISS_TERM,
   WORLD_TOOL_SEARCH_TERM,
 } from '../scripts/lib/viewLabCases.js';
 
+import { bandCorner } from '../scripts/lib/radiusLadder.js';
+import { CANVAS_APPS } from '../scripts/lib/view-lab-cases/caseConstants.js';
 import { chooseSelectOption } from '../scripts/lib/view-lab-cases/caseFactories.js';
-import { evaluateRecipeReadiness } from '../src/ui/svelte/apps/manager/recipe/recipeReadiness.js';
+import {
+  CLICK_MODIFIERS as RUNNER_CLICK_MODIFIERS,
+  MODIFIER_INCOMPATIBLE_VERBS as RUNNER_MODIFIER_INCOMPATIBLE_VERBS,
+  PRESS_KEYS as RUNNER_PRESS_KEYS,
+} from '../scripts/lib/viewLabSteps.js';
+import {
+  CHECK_TO_ISSUES as RECIPE_CHECK_TO_ISSUES,
+  evaluateRecipeReadiness,
+} from '../src/ui/svelte/apps/manager/recipe/recipeReadiness.js';
 import { MODIFIER_POLICY_OPTION_ATTR } from '../src/ui/svelte/apps/manager/checks/modifierPolicyAttrs.js';
-import { CHECK_SECTION_IDS } from '../src/ui/svelte/apps/manager/checks/checksReadiness.js';
+import {
+  CHECK_READINESS_ISSUE_IDS,
+  CHECK_SECTION_IDS,
+} from '../src/ui/svelte/apps/manager/checks/checksReadiness.js';
 import { SMOKE_SOURCE } from './helpers/interactablesSmokeLocators.js';
 import {
   CHECKS_VIEWS,
   buildChecksNavItems,
 } from '../src/ui/svelte/apps/manager/checks/checksNav.js';
 import { MODIFIER_POLICIES } from '../src/systems/checkModifierResolver.js';
+import { ACTION_TONES, managerHeaderActionClass } from '../src/ui/managerExtensions.js';
 import { PUBLISHED_COMPONENT_MANIFEST } from '../src/ui/publishedComponentManifest.js';
+import { CRAFTING_DEFAULT_PAGE_SIZE } from '../src/ui/svelte/stores/craftingPaging.js';
 
 import { byCodePoint } from './helpers/codePointOrder.js';
 import { COMPONENT_EDITOR_CARD_FILES } from './helpers/componentEditorCards.js';
 import { INSPECTOR_VERB_SITES } from './helpers/inspectorVerbRoles.js';
 import { emittingHalfOf } from './helpers/interactablesSmokeLocators.js';
-import { componentAstOf } from './helpers/parsedSource.js';
+import { fixtureLiteral } from './helpers/labFixtureLiterals.js';
+import { walkNodes } from './helpers/moduleAst.js';
+import { componentAstOf, moduleAstOf } from './helpers/parsedSource.js';
 import { collectWorkingTreeSources } from './helpers/sourceScan.js';
 import { SOURCES, walkTemplate } from './helpers/primitiveAdoptionContract.js';
 import { scopedComponentCss } from './helpers/scoped-component-css.js';
@@ -71,9 +91,8 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 /** The fixture world, for checks that must derive a case's truth rather than trust its author. */
 const content = buildLabContent();
 
-// THE LAB'S WORLD VOCABULARY SEED (issue 1392, epic 1357, PR 7a). The `world-vocabulary` case
-// photographs ONE resting state and types nothing, so everything the frame has to show has to be in
-// the fixture.
+// The lab's world vocabulary seed. The `world-vocabulary` case photographs one resting state and
+// types nothing, so everything the frame has to show has to be in the fixture.
 test('the lab seeds a world vocabulary carrying all three delete affordances', () => {
   const settingsSource = readFileSync(resolve(ROOT, 'tests/view-lab/world/labWorld.js'), 'utf8');
   assert.match(
@@ -167,20 +186,19 @@ const sourceCorpus = collectWorkingTreeSources(CORPUS_ROOTS, CORPUS_EXTENSIONS);
 const sourceFiles = Object.keys(sourceCorpus);
 
 /**
- * Hooks the CAPTURE DRIVER hard-codes, which appear in no case and were therefore guarded by
- * nothing.
+ * Hooks the CAPTURE DRIVER hard-codes, which appear in no case, so nothing else guards them.
  */
 const RAIL_BUTTON_CLASS = 'manager-nav-button';
 const DRIVER_HOOKS = [
-  RAIL_BUTTON_CLASS, // `runSteps` clicks every rail label through this — 1 file
+  RAIL_BUTTON_CLASS, // `runCaseSteps` clicks every rail label through this — 1 file
   'data-manager-view', // the attribute the `expectView` probe reads — 1 file
   'fabricate-app-shell', // the player readiness root — 1 file
   'data-active-tab', // the attribute `expectTab` reads — 1 file
   // `fabricate-manager` is deliberately NOT here.
 ];
 
-/** The one module outside `src/ui/` that renders a chat card: the GM-only complication card. */
-const CHAT_CARD_EMITTERS = new Set(['src/systems/complicationRuntime.js']);
+/** The one chat card outside `src/ui/presenters/`'s crafting family: the GM-only complication card. */
+const CHAT_CARD_EMITTERS = new Set(['src/ui/presenters/ComplicationChatCard.js']);
 
 /**
  * Every source file that can carry a UI hook, keyed by path so a check can be scoped to the
@@ -199,7 +217,7 @@ function renderSources() {
 }
 
 /**
- * The same corpus, reduced to the half of each file that can put a hook ON AN ELEMENT (issue 1520).
+ * The same corpus, reduced to the half of each file that can put a hook on an element.
  *
  * @returns {Map<string, string>} `path -> emitting half`, keyed as {@link renderSources}.
  */
@@ -220,7 +238,7 @@ function emittingSources() {
  * @param {string} template The id-building fragment, e.g. `manager-crafting-nav-${`.
  * @returns {Array<[string, string]>} `[path, text]` pairs to search.
  */
-/** The item model the rail's rows, ids and labels are built from (issue 1777). */
+/** The item model the rail's rows, ids and labels are built from. */
 const RAIL_ITEM_MODEL = 'src/ui/svelte/apps/manager/managerNavItems.js';
 
 /** The components that RENDER the manager rail, and the model that authors its rows. */
@@ -240,7 +258,7 @@ function relativeImportsOf(file, text) {
 
 function navDeclarationScope(sources, template) {
   const builders = [...sources].filter(([, text]) => text.includes(template));
-  // The id template and the item table can sit in different units (issue 1717): a rail entry
+  // The id template and the item table can sit in different units: a rail entry
   // component builds the id, from a table the component that renders it owns and passes in. So
   // the roots are the builders plus whatever renders one, and the scope is those and their
   // relative imports.
@@ -267,10 +285,10 @@ function navDeclarationScope(sources, template) {
 }
 
 /**
- * The step keys `runSteps` dispatches on. Hoisted out of the step test so the drift check below can
- * compare them against the runner's own lists.
+ * The step keys `runCaseSteps` dispatches on. Hoisted out of the step test so the drift check
+ * below can compare them against the runner's own lists.
  */
-const VERBS = ['select', 'fill', 'scroll', 'upload', 'press'];
+const VERBS = ['select', 'fill', 'scroll', 'upload', 'press', 'dragover'];
 const PRESS_KEYS = ['ArrowDown', 'ArrowRight', 'ArrowUp', 'ContextMenu', 'Enter', 'Space', 'Tab'];
 
 /**
@@ -360,7 +378,7 @@ test('every sourceMatches pattern resolves to at least one source file', () => {
   );
 });
 
-/** The four gathering/travel leaves the rail renders, moved out of the root by issue 1707. */
+/** The four gathering/travel leaves the rail renders. */
 const GATHERING_INSPECTOR_LEAF_PATHS = Object.freeze([
   'src/ui/svelte/apps/manager/environment/GatheringTaskInspector.svelte',
   'src/ui/svelte/apps/manager/environment/GatheringEventInspector.svelte',
@@ -372,8 +390,8 @@ const GATHERING_INSPECTOR_RAIL_PATH =
   'src/ui/svelte/apps/manager/environment/GatheringInspectorRail.svelte';
 
 test('every case claiming a gathering/travel leaf also claims the rail that renders it', () => {
-  // A case that claims a leaf but not the rail asks for no photograph when the rail's own branch
-  // chain breaks — the defect phase 3's post-implementation review found (issue 1707 phase 3).
+  // A case that claims a leaf but not the rail asks for no photograph when the rail's own
+  // branch chain breaks.
   const drifted = VIEW_LAB_CASES.filter(
     (viewCase) =>
       GATHERING_INSPECTOR_LEAF_PATHS.some((leaf) =>
@@ -384,7 +402,7 @@ test('every case claiming a gathering/travel leaf also claims the rail that rend
 });
 
 /** Hooks that belong to Foundry's own chrome, which this repository neither ships nor renames. */
-const FOUNDRY_CHROME_HOOKS = new Set(['dialog-content']);
+const FOUNDRY_CHROME_HOOKS = new Set(['dialog-content', 'autofocus']);
 
 /**
  * Hooks the LAB HARNESS renders rather than `src/`, matched by their reserved `lab-` prefix: the
@@ -394,11 +412,55 @@ const LAB_HOOK = /^(?:data-)?lab-/;
 const labHarnessSource = [
   'tests/view-lab/mount.js',
   'tests/view-lab/labCompanionRoll.js',
+  'tests/view-lab/fixtures/PublishedSelectionCheckbox.svelte',
+  'tests/view-lab/fixtures/PublishedCheckboxRows.svelte',
+  'tests/view-lab/fixtures/PublishedToggleCardTones.svelte',
+  'tests/view-lab/fixtures/PublishedMedallionText.svelte',
+  'tests/view-lab/fixtures/PublishedToggleLabels.svelte',
+  'tests/view-lab/fixtures/PublishedTypeahead.svelte',
+  'tests/view-lab/fixtures/PublishedPopover.svelte',
+  'tests/view-lab/fixtures/publishedPopoverSpecimen.js',
+  'tests/view-lab/fixtures/PublishedTintSwatches.svelte',
   'tests/view-lab/fixtures/PublishedControls.svelte',
   'tests/view-lab/fixtures/PublishedValues.svelte',
   'tests/view-lab/fixtures/PublishedSearch.svelte',
+  'tests/view-lab/fixtures/PublishedSearchForms.svelte',
   'tests/view-lab/fixtures/PublishedSelect.svelte',
+  'tests/view-lab/fixtures/PublishedSelectFill.svelte',
+  'tests/view-lab/fixtures/PublishedSelectModal.svelte',
   'tests/view-lab/fixtures/PublishedStageBars.svelte',
+  'tests/view-lab/fixtures/PublishedStageBarsForms.svelte',
+  'tests/view-lab/fixtures/PublishedFillBarBands.svelte',
+  'tests/view-lab/fixtures/PublishedField.svelte',
+  'tests/view-lab/fixtures/PublishedFieldForms.svelte',
+  'tests/view-lab/fixtures/PublishedWell.svelte',
+  'tests/view-lab/fixtures/PublishedCardTones.svelte',
+  'tests/view-lab/fixtures/PublishedCalloutActions.svelte',
+  'tests/view-lab/fixtures/PublishedCallout.svelte',
+  'tests/view-lab/fixtures/PublishedListRows.svelte',
+  'tests/view-lab/fixtures/PublishedListRowSlots.svelte',
+  'tests/view-lab/fixtures/PublishedListRowForms.svelte',
+  'tests/view-lab/fixtures/PublishedListRowTones.svelte',
+  'tests/view-lab/fixtures/PublishedIconButtons.svelte',
+  'tests/view-lab/fixtures/PublishedButtonForms.svelte',
+  'tests/view-lab/fixtures/PublishedCompanionForms.svelte',
+  'tests/view-lab/fixtures/PublishedButtonRoles.svelte',
+  'tests/view-lab/fixtures/PublishedIconPickerForms.svelte',
+  'tests/view-lab/fixtures/PublishedTabs.svelte',
+  'tests/view-lab/fixtures/PublishedOptionCards.svelte',
+  'tests/view-lab/fixtures/PublishedSegmented.svelte',
+  'tests/view-lab/fixtures/PublishedSegmentedForms.svelte',
+  'tests/view-lab/fixtures/PublishedChipForms.svelte',
+  'tests/view-lab/fixtures/PublishedDisclosure.svelte',
+  'tests/view-lab/fixtures/PublishedPagination.svelte',
+  'tests/view-lab/fixtures/PublishedIconPicker.svelte',
+  'tests/view-lab/fixtures/PublishedActionMenu.svelte',
+  'tests/view-lab/fixtures/PublishedModal.svelte',
+  'tests/view-lab/fixtures/PublishedModalScrim.svelte',
+  'tests/view-lab/fixtures/PublishedModalSizes.svelte',
+  'tests/view-lab/fixtures/PublishedStandalone.svelte',
+  'tests/view-lab/fixtures/publishedModalSpecimen.js',
+  'tests/view-lab/fixtures/publishedStandaloneSpecimen.js',
 ]
   .map((file) => readFileSync(resolve(ROOT, file), 'utf8'))
   .join('\n');
@@ -425,9 +487,9 @@ function stripNegations(selector) {
   return result;
 }
 
-/** Assert that every stable hook in ONE selector still exists in the UI corpus (issue 1118). */
+/** Assert that every stable hook in ONE selector still exists in the UI corpus. */
 function collectSelectorHookFailures(viewCase, selector, sources, haystack, missing) {
-  // A LITERAL ID IS ANSWERED BY THE ID ITSELF (issue 1520 review).
+  // A literal id is answered by the id itself.
   const literalId = /^#([\w-]+)$/.exec(selector);
   if (literalId && [...sources].some(([, text]) => text.includes(`id="${literalId[1]}"`))) {
     return;
@@ -435,8 +497,7 @@ function collectSelectorHookFailures(viewCase, selector, sources, haystack, miss
   const editorTab = /^#([a-z-]+)-tab-([a-z-]+)$/.exec(selector);
   if (editorTab) {
     const [, family, tabId] = editorTab;
-    // TWO WAYS to build the stem, because `EditorTabs.svelte` took the interpolation over (issues
-    // 1362 and 1038).
+    // Two ways to build the stem: an interpolated tab id, or `EditorTabs.svelte`'s `idStem` prop.
     const builders = [...sources].filter(
       ([, text]) => text.includes(`${family}-tab-\${`) || text.includes(`idStem="${family}"`)
     );
@@ -455,7 +516,7 @@ function collectSelectorHookFailures(viewCase, selector, sources, haystack, miss
   }
   // The two rail groups build their subitem ids from a nav item's id (`manager-crafting-nav-${id}`
   // / `manager-gathering-nav-${id}`), so the literal selector never appears in source; the id stem
-  // is what a rename would move (issue 1096).
+  // is what a rename would move.
   const sectionId = /^#checks-section-(.+)$/.exec(selector);
   if (sectionId) {
     if (!CHECK_SECTION_IDS.includes(sectionId[1])) {
@@ -466,7 +527,7 @@ function collectSelectorHookFailures(viewCase, selector, sources, haystack, miss
     }
     return;
   }
-  // A RAIL HOOK, scoped to the components that render the rail (issue 1362).
+  // A RAIL HOOK, scoped to the components that render the rail.
   const railHook =
     /^#(manager-(?:world-)?nav-[a-z0-9-]+)$/.exec(selector) ??
     /^\[data-(?:manager|world)-nav-item="([^"]+)"\]$/.exec(selector);
@@ -611,8 +672,8 @@ test('every interaction step names text that exists in the manager UI', () => {
 });
 
 /**
- * The four rail labels that BECAME AMBIGUOUS when the world scoped-entity leaves landed (issue
- * 1362), as an enumerated DENY-LIST rather than a blanket ban on string steps.
+ * The four rail labels that are ambiguous across the world scoped-entity leaves, as an
+ * enumerated deny-list rather than a blanket ban on string steps.
  */
 const MIGRATED_RAIL_LABELS = Object.freeze([
   'Components',
@@ -651,8 +712,9 @@ test('no case reaches a rail entry by one of the four ambiguous labels', () => {
 });
 
 test('every expectSelector names UI that still exists', () => {
-  // The step sweep above never looked at `expectSelector`, so a hook named only there — which is
-  // the normal shape for a case whose whole job is to assert a state — was guarded by nothing.
+  // The step sweep above never reads `expectSelector`, so a hook named only there — which is
+  // the normal shape for a case whose whole job is to assert a state — would be guarded by
+  // nothing.
   const sources = emittingSources();
   const haystack = [...sources.values()].join('\n');
   const missing = [];
@@ -692,7 +754,7 @@ function caseSelectors(viewCase) {
   return selectors;
 }
 
-// The six player cases whose layout expectation asserts "this STACKED at 1024px": one
+// The seven player cases whose layout expectation asserts "this STACKED at 1024px": one
 // resolved track, inside a 960px content box.
 const RESPONSIVE_LAYOUT_CASE_IDS = [
   'player-inventory-bulk-mixed-narrow',
@@ -701,27 +763,27 @@ const RESPONSIVE_LAYOUT_CASE_IDS = [
   'player-crafting-stacked',
   'player-alchemy-stacked',
   'player-journal-stacked',
+  'player-journal-iterative-narrow',
 ];
 
-// And the manager case that asserts the OPPOSITE shape (issue 1362): a released third column —
-// exactly TWO resolved tracks — with the inspector aside genuinely ABSENT.
+// And the manager case that asserts the opposite shape: a released third column — exactly two
+// resolved tracks — with the inspector aside absent.
 const FULL_WIDTH_LAYOUT_CASE_IDS = ['world-scoped-narrow'];
 
 // And the two consumers of the SHARED EDITOR FRAME, which assert the stacked shape on a grid of
-// their OWN rather than on `.manager-body` (issue 1371 r19-entry2).
+// their own rather than on `.manager-body`.
 const FRAME_STACK_LAYOUT_CASE_IDS = [
   'world-component-entry-stacked',
   'manager-component-edit-stacked',
 ];
-// And the band cases whose side rail must reach the body's bottom edge: Knowledge (issue 1972),
-// and Downtime once its own 1120px rail rule folded into the shared reset (issue 1976).
+// And the band cases whose side rail must reach the body's bottom edge.
 const RAIL_FILL_LAYOUT_CASES = {
   'manager-knowledge-narrow': { tracks: 3, width: 880 },
   'manager-world-downtime-narrow': { tracks: 2, width: 960 },
 };
 const RAIL_FILL_LAYOUT_CASE_IDS = Object.keys(RAIL_FILL_LAYOUT_CASES);
-// And one case inside each band the app ladder's rungs moved: 680-720 and 960-1000, where the
-// arrangement a viewport query or an off-ladder rung used to stack now keeps both columns.
+// And one case inside each band the app ladder's rungs moved: 680-720 and 960-1000, where, in the
+// arrangement a viewport query or an off-ladder rung would stack, both columns hold.
 const BAND_LAYOUT_CASES = {
   'manager-world-parties-card-700': { tracks: 2, width: 700, height: 900 },
   'world-component-entry-980': { tracks: 2, width: 980, height: 860 },
@@ -734,14 +796,14 @@ const HEADING_FLOOR_LAYOUT_CASES = {
   'manager-components-premium-ad-full': { width: 1330, height: 820 },
 };
 const HEADING_FLOOR_LAYOUT_CASE_IDS = Object.keys(HEADING_FLOOR_LAYOUT_CASES);
-// And the world catalogues whose list column runs edge to edge (M21, issue 2373), by the band that
-// closes the column at the layout's foot.
+// And the world catalogues whose list column runs edge to edge, by the band that closes the
+// column at the layout's foot.
 const FLUSH_COLUMN_LAYOUT_CASES = {
   'world-tool-catalogue-page-two': '.fabricate-pagination',
   'world-essence-catalogue-resting': '.manager-scoped-list-rows',
 };
 const FLUSH_COLUMN_LAYOUT_CASE_IDS = Object.keys(FLUSH_COLUMN_LAYOUT_CASES);
-// And the requirement row's result cases (issue 1516) and the outcome tier rows (issue 2360), which
+// And the requirement row's result cases and the outcome tier rows, which
 // assert row geometry and no grid, each at its own window.
 const ROW_GEOMETRY_LAYOUT_CASE_IDS = [
   'manager-recipe-edit-results-rolled',
@@ -758,7 +820,7 @@ const ROW_GEOMETRY_LAYOUT_CASE_IDS = [
   'manager-component-edit-salvage-narrow',
   'manager-checks-parity-outcomes-multiply',
   'manager-checks-parity-outcomes-under-fixed',
-  // The recipe Overview's routing card (issue 2513): one select x and the 84px marker column.
+  // The recipe Overview's routing card: one select x and the 84px marker column.
   'manager-recipe-edit-overview-routing-ingredients',
   'manager-recipe-edit-overview-routing-default',
   'manager-recipe-edit-overview-routing-check',
@@ -766,13 +828,22 @@ const ROW_GEOMETRY_LAYOUT_CASE_IDS = [
   'manager-recipe-edit-overview-routing-check-permitted',
   'manager-recipe-edit-overview-routing-distinct',
   'manager-recipe-edit-overview-routing-multistep',
-  // The published stage bars (issue 2455): each group's bars on one line, each caption whole.
+  // The published stage bars: each group's bars on one line, each caption whole.
   'manager-published-stage-bars-specimen',
+  // The iterative Counters table: each Fixed Start on one line, the removes aligned.
+  'manager-recipe-edit-iterative',
+  'manager-recipe-edit-iterative-counters-bounds',
+  'manager-recipe-edit-iterative-counters-bad-bounds',
+  'manager-recipe-edit-iterative-counter-unknown',
+  // The iterative Steps card at 880px: each step header, chip and delete on one line.
+  'manager-recipe-edit-iterative-steps-multi-narrow',
+  // The iterative Results at 880px: each result set's row on one line.
+  'manager-recipe-edit-iterative-results-narrow',
 ];
-// And the inspector-rail cases that measure each verb's computed rung rather than a grid (issue
-// 1521): every `Button` verb the retired rail button drew, by the case that renders it.
+// And the inspector-rail cases that measure each verb's computed rung rather than a grid: every
+// `Button` verb the inspector rail draws, by the case that renders it.
 const CONTROL_LAYOUT_CASES = Object.groupBy(INSPECTOR_VERB_SITES, ({ caseId }) => caseId);
-// The measured controls that are not verbs, each listed under the case that draws it (issues 1521, 2257).
+// The measured controls that are not verbs, each listed under the case that draws it.
 const PRIMER = '[data-essence-on-craft-explainer]';
 /** A Journal ladder tier's bare band, named by its tone and inked by it. */
 const routedBand = (tier, tone, ink) => ({
@@ -804,24 +875,24 @@ const macroZonesFill = () =>
     selector: `[data-check-additional-dice-${slot}-macro]`,
     styles: 'flex-grow: 1',
   }));
-/** An open nav group drawn as one box (issue 2257 E3). */
+/** An open nav group drawn as one box. */
 const navGroupBox = (selector) => ({
   selector,
   styles:
     'border-radius: 9px; padding: var(--fab-space-2xs); background-color: var(--fab-surface-soft); box-shadow: inset 0 0 0 1px var(--fab-border)',
 });
-/** `toolbar`-rung Selects at 11.5px and the weight of the sort-direction `Button` (D8). */
+/** `toolbar`-rung Selects at 11.5px and the weight of the sort-direction `Button`. */
 const toolbarSelects = (...selectors) =>
   selectors.map((selector) => ({ selector, styles: 'font-size: 11.5px; font-weight: 600' }));
-/** A browser's sort Select and its sort-direction `Button`, at one weight (D8). */
+/** A browser's sort Select and its sort-direction `Button`, at one weight. */
 const sortRow = (select, direction) => [
   ...toolbarSelects(select),
   { selector: direction, styles: 'font-weight: 600' },
 ];
-/** An empty panel's padding, by the one selector a case draws it with (issue 2257 D9). */
+/** An empty panel's padding, by the one selector a case draws it with. */
 const emptyPadding = (selector, padding) => [{ selector, styles: `padding: ${padding}` }];
 const FAILED_RUN = '[data-history-run-id="lab-run-failed"]';
-/** A run kicker in `Kicker`'s muted scale (issue 2257 D22). */
+/** A run kicker in `Kicker`'s muted scale. */
 const runKicker = (selector) => ({
   selector,
   styles: 'font-size: 8.5px; letter-spacing: 0.935px; color: var(--fab-text-muted)',
@@ -839,13 +910,235 @@ const DISMISSAL = (tone) =>
 const STEPPER_RING = 'outline-style: solid; outline-width: 2px; outline-offset: 0px';
 /** A part of one published search field of the search fixture, by its section's key. */
 const labSearch = (key, part) => `[data-lab-search-ground] [data-lab-search="${key}"] ${part}`;
+/** A part of the search forms fixture's field in one section, by the section's key. */
+const labSearchForm = (key, part) =>
+  `[data-lab-search-forms] > [data-lab-search-form="${key}"] ${part}`;
 /** A part of one published select of the select fixture, by its section's key. */
 const labSelect = (key, part) => `[data-lab-select-ground] [data-lab-select="${key}"] ${part}`;
+/** A part of one published select of the select fill fixture, by its section's key, and its trigger. */
+const labSelectFill = (key, part) =>
+  `[data-lab-select-fill] > [data-lab-select-fill-form="${key}"] ${part}`;
+const SELECT_TRIGGER = '.fabricate-select-trigger';
+/** The one section of the field fixture. */
+const LAB_FIELD = '[data-lab-field-ground] > [data-lab-field="name"]';
+/** The forms fixture's companion input in one section, by the section's key. */
+const labFieldForm = (key) =>
+  `[data-lab-field-forms] > [data-lab-field-form="${key}"] .fabricate-field input`;
+/** The published well inside the well fixture's card. */
+const LAB_WELL = '[data-lab-well-ground] .fabricate-card .fab-well';
+/** One section's card of the card tones fixture, by the section's key, and a part of its head. */
+const labCardTone = (key) =>
+  `[data-lab-card-tones] > [data-lab-card-tone="${key}"] .fabricate-card`;
+const labCardHead = (key, part) => `${labCardTone(key)} > .fab-card-head ${part}`;
+/** One section's root of the callout actions fixture, by the section's key. */
+const labCalloutAction = (key, root) =>
+  `[data-lab-callout-actions] > [data-lab-callout-action="${key}"] ${root}`;
+/** The list row fixture's aside host in one section's published row, by the section's key. */
+const labListRowAside = (key) =>
+  `[data-lab-list-row-ground] > [data-lab-list-row="${key}"] .fabricate-list-row > .fabricate-list-row-aside`;
+/** The slots fixture's host for one slot in one section's published row, by the section's key. */
+const labListRowSlot = (key, slot) =>
+  `[data-lab-list-row-slots] > [data-lab-list-row="${key}"] .fabricate-list-row .fabricate-list-row-${slot}`;
+/** The button forms fixture's one control in a row, by the row's key. */
+const labButtonForm = (key) => `[data-lab-button-forms] > [data-lab-button-form="${key}"] button`;
+/** The stage bars forms fixture's track of one stage in a row, by the row's key and the stage. */
+const labStageBarsForm = (key, stage) =>
+  `[data-lab-stage-bars-forms] > [data-lab-stage-bars-form="${key}"] [data-stage-bars-stage="${stage}"] .fab-fill-bar`;
+/** The fill bar bands fixture's one fill in a row, by the row's key. */
+const labFillBarBand = (key) =>
+  `[data-lab-fill-bar-bands] > [data-lab-fill-bar-band="${key}"] .fab-fill-bar-fill`;
+/** A part of the companion forms fixture's row by its key. */
+const labCompanionForm = (key, part) =>
+  `[data-lab-companion-forms] > [data-lab-companion-form="${key}"] ${part}`;
+const LAB_COMPANION_GLYPH = '.essence-icon-picker-trigger .essence-icon-picker-preview';
+const LAB_RING = 'outline-style: solid; outline-width: 2px; outline-offset: 2px';
+/** What every companion forms frame measures, as the case file states it. */
+const LAB_COMPANION_FACES = [
+  {
+    selector: labCompanionForm('stat-progress', '.fab-stat-box-slot'),
+    styles: 'display: grid; row-gap: 4px; margin-top: 4px',
+  },
+  {
+    selector: labCompanionForm('stat-progress', '.fab-fill-bar'),
+    styles: 'height: 4px; background-color: var(--fab-bg-3)',
+  },
+  {
+    selector: labCompanionForm('stat-complete', '.fab-stat-box-value'),
+    styles: 'color: var(--fab-success-text)',
+  },
+  {
+    selector: labCompanionForm('stat-centred', '.fab-stat-box-slot'),
+    styles: 'display: grid; margin-top: 8px',
+  },
+  {
+    selector: labCompanionForm('stat-danger', '.fab-stat-box > .fab-kicker'),
+    styles: 'color: var(--fab-text-secondary)',
+  },
+  {
+    selector: labCompanionForm('stepper-dense', '.fab-stepper'),
+    styles: 'height: 26px; padding-top: 0px',
+  },
+  {
+    selector: labCompanionForm('stepper-dense', '[data-stepper-decrement]'),
+    styles: 'width: 24px; height: 24px',
+  },
+  {
+    selector: labCompanionForm('stepper-default', '.fab-stepper'),
+    styles: 'height: 28px; padding-top: 2px',
+  },
+  {
+    selector: labCompanionForm('stepper-toolbar', '.fab-stepper'),
+    styles: 'height: 34px; padding-top: 2px',
+  },
+  {
+    selector: labCompanionForm('stepper-toolbar', 'input'),
+    styles: 'height: 28px',
+  },
+  {
+    selector: labCompanionForm('stepper-toolbar-fill', '.fab-stepper'),
+    styles: 'width: 140px; height: 34px',
+  },
+  {
+    selector: labCompanionForm('button-ghost', 'button'),
+    styles: 'color: var(--fab-text-muted); background-color: rgba(0, 0, 0, 0)',
+  },
+  {
+    selector: labCompanionForm('button-accent', 'button'),
+    styles:
+      'color: var(--fab-accent-text); border-top-color: var(--fab-accent); background-color: rgba(0, 0, 0, 0)',
+  },
+  {
+    selector: labCompanionForm('button-accent-disabled', 'button'),
+    styles: 'opacity: 0.62; color: var(--fab-text-muted)',
+  },
+  {
+    selector: labCompanionForm('button-accent-busy', 'button'),
+    styles: 'opacity: 0.7; color: var(--fab-accent-text)',
+  },
+  {
+    selector: labCompanionForm('button-urgent', 'button'),
+    styles:
+      'color: var(--fab-on-accent); border-top-color: var(--fab-accent); background-color: var(--fab-accent)',
+  },
+  {
+    selector: labCompanionForm('button-urgent-disabled', 'button'),
+    styles: 'opacity: 0.62; color: var(--fab-text-muted)',
+  },
+  {
+    selector: labCompanionForm('button-urgent-busy', 'button'),
+    styles: 'opacity: 0.7; background-color: var(--fab-accent)',
+  },
+  {
+    selector: labCompanionForm('hazard-urgent', 'button'),
+    styles: 'color: var(--fab-on-accent); background-color: var(--fab-accent)',
+  },
+  {
+    selector: labCompanionForm('hazard-pressed', 'button'),
+    styles: 'color: var(--fab-on-accent); background-color: var(--fab-accent)',
+  },
+  ...['ember', 'mauve', 'slate'].map((tint) => ({
+    selector: labCompanionForm(`icon-${tint}`, LAB_COMPANION_GLYPH),
+    styles: `color: var(--fab-tag-${tint})`,
+  })),
+  {
+    selector: labCompanionForm('icon-plain', LAB_COMPANION_GLYPH),
+    styles: 'color: var(--fab-accent)',
+  },
+];
+/** The scrim fixture's element under `selector` in a pane, by the pane's `scrim`. */
+const labModalScrim = (scrim, selector) =>
+  `[data-lab-modal-scrims] > [data-lab-modal-scrim="${scrim}"] ${selector}`;
+/** The scrim's paint and placement, and each dialog's edge, dimmed and not. */
+const MODAL_SCRIM_CONTROLS = [
+  {
+    selector: labModalScrim('dim', '[data-manager-modal-scrim]'),
+    styles: 'position: fixed; background-color: var(--fab-overlay-dark-78)',
+  },
+  {
+    selector: labModalScrim('dim', '.fabricate-modal'),
+    styles: 'border-top-style: solid; border-top-width: 1px',
+  },
+  {
+    selector: labModalScrim('none', '.fabricate-modal'),
+    styles: 'border-top-style: solid; border-top-width: 1px',
+  },
+];
+/** The chip forms fixture's chip in a row, by the row's key. */
+const labChipForm = (key) => `[data-lab-chip-forms] > [data-lab-chip-form="${key}"] .manager-chip`;
+/** The disclosure fixture's row by its key, and a part of the card it draws there. */
+const labDisclosure = (key, part = '') =>
+  `[data-lab-disclosures] > [data-lab-disclosure="${key}"] .fabricate-disclosure${part && `-${part}`}`;
+/** The published disclosure's specimen, alike on each of its palettes. */
+const DISCLOSURE_CONTROLS = Object.freeze([
+  {
+    selector: labDisclosure('closed'),
+    styles:
+      'border-top-style: solid; border-top-width: 1px; border-top-color: var(--fab-border); border-top-left-radius: 11px; background-color: var(--fab-bg-2)',
+  },
+  {
+    selector: '[data-lab-disclosures] > [data-lab-disclosure="baseline"] .fabricate-card',
+    styles:
+      'border-top-style: solid; border-top-width: 1px; border-top-color: var(--fab-border); border-top-left-radius: 11px; background-color: var(--fab-bg-2)',
+  },
+  { selector: labDisclosure('closed', 'head'), styles: 'min-height: 38px' },
+  {
+    selector: labDisclosure('pressed', 'head'),
+    styles: 'background-color: var(--fab-surface-raised)',
+  },
+  {
+    selector: labDisclosure('focused', 'head'),
+    styles:
+      'outline-style: solid; outline-width: 2px; outline-offset: -2px; outline-color: var(--fab-accent)',
+  },
+  { selector: labDisclosure('disabled', 'head'), styles: 'opacity: 0.62' },
+  {
+    selector: labDisclosure('closed', 'chevron'),
+    styles:
+      'border-right-style: solid; border-right-width: 2px; border-right-color: var(--fab-text-muted)',
+  },
+  {
+    selector: labDisclosure('open', 'body'),
+    styles: 'border-top-style: solid; border-top-width: 1px; border-top-color: var(--fab-border)',
+  },
+  { selector: labDisclosure('closed', 'body'), styles: 'display: none' },
+]);
+/** The segmented forms fixture's track in a row, by the row's key. */
+const labSegmentedForm = (key) =>
+  `[data-lab-segmented-forms] > [data-lab-segmented-form="${key}"] .manager-segmented`;
+/** The forms fixture's published row in one section, by the section's key and its place, first by default. */
+const labListRowForm = (key, place = 1) =>
+  `[data-lab-list-row-forms] > [data-lab-list-row-form="${key}"] > div:nth-child(${place}) .fabricate-list-row`;
+/** The tones fixture's published row in one section, by the section's key. */
+const labListRowTone = (key) =>
+  `[data-lab-list-row-tones] > [data-lab-list-row-tone="${key}"] .fabricate-list-row`;
+/** The published note in one section of the callout fixture, by its key, and the actions host. */
+const labCallout = (key) =>
+  `[data-lab-callout-ground] > [data-lab-callout="${key}"] .manager-callout`;
+const LAB_CALLOUT_ACTIONS = `${labCallout('actions')} > .manager-callout-actions`;
+/** The published icon button in one row of the icon button fixture, by its key. */
+const labIconButton = (key) => `[data-lab-icon-buttons] > [data-lab-icon-button="${key}"] button`;
+/** The tabs fixture's published tablist, and its first two tabs, Inputs and Outputs, by place. */
+const LAB_TABLIST = '[data-lab-tabs] > [data-lab-tabs-target] > [role="tablist"]';
+const LAB_INPUTS_TAB = `${LAB_TABLIST} > [role="tab"]:first-child`;
+const LAB_OUTPUTS_TAB = `${LAB_TABLIST} > [role="tab"]:nth-child(2)`;
+/** The option cards fixture's fieldset, one card of it by value, and that card's radio. */
+const LAB_CARDS_FIELDSET = '[data-lab-option-cards] > [data-lab-option-cards-target] > fieldset';
+const labOptionCard = (value) => `${LAB_CARDS_FIELDSET} [data-radio-card-option="${value}"]`;
+const LAB_MANUAL_FIELDSET =
+  '[data-lab-option-cards-manual] > [data-lab-option-cards-manual-target] > fieldset';
+const labOptionRadio = (value) => `${labOptionCard(value)} input[type="radio"]`;
+/** The segmented fixture's filter radio by value, and the segment that wraps it. */
+const labFilterRadio = (value) => `[data-lab-segmented="filter"] input[value="${value}"]`;
+const labFilterSegment = (value) =>
+  `[data-lab-segmented="filter"] label.manager-segment:has(> input[value="${value}"])`;
+/** The pagination fixture's compact segment by size. */
+const labPagerSegment = (value) =>
+  `[data-lab-pagination="compact"] label.manager-segment:has(> input[value="${value}"])`;
 const FIRST_INGREDIENT_ROW =
   '.manager-recipe-ingredient-set-groups > [data-recipe-group]:first-child [data-recipe-option]';
 const TAG_ADDER = '[data-recipe-option-tags] [data-recipe-add-tag]';
 const REPEATS = '[data-recipe-result-group="sm-r-horseshoe-draws"] [data-recipe-group-repeats]';
-// The quiet status button the "up to N, by roll" drawing draws (issue 2534).
+// The quiet status button the "up to N, by roll" drawing draws.
 const REPEATS_CONTROLS = [
   {
     selector: REPEATS,
@@ -855,7 +1148,200 @@ const REPEATS_CONTROLS = [
   },
   { selector: `${REPEATS} > i.fa-ellipsis`, styles: 'font-size: 11px' },
 ];
-const NON_VERB_CONTROLS = Object.freeze({
+/** The companion forms specimens' controls: every frame's faces, then its focus and hover. */
+const LAB_COMPANION_CASES = {
+  'manager-published-companion-forms-specimen': [
+    ...LAB_COMPANION_FACES,
+    {
+      selector: labCompanionForm('stepper-dense', '[data-stepper-increment]:focus-visible'),
+      styles: 'outline-style: solid; outline-width: 2px; outline-offset: -1px',
+    },
+    {
+      selector: labCompanionForm('button-urgent-hover', 'button'),
+      styles:
+        'border-top-color: var(--fab-accent-hover); background-color: var(--fab-accent-hover)',
+    },
+  ],
+  'manager-published-companion-forms-accent-focus': [
+    ...LAB_COMPANION_FACES,
+    {
+      selector: labCompanionForm('button-accent-hover', 'button'),
+      styles: 'border-top-color: var(--fab-accent); background-color: var(--fab-accent-soft)',
+    },
+    {
+      selector: labCompanionForm('button-accent', 'button:focus-visible'),
+      styles: `${LAB_RING}; outline-color: var(--fab-accent)`,
+    },
+  ],
+  'manager-published-companion-forms-urgent-focus': [
+    ...LAB_COMPANION_FACES,
+    {
+      selector: labCompanionForm('button-urgent', 'button:focus-visible'),
+      styles: `${LAB_RING}; outline-color: var(--fab-accent)`,
+    },
+  ],
+};
+/** The button roles fixture's bar button by its row's key, and a tinted card or a verb in it. */
+const labButtonRole = (key) => `[data-lab-button-roles] [data-lab-button-role="${key}"] button`;
+const labButtonTint = (tint) => `[data-lab-button-roles] [data-lab-button-tint="${tint}"]`;
+const LAB_CONFIRM_FACE =
+  'color: var(--fab-success-text); border-top-color: var(--fab-success-strong); background-color: rgba(0, 0, 0, 0)';
+/** What every button roles frame measures, as the case file states it. */
+const LAB_BUTTON_ROLE_FACES = [
+  {
+    selector: labButtonRole('neutral'),
+    styles:
+      'color: var(--fab-text); border-top-color: var(--fab-border); background-color: var(--fab-surface-soft)',
+  },
+  {
+    selector: labButtonRole('primary'),
+    styles:
+      'color: var(--fab-on-success); border-top-color: var(--fab-success-border); background-color: var(--fab-success)',
+  },
+  { selector: labButtonRole('confirm'), styles: LAB_CONFIRM_FACE },
+  {
+    selector: labButtonRole('confirm-disabled'),
+    styles: 'opacity: 0.62; color: var(--fab-text-muted)',
+  },
+  {
+    selector: labButtonRole('confirm-busy'),
+    styles: 'opacity: 0.7; color: var(--fab-success-text); background-color: rgba(0, 0, 0, 0)',
+  },
+  ...['info', 'accent', 'success', 'warning', 'danger'].flatMap((tint) => [
+    { selector: labButtonTint(tint), styles: `background-color: var(--fab-${tint}-soft)` },
+    {
+      selector: `${labButtonTint(tint)} [data-lab-button-verb="accent"] button`,
+      styles:
+        'color: var(--fab-accent-text); border-top-color: var(--fab-accent); background-color: rgba(0, 0, 0, 0)',
+    },
+    {
+      selector: `${labButtonTint(tint)} [data-lab-button-verb="urgent"] button`,
+      styles:
+        'color: var(--fab-on-accent); border-top-color: var(--fab-accent); background-color: var(--fab-accent)',
+    },
+    {
+      selector: `${labButtonTint(tint)} [data-lab-button-verb="confirm"] button`,
+      styles: LAB_CONFIRM_FACE,
+    },
+  ]),
+];
+/** The button roles specimens' controls: every frame's faces, then its hover or focus. */
+const LAB_BUTTON_ROLE_CASES = {
+  'manager-published-button-roles-specimen': [
+    ...LAB_BUTTON_ROLE_FACES,
+    {
+      selector: labButtonRole('confirm-hover'),
+      styles:
+        'border-top-color: var(--fab-success-strong); background-color: var(--fab-success-soft)',
+    },
+  ],
+  'manager-published-button-roles-confirm-focus': [
+    ...LAB_BUTTON_ROLE_FACES,
+    {
+      selector: `${labButtonRole('confirm')}:focus-visible`,
+      styles: `${LAB_RING}; outline-color: var(--fab-accent)`,
+    },
+  ],
+};
+const labCheckbox = (key, part = 'check') =>
+  `${key.startsWith('deep-') ? '[data-lab-selection-checkboxes-deep]' : '[data-lab-selection-checkboxes]'} > [data-lab-selection-checkbox="${key}"] .fab-selection-${part}`;
+const labObjectiveRow = (key) => `[data-lab-checkbox-rows] > [data-lab-checkbox-row="${key}"]`;
+const labObjectiveBox = (key) => `${labObjectiveRow(key)} .fab-selection-check`;
+const labToggleButton = (key) =>
+  `[data-lab-toggle-labels] > [data-lab-toggle-label="${key}"] button.fabricate-toggle`;
+const labToggleName = (key) => `${labToggleButton(key)} > .manager-status-toggle-name`;
+const labToneCard = (key) =>
+  `[data-lab-toggle-card-tones] > [data-lab-toggle-card-tone="${key}"] .fabricate-toggle-card`;
+const labMedallionTile = (key) =>
+  `[data-lab-medallion-text] [data-lab-medallion-tile="${key}"] .fab-medallion`;
+/** The published selection checkbox's specimen, alike on each of its palettes. */
+const CHECKBOX_CONTROLS = Object.freeze([
+  {
+    selector: labCheckbox('unchecked'),
+    styles:
+      'width: 20px; height: 20px; border-top-style: solid; border-top-width: 1px; border-top-color: var(--fab-control-outline)',
+  },
+  {
+    selector: labCheckbox('compact-off'),
+    styles:
+      'width: 16px; height: 16px; border-top-style: solid; border-top-width: 1px; border-top-color: var(--fab-control-outline)',
+  },
+  { selector: labCheckbox('checked'), styles: 'background-color: var(--fab-accent)' },
+  { selector: labCheckbox('comfortable-off'), styles: 'width: 22px; height: 22px' },
+  {
+    selector: labCheckbox('focused'),
+    styles:
+      'outline-style: solid; outline-width: 2px; outline-offset: 2px; outline-color: var(--fab-accent)',
+  },
+  { selector: labCheckbox('disabled-on'), styles: 'opacity: 0.5' },
+  { selector: labCheckbox('unchecked', 'label'), styles: 'color: var(--fab-text-secondary)' },
+  { selector: labCheckbox('disabled-off', 'label'), styles: 'color: var(--fab-text-muted)' },
+  { selector: '[data-lab-selection-checkboxes-deep]', styles: 'background-color: var(--fab-bg-2)' },
+  {
+    selector: labCheckbox('deep-compact-off'),
+    styles:
+      'border-top-style: solid; border-top-width: 1px; border-top-color: var(--fab-control-outline)',
+  },
+]);
+// The published typeahead: two rungs, the error face and its message, the open list's
+// edge, the cursor's ring and the tick's ink, measured under each palette its case draws in.
+const TYPEAHEAD_SPECIMEN_CONTROLS = [
+  {
+    selector: '[data-lab-typeahead-ground] [data-lab-typeahead="scope"] .fabricate-search',
+    styles: 'height: 34px; border-radius: 9px',
+  },
+  {
+    selector: '[data-lab-typeahead-ground] [data-lab-typeahead="rule"] .fabricate-search',
+    styles: 'height: 30px; border-radius: 7px',
+  },
+  {
+    selector: '[data-lab-typeahead-ground] [data-lab-typeahead="bonus"] .fabricate-search',
+    styles:
+      'border-top-style: solid; border-top-width: 1px; border-top-color: var(--fab-danger-border); background-color: var(--fab-danger-soft)',
+  },
+  {
+    selector: '[data-lab-typeahead-ground] [data-lab-typeahead="bonus"] .fabricate-typeahead-error',
+    styles: 'color: var(--fab-danger-text)',
+  },
+  {
+    selector: '[data-lab-typeahead-ground] > div > .fabricate-typeahead-list',
+    styles: 'border-top-style: solid; border-top-width: 1px; border-radius: 6px',
+  },
+  {
+    selector:
+      '[data-lab-typeahead-ground] > div > .fabricate-typeahead-list [aria-selected="true"]',
+    styles: 'outline-style: solid; outline-width: 2px; outline-offset: -2px',
+  },
+  {
+    selector:
+      '[data-lab-typeahead-ground] > div > .fabricate-typeahead-list .fabricate-typeahead-option-tick',
+    styles: 'color: var(--fab-accent)',
+  },
+];
+/** The popover fixture's panel by its ability, and the controls its case measures. */
+const labPopover = (label) =>
+  `[data-lab-popover-ground] .fabricate-popover[aria-label="Adjust ${label}"]`;
+const POPOVER_PANEL_EDGE =
+  'border-top-style: solid; border-top-width: 1px; border-top-left-radius: 11px';
+const POPOVER_CONTROLS = [
+  { selector: labPopover('Strength'), styles: POPOVER_PANEL_EDGE },
+  { selector: labPopover('Wisdom'), styles: POPOVER_PANEL_EDGE },
+  {
+    selector: `${labPopover('Wisdom')} [data-lab-popover-delta="wisdom5"] button`,
+    styles: 'height: 24px',
+  },
+  {
+    selector: `${labPopover('Wisdom')} [data-lab-popover-delta="wisdom2"] button`,
+    styles: 'height: 24px',
+  },
+];
+const LOCKED_MULTI_STEP = '[data-feature-key="multiStepRecipes"]';
+const BASE_NON_VERB_CONTROLS = Object.freeze({
+  // The locked tile dims its glyph and name only, so the switch keeps its own disabled face.
+  'manager-system-edit-alchemy-locked': [
+    { selector: `${LOCKED_MULTI_STEP} .manager-feature-tile-head`, styles: 'opacity: 1' },
+    { selector: `${LOCKED_MULTI_STEP} .fabricate-toggle`, styles: 'opacity: 0.45' },
+  ],
   'manager-recipes-normal': [
     navGroupBox('.manager-nav-group:has(#manager-crafting-submenu)'),
     ...toolbarSelects('[data-recipe-category-filter]'),
@@ -868,11 +1354,19 @@ const NON_VERB_CONTROLS = Object.freeze({
     '[data-complication-roll-condition-cmp]'
   ),
   'manager-component-complications-check-trigger': toolbarSelects('[data-complication-trigger]'),
-  // Each macro zone fills its well, so the two wells end level (issue 2466).
+  // Each macro zone fills its well, so the two wells end level.
   'manager-checks-v3-count-additional-dice-macro-narrow': macroZonesFill(),
   'manager-checks-v3-count-additional-dice-macro-pair-narrow': macroZonesFill(),
+  // An iterative result's linked macro zone keeps its linked grid at 1024px.
+  'manager-recipe-edit-iterative-results-macros-narrow': [
+    {
+      selector:
+        '[data-iterative-result-macro="iw-sword-g1-bar"][data-item-drop-zone="iterative-result-macro"]',
+      styles: 'display: grid; border-style: solid',
+    },
+  ],
   'manager-component-edit-salvage': toolbarSelects('[data-salvage-dc-preset]'),
-  // The requirement row at the library specimen's figures, and its search's focus face (issue 2515).
+  // The requirement row at the library specimen's figures, and its search's focus face.
   'manager-recipe-edit-ingredients': [
     {
       selector: `${FIRST_INGREDIENT_ROW} .manager-recipe-option-plate`,
@@ -934,14 +1428,14 @@ const NON_VERB_CONTROLS = Object.freeze({
     '.manager-recipe-ingredient-menu',
     '.manager-recipe-ingredient-menu [data-recipe-add="ingredient-tag"]'
   ),
-  // A choice group's one adder: the dashed `Button` at its 28px rung (issue 2515).
+  // A choice group's one adder: the dashed `Button` at its 28px rung.
   'manager-recipe-edit-ingredients-choice-group': [
     {
       selector: '[data-recipe-group].has-alternatives [data-recipe-add="alternative"]',
       styles: 'height: 28px; border-top-left-radius: 7px; border-top-style: dashed',
     },
   ],
-  // The tag row at the choice-group drawing's figures: `#` pills and a dashed adder (issue 2534).
+  // The tag row at the choice-group drawing's figures: `#` pills and a dashed adder.
   'manager-recipe-edit-tag-picker': [
     { selector: TAG_ADDER, styles: 'height: 28px; border-top-style: dashed' },
   ],
@@ -1059,13 +1553,13 @@ const NON_VERB_CONTROLS = Object.freeze({
     shortStackPart('.fab-choice-option-copy'),
     shortStackPart('.fab-choice-option-reading'),
   ],
-  // The published leaves (issue 2448): both portrait states and the 26px art rung on their ladder
+  // The published leaves: both portrait states and the 26px art rung on their ladder
   // boxes, the portrait art cropped to cover, the meter's clipped label, and a stat box's kicker in
   // its own ink on a danger ground; then the mounted accent kicker and both list chips at their own
   // size and ink, the rail's and the card's column, the card's box, and each slot element and its
   // wrapper taking no box; then the hero panel's dashed edge, column, tile, slot boxes and title,
-  // the filtered panel's edge, padding, gap and ink, and the notice's fill and inks (issue 2451);
-  // then each panel's nested button in its visual role's ink and fill (issue 2452).
+  // the filtered panel's edge, padding, gap and ink, and the notice's fill and inks;
+  // then each panel's nested button in its visual role's ink and fill.
   'manager-published-leaves-specimen': [
     { selector: '.fab-avatar[data-avatar="image"]', styles: PORTRAIT_BOX },
     { selector: '.fab-avatar-img', styles: 'object-fit: cover' },
@@ -1083,6 +1577,14 @@ const NON_VERB_CONTROLS = Object.freeze({
       styles: 'font-size: 8.5px; color: var(--fab-text-muted)',
     },
     { selector: '.fab-kicker.is-accent', styles: 'font-size: 8.5px; color: var(--fab-accent)' },
+    {
+      selector: '.fab-kicker.is-size-8',
+      styles: 'font-size: 8px; color: var(--fab-text-muted)',
+    },
+    {
+      selector: '.fab-kicker.is-size-9',
+      styles: 'font-size: 9px; color: var(--fab-text-muted)',
+    },
     {
       selector: '.manager-chip.is-warning.is-list',
       styles: 'font-size: 9px; color: var(--fab-warning-text)',
@@ -1142,9 +1644,20 @@ const NON_VERB_CONTROLS = Object.freeze({
     },
     { selector: '.fab-notice', styles: 'display: flex; background-color: var(--fab-warning-soft)' },
     { selector: '.fab-notice-title', styles: 'color: var(--fab-warning-text)' },
-    { selector: '.fab-notice-detail', styles: 'color: var(--fab-text-muted)' },
+    { selector: '.fab-notice-detail', styles: 'color: var(--fab-text-secondary)' },
+    // The selected published list row's accent edge and active fill.
+    {
+      selector: ".fabricate-list-row:has(> .fabricate-list-row-open[aria-pressed='true'])",
+      styles:
+        'border-top-color: var(--fab-accent-border); background-color: var(--fab-surface-active)',
+    },
+    // The truncated published chip's label ends in an ellipsis.
+    {
+      selector: '.manager-chip.is-truncated > .manager-chip-label',
+      styles: 'overflow: hidden; text-overflow: ellipsis',
+    },
   ],
-  // The published controls (issue 2452): the action button at each tone at its own box, type and
+  // The published controls: the action button at each tone at its own box, type and
   // ink, the focused action's drawn ring, then the redrawn notice's success title and the default
   // tone's danger title in their own inks, under the fixture's azure.
   'manager-published-controls-specimen': [
@@ -1167,7 +1680,7 @@ const NON_VERB_CONTROLS = Object.freeze({
         '[data-lab-controls] > section .fab-notice:not(.is-warning, .is-info, .is-success) .fab-notice-title',
       styles: 'color: var(--fab-danger-text)',
     },
-    // The published buttons at rest (issue 2452): each visual role in the sheet's own values, a
+    // The published buttons at rest: each visual role in the sheet's own values, a
     // full-width button at its cell's width and at the two-cell span's, the disabled look at two
     // roles, and the 34px box a four-line label spills past without growing it.
     ...[
@@ -1190,7 +1703,7 @@ const NON_VERB_CONTROLS = Object.freeze({
       ['long', 'height: 34px'],
     ].map(([key, styles]) => ({ selector: labButton(key), styles })),
   ],
-  // The same fixture after its two presses (issue 2452): the focused primary's drawn ring in the
+  // The same fixture after its two presses: the focused primary's drawn ring in the
   // accent, and the pressed neutral on the raised tile under the pointer.
   'manager-published-buttons-specimen': [
     {
@@ -1200,7 +1713,7 @@ const NON_VERB_CONTROLS = Object.freeze({
     },
     { selector: labButton('clear'), styles: 'background-color: var(--fab-surface-raised)' },
   ],
-  // The same fixture after its two switch presses (issue 2452): the off and on tracks in the
+  // The same fixture after its two switch presses: the off and on tracks in the
   // sheet's declared size and grounds, the switch beside a wrapping label at its own width, and the
   // focused switch's ring by its shape alone.
   'manager-published-toggles-specimen': [
@@ -1218,7 +1731,7 @@ const NON_VERB_CONTROLS = Object.freeze({
       styles: 'outline-style: solid; outline-width: 2px; outline-offset: 2px',
     },
   ],
-  // The same fixture's dismissable notices (issue 2452): the accent one's dismiss control under
+  // The same fixture's dismissable notices: the accent one's dismiss control under
   // keyboard focus in the accent ring, and each tone's dismiss tile at its square size.
   'manager-published-notice-dismiss-focus': [
     {
@@ -1241,7 +1754,7 @@ const NON_VERB_CONTROLS = Object.freeze({
     },
     { selector: `${DISMISSAL('accent')} .fab-notice [data-notice-dismiss]`, styles: 'width: 28px' },
   ],
-  // The published steppers (issue 2452): the group's declared corner, the value's type size, and
+  // The published steppers: the group's declared corner, the value's type size, and
   // the focused field's ring by its shape alone, at its own edge.
   'manager-published-steppers-specimen': [
     { selector: labStepper('credit', '.fab-stepper'), styles: 'border-radius: 7px' },
@@ -1255,7 +1768,7 @@ const NON_VERB_CONTROLS = Object.freeze({
       styles: STEPPER_RING,
     },
   ],
-  // The published search fields (issue 2453): the default shell's declared corner, and the focused
+  // The published search fields: the default shell's declared corner, and the focused
   // input drawing no ring of its own, the shell's border taking the accent instead.
   'manager-published-search-specimen': [
     { selector: labSearch('empty', '.fabricate-search'), styles: 'border-radius: 9px' },
@@ -1265,7 +1778,23 @@ const NON_VERB_CONTROLS = Object.freeze({
       styles: 'border-color: var(--fab-accent)',
     },
   ],
-  // The published selects (issue 2454): each rung's declared corner, and the panel's own, in the
+  // The published search field's densities and count: each shell at its rung and corner,
+  // and each count in the muted ink on one line.
+  'manager-published-search-forms-specimen': [
+    ...[
+      ['default', 38, 9],
+      ['toolbar', 34, 9],
+      ['inline', 30, 7],
+    ].map(([key, height, corner]) => ({
+      selector: labSearchForm(key, '.fabricate-search'),
+      styles: `height: ${height}px; border-radius: ${corner}px`,
+    })),
+    ...['default', 'toolbar', 'inline'].map((key) => ({
+      selector: labSearchForm(key, '.fabricate-search-count'),
+      styles: 'color: var(--fab-text-muted); white-space: nowrap',
+    })),
+  ],
+  // The published selects: each rung's declared corner, and the panel's own, in the
   // overlay host the companion passed and on the standalone layer.
   'manager-published-select-specimen': [
     { selector: labSelect('hosted', '.fabricate-select-trigger'), styles: 'border-radius: 7px' },
@@ -1281,6 +1810,779 @@ const NON_VERB_CONTROLS = Object.freeze({
       styles: 'border-radius: 11px',
     },
   ],
+  // The published select's fill: each filled trigger as wide as its 240px column at
+  // its rung's height, the long value's ellipsis, and the list as wide as the filled trigger.
+  'manager-published-select-fill-specimen': [
+    {
+      selector: labSelectFill('inline-long', SELECT_TRIGGER),
+      styles: 'width: 240px; height: 30px',
+    },
+    {
+      selector: labSelectFill('inline-long', '.fabricate-select-value'),
+      styles: 'text-overflow: ellipsis; white-space: nowrap',
+    },
+    { selector: labSelectFill('toolbar', SELECT_TRIGGER), styles: 'width: 240px; height: 34px' },
+    { selector: labSelectFill('form', SELECT_TRIGGER), styles: 'width: 240px; height: 38px' },
+    {
+      selector: '[data-lab-select-fill] > div > .fabricate-select-popover',
+      // Grown past the 240px trigger to draw the long label whole.
+      styles: 'width: 288px; border-radius: 11px',
+    },
+  ],
+  // The published field: the caption span's flex box and its kicker type, the
+  // companion input's chrome, and its inset keyboard ring over its own edge.
+  'manager-published-field-specimen': [
+    { selector: `${LAB_FIELD} #lab-published-field-caption`, styles: 'display: flex' },
+    { selector: `${LAB_FIELD} .fab-kicker`, styles: 'font-size: 8.5px' },
+    { selector: `${LAB_FIELD} .fabricate-field input`, styles: 'height: 38px; border-radius: 9px' },
+    {
+      selector: `${LAB_FIELD} .fabricate-field input:focus-visible`,
+      styles: 'outline-style: solid; outline-width: 1px; outline-offset: -1px',
+    },
+  ],
+  // The published field's forms: each section's input at its rung and
+  // corner, the number inputs drawn as text fields with no step buttons, the threshold's centred
+  // figure, the read-only input's dashed, unfilled edge, and the focused error input's ring.
+  'manager-published-field-forms-specimen': [
+    ...[
+      ['name', 34, 9],
+      ['formula', 30, 7],
+      ['uses', 28, 7],
+      ['threshold', 34, 9],
+      ['tag', 26, 7],
+      ['standing', 30, 7],
+      ['bonus', 30, 7],
+    ].map(([key, height, corner]) => ({
+      selector: labFieldForm(key),
+      styles: `height: ${height}px; border-radius: ${corner}px`,
+    })),
+    { selector: labFieldForm('uses'), styles: 'appearance: textfield' },
+    { selector: labFieldForm('threshold'), styles: 'text-align: center; appearance: textfield' },
+    {
+      selector: labFieldForm('standing'),
+      styles: 'border-top-style: dashed; background-color: rgba(0, 0, 0, 0)',
+    },
+    {
+      selector: `${labFieldForm('bonus')}:focus-visible`,
+      styles: 'outline-style: solid; outline-width: 1px; outline-offset: -1px',
+    },
+  ],
+  // The published well: its box in normal flow on its fill, its kicker and the space
+  // below it, the slot's two boxless elements, and the companion's own spacing column.
+  'manager-published-well-specimen': [
+    {
+      selector: LAB_WELL,
+      styles:
+        'display: block; padding: 12px; border-top-style: solid; border-top-width: 1px; border-top-color: var(--fab-border); border-radius: 9px; background-color: var(--fab-bg-1)',
+    },
+    { selector: `${LAB_WELL} > .fab-well-label`, styles: 'margin-bottom: 8px' },
+    { selector: `${LAB_WELL} > .fab-well-label .fab-kicker`, styles: 'font-size: 8.5px' },
+    { selector: `${LAB_WELL} > div:not(.fab-well-label)`, styles: 'display: contents' },
+    { selector: `${LAB_WELL} > div:not(.fab-well-label) > div`, styles: 'display: contents' },
+    { selector: `${LAB_WELL} [data-lab-well-content]`, styles: 'display: flex; row-gap: 8px' },
+  ],
+  // The published card tones and head: the untoned card's fill, edge, title and muted
+  // note; each tone's fill, edge and secondary note; the focused button's ring; and the accent well.
+  'manager-published-card-tones-specimen': [
+    {
+      selector: labCardTone('plain'),
+      styles: 'background-color: var(--fab-bg-2); border-top-color: var(--fab-border)',
+    },
+    {
+      selector: labCardHead('plain', '.fab-card-title'),
+      styles: 'font-size: 15px; font-weight: 600; color: var(--fab-text); margin-top: 0px',
+    },
+    {
+      selector: labCardHead('plain', '.fab-card-note'),
+      styles: 'font-size: 11px; color: var(--fab-text-muted)',
+    },
+    ...['warning', 'success', 'accent', 'info'].flatMap((tone) => [
+      {
+        selector: labCardTone(tone),
+        styles: `background-color: var(--fab-${tone}-soft); border-top-color: var(--fab-${tone}-border)`,
+      },
+      {
+        selector: labCardHead(tone, '.fab-card-note'),
+        styles: 'color: var(--fab-text-secondary)',
+      },
+    ]),
+    {
+      selector: `${labCardHead('warning', '.fabricate-button')}:focus-visible`,
+      styles: 'outline-style: solid; outline-width: 2px; outline-color: var(--fab-accent)',
+    },
+    {
+      selector: `${labCardTone('well')} .fab-well`,
+      styles:
+        'background-color: var(--fab-accent-soft); border-top-color: var(--fab-accent-border)',
+    },
+  ],
+  // The published callout's actions placement and notice's assertive: each stacked
+  // host's column, the inline host's row, and the two danger notices drawn alike.
+  'manager-published-callout-actions-specimen': [
+    ...['cta', 'narrow'].map((key) => ({
+      selector: `${labCalloutAction(key, '.manager-callout')} > .manager-callout-actions`,
+      styles: 'flex-direction: column; align-items: stretch',
+    })),
+    {
+      selector: `${labCalloutAction('inline', '.manager-callout')} > .manager-callout-actions`,
+      styles: 'flex-direction: row',
+    },
+    ...['fault', 'status'].map((key) => ({
+      selector: labCalloutAction(key, '.fab-notice'),
+      styles:
+        'background-color: var(--fab-danger-soft); border-top-color: var(--fab-danger-border)',
+    })),
+  ],
+  // The published callout: the paragraph root's strip, ink and fill, the info, accent,
+  // warning and success notes' tone inks and fills, the items' spacing, and the actions host and
+  // its slot.
+  'manager-published-callout-specimen': [
+    {
+      selector: labCallout('standing'),
+      styles:
+        'display: flex; padding: 12px; border-top-style: solid; border-top-width: 1px; border-top-color: var(--fab-border); border-radius: 11px; background-color: var(--fab-surface-soft); color: var(--fab-text-muted)',
+    },
+    {
+      selector: labCallout('info'),
+      styles: 'background-color: var(--fab-info-soft); border-top-color: var(--fab-info-border)',
+    },
+    {
+      selector: `${labCallout('info')} .manager-callout-title`,
+      styles: 'color: var(--fab-info-text); font-weight: 600',
+    },
+    {
+      selector: labCallout('accent'),
+      styles:
+        'background-color: var(--fab-accent-soft); border-top-color: var(--fab-accent-border)',
+    },
+    { selector: `${labCallout('accent')} > i`, styles: 'color: var(--fab-accent-text)' },
+    {
+      selector: labCallout('success'),
+      styles:
+        'background-color: var(--fab-success-soft); border-top-color: var(--fab-success-border)',
+    },
+    { selector: `${labCallout('success')} > i`, styles: 'color: var(--fab-success-text)' },
+    { selector: labCallout('warning'), styles: 'background-color: var(--fab-warning-soft)' },
+    { selector: `${labCallout('warning')} > i`, styles: 'color: var(--fab-warning-text)' },
+    {
+      selector: `${labCallout('warning')} .manager-callout-items`,
+      styles: 'display: grid; row-gap: 8px',
+    },
+    {
+      selector: `${labCallout('warning')} .manager-callout-item:first-child .manager-callout-item-lead`,
+      styles: 'color: var(--fab-text)',
+    },
+    { selector: labCallout('actions'), styles: 'background-color: var(--fab-danger-soft)' },
+    {
+      selector: LAB_CALLOUT_ACTIONS,
+      styles: 'display: inline-flex; flex-shrink: 0; column-gap: 8px',
+    },
+    { selector: `${LAB_CALLOUT_ACTIONS} > span`, styles: 'display: contents' },
+    { selector: `${LAB_CALLOUT_ACTIONS} > span > span`, styles: 'display: contents' },
+  ],
+  // The published list row's aside: each aside's own line beneath the button's layer,
+  // in the row's ink, and the private wrapper and slot element that take no box.
+  'manager-published-list-row-aside-specimen': ['open', 'still'].flatMap((key) => [
+    {
+      selector: labListRowAside(key),
+      styles: 'position: relative; z-index: 0; flex-basis: 100%; color: var(--fab-text-muted)',
+    },
+    { selector: `${labListRowAside(key)} > div`, styles: 'display: contents' },
+    { selector: `${labListRowAside(key)} > div > div`, styles: 'display: contents' },
+  ]),
+  // The published list row's content slots: each slot host's private wrapper and
+  // slot element that take no box, the trailing wrapper lifted above the button's overlay, and the
+  // bare row's wrapper and slot element, children of the root.
+  'manager-published-list-row-slots-specimen': [
+    ...[
+      ['open', 'leading'],
+      ['open', 'badges'],
+      ['open', 'meta'],
+      ['open', 'trailing'],
+      ['still', 'badges'],
+      ['still', 'trailing'],
+    ].flatMap(([key, slot]) => [
+      { selector: `${labListRowSlot(key, slot)} > span`, styles: 'display: contents' },
+      { selector: `${labListRowSlot(key, slot)} > span > span`, styles: 'display: contents' },
+    ]),
+    ...['open', 'still'].map((key) => ({
+      selector: labListRowSlot(key, 'trailing'),
+      styles: 'position: relative; z-index: 2',
+    })),
+    {
+      selector:
+        '[data-lab-list-row-slots] > [data-lab-list-row="bare"] .fabricate-list-row > span:has(> span > [data-lab-list-row-trailing])',
+      styles: 'display: contents',
+    },
+    {
+      selector:
+        '[data-lab-list-row-slots] > [data-lab-list-row="bare"] .fabricate-list-row > span > span:has(> [data-lab-list-row-trailing])',
+      styles: 'display: contents',
+    },
+  ],
+  // The published list row's geometry: each section's mark at its rung, the default
+  // row's inset, the truncated board's one-line name and the card's column at its corner; and its
+  // state: the current stage's read-only face at the dense inset and the busy cursor.
+  'manager-published-list-row-forms-specimen': [
+    ...[
+      ['portrait', 26],
+      ['queue', 28],
+      ['default', 30],
+      ['board', 30],
+      ['cards', 34],
+    ].map(([key, size]) => ({
+      selector: `${labListRowForm(key)} .fab-medallion`,
+      styles: `width: ${size}px; height: ${size}px`,
+    })),
+    {
+      selector: labListRowForm('default'),
+      styles: 'padding-top: 12px; padding-left: 16px; border-top-left-radius: 11px',
+    },
+    {
+      selector: `${labListRowForm('board')} .fabricate-list-row-name`,
+      styles: 'text-overflow: ellipsis; white-space: nowrap; overflow-x: hidden',
+    },
+    {
+      selector: labListRowForm('cards'),
+      styles:
+        'flex-direction: column; border-top-left-radius: 11px; background-color: var(--fab-bg-2)',
+    },
+    {
+      selector: labListRowForm('stages', 2),
+      styles:
+        'background-color: var(--fab-surface-active); border-top-color: var(--fab-accent-border); padding-top: 8px; padding-left: 12px',
+    },
+    {
+      selector: `${labListRowForm('reward')} > .fabricate-list-row-open`,
+      styles: 'cursor: progress',
+    },
+  ],
+  // The published list row's trailing host holding three controls, its gap and its one line, and
+  // each tinted row's wash and edge, the accent row's ink among them.
+  'manager-published-list-row-tones-specimen': [
+    {
+      selector: `${labListRowTone('controls')} > .fabricate-list-row-trailing`,
+      styles: 'column-gap: 8px; flex-wrap: nowrap; position: relative; z-index: 2',
+    },
+    {
+      selector: labListRowTone('claimed'),
+      styles:
+        'background-color: var(--fab-success-soft); border-top-color: var(--fab-success-border)',
+    },
+    {
+      selector: labListRowTone('declined'),
+      styles:
+        'background-color: var(--fab-danger-soft); border-top-color: var(--fab-danger-border)',
+    },
+    {
+      selector: labListRowTone('offer'),
+      styles:
+        'background-color: var(--fab-accent-soft); border-top-color: var(--fab-accent-border); color: var(--fab-text-secondary)',
+    },
+  ],
+  // The published button's and icon button's small rungs: each box and corner, and
+  // the default inline padding the button rungs keep.
+  'manager-published-button-forms-specimen': [
+    {
+      selector: labButtonForm('button-24'),
+      styles: 'height: 24px; border-top-left-radius: 6px; padding-left: 12px',
+    },
+    {
+      selector: labButtonForm('button-26'),
+      styles: 'height: 26px; border-top-left-radius: 7px; padding-left: 12px',
+    },
+    {
+      selector: labButtonForm('icon-20'),
+      styles: 'width: 20px; height: 20px; border-top-left-radius: 6px',
+    },
+    {
+      selector: labButtonForm('icon-22'),
+      styles: 'width: 22px; height: 22px; border-top-left-radius: 6px',
+    },
+    // The info role's face, the pressed toggle's at rest, beside its unpressed self, hovered on a
+    // ghost and disabled, and the focused hint button's ring.
+    {
+      selector: labButtonForm('info'),
+      styles:
+        'color: var(--fab-info-text); border-top-color: var(--fab-info-border); background-color: var(--fab-info-soft)',
+    },
+    {
+      selector: labButtonForm('pressed'),
+      styles:
+        'color: var(--fab-on-accent); border-top-color: var(--fab-accent); background-color: var(--fab-accent)',
+    },
+    {
+      selector: labButtonForm('unpressed'),
+      styles:
+        'color: var(--fab-text); border-top-color: var(--fab-border); background-color: var(--fab-surface-soft)',
+    },
+    {
+      selector: labButtonForm('pressed-ghost'),
+      styles:
+        'border-top-color: var(--fab-accent-hover); background-color: var(--fab-accent-hover)',
+    },
+    {
+      selector: labButtonForm('pressed-disabled'),
+      styles:
+        'opacity: 0.62; border-top-color: var(--fab-accent); background-color: var(--fab-accent)',
+    },
+    {
+      selector: `${labButtonForm('tooltip')}:focus-visible`,
+      styles:
+        'outline-style: solid; outline-width: 2px; outline-offset: 2px; outline-color: var(--fab-accent)',
+    },
+  ],
+  // The published icon button: each role's face and each rung's square, the disabled
+  // face, the keyboard-focused ghost-danger's ring and face, and the pressed disclosure's hover.
+  'manager-published-icon-buttons-specimen': [
+    {
+      selector: labIconButton('neutral'),
+      styles:
+        'width: 34px; height: 34px; border-top-color: var(--fab-border); background-color: var(--fab-surface-soft)',
+    },
+    {
+      selector: labIconButton('primary'),
+      styles: 'color: var(--fab-success-text); border-top-color: var(--fab-success-border)',
+    },
+    {
+      selector: labIconButton('ghost'),
+      styles:
+        'height: 28px; border-top-color: rgba(0, 0, 0, 0); background-color: rgba(0, 0, 0, 0)',
+    },
+    {
+      selector: labIconButton('danger'),
+      styles: 'color: var(--fab-danger-text); border-top-color: var(--fab-danger-border)',
+    },
+    {
+      selector: `${labIconButton('ghost-danger')}:focus-visible`,
+      styles:
+        'outline-style: solid; outline-width: 2px; outline-offset: 2px; outline-color: var(--fab-accent); color: var(--fab-danger-text); background-color: var(--fab-danger-soft)',
+    },
+    {
+      selector: labIconButton('ghost-danger-rest'),
+      styles:
+        'width: 28px; height: 28px; color: var(--fab-text-subtle); border-top-color: rgba(0, 0, 0, 0); background-color: rgba(0, 0, 0, 0)',
+    },
+    { selector: labIconButton('size-24'), styles: 'width: 24px; height: 24px' },
+    { selector: labIconButton('size-26'), styles: 'width: 26px; height: 26px' },
+    { selector: labIconButton('disabled'), styles: 'opacity: 0.62' },
+    { selector: labIconButton('expand'), styles: 'background-color: var(--fab-surface-raised)' },
+  ],
+  // The published tab strip: the keyboard-reached, selected tab's ring, ink and
+  // underline, the unselected tab at rest, the selected tab's count, and the strip's rule.
+  'manager-published-tabs-specimen': [
+    {
+      selector: `${LAB_OUTPUTS_TAB}:focus-visible`,
+      styles:
+        'outline-style: solid; outline-width: 2px; outline-offset: 2px; outline-color: var(--fab-accent); color: var(--fab-accent); border-bottom-color: var(--fab-accent); font-weight: 600',
+    },
+    {
+      selector: LAB_INPUTS_TAB,
+      styles:
+        'height: 46px; color: var(--fab-text-muted); border-bottom-color: rgba(0, 0, 0, 0); font-weight: 500',
+    },
+    {
+      selector: `${LAB_OUTPUTS_TAB} > .manager-editor-tab-count`,
+      styles: 'color: var(--fab-text-muted); font-size: 10.5px; font-weight: 500',
+    },
+    {
+      selector: LAB_TABLIST,
+      styles:
+        'display: flex; border-bottom-style: solid; border-bottom-width: 1px; border-bottom-color: var(--fab-border)',
+    },
+  ],
+  // The published option cards: the keyboard-reached radio's ring by its shape, the
+  // chosen card's border, and the legend held off the screen.
+  'manager-published-option-cards-specimen': [
+    {
+      selector: `${labOptionRadio('immune')}:focus-visible`,
+      styles: 'outline-style: solid; outline-width: 2px; outline-offset: 2px',
+    },
+    {
+      selector: labOptionCard('immune'),
+      styles:
+        'border-top-style: solid; border-top-width: 1px; border-top-color: var(--fab-accent-border)',
+    },
+    {
+      selector: `${LAB_CARDS_FIELDSET} > legend`,
+      styles: 'position: absolute; width: 1px; height: 1px; clip-path: inset(50%)',
+    },
+  ],
+  // The manual option cards beneath: the reached radio's ring and the chosen radio's
+  // 4px edge, two shapes, and the chosen card's border.
+  'manager-published-option-cards-manual': [
+    {
+      selector: `${LAB_MANUAL_FIELDSET} [data-radio-card-option="immune"] input[type="radio"]:focus-visible`,
+      styles: 'outline-style: solid; outline-width: 2px; outline-offset: 2px',
+    },
+    {
+      selector: `${LAB_MANUAL_FIELDSET} [data-radio-card-option="breakable"] input[type="radio"]:checked`,
+      styles: 'border-top-style: solid; border-top-width: 4px',
+    },
+    {
+      selector: `${LAB_MANUAL_FIELDSET} [data-radio-card-option="breakable"]`,
+      styles:
+        'border-top-style: solid; border-top-width: 1px; border-top-color: var(--fab-accent-border)',
+    },
+  ],
+  // The published segmented control: the keyboard-reached segment's ring, ink and
+  // weight, read on the segment, which is no void element.
+  'manager-published-segmented-specimen': [
+    {
+      selector: labFilterSegment('owned'),
+      styles:
+        'outline-style: solid; outline-width: 2px; outline-offset: 2px; outline-color: var(--fab-accent); color: var(--fab-text); font-weight: 600',
+    },
+  ],
+  // The published stage bars' forms: the default track's edge beside the thin
+  // track's, each 6px, and a pooled stage's share the whole 6px in its own tone.
+  'manager-published-stage-bars-forms-specimen': [
+    {
+      selector: labStageBarsForm('states', 1),
+      styles:
+        'height: 6px; border-top-style: solid; border-top-width: 1px; background-color: var(--fab-surface-raised)',
+    },
+    {
+      selector: labStageBarsForm('thin-states', 1),
+      styles:
+        'height: 6px; border-top-style: none; border-top-width: 0px; background-color: var(--fab-bg-3)',
+    },
+    {
+      selector: labStageBarsForm('shares', 0),
+      styles:
+        'height: 6px; border-top-style: none; border-top-width: 0px; background-color: var(--fab-bg-3)',
+    },
+    {
+      selector: `${labStageBarsForm('shares', 1)} .fab-fill-bar-share:first-child`,
+      styles: 'height: 6px; background-color: var(--fab-tag-ember)',
+    },
+    {
+      selector: labStageBarsForm('default-shares', 1),
+      styles: 'height: 6px; border-top-style: solid; border-top-width: 1px',
+    },
+  ],
+  // The published fill bar's neutral band: each reading's ink, by sign with no band,
+  // neutral inside it, its edge included, and by sign beyond it, on either track.
+  'manager-published-fill-bar-bands-specimen': [
+    { selector: labFillBarBand('unbanded'), styles: 'background-color: var(--fab-success-text)' },
+    { selector: labFillBarBand('within'), styles: 'background-color: var(--fab-text-subtle)' },
+    { selector: labFillBarBand('edge'), styles: 'background-color: var(--fab-text-subtle)' },
+    { selector: labFillBarBand('beyond'), styles: 'background-color: var(--fab-success-text)' },
+    { selector: labFillBarBand('below'), styles: 'background-color: var(--fab-danger-text)' },
+    {
+      selector: labFillBarBand('thin-unbanded'),
+      styles: 'height: 4px; background-color: var(--fab-success-text)',
+    },
+    {
+      selector: labFillBarBand('thin-within'),
+      styles: 'height: 4px; background-color: var(--fab-text-subtle)',
+    },
+    {
+      selector: labFillBarBand('thin-beyond'),
+      styles: 'height: 4px; background-color: var(--fab-danger-text)',
+    },
+  ],
+  // The published disclosure: the card's box beside its baseline, the head's floor,
+  // hover fill and ring, the dimmed disabled head, the chevron and both bodies, on each palette.
+  ...Object.fromEntries(
+    ['', '-foundry-native', '-hearth-herb'].map((variant) => [
+      `manager-published-disclosure-specimen${variant}`,
+      [...DISCLOSURE_CONTROLS],
+    ])
+  ),
+  // The published chip's forms: each square's side, and the dashed edge beside its
+  // undashed twin.
+  'manager-published-chip-forms-specimen': [
+    { selector: labChipForm('glyph-positive'), styles: 'width: 20px; height: 20px' },
+    { selector: labChipForm('glyph-list'), styles: 'width: 15px; height: 15px' },
+    { selector: labChipForm('dashed'), styles: 'border-top-style: dashed' },
+    { selector: labChipForm('glyph-dashed'), styles: 'border-top-style: dashed' },
+    { selector: labChipForm('plain'), styles: 'border-top-style: solid' },
+  ],
+  // The published segmented control's forms: the panel track's fill beside its
+  // own-surface twin's, each rung's height, and the keyboard-reached segment on the panel track.
+  'manager-published-segmented-forms-specimen': [
+    {
+      selector: labSegmentedForm('panel-compact'),
+      styles: 'height: 36px; background-color: var(--fab-bg-0)',
+    },
+    {
+      selector: labSegmentedForm('own-compact'),
+      styles: 'height: 36px; background-color: var(--fab-bg-1)',
+    },
+    { selector: labSegmentedForm('sized-compact'), styles: 'height: 34px' },
+    {
+      selector: labSegmentedForm('panel-inline'),
+      styles: 'height: 30px; background-color: var(--fab-bg-0)',
+    },
+    {
+      selector: labSegmentedForm('sized-panel-default'),
+      styles: 'height: 34px; background-color: var(--fab-bg-0)',
+    },
+    {
+      selector: `${labSegmentedForm('panel-names')} label.manager-segment:has(> input[value="ash"])`,
+      styles:
+        'outline-style: solid; outline-width: 2px; outline-offset: 2px; outline-color: var(--fab-accent); color: var(--fab-text); font-weight: 600',
+    },
+  ],
+  // The published pager: the ring on the arrow focus was moved to, by its shape.
+  'manager-published-pagination-specimen': [
+    {
+      selector: '[data-lab-pagination="browse"] [data-pagination-prev]',
+      styles: 'outline-style: solid; outline-width: 2px; outline-offset: 2px',
+    },
+  ],
+  // The compact pager: the reached size segment's ring, and the page label held off the screen.
+  'manager-published-pagination-size-specimen': [
+    {
+      selector: labPagerSegment(25),
+      styles: 'outline-style: solid; outline-width: 2px; outline-offset: 2px',
+    },
+    {
+      selector: '[data-lab-pagination="compact"] [data-pagination-page]',
+      styles: 'position: absolute; width: 1px; height: 1px; clip-path: inset(50%)',
+    },
+  ],
+  // The published icon picker: the trigger's and the pinned row's corners, and the
+  // focused query field's want of a ring of its own.
+  'manager-published-icon-picker-specimen': [
+    {
+      selector: '[data-lab-icon-picker] .essence-icon-picker-trigger',
+      styles: 'border-radius: 9px',
+    },
+    {
+      selector:
+        '[data-lab-icon-picker] > div > .fabricate-icon-picker-popover .essence-icon-picker-option.pinned',
+      styles: 'border-radius: 9px',
+    },
+    {
+      selector: '[data-lab-icon-picker] > div > .fabricate-icon-picker-popover input:focus-visible',
+      styles: 'outline-style: none',
+    },
+  ],
+  // The trigger focus returned to after a keyboard choice: its ring, by its shape.
+  'manager-published-icon-picker-choice': [
+    {
+      selector: '[data-lab-icon-picker] .essence-icon-picker-trigger',
+      styles: 'outline-style: solid; outline-width: 2px; outline-offset: 2px',
+    },
+  ],
+  // The icon-only square focus returned to after a keyboard choice, its ring and hidden caret, and
+  // the narrow column's cut caption.
+  'manager-published-icon-picker-forms-specimen': [
+    {
+      selector:
+        '[data-lab-icon-picker-forms] > [data-lab-icon-picker-form="icon-only"] .essence-icon-picker-trigger',
+      styles:
+        'width: 38px; height: 38px; outline-style: solid; outline-width: 2px; outline-offset: 2px',
+    },
+    {
+      selector:
+        '[data-lab-icon-picker-forms] > [data-lab-icon-picker-form="icon-only"] .essence-icon-picker-trigger .essence-icon-picker-trigger-caret',
+      styles: 'display: none',
+    },
+    {
+      selector:
+        '[data-lab-icon-picker-forms] > [data-lab-icon-picker-form="narrow"] .essence-icon-picker-trigger .essence-icon-picker-trigger-label',
+      styles: 'text-overflow: ellipsis; white-space: nowrap',
+    },
+  ],
+  // The published action menu: the panel's and the first item's concentric corners,
+  // and the focused item's inset ring, by its shape.
+  'manager-published-action-menu-specimen': [
+    {
+      selector: '[data-lab-action-menu] > div > .fabricate-action-menu-panel',
+      styles: 'border-radius: 11px',
+    },
+    {
+      selector:
+        '[data-lab-action-menu] > div > .fabricate-action-menu-panel button.manager-action-menu-item:first-child',
+      styles: 'border-radius: 7px; outline-style: solid; outline-width: 1px; outline-offset: -1px',
+    },
+  ],
+  // The trigger focus returned to after a keyboard choice: its ring, by its shape.
+  'manager-published-action-menu-choice': [
+    {
+      selector: '[data-lab-action-menu] .fabricate-icon-button',
+      styles: 'outline-style: solid; outline-width: 2px; outline-offset: 2px',
+    },
+  ],
+  // The published dialog: the close control's corner, and the focused footer
+  // button's ring, by its shape.
+  'manager-published-modal-specimen': [
+    { selector: '[data-lab-modal] [data-manager-modal-close]', styles: 'border-radius: 7px' },
+    {
+      selector: '[data-lab-modal] [data-lab-modal-footer] button',
+      styles: 'outline-style: solid; outline-width: 2px; outline-offset: 2px',
+    },
+  ],
+  // The companion forms specimens; their palette variants measure the same controls.
+  ...LAB_COMPANION_CASES,
+  // The button roles specimens; their palette variants measure the same controls.
+  ...LAB_BUTTON_ROLE_CASES,
+  // The published selection checkbox: each box's side, the unticked edge, the ticked
+  // fill, the keyboard ring and the two label inks, on each palette.
+  ...Object.fromEntries(
+    ['', '-foundry-native', '-hearth-herb', '-ironblood-forge'].map((variant) => [
+      `manager-published-selection-checkbox-specimen${variant}`,
+      [...CHECKBOX_CONTROLS],
+    ])
+  ),
+  // The decorative objective rows: the success face, the empty edge, the three rungs,
+  // the accent tone, the mixed box's accent edge and the labelled success baseline.
+  'manager-published-checkbox-rows-specimen': [
+    {
+      selector: labObjectiveBox('done'),
+      styles:
+        'width: 20px; height: 20px; background-color: var(--fab-success); border-top-color: var(--fab-success-strong); color: var(--fab-on-success)',
+    },
+    { selector: labObjectiveBox('open'), styles: 'border-top-color: var(--fab-control-outline)' },
+    { selector: labObjectiveBox('pressed'), styles: 'background-color: var(--fab-success)' },
+    { selector: labObjectiveBox('compact'), styles: 'width: 16px; height: 16px' },
+    { selector: labObjectiveBox('comfortable'), styles: 'width: 22px; height: 22px' },
+    { selector: labObjectiveBox('accent'), styles: 'background-color: var(--fab-accent)' },
+    { selector: labObjectiveBox('mixed'), styles: 'border-top-color: var(--fab-accent)' },
+    { selector: labObjectiveBox('labelled'), styles: 'background-color: var(--fab-success)' },
+    { selector: labObjectiveRow('done'), styles: 'height: 28px; border-top-left-radius: 7px' },
+    { selector: labObjectiveRow('compact'), styles: 'height: 28px' },
+    {
+      selector: `${labObjectiveRow('done')} > [data-lab-checkbox-row-text]`,
+      styles: 'text-decoration-line: line-through',
+    },
+  ],
+  // The labelled switch: the label's ink, the long label wrapping, the ring around the
+  // labelled button and the track-only baseline's width.
+  'manager-published-toggle-labels-specimen': [
+    { selector: labToggleName('required'), styles: 'color: var(--fab-text)' },
+    { selector: labToggleName('long'), styles: 'white-space: normal' },
+    {
+      selector: labToggleButton('focused'),
+      styles: `${LAB_RING}; outline-color: var(--fab-accent)`,
+    },
+    { selector: labToggleButton('track'), styles: 'width: 38px' },
+  ],
+  // The published toggle card's tones: each tone's fill and edge while on, the resting face of the
+  // neutral and the off cards, and the second line's ink on a toned card against a resting one.
+  'manager-published-toggle-card-tones-specimen': [
+    {
+      selector: labToneCard('neutral'),
+      styles: 'background-color: var(--fab-surface-soft); border-top-color: var(--fab-border)',
+    },
+    {
+      selector: labToneCard('enabled'),
+      styles:
+        'background-color: var(--fab-success-soft); border-top-color: var(--fab-success-border)',
+    },
+    {
+      selector: labToneCard('locked'),
+      styles:
+        'background-color: var(--fab-accent-soft); border-top-color: var(--fab-accent-border)',
+    },
+    {
+      selector: labToneCard('info'),
+      styles: 'background-color: var(--fab-info-soft); border-top-color: var(--fab-info-border)',
+    },
+    {
+      selector: labToneCard('off'),
+      styles: 'background-color: var(--fab-surface-soft); border-top-color: var(--fab-border)',
+    },
+    {
+      selector: labToneCard('pressed'),
+      styles: 'background-color: var(--fab-info-soft); border-top-color: var(--fab-info-border)',
+    },
+    {
+      selector: `${labToneCard('enabled')} .manager-recipe-status-sub`,
+      styles: 'color: var(--fab-text-secondary)',
+    },
+    {
+      selector: `${labToneCard('neutral')} .manager-recipe-status-sub`,
+      styles: 'color: var(--fab-text-muted)',
+    },
+    {
+      selector: `${labToneCard('off')} .manager-recipe-status-sub`,
+      styles: 'color: var(--fab-text-muted)',
+    },
+  ],
+  // The published medallion's text on four rungs and three tones, and its accent ink on a glyph.
+  'manager-published-medallion-text-specimen': [
+    { selector: labMedallionTile('rung-22'), styles: 'width: 22px; height: 22px' },
+    { selector: labMedallionTile('rung-44'), styles: 'width: 44px; height: 44px' },
+    {
+      selector: `${labMedallionTile('rung-26')} .fab-medallion-text`,
+      styles: 'color: var(--fab-text); font-size: 11px; font-weight: 500',
+    },
+    {
+      selector: `${labMedallionTile('tone-success')} .fab-medallion-text`,
+      styles: 'color: var(--fab-success-text)',
+    },
+    {
+      selector: `${labMedallionTile('tone-info')} .fab-medallion-text`,
+      styles: 'color: var(--fab-info-text)',
+    },
+    { selector: `${labMedallionTile('ink-accent')} i`, styles: 'color: var(--fab-accent-text)' },
+  ],
+  'manager-published-typeahead-specimen': TYPEAHEAD_SPECIMEN_CONTROLS,
+  // The no-match note's ink, and the field lit while it keeps the free text.
+  'manager-published-typeahead-no-match': [
+    {
+      selector:
+        '[data-lab-typeahead-ground] > div > .fabricate-typeahead-list .fabricate-typeahead-note',
+      styles: 'color: var(--fab-text-muted)',
+    },
+  ],
+  'manager-published-typeahead-free-text': [
+    {
+      selector: '[data-lab-typeahead-ground] [data-lab-typeahead="free"] .fabricate-search',
+      styles: 'height: 38px; border-radius: 9px; border-top-color: var(--fab-accent)',
+    },
+  ],
+  // The scope field lit on its empty query, and the whole set's list it opened.
+  'manager-published-typeahead-open-on-empty': [
+    {
+      selector: '[data-lab-typeahead-ground] [data-lab-typeahead="scope"] .fabricate-search',
+      styles: 'height: 34px; border-radius: 9px; border-top-color: var(--fab-accent)',
+    },
+    {
+      selector: '[data-lab-typeahead-ground] > div > .fabricate-typeahead-list',
+      styles: 'border-top-style: solid; border-top-width: 1px; border-radius: 6px',
+    },
+  ],
+  // The published popover's two nudges; their palette variants measure the same controls.
+  'manager-published-popover-specimen': POPOVER_CONTROLS,
+  // The opener focus returned to after a close: its ring, by its shape.
+  'manager-published-modal-close': [
+    {
+      selector: '[data-lab-modal] [data-lab-modal-open] button',
+      styles: 'outline-style: solid; outline-width: 2px; outline-offset: 2px',
+    },
+  ],
+  // The published dialog's scrim, in the default palette and both variants.
+  'manager-published-modal-scrim-specimen': MODAL_SCRIM_CONTROLS,
+  'manager-published-modal-scrim-specimen-foundry-native': MODAL_SCRIM_CONTROLS,
+  'manager-published-modal-scrim-specimen-hearth-herb': MODAL_SCRIM_CONTROLS,
+  'manager-published-modal-scrim-specimen-mythwright': MODAL_SCRIM_CONTROLS,
+  // The published dialog's three width rungs, and the header band centring its glyph.
+  'manager-published-modal-sizes-specimen': [
+    ...['sm', 'md', 'lg'].map((size, at) => ({
+      selector: `[data-lab-modal-sizes] > [data-lab-modal-size="${size}"] .fabricate-modal`,
+      styles: `width: ${[500, 560, 620][at]}px`,
+    })),
+    {
+      selector:
+        '[data-lab-modal-sizes] > [data-lab-modal-size="sm"] .fabricate-modal .manager-modal-header',
+      styles: 'display: flex; align-items: center',
+    },
+  ],
+});
+// And each theme variant of a case above, which measures the same controls under another
+// palette, keyed by its own id.
+const NON_VERB_CONTROLS = Object.freeze({
+  ...BASE_NON_VERB_CONTROLS,
+  ...Object.fromEntries(
+    VIEW_LAB_CASES.filter(({ baseCaseId }) =>
+      Object.hasOwn(BASE_NON_VERB_CONTROLS, baseCaseId ?? '')
+    ).map(({ id, baseCaseId }) => [id, BASE_NON_VERB_CONTROLS[baseCaseId]])
+  ),
 });
 const NON_VERB_SELECTORS = new Set(
   Object.values(NON_VERB_CONTROLS).flatMap((controls) => controls.map(({ selector }) => selector))
@@ -1290,7 +2592,7 @@ const CONTROL_LAYOUT_CASE_IDS = [
   ...new Set([...Object.keys(CONTROL_LAYOUT_CASES), ...Object.keys(NON_VERB_CONTROLS)]),
 ];
 // A case may sit in two groups only where the first assertion below names it: the result adder's
-// menu measures its rows and its corners (issue 2257).
+// menu measures its rows and its corners.
 const LAYOUT_CASE_REGISTRATIONS = [
   ...ROW_GEOMETRY_LAYOUT_CASE_IDS,
   ...RESPONSIVE_LAYOUT_CASE_IDS,
@@ -1400,12 +2702,12 @@ test('exactly the declared layout cases carry complete layout expectations', () 
     // No width bound and no absent aside: the subject is the frame's own grid, and what makes the
     // case worth capturing is that BOTH halves survive the stack — which the capture driver reads
     // as one column track plus the pointer hit on the stacked preview tile, scrolled into the
-    // bounded frame's view. The first tab's hit is its wide twin's to prove (issue 1976).
+    // bounded frame's view. The first tab's hit is its wide twin's to prove.
     assert.equal(viewCase.expectLayout.maxContentBoxInlineSize, undefined);
     assert.equal(viewCase.expectLayout.expectedTracks, 1);
     assert.equal(viewCase.expectLayout.absentSelector, undefined);
     assert.equal(viewCase.expectCenterHit, '[data-scoped-entry-preview-tile]');
-    // The side rail beside the stacked frame runs the body's full height (issue 1976).
+    // The side rail beside the stacked frame runs the body's full height.
     assert.equal(viewCase.expectLayout.fillSelector, '.manager-rail');
   }
   assert.equal(
@@ -1424,7 +2726,7 @@ test('exactly the declared layout cases carry complete layout expectations', () 
     assert.equal(viewCase.expectLayout.maxContentBoxInlineSize, undefined);
     assert.equal(viewCase.expectLayout.expectedTracks, 2);
     assert.equal(viewCase.expectLayout.absentSelector, '.manager-inspector');
-    // And the side rail runs the body's full height below the 1120px rung (issue 1976).
+    // And the side rail runs the body's full height below the 1120px rung.
     assert.equal(viewCase.expectLayout.fillSelector, '.manager-rail');
   }
   for (const viewCase of declared.filter((entry) => RAIL_FILL_LAYOUT_CASE_IDS.includes(entry.id))) {
@@ -1481,14 +2783,43 @@ test('the non-verb controls are measured by the cases that draw them', () => {
   }
 });
 
-// The side-rail routes' own scrollers below the 1120px rung (issue 1976): the two editors whose
-// band override is put back, and the stacked catalogue whose list-over-inspector layout scrolls.
+/** A selector whose subject is a void `<input>` or `<img>`, which a hidden probe cannot inherit from. */
+const VOID_SUBJECT = /(?:^|[\s>+~])(?:input|img)(?:[[:.#][^\s>+~]*)?$/;
+/** A selector with each pseudo-class argument emptied, so a `:has(> input)` names no subject. */
+const withoutArguments = (selector) => {
+  let depth = 0;
+  return [...selector]
+    .filter((character) => {
+      if (character === '(') depth += 1;
+      const kept = depth === 0;
+      if (character === ')') depth -= 1;
+      return kept;
+    })
+    .join('');
+};
+
+test('no case resolves a token through a probe inside a void element', () => {
+  assert.ok(VOID_SUBJECT.test(withoutArguments('.row:has(> label) input:focus-visible')));
+  assert.ok(!VOID_SUBJECT.test(withoutArguments('label.manager-segment:has(> input[value="a"])')));
+  const faults = VIEW_LAB_CASES.flatMap(({ id, expectLayout }) =>
+    (expectLayout?.controls ?? [])
+      .filter(
+        ({ selector, styles }) =>
+          VOID_SUBJECT.test(withoutArguments(selector)) && styles.includes('var(')
+      )
+      .map(({ selector }) => `${id}: ${selector}`)
+  );
+  assert.deepEqual(faults, [], 'read the token off the sheet; a probe in a void element has none');
+});
+
+// The side-rail routes' own scrollers below the 1120px rung: the two editors whose
+// band override is kept, and the stacked catalogue whose list-over-inspector layout scrolls.
 test('the side-rail band cases name the scroller that owns their overflow', () => {
   const scrollers = {
     'manager-recipe-edit-step-narrow': 'main.manager-recipe-edit-main',
-    // The task editor's tab panel scrolls under its fixed tab bar (issue 1522).
+    // The task editor's tab panel scrolls under its fixed tab bar.
     'manager-gathering-task-editor-selector-narrow': '[data-gathering-task-panel="overview"]',
-    // A Results tab of one result card fits the window, so only Overview overflows (issue 1522).
+    // A Results tab of one result card fits the window, so only Overview overflows.
     'manager-gathering-task-editor-straight-narrow': undefined,
     'manager-gathering-task-editor-routed-narrow': undefined,
     'world-tool-catalogue-stacked': '.manager-scoped-list-layout',
@@ -1636,7 +2967,7 @@ test('the history-data witnesses name their defining evidence on the selected re
   // The two families this one sits beside are unchanged by it.
   assert.equal(
     VIEW_LAB_CASES.filter((entry) => entry.id.startsWith('fabricate-journal-lifecycle-')).length,
-    76
+    79
   );
   assert.equal(
     VIEW_LAB_CASES.filter((entry) => entry.id.startsWith('fabricate-journal-history-batch-'))
@@ -1732,8 +3063,7 @@ test('all Journal lifecycle captures assert defining product state rather than a
   const cases = VIEW_LAB_CASES.filter((entry) =>
     entry.id.startsWith('fabricate-journal-lifecycle-')
   );
-  // 76 since issue 2366 added the stale choice, registered in playerJournal.js.
-  assert.equal(cases.length, 76);
+  assert.equal(cases.length, 79);
   for (const entry of cases) {
     assert.equal(entry.expectTab, 'journal', entry.id);
     assert.ok(entry.expectSelector, `${entry.id} has an explicit assertion`);
@@ -1755,7 +3085,7 @@ test('all Journal lifecycle captures assert defining product state rather than a
     undefined,
     'the player refusal frame, which shows a blocker that still happens, is retained'
   );
-  // Issue 1648: the retained-claim frame is GM-only BY CONSTRUCTION.
+  // The retained-claim frame is GM-only by construction.
   assert.equal(byState.get('claim-retained').query.viewer, 'gm');
   assert.match(byState.get('claim-retained').expectSelector, /data-notice-action/);
   for (const state of ['stale-action', 'command-timeout']) {
@@ -1803,7 +3133,7 @@ test('all Journal lifecycle captures assert defining product state rather than a
     'kind-toggles',
     'history-settling',
   ]) {
-    assert.ok(byState.has(state), `issue #1648 v4 explicitly requires ${state}`);
+    assert.ok(byState.has(state), `the journal lifecycle frames must include ${state}`);
   }
   assert.match(byState.get('legacy').expectSelector, /data-run-action="pause"\]:disabled/);
   assert.equal(
@@ -1873,9 +3203,9 @@ test('the capture runner threads and asserts declared layouts before taking a sc
   assert.ok(screenshot > assertion, 'the layout assertion must run before frame.screenshot()');
 });
 
-// THE PER-CASE CONSOLE-ERROR ALLOWANCE (issue 1515). The capture driver fails a render on ANY
-// console error, and that is why a lab frame is worth looking at: a frame rendered over a thrown
-// handler is indistinguishable from one rendered over a working handler.
+// The per-case console-error allowance. The capture driver fails a render on any console error,
+// and that is why a lab frame is worth looking at: a frame rendered over a thrown handler is
+// indistinguishable from one rendered over a working handler.
 test('an undeclared console error is still fatal, and a declared one is not', () => {
   const allowance = [/Failed to toggle recipe enabled state/];
 
@@ -1962,12 +3292,14 @@ test('the capture runner threads the per-case console allowance into the render'
   ).map((viewCase) => viewCase.id);
   assert.deepEqual(
     declaring,
-    // The Knowledge error frame's rejected read is rethrown by the store (issue 1969), and a failed
+    // The Knowledge error frame's rejected read is rethrown by the store, and a failed
     // roll-under or counting craft or salvage raises the resolved-failure toast the lab reports as
-    // a warning (issues 2005, 2092, 2006, 2007 and 2132). The GM complication card's skipped macro
-    // is reported as a warning beside the card that names it (issue 2153). A refused Tool save
-    // raises the store's own failure toast (issue 1522).
+    // a warning. The GM complication card's skipped macro is reported as a warning beside the card
+    // that names it. A refused Tool save raises the store's own failure toast. A thrown Iterative
+    // Attempt command is logged by the attempt store before it reads as unanswered. A refused
+    // iterative enable is logged as the plain refused enable is.
     [
+      'manager-recipes-iterative-enable-refused',
       'manager-recipes-blocked-enable-flash',
       'manager-tool-editor-save-failed',
       'manager-knowledge-error',
@@ -1981,14 +3313,14 @@ test('the capture runner threads the per-case console allowance into the render'
       'player-crafting-roll-result-count-zero',
       'player-crafting-roll-result-count-zero-penalty',
       'player-crafting-roll-result-count-disadvantage-zero',
+      'player-journal-iterative-thrown',
     ],
     'a case gained or lost a console-error allowance; the console gate is what makes a lab frame ' +
       'evidence, so widening it is an accepted edit rather than an incidental one'
   );
 });
 
-// AN ALERT FRAME HAS TO CONTAIN ITS ALERT (issue 1515, driver capture).
-// `manager-world-parties-pane-alert` PASSED its first real capture and did not depict the state it
+// An alert frame has to contain its alert, or it passes its capture without depicting the state it
 // is named for.
 test('the two alert frames assert their alert is inside the box that clips it', () => {
   const pinned = [
@@ -2003,6 +3335,7 @@ test('the two alert frames assert their alert is inside the box that clips it', 
     // not ride the row list's scroll - but that is an argument about a stylesheet, and this makes
     // it a measurement taken at capture time instead.
     ['manager-recipes-blocked-enable-flash', '.manager-main', '[data-recipe-flash]'],
+    ['manager-recipes-iterative-enable-refused', '.manager-main', '[data-recipe-flash]'],
   ];
 
   for (const [caseId, container, target] of pinned) {
@@ -2018,7 +3351,10 @@ test('the two alert frames assert their alert is inside the box that clips it', 
   // that cannot fail, which is the same defect one level down.
   const driver = readFileSync(resolve(ROOT, 'scripts/view-lab-screenshots.mjs'), 'utf8');
   assert.match(driver, /expectContained: viewCase\.expectContained \?\? \[\]/);
-  assert.match(driver, /for \(const expectation of expectContained\)/);
+  assert.match(
+    driver,
+    /for \(const expectation of expectContained\) await assertContained\(page, expectation, label\);/
+  );
 });
 
 test('resource-node interval evidence reaches over-time controls at both required window sizes', () => {
@@ -2036,7 +3372,7 @@ test('resource-node interval evidence reaches over-time controls at both require
     assert.equal(viewCase.expectView, 'gathering-task-edit');
     assert.deepEqual(viewCase.position, { width, height });
     assert.ok(viewCase.steps.some((step) => step.selector?.includes('sm-task-prospect')));
-    // Chosen, not `select:`ed, since issue 1510 converted the control: the step is the factory's
+    // Chosen, not `select:`ed: the step is the factory's
     // own pair rather than two selectors spelled here, which would pin the panel's internals.
     assert.deepEqual(viewCase.steps.slice(-4), [
       ...chooseSelectOption('[data-gathering-task-node-respawn]', 'overTime'),
@@ -2157,7 +3493,7 @@ test('environment empty membership evidence clears the actual fixture and is sel
         2,
         `${id} clears, adds, then removes the last ${kind}`
       );
-      // The add step is `chooseSelectOption`'s pair since issue 1510, not the `select:` verb.
+      // The add step is `chooseSelectOption`'s pair not the `select:` verb.
       assert.ok(
         viewCase.steps.some((step) =>
           step.selector?.endsWith(`.fabricate-select-popover [data-popover-option="${member}"]`)
@@ -2179,8 +3515,8 @@ test('environment empty membership evidence clears the actual fixture and is sel
 });
 
 test('every combination-rule value the registry targets is a real MODIFIER_POLICIES member', () => {
-  // Eleven selectors in this registry pin a rule option by its VALUE, and NOTHING else could see them
-  // go stale (issue 1095).
+  // Fourteen selectors in this registry pin a rule option by its value, and nothing else could see
+  // them go stale.
   const pattern = new RegExp(
     String.raw`\[` + escapeForRegExp(MODIFIER_POLICY_OPTION_ATTR) + String.raw`="([^"]*)"\]`,
     'g'
@@ -2194,11 +3530,11 @@ test('every combination-rule value the registry targets is a real MODIFIER_POLIC
     }
   }
 
-  // NON-EMPTY, and of the EXPECTED CARDINALITY (issue 1095).
+  // Non-empty, and of the expected cardinality.
   assert.equal(
     found.length,
-    11,
-    `expected 11 combination-rule selectors in the registry, found ${found.length} — ` +
+    14,
+    `expected 14 combination-rule selectors in the registry, found ${found.length} — ` +
       `either \`${MODIFIER_POLICY_OPTION_ATTR}\` was renamed in the registry without being ` +
       'renamed here, or cases carrying it were added or deleted'
   );
@@ -2234,9 +3570,98 @@ test('the combination-rule scan reads expectSelector, not only steps', () => {
   assert.notDeepEqual(fromExpect, fromSteps, 'the two fields must be genuinely distinct sets');
 });
 
+// Environment and recipe-only ids (`EnvironmentValidationTab`, `RecipeValidationTab`) are outside
+// this union: a case naming one adds it here, or exports its list from the product.
+const DECLARED_ISSUE_IDS = new Set([
+  ...CHECK_READINESS_ISSUE_IDS,
+  ...Object.values(RECIPE_CHECK_TO_ISSUES).flat(),
+]);
+const isDeclaredIssueId = (value) => DECLARED_ISSUE_IDS.has(value);
+
+/**
+ * Every exact `[attr="value"]` a registry selector names; a prefix match (`^=`) is not one. It reads
+ * the fields `caseSelectors` does: steps, expectSelector and expectLayout.
+ */
+function exactAttributeValues(attr) {
+  const pattern = new RegExp(String.raw`\[${escapeForRegExp(attr)}="([^"]*)"\]`, 'g');
+  const found = [];
+  for (const viewCase of VIEW_LAB_CASES) {
+    for (const selector of caseSelectors(viewCase)) {
+      for (const match of selector.matchAll(pattern))
+        found.push({ id: viewCase.id, value: match[1] });
+    }
+  }
+  return found;
+}
+
+test('every data-issue and data-manager-view value a registry selector names is declared', () => {
+  const issues = exactAttributeValues('data-issue');
+  const views = exactAttributeValues('data-manager-view');
+  // Occurrences, not distinct values: the registry names few distinct ids many times.
+  assert.ok(issues.length >= 40, `only ${issues.length} data-issue selectors found`);
+  assert.ok(views.length > 0, 'no data-manager-view selector found');
+
+  const { accepts } = buildExpectViewPredicate();
+  const describe = (entries) =>
+    entries.map((entry) => `${entry.id}: "${entry.value}"`).join('\n  ');
+  const badIssues = issues.filter((entry) => !isDeclaredIssueId(entry.value));
+  const badViews = views.filter((entry) => !accepts(entry.value));
+  assert.deepEqual(
+    badIssues,
+    [],
+    `these selectors name a readiness id no product list declares, so they match nothing:\n  ${describe(badIssues)}`
+  );
+  assert.deepEqual(
+    badViews,
+    [],
+    `these selectors name a manager view the shell never renders:\n  ${describe(badViews)}`
+  );
+});
+
+test('the issue-id and manager-view predicates reject a value nothing declares', () => {
+  assert.equal(isDeclaredIssueId('neverEver'), false);
+  assert.equal(isDeclaredIssueId('noRollFormula'), true);
+  assert.equal(isDeclaredIssueId('noName'), true);
+  assert.equal(buildExpectViewPredicate().accepts('neverEver'), false);
+  assert.equal(buildExpectViewPredicate().accepts('components'), true);
+});
+
+test('every header-action class pin equals a class managerHeaderActionClass can produce', () => {
+  const producible = new Set(ACTION_TONES.map((tone) => managerHeaderActionClass({ tone })));
+  const pins = VIEW_LAB_CASES.flatMap((viewCase) =>
+    (viewCase.expectAttributes ?? [])
+      .filter((pin) => pin.name === 'class' && pin.selector.includes('[data-manager-header-action'))
+      .map((pin) => ({ id: viewCase.id, selector: pin.selector, value: pin.value }))
+  );
+  assert.ok(pins.length >= 3, `only ${pins.length} header-action class pins found`);
+  assert.deepEqual(
+    pins.filter((pin) => !producible.has(pin.value)),
+    [],
+    'these pins are no class string managerHeaderActionClass produces for any ACTION_TONES member'
+  );
+
+  // Membership alone would pass a swap, so each companion action is pinned to its own tone.
+  const chrome = getCaseById('manager-world-downtime-test-companion-chrome');
+  const tonesBySelector = {
+    '[data-manager-header-action="lab-back"]': 'ghost',
+    '[data-manager-header-action="lab-delete"]': 'danger',
+    '[data-manager-header-action="lab-save"]': 'primary',
+  };
+  for (const [selector, tone] of Object.entries(tonesBySelector)) {
+    const pin = chrome.expectAttributes.find(
+      (entry) => entry.name === 'class' && entry.selector === selector
+    );
+    assert.ok(Boolean(pin), `${selector} no longer pins a class`);
+    assert.equal(
+      pin.value,
+      managerHeaderActionClass({ tone }),
+      `${selector} is not the ${tone} tone`
+    );
+  }
+});
+
 test('the hooks the capture driver hard-codes still exist in the UI', () => {
-  // These are the load-bearing selectors no case names, so nothing else can notice them going away
-  // (issue 1520).
+  // These are the load-bearing selectors no case names, so nothing else can notice them going away.
   const haystack = [...emittingSources().values()].join('\n');
   const absent = DRIVER_HOOKS.filter(
     (hook) => !new RegExp(String.raw`(?<![\w-])${hook}(?![\w-])`).test(haystack)
@@ -2251,28 +3676,21 @@ test('the hooks the capture driver hard-codes still exist in the UI', () => {
 });
 
 test('the modifier vocabulary this file enforces is the one the capture driver enforces', () => {
-  // The pairing rule and the modifier names are checked twice: statically above, and in `runSteps`
-  // at capture time.
-  const driver = readFileSync(resolve(ROOT, 'scripts/view-lab-screenshots.mjs'), 'utf8');
-  const declaredArray = (name) => {
-    const match = new RegExp(String.raw`const ${name} = \[([^\]]*)]`).exec(driver);
-    assert.ok(match, `\`scripts/view-lab-screenshots.mjs\` no longer declares \`${name}\``);
-    return [...match[1].matchAll(/'([^']+)'/g)].map(([, entry]) => entry).sort();
-  };
-
+  // The pairing rule and the modifier names are checked twice: statically above, and in
+  // `runCaseSteps` at capture time.
   assert.deepEqual(
-    declaredArray('CLICK_MODIFIERS'),
-    [...CLICK_MODIFIERS].sort(),
+    [...RUNNER_CLICK_MODIFIERS].sort(byCodePoint),
+    [...CLICK_MODIFIERS].sort(byCodePoint),
     'the driver accepts a different set of click modifiers than this file admits'
   );
   assert.deepEqual(
-    declaredArray('MODIFIER_INCOMPATIBLE_VERBS'),
-    [...VERBS].sort(),
+    [...RUNNER_MODIFIER_INCOMPATIBLE_VERBS].sort(byCodePoint),
+    [...VERBS].sort(byCodePoint),
     'the driver refuses to pair `modifiers` with a different set of verbs than this file knows'
   );
   assert.deepEqual(
-    declaredArray('PRESS_KEYS'),
-    [...PRESS_KEYS].sort(),
+    [...RUNNER_PRESS_KEYS].sort(byCodePoint),
+    [...PRESS_KEYS].sort(byCodePoint),
     'the driver accepts a different press-key vocabulary than this file admits'
   );
 });
@@ -2318,8 +3736,8 @@ test('the no-selection World Parties case clears selection through the real Mana
 });
 
 test("the two day-one repair frames drop the fixture's OWN world component records", () => {
-  // BOTH OF THESE CASES PHOTOGRAPH AN ABSENCE, and issue 1392 authored the record that filled it
-  // (issue 1540). A MIRROR GUARD IN BOTH DIRECTIONS.
+  // Both of these cases photograph an absence of the fixture's authored world component records,
+  // so the lab flags, the mount page and the world fixture must agree in both directions.
   const mountSource = readFileSync(resolve(ROOT, 'tests/view-lab/mount.js'), 'utf8');
   const worldSource = readFileSync(resolve(ROOT, 'tests/view-lab/world/labWorld.js'), 'utf8');
   const emptyCatalogue = getCaseById('world-tool-entry-on-break-repair-empty-catalogue');
@@ -2488,7 +3906,7 @@ test('the World Parties fixture is legal, and its search and pager cases claim w
   });
 
   assert.equal(parties.length, 5, 'the pane pages at four, so five parties is the point');
-  assert.equal(actors.length, 4);
+  assert.equal(actors.length, 7, 'three party characters, three add candidates and the wagon');
 
   // The vehicle. Its `type` must be DECLARED and must survive `buildLabActors`, which spreads
   // the definition and then sets `type` — a hardcoded `'character'` there would have made it a
@@ -2548,9 +3966,9 @@ test('the World Parties fixture is legal, and its search and pager cases claim w
   );
 
   const filtered = getCaseById('manager-world-parties-search-filtered');
-  // The hook on the INPUT, not the row's own class: the field is `SearchField` as of
-  // issue 1515, whose `class` prop lands on the `<label>` — a `fill` step targeting the label
-  // would throw — so the case types into the `inputProps` hook the caller passes through.
+  // The hook on the input, not the row's own class: the field is `SearchField`, whose `class` prop
+  // lands on the `<label>` — a `fill` step targeting the label would throw — so the case types
+  // into the `inputProps` hook the caller passes through.
   assert.deepEqual(filtered.steps.at(-1), {
     selector: '[data-manager-party-search]',
     fill: WORLD_PARTIES_SEARCH_TERM,
@@ -2593,7 +4011,7 @@ test('the World Parties fixture is legal, and its search and pager cases claim w
     )
   );
 
-  // THE REFUSED ENABLE (issue 1515), derived from the same parsed seed, the same `holder` map the
+  // The refused enable, derived from the same parsed seed, the same `holder` map the
   // uniqueness walk above built, and the same page size the last-page case is held to.
   const alertCase = getCaseById('manager-world-parties-pane-alert');
   const alertPartyId = /data-manager-party-enable="([^"]+)"/.exec(
@@ -2640,7 +4058,7 @@ test('the World Parties fixture is legal, and its search and pager cases claim w
 
 test('the Knowledge loading and error frames reach their state through the snapshot seam', () => {
   // Neither state is reachable in the smoke, so each case is `beyond` and its only route is the
-  // lab's own override of the manager's snapshot builder (issue 1969).
+  // lab's own override of the manager's snapshot builder.
   const mountSource = readFileSync(resolve(ROOT, 'tests/view-lab/mount.js'), 'utf8');
   for (const [id, param] of [
     ['manager-knowledge-loading', 'knowledgeLoading'],
@@ -2784,16 +4202,16 @@ test('World Downtime publishes four tabs plus narrow/collapsed frames with gener
       'manager-world-downtime-test-companion-installed',
       // The companion driving Core's own route header.
       'manager-world-downtime-test-companion-chrome',
-      // Issue 1302 — the parent rollup, appended after the four tab cases (never inserted
-      // among them): the manifest above is order-sensitive and `cases.slice(0, 4)` below is
-      // index-based, so a new case has to land after both without disturbing either.
+      // The parent rollup, appended after the four tab cases (never inserted among them): the
+      // manifest above is order-sensitive and `cases.slice(0, 4)` below is index-based, so a new
+      // case has to land after both without disturbing either.
       'manager-world-downtime-test-companion-rollup',
-      // Issue 1332 — the companion NAVIGATING, appended for the same reason.
+      // The companion navigating, appended for the same reason.
       'manager-world-downtime-test-companion-tab-navigation',
-      // Issue 1779 — the wrapped strip's last tab, appended last so it neither moves the index
+      // The wrapped strip's last tab, appended last so it neither moves the index
       // above nor ties the companion frame for this route's surface-coverage slot.
       'manager-world-downtime-narrow-settings',
-      // Issue 1779 — the wide strip's first tab described, appended last for the same reason.
+      // The wide strip's first tab described, appended last for the same reason.
       'manager-world-downtime-tracking-described',
     ]
   );
@@ -2849,8 +4267,7 @@ test('World Downtime publishes four tabs plus narrow/collapsed frames with gener
   }
   /**
    * `expectOverflowY` above is what every downtime case owes: the PANEL owns the vertical overflow,
-   * not the shell around it. It used to be required of all six, and the preview satisfied it by
-   * carrying a 720px `min-height` that no content asked for.
+   * not the shell around it. Only the cases below that scroll are required to prove it.
    */
   const scrolls = cases.filter((entry) => entry.expectScrollable);
   assert.deepEqual(
@@ -2894,6 +4311,7 @@ test('World Downtime publishes four tabs plus narrow/collapsed frames with gener
     'expectVisible: viewCase.expectVisible ?? null',
     'expectContained: viewCase.expectContained ?? []',
     'expectCenterHit: viewCase.expectCenterHit ?? null',
+    'await assertCentreHit(page, selector, label)',
     'expectClick: viewCase.expectClick ?? null',
     'expectNoHorizontalOverflow: viewCase.expectNoHorizontalOverflow ?? null',
     'expectOverflowY: viewCase.expectOverflowY ?? null',
@@ -2929,10 +4347,10 @@ test('World Downtime publishes four tabs plus narrow/collapsed frames with gener
     'the described frame expects the shipped Tracking tooltip verbatim'
   );
 
-  // Issue 1185 — the premium-installed frame.
+  // The premium-installed frame.
   assert.equal(premium.expectView, 'world-downtime');
   assert.equal(premium.query.downtimeProvider, '1', 'the premium frame registers a companion');
-  // Issue 1213 — the rail lock. The frame has to REACH the locked state or it proves nothing: the
+  // The rail lock. The frame has to reach the locked state or it proves nothing: the
   // lab world seeds an expanded rail and cases cannot override a lab setting, so a run that never
   // presses the toggle is pixel-identical with and without the lock.
   assert.deepEqual(
@@ -2961,7 +4379,7 @@ test('World Downtime publishes four tabs plus narrow/collapsed frames with gener
   assert.strictEqual(
     premiumAttribute('[data-manager-titlebar-premium]', 'aria-label'),
     null,
-    'the frame proves the badge carries no aria-label (issue 2257 D4)'
+    'the frame proves the badge carries no aria-label'
   );
   assert.strictEqual(
     premiumAttribute(
@@ -3021,7 +4439,7 @@ test('World Downtime publishes four tabs plus narrow/collapsed frames with gener
     'long-copy evidence keeps the real Core fallback provider active'
   );
 
-  // Issue 1302 — the parent rollup, on a closed disclosure with zero interaction (AC-19).
+  // The parent rollup, on a closed disclosure with zero interaction.
   assert.equal(rollup.expectView, 'systems', 'reached with no interaction, on the systems browser');
   assert.equal(
     rollup.query?.downtimeProvider,
@@ -3060,7 +4478,7 @@ test('World Downtime publishes four tabs plus narrow/collapsed frames with gener
     [{ container: '#manager-world-nav-downtime', target: '[data-world-downtime-badge-total]' }],
     'the rollup sits inside the parent row it replaces the chip in'
   );
-  // Issue 1302 — the sub-item badge is keyed on the tab id on BOTH sides, matching the
+  // The sub-item badge is keyed on the tab id on both sides, matching the
   // rollup's own pair above: `expectContained` resolves each side with `document.querySelector`
   // and is first-match, not strict, so an unkeyed pair (e.g. `.manager-nav-subitem`) would
   // silently compare the first sub-item's box against the first badge's box instead of the
@@ -3078,7 +4496,7 @@ test('World Downtime publishes four tabs plus narrow/collapsed frames with gener
     'the premium-installed frame pins its own tab-id-keyed badge containment, not just the rollup'
   );
 
-  // Issue 1332 — the navigating frame.
+  // The navigating frame.
   const tabNavigation = named('manager-world-downtime-test-companion-tab-navigation');
   assert.deepEqual(
     tabNavigation.steps.map((step) => step.selector),
@@ -3153,6 +4571,49 @@ test('system Travel Map no-regions evidence reaches its world through the lab fl
   assert.match(worldSource, /!noSceneRegions && worldHasInteractableSources/);
 });
 
+test('an unfiltered crafting row click targets a recipe provably on the first page', () => {
+  // The Crafting tab pages at `DEFAULT_PAGE_SIZE` rows sorted by name, so a recipe added to the lab
+  // world that sorts ahead of a target pushes it onto page 2 and the case fails in `capture`.
+  // A step that narrows the list first is immune. The rank is
+  // taken over EVERY enabled lab recipe, which can only overstate the position the actor's own
+  // visible list gives it, so the check never passes a row that could sink.
+  const rankById = new Map(
+    content.recipes
+      .filter((recipe) => recipe.enabled !== false)
+      .sort((left, right) => left.name.localeCompare(right.name))
+      .map((recipe, index) => [recipe.id, index + 1])
+  );
+
+  const sunk = [];
+  let checked = 0;
+  for (const viewCase of VIEW_LAB_CASES) {
+    if (viewCase.baseCaseId) continue;
+    let narrowed = false;
+    for (const step of viewCase.steps ?? []) {
+      if (typeof step !== 'object') continue;
+      if (step.selector?.includes('.crafting-browser-search input') && step.fill !== undefined) {
+        narrowed = true;
+      }
+      const recipeId = /\.crafting-recipe-row\[data-recipe-id="([^"]+)"\]/.exec(
+        step.selector ?? ''
+      )?.[1];
+      if (!recipeId || narrowed) continue;
+      checked += 1;
+      const rank = rankById.get(recipeId);
+      if (!(rank <= CRAFTING_DEFAULT_PAGE_SIZE))
+        sunk.push(`${viewCase.id}: ${recipeId} ranks ${rank ?? 'nowhere'}`);
+      break;
+    }
+  }
+  assert.ok(checked > 50, 'the sweep must reach the unfiltered crafting rows, not pass on none');
+  assert.deepEqual(
+    sunk,
+    [],
+    `these cases click a crafting row that can fall past page one (${CRAFTING_DEFAULT_PAGE_SIZE} rows) — fill ` +
+      'the crafting search with the recipe name first, as the filtered cases do'
+  );
+});
+
 test('every crafting case claims exactly the resolution-mode body it renders', () => {
   // The crafting cases carry a per-MODE `sourceMatches` pattern so that editing
   // `detail/ProgressiveBody.svelte` selects the four progressive frames rather than all 27. That
@@ -3214,8 +4675,8 @@ test('every crafting case claims exactly the resolution-mode body it renders', (
   // draft, and passed clean.
   assert.equal(
     examined.length,
-    139,
-    `expected the 139 crafting-path cases to be examined, saw ${examined.length}`
+    152,
+    `expected the 152 crafting-path cases to be examined, saw ${examined.length}`
   );
   assert.ok(
     examined.filter((id) =>
@@ -3260,7 +4721,7 @@ test('every case declaring an expectView targets the manager', () => {
     );
   }
   // Every manager case must declare one: it is the only guard against capturing the wrong screen.
-  // A SPECIMEN (issue 1782) mounts a fixture in place of the manager root, so it has no route to
+  // A specimen mounts a fixture in place of the manager root, so it has no route to
   // name; its `expectSelector` is that guard instead, and it declares no route it does not render.
   for (const viewCase of VIEW_LAB_CASES) {
     if (viewCase.app !== 'fabricate-crafting-system-manager') continue;
@@ -3297,7 +4758,7 @@ test('the capture viewport clears the max-height Foundry clamps windows to', () 
     );
   }
 
-  // AND EVERY CASE'S OWN GEOMETRY, NOT ONLY EACH APP'S DEFAULT (issue 1392). A case may override
+  // Every case's own geometry is checked, not only each app's default. A case may override
   // `position`, and an override above the clamp does not render taller — it renders CLAMPED, at a
   // height nobody declared, with no signal at all.
   const tooTall = VIEW_LAB_CASES.filter((viewCase) => viewCase.position.height > ceiling)
@@ -3364,23 +4825,30 @@ test('changed files map to the windows they affect', () => {
 
   assert.deepEqual(ids(['lang/en.json']), []);
 
-  // A shared primitive or a global stylesheet can change every screen (issue 1515).
+  // A shared primitive or a global stylesheet can change every screen.
   assert.deepEqual(ids(['styles/fabricate.css']).sort(), [
     'fabricate-app-shell',
-    // Issue 2512: one frame for each partial whose set rules it moved, since a partial stands as
+    // One frame for each partial whose set rules it moved, since a partial stands as
     // the sheet — the salvage group card, the bare set, the set chrome, and the set card's own
     // rules in the recipe-editor sheet.
     'manager-component-edit-salvage',
     'manager-components-normal',
     'manager-gathering-task-editor-normal',
-    // Its Hearth & Herb variant (issue 2151), which a palette's token change is photographed in.
+    // Its Hearth & Herb variant, which a palette's token change is photographed in.
     'manager-gathering-task-editor-normal-hearth-herb',
+    // The side rails below the 1120px rung, where a partial's rail rules change them.
+    'manager-gathering-task-editor-stacked',
+    'manager-gathering-task-editor-straight-narrow',
+    'manager-knowledge-narrow',
     'manager-recipe-edit-ingredients',
     'manager-recipe-edit-ingredients-sets',
-    // Issue 2513: the Overview's routing card, whose rules sit in the recipe-editor sheet.
+    // The Overview's routing card, whose rules sit in the recipe-editor sheet.
     'manager-recipe-edit-overview-routing-check',
+    'manager-recipe-edit-results-narrow',
     'manager-recipe-edit-results-routed-shared',
+    'manager-tool-parity-06-breakage-900x700',
     'manager-world-downtime-collapsed',
+    'manager-world-downtime-narrow-settings',
     'manager-world-downtime-tracking',
   ]);
 
@@ -3394,7 +4862,7 @@ test('the broad SearchablePopover signal captures every deliberate picker state,
   ]).map((viewCase) => viewCase.id);
 
   // Three overrides, not one, because the primitive has three modes and no frame shows another's
-  // chrome (issue 1458).
+  // chrome.
   assert.deepEqual(
     selected.sort((a, b) => a.localeCompare(b)),
     [
@@ -3403,8 +4871,7 @@ test('the broad SearchablePopover signal captures every deliberate picker state,
       'manager-essences-source-picker',
       'manager-gathering-task-availability-menu',
       'manager-recipe-edit-tag-picker',
-      // THE EIGHTH AND NINTH OVERRIDES (issue 1513), and they are two capabilities rather than two
-      // more instances of one.
+      // The eighth and ninth overrides are two capabilities, not two more instances of one.
       'manager-recipe-item-contents-picker',
       'manager-world-parties-actor-picker',
       'manager-world-parties-realm-override-picker',
@@ -3415,7 +4882,7 @@ test('the broad SearchablePopover signal captures every deliberate picker state,
   );
 });
 
-test('the broad SearchablePopoverPanel signal captures every deliberate picker state (issue 1719)', () => {
+test('the broad SearchablePopoverPanel signal captures every deliberate picker state', () => {
   const selected = mapChangedFilesToCases([
     'src/ui/svelte/components/SearchablePopoverPanel.svelte',
   ]).map((viewCase) => viewCase.id);
@@ -3446,15 +4913,15 @@ test('the broad SearchablePopoverPanel signal captures every deliberate picker s
   );
 });
 
-// The forty-three frames a change to the shared positioning seam must publish: every case whose
+// The frames a change to the shared positioning seam must publish: every case whose
 // walk leaves a panel measured, clamped and portaled, across both application roots and the two GM
-// canvas windows (issues 1500, 1503, 1504, 1520). Issue 2157's two leave a typeahead combobox's
-// suggestion list open over the scroller that used to clip it, and issue 1782's three a `Typeahead`'s. Issue 1510's thirteen are the converted manager
-// selects whose panel sits somewhere no other frame puts one: inside a card or a row the walk
+// canvas windows. They include the cases that leave a typeahead combobox's suggestion list open
+// over a scroller, the cases that leave a `Typeahead`'s open, and the converted manager selects
+// whose panel sits somewhere no other frame puts one: inside a card or a row the walk
 // authors, in an editor, in an inspector rail, in a browse toolbar row of siblings, under a trigger
 // wider than its rung's ceiling at a one-column window, addressed by a caption id, or at a panel
-// floor the call site raises above its rung's. Issue 2512's three are a result set's open Assign
-// panel and its open kebab, at the default window and at the declared floor.
+// floor the call site raises above its rung's. A result set's open Assign
+// panel and its open kebab are drawn at the default window and at the declared floor.
 const ANCHORED_POPOVER_FRAMES = [
   'interactables-config-source-open',
   'interactables-manager-region-open',
@@ -3475,6 +4942,8 @@ const ANCHORED_POPOVER_FRAMES = [
   'manager-gathering-task-node-respawn-list',
   'manager-gathering-task-stamina-modifier-list',
   'manager-gathering-tasks-availability-filter-list',
+  'manager-published-select-layer',
+  'manager-published-select-modal-dialog',
   'manager-recipe-edit-choice-group-menu',
   'manager-recipe-edit-ingredients-adder-menu',
   'manager-recipe-edit-ingredients-kind-list',
@@ -3505,6 +4974,9 @@ const ANCHORED_POPOVER_FRAMES = [
   'player-crafting-sources-picker',
   'player-inventory-sort-list',
   'player-journal-sort-list',
+  'published-standalone-action-menu-open',
+  'published-standalone-icon-picker-open',
+  'published-standalone-select-open',
   'world-tool-entry-on-break-repair-suggestions',
   'world-tool-entry-on-break-repair-tag-picker-empty',
 ];
@@ -3516,13 +4988,13 @@ const ANCHORED_PANEL_CLAIM =
   /popover|action-menu-panel|> \.(?:manager-recipe-option-suggestions|fabricate-typeahead-list)/u;
 
 // The one member whose selector claims no panel. Its walk DOES open the shared icon picker, but its
-// `expectSelector` was spent on issue 1117's bounds pair, so it is listed here by name rather than
+// `expectSelector` was spent on its bounds pair, so it is listed here by name rather than
 // silently tolerated by a weaker clause.
 const ANCHORED_POPOVER_FRAMES_WITHOUT_A_PANEL_CLAIM = ['manager-system-edit-lists'];
 
 test('every anchored-popover frame claims an open panel in its own expectSelector', () => {
   // The membership list above is gated against `sourceMatches` routing and NOTHING ELSE: reducing
-  // either issue 1510 case's `expectSelector` to a bare `.fabricate-manager` left all of this
+  // a member's `expectSelector` to a bare `.fabricate-manager` left all of this
   // file's registry tests green. So the sentence the failure message makes about what each id
   // proves is asserted here rather than only asserted about.
   const byId = new Map(VIEW_LAB_CASES.map((viewCase) => [viewCase.id, viewCase]));
@@ -3557,29 +5029,75 @@ for (const seamFile of [
         'pass is visible in each of them and in no other frame in the registry; the clause above ' +
         'asserts each one says so in its own `expectSelector`, bar the one exception it names. ' +
         'A SHORTER list means a case dropped the seam from its `sourceMatches` ' +
-        'and now shows a panel nothing routes to; a LONGER one means the seam was added to a ' +
+        'and shows a panel nothing routes to; a LONGER one means the seam was added to a ' +
         'frame that draws its trigger closed, which publishes evidence that cannot move.'
     );
   });
 }
 
 test('the player top bar routes to the frame that opens its picker, not only to the one that draws it', () => {
-  // Before issue 1475 the bar sat under `src/ui/svelte/components/`, a broad signal, so it
-  // published the representative pair and nothing else — and in both of those frames the picker is
-  // CLOSED.
+  // The bar lives under `src/ui/svelte/apps/`, not the broad-signal `components/` directory, so it
+  // selects the frame that opens its picker.
   const selected = mapChangedFilesToCases(['src/ui/svelte/apps/ActorSelectTopBar.svelte']).map(
     (viewCase) => viewCase.id
   );
 
   assert.deepEqual(
     selected.sort((a, b) => a.localeCompare(b)),
-    ['fabricate-app-shell', 'player-actor-picker']
+    [
+      'fabricate-app-shell',
+      'player-actor-picker',
+      // The station chip it draws, in the frames that open a recipe and a Journal run.
+      'player-gathering-station-tool-absent',
+      'player-gathering-station-tool-available',
+      'player-gathering-station-tool-unnamed',
+      'player-journal-gathering-station-tool',
+    ]
   );
 });
 
-// The NEW `.js` modules this change adds under the checks tree, and the frames a change confined to
-// each of them must still select (issue 1095, C2). STATED AS A POSITIVE PIN, not as a
-// `FALLBACK_CASE_ID` probe.
+test('no expectSelector hangs a :has() off a void element, which has no descendants to match', () => {
+  const VOID_HAS =
+    /(?:^|[\s>+~(,])(?:input|img|br|hr)(?:\[[^\]]*\]|[.#:][\w-]+(?:\([^()]*\))?)*:has\(/u;
+  assert.ok(VOID_HAS.test('.a input[type="radio"]:checked:has(.b)'), 'the probe sees a bad one');
+  assert.ok(!VOID_HAS.test('.a:has(input[type="radio"]:checked)'), 'and passes a good one');
+  const bad = VIEW_LAB_CASES.filter((viewCase) => VOID_HAS.test(viewCase.expectSelector ?? ''));
+  assert.deepEqual(
+    bad.map((viewCase) => viewCase.id),
+    []
+  );
+});
+
+test('a change to a canvas-station source selects the station frames that read it', () => {
+  const GATHERING = [
+    'player-gathering-station-tool-absent',
+    'player-gathering-station-tool-available',
+    'player-gathering-station-tool-unnamed',
+  ];
+  const JOURNAL = 'player-journal-gathering-station-tool';
+  const NEEDS_TOOLS = 'player-journal-gathering-needs-tools';
+  const expected = {
+    'src/systems/stationPresence.js': [...GATHERING, JOURNAL],
+    'src/ui/presenters/RunJournalBuilder.js': [JOURNAL, NEEDS_TOOLS],
+    'src/bootstrap/journalFacade.js': [JOURNAL],
+    'tests/view-lab/labCanvasStation.js': [...GATHERING, JOURNAL],
+  };
+  for (const [file, ids] of Object.entries(expected)) {
+    const selected = new Set(mapChangedFilesToCases([file]).map((viewCase) => viewCase.id));
+    for (const id of ids) assert.ok(selected.has(id), `${file} selects ${id}`);
+  }
+  const stationOnly = mapChangedFilesToCases(['tests/view-lab/labCanvasStation.js']).map(
+    (viewCase) => viewCase.id
+  );
+  assert.deepEqual(
+    stationOnly.sort((a, b) => a.localeCompare(b)),
+    [...GATHERING, JOURNAL],
+    'the station module selects the four station frames and no others'
+  );
+});
+
+// The `.js` modules under the checks tree, and the frames a change confined to each of them must
+// select. Stated as a positive pin, not as a `FALLBACK_CASE_ID` probe.
 const NEW_CHECKS_MODULES = [
   [
     'src/ui/svelte/apps/manager/checks/modifierPolicyAttrs.js',
@@ -3589,13 +5107,13 @@ const NEW_CHECKS_MODULES = [
     'src/ui/svelte/apps/manager/checks/checksReadiness.js',
     ['manager-checks-crafting-modifiers', 'manager-checks-validation'],
   ],
-  // The Checks rail GROUP model (issue 1096). It determines the entire rail and the four route ids,
+  // The Checks rail group model. It determines the entire rail and the four route ids,
   // so a change confined to it must select the frames that show them.
   [
     'src/ui/svelte/apps/manager/checks/checksNav.js',
     ['manager-checks-rail-group', 'manager-checks-rail-dirty'],
   ],
-  // The outcome simulator and the odds enumerator (issue 1097).
+  // The outcome simulator and the odds enumerator.
   [
     'src/ui/svelte/apps/manager/checks/checkPreview.js',
     ['manager-checks-crafting-simulator-rolled'],
@@ -3632,9 +5150,8 @@ test('a change confined to a new checks module selects the frames it determines'
   }
 });
 
-// The time-of-day bar's modules (issue 2431): each selects the bar's frame, and the range bar's
-// pure geometry and its words (issue 2435) also select the two check-strip frames, since a util is
-// not a broad signal.
+// The time-of-day bar's modules: each selects the bar's frame, and the range bar's pure geometry
+// and its words also select the two check-strip frames, since a util is not a broad signal.
 const TIME_OF_DAY_BAR_MODULES = [
   [
     'src/ui/svelte/util/rangeBarGeometry.js',
@@ -3813,7 +5330,6 @@ function smokeEmittedLabels() {
 }
 
 test('every declared smoke label is one the harness can actually emit', () => {
-  // THE GAP THIS CLOSES, AND WHY IT MATTERS (issue 1520).
   const emitted = smokeEmittedLabels();
 
   // NON-VACUITY FIRST, because every clause below quantifies over this set: an extraction that
@@ -3823,7 +5339,7 @@ test('every declared smoke label is one the harness can actually emit', () => {
     `only ${emitted.size} capture labels were extracted from the smoke harness; the extraction is ` +
       'probably broken, which would make every assertion below vacuous'
   );
-  // And a NEGATIVE control, named rather than generic: the exact string the wrong revision used.
+  // And a NEGATIVE control, named rather than generic: the exact wrong string.
   assert.ok(
     !emitted.has('interactable-config'),
     '"interactable-config" is a step id, not a capture label. If it is being extracted as one, ' +
@@ -3849,7 +5365,7 @@ test('every declared smoke label is one the harness can actually emit', () => {
   );
 });
 
-// What a change to the lab's OWN inputs costs (issue 1000).
+// What a change to the lab's own inputs costs.
 
 const REGISTRY_PATH = 'scripts/lib/viewLabCases.js';
 const LAB_ACTORS_PATH = 'tests/view-lab/world/labActors.js';
@@ -4091,10 +5607,8 @@ test('every lab input the registry cannot attribute selects surface coverage', (
   // The genuinely global inputs, plus a file nobody has ever heard of: the fail-safe is the
   // DEFAULT, so an input added under `tests/view-lab/` tomorrow is covered before anyone maps it.
   for (const file of [
-    'tests/view-lab/world/labContent.js',
     'tests/view-lab/world/labFlags.js',
     'tests/view-lab/world/labActors.js',
-    'tests/view-lab/world/labWorld.js',
     'tests/view-lab/foundry/installFoundryShim.js',
     'tests/view-lab/mount.js',
     'tests/view-lab/index.html',
@@ -4106,6 +5620,8 @@ test('every lab input the registry cannot attribute selects surface coverage', (
     'tests/view-lab/world/labNobodyHasAttributedThisYet.js',
     'scripts/lib/foundryChromeSpec.js',
     'scripts/view-lab-screenshots.mjs',
+    'scripts/lib/viewLabSteps.js',
+    'scripts/lib/viewLabClaims.js',
     'scripts/lib/viewLabRenderPool.js',
     'scripts/lib/viewLabShards.js',
     'scripts/lib/viewLabComputedCensus.js',
@@ -4120,9 +5636,9 @@ test('every lab input the registry cannot attribute selects surface coverage', (
   }
 
   // The regression the whole rule exists to prevent, asserted as itself.
-  assert.notDeepEqual(mapChangedFilesToCases(['tests/view-lab/world/labContent.js']), []);
+  assert.notDeepEqual(mapChangedFilesToCases(['tests/view-lab/world/labFlags.js']), []);
   // …and the other direction, which is the point of coverage: it is a real narrowing, not the
-  // corpus wearing a new name.
+  // corpus under another name.
   assert.ok(coverage < publishableCases().length / 3, 'coverage must be a fraction of the corpus');
 });
 
@@ -4197,16 +5713,22 @@ test('surface coverage holds exactly one publishable case per surface, and misse
   }
 });
 
-test('the surface key falls back to the case id when a case declares neither route nor tab', () => {
-  // Unreachable from the registry today — every manager case declares `expectView` and every player
-  // case a `query.tab`, both separately gated above — so the fallback is asserted against synthetic
-  // cases rather than left to a future one to discover.
+test('the surface key falls back to the base case, then the case id, when a case declares neither route nor tab', () => {
+  // A specimen declares no `expectView` or `query.tab`, so its palette variants key on their
+  // `baseCaseId` and share its surface; a case with neither keys on its own id, asserted against
+  // synthetic cases rather than left to a future one to discover.
   const app = VIEW_LAB_CASES[0].app;
   const first = labSurfaceKey({ app, id: 'lab-surface-probe-one' });
   const second = labSurfaceKey({ app, id: 'lab-surface-probe-two' });
+  const variant = labSurfaceKey({
+    app,
+    id: 'lab-surface-probe-one-x',
+    baseCaseId: 'lab-surface-probe-one',
+  });
 
   assert.notEqual(first, second, 'two unclassifiable cases must not share one surface');
   assert.match(first, /lab-surface-probe-one/, 'the fallback keys on the case id');
+  assert.equal(variant, first, 'a palette variant keys on its base case');
   // And it does not silently key on `undefined`, which is the shape the collapse would take.
   assert.doesNotMatch(first, /undefined/);
 });
@@ -4256,7 +5778,7 @@ test('a surface is represented by a frame that shows it, not by a variant of it'
       );
     }
 
-    // The third criterion, and the one that actually decides most surfaces: among the cases that
+    // The third ranking rule, and the one that actually decides most surfaces: among the cases that
     // TIE on the two above, the representative is the least-driven.
     const tied = group.filter(
       (viewCase) =>
@@ -4275,9 +5797,9 @@ test('a surface is represented by a frame that shows it, not by a variant of it'
 });
 
 test('an unattributable lab input does not swallow the frames its co-changed render files select', () => {
-  // The union `mapChangedFilesToCases` performs is load-bearing now in a way it was not when the
-  // lab-input answer was the whole corpus: coverage does NOT contain the detailed states a render
-  // file selects, so a PR touching the mount page and a component must get BOTH.
+  // The union `mapChangedFilesToCases` performs is load-bearing: coverage does NOT contain the
+  // detailed states a render file selects, so a PR touching the mount page and a component must
+  // get BOTH.
   const renderFile = 'src/ui/svelte/apps/manager/recipe/RecipeToolsTab.svelte';
   const detailed = selectedIds([renderFile]);
   const together = selectedIds(['tests/view-lab/mount.js', renderFile]);
@@ -4295,8 +5817,7 @@ test('an unattributable lab input does not swallow the frames its co-changed ren
 });
 
 test('widening unions with what was already attributed, at every level it can happen', () => {
-  // The defect this pins shipped in the first revision of surface coverage and was caught in
-  // review.
+  // Widening must union with what was already attributed at every level.
   const INSIDE_A_CASE_LITERAL = 'manager-recipe-edit-tools';
   assert.ok(
     !LAB_SURFACE_CASE_IDS.includes(INSIDE_A_CASE_LITERAL),
@@ -4318,8 +5839,8 @@ test('widening unions with what was already attributed, at every level it can ha
 
   // Two lab inputs in one change: one attributable, one not. (`selectAllLabInputCases`.)
   for (const order of [
-    [file.path, 'tests/view-lab/world/labContent.js'],
-    ['tests/view-lab/world/labContent.js', file.path],
+    [file.path, 'tests/view-lab/world/labFlags.js'],
+    ['tests/view-lab/world/labFlags.js', file.path],
   ]) {
     assert.deepEqual(
       selectedIds(order, file.patches([inside])),
@@ -4375,7 +5896,7 @@ test('a region-attributed input widens by union too, and so does a straddling hu
 });
 
 test('the two Access roster frames are pinned to the crowded roster the shim seeds', () => {
-  // A MIRROR GUARD ACROSS FOUR FILES THAT KNOW NOTHING ABOUT EACH OTHER (issue 1515): the two case
+  // A mirror guard across four files that know nothing about each other: the two case
   // literals here, `mount.js`'s query layer, `installFoundryShim.js`'s roster table and
   // `GrantAccessInspector.svelte`'s own page size.
   const shimSource = readFileSync(
@@ -4453,11 +5974,9 @@ test('the two Access roster frames are pinned to the crowded roster the shim see
   assert.equal(noMatch.steps.at(-1).selector, '[data-access-roster-search="players"]');
 });
 
-// The registry totals used to be hand-copied into four documents, and they drifted three separate
-// times: `AGENTS.md` once claimed 155 cases, `CONTRIBUTING.md` 181 and `scripts/README.md` 219.
-// A generated README region replaced them, but it changed with every case added or removed, so
-// every open PR conflicted with every other. No document states the counts now; the registry is
-// their only record, and this test keeps any of them from coming back.
+// Registry totals are not hand-copied into documents, because hand-copied counts drift and a
+// generated region changes with every case and conflicts every open PR. The registry is the only
+// record, and this test keeps any count from being stated.
 
 /** The documents that have carried a registry count. */
 const TOTALS_CARRIERS = Object.freeze([
@@ -4467,7 +5986,7 @@ const TOTALS_CARRIERS = Object.freeze([
   '.agents/skills/fabricate-orchestrator/SKILL.md',
 ]);
 
-/** Every sentence shape that has stated a registry count, including the retired generated region. */
+/** Every sentence shape that has stated a registry count, including a generated region. */
 const RETIRED_COUNT_PATTERNS = Object.freeze([
   /the registry holds (\d+) cases: (\d+) `exact`, (\d+) `window`, (\d+) `beyond`/,
   /which is (\d+) of the (\d+) publishable cases/,
@@ -4495,13 +6014,40 @@ test('no carrier quotes a registry count', () => {
 test('a lab-input-only change selects frames while leaving the evidence gate unarmed', () => {
   // The two answers are deliberately different, and the asymmetry looks like a bug in isolation —
   // which is why it is pinned.
-  const fixtureOnly = ['tests/view-lab/world/labContent.js'];
+  const fixtureOnly = ['tests/view-lab/world/labFlags.js'];
 
   assert.equal(hasUiChanges(fixtureOnly), false, 'a fixture-only change must not arm the gate');
   assert.deepEqual(
     selectedIds(fixtureOnly),
     coverageIds(),
     'and it must still select the frames the capture job verifies'
+  );
+});
+
+test('a fixture content edit selects coverage and every case built on a world-shaping flag', () => {
+  // A flag builds a world that LACKS something the default fixture holds, so an edit
+  // that fills the gap breaks a case no surface frame would catch.
+  const flagged = publishableCases()
+    .filter((viewCase) => WORLD_SHAPING_LAB_FLAGS.some((flag) => viewCase.query?.[flag]))
+    .map((viewCase) => viewCase.id);
+  for (const flag of WORLD_SHAPING_LAB_FLAGS) {
+    assert.ok(
+      publishableCases().some((viewCase) => viewCase.query?.[flag]),
+      `no publishable case sets ${flag}, so it is a flag nothing photographs`
+    );
+  }
+  const expected = caseIds.filter((id) => [...LAB_SURFACE_CASE_IDS, ...flagged].includes(id));
+  for (const file of ['tests/view-lab/world/labContent.js', 'tests/view-lab/world/labWorld.js']) {
+    assert.deepEqual(
+      mapChangedFilesToCases([file]).map((viewCase) => viewCase.id),
+      expected,
+      file
+    );
+    assert.equal(hasUiChanges([file]), false, `${file} must not arm the gate`);
+  }
+  assert.ok(
+    flagged.some((id) => !LAB_SURFACE_CASE_IDS.includes(id)),
+    'at least one flagged case sits outside coverage, or this widening adds nothing'
   );
 });
 
@@ -4623,7 +6169,8 @@ test("a patch inside any case file attributes to that file's own case, and nothi
     for (const id of [inline[0], inline[Math.floor(inline.length / 2)], inline.at(-1)]) {
       assert.deepEqual(
         selectedIds([path], file.patches([caseIdLine(id)])),
-        [id],
+        // The literal's own case, and the palette variants it declares.
+        cases.filter((entry) => [entry.id, entry.baseCaseId].includes(id)).map((entry) => entry.id),
         `a one-line patch at "${id}" in ${path} must select that case alone`
       );
       attributed.add(id);
@@ -4656,7 +6203,7 @@ test('every case literal parses as its own attributable region', () => {
     assert.deepEqual(
       inline.filter((id) => {
         const selected = selectedIds([path], file.patches([caseIdLine(id)]));
-        // The literal's own case, and the palette variants it declares (issue 2151).
+        // The literal's own case, and the palette variants it declares.
         const expected = cases.filter((entry) => [entry.id, entry.baseCaseId].includes(id));
         return selected.join(',') !== expected.map((entry) => entry.id).join(',');
       }),
@@ -4668,8 +6215,8 @@ test('every case literal parses as its own attributable region', () => {
 });
 
 // Registry order is guarded by one golden per case file rather than one for the whole registry, so
-// a PR adding a case to one surface changes one small file. Three assertions carry what the single
-// 505-line golden used to: cross-file order, within-file order, and no golden left behind.
+// a PR adding a case to one surface changes one small file. Three assertions carry the order
+// guarantee: cross-file order, within-file order, and no golden left behind.
 
 const CASE_ID_GOLDENS = 'tests/fixtures/view-lab/case-ids';
 const CASE_FILE_ORDER_GOLDEN = 'tests/fixtures/view-lab/caseFileOrder.golden.txt';
@@ -4720,13 +6267,13 @@ test('no case-id golden is orphaned by a renamed case file', () => {
 });
 
 test('the sharded goldens compose into the whole registry order', () => {
-  // The migration proof (issue #1937): concatenated in case-file order these reproduce the
-  // 505-line golden they replaced, so nothing outside the case files reaches the flat registry.
+  // Concatenated in case-file order, the shard goldens list the registry's case ids, so nothing
+  // outside the case files reaches the flat registry.
   assert.deepEqual(
     [...caseIds],
     goldenLines(CASE_FILE_ORDER_GOLDEN).flatMap((path) => goldenLines(caseIdGolden(path))),
-    'the flat registry is no longer the case files concatenated in manifest order, so the ' +
-      'per-file goldens no longer guard what one whole-registry golden used to'
+    'the flat registry is not the case files concatenated in manifest order, so the per-file ' +
+      'goldens do not guard the whole registry'
   );
 });
 
@@ -4796,7 +6343,7 @@ test('a registry change confined to case literals selects only those cases', () 
     assert.deepEqual(selectedForCase(id, [idLine + 1]), [id]);
   }
 
-  // Two cases of one file, two hunks: the honest answer is two frames, where it used to be 157.
+  // Two cases of one file, two hunks: the honest answer is two frames, not the whole corpus.
   const siblings = caseFileSources.get(caseFile(inline[3]).path);
   const [first, second] = inline.filter((id) => siblings.includes(`    id: '${id}',`)).slice(0, 2);
   const file = caseFile(first);
@@ -4818,8 +6365,7 @@ test('a registry change OUTSIDE a case literal selects surface coverage', () => 
   // A shared factory, a pattern constant, a generator spread, and the mapping function itself.
   for (const [path, line] of [
     ['scripts/lib/view-lab-cases/caseFactories.js', 'export function managerCase(entry) {'],
-    // Was ` 'RadioCardGroup',`, one element of the hand-written `MANAGER_PRIMITIVES` array (issue
-    // 1378).
+    // The declaration of the hand-written `MANAGER_PRIMITIVES` array.
     [
       'scripts/lib/view-lab-cases/broadSignals.js',
       "export const MANAGER_PRIMITIVES = managerPrimitiveNamesByEvidence('broad');",
@@ -4847,9 +6393,9 @@ test('a comment-only registry change selects one frame — not 157, and not none
   ]);
 });
 
-test('a lab input no longer swallows the render files it ships with', () => {
-  // The old blanket branch answered for the whole changed set and returned before the render files
-  // were consulted.
+test('a lab input does not swallow the render files it ships with', () => {
+  // A blanket branch that answered for the whole changed set before the render files were
+  // consulted would drop their frames.
   const selected = selectedIds([
     'tests/view-lab/world/labRunStates.js',
     'src/ui/svelte/apps/manager/SystemEditView.svelte',
@@ -4864,8 +6410,8 @@ test('a lab input no longer swallows the render files it ships with', () => {
     selected.includes('fabricate-journal'),
     'the union dropped the run-state selection it started from'
   );
-  // A union of two subsets, not a capitulation to everything — which is what "keeps both" would
-  // trivially be satisfied by, and was, for as long as any lab input meant all 157 frames.
+  // A union of two subsets, not a capitulation to everything, which would trivially satisfy
+  // "keeps both".
   assert.ok(
     selected.length < publishableCases().length,
     'the union widened back to the whole corpus'
@@ -4889,9 +6435,8 @@ test('the capture workflow hands the selector the patches it can narrow on', () 
   );
 });
 
-// Content-anchored attribution (issue 1049). The first narrowing seeded a cursor from the header
-// and compared each line against `sourceLines[cursor - 1]`, so that PR silently paid the
-// twenty-minute whole-corpus capture.
+// Content-anchored attribution: hunk lines are matched by their content, not by a cursor seeded
+// from the header's line numbers, so a patch whose headers moved still attributes its cases.
 
 /**
  * The same patch with every hunk header's line numbers moved and its BODY untouched — what a
@@ -5040,8 +6585,8 @@ function recurringWindows(source, owner, size) {
 }
 
 test('a patch whose hunk headers do not land still selects exactly what its content names', () => {
-  // The regression this replaces: the same patch with its headers moved down three lines selected
-  // all 181 frames.
+  // A patch whose headers moved down three lines still selects only the frames its content names,
+  // not the whole corpus.
   const inline = caseIds.filter((id) => isInlineCase(id));
   for (const id of [inline[0], inline[Math.floor(inline.length / 2)], inline.at(-1)]) {
     const file = caseFile(id);
@@ -5062,8 +6607,8 @@ test('a patch whose hunk headers do not land still selects exactly what its cont
 });
 
 test('ADDING a case still narrows to that case when the hunk header numbers are wrong', () => {
-  // The frame a PR that adds a case most needs is that case's own. Before content anchoring, a base
-  // that had moved this file cost exactly that: 181 frames instead of the one that is new.
+  // The frame a PR that adds a case most needs is that case's own, even when the base moved the
+  // file.
   const id = 'coverage-experimental-off-player';
   const file = caseFile(id);
   const patch = patchAdding(file.source, caseLiteralLines(id));
@@ -5100,9 +6645,9 @@ test('a hunk whose content recurs in two different cases selects THOSE cases, no
       'what an ambiguous hunk selects'
   );
 
-  // The middle line of the window, patched with its OWN correct line numbers: the patch is aligned,
+  // The middle line of the window, patched with its own correct line numbers: the patch is aligned,
   // it verifies, and it is still ambiguous — the identical window elsewhere would attribute it to a
-  // different case (issue 1127).
+  // different case.
   for (const window of crossCase.slice(0, 3)) {
     const line = window.starts[0] + 3;
     const expected = [...new Set(window.ids)];
@@ -5117,13 +6662,12 @@ test('a hunk whose content recurs in two different cases selects THOSE cases, no
     assert.ok(
       selected.length < everything,
       'the union must be a narrowing; selecting the whole corpus for an ambiguous hunk is the ' +
-        'regression issue 1127 removed'
+        'regression to avoid'
     );
   }
 });
 
-test('the SAME edit applied to sibling cases selects exactly those siblings (issue 1125 shape)', () => {
-  // The shape that made this worth fixing (issue 1125).
+test('the SAME edit applied to sibling cases selects exactly those siblings', () => {
   const window = VIEW_LAB_CASE_FILES.flatMap(({ path }) =>
     recurringWindows(caseFileSources.get(path), caseIdByLineIn(path), 7).map((entry) => ({
       ...entry,
@@ -5135,7 +6679,7 @@ test('the SAME edit applied to sibling cases selects exactly those siblings (iss
   assert.ok(
     window,
     'no seven-line window recurs across three or more case literals of one file, so this registry ' +
-      'can no longer produce the multi-sibling edit issue 1125 hit'
+      'cannot produce the multi-sibling edit'
   );
 
   const siblings = [...new Set(window.ids)];
@@ -5149,7 +6693,6 @@ test('the SAME edit applied to sibling cases selects exactly those siblings (iss
 });
 
 test('no recurring window mixes inside-a-region with outside-every-region, so no real diff needs that path', () => {
-  // The measurement, kept for what it still measures, with its original justification retired.
   for (const [where, source, owner] of [
     ...VIEW_LAB_CASE_FILES.map(({ path }) => [
       path,
@@ -5208,10 +6751,14 @@ function windowOccurrences(source, line) {
   return (windowIndex(source, 7).get(source.slice(from - 1, from + 6).join('\n')) ?? []).length;
 }
 
-/** Cases whose id line and last content line both anchor uniquely, so a fixture at either is exact. */
+/**
+ * Cases whose id line and last content line both anchor uniquely, so a fixture at either is exact;
+ * a case with theme variants is left out, because an edit to its literal selects each variant too.
+ */
 function uniquelyAnchoredCases(howMany) {
+  const varied = new Set(VIEW_LAB_CASES.map(({ baseCaseId }) => baseCaseId).filter(Boolean));
   const qualifying = caseIds
-    .filter((id) => id !== FALLBACK_CASE_ID && isInlineCase(id))
+    .filter((id) => id !== FALLBACK_CASE_ID && isInlineCase(id) && !varied.has(id))
     .map((id) => {
       const lines = caseLiteralLines(id);
       // `.at(-1)` is the `  }),` that closes the literal, so `.at(-2)` is its last content line —
@@ -5238,9 +6785,9 @@ function uniquelyAnchoredCases(howMany) {
   return Array.from({ length: howMany }, (_, index) => qualifying[index * stride]);
 }
 
-// The REMOVAL path (issue 1049 review). Every fixture above this point is addition-only, and
-// `patchAdding` cannot emit a `-` line — so the shape GitHub's `pulls/{n}/files` `patch` field has
-// for every EDITED line was pinned by nothing.
+// The removal path. Every fixture above this point is addition-only, and `patchAdding` cannot
+// emit a `-` line, so the cases below pin the shape GitHub's `pulls/{n}/files` `patch` field has
+// for every edited line.
 
 test('a one-line EDIT inside a case literal selects the same case its addition does', () => {
   // The commonest diff shape there is, and the one no fixture had: one `-` for the old text, one
@@ -5297,7 +6844,7 @@ test('a deletion-only hunk inside a case literal selects that case, not the fall
   }
 });
 
-// `labActors.js`, attributed by fixture table (issue 1049).
+// `labActors.js`, attributed by fixture table.
 
 const playerCaseIds = () =>
   publishableCases()
@@ -5307,10 +6854,7 @@ const playerCaseIds = () =>
 /** The three canvas windows' cases, derived rather than listed. */
 const canvasCaseIds = () =>
   publishableCases()
-    .filter(
-      (viewCase) =>
-        viewCase.app !== 'fabricate-app' && viewCase.app !== 'fabricate-crafting-system-manager'
-    )
+    .filter((viewCase) => CANVAS_APPS.includes(viewCase.app))
     .map((viewCase) => viewCase.id);
 
 const knowledgeSurfaceCaseIds = () =>
@@ -5449,7 +6993,7 @@ test('every knowledge or books-scrolls case is inside the sourceMatches-derived 
   );
 });
 
-// An oracle for `ACTOR_KNOWLEDGE_RENDER_FILES` itself (issue 1052).
+// An oracle for `ACTOR_KNOWLEDGE_RENDER_FILES` itself.
 
 /**
  * @param {string[]} list Render-file paths, tested against each case's own `sourceMatches`.
@@ -5646,7 +7190,7 @@ test('the four labActors fixture tables the selector keys on still exist under t
   );
 });
 
-// `parseLabActorTableRegions`, driven directly (issue 1049 review).
+// `parseLabActorTableRegions`, driven directly.
 
 /**
  * One top-level fixture table, authored the way Prettier authors them.
@@ -5733,7 +7277,7 @@ test('parseLabActorTableRegions refuses tables whose spans overlap', () => {
   );
 });
 
-// `mount.js`, attributed by MARKED region (issue 1198).
+// `mount.js`, attributed by marked region.
 
 const labMountLineOf = (text) => lineOf(labMountSource, text, LAB_MOUNT_PATH);
 
@@ -5748,17 +7292,17 @@ const MOUNT_REGION_ANCHORS = [
     'lab-player-provider',
     "      tab('board', 'Board', 'Downtime board and pending decisions', 'fas fa-chart-simple'),",
   ],
-  ['mount-player-app', '    extensionSurfaces: deriveExtensionSurfaces(playerExtensions, {'],
+  ['mount-player-app', '    extensionSurfaces: deriveExtensionSurfaces(playerExtensions),'],
   ['player-settle-stores', '      if (pending.length === 0) break;'],
 ];
 
-/** The same, for the two regions only the three CANVAS windows can render (issue 1520). */
+/** The same, for the two regions only the three CANVAS windows can render. */
 const CANVAS_MOUNT_REGION_ANCHORS = [
   ['canvas-mount-params', "    interactable: params.get('interactable') ?? null,"],
   ['mount-canvas-app', "    exportName: 'InteractableBrowserApp',"],
 ];
 
-/** The same, for the region only a specimen frame reads (issue 2424). */
+/** The same, for the region only a specimen frame reads. */
 const SPECIMEN_MOUNT_REGION_ANCHORS = [
   [
     'lab-specimens',
@@ -5767,11 +7311,27 @@ const SPECIMEN_MOUNT_REGION_ANCHORS = [
 ];
 
 /** Every marked region in the mount page, whatever its readership. */
+const STATION_MOUNT_REGION_ANCHORS = [
+  ['player-canvas-station', "    canvasStation: params.get('canvasStation'),"],
+];
 const ALL_MOUNT_REGION_ANCHORS = [
   ...MOUNT_REGION_ANCHORS,
+  ...STATION_MOUNT_REGION_ANCHORS,
   ...CANVAS_MOUNT_REGION_ANCHORS,
   ...SPECIMEN_MOUNT_REGION_ANCHORS,
 ];
+
+test('a mount.js patch confined to the canvas station param selects the station frames alone', () => {
+  const patches = labMountPatches([
+    labMountLineOf("    canvasStation: params.get('canvasStation'),"),
+  ]);
+  assert.deepEqual(
+    selectedIds([LAB_MOUNT_PATH], patches).sort((a, b) => a.localeCompare(b)),
+    VIEW_LAB_CASES.filter((viewCase) => viewCase.query?.canvasStation)
+      .map((viewCase) => viewCase.id)
+      .sort((a, b) => a.localeCompare(b))
+  );
+});
 
 test('a mount.js patch confined to a player region selects every player frame and only those', () => {
   const players = playerCaseIds();
@@ -5841,9 +7401,9 @@ test('a mount.js change outside its player regions selects surface coverage', ()
 });
 
 test('a mount.js patch confined to a canvas region selects every canvas frame and only those', () => {
-  // The canvas half of the claim above, and it is the one that is newly load-bearing: the mount
-  // page now draws FIVE windows, so a region marked here but attributed to the wrong predicate
-  // would publish player or manager frames as evidence of a canvas change.
+  // The canvas half of the claim above: the mount page draws five windows, so a region marked
+  // here but attributed to the wrong predicate would publish player or manager frames as
+  // evidence of a canvas change.
   const canvas = canvasCaseIds();
   assert.ok(canvas.length > 0, 'the registry must hold canvas cases for this to measure anything');
   for (const [region, text] of CANVAS_MOUNT_REGION_ANCHORS) {
@@ -5889,6 +7449,23 @@ test('a mount.js patch confined to the specimen region selects every specimen fr
   }
 });
 
+// The anchored-popover seam's share of the open ones is pinned with `ANCHORED_POPOVER_FRAMES`.
+test('the standalone layer’s host selects the frames that draw on that layer', () => {
+  const selected = selectedIds(['src/ui/svelte/util/overlayHost.js'], {});
+  for (const id of [
+    'published-standalone',
+    'published-standalone-light',
+    'published-standalone-in-window',
+    'manager-published-select-layer',
+    'published-standalone-select-open',
+    'published-standalone-icon-picker-open',
+    'published-standalone-action-menu-open',
+    'published-standalone-modal-open',
+  ]) {
+    assert.ok(selected.includes(id), `a change to overlayHost.js does not select ${id}`);
+  }
+});
+
 test('every published component seam module, and the host, selects the specimens it mounts', () => {
   const modules = readdirSync(resolve(ROOT, 'src/ui'))
     .filter((name) => /^publishedComponent.*\.js$/.test(name))
@@ -5913,13 +7490,35 @@ test('every published component seam module, and the host, selects the specimens
       'manager-published-select-specimen',
       'manager-published-select-layer',
       'manager-published-stage-bars-specimen',
+      'manager-published-field-specimen',
+      'manager-published-well-specimen',
+      'manager-published-callout-specimen',
+      'manager-published-icon-buttons-specimen',
+      'manager-published-tabs-specimen',
+      'manager-published-option-cards-specimen',
+      'manager-published-segmented-specimen',
+      'manager-published-pagination-specimen',
+      'manager-published-pagination-size-specimen',
+      'manager-published-icon-picker-specimen',
+      'manager-published-icon-picker-choice',
+      'manager-published-action-menu-specimen',
+      'manager-published-action-menu-choice',
+      'manager-published-modal-specimen',
+      'manager-published-modal-close',
+      'published-standalone',
+      'published-standalone-light',
+      'published-standalone-select-open',
+      'published-standalone-icon-picker-open',
+      'published-standalone-action-menu-open',
+      'published-standalone-modal-open',
+      'published-standalone-in-window',
     ]) {
       assert.ok(selected.includes(id), `a change to ${file} does not select ${id}`);
     }
   }
 });
 
-/** The published components a specimen other than the leaves one draws: the tier track's own, the controls fixture's switch, the values fixture's stepper, the search fixture's field, the select fixture's selects, and the stage bars fixture's groups. */
+/** The published components a specimen other than the leaves one draws, each in a fixture of its own. */
 const SPECIMENED_ELSEWHERE = new Set([
   'TierTrack',
   'StatusToggle',
@@ -5927,9 +7526,26 @@ const SPECIMENED_ELSEWHERE = new Set([
   'SearchField',
   'Select',
   'StageBars',
+  'Field',
+  'Well',
+  'Callout',
+  'IconButton',
+  'EditorTabs',
+  'RadioCardGroup',
+  'SegmentedControl',
+  'Pagination',
+  'IconPicker',
+  'ActionMenu',
+  'Modal',
+  'ToggleCard',
+  'SelectionCheckbox',
+  'Disclosure',
+  'Typeahead',
+  'Popover',
+  'TintSwatches',
 ]);
 
-test('the leaves specimen mounts every published component but TierTrack, StatusToggle, Stepper, SearchField, Select and StageBars and checks the containment of each mount, nested ones included', () => {
+test('the leaves specimen mounts every published component but TierTrack, StatusToggle, Stepper, SearchField, Select, StageBars, Field, Well, Callout, IconButton, EditorTabs, RadioCardGroup, SegmentedControl, Pagination, IconPicker, ActionMenu, Modal, ToggleCard, SelectionCheckbox, Disclosure, Typeahead, Popover and TintSwatches and checks the containment of each mount, nested ones included', () => {
   const { instance } = componentAstOf('tests/view-lab/fixtures/PublishedLeaves.svelte');
   const mounts = instance.content.body
     .flatMap((node) => node.declarations ?? [])
@@ -6010,6 +7626,7 @@ test('the leaves specimen mounts every published component but TierTrack, Status
   const { expectContained } = getCaseById('manager-published-leaves-specimen');
   const [{ container: ground }] = expectContained;
   const wrappedChip = `${ground} > section > div > .manager-chip:not(.is-list)`;
+  const truncatedChip = `${ground} > section > div > .manager-chip.is-truncated`;
   assert.deepEqual(
     expectContained.flatMap(({ target }) => /:nth-child\((\d+)\)/.exec(target)?.[1] ?? []),
     Array.from({ length: mounted.length }, (_, index) => String(index + 1)),
@@ -6025,9 +7642,10 @@ test('the leaves specimen mounts every published component but TierTrack, Status
         target: `${hostRoot(pair)} [data-nested="${pair[1]}"] > *`,
       })),
       { container: wrappedChip, target: `${wrappedChip} > span` },
+      { container: `${ground} > section:nth-child(${mounted.length})`, target: truncatedChip },
       { container: '.window-content', target: ground },
     ],
-    'then each nested root inside its host root, the wrapped label inside its chip, and the ground inside the window'
+    'then each nested root inside its host root, the wrapped label inside its chip, the truncated chip inside its own cell, and the ground inside the window'
   );
   assert.deepEqual(
     expectContained
@@ -6405,6 +8023,42 @@ test('the select specimen cases act on what the select fixture mounts through th
   );
 });
 
+test('the select fill specimen case acts on the keys and hooks the select fill fixture mounts', () => {
+  const { instance, fragment } = componentAstOf(
+    'tests/view-lab/fixtures/PublishedSelectFill.svelte'
+  );
+  const nodes = [...walkNodes({ instance, fragment })];
+  const selects = nodes.find(
+    (node) => node.type === 'VariableDeclarator' && node.id?.name === 'SELECTS'
+  );
+  const keys = selects.init.arguments[0].elements.map((pair) => pair.elements[0].value);
+  const opened = getCaseById('manager-published-select-fill-specimen');
+  const named = new Set(
+    [
+      ...opened.steps.map(({ selector }) => selector),
+      ...opened.expectContained.map(({ target }) => target),
+    ].flatMap((selector) =>
+      [...selector.matchAll(/data-lab-select-fill-form="([a-z-]+)"/g)].map(([, key]) => key)
+    )
+  );
+  assert.deepEqual(
+    [...named].sort(byCodePoint),
+    [...keys].sort(byCodePoint),
+    'the case names every section'
+  );
+  for (const hook of ['data-lab-select-fill', 'data-lab-select-fill-form']) {
+    assert.ok(
+      nodes.some((node) => node.type === 'Attribute' && node.name === hook),
+      `the fixture writes ${hook}, which the case's selectors name`
+    );
+  }
+  assert.deepEqual(
+    opened.steps.map(({ selector }) => selector),
+    [labSelectFill('form', SELECT_TRIGGER)],
+    'one press, on the last filled select, whose list has the room reserved beneath it'
+  );
+});
+
 test('the stage bars specimen case names the groups the stage bars fixture mounts through the seam', () => {
   const { instance, fragment } = componentAstOf(
     'tests/view-lab/fixtures/PublishedStageBars.svelte'
@@ -6444,11 +8098,1160 @@ test('the stage bars specimen case names the groups the stage bars fixture mount
       `the frame is taken only once the ${key} group is drawn`
     );
   }
-  assert.ok(
-    expectLayout.oneLineRows.endsWith(' .fab-stage-bars') &&
-      expectLayout.unclipped.endsWith(' .fab-stage-bars-caption'),
-    'each group’s bars are held on one line, and every caption whole'
+  // A bar narrowed but not zeroed passes `oneLineRows`, so each track is floored:
+  // the forge group's four tracks share the 360px ground at (336 - 3 x 6) / 4 = 79.5px.
+  const { minInlineSize, oneLineRows, unclipped } = expectLayout;
+  const ground = minInlineSize.selector.replace(/ \.fab-stage-bars-track$/u, '');
+  assert.notEqual(ground, minInlineSize.selector, 'the floor is measured per track');
+  assert.equal(expectLayout.containerSelector, ground, 'inside the fixture ground');
+  assert.equal(minInlineSize.pixels, 72, "the floor sits under the forge group's 79.5px tracks");
+  assert.equal(oneLineRows, `${ground} .fab-stage-bars`, 'each group’s bars on one line');
+  assert.equal(unclipped, `${ground} .fab-stage-bars-caption`, 'and every caption whole');
+  const [, forge] = groups[0].elements;
+  assert.equal(
+    forge.properties.find((property) => property.key.name === 'stages').value.elements.length,
+    4,
+    'the forge group draws four stages'
   );
+  const { css } = scopedComponentCss(
+    resolve(ROOT, 'tests/view-lab/fixtures/PublishedStageBars.svelte')
+  );
+  assert.match(
+    css,
+    /\.published-stage-bars-ground\.svelte-[a-z0-9]+\s*\{[^}]*\bwidth:\s*360px;/u,
+    'the fixture ground is one 360px column'
+  );
+});
+
+test('the field specimen case types into the input the field fixture draws in a field it mounts through the seam', () => {
+  const { instance, fragment } = componentAstOf('tests/view-lab/fixtures/PublishedField.svelte');
+  const mounted = (name) =>
+    holds(
+      instance,
+      (node) =>
+        node.type === 'CallExpression' &&
+        node.callee?.name === 'mount' &&
+        node.arguments[0]?.value === name
+    );
+  assert.ok(mounted('Field') && mounted('Kicker'), 'the fixture mounts Field and Kicker');
+  for (const hook of ['data-lab-field-ground', 'data-lab-field', 'data-lab-value']) {
+    assert.ok(
+      holds(fragment, (node) => node.type === 'Attribute' && node.name === hook),
+      `the fixture writes ${hook}, which the case's selectors name`
+    );
+  }
+  const { steps, expectSelector, expectLayout } = getCaseById('manager-published-field-specimen');
+  assert.ok(
+    holds(
+      instance,
+      (node) => node.type === 'Literal' && node.value === 'lab-published-field-caption'
+    ),
+    'the fixture ids its caption span by the id the case measures'
+  );
+  assert.ok(
+    expectLayout.controls.some(({ selector }) => selector.endsWith('#lab-published-field-caption'))
+  );
+  assert.deepEqual(
+    steps.map(({ fill, press }) => fill ?? press),
+    ['Moonlit tonic', 'ArrowRight'],
+    'a value typed, then a key that leaves keyboard focus on the input'
+  );
+  assert.equal(new Set(steps.map(({ selector }) => selector)).size, 1, 'both on the one input');
+  assert.ok(
+    expectSelector.includes('[data-lab-value="Moonlit tonic"]'),
+    'the frame is taken only once the companion recorded the edit'
+  );
+});
+
+test('the search forms specimen case measures the density each section of the search forms fixture mounts', () => {
+  const { instance, fragment } = componentAstOf(
+    'tests/view-lab/fixtures/PublishedSearchForms.svelte'
+  );
+  for (const hook of ['data-lab-search-forms', 'data-lab-search-form']) {
+    assert.ok(
+      holds(fragment, (node) => node.type === 'Attribute' && node.name === hook),
+      `the fixture writes the ${hook} hook the case names`
+    );
+  }
+  const densities = [...walkNodes(instance.content)]
+    .filter((node) => node.type === 'Property' && node.key?.name === 'density')
+    .map((node) => node.value.value);
+  const measured = getCaseById('manager-published-search-forms-specimen')
+    .expectLayout.controls.filter(({ styles }) => styles.startsWith('height: '))
+    .map(({ selector }) => /data-lab-search-form="(\w+)"/u.exec(selector)[1]);
+  assert.deepEqual(
+    measured,
+    densities,
+    'each section’s shell is measured at the density it mounts'
+  );
+  assert.deepEqual(densities, ['default', 'toolbar', 'inline'], 'every published density');
+});
+
+test('the field forms specimen case measures the rung each section of the forms fixture mounts', () => {
+  const { instance, fragment } = componentAstOf(
+    'tests/view-lab/fixtures/PublishedFieldForms.svelte'
+  );
+  for (const hook of ['data-lab-field-forms', 'data-lab-field-form']) {
+    assert.ok(
+      holds(fragment, (node) => node.type === 'Attribute' && node.name === hook),
+      `the fixture writes the ${hook} hook the case names`
+    );
+  }
+  const rungs = [...walkNodes(instance.content)]
+    .filter((node) => node.type === 'Property' && node.key?.name === 'size')
+    .map((node) => node.value.value);
+  const measured = getCaseById('manager-published-field-forms-specimen')
+    .expectLayout.controls.filter(({ styles }) => styles.startsWith('height: '))
+    .map(({ styles }) => Number.parseFloat(/height: (\d+)px/u.exec(styles)[1]));
+  assert.deepEqual(measured, rungs, 'each section’s input is measured at the rung it mounts');
+  assert.deepEqual(
+    [...new Set(rungs)].sort((left, right) => left - right),
+    [26, 28, 30, 34],
+    'the four rungs Premium draws'
+  );
+});
+
+test('the card tones specimen case measures the tone each section of the card tones fixture mounts', () => {
+  const { instance, fragment } = componentAstOf(
+    'tests/view-lab/fixtures/PublishedCardTones.svelte'
+  );
+  for (const hook of ['data-lab-card-tones', 'data-lab-card-tone']) {
+    assert.ok(
+      holds(fragment, (node) => node.type === 'Attribute' && node.name === hook),
+      `the fixture writes the ${hook} hook the case names`
+    );
+  }
+  const cards = [...walkNodes(instance.content)].find(
+    (node) => node.type === 'VariableDeclarator' && node.id.name === 'CARDS'
+  );
+  const tones = cards.init.arguments[0].elements.map((row) => [
+    row.elements[0].value,
+    row.elements[1].value,
+  ]);
+  const measured = getCaseById('manager-published-card-tones-specimen')
+    .expectLayout.controls.filter(
+      ({ styles }) => /-soft\)/u.test(styles) && !/fab-well/u.test(styles)
+    )
+    .map(({ selector, styles }) => [
+      /data-lab-card-tone="(\w+)"/u.exec(selector)[1],
+      /--fab-(\w+)-soft/u.exec(styles)[1],
+    ]);
+  assert.deepEqual(
+    measured.filter(([key]) => key !== 'well'),
+    tones.filter(([key, tone]) => tone !== '' && key !== 'narrow'),
+    'each toned section is measured at the tone it mounts'
+  );
+  assert.deepEqual(
+    [...new Set(tones.map(([, tone]) => tone).filter(Boolean))].sort(byCodePoint),
+    ['accent', 'info', 'success', 'warning'],
+    'every published tone'
+  );
+});
+
+test('the callout actions specimen case measures the placement each section of the fixture mounts', () => {
+  const { instance, fragment } = componentAstOf(
+    'tests/view-lab/fixtures/PublishedCalloutActions.svelte'
+  );
+  for (const hook of ['data-lab-callout-actions', 'data-lab-callout-action']) {
+    assert.ok(
+      holds(fragment, (node) => node.type === 'Attribute' && node.name === hook),
+      `the fixture writes the ${hook} hook the case names`
+    );
+  }
+  const notes = [...walkNodes(instance.content)].find(
+    (node) => node.type === 'VariableDeclarator' && node.id.name === 'NOTES'
+  );
+  const placements = notes.init.arguments[0].elements.map((row) => [
+    row.elements[0].value,
+    row.elements[2].value === 'below' ? 'column' : 'row',
+  ]);
+  const measured = getCaseById('manager-published-callout-actions-specimen')
+    .expectLayout.controls.filter(({ selector }) => selector.endsWith('.manager-callout-actions'))
+    .map(({ selector, styles }) => [
+      /data-lab-callout-action="(\w+)"/u.exec(selector)[1],
+      /flex-direction: (\w+)/u.exec(styles)[1],
+    ]);
+  assert.deepEqual(measured, placements, 'each note’s host is measured at the placement it mounts');
+  assert.deepEqual(
+    [...new Set(placements.map(([, axis]) => axis))].sort(byCodePoint),
+    ['column', 'row'],
+    'both placements'
+  );
+});
+
+test('the well specimen case measures the well the well fixture mounts through the seam inside a card', () => {
+  const { instance, fragment } = componentAstOf('tests/view-lab/fixtures/PublishedWell.svelte');
+  const mounted = (name) =>
+    holds(
+      instance,
+      (node) =>
+        node.type === 'CallExpression' &&
+        node.callee?.name === 'mount' &&
+        node.arguments[0]?.value === name
+    );
+  for (const name of ['InspectorCard', 'Kicker', 'Well', 'Chip']) {
+    assert.ok(mounted(name), `the fixture mounts ${name}`);
+  }
+  assert.ok(
+    holds(fragment, (node) => node.type === 'Attribute' && node.name === 'data-lab-well-ground'),
+    'the fixture writes the ground hook the case names'
+  );
+  assert.ok(
+    holds(instance, (node) => node.type === 'Literal' && node.value === 'Chosen reagents'),
+    'the fixture labels the well as the case names it'
+  );
+  const hooked = new Set();
+  holds(instance, (node) => {
+    if (
+      node.type === 'CallExpression' &&
+      node.callee?.property?.name === 'setAttribute' &&
+      node.arguments[0]?.value === 'data-lab-well-content'
+    ) {
+      hooked.add(node.callee.object?.name);
+    }
+    return false;
+  });
+  assert.equal(hooked.size, 1, 'one element carries the content hook');
+  const [content] = hooked;
+  for (const [property, value] of [
+    ['display', 'flex'],
+    ['gap', '8px'],
+  ]) {
+    assert.ok(
+      holds(
+        instance,
+        (node) =>
+          node.type === 'AssignmentExpression' &&
+          node.left?.object?.object?.name === content &&
+          node.left.object.property?.name === 'style' &&
+          node.left.property?.name === property &&
+          node.right?.value === value
+      ),
+      `the hooked element ${content} states ${property}: ${value}, which the case reads`
+    );
+  }
+  const { steps, expectSelector, expectLayout } = getCaseById('manager-published-well-specimen');
+  assert.deepEqual(steps, [], 'a frame at rest');
+  assert.ok(expectSelector.includes('[aria-label="Chosen reagents"]'), 'named by its label');
+  assert.ok(
+    expectLayout.controls.some(({ selector }) => selector.endsWith('[data-lab-well-content]')),
+    'the companion element the fixture draws is measured'
+  );
+});
+
+test('the list row specimen case measures the aside each row the list row fixture mounts through the seam requests', () => {
+  const { instance, fragment } = componentAstOf('tests/view-lab/fixtures/PublishedListRows.svelte');
+  for (const name of ['ListRow', 'FillBar']) {
+    assert.ok(
+      holds(
+        instance,
+        (node) =>
+          node.type === 'CallExpression' &&
+          node.callee?.name === 'mount' &&
+          node.arguments[0]?.value === name
+      ),
+      `the fixture mounts ${name}`
+    );
+  }
+  for (const hook of ['data-lab-list-row-ground', 'data-lab-list-row']) {
+    assert.ok(
+      holds(fragment, (node) => node.type === 'Attribute' && node.name === hook),
+      `the fixture writes the ${hook} hook the case names`
+    );
+  }
+  const rows = instance.content.body
+    .flatMap((node) => node.declarations ?? [])
+    .find((declarator) => declarator.id.name === 'ROWS').init.arguments[0].elements;
+  const keysOf = ({ properties }) => properties.map(({ key }) => key.name);
+  assert.deepEqual(
+    rows.map(({ elements }) => [elements[0].value, keysOf(elements[1])]),
+    [
+      ['open', ['name', 'detail', 'onOpen', 'aside']],
+      ['still', ['name', 'quantity', 'aside']],
+    ],
+    'a whole-row button and a read-only row, each requesting its aside'
+  );
+  const { steps, expectSelector, expectLayout } = getCaseById(
+    'manager-published-list-row-aside-specimen'
+  );
+  assert.deepEqual(steps, [], 'a frame at rest');
+  assert.ok(
+    expectSelector.includes('> .fabricate-list-row-aside [data-lab-list-row-aside] .fab-fill-bar'),
+    'the frame waits for the bar mounted in the button row’s aside'
+  );
+  assert.deepEqual(
+    expectLayout.controls
+      .map(({ selector }) => selector)
+      .filter((selector) => selector.endsWith('aside')),
+    ['open', 'still'].map((key) => labListRowAside(key)),
+    'each aside host is measured'
+  );
+});
+
+test('the list row slots specimen case measures the slots each row the slots fixture mounts through the seam requests', () => {
+  const { instance, fragment } = componentAstOf(
+    'tests/view-lab/fixtures/PublishedListRowSlots.svelte'
+  );
+  for (const name of ['ListRow', 'Medallion', 'Chip', 'IconButton']) {
+    assert.ok(
+      holds(
+        instance,
+        (node) =>
+          node.type === 'CallExpression' &&
+          (node.callee?.name === 'mount' || node.callee?.name === 'into') &&
+          node.arguments.some((argument) => argument.value === name)
+      ),
+      `the fixture mounts ${name}`
+    );
+  }
+  for (const hook of ['data-lab-list-row-slots', 'data-lab-list-row']) {
+    assert.ok(
+      holds(fragment, (node) => node.type === 'Attribute' && node.name === hook),
+      `the fixture writes the ${hook} hook the case names`
+    );
+  }
+  const rows = instance.content.body
+    .flatMap((node) => node.declarations ?? [])
+    .find((declarator) => declarator.id.name === 'ROWS').init.arguments[0].elements;
+  const keysOf = ({ properties }) => properties.map(({ key }) => key.name);
+  assert.deepEqual(
+    rows.map(({ elements }) => [elements[0].value, keysOf(elements[1])]),
+    [
+      ['open', ['name', 'detail', 'onOpen', 'leading', 'badges', 'meta', 'trailing']],
+      ['still', ['name', 'quantity', 'badges', 'trailing']],
+      ['bare', ['name', 'trailing']],
+    ],
+    'a whole-row button asking all four, a badged read-only row and a bare-trailing row'
+  );
+  const { steps, expectSelector, expectLayout } = getCaseById(
+    'manager-published-list-row-slots-specimen'
+  );
+  assert.deepEqual(steps, [], 'a frame at rest');
+  for (const part of [
+    '.fab-medallion',
+    '.manager-chip',
+    '.fabricate-list-row > span > span button',
+  ]) {
+    assert.ok(expectSelector.includes(part), `the frame waits for ${part}`);
+  }
+  assert.deepEqual(
+    expectLayout.controls.map(({ selector }) => selector),
+    NON_VERB_CONTROLS['manager-published-list-row-slots-specimen'].map(({ selector }) => selector),
+    'each slot host the fixture requests is measured'
+  );
+});
+
+test('the list row forms specimen case measures the mark rung each section of the forms fixture mounts', () => {
+  const { instance, fragment } = componentAstOf(
+    'tests/view-lab/fixtures/PublishedListRowForms.svelte'
+  );
+  for (const hook of ['data-lab-list-row-forms', 'data-lab-list-row-form']) {
+    assert.ok(
+      holds(fragment, (node) => node.type === 'Attribute' && node.name === hook),
+      `the fixture writes the ${hook} hook the case names`
+    );
+  }
+  const rungs = [...walkNodes(instance.content)]
+    .filter((node) => node.type === 'Property' && node.key?.name === 'markSize')
+    .map((node) => node.value.value);
+  const measured = getCaseById('manager-published-list-row-forms-specimen')
+    .expectLayout.controls.filter(({ selector }) => selector.endsWith('.fab-medallion'))
+    .map(({ styles }) => Number.parseFloat(/width: (\d+)px/u.exec(styles)[1]));
+  assert.deepEqual(measured, rungs, 'each section’s mark is measured at the rung it mounts');
+  assert.deepEqual(rungs, [26, 28, 30, 30, 34], 'the four rungs Premium draws, and a board');
+});
+
+test('the list row tones specimen case measures the rows the tones fixture mounts', () => {
+  const { instance, fragment } = componentAstOf(
+    'tests/view-lab/fixtures/PublishedListRowTones.svelte'
+  );
+  for (const hook of ['data-lab-list-row-tones', 'data-lab-list-row-tone']) {
+    assert.ok(
+      holds(fragment, (node) => node.type === 'Attribute' && node.name === hook),
+      `the fixture writes the ${hook} hook the case names`
+    );
+  }
+  const rows = [...walkNodes(instance.content)]
+    .find((node) => node.type === 'VariableDeclarator' && node.id?.name === 'ROWS')
+    .init.arguments[0].elements.map(({ elements }) => [
+      elements[0].value,
+      elements[1].properties.find(({ key }) => key.name === 'tone')?.value.value ?? 'neutral',
+    ]);
+  assert.deepEqual(
+    rows,
+    [
+      ['controls', 'neutral'],
+      ['claimed', 'positive'],
+      ['declined', 'danger'],
+      ['offer', 'accent'],
+    ],
+    'a row holding several controls, then one row per tint'
+  );
+  const { steps, expectLayout, expectSelector } = getCaseById(
+    'manager-published-list-row-tones-specimen'
+  );
+  assert.deepEqual(steps, [], 'a frame at rest');
+  const hooks = fixtureLiteral('tests/view-lab/fixtures/PublishedListRowTones.svelte', 'FILLS').map(
+    (fill) => fill[2]
+  );
+  for (const hook of hooks) {
+    assert.ok(
+      expectSelector.includes(`[data-lab-list-row-fill="${hook}"]`),
+      `the frame waits for the ${hook} mount`
+    );
+  }
+  const keyOf = (selector) => /data-lab-list-row-tone="([\w-]+)"/u.exec(selector)?.[1];
+  assert.deepEqual(
+    expectLayout.controls.map(({ selector }) => keyOf(selector)),
+    ['controls', 'claimed', 'declined', 'offer'],
+    'each section the fixture mounts is measured'
+  );
+});
+
+test('the button forms specimen case measures the rung each row of the button forms fixture mounts', () => {
+  const { instance, fragment } = componentAstOf(
+    'tests/view-lab/fixtures/PublishedButtonForms.svelte'
+  );
+  for (const hook of ['data-lab-button-forms', 'data-lab-button-form']) {
+    assert.ok(
+      holds(fragment, (node) => node.type === 'Attribute' && node.name === hook),
+      `the fixture writes the ${hook} hook the case names`
+    );
+  }
+  const rungs = [...walkNodes(instance.content)]
+    .filter((node) => node.type === 'Property' && node.key?.name === 'size')
+    .map((node) => Number(node.value.value));
+  const measured = getCaseById('manager-published-button-forms-specimen')
+    .expectLayout.controls.map(({ styles }) => /(?:^|; )height: (\d+)px/u.exec(styles)?.[1])
+    .filter(Boolean)
+    .map(Number);
+  assert.deepEqual(measured, rungs, 'each row’s control is measured at the rung it mounts');
+  assert.deepEqual(rungs, [24, 26, 20, 22], 'the four measured rungs');
+});
+
+test('the companion forms specimen case contains every row the companion forms fixture mounts, in its order', () => {
+  const { instance, fragment } = componentAstOf(
+    'tests/view-lab/fixtures/PublishedCompanionForms.svelte'
+  );
+  for (const hook of ['data-lab-companion-forms', 'data-lab-companion-form']) {
+    assert.ok(
+      holds(fragment, (node) => node.type === 'Attribute' && node.name === hook),
+      `the fixture writes the ${hook} hook the case names`
+    );
+  }
+  const rows = [...walkNodes(instance.content)].find(
+    (node) => node.type === 'VariableDeclarator' && node.id.name === 'ROWS'
+  );
+  const keys = rows.init.arguments[0].elements.map((row) => row.elements[0].value);
+  const contained = getCaseById('manager-published-companion-forms-specimen')
+    .expectContained.map(({ target }) => /data-lab-companion-form="([\w-]+)"/u.exec(target)?.[1])
+    .filter(Boolean);
+  assert.deepEqual(contained, keys, 'each row is held inside the ground');
+});
+
+test('the button roles specimen case contains every bar row and tinted card the button roles fixture mounts, in its order', () => {
+  const { instance, fragment } = componentAstOf(
+    'tests/view-lab/fixtures/PublishedButtonRoles.svelte'
+  );
+  for (const hook of ['data-lab-button-roles', 'data-lab-button-role', 'data-lab-button-tint']) {
+    assert.ok(
+      holds(fragment, (node) => node.type === 'Attribute' && node.name === hook),
+      `the fixture writes the ${hook} hook the case names`
+    );
+  }
+  const declared = (name) =>
+    [...walkNodes(instance.content)].find(
+      (node) => node.type === 'VariableDeclarator' && node.id.name === name
+    ).init.arguments[0].elements;
+  const rows = declared('ROWS').map((row) => row.elements[0].value);
+  const tints = declared('TINTS').map((tint) => tint.value);
+  const contained = getCaseById('manager-published-button-roles-specimen').expectContained.map(
+    ({ target }) => /data-lab-button-(?:role|tint)="([\w-]+)"/u.exec(target)?.[1]
+  );
+  assert.deepEqual(contained.filter(Boolean), [...rows, ...tints], 'each row and card is held');
+});
+
+test('the segmented forms specimen case measures the rows, surface and rung the segmented forms fixture mounts', () => {
+  const { instance, fragment } = componentAstOf(
+    'tests/view-lab/fixtures/PublishedSegmentedForms.svelte'
+  );
+  for (const hook of [
+    'data-lab-segmented-forms',
+    'data-lab-segmented-form',
+    'data-lab-segmented-form-chosen',
+  ]) {
+    assert.ok(
+      holds(fragment, (node) => node.type === 'Attribute' && node.name === hook),
+      `the fixture writes the ${hook} hook the case names`
+    );
+  }
+  const keyed = (name) =>
+    [...walkNodes(instance.content)]
+      .filter((node) => node.type === 'Property' && node.key?.name === name)
+      .map((node) => node.value.value);
+  assert.deepEqual(keyed('size'), [34, 34], 'two rows at the 34px rung');
+  assert.deepEqual(keyed('surface'), ['panel', 'panel', 'panel', 'panel'], 'four on the panel');
+  const { controls } = getCaseById('manager-published-segmented-forms-specimen').expectLayout;
+  const rows = controls.map(
+    ({ selector }) => /data-lab-segmented-form="([\w-]+)"/u.exec(selector)[1]
+  );
+  assert.deepEqual(rows, [
+    'panel-compact',
+    'own-compact',
+    'sized-compact',
+    'panel-inline',
+    'sized-panel-default',
+    'panel-names',
+  ]);
+});
+
+test('the stage bars forms specimen case measures the rows the stage bars forms fixture mounts', () => {
+  const { instance, fragment } = componentAstOf(
+    'tests/view-lab/fixtures/PublishedStageBarsForms.svelte'
+  );
+  for (const hook of ['data-lab-stage-bars-forms', 'data-lab-stage-bars-form']) {
+    assert.ok(
+      holds(fragment, (node) => node.type === 'Attribute' && node.name === hook),
+      `the fixture writes the ${hook} hook the case names`
+    );
+  }
+  const keys = [...walkNodes(instance.content)]
+    .filter((node) => node.type === 'ArrayExpression' && node.elements[0]?.type === 'Literal')
+    .map((node) => node.elements[0].value);
+  assert.deepEqual(keys, ['states', 'thin-states', 'shares', 'default-shares']);
+  const tracks = [...walkNodes(instance.content)]
+    .filter((node) => node.type === 'Property' && node.key?.name === 'track')
+    .map((node) => node.value.value);
+  assert.deepEqual(
+    tracks,
+    ['thin', 'thin'],
+    'two rows on the thin track beside two on the default'
+  );
+  const titles = [...walkNodes(instance.content)]
+    .filter((node) => node.type === 'Property' && node.key?.name === 'title')
+    .map((node) => node.value.value);
+  const { expectSelector } = getCaseById('manager-published-stage-bars-forms-specimen');
+  assert.deepEqual(titles, ['Survey: 6 of 6 days', 'Build: 6 of 10 days'], 'two titled stages');
+  assert.ok(expectSelector.includes(`[data-tooltip-text="${titles[1]}"]`), 'the case waits on one');
+  const { controls } = getCaseById('manager-published-stage-bars-forms-specimen').expectLayout;
+  const measured = controls.map(
+    ({ selector }) => /data-lab-stage-bars-form="([\w-]+)"/u.exec(selector)[1]
+  );
+  assert.deepEqual(measured, ['states', 'thin-states', 'shares', 'shares', 'default-shares']);
+});
+
+test('the fill bar bands specimen case measures each row the fill bar bands fixture mounts', () => {
+  const { instance, fragment } = componentAstOf(
+    'tests/view-lab/fixtures/PublishedFillBarBands.svelte'
+  );
+  for (const hook of ['data-lab-fill-bar-bands', 'data-lab-fill-bar-band']) {
+    assert.ok(
+      holds(fragment, (node) => node.type === 'Attribute' && node.name === hook),
+      `the fixture writes the ${hook} hook the case names`
+    );
+  }
+  const keys = [...walkNodes(instance.content)]
+    .filter((node) => node.type === 'ArrayExpression' && node.elements[0]?.type === 'Literal')
+    .map((node) => node.elements[0].value);
+  const bands = [...walkNodes(instance.content)]
+    .filter((node) => node.type === 'Property' && node.key?.name === 'neutralBand')
+    .map((node) => node.value.value);
+  assert.deepEqual(
+    bands,
+    [20, 20, 20, 20, 20, 20],
+    'six rows at a band of 20 beside two with none'
+  );
+  const { controls } = getCaseById('manager-published-fill-bar-bands-specimen').expectLayout;
+  const measured = controls.map(
+    ({ selector }) => /data-lab-fill-bar-band="([\w-]+)"/u.exec(selector)[1]
+  );
+  assert.deepEqual(measured, keys, 'each row the fixture mounts is measured, in order');
+});
+
+test('the selection checkbox specimen case measures and presses rows the fixture mounts through the seam, on each palette', () => {
+  const { instance, fragment } = componentAstOf(
+    'tests/view-lab/fixtures/PublishedSelectionCheckbox.svelte'
+  );
+  for (const hook of [
+    'data-lab-selection-checkboxes',
+    'data-lab-selection-checkboxes-deep',
+    'data-lab-selection-checkbox',
+    'data-lab-selection-checkbox-checked',
+  ]) {
+    assert.ok(
+      holds(fragment, (node) => node.type === 'Attribute' && node.name === hook),
+      `the fixture writes the ${hook} hook the case names`
+    );
+  }
+  assert.ok(
+    holds(
+      instance,
+      (node) =>
+        node.type === 'CallExpression' &&
+        node.callee?.property?.name === 'update' &&
+        node.arguments.length === 1
+    ),
+    'the pressed row draws its new state through the companion’s own update'
+  );
+  const keys = [...walkNodes(instance.content)]
+    .filter((node) => node.type === 'ArrayExpression' && node.elements[0]?.type === 'Literal')
+    .map((node) => node.elements[0].value)
+    .filter((value) => typeof value === 'string' && /^[a-z-]+$/u.test(value));
+  const rowOf = (selector) => /data-lab-selection-checkbox="([\w-]+)"/u.exec(selector)?.[1];
+  for (const id of [
+    'manager-published-selection-checkbox-specimen',
+    'manager-published-selection-checkbox-specimen-foundry-native',
+    'manager-published-selection-checkbox-specimen-hearth-herb',
+    'manager-published-selection-checkbox-specimen-ironblood-forge',
+  ]) {
+    const { steps, expectLayout, theme } = getCaseById(id);
+    assert.deepEqual(
+      expectLayout.controls
+        .map(({ selector }) => rowOf(selector))
+        .filter((key) => key !== undefined && !keys.includes(key)),
+      [],
+      `${id}: each measured row is one the fixture mounts`
+    );
+    assert.deepEqual(
+      steps.map((step) => [rowOf(step.selector), step.press]),
+      [
+        ['pressed', 'Space'],
+        ['pressed', 'Tab'],
+      ],
+      `${id}: Space on the pressed row's input, then Tab to the next, unticked`
+    );
+    assert.equal(theme, id.endsWith('-specimen') ? undefined : id.split('-specimen-', 2)[1]);
+  }
+});
+
+test('the objective rows specimen case presses a companion row the fixture mounts a decorative box in', () => {
+  const { instance, fragment } = componentAstOf(
+    'tests/view-lab/fixtures/PublishedCheckboxRows.svelte'
+  );
+  for (const hook of [
+    'data-lab-checkbox-rows',
+    'data-lab-checkbox-row',
+    'data-lab-checkbox-row-done',
+    'data-lab-checkbox-row-text',
+  ]) {
+    assert.ok(
+      holds(fragment, (node) => node.type === 'Attribute' && node.name === hook),
+      `the fixture writes the ${hook} hook the case names`
+    );
+  }
+  const keys = [
+    ...[...walkNodes(instance.content)]
+      .filter((node) => node.type === 'ArrayExpression' && node.elements[0]?.type === 'Literal')
+      .map((node) => node.elements[0].value),
+    'labelled',
+  ];
+  const rowOf = (selector) => /data-lab-checkbox-row="([\w-]+)"/u.exec(selector)?.[1];
+  const { steps, expectLayout, expectSelector } = getCaseById(
+    'manager-published-checkbox-rows-specimen'
+  );
+  assert.deepEqual(
+    expectLayout.controls
+      .map(({ selector }) => rowOf(selector))
+      .filter((key) => !keys.includes(key)),
+    [],
+    'each measured row is one the fixture mounts'
+  );
+  assert.deepEqual(
+    steps.map((step) => [rowOf(step.selector), step.press]),
+    [['pressed', undefined]],
+    'one click on the pressed row'
+  );
+  const geometry = expectLayout.controls.find(({ styles }) =>
+    styles.includes('border-top-left-radius')
+  );
+  const declared = new Map(
+    geometry.styles.split(';').map((pair) => pair.split(':').map((part) => part.trim()))
+  );
+  const [height, radius] = ['height', 'border-top-left-radius'].map((name) =>
+    Number.parseFloat(declared.get(name))
+  );
+  assert.equal(radius, bandCorner(height), 'the row measures its height band’s ladder corner');
+  assert.ok(
+    expectSelector.includes('[data-lab-checkbox-row-done="true"]'),
+    'the frame waits for the companion’s update the click asked for'
+  );
+});
+
+test('the labelled switch specimen case clicks the words of a switch the fixture mounts through the seam, then tabs on', () => {
+  const { instance, fragment } = componentAstOf(
+    'tests/view-lab/fixtures/PublishedToggleLabels.svelte'
+  );
+  for (const hook of [
+    'data-lab-toggle-labels',
+    'data-lab-toggle-label',
+    'data-lab-toggle-label-on',
+  ]) {
+    assert.ok(
+      holds(fragment, (node) => node.type === 'Attribute' && node.name === hook),
+      `the fixture writes the ${hook} hook the case names`
+    );
+  }
+  assert.ok(
+    holds(
+      instance,
+      (node) =>
+        node.type === 'CallExpression' &&
+        node.callee?.property?.name === 'update' &&
+        node.arguments.length === 1
+    ),
+    'the pressed switch draws its new state through the companion’s own update'
+  );
+  const keys = [...walkNodes(instance.content)]
+    .filter((node) => node.type === 'ArrayExpression' && node.elements[0]?.type === 'Literal')
+    .map((node) => node.elements[0].value)
+    .filter((value) => typeof value === 'string' && /^[a-z-]+$/u.test(value));
+  const rowOf = (selector) => /data-lab-toggle-label="([\w-]+)"/u.exec(selector)?.[1];
+  const { steps, expectLayout, expectSelector } = getCaseById(
+    'manager-published-toggle-labels-specimen'
+  );
+  assert.deepEqual(
+    expectLayout.controls
+      .map(({ selector }) => rowOf(selector))
+      .filter((key) => !keys.includes(key)),
+    [],
+    'each measured row is one the fixture mounts'
+  );
+  assert.deepEqual(
+    steps.map((step) => [rowOf(step.selector), step.press]),
+    [
+      ['pressed', undefined],
+      ['pressed', 'Tab'],
+    ],
+    'a click on the pressed switch, then Tab to the next'
+  );
+  assert.ok(
+    steps[0].selector.endsWith('.manager-status-toggle-name'),
+    'the click lands on the label’s words, not the track'
+  );
+  assert.ok(
+    expectSelector.includes('[data-lab-toggle-label-on="true"]'),
+    'the frame waits for the companion’s update the click asked for'
+  );
+});
+
+test('the toggle card tones specimen case presses a card the fixture mounts and measures the rows it mounts', () => {
+  const { instance, fragment } = componentAstOf(
+    'tests/view-lab/fixtures/PublishedToggleCardTones.svelte'
+  );
+  for (const hook of [
+    'data-lab-toggle-card-tones',
+    'data-lab-toggle-card-tone',
+    'data-lab-toggle-card-tone-on',
+  ]) {
+    assert.ok(
+      holds(fragment, (node) => node.type === 'Attribute' && node.name === hook),
+      `the fixture writes the ${hook} hook the case names`
+    );
+  }
+  assert.ok(
+    holds(
+      instance,
+      (node) =>
+        node.type === 'CallExpression' &&
+        node.callee?.property?.name === 'update' &&
+        node.arguments.length === 1
+    ),
+    'the pressed card draws its new state through the companion’s own update'
+  );
+  const keys = [...walkNodes(instance.content)]
+    .filter((node) => node.type === 'ArrayExpression' && node.elements[0]?.type === 'Literal')
+    .map((node) => node.elements[0].value)
+    .filter((value) => typeof value === 'string' && /^[a-z-]+$/u.test(value));
+  const rowOf = (selector) => /data-lab-toggle-card-tone="([\w-]+)"/u.exec(selector)?.[1];
+  const { steps, expectLayout, expectSelector } = getCaseById(
+    'manager-published-toggle-card-tones-specimen'
+  );
+  assert.deepEqual(
+    expectLayout.controls
+      .map(({ selector }) => rowOf(selector))
+      .filter((key) => !keys.includes(key)),
+    [],
+    'each measured row is one the fixture mounts'
+  );
+  assert.deepEqual(
+    steps.map((step) => [rowOf(step.selector), step.press]),
+    [['pressed', undefined]],
+    'one click on the pressed card’s switch'
+  );
+  assert.ok(
+    expectSelector.includes('[data-lab-toggle-card-tone-on="true"]'),
+    'the frame waits for the companion’s update the click asked for'
+  );
+});
+
+test('the medallion text specimen case measures the tiles the fixture mounts through the seam', () => {
+  const { instance, fragment } = componentAstOf(
+    'tests/view-lab/fixtures/PublishedMedallionText.svelte'
+  );
+  for (const hook of [
+    'data-lab-medallion-text',
+    'data-lab-medallion-text-row',
+    'data-lab-medallion-tile',
+  ]) {
+    assert.ok(
+      holds(fragment, (node) => node.type === 'Attribute' && node.name === hook),
+      `the fixture writes the ${hook} hook the case names`
+    );
+  }
+  const mounted = [...walkNodes(instance.content)]
+    .filter(
+      (node) =>
+        node.type === 'ArrayExpression' &&
+        node.elements[0]?.type === 'Literal' &&
+        node.elements[1]?.type === 'ObjectExpression'
+    )
+    .map((node) => node.elements[0].value);
+  const tileOf = (selector) => /data-lab-medallion-tile="([\w-]+)"/u.exec(selector)?.[1];
+  const { expectLayout, expectContained, expectSelector } = getCaseById(
+    'manager-published-medallion-text-specimen'
+  );
+  assert.ok(mounted.length >= 10, 'the fixture mounts its tiles');
+  assert.deepEqual(
+    [...expectLayout.controls, ...expectContained.map(({ target }) => ({ selector: target }))]
+      .map(({ selector }) => tileOf(selector))
+      .filter((key) => key && !mounted.includes(key)),
+    [],
+    'each measured tile is one the fixture mounts'
+  );
+  assert.ok(
+    expectSelector.includes('[data-medallion="text"]'),
+    'the frame waits for a tile drawn as text'
+  );
+});
+
+test('the modal scrim specimen case measures the two panes the scrim fixture mounts', () => {
+  const { instance, fragment } = componentAstOf(
+    'tests/view-lab/fixtures/PublishedModalScrim.svelte'
+  );
+  for (const hook of ['data-lab-modal-scrims', 'data-lab-modal-scrim']) {
+    assert.ok(
+      holds(fragment, (node) => node.type === 'Attribute' && node.name === hook),
+      `the fixture writes the ${hook} hook the case names`
+    );
+  }
+  const declared = [...walkNodes(instance.content)].find(
+    (node) => node.type === 'VariableDeclarator' && node.id?.name === 'SCRIMS'
+  );
+  const scrims = declared.init.arguments[0].elements.map((element) => element.value);
+  assert.deepEqual(scrims, ['none', 'dim'], 'a pane without a scrim beside the dimmed one');
+  const { controls } = getCaseById('manager-published-modal-scrim-specimen').expectLayout;
+  const measured = controls.map(
+    ({ selector }) => /data-lab-modal-scrim="([\w-]+)"/u.exec(selector)[1]
+  );
+  assert.deepEqual(measured, ['dim', 'dim', 'none']);
+  assert.deepEqual(
+    ['foundry-native', 'hearth-herb', 'mythwright'].map(
+      (theme) => getCaseById(`manager-published-modal-scrim-specimen-${theme}`)?.theme
+    ),
+    ['foundry-native', 'hearth-herb', 'mythwright']
+  );
+});
+
+test('the modal sizes specimen case measures the three rungs the sizes fixture mounts', () => {
+  const { instance, fragment } = componentAstOf(
+    'tests/view-lab/fixtures/PublishedModalSizes.svelte'
+  );
+  for (const hook of ['data-lab-modal-sizes', 'data-lab-modal-size']) {
+    assert.ok(
+      holds(fragment, (node) => node.type === 'Attribute' && node.name === hook),
+      `the fixture writes the ${hook} hook the case names`
+    );
+  }
+  const declared = [...walkNodes(instance.content)].find(
+    (node) => node.type === 'VariableDeclarator' && node.id?.name === 'SIZES'
+  );
+  const sizes = declared.init.arguments[0].elements.map((element) => element.value);
+  assert.deepEqual(sizes, ['sm', 'md', 'lg'], 'one pane per width rung');
+  const { controls } = getCaseById('manager-published-modal-sizes-specimen').expectLayout;
+  assert.deepEqual(
+    controls.slice(0, 3).map(({ selector }) => /data-lab-modal-size="(\w+)"/u.exec(selector)[1]),
+    sizes
+  );
+});
+
+test('the chip forms specimen case measures the rows the chip forms fixture mounts', () => {
+  const { instance, fragment } = componentAstOf(
+    'tests/view-lab/fixtures/PublishedChipForms.svelte'
+  );
+  for (const hook of ['data-lab-chip-forms', 'data-lab-chip-form']) {
+    assert.ok(
+      holds(fragment, (node) => node.type === 'Attribute' && node.name === hook),
+      `the fixture writes the ${hook} hook the case names`
+    );
+  }
+  const keys = [...walkNodes(instance.content)]
+    .filter((node) => node.type === 'ArrayExpression' && node.elements[0]?.type === 'Literal')
+    .map((node) => node.elements[0].value)
+    .filter((value) => typeof value === 'string' && /^[a-z-]+$/u.test(value));
+  const { controls } = getCaseById('manager-published-chip-forms-specimen').expectLayout;
+  const measured = controls.map(
+    ({ selector }) => /data-lab-chip-form="([\w-]+)"/u.exec(selector)[1]
+  );
+  assert.deepEqual(
+    measured.filter((key) => !keys.includes(key)),
+    [],
+    'each measured row is one the fixture mounts'
+  );
+  const emphases = [...walkNodes(instance.content)]
+    .filter((node) => node.type === 'Property' && node.key?.name === 'emphasis')
+    .map((node) => node.value.value);
+  assert.deepEqual(emphases, ['dashed', 'dashed'], 'two dashed rows beside the undashed twin');
+});
+
+test('the disclosure specimen case measures and presses rows the fixture mounts through the seam, on each palette', () => {
+  const { instance, fragment } = componentAstOf(
+    'tests/view-lab/fixtures/PublishedDisclosure.svelte'
+  );
+  for (const hook of ['data-lab-disclosures', 'data-lab-disclosure', 'data-lab-disclosure-open']) {
+    assert.ok(
+      holds(fragment, (node) => node.type === 'Attribute' && node.name === hook),
+      `the fixture writes the ${hook} hook the case names`
+    );
+  }
+  for (const name of ['Disclosure', 'Chip', 'FillBar', 'Field']) {
+    assert.ok(
+      holds(
+        instance,
+        (node) =>
+          node.type === 'CallExpression' &&
+          node.callee?.name === 'mount' &&
+          node.arguments[0]?.value === name
+      ),
+      `the fixture mounts ${name} through the seam`
+    );
+  }
+  assert.ok(
+    holds(
+      instance,
+      (node) =>
+        node.type === 'CallExpression' &&
+        node.callee?.property?.name === 'update' &&
+        node.arguments.length === 1
+    ),
+    'the pressed card draws its new state through the companion’s own update'
+  );
+  const keys = [
+    ...[...walkNodes(instance.content)]
+      .filter((node) => node.type === 'ArrayExpression' && node.elements[0]?.type === 'Literal')
+      .map((node) => node.elements[0].value)
+      .filter((value) => typeof value === 'string' && /^[a-z-]+$/u.test(value)),
+    'baseline',
+  ];
+  const rowOf = (selector) => /data-lab-disclosure="([\w-]+)"/u.exec(selector)?.[1];
+  for (const id of [
+    'manager-published-disclosure-specimen',
+    'manager-published-disclosure-specimen-foundry-native',
+    'manager-published-disclosure-specimen-hearth-herb',
+  ]) {
+    const { steps, expectLayout, theme } = getCaseById(id);
+    assert.deepEqual(
+      expectLayout.controls
+        .map(({ selector }) => rowOf(selector))
+        .filter((key) => !keys.includes(key)),
+      [],
+      `${id}: each measured row is one the fixture mounts`
+    );
+    assert.deepEqual(
+      steps.map((step) => [rowOf(step.selector), step.press]),
+      [
+        ['pressed', undefined],
+        ['pressed', 'Tab'],
+      ],
+      `${id}: a click on the pressed card's head, then Tab to the next, closed`
+    );
+    assert.equal(theme, id.endsWith('-specimen') ? undefined : id.split('-specimen-', 2)[1]);
+  }
+});
+
+test('the callout specimen case measures both roots and the actions slot the callout fixture mounts through the seam', () => {
+  const { instance, fragment } = componentAstOf('tests/view-lab/fixtures/PublishedCallout.svelte');
+  for (const name of ['Callout', 'Button']) {
+    assert.ok(
+      holds(
+        instance,
+        (node) =>
+          node.type === 'CallExpression' &&
+          node.callee?.name === 'mount' &&
+          node.arguments[0]?.value === name
+      ),
+      `the fixture mounts ${name}`
+    );
+  }
+  for (const hook of ['data-lab-callout-ground', 'data-lab-callout']) {
+    assert.ok(
+      holds(fragment, (node) => node.type === 'Attribute' && node.name === hook),
+      `the fixture writes the ${hook} hook the case names`
+    );
+  }
+  const notes = instance.content.body
+    .flatMap((node) => node.declarations ?? [])
+    .find((declarator) => declarator.id.name === 'NOTES').init.arguments[0].elements;
+  const keysOf = ({ properties }) => properties.map(({ key }) => key.name);
+  assert.deepEqual(
+    notes.map(({ elements }) => [elements[0].value, keysOf(elements[1])]),
+    [
+      ['standing', ['text']],
+      ['info', ['tone', 'title', 'text']],
+      ['accent', ['tone', 'text']],
+      ['warning', ['tone', 'title', 'items']],
+      ['success', ['tone', 'text']],
+      ['actions', ['tone', 'text', 'actions']],
+    ],
+    'one note per published tone; text alone draws the paragraph; a title, items or actions draw the note'
+  );
+  const toneOf = ({ elements }) =>
+    elements[1].properties.find(({ key }) => key.name === 'tone')?.value.value ?? 'neutral';
+  assert.deepEqual(notes.map(toneOf), [
+    'neutral',
+    'info',
+    'accent',
+    'warning',
+    'success',
+    'danger',
+  ]);
+  const { steps, expectSelector, expectLayout } = getCaseById('manager-published-callout-specimen');
+  assert.deepEqual(steps, [], 'a frame at rest');
+  for (const root of [
+    'p.manager-callout:not([role])',
+    'p.manager-callout.is-accent',
+    'p.manager-callout.is-success',
+    'div.manager-callout.is-danger[role="note"]',
+  ]) {
+    assert.ok(expectSelector.includes(root), `the frame waits for ${root}`);
+  }
+  assert.ok(
+    expectLayout.controls.some(({ selector }) => selector.endsWith('> .manager-callout-actions')),
+    'the actions host that spaces the slot is measured'
+  );
+  const leads = expectLayout.controls.filter(({ selector }) => selector.includes('item-lead'));
+  assert.ok(
+    leads.length > 0 && leads.every(({ selector }) => selector.includes(':first-child ')),
+    'a lead is measured on one of the warning note’s two points, never both'
+  );
+});
+
+test('the icon buttons specimen case presses and keyboard-focuses the buttons the fixture mounts through the seam', () => {
+  const { instance, fragment } = componentAstOf(
+    'tests/view-lab/fixtures/PublishedIconButtons.svelte'
+  );
+  assert.ok(
+    holds(
+      instance,
+      (node) =>
+        node.type === 'CallExpression' &&
+        node.callee?.name === 'mount' &&
+        node.arguments[0]?.value === 'IconButton'
+    ),
+    'the fixture mounts IconButton through the seam’s mount'
+  );
+  for (const hook of ['data-lab-icon-buttons', 'data-lab-icon-button', 'data-lab-icon-notes']) {
+    assert.ok(
+      holds(fragment, (node) => node.type === 'Attribute' && node.name === hook),
+      `the fixture writes the ${hook} hook the case names`
+    );
+  }
+  const rows = instance.content.body
+    .flatMap((node) => node.declarations ?? [])
+    .find((declarator) => declarator.id.name === 'ROWS').init.arguments[0].elements;
+  const propOf = ({ elements }, name) =>
+    elements[2].properties.find(({ key }) => key.name === name)?.value.value;
+  assert.deepEqual(
+    rows.map((row) => [propOf(row, 'role') ?? 'neutral', propOf(row, 'size') ?? '']),
+    [
+      ['neutral', ''],
+      ['primary', ''],
+      ['ghost', ''],
+      ['danger', ''],
+      ['ghost-danger', ''],
+      ['ghost-danger', ''],
+      ['neutral', '24'],
+      ['neutral', '26'],
+      ['neutral', ''],
+    ],
+    'each published role at the default rung, then each compact rung'
+  );
+  const { steps, expectSelector, expectLayout } = getCaseById(
+    'manager-published-icon-buttons-specimen'
+  );
+  assert.deepEqual(
+    steps.map((step) => [
+      /\[data-lab-icon-button="([a-z-]+)"\] button$/.exec(step.selector)?.[1],
+      step.press ?? 'click',
+    ]),
+    [
+      ['expand', 'click'],
+      ['danger', 'Tab'],
+    ],
+    'a press on the disclosure, then Tab from the danger button onto the ghost-danger one'
+  );
+  for (const effect of [
+    'button[aria-expanded="true"]',
+    '[data-lab-icon-notes]:not([hidden])',
+    '[data-lab-icon-button="ghost-danger"] button[aria-describedby="tooltip"]:focus-visible',
+  ]) {
+    assert.ok(expectSelector.includes(effect), `the frame waits for ${effect}`);
+  }
+  assert.ok(
+    expectLayout.controls.some(({ selector }) =>
+      selector.endsWith('"ghost-danger"] button:focus-visible')
+    ),
+    'the keyboard ring is measured on the button the Tab focused'
+  );
+});
+
+test('the icon buttons specimen case holds every row the fixture draws, and the disclosure, inside the ground', () => {
+  const { instance } = componentAstOf('tests/view-lab/fixtures/PublishedIconButtons.svelte');
+  const rows = instance.content.body
+    .flatMap((node) => node.declarations ?? [])
+    .find((declarator) => declarator.id.name === 'ROWS').init.arguments[0].elements;
+  const { expectContained } = getCaseById('manager-published-icon-buttons-specimen');
+  const held = expectContained.flatMap(({ container, target }) => {
+    const key = /^\[data-lab-icon-buttons\] > \[data-lab-icon-button="([a-z0-9-]+)"\]$/.exec(
+      target
+    );
+    return key && container === '[data-lab-icon-buttons]' ? [key[1]] : [];
+  });
+  assert.deepEqual(held, [...rows.map(({ elements }) => elements[0].value), 'expand']);
+});
+
+test('the lab mounts each tree as a Fabricate root does, with the localizer and the tooltip facade', () => {
+  const { ast } = moduleAstOf(LAB_MOUNT_PATH);
+  const imported = new Map(
+    ast.body
+      .filter((node) => node.type === 'ImportDeclaration')
+      .flatMap(({ source, specifiers }) =>
+        specifiers.map(({ local, imported: name }) => [
+          local.name,
+          `${name?.name} from ${source.value}`,
+        ])
+      )
+  );
+  const wrapper = ast.body
+    .flatMap((node) => (node.type === 'VariableDeclaration' ? node.declarations : []))
+    .find((declarator) => declarator.id.name === 'mount');
+  const call = [
+    wrapper?.init?.callee?.name,
+    ...(wrapper?.init?.arguments ?? []).map((arg) => arg.name),
+  ];
+  assert.deepEqual(call, ['mountWithLocalizer', 'svelteMount', 'localize', 'foundryTooltips']);
+  assert.deepEqual(
+    call.map((name) => imported.get(name)),
+    [
+      'mountWithLocalizer from ../../src/ui/svelte/util/appLocalizer.js',
+      'mount from svelte',
+      'localize from ../../src/ui/svelte/util/foundryBridge.js',
+      'foundryTooltips from ../../src/ui/svelte/util/foundryBridge.js',
+    ]
+  );
+  const bare = [...walkNodes(ast)].filter(
+    (node) => node.type === 'Identifier' && node.name === 'svelteMount'
+  );
+  assert.equal(bare.length, 2, 'Svelte’s mount is imported and read by the wrapper alone');
 });
 
 test('every specimen case names a LAB_SPECIMENS key, and every key has a case', () => {
@@ -6465,7 +9268,7 @@ test('every specimen case names a LAB_SPECIMENS key, and every key has a case', 
   assert.deepEqual([...new Set(named)].sort(byCodePoint), keys.sort(byCodePoint));
 });
 
-test('the seven mount.js regions the selector keys on are still marked in the file', () => {
+test('the eight mount.js regions the selector keys on are still marked in the file', () => {
   // A missing or re-worded marker fails SAFE — the parse returns null and the whole corpus is
   // selected — which is correct and invisible: the only symptom would be a capture job quietly
   // back at twenty minutes. So it has to fail LOUDLY here too.
@@ -6507,8 +9310,8 @@ test('the player-only readership of the settle-stores region is still a fact abo
   const watched = [...watchedList[1].matchAll(/'([^']+)'/g)].map((match) => match[1]);
   assert.ok(watched.length > 0, 'the watch list must be non-empty or the claim is vacuous');
 
-  // The bag itself, built with stub collaborators, rather than a slice of the shell's source
-  // (issue 1674). The services' import graph is `.svelte`-free, so this runs in a plain Node
+  // The bag itself, built with stub collaborators, rather than a slice of the shell's source.
+  // The services' import graph is `.svelte`-free, so this runs in a plain Node
   // suite, and the answer is the real key set rather than whatever an indent regex could see.
   const serviceKeys = Object.keys(createManagerServices(STUB_MANAGER_IO));
   assert.ok(
@@ -6685,8 +9488,8 @@ test('the player companion cases photograph the seam through the production regi
   );
   assert.match(
     mountSource,
-    /extensionSurfaces: deriveExtensionSurfaces\(playerExtensions, \{\s*experimentalFeaturesEnabled: params\.experimental,/,
-    "and states the experimental gate from the param that seeds the lab world's own setting"
+    /extensionSurfaces: deriveExtensionSurfaces\(playerExtensions\)/,
+    'and derives the surfaces from the same registry the companion frames register into'
   );
 });
 
@@ -6730,7 +9533,7 @@ test('the capture workflow renders and publishes the one id list it computed', (
     1,
     'a second id list would let render and publish disagree about what the PR selected'
   );
-  // Sharded (issue 2119): the shard plan is cut from that same list, each render shard consumes
+  // Sharded: the shard plan is cut from that same list, each render shard consumes
   // its own slice of it, and the merge is checked against the whole list before anything publishes.
   assert.match(
     workflow,
@@ -6784,9 +9587,7 @@ test('the capture workflow renders and publishes the one id list it computed', (
   );
 });
 
-// `expectView` is otherwise unguarded by `npm test` (issue 1096, B10 / BM8).
-// `tests/view-lab-cases.test.js` asserted only that a case DECLARING `expectView` is a manager
-// case; the VALUE was never matched against any route id.
+// The value of a case's `expectView` is matched against the route ids the manager declares.
 function buildExpectViewPredicate() {
   // Route literals live in the shell and in the units extracted from it, so the scan reads them all as one.
   const rootSource = [
@@ -6807,6 +9608,8 @@ function buildExpectViewPredicate() {
     'src/ui/svelte/apps/manager/gatheringModifierHandlers.svelte.js',
     'src/ui/svelte/apps/manager/worldScopeModel.svelte.js',
     'src/ui/svelte/apps/manager/recipe-item/recipeItemModel.svelte.js',
+    // The iterative library's route root renders Sessions, which owns no header action.
+    'src/ui/svelte/apps/manager/iterative/IterativeLibraryRoute.svelte',
   ]
     .map((file) => readFileSync(resolve(ROOT, file), 'utf8'))
     .join('\n');
@@ -6871,9 +9674,8 @@ test('the expectView pin FAILS against the pre-split value, and against a nav id
   assert.equal(accepts('recipe-edit'), true);
 });
 
-// the recipe-readiness string-path probe (issue 1098, BH4). `recipeReadiness.js` decides the
-// readiness BADGES on the recipe editor's tabs, and issue 1098 makes its routed-check validation
-// policy-conditional.
+// The recipe-readiness string-path probe. `recipeReadiness.js` decides the readiness badges on
+// the recipe editor's tabs, and its routed-check validation is policy-conditional.
 test('a change confined to recipeReadiness.js selects the recipe-editor cases, never the fallback', () => {
   const selected = mapChangedFilesToCases([
     'src/ui/svelte/apps/manager/recipe/recipeReadiness.js',
@@ -6904,9 +9706,9 @@ test('a change confined to recipeReadiness.js selects the recipe-editor cases, n
   );
 });
 
-// The component rules editor's cards (issue 1522), named files rather than a directory walk, so a
-// pattern that stops matching a file that still exists fails here. The identity strip predates
-// the extraction and draws on every frame the editor does.
+// The component rules editor's cards, named files rather than a directory walk, so a
+// pattern that stops matching a file that still exists fails here. The identity strip draws on
+// every frame the editor does.
 const COMPONENT_EDITOR_VIEW = 'src/ui/svelte/apps/manager/ComponentEditView.svelte';
 const COMPONENT_CARD_DIR = 'src/ui/svelte/apps/manager/component/';
 const COMPONENT_EDITOR_CARDS = Object.freeze([
@@ -6962,7 +9764,7 @@ test('a change confined to one rules-editor card selects every frame the editor 
 });
 
 test('a change to the scoped component model selects the frames that draw its attribution note', () => {
-  // Issue 2218: the sentence is built in the model, so the rules editor callout and the list
+  // The sentence is built in the model, so the rules editor callout and the list
   // inspector's Shared identity card are photographed with the world catalogue.
   const selected = mapChangedFilesToCases([
     'src/ui/svelte/apps/manager/scoped/componentScoped.js',
@@ -6976,7 +9778,7 @@ test('a change to the scoped component model selects the frames that draw its at
   }
 });
 
-// The gathering task editor's tabs and cards (issue 1522): every file under `gathering-task/`.
+// The gathering task editor's tabs and cards: every file under `gathering-task/`.
 const GATHERING_TASK_EDITOR_VIEW = 'src/ui/svelte/apps/manager/GatheringTaskEditView.svelte';
 const GATHERING_TASK_PART_DIR = 'src/ui/svelte/apps/manager/gathering-task/';
 
@@ -7016,8 +9818,8 @@ test('a change confined to one gathering task tab or card selects every task-edi
   }
 });
 
-// The environment editor's validation tab (issue 1517). THE DEFECT THIS PINS WAS A STALE CLAIM, NOT
-// AN ABSENT ONE, and the difference is why it survived a green tree for as long as it did.
+// The environment editor's validation tab. A case whose directory prefix claims the tab without
+// opening it is a stale claim, and this guard rejects it.
 const ENVIRONMENT_DIR = 'src/ui/svelte/apps/manager/environment/';
 
 /** The four cases whose `environment/` prefix claimed the validation tab without opening it. */
@@ -7027,6 +9829,11 @@ const ENVIRONMENT_DIRECTORY_CLAIMANTS = Object.freeze([
   'manager-environment-edit-blind-weights',
   'manager-environment-edit-automatic-force-add',
 ]);
+
+/** The directory's editor frames: the browse frame names only the files it renders. */
+const ENVIRONMENT_EDITOR_CLAIMANTS = ENVIRONMENT_DIRECTORY_CLAIMANTS.filter(
+  (id) => id !== 'manager-environments-browse-normal'
+);
 
 test('the environment validation tab selects the frame that opens it, and only that frame', () => {
   const selected = mapChangedFilesToCases([
@@ -7055,7 +9862,7 @@ test('narrowing the environment claim leaves every sibling in that directory cla
     const selected = mapChangedFilesToCases([`${ENVIRONMENT_DIR}${sibling}`]).map(
       (viewCase) => viewCase.id
     );
-    for (const claimant of ENVIRONMENT_DIRECTORY_CLAIMANTS) {
+    for (const claimant of ENVIRONMENT_EDITOR_CLAIMANTS) {
       assert.ok(
         selected.includes(claimant),
         `${sibling} lost its claim on ${claimant}; the exclusion is too wide and now takes ` +
@@ -7070,6 +9877,28 @@ test('narrowing the environment claim leaves every sibling in that directory cla
   }
 });
 
+test('the browse frame claims the environment files it renders, not the editor-only CompositionList', () => {
+  const selectedFor = (file) =>
+    mapChangedFilesToCases([`${ENVIRONMENT_DIR}${file}`]).map((viewCase) => viewCase.id);
+  // The browse view's `environment/` imports are the condition panel, the empty actions and the
+  // time-of-day bar. CompositionList is mounted only by the editor's events and tasks tabs.
+  assert.ok(
+    !selectedFor('CompositionList.svelte').includes('manager-environments-browse-normal'),
+    'CompositionList is never rendered by the Environments browse view, so a change to it must ' +
+      'not select the browse frame'
+  );
+  for (const rendered of [
+    'GatheringConditionPanel.svelte',
+    'EnvironmentsEmptyActions.svelte',
+    'TimeOfDayBar.svelte',
+  ]) {
+    assert.ok(
+      selectedFor(rendered).includes('manager-environments-browse-normal'),
+      `${rendered} is rendered by the browse view, so a change to it must select the browse frame`
+    );
+  }
+});
+
 test('the environment readiness module selects the validation frame AND the badge frames', () => {
   // It is the producer of both: the tab strip's badge counts and the validation tab's own rows and
   // verdict read the same evaluator.
@@ -7080,7 +9909,7 @@ test('the environment readiness module selects the validation frame AND the badg
     selected.includes('manager-environment-validation'),
     `a readiness change must select the frame that draws its verdict; it selected ${JSON.stringify(selected)}`
   );
-  for (const claimant of ENVIRONMENT_DIRECTORY_CLAIMANTS) {
+  for (const claimant of ENVIRONMENT_EDITOR_CLAIMANTS) {
     assert.ok(
       selected.includes(claimant),
       `a readiness change must keep selecting ${claimant}, which draws its badge counts`
@@ -7109,8 +9938,8 @@ test('the validation surface is represented by a frame that can draw its View de
       `critical issue and a tick, or the in-group sort is published by nothing; it is ${JSON.stringify(members)}`
   );
 
-  // And that frame has to prove it drew the BUTTON. A ROW WAS THE FIRST ATTEMPT AND COULD NOT FAIL,
-  // which is why the clause is written on the hook instead.
+  // And that frame has to prove it drew the button: a row assertion could not fail, so the clause
+  // is written on the hook.
   const recipeFrame = getCaseById('manager-recipe-edit-validation');
   assert.equal(
     typeof recipeFrame.expectSelector,
@@ -7225,7 +10054,7 @@ test('the validation hook reader sees what renders and not what merely appears',
 });
 
 test('each validation frame names a hook the component it opens actually writes', () => {
-  // THE SUITE-WIDE `expectSelector` CHECK CANNOT DO THIS, and the gap is measured rather than
+  // The suite-wide `expectSelector` check cannot do this, and the gap is measured rather than
   // assumed. It is also the contract a later adoption of `EditorValidationSurface` has to keep.
   const pins = [
     [
@@ -7242,7 +10071,7 @@ test('each validation frame names a hook the component it opens actually writes'
       'manager-recipe-edit-validation',
     ],
     [
-      // The row ACTION's hook, which the same frame's selector now names.
+      // The row ACTION's hook, which the same frame's selector names.
       'src/ui/svelte/apps/manager/recipe/RecipeValidationTab.svelte',
       'viewDataAttr=data-recipe-issue-view',
       'manager-recipe-edit-validation',
@@ -7262,13 +10091,12 @@ test('each validation frame names a hook the component it opens actually writes'
   // that the reader finds what is present.
 });
 
-// The world-tool capture cases and the lab fixture that feeds them (issue 1373). A CASE THAT NAMES
-// A FIXTURE RECORD IS A HAND-MAINTAINED MIRROR, and this is the guard that stops it rotting
-// silently.
+// The world-tool capture cases and the lab fixture that feeds them. A case that names a fixture
+// record is a hand-maintained mirror, and this is the guard that stops it rotting silently.
 /** The one `(case, row)` pair whose row deliberately has NO membership record. */
 const MEMBERLESS_ROW_CASES = new Set([
   'world-tool-entry-unlinked|lab-tool-unlinked',
-  // The DANGLING SOURCE LINK record (issue 1373).
+  // The dangling source link record.
   'world-tool-entry-source-missing|lab-tool-warped-crucible',
   // The same record on its Validation tab.
   'world-tool-entry-validation|lab-tool-warped-crucible',
@@ -7295,7 +10123,7 @@ test('every world tool id the capture cases click exists in the lab world, proje
     systems: content.systems.map((system) => ({ id: system.id, name: system.name })),
   });
 
-  // PAIRED WITH THE CASE THAT CLICKS IT, not flattened to a set of ids (issue 1373, round 2).
+  // Paired with the case that clicks it, not flattened to a set of ids.
   const clicked = [];
   for (const viewCase of VIEW_LAB_CASES) {
     if (!String(viewCase.expectView || '').startsWith('world-tool')) continue;
@@ -7323,9 +10151,9 @@ test('every world tool id the capture cases click exists in the lab world, proje
     );
   }
 
-  // AND THE EXEMPTIONS ARE LIVE. An entry naming a pair no case makes, or one whose record has
-  // since gained a membership, is a permission that has stopped describing anything - and it
-  // would sit here silently granting the next author a pass they did not ask for.
+  // And the exemptions are live. An entry naming a pair no case makes, or one whose record has a
+  // membership, is a permission that describes nothing - and it would sit here silently granting
+  // the next author a pass they did not ask for.
   for (const key of MEMBERLESS_ROW_CASES) {
     const [caseId, id] = key.split('|');
     assert.ok(
@@ -7335,7 +10163,7 @@ test('every world tool id the capture cases click exists in the lab world, proje
     assert.equal(
       scope.entries.find((candidate) => candidate.id === id)?.membershipCount,
       0,
-      `${key} exempts a record that HAS a membership now, so the exemption is stale`
+      `${key} exempts a record that HAS a membership, so the exemption is stale`
     );
   }
 
@@ -7351,7 +10179,7 @@ test('every world tool id the capture cases click exists in the lab world, proje
   );
 });
 
-// The world-COMPONENT capture cases and the lab fixture that feeds them (issue 1371). The twin of
+// The world-COMPONENT capture cases and the lab fixture that feeds them. The twin of
 // the guard above, and it resolves against a DIFFERENT corpus for a reason that is structural
 // rather than incidental: the lab's world component roster is not a seeded literal.
 test('every recipe id the capture cases name exists in the lab world', async () => {
@@ -7359,6 +10187,17 @@ test('every recipe id the capture cases name exists in the lab world', async () 
   const content = buildLabContent();
   const recipeIds = new Set((content.recipes ?? []).map((recipe) => String(recipe?.id ?? '')));
   assert.ok(recipeIds.size > 0, 'the lab world holds recipes; the fixture read is broken');
+  // A case that seeds its recipe state reaches the Ironworks recipes that state authors as well.
+  const { seedIterativeRecipes, seedIterativeState } =
+    await import('./view-lab/world/labIterative.js');
+  const seededIdsOf = (viewCase) => {
+    const state = viewCase.query?.iterativeRecipes;
+    if (!state && !viewCase.query?.iterative) return new Set();
+    const seeded = buildLabContent();
+    seedIterativeState(seeded, viewCase.query.iterative);
+    if (state) seedIterativeRecipes(seeded, [], state);
+    return new Set(seeded.recipes.map((recipe) => recipe.id));
+  };
 
   const IDENTITY_HOOK = /\[data-(?:recipe-id|recipe-edit|recipe-select|access-row)="([^"]+)"\]/g;
   const named = [];
@@ -7372,7 +10211,7 @@ test('every recipe id the capture cases name exists in the lab world', async () 
     ];
     for (const selector of selectors) {
       for (const [, id] of selector.matchAll(IDENTITY_HOOK)) {
-        named.push({ caseId: viewCase.id, id });
+        named.push({ caseId: viewCase.id, id, seeded: seededIdsOf(viewCase) });
       }
     }
   }
@@ -7382,19 +10221,19 @@ test('every recipe id the capture cases name exists in the lab world', async () 
   const distinct = new Set(named.map((entry) => entry.id)).size;
   assert.ok(distinct >= 20, `the scan found only ${distinct} distinct recipe ids; it is broken`);
 
-  for (const { caseId, id } of named) {
+  for (const { caseId, id, seeded } of named) {
     assert.ok(
-      recipeIds.has(id),
+      recipeIds.has(id) || seeded.has(id),
       `${caseId} names the recipe "${id}", which the lab world does not hold - the capture aborts ` +
         'on this step and the whole run publishes nothing'
     );
   }
 });
 
-// THE THREE STATES ISSUE 1515 REGISTERED, DERIVED FROM THE FIXTURE. Each of these three cases
+// The three fixture-dependent states, derived from the fixture. Each of these three cases
 // photographs a state that exists only because the fixture is in a particular condition, and in
 // every case the failure mode is a frame that looks fine.
-test('the states issue 1515 registered are still reachable from the lab fixture', async () => {
+test('the three fixture-dependent capture states are still reachable from the lab fixture', async () => {
   const { buildLabContent } = await import('./view-lab/world/labContent.js');
   const { evaluateSystemValidation } = await import('../src/systems/systemValidation.js');
   const content = buildLabContent();
@@ -7503,9 +10342,9 @@ test('every world component id the capture cases click exists in the lab world',
   }
 });
 
-// EXISTENCE IS NOT REACHABILITY (issue 1371, round 2). The guard above proves a clicked id is IN
-// THE CORPUS. So a case that clicks a scoped-list row must either land inside the first page under
-// the frame's own sort, or NARROW the list first.
+// Existence is not reachability. The guard above proves a clicked id is in the corpus, so a case
+// that clicks a scoped-list row must either land inside the first page under the frame's own
+// sort, or narrow the list first.
 test('a capture case that clicks a scoped-list row can actually reach it', async () => {
   const { buildLabContent } = await import('./view-lab/world/labContent.js');
   const content = buildLabContent();
@@ -7597,7 +10436,7 @@ test('a capture case that clicks a scoped-list row can actually reach it', async
   );
 });
 
-// The fixture ids the three issue-1513 cases click, pinned against the lab world (issue 1632).
+// The fixture ids the recipe-item contents cases click, pinned against the lab world.
 
 test('the recipe-item contents cases open a definition the lab world holds, with recipes left to link', async () => {
   const { buildLabContent } = await import('./view-lab/world/labContent.js');
@@ -7650,18 +10489,16 @@ test('the recipe-item contents cases open a definition the lab world holds, with
   );
 });
 
-// THE PICKER FRAME'S SUBJECT MOVED WITH THE SEARCH FIELD (issue 1513, review r1) ──────── The case
-// was registered one phase before the field existed and recorded, beside its own `expectSelector`,
-// that it made "no `.manager-travel-popover-search` claim: this call site passes
-// `showSearch={false}` today".
-test('the recipe-item picker frame claims the search field its call site now renders', () => {
+// The picker frame photographs a searchable library panel, so its `expectSelector` has to require
+// the search field.
+test('the recipe-item picker frame claims the search field its call site renders', () => {
   const callSite = readFileSync(
     resolve(ROOT, 'src/ui/svelte/apps/manager/recipe-item/RecipeItemContentsTab.svelte'),
     'utf8'
   );
   assert.ok(
     !/showSearch=\{false\}/u.test(callSite),
-    '`RecipeItemContentsTab` suppresses its search field again. Either the phase was reverted — ' +
+    '`RecipeItemContentsTab` suppresses its search field. Either it was removed on purpose — ' +
       'in which case the frame must stop claiming the field — or the search is off by accident'
   );
 
@@ -7672,8 +10509,8 @@ test('the recipe-item picker frame claims the search field its call site now ren
   assert.match(
     picker.expectSelector,
     /:has\(\.manager-travel-popover-search\)/u,
-    'the frame photographs a SEARCHABLE library panel now, so its own assertion has to require ' +
-      'the field. Without it the capture passes over the pre-phase presentation and publishes a ' +
+    'the frame photographs a searchable library panel, so its own assertion has to require ' +
+      'the field. Without it the capture passes over a panel without the field and publishes a ' +
       'frame that cannot show the regression it is evidence against'
   );
   assert.match(
@@ -7728,8 +10565,7 @@ test('the access inspector case clicks a recipe row on the Access list first pag
   }
 });
 
-// `ComponentSourcesBar` publishes the three tabs it draws in, not only the one its directory names
-// (issue 1500).
+// `ComponentSourcesBar` publishes the three tabs it draws in, not only the one its directory names.
 test('the crafting sources bar routes to the inventory and alchemy frames that draw it too', () => {
   const selected = mapChangedFilesToCases([
     'src/ui/svelte/apps/crafting/ComponentSourcesBar.svelte',
@@ -7760,7 +10596,7 @@ test('the crafting sources bar routes to the inventory and alchemy frames that d
 });
 
 /**
- * The page header and the nav rail are their own units (issues 1717, 1720), but a change to one
+ * The page header and the nav rail are their own units, but a change to one
  * of them changes exactly the screens the shell's own change would. The 42 `sourceMatches` rows
  * that name the shell are extended by hand, so this equality is the only thing standing between
  * a forgotten row and a header PR that silently publishes one frame fewer than it changed.
@@ -7775,7 +10611,7 @@ test('every unit the shell extracted selects the shell\u2019s own case set', () 
       'ManagerHeaderCraftingActions',
       'ManagerHeaderGatheringActions',
     ].map((unit) => `${MANAGER}/${unit}.svelte`),
-    // The trail model `ManagerPageHeader` renders through `PageHeader` (issue 1777).
+    // The trail model `ManagerPageHeader` renders through `PageHeader`.
     `${MANAGER}/headerBreadcrumbs.js`,
   ];
   const ids = (paths) =>
@@ -7795,7 +10631,7 @@ test('every unit the shell extracted selects the shell\u2019s own case set', () 
 
 /**
  * The title bar renders on every manager screen, so a change to it alone publishes a
- * representative subset of the shell's set rather than all of it (issue 1777): the six system
+ * representative subset of the shell's set rather than all of it: the six system
  * frames and the one frame that draws its PREMIUM mark.
  */
 test('the title bar selects the system frames and the premium-installed frame', () => {
@@ -7814,9 +10650,422 @@ test('the title bar selects the system frames and the premium-installed frame', 
   ]);
   const shell = new Set(ids([`${MANAGER}/CraftingSystemManagerRoot.svelte`]));
   for (const id of titleBar) assert.ok(shell.has(id), `${id} is not a frame the shell draws`);
-  // Issue 2420: the primitive it renders through publishes the same seven and the representative pair.
+  // The primitive it renders through publishes the same seven and the representative pair.
   assert.deepEqual(
     ids(['src/ui/svelte/components/AppTitleBar.svelte']),
     [...titleBar, 'fabricate-app-shell', 'manager-components-normal'].sort(byCodePoint)
   );
+});
+
+test('the option cards specimen case presses ArrowRight on the group the fixture mounts through the seam', () => {
+  const { instance, fragment } = componentAstOf(
+    'tests/view-lab/fixtures/PublishedOptionCards.svelte'
+  );
+  assert.ok(
+    holds(
+      instance,
+      (node) =>
+        node.type === 'CallExpression' &&
+        node.callee?.name === 'mount' &&
+        node.arguments[0]?.value === 'RadioCardGroup'
+    ),
+    'the fixture mounts RadioCardGroup through the seam’s mount'
+  );
+  assert.ok(
+    holds(
+      instance,
+      (node) =>
+        node.type === 'CallExpression' &&
+        node.callee?.property?.name === 'update' &&
+        node.callee.object?.name === 'group'
+    ),
+    'its onChange passes the chosen value back through the group’s own update'
+  );
+  for (const hook of [
+    'data-lab-option-cards',
+    'data-lab-option-cards-target',
+    'data-lab-option-cards-chosen',
+  ]) {
+    assert.ok(
+      holds(fragment, (node) => node.type === 'Attribute' && node.name === hook),
+      `the fixture writes the ${hook} hook the case names`
+    );
+  }
+  const { steps, expectSelector, expectLayout } = getCaseById(
+    'manager-published-option-cards-specimen'
+  );
+  assert.deepEqual(
+    steps.map((step) => [step.selector, step.press]),
+    [[labOptionRadio('breakable'), 'ArrowRight']],
+    'one ArrowRight on the checked Breakable radio'
+  );
+  assert.ok(
+    expectSelector.includes('[data-lab-option-cards-chosen="immune"]'),
+    'the case waits on the echo only onChange writes'
+  );
+  assert.ok(
+    expectLayout.controls.some(
+      ({ selector }) => selector === `${labOptionRadio('immune')}:focus-visible`
+    ),
+    'the keyboard ring is measured on the radio the ArrowRight reached'
+  );
+  const options = instance.content.body
+    .flatMap((node) => node.declarations ?? [])
+    .find((declarator) => declarator.id.name === 'OPTIONS').init.arguments[0].elements;
+  assert.deepEqual(
+    options.map(({ properties }) => properties.find(({ key }) => key.name === 'value').value.value),
+    ['breakable', 'immune', 'limited'],
+    'Immune is the next enabled option after Breakable'
+  );
+});
+
+test('the manual option cards case presses ArrowRight on the manual group the fixture mounts beneath the first', () => {
+  const { instance, fragment } = componentAstOf(
+    'tests/view-lab/fixtures/PublishedOptionCards.svelte'
+  );
+  assert.ok(
+    holds(
+      instance,
+      (node) =>
+        node.type === 'CallExpression' &&
+        node.callee?.name === 'mountGroup' &&
+        node.arguments[1]?.type === 'ObjectExpression' &&
+        node.arguments[1].properties.some(
+          (property) => property.key?.name === 'activation' && property.value?.value === 'manual'
+        )
+    ),
+    'the fixture mounts a group with activation manual'
+  );
+  for (const hook of [
+    'data-lab-option-cards-manual',
+    'data-lab-option-cards-manual-target',
+    'data-lab-option-cards-manual-chosen',
+  ]) {
+    assert.ok(
+      holds(fragment, (node) => node.type === 'Attribute' && node.name === hook),
+      `the fixture writes the ${hook} hook the case names`
+    );
+  }
+  const { steps, expectSelector, expectLayout } = getCaseById(
+    'manager-published-option-cards-manual'
+  );
+  assert.deepEqual(
+    steps.map((step) => [step.selector, step.press]),
+    [
+      [
+        `${LAB_MANUAL_FIELDSET} [data-radio-card-option="breakable"] input[type="radio"]`,
+        'ArrowRight',
+      ],
+    ],
+    'one ArrowRight on the manual group’s checked Breakable radio'
+  );
+  assert.ok(
+    expectSelector.includes(':not([data-lab-option-cards-manual-chosen])'),
+    'the case waits on the absence of the echo only onChange writes'
+  );
+  assert.deepEqual(
+    expectLayout.controls,
+    BASE_NON_VERB_CONTROLS['manager-published-option-cards-manual'],
+    'the case measures the ring, the checked edge and the chosen border'
+  );
+  const options = instance.content.body
+    .flatMap((node) => node.declarations ?? [])
+    .find((declarator) => declarator.id.name === 'OPTIONS').init.arguments[0].elements;
+  assert.deepEqual(
+    options
+      .map(({ properties }) => properties.find(({ key }) => key.name === 'value').value.value)
+      .slice(0, 2),
+    ['breakable', 'immune'],
+    'Immune is the next enabled option after Breakable'
+  );
+});
+
+test('the segmented specimen case presses ArrowRight on the filter the fixture mounts through the seam', () => {
+  const FIXTURE = 'tests/view-lab/fixtures/PublishedSegmented.svelte';
+  const { instance, fragment } = componentAstOf(FIXTURE);
+  assert.ok(
+    holds(
+      instance,
+      (node) =>
+        node.type === 'CallExpression' &&
+        node.callee?.name === 'mount' &&
+        node.arguments[0]?.value === 'SegmentedControl'
+    ),
+    'the fixture mounts SegmentedControl through the seam’s mount'
+  );
+  assert.ok(
+    holds(
+      instance,
+      (node) =>
+        node.type === 'CallExpression' &&
+        node.callee?.property?.name === 'update' &&
+        node.callee.object?.name === 'control'
+    ),
+    'its onChange passes the chosen value back through the control’s own update'
+  );
+  for (const hook of [
+    'data-lab-segmented',
+    'data-lab-segmented-ground',
+    'data-lab-segmented-chosen',
+  ]) {
+    assert.ok(
+      holds(fragment, (node) => node.type === 'Attribute' && node.name === hook),
+      `the fixture writes the ${hook} hook the case names`
+    );
+  }
+  const { steps, expectSelector, expectCenterHit } = getCaseById(
+    'manager-published-segmented-specimen'
+  );
+  assert.deepEqual(
+    steps.map((step) => [step.selector, step.press]),
+    [[labFilterRadio('all'), 'ArrowRight']],
+    'one ArrowRight on the checked All radio'
+  );
+  assert.ok(
+    expectSelector.startsWith('[data-lab-segmented-chosen="owned"] '),
+    'the case waits on the echo only onChange writes'
+  );
+  assert.equal(
+    expectCenterHit,
+    labFilterSegment('owned'),
+    'the hit lands on the segment, never the radio'
+  );
+  const filter = instance.content.body
+    .flatMap((node) => node.declarations ?? [])
+    .find((declarator) => declarator.id.name === 'CONTROLS')
+    .init.arguments[0].properties.find(({ key }) => key.name === 'filter').value;
+  const values = filter.properties
+    .find(({ key }) => key.name === 'options')
+    .value.elements.map(
+      ({ properties }) => properties.find(({ key }) => key.name === 'value').value.value
+    );
+  assert.deepEqual(values, ['all', 'owned', 'missing'], 'Owned is the next option after All');
+});
+
+test('the tabs specimen case presses ArrowRight on the strip the fixture mounts through the seam', () => {
+  const { instance, fragment } = componentAstOf('tests/view-lab/fixtures/PublishedTabs.svelte');
+  assert.ok(
+    holds(
+      instance,
+      (node) =>
+        node.type === 'CallExpression' &&
+        node.callee?.name === 'mount' &&
+        node.arguments[0]?.value === 'EditorTabs'
+    ),
+    'the fixture mounts EditorTabs through the seam’s mount'
+  );
+  assert.ok(
+    holds(
+      instance,
+      (node) =>
+        node.type === 'CallExpression' &&
+        node.callee?.property?.name === 'update' &&
+        node.callee.object?.name === 'strip'
+    ),
+    'its onSelect passes the reached tab back through the strip’s own update'
+  );
+  for (const hook of ['data-lab-tabs', 'data-lab-tabs-target', 'data-lab-tabs-panel']) {
+    assert.ok(
+      holds(fragment, (node) => node.type === 'Attribute' && node.name === hook),
+      `the fixture writes the ${hook} hook the case names`
+    );
+  }
+  const { steps, expectLayout } = getCaseById('manager-published-tabs-specimen');
+  assert.deepEqual(
+    steps.map((step) => [step.selector, step.press]),
+    [[LAB_INPUTS_TAB, 'ArrowRight']],
+    'one ArrowRight on the selected Inputs, the first tab'
+  );
+  assert.ok(
+    expectLayout.controls.some(({ selector }) => selector === `${LAB_OUTPUTS_TAB}:focus-visible`),
+    'the keyboard ring is measured on the tab the ArrowRight reached'
+  );
+  const tabs = instance.content.body
+    .flatMap((node) => node.declarations ?? [])
+    .find((declarator) => declarator.id.name === 'TABS').init.arguments[0].elements;
+  assert.deepEqual(
+    tabs
+      .slice(0, 2)
+      .map(({ properties }) => properties.find(({ key }) => key.name === 'id').value.value),
+    ['inputs', 'outputs'],
+    'the first two tabs, which the case reaches by place, are Inputs and Outputs'
+  );
+});
+
+test('the standalone specimen cases draw the entries that state a standalone root with and without a Fabricate root above their target', () => {
+  const { fragment } = componentAstOf('tests/view-lab/fixtures/PublishedStandalone.svelte');
+  const { ast: instance } = moduleAstOf('tests/view-lab/fixtures/publishedStandaloneSpecimen.js');
+  const mounted = [...walkNodes(instance)].flatMap((node) =>
+    node.type === 'CallExpression' && node.callee?.name === 'mount' ? [node.arguments[0].value] : []
+  );
+  assert.deepEqual(
+    [...new Set(mounted)].sort(byCodePoint),
+    PUBLISHED_COMPONENT_MANIFEST.filter((entry) => entry.standaloneRoot === true)
+      .map((entry) => entry.name)
+      .sort(byCodePoint),
+    'the fixture mounts every entry that states a standalone root, and no other'
+  );
+  const frozen = (node) => (node.callee?.property?.name === 'freeze' ? node.arguments[0] : node);
+  const columns = frozen(
+    [...walkNodes(instance)].find(
+      (node) => node.type === 'VariableDeclarator' && node.id.name === 'COLUMNS'
+    ).init
+  ).elements.map((column) => frozen(column).elements.map((key) => key.value));
+  assert.equal(columns.flat().length, 26, 'the fixture lays twenty-six targets in its columns');
+  for (const id of [
+    'published-standalone',
+    'published-standalone-light',
+    'published-standalone-in-window',
+  ]) {
+    for (const [index, keys] of columns.entries()) {
+      for (const key of keys) {
+        assert.ok(
+          getCaseById(id).expectSelector.includes(
+            `[data-lab-standalone-column="${index + 1}"] > [data-lab-standalone-target="${key}"]`
+          ),
+          `${id} asserts what the ${key} target in column ${index + 1} draws`
+        );
+      }
+    }
+  }
+  for (const hook of [
+    'data-lab-standalone-ground',
+    'data-lab-standalone-column',
+    'data-lab-standalone-target',
+  ]) {
+    assert.ok(
+      holds(fragment, (node) => node.type === 'Attribute' && node.name === hook),
+      `the fixture writes the ${hook} hook the cases name`
+    );
+  }
+
+  const root = '.fabricate.fabricate-standalone-root';
+  const bareApp = 'fabricate-standalone-companion';
+  assert.deepEqual(
+    frameClassesFor(APP_CHROME[bareApp]),
+    ['application'],
+    'the companion frame carries no Fabricate class, so nothing in it has a Fabricate ancestor'
+  );
+  for (const [id, colorScheme] of [
+    ['published-standalone', undefined],
+    ['published-standalone-light', 'light'],
+  ]) {
+    const viewCase = getCaseById(id);
+    assert.equal(viewCase.app, bareApp, `${id} draws in the classless frame`);
+    assert.equal(viewCase.query.specimen, 'published-standalone');
+    assert.equal(viewCase.query.colorScheme, colorScheme);
+    assert.ok(
+      viewCase.expectSelector.includes(':not(.fabricate, .fabricate *)'),
+      `${id} asserts that neither the ground nor an ancestor of it, so no ancestor of a target, is a Fabricate root`
+    );
+    assert.ok(
+      viewCase.expectSelector.includes(`> ${root}`),
+      `${id} asserts that the seam wrote a style root in each target`
+    );
+  }
+  for (const [id, key] of [
+    ['published-standalone-select-open', 'select'],
+    ['published-standalone-icon-picker-open', 'icon-picker'],
+    ['published-standalone-action-menu-open', 'menu'],
+    ['published-standalone-modal-open', 'modal'],
+  ]) {
+    const opened = getCaseById(id);
+    const layer = '> .fabricate.fabricate-standalone-overlay >';
+    assert.equal(opened.app, bareApp, `${id} draws in the classless frame`);
+    assert.equal(opened.query.specimen, 'published-standalone');
+    assert.equal(opened.steps.length, 1, `${id} opens its panel in one step`);
+    assert.ok(
+      opened.expectSelector.includes(`[data-lab-standalone-target="${key}"] > ${root}`) &&
+        opened.expectSelector.includes(layer),
+      `${id} asserts the ${key} target's style root and the panel on the standalone layer`
+    );
+    assert.ok(opened.expectCenterHit.startsWith(`body ${layer}`), `${id} hits its panel there`);
+  }
+  const inWindow = getCaseById('published-standalone-in-window');
+  assert.equal(inWindow.app, 'fabricate-app');
+  assert.equal(inWindow.query.specimen, 'published-standalone');
+  assert.ok(
+    inWindow.expectSelector.startsWith('.fabricate.fabricate-app ') &&
+      inWindow.expectSelector.includes(`:not(:has(${root}))`),
+    'the reference frame asserts the ground sits under the window’s root with no style root in it'
+  );
+  assert.deepEqual(
+    ['published-standalone', 'published-standalone-light'].map((id) => getCaseById(id).position),
+    [inWindow.position, inWindow.position],
+    'the three frames are one size'
+  );
+});
+
+test('primaryCaseIds is the named subset of a selection, without variants, broad signals, coverage or fallback', () => {
+  const named = 'src/ui/svelte/apps/manager/ToolsBrowserView.svelte';
+  const selection = selectedIds([named], {});
+  const primary = primaryCaseIds([named]);
+  assert.ok(primary.length > 0, `${named} names some case`);
+  assert.ok(
+    primary.every((id) => selection.includes(id)),
+    'a subset of the selection'
+  );
+  assert.deepEqual(
+    primary,
+    selection.filter((id) => primary.includes(id)),
+    'in selection order'
+  );
+  for (const id of primary) {
+    const viewCase = getCaseById(id);
+    assert.ok(!viewCase.baseCaseId, `${id} is a theme variant`);
+    assert.ok(
+      viewCase.sourceMatches.some((pattern) => pattern.test(named)),
+      `${id} names ${named}`
+    );
+  }
+
+  for (const files of [['src/ui/theme.js'], ['src/ui/svelte/apps/NoCaseNamesThis.svelte']]) {
+    assert.ok(
+      selectedIds(files, {}).length > 0,
+      `${files} selects broad-signal or fallback frames`
+    );
+    assert.deepEqual(primaryCaseIds(files), [], `${files} names no case directly`);
+  }
+
+  const themed = VIEW_LAB_CASES.find(
+    (viewCase) => viewCase.baseCaseId && isInlineCase(viewCase.baseCaseId)
+  );
+  const file = caseFile(themed.baseCaseId);
+  const patched = file.patches([caseIdLine(themed.baseCaseId)]);
+  assert.ok(
+    selectedIds([file.path], patched).includes(themed.id),
+    'the patch selects the variant too'
+  );
+  assert.deepEqual(primaryCaseIds([file.path], patched), [themed.baseCaseId]);
+  assert.deepEqual(
+    primaryCaseIds([file.path]),
+    [],
+    'an unattributable case-file change names nothing'
+  );
+  assert.ok(selectedIds([file.path], {}).some((id) => LAB_SURFACE_CASE_IDS.includes(id)));
+});
+
+test('primaryCaseIds leaves out theme variants that name the file, and cases only a broad signal reaches', () => {
+  const recipe = 'src/ui/svelte/apps/manager/recipe/RecipeAccessTab.svelte';
+  const variants = mapChangedFilesToCases([recipe]).filter(
+    (viewCase) =>
+      viewCase.baseCaseId && viewCase.sourceMatches.some((pattern) => pattern.test(recipe))
+  );
+  assert.ok(variants.length > 0, `a theme variant names ${recipe} itself`);
+  const primary = primaryCaseIds([recipe]);
+  assert.ok(primary.length > 0);
+  assert.ok(
+    primary.every((id) => !getCaseById(id).baseCaseId),
+    'no theme variant is primary'
+  );
+
+  const stylesheet = 'styles/fabricate.css';
+  const files = ['src/ui/svelte/components/AppTitleBar.svelte', stylesheet];
+  assert.ok(
+    mapChangedFilesToCases(files).some((viewCase) =>
+      viewCase.sourceMatches.some((pattern) => pattern.test(stylesheet))
+    ),
+    `a broad-signal override names ${stylesheet}`
+  );
+  assert.deepEqual(primaryCaseIds(files), [], 'a broad signal names no case directly');
 });

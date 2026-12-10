@@ -7,392 +7,369 @@ parent: Player App
 
 # Journal
 
-The **Journal** is the player-facing home for keeping track of the runs your characters have started.
-It is a tab in the unified Fabricate window, alongside Crafting, Gathering, and the other player tabs.
-Open it the same way you open the other player tabs, then pick a character you own in the actor-selection bar at the top.
+The **Journal** is where a character's crafting, alchemy, gathering and salvage runs are continued, finished and reviewed.
+It is a tab in the unified Fabricate window.
+Choose a character you own in the actor-selection bar at the top, and the Journal lists that character's runs.
 
-The Journal brings crafting, alchemy, gathering, and salvage runs together and offers the actions each run supports.
-It does not start new runs.
-Begin in the relevant activity tab, then return here to continue a run or review its results.
-New crafting and gathering runs use manual completion by default.
-
-When no character is selected the Journal shows a short prompt:
-"Select a character to see their crafting, gathering, and salvage runs."
+The Journal never starts a run.
+Start one in the Crafting, Alchemy or Gathering tab, then return here to continue it.
+New crafting and gathering runs wait for a person to finish them, unless you switch a run to [finish itself](#let-a-run-finish-itself).
 
 {% include screenshot.html case="fabricate-journal" caption="The Journal brings ongoing runs and finished history together." %}
 
 ---
 
-## Browse Active and Finished
+## Find a run
 
-**Active** lists the selected character's unfinished runs.
-**Finished** is the history browser for completed, failed, and cancelled runs.
-Select a row in either list to read its detail.
-The lists and selected detail scroll independently, with sort controls kept outside the scrolling lists.
-In a narrow window they stack in the order Active, Finished, then detail.
+**Active** lists the character's unfinished runs, and **Finished** lists completed, failed and cancelled ones.
+Select a row to open its detail.
+**Search runs** and the **Run types** filter narrow both lists, and the filter offers **Crafting**, **Gathering**, **Salvage** and **Alchemy**.
+Active also has a status filter, with **All**, **Ready**, **In progress** and **Paused**.
+Sort Active by **Soonest Ready**, which lists the runs you can act on first, or by **Newest**.
+Your selected run stays open when a filter or page hides its row.
 
-Use **Search runs** and the **Run types** filter to narrow both lists.
-The filter sits under the search field as a menu button that names your choice, such as "Crafting, Salvage", "All run types", or "No run types".
-Open it to see **Crafting**, **Gathering**, **Salvage**, and **Alchemy**, each with a checkbox and its count of runs.
-Any combination is allowed, and each tick applies immediately and returns both lists to their first page.
-**Show all run types** clears the filter, and is disabled when every type is already shown.
-All run types start shown each time the window opens.
-The Active status filter selects one of **All**, **Ready**, **In progress**, or **Paused**.
-Its counts describe the run types shown before search or paging, so a search can show fewer rows than the status count.
+A count on the **Journal** icon in the window's left rail shows how many active runs the character has, even while the tab is closed.
+It updates by itself when another player or the GM starts, advances or finishes one of that character's runs.
 
-Both lists start with four runs per page and have independent page sizes and page controls.
-You can choose 4, 6, 12, or 25 runs per page.
-Each compact pager keeps its range, arrows, and page-size choice on one row.
-It closes its list's section as a full-width footer.
-Changing one list's page does not move the other list's page.
-The list sections keep their space when a page is short or empty, and an empty-state panel fills the available list area.
-Your selected detail stays open even when its row is on another page or hidden by a filter, including a search with no matches.
-Removing or dismissing the selected run lets the Journal select another entry.
+### Read a run's status
 
-Runs that are still waiting on the game clock show a countdown to when they will be ready.
-The status badge tells you where a run stands:
-
-- **Ready** means the time gate has passed.
-  Check the action's availability too, because missing materials, a required decision, or unavailable GM authority can still prevent execution.
+- **Ready** means the wait is over.
+  The action can still be unavailable, because of missing materials, a choice you owe or no GM online.
 - **In progress** means the run is underway and not paused.
-  It covers both a run counting the game clock down and one sitting between its stages with no wait running.
+  It covers a run counting game time down and a multi-stage run sitting between stages.
+  A workpiece with no session left to spend also reads **In progress**, and returns to **Ready** when a session arrives.
 - **Paused** means the run's remaining wait is frozen until you resume it.
 
-A multi-step run keeps a progress bar between its stages, so you can see how far through it is even when no countdown is running.
-A single-stage run has no such bar: a lone track has nothing to compare against.
+A countdown shows when a run is waiting on the game clock.
+Every countdown and timestamp uses world time, so a countdown only moves when your GM advances the game clock.
+Pausing one run does not pause the world clock.
+A multi-stage run also shows a progress bar between its stages.
 
-Where a run needs something from **you**, a second badge sits beside the status and says what:
+A second badge says what the run needs from you.
 
-- **Needs your go-ahead**.
-  Nothing is missing, and the run is waiting for you to start its next stage.
-- **Needs your choice**.
-  A route, an option, or an essence allocation has not been made yet.
-- **Needs materials**, **Needs essences**, **Needs payment**, **Needs tools**.
-  The stage is short of something you have to acquire.
-  **Needs tools** clears while a [tool station]({% link canvas-interactables.md %}#virtual-present-station-tools) you activated supplies the missing tool, and returns when that station is no longer active.
+- **Needs your go-ahead** means nothing is missing and the run is waiting for you to begin its next stage.
+- **Needs your choice** means a route, an option or an essence allocation has not been made.
+- **Needs materials**, **Needs essences**, **Needs payment** and **Needs tools** mean the stage is short of something you have to acquire.
+  **Needs tools** clears while a [tool station]({% link canvas-interactables.md %}#virtual-present-station-tools) you activated supplies the tool.
+  A gathering run shows it when its task needs a tool you have no working copy of.
 
-A small bolt before the status badge, labelled **Finishes this stage as time passes**, means the run's current stage will complete on its own once its wait is over.
-It shows only for a run that is set to complete as time passes, is not paused, and is still waiting on its time gate.
-It also needs the run to owe no reward pick and to have nothing that would stop it, such as missing materials, tools, or a player check.
-Crafting runs show it; gathering runs do not yet.
-A later stage may still stop and wait for you.
-For a crafting run with no check, a step completes on its own when the run is set to, and otherwise you can complete it by hand.
+A bolt labelled **Finishes this stage as time passes** means the current crafting stage will complete on its own once its wait is over.
+It shows only when the run is set to [finish itself](#let-a-run-finish-itself), is not paused, and has nothing that would stop it, such as missing materials, tools or a player check.
+Only crafting runs show this bolt.
+A gathering run set to **Complete** also finishes on its own, but its row never shows the bolt.
+A later stage can still stop and wait for you.
 
-You can sort the active list by **Soonest Ready** or by **Newest**.
-Soonest Ready puts the runs you can act on first, then the ones that will be ready soonest.
+---
 
-A live count badge on the corner of the **Journal** icon in the window's left rail shows how many active runs the selected character has.
-The badge stays accurate even while the Journal tab is closed, and it disappears when there are no active runs.
-It also keeps pace when another player or your GM starts, advances, or finishes a run for that character, so the count and the run lists update on their own once that character's data reaches your client, with no need to reload the window.
+## Continue a crafting run
 
-## Finished history and hiding entries
+Open the run in **Active**.
+You act on a run if you own the crafting character and every character supplying its materials, or the GM acts for you.
+A run change is carried out by the active GM, so a GM must be online.
+When one is not, the Journal says so beside the disabled action.
 
-A finished row uses an outcome icon for **Succeeded**, **Failed**, or **Cancelled**.
-An unrecognized outcome stays **Outcome unknown**, and settlement or recovery takes precedence over a success indication.
-Sort Finished by **Newest** or **Oldest**, then use its pages to browse history.
-The selected detail distinguishes what the run required, what was actually spent, its recorded checks, and what was actually received.
-An upcoming or unexecuted stage is not marked completed just because the run ended.
+1. Make the stage's choices.
+   Where the recipe offers an **Ingredient route**, select the route you want.
+   Changing the route replaces the previous route's ingredient choices and essence allocation.
+   Fill an essence allocation as [Essences]({% link essences/index.md %}#using-essences-in-recipes) describes.
+   Open an ingredient choice to compare each candidate's held, needed and spare amounts.
+   A choice that is no longer valid needs an explicit replacement, even when one option remains.
+2. Choose **Begin step**.
+   This locks your choices, consumes the materials listed and starts the stage's clock, in one action that cannot be undone.
+   It only succeeds once you hold everything the stage needs, so nothing is taken while a choice, material, essence, cost or tool is missing.
+   A stage with no time requirement begins and resolves together, so completing it does both with no separate **Begin step**.
+   The first stage of a recipe was already begun when you started the craft in its own tab.
+3. When the wait is over, resolve the stage with **Complete stage**, **Complete**, **Brew** or **Collect**, as the run offers.
+   When the stage has a check, the action reads **Roll check** instead.
+   The roll prompt opens for you, and any additional-dice macros run on the active GM's computer.
+   See [Crafting Checks]({% link checks/crafting.md %}#rolling-a-check-from-the-ui) for the prompt and [where those macros run]({% link checks/crafting.md %}#writing-the-macros).
+   A check cannot be rolled until every other requirement is met, including the elapsed time, and a required player check always stays manual.
 
-Failed alchemy brews appear here too.
-An alchemy attempt that matched no recipe is listed as a generic **Failed alchemy attempt** that never names a recipe, so it cannot reveal an undiscovered recipe.
-For an alchemy system, whether players see these failed attempts is controlled by the GM's **Show attempt history to players** option.
-The GM always sees them.
+When a stage is already ready and everything is supplied, the starting action can execute it at once, so a fully supplied manual run needs no extra Journal visit.
+Once a stage has begun, its materials section reads **Consumed** and records what was actually taken.
 
-Use a finished row's **Hide … from this Journal** control to dismiss it from your view.
-This does not delete the character's history or hide it from another user.
-Dismissal is remembered for your user in this world across browsers and devices.
-It does not carry into other worlds, and active runs cannot be dismissed.
-
-## Run detail
-
-An active run opens with its identity, available actions, and relevant notices.
-For the current crafting stage, progress and stage navigation lead into the stage's purpose, **Produces**, and its materials.
-Before you begin the stage, the materials section reads **This run consumes** and is where you make your choices.
-Once you begin the stage, that section becomes **Consumed**, a record of what was actually taken rather than a control you can still edit.
-The current stage's **Time** and **Check** summaries follow.
-Protected or unknown check details are not described as **No check**.
-
-The compact **This run** section shows the start time, the closed time for a finished run, and recorded pause timing where applicable.
-An untitled guidance callout at the bottom explains the selected state.
-Its advice changes when you browse another stage, open finished history, or encounter a blocker or recovery requirement.
+Gathering works the same way with its own action.
+An untimed d100 gather asks for its roll as soon as it starts, and **Roll a d100** appears only if you dismiss that prompt.
+A timed d100 gather needs no roll, so its action is **Collect** once the time has passed.
+Gathering keeps its start-time costs, such as stamina and node use, so waiting to collect does not postpone them.
 
 {% include screenshot.html case="fabricate-journal-craft-detail" %}
 
-### Stage choices and essence carriers
+### Look at other stages
 
-For a multi-stage craft, use the stage navigator to inspect past and upcoming stages, then **Return to current stage** to continue your work.
-Viewing another stage never advances the run.
-Past stages pair their recorded **Consumed** and **Produced** evidence with recorded checks and routes.
-Upcoming stages pair **Will consume** and **Will produce** previews, including the permitted alternatives and ingredient routes.
-These views are read-only and omit the current stage's countdown and separate Time and Check summaries.
-Previewing an option does not select it or reserve materials.
-Its choices become available when that stage becomes current.
-Only the current stage can offer editable material controls, and only before you begin it.
-Beginning the stage locks its route, ingredient, and essence choices for good, so there is nothing left to edit once its countdown or its resolution is underway.
-A single-stage recipe omits the redundant stage navigator.
+In a multi-stage craft, use the stage navigator to inspect earlier and later stages, then **Return to current stage** to carry on.
+Viewing another stage never advances the run, and it never selects an option or reserves materials.
+A later stage's choices open when it becomes current.
 
-Where a recipe offers an **Ingredient route**, select the route you want to use.
-Changing route replaces the previous route's ingredient choices and shared essence allocation.
-Open an ingredient choice to compare each candidate's held, needed, and spare amounts.
-A missing or stale choice needs an explicit replacement, even if only one option remains.
-You can repair several choices one at a time, but the whole stage must be valid before you begin it.
+### Pause, resume or cancel
 
-**Shared essence allocation** counts physical units of carrier items.
-One carrier unit can contribute every applicable essence it carries while being spent only once.
-Fixed ingredients, alternative ingredients, and essence carriers share the same available stock, so one physical unit cannot also pay a second ingredient requirement.
-Repeated requirements for the same essence add together.
-For example, two requirements of two Fire each need four Fire in total.
-Extra contribution appears below the carrier list as overshoot.
+Use **Pause** on a waiting run to freeze its remaining world time, and **Resume** to start the remaining wait again from the current world time.
+Your choices are kept while paused.
+A paused run cannot complete, automatically or by hand, but you can still cancel it.
 
-### Possible yields and actual results
+**Cancel craft** opens a confirmation in the action bar.
+Read the consequence, then choose **Yes, cancel** or **Keep crafting**.
+Whether cancelling returns what the run already consumed depends on the crafting system's cancellation setting, and the confirmation states which.
+Cancelling always forfeits the time the run had counted and keeps awards already delivered.
+A stage you have not begun has nothing consumed to return.
 
-**Possible yields** describe what the authored activity could produce.
-They are previews, not items already awarded to your character.
-After execution, history reports actual awards as **Crafted**, **Brought back**, or **Recovered**, according to the activity.
+### Let a run finish itself
 
-- **Direct** gathering previews its result set without a yield roll.
-- **d100** gathering compares one shared roll against the item drop chances.
-  It does not roll separately for each item.
-  Higher effective rolls clear the displayed thresholds.
-  Some older recorded runs did roll separately for each item, and their history shows what was actually recorded.
-- **Check** gathering shows the outcome ladder, including failure.
-  The preview ladder explains outcomes and does not let you select one.
-- Existing **Progressive** gathering uses its accumulated yield budget and ordered component costs.
-  Those costs are not drop chances or outcome tiers.
+While a run counts down and has no player check, **When ready** offers **Ask me** and **Complete**.
+**Ask me** is the default and leaves the ready run waiting for your action.
+**Complete** lets the run finish when world time advances.
+A timed d100 gather needs no check and offers the choice, while a timed routed or progressive gather asks for one and does not.
 
-A result whose amount is rolled shows its dice expression rather than a plain number while it is still only a preview, because no preview can know what the roll will be.
-Once the run has actually awarded it, the same result states the roll that produced it beside the quantity delivered, such as "Rolled 1d6 = 4", and a roll of zero or lower states that nothing was produced rather than showing an empty quantity.
+A run finishing itself never begins a stage, so it spends nothing, when the stage needs materials, an ingredient choice, currency, an essence allocation, a tool or a player check.
+Choosing materials in advance does not allow automatic spending.
+The setting is kept while the run is blocked, and the run finishes on its own once nothing more is needed.
 
-A recipe's result can also pay out currency or teach a recipe's knowledge instead of producing an item.
-A currency result shows its amount with the unit's name, such as "2d6 gp" in a preview and the rolled amount once awarded.
-A knowledge result shows as **Recipe knowledge**, and once awarded the history states that the recipe was learned, or that it was already known.
-A recipe you are not entitled to see is named **Unknown recipe** rather than by its real name.
-A currency result shows the name the GM gave it, such as "Finder's fee", and the reason they wrote, in place of the unit's name.
-The GM sets these on the recipe's Results tab; see [Result Kinds]({% link crafting/recipes/index.md %}#result-kinds-items-currency-and-recipe-knowledge).
+---
 
-### Choosing a reward
+## Choose a reward
 
-A recipe's result can be a group of alternatives from which the player chooses.
+A recipe's result can be a group of alternatives you choose from.
 The recipe preview shows it as "You choose one of…" or "You choose up to N of…".
-A group that the dice decide shows as "One of these, by roll", and you have nothing to pick.
+A group the dice decide shows as "One of these, by roll", and you have nothing to pick.
 
-When a run reaches a result that you choose, the run owes you a pick and nothing from that result is yours until you make it.
-The run shows **Choose your reward** and waits.
-Pick the alternatives you want in the run's detail in the Journal.
+When a run reaches a result you choose, its row in **Active** and its detail show **Choose your reward**, and it waits.
+Nothing from that result is yours until you pick.
+Tick the alternatives you want in the run's detail, then use the claim button, such as **Claim 2 rewards**.
 A line above the tiles states the ceiling, such as "Choose up to 2 rewards".
+You may tick fewer, and unticking one frees a slot for another.
 
 {% include screenshot.html case="player-journal-award-choice" caption="A run waiting on a reward the player has not yet chosen." %}
 
-You may tick fewer, and unticking one frees a slot for another.
-Then use the claim button, such as **Claim 2 rewards**, to take what you ticked.
+An alternative you cannot claim is a disabled tile with the reason beside it, such as "You already know Bend Horseshoe."
+When nothing in the group can be claimed, the only action left is **Close without a reward**, which awards nothing and moves the run to Finished.
+A later stage cannot begin until the choice is settled.
 
-An alternative you cannot claim is shown as a disabled tile with the reason beside it.
-Examples are "You already know Bend Horseshoe." for a recipe you have learned, or a note that a component or currency is no longer available.
-When nothing in the group can be claimed, the only action left is **Close without a reward**.
-It awards nothing and moves the run to Finished.
+The character's owner or the GM can make the pick, and a viewer who cannot sees **Reward pending** instead.
+A player who is not entitled to see the run's details is told "Your GM can choose this reward for you."
 
-A pending reward is signalled in several places so it is hard to miss:
+---
 
-- The run's row in the Journal list reads **Choose your reward** and is ranked ahead of other active runs.
-  A viewer who cannot make the pick sees **Reward pending** instead.
-- The run's notice in the detail repeats **Choose your reward**.
-- The crafting outcome says "Pick it there to claim it." and offers **Open in Journal**.
-- The chat card says "A reward is waiting to be chosen in the Journal".
+## Read a finished run
 
-The owner of the character and the GM can settle the pick.
-Another player is told this character's owner or the GM chooses it.
-A player who is not entitled to see the run's evidence is told "Your GM can choose this reward for you."
-Only one settle runs at a time for a run.
-If a reload interrupts a settle, Fabricate resolves it for you on the next load.
+A finished row shows **Succeeded**, **Failed** or **Cancelled**, or **Outcome unknown** when the outcome was not recorded.
+Sort Finished by **Newest** or **Oldest**.
+Its detail is a read-only account that keeps what the run required, what was actually spent, its recorded checks and what was actually received apart.
+After a run, history reports awards as **Crafted**, **Brought back** or **Recovered**, according to the activity.
+A stage that never ran is not marked completed just because the run ended.
 
-### Reading a closed run
+Before a run resolves, **Possible yields** lists what it could produce, and none of it is yours yet.
+A result whose amount is rolled shows its dice, such as "2d6", in that preview.
+Once awarded it states the roll beside the quantity, such as "Rolled 1d6 = 4".
+A result can also pay currency or teach a recipe.
+A recipe you are not entitled to see is named **Unknown recipe**.
+The GM sets these on the recipe's Results tab, as [Result Kinds]({% link crafting/recipes/index.md %}#result-kinds-items-currency-and-recipe-knowledge) describes.
 
-Finished history is a read-only account of what happened.
-It has no active actions, progress bar, stage navigation, editable materials, or Time and Check pair.
+Where the record lacks a fact, the Journal says which kind of gap it is.
 
-A successful single-stage craft with a recorded check starts with **Final check**.
-A confirmed no-check resolution shows **Resolution** instead.
-A failed checked single-stage craft puts its roll in the failure verdict without a second check summary.
-Missing check evidence remains **Not recorded** rather than becoming proof that no check was needed.
+- **Not recorded** means nothing was captured for that fact, and it never means the fact did not happen.
+  A missing check is not proof that no check was needed.
+- A run you are not entitled to see is a hidden entry, not an empty one.
+- **Not applicable** means the run never attempted that fact, such as materials for a failure that consumes nothing.
 
-When more than one stage was attempted, **How each stage went** presents them together in order, with each stage's check and actual consumed and produced items.
-An initialized next stage is not an attempt by itself.
-Cancelling before execution leaves timing and cancellation guidance, while cancelling after completed stages retains their actual earlier spending and awards.
+A recorded zero is a decided nothing, and a missing amount is never shown as zero.
+When a stage started and Fabricate could not confirm it, the run shows its confirmed part and reports the rest as still settling, as [GM authority and recovery](#gm-authority-and-recovery) describes.
 
-**Materials used**, **Crafted**, and **Tools used** use compact image cards in four columns.
-Long names are shortened visually, with the full text available in the tooltip.
-**Tools used** groups repeated uses only when the history identifies the same physical item.
-Each use retains its stage, recorded quantity, and any recorded broken, virtual, spared, or immune state.
-Repeated use is not a total of tools consumed, and missing breakage evidence does not mean a tool was intact.
-Matching names or images alone do not combine separate tools.
+A failed alchemy brew appears here too.
+An attempt that matched no recipe is a generic **Failed alchemy attempt** that never names a recipe, so it cannot reveal one you have not discovered.
+The alchemy system's **Show attempt history to players** option decides whether players see these attempts, and the GM always does.
 
-Material, essence-carrier, currency, and award receipts describe recorded spending or delivery, not the recipe's planned amounts.
-A carrier's recorded contributions can include several essences even though that physical unit was consumed once.
-History tells five different situations apart, row by row and field by field, and never trades one for another.
-**Not recorded** means nothing was captured for that fact.
-A run whose identity or details you are not entitled to see is withheld from you rather than missing, and it is shown as a hidden entry instead of an empty one.
-**Not applicable** means the run genuinely never attempted that fact, such as materials for a failure that consumes nothing.
-An explicitly recorded empty receipt, or a recorded zero amount, is a decided nothing rather than an absence.
-An effect that was started and never confirmed stays unsettled: its confirmed part is shown, the rest is reported as still settling or needing reconciliation, and the run is never repeated to find out.
-A displayed zero quantity is never a positive award, and a missing amount is never shown as zero.
-Missing item details can appear as **Unknown material** or **Not recorded**.
-Where a name or image was missing, the Journal may recover it from another record of the same physical item that you are entitled to see.
-That recovery only ever fills in a name or an image, never a quantity.
-Later recipe edits do not rewrite captured stage purpose or executed resolution evidence.
+### Hide a finished run
 
-Direct gathering shows **Resolution** with **No roll** and its **Brought back** items.
-D100 history keeps the recorded roll, high-roll thresholds, cleared or missed rows, and attributable awarded quantities together on one scale.
-Older runs that recorded a separate roll for each row show each row's own roll and no shared cut, because there was never one roll to draw a cut from.
-A run that recorded a shared roll still shows its single cut.
-Two rows recording the same value does not make a run a shared-roll run, and a missing shared roll is never filled in from the first row.
-If an actual award cannot be attributed to individual rows, their amounts remain **Not recorded** and the award appears once with an explanation.
-Check-based gathering records **How the check landed**, rather than repeating the preview ladder.
-The recorded run status and actual awards are separate facts.
-An absence of drops does not by itself mean failure, and a permitted failure award does not turn a failed run into a success.
+Use a finished row's **Hide … from this Journal** control to remove it from your view.
+This deletes nothing and does not hide the run from other users.
+The choice is remembered for your user in this world across browsers and devices, and it does not carry into other worlds.
+Active runs cannot be hidden.
 
-Immediately after resolution, a result notice may show the selected run's summary and receipts.
-Reselecting the run restores its ordinary history layout.
-The bottom guidance describes a closed record, distinguishing delivered results, confirmed no awards, missing evidence, cancellation, and recovery.
-It does not invite another execution of the finished run.
+---
 
-## Continue, pause, or cancel
+## Iterative workpieces
 
-New crafting, alchemy, and gathering runs use the current run lifecycle.
-A crafting stage locks its choices and consumes its materials the moment it begins, whether that is the recipe's first stage, started from its own activity tab, or a later stage of a multi-stage craft, begun here.
-For a later stage, make its route, option, and essence choices, then use **Begin step** to commit to them.
-**Begin step** locks those choices, consumes the materials it lists, and starts the stage's clock, in one action that cannot be undone.
-A stage with no time requirement begins and resolves together, so completing it does both in the same click, with no separate **Begin step**.
-Beginning a stage only succeeds once you hold everything it needs, so nothing is taken from you while a choice, a material, an essence, a cost, or a tool is still missing.
-When a stage is underway or ready, use **Complete stage**, **Complete**, **Brew**, or **Collect** to resolve it, as appropriate to the selected run.
-An available check action says **Roll check**, while d100 gathering says **Roll a d100**.
-An untimed d100 gather prompts as soon as it starts, so this action appears for it only after you dismiss the prompt.
-A check cannot be rolled until every other requirement for the stage is met, including its elapsed time.
-Any required player check stays manual.
-The action explains why it is unavailable when the run cannot proceed.
-You must own the crafting character and its material-source characters, or ask your GM to act.
-When a crafting stage is already ready and all its choices are supplied, the starting action can execute it immediately through the same active-GM authority.
-Manual completion does not require an extra Journal visit for that fully supplied case.
+A crafting run in an Iterative system is a workpiece, and the Journal labels it **Iterative**.
+Start it from the **Crafting** tab with **Start crafting**, which takes the first step's inputs once, then work it here.
+See [Iterative Mode]({% link crafting/recipes/iterative.md %}#what-players-see) for what each part means and how a GM sets it up.
 
-Gathering keeps its existing start-time costs and reservations, including stamina and node use, so waiting to collect does not postpone those costs.
+The current step shows its counters, its **Results** and **Choose an action**, with a card for each action.
+A card says whether the action rolls the check, what it costs and why it cannot be taken yet.
+Costs are paid even when the check fails.
+Choosing a card takes one session and saves it before anything changes.
+A notice above the workpiece then reports the session, the action and the check outcome, with a **Used up** row naming any materials the action used, such as "Coal ×1".
+The **Actions taken** table lists every action so far.
+A GM can hide counters from players, and a note then says how many are hidden.
 
-Use **Pause** on an eligible waiting run to freeze its remaining world time.
-Choices are retained while paused.
-**Resume** starts that remaining wait from the current world time, rather than counting time that passed during the pause.
-A paused run cannot execute or complete automatically, but it can still be cancelled when otherwise permitted.
+{% include screenshot.html case="player-journal-iterative-cards-docs" caption="A workpiece in the Journal, with a card for each action." %}
 
-The cancel control opens a confirmation in the action bar.
-Read the consequence, then choose **Yes, cancel** or **Keep crafting**.
-While that decision is open, the other actions are replaced by those confirmation controls.
-The confirmation states whether cancelling returns what the run has already consumed, which depends on your GM's crafting system settings.
-For a current-lifecycle run, cancellation always forfeits elapsed time and keeps awards already delivered.
-A stage you have not yet begun has nothing consumed to return.
+{% include screenshot.html case="player-journal-iterative-result" caption="The result of an attempt, after a failed check." %}
 
-### When ready
+When the system turns the crafting check off, no action rolls.
+Each card says **No check**, and every action in **Actions taken** counts as the success the GM chose.
+The run keeps the check settings it started with, so a later change to the system's check does not alter it.
 
-During an active countdown without a player check, **When ready** offers **Ask me** and **Complete**.
-**Ask me** is the default and leaves the ready run waiting for your action.
-**Complete** allows eligible stages to complete when world time advances.
+A multi-step recipe has a step navigator, with **Previous step** and **Next step** to look at other steps and **Return to current step N** to come back.
+When a step ends in success with a later step to go, **Start step N** takes that step's inputs.
+While the step waits to start, the Journal lists what it takes beside the button.
+Each requirement shows what the character holds, with any shortfall marked, and the tools the step needs are listed too.
+Where a requirement can be met by more than one item, you choose here which stock it takes, and **Start step N** uses your choice.
+When the system has **Chat output** on, every step that ends posts a card to chat.
+The card of a step that does not end the workpiece lists the inputs that step took and the tools it used.
+The card that ends the workpiece lists every input the workpiece took across all its steps, added up by item, and every tool any step used, once.
+Materials that actions used up are not on a card.
+An iterative run has no pause and no completion button, because a step ends by the rules the GM set.
+You can still cancel it, and the confirmation says whether the inputs taken so far are returned.
 
-The preference may be visible even while materials or choices remain unresolved.
-Its visibility does not mean the run is eligible to execute automatically.
-Automatic crafting does not begin a stage, and so does not spend anything, when the stage needs materials, an ingredient choice, currency, essence allocation, a Tool, or a player check, or when validation fails.
-Choosing materials in advance does not authorize automatic material spending.
-The preference is retained when blocked, and eligible stages needing no further input can complete automatically.
+{% include screenshot.html case="player-journal-iterative-routes" caption="A workpiece whose result set is routed by its Produced When lines." %}
+
+{% include screenshot.html case="player-journal-iterative-finished" caption="A finished workpiece, with its verdict and yield." %}
+
+The cards and notices also carry the rules your GM added.
+
+- An **Active statuses** row lists the statuses in force, such as "Scorched ×2" or "Roaring · 2 sessions left", and reads "None active" when there are none.
+  Hover one to read its description, and see [Statuses]({% link crafting/recipes/iterative.md %}#statuses).
+- A banner headed "This session" names the session's circumstance and what comes next, and the attempt's ledger states its check bonus.
+  See [Circumstances]({% link crafting/recipes/iterative.md %}#circumstances).
+- A card for an action your character does not meet the requirements of reads "Needs Steady hand", and it cannot be taken.
+  When it is refused, nothing is spent and the session is not counted.
+  See [Prerequisites and Adjustments]({% link crafting/recipes/iterative.md %}#prerequisites-and-adjustments).
+- A step's **Started with** sentence says where each starting value came from, such as "Started with Heat 4 (Iron bar +4)".
+  An Adjustment that changed what an action cost is named in the ledger, such as "−1 (Bellows)".
+
+### Crafting Sessions
+
+When an enabled Iterative system limits sessions, the Journal's top bar shows a Crafting Sessions chip to the left of the world clock.
+It shows whether or not the character has begun a workpiece in that system.
+A system with no session limit shows no chip, and a world with no such system shows only the world clock.
+The chip reads "{n} Crafting Sessions", or "1 Crafting Session" for one.
+When the system banks sessions from game time up to a limit, it reads "{n}/{limit} Crafting Sessions" instead.
+The system's name leads the chip only when two or more systems show.
+
+While game time adds sessions, the chip ends "Next in {time}", the time until the next one, rounded to the nearest whole unit.
+The time is in days above 23 hours, then hours, minutes and seconds.
+A full bank, and a system where only the GM grants sessions, show no "Next in".
+The chip updates as the GM advances the world clock.
+
+{% include screenshot.html case="player-journal-iterative-supply" caption="Three of five banked Crafting Sessions and the next one in, beside the world clock." %}
+
+With no sessions left, the chip turns to the warning colour, the workpiece's row carries a **No sessions** badge, and every card reads "No sessions left to spend" and cannot be taken.
+A free action does not use a session, so it can still be taken.
+A card is available again as soon as a session arrives, with no reload.
+When the system's session settings cannot be read, the chip and the cards read "Sessions can't be counted", and ask your GM to review the Sessions settings.
+
+### Resting
+
+A step can make the piece rest after it reaches its goal.
+While it rests, a verdict says what the step reached, when the piece is ready and what it will give, and that sessions can't speed the rest up.
+Each action card reads "{rest} until {when}" and **Start step** is hidden.
+The workpiece's badge shows the rest's name as the GM wrote it, or **Resting** when it has none.
+Once the rest has passed, the verdict reads "{rest} is over" until the GM's client hands the result over.
+Cancel is hidden until then, so a handover waiting on the GM never holds you.
+A rest counts a day as 24 hours.
+
+### Materials on an Action Card
+
+An action can use up materials, which are components or currency taken from the character's inventory each time you take it.
+The card lists each one.
+A material with one option is a chip, such as "Coal ×1 · 3 held", marked in red when the character cannot cover it.
+A material with several options is a choice named "Which to use for" and the action, and it starts on the first option the character can cover.
+An option the character cannot cover is unavailable, and its tooltip reads **Not enough held**, or **Not enough** for currency.
+Options count what the card's other materials take, so two materials cannot both claim the last of one component.
+Your pick is not saved, and it resets when the workpiece moves to another step or you select another workpiece.
+
+When no option can be covered, the card is unavailable and names what it needs, such as "Coal ×1 or Charcoal ×2", with what the character carries.
+A card whose material names something the system no longer has reads "Ask your GM to review this action".
+If a pick is no longer held when you press, nothing is spent, the session is not counted and the Journal says "The material you picked isn't held any more."
+
+Materials are used up every time you take the action, whatever the check gives.
+They are never returned, even when you cancel the workpiece, and with refunds on the cancel confirmation adds "Materials already used up stay spent."
+See [Iterative Mode]({% link crafting/recipes/iterative.md %}#materials) for how a GM sets materials up.
+
+---
 
 ## GM authority and recovery
 
-Current-lifecycle run changes require an active GM and a single private authority ledger.
-Fabricate creates that ledger for you.
-The active GM's client provisions it on load and again before the first run change, so there is no setup step and nothing to click.
-If two GM sessions start at the same moment, Fabricate keeps one ledger and removes the unused duplicate.
-Two ledgers that both hold records are left alone and reported, because only a person can decide which one to keep.
-While the authority is unavailable for any other reason, such as no GM online, an interrupted operation, or a held execution claim, the Journal and the Crafting tab state that reason instead of offering an action.
+Every change to a run is carried out by the active GM, who needs no setup.
+Fabricate creates and maintains its own run record, the Fabricate Run Authority journal entry, so leave that entry alone.
+When no GM is online, an earlier operation was interrupted, or another operation holds the run, the Journal and the Crafting tab state the reason in place of the action.
+If a GM is told that several run records were found, only a person can decide which one to keep.
 
-If an operation stops after an effect may have happened, the Journal can show **This run needs GM attention**.
-Its evidence distinguishes confirmed effects with recorded receipts, an uncertain effect that must not be repeated, and effects not started.
+If an operation stops after an effect may have happened, a run can show **This run needs GM attention**.
+Its evidence separates confirmed effects with recorded receipts, an uncertain effect that must not be repeated, and effects not started.
 A planned quantity is not proof of spending or an award.
-Ordinary execution and cancellation remain unavailable for a run requiring recovery.
+That run cannot be repeated, cancelled or resumed.
 
-An unresolved execution claim can also block other current-lifecycle runs.
-The active GM must inspect the recorded receipts and the uncertain boundary, then manually record a reconciliation or abandonment.
-Reconciliation is a separate procedure and is deliberately manual.
-No part of it happens automatically.
-That releases the matching claim only.
-It never retries the uncertain effect, makes the old request replayable, or automatically rolls anything back.
-The uncertain run remains marked as requiring recovery.
+An interrupted operation can also leave an execution claim that blocks other runs.
+The active GM inspects the recorded receipts, then releases the claim by hand.
+Nothing here happens automatically, and releasing a claim never retries the uncertain effect, makes the old request replayable or rolls anything back.
+The run itself stays marked as needing recovery.
 
-When a GM can see that a claim is no longer live, meaning no other operation is still working, Fabricate offers **Release claim…** on any run the claim is blocking, not only the run that originally ran into it.
-The prompt explains what releasing it does and does not do.
-It then asks the GM to choose **I checked it — release** or **Abandon it — release** to record whether they checked the affected actors' items and currency first or are abandoning that check.
-While a claim is still live, meaning another operation is genuinely in progress, the Journal asks you to wait instead of offering the control.
+When a claim is no longer live, the GM is offered **Release claim…** on any run the claim blocks, not only the run that hit it.
+The prompt explains what releasing does and does not do.
+Check the affected characters' items and currency first, then choose **I checked it — release** or **Abandon it — release** to record which you did.
 The prompt defaults to **Not yet**, so pressing Enter releases nothing.
+While another operation is genuinely in progress, the Journal asks you to wait in place of offering the control.
 
-A retained execution claim can also refuse a Craft, a Brew or a gathering Attempt, which starts no run, so the Journal has no run to open.
-When a GM starts one from the Crafting, Alchemy or Gathering tab and that refusal comes back, the same prompt, **Release the retained execution claim**, opens there.
-It opens only for a GM, and only when a claim is retained.
-While the claim is still live, the refusal notice asks you to wait and no prompt opens.
-Once the claim is past its 60 second live window, the next refused start opens the prompt.
-Only the active GM's choice is accepted.
-Any other GM sees a notice that the active GM must process the change, and should ask the active GM to release the claim.
-Players see a notice that a GM must release the claim.
-Releasing the claim does not repeat the Craft, Brew or Attempt you made.
+A retained claim can also refuse a Craft, a Brew or a gathering Attempt, which starts no run.
+When a GM starts one from the Crafting, Alchemy or Gathering tab and is refused, the same prompt opens there, titled **Release the retained execution claim**.
+It opens only for a GM, and only once the claim has been held for longer than 60 seconds.
+Until then the refusal asks you to wait.
+Only the active GM's choice is accepted, so any other GM is told the active GM must release the claim.
+Players are told a GM must release it.
+Releasing the claim does not repeat the Craft, Brew or Attempt.
 
 ### Stuck or uncertain runs
 
-The Run Authority journal entry is automatic.
-Fabricate creates and maintains it, it is blank by design, and you should leave it alone.
-Older-lifecycle crafting and salvage runs never use it, because those runs live in the actor's flags.
+A salvage run, or an older crafting run, can stop after Fabricate confirmed some of its effects but could not tell whether the rest happened.
+It shows **This run needs GM attention** with its receipts, and the next timed salvage can wait behind a stuck salvage run.
+The active GM sees **Record outcome…** beneath the receipts.
 
-Such a run can stop after Fabricate confirmed some of its effects but could not tell whether the rest happened.
-It then shows **This run needs GM attention** with its receipts, and it cannot be repeated, cancelled or resumed.
-For a stuck salvage run, the next timed salvage on the world clock can also wait behind it.
+Check the character's items and currency against the receipts, then choose **I checked it — close** or **Abandon it — close**.
+Either moves the run to history, and neither repeats, undoes or refunds anything.
+They differ only in what the record says.
+The prompt defaults to **Not yet**, which closes nothing.
 
-Check the actor's items and currency against the receipts first, and grant anything that was not awarded by hand.
-Then the GM can clear a stuck salvage run from the browser console:
+The closed entry keeps its receipts, still marked uncertain, and shows **Closed by** with the GM and the choice they made.
+The prompt has no field for a note, but a macro can record one through the [Run Manager API]({% link api/run-manager.md %}).
+A note shows beside **GM note** on the closed entry.
+It is stored on the character and readable by every user permitted on it, so it is not private to the GM.
 
-```js
-const mgr = game.fabricate.getSalvageRunManager();
-for (const actor of game.actors) for (const run of mgr.getActiveRuns(actor))
-  if (Object.values(run.historySettlement ?? {}).includes('uncertain')) await mgr.discardRun(actor, run.id);
-```
-
-Clearing a run removes it without a history entry, and repeats, undoes or refunds nothing.
-
-### Hidden identity and private checks
+### Hidden recipes and private checks
 
 A hidden crafting recipe or blind gathering task keeps its protected details out of your Journal view.
-The owner still has the actions the run's lifecycle permits, subject to the same timing, authority, and recovery restrictions as other runs.
-The GM can see permitted secret previews.
-Anonymous gathering entries use a generic pouch image, while an entitled GM preview can retain the task's own image.
-Owning the character does not by itself reveal protected historical materials, tools, or results.
+You still have the actions the run permits, under the same timing and GM rules as any run.
+The GM sees permitted secret previews.
+Owning the character does not by itself reveal protected materials, tools or results of a hidden run.
+For a secret check you get a generic roll prompt, and the GM evaluates the roll and posts it privately.
 
-For a secret check, the player receives a generic prompt and the GM evaluates and privately posts the roll.
-Secret roll details are not handed back for player-side posting or dice animation.
-For an entitled non-secret check, the initiating client can post the already evaluated roll without rolling again.
-Foundry's private-roll and whisper visibility is a presentation rule, not a confidentiality guarantee.
-A missing chat message is not a reason to repeat spending or awards.
+### Waiting for the GM
 
-## Older runs and salvage
+A large change can take many seconds on a hosted game.
+While the GM's client is still working, the Journal keeps waiting, for at most 45 seconds.
+It warns that the GM did not answer in time, and that you should refresh the Journal to see whether the change was applied, only when the GM has gone silent or that limit passes.
+If the GM finishes after the warning, a notice says the GM has now finished the change you were waiting for.
+A change the GM refuses shows the same refusal sentence as an on-time refusal, and a roll it produced is posted to chat once.
 
-Runs created under the older lifecycle keep their original behavior.
-Older crafting runs still advance manually and retain their existing cancellation and refund rules.
-Older timed gathering and salvage resolve automatically as world time advances.
-Salvage has not moved to the new pause and manual-collection lifecycle.
+---
 
-A run created with an unsupported lifecycle remains available as a read-only record.
-Fabricate does not reinterpret it as an older run or allow ordinary mutations.
+## Salvage and older runs
 
-## Times use world time
+Salvage runs resolve automatically when world time advances, and they have no pause or manual collection.
+Timed gathering runs started under an earlier Fabricate version do the same.
+A crafting run started under an earlier Fabricate version still advances by hand, with the normal advance button once its wait is over.
+Cancelling one needs the active GM, who carries it out.
+Your system's refund setting still decides whether its consumed materials come back, and cancelling twice never returns them twice.
+When the cancel is refused, for example because no GM is online, the Journal shows one warning and leaves the run active, so cancel again once a GM is available.
 
-Every countdown, timestamp, and "ready" state in the Journal is measured in the game world's time, not real time.
-A countdown only moves when your GM advances the game clock.
-The world clock is read-only in the Journal.
-The clock and recorded times use the world's existing calendar formatting and fallback.
-Pausing one run does not pause the world's clock.
+A run from an unsupported Fabricate version stays available as a read-only record.
+
+---
 
 ## See Also
 
-- [Quickstart]({% link help/quickstart.md %}) walks through creating systems, gathering, and trying Fabricate as a player.
+- [Quickstart]({% link help/quickstart.md %}) walks through creating a crafting system and a first recipe, then crafting it as a player.
 - [Crafting Checks]({% link checks/crafting.md %}) explains the checks a crafting step rolls.
+- [Iterative Mode]({% link crafting/recipes/iterative.md %}) explains the workpieces, counters and actions a GM sets up.
 - [Salvage]({% link components/salvage.md %}) covers how components break down into salvage results.
 - [Gathering Environments]({% link gathering/index.md %}) covers gathering, where gathering runs begin.

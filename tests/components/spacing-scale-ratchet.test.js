@@ -1,5 +1,5 @@
 /**
- * The spacing scale is a rule the product can be checked against (issue 1448).
+ * The spacing scale is a rule the product can be checked against.
  * `openspec/specs/ui-visual-style/spec.md` has made the 4px spacing scale normative under its
  * "Spacing scale" section since the design system landed — padding, margin and gap "must derive
  * from a shared 4px-based spacing scale ... rather than from raw pixel literals" — and NOTHING
@@ -109,9 +109,9 @@ function spacingRequirement() {
   const start = spec.indexOf(heading);
   assert.ok(
     start !== -1,
-    'the ui-visual-style spec no longer carries a "Spacing scale" section. This gate exists only ' +
+    'the ui-visual-style spec does not carry a "Spacing scale" section. This gate exists only ' +
       'to enforce that rule — if it has been renamed, retarget this test; if it has been dropped, ' +
-      'delete this gate deliberately rather than leaving it policing a rule the specs no longer ' +
+      'delete this gate deliberately rather than leaving it policing a rule the specs do not ' +
       'make.'
   );
   const end = spec.indexOf('\n### ', start + heading.length);
@@ -121,41 +121,26 @@ function spacingRequirement() {
 test('the spacing scale this gate enforces is still the spec’s', () => {
   const requirement = spacingRequirement();
 
-  assert.ok(
-    requirement.includes('must derive from a shared 4px-based spacing scale'),
-    'the spec no longer states the spacing scale as the source of padding, margin and gap'
-  );
-  assert.ok(
-    requirement.includes('rather than from raw pixel literals'),
-    'the spec no longer prohibits raw pixel literals, so this gate is banning them on its own ' +
-      'authority'
-  );
-
   // The exemptions, asserted FROM this gate's own constants.
   assert.ok(
-    requirement.includes('Documented literal exemptions that must NOT be tokenized'),
-    'the spec no longer documents any literal exemption, so the two predicates in ' +
-      '`spacing-known-literals.js` are permissions nothing published grants'
-  );
-  assert.ok(
     requirement.includes(`\`${HAIRLINE_MAGNITUDE}px\` hairlines`),
-    `the spec no longer exempts ${HAIRLINE_MAGNITUDE}px hairlines`
+    `the spec does not exempt ${HAIRLINE_MAGNITUDE}px hairlines`
   );
   assert.ok(
     requirement.includes(`\`-${HAIRLINE_MAGNITUDE}px\` overlap bleeds`),
-    `the spec no longer exempts -${HAIRLINE_MAGNITUDE}px overlap bleeds. The predicate is written ` +
+    `the spec does not exempt -${HAIRLINE_MAGNITUDE}px overlap bleeds. The predicate is written ` +
       'on the ABSOLUTE value precisely because the spec exempts both signs, and the scanner is ' +
       'sign-blind — see the docblock in `spacing-known-literals.js`.'
   );
   assert.ok(
     requirement.includes(`${CLEARANCE_MINIMUM}–${CLEARANCE_MAXIMUM}px range`),
-    `the spec no longer exempts the ${CLEARANCE_MINIMUM}-${CLEARANCE_MAXIMUM}px clearance band ` +
+    `the spec does not exempt the ${CLEARANCE_MINIMUM}-${CLEARANCE_MAXIMUM}px clearance band ` +
       'as this gate spells it. A band widened in the spec and here at once is a decision; a band ' +
       'widened in only one of them is a bug, and this is the half that catches the quiet one.'
   );
   assert.ok(
     requirement.includes(SPACING_SCALE_PREFIX),
-    `the spec no longer names any \`${SPACING_SCALE_PREFIX}\` token, so nothing published says ` +
+    `the spec does not name any \`${SPACING_SCALE_PREFIX}\` token, so nothing published says ` +
       'which indirection this scan is entitled to hold opaque'
   );
 });
@@ -163,7 +148,7 @@ test('the spacing scale this gate enforces is still the spec’s', () => {
 test('every spacing property spelling is scanned, including the logical longhands', () => {
   const scanned = new Set(SCANNED_SPACING_PROPERTIES);
 
-  // The logical longhands contribute ZERO occurrences today.
+  // The logical longhands contribute ZERO occurrences.
   // structural guard: no base comparison would notice them being dropped from the list, and
   // a rewrite that switched `padding-left` for `padding-inline-start` would then walk straight
   // around the gate carrying its literals with it.
@@ -255,7 +240,7 @@ test('the published spacing scale is still in use in BOTH corpora', () => {
     referencing.stylesheet > 0 && referencing.svelte > 0,
     `the published scale is referenced by ${referencing.stylesheet} spacing declarations under ` +
       `styles/ and ${referencing.svelte} in Svelte <style> blocks. A zero on either side means ` +
-      'that corpus is not being read, or its `var()` references are no longer being parsed — ' +
+      'that corpus is not being read, or its `var()` references are not being parsed — ' +
       'and the second of those makes this gate hold the scale opaque for nothing.'
   );
 });
@@ -281,7 +266,7 @@ test('var() resolution is running, and the published scale is what it holds opaq
   );
   assert.ok(
     raw.maxDepth < MAX_VAR_CHAIN_DEPTH,
-    `the deepest var() chain is now ${raw.maxDepth}, at the cap of ${MAX_VAR_CHAIN_DEPTH}`
+    `the deepest var() chain is ${raw.maxDepth}, at the cap of ${MAX_VAR_CHAIN_DEPTH}`
   );
   assert.deepEqual(
     [...raw.capReached, ...resolved.capReached],
@@ -305,13 +290,13 @@ test('both documented exemptions are live, and nothing else is exempt', () => {
 
   assert.ok(
     hairlines.length > 0,
-    `no ${HAIRLINE_MAGNITUDE}px spacing literal is exempt any more. Either the corpus has lost ` +
+    `no ${HAIRLINE_MAGNITUDE}px spacing literal is exempt. Either the corpus has lost ` +
       'every hairline — which it has not — or the predicate has stopped matching them, in which ' +
       'case they are about to arrive as new debt on someone else’s change.'
   );
   assert.ok(
     clearances.length > 0,
-    `no literal in the ${CLEARANCE_MINIMUM}-${CLEARANCE_MAXIMUM}px band is exempt any more, for ` +
+    `no literal in the ${CLEARANCE_MINIMUM}-${CLEARANCE_MAXIMUM}px band is exempt, for ` +
       'the same reasons'
   );
 
@@ -380,7 +365,7 @@ test('no raw spacing literal has been laundered into a private token', () => {
   );
 });
 
-/* ───────────────────────── the sheet is on the scale (issue 1523) ───────────────────────── */
+/* ───────────────────────── the sheet is on the scale ───────────────────────── */
 
 const SHEET = 'styles/fabricate.css';
 

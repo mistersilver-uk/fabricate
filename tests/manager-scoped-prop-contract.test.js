@@ -1,4 +1,4 @@
-/** Source contract: the world-scope DATA seam the shell hands its scoped screens (issue 1374). */
+/** Source contract: the world-scope DATA seam the shell hands its scoped screens. */
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -51,7 +51,7 @@ const VOCABULARY_PROPS = Object.freeze(['actions', 'systems', 'vocabulary']);
 /** The root's `<script>` module specifiers, pinned from `origin/main` at `7304be93`. */
 const ROOT_IMPORT_SPECIFIERS = Object.freeze([
   '../../../../config/currencyProviders.js',
-  // ADDED BY ISSUE 1373, and deliberately: the world Tool entry's `Preview as` region resolves its
+  // The world Tool entry's `Preview as` region resolves its
   // Tool's world-default prerequisites against ONE actor, and the roster it offers is the shared,
   // GM-configurable player-character predicate rather than a second `type === 'character'` test.
   '../../../../systems/characterModifierPrerequisiteCopy.js',
@@ -69,17 +69,15 @@ const ROOT_IMPORT_SPECIFIERS = Object.freeze([
   '../../../model/componentBulkEditModel.js',
   '../../../model/essenceBrowserModel.js',
   '../../../model/essenceBulkEditModel.js',
-  // Issue 1438 lifted the remaining browse surfaces' filter/search state onto one root-owned
-  // record, which the root mints from this factory.
+  // The browse surfaces' filter/search state lives on one root-owned record, which the root
+  // mints from this factory.
   '../../../model/managerBrowserViewState.js',
   '../../../model/recipeBrowserModel.js',
   '../../../model/recipeBulkEditModel.js',
   '../../../model/vocabularyUsage.js',
-  // THE SHIPPED TWO-STEP DESTRUCTIVE CONTROL, for the world Tool entry's HEADER `Delete` (issue
-  // 1373's parity round).
+  // The shipped two-step destructive control, for the world Tool entry's header `Delete`.
   '../../components/ArmedDangerButton.svelte',
   '../../components/Button.svelte',
-  // Moved by issue 1710, not added.
   '../../components/EmptyState.svelte',
   '../../util/announceAfterFocus.js',
   '../../util/componentEditor.js',
@@ -103,75 +101,80 @@ const ROOT_IMPORT_SPECIFIERS = Object.freeze([
   './ImportReportModal.svelte',
   './ItemPageInspector.svelte',
   './KnowledgeView.svelte',
-  // Added by issue 1717: the rail is its own unit, which renders the two entry units and took the
-  // nav-tab badge helpers with it, so `../../../navTabBadgeStore.js` left this list.
+  // The rail is its own unit, which renders the two entry units.
   './ManagerNavRail.svelte',
-  // Added by issue 1720: the page header is its own unit, which renders the trail and the action
-  // group and took `Kicker`, `Medallion`, `ComponentEditorHeader`, `ScopedEntryHeaderActions`
-  // and the `managerHeaderActionClass` named import with them.
+  // The page header is its own unit, which renders the trail and the action group, `Kicker`,
+  // `Medallion`, `ComponentEditorHeader` and `ScopedEntryHeaderActions`.
   './ManagerPageHeader.svelte',
-  // Added by issue 1777: the title bar is its own unit.
+  // The title bar is its own unit.
   './ManagerTitleBar.svelte',
   './RecipeEditView.svelte',
   './RecipeItemEditor.svelte',
   './RecipesBrowserView.svelte',
-  // Added by issue 1721: the systems library inspector is its own unit, which took the only
-  // `Chip` the root rendered, so `../../components/Chip.svelte` left this list.
+  // The systems library inspector is its own unit.
   './SystemBrowserInspector.svelte',
   './SystemEditView.svelte',
   './SystemsBrowserView.svelte',
   './TagsCategoriesView.svelte',
   './ToolEditView.svelte',
   './ToolsBrowserView.svelte',
-  // ADDED BY ISSUE 1706's SHARED BULK-SELECTION COMPOSABLE.
+  // `bulkSelection.svelte.js` is the shared bulk-selection composable.
   './bulkSelection.svelte.js',
   './checks/ChecksView.svelte',
-  // ADDED BY ISSUE 2005, with `./component/salvageDcPresets.js` below: the salvage and task
-  // overrides' Preview-as roster and roll-data lookup, and the salvage preset tiers.
+  // `./checks/checkPreview.js` and `./component/salvageDcPresets.js` below supply the salvage and
+  // task overrides' Preview-as roster and roll-data lookup, and the salvage preset tiers.
   './checks/checkPreview.js',
   './checks/checkTriggerSummary.js',
   './checks/checksCopy.js',
   './checks/checksNav.js',
-  // Added by issue 1721: the Checks Studio's drafts and rail group are their own unit, which took
-  // `checkModifierResolver.js`, `progressiveCheckSandbox.js` and `checksReadiness.js` with them.
+  // The Checks Studio's drafts and rail group are their own unit.
   './checks/checksRouteModel.svelte.js',
   './component/salvageDcPresets.js',
   './components/ComponentBrowserInspector.svelte',
   './components/ComponentBulkEditPanel.svelte',
+  // Crafting Settings' route model: its staged resolution mode, warning, Save and exit guard.
+  './crafting-settings/craftingSettingsRoute.svelte.js',
   './crafting/craftingNav.js',
   './crafting/craftingVisibility.js',
   './downtime/WorldDowntimeExtensionHost.svelte',
   './downtime/routeChromeChannel.js',
   './downtime/worldDowntimePreviewProvider.js',
-  // Added by issue 1707, which moved the gathering, travel and environment inspector branch out
-  // of the root. The rail owns the whole chain, so it — not the root — imports the four leaves,
-  // `GatheringModifierEditor`, `GatheringRuleLimitStepper`, `ChanceSlider` and `InlineRenameField`,
-  // and the root no longer reads `DEFAULT_GATHERING_EVENT_IMG`.
+  // The gathering, travel and environment inspector branch lives in this rail. The rail owns the
+  // whole chain, so it — not the root — imports the four leaves, `GatheringModifierEditor`,
+  // `GatheringRuleLimitStepper`, `ChanceSlider` and `InlineRenameField`.
   './environment/GatheringInspectorRail.svelte',
   './essences/EssenceBehaviorPreview.svelte',
   './essences/EssenceBrowserInspector.svelte',
   './essences/EssenceBulkEditPanel.svelte',
-  // Added by issue 1721: the gathering workspace's read side and its pure presenters are their own
-  // units, which took `gatheringImageDefaults.js` and `gatheringComposition.js` with them.
+  // The gathering workspace's read side and its pure presenters are their own units.
   './gatheringDisplay.js',
-  // Added by issue 1721: the gathering workspace's write side, and the modifiers a drop or an event
-  // carries, are their own units.
+  // The gathering workspace's write side, and the modifiers a drop or an event carries, are
+  // their own units.
   './gatheringDraftHandlers.svelte.js',
   './gatheringModifierHandlers.svelte.js',
   './gatheringRouteModel.svelte.js',
-  // Added by issue 1720: the page header's six answers are their own unit, and the root no longer
-  // resolves the eyebrow, title, lede or action-group name itself.
+  // The page header's six answers are their own unit: the eyebrow, title, lede and action-group
+  // name are not resolved in the root.
   './headerModel.svelte.js',
-  // Added by issue 1721: the import report and the folder-aware component drop are their own unit.
+  // The import report and the folder-aware component drop are their own unit.
   './importFlowModel.svelte.js',
+  // The inspector aside's accessible name is its own unit, and the iterative
+  // library's route and its model are the Counters, Actions and action-editor routes.
+  './inspectorLabel.js',
+  './iterative/IterativeLibraryRoute.svelte',
+  './iterative/iterativeRouteModel.svelte.js',
   './navRailModel.svelte.js',
-  // Added by issue 1721: the Books & Scrolls selection and recipe-item draft are their own unit.
+  // The Books & Scrolls selection and recipe-item draft are their own unit.
   './recipe-item/recipeItemModel.svelte.js',
-  // Added by issue 2513: the routed check's tiers, evaluation and gaps the recipe editor reads.
+  // The recipe editor's subline and step handlers are their own units.
+  './recipe/recipeEditSubtitle.js',
+  './recipe/recipeStepHandlers.js',
+  // `routedCheckFacts.js` supplies the routed check's tiers, evaluation and gaps to the recipe
+  // editor.
   './recipe/routedCheckFacts.js',
   './recipes/RecipeBrowserInspector.svelte',
   './recipes/RecipeBulkEditPanel.svelte',
-  // ADDED BY ISSUE 1371's D6 HEADER SUBTITLE.
+  // `resolutionModeOptions.js` supplies the recipe and salvage resolution-mode labels.
   './resolutionModeOptions.js',
   './routeExitGuards.js',
   './scoped/ComponentAddFromCatalogueDialog.svelte',
@@ -182,18 +185,19 @@ const ROOT_IMPORT_SPECIFIERS = Object.freeze([
   './scoped/WorldToolCataloguePage.svelte',
   './scoped/WorldToolEntryPage.svelte',
   './scoped/WorldVocabularyPage.svelte',
-  // ADDED BY ISSUE 1371's C1/D1 HEADER SUBTITLES.
+  // `componentScoped.js` supplies the header subtitles.
   './scoped/componentScoped.js',
-  // ADDED BY ISSUE 1372's HEADER-CREATE SEAM.
+  // `essenceScoped.js` supplies the essence presentation helpers, such as a short value name.
   './scoped/essenceScoped.js',
-  // ADDED BY ISSUE 1372's HEADER-SAVE SEAM (maintainer parity round 4).
+  // `scopedEntryRoutes.js` supplies the scoped entry routes and the entry crumb's name.
   './scoped/scopedEntryRoutes.js',
+  // The overview deep links are their own unit.
+  './systemOverviewDeepLinks.js',
   './tools/ToolBrowserInspector.svelte',
   './world/WorldCurrencyTab.svelte',
   './world/WorldModifiersTab.svelte',
   './world/WorldPrerequisitesTab.svelte',
-  // Added by issue 1721: the world corpus, entry editors and drop writes are their own unit, which
-  // took `dropUtils.js` and `sourceReferenceUnion.js` with them.
+  // The world corpus, entry editors and drop writes are their own unit.
   './worldScopeModel.svelte.js',
   'svelte',
 ]);
@@ -357,8 +361,8 @@ test('(d) the root gains no import: its script specifier set is unchanged', () =
 });
 
 test('every case whose PAGE renders the shared placeholder body also claims it, and only those', () => {
-  // Criterion 4, as a biconditional over what the PAGE SOURCE actually renders. The first version
-  // of this asked whether a case's `expectSelector` names `data-scoped-page`.
+  // This test is a biconditional over what the page source actually renders, rather than
+  // whether a case's `expectSelector` names `data-scoped-page`.
   const PLACEHOLDER = 'src/ui/svelte/apps/manager/scoped/ScopedPlaceholderPage.svelte';
   const SCOPED_DIR = 'src/ui/svelte/apps/manager/scoped';
 
@@ -420,11 +424,11 @@ test('every case whose PAGE renders the shared placeholder body also claims it, 
 });
 
 test('the world-scope write path is supplied FOUR store legs', () => {
-  // Criterion 5's source half. The vocabulary leg mints no family today — `WRITE_DESCRIPTORS`
+  // The vocabulary leg mints no family today — `WRITE_DESCRIPTORS`
   // declares no `vocabulary` — so it has no behavioural mutation until the vocabulary lane declares
   // one.
   const adminStore = readFileSync(resolve(repoRoot, ADMIN_STORE_PATH), 'utf8');
-  // THE BINDING IS `worldScopeFamilies`, NOT `worldScope` (issue 1372, maintainer parity round 8).
+  // The binding is `worldScopeFamilies`, not `worldScope`.
   const call =
     /const worldScopeFamilies = createWorldScopeActions\(\{\s*getStores: \{([\s\S]*?)\},\s*\}\);/.exec(
       adminStore
@@ -436,24 +440,24 @@ test('the world-scope write path is supplied FOUR store legs', () => {
     ['component', 'essence', 'tool', 'vocabulary'],
     'the write path reads the same four store legs the read path does'
   );
-  // TWO verbs are overridden PER COMPOSED FAMILY: a spread of the generic families with an override
-  // on each (issue 1372).
+  // Two verbs are overridden per composed family: a spread of the generic families with an
+  // override on each.
   assert.match(
     adminStore,
     /essence: \{\s*\.\.\.worldScopeFamilies\.essence,\s*addToSystem: joinEssenceToSystem,\s*removeFromSystem: partEssenceFromSystem,\s*\},/,
     'the published write path composes the two essence verbs that have an in-system half'
   );
-  // THE ESSENCE FAMILY IS NO LONGER THE ONLY COMPOSED ONE (issue 1371). IT IS PINNED HERE BECAUSE
-  // NOTHING ELSE CAN SEE IT.
+  // The component family is composed as well as the essence one, and it is pinned here because
+  // nothing else can see it.
   assert.match(
     adminStore,
-    // `bulkEditRules` joined the two membership verbs in issue 1371 r16-cat (maintainer ruling M25):
-    // the world bulk panel's essence axis writes per-system RULES — the same kind of verb, whose
-    // second half lives in `CraftingSystemManager`.
+    // `bulkEditRules` sits beside the two membership verbs: the world bulk panel's essence axis
+    // writes per-system rules — the same kind of verb, whose second half lives in
+    // `CraftingSystemManager`.
     /component: \{\s*\.\.\.worldScopeFamilies\.component,\s*addToSystem: joinComponentToSystem,\s*removeFromSystem: partComponentFromSystem,\s*(?:\/\/[^\n]*\n\s*)*bulkEditRules: bulkEditComponentRules,\s*\},/,
     'the published write path composes the two component verbs that have an in-system half, plus the rules write'
   );
-  // AND EVERY FAMILY IS WRAPPED so a write that lands re-publishes (issue 1372).
+  // Every family is wrapped so a write that lands re-publishes.
   assert.match(
     adminStore,
     /const worldScope = Object\.fromEntries\(\s*Object\.entries\(\{[\s\S]*?\}\)\.map\(\(\[entityType, family\]\) => \[entityType, _republishingFamily\(family\)\]\)\s*\);/,
@@ -480,10 +484,9 @@ function railBoundShorthandNames() {
 }
 
 test('the rail declares exactly the props the root hands it, in both directions', () => {
-  // 13 unpinned writers survived a deletion undetected (post-implementation review, issue 1707
-  // phase 3) because no guard compared the rail's own prop contract against the root's one call
-  // site. This is that guard, symmetric: an extra prop on either side is as much a defect as a
-  // missing one.
+  // Without a guard comparing the rail's own prop contract against the root's one call site,
+  // unpinned writers could be deleted undetected. This guard is symmetric: an extra prop on
+  // either side is as much a defect as a missing one.
   const declared = railDestructuredPropNames();
   assert.ok(declared.length > 50, 'the rail declares a substantial prop surface, not a stub');
   const { names: passed, spreads } = siteProps('GatheringInspectorRail');
@@ -508,7 +511,7 @@ test('the rail declares exactly the props the root hands it, in both directions'
  * Every key the shell hands `<ManagerPageHeader>` is declared by the unit that reads it. The
  * header forwards `{...rest}` to the trail model and the action group, so a mis-keyed prop is not
  * an error: it is a default, and the control it wires goes inert with the census and the compiler
- * both silent (issues 1720 and 1777).
+ * both silent.
  */
 const HEADER_UNITS = Object.freeze([
   'ManagerPageHeader',

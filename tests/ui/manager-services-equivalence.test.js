@@ -1,5 +1,5 @@
 /**
- * The equivalence oracle for both shells' service bags (issue 1674): key set, per-key `typeof`, and
+ * The equivalence oracle for both shells' service bags: key set, per-key `typeof`, and
  * each key's observable under the corpus disposition table. Byte-frozen once green against the
  * unsplit shells, so every later phase is proved by substitution rather than by re-reading.
  */
@@ -392,6 +392,21 @@ describe('the manager shell services bag', () => {
     expectGolden('manager.download.absent', absentJournal);
   });
 
+  // `globalThis.FilePicker` and `saveDataToFile` are V13 aliases that warn on every read
+  // until V15 removes them, and the canonical spellings exist on V13 and V14 alike.
+  it('reads neither V13 back-compat alias, even at the end of the picker ladder', async () => {
+    for (const options of [{}, { filePicker: false }, { saveDataToFile: false }]) {
+      const world = buildManagerWorld(options);
+      const journal = await withManager(constructShell, world, async ({ services }) => {
+        await services.pickImagePath('worlds/current.webp');
+        await services.downloadFile('{"a":1}', 'system.json');
+        return [...world.journal];
+      });
+      const compat = journal.filter(([channel]) => channel.startsWith('compat.'));
+      assert.deepStrictEqual(compat, [], `alias read under ${JSON.stringify(options)}`);
+    }
+  });
+
   it('reports an import failure as a toast and a system import failure as a throw', async () => {
     const brokenStore = { refresh: async () => { throw new Error('refresh blew up'); } };
     const world = buildManagerWorld();
@@ -580,6 +595,24 @@ async function callDataService(services, key, world) {
   switch (key) {
     case 'getKnowledgeSnapshot':
       return services.getKnowledgeSnapshot('sys-1');
+    case 'getSessionSupplyRoster': {
+      return services.getSessionSupplyRoster('sys-1');
+    }
+    case 'getRecipeAttemptRoster': {
+      return services.getRecipeAttemptRoster('sys-1', {
+        iterative: { prerequisiteIds: ['strong'] },
+      });
+    }
+    case 'getCharacterPrerequisiteLibrary': {
+      return services.getCharacterPrerequisiteLibrary('sys-1');
+    }
+    case 'adjustCraftingSessions': {
+      return await services.adjustCraftingSessions({
+        systemId: 'sys-1',
+        requestId: 'request-1',
+        adjustments: [{ actorId: 'pc-arden', delta: 1 }],
+      });
+    }
     case 'getActorUuidsInSceneRegion':
       return services.getActorUuidsInSceneRegion('Scene.stage.Region.grove', [
         'Actor.pc-arden',

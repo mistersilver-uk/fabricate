@@ -1,7 +1,7 @@
 /**
- * Issue 2365 — every drawn `.k-seg` in the design library paints its form as `SegmentedControl`
+ * Every drawn `.k-seg` in the design library paints its form as `SegmentedControl`
  * ships it. Each `--fab-*` token is pinned to a unique sentinel colour on both pages, so a computed
- * colour reads back as the token it came from, and the only differing pairs are the named D1 inks.
+ * colour reads back as the token it came from, and no pair differs.
  */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -27,10 +27,28 @@ const shipped = scopedComponentCss(resolve(repoRoot, COMPONENT));
 
 /** Each form: the props its callers pass, the drawn well that draws it, and how many uses draw it. */
 const FORMS = Object.freeze({
-  default: { props: {}, drawn: '.k-seg:not(.tag, .inline, .field)', uses: 10 },
+  default: { props: {}, drawn: '.k-seg:not(.tag, .inline, .field, .compact, .info)', uses: 10 },
   tag: { props: { tone: 'tag' }, drawn: '.k-seg.tag:not(.inline, .field)', uses: 4 },
-  inline: { props: { density: 'inline' }, drawn: '.k-seg.inline:not(.tag)', uses: 33 },
-  field: { props: { density: 'field' }, drawn: '.k-seg.field:not(.tag)', uses: 1 },
+  info: { props: { tone: 'info' }, drawn: '.k-seg.info', uses: 1 },
+  inline: { props: { density: 'inline' }, drawn: '.k-seg.inline:not(.tag)', uses: 36 },
+  compact: {
+    props: { density: 'compact' },
+    drawn: '.k-seg.compact:not(.panel, .size-34)',
+    uses: 1,
+  },
+  // The panel surface and the 34px rung, one specimen each; the rung's height is read.
+  compactPanel: {
+    props: { density: 'compact', surface: 'panel' },
+    drawn: '.k-seg.compact.panel',
+    uses: 1,
+  },
+  compactSized: {
+    props: { density: 'compact', size: 34 },
+    drawn: '.k-seg.compact.size-34',
+    uses: 1,
+    geometry: true,
+  },
+  field: { props: { density: 'field' }, drawn: '.k-seg.field:not(.tag)', uses: 2 },
   // The tag track on the 30 and 34 rungs: one specimen each, and no caller yet, so its geometry is
   // read too: the track's height and corner and the segments' type size.
   tagInline: {
@@ -46,15 +64,6 @@ const FORMS = Object.freeze({
     geometry: true,
   },
 });
-
-/** D1: the shipped idle ink measures under 4.5:1 at these sizes, so the drawing passes (#2368). */
-const D1 = Object.freeze(
-  ['tag', 'inline', 'field', 'tagInline', 'tagField'].map((form) => ({
-    pair: `${form} idle color`,
-    drawn: '--fab-text-muted',
-    shipped: '--fab-text-subtle',
-  }))
-);
 
 const tokens = [
   ...new Set([...`${library}\n${shipped.css}`.matchAll(/--fab-[a-z0-9-]+/g)].map(([t]) => t)),
@@ -206,7 +215,7 @@ it('reads a non-empty paint from every drawn and shipped form', () => {
   }
 });
 
-it('draws each form in the shipped tokens, except the named D1 inks', () => {
+it('draws each form in the shipped tokens', () => {
   const differing = [];
   for (const form of Object.keys(FORMS)) {
     const drawn = onePaint('drawn', form);
@@ -223,5 +232,5 @@ it('draws each form in the shipped tokens, except the named D1 inks', () => {
       }
     }
   }
-  assert.deepEqual(differing, D1);
+  assert.deepEqual(differing, []);
 });

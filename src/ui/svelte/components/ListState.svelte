@@ -1,6 +1,6 @@
 <!--
   A browse list's loading and error forms, drawn in place of the list's body beneath the list's own
-  header, and the list's ready body when it holds neither (issue 2548).
+  header, and the list's ready body when it holds neither.
 
   Props:
   | prop | values | default | contract |
@@ -125,6 +125,7 @@
     width: 38px;
     height: 38px;
     border-radius: 9px;
+    /* ratchet-exempt(design-system): the library draws skeleton marks and bars on the strong border ink, which reads in every theme */
     background: var(--fab-border-strong);
   }
 
@@ -147,12 +148,13 @@
     display: block;
     height: 1lh;
     border-radius: 6px;
+    /* ratchet-exempt(design-system): the library draws skeleton marks and bars on the strong border ink, which reads in every theme */
     background: var(--fab-border-strong);
   }
 
   .fabricate-list-state-bar.is-name {
     width: 40%;
-    font-family: var(--font-primary, sans-serif);
+    font-family: var(--font-body, var(--font-primary, sans-serif));
     font-size: 12px;
   }
 

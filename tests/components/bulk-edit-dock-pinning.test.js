@@ -1,8 +1,7 @@
 /*
- * THE BULK EDIT DOCK'S RENDERED PIN (issue 1015).
+ * The bulk edit dock's rendered pin.
  * ── WHY THIS FILE EXISTS AT ALL ──────────────────────────────────────────────────
- * The dock is the whole deliverable of issue 1015, and when it shipped it SURVIVED EVERY
- * MUTATION. `npm test` stayed green with `position: sticky` deleted from
+ * The dock is easy to lose unnoticed: `npm test` stays green with `position: sticky` deleted from
  * `.fab-bulk-edit-dock`, with `bottom: calc(-1 * var(--fab-space-3))` reverted to
  * `bottom: 0`, with `background: var(--fab-bg-2)` changed to `transparent`, and
  * with the `<div class="fab-bulk-edit-dock">` wrapper deleted from the product markup
@@ -11,7 +10,7 @@
  * cannot tell "dock present and correct" from "dock never added". The two studio fixtures
  * mention `fab-bulk-edit-dock` but assert nothing about it, so the wrapper could leave the
  * product while both mirrors went on measuring markup nothing renders. That is exactly the
- * rot both of those fixture headers warn about in capitals.
+ * rot both of those fixture headers warn about.
  *   (a) the dock's border-box bottom sits on the inspector's PADDING box bottom, at every
  *       scroll offset  — kills `bottom: 0` AND the deletion of `position: sticky`;
  *   (b) the dock's left and right sit on the inspector's padding-box left and right
@@ -29,7 +28,7 @@
  *                        the padding "puts the button back exactly where it was" is
  *                        unmeasured, and deleting either declaration ships green with Apply
  *                        12px out of column or missing its bottom gutter.
- * The dock is `InspectorPanel`'s foot (issue 2500), so each clause runs in both of its scrollers:
+ * The dock is `InspectorPanel`'s foot, so each clause runs in both of its scrollers:
  * the system aside and a world catalogue's flush bulk scroller.
  */
 import assert from 'node:assert/strict';
@@ -81,7 +80,7 @@ const shell = createMountedComponentHarness({
   repoRoot,
   tmpPrefix: 'fabricate-bulk-edit-dock-',
   rawModules: [...FOUNDRY_BRIDGE_RAW_MODULES, ...LOCALIZE_OR_RAW_MODULES],
-  // THE manager's labelled push-button (issue 1118). Apply renders through the primitive, so
+  // The manager's labelled push-button. Apply renders through the primitive, so
   // it is a static import of the shell and belongs in its closure; the harness's own closure
   // validator names an omission, and the allowlist guard reads this file's rosters too.
   compiledModules: [
@@ -97,7 +96,7 @@ const shell = createMountedComponentHarness({
 const card = createMountedComponentHarness({
   repoRoot,
   tmpPrefix: 'fabricate-bulk-delete-card-',
-  // Issue 1157 gave the card one raw import: the shared focus/announce ordering rule.
+  // The card has one raw import: the shared focus/announce ordering rule.
   rawModules: ['src/ui/svelte/util/announceAfterFocus.js'],
   compiledModules: [
     'src/ui/svelte/components/Button.svelte',
@@ -279,6 +278,7 @@ function readFill(tokens) {
   );
   return {
     dock: getComputedStyle(dock).backgroundColor,
+    aside: getComputedStyle(inspector.closest('aside')).backgroundColor,
     probes,
     rowGap: getComputedStyle(dock.parentElement).rowGap,
   };
@@ -331,7 +331,7 @@ describe('the bulk edit dock is pinned to the inspector scrollport', () => {
     // (d). Read off the MOUNTED component.
     assert.ok(
       rendered.dockInMountedMarkup,
-      `${SHELL_PATH} rendered no .fab-bulk-edit-dock — the sticky dock issue 1015 added is gone from the product, and the studio font-size fixtures cannot see that because they hand-write their own copy of it`
+      `${SHELL_PATH} rendered no .fab-bulk-edit-dock — the sticky dock is gone from the product, and the studio font-size fixtures cannot see that because they hand-write their own copy of it`
     );
     assert.ok(
       rendered.dockIsApplyParent,
@@ -339,8 +339,8 @@ describe('the bulk edit dock is pinned to the inspector scrollport', () => {
     );
   });
 
-  it('breathes the reference`s 13px above Apply and pins the delete at one 11px line (M24, both bulk panels)', async () => {
-    // `proto:791` / `proto:1270` pad the foot `13px 17px`.
+  it('breathes the reference`s 13px above Apply and pins the delete at one 11px line in both bulk panels', async () => {
+    // The prototype pads the foot `13px 17px`.
     // `margin-top`) and the delete wore the host button's 14px type on a 6px corner, wrapping the
     // system panel's `Remove 2 components from The Herbalist's Compendium…` to two lines. Both are
     // the SHELL's and the sheet's, so one measurement covers the world and the system panel alike.
@@ -474,16 +474,18 @@ describe('the bulk edit dock is pinned to the inspector scrollport', () => {
   }
 });
 
-/** Each rail's own fill, which its foot takes (issue 2500). */
+/** Each rail's own fill, which its foot takes. */
 const FILLS = Object.freeze([
   { frame: 'system', view: 'components', token: '--fab-bg-2' },
   { frame: 'system', view: 'recipes', token: '--fab-bg-2' },
-  { frame: 'system', view: 'essences', token: '--fab-bg-0' },
-  { frame: 'world', view: 'world-components', token: '--fab-bg-1' },
+  { frame: 'system', view: 'essences', token: '--fab-bg-2' },
+  { frame: 'world', view: 'world-components', token: '--fab-bg-2' },
+  { frame: 'world', view: 'world-essences', token: '--fab-bg-2' },
+  { frame: 'world', view: 'world-tools', token: '--fab-bg-2' },
 ]);
 const FILL_TOKENS = ['--fab-bg-0', '--fab-bg-1', '--fab-bg-2'];
 
-describe("the bulk edit dock takes its rail's own fill on the 8px rhythm (issue 2500)", () => {
+describe("the bulk edit dock takes its rail's own fill on the 8px rhythm", () => {
   const read = {};
 
   before(async () => {
@@ -509,13 +511,14 @@ describe("the bulk edit dock takes its rail's own fill on the 8px rhythm (issue 
 
   for (const { frame, view, token } of FILLS) {
     it(`paints the ${view} dock with ${token} (${frame})`, () => {
-      const { dock, probes, rowGap } = read[view];
+      const { dock, aside, probes, rowGap } = read[view];
       const others = FILL_TOKENS.filter((other) => other !== token).map((other) => probes[other]);
       assert.ok(
         !others.includes(probes[token]),
         `NON-VACUITY: ${token} must differ from the other fills (${JSON.stringify(probes)})`
       );
       assert.equal(dock, probes[token], `the ${view} dock is not on its rail's ${token}`);
+      assert.equal(dock, aside, `the ${view} dock does not match its aside's computed fill`);
       assert.equal(rowGap, '8px', 'the panel keeps its 8px section rhythm over the scroller gap');
     });
   }
@@ -574,7 +577,7 @@ describe("the bulk edit dock sits on the rail's foot when the panel is shorter t
 });
 
 /*
- * ── THE SET DELETE RIDES THE DOCK (maintainer ruling, 2026-10-14) ───────────────────────
+ * ── The set delete rides the dock ───────────────────────
  * The Essences and Recipes panels drew `BulkDeleteCard` AFTER the shell, which shortened the dock's
  * containing block and lifted Apply off the rail's foot. Both now pass the card as `dockFoot`, so
  * Apply and the delete sit in the dock at the foot, short panel or tall.

@@ -2,7 +2,7 @@
 <!--
   The gathering-task inspector column: the selected task's identity, details, drops-summary and
   environment-usage cards while browsing, the selected drop's rate, count and shared modifier
-  panel while the task editor is open, and the no-selection empty state (issue 1707).
+  panel while the task editor is open, and the no-selection empty state.
 
   `editing` is the task-editor route rather than a route token, and `task` being null renders the
   empty state alone. Every writer arrives from the shell; the eight `*Drop*Modifier*` ones take
@@ -14,6 +14,7 @@
   import EmptyState from '../../../components/EmptyState.svelte';
   import Field from '../../../components/Field.svelte';
   import InspectorCard from '../../../components/InspectorCard.svelte';
+  import EnvironmentUsageCard from './EnvironmentUsageCard.svelte';
   import GatheringModifierEditor from './GatheringModifierEditor.svelte';
   import Button from '../../../components/Button.svelte';
   import { localize } from '../../../util/foundryBridge.js';
@@ -122,7 +123,7 @@
           <!-- `{' '}` is the separator, not a literal space: a literal one is the last token -->
           <!-- inside the `{#if}` and Svelte trims block-trailing whitespace, rendering "3Biome". -->
           <!-- `prettier-ignore` preserves the LINE ANCHOR of the directive below, not -->
-          <!-- the render (issue 923): Prettier splits a `<span>` holding an `{#if}` -->
+          <!-- the render: Prettier splits a `<span>` holding an `{#if}` -->
           <!-- across several lines whatever the width, which moves the mustache off -->
           <!-- the line `eslint-disable-next-line` is anchored to, so the suppression -->
           <!-- stops applying and the violation resurfaces. The fence must be the LAST -->
@@ -144,7 +145,7 @@
             ><strong>{activeGatheringTaskEnvironmentCount(task)}</strong>
             <span class="manager-fact-label"
               >{text(
-                'FABRICATE.Admin.Manager.Environment.Tasks.ActiveEnvironments',
+                'FABRICATE.Admin.Manager.Environment.ActiveEnvironments',
                 'Active environments'
               )}</span
             ></span
@@ -181,37 +182,14 @@
       {/if}
     </InspectorCard>
 
-    <InspectorCard class="manager-task-environment-usage-card" data-task-environment-usage="">
-      <h3 class="manager-card-title">
-        {text(
-          'FABRICATE.Admin.Manager.Environment.Tasks.UsedInEnvironmentsCard',
-          'Used in environments'
-        )}
-      </h3>
-      {#if gatheringTaskReferencingEnvironments(task).length === 0}
-        <p class="manager-muted" data-task-environment-usage-empty>
-          {text(
-            'FABRICATE.Admin.Manager.Environment.Tasks.NotUsedInEnvironments',
-            'Not used in any environments yet.'
-          )}
-        </p>
-      {:else}
-        <div class="manager-task-environment-usage-grid" data-task-environment-usage-chips>
-          {#each gatheringTaskReferencingEnvironments(task) as environment (environment.id)}
-            <article class="manager-task-environment-usage-card">
-              <img
-                class="manager-task-environment-usage-thumb"
-                src={environmentImage(environment)}
-                alt=""
-              />
-              <span class="manager-task-environment-usage-name" title={environmentName(environment)}
-                >{environmentName(environment)}</span
-              >
-            </article>
-          {/each}
-        </div>
-      {/if}
-    </InspectorCard>
+    <EnvironmentUsageCard
+      subject="task"
+      environments={gatheringTaskReferencingEnvironments(task)}
+      {environmentImage}
+      {environmentName}
+      titleKey="FABRICATE.Admin.Manager.Environment.Tasks.UsedInEnvironmentsCard"
+      emptyKey="FABRICATE.Admin.Manager.Environment.Tasks.NotUsedInEnvironments"
+    />
   {/if}
 
   {#if editing}
@@ -237,7 +215,7 @@
           </div>
           <div class="manager-drop-editor-actions">
             <Button
-              aria-label={text(
+              ariaLabel={text(
                 'FABRICATE.Admin.Manager.Environment.Tasks.DuplicateDrop',
                 'Duplicate'
               )}
@@ -253,7 +231,7 @@
             </Button>
             <Button
               role="danger"
-              aria-label={text('FABRICATE.Admin.Manager.Environment.Tasks.DeleteDrop', 'Delete')}
+              ariaLabel={text('FABRICATE.Admin.Manager.Environment.Tasks.DeleteDrop', 'Delete')}
               onclick={() => onDeleteDrop(selectedDrop.id)}
             >
               <i class="fas fa-trash" aria-hidden="true"></i>
@@ -279,7 +257,7 @@
                   )}</span
                 >
                 <!--
-        The shared control (issue 883).
+        The shared control.
       -->
                 <ChanceSlider
                   value={gatheringDropRateValue(selectedDrop)}

@@ -6,18 +6,21 @@
  * pointed back at the first. This composes them into a single descriptor whose title is
  * the actionable sentence and whose detail is the state that sentence is about.
  */
-import { journalRefusalMessage, journalRunReasonMessage } from '../../util/journalRunReasons.js';
+import {
+  journalRefusalMessage,
+  journalRunReasonMessage,
+} from '../../../presenters/journalRunReasons.js';
 
 /**
  * Codes that report an ordinary next step rather than a refusal. A stage the player has not
  * begun is the normal state of every timed stage, and it already has its own control, so
  * raising a warning notice for it would put a banner on routine play. `choiceRequired` is the
  * same shape: the unmade pick already has its own `awaitingChoice` guidance notice below, so
- * this code must not also raise the warning-toned blocker banner for it (issue 1648, M15).
- * `routeRequired` is the SAME unmade pick, reported in its own words because a route decision
- * and an option or allocation decision are not the same act (issue 1648, F5), so it is
- * non-blocking for the same reason. `awardChoicePending` is the reward the run's own notice asks
- * for (issue 1773), so it raises no second banner either.
+ * this code must not also raise the warning-toned blocker banner for it.
+ * `routeRequired` is the same unmade pick, reported in its own words because a route decision
+ * and an option or allocation decision are not the same act, so it is non-blocking for the same
+ * reason. `awardChoicePending` is the reward the run's own notice asks for, so it raises no
+ * second banner either.
  */
 const NON_BLOCKING_REASONS = new Set([
   'stageNotStarted',
@@ -40,6 +43,51 @@ function rewardNoticeKeys(run) {
   return ['RewardTitle', claimable ? 'RewardDetail' : 'RewardNoneClaimableDetail'];
 }
 
+/** The picks a hidden recipe withholds from this viewer, as `stageReadiness.js` names them. */
+const WITHHELD_PICKS = Object.freeze(['routeRequired', 'choiceRequired']);
+
+/**
+ * A redacted run's stage that owes a route or option pick. No pick is offered to a
+ * viewer the recipe is hidden from and its code raises no banner, while a disabled control's
+ * title is not reliably announced, so the notice says what waits and who resolves it.
+ */
+function withheldChoiceNotice(run, text, pausedHook) {
+  if (run?.redacted !== true || !WITHHELD_PICKS.includes(run?.actions?.disabledReason)) return null;
+  return {
+    tone: 'info',
+    blocking: false,
+    title: text('RedactedChoiceTitle'),
+    detail: text('RedactedChoiceDetail'),
+    hooks: {
+      'data-journal-awaiting-choice': 'true',
+      'data-journal-choice-withheld': 'true',
+      ...pausedHook,
+    },
+    evidence: false,
+    claim: null,
+  };
+}
+
+/**
+ * The choice tier: a pick withheld from a redacted viewer, else the player's own choice. It reads
+ * as guidance rather than as a refusal, because a stage that has not been given its materials yet
+ * is ordinary play — the same reason `stageNotStarted` raises no banner. Ranked under the
+ * blockers: a run that is also refused has a cause the player cannot choose their way out of.
+ */
+function choiceNotice(run, text, pausedHook) {
+  const withheld = withheldChoiceNotice(run, text, pausedHook);
+  if (withheld || run?.awaitingChoice !== true) return withheld;
+  return {
+    tone: 'info',
+    blocking: false,
+    title: text('ChoiceTitle'),
+    detail: text('ChoiceDetail'),
+    hooks: { 'data-journal-awaiting-choice': 'true', ...pausedHook },
+    evidence: false,
+    claim: null,
+  };
+}
+
 /** The blocker code, when execution is actually refused. `''` otherwise. */
 export function runBlockerCode(run) {
   const code = run?.actions?.disabledReason;
@@ -48,15 +96,66 @@ export function runBlockerCode(run) {
 }
 
 /**
+ * The ranked tiers of one run's notice, highest first: recovery, an unsupported version (a record,
+ * so non-blocking), any other blocker, the Iterative Attempt notice, then the shipped reward,
+ * choice and paused notices. Only the first tier that applies is shown.
+ */
+export const NOTICE_RANK = Object.freeze([
+  'recovery',
+  'unsupported',
+  'blocker',
+  'iterative',
+  'award',
+  'choice',
+  'paused',
+]);
+
+const UNSUPPORTED_BLOCKERS = new Set(['unsupportedLifecycle', 'version-unsupported']);
+
+/** The `data-iterative-verdict` a verdict notice carries: its reason, a step end as its outcome. */
+const VERDICT_HOOKS = Object.freeze({ success: 'succeeded', failure: 'failed' });
+
+/** An iterative descriptor as a notice: polite, with its glyph, ledger, yields and its hooks. */
+function iterativeState(descriptor, pausedHook) {
+  const verdict =
+    descriptor.kind === 'verdict'
+      ? { 'data-iterative-verdict': VERDICT_HOOKS[descriptor.reason] ?? descriptor.reason }
+      : {};
+  return {
+    tone: descriptor.tone,
+    blocking: false,
+    title: descriptor.title,
+    detail: descriptor.detail,
+    hooks: {
+      'data-iterative-notice': descriptor.kind,
+      'data-iterative-reason': descriptor.reason,
+      ...verdict,
+      ...descriptor.hooks,
+      ...(descriptor.kind === 'result' && { 'data-iterative-result': descriptor.reason }),
+      ...pausedHook,
+    },
+    evidence: false,
+    claim: null,
+    icon: descriptor.icon,
+    ledger: descriptor.ledger ?? null,
+    started: descriptor.started ?? null,
+    yields: descriptor.yields ?? [],
+  };
+}
+
+/**
  * Compose the run's single state notice.
  *
  * @param {object|null} run The RunModel.
  * @param {(key: string, data?: object) => string} localize
+ * @param {object|null} [iterativeNotice] The workpiece's own notice (`iterativeAttempt` store) or a
+ *   resting step's verdict, which outranks the shipped reward, choice and paused notices and nothing above them.
  * @returns {{tone: string, blocking: boolean, title: string, detail: string,
- *   hooks: Record<string, string>, evidence: boolean, claim: object|null}|null} `hooks` is the
- *   notice's own `data-*` hook followed by the paused one; `null` when the run has nothing to report.
+ *   hooks: Record<string, string>, evidence: boolean, claim: object|null, icon?: string,
+ *   ledger?: object|null, started?: object|null, yields?: object[]}|null} `hooks` is the notice's own `data-*` hook
+ *   followed by the paused one; `null` when the run has nothing to report.
  */
-export function runStateNotice(run, localize) {
+export function runStateNotice(run, localize, iterativeNotice = null) {
   const text = (key, ...data) => localize(`FABRICATE.App.Journal.Notice.${key}`, ...data);
   const paused = Boolean(run?.pauseState);
   const blocker = runBlockerCode(run);
@@ -66,8 +165,8 @@ export function runStateNotice(run, localize) {
   // may happen until a person has looked at the receipts it publishes beneath this notice.
   //
   // It still carries the retained claim when the projection offers one. This is the run a GM
-  // opens FIRST when the world is stuck, and answering `null` here is what left them with no
-  // release control anywhere and a console call as the only way out (issue 1648, M27). The
+  // opens first when the world is stuck, and answering `null` here would leave them no
+  // release control anywhere and a console call as the only way out. The
   // receipts stay the thing they read before deciding; the control is simply on the same screen.
   if (run?.recoveryEvidence?.required === true) {
     return {
@@ -82,7 +181,7 @@ export function runStateNotice(run, localize) {
   }
 
   // A run created by an unsupported version is a RECORD, not a refusal to act on.
-  if (blocker === 'unsupportedLifecycle') {
+  if (UNSUPPORTED_BLOCKERS.has(blocker)) {
     return {
       tone: 'warning',
       blocking: false,
@@ -100,7 +199,7 @@ export function runStateNotice(run, localize) {
       tone: ['recovery-required', 'recoveryRequired'].includes(blocker) ? 'danger' : 'warning',
       blocking: false,
       title:
-        journalRunReasonMessage(blocker, localize) ||
+        journalRunReasonMessage(blocker, localize, { redacted: run?.redacted === true }) ||
         localize('FABRICATE.App.Journal.Actions.Unavailable'),
       detail: claim ? retainedClaimDetail(claim, localize) : paused ? text('PausedInline') : '',
       hooks: { 'data-journal-action-blocker': blocker, ...pausedHook },
@@ -109,7 +208,9 @@ export function runStateNotice(run, localize) {
     };
   }
 
-  // A reward waiting for a pick, worded for whether this viewer can make it (issue 1773).
+  if (iterativeNotice) return iterativeState(iterativeNotice, pausedHook);
+
+  // A reward waiting for a pick, worded for whether this viewer can make it.
   if (run?.awardChoicePending === true) {
     const [title, detail] = rewardNoticeKeys(run);
     return {
@@ -123,21 +224,8 @@ export function runStateNotice(run, localize) {
     };
   }
 
-  // Waiting on the player's OWN choice. It reads as guidance rather than as a refusal,
-  // because a stage that has not been given its materials yet is ordinary play — the same
-  // reason `stageNotStarted` raises no banner. Ranked under the blockers: a run that is also
-  // refused has a cause the player cannot choose their way out of (issue 1648, M10).
-  if (run?.awaitingChoice === true) {
-    return {
-      tone: 'info',
-      blocking: false,
-      title: text('ChoiceTitle'),
-      detail: text('ChoiceDetail'),
-      hooks: { 'data-journal-awaiting-choice': 'true', ...pausedHook },
-      evidence: false,
-      claim: null,
-    };
-  }
+  const choice = choiceNotice(run, text, pausedHook);
+  if (choice) return choice;
 
   if (paused) {
     return {

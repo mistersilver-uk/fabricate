@@ -30,8 +30,8 @@
     `role="menuitem"`, `tabindex="-1"`, with no `aria-selected` and no `aria-activedescendant`.
     Enter/Space/ArrowDown on the trigger open and focus the FIRST item, ArrowUp the LAST, arrows
     wrap, Home/End jump, and Escape closes and RETURNS FOCUS TO THE TRIGGER.
-  - TWO DELIBERATE DEVIATIONS FROM THE APG: a disabled `menuitem` is a native `<button disabled>`, so
-    arrow navigation SKIPS it; and Tab returns focus to the TRIGGER, the panel being portaled.
+  - Two deliberate deviations from the APG: a disabled `menuitem` is a native `<button disabled>`, so
+    arrow navigation skips it; and Tab returns focus to the trigger.
   - IT IS PORTALED, AND THAT IS MEASURED RATHER THAN HYPOTHETICAL: a row menu opened near the bottom
     of a long list inside an `overflow: auto` panel is cut off by that panel's own edge, and
     `tests/components/overlay-portal-host-position.test.js` measures it with `elementFromPoint`,
@@ -39,6 +39,15 @@
   - NO SCOPED `<style>`: everything that paints this component lives in `styles/fabricate.css`,
     rooted at the two namespace classes it writes — one on its own root and one on the portaled
     panel — per `openspec/specs/design-system/spec.md`, which also owns the portal-host contract.
+  - Published through `game.fabricate.api.ui` with `items`, `ariaLabel`, `align` and `onSelect`
+    only, the seam dropping each item's `data`.
+  - The headed list's static `data-action-menu-list` hook tells the seam's gate its two menu divs apart.
+  - Each element it focuses in the menu carries `data-action-menu-focused` while it holds focus, the marker the
+    sheet paints, because a focus moved after a pointer press matches no `:focus-visible`.
+  - An open menu whose root leaves its document closes, moving no focus and choosing nothing, as
+    `dismissOnOutsideClick`'s `onDetached` states.
+  - A repeating Enter in the menu is prevented, never stopped, so the repeats of an Enter held from
+    the press that opened it choose nothing; `tests/components/published-action-menu-mounted.test.js`.
 -->
 <script>
   import { tick } from 'svelte';
@@ -46,7 +55,7 @@
   import IconButton from './IconButton.svelte';
   import Kicker from './Kicker.svelte';
   import { anchoredPopover } from '../actions/anchoredPopover.js';
-  import { dismissOnOutsideClick } from '../actions/dismissOnOutsideClick.js';
+  import { dismissPanelOnOutsideClick } from '../actions/dismissOnOutsideClick.js';
   import { computeActionMenuLayout } from '../util/actionMenuLayout.js';
 
   let {
@@ -69,6 +78,7 @@
   const menuLayout = (triggerRect, panelRect, hostRect) =>
     computeActionMenuLayout(triggerRect, panelRect, hostRect, { align });
 
+  const FOCUS_MARK = 'data-action-menu-focused';
   const instanceId = $props.id();
   const headingId = `${instanceId}-heading`;
 
@@ -77,6 +87,7 @@
   let panelRoot = $state(null);
 
   let pendingFocusIndex = 0;
+  let markedEl = null;
 
   const panelName = $derived(panelLabel || ariaLabel || undefined);
 
@@ -85,14 +96,40 @@
     return [...panelRoot.querySelectorAll('[role="menuitem"]:not([disabled])')];
   }
 
+  function unmark() {
+    markedEl?.removeAttribute(FOCUS_MARK);
+    markedEl = null;
+  }
+
+  // Stamped once it holds focus, never on focusin: a focus made in a blurred window fires none.
+  function focusAndMark(target) {
+    unmark();
+    target?.focus?.();
+    if (target && target.ownerDocument?.activeElement === target) {
+      markedEl = target;
+      target.setAttribute(FOCUS_MARK, '');
+    }
+  }
+
   function focusItemAt(index) {
     const focusable = focusableItems();
     if (focusable.length === 0) {
-      (panelRoot?.querySelector('[role="menu"]') ?? panelRoot)?.focus?.();
+      focusAndMark(panelRoot?.querySelector('[role="menu"]') ?? panelRoot);
       return;
     }
     const resolved = ((index % focusable.length) + focusable.length) % focusable.length;
-    focusable[resolved]?.focus?.();
+    focusAndMark(focusable[resolved]);
+  }
+
+  // A window blur keeps `markedEl` for the focusin that returns; any other focus loss drops it.
+  function onPanelFocusout(event) {
+    if (!markedEl) return;
+    markedEl.removeAttribute(FOCUS_MARK);
+    if (event.relatedTarget !== null || markedEl.ownerDocument.hasFocus()) markedEl = null;
+  }
+
+  function onPanelFocusin(event) {
+    if (markedEl && event.target === markedEl) markedEl.setAttribute(FOCUS_MARK, '');
   }
 
   function restoreTriggerFocus() {
@@ -104,6 +141,7 @@
 
   function close({ restoreFocus = true } = {}) {
     open = false;
+    markedEl = null;
     if (restoreFocus) restoreTriggerFocus();
   }
 
@@ -124,6 +162,11 @@
   }
 
   function onTriggerKeydown(event) {
+    // Not stopped: a choice returns focus here, and the Enter still held would press the trigger.
+    if (event.key === 'Enter' && event.repeat) {
+      event.preventDefault();
+      return;
+    }
     if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
     event.preventDefault();
     event.stopPropagation();
@@ -148,7 +191,12 @@
 
   function onPanelKeydown(event) {
     const { key } = event;
+    if (key === 'Enter' && event.repeat) {
+      event.preventDefault();
+      return;
+    }
     if (key === 'Escape') {
+      event.preventDefault();
       stop(event);
       return;
     }
@@ -192,19 +240,27 @@
   });
 
   $effect(() => {
+    if (!open) markedEl = null;
     if (!open || !panelRoot) return;
     tick().then(() => {
       if (open) focusItemAt(pendingFocusIndex);
     });
+  });
+
+  // An item disabled while marked drops its mark; the sheet's :not(:disabled) already hides the paint.
+  $effect(() => {
+    const anyDisabled = items.filter((item) => item.disabled === true).length > 0;
+    if (anyDisabled && markedEl?.disabled) unmark();
   });
 </script>
 
 <div
   class="fabricate-action-menu"
   bind:this={menuRoot}
-  use:dismissOnOutsideClick={{
+  use:dismissPanelOnOutsideClick={{
     enabled: open,
     onDismiss: (event) => close({ restoreFocus: event?.key === 'Escape' }),
+    onDetached: () => close({ restoreFocus: false }),
     additionalNodes: () => [panelRoot],
   }}
 >
@@ -255,12 +311,15 @@
         layout: menuLayout,
       }}
       onclick={stop}
+      onfocusin={onPanelFocusin}
+      onfocusout={onPanelFocusout}
     >
       <div class="manager-action-menu-heading" id={headingId}>
         <Kicker as="span">{heading}</Kicker>
       </div>
       <div
         class="manager-action-menu-list"
+        data-action-menu-list=""
         role="menu"
         tabindex="-1"
         data-keyboard-focus="true"
@@ -285,6 +344,8 @@
       }}
       onclick={stop}
       onkeydown={onPanelKeydown}
+      onfocusin={onPanelFocusin}
+      onfocusout={onPanelFocusout}
     >
       {@render menuItems()}
     </div>

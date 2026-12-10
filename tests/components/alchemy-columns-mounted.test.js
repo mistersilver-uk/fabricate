@@ -91,9 +91,8 @@ describe('ComponentInventoryColumn (mounted)', () => {
   it('shows the distinct "no matches" filtered-empty state (NOT the onboarding state)', async () => {
     const target = await harness.mount({ components: [], hasComponents: true, search: 'zzz' });
     assert.ok(target.querySelector('[data-alchemy-inventory-no-matches]'), 'filtered-empty state shown');
-    assert.equal(
-      target.querySelector('[data-alchemy-empty-inventory]'),
-      null,
+    assert.ok(
+      target.querySelector('[data-alchemy-empty-inventory]') === null,
       'the onboarding empty state is NOT shown when the actor owns components'
     );
   });
@@ -101,7 +100,7 @@ describe('ComponentInventoryColumn (mounted)', () => {
   it('shows the onboarding empty state when the actor owns no components', async () => {
     const target = await harness.mount({ components: [], hasComponents: false });
     assert.ok(target.querySelector('[data-alchemy-empty-inventory]'), 'onboarding empty state shown');
-    assert.equal(target.querySelector('[data-alchemy-inventory-no-matches]'), null);
+    assert.ok(target.querySelector('[data-alchemy-inventory-no-matches]') === null);
   });
 
   it('renders a drag handle inside the row button and adds on click', async () => {
@@ -287,9 +286,8 @@ describe('KnownRecipesColumn (mounted)', () => {
   it('shows the distinct filtered "no matches" state when a search hides every revealed recipe', async () => {
     const target = await harness.mount({ recipes: [], knownCount: 3, search: 'zzz' });
     assert.ok(target.querySelector('[data-alchemy-known-no-matches]'), 'filtered-empty state shown');
-    assert.equal(
-      target.querySelector('[data-alchemy-zero-known]'),
-      null,
+    assert.ok(
+      target.querySelector('[data-alchemy-zero-known]') === null,
       'the onboarding zero-revealed state is NOT shown when recipes exist'
     );
   });
@@ -297,12 +295,12 @@ describe('KnownRecipesColumn (mounted)', () => {
   it('shows the onboarding zero-revealed state when nothing is revealed yet', async () => {
     const target = await harness.mount({ recipes: [], knownCount: 0 });
     assert.ok(target.querySelector('[data-alchemy-zero-known]'), 'onboarding empty state shown');
-    assert.equal(target.querySelector('[data-alchemy-known-no-matches]'), null);
+    assert.ok(target.querySelector('[data-alchemy-known-no-matches]') === null);
   });
 
   it('renders an essence ingredient option as its resolved NAME x AMOUNT, not the raw id', async () => {
     // The builder now projects essence-type ingredient options with the essence
-    // name + required amount (issue 675). The card's sig summary must surface those,
+    // name + required amount. The card's sig summary must surface those,
     // e.g. "Toxic ×2 · Water ×1" — never the raw essence uuid.
     const bladeVenom = {
       id: 'blade-venom',
@@ -446,7 +444,7 @@ describe('KnownRecipesColumn (mounted)', () => {
 // The row-clipping bug was `.alchemy-known-list { margin: 0 -4px; overflow-y: auto }`
 // (and the mirror in the inventory list): `overflow-y: auto` coerces `overflow-x`
 // to auto, clipping the first/last row's focus outline + radius. The rows' ring and
-// their growth past Foundry's fixed button height are ListRow's now (issue 1778),
+// their growth past Foundry's fixed button height are ListRow's now,
 // measured in Chromium by `alchemy-known-recipe-layout.test.js`.
 
 describe('Alchemy list clip-fix (source guard)', () => {
@@ -472,7 +470,7 @@ describe('Alchemy list clip-fix (source guard)', () => {
 });
 
 /** The Alchemy columns' adoption of the shared tile. */
-describe('Alchemy column primitive adoption (issue 1514)', () => {
+describe('Alchemy column primitive adoption', () => {
   /** The custom properties and size a medallion composes into its `style` attribute. */
   function tileStyle(tile) {
     return tile?.getAttribute('style') ?? '';
@@ -504,7 +502,7 @@ describe('Alchemy column primitive adoption (issue 1514)', () => {
       assert.ok(Boolean(tile), 'the row leads with the shared tile');
       assert.equal(tile.getAttribute('data-medallion'), 'glyph', 'this fixture carries no artwork');
       assert.equal(tile.getAttribute('data-medallion-tint'), 'peach', 'the rule painted --fab-tag-peach');
-      assert.match(tileStyle(tile), /width:\s*38px/, "at the art ladder's 38px rung (issue 1778)");
+      assert.match(tileStyle(tile), /width:\s*38px/, "at the art ladder's 38px rung");
       assert.match(
         tileStyle(tile),
         /--fab-medallion-glyph:\s*14px/,
@@ -560,7 +558,7 @@ describe('Alchemy column primitive adoption (issue 1514)', () => {
       const tile = target.querySelector('[data-alchemy-recipe="venom"] > .fab-medallion');
       assert.ok(Boolean(tile), "the recipe row leads with the list row's own mark");
       assert.equal(tile.getAttribute('data-medallion-tint'), 'peach');
-      assert.match(tileStyle(tile), /width:\s*38px/, "at the art ladder's 38px rung (issue 1778)");
+      assert.match(tileStyle(tile), /width:\s*38px/, "at the art ladder's 38px rung");
       assert.ok(Boolean(tile.querySelector('i.fa-flask')));
     });
 

@@ -1,10 +1,11 @@
-/** `Field`, the manager's labelled `.fabricate-field` column, RENDERED (issue 1428). */
+/** `Field`, the manager's labelled `.fabricate-field` column, RENDERED. */
 import { describe, it, before, after, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { createRawSnippet } from '../../node_modules/svelte/src/index-client.js';
 import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
 import {
+  APP_LOCALIZER_RAW_MODULES,
   FOUNDRY_BRIDGE_RAW_MODULES,
   LOCALIZE_OR_RAW_MODULES,
 } from '../helpers/foundryBridgeModules.js';
@@ -17,13 +18,14 @@ const vocabularyHarness = createMountedComponentHarness({
   rawModules: [
     ...FOUNDRY_BRIDGE_RAW_MODULES,
     'src/ui/svelte/util/essenceIcons.js',
+    'src/ui/labelInName.js',
     'src/ui/svelte/util/foundryIconCatalogue.js',
     'src/ui/svelte/util/foundryIconCatalogue.json',
     'src/ui/svelte/util/foundryIconVocabulary.js',
     'src/ui/svelte/util/iconPickerPopover.js',
     'src/ui/svelte/util/listboxNavigation.js',
     'src/ui/svelte/util/pickerOptionModel.js',
-    'src/ui/svelte/util/appLocalizer.js',
+    ...APP_LOCALIZER_RAW_MODULES,
     'src/ui/svelte/util/overlayHost.js',
     'src/ui/svelte/actions/dismissOnOutsideClick.js',
     'src/ui/svelte/actions/portal.js',
@@ -49,6 +51,7 @@ const radioHarness = createMountedComponentHarness({
   rawModules: [...FOUNDRY_BRIDGE_RAW_MODULES, ...LOCALIZE_OR_RAW_MODULES],
   compiledModules: [
     'src/ui/svelte/components/Field.svelte',
+    'src/ui/svelte/components/Chip.svelte',
     'src/ui/svelte/components/RadioCardGroup.svelte',
     'src/ui/svelte/components/Medallion.svelte',
   ],
@@ -85,7 +88,7 @@ afterEach(() => {
   radioHarness.remount();
 });
 
-describe('RadioCardGroup emits the namespace root its rules are anchored on (issue 1509)', () => {
+describe('RadioCardGroup emits the namespace root its rules are anchored on', () => {
   /* THE ONE ASSERTION IN THIS REPOSITORY THAT READS THE RADIO CARD'S RENDERED ROOT. */
   it('writes `fabricate-option-cards` on the fieldset `Field` renders for it', async () => {
     const root = await radioHarness.mount({
@@ -233,7 +236,7 @@ describe('Field (mounted, through its real callers)', () => {
   });
 });
 
-describe('RadioCardGroup names each radio by its title and describes it by what renders (issue 2467)', () => {
+describe('RadioCardGroup names each radio by its title and describes it by what renders', () => {
   const body = createRawSnippet((option) => ({
     render: () => `<span class="probe-body">${option().value}</span>`,
   }));
@@ -306,6 +309,52 @@ describe('RadioCardGroup names each radio by its title and describes it by what 
     assert.equal(describedIds(radioOf(root, 'open')).length, 1, 'a described option keeps its id');
   });
 
+  it('draws no line, badge or example element for an option that passes none, leaving the title a direct child of the text column', async () => {
+    const root = await mountGroup({ optionBody: body });
+    assert.equal(root.querySelectorAll('.manager-resolution-option-line').length, 0);
+    assert.equal(
+      root.querySelectorAll('[data-radio-card-badge], [data-radio-card-example]').length,
+      0
+    );
+    for (const { value } of OPTIONS) {
+      const title = cardOf(root, value).querySelector('[data-tool-choice-title]');
+      assert.ok(title.parentElement.classList.contains('manager-resolution-option-text'), value);
+    }
+    assert.deepEqual(
+      describedIds(radioOf(root, 'open')).map((id) => byId(id).className),
+      ['manager-resolution-option-desc', 'manager-resolution-option-body']
+    );
+  });
+
+  it('describes a radio by its badge, description, example, reason and body in that order, and marks a disabled option’s badge and example disabled', async () => {
+    const root = await mountGroup({
+      optionBody: body,
+      options: [
+        {
+          value: 'later',
+          label: 'Later',
+          description: 'Not yet.',
+          example: 'Next week.',
+          badge: { label: 'Soon', tone: 'info' },
+        },
+      ],
+      value: '',
+      disabledOptions: [{ value: 'later', reason: 'Coming soon' }],
+    });
+    assert.deepEqual(
+      describedIds(radioOf(root, 'later')).map((id) => byId(id).textContent.trim()),
+      ['Soon', 'Not yet.', 'Next week.', 'Coming soon', 'later']
+    );
+    const card = cardOf(root, 'later');
+    assert.ok(card.classList.contains('is-disabled'));
+    assert.ok(card.querySelector('.manager-resolution-option-badge[data-radio-card-badge]'));
+    assert.equal(
+      card.querySelector('[data-tool-choice-title]').textContent,
+      'Later',
+      'the badge stays out of the name'
+    );
+  });
+
   it('disables a named option for real and ignores an entry that names none', async () => {
     const root = await mountGroup({
       disabledOptions: [
@@ -375,5 +424,36 @@ describe('RadioCardGroup names each radio by its title and describes it by what 
     const off = await mountGroup({ onChange, disabled: true });
     radioOf(off, 'bare').dispatchEvent(new Event('change', { bubbles: true }));
     assert.deepEqual(calls, ['bare'], 'a disabled group reports nothing');
+  });
+
+  it('checks the previous radio again when a synchronous onChange throws', async () => {
+    const failure = new Error('the caller failed');
+    const root = await mountGroup({
+      onChange: () => {
+        throw failure;
+      },
+    });
+    const radio = radioOf(root, 'later');
+    radio.checked = true;
+    const thrown = [];
+    const onError = (event) => {
+      thrown.push(event.error);
+      event.preventDefault();
+    };
+    const view = root.ownerDocument.defaultView;
+    view.addEventListener('error', onError);
+    try {
+      radio.dispatchEvent(new Event('change', { bubbles: true }));
+    } catch (error) {
+      thrown.push(error);
+    } finally {
+      view.removeEventListener('error', onError);
+    }
+    assert.deepEqual(thrown, [failure], 'the throw is not swallowed');
+    assert.deepEqual(
+      OPTIONS.map(({ value }) => radioOf(root, value).checked),
+      [true, false, false],
+      'the radio `value` names is checked again, and the pressed one is not'
+    );
   });
 });

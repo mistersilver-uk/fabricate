@@ -1,6 +1,7 @@
 import { cloneJson } from '../utils/scalars.js';
 
 import { findWorldDefault, membershipKey } from './scopedDefinitions.js';
+import { SettingsBackedStore } from './SettingsBackedStore.js';
 import {
   ESSENCE_EFFECT_SOURCE_FIELDS,
   identityOf,
@@ -9,7 +10,7 @@ import {
 
 /**
  * The persistence shell behind `fabricate.componentScope`, `fabricate.essenceScope` and
- * `fabricate.toolScope` (issue 1359). One factory, three keys, so each entity type's `isSeeded()`
+ * `fabricate.toolScope`. One factory, three keys, so each entity type's `isSeeded()`
  * stays honest: a shared key would persist its siblings as empty, and so prunable, on the first
  * write. The persisted shape is `{ entities: [], defaults: {id: record},
  * membership: {"entityId|systemId": record} }`; map keys are re-derived from the record on every
@@ -32,7 +33,7 @@ function plainObject(value) {
 
 /**
  * The entries of a raw sub-key, delivered as either a map or an array. The one shared reader of
- * that tolerance for the store, the export assembler and the drift detector (issue 1364).
+ * that tolerance for the store, the export assembler and the drift detector.
  */
 export function subKeyEntries(raw) {
   if (Array.isArray(raw)) return raw;
@@ -79,8 +80,8 @@ function membershipsForSystem(memberships, systemId) {
  * membership is a refusal, never a prune. Rows, their order and duplicate ids come from the
  * in-system array walked once; a row with a present membership and world entity merges
  * `{ ...entry, ...entity, ...resolved, ...entry }`, deletes every lifted identity field the
- * in-system record does not carry, then answers each inheriting section from the world default
- * (issues 1363, 1370, 1372). `enabled`, component `tags` and tool `repairRequirements` are not
+ * in-system record does not carry, then answers each inheriting section from the world default.
+ * `enabled`, component `tags` and tool `repairRequirements` are not
  * sections, so they answer from the in-system record.
  *
  * The memo guards the system half by `(revision, length)`, so a writer that edits `tools` or
@@ -169,7 +170,7 @@ const INHERITED_SECTION_WRITERS = Object.freeze({
     category(row, value) {
       row.category = value;
     },
-    // A copy, so a consumer cannot edit the world default through the row (issue 1371).
+    // A copy, so a consumer cannot edit the world default through the row.
     essences(row, value) {
       row.essences = value && typeof value === 'object' ? { ...value } : value;
     },
@@ -187,7 +188,7 @@ const INHERITED_SECTION_WRITERS = Object.freeze({
     onBreak(row, value) {
       row.onBreak = value;
     },
-    // Section and `Tool` field names coincide here (issue 1373).
+    // Section and `Tool` field names coincide here.
     prerequisites(row, value) {
       row.prerequisites = value;
     },
@@ -209,7 +210,7 @@ function declaredSections(resolve) {
 /**
  * The section writers for one entity type. Throws on an unknown type and on a declared section the
  * table does not write, which would otherwise answer from the in-system record with every suite
- * green (issue 1373). An empty `declared` checks nothing.
+ * green. An empty `declared` checks nothing.
  */
 function inheritedSectionWriters(entityType, declared = []) {
   const writers = INHERITED_SECTION_WRITERS[entityType];
@@ -289,7 +290,7 @@ export function createScopedDefinitionStore({
 }
 
 /** @see createScopedDefinitionStore */
-class ScopedDefinitionStore {
+class ScopedDefinitionStore extends SettingsBackedStore {
   constructor({
     settingKey,
     getSetting,
@@ -298,15 +299,12 @@ class ScopedDefinitionStore {
     normalizeMemberships,
     normalizeExtras,
   }) {
-    this.settingKey = settingKey;
-    this.getSetting = getSetting;
-    this.setSetting = setSetting;
+    super({ getSetting, setSetting, settingKey });
     this._normalizeDefaults = normalizeDefaults;
     this._normalizeMemberships = normalizeMemberships;
     this._normalizeExtras = normalizeExtras;
     this._corpus = null;
     this._entityIds = null;
-    this.loaded = false;
     this.seeded = { entities: false, defaults: false, membership: false };
   }
 
@@ -315,26 +313,16 @@ class ScopedDefinitionStore {
    * setting degrades to an unknown basis.
    */
   load() {
-    let raw;
-    try {
-      raw = this.getSetting(this.settingKey);
-    } catch {
-      raw = null;
-    }
+    const raw = this._readSettingGuarded();
     this.seeded = carriedSubKeys(raw);
     this._publish(this._normalize(raw));
     return this._corpus;
   }
 
   /** Replace the corpus wholesale; the union memo keys on its identity, so never edit in place. */
-  _publish(corpus) {
+  _setCache(corpus) {
     this._corpus = corpus;
     this._entityIds = null;
-    this.loaded = true;
-  }
-
-  _ensureLoaded() {
-    if (!this.loaded) this.load();
   }
 
   _normalize(raw) {
@@ -411,10 +399,9 @@ class ScopedDefinitionStore {
 
   /** Publish the cache before awaiting the write, so an overlapping edit reads this one. */
   async _persist(next) {
-    this._publish(next);
     // A write is a real payload, so every sub-key is seeded from here on and a removed id prunes.
     this.seeded = { entities: true, defaults: true, membership: true };
-    await this.setSetting(this.settingKey, cloneJson(this._persistedShape(next)));
+    await this._publishThenWrite(next, cloneJson(this._persistedShape(next)));
     return this._corpus;
   }
 

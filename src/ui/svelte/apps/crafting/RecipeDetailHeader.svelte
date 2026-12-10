@@ -7,7 +7,11 @@
 
   Props: `recipe`, `authorityRefusal` (the localized refusal, or `''`), `canCraft` (the live
   craftability: `true`, `false`, or `null` when nothing evaluated it), `craftLabel` (the commit
-  verb, or `''` when it is unavailable, which renders no primary), `busy`, `onCraft`.
+  verb, or `''` when it is unavailable, which renders no primary), `busy`, `onCraft`, and
+  `primaryIcon` / `primaryHook` (the primary's glyph and `data-*` hook when it is not the Craft
+  verb: a hook names a primary that rolls nothing, so it takes no roll-prompt origin).
+  An iterative recipe holding a workpiece (`recipe.iterative.workpiece`) is mid-work, so the header
+  states no status, scrim or blocker for it.
 -->
 <script>
   import PlayerDetailHeader from '../PlayerDetailHeader.svelte';
@@ -31,6 +35,8 @@
     craftLabel = '',
     busy = false,
     onCraft = null,
+    primaryIcon = '',
+    primaryHook = '',
   } = $props();
 
   const name = $derived(String(recipe?.name ?? ''));
@@ -40,7 +46,15 @@
   // The listing bakes its status once, while the player's own choices re-evaluate craftability, so
   // a baked "available" yields to the live reading: `false` reads as missing materials, and
   // `null` claims nothing, neither readiness nor a shortfall.
-  const listedStatus = $derived(String(recipe?.browseStatus ?? ''));
+  // An iterative recipe's unmet prerequisites outrank a baked "available".
+  const listedStatus = $derived.by(() => {
+    const baked = String(recipe?.browseStatus ?? '');
+    const unmet = recipe?.iterative?.requirements?.unmet?.length > 0;
+    return unmet && baked === CRAFTING_BROWSE_STATUS.AVAILABLE
+      ? CRAFTING_BROWSE_STATUS.PREREQUISITES_UNMET
+      : baked;
+  });
+  const working = $derived(Boolean(recipe?.iterative?.workpiece));
   const unconfirmed = $derived(
     listedStatus === CRAFTING_BROWSE_STATUS.AVAILABLE && !redacted && !busy && canCraft !== true
   );
@@ -48,7 +62,7 @@
     unconfirmed && canCraft === false ? CRAFTING_BROWSE_STATUS.MISSING_MATERIALS : listedStatus
   );
   // Pre-craft duration: the recipe's authored time requirement, surfaced read-only so a
-  // player can see how long a timed recipe takes BEFORE starting the craft (issue 846).
+  // player can see how long a timed recipe takes before starting the craft.
   // Reuse the manager's compact formatter so both surfaces render durations identically.
   // A zero/absent duration is an instant craft — the chip is omitted entirely rather than
   // labelled, so an instant recipe shows no misleading time.
@@ -73,9 +87,11 @@
   // Danger tone === the player cannot craft this (missing materials, or a check that refuses
   // this character). Gate on the tone so the presentation map stays the single source of
   // truth, mirroring the RecipeListRow treatment.
-  const uncraftable = $derived(descriptor.tone === 'danger');
+  const uncraftable = $derived(descriptor.tone === 'danger' && !working);
   const statusLabel = $derived(localize(descriptor.labelKey));
+  // An unmet Character Prerequisite is stated once, by the iterative body beneath.
   const blockingReasons = $derived.by(() => {
+    if (working || status === CRAFTING_BROWSE_STATUS.PREREQUISITES_UNMET) return [];
     if (status !== listedStatus) return [localize(BROWSE_BLOCKING_REASON_KEYS[status])];
     return Array.isArray(recipe?.blockingReasons) ? recipe.blockingReasons : [];
   });
@@ -83,7 +99,7 @@
   // drops the status chip. The recipe's own blocker leads the callout, because it is the one the
   // player can act on, and the refusal states its consequence because the primary stays enabled:
   // availability is a cache, and a stale `false` must not disable the pane's only way forward.
-  const refusal = $derived(String(authorityRefusal ?? '').trim());
+  const refusal = $derived(working ? '' : String(authorityRefusal ?? '').trim());
   const refusalLine = $derived(
     refusal ? `${refusal} ${localize('FABRICATE.App.Crafting.Blocking.AuthorityRefused')}` : ''
   );
@@ -101,10 +117,13 @@
     {...resolveCraftingArt(recipe?.img)}
     artDimmed={uncraftable}
     {primaryLabel}
-    primaryIcon={busy ? 'fas fa-spinner fa-spin' : 'fas fa-hammer'}
-    primaryDisabled={busy}
-    primaryProps={{ 'data-crafting-craft': '', 'data-crafting-craft-disabled': String(busy) }}
-    onclick={(event) => withRollPromptOrigin(event, () => onCraft?.())}
+    primaryIcon={primaryIcon || (busy ? 'fas fa-spinner fa-spin' : 'fas fa-hammer')}
+    primaryBusy={busy}
+    primaryProps={primaryHook
+      ? { [primaryHook]: '' }
+      : { 'data-crafting-craft': '', 'data-crafting-craft-disabled': String(busy) }}
+    onclick={(event) =>
+      primaryHook ? onCraft?.() : withRollPromptOrigin(event, () => onCraft?.())}
   >
     {#snippet tileOverlay()}
       {#if uncraftable}
@@ -116,7 +135,7 @@
             tone="danger"
             icon={descriptor.icon}
             data-crafting-status={status}
-            aria-label={statusLabel}
+            ariaLabel={statusLabel}
             title={statusLabel}
           />
         </span>
@@ -133,6 +152,7 @@
           class="crafting-detail-duration-chip"
           data-recipe-duration
           data-recipe-duration-kind={isMultiStep ? 'total' : 'recipe'}
+          role="img"
           title={durationTitle}
           aria-label={`${durationTitle}: ${durationLabel}`}
         >
@@ -141,7 +161,7 @@
         </span>
       {/if}
       <!-- Uncraftable moves the status onto the tile's pip, so the labelled chip is dropped. -->
-      {#if !uncraftable && !refusal && !unconfirmed}
+      {#if !working && !uncraftable && !refusal && !unconfirmed}
         <Chip
           density="list"
           tone={statusChipTone(descriptor.tone)}
@@ -164,24 +184,19 @@
     {/if}
 
     {#if calloutReasons.length > 0}
-      <!-- THE SHARED `Notice`, NON-BLOCKING (issue 1514). This well already carried
-           `role="status"`, and `Notice` is the only primitive that can keep it: `Callout` emits
-           `role="note"` or nothing (`Callout.svelte:131`) and cannot express a live status
-           region. Non-blocking is what KEEPS the role — and with it the polite live region the
-           role already implied, since `role="status"` carries an implicit `aria-live="polite"`
-           and `aria-atomic="true"`. The explicit attribute the primitive writes changes nothing
-           here; it is the role, present before and after, that announces. The tone is the one
-           this well already painted — the same
-           `--fab-warning-*` and `--fab-danger-*` triples, switched on the same `uncraftable`
-           reading — so the conversion moves the frame, not the meaning.
+      <!-- The shared `Notice`, non-blocking. This well is a `role="status"` region, and `Notice`
+           is the only primitive that can carry it: `Callout` emits `role="note"` or nothing and
+           cannot express a live status region. Non-blocking keeps the role — and with it the
+           polite live region, since `role="status"` carries an implicit `aria-live="polite"`
+           and `aria-atomic="true"`. The tone switches between `--fab-warning-*` and
+           `--fab-danger-*` on the `uncraftable` reading.
 
-           THE `<ul>` GOES, AND THE PRODUCER IS WHY. `Notice` takes `title` and `detail` as
-           STRINGS and has no children slot, so a bulleted list of N reasons has nowhere to go.
+           There is no `<ul>`: `Notice` takes `title` and `detail` as strings and has no children
+           slot, so a bulleted list of N reasons has nowhere to go.
            `CraftingListingBuilder._blockingReasons` returns `key ? [this.localize(key)] : []` —
-           AT MOST ONE reason, for every browse status there is — so the list this markup drew
-           has always been a one-item list wearing a `list-style: disc`. The first reason is the
-           title and any further one lands in `detail` rather than being dropped, which keeps a
-           future second reason visible instead of silent. -->
+           at most one reason, for every browse status there is. The first reason is the title
+           and any further one lands in `detail` rather than being dropped, which keeps a
+           second reason visible instead of silent. -->
       <Notice
         tone={uncraftable ? 'danger' : 'warning'}
         icon="fas fa-triangle-exclamation"

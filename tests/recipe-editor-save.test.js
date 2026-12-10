@@ -1,4 +1,4 @@
-/** Tests for T-036: RecipeManager logs the recipe name and ID on create/update. */
+/** Tests that RecipeManager logs the recipe name and ID on create/update. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 

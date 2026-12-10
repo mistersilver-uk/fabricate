@@ -11,12 +11,13 @@
   resolves; a subsystem that is switched off is omitted upstream. A transient warning names the
   Preview-as actor: it renders as a row but is never counted in the tally or the hero. A summing
   formula that converts carries `Convert to count successes` in place of View, which calls
-  `onConvert(subsystem)`; the host stages the conversion (issue 2006).
+  `onConvert(subsystem)`; the host stages the conversion.
 -->
 <script>
   import EditorValidationSurface from '../../../components/EditorValidationSurface.svelte';
   import { localize } from '../../../util/foundryBridge.js';
   import { checkIssueText, checkTickCopy, convertActionCopy } from './checksCopy.js';
+  import { ACTIVITY_ICONS } from './checksNav.js';
   import { evaluateCheckReadiness, issueControl, sectionForIssue } from './checksReadiness.js';
   import { checksValidationRowStates, issueRowStatus } from './checksValidationRows.js';
 
@@ -39,11 +40,6 @@
     crafting: ['SubsystemCrafting', 'Crafting check'],
     salvage: ['SubsystemSalvage', 'Salvage check'],
     gathering: ['SubsystemGathering', 'Gathering check'],
-  };
-  const SUBSYSTEM_ICONS = {
-    crafting: 'fas fa-hammer',
-    salvage: 'fas fa-recycle',
-    gathering: 'fas fa-seedling',
   };
   function subsystemLabel(subsystem) {
     const meta = SUBSYSTEM_LABELS[subsystem] || [subsystem, subsystem];
@@ -68,11 +64,11 @@
     }))
   );
 
-  // ONE ROW PER FAULT (issue 2083): `checksValidationRowStates` pairs a failing check with the
+  // One row per fault: `checksValidationRowStates` pairs a failing check with the
   // issue it owns, so the readiness checklist line keeps its tick or cross on the SAME row the
   // issue's severity and sentence render on, rather than adding a second "Warning" row beside it.
   // BUILT IS NOT RENDERED: under `issuesFirst` the surface sorts each group blocking, then
-  // warning, then pass, so every issue rises above every tick (issue 2130), and within a rank the
+  // warning, then pass, so every issue rises above every tick, and within a rank the
   // order authored here is the order drawn.
   //
   // A group with NEITHER still states its result, which is reachable: a gathering check in
@@ -108,7 +104,7 @@
   }
 
   // `status` rides from `checksValidationRowStates` rather than defaulting to 'pass' here: an
-  // unsatisfied check no issue claims is a WARN cross, never a false-green pass (issue 2106 review).
+  // unsatisfied check no issue claims is a warn cross, never a false-green pass.
   function tickRow(subsystem, checkId, satisfied, status) {
     return {
       id: checkId,
@@ -143,7 +139,7 @@
   const groups = $derived(
     evaluated.map(({ subsystem, readiness }) => ({
       id: subsystem,
-      icon: SUBSYSTEM_ICONS[subsystem] || 'fas fa-dice-d20',
+      icon: ACTIVITY_ICONS[subsystem] || 'fas fa-dice-d20',
       label: subsystemLabel(subsystem),
       dataAttrs: { 'data-checks-validation-section': subsystem },
       rows: rowsFor(subsystem, readiness),

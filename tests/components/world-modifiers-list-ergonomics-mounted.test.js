@@ -2,11 +2,16 @@ import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { describe, it, before, after, afterEach } from 'node:test';
 
+import { installKeyedI18n, localized } from '../helpers/localizedCopy.js';
 import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
 import { assertNoElement } from '../helpers/svelte-dom.js';
-import { FOUNDRY_BRIDGE_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
+import {
+  APP_LOCALIZER_RAW_MODULES,
+  FOUNDRY_BRIDGE_RAW_MODULES,
+} from '../helpers/foundryBridgeModules.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
+const modifierCopy = (name) => localized(`FABRICATE.Admin.Manager.Modifiers.${name}`);
 
 /** World > Rules & Resources > Modifiers, mounted on its own. */
 const harness = createMountedComponentHarness({
@@ -21,20 +26,20 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/actions/anchoredPopover.js',
     'src/ui/svelte/util/overlayBounds.js',
     'src/ui/svelte/util/essenceIcons.js',
+    'src/ui/labelInName.js',
     'src/ui/svelte/util/foundryIconVocabulary.js',
     'src/ui/svelte/util/foundryIconCatalogue.js',
     'src/ui/svelte/util/foundryIconCatalogue.json',
     'src/ui/svelte/util/iconPickerPopover.js',
     'src/ui/svelte/util/listboxNavigation.js',
     'src/ui/svelte/util/pickerOptionModel.js',
-    'src/ui/svelte/util/appLocalizer.js',
+    ...APP_LOCALIZER_RAW_MODULES,
     'src/ui/svelte/util/overlayHost.js',
     'src/ui/svelte/components/stepperLabels.js',
-    // The expression tokens' derivation (issue 1096) and the per-Foundry-system preset bundle
-    // it reads.
+    // The expression tokens' derivation and the per-Foundry-system preset bundle it reads.
     'src/config/modifierExpressionSuggestions.js',
     'src/config/gatheringCharacterModifierPresets.js',
-    // The unified modifier library's bounds pair and roll classification (issue 1117).
+    // The unified modifier library's bounds pair and roll classification.
     'src/systems/characterLibraries.js',
     'src/systems/checkModifierResolver.js',
     'src/systems/checkModifierRouter.js',
@@ -44,7 +49,7 @@ const harness = createMountedComponentHarness({
     'src/utils/craftingCheckExpression.js',
     'src/utils/rollExpressionAverage.js',
     'src/utils/rollFormulaRollability.js',
-    // Surplus: nothing this tree renders imports the copy module (issue 2465).
+    // Surplus: nothing this tree renders imports the copy module.
     'src/systems/characterModifierPrerequisiteCopy.js',
     'src/systems/characterPrerequisites.js',
   ],
@@ -87,22 +92,28 @@ const MODIFIERS = Object.freeze([
   },
   { id: 'mod-lore', label: 'Lore', icon: 'fa-solid fa-book', expression: '@skills.lore.value' },
 ]);
+const [HERBALISM] = MODIFIERS;
 
 // happy-dom does not implement scrollIntoView.
 let scrollCalls = [];
+let restoreCopy;
 before(async () => {
   await harness.setup();
+  restoreCopy = installKeyedI18n();
   globalThis.window.Element.prototype.scrollIntoView = function scrollIntoView() {
     scrollCalls.push(this);
   };
 });
-after(() => harness.teardown());
+after(() => {
+  restoreCopy();
+  harness.teardown();
+});
 afterEach(() => {
   scrollCalls = [];
   return harness.remount();
 });
 
-describe('world modifiers list ergonomics (mounted, issue 768)', () => {
+describe('world modifiers list ergonomics (mounted)', () => {
   it('renders a compact summary row (label + the inline expression, verbatim) that is collapsed by default', async () => {
     const root = await harness.mount({ library: MODIFIERS });
 
@@ -117,13 +128,13 @@ describe('world modifiers list ergonomics (mounted, issue 768)', () => {
 
     // The label and the inline expression render on the summary.
     assert.ok(
-      row.querySelector('.manager-modifier-label').textContent.includes('Herbalism'),
+      row.querySelector('.manager-modifier-label').textContent.includes(HERBALISM.label),
       'label shows'
     );
     const expression = row.querySelector('[data-modifier-expression]');
     assert.ok(expression, 'the expression renders inline on the summary');
     assert.ok(
-      expression.textContent.includes('@skills.nature.value'),
+      expression.textContent.includes(HERBALISM.expression),
       'the stored expression reads back exactly, sigil included'
     );
   });
@@ -140,14 +151,14 @@ describe('world modifiers list ergonomics (mounted, issue 768)', () => {
     assert.ok(row.querySelector('.manager-modifier-body'), 'the editor body opens');
     const trigger = row.querySelector('.essence-icon-picker-trigger');
     assert.ok(trigger, 'the modifier editor renders an IconPicker trigger, not a bare text input');
-    // The expression field is `RollDataExpressionInput`, a plain input over the stored value
-    // (maintainer ruling, issue 1096). Both halves are asserted, because "shows the value" and
+    // The expression field is `RollDataExpressionInput`, a plain input over the stored value.
+    // Both halves are asserted, because "shows the value" and
     // "draws no cap" are different claims.
     const expressionInput = row.querySelector('[data-world-modifier-field="expression"]');
     assert.ok(expressionInput, 'the editor exposes the expression field');
     assert.equal(
       expressionInput.value,
-      '@skills.nature.value',
+      HERBALISM.expression,
       'the input holds the stored expression byte for byte, sigil included'
     );
     assert.ok(
@@ -188,8 +199,8 @@ describe('world modifiers list ergonomics (mounted, issue 768)', () => {
 
     assert.equal(copied.length, 1, 'the callback fired once');
     assert.equal(copied[0].id, 'mod-herbalism', 'with the entry the GM clicked');
-    assert.equal(copied[0].label, 'Herbalism', 'unmapped and unmodified — the RAW entry');
-    assert.equal(copied[0].expression, '@skills.nature.value');
+    assert.equal(copied[0].label, HERBALISM.label, 'unmapped and unmodified — the RAW entry');
+    assert.equal(copied[0].expression, HERBALISM.expression);
     assertNoElement(
       root,
       '[data-list-copy-announcement]',
@@ -233,8 +244,13 @@ describe('world modifiers list ergonomics (mounted, issue 768)', () => {
 
   it('reorders a modifier via the Move up/down chevrons (op fires with indices, disabled at the ends)', async () => {
     const calls = [];
+    // A third row, so the new position and the total are different numbers.
+    const library = [
+      ...MODIFIERS,
+      { id: 'mod-third', label: 'Third', icon: 'fa-solid fa-c', expression: '@c' },
+    ];
     const root = await harness.mount({
-      library: MODIFIERS,
+      library,
       onReorder: async (fromIndex, toIndex) => {
         calls.push([fromIndex, toIndex]);
       },
@@ -248,7 +264,7 @@ describe('world modifiers list ergonomics (mounted, issue 768)', () => {
     assert.equal(firstDown.disabled, false, 'Move down is enabled on the first row');
 
     // Last row: Move down disabled.
-    const lastDown = root.querySelector('[data-move-modifier-down="mod-lore"]');
+    const lastDown = root.querySelector(`[data-move-modifier-down="${library.at(-1).id}"]`);
     assert.equal(lastDown.disabled, true, 'Move down is disabled on the last row');
 
     firstDown.dispatchEvent(clickEvent());
@@ -259,20 +275,22 @@ describe('world modifiers list ergonomics (mounted, issue 768)', () => {
     // the Settings tab's, shared with two other lists; each route owns one now.
     const announcement = root.querySelector('[data-list-reorder-announcement]');
     assert.ok(announcement, 'the page renders a polite live region');
-    assert.ok(announcement.textContent.includes('Herbalism'), 'a reorder is announced by name');
-    assert.match(
-      announcement.textContent,
-      /2/,
-      'and states the new position, which is the fact the reflow hides from a non-sighted GM'
+    assert.equal(
+      announcement.textContent.trim(),
+      localized('FABRICATE.Admin.Manager.ListErgonomics.ReorderedAnnouncement', {
+        name: HERBALISM.label,
+        position: '2',
+        total: String(library.length),
+      }),
+      'a reorder is announced by name, with the new position the reflow hides from a non-sighted GM'
     );
   });
 
   it('renders the library with no crafting system in hand and no feature flag', async () => {
-    // ISSUE 1117 INVERTED THE OLD TEST and issue 1311 finished the job. The list used to be
-    // gathering-scoped and vanish with the feature; the library now carries every CHECK
-    // modifier too, so gating the only authoring surface on an unrelated flag would make a
-    // crafting or salvage check modifier unauthorable. As a World route the page takes no
-    // system and no flag AT ALL, which is the strongest form of that guarantee.
+    // The library carries every CHECK modifier as well as the gathering ones, so gating the
+    // only authoring surface on an unrelated flag would make a crafting or salvage check
+    // modifier unauthorable. As a World route the page takes no system and no flag AT ALL,
+    // which is the strongest form of that guarantee.
     const root = await harness.mount({ library: MODIFIERS });
 
     assert.ok(root.querySelector('[data-world-modifiers-page]'), 'the page root renders');
@@ -293,8 +311,7 @@ describe('world modifiers list ergonomics (mounted, issue 768)', () => {
   });
 
   // The bounds pair and the roll-shaped-expression warning are the two fields the library
-  // absorbed from the retired Checks-tab editor (issue 1117). Neither has any other home, so a
-  // mount is the only place they can be pinned.
+  // carries. Neither has any other home, so a mount is the only place they can be pinned.
   it('authors the min/max bounds and warns about a roll-shaped expression', async () => {
     const root = await harness.mount({
       library: [
@@ -346,22 +363,13 @@ describe('world modifiers list ergonomics (mounted, issue 768)', () => {
       return row.querySelector(`[data-world-modifier-roll-note="${id}"]`).textContent;
     };
     const plain = await noteOf('mod-roll');
-    assert.ok(plain.includes('ranked by its average'), 'a plain roll is ranked by its average');
+    assert.equal(plain.trim(), modifierCopy('RollNote'), 'a plain roll is ranked by its average');
     const counted = await noteOf('mod-count');
-    assert.ok(counted.includes('no comparable average'), 'a transformed roll has no average');
-    assert.ok(!counted.includes('ranked by its average'), 'and is not said to be ranked by one');
-  });
-
-  it('states where a rolled modifier lands as a benefit, in both directions (issue 2005)', async () => {
-    const root = await harness.mount({
-      library: [{ id: 'mod-roll', label: 'Rolled', icon: 'fa-solid fa-b', expression: '1d6' }],
-    });
-    const row = root.querySelector('[data-world-modifier="mod-roll"]');
-    row.querySelector('[data-toggle-modifier]').dispatchEvent(clickEvent());
-    await flushRender();
-    const note = row.querySelector('[data-world-modifier-roll-note="mod-roll"]').textContent;
-    assert.ok(note.includes('a check that adds to its total appends the dice'), note);
-    assert.ok(note.includes('a roll-under check rolls them first and raises its target'), note);
+    assert.equal(
+      counted.trim(),
+      modifierCopy('RollNoteTransformed'),
+      'a transformed roll has no average, and is not said to be ranked by one'
+    );
   });
 
   // An inverted or unrollable pair makes the entry contribute nothing.
@@ -384,7 +392,7 @@ describe('world modifiers list ergonomics (mounted, issue 768)', () => {
     const inverted = root.querySelector('[data-world-modifier-bounds-invalid="mod-inv"]');
     assert.ok(inverted, 'an inverted pair is called out where the GM authored it');
     assert.equal(inverted.getAttribute('data-world-modifier-bounds-cause'), 'inverted');
-    assert.match(inverted.textContent.trim(), /minimum is above its maximum/i);
+    assert.equal(inverted.textContent.trim(), modifierCopy('BoundsInverted'));
 
     const huge = root.querySelector('[data-world-modifier-bounds-invalid="mod-huge"]');
     assert.ok(huge, 'so is a bound the dice grammar cannot express');
@@ -393,6 +401,7 @@ describe('world modifiers list ergonomics (mounted, issue 768)', () => {
       'unsafe',
       'a DIFFERENT cause: "too large to appear in a roll" is not "min above max"'
     );
+    assert.equal(huge.textContent.trim(), modifierCopy('BoundsUnsafe'));
     assertNoElement(
       root,
       '[data-world-modifier-bounds-invalid="mod-ok"]',
@@ -401,9 +410,9 @@ describe('world modifiers list ergonomics (mounted, issue 768)', () => {
   });
 });
 
-// ── Issue 1096, maintainer round ──────────────────────────────────────────────────────────
-// Three reported defects in this card, all of them only visible on screen until now.
-describe('modifier editor treatment and layout (mounted, issue 1096)', () => {
+// ── Modifier editor treatment and layout ──────────────────────────────────────────────────
+// Treatment and layout of the card, which can be checked only on screen.
+describe('modifier editor treatment and layout (mounted)', () => {
   const BOUNDED = Object.freeze([
     {
       id: 'mod-flat',
@@ -457,7 +466,7 @@ describe('modifier editor treatment and layout (mounted, issue 1096)', () => {
   it('routes the card’s header verbs through the primitive too, keeping Add primary and Seed presets quiet', async () => {
     const root = await harness.mount({ library: BOUNDED });
     // Scoped to the Modifiers card: the prerequisites and currency cards reuse the same
-    // header-actions class, and this change converted only this one.
+    // header-actions class, and only this one is converted to the primitive.
     const actions = [
       ...root.querySelectorAll(
         ':scope [data-world-modifiers] .manager-character-modifier-card-header-actions .fabricate-button'
@@ -472,7 +481,7 @@ describe('modifier editor treatment and layout (mounted, issue 1096)', () => {
     assert.ok(actions[0].classList.contains('is-primary'), 'Add modifier stays the loud verb');
     assert.ok(
       !actions[1].classList.contains('is-primary') && !actions[1].classList.contains('is-danger'),
-      'Seed presets stays deliberately neutral — this change fixes the roles that were MISSING, not the quiet ones'
+      'Seed presets stays deliberately neutral — it takes no primary or danger role'
     );
   });
 
@@ -539,7 +548,11 @@ describe('modifier editor treatment and layout (mounted, issue 1096)', () => {
 
     const min = row.querySelector('[data-world-modifier-field="min"]');
     assert.equal(min.value, '', 'an unbounded bound stays EMPTY — empty is not zero');
-    assert.equal(min.getAttribute('placeholder'), 'Unbounded', 'the placeholder survives the move');
+    assert.equal(
+      min.getAttribute('placeholder'),
+      modifierCopy('BoundsUnbounded'),
+      'the placeholder survives the move'
+    );
 
     min.value = '3';
     min.dispatchEvent(inputEvent());
@@ -587,7 +600,7 @@ describe('modifier editor treatment and layout (mounted, issue 1096)', () => {
     );
     assert.equal(
       suggestions.getAttribute('aria-label'),
-      'Add a term to this expression',
+      modifierCopy('SuggestionsLabel'),
       'and the tokens are a group the caller names'
     );
   });
@@ -600,7 +613,7 @@ describe('modifier editor treatment and layout (mounted, issue 1096)', () => {
 
     const referenced = (attribute) =>
       globalThis.window.document.querySelector(`#${expression.getAttribute(attribute)}`);
-    assert.equal(referenced('aria-labelledby').textContent.trim(), 'Expression');
+    assert.equal(referenced('aria-labelledby').textContent.trim(), modifierCopy('Expression'));
     const hint = row.querySelector('[data-world-modifier-expression-hint]');
     assert.ok(referenced('aria-describedby') === hint, 'the hint describes the field');
 
@@ -645,9 +658,9 @@ describe('modifier editor treatment and layout (mounted, issue 1096)', () => {
     );
   });
 
-  // NO RE-PREPENDING (maintainer ruling, issue 1096). This is the half of the ruling no
-  // rendered assertion can reach: the field used to re-add `@` to a bare roll-data path on
-  // every keystroke, so a GM who typed `abilities.str.mod` got `@abilities.str.mod` stored.
+  // No re-prepending: this is the half of the contract no rendered assertion can reach.
+  // A bare roll-data path is stored as typed, so a GM who typed `abilities.str.mod` gets
+  // `abilities.str.mod` stored, not `@abilities.str.mod`.
   it('stores the expression exactly as typed, adding no sigil of its own', async () => {
     const patches = [];
     const { row } = await openEditor({
@@ -673,8 +686,11 @@ describe('modifier editor treatment and layout (mounted, issue 1096)', () => {
       'and the placeholder models an expression that would actually resolve'
     );
     const hint = row.querySelector('[data-world-modifier-expression-hint]');
-    assert.ok(Boolean(hint), 'the field states the requirement it no longer meets for the GM');
-    assert.match(hint.textContent, /leading @/, 'and says which character that is');
+    assert.equal(
+      hint?.textContent.trim(),
+      modifierCopy('ExpressionHint'),
+      'the field states the requirement it no longer meets for the GM'
+    );
   });
 
   it('leaves focus and the caret at the end of the expression field after a chip', async () => {

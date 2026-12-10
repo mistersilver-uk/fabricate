@@ -1,5 +1,5 @@
 /**
- * Issue 2321 — `<XrefList>` measured in Chromium under Foundry's core list rules: every row stands
+ * `<XrefList>` measured in Chromium under Foundry's core list rules: every row stands
  * 40px whether it opens or not, the list draws no core bullets or indent, a row that opens takes
  * the pointer and the keyboard, and a row that does not takes neither.
  */
@@ -103,7 +103,7 @@ const rowsOf = (caseId) =>
     });
   }, caseId);
 
-describe('XrefList, rendered (issue 2321)', () => {
+describe('XrefList, rendered', () => {
   it('(a) stands every row 40px border-box, opening or not, an overlong name on one line', async () => {
     for (const [id, props] of Object.entries(CASES)) {
       const rows = await rowsOf(id);

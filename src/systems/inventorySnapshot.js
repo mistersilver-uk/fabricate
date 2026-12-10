@@ -1,6 +1,6 @@
 /**
  * What the crafting actor and its component-source actors hold, resolved once per read pass
- * instead of once per recipe (issue 1077): the per-recipe re-read was `recipes x items`, and
+ * instead of once per recipe: the per-recipe re-read was `recipes x items`, and
  * `definitionIndex` never hit because callers handed it a fresh array each call.
  * Invalidation rule: a snapshot is never retained across a call boundary nor cached beyond the
  * pass that built it, so it cannot observe a document mutation. Revision tokens describe
@@ -121,7 +121,7 @@ export function buildInventorySnapshot({
     /**
      * Per-component quantity and stack count, implied essence totals and per-tag quantity for one
      * system, one component resolution per held document. Tags are the union of component tags
-     * and the item's flag, deduped: Fabricate never stamps item tag flags (issue 857), so a
+     * and the item's flag, deduped: Fabricate never stamps item tag flags, so a
      * flag-only tally is empty and every tag option would read unavailable. Every held document
      * counts towards tags, component or not.
      */
@@ -220,7 +220,7 @@ function optionIsPlausible(option, tallies) {
 }
 
 /**
- * The Cheap Availability Projection (issue 1077): whether an actor plausibly has the materials,
+ * The Cheap Availability Projection: whether an actor plausibly has the materials,
  * from the tallies alone, never calling `evaluateCraftability` or `resolveIngredientSelection`.
  * An upper bound: contended stacks count for every group, so `true` means "looks makeable" and
  * `false` is definitive. Tools, checks, knowledge and currency are not consulted. Any set

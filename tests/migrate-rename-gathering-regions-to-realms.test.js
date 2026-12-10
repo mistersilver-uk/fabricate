@@ -163,7 +163,7 @@ test('runs through MigrationRunner from 1.0.0, rewrites the data, and lands at t
 
   assert.equal(settings.store.get('migrationVersion'), '1.36.0', 'advances to the new highest version');
 
-  // 1.27.0 runs after this rename and LIFTS the realms to world scope (issue 1282), so the renamed
+  // 1.27.0 runs after this rename and lifts the realms to world scope, so the renamed
   // realms land in `travelConfig` rather than back on the system.
   const savedSystems = settings.store.get('craftingSystems');
   assert.equal(savedSystems[0].gatheringRealms, undefined, 'realms no longer live on the system');

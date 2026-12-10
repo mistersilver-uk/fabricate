@@ -1,5 +1,5 @@
 /**
- * The manager rail as one item model (issue 1777): each row's model id, DOM id, label, icon,
+ * The manager rail as one item model: each row's model id, DOM id, label, icon,
  * `data-*` hooks, trailing markers, current and selected state, group membership and lock with its
  * reason, built from the shell's live values so the three rail units render rows, not author them.
  * `text(key, fallback)` localizes. A row without `active` never wears the selected pill. Each rail
@@ -12,8 +12,8 @@ const LOCKED_OPEN_KEY = 'FABRICATE.Admin.Manager.Nav.LockedOpen';
 // whichever provider holds the surface, so it cannot name a section.
 const LOCKED_OPEN_FALLBACK = 'This section stays open while you are on one of its pages.';
 
-// The Graph surface (issue 442) is unimplemented; it stays a disabled placeholder and, as of issue
-// 745, renders only when experimental features are enabled.
+// The Graph surface is unimplemented; it stays a disabled placeholder and renders
+// only when experimental features are enabled.
 const placeholderViews = [
   {
     id: 'graph',
@@ -25,7 +25,7 @@ const placeholderViews = [
 ];
 
 function isViewAvailableForSystem(view, system, experimentalFeaturesEnabled) {
-  // Issue 745: the Graph placeholder is advertised only behind the experimental toggle.
+  // The Graph placeholder is advertised only behind the experimental toggle.
   if (view.id === 'graph') return experimentalFeaturesEnabled;
   if (!view.feature) return true;
   return system?.features?.[view.feature] === true;
@@ -74,21 +74,36 @@ function navGroup({ id, navRail, text, parent, toggle, submenu, children, hooks 
   };
 }
 
-function checksIssueName(count, text) {
-  const name =
-    count === 1
-      ? text('FABRICATE.Admin.Manager.Checks.Sections.IssueCountOne', '{count} issue')
-      : text('FABRICATE.Admin.Manager.Checks.Sections.IssueCountOther', '{count} issues');
-  return name.replace('{count}', String(count));
+/** A count's accessible name from its singular and plural `[key, fallback]` pairs. */
+function countName(count, text, one, other) {
+  return text(...(count === 1 ? one : other)).replace('{count}', String(count));
 }
 
+const issueMarker = (count, hooks, name) => ({ kind: 'issues', count, name, hooks });
+
 function checksIssueMarker(count, scope, text) {
-  return {
-    kind: 'issues',
+  const name = countName(
     count,
-    name: checksIssueName(count, text),
-    hooks: { 'data-checks-nav-issues': scope },
-  };
+    text,
+    ['FABRICATE.Admin.Manager.Checks.Sections.IssueCountOne', '{count} issue'],
+    ['FABRICATE.Admin.Manager.Checks.Sections.IssueCountOther', '{count} issues']
+  );
+  return issueMarker(count, { 'data-checks-nav-issues': scope }, name);
+}
+
+/** A Crafting child's markers: its record count, then its blocking-issue marker. */
+function craftingChildMarkers(item, text) {
+  const markers = item.count == null ? [] : [countMarker(item.count)];
+  if (item.issueCount > 0) {
+    const name = countName(
+      item.issueCount,
+      text,
+      ['FABRICATE.Admin.Manager.Nav.BlockingIssueCountOne', '{count} blocking issue'],
+      ['FABRICATE.Admin.Manager.Nav.BlockingIssueCountOther', '{count} blocking issues']
+    );
+    markers.push(issueMarker(item.issueCount, { 'data-crafting-nav-issues': item.id }, name));
+  }
+  return markers;
 }
 
 function systemOverviewItem(
@@ -149,7 +164,7 @@ function craftingGroup(input, text) {
         domId: `manager-crafting-nav-${item.id}`,
         label: text(item.labelKey, item.labelFallback),
         icon: item.icon,
-        markers: item.count == null ? [] : [countMarker(item.count)],
+        markers: craftingChildMarkers(item, text),
         onSelect: () => openCraftingSection(item.id),
       })
     ),
@@ -159,7 +174,7 @@ function craftingGroup(input, text) {
 function catalogueItems(input, text) {
   const { currentView, setView, selectedCounts, tagCategoryCounts, toolsNavCount } = input;
   return [
-    // A screen title, not a domain noun (issue 1362).
+    // A screen title, not a domain noun.
     pageRow(currentView === 'components' || currentView === 'component-edit', {
       id: 'component-rules',
       domId: 'manager-nav-component-rules',
@@ -197,7 +212,7 @@ function catalogueItems(input, text) {
       domId: 'manager-nav-tool-rules',
       label: text('FABRICATE.Admin.Manager.Nav.ToolRules', 'Tool Rules'),
       icon: 'fas fa-screwdriver-wrench',
-      // No zero badge on this row (issue 1373).
+      // No zero badge on this row.
       markers: toolsNavCount > 0 ? [countMarker(toolsNavCount)] : [],
       onSelect: () => setView('tools'),
     }),
@@ -311,7 +326,7 @@ function placeholderItems({ selectedSystem, experimentalFeaturesEnabled }, text)
         'FABRICATE.Admin.Manager.PlannedView',
         '{view} is planned for a future release.'
       ).replace('{view}', label),
-      // A word on a row with no records, so not a count (issue 1515).
+      // A word on a row with no records, so not a count.
       markers: [{ kind: 'planned', text: text('FABRICATE.Admin.Manager.Soon', 'Soon') }],
     });
   });
@@ -356,7 +371,7 @@ export function managerSystemNavItems(props, text) {
   if (!input.selectedSystem) return [];
   return [
     systemOverviewItem(input, text),
-    // Unconditional as of issue 745 (v1.3 headline).
+    // The Crafting group is always listed.
     craftingGroup(input, text),
     ...catalogueItems(input, text),
     checksGroup(input, text),
@@ -365,7 +380,7 @@ export function managerSystemNavItems(props, text) {
   ].filter(Boolean);
 }
 
-// The four world scoped-entity leaves (issue 1362, epic 1357): `routes` is the set of views the leaf
+// The four world scoped-entity leaves: `routes` is the set of views the leaf
 // owns and `countKey` its column in `worldScopedCounts`.
 const WORLD_CATALOGUE_LEAVES = Object.freeze([
   {
@@ -406,11 +421,11 @@ const WORLD_CATALOGUE_LEAVES = Object.freeze([
   },
 ]);
 
-/** A world row: it names itself, so its accessible name is its label unless it composes one. */
+/** A world row: its accessible name is its label, or the elements its `ariaLabelledBy` names. */
 function worldItem({ token, current, ...fields }) {
+  const named = fields.ariaLabelledBy ? fields : { ariaLabel: fields.label, ...fields };
   return pageRow(current, {
-    ariaLabel: fields.label,
-    ...fields,
+    ...named,
     id: token,
     hooks: { 'data-world-nav-item': token },
   });
@@ -451,11 +466,11 @@ function travelGroup(input, text) {
     navRail,
     text,
     hooks: { 'data-world-travel-section': '' },
-    // World > Travel (issue 1282).
+    // World > Travel.
     parent: worldItem({
       token: 'travel',
       domId: 'manager-world-nav-travel',
-      label: text('FABRICATE.Admin.Manager.World.TravelNav', 'Travel'),
+      label: text('FABRICATE.Admin.Manager.World.TravelNav', 'Realms & travel'),
       icon: 'fas fa-route',
       current: isWorldTravelRoute,
       controls: 'manager-travel-submenu',
@@ -466,8 +481,8 @@ function travelGroup(input, text) {
       domId: 'manager-travel-toggle',
       hooks: { 'data-world-travel-toggle': '' },
       labels: [
-        ['FABRICATE.Admin.Manager.World.CollapseTravel', 'Collapse Travel'],
-        ['FABRICATE.Admin.Manager.World.ExpandTravel', 'Expand Travel'],
+        ['FABRICATE.Admin.Manager.World.CollapseTravel', 'Collapse Realms & travel'],
+        ['FABRICATE.Admin.Manager.World.ExpandTravel', 'Expand Realms & travel'],
       ],
     },
     submenu: {
@@ -536,7 +551,7 @@ function rulesGroup(input, text) {
     navRail: input.navRail,
     text,
     hooks: { 'data-world-rules-section': '' },
-    // World > Rules & Resources (issue 1311).
+    // World > Rules & Resources.
     parent: worldItem({
       token: 'rules',
       domId: 'manager-world-nav-rules',
@@ -611,22 +626,12 @@ function downtimeRollupName(count, text) {
   return name.replace('{count}', String(count));
 }
 
-/** The parent row's composed accessible name while the rollup shows. */
-function downtimeParentName(count, label, text) {
-  const name =
-    count === 1
-      ? text('FABRICATE.Admin.Manager.World.Downtime.NavWithBadgeOne', '{label}, {count} update')
-      : text(
-          'FABRICATE.Admin.Manager.World.Downtime.NavWithBadgeOther',
-          '{label}, {count} updates'
-        );
-  return name.replace('{label}', label).replace('{count}', String(count));
-}
+const DOWNTIME_LABEL_ID = 'manager-world-nav-downtime-label';
+const DOWNTIME_MARKER_ID = 'manager-world-nav-downtime-mark';
 
 /**
  * The parent's one trailing mark: the rollup while a companion's badges sit behind a closed
- * disclosure, else the PREMIUM chip, muted but never removed once a companion holds the surface
- * (issue 1185).
+ * disclosure, else the PREMIUM chip, muted but never removed once a companion holds the surface.
  */
 function downtimeParentMarker({ downtimeCoreFallback: coreFallback }, rollup, text) {
   if (rollup.visible) {
@@ -634,6 +639,7 @@ function downtimeParentMarker({ downtimeCoreFallback: coreFallback }, rollup, te
       kind: 'issues',
       count: rollup.total,
       name: downtimeRollupName(rollup.total, text),
+      domId: DOWNTIME_MARKER_ID,
       hooks: { 'data-world-downtime-badge-total': '' },
     };
   }
@@ -641,6 +647,7 @@ function downtimeParentMarker({ downtimeCoreFallback: coreFallback }, rollup, te
     kind: 'premium',
     text: text('FABRICATE.Admin.Manager.World.Downtime.Premium', 'PREMIUM'),
     installed: !coreFallback,
+    domId: DOWNTIME_MARKER_ID,
     hooks: {
       'data-world-nav-premium': '',
       'data-world-nav-premium-state': coreFallback ? 'preview' : 'installed',
@@ -650,6 +657,7 @@ function downtimeParentMarker({ downtimeCoreFallback: coreFallback }, rollup, te
 
 function downtimeParent(input, rollup, text) {
   const label = text('FABRICATE.Admin.Manager.World.Downtime.Nav', 'Downtime');
+  const marker = downtimeParentMarker(input, rollup, text);
   return worldItem({
     token: 'downtime',
     domId: 'manager-world-nav-downtime',
@@ -664,16 +672,18 @@ function downtimeParent(input, rollup, text) {
           'FABRICATE.Admin.Manager.World.Downtime.InstalledTooltip',
           'Downtime Studio is unlocked by Fabricate Premium'
         ),
-    ariaLabel: rollup.visible ? downtimeParentName(rollup.total, label, text) : label,
+    labelId: DOWNTIME_LABEL_ID,
+    // Named by reference, so the label and the mark are heard even where a collapsed rail hides them.
+    ariaLabelledBy: `${DOWNTIME_LABEL_ID} ${DOWNTIME_MARKER_ID}`,
     current: input.isWorldDowntimeRoute,
     controls: 'manager-downtime-submenu',
-    markers: [downtimeParentMarker(input, rollup, text)],
+    markers: [marker],
     onSelect: input.openWorldDowntime,
   });
 }
 
 /**
- * One tab's row. Its badge (issue 1302) describes it and never names it, and only a provider's tab
+ * One tab's row. Its badge describes it and never names it, and only a provider's tab
  * resolves one; `tierGated` draws the padlock that advertises Core's preview, where nothing is
  * unlocked.
  */
@@ -707,7 +717,7 @@ function downtimeChild(input, tab) {
     markers,
     tierGated: coreFallback,
     lockHooks: { 'data-world-downtime-lock': '' },
-    // The companion route's rail scrolls its screen's row into view (issue 1213).
+    // The companion route's rail scrolls its screen's row into view.
     reveal: Boolean(
       input.navRail.railLockedOpen &&
       input.navRail.expanded.worldDowntime &&
@@ -718,7 +728,6 @@ function downtimeChild(input, tab) {
 }
 
 const DOWNTIME_DEFAULTS = Object.freeze({
-  worldDowntimeAvailable: false,
   isWorldDowntimeRoute: false,
   downtimeCoreFallback: true,
   downtimeTabs: [],
@@ -742,13 +751,12 @@ function downtimeCallout(text) {
 }
 
 /**
- * The world rail's Downtime group, or `null` while the surface is gated. Its children are the
+ * The world rail's Downtime group, always present. Its children are the
  * active tab set, Core's previews or a provider's; `callout` is the preview's premium note, or
  * `null` once a companion holds the surface. Takes `ManagerWorldDowntimeNavGroup`'s props.
  */
 export function managerDowntimeNavGroup(props, text) {
   const input = withDefaults(DOWNTIME_DEFAULTS, props);
-  if (!input.worldDowntimeAvailable) return null;
   const { navRail, downtimeCoreFallback: coreFallback } = input;
   const total = coreFallback ? 0 : navTabBadgeTotal(input.downtimeTabs, input.downtimeNavTabBadges);
   // The rollup shows only while the children are hidden; both disjuncts are load-bearing.

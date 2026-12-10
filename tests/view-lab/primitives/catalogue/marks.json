@@ -226,7 +226,7 @@
   },
   {
     "spec": "<Chip>",
-    "cap": "emphasis — four alternatives, not a composition",
+    "cap": "emphasis — five alternatives, not a composition",
     "draws": ":scope > div > span",
     "path": "src/ui/svelte/components/Chip.svelte",
     "props": {
@@ -237,7 +237,7 @@
   },
   {
     "spec": "<Chip>",
-    "cap": "emphasis — four alternatives, not a composition",
+    "cap": "emphasis — five alternatives, not a composition",
     "draws": ":scope > div > span",
     "path": "src/ui/svelte/components/Chip.svelte",
     "props": {
@@ -248,7 +248,7 @@
   },
   {
     "spec": "<Chip>",
-    "cap": "emphasis — four alternatives, not a composition",
+    "cap": "emphasis — five alternatives, not a composition",
     "draws": ":scope > div > span",
     "path": "src/ui/svelte/components/Chip.svelte",
     "props": {
@@ -260,7 +260,7 @@
   },
   {
     "spec": "<Chip>",
-    "cap": "emphasis — four alternatives, not a composition",
+    "cap": "emphasis — five alternatives, not a composition",
     "draws": ":scope > div > span",
     "path": "src/ui/svelte/components/Chip.svelte",
     "props": {
@@ -281,7 +281,7 @@
   },
   {
     "spec": "<Chip>",
-    "cap": "emphasis — four alternatives, not a composition",
+    "cap": "emphasis — five alternatives, not a composition",
     "draws": ":scope > div > span",
     "path": "src/ui/svelte/components/Chip.svelte",
     "props": {
@@ -298,6 +298,18 @@
         "text": "2"
       }
     ]
+  },
+  {
+    "spec": "<Chip>",
+    "cap": "emphasis — five alternatives, not a composition",
+    "draws": ":scope > div > span",
+    "path": "src/ui/svelte/components/Chip.svelte",
+    "props": {
+      "tone": "neutral",
+      "emphasis": "dashed",
+      "icon": "fas fa-lock"
+    },
+    "content": ["Locked until the harvest"]
   },
   {
     "spec": "<Chip>",
@@ -388,7 +400,7 @@
   },
   {
     "spec": "<Kicker> <IconChip> <StatBox>",
-    "cap": "kicker — one size, one tracking",
+    "cap": "kicker — three sizes, one ink",
     "draws": ".k-kicker",
     "path": "src/ui/svelte/components/Kicker.svelte",
     "props": {
@@ -398,7 +410,7 @@
   },
   {
     "spec": "<Kicker> <IconChip> <StatBox>",
-    "cap": "kicker — one size, one tracking",
+    "cap": "kicker — three sizes, one ink",
     "draws": ".k-kicker",
     "path": "src/ui/svelte/components/Kicker.svelte",
     "props": {
@@ -409,7 +421,29 @@
   },
   {
     "spec": "<Kicker> <IconChip> <StatBox>",
-    "cap": "kicker — one size, one tracking",
+    "cap": "kicker — three sizes, one ink",
+    "draws": ".k-kicker",
+    "path": "src/ui/svelte/components/Kicker.svelte",
+    "props": {
+      "as": "span",
+      "size": "8"
+    },
+    "content": ["Stage · 8"]
+  },
+  {
+    "spec": "<Kicker> <IconChip> <StatBox>",
+    "cap": "kicker — three sizes, one ink",
+    "draws": ".k-kicker",
+    "path": "src/ui/svelte/components/Kicker.svelte",
+    "props": {
+      "as": "span",
+      "size": "9"
+    },
+    "content": ["Objectives · 9"]
+  },
+  {
+    "spec": "<Kicker> <IconChip> <StatBox>",
+    "cap": "kicker — three sizes, one ink",
     "draws": ".k-kicker",
     "path": "src/ui/svelte/components/Kicker.svelte",
     "props": {
@@ -419,7 +453,7 @@
   },
   {
     "spec": "<Kicker> <IconChip> <StatBox>",
-    "cap": "icon chip — four sizes, tint on the glyph only",
+    "cap": "icon chip — ten sizes, tint on the glyph only",
     "draws": ".k-ic",
     "path": "src/ui/svelte/components/Medallion.svelte",
     "props": {
@@ -431,7 +465,19 @@
   },
   {
     "spec": "<Kicker> <IconChip> <StatBox>",
-    "cap": "icon chip — four sizes, tint on the glyph only",
+    "cap": "icon chip — ten sizes, tint on the glyph only",
+    "draws": ".k-ic",
+    "path": "src/ui/svelte/components/Medallion.svelte",
+    "props": {
+      "variant": "glyph-chip",
+      "size": 24,
+      "icon": "fas fa-leaf",
+      "tint": "rose"
+    }
+  },
+  {
+    "spec": "<Kicker> <IconChip> <StatBox>",
+    "cap": "icon chip — ten sizes, tint on the glyph only",
     "draws": ".k-ic",
     "path": "src/ui/svelte/components/Medallion.svelte",
     "props": {
@@ -443,7 +489,19 @@
   },
   {
     "spec": "<Kicker> <IconChip> <StatBox>",
-    "cap": "icon chip — four sizes, tint on the glyph only",
+    "cap": "icon chip — ten sizes, tint on the glyph only",
+    "draws": ".k-ic",
+    "path": "src/ui/svelte/components/Medallion.svelte",
+    "props": {
+      "variant": "glyph-chip",
+      "size": 28,
+      "icon": "fas fa-hammer",
+      "tint": "aqua"
+    }
+  },
+  {
+    "spec": "<Kicker> <IconChip> <StatBox>",
+    "cap": "icon chip — ten sizes, tint on the glyph only",
     "draws": ".k-ic",
     "path": "src/ui/svelte/components/Medallion.svelte",
     "props": {
@@ -455,7 +513,43 @@
   },
   {
     "spec": "<Kicker> <IconChip> <StatBox>",
-    "cap": "icon chip — four sizes, tint on the glyph only",
+    "cap": "icon chip — ten sizes, tint on the glyph only",
+    "draws": ".k-ic",
+    "path": "src/ui/svelte/components/Medallion.svelte",
+    "props": {
+      "variant": "glyph-chip",
+      "size": 32,
+      "icon": "fas fa-flask",
+      "tint": "butter"
+    }
+  },
+  {
+    "spec": "<Kicker> <IconChip> <StatBox>",
+    "cap": "icon chip — ten sizes, tint on the glyph only",
+    "draws": ".k-ic",
+    "path": "src/ui/svelte/components/Medallion.svelte",
+    "props": {
+      "variant": "glyph-chip",
+      "size": 34,
+      "icon": "fas fa-book",
+      "tint": "mauve"
+    }
+  },
+  {
+    "spec": "<Kicker> <IconChip> <StatBox>",
+    "cap": "icon chip — ten sizes, tint on the glyph only",
+    "draws": ".k-ic",
+    "path": "src/ui/svelte/components/Medallion.svelte",
+    "props": {
+      "variant": "glyph-chip",
+      "size": 36,
+      "icon": "fas fa-book",
+      "tint": "ember"
+    }
+  },
+  {
+    "spec": "<Kicker> <IconChip> <StatBox>",
+    "cap": "icon chip — ten sizes, tint on the glyph only",
     "draws": ".k-ic",
     "path": "src/ui/svelte/components/Medallion.svelte",
     "props": {
@@ -463,6 +557,18 @@
       "size": 38,
       "icon": "fas fa-book",
       "tint": "peach"
+    }
+  },
+  {
+    "spec": "<Kicker> <IconChip> <StatBox>",
+    "cap": "icon chip — ten sizes, tint on the glyph only",
+    "draws": ".k-ic",
+    "path": "src/ui/svelte/components/Medallion.svelte",
+    "props": {
+      "variant": "glyph-chip",
+      "size": 44,
+      "icon": "fas fa-book",
+      "tint": "sage"
     }
   },
   {
@@ -493,6 +599,29 @@
     "props": {
       "value": "1",
       "label": "Craft"
+    }
+  },
+  {
+    "spec": "<Kicker> <IconChip> <StatBox>",
+    "cap": "stat box — label first, with a note",
+    "draws": ".k-stat",
+    "path": "src/ui/svelte/components/StatBox.svelte",
+    "props": {
+      "value": "3 of 5",
+      "label": "Stages done",
+      "layout": "start",
+      "note": "Two to go"
+    }
+  },
+  {
+    "spec": "<Kicker> <IconChip> <StatBox>",
+    "cap": "stat box — label first, with a note",
+    "draws": ".k-stat",
+    "path": "src/ui/svelte/components/StatBox.svelte",
+    "props": {
+      "value": "12 days",
+      "label": "Duration",
+      "layout": "start"
     }
   },
   {
@@ -711,6 +840,68 @@
         },
         {
           "name": "Finish",
+          "value": 0
+        }
+      ]
+    }
+  },
+  {
+    "spec": "<Meter> <BandedBar> <StageBars>",
+    "cap": "meter — marks at its thresholds",
+    "draws": ":scope > div:nth-of-type(2)",
+    "path": "src/ui/svelte/components/Meter.svelte",
+    "undrawn": {
+      "45 / 75, reached Fine — Shape ≥ 40": "the announced reading, which states the reached mark; the drawing shows it as the accent tick and its tooltip"
+    },
+    "props": {
+      "value": 45,
+      "max": 75,
+      "label": "Shape",
+      "valueText": "45 / 75, reached Fine — Shape ≥ 40",
+      "segments": [
+        {
+          "tone": "accent"
+        }
+      ],
+      "marks": [
+        {
+          "value": 40,
+          "label": "Fine — Shape ≥ 40"
+        },
+        {
+          "value": 60,
+          "label": "Masterwork — Shape ≥ 60"
+        }
+      ]
+    }
+  },
+  {
+    "spec": "<Meter> <BandedBar> <StageBars>",
+    "cap": "stages — a failed stage in danger",
+    "draws": ".k-stage-row",
+    "path": "src/ui/svelte/components/StageBars.svelte",
+    "note": "Unnumbered, as the stage row above is: the drawing's caption row stays drawn beneath it.",
+    "undrawn": {
+      "Forge the billet": "the group’s accessible name; the drawing draws no name",
+      "100%, stage 2 of 3, failed": "the failed stage’s reading, its caller’s words; the drawing paints it danger"
+    },
+    "props": {
+      "ariaLabel": "Forge the billet",
+      "currentIndex": 1,
+      "numbered": false,
+      "stages": [
+        {
+          "name": "Draw",
+          "value": 100
+        },
+        {
+          "name": "Fold",
+          "value": 100,
+          "status": "failed",
+          "valueText": "100%, stage 2 of 3, failed"
+        },
+        {
+          "name": "Grind",
           "value": 0
         }
       ]

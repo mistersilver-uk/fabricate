@@ -1,6 +1,6 @@
 /**
  * The per-record overrides `checksReadiness.js`'s `adjustmentInvalidForKind` grades beside a
- * check's own base and tier adjustments (issue 2078): a salvage-enabled component's or a routed
+ * check's own base and tier adjustments: a salvage-enabled component's or a routed
  * gathering task's kept override, outside any check draft.
  */
 import { trimString as trimmed } from '../../../../../utils/scalars.js';

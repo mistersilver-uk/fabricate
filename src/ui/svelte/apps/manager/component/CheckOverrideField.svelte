@@ -80,7 +80,7 @@
   const cmp = $derived(underComparisonPhrase(config?.thresholdMode, text));
   const titleId = $derived(`${instanceId}-salvage-dc-title`);
   const invalidId = $derived(`${instanceId}-salvage-dc-invalid`);
-  // A kind switch can leave a kept override invalid with no re-typing to catch it (issue 2078).
+  // A kind switch can leave a kept override invalid with no re-typing to catch it.
   const invalidOverride = $derived(overrideInvalidForKind({ attribute, kind, adjustmentOverride }));
   // The sub-object salvage rolls owns the default, so the Select and the line name one number.
   const systemDefaultDc = $derived(Number(config?.dc ?? systemDc));
@@ -202,7 +202,7 @@
   <div class="manager-salvage-dc-copy">
     <span id={titleId} class="manager-salvage-dc-title"><Kicker as="span">{title}</Kicker></span>
     <div class="manager-salvage-dc-controls">
-      <!-- Presets are the SYSTEM'S authored salvage check tiers (decision 7), never a hard-coded list. -->
+      <!-- Presets are the system's authored salvage check tiers, never a hard-coded list. -->
       <Select
         size="toolbar"
         class="manager-salvage-dc-select"
@@ -263,7 +263,7 @@
           />
         {/if}
       {/if}
-      <!-- Kept by decision 7: with no authored tiers, the common case, this is the way forward. -->
+      <!-- With no authored tiers, the common case, this is the way forward. -->
       <Button
         class="manager-salvage-manage-presets"
         data-salvage-manage-presets
@@ -327,11 +327,5 @@
     align-items: center;
     gap: var(--fab-space-2);
     color: var(--fab-danger-text);
-  }
-
-  /* Edge-marks the Custom… stepper the same way an invalid formula is marked elsewhere: two
-     selectors deep to reach the stepper's own border, which the plain input never draws. */
-  :global(.manager-salvage-dc-controls .fab-stepper:has(input[aria-invalid='true'])) {
-    border-color: var(--fab-danger-border);
   }
 </style>

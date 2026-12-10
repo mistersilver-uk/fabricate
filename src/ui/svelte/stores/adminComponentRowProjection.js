@@ -1,8 +1,8 @@
 /**
  * adminComponentRowProjection — the GM component-browser card projection, as a pure
- * module (issue 1090).
+ * module.
  *
- * `buildItemCards` projects one card per managed component. Two tiers (issue 1081):
+ * `buildItemCards` projects one card per managed component. Two tiers:
  *
  *  - **The card itself is CHEAP and synchronous.** Everything the component browser model
  *    filters, sorts, counts and paginates on — `category`, `essences`, the whole
@@ -14,13 +14,13 @@
  *    component that is not on screen, so a 5,000-component library performs page-sized
  *    async fan-out rather than 5,000 document resolutions per refresh.
  *
- * `itemCardSignature` — the issue 148 memo key — is computed INSIDE `hydrate()`, and that
- * placement is the point. It used to run before the cache lookup, so every component paid a
- * deep `_stableStringify` of its whole record on every refresh purely to discover that
- * nothing had changed: the memo removed the `fromUuid`/`enrichHTML` cost and kept an
- * `O(corpus x record)` one. Moving the call inside the page scope displaces that cost
- * instead of inheriting it. The signature itself is UNCHANGED — a hand-narrowed key would
- * serve a stale card, which is the defect the whole-record serialization exists to prevent.
+ * `itemCardSignature`, the memo key, is computed inside `hydrate()`, and that placement is the
+ * point. Running it before the cache lookup would make every component pay a deep
+ * `_stableStringify` of its whole record on every refresh purely to discover that nothing had
+ * changed: the memo would remove the `fromUuid`/`enrichHTML` cost and keep an
+ * `O(corpus x record)` one. Computing it inside the page scope keeps that cost to the cards on
+ * screen. The signature serializes the whole record: a hand-narrowed key would serve a stale
+ * card, which is the defect the whole-record serialization exists to prevent.
  *
  * `hydrate()` fills the card IN PLACE and then tells its caller through `onHydrated`. The
  * in-place fill is a PRIVATE staging step and nothing more: only the browser knows which
@@ -62,6 +62,12 @@ function _buildSalvageSummary(item, salvageEnabled) {
     hasCurrencyRequirement: !!salvage.currencyRequirement,
     outcomeCount: outcomeRouting,
   };
+}
+
+/** `{ count }` of the component's Starting Counter Rules in an iterative system, else `null`. */
+function _buildStartRulesSummary(item, componentRules) {
+  const rules = componentRules?.find((entry) => entry?.componentId === item?.id)?.rules;
+  return Array.isArray(rules) && rules.length > 0 ? { count: rules.length } : null;
 }
 
 /**
@@ -115,7 +121,7 @@ function _sourceOriginForUuid(uuid, sourceMissing = false) {
  *  - a throw: `missing: true`.
  *
  * Returning the doc as well is what lets the component card follow the LINKED ITEM for
- * description (issue 676) without resolving the same uuid twice per component — which,
+ * description without resolving the same uuid twice per component — which,
  * for a compendium-linked library, is real async I/O per row.
  *
  * @param {string} uuid
@@ -147,9 +153,9 @@ async function _documentDescriptionCandidate(doc, enrichToHtml) {
   if (!doc) return '';
   const raw = _descriptionTextCandidate(doc.system?.description ?? doc.description ?? '');
   if (!raw) return '';
-  // The live fallback RESOLVES too (issue 800). It has to: the population this
+  // The live fallback resolves too. It has to: the population this
   // fallback exists for — a compendium-linked component whose stored description is
-  // empty (issue 676) — is precisely the population whose live description carries
+  // empty — is precisely the population whose live description carries
   // the raw directives the reporter saw. A non-enriching fallback would leave the
   // reported bug visible for exactly those components until a GM ran Repair.
   // `relativeTo` is passed here as well as at ingestion, or the same description can
@@ -180,17 +186,22 @@ function _stableStringify(value) {
 // change, so it MUST live in the signature to invalidate) and the resolved
 // essence name/icon per essence id (an essence-catalog edit is system-level).
 //
-// IT CARRIES NO ESSENCE COLOUR AND NO RESOLVED ESSENCE MAP, and that is not an omission
-// (issue 1371 r19-store2). This memo guards ONLY the async source resolution — the uuid
-// display and the enriched description — which no essence field feeds. The card's own
-// `essences` array is rebuilt on every `_createItemCard` call, so a recolour or a world
-// map edit cannot be served stale from here, and a term for either would cost a
-// serialization per essence per card and buy nothing.
-export function itemCardSignature(item, showTags, showEssences, showSalvage, essenceDefinitionById) {
+// It carries no essence colour and no resolved essence map, and that is not an omission. This
+// memo guards only the async source resolution — the uuid display and the enriched description —
+// which no essence field feeds. The card's own `essences` array is rebuilt on every
+// `_createItemCard` call, so a recolour or a world map edit cannot be served stale from here,
+// and a term for either would cost a serialization per essence per card and buy nothing.
+export function itemCardSignature(
+  item,
+  showTags,
+  showEssences,
+  showSalvage,
+  essenceDefinitionById
+) {
   const essenceResolution = Object.keys(item?.essences || {})
     .sort((a, b) => a.localeCompare(b))
     .map((id) => {
-      // ONE catalogue read per essence, not one per field (issue 1371 r18-colour): the scale guard
+      // One catalogue read per essence, not one per field: the scale guard
       // in `admin-browser-page-scope-guards.test.js` counts these reads as the signature's cost.
       const definition = essenceDefinitionById.get(id);
       return [id, definition?.name || id, definition?.icon];
@@ -208,23 +219,17 @@ export function itemCardSignature(item, showTags, showEssences, showSalvage, ess
  * Resolve the linked-source half of ONE card: the description fallback, the "Missing"
  * verdict, and the source-origin badge.
  *
- * Precedence: STORED FIRST, enriched live document as the fallback (issue 800,
- * flipping the live-first order issue 676 introduced).
+ * Precedence: stored first, enriched live document as the fallback.
  *
- * Issue 676 preferred the live document because the stored description was
- * routinely empty for a compendium-linked component, so the identity strip's
- * promise that "name, image & description follow the linked item" rendered a bare
- * "—". Since descriptions are now RESOLVED and stored at ingestion and by the GM
- * repair, the stored value is the authoritative one and reading the live document
- * on every render is pure cost.
+ * Descriptions are resolved and stored at ingestion and by the GM repair, so the stored value is
+ * the authoritative one and reading the live document on every render is pure cost.
  *
- * The trade is honest and is read FRESHNESS: a pack-content change (a game system
- * or module shipping new prose) now reaches the component when a GM runs Repair
- * Item Data, where previously it landed on the next render. Item-sync covers
- * in-world edits only.
+ * The trade is read freshness: a pack-content change (a game system or module shipping new
+ * prose) reaches the component when a GM runs Repair Item Data, not on the next render.
+ * Item-sync covers in-world edits only.
  *
- * Statement form, deliberately: `(await enrichedLive) || stored` would re-introduce
- * the per-component `enrichHTML` call this flip exists to avoid.
+ * Statement form, deliberately: `(await enrichedLive) || stored` would call `enrichHTML` for
+ * every component, the cost the stored-first order avoids.
  *
  * @param {string} uuid the component's linked source uuid.
  * @param {string} storedDescription the already plain-texted stored description.
@@ -271,10 +276,8 @@ function _createItemCard(item, systemId, options) {
     enrichToHtml,
     cache,
   } = options;
-  // WHAT THE SYSTEM RESOLVES, not what its own row stores (issue 1371 r19-store2). See
-  // `resolvedComponentEssencesById` (`systems/resolvedComponentEssences.js`). The persisted row is
-  // the fallback, for a card built from a manager with no read union and for a row the union does
-  // not answer for.
+  // What the system resolves, not what its own row stores, through
+  // `resolvedComponentEssencesById`; the persisted row is the fallback where no union answers.
   const essenceMap = resolvedEssencesById?.get(item.id) ?? item.essences;
   const registeredItemUuidDisplay = _sourceUuidForItemCard(item);
   const storedDescription = _plainTextDescription(item.description);
@@ -290,17 +293,16 @@ function _createItemCard(item, systemId, options) {
     description: storedDescription,
     hasDescription: storedDescription.length > 0,
     tags: showTags ? item.tags || [] : [],
-    // ── TWO RUNS, BECAUSE THE CARD ANSWERS TWO QUESTIONS (issue 1371 r22-store4, the Foundry
-    //    integrator's round-8 finding 1) ─────────────────────────────────────────────────────
+    // ── Two runs, because the card answers two questions ─────────────────────────────────────
     //
     // `essences` is WHAT THIS SYSTEM RESOLVES, whole and un-narrowed, and it is the card's
     // AUTHORING answer: `componentForEdit` IS this card, so `buildComponentEditorState` and
     // `ComponentEditView`'s `carriedComponentEssences` are both seeded from it. A world map is
     // not narrowed to the ids a given system holds, so narrowing this run makes the carried set
     // — the ids that have no row and must travel forward untouched — EMPTY by construction, and
-    // the editor's next save silently drops every off-roster essence. r21 narrowed it and that
-    // is exactly what happened: a tag-only save on an inheriting pair flipped `inherit.essences`
-    // and persisted the roster's ids alone, durably losing the rest.
+    // the editor's next save silently drops every off-roster essence: a tag-only save on an
+    // inheriting pair would flip `inherit.essences` and persist the roster's ids alone, durably
+    // losing the rest.
     //
     // `essenceChips` is WHAT THE ROW DRAWS: the same map through the one shared chip model, in
     // this system's roster order (its stored essence definitions), with no chip for an id the
@@ -313,7 +315,7 @@ function _createItemCard(item, systemId, options) {
           id,
           name: essenceDefinitionById.get(id)?.name || id,
           icon: essenceDefinitionById.get(id)?.icon || 'fas fa-mortar-pestle',
-          // The essence's colour as the bare `--fab-tag-*` key (issue 1371 r18-colour, M29),
+          // The essence's colour as the bare `--fab-tag-*` key,
           // '' when unauthored — what the row's chips and the inspector's run draw it in.
           colorToken: essenceDefinitionById.get(id)?.colorToken || '',
           quantity,
@@ -327,6 +329,7 @@ function _createItemCard(item, systemId, options) {
     sourceMissing: false,
     ..._sourceOriginForUuid(registeredItemUuidDisplay, false),
     salvageSummary: _buildSalvageSummary(item, showSalvage),
+    startRulesSummary: _buildStartRulesSummary(item, options.componentRules),
     showTags,
     showEssences,
   };
@@ -359,12 +362,12 @@ function _createItemCard(item, systemId, options) {
     return card;
   };
 
-  // A REJECTION is not memoized (issue 1081). `_resolveSourceDocumentState` catches its own
+  // A rejection is not memoized. `_resolveSourceDocumentState` catches its own
   // throws, but the live-description fallback's `enrichToHtml` does not, and the browser
   // calls `hydrate()` from a render effect — so caching a rejected promise would re-throw it
   // on every subsequent render and leave that one card unable to hydrate for the life of the
-  // projection. Clearing the slot restores the pre-1081 property that a failed resolution is
-  // transient: the next render tries again. The rejection is still re-thrown, because
+  // projection. Clearing the slot keeps a failed resolution transient: the next render tries
+  // again. The rejection is still re-thrown, because
   // `hydrateItemCards` is awaited by callers that need to see a failure.
   //
   // It is also LOGGED here, once per rejection, and that placement is the point. All three
@@ -408,8 +411,7 @@ function _createItemCard(item, systemId, options) {
 // today such a change is already reflected only on the next unrelated refresh. No
 // USER-edited field goes stale — a user edit mutates the stored item → signature miss.
 /**
- * Each component's RESOLVED essence map for one system, keyed by component id (issue 1371
- * r19-store2, reviewer round 5; repointed at the shared accessor at r20-store3, round 6).
+ * Each component's resolved essence map for one system, keyed by component id.
  *
  * ── WHY THE ROW CANNOT READ `getItems` FOR THIS ────────────────────────────────────────────
  * `essences` became a component world-default SECTION at r18: a world record carries the map and
@@ -422,13 +424,18 @@ function _createItemCard(item, systemId, options) {
  * editor and every engine reader answered the world map — and after the `1.32.0` election that is
  * every component in a one-system world.
  *
- * THE READ ITSELF IS NOT THIS MODULE'S. `systems/resolvedComponentEssences.js` owns it, because
- * round 6 found the same "which of the two maps is this reader looking at" defect again in the
- * essence usage counts and the delete-impact dialog; one accessor consumed by every reader is what
+ * The read itself is not this module's. `systems/resolvedComponentEssences.js` owns it, because
+ * the same "which of the two maps is this reader looking at" defect would recur in the essence
+ * usage counts and the delete-impact dialog; one accessor consumed by every reader is what
  * stops a third copy answering differently. It stays optional by construction there — a manager
  * with no read union, or one that throws, answers `null` and every card reads its persisted row
  * exactly as before.
  */
+
+const iterativeComponentRules = (system) =>
+  system.resolutionMode === 'iterative' && Array.isArray(system.iterative?.componentRules)
+    ? system.iterative.componentRules
+    : null;
 
 export async function buildItemCards(
   systemManager,
@@ -450,6 +457,7 @@ export async function buildItemCards(
     enrichToHtml,
     cache,
     onHydrated,
+    componentRules: iterativeComponentRules(selectedSystem),
   };
   return items.map((item) => _createItemCard(item, selectedSystem.id, options));
 }
@@ -474,8 +482,7 @@ export function hydrateItemCards(cards) {
 
 /**
  * Build the array to publish after one or more cards have filled themselves in place, with
- * every card that just hydrated REPLACED by a fresh object carrying the same own properties
- * (issue 1081).
+ * every card that just hydrated replaced by a fresh object carrying the same own properties.
  *
  * A new array alone is not enough, and that was the defect. The store publishes through a
  * `writable`, which does not proxy, so Svelte compares by `===` at every hop between the

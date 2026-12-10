@@ -1,6 +1,6 @@
 /**
- * Unit tests for T-056: Automatic Crafting Chat Output. Tests the _postCraftChatMessage() method
- * added to CraftingEngine and the end-to-end craft() integration.
+ * Unit tests for automatic crafting chat output. Tests the _postCraftChatMessage() method
+ * on CraftingEngine and the end-to-end craft() integration.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -617,7 +617,7 @@ test('_postCraftChatMessage: failure does not post when chatOutput toggle is off
   );
 });
 
-// Rolled result amounts (issue 1645)
+// Rolled result amounts
 
 test('_postCraftChatMessage: a rolled award states its roll and carries the evaluated Roll', async () => {
   setupGame(true);

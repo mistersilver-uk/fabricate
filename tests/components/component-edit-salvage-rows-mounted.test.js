@@ -1,5 +1,5 @@
 /**
- * Both salvage render sites in `ComponentEditView` draw the requirement row (issue 1516): the hooks
+ * Both salvage render sites in `ComponentEditView` draw the requirement row: the hooks
  * the retired rows carried, the Fixed | Rolled amount on a flat row, a stage's trailing DC and Edit,
  * the adder's raise-or-append rule, every control off while saving, and a typed formula surviving
  * save and remount through the real component save path. The dice double seeds the floor's maxima.
@@ -15,6 +15,7 @@ import {
   COMPONENT_EDIT_VIEW_RAW_MODULES,
   COMPONENT_EDIT_VIEW_RUNE_MODULES,
 } from '../helpers/componentEditViewModules.js';
+import { installKeyedI18n, localized, mentions, rendered } from '../helpers/localizedCopy.js';
 import { missingCensusHooks } from '../helpers/resultRowCensus.js';
 import { seededRollClass } from '../helpers/seededRoll.js';
 import { selectOptionValues } from '../helpers/select-control.js';
@@ -88,15 +89,19 @@ async function typeRolled(row, formula) {
   await settle();
 }
 
-describe('ComponentEditView salvage rows are the requirement row (issue 1516)', () => {
+let restoreI18n;
+
+describe('ComponentEditView salvage rows are the requirement row', () => {
   let previousRoll;
   before(async () => {
     await harness.setup();
+    restoreI18n = installKeyedI18n({ fillSlots: true });
     previousRoll = globalThis.Roll;
     Object.assign(globalThis, { Roll: SEEDED_ROLL });
   });
   after(() => {
     Object.assign(globalThis, { Roll: previousRoll });
+    restoreI18n();
     harness.teardown();
   });
 
@@ -139,9 +144,9 @@ describe('ComponentEditView salvage rows are the requirement row (issue 1516)', 
     assert.deepEqual(selectOptionValues(target, kind), ['component']);
     assert.ok(!row.querySelector('[data-recipe-option-clear]'), 'a flat row cannot clear its name');
     assert.ok(row.querySelector(':scope [data-recipe-option-amount-mode="fixed"] input').checked);
-    assert.match(
+    assert.equal(
       row.querySelector('.manager-recipe-option-remove').getAttribute('aria-label'),
-      /Scrap Metal/,
+      rendered('FABRICATE.Admin.Manager.Recipe.RemoveNamed', { name: COMPONENTS[0].name }),
       'the remove names its subject'
     );
     harness.remount();
@@ -161,7 +166,10 @@ describe('ComponentEditView salvage rows are the requirement row (issue 1516)', 
     );
     assert.ok(!row.querySelector('.manager-recipe-option-remove'), 'the delete is the list’s own');
     const controls = row.querySelector('.manager-recipe-option-controls');
-    assert.equal(controls.querySelector('[data-salvage-result-difficulty]').textContent, 'DC 4');
+    assert.equal(
+      controls.querySelector('[data-salvage-result-difficulty]').textContent,
+      `${localized('FABRICATE.Admin.Manager.Component.SalvageEditor.DifficultyShort')} ${COMPONENTS[0].difficulty}`
+    );
     assert.ok(controls.querySelector('[data-salvage-result-edit="cmp-scrap"]'));
 
     row.querySelector('[data-recipe-option-clear]').click();
@@ -200,9 +208,9 @@ describe('ComponentEditView salvage rows are the requirement row (issue 1516)', 
   });
 
   it('marks an unrollable or never-positive amount invalid on its own row', async () => {
-    for (const [formula, message] of [
-      ['max(, 2)', /cannot be rolled/],
-      ['0', /never award a positive amount/],
+    for (const [formula, shown, other] of [
+      ['max(, 2)', 'AmountUnrollable', 'AmountNeverPositive'],
+      ['0', 'AmountNeverPositive', 'AmountUnrollable'],
     ]) {
       const target = await harness.mount(props({ rows: results({ quantityFormula: formula }) }));
       const [invalid, valid] = flatRows(target);
@@ -210,7 +218,9 @@ describe('ComponentEditView salvage rows are the requirement row (issue 1516)', 
         invalid.querySelector('[data-recipe-option-formula]').getAttribute('aria-invalid'),
         'true'
       );
-      assert.match(invalid.querySelector('[data-recipe-option-invalid]').textContent, message);
+      const note = invalid.querySelector('[data-recipe-option-invalid]').textContent;
+      assert.equal(note.trim(), localized(`FABRICATE.Admin.Manager.Recipe.${shown}`));
+      assert.ok(!mentions(note, `FABRICATE.Admin.Manager.Recipe.${other}`));
       assert.ok(!valid.querySelector('[data-recipe-option-invalid]'), 'and on no other row');
       harness.remount();
     }

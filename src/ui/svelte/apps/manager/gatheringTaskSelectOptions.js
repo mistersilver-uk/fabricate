@@ -1,6 +1,6 @@
 /**
  * The gathering task editor's seven converted select vocabularies, in `<Select>`'s `{value, label}`
- * option shape (issue 1510): every label carried verbatim from the `<option>` it replaced, every
+ * option shape: every label carried verbatim from the `<option>` it replaced, every
  * list in its authored order, and copy injected as `text(key, fallback)` so this leaf imports
  * nothing.
  */

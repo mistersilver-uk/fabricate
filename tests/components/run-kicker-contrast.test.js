@@ -1,5 +1,5 @@
 /**
- * Issue 2257 D22: the run bar's and run progress's kickers are `Kicker`, whose ink clears 4.5:1 on
+ * The run bar's and run progress's kickers are `Kicker`, whose ink clears 4.5:1 on
  * the run ground, the detail pane's `--fab-surface`, in all seven themes. The containers between
  * the pane and the kickers are `RUN_KICKER_CONTAINERS`, which `journal-lifecycle-mounted` holds to
  * the rendered nesting, and no stylesheet may paint one, so the pane stays the kickers' ground.

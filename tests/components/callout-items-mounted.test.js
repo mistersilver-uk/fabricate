@@ -1,4 +1,4 @@
-/** `Callout`'s `items` mounted (issue 1521): the folded explainer's glyph-led points. */
+/** `Callout`'s `items` mounted: the folded explainer's glyph-led points. */
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { after, afterEach, before, describe, it } from 'node:test';
@@ -78,6 +78,19 @@ describe('Callout items', () => {
     assert.ok(!row.querySelector(':scope > i'), 'no icon draws no glyph box');
     assert.ok(!row.querySelector('.manager-callout-item-lead'), 'no lead draws no lead');
     assert.equal(row.querySelector('.manager-callout-item-text').textContent, 'Bare point.');
+  });
+
+  it('draws the same points when a member that is not an object sits among them', async () => {
+    const clean = await harness.mount({ items: ITEMS, 'data-x': true });
+    const drawn = clean.querySelector('[data-x]').outerHTML;
+    harness.remount();
+    const items = [null, ITEMS[0], 'x', 3, ITEMS[1]];
+    const mixed = await harness.mount({ items, 'data-x': true });
+    assert.equal(
+      mixed.querySelector('[data-x]').outerHTML,
+      drawn,
+      'the valid points are unchanged'
+    );
   });
 
   it('keeps the plain paragraph when there are no items', async () => {

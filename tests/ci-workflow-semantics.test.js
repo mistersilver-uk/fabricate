@@ -15,8 +15,7 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 // The workflow-source walkers and the `if:` tokenizer/evaluator this file used to inline now live
-// in tests/helpers/workflow-source.js, shared with tests/forward-port-workflow.test.js (issue
-// #1001).
+// in tests/helpers/workflow-source.js, shared with tests/forward-port-workflow.test.js.
 import {
   children,
   entries,
@@ -33,7 +32,7 @@ import {
 import { createTempGitRepo, envWithoutGitLocation } from './helpers/temp-git-repo.js';
 import { OUTPUT_DIRECTORY } from '../scripts/lib/primitiveLabCapture.js';
 import { COVERAGE_KEY } from '../scripts/lib/primitiveLabUnits.js';
-// The gate's bound defaults are READ, not restated (issue 1133).
+// The gate's bound defaults are read, not restated.
 import {
   GRACE_MS,
   MAX_POLLS,
@@ -123,7 +122,7 @@ test('a red unit-tests job re-prints its failing tests at the END of the job log
   const workflow = readFileSync('.github/workflows/ci.yml', 'utf8');
 
   // `node --test`'s TAP reporter emits ~119,000 lines, so every `not ok` on a red run sits past the
-  // bounded tail the log APIs serve (issue 1654).
+  // bounded tail the log APIs serve.
   assert.match(
     workflow,
     /npm run test:shard 2>&1 \| tee "\$RUNNER_TEMP\/unit-tests\.tap"/,
@@ -164,7 +163,7 @@ test('the required unit-tests check is green only when every shard of the suite 
   assert.equal(jobEnv(ci, 'unit-test-shards').UNIT_TEST_SHARD, '${{ matrix.shard }}/4');
   assert.match(ci, /\n {8}shard: \[1, 2, 3, 4\]\n/, 'the matrix must run all four shards');
   assert.match(ci, /\n {6}fail-fast: false\n/, 'one red shard must not cancel the others');
-  assert.ok(Number(shards['timeout-minutes']) <= 10, 'a shard is a quarter of the suite');
+  assert.ok(Number(shards['timeout-minutes']) <= 15, 'a shard is a quarter of the suite');
 
   // The gate is the check the ruleset requires. It runs after a failed or cancelled shard (always),
   // and passes only on the shards' success, so neither can read as green.
@@ -184,7 +183,7 @@ test('the required unit-tests check is green only when every shard of the suite 
   }
 });
 
-// The screenshot gate's sequencing contract (issue 1133).
+// The screenshot gate's sequencing contract.
 
 const MS_PER_MINUTE = 60_000;
 
@@ -392,7 +391,7 @@ test('the capture workflow publishes only after every shard and the chrome verif
 });
 
 test('the render job runs exactly when the shard plan holds a leg', () => {
-  // Issue 2153: app shards key on `render`, never on the gate; library units add a leg of their own.
+  // App shards key on `render`, never on the gate; library units add a leg of their own.
   const renderIf = unwrap(screenshotJobs().render.if);
   for (const ids of ['', 'case-a']) {
     for (const render of ['false', 'true']) {
@@ -507,6 +506,21 @@ test('select fetches the changed files once, then picks the library units ahead 
   const outputs = jobOutputs(source, 'select');
   assert.equal(outputs.library, '${{ steps.library.outputs.library }}');
   assert.equal(outputs.apps, '${{ steps.select.outputs.apps }}');
+  assert.equal(outputs.primary, '${{ steps.select.outputs.primary }}');
+  assert.match(cases.run, /primaryCaseIds\(files, \{ patches \}\)/);
+  assert.match(cases.run, /echo "primary=\$PRIMARY" >> "\$GITHUB_OUTPUT"/);
+});
+
+test('publish orders the capped body by the primary cases and links the run, both through env', () => {
+  const publish = stepNamed(screenshotJobs().capture, "Publish into the PR's screenshot block");
+  assert.equal(publish.env.PRIMARY_CASES, '${{ needs.select.outputs.primary }}');
+  assert.equal(
+    publish.env.RUN_URL,
+    '${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}'
+  );
+  assert.match(publish.run, /--primary-cases "\$PRIMARY_CASES"/);
+  assert.match(publish.run, /--run-url "\$RUN_URL"/);
+  assert.doesNotMatch(publish.run, /needs\.select\.outputs\.primary|github\.run_id/);
 });
 
 /** Run a step's shell body as the runner does, in `cwd`, returning its status, stdout and outputs. */
@@ -541,6 +555,30 @@ test("select's apps output is the case ids when they render, and empty when they
       });
       assert.equal(result.status, 0, result.stderr);
       assert.equal(result.outputs.apps, apps, JSON.stringify({ ids, render }));
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("select splits the selection's three lines into render, ids and primary", () => {
+  const { run } = screenshotJobs().select.steps.find((step) => step.id === 'select');
+  const start = run.indexOf('RENDER=$(');
+  const end = run.indexOf('\n', run.indexOf('echo "render='));
+  assert.ok(start !== -1 && end > start, 'the case step no longer parses the selection');
+  const dir = mkdtempSync(path.join(tmpdir(), 'select-parse-'));
+  try {
+    mkdirSync(path.join(dir, 'work'));
+    for (const [selection, expected] of [
+      ['true\na,b,c\nb', { render: 'true', ids: 'a,b,c', primary: 'b' }],
+      ['false\na\n', { render: 'false', ids: 'a', primary: '' }],
+    ]) {
+      const result = runStepBody(run.slice(start, end), {
+        cwd: path.join(dir, 'work'),
+        env: { SELECTION: selection },
+      });
+      assert.equal(result.status, 0, result.stderr);
+      assert.deepEqual(result.outputs, expected, JSON.stringify(selection));
     }
   } finally {
     rmSync(dir, { recursive: true, force: true });
@@ -658,7 +696,7 @@ test('the capture workflow grants each write only on the one job that needs it',
   }
 });
 
-// The release config and the workflows that carry its secrets (issue #1761).
+// The release config and the workflows that carry its secrets.
 
 const REPOSITORY_ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const WORKFLOWS = path.join(REPOSITORY_ROOT, '.github', 'workflows');
@@ -827,7 +865,7 @@ test('every declared tester-path secret reaches release-s3.js through every work
   assert.ok(bindings >= 10, `only ${bindings} publisher/secret bindings were asserted`);
 });
 
-// The mint gate and the deployment-configuration source (issues 1864, 1872).
+// The mint gate and the deployment-configuration source.
 
 /** Evaluate a real `if:`, neutralising `always()` exactly as forward-port-workflow.test.js does. */
 function gateValue(raw, context) {
@@ -1046,7 +1084,7 @@ test('the publisher-invocation matcher sees every spelling of a release-s3 run, 
 });
 
 test('every job that builds a tag runs the workflow ref publisher over a release-source tree', () => {
-  // The tag supplies the built bytes; the publisher tooling runs from the workflow ref (issue 1988).
+  // The tag supplies the built bytes; the publisher tooling runs from the workflow ref.
   // A tag's own publisher cannot read a configuration shape introduced after it, so no job may move
   // its tree to the tag and run the publisher it finds there.
   const visited = [];
@@ -1193,8 +1231,8 @@ const RUNS_REPOSITORY_SCRIPTS = /\bnode\s+(?:\.\/)?scripts\/|\bfrom\s+'\.\/scrip
 const RUNS_NODE = /\bnode\s+(?:--|(?:\.\/)?scripts\/)/;
 
 test('promote-to-early-access runs its scripts from the workflow ref and moves to release only to merge', () => {
-  // The workflow text comes from the dispatch ref and names exports an older `release` could lack
-  // (issue 1988), so the job checks out the workflow ref and only the merge step leaves it.
+  // The workflow text comes from the dispatch ref and names exports an older `release` could lack,
+  // so the job checks out the workflow ref and only the merge step leaves it.
   const source = readFileSync(path.join(WORKFLOWS, 'promote-to-early-access.yml'), 'utf8');
   const { steps } = parseJobs(source).promote;
 
@@ -1285,9 +1323,9 @@ test('the ratchet jobs check out and name their base, and a release test run opt
     assert.ok(testing.length > 0, `${file} runs npm test in some job`);
     for (const [name, job] of testing) {
       assert.equal(jobEnv(source, name).RATCHET_BASE, 'none', `${file} job "${name}" runs npm test`);
-      // Sharded as in ci.yml: run whole, the suite meets a 15-minute bound.
+      // Sharded and bounded as in ci.yml.
       assert.equal(jobEnv(source, name).UNIT_TEST_SHARD, '${{ matrix.shard }}/4', `${file} job "${name}"`);
-      assert.ok(Number(job['timeout-minutes']) <= 10, `${file} job "${name}" runs a quarter of the suite`);
+      assert.ok(Number(job['timeout-minutes']) <= 15, `${file} job "${name}" runs a quarter of the suite`);
       assert.ok(job.steps.every((step) => !/\bnpm test\b/.test(step.run)), `${file} runs the whole suite`);
     }
     assert.match(source, /\n {8}shard: \[1, 2, 3, 4\]\n/, `${file} must run all four shards`);

@@ -1,5 +1,5 @@
 /**
- * The tool-source transaction in `manager/toolSources.js` (issue 1923): each writer's GM gate and
+ * The tool-source transaction in `manager/toolSources.js`: each writer's GM gate and
  * error text, and the manager members it reaches through `io`; a later call must see replaced
  * members, so the bag is never cached.
  */

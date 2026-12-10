@@ -1,5 +1,5 @@
 /**
- * The Crafting System Manager's lifted browser view-state (issue 1438). Every route change unmounts
+ * The Crafting System Manager's lifted browser view-state. Every route change unmounts
  * the browse surface, so a filter, search term, sort or page left in component-local `$state` is
  * silently reset; this state lives on an object the root owns and each browser binds. A VIEW FILTER
  * belongs here, a COHORT SELECTOR (`adminStore`'s `itemSearch`/`recipeSearch`) stays in the store,
@@ -72,7 +72,7 @@ export function createRealmEnvironmentsBrowserState() {
   };
 }
 
-/** One vocabulary panel's search box and its sort pair (issue 1915). */
+/** One vocabulary panel's search box and its sort pair. */
 export function createVocabularyBrowserState() {
   return { searchTerm: '', sortKey: 'name', sortDirection: 'asc' };
 }
@@ -103,6 +103,22 @@ export function createRecipeAccessBrowserState() {
   };
 }
 
+/** The iterative Counters screen's search, held by the route model rather than the lifted registry. */
+export function createCountersBrowserState() {
+  return browseState();
+}
+
+/** The iterative Actions browser: search, the three filters, category, page and arrangement. */
+export function createActionsBrowserState() {
+  return browseState({
+    rollsCheck: false,
+    noCheck: false,
+    hasIssues: false,
+    category: '',
+    viewMode: 'list',
+  });
+}
+
 /** Every lifted browser view-state the manager root owns, in one object. */
 export function createManagerBrowserViewStates() {
   return {
@@ -117,7 +133,7 @@ export function createManagerBrowserViewStates() {
     componentCategoryVocabulary: createVocabularyBrowserState(),
     componentTagVocabulary: createVocabularyBrowserState(),
     worldEssenceCatalogue: createScopedListBrowserState(),
-    // The world COMPONENT catalogue's list state (issue 1371), on the same factory as its essence
+    // The world component catalogue's list state, on the same factory as its essence
     // twin above: one composition, one shape, configured per scope.
     worldComponentCatalogue: createScopedListBrowserState(),
     knowledgeRoster: createKnowledgeRosterBrowserState(),

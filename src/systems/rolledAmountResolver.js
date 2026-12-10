@@ -6,10 +6,12 @@ import {
 import { localizeWith } from '../utils/localizeWithFallback.js';
 import { diceEngine } from '../utils/rollFormulaRollability.js';
 
+import { iterativeCraftRefusal } from './iterative/iterativeCraftGate.js';
+import { modeValidationFlags } from './recipeValidation.js';
 import { resolveSalvageCheck } from './salvageCheckUsability.js';
 
 /**
- * The one seam turning a result's authored amount into the integer awarded (issue 1645).
+ * The one seam turning a result's authored amount into the integer awarded.
  * No `quantityFormula` (or whitespace) awards `quantity` and rolls nothing; otherwise the formula
  * is rolled once per result per award against the crafting character, floored and clamped at
  * zero, and a zero is an empty award: no item is created and the award still states it. `rolled`
@@ -17,7 +19,7 @@ import { resolveSalvageCheck } from './salvageCheckUsability.js';
  * total, not the clamped amount; the live `roll` is for the chat message and never persisted.
  * An absent `Roll`, or a total that is not finite (a path resolving to a string, a division by a
  * zero-valued path), throws: the award is refused rather than given a wrong number. A row carrying
- * the `resolvedAmount` this answered earlier is not rolled again (issue 1773).
+ * the `resolvedAmount` this answered earlier is not rolled again.
  */
 export async function resolveRolledAmount(
   { quantity, quantityFormula, resolvedAmount } = {},
@@ -66,8 +68,8 @@ function resultFormulas(result) {
 
 /**
  * One refusal per formula in `resultGroups` that, read against the crafting character's `rollData`,
- * cannot total finitely, so a craft refuses before it consumes anything rather than after (issues
- * 1516, 1773). A divisor that crosses zero only inside its range still passes. No `Roll` reports
+ * cannot total finitely, so a craft refuses before it consumes anything rather than after.
+ * A divisor that crosses zero only inside its range still passes. No `Roll` reports
  * nothing, as `Result.validate` does.
  */
 export function rolledAmountRefusals(resultGroups, Roll, rollData) {
@@ -80,7 +82,7 @@ export function rolledAmountRefusals(resultGroups, Roll, rollData) {
     .map((formula) => `Result amount "${formula}" cannot be rolled for this character`);
 }
 
-/** The unversioned path's refusal of a group whose chooser is the player (issue 1773). */
+/** The unversioned path's refusal of a group whose chooser is the player. */
 const playerChooserRefusal = () =>
   localizeWith(
     (key) => globalThis.game?.i18n?.localize?.(key),
@@ -90,7 +92,7 @@ const playerChooserRefusal = () =>
   );
 
 /** A group whose chooser is the player is settled by the Journal's `chooseAward`, which only a
- *  versioned run has (issue 1773). */
+ *  versioned run has. */
 const playerChooserRefusals = (groups) =>
   groups
     .flatMap((group) => group?.results ?? [])
@@ -114,10 +116,14 @@ export function resultGroupRefusals(groups, options = {}) {
 
 /**
  * A stage's own `resultGroupRefusals` against the world as it is now, as its preparation's refusal,
- * or `null`: a GM change since run start refuses before the stage consumes or awards (issue 1773).
+ * or `null`: a GM change since run start refuses before the stage consumes or awards.
+ * An iterative recipe refuses first, unless `refusals.iterativeStart` marks a step start.
  */
 export function stageResultRefusal({ actor, recipe, step }, modeService, refusals = {}) {
-  const progressive = modeService?.getMode?.(recipe) === 'progressive';
+  const mode = modeService?.getMode?.(recipe);
+  const iterative = iterativeCraftRefusal(mode, { start: refusals.iterativeStart === true });
+  if (iterative) return { valid: false, message: `Invalid recipe: ${iterative}` };
+  const progressive = mode === 'progressive';
   const context = { actor, recipe, progressive, ...refusals };
   const errors = resultGroupRefusals(step?.resultGroups, context);
   return errors.length > 0
@@ -126,16 +132,20 @@ export function stageResultRefusal({ actor, recipe, step }, modeService, refusal
 }
 
 /**
- * `recipe.validate({ Roll })`, then `resultGroupRefusals` over every result group the recipe and
- * its steps author, against `actor`; `refusals` carries its `refuseRewards` and
- * `refusePlayerChoices`. A progressive award drops every formula (`ResolutionModeService`), so the
+ * The iterative refusal, then `recipe.validate({ Roll })`, then `resultGroupRefusals` over every result group the recipe and
+ * its steps author, against `actor`; `refusals` carries its `refuseRewards`,
+ * `refusePlayerChoices` and `iterativeStart`. A progressive award drops every formula (`ResolutionModeService`), so the
  * amount refusals skip it there; `refuseRewards` still refuses any currency, knowledge or group.
  */
 export function validateCraft(recipe, actor, modeService, refusals = {}) {
-  const Roll = diceEngine();
   const modes = modeService ?? globalThis.game?.fabricate?.getResolutionModeService?.();
-  const progressive = modes?.getMode?.(recipe) === 'progressive';
-  const validation = recipe.validate?.({ Roll, progressive }) ?? { valid: true, errors: [] };
+  const mode = modes?.getMode?.(recipe);
+  const iterative = iterativeCraftRefusal(mode, { start: refusals.iterativeStart === true });
+  if (iterative) return { valid: false, errors: [iterative] };
+  const Roll = diceEngine();
+  const flags = modeValidationFlags(mode);
+  const { progressive } = flags;
+  const validation = recipe.validate?.({ Roll, ...flags }) ?? { valid: true, errors: [] };
   if (!validation.valid) return validation;
   const groups = [
     ...new Set([

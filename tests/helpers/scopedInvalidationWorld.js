@@ -1,4 +1,4 @@
-/** A settings-backed two-manager world, wired exactly as a REMOTE client's is (issue 1078). */
+/** A settings-backed two-manager world, wired exactly as a remote client's is. */
 import { SETTING_KEYS } from '../../src/config/settings.js';
 
 import { installFoundryEnv } from './foundryEnv.js';
@@ -98,3 +98,12 @@ export const withSystem = (env, systemId, rewrite) =>
   storedSystems(env).map((system) => (system.id === systemId ? rewrite(system) : system));
 export const withRecipe = (env, recipeId, rewrite) =>
   storedRecipes(env).map((recipe) => (recipe.id === recipeId ? rewrite(recipe) : recipe));
+
+/**
+ * A repository seam whose replicated snapshot a test can withdraw between two reloads, standing in
+ * for a document-backed adapter that has none.
+ */
+export function withdrawableSnapshot(records) {
+  const seam = { snapshot: records, readReplicatedSnapshot: () => seam.snapshot };
+  return seam;
+}

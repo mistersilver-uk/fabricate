@@ -1,7 +1,6 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  InteractablesManagerRoot — the GM "Manage Interactables" scene panel body
-  (issue 335).
+  InteractablesManagerRoot — the GM "Manage Interactables" scene panel body.
 
   Two surfaces, both driven through the injected `services` bag (pure helpers
   behind the shell):
@@ -26,7 +25,6 @@
     systemDisplayLabel,
     pickDefaultSystemId,
   } from '../../util/systemDisambiguation.js';
-  import Chip from '../../components/Chip.svelte';
   import EmptyState from '../../components/EmptyState.svelte';
   import Field from '../../components/Field.svelte';
   import IconButton from '../../components/IconButton.svelte';
@@ -34,19 +32,19 @@
   import Button from '../../components/Button.svelte';
   import Select from '../../components/Select.svelte';
   import SegmentedControl from '../../components/SegmentedControl.svelte';
+  import InteractableRowChips from './InteractableRowChips.svelte';
 
   let { services = null } = $props();
 
   /**
    * The widest an option panel in this window may open, in px.
    *
-   * AN OPTION LIST IS NEVER NARROWER THAN THE CONTROL IT DROPS FROM (issue 1520 review). The
-   * shared select's `form` rung caps its panel at 340px — the primitive's own untouched band —
-   * and the rule below gives these three triggers the promote card's full column, so without
-   * this the panel would hang short under every one of them. A native `<select>`'s popup never
-   * is narrower than its control, and these replaced native `<select>`s.
+   * An option list is never narrower than the control it drops from. The shared select's
+   * `form` rung caps its panel at 340px — the primitive's own band — and the rule below gives
+   * these three triggers the promote card's full column, so without this the panel would hang
+   * short under every one of them.
    *
-   * The number is this window's DECLARED WIDTH rather than the trigger's measured one, which
+   * The number is this window's declared width rather than the trigger's measured one, which
    * says the thing the cap is for: in this window the cap never binds, and the trigger's own box
    * decides. `iconPickerPopover` computes `clamp(max(triggerWidth, minWidth), minWidth,
    * maxWidth)` and floors `maxWidth` at the available viewport width, so raising it cannot push
@@ -69,58 +67,6 @@
     void tick;
     return services?.listRows?.() ?? [];
   });
-
-  // Marker-status → localized label + icon for the row badge.
-  function markerLabel(status) {
-    switch (status) {
-      case 'Tile':
-        return text('FABRICATE.Canvas.Manage.MarkerTile', 'Tile');
-      case 'Drawing':
-        return text('FABRICATE.Canvas.Manage.MarkerDrawing', 'Drawing');
-      case 'Token':
-        return text('FABRICATE.Canvas.Manage.MarkerToken', 'Token');
-      case 'region-only':
-        return text('FABRICATE.Canvas.Manage.MarkerRegionOnly', 'Region only');
-      case 'missing':
-      default:
-        return text('FABRICATE.Canvas.Manage.MarkerMissing', 'Missing');
-    }
-  }
-
-  /**
-   * The marker badge's TONE, which is the statement the hand-rolled chip made with a
-   * danger-coloured edge and an `opacity` fade (issue 1520).
-   *
-   * `missing` is a fault the GM has to act on, so it stays in the danger family. `region-only`
-   * is not a fault at all — it is a deliberate configuration with no marker to report — which
-   * is exactly what `Chip`'s `muted` tone is documented for, and it replaces a fade that dimmed
-   * the pill's border and fill along with its text.
-   *
-   * @param {string} status The row's marker status.
-   * @returns {string} A `Chip` tone.
-   */
-  function markerTone(status) {
-    if (status === 'missing') return 'danger';
-    if (status === 'region-only') return 'muted';
-    return 'neutral';
-  }
-
-  function typeLabel(interactableType) {
-    return interactableType === 'gatheringTask'
-      ? text('FABRICATE.Canvas.Manage.TypeGatheringTask', 'Gathering task')
-      : text('FABRICATE.Canvas.Manage.TypeTool', 'Tool');
-  }
-
-  // The state badges a row shows (enabled is the default, so surface the notable
-  // states: disabled, locked, consumed).
-  function stateBadges(state) {
-    const badges = [];
-    if (!state.enabled) badges.push(text('FABRICATE.Canvas.Manage.StateDisabled', 'Disabled'));
-    if (state.locked) badges.push(text('FABRICATE.Canvas.Manage.StateLocked', 'Locked'));
-    if (state.consumed) badges.push(text('FABRICATE.Canvas.Manage.StateConsumed', 'Consumed'));
-    if (badges.length === 0) badges.push(text('FABRICATE.Canvas.Manage.StateEnabled', 'Enabled'));
-    return badges;
-  }
 
   function openConfig(ref) {
     services?.openConfig?.(ref);
@@ -146,7 +92,7 @@
   );
 
   // Same-named systems are indistinguishable in the picker; build a label map that
-  // appends a short id disambiguator ONLY to colliding names (issue 346).
+  // appends a short id disambiguator only to colliding names.
   const systemLabels = $derived(buildSystemLabelMap(systems));
 
   // 'tool' | 'gatheringTask'
@@ -154,7 +100,7 @@
 
   // True when a system has a selectable source of the CURRENT source type, so the
   // default selection prefers a source-bearing system over an empty same-named
-  // duplicate (the "No sources in this system." footgun — issue 346).
+  // duplicate (the "No sources in this system." state).
   function systemHasSources(systemId) {
     if (!systemId) return false;
     const list =
@@ -188,9 +134,9 @@
       : (services?.listTasksForSystem?.(selectedSystemId) ?? [])
   );
 
-  // THE SHARED SELECT'S OPTION VOCABULARY (issue 1520). `Select` takes an `options` array
-  // rather than `<option>` children, so each list is built here from exactly the source the
-  // native `<select>` iterated. The region list keeps its LEADING EMPTY ROW rather than
+  // The shared select's option vocabulary. `Select` takes an `options` array rather than
+  // `<option>` children, so each list is built here from the window's own sources. The region
+  // list keeps its leading empty row rather than
   // expressing it as the component's `placeholder`: it is a real selectable row, because
   // clearing the region is how a GM abandons a half-built promotion, and a placeholder is only
   // ever shown.
@@ -302,10 +248,10 @@
   </header>
 
   <div class="fab-im-toolbar">
-    <!-- THE OPEN STATE RIDES `aria-expanded`, NOT A CLASS (issue 1520). `Button`'s role
-         vocabulary is about what a verb MEANS, not about whether its disclosure is open, so the
-         `is-active` accent edge this button drew is restated below against the attribute that
-         already announces the state — a hook that cannot drift from the behaviour it describes. -->
+    <!-- The open state rides `aria-expanded`, not a class. `Button`'s role vocabulary is about
+         what a verb means, not about whether its disclosure is open, so the accent edge is
+         drawn below against the attribute that already announces the state — a hook that cannot
+         drift from the behaviour it describes. -->
     <Button
       aria-expanded={showPromote}
       onclick={() => (showPromote = !showPromote)}
@@ -347,14 +293,14 @@
         triggerProps={{ 'data-interactable-manager-system': '' }}
       />
 
-      <!-- THE THREE RADIO FIELDSETS ARE SEGMENTED TRACKS (issue 1520). Each is a closed set of
-           two NAMED alternatives with no sentence to explain either, which the library routes to
+      <!-- The three radio fieldsets are segmented tracks. Each is a closed set of two named
+           alternatives with no sentence to explain either, which the library routes to
            `Segmented` rather than to the option-card group — that entry's own canonical spec
            requires a description per option, "one sentence, always present", and none of these
            three has one.
 
-           `<Field as="div">` supplies the visible caption the `<legend>` carried. The control
-           names ITSELF through `ariaLabel`, so the field is a `div` rather than a `label`: a
+           `<Field as="div">` supplies the visible caption. The control names itself through
+           `ariaLabel`, so the field is a `div` rather than a `label`: a
            `<label>` around a radiogroup names nothing, because a radiogroup is not a labelable
            element.
 
@@ -461,23 +407,15 @@
         {#each rows as row (row.ref.regionId + '.' + row.ref.behaviorId)}
           <li class="fab-im-row">
             <div class="fab-im-row-main">
-              <span class="fab-im-row-name">{row.name}</span>
+              <span class="fab-im-row-name"
+                >{row.name ||
+                  text(
+                    'FABRICATE.Canvas.Interactable.Config.Untitled',
+                    'Untitled interactable'
+                  )}</span
+              >
               <div class="fab-im-row-meta">
-                <Chip tone="secondary" data-interactable-manager-chip-type=""
-                  >{typeLabel(row.interactableType)}</Chip
-                >
-                <Chip tone="neutral" data-interactable-manager-chip-source=""
-                  >{row.sourceLabel}</Chip
-                >
-                {#each stateBadges(row.state) as badge (badge)}
-                  <Chip tone="neutral" data-interactable-manager-chip-state="">{badge}</Chip>
-                {/each}
-                <Chip
-                  tone={markerTone(row.markerStatus)}
-                  data-interactable-manager-chip-marker={row.markerStatus}
-                >
-                  {markerLabel(row.markerStatus)}
-                </Chip>
+                <InteractableRowChips {row} />
               </div>
             </div>
             <div class="fab-im-row-actions">
@@ -509,15 +447,12 @@
 </div>
 
 <style>
-  /* THIS WINDOW'S LAYOUT MOVED HERE FROM THE GLOBAL SHEET (issue 1520).
+  /* This window's layout is written here rather than in `styles/fabricate.css`.
 
-     Every CONTROL family the panel used to draw itself — the button, the field, the three radio
-     fieldsets, the row chips, the icon-only row actions and the promote card — is a shared
-     primitive's now, and the `.fab-im-*` rules that painted them are deleted. What is left is
-     this window's own LAYOUT, and it is written HERE rather than in `styles/fabricate.css`
-     because those rules were the only thing keeping the panel's appearance rooted at an
-     application class: a scoped block travels with the markup, which is what makes the window
-     host-independent in the same sense the config panel already is.
+     Every control family the panel draws — the button, the field, the three radio fieldsets,
+     the row chips, the icon-only row actions and the promote card — is a shared primitive's, so
+     what is left is this window's own layout. A scoped block travels with the markup, which is
+     what makes the window host-independent in the same sense the config panel already is.
 
      `.fabricate-interactables-manager-body`'s own scroll containment stays in the sheet, at
      `.fabricate-interactables-manager .fabricate-interactables-manager-body`, because it is the
@@ -539,10 +474,10 @@
     font-size: 1.1rem;
   }
 
-  /* THE MUTED READINGS ARE INKED, NOT FADED (issue 1520). Both of these dimmed their text with
-     `opacity`, which fades the WHOLE element — border and background with it — and produces a
-     different colour on every surface it is drawn over. `--fab-text-muted` is the published
-     recessive ink and is what the shared primitives this panel now renders already use. */
+  /* The muted readings are inked, not faded. `opacity` fades the whole element — border and
+     background with it — and produces a different colour on every surface it is drawn over.
+     `--fab-text-muted` is the published recessive ink the shared primitives this panel renders
+     already use. */
   .fab-im-subtitle {
     margin: 0;
     color: var(--fab-text-muted);
@@ -555,21 +490,18 @@
     gap: var(--fab-space-2);
   }
 
-  /* THE OPEN DISCLOSURE'S ACCENT EDGE, restated against `aria-expanded` (issue 1520). The
-     button's `is-active` class said the same thing twice — once to a reader of the markup and
-     once to assistive technology — and only the attribute is the behaviour's own. `:global(...)`
+  /* The open disclosure's accent edge is drawn against `aria-expanded`, the attribute that is
+     the behaviour's own and that assistive technology reads. `:global(...)`
      because the element is `Button`'s; anchored on `.fab-im-toolbar`, which this file
      writes, so the hash lands there. */
   .fab-im-toolbar :global(.fabricate-button[aria-expanded='true']) {
     border-color: var(--fab-accent);
   }
 
-  /* THE PICKER TRIGGERS FILL THE COLUMN THEY SIT IN (issue 1520 review). The shared select
-     declares no `width` and no `min-width` — `Select.svelte` records that "the trigger's box is
-     the one thing this API does not address" — and a `<button>` hugs its content, so the three
-     pickers in this card opened at 291px, 144px and 137px interleaved with four full-width 508px
-     controls, one column reading as seven different control widths. The native `<select>`s they
-     replaced filled the column, because core gives an `<input>`-family control `width: 100%`.
+  /* The picker triggers fill the column they sit in. The shared select declares no `width` and
+     no `min-width` — `Select.svelte` records that "the trigger's box is the one thing this API
+     does not address" — and a `<button>` hugs its content, so without this rule the three
+     pickers would sit at three different widths between four full-width controls.
 
      `:global(...)` because the element is `Select`'s, anchored on the root `<div>` this file
      writes rather than on `.fab-im-promote` — that name is a `class` PROP handed to

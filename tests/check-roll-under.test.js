@@ -1,7 +1,7 @@
 /**
- * Issue 2003 — direction-aware grading, routing and evidence for summed checks: pass/fail under,
- * the routed fixtures R1–R7, the D3 fixed-range shift, the prepared and secret evaluator (QE6),
- * the empty-formula backstop (QE9), executed evidence, the history gate and the one derivation.
+ * Direction-aware grading, routing and evidence for summed checks: pass/fail under,
+ * the routed fixtures, the fixed-range shift, the prepared and secret evaluator,
+ * the empty-formula backstop, executed evidence, the history gate and the one derivation.
  */
 import { afterEach, test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -162,9 +162,9 @@ test('the settled targetDelta applies exactly once and a fractional one is not r
   assert.deepEqual([half.success, half.data.target], [true, 10.5]);
 });
 
-// ── the multiply ladder (R2) and QE14 boundaries ──────────────────────────────
+// ── the multiply ladder and exact-threshold boundaries ──────────────────────────────
 
-test('R2: attribute 55 with ×⅕, ×½ and ×1 routes 11, 27, 50 and 70 by threshold', async () => {
+test('attribute 55 with ×⅕, ×½ and ×1 routes 11, 27, 50 and 70 by threshold', async () => {
   assert.equal(await outcomeOf(11), 'extreme');
   assert.equal(await outcomeOf(27), 'hard');
   assert.equal(await outcomeOf(50), 'regular');
@@ -178,7 +178,7 @@ test('R2: attribute 55 with ×⅕, ×½ and ×1 routes 11, 27, 50 and 70 by thre
   assert.deepEqual([hard.data.dc, hard.data.target, hard.data.margin], [null, 27, 0]);
 });
 
-test('R2: a +5 benefit makes Hard 32 and a −5 benefit makes it 22', async () => {
+test('a +5 benefit makes Hard 32 and a −5 benefit makes it 22', async () => {
   assert.equal(await outcomeOf(32, { delta: 5 }), 'hard');
   assert.equal(await outcomeOf(33, { delta: 5 }), 'regular');
   assert.equal((await routed(32, { delta: 5 })).data.target, 32);
@@ -186,7 +186,7 @@ test('R2: a +5 benefit makes Hard 32 and a −5 benefit makes it 22', async () =
   assert.equal(await outcomeOf(23, { delta: -5 }), 'regular');
 });
 
-test('QE14: flooring comes before a fractional benefit, and exceed misses an exact threshold', async () => {
+test('flooring comes before a fractional benefit, and exceed misses an exact threshold', async () => {
   assert.equal(await outcomeOf(28), 'regular', '55 × ½ floors to 27');
   const half = await routed(28, { delta: 0.5 });
   assert.deepEqual([half.data.outcomeId, half.data.target], ['regular', 55.5], '27 + 0.5 misses 28');
@@ -206,7 +206,7 @@ test('QE14: flooring comes before a fractional benefit, and exceed misses an exa
   assert.equal(await outcomeOf(-2, { dc: -5, outcomes: halved }), 'otherwise');
 });
 
-// ── R1, R3, R7: relative fixed/additive ranking and the clamp ─────────────────
+// ── relative fixed/additive ranking and the clamp ─────────────────
 
 const ADDITIVE = [
   { id: 'superb', name: 'Superb', success: true, dc: 5, adjustment: null },
@@ -214,7 +214,7 @@ const ADDITIVE = [
   { id: 'poor', name: 'Poor', success: false, dc: -20, adjustment: null },
 ];
 
-test('R1: relative fixed under routes the best qualifying tier and clamps to the least demanding', async () => {
+test('relative fixed under routes the best qualifying tier and clamps to the least demanding', async () => {
   const options = { dc: 12, evaluation: SUM_UNDER, outcomes: ADDITIVE };
   assert.equal(await outcomeOf(7, options), 'superb', 'threshold 12 − 5');
   assert.equal(await outcomeOf(8, options), 'fine');
@@ -223,7 +223,7 @@ test('R1: relative fixed under routes the best qualifying tier and clamps to the
   assert.equal(await outcomeOf(9, { ...options, delta: 2 }), 'superb', 'a benefit raises every threshold');
 });
 
-test('R3: tied thresholds keep authored order', async () => {
+test('tied thresholds keep authored order', async () => {
   const tied = [
     { id: 'a', name: 'A', success: true, dc: 0, adjustment: 0.5 },
     { id: 'b', name: 'B', success: true, dc: 0, adjustment: 0.59 },
@@ -233,7 +233,7 @@ test('R3: tied thresholds keep authored order', async () => {
   assert.equal(await outcomeOf(1, { dc: 5, outcomes: [tied[1], tied[0], tied[2]] }), 'b');
 });
 
-test('R7: a fixed/additive check without Otherwise keeps its clamp, null adjustments included', async () => {
+test('a fixed/additive check without Otherwise keeps its clamp, null adjustments included', async () => {
   const legacy = [
     { id: 'fine', name: 'Fine', success: true, dc: 0, adjustment: null },
     { id: 'botch', name: 'Botch', success: false, dc: -10, adjustment: null },
@@ -250,7 +250,7 @@ test('a multiply check without Otherwise clamps, and several Otherwise tiers tak
   assert.equal(await outcomeOf(70, { outcomes: twice }), 'otherwise');
 });
 
-// ── R4, R5: steps and forcing ─────────────────────────────────────────────────
+// ── steps and forcing ─────────────────────────────────────────────────
 
 const step = (mode, steps = 1, tierId) => ({
   id: `step-${mode}`,
@@ -258,7 +258,7 @@ const step = (mode, steps = 1, tierId) => ({
   tierStep: { mode, steps, ...(tierId && { tierId }) },
 });
 
-test('R4: up is better; down, target and clamped steps move through Otherwise as the lowest', async () => {
+test('up is better; down, target and clamped steps move through Otherwise as the lowest', async () => {
   const up = await routed(27, { triggers: [step('up')] });
   assert.deepEqual(
     [up.data.outcomeId, up.data.tierStepApplied.mode, up.data.target],
@@ -280,7 +280,7 @@ test('Otherwise ranks lowest regardless of its success flag', async () => {
   assert.equal(await outcomeOf(11, { outcomes: lucky, triggers: [step('down', 3)] }), 'otherwise');
 });
 
-test('R5: forced success picks Extreme and forced failure picks Otherwise', async () => {
+test('forced success picks Extreme and forced failure picks Otherwise', async () => {
   const forced = (outcome) => [{ id: `crit-${outcome}`, outcome, condition: ALWAYS }];
   const success = await routed(99, { triggers: forced('success') });
   assert.deepEqual([success.data.outcomeId, success.success], ['extreme', true]);
@@ -288,14 +288,14 @@ test('R5: forced success picks Extreme and forced failure picks Otherwise', asyn
   assert.deepEqual([failure.data.outcomeId, failure.success], ['otherwise', false]);
 });
 
-// ── R6: fixed ranges and the minimum gate ─────────────────────────────────────
+// ── fixed ranges and the minimum gate ─────────────────────────────────────
 
 const RANGES = [
   { id: 'great', name: 'Great', success: true, start: 1, end: 10 },
   { id: 'poor', name: 'Poor', success: false, start: 11, end: 20 },
 ];
 
-test('R6: under fixed ranges match total − targetDelta, keeping the raw total', async () => {
+test('under fixed ranges match total − targetDelta, keeping the raw total', async () => {
   const options = { type: 'fixed', evaluation: SUM_UNDER, outcomes: RANGES };
   const shifted = await routed(12, { ...options, delta: 3 });
   assert.deepEqual(
@@ -308,10 +308,10 @@ test('R6: under fixed ranges match total − targetDelta, keeping the raw total'
   assert.equal(await outcomeOf(5, multiply), 'great', 'a range is never an Otherwise tier');
 });
 
-test('R6: a fractional matched value floors, so ranges cover [start, end + 1) in both directions', async () => {
+test('a fractional matched value floors, so ranges cover [start, end + 1) in both directions', async () => {
   const under = { type: 'fixed', evaluation: SUM_UNDER, outcomes: RANGES };
   const over = { type: 'fixed', evaluation: SUM_OVER, outcomes: RANGES };
-  assert.equal(await outcomeOf(12, { ...under, delta: 1.5 }), 'great', 'issue 2059: 10.5 is 10');
+  assert.equal(await outcomeOf(12, { ...under, delta: 1.5 }), 'great', '10.5 is 10');
   assert.equal(await outcomeOf(11, { ...under, delta: 0.5 }), 'great');
   assert.equal(await outcomeOf(10.5, over), 'great', 'a fractional sum/over total floors');
   assert.equal(await outcomeOf(20.9, over), 'poor', 'the top range covers up to end + 1');
@@ -319,7 +319,7 @@ test('R6: a fractional matched value floors, so ranges cover [start, end + 1) in
   assert.equal(below.data.outcomeId ?? null, null, 'below every range still routes nowhere');
 });
 
-test('R6: the minimum gate compares starts in the direction, and equal starts pass', async () => {
+test('the minimum gate compares starts in the direction, and equal starts pass', async () => {
   const ranges = [
     { id: 'fine', name: 'Fine', success: true, start: 1, end: 10 },
     { id: 'also-fine', name: 'Also fine', success: true, start: 1, end: 8 },
@@ -337,7 +337,23 @@ test('R6: the minimum gate compares starts in the direction, and equal starts pa
   assert.equal(await outcomeOf(5, options), 'fine', 'overlapping ranges tie on start, first authored');
 });
 
-// ── the prepared evaluator (QE6) ──────────────────────────────────────────────
+test('a minimum naming a tier with no start blocks nothing, under and over', async () => {
+  const ranges = [
+    { id: 'draft', name: 'Draft', success: true, start: null, end: 8 },
+    { id: 'fine', name: 'Fine', success: true, start: 9, end: 15 },
+    { id: 'great', name: 'Great', success: true, start: 16, end: 20 },
+  ];
+  for (const evaluation of [SUM_UNDER, SUM_OVER]) {
+    const result = await routed(18, { type: 'fixed', evaluation, outcomes: ranges, minOutcomeId: 'draft' });
+    assert.deepEqual(
+      [result.data.outcomeId, result.success, result.data.minTierFailed],
+      ['great', true, undefined],
+      evaluation.direction
+    );
+  }
+});
+
+// ── the prepared evaluator ──────────────────────────────────────────────
 
 /** A prepared check whose decision policy captured `target` and whose config carries `evaluation`. */
 function preparation({ evaluation, target, type = null, outcomes = [], triggers = [], minOutcomeId = null, extra = {} }) {
@@ -411,7 +427,7 @@ const LIBRARY = {
   defaultModifierIds: ['flat', 'rune'],
 };
 
-test('QE6: a secret sum/under check classifies against target + delta and returns no placement', async () => {
+test('a secret sum/under check classifies against target + delta and returns no placement', async () => {
   const secretCheck = (total) => {
     installRoll(total);
     return evaluatePreparedRunCheck(
@@ -435,9 +451,9 @@ test('QE6: a secret sum/under check classifies against target + delta and return
   assert.equal(passed.secret, true);
 });
 
-// ── QE9 and non-evidence exits ────────────────────────────────────────────────
+// ── Non-evidence exits ────────────────────────────────────────────────
 
-test('QE9: an empty sum/under formula refuses formula-empty before any roll', async () => {
+test('an empty sum/under formula refuses formula-empty before any roll', async () => {
   const constructed = installRoll(0);
   const refusals = [
     await runFormulaPassFail({ formula: '  ', dc: 10, actor, evaluation: SUM_UNDER }),

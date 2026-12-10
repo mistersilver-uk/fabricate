@@ -109,7 +109,7 @@ export function createSmokeContext({
     return isPhaseNeededForTargets(phase, SCREENSHOT_TARGET_LABELS);
   }
 
-  /** Whether a skippable Phase-D0 capture section must run (issue #826 increment 2). */
+  /** Whether a skippable Phase-D0 capture section must run. */
   function shouldRunScreenshotSection(sectionName) {
     if (!SCREENSHOT_SCOPING_ACTIVE) return true;
     const needed = isD0SectionNeededForTargets(sectionName, SCREENSHOT_TARGET_LABELS);

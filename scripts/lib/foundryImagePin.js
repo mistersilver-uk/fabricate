@@ -1,4 +1,4 @@
-/** The single reading of the Foundry image pin in `docker-compose.foundry.yml` (issue #957). */
+/** The single reading of the Foundry image pin in `docker-compose.foundry.yml`. */
 import { readFileSync } from 'node:fs';
 
 export const COMPOSE_FILENAME = 'docker-compose.foundry.yml';

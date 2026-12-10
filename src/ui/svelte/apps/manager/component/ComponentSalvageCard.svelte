@@ -26,8 +26,12 @@
   import SubjectModifierPicker from '../SubjectModifierPicker.svelte';
   import PickerRow from '../../../components/PickerRow.svelte';
   import { toValue } from '../../../components/pickerRowKinds.js';
-  import { componentCatalogue, resultAmountInvalid } from '../../../components/resultRows.js';
-  // The salvage check override (issue 2005): the DC or the character-value adjustment.
+  import {
+    componentCatalogue,
+    resultAmountInvalid,
+    uniqueRowKeys,
+  } from '../../../components/resultRows.js';
+  // The salvage check override: the DC or the character-value adjustment.
   import CheckOverrideField from './CheckOverrideField.svelte';
   import ComponentSalvageStages from './ComponentSalvageStages.svelte';
 
@@ -86,7 +90,7 @@
     onManageCheckPresets = () => {},
   } = $props();
 
-  // A salvage result names a component and nothing else, as a recipe result does (issue 1516).
+  // A salvage result names a component and nothing else, as a recipe result does.
   const SALVAGE_RESULT_KINDS = ['component'];
   const salvageCatalogue = $derived(componentCatalogue(componentOptions));
   const SALVAGE_NAME_HOOK = { 'data-salvage-result-component': '' };
@@ -119,7 +123,7 @@
   data-component-edit-section="salvage"
   data-salvage-section
 >
-  <!-- THE HEADING IS THE CONTROL ROW (issue 676): mode pill, divider, ENABLED, toggle,
+  <!-- The heading is the control row: mode pill, divider, enabled, toggle,
    all on the heading line. -->
   <div class="manager-component-rules-card-head">
     <i class="fas fa-recycle manager-component-rules-card-glyph is-accent" aria-hidden="true"></i>
@@ -163,13 +167,13 @@
       <span class="manager-component-micro-label"
         >{text('FABRICATE.Admin.Manager.Component.SalvageEditor.EnabledMicro', 'Enabled')}</span
       >
-      <!-- The per-component salvage gate (issue 676): persisted, normalized and a live
+      <!-- The per-component salvage gate: persisted, normalized and a live
        runtime gate long before any control wrote it, so a component auto-disabled by
        `_disableInvalidSalvageConfigs` was permanently unsalvageable from the UI. The
        zero-groups explanation is VISIBLE body copy (`[data-salvage-disabled-notice]`),
        never a `title` here: a disabled `<button>` receives no mouse events. -->
       <!-- The shared switch, so this card and `ToggleCard` draw one control rather than
-       two spellings of it (issue 1040). -->
+       two spellings of it. -->
       <StatusToggle
         on={salvageEnabled}
         ariaLabel={text(
@@ -187,10 +191,10 @@
     <p class="manager-muted" data-salvage-disabled-notice>{salvageDisabledNotice}</p>
   {/if}
 
-  <!-- The banner and the reorder policy sit ABOVE the list (issue 676): both describe
+  <!-- The banner and the reorder policy sit above the list: both describe
    what the ORDER MEANS, and the order is what is authored below. -->
   {#if salvageShowChrome && salvageProgressive}
-    <!-- The shared `Callout`. NEUTRAL, not info (issue 1505): the specimen reserves the
+    <!-- The shared `Callout`. Neutral, not info: the specimen reserves the
      info tint for a note about LIVE state, and roll budget is an invariant. It also sits
      directly above an info-tinted `ToggleCard`. -->
     <Callout
@@ -228,7 +232,7 @@
     />
   {/if}
 
-  <!-- The two salvage result rows' focus destination (issue 1522): their fix is any row in it. -->
+  <!-- The two salvage result rows' focus destination: their fix is any row in it. -->
   <Field
     as="div"
     data-salvage-result-groups=""
@@ -268,7 +272,7 @@
         >
       </span>
       {#if salvageSimpleMode}
-        <!-- REQUIRED visible hint (issue 764), never a `title`: a tooltip on an absent
+        <!-- Required visible hint, never a `title`: a tooltip on an absent
        control never fires. It explains why Add result set is gone at the one-set cap. -->
         <p class="manager-muted" data-salvage-simple-hint>
           {text(
@@ -279,7 +283,7 @@
       {/if}
       {#if salvageDraft.resultGroups.length > 0}
         <ul class="manager-recipe-ingredient-sets">
-          {#each salvageDraft.resultGroups as group, groupIndex (group.id)}
+          {#each salvageDraft.resultGroups as group, groupIndex (uniqueRowKeys(salvageDraft.resultGroups)[groupIndex])}
             <!-- The name writes on input, so Save enables as the GM types. -->
             <li>
               <SetCard
@@ -318,7 +322,7 @@
                 {/snippet}
                 {#if (group.results || []).length > 0}
                   <div class="manager-recipe-ingredient-set-groups">
-                    {#each group.results as result (result.id)}
+                    {#each group.results as result, resultIndex (uniqueRowKeys(group.results)[resultIndex])}
                       <!-- The quantity STAYS in simple and routed: these modes award the
                            whole group as authored. Only progressive drops it. -->
                       <PickerRow
@@ -378,7 +382,7 @@
                         role="dashed"
                         fullWidth
                         data-add-salvage-result
-                        aria-label={text(
+                        ariaLabel={text(
                           'FABRICATE.Admin.Manager.Component.SalvageEditor.AddResult',
                           'Add result'
                         )}
@@ -405,7 +409,7 @@
           {text('FABRICATE.Admin.Manager.Component.SalvageEditor.NoGroups', 'No result sets yet.')}
         </p>
       {/if}
-      <!-- HIDDEN at the Simple one-success-group cap (issue 764). Routed keeps the
+      <!-- Hidden at the Simple one-success-group cap. Routed keeps the
      multi-group list; Simple with no success group yet still shows it. -->
       {#if !salvageHideAddGroup}
         <Button
@@ -455,7 +459,7 @@
     </Field>
   {/if}
 
-  <!-- The component's own check-modifier pick (issue 1095), rendered only under the
+  <!-- The component's own check-modifier pick, rendered only under the
    salvage check's `bySubject` rule and only over a non-empty system catalogue. ITS GATE IS
    ITS OWN, NOT THE DC OVERRIDE'S: `salvageShowDcOverride` is `simple || routed` and
    excludes progressive, but `CraftingEngine._runSalvageCraftingCheck` builds the modifier

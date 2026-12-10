@@ -1,7 +1,7 @@
 /**
- * Mounted coverage for the system Tags & Categories screen (issues 924, 1915). The tabs are gone:
- * the three vocabularies mount SIMULTANEOUSLY through the shared vocabulary shell, so what this
- * file proves is that they are all present, independently sorted, and cannot reach each other.
+ * Mounted coverage for the system Tags & Categories screen. The three vocabularies mount
+ * SIMULTANEOUSLY through the shared vocabulary shell, so what this file proves is that they are
+ * all present, independently sorted, and cannot reach each other.
  */
 import { describe, it, before, after, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
@@ -29,6 +29,7 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/util/appLocalizer.js',
     'src/ui/svelte/util/overlayHost.js',
     'src/ui/svelte/util/essenceIcons.js',
+    'src/ui/labelInName.js',
     'src/ui/svelte/util/foundryIconVocabulary.js',
     'src/ui/svelte/util/foundryIconCatalogue.js',
     'src/ui/svelte/util/foundryIconCatalogue.json',
@@ -36,10 +37,10 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/actions/portal.js',
     'src/ui/svelte/actions/anchoredPopover.js',
     'src/ui/svelte/util/overlayBounds.js',
-    // Each vocabulary panel's lifted search term and sort pair (issues 1438, 1915).
+    // Each vocabulary panel's lifted search term and sort pair.
     'src/ui/model/managerBrowserViewState.js',
     'src/utils/scalars.js',
-    // The shared shell's pure leaf and this screen's presentation model (issue 1915).
+    // The shared shell's pure leaf and this screen's presentation model.
     'src/ui/svelte/apps/manager/vocabularyShell.js',
     'src/ui/svelte/apps/manager/systemVocabularyStudio.js',
   ],
@@ -54,8 +55,8 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/apps/manager/VocabularyPanel.svelte',
     'src/ui/svelte/components/IconButton.svelte',
     'src/ui/svelte/components/SearchField.svelte',
-    // The shared shell and the sort toolbar it hangs each panel's controls on (issue 1915). The
-    // tab strip and `EditorTabs` behind it left this tree with the tabs.
+    // The shared shell and the sort toolbar it hangs each panel's controls on. This tree has no
+    // tab strip or `EditorTabs`.
     'src/ui/svelte/components/FilterBar.svelte',
     'src/ui/svelte/apps/manager/VocabularyShell.svelte',
     'src/ui/svelte/apps/manager/VocabularyShellPanel.svelte',
@@ -283,7 +284,7 @@ describe('TagsCategoriesView (mounted)', () => {
     );
   });
 
-  it('renders a tag literally named `general`, which reserves no bucket here (issue 1397)', async () => {
+  it('renders a tag literally named `general`, which reserves no bucket here', async () => {
     // The two CATEGORY vocabularies prepend a locked General row, so their builders drop the key.
     // The tag vocabulary has no reserved bucket: a `general` tag is stored, referenced and counted
     // like any other, and dropping it left the GM a tag they could see the effects of but not

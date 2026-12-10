@@ -1,6 +1,6 @@
 <!--
   The roll prompt's footer: one row of Disadvantage / Roll / Advantage as the offer allows, or one
-  Roll, then the note saying why an action is disabled (issue 2008). The root is the modal footer's
+  Roll, then the note saying why an action is disabled. The root is the modal footer's
   one equal child, so the row's buttons share its width.
 
   Props:
@@ -18,6 +18,7 @@
     note; the prompt's own `answer()` refuses it.
 -->
 <script>
+  import Button from '../../components/Button.svelte';
   import { noteOverflow } from './noteOverflow.js';
 
   const UNBLOCKED = { disadvantage: false, normal: false, advantage: false };
@@ -36,14 +37,14 @@
   <div class="prompt-actions" data-roll-prompt-actions>
     {#each actions as action (action.action)}
       {@const disabled = isBlocked(action.action)}
-      <button
+      <Button
         type={action.submit ? 'submit' : 'button'}
+        role={action.submit ? 'primary' : 'neutral'}
+        size="38"
         class="prompt-action"
-        class:is-primary={action.submit}
         data-action={action.action}
-        data-keyboard-focus="true"
-        aria-label={action.name}
-        aria-disabled={disabled ? 'true' : undefined}
+        ariaLabel={action.name}
+        unavailable={disabled}
         aria-describedby={disabled && blockNote ? noteId : undefined}
         title={action.note && truncatedNotes[action.action] ? action.note : undefined}
         onclick={action.submit
@@ -52,7 +53,7 @@
         ><span>{action.label}</span>{#if action.note}<small
             class="action-note"
             use:noteOverflow={{ key: action.action, onMeasure: markTruncated }}>{action.note}</small
-          >{/if}</button
+          >{/if}</Button
       >
     {/each}
   </div>
@@ -71,42 +72,10 @@
     display: flex;
     gap: var(--fab-space-2);
   }
-  .prompt-action {
-    display: flex;
+  .prompt-actions :global(.prompt-action) {
     flex: 1 1 0;
     flex-direction: column;
-    align-items: center;
-    justify-content: center;
     gap: 1px;
-    min-width: 0;
-    box-sizing: border-box;
-    height: 44px;
-    min-height: 44px;
-    margin: 0;
-    padding: 0 var(--fab-space-3);
-    border: 1px solid var(--fab-border-strong);
-    border-radius: 11px;
-    appearance: none;
-    -webkit-appearance: none;
-    background: var(--fab-bg-1);
-    color: var(--fab-text-secondary);
-    font-size: 12px;
-    font-weight: 700;
-    line-height: normal;
-    cursor: pointer;
-  }
-  .prompt-action:not(.is-primary, [aria-disabled='true']):hover {
-    border-color: var(--fab-accent-border);
-    color: var(--fab-text);
-  }
-  .prompt-action.is-primary {
-    border-color: var(--fab-accent-border);
-    background: var(--fab-accent);
-    color: var(--fab-on-accent);
-  }
-  .prompt-action[aria-disabled='true'] {
-    opacity: 0.45;
-    cursor: not-allowed;
   }
   /* One line: the full note is always the button's accessible name, and its `title` too once this
      ellipsis actually clips it (measured in the script above). */

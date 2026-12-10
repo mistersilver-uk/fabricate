@@ -60,8 +60,24 @@ When `craft()` is called, the engine:
     When `system.features.propertyMacros` is `true`, first runs each contributing, **enabled** essence's own `propertyMacroUuid` macro (in `essenceDefinitions` order), then the result's own `propertyMacroUuid` macro, applying each returned property change to the created item as it is returned.
     Requires `system.features.essences` for the per-essence half.
     A macro whose return cannot be applied, or an essence macro whose own body throws, is skipped in isolation, leaving every other essence macro and the result's own macro unaffected.
-    Only a script Macro runs; a non-script or unresolvable `propertyMacroUuid` is skipped silently.
-    See [Essences]({% link essences/index.md %}#the-essence-property-macro).
+    Each macro runs only when it resolves to a script Macro; a non-script or unresolvable one is logged to the console and skipped, with no notification, and the item is still created without its changes.
+    Only a macro whose own body throws raises a "Property macro failed" error notification.
+    Import reports and remaps a result's `propertyMacroUuid` like any external macro reference, so an imported result does not run whatever that uuid names in the importing world.
+    On an iterative step's award every macro's context also carries `iterative`: `{ counters, terminal, check }`, the step's final counter values keyed by counter id, how the step ended (`terminal.kind` is `success` or `failure`) and the terminal attempt's logged check, or `null` when its action rolled none.
+    Each macro gets its own copy, so changing it changes neither the run nor the next macro.
+    These facts come from the crafting actor's flags, which the actor's owner can edit, so treat them as player input.
+    Fabricate keeps at most 64 counters, each with a plain word id (letters, digits, `_` or `-`) and a finite number value, and reads an oversized `check` as `null`.
+    Look a counter up by an id your macro knows, such as `iterative.counters.heat`, and never put a counter id inside a path your macro returns: `foundry.utils.setProperty` does not block keys such as `toString`, so a crafted id could write onto a shared built-in.
+    Its `checkResult` is the evaluated roll plus `resolutionMeta` for a checked end; after a Post-goal Rest, or for an unchecked end, it carries no roll, only `{ resolutionMeta }`; and a reward choice picked later reads `null`.
+    Read `iterative.check` and `iterative.terminal.kind` rather than `checkResult`, whose `resolutionMeta.disposition` reads `success` for a failure group too.
+    An iterative award runs on the active GM's client, so `game.user` is that GM, a body throw notifies the GM, and `context.craftingActor` is the crafter.
+    A run that has begun keeps its accepted recipe on the crafting actor, which the actor's owner can edit, and its awards run on the active GM's client.
+    So a result macro read from those terms, or from a pending reward choice, runs only when the live recipe still links that same macro on one of its results.
+    Essence macros on those awards come from the live recipe's crafting system, never the system the stored terms name, and none run once the recipe is deleted.
+    Any other macro is skipped, never run, and Fabricate logs a console warning and shows the GM a notification, once per operation, naming the live recipe and the result's id.
+    The recipe's live system, not the one the saved terms name, decides whether result macros are enabled.
+    A GM who relinks or removes a result's macro while a run of the recipe is in progress therefore makes that run skip the old macro.
+    See [Essences]({% link essences/index.md %}#rewrite-crafted-items-with-a-macro).
 11. **Transfers effects.**
     If `system.features.essences`, `system.features.effectTransfer`, and `recipe.transferEffects` are all `true`, collects active effects from the `sourceItemUuid` of each contributing, **enabled** essence definition and copies them to the result item.
     A disabled essence's active effects are never collected.
@@ -107,6 +123,8 @@ The simple pass/fail check can compute its DC from a macro instead of a static v
 Before the macro runs, Fabricate resolves an anchor DC: the recipe's selected difficulty tier's DC when `recipe.checkTierId` names a tier that still exists, and the check's configured static `dc` otherwise.
 When `simple.dcMode` is `"dynamic"`, the engine runs the macro at `system.craftingCheck.simple.macroUuid`, passes it that anchor DC, and uses the macro's returned number as the DC.
 If the macro is absent or throws, the engine falls back to the anchor DC.
+A run that has begun keeps the crafting check it accepted, and runs its dynamic-DC macro only when the live system's crafting check still links that same macro; otherwise the macro is skipped with the same warning, once per operation, and the anchor DC stands.
+The check is the one of the live recipe's system, and a forged read macro cannot name the live DC macro.
 
 The routed check's `system.craftingCheck.routed` slot carries the same DC source chooser and DC macro, with the macro at `system.craftingCheck.routed.macroUuid`.
 It resolves through the same anchor-then-macro path the simple slot uses, so the anchor-DC prose above applies to it unchanged.
@@ -160,7 +178,7 @@ Effect transfer in step 12 is controlled by an essence-based pipeline and requir
   The essences system must be enabled.
   Effect transfer is built on top of essence definitions and requires this feature to resolve source items.
 - `system.features.effectTransfer === true`.
-  The GM opts the system in via the Features card in the Crafting Admin panel.
+  The GM turns **Effect transfer** on under **Optional features** on the system's **System Overview** settings.
 - `recipe.transferEffects === true`.
   The recipe author opts this specific recipe in.
 

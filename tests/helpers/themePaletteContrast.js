@@ -1,7 +1,8 @@
-/** The module sheet's seven theme palettes, and WCAG contrast read over them (issues 2047, 2257). */
+/** The module sheet's seven theme palettes, and WCAG contrast read over them. */
 import assert from 'node:assert/strict';
 
-import { declarationsIn, splitSelectorList } from './styleBlockScan.js';
+import { styleTextOf } from './splitComponentStyles.js';
+import { declarationsIn, rulesIn, splitSelectorList } from './styleBlockScan.js';
 
 /** One rule's declarations, keyed by property. */
 export const propertiesOf = (rule) =>
@@ -99,4 +100,20 @@ export function shortfalls(themes, ink, stack, floor = 4.5) {
       ? [`${theme}: ${ink} on ${stack.join(' over ')} ${ratio.toFixed(2)}:1`]
       : [];
   });
+}
+
+/** The grounds a pane's small text sits on: the page rungs a panel is drawn over. */
+export const PANE_GROUNDS = Object.freeze(['--fab-bg-1', '--fab-bg-2', '--fab-surface']);
+
+/** `declaredToken` over `file`'s rules in a style `corpus`, its style parts' included. */
+export const tokenReader = (corpus) => (file, selector, property) =>
+  declaredToken(rulesIn(styleTextOf(corpus, file)), selector, property, file);
+
+/** The bare keys of the `--fab-tag-*` tokens every one of `themes` declares, in declaration order. */
+export function tagTintKeys(themes) {
+  const [first, ...rest] = [...themes.values()].map((tokens) =>
+    [...tokens.keys()].filter((name) => name.startsWith('--fab-tag-'))
+  );
+  for (const other of rest) assert.deepEqual(other, first, 'every palette declares one tag set');
+  return first.map((name) => name.slice('--fab-tag-'.length));
 }

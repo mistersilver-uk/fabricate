@@ -1,5 +1,5 @@
 /*
- * THE PANEL IS AS WIDE AS ITS CALLER ASKED, MEASURED IN A REAL BROWSER (issue 1520 review round 2).
+ * The panel is as wide as its caller asked, measured in a real browser.
  */
 import assert from 'node:assert/strict';
 import { dirname } from 'node:path';
@@ -25,7 +25,7 @@ const css = readStylesheet();
 const FORM_RUNG_MAX_WIDTH = 340;
 /** The shared box's floor, which the "or…" menu shipped being clipped UP to. */
 const SHARED_PANEL_MIN_WIDTH = 240;
-/** The `inline` rung's band, restated here from `Select.svelte`'s own `SIZES` (issue 1511). */
+/** The `inline` rung's band, restated here from `Select.svelte`'s own `SIZES`. */
 const INLINE_RUNG = Object.freeze({ minWidth: 96, maxWidth: 240 });
 
 /** A rect literal in the shape `getBoundingClientRect` returns. */
@@ -228,7 +228,7 @@ test('a trigger narrower than the band opens at the band floor, not the shared 2
 });
 
 test('an inline trigger at the browse column minimum opens a panel of its own width', async () => {
-  // THE PLAYER APP'S CRAFTING FILTERS (issue 1511).
+  // The player app's crafting filters.
   const { fixed, control } = await measure(
     { triggerWidth: 280, minWidth: INLINE_RUNG.minWidth, maxWidth: 1024 },
     'inline'

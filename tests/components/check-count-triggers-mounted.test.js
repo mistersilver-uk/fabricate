@@ -1,5 +1,5 @@
 /**
- * Issue 2006 — a routed counting check's Botch preset, authored through the real routed editor,
+ * A routed counting check's Botch preset, authored through the real routed editor,
  * targets the tier the engine ranks lowest, whatever order the tiers were authored in.
  */
 import { after, afterEach, before, it } from 'node:test';

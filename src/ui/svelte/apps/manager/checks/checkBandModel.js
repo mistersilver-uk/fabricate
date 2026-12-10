@@ -1,6 +1,6 @@
 /**
  * The read-only band pictures the Studio draws for every summed check except roll-over against a
- * fixed DC (ruling R2). Pure: each total in the window is graded by the runtime's own comparison
+ * fixed DC. Pure: each total in the window is graded by the runtime's own comparison
  * and routed classification, and contiguous runs become bands, so the picture cannot disagree
  * with a roll. Tier Steppers stay the authority; this only draws them.
  */
@@ -30,6 +30,15 @@ const MAX_WINDOW = 5000;
 /** The five-stop band ramp, worst to best, shared by the tier strip and the odds bars. */
 export const BAND_TONES = Object.freeze(['danger', 'warning', 'success', 'info', 'accent']);
 
+/** Each band tone as the `Chip` tone that paints it: `Chip` names success `positive`. */
+export const BAND_CHIP_TONES = Object.freeze({
+  danger: 'danger',
+  warning: 'warning',
+  success: 'positive',
+  info: 'info',
+  accent: 'accent',
+});
+
 /**
  * The tone for the band at `position` of `count`, worst first. A single band takes the MIDDLE
  * tone, and counts above five reuse one — the cost of a five-stop ramp.
@@ -39,8 +48,39 @@ export function bandToneFor(position, count) {
   return BAND_TONES[Math.round((position * (BAND_TONES.length - 1)) / (count - 1))];
 }
 
+// THE RAMP IS BOUNDED BY THE BAND NAME'S CONTRAST, and is mixed into an OPAQUE base for that
+// reason: each band carries its tier's NAME as normal-size text, so WCAG AA wants 4.5:1, and
+// a TRANSLUCENT surface token makes the mix percentage double as an opacity, dropping the
+// ink to 1.74:1. Each tone brings its OWN ink rather than one `--fab-text`, which is what
+// buys the headroom: measured across five tones, seven palettes and every band count the
+// floor is 7.12:1 — see the AA gate in tests/components/manager-layout.test.js.
+const BAND_TONE_MIX = 26;
+const BAND_TONE_BASE = 'var(--fab-bg-0)';
+
+/** One band's paint at `tone`: its fill, its own tone-text ink and its full-strength swatch. */
+export function paintBandTone(tone) {
+  return {
+    color: `color-mix(in oklab, var(--fab-${tone}) ${BAND_TONE_MIX}%, ${BAND_TONE_BASE})`,
+    ink: `var(--fab-${tone}-text)`,
+    swatch: `var(--fab-${tone})`,
+  };
+}
+
 /**
- * Whether a strip keeps its drag handles: only summed roll-over against a fixed DC (R2), judged by
+ * An odds row's tone: its ramp position bounded by its outcome (`ui-system-studio` odds bars); a
+ * row with no boolean `success` keeps the plain ramp.
+ */
+export function oddsRowTone(row, index, count, { progressive = false } = {}) {
+  if (row?.id === 'botch' || row?.id === 'unrouted') return 'danger';
+  if (typeof row?.success !== 'boolean') return bandToneFor(index, count);
+  if (count <= 1) return row.success ? 'success' : 'danger';
+  const ramp = BAND_TONES.indexOf(bandToneFor(index, count));
+  if (!row.success) return BAND_TONES[Math.min(ramp, 1)];
+  return BAND_TONES[progressive ? ramp : Math.max(ramp, 2)];
+}
+
+/**
+ * Whether a strip keeps its drag handles: only summed roll-over against a fixed DC, judged by
  * the evaluation the runtime grades with, so an inert count record keeps them.
  */
 export function bandsAreEditable(evaluation) {
@@ -445,7 +485,7 @@ function countGradedBands({ required, outcomes, names }) {
 }
 
 /**
- * A counting check's read-only bands in net successes (ruling R2), worst first, each with its
+ * A counting check's read-only bands in net successes, worst first, each with its
  * `tone`: relative tiers at `required + outcome.dc` with the best met winning as the runtime
  * routes, fixed ranges as authored, or pass/fail at `required` when `outcomes` is null. While
  * cancelling is on, a first `Botch` band stands below zero. `names` carries `{ success, failure,

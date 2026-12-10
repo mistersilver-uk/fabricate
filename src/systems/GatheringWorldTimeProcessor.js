@@ -4,12 +4,11 @@ import {
 } from '../canvas/regions/interactableRegionFlags.js';
 import { identifyRegionBehaviorRef } from '../canvas/regions/interactableRegionNodeAdapter.js';
 
-import { idOf, iterateCollection, normalizeList } from './gatheringEngineInternals.js';
+import { idOf, iterateCollection, iterableToArray } from './gatheringEngineInternals.js';
 
 /**
- * GM-gated, world-time-driven maintenance passes extracted from GatheringEngine
- * (issue 374). Runs stamina regeneration, environment-scoped node respawn, and
- * interactable-scoped node respawn off the same world-time tick that matures
+ * GM-gated, world-time-driven maintenance passes. Runs stamina regeneration, environment-scoped
+ * node respawn, and interactable-scoped node respawn off the same world-time tick that matures
  * timed gathering runs.
  *
  * This collaborator is UNGUARDED by design: the engine calls
@@ -75,7 +74,7 @@ export class GatheringWorldTimeProcessor {
       (system) => this.richState.staminaEnabled?.(system.id) === true
     );
     if (staminaSystems.length === 0) return [];
-    const actors = normalizeList(this.getActors?.());
+    const actors = iterableToArray(this.getActors?.());
     const changed = [];
     for (const system of staminaSystems) {
       for (const actor of actors) {
@@ -109,7 +108,7 @@ export class GatheringWorldTimeProcessor {
     if (typeof this.richState?.respawnNodes !== 'function') return [];
     const systems = this.enabledGatheringSystems();
     const changed = [];
-    for (const environment of normalizeList(this.environmentStore?.list?.())) {
+    for (const environment of iterableToArray(this.environmentStore?.list?.())) {
       if (!systems.has(environment?.craftingSystemId)) continue;
       if (!this.richState.nodesEnabled?.(environment.craftingSystemId)) continue;
       try {
@@ -126,7 +125,7 @@ export class GatheringWorldTimeProcessor {
   }
 
   /**
-   * Respawn interactable-SCOPED resource nodes as world time passes (issue 302).
+   * Respawn interactable-scoped resource nodes as world time passes.
    * Scans every scene region behaviour for `fabricate.interactable` gathering
    * tasks that own their own node pool (`taskNodeLink === 'unlinked'`, with a
    * real `node`) in a nodes-enabled system, advances each pool through the same

@@ -54,7 +54,7 @@ function salvageBenefits({ system, component, recipeManager, actor }) {
 }
 
 /**
- * A count check's Salvage line for the salvaging character (issue 2006): the banner's `rule`, the
+ * A count check's Salvage line for the salvaging character: the banner's `rule`, the
  * successes needed, the die and the per-die test at that character's threshold, or `{ unresolved }`
  * when the pool cannot read them. Null where no single count applies.
  */
@@ -82,8 +82,8 @@ function countSalvageTarget({ mode, config, component, actor, evaluation, locali
 }
 
 /**
- * The Salvage tab's target for a summed pass/fail or relative check other than sum/over/fixed
- * (issue 2005): the banner's `rule`, and the check card's `{ direction, text, source }` or
+ * The Salvage tab's target for a summed pass/fail or relative check other than sum/over/fixed.
+ * The banner's `rule`, and the check card's `{ direction, text, source }` or
  * `{ unresolved }` for the salvaging character, naming the modifiers and held Tool bonus the
  * prompt adds. A count check states its successes needed and per-die test instead. Null for
  * sum/over/fixed, stages or ranges.
@@ -148,8 +148,8 @@ export function salvageCheckNeed({ mode, config, checkUsable, component }) {
 }
 
 /**
- * A routed fixed tier's authored [start, end] through `netRange`, as the Journal states it
- * (issue 2152); a row missing a bound has no band.
+ * A routed fixed tier's authored [start, end] through `netRange`, as the Journal states it.
+ * A row missing a bound has no band.
  */
 function withFixedBands(rows) {
   return rows.map((row) => ({
@@ -160,9 +160,9 @@ function withFixedBands(rows) {
 
 /**
  * Routed salvage rows under a counting check, each with the Journal's band in net successes and
- * a Botch row while cancelling is on (issue 2137), from the same presenter and the salvage's own
+ * a Botch row while cancelling is on, from the same presenter and the salvage's own
  * successes needed. Rows of any other check are returned as they are.
- * A routed fixed check's rows are banded in their authored range instead (issue 2152).
+ * A routed fixed check's rows are banded in their authored range instead.
  */
 export function withSalvageBands(rows, { config, component, localize }) {
   if (config?.type === 'fixed') return withFixedBands(rows);

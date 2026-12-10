@@ -1,6 +1,6 @@
 /**
  * The crafting check's pre-roll target, one implementation for `CraftingEngine` and the player
- * listing (issue 2139): the selected recipe tier, the fixed anchor, the character value or count
+ * listing: the selected recipe tier, the fixed anchor, the character value or count
  * pool, and whether the check the recipe's mode rolls refuses the actor before any roll.
  */
 

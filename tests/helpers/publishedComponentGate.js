@@ -1,5 +1,5 @@
 /**
- * What the published component gates share (issue 2452): the three parses a gate reads of a file,
+ * What the published component gates share: the three parses a gate reads of a file,
  * an entry's import closure, a component's declared props, the pinned tags of each
  * `svelte:element`, admission rule 9's scan of one component with each element's hook and guards,
  * every stylesheet a published root's selectors are read from, and the ancestor and Foundry
@@ -13,6 +13,7 @@ import { posix, resolve } from 'node:path';
 import { stylesheetSources } from '../../scripts/lib/stylesheetSource.js';
 
 import { templateOf } from './apiConvention.js';
+import { unguardedFontPrimaryReads } from './fontPrimaryReads.js';
 import {
   identifierNames,
   importedModules,
@@ -84,7 +85,7 @@ export function propLocals(ast) {
 }
 
 /** Whether an identifier under `parent` is read as a name: no member name after a dot, and no object key. */
-function isNameRead(node, parent) {
+export function isNameRead(node, parent) {
   const isMemberName =
     parent?.type === 'MemberExpression' && parent.property === node && !parent.computed;
   const isObjectKey = parent?.type === 'Property' && parent.key === node && !parent.computed;
@@ -165,16 +166,35 @@ function guardNames(ancestors) {
 export const DYNAMIC_ELEMENTS = Object.freeze({
   // `tag` and `href`, which could draw an `<a>`, are not published.
   'src/ui/svelte/components/Button.svelte: svelte:element': { tags: ['button'], keys: [] },
-  'src/ui/svelte/components/Chip.svelte: svelte:element': { tags: ['span'], keys: [] },
-  // `SearchField` draws it only under its unpublished `label`, and passes `as="label"`.
-  // With no `as` it falls back to `div`; `field-source-contract` holds that hole by requiring a literal
-  // `as` on every `<Field>`, and neither tag is focusable.
-  'src/ui/svelte/components/Field.svelte: svelte:element': { tags: ['label'], keys: [] },
-  'src/ui/svelte/components/Kicker.svelte: svelte:element': {
-    tags: ['h3', 'p', 'span'],
-    keys: ['as'],
-    heldBy: "tests/components/published-leaves-mounted.test.js: Kicker's host element",
+  // The note draws a `div` while it holds a title, an item or the actions slot, else a `p`.
+  'src/ui/svelte/components/Callout.svelte: svelte:element': {
+    tags: ['div', 'p'],
+    keys: ['actions', 'items', 'title'],
+    heldBy: "tests/components/published-callout-mounted.test.js: Callout's host element",
   },
+  'src/ui/svelte/components/ChipFrame.svelte: svelte:element': { tags: ['span'], keys: [] },
+  // The heading around the head; a `level` outside 2 to 6 draws an `h3`.
+  'src/ui/svelte/components/Disclosure.svelte: svelte:element': {
+    tags: ['h2', 'h3', 'h4', 'h5', 'h6'],
+    keys: ['level'],
+    heldBy:
+      "tests/components/published-disclosure-mounted.test.js: the published Disclosure's heading element",
+  },
+  // An `as` outside the three hosts draws a `div`, and no host is focusable; `SearchField` passes
+  // the literal `as="label"`, and `field-source-contract` requires a literal `as` on every `<Field>`.
+  'src/ui/svelte/components/Field.svelte: svelte:element': {
+    tags: ['div', 'fieldset', 'label'],
+    keys: ['as'],
+    heldBy: "tests/components/published-field-mounted.test.js: Field's host element",
+  },
+  // A non-blank `for` draws a `label`, whatever `as` says.
+  'src/ui/svelte/components/Kicker.svelte: svelte:element': {
+    tags: ['h3', 'label', 'p', 'span'],
+    keys: ['as', 'for'],
+    heldBy: 'tests/components/published-kicker-for-mounted.test.js: the published Kicker, for',
+  },
+  // `onSubmit`, which draws a `<form>`, is not published.
+  'src/ui/svelte/components/Modal.svelte: svelte:element': { tags: ['div'], keys: [] },
   'tests/fixtures/published-components/PublishedProbe.svelte: svelte:element': {
     tags: ['div'],
     keys: ['bodyAs'],
@@ -472,21 +492,39 @@ export function componentTags(file, ast) {
 /**
  * What one file breaks by drawing a child whose pinned tags rest on a prop's default, `defaulted`
  * naming those props and the pinned tags by the child's path: it states one of them on the child's
- * tag, other than as a literal naming a pinned tag, or a spread. An entry's own file (`entryFile`)
- * may spread its rest local, which holds `data-*` keys alone (M13). A tag `drawn` answers no
- * published closure draws is not judged (issue 2454).
+ * tag, other than as a literal naming a pinned tag, or a spread. An entry's own file (`published`
+ * non-empty) may spread its rest local, which holds `data-*` keys alone (M13), and hand on one of
+ * its own props the seam does not publish, which a closure can never set, when that prop's default
+ * is absent or a literal naming one of the child's pinned tags. A tag `drawn` answers no published
+ * closure draws is not judged.
  */
-function passedFaults(file, ast, defaulted, entryFile, drawn) {
-  const rest = entryFile ? restLocal(ast) : null;
+function passedFaults(file, ast, defaulted, published, drawn) {
+  const rest = published.size > 0 ? restLocal(ast) : null;
+  const unpublished = new Map(
+    published.size > 0
+      ? propLocals(ast)
+          .filter(({ local }) => !published.has(local))
+          .map(({ local, fallback }) => [local, fallback])
+      : []
+  );
+  const handsOnUnpublished = ({ type, value }, tags) => {
+    const [part, ...more] = [value].flat();
+    const local = part?.type === 'ExpressionTag' ? part.expression.name : undefined;
+    if (type !== 'Attribute' || more.length > 0 || !unpublished.has(local)) return false;
+    const fallback = unpublished.get(local);
+    return !fallback || (fallback.type === 'Literal' && tags.includes(fallback.value));
+  };
   const tags = componentTags(file, ast).filter(([, node]) => drawn(file, node));
   return tags.flatMap(([child, node]) => {
     const { keys = [], tags = [] } = defaulted.get(child) ?? {};
     if (keys.length === 0) return [];
     const literalTag = (value) => tags.includes(staticText({ value }));
-    const passes = ({ type, name, value, expression }) =>
-      type === 'SpreadAttribute'
-        ? !rest || expression?.name !== rest
-        : keys.includes(name) && !(type === 'Attribute' && literalTag(value));
+    const passes = (attribute) =>
+      attribute.type === 'SpreadAttribute'
+        ? !rest || attribute.expression?.name !== rest
+        : keys.includes(attribute.name) &&
+          !(attribute.type === 'Attribute' && literalTag(attribute.value)) &&
+          !handsOnUnpublished(attribute, tags);
     return node.attributes
       .filter((attribute) => passes(attribute))
       .map(
@@ -526,7 +564,7 @@ export function dynamicElementFaults(files, dynamic = DYNAMIC_ELEMENTS, drawnTag
     }
   }
   const passed = files.flatMap(({ file, ast, published }) =>
-    passedFaults(file, ast, defaulted, published.size > 0, drawnTag)
+    passedFaults(file, ast, defaulted, published, drawnTag)
   );
   const undrawn = Object.keys(dynamic).filter((id) => !drawn.has(id));
   return [...faults, ...passed, ...undrawn.map((id) => `${id} is pinned and no file draws it`)];
@@ -563,17 +601,66 @@ function distinctIds(elements) {
 }
 
 /**
+ * Whether a form control's `name` is unique to its mount: its value, through a
+ * top-level `const` or `$derived` and either branch of a conditional, is a template that reads the
+ * component's `$props.id()` local, or `<prop> || <such a value>` where the prop is a local outside
+ * `published` whose default is `''`, each such local added to `blank`. `published` is the
+ * published locals of the entry whose own file it is, and `null`, which admits no prop, for any
+ * other file.
+ */
+function mountUniqueName(ast, attribute, published, blank = new Set()) {
+  const [tag, ...others] = [attribute.value].flat();
+  if (tag?.type !== 'ExpressionTag' || others.length > 0) return false;
+  const declared = scriptDeclarations(ast);
+  const bound = templateBindings(ast);
+  const isId = (init) =>
+    init?.callee?.type === 'MemberExpression' &&
+    init.callee.object.name === '$props' &&
+    init.callee.property.name === 'id';
+  const ids = new Set([...declared].flatMap(([local, init]) => (isId(init) ? [local] : [])));
+  const props = new Map(propLocals(ast).map(({ local, fallback }) => [local, fallback]));
+  const unpublishedBlank = (node) =>
+    node?.type === 'Identifier' &&
+    published !== null &&
+    !published.has(node.name) &&
+    props.get(node.name)?.value === '';
+  const unique = (node, depth = 0) => {
+    if (depth > 3) return false;
+    if (node?.type === 'TemplateLiteral') {
+      return node.expressions.some((part) => part.type === 'Identifier' && ids.has(part.name));
+    }
+    if (node?.type === 'LogicalExpression') {
+      const rests = unpublishedBlank(node.left);
+      const left = rests || unique(node.left, depth + 1);
+      const admitted = node.operator === '||' && left && unique(node.right, depth + 1);
+      if (admitted && rests) blank.add(node.left.name);
+      return admitted;
+    }
+    if (node?.type === 'ConditionalExpression') {
+      return unique(node.consequent, depth + 1) && unique(node.alternate, depth + 1);
+    }
+    if (node?.type !== 'Identifier' || bound.has(node.name) || props.has(node.name)) return false;
+    const init = declared.get(node.name);
+    return unique(isCallTo(init, '$derived') ? init.arguments[0] : init, depth + 1);
+  };
+  return unique(tag.expression);
+}
+
+/**
  * Admission rule 9 over one closure file: a `button`, `a` or `[tabindex]` element states
  * `data-keyboard-focus="true"`, a `button` states `type="button"`, and no form control states
- * `name`. A `svelte:element` is judged once, as the union of its pinned tags, and one with no pin
- * is a fault; its `type` is a mounted suite's. Answers each element it judged beside each fault,
- * both as `<file>: <tag> …`, and each judged element as `{ id, node, guards, tags }`, its `id`
- * being `<file>: <tag>[<hook>]`, as `distinctIds` resolves two that share one.
+ * `name` but one `mountUniqueName` admits under `published`. A `svelte:element` is judged once, as
+ * the union of its pinned tags, and one with no pin is a fault; its `type` is a mounted suite's.
+ * Answers each element it judged beside each fault, both as `<file>: <tag> …`, each judged
+ * element as `{ id, node, guards, tags }`, its `id` being `<file>: <tag>[<hook>]`, as
+ * `distinctIds` resolves two that share one, and in `blank` the props whose blank default a
+ * name it admitted rests on.
  */
-export function focusableElements(file, ast, dynamic = DYNAMIC_ELEMENTS) {
+export function focusableElements(file, ast, dynamic = DYNAMIC_ELEMENTS, published = null) {
   const judged = [];
   const faults = [];
   const elements = [];
+  const blank = new Set();
   walkWithAncestors(ast.fragment, (node, ancestors) => {
     if (node.type !== 'RegularElement' && node.type !== 'SvelteElement') return;
     const id = `${file}: ${node.name}${hookOf(node)}`;
@@ -589,10 +676,73 @@ export function focusableElements(file, ast, dynamic = DYNAMIC_ELEMENTS) {
     if (node.name === 'button' && !states('type', 'button')) {
       faults.push(`${file}: button does not state type="button"`);
     }
-    if (as.control && attributeOf(node, 'name')) faults.push(`${file}: ${node.name} states name`);
+    const name = attributeOf(node, 'name');
+    if (as.control && name && !mountUniqueName(ast, name, published, blank)) {
+      faults.push(`${file}: ${node.name} states name`);
+    }
   });
   const distinct = distinctIds(elements);
-  return { judged, faults: [...faults, ...distinct.faults], elements: distinct.elements };
+  const keys = new Map(propLocals(ast).map(({ key, local }) => [local, key]));
+  return {
+    judged,
+    faults: [...faults, ...distinct.faults],
+    elements: distinct.elements,
+    blank: [...blank].map((local) => keys.get(local)),
+  };
+}
+
+/**
+ * What the files of a closure that draw `child` break by passing it `keys`, on which a name the
+ * child admits rests at their blank default: a spread onto the child's tag, or one of `keys` at a
+ * value `mountUniqueName` does not admit in the drawing file, judged under `publishedOf(file)`.
+ */
+function blankNameFaults(child, keys, files, reader, publishedOf) {
+  return files.flatMap((file) => {
+    const ast = reader.component(file);
+    const tags = componentTags(file, ast).filter(([path]) => path === child);
+    return tags.flatMap(([, tag]) =>
+      tag.attributes.flatMap((attribute) => {
+        if (attribute.type === 'SpreadAttribute') {
+          return [`${file} spreads onto ${child}, whose form control's name rests on [${keys}]`];
+        }
+        if (!keys.includes(attribute.name)) return [];
+        return mountUniqueName(ast, attribute, publishedOf(file, ast))
+          ? []
+          : [`${file} passes ${attribute.name} to ${child} at a value not unique to the mount`];
+      })
+    );
+  });
+}
+
+/**
+ * Admission rule 9 over the component files of `path`'s closure: the root is judged
+ * under `rootPublished`, a file that is another published entry's own path under that entry's
+ * published locals, and any other file under none. Where a published child's form control is named
+ * through a prop's blank default, each closure file drawing the child passes that prop only as
+ * `blankNameFaults` admits. Answers every element judged, and every fault.
+ */
+export function closureFocusables(
+  path,
+  reader,
+  { manifest = [], rootPublished = null, dynamic } = {}
+) {
+  const files = [...importClosure(path, reader)].filter(isComponent);
+  const publishedOf = (file, ast) => {
+    if (file === path) return rootPublished;
+    const owner = manifest.find((entry) => entry.path === file);
+    return owner ? new Set(publishedLocals(owner, ast).keys()) : null;
+  };
+  const scans = files.map((file) => {
+    const ast = reader.component(file);
+    const scan = focusableElements(file, ast, dynamic, publishedOf(file, ast));
+    const nested = file !== path && scan.blank.length > 0;
+    const drawn = nested ? blankNameFaults(file, scan.blank, files, reader, publishedOf) : [];
+    return { judged: scan.judged, faults: [...scan.faults, ...drawn] };
+  });
+  return {
+    judged: scans.flatMap((scan) => scan.judged),
+    faults: scans.flatMap((scan) => scan.faults),
+  };
 }
 
 /** The local a component's `$props()` pattern collects its rest keys under, or `undefined`. */
@@ -1083,8 +1233,6 @@ const APP_TOKENS = ['var(--fab-manager-'];
 /** What a `fabricate` entry is still refused: the Manager root's own class and tokens. */
 const MANAGER_ROOTS = new Set(['fabricate-manager']);
 const MANAGER_RULES = new Set(['app-root selector', ...APP_TOKENS]);
-// A `--font-primary` read whose fallback ends in a literal resolves with no Foundry variable.
-const LITERAL_GUARDED_FACE = /var\(\s*--font-primary\s*,\s*[^\s(),][^()]*\)/g;
 export const FOUNDRY_GLOBALS = [
   'game',
   'foundry',
@@ -1119,7 +1267,7 @@ export function ancestorDependencies(ast, root = 'any') {
     if (node.type === 'Atrule' && node.name === 'container') found.add('@container');
     if (node.type !== 'Declaration') continue;
     for (const token of APP_TOKENS) if (node.value.includes(token)) found.add(token);
-    if (node.value.replaceAll(LITERAL_GUARDED_FACE, '').includes('--font-primary')) {
+    if (unguardedFontPrimaryReads(node.value).length > 0) {
       found.add('unguarded var(--font-primary)');
     }
   }
@@ -1134,6 +1282,12 @@ export function foundryReads(file, reader) {
   const scope = isComponent(file) ? reader.componentScope(file) : reader.module(file);
   return FOUNDRY_GLOBALS.filter((name) => readsGlobal(scope, name)).map((name) => `reads ${name}`);
 }
+
+/**
+ * The root a gate judges `entry`'s closure and focus mark at: `'fabricate'` for one the seam draws
+ * under the standalone style root, whose `.fabricate` the module sheet styles it by.
+ */
+export const gatedRoot = (entry) => (entry.standaloneRoot === true ? 'fabricate' : entry.root);
 
 /** Each ancestor dependency and Foundry read in an entry's closure, as `<file>: <rule>`. */
 export function closureDependencies(path, reader = SHIPPED, root = 'any') {

@@ -13,7 +13,7 @@ import {
   getDiscoveredRealmIds,
 } from '../systems/gatheringRealmDiscovery.js';
 import { getRealmRevealMode, isGatheringRealmsEnabled } from '../systems/gatheringRealms.js';
-import { executePublicGather } from '../systems/journalRunCommands.js';
+import { executePublicGather } from '../systems/publicGatheringAttempt.js';
 
 import {
   deprecate,
@@ -34,13 +34,13 @@ export const gatheringFacade = {
     });
     if (!context) return null;
     const isGM = game.user?.isGM === true;
-    // Reveal mode and discovery are world facts (issue 1282); `systemId` is only the gate.
+    // Reveal mode and discovery are world facts; `systemId` is only the gate.
     const revealMode = getRealmRevealMode(this.gatheringRealmStore?.get?.());
     const discoveredRealmIds = getDiscoveredRealmIds(resolvedActor);
     return buildLocationSummaryForViewer({ context, isGM, revealMode, discoveredRealmIds });
   },
 
-  /** GM-only. A party has one override (issue 1282), so `systemId` only gates the write. */
+  /** GM-only. A party has one override, so `systemId` only gates the write. */
   setGatheringPartyRealmOverride({ partyId = null, systemId = null, realmIds = [] } = {}) {
     this._requireReady();
     this._requireGM();
@@ -84,7 +84,7 @@ export const gatheringFacade = {
     if (!resolvedActor || !systemId || !realmId) return Promise.resolve(false);
     const system = this.craftingSystemManager?.getSystem(systemId);
     if (!isGatheringRealmsEnabled(system)) return Promise.resolve(false);
-    // The discovery it writes is world-wide (issue 1282).
+    // The discovery it writes is world-wide.
     return revealGatheringRealm(resolvedActor, {
       realmId,
       source,
@@ -199,9 +199,9 @@ export const gatheringFacade = {
         : (selectableActors[0] ?? null));
     Object.assign(withRememberedActor, { actor: selectedActor, lifecycleVersion: 1 });
 
-    // `requestStart` routes a blind timed start to the active GM before any draw (issue 901).
+    // `requestStart` routes a blind timed start to the active GM before any draw.
     // `lifecycleVersion: 1` parks a ready attempt awaiting execution, so `executePublicGather`
-    // finishes it in one call rather than awarding nothing (issue 1759).
+    // finishes it in one call rather than awarding nothing.
     return executePublicGather({
       requestStart: () =>
         callGatheringRuntimeWithCurrentViewer(
@@ -213,9 +213,10 @@ export const gatheringFacade = {
       actor: selectedActor,
       executeCommand: (command, commandOptions) =>
         this.executeJournalRunCommand(command, commandOptions),
-      // A required check still opens its dialog; an omitted flag stays silent (issue 1780).
+      // A required check still opens its dialog; an omitted flag stays silent.
       interactive: withRememberedActor.interactive === true,
       additionalDice: withRememberedActor.additionalDice ?? 0,
+      presentTools: withRememberedActor.presentTools ?? null,
     });
   },
 
@@ -309,7 +310,7 @@ export const gatheringFacade = {
     const systemId = options.systemId;
     const service = this.gatheringRichStateService;
     if (!service || !systemId) return [];
-    // Per the configured player-character types (issue 1024); an unrolled pool has `max: null`.
+    // Per the configured player-character types; an unrolled pool has `max: null`.
     return [...(game.actors?.contents ?? [])]
       .filter((actor) => isPlayerCharacterActor(actor))
       .map((actor) => {

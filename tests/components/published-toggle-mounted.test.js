@@ -1,10 +1,11 @@
 /**
- * The published `StatusToggle` on Fabricate's real Svelte runtime (issue 2452), through a fresh
- * seam registered with the adapter's own table, under the Fabricate window root it needs: the one
- * native button its default host draws, its state, a press and its `onclick`, an update that keeps
- * the node and its focus, its two `aria` keys read off the button, every refusal the entry adds, and
- * its required root. The default host is held here because the static gates pin it to the default
- * of the unpublished `as`.
+ * The published `StatusToggle` on Fabricate's real Svelte runtime, through a fresh
+ * seam registered with the adapter's own table, under a Fabricate window root: the one native
+ * button its default host draws, its state, a press and its `onclick`, an update that keeps the
+ * node and its focus, its two `aria` keys read off the button, every refusal the entry adds, and
+ * the standalone style root it is drawn under in a companion's own shell, and its
+ * `semantics` key. The default host is held here because the static gates pin it to
+ * the default of the unpublished `as`.
  * Limit: happy-dom activates no button from a key, so the View Lab's toggles case holds the Space
  * press, and no accessible name is computed here: that case's Playwright clause reads it.
  */
@@ -25,6 +26,7 @@ import {
   recordEscapes,
   settle,
   shippedSeam,
+  standaloneRootIn,
 } from '../helpers/publishedComponentModules.js';
 import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
 
@@ -171,19 +173,22 @@ describe('the default draws the button host alone', () => {
     await settle();
     const node = button();
     node.focus();
-    assert.equal(handle.update(base({ ariaLabel: 'Hidden tasks' })), true);
+    const ariaLabel = 'Hidden tasks';
+    assert.equal(handle.update(base({ ariaLabel })), true);
     await settle();
     assert.ok(button() === node, 'the same node');
     assert.ok(document.activeElement === node, 'focus stays on it');
-    assert.equal(node.getAttribute('aria-label'), 'Hidden tasks');
+    assert.equal(node.getAttribute('aria-label'), ariaLabel);
     handle.destroy();
   });
 
-  it('lands a rest data attribute on the button itself, beside its own mark', async () => {
-    const { handle, button } = mountToggle({ 'data-acme-id': 'group', 'data-acme-open': true });
+  it('lands a rest data attribute on the button itself, data-locked among them, beside its own mark', async () => {
+    const rest = { 'data-acme-id': 'group', 'data-acme-open': true, 'data-locked': '' };
+    const { handle, button } = mountToggle(rest);
     await settle();
     assert.equal(button().getAttribute('data-acme-id'), 'group');
     assert.ok(button().hasAttribute('data-acme-open'));
+    assert.equal(button().getAttribute('data-locked'), '', 'the button carries no tooltip to pin');
     assert.equal(button().getAttribute('data-keyboard-focus'), 'true', 'its own mark stays');
     handle.destroy();
   });
@@ -311,14 +316,68 @@ describe('an aria key on the published StatusToggle', () => {
   });
 });
 
+describe('the semantics key of the published StatusToggle', () => {
+  const attrs = (node) =>
+    ['role', 'aria-pressed', 'aria-checked'].map((name) => node.getAttribute(name));
+
+  for (const [on, checked] of [
+    [false, 'false'],
+    [true, 'true'],
+  ]) {
+    it(`announces semantics "switch" as role switch with aria-checked="${checked}" and no aria-pressed`, async () => {
+      const { handle, calls, button } = mountToggle({ semantics: 'switch', on });
+      await settle();
+      assert.deepEqual(attrs(button()), ['switch', null, checked]);
+      assert.equal(button().getAttribute('aria-label'), NAME);
+      button().click();
+      assert.deepEqual(calls, [[]], 'a press still reports once, with no argument');
+      assert.deepEqual(reports, []);
+      handle.destroy();
+    });
+  }
+
+  it('moves the same focused button between the two announcements when an update changes semantics', async () => {
+    const { handle, button } = mountToggle({ semantics: 'switch', on: true });
+    await settle();
+    const node = button();
+    node.focus();
+    assert.equal(handle.update(base({ semantics: 'pressed', on: true })), true);
+    await settle();
+    assert.ok(button() === node && document.activeElement === node, 'same node, focus kept');
+    assert.deepEqual(attrs(node), [null, 'true', null]);
+    assert.equal(handle.update(base({ on: false })), true);
+    await settle();
+    assert.deepEqual(attrs(node), [null, 'false', null], 'omitting semantics is pressed');
+    assert.equal(handle.update(base({ semantics: 'switch' })), true);
+    await settle();
+    assert.deepEqual(attrs(node), ['switch', null, 'false']);
+    handle.destroy();
+    assert.deepEqual(reports, []);
+  });
+
+  for (const value of ['Switch', 'toggle', '', true, 1]) {
+    it(`draws pressed for the out-of-set semantics ${JSON.stringify(value)}`, async () => {
+      const { handle, button } = mountToggle({ semantics: value });
+      await settle();
+      assert.deepEqual(attrs(button()), [null, 'false', null]);
+      assert.deepEqual(reports, []);
+      handle.destroy();
+    });
+  }
+});
+
 describe('what the published StatusToggle refuses', () => {
   for (const [claim, props, tail] of [
     [
-      'an absent ariaLabel (M9)',
+      'an absent ariaLabel with no label (M9)',
       { ariaLabel: undefined },
-      'StatusToggle requires a non-empty "ariaLabel"',
+      'StatusToggle requires a non-empty "label"',
     ],
-    ['an empty ariaLabel (M9)', { ariaLabel: '' }, 'StatusToggle requires a non-empty "ariaLabel"'],
+    [
+      'an empty ariaLabel with no label (M9)',
+      { ariaLabel: '' },
+      'StatusToggle requires a non-empty "label"',
+    ],
     ['an absent on (M9)', { on: undefined }, 'StatusToggle requires a non-empty "on"'],
     [
       'an absent onclick (M9)',
@@ -345,8 +404,8 @@ describe('what the published StatusToggle refuses', () => {
 
   for (const key of [
     'as',
-    'label',
     'disabled',
+    'unavailable',
     'trailing',
     'onChange',
     'class',
@@ -369,13 +428,21 @@ describe('what the published StatusToggle refuses', () => {
       await assertUpdateRefused(base({ [key]: value }), tail);
     });
   }
+});
 
-  it('refuses a companion’s own shell (M16), and renders nothing', () => {
+describe('the published StatusToggle in a companion’s own shell', () => {
+  it('draws its button host inside one standalone style root, and destroy leaves the shell empty', async () => {
     const target = companionTarget(targets);
-    assert.throws(() => ui().mount('StatusToggle', { target, props: base() }), {
-      name: 'TypeError',
-      message: `${REFUSAL}StatusToggle needs a Fabricate window ancestor`,
-    });
+    const press = recorder();
+    const handle = ui().mount('StatusToggle', { target, props: base({ onclick: press.record }) });
+    await settle();
+    const button = standaloneRootIn(target).firstElementChild;
+    assert.equal(button.localName, 'button');
+    assert.equal(button.getAttribute('type'), 'button');
+    assert.equal(button.getAttribute('aria-pressed'), 'false');
+    button.click();
+    assert.deepEqual(press.calls, [[]]);
+    handle.destroy();
     assert.equal(target.childNodes.length, 0);
   });
 });

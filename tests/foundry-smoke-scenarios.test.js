@@ -1,6 +1,6 @@
 /**
  * The Foundry smoke walk as a composition: the loop that drives it, the registry it reads, and the
- * module-scope rules that keep importing the tree from a test inert (issue 1692).
+ * module-scope rules that keep importing the tree from a test inert.
  */
 
 import test from 'node:test';
@@ -170,6 +170,7 @@ test('SMOKE_SCENARIOS is the walk, in order, with no cleanup or teardown entry',
     'knowledge',
     'overview-interactables',
     'import-alchemy-experimental',
+    'iterative',
     'phase-e',
   ]);
   assert.ok(SMOKE_SCENARIO_IDS.length >= 13);
@@ -177,6 +178,18 @@ test('SMOKE_SCENARIOS is the walk, in order, with no cleanup or teardown entry',
     assert.doesNotMatch(id, /^phase-f/);
     assert.doesNotMatch(id, /cleanup|teardown/);
   }
+});
+
+test('the D0 milestone is published by the spine and by the last D0 section alone', () => {
+  // A section after the publisher would run its captures inside the tolerated window.
+  const spine = [...flatten(SMOKE_SCENARIOS)].find((scenario) => scenario.id === 'd0-spine');
+  const last = spine.children.at(-1);
+  assert.equal(last.section, D0_SKIPPABLE_SECTIONS.at(-1).name, 'the map and the walk end alike');
+  assert.equal(last.id, 'iterative');
+  const publishers = [...flatten(SMOKE_SCENARIOS)]
+    .filter((scenario) => scenario.publishes?.includes('d0RequiredCapturesComplete'))
+    .map((scenario) => scenario.id);
+  assert.deepEqual(publishers, ['d0-spine', last.id]);
 });
 
 test('every consumed key is published earlier in walk order, by the runner, or by the scenario itself', () => {

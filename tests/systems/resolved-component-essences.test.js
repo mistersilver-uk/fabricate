@@ -1,6 +1,5 @@
 /**
- * THE ONE RESOLVED-ESSENCE ACCESSOR, driven directly (issue 1371 r21-store4, the quality engineer's
- * round-7 gap N2).
+ * THE ONE RESOLVED-ESSENCE ACCESSOR, driven directly.
  */
 
 import assert from 'node:assert/strict';
@@ -26,7 +25,7 @@ function makeManager(answer) {
   };
 }
 
-test('1371 r21: a row the union does not answer for is passed through UNTOUCHED, not blanked', () => {
+test('a row the union does not answer for is passed through UNTOUCHED, not blanked', () => {
   // Absence means "no world half for THIS row", never "no essences". Blanking would erase a
   // system's own authored map on every read for a component the world corpus does not hold.
   const manager = makeManager([{ id: 'ingot', essences: { fire: 3 } }]);
@@ -43,7 +42,7 @@ test('1371 r21: a row the union does not answer for is passed through UNTOUCHED,
   assert.deepEqual(rows[0].essences, { iron: 9 }, 'the input is never written through');
 });
 
-test('1371 r21: a manager whose union THROWS answers absence, so every caller reads the row', () => {
+test('a manager whose union THROWS answers absence, so every caller reads the row', () => {
   const manager = makeManager(new Error('the component scope store is unreadable'));
   const rows = [{ id: 'ingot', essences: { iron: 9 } }];
 
@@ -56,15 +55,15 @@ test('1371 r21: a manager whose union THROWS answers absence, so every caller re
   );
 });
 
-test('1371 r21: a manager with NO read union at all answers absence rather than raising', () => {
-  // The direct-projection fixtures and every manager stand-in that predates the union land here.
+test('a manager with NO read union at all answers absence rather than raising', () => {
+  // The direct-projection fixtures and every manager stand-in that lacks the union land here.
   for (const manager of [null, undefined, {}]) {
     assert.equal(resolvedComponentEssencesById(manager, 'sys'), null);
     assert.equal(resolvedComponentEssencesFor(manager, 'sys', 'ingot'), undefined);
   }
 });
 
-test('1371 r21: a union that answers a NON-ARRAY is absence, not an empty map', () => {
+test('a union that answers a NON-ARRAY is absence, not an empty map', () => {
   // `null` here is what makes `componentsWithResolvedEssences` hand the rows back; an empty Map
   // would blank every row instead, which is the opposite of the safe direction.
   for (const answer of [null, undefined, {}, 'components']) {
@@ -74,7 +73,7 @@ test('1371 r21: a union that answers a NON-ARRAY is absence, not an empty map', 
   assert.equal(componentsWithResolvedEssences(makeManager({}), 'sys', rows), rows);
 });
 
-test('1371 r21: ids are coerced the same way on both sides of the map', () => {
+test('ids are coerced the same way on both sides of the map', () => {
   // The builder keys on `String(component.id)` and the reader looks up `String(componentId)`. A
   // numeric id in an imported corpus resolves only while those two agree.
   const manager = makeManager([{ id: 7, essences: { fire: 1 } }]);

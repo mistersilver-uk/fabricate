@@ -1,5 +1,5 @@
 /**
- * The routing overview's rows (issue 2513): one scope per step as the engine reads it, rows best
+ * The routing overview's rows: one scope per step as the engine reads it, rows best
  * first with gap rows between the tiers, policy and below-minimum blocks, the markers, and the set
  * summary.
  */
@@ -301,6 +301,11 @@ describe('overviewRows: set rows and markers', () => {
     assert.deepEqual(keys(setRows([{ name: 'Draft' }], [{ id: 'g1' }])), ['set:#0']);
     const blank = setRows([{ id: '' }, { id: '' }, { id: '0' }], [{ id: 'g1' }]);
     assert.deepEqual(keys(blank), ['set:#0', 'set:#1', 'set:0']);
+  });
+
+  it('keys sets that repeat an id apart, so the overview can draw them', () => {
+    const twins = setRows([{ id: 'dup' }, { id: 'dup' }, { id: 'solo' }], [{ id: 'g1' }]);
+    assert.deepEqual(keys(twins), ['set:dup', 'set:dup#1', 'set:solo']);
   });
 
   it('marks a tier routed by the single-group exemption or by name as default', () => {

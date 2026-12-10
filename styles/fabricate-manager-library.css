@@ -12,9 +12,9 @@
   min-width: 0;
 }
 
-/* The recipe library is a list of CARD rows, not a column grid: a card row has no columns, so the retired recipe column-grid custom property and the table head are both gone (issue 643). */
+/* The recipe library is a list of card rows, not a column grid: a card row has no columns, so the retired recipe column-grid custom property and the table head are both gone. */
 .fabricate-manager .manager-recipes-table {
-  /* The row's right cluster and the column header share ONE fixed template, so the header labels line up with the cells beneath them AND the columns line up row-to-row (each row cluster is its own grid, so `auto` columns would drift per row — fixed widths are what make them agree) (issues 643, 1010). */
+  /* The row's right cluster and the column header share one fixed template, so the header labels line up with the cells beneath them and the columns line up row-to-row (each row cluster is its own grid, so `auto` columns would drift per row — fixed widths are what make them agree). */
   --fab-manager-recipe-col-io: 112px;
   --fab-manager-recipe-col-check: 108px;
   --fab-manager-recipe-col-lock: 28px;
@@ -33,7 +33,7 @@
   min-width: 0;
 }
 
-/* The column header (issue 643): a shrinkable identity label plus the fixed control cluster, mirroring `.manager-recipe-row`'s flex split. */
+/* The column header: a shrinkable identity label plus the fixed control cluster, mirroring `.manager-recipe-row`'s flex split. */
 .fabricate-manager .manager-recipe-table-head {
   display: flex;
   gap: var(--fab-space-3);
@@ -62,7 +62,7 @@
   margin-left: auto;
 }
 
-/* Explicit column placement so the labels sit over the RIGHT cells. At the WIDEST band the cluster template is `io check lock status edit select` (6 tracks); with the empty lock header removed, CHECK stays over the DC pill (track 2) and STATUS spans the lock + enable-toggle pair (tracks 3–4), centred over them, so the lock reads as a status control rather than drifting under CHECK (issue 1010). */
+/* Explicit column placement so the labels sit over the right cells. At the widest band the cluster template is `io check lock status edit select` (6 tracks); with the empty lock header removed, check stays over the DC pill (track 2) and status spans the lock + enable-toggle pair (tracks 3–4), centred over them, so the lock reads as a status control rather than drifting under check. */
 .fabricate-manager .manager-recipe-head-cell.is-io {
   grid-column: 1;
 }
@@ -97,7 +97,7 @@
   list-style: none;
 }
 
-/* The GM component library is a LIST of rows, not a column grid: the table ARIA scaffolding, and the six column-template permutations that re-templated the tracks per visible facet, are gone with it (issue 676). */
+/* The GM component library is a list of rows, not a column grid: the table ARIA scaffolding, and the six column-template permutations that re-templated the tracks per visible facet, are gone with it. */
 .fabricate-manager .manager-components-list {
   display: flex;
   flex-direction: column;
@@ -112,7 +112,7 @@
   min-width: 0;
 }
 
-/* A real `<ul role="list">` of `<li>` cards, so the list markers and the UA's default indent are reset here exactly as the recipe group list does (issue 676). */
+/* A real `<ul role="list">` of `<li>` cards, so the list markers and the UA's default indent are reset here exactly as the recipe group list does. */
 .fabricate-manager .manager-component-group-body {
   display: flex;
   flex-direction: column;
@@ -127,7 +127,7 @@
   padding: var(--fab-space-2) var(--fab-space-3);
 }
 
-/* Close the Foundry BLEED on the Component Studio's own roles (issue 676). */
+/* Close the Foundry bleed on the Component Studio's own roles. */
 .fabricate-manager[data-manager-view="components"] .fabricate-filter-bar .fabricate-button {
   font-size: var(--fab-manager-recipe-control-font);
 }
@@ -160,7 +160,7 @@
   min-width: 0;
 }
 
-/* The essence library's list container. The essence-grid column template and its `.has-no-source` variant are RETIRED with the table head they served: the row is a flex card that wraps, so a `grid-template-columns` on it would place nothing (issue 1036). */
+/* The essence library's list container. The essence-grid column template and its `.has-no-source` variant are retired with the table head they served: the row is a flex card that wraps, so a `grid-template-columns` on it would place nothing. */
 .fabricate-manager .manager-essences-table {
   min-width: 0;
 }
@@ -182,7 +182,7 @@
   text-transform: uppercase;
 }
 
-/* The card row: a shrinkable identity cell plus a fixed control cluster (issue 883). */
+/* The card row: a shrinkable identity cell plus a fixed control cluster. */
 .fabricate-manager .manager-recipe-row {
   display: flex;
   gap: var(--fab-space-3);
@@ -198,7 +198,7 @@
   opacity: 0.55;
 }
 
-/* The row's right cluster is a fixed grid sharing `--fab-manager-recipe-cluster-cols` with the column header, so every cell aligns to its header AND row-to-row (issue 643). */
+/* The row's right cluster is a fixed grid sharing `--fab-manager-recipe-cluster-cols` with the column header, so every cell aligns to its header and row-to-row. */
 .fabricate-manager .manager-recipe-cluster {
   display: grid;
   grid-template-columns: var(--fab-manager-recipe-cluster-cols);
@@ -208,10 +208,11 @@
   margin-left: auto;
 }
 
-/* The name row can carry THREE `white-space: nowrap` pills (Disabled + Locked + Can't enable) beside the name. */
+/* The name row carries the record's status pills beside the name. Pills that do not fit wrap onto a line of their own, so the name keeps its full text; a name longer than the row still ellipsizes on its own line. */
 .fabricate-manager .manager-recipe-name-row {
   display: flex;
-  gap: var(--fab-space-1);
+  flex-wrap: wrap;
+  gap: var(--fab-space-2xs) var(--fab-space-1);
   align-items: center;
   min-width: 0;
   overflow: hidden;
@@ -257,7 +258,7 @@
   gap: var(--fab-space-chip);
   align-items: center;
 
-  /* Bumped a step (issue 643): the "N in · N out" readout was too small to read comfortably next to the DC pill. */
+  /* A step above the base scale so the "N in · N out" readout reads comfortably next to the DC pill. */
   font-size: 0.72rem;
   font-weight: 600;
 }
@@ -273,44 +274,14 @@
   align-items: center;
   color: var(--fab-text-subtle);
 
-  /* Bumped a step in lockstep with the counts above (issue 643). */
+  /* A step above the base scale, in lockstep with the counts above. */
   font-size: 0.64rem;
   font-weight: 400;
 }
 
-/* The check pill kept its own `min-height`, `padding`, `font-size` and `font-weight` (issue 643 bumped the last two a step so "DC 16" was readable) (issue 883). */
+/* The check pill kept its own `min-height`, `padding`, `font-size` and `font-weight` (the last two sit a step up so "DC 16" is readable). */
 .fabricate-manager .manager-recipe-check {
   white-space: nowrap;
-}
-
-.fabricate-manager .manager-recipe-check.is-dc,
-.fabricate-manager .manager-recipe-check.is-dynamic,
-.fabricate-manager .manager-recipe-check.is-target,
-.fabricate-manager .manager-recipe-check.is-attribute,
-.fabricate-manager .manager-recipe-check.is-dynamicTarget,
-.fabricate-manager .manager-recipe-check.is-successes,
-.fabricate-manager .manager-recipe-check.is-dynamicSuccesses {
-  border-color: var(--fab-info-border);
-  color: var(--fab-info-text);
-  background: var(--fab-info-soft);
-}
-
-/* The two check-LESS states are not the same fact and must not look alike. */
-
-/* `progressive`, `ingredients` and `checkOff` are working configurations that simply do not roll: a progressive craft advances by stages, a routedByIngredients craft resolves off the ingredient set that was used, and a checkOff system had its check switched off on purpose. */
-.fabricate-manager .manager-recipe-check.is-progressive,
-.fabricate-manager .manager-recipe-check.is-checkOff,
-.fabricate-manager .manager-recipe-check.is-ingredients {
-  border-color: var(--fab-border);
-  color: var(--fab-text-subtle);
-  background: var(--fab-surface-raised);
-}
-
-/* `none` — the system cannot roll for this recipe at all (no authored roll formula). */
-.fabricate-manager .manager-recipe-check.is-none {
-  border-color: var(--fab-warning-border);
-  color: var(--fab-warning-text);
-  background: var(--fab-warning-soft);
 }
 
 /* The row's lock box: 28px, quiet until it is ON. */
@@ -330,7 +301,7 @@
   background: var(--fab-accent-soft);
 }
 
-/* The row's Edit pencil, matching the Books & Scrolls row edit affordance but sized to the row's own 28px controls (the lock beside it) rather than the 34px icon-button default, so the dense recipe cluster stays consistent (issue 643). */
+/* The row's Edit pencil, matching the Books & Scrolls row edit affordance but sized to the row's own 28px controls (the lock beside it) rather than the 34px icon-button default, so the dense recipe cluster stays consistent. */
 .fabricate-manager .manager-recipe-edit {
   width: 28px;
   height: 28px;
@@ -341,11 +312,12 @@
   font-size: 0.68rem;
 }
 
-/* The row's three actions are GHOST icons. Duplicate and Delete are real capabilities and are kept, but their CHROME is not: three bordered buttons beside a bordered lock, a switch and a pill made every row read as a toolbar and squeezed the cluster to ~420px, truncating every description to about 28 characters (issue 643). */
+/* The row's three actions are ghost icons. Duplicate and Delete are real capabilities and are kept, but their chrome is not: three bordered buttons beside a bordered lock, a switch and a pill made every row read as a toolbar and squeezed the cluster to ~420px, truncating every description to about 28 characters. */
 .fabricate-icon-button.fabricate-icon-button.is-ghost {
   width: 28px;
   height: 28px;
   min-height: 28px;
+  flex: 0 0 28px;
   border-color: transparent;
   border-radius: 7px;
   color: var(--fab-text-subtle);
@@ -359,17 +331,20 @@
   background: var(--fab-surface-raised);
 }
 
-.fabricate-icon-button.fabricate-icon-button.is-ghost.is-danger {
+/* The ghost-danger rest face: quiet like a ghost, outranking the role's rest rule by its `is-ghost` class so import order never decides it. The hover and keyboard faces below draw the danger edge themselves; the keyboard face ties this rule and stands after it. */
+.fabricate-icon-button.fabricate-icon-button.is-ghost.is-danger:not(:disabled) {
+  border-color: transparent;
   color: var(--fab-text-subtle);
 }
 
 .fabricate-icon-button.fabricate-icon-button.is-ghost.is-danger:not(:disabled):hover,
 .fabricate-icon-button.fabricate-icon-button.is-ghost.is-danger:focus-visible {
+  border-color: var(--fab-danger-border);
   color: var(--fab-danger-text);
   background: var(--fab-danger-soft);
 }
 
-/* ── Recipe Overview tab (issue 643 rebuild) ── The prototype's Overview drops the card-stack chrome for uppercase micro-labels over unwrapped fields, a select row, two side-by-side status cards, and an always-visible inline duration-stepper row. */
+/* ── Recipe Overview tab ── The prototype's Overview drops the card-stack chrome for uppercase micro-labels over unwrapped fields, a select row, two side-by-side status cards, and an always-visible inline duration-stepper row. */
 
 .fabricate-manager .manager-recipe-overview {
   display: flex;
@@ -402,7 +377,7 @@
   min-width: 0;
 }
 
-/* Recipe-studio help / hint / intro copy (the section intros, "crafter picks…", the validation-row and result-set summaries) ran ~2.5px over the prototype's 10px body scale at the global.manager-muted 0.78rem (issue 643). */
+/* Recipe-studio help / hint / intro copy (the section intros, "crafter picks…", the validation-row and result-set summaries) sits at 0.64rem to match the prototype's 10px body scale; the global `.manager-muted` 0.78rem is ~2.5px over it. */
 .fabricate-manager[data-manager-view="recipe-edit"] .manager-muted,
 .fabricate-manager[data-manager-view="recipes"] .manager-muted {
   font-size: 0.64rem;
@@ -413,7 +388,7 @@
   width: 100%;
 }
 
-/* Uppercase micro-label over an unwrapped field (prototype §5.1). */
+/* Uppercase micro-label over an unwrapped field. */
 .fabricate-manager .manager-recipe-micro-label {
   color: var(--fab-text-subtle);
   font-size: 0.62rem;
@@ -448,7 +423,7 @@
   gap: var(--fab-space-3);
 }
 
-/* ROOTED AT `fabricate-toggle-card`, the class `ToggleCard` writes at the head of its own root template (issues 1509, 1507). */
+/* Rooted at `fabricate-toggle-card`, the class `ToggleCard` writes at the head of its own root template. */
 .fabricate-toggle-card.manager-recipe-status-card {
   display: flex;
   align-items: center;
@@ -471,7 +446,7 @@
   background: var(--fab-accent-soft);
 }
 
-/* Informational policy card, reusing the `--fab-info-*` tokens the shared `Callout`'s info tone wears — the strip this used to name became one (issues 651, 1505). */
+/* Informational policy card, reusing the `--fab-info-*` tokens the shared `Callout`'s info tone wears. */
 .fabricate-toggle-card.manager-recipe-status-card.is-info.is-on {
   border-color: var(--fab-info-border);
   background: var(--fab-info-soft);
@@ -503,61 +478,32 @@
   margin: 0;
   font-size: 12.5px;
   font-weight: 600;
+  overflow-wrap: anywhere;
 }
 
+/* Stated here, not inherited from `.manager-muted`, which only styles under `.fabricate-manager`. */
 .fabricate-toggle-card .manager-recipe-status-sub {
   margin: var(--fab-space-2xs) 0 0;
   min-width: 0;
+  color: var(--fab-text-muted);
+  font-size: 0.78rem;
   line-height: 1.35;
+  overflow-wrap: break-word;
 }
 
-/* Section title reused by the Duration and Step-durations cards (serif, no h3 card-heading chrome). */
+/* The muted ink falls short of 4.5:1 on some toned fills and grounds in some palettes, so a toned, on card draws its sub line in the secondary ink. */
+.fabricate-toggle-card.manager-recipe-status-card.is-enabled.is-on .manager-recipe-status-sub,
+.fabricate-toggle-card.manager-recipe-status-card.is-locked.is-on .manager-recipe-status-sub,
+.fabricate-toggle-card.manager-recipe-status-card.is-info.is-on .manager-recipe-status-sub {
+  color: var(--fab-text-secondary);
+}
+
+/* The Tools tab's section title (serif, no h3 card-heading chrome); every other Overview card titles itself through `InspectorCard`. */
 .fabricate-manager .manager-recipe-section-title {
   margin: 0;
   font-family: var(--fab-font-serif);
   font-size: 0.95rem;
   font-weight: 600;
-}
-
-/* The Overview cards. `manager-recipe-step-mode-card` joined this list in issue 676 when Step mode was rehomed out of the deleted context rail: it sits directly above the card it governs (steps or duration), so it SHARES their rule rather than hand-rolling a near-copy that would drift the moment either is retuned. */
-.fabricate-manager .manager-recipe-duration-card,
-.fabricate-manager .manager-recipe-steps-card,
-.fabricate-manager .manager-recipe-step-mode-card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--fab-space-3);
-  padding: var(--fab-space-4);
-  border: 1px solid var(--fab-border);
-  border-radius: 11px;
-  background: var(--fab-surface-soft);
-}
-
-/* Step mode's copy block and its control sit side by side, like the duration card's copy + pill — but the control is a real segmented control, so it keeps its intrinsic width instead of stretching. */
-.fabricate-manager .manager-recipe-step-mode-card {
-  flex-direction: row;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.fabricate-manager .manager-recipe-step-mode-card > div {
-  min-width: 0;
-}
-
-.fabricate-manager .manager-recipe-step-mode-card p {
-  margin: var(--fab-space-2xs) 0 0;
-}
-
-.fabricate-manager .manager-recipe-duration-card-head,
-.fabricate-manager .manager-recipe-steps-card-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--fab-space-3);
-}
-
-.fabricate-manager .manager-recipe-duration-card-head p,
-.fabricate-manager .manager-recipe-steps-card-head p {
-  margin: var(--fab-space-2xs) 0 0;
 }
 
 .fabricate-manager .manager-recipe-duration-pill {
@@ -616,11 +562,11 @@
 
 /* The three-row filter bar. Row one is every FILTER (search, status, lock, category); row two is the two VIEW controls (grouping, ordering), split by a rule; row three is the active-filter chips and the count. */
 .fabricate-manager .manager-recipe-toolbar {
-  /* One type line across the bar (issue 643): the segmented status/lock toggles and the sort-direction toggle at 0.72rem, and the `toolbar` rung's select triggers at 11.5px at that toggle's weight (issue 2257 D8). */
+  /* One type line across the bar: the segmented status/lock toggles and the sort-direction toggle at 0.72rem, and the `toolbar` rung's select triggers at 11.5px at that toggle's weight. */
   gap: var(--fab-space-2);
 }
 
-/* The Component Studio's toolbar is the SAME bar: ruling 1 makes the recipe treatment win wherever the two disagree, so the component browser joins every rule below rather than re-deriving a second, drifting filter bar (issues 676, 1036). Its search field states its own box and type (issue 1782). */
+/* The Component Studio's toolbar is the same bar: the recipe treatment wins wherever the two disagree, so the component browser joins every rule below rather than re-deriving a second, drifting filter bar. Its search field states its own box and type. */
 .fabricate-manager .manager-recipe-filter-row,
 .fabricate-manager .manager-component-filter-row,
 .fabricate-manager .manager-essence-filter-row {
@@ -643,7 +589,7 @@
   gap: var(--fab-space-1);
 }
 
-/* The multi-select row (issue 772, joined by the Recipe Studio for issue 1010) — the LAST row of a browser toolbar, sitting directly above its list (issue 1036). */
+/* The multi-select row — the last row of a browser toolbar, sitting directly above its list. */
 .fabricate-manager .manager-recipe-filter-row.is-selection,
 .fabricate-manager .manager-component-filter-row.is-selection,
 .fabricate-manager .manager-essence-filter-row.is-selection {
@@ -699,7 +645,7 @@
   background: var(--fab-border);
 }
 
-/* The grouping switch is a FILTER control, not a row's On/Off status cell, so it opts out of the shared 78px status-cell cap (issue 676). */
+/* The grouping switch is a filter control, not a row's On/Off status cell, so it opts out of the shared 78px status-cell cap. */
 .fabricate-manager .manager-recipe-filter-row .fabricate-toggle[data-recipe-group-toggle],
 .fabricate-manager .manager-component-filter-row .fabricate-toggle[data-component-group-by-category] {
   width: auto;
@@ -734,7 +680,7 @@
   cursor: pointer;
 }
 
-/* The count is quiet right-aligned METADATA, not a control. As a bordered mono chip it read as something to press, and it reported "6 of 6" — a number that never told the GM which page they were on (issue 676). */
+/* The count is quiet right-aligned metadata, not a control. A bordered mono chip would read as something to press, and "6 of 6" never told the GM which page they were on. */
 .fabricate-manager .manager-recipe-count,
 .fabricate-manager .manager-component-count {
   margin-left: auto;
@@ -744,7 +690,7 @@
   white-space: nowrap;
 }
 
-/* The direction toggle sat at the base `.fabricate-button` scale (16px/700, 6px radius) — bold and boxy next to the compact 0.72rem segmented toggles and the SORT BY micro-label, so it read as oversized (issues 676, 1118). */
+/* The direction toggle sits at the compact 0.72rem segmented-toggle scale and the "Sort by" micro-label's, not the base `.fabricate-button` scale (16px/700, 6px radius), which is bold and boxy beside them. */
 .fabricate-button.fabricate-button.fabricate-button.manager-recipe-sort-direction,
 .fabricate-button.fabricate-button.fabricate-button.manager-component-sort-direction,
 .fabricate-button.fabricate-button.fabricate-button[data-essence-sort-direction] {
@@ -754,12 +700,12 @@
   padding: 0 var(--fab-space-3);
   border-radius: 9px;
 
-  /* THE CONTROL TYPE SCALE AS A LITERAL, and `var(--fab-manager-recipe-control-font)` deliberately not (issue 1502). */
+  /* The control type scale as a literal, and `var(--fab-manager-recipe-control-font)` deliberately not. */
   font-size: 0.72rem;
   font-weight: 600;
 }
 
-/* === The library inspector (issue 643, brief §3.3). === ONE column on the panel background — NOT a stack of boxes; the recipe's rhythm is its body's, above `InspectorPanel`'s foot (issue 2498). */
+/* === The library inspector. === One column on the panel background, not a stack of boxes; the recipe's rhythm is its body's, above `InspectorPanel`'s foot. */
 .fabricate-manager .manager-recipe-browser-inspector-body {
   display: flex;
   flex-direction: column;
@@ -783,7 +729,7 @@
   margin-top: 0;
 }
 
-/* The routed-by-ingredients set picker under the Requires label (issue 643). The `inline` rung paints the box; the trigger fills the inspector column, which a button does not do by itself, and restates `--fab-bg-1`, the requirement rows' fill, because the rung's `--fab-bg-2` is this inspector panel's own and would leave the control a bare outline. */
+/* The routed-by-ingredients set picker under the Requires label. The `inline` rung paints the box; the trigger fills the inspector column, which a button does not do by itself, and restates `--fab-bg-1`, the requirement rows' fill, because the rung's `--fab-bg-2` is this inspector panel's own and would leave the control a bare outline. */
 .fabricate-manager .manager-recipe-route-select {
   width: 100%;
   min-width: 0;
@@ -814,7 +760,7 @@
   overflow-wrap: anywhere;
 }
 
-/* The point of the inspector: three full-width buttons stacked Duplicate -> Edit -> Delete (issue 643), in `InspectorPanel`'s foot (issue 2498). */
+/* The point of the inspector: three full-width buttons stacked Duplicate -> Edit -> Delete, in `InspectorPanel`'s foot. */
 .fabricate-manager .manager-recipe-browser-inspector-actions,
 .fabricate-manager .manager-component-browser-inspector-actions {
   display: flex;
@@ -823,7 +769,7 @@
   min-width: 0;
 }
 
-/* These triple the root in the selector (0,4,0) so they beat the base `.fabricate-button.fabricate-button` rule declared LATER in this file (0,2,0) — which otherwise wins on source order and repaints every one of them the dark overlay surface, collapsing Edit's accent fill and Delete's danger text into the same flat button (issues 643, 1118). */
+/* These triple the root in the selector (0,4,0) so they beat the base `.fabricate-button.fabricate-button` rule declared later in this file (0,2,0) — which otherwise wins on source order and repaints every one of them the dark overlay surface, collapsing Edit's accent fill and Delete's danger text into the same flat button. */
 
 /* Dark secondary: the panel surface, a subtle border, normal text. The font-size and weight match the Edit button so all three action buttons read at one size. */
 .fabricate-button.fabricate-button.fabricate-button.manager-recipe-browser-inspector-duplicate,
@@ -843,7 +789,7 @@
   background: var(--fab-bg-2);
 }
 
-/* Accent primary: the loudest control on the panel. Both rows stay role-LESS (issue 1118): the accent fill is this panel's own treatment, not the `primary` role's Save green. */
+/* Accent primary: the loudest control on the panel. Both rows stay role-less: the accent fill is this panel's own treatment, not the `primary` role's Save green. */
 .fabricate-button.fabricate-button.fabricate-button.manager-recipe-browser-inspector-edit,
 .fabricate-button.fabricate-button.fabricate-button.manager-component-browser-inspector-edit {
   width: 100%;
@@ -868,7 +814,7 @@
   background: var(--fab-accent-strong);
 }
 
-/* Dark danger button: the same surface as Duplicate, but danger-red text and a subtly danger-tinted border so it reads as destructive without shouting louder than Edit (issue 1118). */
+/* Dark danger button: the same surface as Duplicate, but danger-red text and a subtly danger-tinted border so it reads as destructive without shouting louder than Edit. */
 .fabricate-button.fabricate-button.fabricate-button.manager-recipe-browser-inspector-delete,
 .fabricate-button.fabricate-button.fabricate-button.manager-component-browser-inspector-delete {
   width: 100%;
@@ -883,7 +829,7 @@
   background: var(--fab-bg-2);
 }
 
-/* `:focus-visible` ONLY. The hover half was byte-identical to `.fabricate-button.is-danger:not(:disabled):hover`, which states the same three values at (0,5,0) and therefore wins outright; keyboard focus has no such companion, so this is the one state the pair still has to declare for itself. */
+/* `:focus-visible` only: hover is the `danger` role's own `.fabricate-button.fabricate-button.is-danger:not(:disabled, [aria-disabled='true']):hover` at (0,5,0) in `styles/fabricate-manager-rail-gathering.css`. */
 .fabricate-button.fabricate-button.fabricate-button.manager-recipe-browser-inspector-delete:focus-visible,
 .fabricate-button.fabricate-button.fabricate-button.manager-component-browser-inspector-delete:focus-visible {
   border-color: var(--fab-danger-border);
@@ -1059,7 +1005,7 @@
   padding: 1px var(--fab-space-chip);
   border-radius: 999px;
 
-  /* 0.62rem (~10px): the outcome-tier pills at 0.52rem were too small to read (issue 643). */
+  /* 0.62rem (~10px): the outcome-tier pills at 0.52rem were too small to read. */
   font-size: 0.62rem;
   font-weight: 600;
   letter-spacing: 0.04em;
@@ -1077,14 +1023,14 @@
   background: var(--fab-danger-soft);
 }
 
-/* Progressive per-component DC pill: info-toned like the editor's difficulty badge, and unclamped so the short "DC 12" / "No difficulty" text is never ellipsised (issue 643). */
+/* Progressive per-component DC pill: info-toned like the editor's difficulty badge, and unclamped so the short "DC 12" / "No difficulty" text is never ellipsised. */
 .fabricate-manager .manager-recipe-flow-group.manager-recipe-flow-dc {
   max-width: none;
   color: var(--fab-info-text);
   background: var(--fab-info-soft);
 }
 
-/* Multi-step recipe pager (issue 643): a full-width bar stepping through one step at a time — prev/next flanking the step name and an (x / y) position hint. */
+/* Multi-step recipe pager: a full-width bar stepping through one step at a time — prev/next flanking the step name and an (x / y) position hint. */
 .fabricate-manager .manager-recipe-step-pager {
   display: flex;
   align-items: center;
@@ -1131,7 +1077,7 @@
   border-radius: 7px;
 }
 
-/* Two-outcome Produces (alchemy / simple-with-check): a Success and a Failure section, each headed by a toned pill; the failure section shows "No results" when empty (issue 643). */
+/* Two-outcome Produces (alchemy / simple-with-check): a Success and a Failure section, each headed by a toned pill; the failure section shows "No results" when empty. */
 .fabricate-manager .manager-recipe-produces-outcome {
   display: flex;
   flex-direction: column;
@@ -1147,7 +1093,7 @@
   max-width: 100%;
 }
 
-/* Routed-by-check Produces: items grouped under each result-group as a FULL-WIDTH, collapsible outcome-tier section (issue 643). */
+/* Routed-by-check Produces: items grouped under each result-group as a full-width, collapsible outcome-tier section. */
 .fabricate-manager .manager-recipe-produces-tier {
   display: flex;
   flex-direction: column;
@@ -1239,12 +1185,15 @@
   font-weight: 600;
 }
 
-/* The blocked-enable notice's SLOT. The strip itself is `<Notice>`, which paints its own edge, fill, corner and type and declares `margin: 0` because separation from what sits beneath a notice is the caller's layout — so what is left here is the caller's layout and nothing else (issue 1515). */
+/* The blocked-enable notice's slot. The strip itself is `<Notice>`, which paints its own edge, fill, corner and type and declares `margin: 0` because separation from what sits beneath a notice is the caller's layout — so what is left here is the caller's layout and nothing else; the flash and the iterative setup notice stack in it. */
 .fabricate-manager .manager-recipe-notice:has(.fab-notice) {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fab-space-2);
   padding: var(--fab-space-3) var(--fab-space-3) 0;
 }
 
-/* A flex row: identity grows, the badge run and the actions sit at the end (issues 676, 883). */
+/* A flex row: identity grows, the badge run and the actions sit at the end. */
 .fabricate-manager .manager-component-row {
   display: flex;
   flex-wrap: wrap;
@@ -1270,7 +1219,7 @@
   min-width: 0;
 }
 
-/* The row's item chip is the shared `Medallion` — the same component the recipe row leads with, flat by contract and carrying its own glyph fallback (issue 676). */
+/* The row's item chip is the shared `Medallion` — the same component the recipe row leads with, flat by contract and carrying its own glyph fallback. */
 
 .fabricate-manager .manager-environment-table-head,
 .fabricate-manager .manager-environment-row {
@@ -1340,12 +1289,12 @@
   width: 100%;
 }
 
-/* THE FAMILY'S BARE-ELEMENT TYPE BASELINE, at the family root ALONE (issue 1508). */
+/* The family's bare-element type baseline, at the family root alone. */
 .fabricate-toggle {
   font: inherit;
 }
 
-/* Switch, drawn to the library's `<Toggle>` specimen. The state colour lives on the TRACK and the button is a bare flex row rather than a tinted pill, so the control reads as a switch rather than a badge (issue 643). The base defaults are the off face. */
+/* Switch, drawn to the library's `<Toggle>` specimen. The state colour lives on the track and the button is a bare flex row rather than a tinted pill, so the control reads as a switch rather than a badge. The base defaults are the off face. */
 .fabricate-toggle.fabricate-toggle {
   --fab-toggle-track: var(--fab-surface-soft);
   --fab-toggle-track-border: var(--fab-control-outline);
@@ -1374,14 +1323,14 @@
   cursor: pointer;
 }
 
-/* ONE ACCENT FOR BOTH MEANINGS: on is the accent whatever the switch means, so the manager's most semantically loaded control never says "on" in a second family (issue 1373). */
+/* One accent for both meanings: on is the accent whatever the switch means, so the manager's most semantically loaded control never says "on" in a second family. */
 .fabricate-toggle.fabricate-toggle.is-on {
   --fab-toggle-track: var(--fab-accent);
   --fab-toggle-track-border: var(--fab-accent);
   --fab-toggle-knob: var(--fab-bg-1);
 }
 
-/* The off edge and knob each clear 3:1 against the ground and the track in every palette; `control-outline-contrast` holds both (issue 2492). */
+/* The off edge and knob each clear 3:1 against the ground and the track in every palette; `control-outline-contrast` holds both. */
 .fabricate-toggle.fabricate-toggle.is-off {
   --fab-toggle-track: var(--fab-surface-soft);
   --fab-toggle-track-border: var(--fab-control-outline);
@@ -1451,7 +1400,7 @@
   margin-left: 16px;
 }
 
-/* Disabled, on every host: the button's attribute, the class form and the checkbox host's disabled input dim the whole switch and take no hover face (issue 2525). */
+/* Disabled, on every host: the button's attribute, the class form and the checkbox host's disabled input dim the whole switch and take no hover face. */
 .fabricate-toggle.fabricate-toggle.is-disabled,
 .fabricate-toggle.fabricate-toggle:disabled,
 .fabricate-toggle.fabricate-toggle:has(> .manager-tool-setting-toggle-input:disabled) {
@@ -1459,7 +1408,7 @@
   opacity: 0.45;
 }
 
-/* Forced colours (issue 2492): the reader's palette, not a token, paints the switch, and the track and knob opt out of the browser's repaint so on and off stay distinct. Each face points `--fab-toggle-lift` at its own colour, so hover holds the face still. */
+/* Forced colours: the reader's palette, not a token, paints the switch, and the track and knob opt out of the browser's repaint so on and off stay distinct. Each face points `--fab-toggle-lift` at its own colour, so hover holds the face still. */
 @media (forced-colors: active) {
   .fabricate-toggle .manager-status-toggle-track,
   .fabricate-toggle .manager-status-toggle-knob {
@@ -1515,12 +1464,29 @@
   text-overflow: ellipsis;
 }
 
+/* The named switch: the name sits inside the button so the whole line presses it, uncapped and wrapping in the target's face and size, in the body ink in both states. The 22px track's 1px inset makes the 24px floor, so Foundry's own button floor still applies; the 6px corner keeps the ring clear of a wrapped name's lines. */
+.fabricate-toggle.fabricate-toggle.has-name {
+  max-width: 100%;
+  height: auto;
+  padding-block: 1px;
+  border-radius: 6px;
+  white-space: normal;
+  text-align: start;
+}
+
+.fabricate-toggle .manager-status-toggle-name {
+  min-width: 0;
+  color: var(--fab-text);
+  line-height: 1.3;
+  overflow-wrap: break-word;
+}
+
 .fabricate-manager .manager-system-row:hover {
   border-color: var(--fab-border-strong);
   background: var(--fab-surface-raised);
 }
 
-/* The selected system card is the same identity cue as a selected browser row, so it moves to the accent family with them (issue 643). */
+/* The selected system card is the same identity cue as a selected browser row, so it moves to the accent family with them. */
 .fabricate-manager .manager-system-row.is-selected {
   border-color: var(--fab-accent-border);
   background: var(--fab-surface-active);
@@ -1540,7 +1506,7 @@
   min-width: 0;
 }
 
-/* ONE browser-row treatment (issue 883). */
+/* One browser-row treatment. */
 .fabricate-manager .manager-tools-row,
 .fabricate-manager .manager-vocabulary-card,
 .fabricate-manager .manager-system-row,
@@ -1555,7 +1521,7 @@
   background: var(--fab-surface-soft);
 }
 
-/* The shared row-card geometry — size only; the skin is the joined rule above (issues 643, 676). */
+/* The shared row-card geometry — size only; the skin is the joined rule above. */
 .fabricate-manager .manager-environment-row,
 .fabricate-manager .manager-gathering-task-row,
 .fabricate-manager .manager-essence-row {
@@ -1579,7 +1545,7 @@
   background: var(--fab-surface-raised);
 }
 
-/* Selection is an IDENTITY cue ("you are here"), never a status (issue 643). */
+/* Selection is an identity cue ("you are here"), never a status. */
 .fabricate-manager .manager-recipe-row.is-selected,
 .fabricate-manager .manager-component-row.is-selected,
 .fabricate-manager .manager-environment-row.is-selected,
@@ -1590,14 +1556,14 @@
   box-shadow: inset 3px 0 0 var(--fab-accent);
 }
 
-/* The component row joins the recipe row's opt-out (issue 676): it now leads with the same 40px Medallion, so the inset bar bit into it in exactly the way the recipe row documents (issue 1036). */
+/* The component row joins the recipe row's opt-out: it now leads with the same 40px Medallion, so the inset bar bit into it in exactly the way the recipe row documents. */
 .fabricate-manager .manager-recipe-row.is-selected,
 .fabricate-manager .manager-component-row.is-selected,
 .fabricate-manager .manager-essence-row.is-selected {
   box-shadow: none;
 }
 
-/* A row ticked for BULK edit (issue 772; the recipe row joined for issue 1010) (issue 1036). */
+/* A row ticked for bulk edit. */
 .fabricate-manager .manager-component-row.is-bulk-selected,
 .fabricate-manager .manager-recipe-row.is-bulk-selected,
 .fabricate-manager .manager-essence-row.is-bulk-selected {
@@ -1633,7 +1599,7 @@
   background: none;
 }
 
-/* The system row's identity is a real `<button>` since issue 1515 — the row itself was a handler-bearing `<div>` before it — so this reset now has to carry `height: auto` as well. */
+/* The system row's identity is a real `<button>`, so this reset has to carry `height: auto` as well. */
 .fabricate-manager .manager-system-identity {
   appearance: none;
   -webkit-appearance: none;
@@ -1657,7 +1623,7 @@
   box-shadow: none;
 }
 
-/* Keyboard focus is an identity cue too, so it rings in the accent like every other focus-visible ring in the manager — not in the success family (issue 643). */
+/* Keyboard focus is an identity cue too, so it rings in the accent like every other focus-visible ring in the manager — not in the success family. */
 .fabricate-manager .manager-system-identity:focus-visible,
 .fabricate-manager .manager-recipe-identity:focus-visible,
 .fabricate-manager .manager-component-identity:focus-visible,
@@ -1669,9 +1635,7 @@
   border-radius: 6px;
 }
 
-/* The rail's crafting-system selector card. It reads as a raised card in the rail — a flat `--fab-bg-2` surface at radius 9 — and it SELECTS: a micro-label, a real `<select>` over every system, and a back link out to the system library (issue 643). */
-
-/* NO BOX. The reference's rail is a flat run: the section label, then nav rows, with nothing drawn around the scope controls at the top (issue 1373). */
+/* The rail's crafting-system selector card: a `Well` while the rail is expanded, which owns its edge, fill and inset, and a bare box in the collapsed icon strip. It SELECTS: a micro-label, a real `<select>` over every system, and a back link out to the system library. */
 .fabricate-manager .manager-scope-card {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -1679,7 +1643,6 @@
   gap: var(--fab-space-1);
   width: 100%;
   min-width: 0;
-  padding: 0 var(--fab-space-1);
   color: inherit;
   text-align: left;
   white-space: normal;
@@ -1694,14 +1657,6 @@
   min-width: 0;
 }
 
-/* The card's own micro-label is tighter and quieter than a page kicker (issue 1373). */
-.fabricate-manager .manager-scope-card .manager-kicker {
-  margin: 0;
-  color: var(--fab-text-subtle);
-  font-size: 8px;
-  letter-spacing: 0.1em;
-}
-
 .fabricate-manager .manager-scope-collapse {
   position: relative;
   overflow: visible;
@@ -1713,7 +1668,7 @@
   font-size: 0.62rem;
 }
 
-/* The rail card's full width, which no rung declares, at the `toolbar` rung's 34px and 9px corner on the `inline` rung's fill: the toolbar's bg-1 would sink into the rail's bg-0. The system's name is set in the display face wherever it is named, including as this select's value. */
+/* The rail card's full width, which no rung declares, at the `toolbar` rung's 34px and 9px corner on the `inline` rung's fill: the toolbar's bg-1 would sink into the Well's bg-1. The system's name is set in the display face wherever it is named, including as this select's value. */
 .fabricate-manager .manager-scope-select .fabricate-select-trigger {
   width: 100%;
   min-height: 34px;
@@ -1762,7 +1717,7 @@
   background: var(--fab-surface-raised);
 }
 
-/* On the systems browser there is nowhere to return to, so the back link is faded and inert — never a live control (issue 643). */
+/* On the systems browser there is nowhere to return to, so the back link is faded and inert — never a live control. */
 .fabricate-manager .manager-scope-return.is-disabled {
   color: var(--fab-text-muted);
   background: transparent;
@@ -1880,7 +1835,7 @@
   padding-right: var(--fab-space-1);
 }
 
-/* A check modifier, and the pill family's ONE surviving facet (issues 770, 1515, 676). */
+/* A check modifier, and the pill family's one surviving facet. */
 .fabricate-pill-select .manager-availability-pill.is-modifier {
   --fab-chip-color: var(--fab-info);
 
@@ -1957,7 +1912,7 @@
 }
 
 .fabricate-manager .manager-system-name,
-/* An inspected record's NAME is set in the Studio serif — the same family the browser row's name and the rail's system card use, so an entity reads the same wherever it is named (issue 643). */
+/* An inspected record's name is set in the Studio serif — the same family the browser row's name and the rail's system card use, so an entity reads the same wherever it is named. */
 .fabricate-manager .manager-inspector-name {
   margin: 0;
   font-family: var(--fab-font-serif);
@@ -2017,7 +1972,7 @@
   max-width: 100%;
 }
 
-/* The chip's own appearance is NOT here. It lives in `Chip.svelte`'s scoped block, which is the one implementation of the manager's one chip (issue 883). */
+/* The chip's own appearance is not here. It lives in `ChipFrame.svelte`'s scoped block, the root frame of `Chip`, which is the one implementation of the manager's one chip. */
 
 .fabricate-manager .manager-chip-row {
   display: flex;
@@ -2035,29 +1990,10 @@
   min-width: 0;
 }
 
-.fabricate-manager .manager-component-drop-zone {
-  display: grid;
-  grid-template-columns: 42px minmax(0, 1fr);
-  gap: var(--fab-space-2);
-  align-items: center;
-  min-width: 0;
-  margin: var(--fab-space-3);
-  padding: var(--fab-space-3);
-  border: 1px dashed var(--fab-border-strong);
-  border-radius: 9px;
-  color: var(--fab-text);
-  background: var(--fab-success-soft);
-}
-
 .fabricate-manager .manager-essence-compact-chip {
   min-width: 34px;
   justify-content: center;
   white-space: nowrap;
-}
-
-.fabricate-manager .manager-component-drop-zone.is-drop-active {
-  border-color: var(--fab-success-border);
-  background: var(--fab-success-soft);
 }
 
 /* The list's drop face is an inset outline in the 12px gutter, so it never resizes a track. */
@@ -2065,38 +2001,6 @@
   outline: 2px dashed var(--fab-success-border);
   outline-offset: -2px;
   background: var(--fab-success-soft);
-}
-
-.fabricate-manager .manager-component-drop-zone i {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 34px;
-  height: 34px;
-  border: 1px solid var(--fab-border);
-  border-radius: 9px;
-  color: var(--fab-accent);
-  background: var(--fab-overlay-dark-16);
-}
-
-.fabricate-manager .manager-component-drop-zone span,
-.fabricate-manager .manager-component-drop-zone small {
-  display: block;
-  min-width: 0;
-  overflow-wrap: break-word;
-}
-
-.fabricate-manager .manager-component-drop-zone strong {
-  display: block;
-  font-size: 0.86rem;
-  line-height: 1.25;
-}
-
-.fabricate-manager .manager-component-drop-zone small {
-  margin-top: var(--fab-space-2xs);
-  color: var(--fab-text-muted);
-  font-size: 0.76rem;
-  line-height: 1.35;
 }
 
 .fabricate-manager .manager-vocabulary-panel {
@@ -2131,7 +2035,7 @@
   margin-left: auto;
 }
 
-/* Live add-form hint (issue 689): tone-graded feedback as the GM types. */
+/* Live add-form hint: tone-graded feedback as the GM types. */
 .fabricate-manager .manager-vocabulary-hint {
   display: flex;
   align-items: center;
@@ -2157,7 +2061,7 @@
   color: var(--fab-danger-text);
 }
 
-/* Per-category icon tile (issue 689): custom rows lead with an accent tile, the locked General row with a dashed lock tile. */
+/* Per-category icon tile: custom rows lead with an accent tile, the locked General row with a dashed lock tile. */
 .fabricate-manager .manager-vocabulary-icon {
   display: inline-flex;
   align-items: center;
@@ -2182,7 +2086,7 @@
   min-width: 0;
 }
 
-/* BOTH vocabulary icon controls — the per-row tile and the add form's field — are the same shared `IconPicker` under one trigger class, so this tile geometry is declared once rather than per site (issue 878). */
+/* Both vocabulary icon controls — the per-row tile and the add form's field — are the same shared `IconPicker` under one trigger class, so this tile geometry is declared once rather than per site. */
 .fabricate-manager .manager-vocabulary-icon-picker {
   position: relative;
   display: inline-flex;
@@ -2222,7 +2126,7 @@
   display: none;
 }
 
-/* Inline delete-confirm strip (issue 689): the destructive cascade is confirmed in place under the row (inside its card) rather than through an external dialog. */
+/* Inline delete-confirm strip: the destructive cascade is confirmed in place under the row (inside its card) rather than through an external dialog. */
 .fabricate-manager .manager-vocabulary-confirm {
   display: flex;
   align-items: center;
@@ -2275,7 +2179,7 @@
   flex: none;
 }
 
-/* The icon field is a 34px picker tile, not a text box, so it must NOT take the growing `flex` the rule above hands every `.fabricate-field` in this row — that left a dead gap between the tile and the Add button (issue 878). */
+/* The icon field is a 34px picker tile, not a text box, so it must not take the growing `flex` the rule above hands every `.fabricate-field` in this row — that left a dead gap between the tile and the Add button. */
 .fabricate-manager .manager-vocabulary-form-fields > .manager-vocabulary-icon-field {
   flex: 0 0 auto;
 }
@@ -2290,7 +2194,7 @@
   min-height: 0;
 }
 
-/* The edge, corner and fill come from the one browser-row treatment; this card carried its own 10px corner and a solid fill until then (issue 883). */
+/* The edge, corner and fill come from the one browser-row treatment; this card declares no corner or fill of its own. */
 .fabricate-manager .manager-vocabulary-card {
   min-width: 0;
   overflow: hidden;
@@ -2312,7 +2216,7 @@
   flex: 0 0 34px;
 }
 
-/* Three classes since issue 883: both are `Chip`s, and both restate the fill and foreground the primitive already sets. */
+/* Three classes: both are `Chip`s, and both restate the fill and foreground the primitive already sets. */
 .fabricate-manager .manager-chip.manager-vocabulary-chip-unused {
   background: transparent;
   color: var(--fab-text-muted);
@@ -2336,7 +2240,7 @@
   line-height: 1.25;
 }
 
-/* The reserved (General) row's explanatory sentence runs INLINE beside the name and truncates instead of stacking under it (issue 878). */
+/* The reserved (General) row's explanatory sentence runs inline beside the name and truncates instead of stacking under it. */
 .fabricate-manager .manager-vocabulary-main.is-inline {
   display: flex;
   align-items: baseline;
@@ -2352,7 +2256,7 @@
   grid-column: 1 / -1;
 }
 
-/* `.manager-essence-icon` and the two `.manager-essence-source-cell*` rules are RETIRED with the table (issue 1036): the row's tile is the shared `Medallion`, which carries the essence's own colour, and the source COLUMN is gone — a broken link is now reported by the capability pill itself (a non-`linked` source tones it, swaps its glyph for a broken link and titles it: see `essenceCapabilityPills`) plus the retained needs-attention filter, rather than by an image in a column of its own. */
+/* `.manager-essence-icon` and the two `.manager-essence-source-cell*` rules are retired with the table: the row's tile is the shared `Medallion`, which carries the essence's own colour, and the source column is gone — a broken link is now reported by the capability pill itself (a non-`linked` source tones it, swaps its glyph for a broken link and titles it: see `essenceCapabilityPills`) plus the retained needs-attention filter, rather than by an image in a column of its own. */
 
 .fabricate-manager .manager-essence-edit-main {
   gap: var(--fab-space-2);
@@ -2372,7 +2276,7 @@
   overflow: auto;
 }
 
-/* The icon column WIDENED from 156px to 176px (issue 1036, maintainer round 2). */
+/* The icon column is 176px wide. */
 .fabricate-manager .manager-essence-edit-grid {
   display: grid;
   grid-template-columns: 124px minmax(0, 1fr);
@@ -2389,7 +2293,7 @@
   line-height: 1.2;
 }
 
-/* ONE ROW under the tile, not a stack (issue 1036 fidelity pass). The prototype's icon control is a tile plus a single `Change` affordance; this shipped as a grid of two FULL-WIDTH controls — a picker trigger that reads as a bare dropdown, and a second full-width `Clear icon` button under it — which is three stacked elements where the design composes one. */
+/* One row under the tile, not a stack. The prototype's icon control is a tile plus a single `Change` affordance, not two full-width controls under it. */
 .fabricate-manager .manager-essence-icon-actions {
   display: flex;
   flex-wrap: wrap;
@@ -2420,7 +2324,7 @@
   overflow-wrap: break-word;
 }
 
-/* TWO tracks, not three (issue 1036, maintainer round 2). The third reserved a 34px cell for an inline clear button, and the ONE surface that rendered one — the editor's On-craft tab — now renders the Tool Studio's `ItemDropZone` card instead, whose grouped actions are the primitive's own. */
+/* Two tracks, not three: the editor's On-craft tab renders the Tool Studio's `ItemDropZone` card, whose grouped actions are the primitive's own, so no cell is reserved for an inline clear button. */
 .fabricate-manager .manager-essence-source-summary {
   display: grid;
   grid-template-columns: 54px minmax(0, 1fr);
@@ -2440,8 +2344,6 @@
   min-width: 0;
   margin-top: var(--fab-space-3);
 }
-
-/* The two `.fabricate-button` child rules that used to sit here are RETIRED (issue 1036, maintainer round 2). */
 
 .fabricate-manager .manager-essence-source-thumb {
   display: inline-grid;
@@ -2474,13 +2376,13 @@
   min-width: 0;
 }
 
-/* === THE ICON AND SOURCE PICKERS' OWN ROOTS (issue 1470) === `fabricate-icon-picker` / `fabricate-icon-picker-popover` and `fabricate-source-picker` / `fabricate-source-picker-popover` are NAMESPACE roots written by `components/IconPicker.svelte` and `components/EssenceSourceSelector.svelte` themselves — one on the element the component owns, one on the panel it portals out of it. */
+/* === The icon and source pickers' own roots === `fabricate-icon-picker` / `fabricate-icon-picker-popover` and `fabricate-source-picker` / `fabricate-source-picker-popover` are namespace roots written by `components/IconPicker.svelte` and `components/EssenceSourceSelector.svelte` themselves — one on the element the component owns, one on the panel it portals out of it. */
 .fabricate-icon-picker.essence-icon-picker,
 .fabricate-source-picker.essence-source-selector {
   min-width: 0;
 }
 
-/* THE TRIGGER SIDE ONLY, since issue 1503. The two OPTION-ROW members left this list when the pickers began rendering their panels through `SearchablePopover`: the row is the primitive's element now and carries `.manager-travel-option` beside the caller's class, so the shared row rule ties this one at (0,2,0) and wins on source order — which would have stripped every icon and source row of its box. */
+/* The trigger side only. The two option-row members are not in this list because the pickers render their panels through `SearchablePopover`: the row is the primitive's element now and carries `.manager-travel-option` beside the caller's class, so the shared row rule ties this one at (0,2,0) and wins on source order — which would have stripped every icon and source row of its box. */
 .fabricate-icon-picker .essence-icon-picker-trigger,
 .fabricate-source-picker .essence-source-trigger,
 .fabricate-source-picker .essence-source-clear {
@@ -2504,6 +2406,17 @@
   padding: var(--fab-space-1) var(--fab-space-2);
 }
 
+/* `iconOnly`: the glyph's tile alone, a square sized to it rather than to `target`, with no caption and no caret, which is what every in-app icon-only picker shares, whatever size and width its own rule gives it. `:where()` keeps these at the trigger rules' own weight, so they outrank them on order alone and yield to an in-app caller's own icon-only rule. */
+.fabricate-icon-picker .essence-icon-picker-trigger:where(.icon-only) {
+  grid-template-columns: var(--fab-icon-picker-chip);
+  width: auto;
+  padding: var(--fab-space-1);
+}
+
+.fabricate-icon-picker .essence-icon-picker-trigger:where(.icon-only) .essence-icon-picker-trigger-caret {
+  display: none;
+}
+
 .fabricate-icon-picker .essence-icon-picker-trigger-label {
   min-width: 0;
   overflow: hidden;
@@ -2521,6 +2434,11 @@
   border-radius: 7px;
   color: var(--fab-accent);
   background: var(--fab-overlay-dark-16);
+}
+
+/* A published `tint` recolours the trigger's glyph alone, in the `--fab-tag-*` colour it names. */
+.fabricate-icon-picker .essence-icon-picker-preview.is-tinted {
+  color: var(--fab-icon-picker-tint, var(--fab-accent));
 }
 
 .fabricate-source-picker .essence-source-selector-shell {
@@ -2607,7 +2525,7 @@
   background: var(--fab-success-soft);
 }
 
-/* === WHAT THE PANEL KEEPS, ONCE THE SHARED PICKER DRAWS IT (issue 1503) === Both pickers render through `components/SearchablePopover.svelte`, so the panel, the search row, the list and every option row are the PRIMITIVE's elements and the two rules TIE at (0,2,0) — at which point the shared rule, thousands of lines further down this file, wins on source order. */
+/* === What the panel keeps, once the shared picker draws it === Both pickers render through `components/SearchablePopover.svelte`, so the panel, the search row, the list and every option row are the primitive's elements and the two rules tie at (0,2,0) — at which point the shared rule, thousands of lines further down this file, wins on source order. */
 
 /* THE ROW PITCH. The shared list is a 2px-gapped flex column; these rows carry a 28px chip and a 34px image tile respectively and need the 6px the pitch was designed at. */
 .fabricate-icon-picker-popover.essence-icon-picker-popover .essence-icon-picker-options,
@@ -2637,7 +2555,7 @@
   margin-bottom: var(--fab-space-2);
 }
 
-/* THE ROW'S PREVIEW CHIP, RE-TOKENED FOR ITS NEW GROUND (issue 1503). */
+/* The row's preview chip, re-tokened for its new ground. */
 .fabricate-icon-picker-popover.essence-icon-picker-popover .essence-icon-picker-preview {
   background: var(--fab-surface-soft);
 }
@@ -2674,7 +2592,7 @@
   white-space: nowrap;
 }
 
-/* THE POINTER, then THE CURRENT VALUE, at (0,4,0) so they out-rank the retained row box above and the shared row's own `:hover` (issue 1503); the value is written later, so a hovered value keeps its face. */
+/* The pointer, then the current value, at (0,4,0) so they out-rank the retained row box above and the shared row's own `:hover`; the value is written later, so a hovered value keeps its face. */
 .fabricate-icon-picker-popover.essence-icon-picker-popover .essence-icon-picker-option:hover,
 .fabricate-source-picker-popover.essence-source-picker-popover
   .essence-source-picker-option:hover {
@@ -2797,11 +2715,12 @@
   padding: var(--fab-space-3);
 }
 
-/* The two-column editor routes. `component-edit` joined this list in issue 676: decision 4 deleted its right-rail inspectors, but the column they occupied was never released, so the editor rendered against a ~300px dead strip (issue 1096). */
+/* The two-column editor routes. `component-edit` is in this list: it has no right-rail inspectors, so the column they would occupy is released rather than rendering a ~300px dead strip. */
 
-/* The three Rules & Resources routes join this list in issue 1311. `world-currency` belonged here and always did: its aside has been suppressed in the root since issue 1278, but the column was never released, so the page has been rendering against the ~300px dead strip the comment above warns about — the Checks regression, arriving from the other direction a second time. */
+/* The three Rules & Resources routes are in this list. `world-currency` is too: its aside is suppressed in the root, so its column is released rather than leaving the ~300px dead strip the comment above warns about. */
 .fabricate-manager[data-manager-view="environment-edit"] .manager-body,
 .fabricate-manager[data-manager-view^="checks"] .manager-body,
+.fabricate-manager[data-manager-view^="iterative"] .manager-body,
 .fabricate-manager[data-manager-view="component-edit"] .manager-body,
 .fabricate-manager[data-manager-view="recipe-edit"] .manager-body,
 .fabricate-manager[data-manager-view="crafting-settings"] .manager-body,
@@ -2824,6 +2743,7 @@
 
 .fabricate-manager[data-manager-view="environment-edit"] .manager-body.is-rail-collapsed,
 .fabricate-manager[data-manager-view^="checks"] .manager-body.is-rail-collapsed,
+.fabricate-manager[data-manager-view^="iterative"] .manager-body.is-rail-collapsed,
 .fabricate-manager[data-manager-view="component-edit"] .manager-body.is-rail-collapsed,
 .fabricate-manager[data-manager-view="recipe-edit"] .manager-body.is-rail-collapsed,
 .fabricate-manager[data-manager-view="crafting-settings"] .manager-body.is-rail-collapsed,
@@ -2844,7 +2764,7 @@
   grid-template-columns: 56px minmax(0, 1fr);
 }
 
-/* The system vocabulary route releases the third column in issue 1915, the other half of its `FULL_WIDTH_VIEWS` entry. It is its own pair rather than a member of either list above: the seven world-route lists stay byte-identical, and the pair is kept adjacent so the collapsed sibling cannot be separated from the rule it has to out-specify. */
+/* The system vocabulary route releases the third column, the other half of its `FULL_WIDTH_VIEWS` entry. It is its own pair rather than a member of either list above: the seven world-route lists stay byte-identical, and the pair is kept adjacent so the collapsed sibling cannot be separated from the rule it has to out-specify. */
 .fabricate-manager[data-manager-view="tags"] .manager-body {
   grid-template-columns: 220px minmax(0, 1fr);
 }
@@ -2853,7 +2773,7 @@
   grid-template-columns: 56px minmax(0, 1fr);
 }
 
-/* The seven world scoped-entity routes (issue 1362, epic 1357) release the third column (issues 1096, 1311). */
+/* The seven world scoped-entity routes release the third column. */
 .fabricate-manager[data-manager-view="world-components"] .manager-body,
 .fabricate-manager[data-manager-view="world-component-entry"] .manager-body,
 .fabricate-manager[data-manager-view="world-essences"] .manager-body,
@@ -2891,7 +2811,7 @@
   padding: var(--fab-space-4);
 }
 
-/* THE PANE OWNS NO INSET WHERE THE PAGE DRAWS ITS OWN SIDEBAR (issue 1373, maintainer round 4). */
+/* The pane owns no inset where the page draws its own sidebar. */
 .fabricate-manager[data-manager-view="world-components"] .manager-main,
 .fabricate-manager[data-manager-view="world-essences"] .manager-main,
 .fabricate-manager[data-manager-view="world-tools"] .manager-main,
@@ -2899,7 +2819,7 @@
   padding: 0;
 }
 
-/* The scoped-entity preview shell's DEFAULT class stem (issue 1362). */
+/* The scoped-entity preview shell's default class stem. */
 .fabricate-manager .manager-scoped-preview {
   display: flex;
   flex-direction: column;
@@ -2975,7 +2895,7 @@
   min-width: 0;
 }
 
-/* The inherit row set. NO GROUP CHROME — no header, no divider, no empty state — because a one-section entity draws exactly one row, and chrome around a single control costs more vertical space than the control it frames (issue 1362). */
+/* The inherit row set. No group chrome — no header, no divider, no empty state — because a one-section entity draws exactly one row, and chrome around a single control costs more vertical space than the control it frames. */
 .fabricate-manager .manager-scoped-inherit-row {
   display: flex;
   flex-direction: column;
@@ -3015,7 +2935,7 @@
   min-width: 0;
 }
 
-/* ── THE SCOPED-ENTITY LIST SHELLS' HOST-SHEET STEM ── A REQUIREMENT-7 CORRECTION, NOT A REOPENING (issues 1380, 1504). */
+/* ── The scoped-entity list shells' host-sheet stem ── */
 
 /* The filter row, and the selection row that joins it. Same metrics as the three studio filter rows, restated rather than joined onto them for the reason the `.is-selection` note gives: those selectors are pinned by exact string in `tests/components/manager-layout.test.js`. */
 .fabricate-manager .manager-scoped-list-filter-row {
@@ -3027,7 +2947,7 @@
   min-width: 0;
 }
 
-/* ── THE SELECTION BAND (issue 1373, maintainer feedback round 4) ── `proto:592`: a TINTED, ENCLOSED band standing under the filter row while a selection is active — `background: var(--accent-soft)`, `border: 1px solid var(--accent-border)`, `border-radius: 9px`, `padding: 8px 11px`, `gap: 9px` — rather than the hairline-topped continuation of the filter row that shipped here. */
+/* ── The selection band ── Prototype: a tinted, enclosed band standing under the filter row while a selection is active — `background: var(--accent-soft)`, `border: 1px solid var(--accent-border)`, `border-radius: 9px`, `padding: 8px 11px`, `gap: 9px`. */
 .fabricate-manager .manager-scoped-list-filter-row.is-selection {
   gap: var(--fab-space-2);
   padding: var(--fab-space-2) var(--fab-space-3);
@@ -3073,7 +2993,7 @@
   background: var(--fab-surface-raised);
 }
 
-/* TWO INDEPENDENT STATES, AND A ROW CARRIES BOTH. `.is-selected` is "you are here" — an identity cue, so it reads in the accent family rather than in success or amber; `.is-bulk-selected` is "this row is in the set the next Apply writes to". Both take the one selected face, the active surface; the full accent edge and the row's checkbox tell them apart (issue 1373). */
+/* Two independent states, and a row carries both. `.is-selected` is "you are here" — an identity cue, so it reads in the accent family rather than in success or amber; `.is-bulk-selected` is "this row is in the set the next Apply writes to". Both take the one selected face, the active surface; the full accent edge and the row's checkbox tell them apart. */
 .fabricate-manager .manager-scoped-list-row.is-selected {
   border-color: var(--fab-accent);
   background: var(--fab-surface-active);
@@ -3253,7 +3173,7 @@
   grid-column: 1 / -1;
 }
 
-/* The caption is the kicker, at (0,1,1) so a caller's caption class at (0,2,0) keeps what it declares (issue 2532). */
+/* The caption is the kicker, at (0,1,1) so a caller's caption class at (0,2,0) keeps what it declares. */
 .fabricate-field > span:where(:first-child) {
   color: var(--fab-text-muted);
   font-size: 8.5px;
@@ -3282,7 +3202,7 @@
   gap: var(--fab-space-3);
 }
 
-/* The custom-macro drop zones (canAfford / increment / decrement / balance) sit side-by-side in a single responsive row, collapsing to fewer columns on narrow widths (issue 1342). */
+/* The custom-macro drop zones (canAfford / increment / decrement / balance) sit side-by-side in a single responsive row, collapsing to fewer columns on narrow widths. */
 .fabricate-manager .manager-currency-macro-row {
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
   align-items: start;
@@ -3307,7 +3227,7 @@
   font-size: 0.82rem;
 }
 
-/* The option cards, the library's `<OptionCards>` (issues 1509, 2467): the fieldset is a bare column and each option is its own card. */
+/* The option cards, the library's `<OptionCards>`: the fieldset is a bare column and each option is its own card. */
 .fabricate-option-cards.manager-resolution-mode-card {
   display: flex;
   flex-direction: column;
@@ -3328,7 +3248,7 @@
   text-transform: uppercase;
 }
 
-/* visually-hidden: pinned, and its un-hider's specificity contract is load-bearing (issue 1523). */
+/* visually-hidden: pinned, and its un-hider's specificity contract is load-bearing. */
 .fabricate-option-cards.manager-resolution-mode-card .manager-resolution-mode-legend {
   position: absolute;
   width: 1px;
@@ -3341,7 +3261,7 @@
   border: 0;
 }
 
-/* `legendVisible` puts the group's own name back on screen (issue 1373), a chip gap above its cards as the Checks Studio prototype draws it. */
+/* `legendVisible` puts the group's own name back on screen, a chip gap above its cards as the Checks Studio prototype draws it. */
 .fabricate-option-cards.manager-resolution-mode-card.is-legend-visible .manager-resolution-mode-legend {
   position: static;
   width: auto;
@@ -3455,7 +3375,17 @@
   color: var(--fab-text);
 }
 
+/* The title and its badge share a wrapping line, so a long badge drops beneath the title rather than past the card. */
+.fabricate-option-cards .manager-resolution-option-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--fab-space-chip) var(--fab-space-2);
+  min-width: 0;
+}
+
 .fabricate-option-cards .manager-resolution-option-desc,
+.fabricate-option-cards .manager-resolution-option-example,
 .fabricate-option-cards .manager-resolution-option-reason {
   color: var(--fab-text-muted);
   font-size: 10.5px;
@@ -3499,12 +3429,14 @@
 
 .fabricate-option-cards .manager-resolution-option.is-disabled .manager-resolution-option-icon,
 .fabricate-option-cards .manager-resolution-option.is-disabled .manager-resolution-option-name,
+.fabricate-option-cards .manager-resolution-option.is-disabled .manager-resolution-option-badge,
 .fabricate-option-cards .manager-resolution-option.is-disabled .manager-resolution-option-desc,
+.fabricate-option-cards .manager-resolution-option.is-disabled .manager-resolution-option-example,
 .fabricate-option-cards .manager-resolution-option.is-disabled input[type='radio'] {
   opacity: 0.45;
 }
 
-/* The radio: a 16px ring on bg-1, 1px at rest and 4px of accent when chosen, drawn over Foundry's native control (issues 1509, 1373). */
+/* The radio: a 16px ring on bg-1, 1px at rest and 4px of accent when chosen, drawn over Foundry's native control. */
 .fabricate-option-cards .manager-resolution-option input[type='radio'] {
   flex: none;
   box-sizing: border-box;
@@ -3522,7 +3454,7 @@
   cursor: inherit;
 }
 
-/* The bonus row's own radios: the caller's leg of the split above (issue 1509). */
+/* The bonus row's own radios: the caller's leg of the split above. */
 .fabricate-manager .manager-tool-bonus-row input[type='radio'] {
   flex: 0 0 auto;
   width: 16px;
@@ -3545,7 +3477,7 @@
   display: none;
 }
 
-/* The bonus row's own radios, same reason, split leg (issue 1509). */
+/* The bonus row's own radios, same reason, split leg. */
 .fabricate-manager .manager-tool-bonus-row input[type='radio']::before,
 .fabricate-manager .manager-tool-bonus-row input[type='radio']::after {
   display: none;
@@ -3556,7 +3488,7 @@
   box-shadow: none;
 }
 
-/* The bonus row's own radios: the caller's leg of the split above (issue 1509). */
+/* The bonus row's own radios: the caller's leg of the split above. */
 .fabricate-manager .manager-tool-bonus-row input[type='radio']:checked {
   border-color: var(--fab-accent);
   box-shadow: inset 0 0 0 3px var(--fab-bg-1), inset 0 0 0 16px var(--fab-accent);
@@ -3567,13 +3499,13 @@
   box-shadow: none;
 }
 
-/* The bonus row's own radios: the caller's leg of the split above (issue 1509). */
+/* The bonus row's own radios: the caller's leg of the split above. */
 .fabricate-manager .manager-tool-bonus-row input[type='radio']:focus {
   outline: none;
   box-shadow: none;
 }
 
-/* The bonus row's own radios keep their checked dot while focused (issue 1509). */
+/* The bonus row's own radios keep their checked dot while focused. */
 .fabricate-manager .manager-tool-bonus-row input[type='radio']:checked:focus {
   box-shadow: inset 0 0 0 3px var(--fab-bg-1), inset 0 0 0 16px var(--fab-accent);
 }
@@ -3583,7 +3515,7 @@
   outline-offset: 2px;
 }
 
-/* The bonus row's own radios: the caller's leg of the split above (issue 1509). */
+/* The bonus row's own radios: the caller's leg of the split above. */
 .fabricate-manager .manager-tool-bonus-row input[type='radio']:focus-visible {
   outline: 2px solid var(--fab-accent);
   outline-offset: 2px;
@@ -3599,7 +3531,7 @@
   background: none;
 }
 
-/* ── THE TWO PICK ROWS ON THE REQUIREMENTS TAB, AS ONE FACE (issue 1373, round 5) ── `proto:4741` and `proto:4752` are the same string, so the reference's prerequisite row and its bonus row are one row with one resting state and one selected state. */
+/* ── The two pick rows on the requirements tab, as one face ── The prototype draws the same string for both, so the reference's prerequisite row and its bonus row are one row with one resting state and one selected state. */
 .fabricate-manager .manager-tool-prerequisite-row,
 .fabricate-manager .manager-tool-bonus-row {
   /* The prerequisite row's real `<input>` is `SelectionCheckbox`'s, which is `position: absolute` at 1px and transparent. */
@@ -3624,15 +3556,15 @@
   outline-offset: 2px;
 }
 
-/* THE SECOND RULE ON THIS SELECTOR, AND THE PAIR IS UNCHANGED BY ISSUE 1509 (see below) (issue 1507). */
+/* The second rule on this selector. */
 /* stylelint-disable-next-line no-duplicate-selectors */
 .fabricate-manager .manager-tool-bonus-row input[type='radio'] {
   margin-top: 0;
 }
 
-/* The manager's control treatment. NOTE the vehicle: it is the `.fabricate-field` WRAPPER that styles the control, not the `.manager-input` class the markup puts on the control itself — `.manager-input` has no rule anywhere in this file and never has (issue 1371). */
+/* The manager's control treatment. Note the vehicle: it is the `.fabricate-field` wrapper that styles the control, not the `.manager-input` class the markup puts on the control itself — `.manager-input` has no rule anywhere in this file and never has. */
 
-/* FIELD'S OWN ELEMENT-TYPED CHROME, and it is a SECOND rule rather than a widened floor (issues 1508, 1510). */
+/* Field's own element-typed chrome, and it is a second rule rather than a widened floor. */
 .fabricate-field input[type="text"],
 .fabricate-field input[type="url"],
 .fabricate-field input[type="email"],
@@ -3645,7 +3577,7 @@
   min-height: 34px;
 }
 
-/* `:not(.fab-stepper-input)` — the shared `Stepper` supplies its OWN borderless chrome (48px wide, 22px tall, transparent) from its component-scoped \3c style> (issue 883), and the requirement row's rolled amount is sized to that stepper by its own rule (issue 1516). `[type='search']` — a labelled `SearchField`'s shell draws the box and its input is borderless (issue 1782). */
+/* `:not(.fab-stepper-input)` — the shared `Stepper` supplies its own borderless chrome (48px wide, 22px tall, transparent) from its component-scoped \3c style>, and the requirement row's rolled amount is sized to that stepper by its own rule. `[type='search']` — a labelled `SearchField`'s shell draws the box and its input is borderless. */
 .fabricate-field.fabricate-field input:not(.fab-stepper-input, [data-recipe-option-formula]):not([type='radio'], [type='checkbox'], [type='search']):not([type='range']),
 .fabricate-field.fabricate-field textarea {
   width: 100%;
@@ -3662,13 +3594,21 @@
   border-radius: 9px;
 }
 
-/* THE FIELD FAMILY'S STRIP HALF, for the reason spelled out on `.fabricate-button:focus`: core paints every focused control with an orange outline and a 4px glow, the module reset removes it inside every Fabricate window, and a family rooted at the class it emits also renders in hosts that carry no Fabricate root at all (issue 1508). */
+/* A disabled control draws the manager baseline's disabled face (`fabricate-manager-shell.css`, `:disabled`), which the two box rules above would otherwise outrank at (0,5,1) and (0,2,1) against its (0,3,1) and (0,2,1), leaving a disabled input drawn as an enabled one. Same exclusion as the rest face, so the stepper, the range, the search and the check controls keep their own. */
+.fabricate-field.fabricate-field input:not(.fab-stepper-input, [data-recipe-option-formula]):not([type='radio'], [type='checkbox'], [type='search']):not([type='range']):disabled,
+.fabricate-field.fabricate-field textarea:disabled {
+  color: var(--fab-text-muted);
+  background: var(--fab-overlay-light-04);
+  cursor: default;
+}
+
+/* The field family's strip half, for the reason spelled out on `.fabricate-button:focus`: core paints every focused control with an orange outline and a 4px glow, the module reset removes it inside every Fabricate window, and a family rooted at the class it emits also renders in hosts that carry no Fabricate root at all. */
 .fabricate-field :is(input, textarea):focus {
   outline: none;
   box-shadow: none;
 }
 
-/* THE FIELD FAMILY'S OWN KEYBOARD RING. Both blocks are copied verbatim from the module's pair — the element ring, then its text-field variant with the same exclusion — which is (0,2,1) too and sits earlier, so nothing moves where that ring already reaches; what this is FOR is the bare host (issues 1508, 1511, 1510, 1357). */
+/* The field family's own keyboard ring. Both blocks are copied verbatim from the module's pair — the element ring, then its text-field variant with the same exclusion — which is (0,2,1) too and sits earlier, so nothing moves where that ring already reaches; what this is for is the bare host. */
 .fabricate-field input:focus-visible,
 .fabricate-field textarea:focus-visible {
   outline: 2px solid var(--fab-accent);
@@ -3678,5 +3618,76 @@
 .fabricate-field :is(input, textarea):where(:not([type='checkbox'], [type='radio'], [type='range'], [type='color'], [type='file'], [type='button'], [type='submit'], [type='reset'], [type='image'])):focus-visible {
   outline: 1px solid var(--fab-accent);
   outline-offset: -1px;
+}
+
+/* Field's published rungs: the control-height ladder below the 38 default, each at its radius band; `min-height: 0` lifts the element-typed chrome's 34px floor. */
+.fabricate-field.fabricate-field.is-size-26 input:not(.fab-stepper-input, [data-recipe-option-formula]):not([type='radio'], [type='checkbox'], [type='search']):not([type='range']) {
+  height: 26px;
+  min-height: 0;
+  border-radius: 7px;
+}
+
+.fabricate-field.fabricate-field.is-size-28 input:not(.fab-stepper-input, [data-recipe-option-formula]):not([type='radio'], [type='checkbox'], [type='search']):not([type='range']) {
+  height: 28px;
+  min-height: 0;
+  border-radius: 7px;
+}
+
+.fabricate-field.fabricate-field.is-size-30 input:not(.fab-stepper-input, [data-recipe-option-formula]):not([type='radio'], [type='checkbox'], [type='search']):not([type='range']) {
+  height: 30px;
+  min-height: 0;
+  border-radius: 7px;
+}
+
+.fabricate-field.fabricate-field.is-size-34 input:not(.fab-stepper-input, [data-recipe-option-formula]):not([type='radio'], [type='checkbox'], [type='search']):not([type='range']) {
+  height: 34px;
+  min-height: 0;
+}
+
+.fabricate-field.fabricate-field.is-face-serif input:not(.fab-stepper-input, [data-recipe-option-formula]):not([type='radio'], [type='checkbox'], [type='search']):not([type='range']),
+.fabricate-field.fabricate-field.is-face-serif textarea {
+  font-family: var(--fab-font-serif);
+}
+
+.fabricate-field.fabricate-field.is-face-mono input:not(.fab-stepper-input, [data-recipe-option-formula]):not([type='radio'], [type='checkbox'], [type='search']):not([type='range']),
+.fabricate-field.fabricate-field.is-face-mono textarea {
+  font-family: var(--fab-font-mono);
+}
+
+/* Field's published alignment, on the controls `face` reaches; `end` is logical, so it is the left edge right to left, and the placeholder follows the control. */
+.fabricate-field.fabricate-field.is-align-center input:not(.fab-stepper-input, [data-recipe-option-formula]):not([type='radio'], [type='checkbox'], [type='search']):not([type='range']),
+.fabricate-field.fabricate-field.is-align-center textarea {
+  text-align: center;
+}
+
+.fabricate-field.fabricate-field.is-align-end input:not(.fab-stepper-input, [data-recipe-option-formula]):not([type='radio'], [type='checkbox'], [type='search']):not([type='range']),
+.fabricate-field.fabricate-field.is-align-end textarea {
+  text-align: end;
+}
+
+/* The button-less numeric form: the native step buttons are hidden, and the arrow keys still step. */
+.fabricate-field.fabricate-field.is-type-number input[type='number'] {
+  appearance: textfield;
+}
+
+.fabricate-field.fabricate-field.is-type-number input[type='number']::-webkit-outer-spin-button,
+.fabricate-field.fabricate-field.is-type-number input[type='number']::-webkit-inner-spin-button {
+  appearance: none;
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+/* Field's published read-only face: the editable chrome's edge drawn dashed on no fill, on a control that also says `readonly`; ink, ring, box and edge colour stay the chrome's, and the error state below keeps its colours over the dash. */
+.fabricate-field.fabricate-field.is-readonly input:not(.fab-stepper-input, [data-recipe-option-formula]):not([type='radio'], [type='checkbox'], [type='search']):not([type='range'])[readonly],
+.fabricate-field.fabricate-field.is-readonly textarea[readonly] {
+  border-style: dashed;
+  background: transparent;
+}
+
+/* The error state, the select trigger's danger edge and fill, on a control that also says so; the keyboard ring is drawn over the edge. */
+.fabricate-field.fabricate-field.is-invalid input:not(.fab-stepper-input, [data-recipe-option-formula]):not([type='radio'], [type='checkbox'], [type='search']):not([type='range'])[aria-invalid='true'],
+.fabricate-field.fabricate-field.is-invalid textarea[aria-invalid='true'] {
+  border-color: var(--fab-danger-border);
+  background: var(--fab-danger-soft);
 }
 

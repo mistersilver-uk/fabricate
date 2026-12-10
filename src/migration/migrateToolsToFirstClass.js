@@ -1,6 +1,6 @@
 /**
  * `1.15.0` — convert legacy componentId-referencing library Tools into first-class tools carrying
- * their OWN source references and display snapshot (issue 561; spec § Tools First-Class Migration).
+ * their own source references and display snapshot (spec § Tools First-Class Migration).
  * The runner has no Item handle, so `roles[systemId].toolId` is the separate `ready`-body
  * `autoStampToolSources` one-shot instead.
  */
@@ -25,9 +25,10 @@ export function migrateToolsToFirstClass(systems) {
  */
 export function deriveToolSourceFromComponents(tool, components) {
   if (!tool || typeof tool !== 'object') return false;
-  // Already first-class. The guard MUST recognise the renamed spellings as well as the pre-#560
-  // ones, or a NEW-named tool round-tripping through `migrateExportPayload` would re-derive from its
-  // linked component and OVERWRITE its authored refs, silently (issue 560).
+  // Already first-class. The guard must recognise the renamed spellings as well as the legacy
+  // `sourceUuid`/`sourceItemUuid` ones, or a new-named tool round-tripping through
+  // `migrateExportPayload` would re-derive from its linked component and silently overwrite its
+  // authored refs.
   if (tool.registeredItemUuid || tool.originItemUuid || tool.sourceUuid || tool.sourceItemUuid)
     return false;
   const componentId = typeof tool.componentId === 'string' ? tool.componentId.trim() : '';

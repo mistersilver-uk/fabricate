@@ -1,7 +1,7 @@
 /**
- * Issue 2008 — additional dice on the GM-evaluated paths: the prepare-time snapshot and offer, the
+ * Additional dice on the GM-evaluated paths: the prepare-time snapshot and offer, the
  * decision allowlists, the sender's right to spend, the refusal and spent-dice replies, and the
- * spend's place inside the authority's request deduplication (AD25–AD32, AD69). The Journal
+ * spend's place inside the authority's request deduplication. The Journal
  * command service runs over the real authority and an in-memory ledger; dice come from the
  * core-faithful double and the resource is a stored path whose `update` writes what it reads.
  */
@@ -18,6 +18,7 @@ import { evaluatePreparedRunCheck, runFormulaPassFail } from '../src/systems/che
 import { countDecisionPolicy, preparedCountEvaluation } from '../src/systems/countCheck.js';
 import { CountRollRefusal } from '../src/systems/countRoll.js';
 import { GatheringEngine } from '../src/systems/GatheringEngine.js';
+import { setJournalWriteProgressSink } from '../src/systems/journalEffectSequence.js';
 import {
   safeRollDecision,
   withPreparedAdditionalDiceOffer,
@@ -297,8 +298,7 @@ describe('the prepared snapshot and the decision allowlists', () => {
     assert.equal(JSON.stringify(policy).includes(PATH), false, 'no path is ever bound');
     assert.equal('additionalDiceOffer' in preparedDecisionPolicy({}), false);
   });
-
-  // AD25, AD26, AD32 (previews never cross).
+  // Previews never cross.
   test('both decision allowlists carry the bought dice as sent and never a preview count', () => {
     const forged = { additionalDice: 2, simulatedAdditionalDice: 5 };
     assert.deepEqual(safeRollDecision(forged), {
@@ -359,7 +359,6 @@ describe('the prepared snapshot and the decision allowlists', () => {
 // ── the prepared evaluator ──────────────────────────────────────────────────
 
 describe('the prepared evaluator spends for the sender, from the snapshot', () => {
-  // AD31.
   test('a forged count above the snapshot max refuses and is never clamped', async () => {
     const { actor, writes } = heroWith(20);
     await withDice([9, 3], async (dice) => {
@@ -376,7 +375,7 @@ describe('the prepared evaluator spends for the sender, from the snapshot', () =
     });
   });
 
-  // AD31: the bound offer's limit is not trusted alone.
+  // the bound offer's limit is not trusted alone.
   test('a choice inside the bound offer still refuses when a fresh read affords less', async () => {
     const { actor, writes } = heroWith(1);
     const offer = {
@@ -398,8 +397,6 @@ describe('the prepared evaluator spends for the sender, from the snapshot', () =
       assert.deepEqual(writes, []);
     });
   });
-
-  // AD28 at the evaluator.
   test("writability is the sender's, never the executing GM's", async () => {
     const { actor, writes } = heroWith(3, { writers: ['gm'] });
     await withDice([9, 3, 8], async () => {
@@ -411,7 +408,7 @@ describe('the prepared evaluator spends for the sender, from the snapshot', () =
     });
   });
 
-  // AD32: `checkRoll.js:525` keeps the refusal and the notice facts.
+  // The check roll keeps the refusal and the notice facts.
   test('a refused spend leaves the evaluator cancelled with its reason and notice facts', async () => {
     const { actor, writes, focus } = heroWith(3, { veto: true });
     await withDice([9, 3, 8], async (dice) => {
@@ -426,8 +423,6 @@ describe('the prepared evaluator spends for the sender, from the snapshot', () =
       assert.deepEqual(dice.constructed, [], 'so no main Roll');
     });
   });
-
-  // AD30.
   test('execute replays the snapshot, not the authored record it was taken from', async () => {
     const { actor, writes } = heroWith(5);
     const preparation = paidPreparation();
@@ -495,7 +490,7 @@ describe('the Journal command offers, validates and spends on the claim holder',
     assert.equal(JSON.stringify(described).includes(PATH), false, 'no path reaches the player');
   });
 
-  // AD28 at the describe: the GM could write, the sender cannot.
+  // the GM could write, the sender cannot.
   test('the offer is read for the sender, so a resource only the GM may change is unavailable', async () => {
     const { actor } = heroWith(2, { writers: ['gm'] });
     const { service } = gmService({ actor, describe: () => paidDescriptor(), stage: completed });
@@ -504,7 +499,7 @@ describe('the Journal command offers, validates and spends on the claim holder',
     assert.equal(offer.limit, 0);
   });
 
-  // AD32: reach is the one R3 switch, and prepared routed or progressive checks state no count.
+  // reach is the one switch, and prepared routed or progressive checks state no count.
   for (const [name, descriptor, expected] of [
     [
       'an unentitled (redacted) prompt',
@@ -537,7 +532,7 @@ describe('the Journal command offers, validates and spends on the claim holder',
     });
   }
 
-  // AD26, AD27: the player's count survives the client allowlist and the token-policy merge.
+  // the player's count survives the client allowlist and the token-policy merge.
   test("the prompt's count reaches the evaluator beside the bound policy, and is spent", async () => {
     const { actor, writes, focus } = heroWith(3);
     const active = { gm: GM };
@@ -594,7 +589,7 @@ describe('the Journal command offers, validates and spends on the claim holder',
     assert.equal(focus(), 1);
   });
 
-  // AD32: a refusal is its own reply, never a dismissal or a roll that could not happen.
+  // a refusal is its own reply, never a dismissal or a roll that could not happen.
   test('a refused spend answers additional-dice-refused with its reason and notice facts', async () => {
     const { actor } = heroWith(3, { veto: true });
     const { service, stages } = gmService({
@@ -621,7 +616,7 @@ describe('the Journal command offers, validates and spends on the claim holder',
     assert.equal(stages.length, 0, 'the stage never runs');
   });
 
-  // AD32: the active-GM check runs before the evaluation, never after the spend.
+  // the active-GM check runs before the evaluation, never after the spend.
   test('an authority that lost the election spends nothing', async () => {
     const { actor, writes } = heroWith(3);
     let lookups = 0;
@@ -642,7 +637,7 @@ describe('the Journal command offers, validates and spends on the claim holder',
     assert.deepEqual(writes, []);
   });
 
-  // AD32: releasing the check spends nothing.
+  // releasing the check spends nothing.
   test('a dismissed prompt releases the check and spends nothing', async () => {
     const { actor, writes } = heroWith(3);
     const active = { gm: GM };
@@ -678,8 +673,6 @@ describe('the Journal command offers, validates and spends on the claim holder',
     assert.equal(evaluated.length, 0);
     assert.deepEqual(writes, []);
   });
-
-  // AD29.
   test('a replayed settled request answers its stored reply and never spends again', async () => {
     const { actor, writes } = heroWith(3);
     const { service, evaluated } = gmService({
@@ -698,8 +691,6 @@ describe('the Journal command offers, validates and spends on the claim holder',
     assert.equal(evaluated.length, 1);
     assert.deepEqual(writes, [2], 'one spend');
   });
-
-  // AD69.
   for (const [name, stage, reason] of [
     ['refuses', () => ({ success: false, message: 'The crafting stage inputs are stale' }), null],
     [
@@ -854,8 +845,9 @@ describe('the Journal command offers, validates and spends on the claim holder',
 
 // ── the activities' own evaluators forward the sender ───────────────────────
 
-describe('crafting and gathering evaluate for the attested sender (AD28)', () => {
-  test('crafting refuses a spend the sender may no longer make, though the GM still may', async () => {
+describe('crafting and gathering evaluate for the attested sender', () => {
+  test('crafting refuses a spend the sender may no longer make, though the GM still may', async (t) => {
+    t.after(() => setJournalWriteProgressSink(null));
     const writers = ['player', 'gm'];
     const { actor, writes } = heroWith(3, { writers });
     const active = { gm: GM };

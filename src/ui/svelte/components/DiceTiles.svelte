@@ -1,6 +1,6 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  The die tiles of a success-counting roll (issue 2006): one tile per active die in roll order,
+  The die tiles of a success-counting roll: one tile per active die in roll order,
   each explosion's die straight after the die that produced it, every mark on one tile.
   `countDiceTiles.js` builds the model and every string; its chat renderer emits this markup.
 
@@ -13,7 +13,7 @@
 
   Invariants:
   - Every glyph is `aria-hidden`; each tile's `aria-label` names its face and marks, so colour is
-    never the only signal. A bought die dashes its border and its label says so (issue 2008).
+    never the only signal. A bought die dashes its border and its label says so.
   - The tiles wrap inside the host and never scroll sideways.
   - The `fabricate-dice-tiles` family is styled once in `styles/fabricate.css`, because a chat card
     sits outside every Fabricate window and draws the same markup.

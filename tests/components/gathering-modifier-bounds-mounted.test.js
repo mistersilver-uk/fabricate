@@ -1,6 +1,6 @@
 /**
- * The character-modifier bounds row MOUNTED through `GatheringModifierEditor`, at both subjects
- * (issues 1050, 1521): each bound forwards its own patch, and a cleared bound is `null`, never `0`.
+ * The character-modifier bounds row mounted through `GatheringModifierEditor`, at both subjects.
+ * Each bound forwards its own patch, and a cleared bound is `null`, never `0`.
  * Its character-modifier search is refused, with the reason as its tooltip, on an empty library.
  */
 import assert from 'node:assert/strict';
@@ -28,16 +28,19 @@ const harness = createMountedComponentHarness({
   ],
   runeModules: [...TYPEAHEAD_RUNE_MODULES],
   compiledModules: [
-    // The condition picker and the operator are `<Select>`s (issue 1777).
+    // The condition picker and the operator are `<Select>`s.
     ...SELECT_COMPILED_MODULES,
     'src/ui/svelte/components/InspectorCard.svelte',
     'src/ui/svelte/components/StatusToggle.svelte',
     'src/ui/svelte/components/Stepper.svelte',
-    // Each attached condition modifier is a rule row (issue 1782).
+    // Each attached condition modifier is a rule row.
     'src/ui/svelte/components/IconButton.svelte',
     'src/ui/svelte/components/RuleSentence.svelte',
     'src/ui/svelte/components/RuleRow.svelte',
-    // The character-modifier search is the shared typeahead over the search field (issue 1782).
+    // A boxed rule row draws its line as a Well.
+    'src/ui/svelte/components/Well.svelte',
+    'src/ui/svelte/components/Kicker.svelte',
+    // The character-modifier search is the shared typeahead over the search field.
     'src/ui/svelte/components/SearchField.svelte',
     'src/ui/svelte/components/Typeahead.svelte',
     EDITOR_PATH,
@@ -111,7 +114,7 @@ for (const subject of ['drop', 'event']) {
 }
 
 for (const subject of ['drop', 'event']) {
-  describe(`the ${subject} subject's condition-modifier add button (issue 2541)`, () => {
+  describe(`the ${subject} subject's condition-modifier add button`, () => {
     const selector = `[data-gathering-${subject}-condition-modifier-picker="biome"] .fabricate-icon-button`;
 
     it('says why it is refused, as its tooltip, once every condition is added', async () => {
@@ -135,7 +138,7 @@ for (const subject of ['drop', 'event']) {
 }
 
 for (const subject of ['drop', 'event']) {
-  describe(`the ${subject} subject's character-modifier search (issue 1782)`, () => {
+  describe(`the ${subject} subject's character-modifier search`, () => {
     const selector = `[data-gathering-${subject}-character-modifier-search] input`;
 
     it('is disabled, its tooltip saying why, while the library is empty', async () => {

@@ -16,6 +16,7 @@
   and it keeps only which row is open and what a rejected drop says.
 -->
 <script>
+  import { untrack } from 'svelte';
   import Chip from '../../../components/Chip.svelte';
   import EmptyState from '../../../components/EmptyState.svelte';
   import ItemDropZone from '../../../components/ItemDropZone.svelte';
@@ -26,13 +27,14 @@
   import ComplicationSummaryRow from '../ComplicationSummaryRow.svelte';
   import Button from '../../../components/Button.svelte';
   import Stepper from '../../../components/Stepper.svelte';
+  import Kicker from '../../../components/Kicker.svelte';
   import { stepperLabels } from '../../../components/stepperLabels.js';
   import { localize } from '../../../util/foundryBridge.js';
   import { resolveDropUuid } from '../../../util/dropUtils.js';
   import {
     MACRO_DROP_REJECTED_NOT_SCRIPT,
     evaluateMacroDrop,
-    resolveMacroName,
+    watchMacroName,
   } from '../../../../model/macroReference.js';
   import {
     COMPLICATION_ACTIVITIES,
@@ -225,7 +227,7 @@
   /** The six NUMERIC comparators, filtered off the shared table rather than hand-listed. */
   const comparatorOptions = $derived(
     PREREQUISITE_OPERATORS.filter((operator) => !isValuelessOperator(operator.id)).map(
-      (operator) => ({ value: operator.id, label: `${operator.symbol} · ${operator.label}` })
+      ({ id, symbol, labelKey }) => ({ value: id, label: `${symbol} · ${localize(labelKey)}` })
     )
   );
 
@@ -307,36 +309,35 @@
     return [...named, { value: authored, label }];
   }
 
-  // Resolve the NAME of every linked macro the picker's own list does not carry — a compendium
-  // macro, or a deleted one. The list is consulted first, being synchronous and covering every
-  // world script macro; `missing` is what paints the broken-link treatment on the drop zone.
+  // Every distinct linked macro is watched once, keyed on a stable string so an unrelated edit
+  // re-reads nothing, and seeded from the shown names so a link added or removed never flickers.
+  const macroKey = $derived(
+    [...new Set(complications.map((entry) => entry?.macroUuid).filter(Boolean))].sort().join('\n')
+  );
   $effect(() => {
-    const linked = [
-      ...new Set(
-        complications
-          .map((entry) => entry?.macroUuid)
-          .filter((uuid) => uuid && !macroOptions.some((macro) => macro?.uuid === uuid))
-      ),
-    ];
-    const resolved = {};
-    const cancels = linked.map((uuid) =>
-      resolveMacroName(uuid, (state) => {
+    const linked = macroKey ? macroKey.split('\n') : [];
+    const shown = untrack(() => macroNames);
+    const resolved = Object.fromEntries(
+      linked.filter((uuid) => shown[uuid]).map((uuid) => [uuid, shown[uuid]])
+    );
+    macroNames = { ...resolved };
+    const stops = linked.map((uuid) =>
+      watchMacroName(uuid, (state) => {
         resolved[uuid] = state;
-        // Assigned, never read: reading `macroNames` here would make this effect depend on
-        // what it writes.
         macroNames = { ...resolved };
       })
     );
-    return () => {
-      for (const cancel of cancels) cancel();
-    };
+    return () => stops.forEach((stop) => stop());
   });
 
+  // Missing wins, then a watched name (not the no-resolver uuid echo), then the list, then the uuid.
   function macroDisplay(uuid) {
     if (!uuid) return { uuid: '', name: '', missing: false };
-    const known = (macroOptions || []).find((macro) => macro?.uuid === uuid);
-    const resolved = known ?? macroNames[uuid] ?? {};
-    return { uuid, name: resolved.name || uuid, missing: resolved.missing === true };
+    const watched = macroNames[uuid];
+    if (watched?.missing) return { uuid, name: uuid, missing: true };
+    const listed = (macroOptions || []).find((macro) => macro?.uuid === uuid)?.name;
+    const name = watched?.name && watched.name !== uuid ? watched.name : listed;
+    return { uuid, name: name || uuid, missing: false };
   }
 
   function summaryFor(complication) {
@@ -657,10 +658,10 @@
               </div>
             </div>
 
-            <div class="fab-complication-card">
+            <div data-complication-block>
               <div class="fab-complication-card-heading">
-                <span class="manager-component-micro-label"
-                  >{text('FABRICATE.Admin.Manager.Component.Complications.When', 'When')}</span
+                <Kicker as="span"
+                  >{text('FABRICATE.Admin.Manager.Component.Complications.When', 'When')}</Kicker
                 >
                 <span class="fab-complication-card-hint"
                   >{complication.match === 'all'
@@ -880,10 +881,10 @@
               </div>
             </div>
 
-            <div class="fab-complication-card">
+            <div data-complication-block>
               <div class="fab-complication-card-heading">
-                <span class="manager-component-micro-label"
-                  >{text('FABRICATE.Admin.Manager.Component.Complications.Then', 'Then')}</span
+                <Kicker as="span"
+                  >{text('FABRICATE.Admin.Manager.Component.Complications.Then', 'Then')}</Kicker
                 >
                 <span class="fab-complication-card-hint"
                   >{text(
@@ -1089,14 +1090,14 @@
     max-width: 460px;
   }
 
-  /* NO vertical margin on either. The section root is a grid, and a grid gap and an item margin
-     ADD: the 9px these carried rendered as 30px between the list and the Add control while the
-     EMPTY state measured 21px — one section disagreeing with itself. The panel's gap is the only
-     rhythm here. (The parity harness records no `margin`, so nothing else would have caught it.) */
+  /* NO vertical margin: the panel is a grid, and a grid gap and an item margin ADD (9px rendered
+     as 30px above the Add control). `min-width: 0` stops the grid's auto track at the column, so a
+     long nowrap summary ellipsises instead of widening the card. */
   .fab-complications-list {
     display: flex;
     flex-direction: column;
     gap: var(--fab-space-2);
+    min-width: 0;
   }
 
   .fab-complication-fields {
@@ -1144,24 +1145,10 @@
     font-weight: 400;
   }
 
-  /* The When and Then cards sit one step INSIDE the panel on the recessed surface, which
-     separates the conditions from the consequences without a second heading level.
-
-     THE RAMP STEP IS CHOSEN BY INDEX, NOT BY VALUE, and it is recorded because it is the call a
-     reader is likeliest to want to re-make. The prototype's ramp is OFFSET by a step in the middle
-     — its second step is byte-identical to `--fab-bg-0` and its first sits below every surface
-     token any theme ships — so a by-value re-map would round this card up onto `--fab-bg-0`, which
-     is where it also sends the ROW behind it, collapsing the two onto one flat fill.
-
-     Index-aligned they do not collapse, and the STEP is what the eye reads rather than the
-     absolute: panel → row → card reproduces the prototype's own three-step recession. Adding a
-     darker raw colour was ruled out for the studio as a whole (see the mapping note in
-     `styles/fabricate.css`): it would force a value into all seven themes to correct one step. */
-  .fab-complication-card {
-    padding: var(--fab-space-3);
-    border: 1px solid var(--fab-border);
-    border-radius: 11px;
-    background: var(--fab-bg-0);
+  /* The When and Then blocks are unboxed sections of the row's open body, since the row is already
+     the box; one step past the body's gap binds each kicker to its own block. */
+  [data-complication-block] + [data-complication-block] {
+    margin-top: var(--fab-space-1);
   }
 
   .fab-complication-card-heading {
@@ -1222,7 +1209,7 @@
     min-width: 0;
   }
 
-  /* The comparator's slot, on the picker root since issue 1510 (the class rides a component tag
+  /* The comparator's slot, on the picker root (the class rides a component tag
      and the trigger is its grandchild, so only `:global` reaches it). An explicit basis, not
      `0 0 auto`: the width is the six options' measure plus the glyph, and `flex-shrink: 1` gives
      ground first, because a truncated "at least" still reads and a truncated dice expression does

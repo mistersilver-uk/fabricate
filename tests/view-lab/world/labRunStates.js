@@ -1,4 +1,5 @@
-/** Journal run states for the View Lab (issue 901). */
+// ratchet-exempt(file-size): a Journal state is named in both the run-id table and the factory table here, so the no-workpiece, start-inputs and run-card states add one line to each
+/** Journal run states for the View Lab. */
 
 import {
   environmentComposesRecord,
@@ -9,6 +10,7 @@ import { historyEvidenceFields } from '../../../src/systems/runHistoryEvidence.j
 
 import { CRACKED_ALEMBIC_STAGE_IDS, ICON_BASE, LAB_SYSTEM_IDS } from './labContent.js';
 import { LAB_HISTORY_DATA_STATES, historyDataRunSets } from './labHistoryEvidence.js';
+import { iterativeFixtureCommand, seedIterativeWorkpieces } from './labIterativeRuns.js';
 import {
   JOURNAL_PROTOTYPE_RECIPES,
   JOURNAL_PROTOTYPE_BINDINGS,
@@ -51,6 +53,9 @@ export const LAB_JOURNAL_CASE_STATE_RUN_IDS = Object.freeze({
   'stage-not-started': 'lab-v1-stage-not-started',
   'stage-paid': 'lab-v1-stage-paid',
   'awaiting-choice': 'lab-v1-awaiting-choice',
+  // `stage-not-started` and `awaiting-choice` on a recipe hidden from the player.
+  'redacted-stage-start': 'lab-v1-redacted-stage-start',
+  'redacted-stage-pick': 'lab-v1-redacted-stage-pick',
   'stage-consumed': 'lab-v1-stage-consumed',
   'material-shortage': 'lab-v1-material-shortage',
   'ingredient-route': 'lab-v1-ingredient-route',
@@ -60,20 +65,22 @@ export const LAB_JOURNAL_CASE_STATE_RUN_IDS = Object.freeze({
   paused: 'lab-v1-paused',
   'cancel-confirmation': 'lab-v1-cancel-confirmation',
   'past-stage': 'lab-v1-stage-browser',
-  // Issue 2005: the same browser, its past stage rolled roll-under against an executed target.
+  // The same browser, its past stage rolled roll-under against an executed target.
   'past-stage-under': 'lab-v1-stage-browser',
-  // Issue 2006: its past stage counted successes, recording the net and the margin it cleared.
+  // Its past stage counted successes, recording the net and the margin it cleared.
   'past-stage-count': 'lab-v1-stage-browser',
   'future-stage': 'lab-v1-stage-browser',
-  // Issue 2103: the same browser under a roll-under crafting check, its future step naming a Target.
+  // The same browser under a roll-under crafting check, its future step naming a Target.
   'future-stage-under': 'lab-v1-stage-browser',
   'gathering-straight': 'lab-v1-gathering-straight',
   'gathering-d100': 'lab-v1-gathering-d100',
   'gathering-check': 'lab-v1-gathering-check',
   'gathering-journal-check-prompt': 'lab-v1-gathering-journal-check-prompt',
+  // A matured run on a Tool-gated task whose Tool the lab actor lacks.
+  'gathering-needs-tools': 'lab-v1-gathering-needs-tools',
   'finished-success': 'lab-v1-finished-success',
   'finished-failure': 'lab-v1-finished-failure',
-  // Issue 2133: a routed count that cleared Masterwork, its line against the check's own count.
+  // A routed count that cleared Masterwork, its line against the check's own count.
   'finished-routed-count': 'lab-v1-finished-routed-count',
   'finished-cancelled': 'lab-v1-finished-cancelled',
   'active-page-two': 'lab-v1-active-5',
@@ -97,12 +104,95 @@ export const LAB_JOURNAL_CASE_STATE_RUN_IDS = Object.freeze({
   'unsupported-version': 'lab-unsupported-version',
   'recovery-required': 'lab-v1-recovery-required',
   'claim-retained': 'lab-v1-claim-retained',
-  // Issue 1773: a finished craft owing the player a pick, and the same craft once it was settled.
+  // A legacy salvage run with an uncertain award, which the active GM may close by Native
+  // Reconciliation; the claim variant also leaves `LAB_RETAINED_CLAIM` on the ledger.
+  'native-recovery': 'lab-native-recovery',
+  'native-recovery-claim': 'lab-native-recovery',
+  'history-native-reconciled': 'lab-native-reconciled',
+  // A finished craft owing the player a pick, and the same craft once it was settled.
   'award-choice': 'lab-v1-award-choice',
   'award-choice-history': 'lab-v1-award-choice-history',
   'award-choice-forfeit': 'lab-v1-award-choice-forfeit',
+  // An archived run that failed on its second step, still owing step one's pick.
+  'award-choice-ended-early': 'lab-v1-award-choice-early',
   wide: 'lab-v1-wide',
   narrow: 'lab-v1-wide',
+  // The iterative workbench's states, each built by `labIterativeRuns.js`.
+  'iterative-list': 'iw-run-longsword',
+  'iterative-history': 'iw-run-failed',
+  'iterative-record': 'iw-run-made',
+  'iterative-no-workpiece': 'iw-run-made',
+  'iterative-resume': 'iw-run-longsword',
+  'iterative-idle': 'iw-run-longsword',
+  'iterative-fresh': 'iw-run-longsword',
+  'iterative-cards': 'iw-run-longsword',
+  'iterative-no-action': 'iw-run-longsword',
+  'iterative-result': 'iw-run-longsword',
+  'iterative-result-nocheck': 'iw-run-longsword',
+  'iterative-busy': 'iw-run-longsword',
+  'iterative-unanswered': 'iw-run-longsword',
+  'iterative-throw': 'iw-run-longsword',
+  'iterative-stale': 'iw-run-longsword',
+  'iterative-error': 'iw-run-longsword',
+  'iterative-refusal-cost-unaffordable': 'iw-run-longsword',
+  'iterative-refusal-action-unavailable': 'iw-run-longsword',
+  'iterative-refusal-unknown-counter': 'iw-run-longsword',
+  'iterative-refusal-material-short': 'iw-run-longsword',
+  'iterative-step-done': 'iw-run-longsword',
+  'iterative-starting': 'iw-run-boundary',
+  'iterative-start-inputs': 'iw-run-boundary',
+  'iterative-run-card': 'iw-run-longsword',
+  'iterative-begin-stale': 'iw-run-boundary',
+  'iterative-step-started': 'iw-run-boundary',
+  'iterative-routes': 'iw-run-longsword',
+  'iterative-finished': 'iw-run-spear',
+  'iterative-failed': 'iw-run-longsword',
+  'iterative-failed-nothing': 'iw-run-longsword',
+  'iterative-cancel': 'iw-run-longsword',
+  'iterative-cancel-single-refund': 'iw-run-spear',
+  'iterative-single': 'iw-run-spear',
+  'iterative-past-step': 'iw-run-longsword',
+  'iterative-future-step': 'iw-run-longsword',
+  'iterative-waiting': 'iw-run-longsword',
+  'iterative-authority': 'iw-run-longsword',
+  'iterative-unsupported': 'iw-run-longsword',
+  'iterative-gm': 'iw-run-longsword',
+  'iterative-redacted': 'iw-run-veiled',
+  'iterative-sessions': 'iw-run-longsword',
+  'iterative-narrow': 'iw-run-longsword',
+  // The player's Session Supply refusals and the Post-goal Rest states.
+  'iterative-refusal-session-supply-empty': 'iw-run-longsword',
+  'iterative-refusal-session-supply-unavailable': 'iw-run-longsword',
+  'iterative-resting': 'iw-run-temper',
+  'iterative-rest-due': 'iw-run-temper',
+  'iterative-rested': 'iw-run-temper',
+  'iterative-rest-ahead': 'iw-run-temper',
+  // The Workpiece's statuses and every-session effects.
+  'iterative-statuses': 'iw-run-longsword',
+  'iterative-statuses-none': 'iw-run-longsword',
+  'iterative-statuses-not-in': 'iw-run-longsword',
+  'iterative-statuses-then': 'iw-run-longsword',
+  'iterative-check-off': 'iw-run-longsword',
+  'iterative-check-off-landed': 'iw-run-longsword',
+  // The Workpiece's circumstance banner, ledger bonus, next session and needs.
+  'iterative-circumstance-working': 'iw-run-longsword',
+  'iterative-circumstance-follow': 'iw-run-longsword',
+  'iterative-circumstance-rolled': 'iw-run-longsword',
+  'iterative-circumstance-narrow': 'iw-run-longsword',
+  'iterative-circumstance-ended': 'iw-run-boundary',
+  'iterative-circumstance-resting': 'iw-run-temper',
+  'iterative-circumstance-due': 'iw-run-temper',
+  'iterative-circumstance-ledger': 'iw-run-longsword',
+  'iterative-circumstance-penalty': 'iw-run-longsword',
+  'iterative-circumstance-needs': 'iw-run-longsword',
+  'iterative-circumstance-stale': 'iw-run-longsword',
+  // The player's prerequisite note and refusal, contributions and Modifier ledger.
+  'iterative-prerequisite-card': 'iw-run-longsword',
+  'iterative-refusal-prerequisite-unmet': 'iw-run-longsword',
+  'iterative-start-rules': 'iw-run-longsword',
+  'iterative-step-started-rules': 'iw-run-boundary',
+  'iterative-adjusted': 'iw-run-longsword',
+  'iterative-requirements-unmet': 'iw-run-longsword',
   ...Object.fromEntries(
     [
       'history-checked-choice',
@@ -139,7 +229,7 @@ export const LAB_JOURNAL_CASE_STATE_RUN_IDS = Object.freeze({
 });
 
 /**
- * The in-flight BLIND gathering run (issue 901), and the run id its GM-owned secret is keyed by.
+ * The in-flight blind gathering run, and the run id its GM-owned secret is keyed by.
  */
 export const LAB_BLIND_GATHERING_RUN_ID = 'lab-gathering-blind-waiting';
 
@@ -249,7 +339,7 @@ export function resolveDraw(environments, predicate, description, avoid = null) 
 }
 
 /**
- * The GM-owned secret record for the lab's in-flight blind run (issue 901).
+ * The GM-owned secret record for the lab's in-flight blind run.
  *
  * @param {object} options Options.
  * @param {object} options.actor The actor the run belongs to.
@@ -284,6 +374,7 @@ export function buildLabBlindRunSecret({ actor, environments, tasks }) {
  * @param {object[]} options.environments Real gathering environments, for the blind run below.
  * @param {object[]} [options.tasks] Real gathering tasks.
  * @param {string|null} [options.journalCaseState] Focused persisted state selected by View Lab.
+ * @param {object[]} [options.systems] The seeded systems, whose iterative library a workpiece's terms take.
  * @returns {{craftingRuns: object, salvageRuns: object, gatheringRuns: object}} Flag containers.
  */
 export function buildLabRunStates({
@@ -293,6 +384,7 @@ export function buildLabRunStates({
   environments,
   tasks = [],
   journalCaseState = null,
+  systems = [],
 }) {
   const actorUuid = actor.uuid;
   const multiStep = recipes.find((recipe) => (recipe.steps?.length ?? 0) > 1) ?? recipes[0];
@@ -317,6 +409,7 @@ export function buildLabRunStates({
       recipes,
       environments,
       tasks,
+      systems,
       defaults: null,
     });
   }
@@ -492,6 +585,7 @@ export function buildLabRunStates({
     recipes,
     environments,
     tasks,
+    systems,
     defaults,
   });
 }
@@ -503,6 +597,7 @@ function buildJournalCaseContainers({
   recipes,
   environments,
   tasks,
+  systems,
   defaults,
 }) {
   if (!Object.hasOwn(LAB_JOURNAL_CASE_STATE_RUN_IDS, state)) {
@@ -522,7 +617,7 @@ function buildJournalCaseContainers({
   }
   if (state === 'no-actor-empty') return emptyRunContainers();
 
-  const context = { actor, actorUuid: actor.uuid, userId, recipes, environments, tasks };
+  const context = { actor, actorUuid: actor.uuid, userId, recipes, environments, tasks, systems };
   const factories = journalCaseFactories(context);
   const factory = factories[state];
   if (!factory) throw new Error(`labRunStates: journalCaseState "${state}" has no fixture factory`);
@@ -555,7 +650,7 @@ function journalCaseFactories(context) {
       ...extra,
     });
   // The stage a player has NOT begun: no gate, no consumption receipt, and therefore the only shape
-  // whose route, options and essence allocation are still editable (issue 1648).
+  // whose route, options and essence allocation are still editable.
   const unbegun = (id, recipe = single(), extra = {}) =>
     versionedCraftingRun(context, recipe, {
       id,
@@ -575,7 +670,7 @@ function journalCaseFactories(context) {
     'waiting-auto-eligible': () => active(waiting('lab-v1-waiting-auto-eligible')),
     'waiting-open-choice': () =>
       active(unbegun('lab-v1-waiting-open-choice', choice(), { completionMode: 'manual' })),
-    // Issue 2366: each group's pick points past its options, so its slot shows the open face.
+    // Each group's pick points past its options, so its slot shows the open face.
     'stale-choice': () => {
       const run = unbegun('lab-v1-stale-choice', choice(), { completionMode: 'manual' });
       const [stage] = run.steps;
@@ -628,12 +723,21 @@ function journalCaseFactories(context) {
       emptyRunContainers({ gatheringActive: [gatheringCaseRun(context, 'd100')] }),
     'gathering-check': () =>
       emptyRunContainers({ gatheringActive: [gatheringCaseRun(context, 'routed')] }),
-    // Issue 2073: a matured routed gathering run, primed for `execute` to fall through to the
+    // A matured routed gathering run, primed for `execute` to fall through to the
     // real engine (see the fixture-execute short circuit below) and open the real roll prompt.
     'gathering-journal-check-prompt': () =>
       emptyRunContainers({
         gatheringActive: [
           { ...gatheringCaseRun(context, 'routed'), id: 'lab-v1-gathering-journal-check-prompt' },
+        ],
+      }),
+    'gathering-needs-tools': () =>
+      emptyRunContainers({
+        gatheringActive: [
+          gatheringCaseRun(context, 'd100', {
+            id: 'lab-v1-gathering-needs-tools',
+            task: requireToolGatedTask(context.tasks),
+          }),
         ],
       }),
     'finished-success': () => finished(terminalCraftingCase(context, single(), 'succeeded')),
@@ -646,7 +750,7 @@ function journalCaseFactories(context) {
     'empty-search': readyAlias('lab-v1-ready-single'),
     'automatic-completion': () =>
       finished(automaticCompletedCase(context, single(), 'lab-v1-automatic-completion')),
-    // D-010: a conservative automatic advance decides BEFORE it spends, so a run it cannot
+    // A conservative automatic advance decides before it spends, so a run it cannot
     // resolve is never started and never consumes — which is why this one holds no gate.
     'automatic-blocker': () =>
       active(
@@ -678,15 +782,99 @@ function journalCaseFactories(context) {
           pausedDurationSeconds: HOUR,
         })
       ),
+    'native-recovery': () => emptyRunContainers({ salvageActive: [nativeSalvageCase(context)] }),
+    'native-recovery-claim': () =>
+      emptyRunContainers({ salvageActive: [nativeSalvageCase(context)] }),
+    'history-native-reconciled': () =>
+      emptyRunContainers({ salvageHistory: [nativeSalvageCase(context, { closed: true })] }),
     wide: () => wideContainers(context, multi()),
     narrow: () => wideContainers(context, multi()),
     'award-choice': () => finished(awardChoiceCase(context, single(), {})),
     'award-choice-history': () => finished(awardChoiceCase(context, single(), { settled: true })),
     'award-choice-forfeit': () => finished(awardChoiceCase(context, single(), { forfeit: true })),
+    'award-choice-ended-early': () => finished(awardChoiceEndedEarlyCase(context, multi())),
     loading: readyAlias('lab-v1-ready-single'),
     'error-retry': readyAlias('lab-v1-ready-single'),
+    'iterative-list': () => seedIterativeWorkpieces(context, 'iterative-list'),
+    'iterative-history': () => seedIterativeWorkpieces(context, 'iterative-history'),
+    'iterative-record': () => seedIterativeWorkpieces(context, 'iterative-record'),
+    'iterative-no-workpiece': () => seedIterativeWorkpieces(context, 'iterative-no-workpiece'),
+    'iterative-resume': () => seedIterativeWorkpieces(context, 'iterative-resume'),
+    'iterative-idle': () => seedIterativeWorkpieces(context, 'iterative-idle'),
+    'iterative-fresh': () => seedIterativeWorkpieces(context, 'iterative-fresh'),
+    'iterative-cards': () => seedIterativeWorkpieces(context, 'iterative-cards'),
+    'iterative-no-action': () => seedIterativeWorkpieces(context, 'iterative-no-action'),
+    'iterative-result': () => seedIterativeWorkpieces(context, 'iterative-result'),
+    'iterative-result-nocheck': () => seedIterativeWorkpieces(context, 'iterative-result-nocheck'),
+    'iterative-busy': () => seedIterativeWorkpieces(context, 'iterative-busy'),
+    'iterative-unanswered': () => seedIterativeWorkpieces(context, 'iterative-unanswered'),
+    'iterative-throw': () => seedIterativeWorkpieces(context, 'iterative-throw'),
+    'iterative-stale': () => seedIterativeWorkpieces(context, 'iterative-stale'),
+    'iterative-error': () => seedIterativeWorkpieces(context, 'iterative-error'),
+    'iterative-refusal-cost-unaffordable': () =>
+      seedIterativeWorkpieces(context, 'iterative-refusal-cost-unaffordable'),
+    'iterative-refusal-action-unavailable': () =>
+      seedIterativeWorkpieces(context, 'iterative-refusal-action-unavailable'),
+    'iterative-refusal-unknown-counter': () =>
+      seedIterativeWorkpieces(context, 'iterative-refusal-unknown-counter'),
+    'iterative-refusal-material-short': () =>
+      seedIterativeWorkpieces(context, 'iterative-refusal-material-short'),
+    'iterative-step-done': () => seedIterativeWorkpieces(context, 'iterative-step-done'),
+    'iterative-starting': () => seedIterativeWorkpieces(context, 'iterative-starting'),
+    'iterative-start-inputs': () => seedIterativeWorkpieces(context, 'iterative-start-inputs'),
+    'iterative-run-card': () => seedIterativeWorkpieces(context, 'iterative-run-card'),
+    'iterative-begin-stale': () => seedIterativeWorkpieces(context, 'iterative-begin-stale'),
+    'iterative-step-started': () => seedIterativeWorkpieces(context, 'iterative-step-started'),
+    'iterative-routes': () => seedIterativeWorkpieces(context, 'iterative-routes'),
+    'iterative-finished': () => seedIterativeWorkpieces(context, 'iterative-finished'),
+    'iterative-failed': () => seedIterativeWorkpieces(context, 'iterative-failed'),
+    'iterative-failed-nothing': () => seedIterativeWorkpieces(context, 'iterative-failed-nothing'),
+    'iterative-cancel': () => seedIterativeWorkpieces(context, 'iterative-cancel'),
+    'iterative-cancel-single-refund': () =>
+      seedIterativeWorkpieces(context, 'iterative-cancel-single-refund'),
+    'iterative-single': () => seedIterativeWorkpieces(context, 'iterative-single'),
+    'iterative-past-step': () => seedIterativeWorkpieces(context, 'iterative-past-step'),
+    'iterative-future-step': () => seedIterativeWorkpieces(context, 'iterative-future-step'),
+    'iterative-waiting': () => seedIterativeWorkpieces(context, 'iterative-waiting'),
+    'iterative-authority': () => seedIterativeWorkpieces(context, 'iterative-authority'),
+    'iterative-unsupported': () => seedIterativeWorkpieces(context, 'iterative-unsupported'),
+    'iterative-gm': () => seedIterativeWorkpieces(context, 'iterative-gm'),
+    'iterative-redacted': () => seedIterativeWorkpieces(context, 'iterative-redacted'),
+    'iterative-sessions': () => seedIterativeWorkpieces(context, 'iterative-sessions'),
+    'iterative-narrow': () => seedIterativeWorkpieces(context, 'iterative-narrow'),
+    'iterative-resting': () => seedIterativeWorkpieces(context, 'iterative-resting'),
+    'iterative-rest-due': () => seedIterativeWorkpieces(context, 'iterative-rest-due'),
+    'iterative-rested': () => seedIterativeWorkpieces(context, 'iterative-rested'),
+    'iterative-rest-ahead': () => seedIterativeWorkpieces(context, 'iterative-rest-ahead'),
+    'iterative-statuses': () => seedIterativeWorkpieces(context, 'iterative-statuses'),
+    'iterative-statuses-none': () => seedIterativeWorkpieces(context, 'iterative-statuses-none'),
+    'iterative-statuses-not-in': () =>
+      seedIterativeWorkpieces(context, 'iterative-statuses-not-in'),
+    'iterative-statuses-then': () => seedIterativeWorkpieces(context, 'iterative-statuses-then'),
+    'iterative-refusal-session-supply-empty': () =>
+      seedIterativeWorkpieces(context, 'iterative-refusal-session-supply-empty'),
+    'iterative-refusal-session-supply-unavailable': () =>
+      seedIterativeWorkpieces(context, 'iterative-refusal-session-supply-unavailable'),
+    'iterative-check-off': () => seedIterativeWorkpieces(context, 'iterative-check-off'),
+    'iterative-check-off-landed': () =>
+      seedIterativeWorkpieces(context, 'iterative-check-off-landed'),
+    'iterative-prerequisite-card': () =>
+      seedIterativeWorkpieces(context, 'iterative-prerequisite-card'),
+    'iterative-refusal-prerequisite-unmet': () =>
+      seedIterativeWorkpieces(context, 'iterative-refusal-prerequisite-unmet'),
+    'iterative-start-rules': () => seedIterativeWorkpieces(context, 'iterative-start-rules'),
+    'iterative-step-started-rules': () =>
+      seedIterativeWorkpieces(context, 'iterative-step-started-rules'),
+    'iterative-adjusted': () => seedIterativeWorkpieces(context, 'iterative-adjusted'),
+    'iterative-requirements-unmet': () =>
+      seedIterativeWorkpieces(context, 'iterative-requirements-unmet'),
+    ...Object.fromEntries(
+      Object.keys(LAB_JOURNAL_CASE_STATE_RUN_IDS)
+        .filter((state) => state.startsWith('iterative-circumstance-'))
+        .map((state) => [state, () => seedIterativeWorkpieces(context, state)])
+    ),
     // Persisted history-data witnesses live in their own module; each state seeds one selected
-    // record, plus the earlier record a recovery genuinely reads.
+    // record, plus the preceding record a recovery genuinely reads.
     ...Object.fromEntries(
       Object.entries(historyDataRunSets({ ...context, now: NOW, hour: HOUR })).map(
         ([state, build]) => [
@@ -781,7 +969,7 @@ function prototypeContainers(context, state) {
       allocation: { 'Item.jp-bitterroot': 2 },
     };
   }
-  // Both shortage states are UNBEGUN (issue 1648).
+  // Both shortage states are unbegun.
   if (state === 'material-shortage') {
     const recipe = requireRecipe(context.recipes, selected.recipeId);
     selected.steps[0] = versionedRecipeStep(recipe, 0, 'inProgress', {
@@ -1091,7 +1279,7 @@ function prototypeSpecial(context, state, id, containers) {
     replacePrototypeFocus(containers.gatheringRuns, run, true);
     return true;
   }
-  // The state a multi-step craft ARRIVES in (issue 1648, M10): every earlier stage succeeded, so
+  // The state a multi-step craft arrives in: every preceding stage succeeded, so
   // `completeStepSuccess` advanced into a stage with two authored routes and no plan at all.
   if (state === 'legacy-armed') {
     const run = prototypeCraft(context, 'cord', id);
@@ -1099,7 +1287,7 @@ function prototypeSpecial(context, state, id, containers) {
     replacePrototypeFocus(containers.craftingRuns, run, false);
     return true;
   }
-  if (state === 'awaiting-choice') {
+  if (['awaiting-choice', 'redacted-stage-pick'].includes(state)) {
     const run = prototypeCraft(context, 'buckler', id);
     const last = run.steps.length - 1;
     run.steps.forEach((entry, index) => {
@@ -1111,7 +1299,7 @@ function prototypeSpecial(context, state, id, containers) {
     replacePrototypeFocus(containers.craftingRuns, run, false);
     return true;
   }
-  // The two states the stage-start commit creates (issue 1648): a stage the player has not begun,
+  // The two states the stage-start commit creates: a stage the player has not begun,
   // whose choices are still open and whose materials are unspent, and the same stage once beginning
   // it locked the choice and consumed them.
   if (state === 'stage-paid') {
@@ -1125,7 +1313,14 @@ function prototypeSpecial(context, state, id, containers) {
     replacePrototypeFocus(containers.craftingRuns, run, false);
     return true;
   }
-  if (['stage-not-started', 'stage-consumed', 'current-choice-closed'].includes(state)) {
+  if (
+    [
+      'stage-not-started',
+      'redacted-stage-start',
+      'stage-consumed',
+      'current-choice-closed',
+    ].includes(state)
+  ) {
     const run = prototypeCraft(context, 'rivets', id);
     const current = run.steps[run.currentStepIndex];
     // `stage-consumed` keeps the start receipt `prototypeCraft` already armed the gate with, so the
@@ -1135,7 +1330,7 @@ function prototypeSpecial(context, state, id, containers) {
       delete current.preparedConsumption;
       current.status = 'inProgress';
       run.status = 'inProgress';
-      // The pick a player makes with the option control before they press begin (issue 1648).
+      // The pick a player makes with the option control before they press begin.
       persistAuthoredPicks(current);
     }
     replacePrototypeFocus(containers.craftingRuns, run, false);
@@ -1217,7 +1412,7 @@ function recipeSteps(recipe) {
   return typeof recipe?.getExecutionSteps === 'function' ? recipe.getExecutionSteps() : [];
 }
 
-/** The start-commit receipt every gated stage carries (issue 1648). */
+/** The start-commit receipt every gated stage carries. */
 function startedStageConsumption(step) {
   return {
     selectedIngredientSetId:
@@ -1230,8 +1425,8 @@ function startedStageConsumption(step) {
 }
 
 /**
- * The item rows a start commit records, one per group whose picked option names a PHYSICAL
- * requirement (issue 1648, M21). An ESSENCE group contributes no row.
+ * The item rows a start commit records, one per group whose picked option names a physical
+ * requirement. An essence group contributes no row.
  */
 function startedStageReceipts(step) {
   const overrides = step.selectionPlan?.ingredientOptionOverrides ?? {};
@@ -1305,8 +1500,8 @@ function versionedCraftingRun(context, recipe, overrides = {}) {
 }
 
 /**
- * Un-begin the current stage: delete its clock AND its consumption receipt together, because a
- * start commit writes both or neither (issue 1648).
+ * Un-begin the current stage: delete its clock and its consumption receipt together, because a
+ * start commit writes both or neither.
  */
 function unbeginStage(run) {
   const current = run.steps?.[Math.max(0, Number(run.currentStepIndex) || 0)];
@@ -1461,6 +1656,39 @@ function terminalCraftingCase(context, recipe, status, id = null) {
   });
 }
 
+/** A three-step craft archived the way the engine does, ended on step two with step one's pick owed. */
+function awardChoiceEndedEarlyCase(context, recipe) {
+  const picks = {
+    choiceId: 'sm-r-pattern-blade-reward',
+    resultGroupId: 'rg',
+    awardStrategy: 'upTo',
+    count: 1,
+    alternatives: [
+      { id: 'ingot', componentId: 'sm-iron-ingot', quantity: 2 },
+      { id: 'bounty', kind: 'currency', unit: 'gp', quantity: 12, label: 'Guild bounty' },
+    ],
+  };
+  const run = versionedCraftingRun(context, recipe, {
+    id: 'lab-v1-award-choice-early',
+    status: 'failed',
+    finishedAt: NOW - HOUR,
+    steps: [
+      versionedRecipeStep(recipe, 0, 'succeeded', {
+        completedAt: NOW - 2 * HOUR,
+        pendingAwardChoices: [picks],
+      }),
+      versionedRecipeStep(recipe, 1, 'failed', {
+        completedAt: NOW - HOUR,
+        failureReason: 'checkFailed',
+        lastCheckResult: { success: false, value: 6, reason: 'checkFailed' },
+      }),
+      versionedRecipeStep(recipe, 2, 'pending'),
+    ],
+  });
+  run.currentStepIndex = null;
+  return run;
+}
+
 /** Every alternative of the forfeit fixture is unclaimable: retired, unpriced, or known. */
 const FORFEIT_ALTERNATIVES = Object.freeze([
   { id: 'retired', componentId: 'sm-retired-ingot', quantity: 2 },
@@ -1469,7 +1697,7 @@ const FORFEIT_ALTERNATIVES = Object.freeze([
 ]);
 
 /**
- * A finished horseshoe that left the player a pick of up to two (issue 1773): an ingot, a guild
+ * A finished horseshoe that left the player a pick of up to two: an ingot, a guild
  * bounty, a taught longsword and the horseshoe recipe Brenna already knows under `reward-craft`,
  * which the face disables with its reason. `settled` picks the ingot and the bounty; `forfeit`
  * offers only rewards none of which can be claimed.
@@ -1585,13 +1813,13 @@ function cancelledCraftingCase(context, recipe) {
   });
 }
 
-function gatheringCaseRun(context, mode) {
-  const task = requireGatheringTask(context.tasks, mode);
+function gatheringCaseRun(context, mode, { id: runId, task: chosen } = {}) {
+  const task = chosen ?? requireGatheringTask(context.tasks, mode);
   const environment =
     context.environments.find((entry) => entry?.craftingSystemId === task.craftingSystemId) ??
     context.environments[0];
   if (!environment) throw new Error(`labRunStates: ${mode} gathering fixture has no environment`);
-  const id = `lab-v1-gathering-${mode === 'routed' ? 'check' : mode}`;
+  const id = runId ?? `lab-v1-gathering-${mode === 'routed' ? 'check' : mode}`;
   return {
     id,
     actorUuid: context.actorUuid,
@@ -1641,7 +1869,7 @@ function authoredResults(recipe, stepIndex) {
     }));
 }
 
-/** The credits a stage's authored currency results pay, as the reward step records them (1773). */
+/** The credits a stage's authored currency results pay, as the reward step records them. */
 function authoredRewards(recipe, stepIndex) {
   const credits = authoredGroupResults(recipe, stepIndex)
     .filter((result) => result?.kind === 'currency')
@@ -1661,6 +1889,14 @@ function requireGatheringTask(tasks, mode) {
   });
   if (!task)
     throw new Error(`labRunStates: journal fixture requires a real ${mode} gathering task`);
+  return task;
+}
+
+/** The Herbalism task gated on a Tool (`hb-task-icecap`, the alembic) the lab actor does not hold. */
+function requireToolGatedTask(tasks) {
+  const task = (tasks ?? []).find((entry) => entry?.id === 'hb-task-icecap');
+  if (!task?.toolIds?.length)
+    throw new Error('labRunStates: the Tool-needed gathering fixture requires hb-task-icecap');
   return task;
 }
 
@@ -1709,6 +1945,46 @@ function versionedSalvageCase(context) {
     runRevision: 1,
     completionMode: 'manual',
     pausedDurationSeconds: 0,
+  };
+}
+
+/**
+ * A legacy salvage whose first award landed and whose second is uncertain, waiting for time; closed,
+ * the same record as the history entry Native Reconciliation archives, with the GM's note.
+ */
+function nativeSalvageCase(context, { closed = false } = {}) {
+  const {
+    firedComplications: _fired,
+    finishedAt: _finished,
+    ...base
+  } = buildResolvedProgressiveSalvageRun(context);
+  const [vial] = base.createdResults;
+  return {
+    ...base,
+    id: closed ? 'lab-native-reconciled' : 'lab-native-recovery',
+    status: closed ? 'cancelled' : 'waitingTime',
+    updatedAt: NOW - HOUR,
+    ...(closed && { finishedAt: NOW - HOUR }),
+    timeGate: { requiredSeconds: HOUR, initiatedAt: NOW - 2 * HOUR, availableAt: NOW - HOUR },
+    consumedComponents: [
+      {
+        actorUuid: context.actorUuid,
+        itemUuid: `${context.actorUuid}.Item.hb-cracked-alembic`,
+        quantity: 1,
+        name: 'Cracked Alembic',
+        img: null,
+      },
+    ],
+    createdResults: [{ ...vial, actorUuid: context.actorUuid }],
+    historySettlement: { consumption: 'complete', awards: 'uncertain' },
+    ...(closed && {
+      gmReconciliation: {
+        disposition: 'reconciled',
+        userId: 'user-lab-gm',
+        userName: 'Lab GM',
+        note: 'One Empty Vial is in the pack; the Ground Reagent never arrived.',
+      },
+    }),
   };
 }
 
@@ -1823,6 +2099,16 @@ export function createLabJournalCaseController({
     ) {
       return fixtureFailure('selection-required');
     }
+    const iterative = iterativeFixtureCommand({
+      state,
+      command,
+      container,
+      run,
+      now: Number(nowWorldTime()) || NOW,
+      actor,
+      persist,
+    });
+    if (iterative !== undefined) return iterative;
     const precondition = stagePreconditionFailure({
       run,
       command,
@@ -1848,7 +2134,7 @@ export function createLabJournalCaseController({
 
 /**
  * The stage preconditions `beginVersionedStage` and `executeVersionedStage` enforce, so no fixture
- * control can succeed where the real command refuses (issue 1648).
+ * control can succeed where the real command refuses.
  */
 function stagePreconditionFailure({ run, command, recipes, now }) {
   if (!['beginStep', 'execute'].includes(command?.action)) return null;
@@ -1861,7 +2147,8 @@ function stagePreconditionFailure({ run, command, recipes, now }) {
     (value) => Number(value) > 0
   );
   if (command.action === 'beginStep') {
-    if (started) return fixtureFailure('lifecycle-refused', 'This crafting stage has already started.');
+    if (started)
+      return fixtureFailure('lifecycle-refused', 'This crafting stage has already started.');
     return needsStart
       ? null
       : fixtureFailure('lifecycle-refused', 'This crafting stage has no separate start.');
@@ -1914,7 +2201,7 @@ function applyFixtureCommand({ command, container, run, recipes, state, now }) {
       bumpRun(run);
       return;
     }
-    // The stage-start commit (issue 1648): the choice locks, the materials are spent and the
+    // The stage-start commit: the choice locks, the materials are spent and the
     // clock starts, in one act. The fixture records the lock; it holds no live inventory to spend.
     case 'beginStep': {
       const stepIndex = Math.max(0, Number(run.currentStepIndex) || 0);
@@ -1929,7 +2216,11 @@ function applyFixtureCommand({ command, container, run, recipes, state, now }) {
           essenceEnabled: {},
           consumedSummary: [],
         };
-        step.timeGate ??= { requiredSeconds: seconds, initiatedAt: now, availableAt: now + seconds };
+        step.timeGate ??= {
+          requiredSeconds: seconds,
+          initiatedAt: now,
+          availableAt: now + seconds,
+        };
         step.status = 'waitingTime';
         run.status = 'waitingTime';
       }
@@ -1953,7 +2244,7 @@ function applyFixtureCommand({ command, container, run, recipes, state, now }) {
       const ownGate = run.runType === 'gathering' || !Array.isArray(run.steps);
       // `persistResumedRun` re-anchors the DEADLINE and nothing else: `requiredSeconds` is the
       // authored budget and `initiatedAt` records when the stage started, so neither moves across a
-      // pause (issue 1648).
+      // pause.
       const current = ownGate ? run.timeGate : run.steps[run.currentStepIndex]?.timeGate;
       const gate = { ...(current ?? {}), availableAt: now + remaining };
       if (ownGate) run.timeGate = gate;
@@ -2089,8 +2380,7 @@ function finishFixtureRun({ container, run, status, now }) {
 }
 
 /**
- * A RESOLVED progressive salvage run, with per-stage outcomes and a fired-complication list (issue
- * 1286).
+ * A resolved progressive salvage run, with per-stage outcomes and a fired-complication list.
  *
  * @param {object} options Options.
  * @param {string} options.actorUuid The owning actor's uuid.
@@ -2179,7 +2469,7 @@ function buildResolvedProgressiveSalvageRun({ actorUuid, userId }) {
 }
 
 /**
- * The gathering run container: one terminal record and one in-flight BLIND run (issue 901).
+ * The gathering run container: one terminal record and one in-flight blind run.
  *
  * @param {object} options Options.
  * @param {string} options.actorUuid The owning actor's uuid.
@@ -2250,7 +2540,7 @@ export function installLabRunStates(actor, containers) {
     seedFabricateFlag(actor, path, container);
   }
 
-  // Rebind so the accessors read the flags object as it now stands, with real V13 semantics.
+  // Rebind so the accessors read the flags object as it stands, with real V13 semantics.
   actor.getFlag = makeGetFlag(actor);
   actor.setFlag = makeSetFlag(actor);
 }

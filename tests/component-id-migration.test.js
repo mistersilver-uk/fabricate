@@ -1,5 +1,5 @@
 /**
- * Tests for T-040: Data Migration for systemItemId -> componentId
+ * Tests for the data migration for systemItemId -> componentId
  * Uses node:test + node:assert/strict (no Foundry stubs needed -- pure JSON transforms).
  */
 import test from 'node:test';

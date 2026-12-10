@@ -1,5 +1,5 @@
 /**
- * The real-Foundry roll-under chat card cases (issue 2005): each crafting check configuration,
+ * The real-Foundry roll-under chat card cases: each crafting check configuration,
  * decided by construction whatever the dice show, and the checks its posted card, its roll
  * message and, for the refusal, the crafting app must pass. Pure and Playwright-free, so the
  * smoke's assertions are unit-tested against cards the shipped renderer builds.
@@ -205,7 +205,7 @@ const UNRESOLVED_REFUSAL = /the character value its target reads was not found/;
 /**
  * Whether the craft refused for the unresolved path. The public craft runs the versioned
  * lifecycle, whose descriptor refusal the run authority answers as `roll-unavailable` with the
- * refusal sentence (issue 2139); a direct runner answers `misconfigured` with `data.targetRefusal`.
+ * refusal sentence; a direct runner answers `misconfigured` with `data.targetRefusal`.
  */
 function refusedUnresolved(result) {
   if (result?.success !== false || !UNRESOLVED_REFUSAL.test(result?.message ?? '')) return false;

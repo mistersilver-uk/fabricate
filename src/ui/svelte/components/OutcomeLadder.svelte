@@ -1,10 +1,14 @@
 <!-- Authored outcome bands preview possible yields, never confirmed historical awards. -->
 <!--
-  `reachedId` marks the first tier whose `ids` (else its `id`) contain it with a `reachedLabel` pill.
+  `reachedId` marks the first tier whose `ids` (else its `id`) contain it with a `reachedLabel` pill;
+  a tier with `reached: true` is marked too, so a caller marks one tier per end kind by row, and its
+  `reachedName` names that pill for a screen reader. A tier's key carries its end kind.
   A band is optional, a bare mono figure. `successLabel`/`failureLabel` name each tier's status
   glyph for a screen reader. Each yield is a wrapping chip led by its 14px picture where
   `resolveCraftingArt` finds art, else its 9px glyph. Each tier, its band, its pill and each yield
-  take per-item `props`; the root takes `class` and a rest spread.
+  take per-item `props`; the root takes `class` and a rest spread. A caller may pass `yieldRow(item)`
+  to draw each yield as its own row, as the recipe Preview's ListRow cards, in place of the chip; the
+  yields then lay out as short cards in a column grid.
 -->
 <script>
   import { essenceTintStyle } from '../util/essenceTint.js';
@@ -22,6 +26,7 @@
     reachedLabel = '',
     successLabel = '',
     failureLabel = '',
+    yieldRow = undefined,
     class: extraClass = '',
     ...rest
   } = $props();
@@ -42,8 +47,8 @@
     </header>
   {/if}
   <div class="fab-outcome-tiers">
-    {#each tiers as tier, index (tier.id || `${tier.name}-${index}`)}
-      {@const isReached = index === reachedIndex}
+    {#each tiers as tier, index (`${tier.fail === true}:${tier.id || `${tier.name}-${index}`}`)}
+      {@const isReached = tier.reached === true || index === reachedIndex}
       {@const status = tier.fail ? failureLabel : successLabel}
       <article
         {...tier.props}
@@ -70,6 +75,7 @@
               density="list"
               tone="accent"
               icon="fas fa-circle"
+              ariaLabel={tier.reachedName ?? ''}
               data-outcome-reached>{reachedLabel}</Chip
             >
           {/if}
@@ -81,31 +87,35 @@
             >
           {/if}
         </header>
-        <div class="fab-outcome-yields">
+        <div class="fab-outcome-yields" class:is-rows={Boolean(yieldRow)}>
           {#each tier.yields ?? [] as item, itemIndex (item.id || `${item.name}-${itemIndex}`)}
             {@const mark = markOf(item)}
-            <span
-              {...item.props}
-              class="fab-outcome-yield"
-              class:is-group={Boolean(item.detail)}
-              data-outcome-yield
-            >
-              {#if mark.art}
-                <!-- ratchet-exempt(design-system): a 14px inline mark inside a 24px yield chip, not a record tile; the art ladder's 22 would grow every chip -->
-                <Medallion art={mark.art} icon={mark.icon} alt="" size={14} />
-              {:else}
-                <i
-                  class={['fab-outcome-yield-glyph', mark.icon]}
-                  style={essenceTintStyle(item.tint, '--fab-outcome-yield-tint')}
-                  aria-hidden="true"
-                ></i>
-              {/if}
-              <span class="fab-outcome-yield-name" title={item.name}>{item.name}</span>
-              {#if item.quantity != null}<span class="fab-outcome-yield-quantity"
-                  >{item.quantity}</span
-                >{/if}
-              {#if item.detail}<span class="fab-outcome-yield-detail">{item.detail}</span>{/if}
-            </span>
+            {#if yieldRow}
+              {@render yieldRow(item)}
+            {:else}
+              <span
+                {...item.props}
+                class="fab-outcome-yield"
+                class:is-group={Boolean(item.detail)}
+                data-outcome-yield
+              >
+                {#if mark.art}
+                  <!-- ratchet-exempt(design-system): a 14px inline mark inside a 24px yield chip, not a record tile; the art ladder's 22 would grow every chip -->
+                  <Medallion art={mark.art} icon={mark.icon} alt="" size={14} />
+                {:else}
+                  <i
+                    class={['fab-outcome-yield-glyph', mark.icon]}
+                    style={essenceTintStyle(item.tint, '--fab-outcome-yield-tint')}
+                    aria-hidden="true"
+                  ></i>
+                {/if}
+                <span class="fab-outcome-yield-name" title={item.name}>{item.name}</span>
+                {#if item.quantity != null}<span class="fab-outcome-yield-quantity"
+                    >{item.quantity}</span
+                  >{/if}
+                {#if item.detail}<span class="fab-outcome-yield-detail">{item.detail}</span>{/if}
+              </span>
+            {/if}
           {:else}
             <span class="fab-outcome-empty" data-outcome-empty
               >{tier.emptyText || emptyTierText}</span
@@ -131,13 +141,13 @@
   }
 
   .fab-outcome-hint {
-    color: var(--fab-text-subtle);
+    color: var(--fab-text-muted);
     font-size: 10.5px;
     line-height: 1.5;
   }
 
   .fab-outcome-empty {
-    color: var(--fab-text-subtle);
+    color: var(--fab-text-muted);
     font-size: 10px;
   }
 
@@ -204,6 +214,13 @@
     align-items: flex-start;
     gap: var(--fab-space-1);
     padding: var(--fab-space-2);
+  }
+
+  /* Row yields are short cards in columns, as the journal's stage cards draw theirs, so one yield is not a full-width row. */
+  .fab-outcome-yields.is-rows {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+    min-width: 0;
   }
 
   /* A group's members wrap at whitespace, so the chip grows rather than hiding an offered reward. */

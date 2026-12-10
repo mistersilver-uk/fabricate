@@ -3,7 +3,7 @@
   editing body, and whose adder is the list's own footer. It IS the `library.html` `<SortableList>`
   specimen, whose Svelte API block is the published prop contract — read against this file's
   `$props()`, both ways, by `tests/sortable-list-source-contract.test.js` — and it implements
-  `design-system/spec.md`'s "An ordered row opens in place to its editing body" (issue 1512).
+  `design-system/spec.md`'s "An ordered row opens in place to its editing body".
 
   Snippets: `row(item, index)` between the badge and the trailing cluster, `body(item, index)`
   below the row's line, and `footer` as the list's own last child.
@@ -16,7 +16,7 @@
   - The row is never a button: no `role`, no `tabindex`, no `onclick`, because a whole-row button
     would nest this list's own grip, chevrons, disclosure and delete.
   - A collapsed body stays in the DOM under `hidden` and `inert` — one switch,
-    `KEEP_COLLAPSED_BODY`, with no prop, per the maintainer's ruling of 2026-09-09.
+    `KEEP_COLLAPSED_BODY`, with no prop.
   - A move reads the name first, returns focus to the control that initiated it (the grip for its
     arrow keys, the pressed chevron for a rocker click, the grip when that chevron has disabled
     itself at an end) and only then writes the live region, which is not announced otherwise.
@@ -25,6 +25,8 @@
     It re-speaks a value only when it differs from what the region shows, which a list move
     between two reverts guarantees.
   - Only the grip arms a drag; any other origin in the row, art or bare text, arms nothing.
+  - Rows sharing an id repeat their `data-sortable-*` attributes; that is only safe under `alwaysOpen`
+    (as on the recipe Ingredients, Results and Tools tabs), where nothing addresses a row by them.
   - The family is rooted at `fabricate-sortable-list` in `styles/fabricate.css`, never in a scoped
     block.
 -->
@@ -35,8 +37,8 @@
   import { localize } from '../util/foundryBridge.js';
   import { reorderAnnouncementText } from '../util/listReorderAnnouncement.js';
 
-  // One switch, no prop: a choice offered per call site is how two defensible behaviours became
-  // accidental (maintainer ruling, 2026-09-09; issue 1512).
+  // One switch, no prop: a choice offered per call site lets two defensible behaviours become
+  // accidental.
   const KEEP_COLLAPSED_BODY = true;
 
   let {
@@ -60,6 +62,7 @@
     ariaLabel = '',
     announcement = '',
     onReorderSettled = () => {},
+    itemKey = undefined,
     class: extraClass = '',
     ...rest
   } = $props();
@@ -86,12 +89,17 @@
 
   // The emitted move whose focus has not landed. State, not a local: the effect reads it after the
   // caller has round-tripped the array, which is a later render.
-  let pendingFocusId = $state('');
+  let pendingMove = $state.raw(null);
   let pendingSentence = $state('');
   let pendingFocusSelector = $state(GRIP_SELECTOR);
 
   function idOf(item) {
     return String(item?.id ?? '');
+  }
+
+  // The row's `{#each}` key: the caller's, for a list whose ids may repeat, else the id or index.
+  function keyOf(item, index) {
+    return itemKey ? itemKey(item, index) : idOf(item) || index;
   }
 
   function nameOf(item) {
@@ -110,7 +118,7 @@
   }
 
   // Disclosure is not render state: under `alwaysOpen` every body renders, and `is-expanded` fires
-  // the accent the specimen reserves for the row a GM opened (issue 1512).
+  // the accent the specimen reserves for the row a GM opened.
   function isDisclosed(item) {
     return Boolean(expandable) && !alwaysOpen && expandedId === idOf(item);
   }
@@ -136,9 +144,9 @@
     return map && typeof map === 'object' ? map : {};
   }
 
-  // Spread last onto the delete, so a caller's own `data-*` hook or `disabled` wins: each converted
-  // surface addresses its delete by a hook of its own (issue 1512). A `title` is retired, because
-  // the delete's tooltip is its name (issue 2541).
+  // Spread last onto the delete, so a caller's own `data-*` hook or `disabled` wins: each
+  // surface addresses its delete by a hook of its own. A `title` is not set, because the
+  // delete's tooltip is its name.
   function removeAttributes(item) {
     const map = removeData(item);
     const attributes = map && typeof map === 'object' ? { ...map } : {};
@@ -153,24 +161,24 @@
   }
 
   /**
-   * Emit one move, naming the record before the caller round-trips the array.
-   * @returns {{id: string, sentence: string}|null} Null when the move would change nothing.
+   * Emit one move, naming the record before the caller round-trips the array. Null when the move
+   * would change nothing.
    */
   function moveFrom(index, target) {
     if (!ordered) return null;
     if (index < 0 || index >= list.length) return null;
     if (target < 0 || target >= list.length || target === index) return null;
     const sentence = reorderAnnouncementText(nameOf(list[index]), target + 1, list.length);
-    const id = idOf(list[index]);
+    const item = list[index];
     onReorder(index, target);
-    return { id, sentence };
+    return { id: idOf(item), item, from: index, target, sentence };
   }
 
   /** Move, follow the row with `selector`'s control, announce once that focus has landed. */
   function moveAndFollow(index, delta, selector) {
     const moved = moveFrom(index, index + delta);
     if (!moved) return;
-    pendingFocusId = moved.id;
+    pendingMove = moved;
     pendingSentence = moved.sentence;
     pendingFocusSelector = selector;
   }
@@ -214,20 +222,34 @@
     moveByKeyboard(index, delta);
   }
 
+  // Ids may repeat, so the moved row is found by the record, then by the position the move asked
+  // for, and only then by id. The record still at its source means the caller has not
+  // round-tripped yet, and its row is where the move began.
+  function rowOfMoved({ id, item, from, target }) {
+    const rows = Array.from(listElement?.children ?? []).filter((element) =>
+      element.classList?.contains('fabricate-sortable-list-row')
+    );
+    let index;
+    if (list[target] === item) index = target;
+    else if (list[from] === item) index = from;
+    else if (idOf(list[target]) === id) index = target;
+    else index = list.findIndex((entry) => idOf(entry) === id);
+    return rows[index] ?? null;
+  }
+
   // `list` is read so the effect re-runs once the caller has round-tripped the array, which is
   // when the grip is in its new position; the region is written after the focus lands.
   $effect(() => {
     void list;
-    if (!pendingFocusId) return;
-    const movedId = pendingFocusId;
+    if (!pendingMove) return;
     const sentence = pendingSentence;
     const selector = pendingFocusSelector;
-    pendingFocusId = '';
+    const move = pendingMove;
+    pendingMove = null;
     pendingSentence = '';
     pendingFocusSelector = GRIP_SELECTOR;
-    const grips = listElement?.querySelectorAll?.(GRIP_SELECTOR) ?? [];
-    const grip = Array.from(grips).find((element) => element.getAttribute(GRIP_ATTR) === movedId);
-    const row = grip?.closest?.('.fabricate-sortable-list-row') ?? null;
+    const row = rowOfMoved(move);
+    const grip = row?.querySelector?.(GRIP_SELECTOR) ?? null;
     const wanted = row?.querySelector?.(selector) ?? null;
     // A chevron that has just disabled itself at an end cannot take focus, so the grip takes it.
     const focusTarget = wanted && wanted.disabled !== true ? wanted : grip;
@@ -249,7 +271,7 @@
   bind:this={listElement}
   {...rest}
 >
-  {#each list as item, index (idOf(item) || index)}
+  {#each list as item, index (keyOf(item, index))}
     <li
       class={`fabricate-sortable-list-row ${rowStateClasses(item, index)}`}
       {...rowAttributes(item)}

@@ -41,7 +41,7 @@ const NO_ENGINE = { engine: false, total: 0, diceGroups: [], resolvedFormula: nu
  * modifierPlacement }`, or `{ zeroPool: true }` with no main Roll, or `{ refusal }` for a pool
  * that cannot roll. The pool resolves before any prompt or pre-roll and again once they settle.
  * Options are `evaluateCheckRoll`'s, with the normalized count `evaluation` and `thresholdMode`.
- * Bought dice (issue 2008) are read before the decision and spent just before the main Roll.
+ * Bought dice are read before the decision and spent just before the main Roll.
  */
 export async function evaluateCountCheckRoll(actor, options = {}) {
   const Roll = globalThis.Roll;
@@ -296,7 +296,7 @@ export function carryAdditionalDice(result, checkResult) {
 }
 
 /**
- * The request a check runner threads through its `interactive` parameter (issue 2008), as the
+ * The request a check runner threads through its `interactive` parameter, as the
  * roll options it adds: whether it prompts, a non-interactive caller's `additionalDice`, the rolls
  * one choice covers and the macro payload's subject. `source` is a caller's options, an earlier
  * request or a bare boolean; `subject` adds `craftingSystem` and the recipe, component or task.
@@ -372,7 +372,7 @@ function rolledEvidence(rolled, required) {
   };
 }
 
-/** `{ boughtDice: { count, source } }` for a roll that bought dice, else nothing (issue 2008). */
+/** `{ boughtDice: { count, source } }` for a roll that bought dice, else nothing. */
 function boughtDiceEvidence({ bought }) {
   return bought ? { boughtDice: { count: bought.count, source: bought.source } } : {};
 }

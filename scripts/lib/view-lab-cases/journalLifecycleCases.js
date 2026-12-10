@@ -5,7 +5,7 @@
 import { JOURNAL_SOURCES } from './caseConstants.js';
 import { playerCase } from './caseFactories.js';
 
-/** Issue 2257 D22: the run kickers in `Kicker`'s muted scale, the switch's well, and the heading they set. */
+/** The run kickers in `Kicker`'s muted scale, the switch's well, and the heading they set. */
 const RUN_KICKER = 'font-size: 8.5px; letter-spacing: 0.935px; color: var(--fab-text-muted)';
 const RUN_KICKER_CLAIMS = Object.freeze({
   'waiting-auto-eligible': [
@@ -21,6 +21,62 @@ const RUN_KICKER_CLAIMS = Object.freeze({
   ],
 });
 
+/** Native Reconciliation's render sources, beyond the Journal's own. */
+export const NATIVE_RECOVERY_SOURCES = Object.freeze([
+  /^src\/ui\/svelte\/apps\/journal\/(?:RecoveryEvidence\.svelte|runRecovery\.js)$/,
+  /^src\/ui\/presenters\/runJournalNativeRecovery\.js$/,
+]);
+
+/**
+ * Native Reconciliation on a live legacy salvage run: the active GM's control beneath the receipts
+ * at both widths, a player's view without it, the control beside a retained claim, and its dialog.
+ */
+function nativeRecoveryCases() {
+  const evidence = '[data-journal-detail] [data-journal-recovery-evidence]';
+  const control = '[data-journal-native-outcome]';
+  const receipts = '[data-journal-effect="1"][data-effect-phase="applying"] [data-list-row]';
+  const variants = [
+    ['gm', { viewer: 'gm' }, 1240, `${evidence}:has(${receipts}):has(${control}:not(:disabled))`],
+    ['gm-narrow', { viewer: 'gm' }, 1024, `${evidence}:has(${control}:not(:disabled))`],
+    ['player', { viewer: 'player' }, 1240, `${evidence}:has(${receipts}):not(:has(${control}))`],
+    [
+      'gm-claim',
+      { viewer: 'gm', journalCaseState: 'native-recovery-claim' },
+      1240,
+      '[data-journal-detail]:has([data-journal-recovery] [data-notice-action])' +
+        `:has([data-journal-recovery-evidence] ${control})`,
+    ],
+    [
+      'dialog',
+      { viewer: 'gm', dialog: 'open' },
+      1240,
+      '.application.dialog:has(button[data-action="cancel"][autofocus])' +
+        ':has(button[data-action="reconciled"]):has(button[data-action="abandoned"])',
+    ],
+  ];
+  return variants.map(([variant, query, width, expectSelector]) =>
+    playerCase({
+      id: `fabricate-journal-native-recovery-${variant}`,
+      label: `Player Journal — native recovery ${variant.replaceAll('-', ' ')}`,
+      smokeLabels: [],
+      reaches: 'beyond',
+      query: { tab: 'journal', journalCaseState: 'native-recovery', ...query },
+      position: { width, height: 880 },
+      steps:
+        variant === 'dialog'
+          ? [{ selector: control }]
+          : variant === 'player'
+            ? []
+            : [{ selector: control, scroll: true }],
+      expectTab: 'journal',
+      expectSelector,
+      ...(['gm', 'gm-narrow', 'gm-claim'].includes(variant) && { expectCenterHit: control }),
+      kinds: ['player', 'journal', ...(width === 1024 ? ['responsive'] : [])],
+      sourceMatches: [JOURNAL_SOURCES, ...NATIVE_RECOVERY_SOURCES],
+    })
+  );
+}
+
 /** Journal lifecycle fixtures use persisted records; steps operate the real controls. */
 export function journalLifecycleCases() {
   const states = [
@@ -29,8 +85,11 @@ export function journalLifecycleCases() {
     'waiting-auto-eligible',
     'waiting-auto-completes',
     'waiting-open-choice',
+    'open-choice-focused',
     'stage-not-started',
     'awaiting-choice',
+    'redacted-stage-start',
+    'redacted-stage-pick',
     'stage-consumed',
     'stage-paid',
     'material-shortage',
@@ -101,12 +160,22 @@ export function journalLifecycleCases() {
     'history-settling',
   ];
   // A state with no fixture of its own walks another state's world.
-  const fixtureStates = { 'kind-filter-open': 'kind-toggles' };
+  const fixtureStates = {
+    'kind-filter-open': 'kind-toggles',
+    'open-choice-focused': 'waiting-open-choice',
+  };
   const fixtureOf = (state) => fixtureStates[state] ?? state.replace(/-finished$/, '');
   // The run-type filter's closed and open faces claim it, rather than every lifecycle frame.
   const kindFilterSources = [
     /^src\/ui\/svelte\/apps\/journal\/JournalKindFilter\.svelte$/,
     /^src\/ui\/svelte\/util\/journalRunKinds\.js$/,
+  ];
+  // A hidden recipe's readiness, its reasons and its withheld-pick notice.
+  const redactedStageStates = ['redacted-stage-start', 'redacted-stage-pick'];
+  const redactedStageSources = [
+    /^src\/ui\/presenters\/runJournalRedactedStage\.js$/,
+    /^src\/ui\/svelte\/apps\/journal\/runStateNotice\.js$/,
+    /^src\/ui\/presenters\/journalRunReasons\.js$/,
   ];
   const selectRivets = [
     { selector: '[data-journal-search] input', fill: 'Forge Iron Rivets' },
@@ -180,21 +249,30 @@ export function journalLifecycleCases() {
     kindTrigger,
   ];
   const steps = {
-    // Issue 1644: a run counting down sorts after the four ready ones, so its search stays applied.
+    // A hidden recipe is titled "Hidden recipe", so its run is selected by id rather than by search.
+    ...Object.fromEntries(
+      redactedStageStates.map((state) => [state, [{ selector: `[data-run-id="lab-v1-${state}"]` }]])
+    ),
+    // A run counting down sorts after the four ready ones, so its search stays applied.
     'waiting-auto-completes': [
       { selector: '[data-journal-search] input', fill: 'Cure a Salted Hide' },
       { selector: '[data-run-id="lab-v1-waiting-auto-completes"]' },
     ],
-    // A paused run holds the choices it made (D-028), so its rail is inert and the walk stops at the pause.
+    // A paused run holds the choices it made, so its rail is inert and the walk stops at the pause.
     paused: [{ selector: '[data-run-action="pause"]' }],
     'waiting-open-choice': [{ selector: '[data-slot-row] button.fab-slot-tile' }],
+    // A key on the pressed tile hands it keyboard focus without toggling it.
+    'open-choice-focused': [
+      { selector: '[data-slot-row] button.fab-slot-tile' },
+      { selector: '[data-slot-row] button.fab-slot-tile', press: 'ArrowRight' },
+    ],
     // Started and matured, which an enabled roll requires, and therefore locked: no open tile is left to walk.
     'check-route': [],
     'material-shortage': [
       { selector: '[data-journal-route] input[value="boss-stage-1-verdant"]' },
       { selector: '[data-journal-route] input[value="boss-stage-1-sunward"]' },
     ],
-    // Issue 1648, M15: the primary is refused while the essence pick is unmade, so `selectCaseRun` alone reaches it.
+    // The primary is refused while the essence pick is unmade, so `selectCaseRun` alone reaches it.
     'automatic-blocker': [],
     'cancel-confirmation': [{ selector: '[data-run-action="cancel-arm"]' }],
     'past-stage': [{ selector: '[data-stage-nav-index="0"]' }],
@@ -312,7 +390,7 @@ export function journalLifecycleCases() {
       '.journal-view-container' +
       has('[data-run-status="ready"]', `${detail} ${enabledPrimary}`) +
       lacks('[data-stage-nav]'),
-    // The pre-D-026 run the shipped release armed.
+    // A legacy run armed at release, with no start-time consumption record.
     'legacy-armed':
       '.journal-view-container' +
       has('[data-run-status="ready"]', `${detail} ${enabledPrimary}`) +
@@ -324,14 +402,21 @@ export function journalLifecycleCases() {
         '[data-journal-summary-card="time"]',
         `${primary}:disabled`
       ),
-    // Issue 1644: the one fixture the engine would finish unattended, so its row carries the named bolt.
+    // The one fixture the engine would finish unattended, so its row carries the named bolt.
     'waiting-auto-completes':
       '.journal-view-container' +
       has(
         `[data-run-id="lab-v1-waiting-auto-completes"] ${bolt} + [data-run-status="waiting"]`,
         `${detail} [data-run-completion-switch] input[value="worldTime"]:checked`
       ),
-    // An open requirement rail belongs to an unbegun stage (D-028), which offers the begin decision instead.
+    // The pressed tile, once a key has put focus on it: only keyboard focus thickens its outline to 4px.
+    'open-choice-focused':
+      detail +
+      has(
+        '[data-slot-row] button.fab-slot-tile[aria-pressed="true"]:focus',
+        '[data-choice-id]:not(:disabled)'
+      ),
+    // An open requirement rail belongs to an unbegun stage, which offers the begin decision instead.
     'waiting-open-choice':
       detail +
       has(
@@ -340,10 +425,9 @@ export function journalLifecycleCases() {
         '[data-run-action="begin"]:disabled'
       ) +
       lacks(primary),
-    // The stage the player has not begun: its own control, and no roll offered until it starts (issue 1648).
+    // The stage the player has not begun: its own control, and no roll offered until it starts.
     'stage-not-started':
       detail + has('[data-run-action="begin"]:not(:disabled)', '[data-run-begin]') + lacks(primary),
-    // Issue 1648, M10.
     'awaiting-choice':
       '.journal-view-container' +
       has(
@@ -353,7 +437,26 @@ export function journalLifecycleCases() {
         '[data-journal-route] input:not(:disabled)'
       ) +
       lacks('[data-journal-action-blocker]', '[data-run-attention="materials"]'),
-    // The same stage once started: the receipt of what it consumed, and nothing about the choice editable (M21).
+    // Begin is offered on a hidden recipe, with no stage rail, route or slot rows.
+    // Each absent control renders only in the detail, so the container stands for the detail.
+    'redacted-stage-start':
+      '.journal-view-container' +
+      has(
+        '[data-run-id="lab-v1-redacted-stage-start"] [data-run-attention="start"]',
+        `${detail} [data-run-action="begin"]:not(:disabled)`,
+        `${detail} [data-run-begin-prompt]`
+      ) +
+      lacks(primary, '[data-journal-stages]', '[data-slot-row]', '[data-journal-route]'),
+    // Its route pick reads identity, so begin waits with the withheld-pick notice and no route control.
+    'redacted-stage-pick':
+      detail +
+      has(
+        '[data-run-action="begin"]:disabled',
+        '[data-run-begin-prompt]',
+        '[data-journal-awaiting-choice="true"][data-journal-choice-withheld="true"][data-notice-tone="info"]'
+      ) +
+      lacks('[data-journal-route]', '[data-journal-action-blocker]', primary),
+    // The same stage once started: the receipt of what it consumed, and nothing about the choice editable.
     'stage-consumed':
       detail +
       has('[data-journal-stage-details]', '[data-journal-stage-consumed] [data-list-row]') +
@@ -362,7 +465,7 @@ export function journalLifecycleCases() {
         '[data-run-action="begin"]',
         '[data-slot-row]'
       ),
-    // A currency-only ingredient set is authorable (D-031), so a started stage priced that way is reachable.
+    // A currency-only ingredient set is authorable, so a started stage priced that way is reachable.
     'stage-paid':
       detail +
       has('[data-journal-stage-consumed] [data-journal-fact]') +
@@ -373,7 +476,7 @@ export function journalLifecycleCases() {
         '[data-slot-row]',
         '[data-run-action="begin"]'
       ),
-    // A stage short of its materials has not begun — starting spends them (D-026) — so it offers the begin decision.
+    // A stage short of its materials has not begun — starting spends them — so it offers the begin decision.
     'material-shortage':
       detail +
       has(
@@ -499,7 +602,7 @@ export function journalLifecycleCases() {
       'succeeded',
       '[data-history-stages] [data-stage-io="produced"]'
     ),
-    // Issue 1648, M15: `awaiting-choice`'s shape on a run armed before the D-028 lock, so its pick is still open.
+    // `awaiting-choice`'s shape on a run armed before the choice lock, so its pick is still open.
     'automatic-blocker':
       detail +
       has(
@@ -519,7 +622,7 @@ export function journalLifecycleCases() {
         `${detail} [data-run-action="cancel-arm"]:not(:disabled)`
       ) +
       lacks('[data-journal-stages]', '[data-yield-entry]', '[data-run-secret-preview]'),
-    // Its stage has started, so its materials surface is the consumption receipt rather than the held/needed rail (M21).
+    // Its stage has started, so its materials surface is the consumption receipt rather than the held/needed rail.
     alchemy:
       detail +
       has(
@@ -573,7 +676,7 @@ export function journalLifecycleCases() {
         `${primary}:disabled`,
         '[data-run-action="cancel-arm"]:disabled'
       ),
-    // One notice for one run state, carrying the GM's way out of it (issue 1648).
+    // One notice for one run state, carrying the GM's way out of it.
     'claim-retained':
       detail +
       has(
@@ -584,7 +687,7 @@ export function journalLifecycleCases() {
       lacks('[data-journal-recovery]', '[data-journal-paused]:not([data-journal-action-blocker])'),
     wide: roomy,
     narrow: roomy,
-    // A choice slot exists only before the stage starts now (M21), so this state's stage is unbegun.
+    // A choice slot exists only before the stage starts now, so this state's stage is unbegun.
     'current-choice-closed':
       detail +
       has('[data-stage-state="current"] [data-slot-row] button.fab-slot-tile') +
@@ -706,6 +809,8 @@ export function journalLifecycleCases() {
     'ingredient-route': '[data-journal-route]',
     'stage-not-started': '[data-run-action="begin"]',
     'awaiting-choice': '[data-journal-route]',
+    'redacted-stage-start': '[data-run-action="begin"]',
+    'redacted-stage-pick': '[data-run-action="begin"]',
     'check-route': '[data-run-action="primary"]',
     'essence-overshoot': '[data-essence-source$=".Item.jp-sunmote"] [data-stepper-increment]',
     'past-stage': '[data-stage-nav-return]',
@@ -714,7 +819,7 @@ export function journalLifecycleCases() {
     'future-routed-stage': '[data-stage-nav-return]',
     'history-just-resolved': '[data-history-run-id="lab-v1-history-just-resolved"]',
   };
-  return states.map((state) =>
+  const lifecycle = states.map((state) =>
     playerCase({
       id: `fabricate-journal-lifecycle-${state}`,
       label: `Player Journal — ${state.replaceAll('-', ' ')}`,
@@ -767,7 +872,9 @@ export function journalLifecycleCases() {
         /^src\/ui\/svelte\/stores\/journalStore/,
         /^src\/ui\/presenters\/RunJournalBuilder\.js$/,
         ...(['kind-toggles', 'kind-filter-open'].includes(state) ? kindFilterSources : []),
+        ...(redactedStageStates.includes(state) ? redactedStageSources : []),
       ],
     })
   );
+  return [...lifecycle, ...nativeRecoveryCases()];
 }

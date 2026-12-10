@@ -1,12 +1,18 @@
 /**
- * Pure list model for the GM recipe library (issue 643): filter → sort → paginate → group, plus the
+ * Pure list model for the GM recipe library: filter → sort → paginate → group, plus the
  * per-row derivations the rich row renders.
  */
 
 import { isFixedSumOver } from '../../systems/checkTarget.js';
-import { currencyUnitDisplayName, findCurrencyUnit } from '../../systems/currencyProfile.js';
+import {
+  currencyUnitDisplayName,
+  findCurrencyUnit,
+  formatCurrencyRequirement,
+} from '../../systems/currencyProfile.js';
 import { isChoiceGroup } from '../../utils/choiceGroupShape.js';
 import { RESULT_KIND_GLYPHS } from '../presenters/resultKindGlyphs.js';
+import { iterativeStatusEntry } from '../svelte/apps/manager/iterative/iterativeStatusCopy.js';
+import { essenceIconOrNull } from '../svelte/util/essenceIcons.js';
 
 import {
   buildEntityBrowserModel,
@@ -17,6 +23,7 @@ import {
   paginateEntities,
   sortEntities,
 } from './entityBrowserModel.js';
+import { iterativeStatusPill } from './iterativeRecipeIssues.js';
 
 /** Sort keys offered by the library toolbar, in menu order. */
 export const RECIPE_SORT_KEYS = Object.freeze([
@@ -122,9 +129,9 @@ export const describeActiveFilters = (filters) =>
 export const groupRecipesByCategory = (rows, totals) =>
   groupEntitiesByCategory(rows, totals, RECIPE_ADAPTER);
 
-/** Pill kinds whose number is a Target, or which name a character value: never a DC (issue 2005). */
+/** Pill kinds whose number is a Target, or which name a character value: never a DC. */
 const TARGET_CHECK_KINDS = new Set(['target', 'attribute', 'dynamicTarget']);
-/** Pill kinds of a counting check, which name its successes needed (issue 2006). */
+/** Pill kinds of a counting check, which name its successes needed. */
 const COUNT_CHECK_KINDS = new Set(['successes', 'dynamicSuccesses']);
 
 /**
@@ -149,48 +156,84 @@ export function recipeCheckSortLabel(recipes, text, evaluation = null) {
     : text('FABRICATE.Admin.Manager.Recipe.SortDc', 'Check DC');
 }
 
-/** `{n} successes`, or `1 success`, for a counting row's pill (issue 2006). */
+/** `{n} successes`, or `1 success`, for a counting row's pill. */
 function successesPill(count, format) {
   return count === 1
     ? format('FABRICATE.Admin.Manager.Recipe.Count.PillOne', '1 success', {})
     : format('FABRICATE.Admin.Manager.Recipe.Count.Pill', '{count} successes', { count });
 }
 
-// The check states. `none` is the one WARNING: a system that cannot roll for this recipe is a
+// The check states, `[label key, fallback, icon, tone]`. A pill that carries or stands for a
+// difficulty is `info`; the working states with none (`progressive`, `ingredients`, `checkOff`,
+// `perAction`) are `neutral`. `none` is the one WARNING: a system that cannot roll for this recipe is a
 // thing the GM must be able to scan a library for. `ingredients` is its neutral sibling — a
 // routedByIngredients system resolves off the ingredient set that was used, so no check is a
 // working configuration, not a gap.
 const CHECK_PILLS = {
-  dc: ['FABRICATE.Admin.Manager.Recipe.CheckDc', 'DC {dc}', 'fas fa-dice-d20'],
-  // Issue 2005: a roll-under fixed number is a Target, and a character value has no number.
-  target: ['FABRICATE.Admin.Manager.Recipe.CheckTarget', 'Target {dc}', 'fas fa-dice-d20'],
-  attribute: ['FABRICATE.Admin.Manager.Recipe.CheckAttribute', 'Character value', 'fas fa-user'],
+  dc: ['FABRICATE.Admin.Manager.Recipe.CheckDc', 'DC {dc}', 'fas fa-dice-d20', 'info'],
+  // A roll-under fixed number is a Target, and a character value has no number.
+  target: ['FABRICATE.Admin.Manager.Recipe.CheckTarget', 'Target {dc}', 'fas fa-dice-d20', 'info'],
+  attribute: [
+    'FABRICATE.Admin.Manager.Recipe.CheckAttribute',
+    'Character value',
+    'fas fa-user',
+    'info',
+  ],
   dynamicTarget: [
     'FABRICATE.Admin.Manager.Recipe.CheckDynamicTarget',
     'Dynamic target',
     'fas fa-dice-d20',
+    'info',
   ],
-  dynamic: ['FABRICATE.Admin.Manager.Recipe.CheckDynamic', 'Dynamic DC', 'fas fa-dice-d20'],
-  // Issue 2006: a counting check names its successes needed, singular for one.
-  successes: ['FABRICATE.Admin.Manager.Recipe.Count.Pill', '{count} successes', 'fas fa-dice-d20'],
+  dynamic: ['FABRICATE.Admin.Manager.Recipe.CheckDynamic', 'Dynamic DC', 'fas fa-dice-d20', 'info'],
+  // A counting check names its successes needed, singular for one.
+  successes: [
+    'FABRICATE.Admin.Manager.Recipe.Count.Pill',
+    '{count} successes',
+    'fas fa-dice-d20',
+    'info',
+  ],
   dynamicSuccesses: [
     'FABRICATE.Admin.Manager.Recipe.Count.PillDynamic',
     'Dynamic successes',
     'fas fa-dice-d20',
+    'info',
   ],
-  progressive: ['FABRICATE.Admin.Manager.Recipe.CheckProgressive', 'Progressive', 'fas fa-list-ol'],
+  progressive: [
+    'FABRICATE.Admin.Manager.Recipe.CheckProgressive',
+    'Progressive',
+    'fas fa-list-ol',
+    'neutral',
+  ],
   ingredients: [
     'FABRICATE.Admin.Manager.Recipe.CheckByIngredients',
     'By ingredients',
     'fas fa-code-branch',
+    'neutral',
   ],
   // A check the GM SWITCHED OFF, distinct from one the system cannot roll. Same neutral
   // treatment as `progressive` and `ingredients`: a working configuration, not a fault.
-  checkOff: ['FABRICATE.Admin.Manager.Recipe.CheckOff', 'Check off', 'fas fa-power-off'],
-  none: ['FABRICATE.Admin.Manager.Recipe.CheckNone', 'No check', 'fas fa-triangle-exclamation'],
+  checkOff: ['FABRICATE.Admin.Manager.Recipe.CheckOff', 'Check off', 'fas fa-power-off', 'neutral'],
+  // An iterative system rolls per Crafting Action, so a recipe carries no check of its own.
+  perAction: [
+    'FABRICATE.Admin.Manager.Recipe.CheckPerAction',
+    'Per action',
+    'fas fa-dice-d20',
+    'neutral',
+  ],
+  none: [
+    'FABRICATE.Admin.Manager.Recipe.CheckNone',
+    'No check',
+    'fas fa-triangle-exclamation',
+    'warning',
+  ],
 };
 
 const CHECK_TOOLTIPS = {
+  perAction: [
+    'FABRICATE.Admin.Manager.Recipe.CheckPerActionTooltip',
+    'Each Crafting Action rolls this system’s crafting check, or doesn’t.',
+  ],
   ingredients: [
     'FABRICATE.Admin.Manager.Recipe.CheckByIngredientsTooltip',
     'This system routes results by the ingredient set used, with no crafting check.',
@@ -209,12 +252,13 @@ const CHECK_TOOLTIPS = {
 const NUMERIC_CHECK_KINDS = new Set(['dc', 'target', 'successes']);
 
 /**
- * The row's check pill from its projected `checkSummary`: `{ kind, icon, label, title, mono }`.
+ * The row's check pill from its projected `checkSummary`: `{ kind, icon, label, title, mono, tone }`.
+ * `tone` follows the pill drawn, so an unknown kind draws `none` and its `warning`.
  * `format(key, fallback, replacements)` localizes.
  */
 export function recipeCheckPill(summary, format) {
   const { kind = 'none', dc = null } = summary || {};
-  const [labelKey, fallback, icon] = CHECK_PILLS[kind] || CHECK_PILLS.none;
+  const [labelKey, fallback, icon, tone] = CHECK_PILLS[kind] || CHECK_PILLS.none;
   const tooltip = CHECK_TOOLTIPS[kind];
   return {
     kind,
@@ -225,6 +269,7 @@ export function recipeCheckPill(summary, format) {
         : format(labelKey, fallback, { dc: dc ?? '' }),
     title: tooltip ? format(tooltip[0], tooltip[1], {}) : '',
     mono: NUMERIC_CHECK_KINDS.has(kind),
+    tone,
   };
 }
 
@@ -238,6 +283,7 @@ const CHECK_FACTS = {
   progressive: ['FABRICATE.Admin.Manager.Recipe.CheckProgressive', 'Progressive'],
   ingredients: ['FABRICATE.Admin.Manager.Recipe.CheckByIngredients', 'By ingredients'],
   checkOff: ['FABRICATE.Admin.Manager.Recipe.CheckOff', 'Check off'],
+  perAction: ['FABRICATE.Admin.Manager.Recipe.CheckPerAction', 'Per action'],
   none: ['FABRICATE.Admin.Manager.Recipe.CheckNone', 'No check'],
 };
 
@@ -270,7 +316,7 @@ export function recipeCheckSubtitleSuffix(summary, text) {
   return '';
 }
 
-/** The row's I/O readout (issue 643 §9 — resolved there, do not re-derive). */
+/** The row's I/O readout. */
 export function deriveRecipeIo(recipe, resolutionMode) {
   const inCount = numeric(recipe?.ingredientCount);
   const showsItemCount = resolutionMode === 'simple' || resolutionMode === 'progressive';
@@ -285,6 +331,15 @@ export function deriveRecipeIo(recipe, resolutionMode) {
     // A recipe that produces nothing is the readout's one danger state.
     empty: outCount === 0,
   };
+}
+
+/** The row's iterative pill, from `ITERATIVE_STATUS`, or `null` for another mode or a withheld Ready. */
+function iterativeRecipePill(recipe) {
+  const status = iterativeStatusPill(recipe?.iterativeStatus, recipe?.enableBlocked);
+  const entry = iterativeStatusEntry(status?.id);
+  if (!entry) return null;
+  const pill = { id: entry.pill, tone: entry.tone, icon: entry.icon };
+  return status.id === 'blocking' ? { ...pill, count: status.count } : pill;
 }
 
 /** The row's status pills, in render order. */
@@ -303,10 +358,12 @@ export function deriveRecipeStatuses(recipe) {
         : { id: 'incomplete', tone: 'warning', icon: 'fas fa-pen-ruler' }
     );
   }
+  const iterative = iterativeRecipePill(recipe);
+  if (iterative) pills.push(iterative);
   return pills;
 }
 
-// ── The library inspector's Requires / Produces lists (issue 643 §3.3) ──
+// ── The library inspector's Requires / Produces lists ──
 
 /**
  * The recipe's execution scopes: its explicit `steps[]` when it has any, otherwise the recipe
@@ -345,6 +402,7 @@ function findById(roster, id) {
 export function buildRecipeRequirementRows(recipe, rosters = {}) {
   const components = rosters.componentOptions;
   const essences = rosters.essenceOptions;
+  const { currencyUnits } = rosters;
   const requirements = [];
 
   for (const scope of executionScopes(recipe)) {
@@ -359,7 +417,7 @@ export function buildRecipeRequirementRows(recipe, rosters = {}) {
         if (options.length === 0) continue;
         const groupId = `${setId}:${group?.id || groupIndex}`;
         const members = options.map((option, optionIndex) => ({
-          ...describeRequirementOption(option, components, essences),
+          ...describeRequirementOption(option, components, essences, currencyUnits),
           id: `${groupId}:${option?.id || optionIndex}`,
         }));
 
@@ -377,7 +435,7 @@ export function buildRecipeRequirementRows(recipe, rosters = {}) {
           type: 'essence',
           kind: 'essence',
           name: findById(essences, essenceId)?.name || '',
-          icon: findById(essences, essenceId)?.icon || 'fas fa-flask-vial',
+          icon: essenceIconOrNull(findById(essences, essenceId)?.icon) || 'fas fa-flask-vial',
           img: '',
           quantity: Number(amount) || 0,
         });
@@ -388,7 +446,8 @@ export function buildRecipeRequirementRows(recipe, rosters = {}) {
   return requirements;
 }
 
-function describeRequirementOption(option, components, essences) {
+/** A currency option's `name` is its cost label; only a unit gone from `currencyUnits` shows its raw id. */
+function describeRequirementOption(option, components, essences, currencyUnits) {
   const match = option?.match || {};
   const quantity = Number(option?.quantity) > 0 ? Number(option.quantity) : 1;
 
@@ -399,7 +458,7 @@ function describeRequirementOption(option, components, essences) {
       essenceId: match.essenceId || '',
       name: essence?.name || '',
       amount: Number(match.amount) || 0,
-      icon: essence?.icon || 'fas fa-flask-vial',
+      icon: essenceIconOrNull(essence?.icon) || 'fas fa-flask-vial',
       img: '',
       quantity,
     };
@@ -418,7 +477,7 @@ function describeRequirementOption(option, components, essences) {
   if (match.type === 'currency') {
     return {
       kind: 'currency',
-      name: '',
+      name: formatCurrencyRequirement(match, currencyUnits),
       unit: match.unit || '',
       amount: Number(match.amount) || 0,
       icon: 'fa-solid fa-coins',
@@ -438,7 +497,7 @@ function describeRequirementOption(option, components, essences) {
   };
 }
 
-/** What a reader prints for an amount: the expression when rolled, the number otherwise (1645). */
+/** What a reader prints for an amount: the expression when rolled, the number otherwise. */
 function amountLabelOf(result) {
   const formula = typeof result?.quantityFormula === 'string' ? result.quantityFormula.trim() : '';
   if (formula.length > 0) return formula;
@@ -446,7 +505,7 @@ function amountLabelOf(result) {
 }
 
 /**
- * A non-component result's own fields (issue 1773): its kind, what names it and its glyph. A
+ * A non-component result's own fields: its kind, what names it and its glyph. A
  * currency row states its amount with its unit's display name, never a generated unit id, and a
  * knowledge row names the recipe it teaches from `recipeOptions` (the GM reads every name).
  */
@@ -489,7 +548,7 @@ function produceFields(result, rosters) {
 }
 
 /**
- * A choice group's own fields (issue 1773): `kind: 'group'`, who chooses, how many it awards, and
+ * A choice group's own fields: `kind: 'group'`, who chooses, how many it awards, and
  * its alternatives as `members`, each a row of its own.
  */
 function choiceProduceFields(result, rowId, rosters) {
@@ -540,7 +599,7 @@ export function buildRecipeProduceRows(recipe, rosters = {}) {
   return rows;
 }
 
-/** Per-step Requires/Produces for a MULTI-step recipe's inspector (issue 643). */
+/** Per-step Requires/Produces for a multi-step recipe's inspector. */
 export function buildRecipeStepModel(recipe, rosters = {}) {
   const steps = Array.isArray(recipe?.steps) ? recipe.steps : [];
   if (steps.length <= 1) return [];
@@ -558,7 +617,7 @@ export function buildRecipeStepModel(recipe, rosters = {}) {
   });
 }
 
-/** Group produce rows by their result group, preserving first-seen order (issue 643). */
+/** Group produce rows by their result group, preserving first-seen order. */
 export function groupProduceRowsByResultGroup(rows) {
   const order = [];
   const byGroup = new Map();
@@ -579,7 +638,7 @@ export function groupProduceRowsByResultGroup(rows) {
 }
 
 /**
- * The routed-by-ingredients pairing model for the library inspector (issue 643): the recipe's
+ * The routed-by-ingredients pairing model for the library inspector: the recipe's
  * ingredient sets and result groups, plus the set→group routing each set carries
  * (`IngredientSet.resultGroupId`).
  */

@@ -1,4 +1,4 @@
-/** Issues 1777 and 2257 — the library's `<PageHeader>`: a trail row, a heading and two snippets. */
+/** The library's `<PageHeader>`: a trail row, a heading and two snippets. */
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { after, afterEach, before, describe, it } from 'node:test';

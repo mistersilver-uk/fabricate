@@ -1,9 +1,6 @@
-// Shared recipe/salvage resolution-mode option lists (issue 511). Extracted from
-// SystemEditView so the Crafting Settings page and any other surface reuse one
-// canonical list rather than duplicating it (avoids Sonar new-code duplication).
-// Each option is { value, labelKey, fallback, descKey, descFallback } for the
-// shared RadioCardGroup, which issue 1509 made these sites' direct renderer when the
-// `ResolutionModeCard` shim was folded away.
+// Recipe and salvage resolution-mode options; each is { value, icon, labelKey, fallback,
+// descKey, descFallback }. A caller drawing it with RadioCardGroup resolves it with
+// `localizeOptions`, and the mode callouts and labels read the keys themselves.
 
 export const resolutionModeOptions = [
   {
@@ -50,6 +47,15 @@ export const resolutionModeOptions = [
     descFallback:
       'Players submit ingredient combinations directly to discover hidden recipes; one result is selected per attempt.',
   },
+  {
+    value: 'iterative',
+    icon: 'fas fa-arrows-rotate',
+    labelKey: 'FABRICATE.Admin.SystemSettings.ResolutionIterative',
+    fallback: 'Iterative',
+    descKey: 'FABRICATE.Admin.SystemSettings.ResolutionIterativeDesc',
+    descFallback:
+      'Crafters work a piece over many sessions, choosing an action each session. Counters you define decide when it is finished and how well.',
+  },
 ];
 
 // Salvage has exactly one ingredient, so ingredient-set routing is meaningless and
@@ -84,3 +90,17 @@ export const salvageResolutionModeOptions = [
       'Multiple result sets; the salvage check outcome selects which result set is returned.',
   },
 ];
+
+/** The option's localized label, or `''` for a value the list does not offer. */
+function optionLabel(options, value, text) {
+  const option = options.find((candidate) => candidate.value === value);
+  return option ? text(option.labelKey, option.fallback) : '';
+}
+
+/** The recipe mode's word: an unknown token reads as itself, and an absent one as Simple. */
+export const resolutionModeLabel = (mode, text) =>
+  optionLabel(resolutionModeOptions, mode || 'simple', text) || String(mode);
+
+/** The salvage mode's word, an absent mode reading as Simple. */
+export const salvageModeLabel = (mode, text) =>
+  optionLabel(salvageResolutionModeOptions, mode || 'simple', text);

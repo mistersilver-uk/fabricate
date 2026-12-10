@@ -5,8 +5,6 @@ import { dirname, join, resolve } from 'node:path';
 import { describe, it, before, after, afterEach } from 'node:test';
 import { pathToFileURL } from 'node:url';
 
-import { compile } from 'svelte/compiler';
-
 import { flushSync, mount, tick, unmount } from '../../node_modules/svelte/src/index-client.js';
 
 // The raw `.js` closure of `SearchablePopover`.
@@ -15,32 +13,31 @@ import {
   FOUNDRY_BRIDGE_RAW_MODULES,
   LOCALIZE_OR_RAW_MODULES,
 } from '../helpers/foundryBridgeModules.js';
-import { rewriteClientImports } from '../helpers/rewriteClientImports.js';
+import { installKeyedI18n, mentions, rendered } from '../helpers/localizedCopy.js';
 import {
   SEARCHABLE_POPOVER_RAW_MODULES,
   SELECT_COMPILED_MODULES,
+  createSvelteCompiler,
 } from '../helpers/svelte-component-harness.js';
 import { setupDOM, teardownDOM } from '../helpers/svelte-dom.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
+const EDITOR = 'FABRICATE.Admin.Manager.EnvironmentEditor';
+const copy = (name, data = {}) => rendered(`${EDITOR}.Composition.${name}`, data);
+const inspector = (name, data = {}) => rendered(`${EDITOR}.Inspector.${name}`, data);
+const menuTexts = (menu) =>
+  [...menu.querySelectorAll('[role="menuitem"]')].map((item) => item.textContent.trim());
+const disabledNoteMenu = (kind) => [copy('LibraryDisabledNote'), copy(`OpenSource${kind}`)];
+const openSourceEvent = (id) =>
+  `[data-record-id="${id}"] .fabricate-icon-button[aria-label="${copy('OpenSourceEvent')}"]`;
 
 let tempRoot;
+let restoreCopy;
 let Component;
 let mounted;
 let target;
 
-function writeCompiledSvelte(sourcePath) {
-  const source = readFileSync(resolve(repoRoot, sourcePath), 'utf8');
-  const compiled = compile(source, {
-    filename: sourcePath,
-    generate: 'client',
-    dev: true,
-    css: 'injected',
-  });
-  const destination = join(tempRoot, `${sourcePath}.js`);
-  mkdirSync(dirname(destination), { recursive: true });
-  writeFileSync(destination, rewriteClientImports(compiled.js.code));
-}
+const { writeCompiledSvelte } = createSvelteCompiler(repoRoot, () => tempRoot);
 
 function copyModule(sourcePath) {
   const destination = join(tempRoot, sourcePath);
@@ -49,8 +46,8 @@ function copyModule(sourcePath) {
 }
 
 async function renderComposition(props = {}) {
-  // A `.fabricate-manager` host, not a bare div (issue 1477). The row menus are `<ActionMenu>`s
-  // now and each PORTALS its panel to the nearest application root, resolved by walking up from
+  // A `.fabricate-manager` host, not a bare div. The row menus are `<ActionMenu>`s
+  // and each PORTALS its panel to the nearest application root, resolved by walking up from
   // the component. Mounting into a bare div would resolve no root, land every panel on
   // `document.body` — outside `target`, where nothing below could query it — and emit the
   // module's missing-host diagnostic on every render. This is the arrangement the product has.
@@ -134,7 +131,7 @@ async function openRowMenu(recordId) {
   return panels[0];
 }
 
-// ── Issue 1522: a row's overrides open in place in that row, whatever its section ──────────────
+// ── A row's overrides open in place in that row, whatever its section ───────────────────────────
 
 /** Open one row through its own disclosure and return that row's override body. */
 function openRow(recordId) {
@@ -338,16 +335,17 @@ const WRITERS = [
 describe('CompositionList mounted layout', () => {
   before(async () => {
     setupDOM();
+    restoreCopy = installKeyedI18n({ fillSlots: true });
     tempRoot = mkdtempSync(join(tmpdir(), 'fabricate-composition-list-'));
     symlinkSync(resolve(repoRoot, 'node_modules'), join(tempRoot, 'node_modules'), 'junction');
     for (const component of [
-      // THE manager's labelled push-button (issue 1118). Restore and the warning Force add
+      // THE manager's labelled push-button. Restore and the warning Force add
       // both render it. Omitting a rendered `.svelte` HANGS the suite (# cancelled).
       'src/ui/svelte/components/IconButton.svelte',
-      // THE shared overflow action menu (issue 1477), and the eyebrow its heading renders.
+      // THE shared overflow action menu, and the eyebrow its heading renders.
       'src/ui/svelte/components/Kicker.svelte',
       'src/ui/svelte/components/ActionMenu.svelte',
-      // The product's one ordered list and the disclosure it renders (issue 1512). This loop has no
+      // The product's one ordered list and the disclosure it renders. This loop has no
       // dependency validator, so omitting either reports the file as `# cancelled`.
       'src/ui/svelte/components/RowDisclosure.svelte',
       'src/ui/svelte/components/SortableList.svelte',
@@ -357,20 +355,20 @@ describe('CompositionList mounted layout', () => {
       'src/ui/svelte/apps/manager/environment/OverrideIndicator.svelte',
       'src/ui/svelte/components/SegmentedControl.svelte',
       'src/ui/svelte/components/Pagination.svelte',
-      // The shared numeric stepper (issue 1050): the blind-weight cell renders it.
+      // The shared numeric stepper: the blind-weight cell renders it.
       'src/ui/svelte/components/Stepper.svelte',
-      // A row's overrides body (issue 1522), and the switch it draws.
+      // A row's overrides body, and the switch it draws.
       'src/ui/svelte/components/StatusToggle.svelte',
       'src/ui/svelte/apps/manager/environment/CompositionOverrideBody.svelte',
     ]) {
       writeCompiledSvelte(component);
     }
-    // Issue 1504: the shared `<Select>`'s whole compiled closure.
+    // The shared `<Select>`'s whole compiled closure.
     for (const selectModule of SELECT_COMPILED_MODULES) {
       writeCompiledSvelte(selectModule);
     }
     for (const modulePath of [
-      // The ONE answer to "does this record compose into this environment?" (issue 1321),
+      // The ONE answer to "does this record compose into this environment?",
       // which this component imports for the four-state included set, plus the match
       // evaluator it delegates to; the second is import-free, so the pair closes that
       // subgraph. `CompositionStatePill` reaches the third — the per-state tone / glyph /
@@ -383,7 +381,7 @@ describe('CompositionList mounted layout', () => {
       // the missing file instead.
       'src/systems/gatheringComposition.js',
       'src/systems/gatheringMatch.js',
-      // `gatheringMatch.js` imports the shared scalar helpers (issue #1662). This loop has no
+      // `gatheringMatch.js` imports the shared scalar helpers. This loop has no
       // dependency validator, so omitting it does not fail an assertion — the whole file is
       // reported as `# cancelled` behind one ERR_MODULE_NOT_FOUND in the hook.
       'src/utils/scalars.js',
@@ -405,7 +403,7 @@ describe('CompositionList mounted layout', () => {
     ]) {
       copyModule(modulePath);
     }
-    // Issue 1504: the raw closure the shared `<Select>` reaches through `SearchablePopover`,
+    // The raw closure the shared `<Select>` reaches through `SearchablePopover`,
     // spread from the harness's own roster rather than copied so it cannot drift from it. The
     // four this tree already carries above are re-copied harmlessly.
     for (const modulePath of SEARCHABLE_POPOVER_RAW_MODULES) {
@@ -430,6 +428,7 @@ describe('CompositionList mounted layout', () => {
   });
 
   after(() => {
+    restoreCopy();
     teardownDOM();
     if (tempRoot) rmSync(tempRoot, { recursive: true, force: true });
   });
@@ -446,17 +445,17 @@ describe('CompositionList mounted layout', () => {
     assert.deepEqual(sectionNames(), ['included', 'available-to-add']);
     assert.deepEqual(rowIds('included'), ['included']);
     assert.deepEqual(rowIds('available-to-add'), ['candidate', 'nonmatching', 'disabled']);
-    assert.equal(target.querySelector('[data-section="excluded"]'), null);
-    assert.equal(target.querySelector('[data-section="non-matching"]'), null);
+    assert.ok(target.querySelector('[data-section="excluded"]') === null);
+    assert.ok(target.querySelector('[data-section="non-matching"]') === null);
     assert.ok(
-      !target.textContent.includes('Excluded'),
+      !target.querySelector('[data-record-id^="excluded"]'),
       'manual task mode does not present excluded task rows'
     );
 
     const excludeQuick = quickAction('included', 'exclude');
     assert.ok(excludeQuick, 'included manual task rows render a quick remove action');
-    assert.equal(excludeQuick.getAttribute('data-tooltip-text'), 'Remove');
-    assert.equal(excludeQuick.getAttribute('aria-label'), 'Remove');
+    assert.equal(excludeQuick.getAttribute('data-tooltip-text'), copy('QuickRemove'));
+    assert.equal(excludeQuick.getAttribute('aria-label'), copy('QuickRemove'));
     assert.ok(excludeQuick.querySelector('.fa-ban'), 'quick remove uses the ban icon');
     excludeQuick.click();
     assert.deepEqual(calls.at(-1), ['exclude', 'task', 'included']);
@@ -464,26 +463,26 @@ describe('CompositionList mounted layout', () => {
     let menu = await openRowMenu('included');
     const removeItem = menu.querySelector('[data-action="exclude"]');
     assert.ok(removeItem, 'included manual task menu exposes the removal action');
-    assert.ok(removeItem.textContent.includes('Remove from environment'));
+    assert.equal(removeItem.textContent.trim(), copy('Remove'));
     removeItem.click();
     assert.deepEqual(calls.at(-1), ['exclude', 'task', 'included']);
 
     const includeQuick = quickAction('candidate', 'include');
     assert.ok(includeQuick, 'matching available task rows render a quick add action');
-    assert.equal(includeQuick.getAttribute('data-tooltip-text'), 'Add');
-    assert.equal(includeQuick.getAttribute('aria-label'), 'Add');
+    assert.equal(includeQuick.getAttribute('data-tooltip-text'), copy('QuickAdd'));
+    assert.equal(includeQuick.getAttribute('aria-label'), copy('QuickAdd'));
     assert.ok(includeQuick.querySelector('.fa-circle-plus'), 'quick add uses the circle-plus icon');
     includeQuick.click();
     assert.deepEqual(calls.at(-1), ['include', 'task', 'candidate']);
 
-    // A non-matching row in MANUAL mode is plainly added (issue #1315).
+    // A non-matching row in MANUAL mode is plainly added.
     const nonMatchingQuick = quickAction('nonmatching', 'include');
     assert.ok(
       nonMatchingQuick,
       'non-matching available task rows render the same quick add action'
     );
-    assert.equal(nonMatchingQuick.getAttribute('data-tooltip-text'), 'Add');
-    assert.equal(nonMatchingQuick.getAttribute('aria-label'), 'Add');
+    assert.equal(nonMatchingQuick.getAttribute('data-tooltip-text'), copy('QuickAdd'));
+    assert.equal(nonMatchingQuick.getAttribute('aria-label'), copy('QuickAdd'));
     nonMatchingQuick.click();
     assert.deepEqual(calls.at(-1), ['include', 'task', 'nonmatching']);
     assert.ok(
@@ -509,7 +508,7 @@ describe('CompositionList mounted layout', () => {
     assert.deepEqual(calls.at(-1), ['include', 'task', 'nonmatching']);
 
     menu = await openRowMenu('disabled');
-    assert.ok(menu.textContent.includes('Enable in library first'));
+    assert.deepEqual(menuTexts(menu), disabledNoteMenu('Task'));
     assert.ok(
       !menu.querySelector('[data-action="include"]'),
       'the library gate precedes both modes, so a disabled record cannot be added'
@@ -523,9 +522,8 @@ describe('CompositionList mounted layout', () => {
   });
 
   it('the selected and unavailable included rows keep their state paint through the primitive', async () => {
-    // Issue 1512 renamed this row's family class, and a rename with no matching rule is a silent
-    // loss of paint that only the capture selector reds — so both halves are asserted, the class the
-    // row emits and the rule that paints it.
+    // A row's family class with no matching rule is a silent loss of paint that only the capture
+    // selector reds, so both halves are asserted: the class the row emits and the rule painting it.
     await renderComposition({ selectedId: 'included' });
 
     const row = target.querySelector('[data-record-id="included"]');
@@ -582,14 +580,13 @@ describe('CompositionList mounted layout', () => {
       'automatic rows carry no icon-only quick actions'
     );
 
-    // The revived control (issue #1315). Its guard demanded `mode === 'manual'` inside a section
-    // gated `mode !== 'manual'`, so it rendered in NO state at all; rendering it is half the fix,
-    // and CLICKING it is the other half — a control that renders and calls nothing is exactly the
-    // state this issue found it in.
+    // The row menu's include action. A guard demanding `mode === 'manual'` inside a section gated
+    // `mode !== 'manual'` would render it in NO state at all; rendering it is half the contract,
+    // and CLICKING it is the other half — a control that renders and calls nothing is no control.
     const menu = await openRowMenu('nonmatching');
     const forceAdd = menu.querySelector('[data-action="force-include"]');
     assert.ok(Boolean(forceAdd), 'the automatic-mode Non-matching row menu offers Force add');
-    assert.ok(forceAdd.textContent.includes('Force add'));
+    assert.equal(forceAdd.textContent.trim(), copy('ForceAdd'));
     forceAdd.click();
     assert.deepEqual(calls.at(-1), ['forceInclude', 'task', 'nonmatching']);
 
@@ -600,7 +597,7 @@ describe('CompositionList mounted layout', () => {
     assert.deepEqual(calls.at(-1), ['restore', 'task', 'excluded-nonmatching']);
 
     const disabledMenu = await openRowMenu('disabled');
-    assert.ok(disabledMenu.textContent.includes('Enable in library first'));
+    assert.deepEqual(menuTexts(disabledMenu), disabledNoteMenu('Task'));
     assert.ok(
       !disabledMenu.querySelector('[data-action="force-include"]'),
       'a force cannot revive a library-disabled record, so the row offers a note instead'
@@ -621,9 +618,9 @@ describe('CompositionList mounted layout', () => {
     assert.deepEqual(sectionNames(), ['included', 'available-to-add']);
     assert.deepEqual(rowIds('included'), ['included']);
     assert.deepEqual(rowIds('available-to-add'), ['candidate', 'nonmatching', 'disabled']);
-    assert.equal(target.querySelector('[data-section="candidates"]'), null);
-    assert.equal(target.querySelector('[data-section="excluded"]'), null);
-    assert.equal(target.querySelector('[data-section="non-matching"]'), null);
+    assert.ok(target.querySelector('[data-section="candidates"]') === null);
+    assert.ok(target.querySelector('[data-section="excluded"]') === null);
+    assert.ok(target.querySelector('[data-section="non-matching"]') === null);
     assert.ok(
       !target.querySelector('[data-sortable-grip]'),
       'all-drops event mode does not render rank handles'
@@ -636,14 +633,11 @@ describe('CompositionList mounted layout', () => {
 
     const removeQuick = quickAction('included', 'exclude');
     assert.ok(removeQuick, 'included manual event rows render a quick remove action');
-    assert.equal(removeQuick.getAttribute('data-tooltip-text'), 'Remove');
+    assert.equal(removeQuick.getAttribute('data-tooltip-text'), copy('QuickRemove'));
     removeQuick.click();
     assert.deepEqual(calls.at(-1), ['exclude', 'event', 'included']);
-    assert.equal(
-      target.querySelector(
-        '[data-record-id="included"] .fabricate-icon-button[aria-label="Open source event"]'
-      ),
-      null,
+    assert.ok(
+      !target.querySelector(openSourceEvent('included')),
       'included manual event rows do not render a standalone edit-source action'
     );
 
@@ -676,7 +670,7 @@ describe('CompositionList mounted layout', () => {
     );
 
     const menu = await openRowMenu('disabled');
-    assert.ok(menu.textContent.includes('Enable in library first'));
+    assert.deepEqual(menuTexts(menu), disabledNoteMenu('Event'));
     menu.querySelectorAll('button').item(1).click();
     assert.deepEqual(calls.at(-1), ['openSource', 'event', 'disabled']);
   });
@@ -701,8 +695,8 @@ describe('CompositionList mounted layout', () => {
       onReorder: (kind, from, to) => calls.push(['reorder', kind, from, to]),
     });
 
-    // The included rows are the shared list's as of issue 1512, so the grip, badge and rocker carry
-    // its hooks and `has-rank-controls` is gone: `reorderable` decides whether a row is ranked.
+    // The included rows are the shared list's, so the grip, badge and rocker carry
+    // its hooks, and `reorderable` decides whether a row is ranked.
     const dragSource = (row) => row.querySelector('[data-sortable-grip][draggable="true"]');
     const includedRow = target.querySelector('[data-section="included"] [data-record-id="first"]');
     assert.ok(Boolean(dragSource(includedRow)), 'included ranked event rows have a drag source');
@@ -714,7 +708,7 @@ describe('CompositionList mounted layout', () => {
       includedRow.querySelector('.fabricate-sortable-list-ordinal').textContent.includes('1'),
       'included ranked event rows render the rank number'
     );
-    // Rendered rather than pinned in source (issue 1512), and the drag source is the list's GRIP —
+    // Rendered rather than pinned in source, and the drag source is the list's GRIP —
     // not the whole row, whose expanded body is not something a GM drags.
     assert.ok(
       [...target.querySelectorAll('[data-section="included"] [data-record-id]')].every((row) =>
@@ -752,13 +746,9 @@ describe('CompositionList mounted layout', () => {
       'available-to-add events do not reserve a blank handle placeholder'
     );
 
-    // The rocker replaces the menu's two hidden copies of the same act (issue 1512).
+    // The rocker replaces the menu's two hidden copies of the same act.
     const menu = await openRowMenu('first');
-    assert.ok(
-      !menu.textContent.includes('Move up'),
-      'the ranked menu no longer duplicates the move'
-    );
-    assert.ok(!menu.textContent.includes('Move down'), 'in either direction');
+    assert.deepEqual(menuTexts(menu), [copy('OpenSourceEvent'), copy('Remove')], 'no move items');
     includedRow.querySelector('[data-sortable-move="down"]').click();
     assert.deepEqual(calls.at(-1), ['reorder', 'event', 0, 1]);
   });
@@ -782,8 +772,7 @@ describe('CompositionList mounted layout', () => {
     assert.ok(!target.querySelector('[draggable="true"]'));
 
     const menu = await openRowMenu('included');
-    assert.equal(menu.textContent.includes('Move up'), false);
-    assert.equal(menu.textContent.includes('Move down'), false);
+    assert.deepEqual(menuTexts(menu), [copy('OpenSourceEvent'), copy('Remove')]);
   });
 
   it('event limited-drops mode hides rank controls for force-included rows', async () => {
@@ -837,7 +826,7 @@ describe('CompositionList mounted layout', () => {
       'non-matching rows reserve no rank handle'
     );
 
-    // THE `warning` role's first reachable call site (issues 1118 and #1315).
+    // THE `warning` role's first reachable call site.
     const forceAdd = target.querySelector(
       '[data-record-id="nonmatching"] .manager-environment-force-include'
     );
@@ -845,7 +834,7 @@ describe('CompositionList mounted layout', () => {
       Boolean(forceAdd),
       'the automatic-mode Non-matching list renders the labelled Force add'
     );
-    assert.ok(forceAdd.textContent.includes('Force add'));
+    assert.equal(forceAdd.textContent.trim(), copy('ForceAdd'));
     assert.ok(
       forceAdd.classList.contains('fabricate-button'),
       `the labelled Force add renders through the Button primitive, got ${forceAdd.className}`
@@ -863,11 +852,7 @@ describe('CompositionList mounted layout', () => {
     // The positive half of the manual-mode absence above: the same selector does find the
     // standalone edit-source action where the list renders one.
     assert.ok(
-      Boolean(
-        target.querySelector(
-          ':scope [data-record-id="nonmatching"] .fabricate-icon-button[aria-label="Open source event"]'
-        )
-      ),
+      Boolean(target.querySelector(`:scope ${openSourceEvent('nonmatching')}`)),
       'a non-matching event row renders the standalone edit-source action'
     );
 
@@ -876,14 +861,15 @@ describe('CompositionList mounted layout', () => {
       'a library-disabled row gets the enable-in-library note instead, because no force can revive it'
     );
     assert.ok(
-      target
-        .querySelector('[data-record-id="disabled"]')
-        .textContent.includes('Enable in library first'),
+      mentions(
+        target.querySelector('[data-record-id="disabled"]').textContent,
+        `${EDITOR}.Composition.LibraryDisabledNote`
+      ),
       'and that note is what it renders'
     );
   });
 
-  describe('CompositionList row overrides (issue 1522)', () => {
+  describe('CompositionList row overrides', () => {
     it('opens one row at a time in every section, and opening selects the row', async () => {
       for (const [mode, ids] of [
         ['manual', ['included', 'candidate', 'nonmatching', 'disabled']],
@@ -956,17 +942,15 @@ describe('CompositionList mounted layout', () => {
       const body = openRow('kept');
       const input = body.querySelector(adjustment('drop-a'));
       const clear = body.querySelector(clearButton('drop-a'));
-      assert.equal(
-        input.getAttribute('aria-label'),
-        'drop-a: Drop-rate adjustment (-100% to +100%)'
-      );
-      assert.equal(clear.getAttribute('aria-label'), 'Clear drop-a');
+      const named = { name: Object.keys(STORED)[0] };
+      assert.equal(input.getAttribute('aria-label'), inspector('DropRateAdjustmentNamed', named));
+      assert.equal(clear.getAttribute('aria-label'), inspector('ClearAdjustmentNamed', named));
       clear.focus();
       clear.click();
       flushSync();
       assert.ok(document.activeElement === input, 'focus lands on the cleared row`s input');
       const toggle = body.querySelector('[data-task-drop-rate-adjustments-toggle]');
-      assert.equal(toggle.getAttribute('aria-label'), 'Apply drop-rate adjustments');
+      assert.equal(toggle.getAttribute('aria-label'), inspector('ApplyDropRateAdjustments'));
     });
 
     it('holds ArrowUp at +100, inside the row', async () => {

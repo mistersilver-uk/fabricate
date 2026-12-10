@@ -212,7 +212,7 @@ test('a rich signature (alternatives + essence) is projected but NOT reducible t
 });
 
 test('an essence-type ingredient option projects the essence NAME + AMOUNT + icon, never the raw id', () => {
-  // The real "Blade Venom" shape (issue 675): ONE ingredient set with TWO groups, each a single
+  // The real "Blade Venom" shape: one ingredient set with two groups, each a single
   // ESSENCE option (componentId null).
   const bladeVenom = {
     id: 'blade-venom',
@@ -272,6 +272,39 @@ test('an essence-type ingredient option projects the essence NAME + AMOUNT + ico
   assert.notEqual(water.name, 'water-id');
   assert.equal(water.quantity, 1);
   assert.equal(water.icon, 'fas fa-droplet');
+});
+
+test('an essence-type ingredient option maps a stored Sharp icon onto a face Foundry 14 draws', () => {
+  const venom = {
+    id: 'venom',
+    name: 'Venom',
+    img: null,
+    description: '',
+    enabled: true,
+    craftingSystemId: 'sys-a',
+    ingredientSets: [
+      {
+        id: 'v-set',
+        ingredientGroups: [
+          {
+            id: 'v-g',
+            options: [{ match: { type: 'essence', essenceId: 'toxic-id', amount: 2 }, componentId: null, quantity: 1 }],
+          },
+        ],
+        essences: {},
+        resultGroupId: 'v-rg',
+      },
+    ],
+    resultGroups: [{ id: 'v-rg', name: 'Venom result', results: [{ componentId: 'quicksilver', quantity: 1 }] }],
+  };
+  const system = makeSystem('sys-a', 'Herbalism', [venom], COMPONENTS);
+  system.essenceDefinitions = [{ id: 'toxic-id', name: 'Toxic', icon: 'fasl fa-skull' }];
+  const listing = build([{ system, recipes: [venom] }], {
+    craftingActor: makeActor('pc', { learned: { venom: {} } }),
+    viewer: { isGM: false },
+    craftingSystemId: 'sys-a',
+  });
+  assert.equal(listing.recipes[0].signatureSummary[0].groups[0].options[0].icon, 'fal fa-skull');
 });
 
 test('an essence option with a missing definition falls back to the raw id as the name', () => {
@@ -416,7 +449,7 @@ test('the concrete reduction key matches the shared canonical signature-key help
 });
 
 // Reveal-not-gate: the builder routes reveal through the injected recipeVisibility collaborator's
-// `visible` signal, NEVER `craftable` (issue 563)
+// `visible` signal, never `craftable`
 
 test('routes reveal through the collaborator (not the learned map): reveals exactly the admitted subset', () => {
   const { system, recipes } = singleSystemSetup();
@@ -615,7 +648,7 @@ test('decoupling edge (real service): learnOnCraft:false + a held book is REVEAL
   assert.equal(globalListing.undiscoveredCount, 2, 'both recipes stay count-only under global');
 });
 
-// Component essence projection (issue 563 addendum)
+// Component essence projection
 
 test('_projectOwnedComponents surfaces resolved essences when the system has essences enabled', () => {
   const emberEss = { ...component('emberroot', 'Emberroot'), essences: { fire: 2 } };
@@ -656,7 +689,23 @@ test('_projectOwnedComponents omits essences when the system has essences disabl
   assert.deepEqual(ember.essences, [], 'essences are omitted when the system disables essences');
 });
 
-// Reserved failure-group leak invariant + checkMode projection (issue 554)
+test('_projectOwnedComponents maps a stored Sharp essence icon onto a face Foundry 14 draws', () => {
+  const emberEss = { ...component('emberroot', 'Emberroot'), essences: { fire: 2 } };
+  const vigor = plainRecipe('vigor', 'Elixir of Vigor', 'sys-a', { emberroot: 1 }, 'emberroot', 1);
+  const system = {
+    ...makeSystem('sys-a', 'Herbalism', [vigor], [emberEss]),
+    features: { essences: true },
+    essenceDefinitions: [{ id: 'fire', name: 'Fire', icon: 'fasr fa-fire' }],
+  };
+  const listing = build([{ system, recipes: [vigor] }], {
+    craftingActor: makeActor('pc', { learned: { vigor: {} }, owned: { Emberroot: 3 } }),
+    viewer: { isGM: false },
+    craftingSystemId: 'sys-a',
+  });
+  assert.equal(listing.components[0].essences[0].icon, 'far fa-fire');
+});
+
+// Reserved failure-group leak invariant + checkMode projection
 
 const SECRET_COMPONENT = component('sludge', 'Toxic Sludge');
 

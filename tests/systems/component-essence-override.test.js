@@ -1,4 +1,4 @@
-/** The override rule's OWN branches, driven directly through its seams (issue 1371 r20-store3). */
+/** The override rule's OWN branches, driven directly through its seams. */
 
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -45,9 +45,9 @@ function makeOverride({
   return { override, switchWrites };
 }
 
-// R3 — the two "don't touch what the GM didn't" guards
+// The two "don't touch what the GM didn't" guards
 
-test('1371 r20: a cohort edit with NO essences axis is returned untouched and moves no switch', async () => {
+test('a cohort edit with NO essences axis is returned untouched and moves no switch', async () => {
   // Deleting `cohortFor`'s `Object.hasOwn(edit, 'essences')` short-circuit left 932 tests green
   // while a category-only bulk edit flipped `inherit.essences` on every inheriting pair in the
   // selection — a durable world-setting write on an axis nobody touched.
@@ -61,7 +61,7 @@ test('1371 r20: a cohort edit with NO essences axis is returned untouched and mo
   }
 });
 
-test('1371 r20: updates with NO essences key are returned untouched and move no switch', async () => {
+test('updates with NO essences key are returned untouched and move no switch', async () => {
   // The `updatesFor` twin of the above: a rename, a description edit or an image swap names no
   // essence axis and must not opt the pair out of the world map.
   const { override, switchWrites } = makeOverride();
@@ -72,7 +72,7 @@ test('1371 r20: updates with NO essences key are returned untouched and move no 
   assert.deepEqual(switchWrites, [], 'and no switch was written at all');
 });
 
-test('1371 r20: an EMPTY staged essence map is still an essence axis, so it overrides', async () => {
+test('an EMPTY staged essence map is still an essence axis, so it overrides', async () => {
   // `{essences: {}}` is "strip every essence", not "nothing staged". A truthiness test here would
   // silently drop one of the bulk panel's ordinary operations.
   const { override, switchWrites } = makeOverride();
@@ -81,19 +81,19 @@ test('1371 r20: an EMPTY staged essence map is still an essence axis, so it over
   assert.deepEqual(switchWrites, [['ingot', 'sys1', false]]);
 });
 
-// R6 — the two degradation catches
+// The two degradation catches
 
-test('1371 r20: a corpus read that THROWS degrades to "nothing is shadowed"', async () => {
+test('a corpus read that THROWS degrades to "nothing is shadowed"', async () => {
   const { override, switchWrites } = makeOverride({ corpusThrows: true });
   const cohort = await override.cohortFor('sys1', ['ingot'], { essences: { fire: 4 } });
-  assert.deepEqual(cohort.writable, ['ingot'], 'the write is what it always was');
+  assert.deepEqual(cohort.writable, ['ingot'], 'the write still proceeds');
   assert.deepEqual(cohort.refused, []);
   const { staged } = await override.updatesFor('sys1', 'ingot', { essences: { fire: 4 } });
   assert.deepEqual(staged, { essences: { fire: 4 } });
   assert.deepEqual(switchWrites, [], 'and an unreadable corpus spends no world-setting write');
 });
 
-test('1371 r20: a read union that THROWS declines the exemption rather than escaping', async () => {
+test('a read union that THROWS declines the exemption rather than escaping', async () => {
   // The safe direction: with no resolved map to compare against, the staged map is treated as
   // AUTHORED, so the switch moves before the values land and nothing is written into a shadow.
   const { override, switchWrites } = makeOverride({ resolvedThrows: true });
@@ -105,9 +105,9 @@ test('1371 r20: a read union that THROWS declines the exemption rather than esca
   assert.deepEqual(switchWrites, [['ingot', 'sys1', false]]);
 });
 
-// Reviewer round 6, finding 7 — the flip fires only where the write is shadowed
+// The flip fires only where the write is shadowed
 
-test('1371 r20: an UNAUTHORED world section is not shadowing anything, so no switch moves', async () => {
+test('an UNAUTHORED world section is not shadowing anything, so no switch moves', async () => {
   // `applyInheritedSections` skips an `undefined` world value, so this pair already resolves its
   // own row.
   const corpus = {
@@ -123,7 +123,7 @@ test('1371 r20: an UNAUTHORED world section is not shadowing anything, so no swi
   assert.deepEqual(switchWrites, [], 'nothing shadows the write, so nothing had to move');
 });
 
-test('1371 r20: an AUTHORED but EMPTY world map IS shadowing, so the switch moves', async () => {
+test('an AUTHORED but EMPTY world map IS shadowing, so the switch moves', async () => {
   // `{}` is an authored "this component carries no essences" — a value an inheriting system takes.
   // Absence is the only absence.
   const corpus = {
@@ -137,7 +137,7 @@ test('1371 r20: an AUTHORED but EMPTY world map IS shadowing, so the switch move
   assert.deepEqual(switchWrites, [['ingot', 'sys1', false]]);
 });
 
-test('1371 r20: a pair with no membership record, and one already overriding, move no switch', async () => {
+test('a pair with no membership record, and one already overriding, move no switch', async () => {
   const corpus = {
     entities: [{ id: 'ingot' }, { id: 'coal' }],
     defaults: [
@@ -152,11 +152,11 @@ test('1371 r20: a pair with no membership record, and one already overriding, mo
   assert.deepEqual(switchWrites, []);
 });
 
-// Reviewer round 6, finding 1 — the baseline the editor was seeded from
+// The baseline the editor was seeded from
 
-test('1371 r20: a save that restates the STATED BASELINE writes no essences, whatever the union says', async () => {
-  // The defect this closes: an editor seeded from the PERSISTED row sends that row back on a save
-  // that touched only a tag.
+test('a save that restates the STATED BASELINE writes no essences, whatever the union says', async () => {
+  // An editor seeded from the PERSISTED row sends that row back on a save that touched only a
+  // tag, so restating the baseline must not count as an essence edit.
   const { override, switchWrites } = makeOverride({ resolved: { fire: 2 } });
   const { staged, flipped } = await override.updatesFor(
     'sys1',
@@ -169,7 +169,7 @@ test('1371 r20: a save that restates the STATED BASELINE writes no essences, wha
   assert.deepEqual(switchWrites, [], 'and the switch is left exactly where the GM left it');
 });
 
-test('1371 r20: a staged map that DIFFERS from the stated baseline is a real override', async () => {
+test('a staged map that DIFFERS from the stated baseline is a real override', async () => {
   const { override, switchWrites } = makeOverride({ resolved: { iron: 3 } });
   const { staged, flipped } = await override.updatesFor(
     'sys1',
@@ -182,16 +182,16 @@ test('1371 r20: a staged map that DIFFERS from the stated baseline is a real ove
   assert.deepEqual(switchWrites, [['ingot', 'sys1', false]]);
 });
 
-test('1371 r20: with NO baseline stated the resolved map is the fallback', async () => {
+test('with NO baseline stated the resolved map is the fallback', async () => {
   const { override, switchWrites } = makeOverride({ resolved: { fire: 2 } });
   const { staged } = await override.updatesFor('sys1', 'ingot', { essences: { fire: 2 } });
   assert.deepEqual(staged, {}, 'a restatement of the resolved map authors nothing');
   assert.deepEqual(switchWrites, []);
 });
 
-// Reviewer round 6, findings 5 and 6 — refusal reporting and rollback
+// Refusal reporting and rollback
 
-test('1371 r20: a REFUSED flag write reports the pair rather than swallowing it', async () => {
+test('a REFUSED flag write reports the pair rather than swallowing it', async () => {
   for (const flagWrite of [false, new Error('The requested Setting update was refused')]) {
     const { override, switchWrites } = makeOverride({ flagWrite });
     const cohort = await override.cohortFor('sys1', ['ingot'], { essences: { fire: 4 } });
@@ -202,7 +202,7 @@ test('1371 r20: a REFUSED flag write reports the pair rather than swallowing it'
   }
 });
 
-test('1371 r20: a refused single save refuses the whole write and flips nothing', async () => {
+test('a refused single save refuses the whole write and flips nothing', async () => {
   const { override } = makeOverride({ flagWrite: false });
   const { staged, flipped } = await override.updatesFor('sys1', 'ingot', {
     essences: { fire: 4 },
@@ -211,7 +211,7 @@ test('1371 r20: a refused single save refuses the whole write and flips nothing'
   assert.deepEqual(flipped, []);
 });
 
-test('1371 r20: rollback puts every flipped switch back ON', async () => {
+test('rollback puts every flipped switch back ON', async () => {
   const corpus = {
     entities: [{ id: 'ingot' }, { id: 'coal' }],
     defaults: [
@@ -238,7 +238,7 @@ test('1371 r20: rollback puts every flipped switch back ON', async () => {
   ]);
 });
 
-test('1371 r20: a rollback whose own write is refused reports nothing and throws nothing', async () => {
+test('a rollback whose own write is refused reports nothing and throws nothing', async () => {
   // Best effort by construction: the caller is already reporting a failure, and a rollback that
   // cannot land leaves the pair exactly where the un-rolled-back write would have.
   const { override, switchWrites } = makeOverride({
@@ -248,9 +248,9 @@ test('1371 r20: a rollback whose own write is refused reports nothing and throws
   assert.deepEqual(switchWrites, [['ingot', 'sys1', true]]);
 });
 
-// Reviewer round 7, finding 3 — the union's OTHER guard
+// The union's OTHER guard
 
-test('1371 r21: a component absent from the world ROSTER is not shadowed, whatever else reads', async () => {
+test('a component absent from the world ROSTER is not shadowed, whatever else reads', async () => {
   // `unionScopedDefinitions` needs BOTH halves — `if (!membership || !entity) { push; continue; }`
   // — so a row whose id is not in `corpus.entities` is passed through untouched and neither the
   // world default nor the switch is consulted for it.
@@ -262,14 +262,14 @@ test('1371 r21: a component absent from the world ROSTER is not shadowed, whatev
   const { override, switchWrites } = makeOverride({ corpus });
 
   const cohort = await override.cohortFor('sys1', ['ingot'], { essences: { fire: 4 } });
-  assert.deepEqual(cohort.writable, ['ingot'], 'the write is what it always was');
+  assert.deepEqual(cohort.writable, ['ingot'], 'the write still proceeds');
   assert.deepEqual(cohort.flipped, []);
   const { staged } = await override.updatesFor('sys1', 'ingot', { essences: { fire: 4 } });
   assert.deepEqual(staged, { essences: { fire: 4 } }, 'and the single save is unchanged too');
   assert.deepEqual(switchWrites, [], 'nothing masks the write, so nothing had to move');
 });
 
-// Foundry integrator round 7, finding 1 — the rollback restores the RECORD
+// The rollback restores the RECORD
 
 /**
  * The rule over a LIVE membership record, moved by the real `setSectionInheritance`.
@@ -307,9 +307,9 @@ function makeRecordBackedOverride({
   return { override, recordNow: () => current, clears };
 }
 
-test('1371 r21: a rollback restores the RECORD, not just the switch it moved', async () => {
-  // Measured before the fix: PRE `{entityId, systemId, inherit: {}}`, POST `{…, inherit: {essences:
-  // true}, essences: {fire: 3}}`.
+test('a rollback restores the RECORD, not just the switch it moved', async () => {
+  // The record starts as `{entityId, systemId, inherit: {}}`; the flip leaves it as `{…, inherit:
+  // {essences: true}, essences: {fire: 3}}`, and a rollback must restore the first shape.
   const { override, recordNow, clears } = makeRecordBackedOverride();
   const before = structuredClone(recordNow());
 
@@ -339,7 +339,7 @@ test('1371 r21: a rollback restores the RECORD, not just the switch it moved', a
   );
 });
 
-test('1371 r21: a flip over an EXISTING dormant override clears nothing on rollback', async () => {
+test('a flip over an EXISTING dormant override clears nothing on rollback', async () => {
   // `setSectionInheritance` RESTORES a retained block rather than re-seeding, so the flip did not
   // put this one there and a rollback that removed it would destroy an override the GM authored.
   const { override, recordNow, clears } = makeRecordBackedOverride({
@@ -355,7 +355,7 @@ test('1371 r21: a flip over an EXISTING dormant override clears nothing on rollb
   assert.deepEqual(recordNow().essences, before.essences, 'and the GM’s own block survives');
 });
 
-test('1371 r21: a rollback whose CLEARING write is refused reports nothing and throws nothing', async () => {
+test('a rollback whose CLEARING write is refused reports nothing and throws nothing', async () => {
   // Best effort on both halves, for the reason the switch half is: the caller is already reporting
   // a failure, and a compensation that throws over the top of it replaces the real report.
   const { override, recordNow, clears } = makeRecordBackedOverride({ clearRefuses: true });
@@ -365,7 +365,7 @@ test('1371 r21: a rollback whose CLEARING write is refused reports nothing and t
   assert.deepEqual(recordNow().essences, { fire: 3 }, 'and the residue is left, not thrown over');
 });
 
-test('1371 r21: a rollback given BARE IDS restores the switch alone', async () => {
+test('a rollback given BARE IDS restores the switch alone', async () => {
   // The tolerated shape, for a caller that holds no pre-state.
   const { override, recordNow, clears } = makeRecordBackedOverride();
   await override.updatesFor('sys1', 'ingot', { essences: { fire: 9 } });
@@ -374,9 +374,9 @@ test('1371 r21: a rollback given BARE IDS restores the switch alone', async () =
   assert.equal(recordNow().inherit.essences, true, 'the switch is back');
 });
 
-// Quality engineer round 7, gap N5 — the cohort is per SYSTEM
+// The cohort is per SYSTEM
 
-test('1371 r21: the shadow set is read for THIS system, not for every system holding the pair', async () => {
+test('the shadow set is read for THIS system, not for every system holding the pair', async () => {
   // `shadowedIn` walks a corpus whose membership list is every `(entity, system)` pair in the
   // world, so the `record.systemId !== systemId` filter is the only thing keeping one system's
   // inherit switch from deciding another's write.

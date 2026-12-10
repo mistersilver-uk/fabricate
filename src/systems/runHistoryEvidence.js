@@ -5,6 +5,8 @@ import {
   itemStackQuantityPath,
   readStackQuantity,
   readStoredStackQuantity,
+  StackQuantityPathRefusal,
+  stackQuantityUpdate,
   updateStackQuantity,
 } from './itemStackQuantity.js';
 import { getRunLifecycleContract, incrementRunRevision } from './runLifecycleState.js';
@@ -39,7 +41,7 @@ export function receiptQuantity(value) {
   return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : null;
 }
 
-/** The roll a rolled amount awarded (issue 1645): `{formula, total}` and nothing more, because
+/** The roll a rolled amount awarded: `{formula, total}` and nothing more, because
  *  this persists. `total` is the roll as it fell, so it may be negative where `quantity` is 0. */
 function rolledRecord(value) {
   const formula = text(value?.formula);
@@ -69,7 +71,7 @@ export function itemReceipt(entry = {}) {
 const rewardExtras = (entry, keys) =>
   Object.fromEntries(keys.filter((key) => text(entry?.[key])).map((key) => [key, entry[key]]));
 
-/** A step's currency credit (issue 1773), or `null` when malformed; `amount` 0 is an empty award. */
+/** A step's currency credit, or `null` when malformed; `amount` 0 is an empty award. */
 export function currencyCreditRecord(entry) {
   const [resultId, unit, amount] = [text(entry?.resultId), text(entry?.unit), entry?.amount];
   if (!resultId || !unit || !Number.isSafeInteger(amount) || amount < 0) return null;
@@ -84,7 +86,14 @@ export function currencyCreditRecord(entry) {
   };
 }
 
-/** A step's knowledge grant (issue 1773), or `null` when malformed. */
+/** A settled currency spend `{ unit, amount }`: a unit, a positive finite amount and no `resultId`. */
+function currencySpendRecord(entry) {
+  const [unit, amount] = [text(entry?.unit), entry?.amount];
+  if (!unit || text(entry?.resultId)) return null;
+  return Number.isFinite(amount) && amount > 0 ? { unit, amount } : null;
+}
+
+/** A step's knowledge grant, or `null` when malformed. */
 export function knowledgeGrantRecord(entry) {
   const [resultId, recipeId] = [text(entry?.resultId), text(entry?.recipeId)];
   if (!resultId || !recipeId || !['granted', 'alreadyKnown'].includes(entry.outcome)) return null;
@@ -97,9 +106,23 @@ export function knowledgeGrantRecord(entry) {
   };
 }
 
-/** An uncertain effect's confirmed prefix: Item receipts, credits and grants each keep their shape. */
+/** An Iterative stage's Tool as its card names it, `{ componentId, itemUuid, name, img }`. */
+function toolUsedRecord(entry) {
+  if (!entry || typeof entry !== 'object') return null;
+  const label = (key) => (typeof entry[key] === 'string' ? entry[key] : '');
+  return {
+    componentId: text(entry.componentId),
+    itemUuid: text(entry.itemUuid),
+    name: label('name'),
+    img: label('img'),
+  };
+}
+
+/** An uncertain effect's confirmed prefix: Items, credits, spends and grants each keep their shape. */
 function historyReceipt(entry) {
-  if (text(entry?.unit)) return currencyCreditRecord(entry) ?? itemReceipt(entry);
+  if (text(entry?.unit)) {
+    return currencyCreditRecord(entry) ?? currencySpendRecord(entry) ?? itemReceipt(entry);
+  }
   if (text(entry?.recipeId)) return knowledgeGrantRecord(entry) ?? itemReceipt(entry);
   return itemReceipt(entry);
 }
@@ -118,7 +141,7 @@ export function splitHistoryReceipts(receipts) {
 }
 
 /** Map one `_consumeIngredients` entry to the persisted run-record shape, capturing the item's
- * `name`/`img` at consume time (issue 738) — a consumed item is DELETED immediately. */
+ * `name`/`img` at consume time — a consumed item is deleted immediately. */
 export function mapConsumedIngredientRef({ item, quantity, receipt }) {
   if (receipt) return itemReceipt(receipt);
   return {
@@ -145,6 +168,7 @@ export function historyEvidenceFields(source = {}, options = {}) {
   for (const [key, record] of [
     ['currencyCredits', currencyCreditRecord],
     ['knowledgeGrants', knowledgeGrantRecord],
+    ['toolsUsed', toolUsedRecord],
   ]) {
     if (Array.isArray(source[key]))
       evidence[key] = source[key].map((entry) => record(entry)).filter(Boolean);
@@ -159,13 +183,50 @@ export function historyEvidenceFields(source = {}, options = {}) {
   return evidence;
 }
 
+const dispositions = new Set(['reconciled', 'abandoned']);
+const NOTE_LIMIT = 500;
+
+/** Whether a record's settlement holds `uncertain`, whatever its other field holds. */
+export function holdsUncertainSettlement(record) {
+  return Object.values(record?.historySettlement ?? {}).includes('uncertain');
+}
+
+/** Trimmed, at most 500 UTF-16 units, never ending inside a surrogate pair; `null` when blank. */
+function reconciliationNote(value) {
+  if (typeof value !== 'string') return null;
+  let note = value.trim().slice(0, NOTE_LIMIT);
+  if (/[\uD800-\uDBFF]$/.test(note)) note = note.slice(0, -1);
+  return note.trimEnd() || null;
+}
+
+/**
+ * A Native Reconciliation record, or `null` when malformed. A `staged` (crafting) record must name
+ * the closed stage's `stepIndex`, since archiving nulls `currentStepIndex`; any other carries none.
+ */
+export function gmReconciliationRecord(value, { staged = false } = {}) {
+  if (!dispositions.has(value?.disposition) || !text(value.userId)) return null;
+  const { stepIndex } = value;
+  if (staged && !(Number.isSafeInteger(stepIndex) && stepIndex >= 0)) return null;
+  const note = reconciliationNote(value.note);
+  return {
+    disposition: value.disposition,
+    userId: value.userId,
+    userName: text(value.userName),
+    ...(note && { note }),
+    ...(staged && { stepIndex }),
+  };
+}
+
 export function nativeHistoryRecord(record) {
   if (!record || typeof record !== 'object' || Array.isArray(record)) return record;
   const value = structuredClone(record);
   if (Object.hasOwn(value, 'lifecycleVersion')) return value;
   delete value.historySettlement;
   delete value.resolutionSnapshot;
+  delete value.gmReconciliation;
   Object.assign(value, historyEvidenceFields(record));
+  const reconciliation = gmReconciliationRecord(record.gmReconciliation);
+  if (reconciliation) value.gmReconciliation = reconciliation;
   for (const key of ['consumedComponents', 'consumedIngredients', 'createdResults']) {
     if (Array.isArray(record[key])) value[key] = record[key].map(itemReceipt);
   }
@@ -323,7 +384,7 @@ export async function writeItemAward({
       existing,
       await updateStackQuantity(existing, before + quantity, path, { throwOnRefusal: true })
     );
-    const after = sourceItemQuantity(existing, { path, absentDefault: null });
+    const after = observedQuantity(existing, path);
     if (after === null || after < before) throw unconfirmedHistoryError('Unknown awarded delta');
     receiptCollector?.record(existing, after - before, receiptIdentity);
     if (after - before !== quantity) throw unconfirmedHistoryError('Partial awarded delta');
@@ -348,6 +409,111 @@ export async function writeItemAward({
   receiptCollector?.record(item, actual, receiptIdentity);
   if (actual !== requested) throw unconfirmedHistoryError('Partial created quantity');
   return item;
+}
+
+/** A written Item's stored quantity, `null` when the field is absent: never assumed. */
+function observedQuantity(item, path) {
+  return sourceItemQuantity(item, { path, absentDefault: null });
+}
+
+/**
+ * Record a target's confirmed delta: each award at its own quantity when the delta is the whole
+ * the awards asked for, else one receipt for the delta actually observed.
+ */
+function recordTargetDelta(collector, item, delta, target) {
+  const [first] = target.awards;
+  if (target.awards.length > 1 && delta === target.quantity) {
+    for (const award of target.awards) collector?.record(item, award.quantity, award.identity);
+  } else {
+    collector?.record(item, delta, first.identity);
+  }
+}
+
+/** Create every new item in one call, matching each result to its target by the assigned `_id`. */
+async function createAwardTargets(actor, targets, requested, path, collector) {
+  const created = await actor.createEmbeddedDocuments(
+    'Item',
+    targets.map((target) => target.itemData),
+    { keepId: true }
+  );
+  const documents = Array.isArray(created) ? created : [];
+  let failure = null;
+  for (const [index, target] of targets.entries()) {
+    const item = documents.find((doc) => doc?.id === target.itemData._id);
+    if (!item?.uuid?.startsWith(`${actor.uuid}.Item.`) || item.parent !== actor) {
+      failure ??= 'Item creation was not acknowledged';
+      continue;
+    }
+    const actual = sourceItemQuantity(item, { path });
+    if (actual === null) {
+      failure ??= 'Unknown created quantity';
+      continue;
+    }
+    recordTargetDelta(collector, item, actual, target);
+    if (actual !== requested[index]) failure ??= 'Partial created quantity';
+  }
+  if (failure) throw unconfirmedHistoryError(failure);
+}
+
+/** Update every existing stack in one call and confirm each from the document's own state. */
+async function updateAwardTargets(actor, updates, path, collector) {
+  const returned = await actor.updateEmbeddedDocuments(
+    'Item',
+    updates.map((update) => update.patch)
+  );
+  const acknowledged = Array.isArray(returned) ? returned : [];
+  let failure = null;
+  for (const { target, before } of updates) {
+    const { existing } = target;
+    if (!acknowledged.includes(existing)) {
+      failure ??= 'The matching document did not acknowledge its write';
+      continue;
+    }
+    const after = observedQuantity(existing, path);
+    if (after === null || after < before) {
+      failure ??= 'Unknown awarded delta';
+      continue;
+    }
+    recordTargetDelta(collector, existing, after - before, target);
+    if (after - before !== target.quantity) failure ??= 'Partial awarded delta';
+  }
+  if (failure) throw unconfirmedHistoryError(failure);
+}
+
+/**
+ * Write a gathering's resolved award targets, `{ existing, itemData, quantity, awards }`, in at most
+ * one `createEmbeddedDocuments` and one `updateEmbeddedDocuments` call. Every payload, and so the
+ * stack-quantity path check, is settled before the first write, so a refusal is definite and
+ * records no receipt. `absentDefault` is what an existing stack without the field counts as.
+ * New items carry assigned `_id`s and are created with `keepId`.
+ */
+export async function writeItemAwards({
+  actor,
+  targets,
+  path = itemStackQuantityPath(),
+  absentDefault,
+  receiptCollector = null,
+}) {
+  const fresh = targets.filter((target) => !target.existing);
+  const updates = targets
+    .filter((target) => target.existing)
+    .map((target) => {
+      const before = sourceItemQuantity(target.existing, { path, absentDefault });
+      if (before === null) throw unconfirmedHistoryError('Unknown source stack quantity');
+      const patch = stackQuantityUpdate(target.existing, before + target.quantity, path);
+      if (!patch) throw new StackQuantityPathRefusal(path);
+      return { target, before, patch: { _id: target.existing.id, ...patch } };
+    });
+  const requested = fresh.map((target) =>
+    sourceItemQuantity(target.itemData, { path, absentDefault: target.quantity })
+  );
+  if (requested.includes(null)) throw unconfirmedHistoryError('Invalid creation quantity');
+  if (fresh.length > 0 && typeof actor?.createEmbeddedDocuments !== 'function')
+    throw unconfirmedHistoryError('Item creation unavailable');
+  if (updates.length > 0 && typeof actor?.updateEmbeddedDocuments !== 'function')
+    throw unconfirmedHistoryError('Item update unavailable');
+  if (fresh.length > 0) await createAwardTargets(actor, fresh, requested, path, receiptCollector);
+  if (updates.length > 0) await updateAwardTargets(actor, updates, path, receiptCollector);
 }
 
 /** One invocation owns its receipts, including repeated awards onto one document. */
@@ -386,7 +552,7 @@ export function attachAwardReceipts(items, receipts) {
   return items;
 }
 
-/** The same carrier for a rolled amount's evidence (issue 1645): the chat poster reads it off the
+/** The same carrier for a rolled amount's evidence: the chat poster reads it off the
  *  awarded array rather than a call site relaying it. Holds a live `Roll` and is never persisted. */
 export function attachRolledAwards(items, awards) {
   Object.defineProperty(items, 'rolledAwards', { value: Object.freeze(list(awards)) });
@@ -415,9 +581,14 @@ export function preserveSettledHistory(current, next) {
   });
 }
 
-/** One flag update carries history plus child deletions; no active record is removed first. */
-export async function writeAcknowledgedRunContainer(actor, namespace, key, current, next) {
-  if (sameHistoryValue(current, next)) return;
+/**
+ * One flag update carries history plus child deletions; no active record is removed first.
+ * `extraEntries`, update fields such as a session spend, ride that same `actor.update`, and any
+ * entry forces the write even when the container is unchanged.
+ */
+export async function writeAcknowledgedRunContainer(actor, namespace, key, current, next, extra) {
+  const extraEntries = extra && Object.keys(extra).length > 0 ? extra : null;
+  if (!extraEntries && sameHistoryValue(current, next)) return;
   const payload = structuredClone(next);
   for (const id of Object.keys(current?.active ?? {})) {
     // A dotted id cannot be addressed by a deletion: the update re-splits it on every dot.
@@ -425,7 +596,10 @@ export async function writeAcknowledgedRunContainer(actor, namespace, key, curre
     // Marked after the clone, which would destroy a V14 operator; see `markForcedDeletion`.
     if (!Object.hasOwn(payload.active, id)) markForcedDeletion(payload.active, id);
   }
-  requireDocumentAcknowledgment(actor, await actor.setFlag(namespace, key, payload));
+  const written = extraEntries
+    ? await actor.update({ [`flags.${namespace}.${key}`]: payload, ...extraEntries })
+    : await actor.setFlag(namespace, key, payload);
+  requireDocumentAcknowledgment(actor, written);
 }
 
 function sameHistoryValue(left, right) {
@@ -458,12 +632,15 @@ export function nativeStageRestorer(stage, snapshotKeys, persist) {
   };
 }
 
+/** Whether a record's settlement holds `pending` or `uncertain`: its native effects were invoked. */
+export function hasInvokedNativeEffects(run) {
+  return Object.values(run?.historySettlement ?? {}).some((state) =>
+    ['pending', 'uncertain'].includes(state)
+  );
+}
+
 export function assertNativeEffectsUninvoked(run) {
-  if (
-    Object.values(run?.historySettlement ?? {}).some((state) =>
-      ['pending', 'uncertain'].includes(state)
-    )
-  ) {
+  if (hasInvokedNativeEffects(run)) {
     throw unconfirmedHistoryError('This run has invoked effects and cannot be replayed');
   }
 }

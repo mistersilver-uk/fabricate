@@ -5,106 +5,108 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, posix, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { stripComments } from '../helpers/sourceScan.js';
+
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(__dirname, '../..');
 
 const SHARED_PRIMITIVES = [
   'src/ui/svelte/components/EmptyState.svelte',
   'src/ui/svelte/components/Callout.svelte',
-  // The manager's ONE selection control and ONE essence quantity card (issue 772).
+  // The manager's one selection control and one essence quantity card.
   'src/ui/svelte/components/SelectionCheckbox.svelte',
   'src/ui/svelte/components/Stepper.svelte',
   'src/ui/svelte/apps/manager/components/EssenceQuantityCard.svelte',
-  // The manager's ONE modal-dialog chrome (issue 877). Both import-flow modals render
+  // The manager's one modal-dialog chrome. Both import-flow modals render
   // through it, so adding it to a third screen would silently pull it into every suite
   // that mounts a tree containing that screen.
   'src/ui/svelte/components/Modal.svelte',
-  // The manager's ONE icon fact row (issue 881), a side-panel primitive the scoped-entity preview,
+  // The manager's one icon fact row, a side-panel primitive the scoped-entity preview,
   // the world catalogue shell and the inspectors pull into several mounted trees.
   'src/ui/svelte/apps/manager/IconFactRow.svelte',
-  // The manager's ONE chip (issue 883). This is the sharpest case yet.
+  // The manager's one chip. This is the sharpest case yet.
   'src/ui/svelte/components/Chip.svelte',
-  // The manager's ONE multi-select toolbar and ONE bulk-edit chrome (issue 1010).
+  // The manager's one multi-select toolbar and one bulk-edit chrome.
   'src/ui/svelte/apps/manager/BulkSelectionToolbar.svelte',
   'src/ui/svelte/apps/manager/BulkEditPanelShell.svelte',
   'src/ui/svelte/apps/manager/BulkEditSection.svelte',
   'src/ui/svelte/apps/manager/BulkEditSelect.svelte',
-  // The inspector's filling root and pinned foot (issues 2498, 2500): four system inspectors and,
+  // The inspector's filling root and pinned foot: four system inspectors and,
   // through `BulkEditPanelShell`, every bulk panel render it.
   'src/ui/svelte/apps/manager/InspectorPanel.svelte',
-  // The app's one select (issue 1504), which pulls `SearchablePopover` in behind it. The guard
+  // The app's one select, which pulls `SearchablePopover` in behind it. The guard
   // names it for a suite whose roster it reads: inline, by name or shorthand, and one spread deep.
   'src/ui/svelte/components/Select.svelte',
-  // The product's ONE horizontal fill bar, ONE row disclosure and ONE ordered list (issue 1512).
+  // The product's one horizontal fill bar, one row disclosure and one ordered list.
   // The list reaches five manager surfaces at once, and it renders the disclosure and the icon
   // button behind it, so a tree holding any converted list pulls three primitives in.
   'src/ui/svelte/components/RowDisclosure.svelte',
   'src/ui/svelte/components/SortableList.svelte',
   'src/ui/svelte/components/FillBar.svelte',
-  // The three instruments over it (issue 1782): the player window, the journal and the Checks
+  // The three instruments over it: the player window, the journal and the Checks
   // Studio render them, so each joins the trees that already compile the leaf.
   'src/ui/svelte/components/Meter.svelte',
   'src/ui/svelte/components/BandedBar.svelte',
   'src/ui/svelte/components/StageBars.svelte',
   'src/ui/svelte/components/ThresholdBandStrip.svelte',
-  // The range bar's marker (issue 2431): every tree holding the strip compiles it.
+  // The range bar's marker: every tree holding the strip compiles it.
   'src/ui/svelte/components/RangeBarMarker.svelte',
-  // The rule row and its sentence (issue 1782): every tree holding the Checks Studio's triggers or
+  // The rule row and its sentence: every tree holding the Checks Studio's triggers or
   // a gathering inspector's condition modifiers renders both.
   'src/ui/svelte/components/RuleRow.svelte',
   'src/ui/svelte/components/RuleSentence.svelte',
-  // The set picker (issue 1782): the recipe-item editor's contents tab and the crafting bar.
+  // The set picker: the recipe-item editor's contents tab and the crafting bar.
   'src/ui/svelte/components/SetPicker.svelte',
-  // The set card (issue 2512): every recipe set, the Tools tab's per-set cards and salvage groups.
+  // The set card: every recipe set, the Tools tab's per-set cards and salvage groups.
   'src/ui/svelte/components/SetCard.svelte',
-  // The routing overview (issue 2513): the recipe Overview's routing card and the salvage well.
+  // The routing overview: the recipe Overview's routing card and the salvage well.
   'src/ui/svelte/components/RoutingOverview.svelte',
-  // The inspector rail section (issue 1782): the essence, tool and recipe-item inspectors.
+  // The inspector rail section: the essence, tool and recipe-item inspectors.
   'src/ui/svelte/components/Rail.svelte',
-  // The log list (issue 1782): every tree holding the journal's Finished list renders it.
+  // The log list: every tree holding the journal's Finished list renders it.
   'src/ui/svelte/components/LogList.svelte',
-  // The data table (issue 1782): the gathering task editor's drop rules and the crafting IO table.
+  // The data table: the gathering task editor's drop rules and the crafting IO table.
   'src/ui/svelte/components/DataTable.svelte',
-  // The typeahead (issue 1782): the recipe-item limits tab and the gathering task and modifier editors.
+  // The typeahead: the recipe-item limits tab and the gathering task and modifier editors.
   'src/ui/svelte/components/Typeahead.svelte',
-  // Three the manager and the player window both render, adjudicated in when the two-root clause
-  // below arrived (issue 1782): the dice faces of a check's evidence and outcome preview, the
+  // Three the manager and the player window both render, adjudicated in by the two-root clause
+  // below: the dice faces of a check's evidence and outcome preview, the
   // segmented choice the browse filters and the Checks Studio share, and the inset well the
   // requirement chooser and the dice prompt draw.
   'src/ui/svelte/components/DiceTiles.svelte',
   'src/ui/svelte/components/SegmentedControl.svelte',
   'src/ui/svelte/components/Well.svelte',
-  // The strip of current values (issue 1521): the crafting check card and the gathering detail
+  // The strip of current values: the crafting check card and the gathering detail
   // render it, so every crafting and gathering tree compiles it.
   'src/ui/svelte/components/InfoStrip.svelte',
-  // THE manager's labelled push-button (issue 1096). It is the sharpest entry on this list
+  // The manager's labelled push-button. It is the sharpest entry on this list
   // after `Chip`: the button class is a CSS convention repeated across more than sixty
   // components, so every step of the conversion sweep drops this primitive into another
   // mounted tree. Two screens use it today — the Modifiers card in `SystemEditView` and the
   // Tool Studio header, which is the authority the primitive reproduces — and they already
   // sit in four different mounted trees between them.
   'src/ui/svelte/components/Button.svelte',
-  // THE manager's icon-only push-button (issue 1422).
+  // The manager's icon-only push-button.
   'src/ui/svelte/components/IconButton.svelte',
-  // THE manager's editor tab strip (issue 1362).
+  // The manager's editor tab strip.
   'src/ui/svelte/components/EditorTabs.svelte',
-  // THE manager's on/off switch (issue 1040). Sharper again than `Button`.
+  // The manager's on/off switch. Sharper again than `Button`.
   'src/ui/svelte/components/StatusToggle.svelte',
-  // THE manager's card shell (issue 1427).
+  // The manager's card shell.
   'src/ui/svelte/components/InspectorCard.svelte',
   // THE manager's labelled form field.
   'src/ui/svelte/components/Field.svelte',
-  // The scoped-entity list composition and the world-catalogue shell over it (issue 1380).
+  // The scoped-entity list composition and the world-catalogue shell over it.
   'src/ui/svelte/apps/manager/scoped/EntityListInspectorFrame.svelte',
   'src/ui/svelte/apps/manager/scoped/EntityCatalogueShell.svelte',
-  // THE manager's filter bar and its search field (issue 1039). The pair reaches every browse
+  // The manager's filter bar and its search field. The pair reaches every browse
   // screen in the manager — systems, recipes, components, essences, environments, gathering
   // tasks and events, realms, books-and-scrolls, access and both world scoped-entity lists —
   // and the field reaches four editors and two rosters on top of that, so between them they sit
   // in more mounted trees than any entry above except `Chip`.
   'src/ui/svelte/components/SearchField.svelte',
   'src/ui/svelte/components/FilterBar.svelte',
-  // THE editor validation surface (issue 1444).
+  // The editor validation surface.
   // BOTH FIGURES ARE RE-DERIVED FROM THE TREE rather than adjusted, because the pair this note
   // replaced had drifted in opposite directions — it said seven renderers and four direct
   // callers while the tree held nine and five. The measurement is a grep for the import
@@ -112,36 +114,32 @@ const SHARED_PRIMITIVES = [
   // an intermediary rather than a screen, and that shell has five callers of its own, so the
   // surface count is 6 - 1 + 5.
   'src/ui/svelte/components/EditorValidationSurface.svelte',
-  // THE manager's searchable picker (issue 1458), and the entry with the LONGEST tail.
+  // The manager's searchable picker, and the entry with the longest tail.
   'src/ui/svelte/components/SearchablePopover.svelte',
-  // Its portaled panel (issue 1719), which inherits that tail whole: the picker renders it in
+  // Its portaled panel, which inherits that tail whole: the picker renders it in
   // every open state, so it is in the static closure of every suite the entry above reaches. It
   // is the sharpest silent-failure case on this list, because a panel missing from a roster
   // cancels the suite at the click that opens it rather than failing an assertion.
   'src/ui/svelte/components/SearchablePopoverPanel.svelte',
-  // THE shared overflow action menu (issue 1477). It is a LEAF TWO RUNGS DOWN.
+  // The shared overflow action menu. It is a leaf two rungs down.
   'src/ui/svelte/components/ActionMenu.svelte',
-  // THE THREE THAT SHIPPED TOGETHER (issue 1505).
   'src/ui/svelte/components/Kicker.svelte',
   'src/ui/svelte/components/StatBox.svelte',
   'src/ui/svelte/components/Notice.svelte',
-  // THE ONE ART TILE (issue 1506), and the widest case this list has been offered. It was the
-  // manager's tile; that change retired the player Crafting tab's two tiles into it, so it is now
+  // The one art tile, and the widest case this list has been offered. It is the manager's tile,
+  // and the player Crafting tab's two tiles render through it, so it is
   // rendered from forty-two files across the manager and crafting trees — a third tree many
   // times over, which is this list's own bar. It is also the entry with the most to gain from
-  // membership: measured before that change, ZERO of the eleven mounted suites that named a
-  // crafting-thumb path carried a Medallion entry, so every one of them would have taken the
-  // silent `# cancelled` rather than the named "mounts a tree that renders it but never compiles
-  // it" failure. Its sibling `Avatar` deliberately did NOT join at two callers, which was this
-  // list's rule read the other way; that ruling has since been overturned by the caller it named
-  // as its own condition — see the entry below.
+  // membership: without it, none of the eleven mounted suites that name a crafting-thumb path
+  // carries a Medallion entry, so every one of them would take the silent `# cancelled` rather
+  // than the named "mounts a tree that renders it but never compiles it" failure. Its sibling
+  // `Avatar` is on this list too; see its entry below.
   'src/ui/svelte/components/Medallion.svelte',
-  // THE FOUR THAT ARRIVED IN `components/` AT ISSUE 1509.
   'src/ui/svelte/components/RadioCardGroup.svelte',
   'src/ui/svelte/components/ToggleCard.svelte',
   'src/ui/svelte/components/ItemDropZone.svelte',
   'src/ui/svelte/components/ArmedDangerButton.svelte',
-  // THE PORTRAIT (issue 1514), joining on exactly the condition its own non-membership note set:
+  // The portrait, joining on exactly the condition its own non-membership note set:
   // "it joins the moment a third caller in a third tree arrives, which is what makes this a
   // criterion rather than a preference." The player inventory inspector's source-actor portrait
   // is that caller, and the player window is that tree — the two shipped sites are the GM
@@ -151,7 +149,7 @@ const SHARED_PRIMITIVES = [
   // an inventory tree, and each of them would have taken a `# cancelled` with no message rather
   // than the named "mounts a tree that renders it but never compiles it" line.
   'src/ui/svelte/components/Avatar.svelte',
-  // THE ONE NOT-YET-READY CHROME the player views draw (issue 1514).
+  // The one not-yet-ready chrome the player views draw.
   // THE ENTRY IS LOAD-BEARING AND IT WAS MEASURED BOTH WAYS, because an addition to this list
   // that changes nothing is the shape of guard this file exists to prevent. Dropping the path
   // from `PLAYER_APP_COMPILED_MODULES` reds the clause below by name against EIGHT suites —
@@ -165,29 +163,32 @@ const SHARED_PRIMITIVES = [
   // suites: the alchemy view, the app root, the journal view and both inventory suites. Only
   // the three gathering suites are hand-rolled.
   'src/ui/svelte/apps/PlayerViewState.svelte',
-  // The identity row every player detail pane leads with (issue 1518): the crafting, inventory and
+  // The identity row every player detail pane leads with: the crafting, inventory and
   // journal trees all render it, so an omission is named here rather than cancelling a suite.
   'src/ui/svelte/apps/PlayerDetailHeader.svelte',
-  // The requirement chooser (issue 1518): every tree holding the crafting rail renders it, and it
+  // The requirement chooser: every tree holding the crafting rail renders it, and it
   // is a new file, so an omission would cancel a suite silently rather than fail it by name.
   'src/ui/svelte/components/RequirementChooser.svelte',
-  // The browse pager (issue 1518): every player browse list and the inventory inspector's
+  // The browse pager: every player browse list and the inventory inspector's
   // per-section lists render it, beside the manager's browse screens.
   'src/ui/svelte/components/Pagination.svelte',
-  // The routed ladder (issue 1644): crafting's routed tiers and salvage's routed body draw it, and
+  // The routed ladder: crafting's routed tiers and salvage's routed body draw it, and
   // the recipe-item preview carries that salvage body into the manager tree.
   'src/ui/svelte/components/OutcomeLadder.svelte',
-  // The dense row (issue 1644): the yield scale, the recipe list and the Journal draw it.
+  // The dense row: the yield scale, the recipe list and the Journal draw it.
   'src/ui/svelte/components/ListRow.svelte',
-  // The cross-reference list over it (issue 2321): the inventory inspector draws it in the player
+  // The single-choice candidates: the crafting stack picker and the Journal's action
+  // card draw it, and that card is the recipe editor Preview's too, so the manager tree holds it.
+  'src/ui/svelte/components/ChoiceOptionList.svelte',
+  // The cross-reference list over it: the inventory inspector draws it in the player
   // window, and the recipe-item preview carries that inspector into the manager tree.
   'src/ui/svelte/components/XrefList.svelte',
-  // A browse list's loading and error forms (issue 2548): the systems library, the environment
+  // A browse list's loading and error forms: the systems library, the environment
   // browser and the Knowledge roster draw it, in every manager tree that mounts one of them.
   'src/ui/svelte/components/ListState.svelte',
-  // The yield scale (issue 1644): the gathering find section draws it over the same dense row.
+  // The yield scale: the gathering find section draws it over the same dense row.
   'src/ui/svelte/components/YieldScale.svelte',
-  // The app navigation and its labelled rows (issue 1777): the manager root and the player shell
+  // The app navigation and its labelled rows: the manager root and the player shell
   // both render the first, and the second is in its static closure wherever it is mounted.
   'src/ui/svelte/components/NavSidebar.svelte',
   'src/ui/svelte/components/NavSidebarRows.svelte',
@@ -195,13 +196,16 @@ const SHARED_PRIMITIVES = [
 
 /** Components adjudicated AGAINST membership, and why a non-entry is worth recording. */
 const ADJUDICATED_NON_MEMBERS = Object.freeze([
-  // The shared vocabulary shell and its panel (issue 1915). They clear the DESIGN-SYSTEM bar at two
+  // The shared vocabulary shell and its panel. They clear the DESIGN-SYSTEM bar at two
   // independent callers, and they are one tree short of THIS list's bar: the two Tags & Categories
   // screens are the only trees that render them, and both are already named by the two suites that
   // mount them. They join the moment a third mounted tree draws a vocabulary panel, which is the
   // overturn condition rather than a preference.
   'src/ui/svelte/apps/manager/VocabularyShell.svelte',
   'src/ui/svelte/apps/manager/VocabularyShellPanel.svelte',
+  // `Chip`'s root frame: the mounted harness compiles it beside `Chip`, so no suite
+  // names it and none can hang on its absence.
+  'src/ui/svelte/components/ChipFrame.svelte',
 ]);
 
 test('a component adjudicated OUT of the shared set is really out of it, and really exists', () => {
@@ -223,7 +227,7 @@ const SVELTE_IMPORT = /import\s+\w+\s+from\s+'([^']+\.svelte)'/g;
 
 // A suite declares its temp tree in a `writeCompiledSvelte(…)` argument or a `compiledModules`
 // array, roster name or shorthand. A spread is followed one level into the file declaring it, and
-// a call on a roster (`NAME.filter(…)`) is not read.
+// a call on a roster (`NAME.filter(…)`) is not read. Each `compiledModules` key is its own roster.
 const WRITE_COMPILED = /writeCompiledSvelte\(\s*([^)]*?)\s*\)/g;
 const COMPILED_MODULES = /compiledModules\s*:\s*\[([\s\S]*?)\]/g;
 const COMPILED_MODULES_NAME = /compiledModules\s*:\s*([A-Za-z_$][\w$]*)\s*(?=[,}]|$)/gm;
@@ -245,21 +249,39 @@ const QUOTED = /'([\w./@-]+)'/g;
 
 const literalsIn = (body) => [...body.matchAll(QUOTED)].map(([, value]) => value);
 
-/** The set of component paths a suite actually COMPILES into its temp tree. */
-function compiledPathsOf(suite, suitePath) {
+// A bare identifier element of a roster body: alone between `[`, `,` or a line start and `,` or the
+// body's end, so `...NAME`, `NAME(…)` and `NAME.x` are not elements.
+const BARE_ELEMENT = /(?:^|[,[])\s*([A-Za-z_$][\w$]*)\s*(?=,|$)/g;
+const withoutComments = (text) =>
+  text.replaceAll(/\/\*[\s\S]*?\*\//g, '').replaceAll(/\/\/[^\n]*/g, '');
+
+/** The path each bare identifier in a body names, when `text` binds it once to a path literal. */
+function constPathsIn(body, text) {
+  const paths = [];
+  for (const [, name] of withoutComments(body).matchAll(BARE_ELEMENT)) {
+    const declaration = new RegExp(
+      String.raw`const\s+${name.replaceAll('$', String.raw`\$`)}\s*=\s*(?:'([\w./@-]+)'\s*;)?`,
+      'g'
+    );
+    const declared = [...text.matchAll(declaration)];
+    if (declared.length === 1 && declared[0][1]) paths.push(declared[0][1]);
+  }
+  return paths;
+}
+
+const pathsOfBody = (body, text) => [...literalsIn(body), ...constPathsIn(body, text)];
+
+/**
+ * One roster per `compiledModules` occurrence, tagged with the line of its key, plus one hand-rolled
+ * roster holding every `writeCompiledSvelte(` region, because a hand-rolled suite builds one tree.
+ */
+function rostersOf(suite, suitePath) {
   const arrays = arraysOf(suite, suitePath);
+  const lineOf = (index) => suite.slice(0, index).split('\n').length;
 
   // A roster passed by name reads as its body when the suite declares it, else as `[...NAME]`.
   const rosterRegion = (name) =>
     arrays.get(name)?.file === suitePath ? arrays.get(name).body : `...${name}`;
-
-  const declared = [];
-  const regions = [
-    ...[...suite.matchAll(WRITE_COMPILED)].map(([, argument]) => argument),
-    ...[...suite.matchAll(COMPILED_MODULES)].map(([, body]) => body),
-    ...[...suite.matchAll(COMPILED_MODULES_NAME)].map(([, name]) => rosterRegion(name)),
-    ...[...suite.matchAll(COMPILED_MODULES_SHORTHAND)].map(() => rosterRegion('compiledModules')),
-  ];
 
   // The list a `for (const <variable> of …)` compile loop iterates, inline or by const name.
   const loopMembers = (variable) => {
@@ -272,40 +294,57 @@ function compiledPathsOf(suite, suitePath) {
     );
   };
 
-  for (const region of regions) {
+  const pathsOfRegion = (region) => {
     const template = TEMPLATE_COMPILE.exec(region.trim());
     if (template) {
-      // A compile loop. The iterated list is either inline.
       const [, prefix, variable, suffix] = template;
-      const members = loopMembers(variable);
-      if (!members) continue;
-      for (const member of members) declared.push(`${prefix}${member}${suffix}`);
-      continue;
+      return (loopMembers(variable) ?? []).map((member) => `${prefix}${member}${suffix}`);
     }
 
+    // The same loop with whole paths and no template around the variable.
     const bare = BARE_LOOP_COMPILE.exec(region.trim());
-    if (bare) {
-      // The same loop with whole paths and no template around the variable.
-      for (const member of loopMembers(bare[1]) ?? []) declared.push(member);
-      continue;
-    }
+    const members = bare ? loopMembers(bare[1]) : null;
+    if (members) return members;
 
-    declared.push(...literalsIn(region), ...spreadPathsOf(region, arrays, suitePath));
+    return [...pathsOfBody(region, suite), ...spreadPathsOf(region, arrays, suite, suitePath)];
+  };
+
+  const keyed = (line, region) => ({ line, paths: pathsOfRegion(region) });
+  const rosters = [
+    ...[...suite.matchAll(COMPILED_MODULES)].map(({ index, 1: body }) =>
+      keyed(lineOf(index), body)
+    ),
+    ...[...suite.matchAll(COMPILED_MODULES_NAME)].map(({ index, 1: name }) =>
+      keyed(lineOf(index), rosterRegion(name))
+    ),
+    ...[...suite.matchAll(COMPILED_MODULES_SHORTHAND)].map(({ index, 0: matched }) =>
+      keyed(lineOf(index + matched.indexOf('compiledModules')), rosterRegion('compiledModules'))
+    ),
+  ];
+
+  const handRolled = [...suite.matchAll(WRITE_COMPILED)].map(([, argument]) => argument);
+  if (handRolled.length > 0) {
+    rosters.push({ line: null, paths: handRolled.flatMap(pathsOfRegion) });
   }
-
-  return declared;
+  return rosters;
 }
 
-/** The literals each `...NAME` in a region resolves to, plus those of NAME's own spreads. */
-function spreadPathsOf(region, arrays, suitePath) {
+/** The set of component paths a suite actually COMPILES into its temp tree. */
+const compiledPathsOf = (suite, suitePath) =>
+  rostersOf(suite, suitePath).flatMap(({ paths }) => paths);
+
+/** The paths each `...NAME` in a region resolves to, plus those of NAME's own spreads. */
+function spreadPathsOf(region, arrays, suite, suitePath) {
+  const textOf = (file) => (file === suitePath ? suite : readFileSync(file, 'utf8'));
   const paths = [];
   for (const [, spread] of region.matchAll(SPREAD)) {
     const array = arrays.get(spread);
     if (!array) continue;
-    paths.push(...literalsIn(array.body));
+    paths.push(...pathsOfBody(array.body, textOf(array.file)));
     const scope = array.file === suitePath ? arrays : arraysOfFile(array.file);
     for (const [, nested] of array.body.matchAll(SPREAD)) {
-      paths.push(...literalsIn(scope.get(nested)?.body ?? ''));
+      const inner = scope.get(nested);
+      if (inner) paths.push(...pathsOfBody(inner.body, textOf(inner.file)));
     }
   }
   return paths;
@@ -337,7 +376,10 @@ function importedArraysOf(source, fromFile) {
       ])
     );
     for (const raw of names.split(',')) {
-      const name = raw.trim().split(/\s+as\s+/).at(-1);
+      const name = raw
+        .trim()
+        .split(/\s+as\s+/)
+        .at(-1);
       if (declared.has(name)) pairs.push([name, declared.get(name)]);
     }
   }
@@ -378,17 +420,22 @@ function closureOf(componentPath, seen = new Set()) {
 
 const closures = new Map(componentPaths.map((path) => [path, closureOf(path)]));
 
-/** What one suite's temp tree names, and each shared primitive that tree renders without naming. */
+/** What one suite's temp trees name, and each shared primitive a tree renders without naming. */
 function gapsIn(suitePath, suite) {
-  const compiled = new Set(compiledPathsOf(suite, suitePath));
+  const rosters = rostersOf(suite, suitePath);
+  const compiled = new Set(rosters.flatMap(({ paths }) => paths));
   const named = componentPaths.filter((path) => compiled.has(path));
-  const missing = SHARED_PRIMITIVES.filter(
-    (primitive) =>
-      !named.includes(primitive) && named.some((path) => closures.get(path).has(primitive))
-  );
-  const gaps = missing.map(
-    (primitive) => `${suitePath} mounts a tree that renders ${primitive} but never compiles it`
-  );
+  const gaps = rosters.flatMap(({ line, paths }) => {
+    const own = componentPaths.filter((path) => paths.includes(path));
+    const where = line === null ? '' : ` (the roster at line ${line})`;
+    return SHARED_PRIMITIVES.filter(
+      (primitive) =>
+        !own.includes(primitive) && own.some((path) => closures.get(path).has(primitive))
+    ).map(
+      (primitive) =>
+        `${suitePath} mounts a tree that renders ${primitive} but never compiles it${where}`
+    );
+  });
   return { named, gaps };
 }
 
@@ -429,7 +476,7 @@ const syntheticSuite = (...lines) => lines.join('\n').replaceAll('@KEY', 'compil
 
 test('a roster passed by name or shorthand is read as a spread, and a call on it is not', () => {
   const gapsOf = (...lines) => gapsIn(SYNTHETIC_SUITE, syntheticSuite(...lines));
-  const selectGap = `${SYNTHETIC_SUITE} mounts a tree that renders ${SELECT} but never compiles it`;
+  const selectGap = `${SYNTHETIC_SUITE} mounts a tree that renders ${SELECT} but never compiles it (the roster at line 2)`;
 
   const byName = gapsOf(`const TREE = ['${SELECT_HOST}'];`, 'h({ @KEY: TREE });');
   assert.ok(byName.gaps.includes(selectGap), 'a roster passed by name is read');
@@ -437,6 +484,73 @@ test('a roster passed by name or shorthand is read as a spread, and a call on it
   assert.ok(shorthand.gaps.includes(selectGap), 'a roster passed by shorthand is read');
   const call = gapsOf(`const TREE = ['${SELECT_HOST}'];`, 'h({ @KEY: TREE.filter(Boolean) });');
   assert.deepEqual(call.named, [], 'a call on a roster stays unread, as the harness test needs');
+});
+
+const [BUTTON, ARMED_DANGER_BUTTON, INSPECTOR_CARD] = [
+  'Button',
+  'ArmedDangerButton',
+  'InspectorCard',
+].map((name) => SHARED_PRIMITIVES.find((path) => path.endsWith(`/${name}.svelte`)));
+const BULK_DELETE_CARD = 'src/ui/svelte/apps/manager/BulkDeleteCard.svelte';
+const gapFor = (primitive, line) =>
+  `${SYNTHETIC_SUITE} mounts a tree that renders ${primitive} but never compiles it` +
+  (line === undefined ? '' : ` (the roster at line ${line})`);
+const quoted = (...paths) => paths.map((path) => `'${path}'`).join(', ');
+
+test('a harness roster is checked on its own, so another harness cannot hide its omission', () => {
+  const both = syntheticSuite(
+    `h({ @KEY: [${quoted(BUTTON, ARMED_DANGER_BUTTON, INSPECTOR_CARD, BULK_DELETE_CARD)}] });`,
+    `h({ @KEY: [${quoted(ARMED_DANGER_BUTTON, INSPECTOR_CARD, BULK_DELETE_CARD)}] });`
+  );
+  assert.deepEqual(gapsIn(SYNTHETIC_SUITE, both).gaps, [gapFor(BUTTON, 2)]);
+  assert.ok(
+    compiledPathsOf(both, SYNTHETIC_SUITE).includes(BUTTON),
+    'the union of both rosters names Button, which is what hid the second roster’s gap'
+  );
+});
+
+test('a path constant the declaring file binds once is read as its path', () => {
+  const card = syntheticSuite(`const CARD = '${BULK_DELETE_CARD}';`, 'h({ @KEY: [CARD] });');
+  const rendered = [BUTTON, ARMED_DANGER_BUTTON, INSPECTOR_CARD];
+  assert.deepEqual(
+    gapsIn(SYNTHETIC_SUITE, card).gaps,
+    SHARED_PRIMITIVES.filter((primitive) => rendered.includes(primitive)).map((primitive) =>
+      gapFor(primitive, 2)
+    )
+  );
+});
+
+test('an element no single path constant binds is left unread, not failed', () => {
+  const unread = {
+    'an identifier nothing declares': syntheticSuite('h({ @KEY: [componentPath] });'),
+    'a template-literal constant': syntheticSuite(
+      `const CARD = \`${BULK_DELETE_CARD}\`;`,
+      'h({ @KEY: [CARD] });'
+    ),
+    'a constant declared twice': syntheticSuite(
+      `const CARD = '${BULK_DELETE_CARD}';`,
+      `const CARD = '${INSPECTOR_CARD}';`,
+      'h({ @KEY: [CARD] });'
+    ),
+    'a call': syntheticSuite(
+      `const component = '${BULK_DELETE_CARD}';`,
+      "h({ @KEY: [component('X')] });"
+    ),
+    'a spread constant': syntheticSuite(
+      `const CARD = '${BULK_DELETE_CARD}';`,
+      'h({ @KEY: [...CARD] });'
+    ),
+  };
+  for (const [label, suite] of Object.entries(unread)) {
+    assert.deepEqual(gapsIn(SYNTHETIC_SUITE, suite).named, [], `${label} stays unread`);
+  }
+});
+
+test('one hand-rolled temp tree is checked whole, whichever call compiles each component', () => {
+  const calls = [BUTTON, ARMED_DANGER_BUTTON, INSPECTOR_CARD, BULK_DELETE_CARD].map(
+    (path) => `writeCompiledSvelte('${path}');`
+  );
+  assert.deepEqual(gapsIn(SYNTHETIC_SUITE, syntheticSuite(...calls)).gaps, []);
 });
 
 test('a spread roster is followed one level into the file that declares it', () => {
@@ -452,32 +566,77 @@ test('a spread roster is followed one level into the file that declares it', () 
   assert.deepEqual(unread, [], 'each reaches Select only through a nested SELECT_COMPILED_MODULES');
 });
 
-test('every inspected suite resolves at least one real component, so none passes vacuously', () => {
-  // The RATCHET on the guard above.
+const SELF_SUITE = 'tests/components/mounted-harness-primitive-allowlist.test.js';
+
+/** Whether comment-stripped `text` imports or calls the shared mounted-component harness. */
+const usesMountedHarness = (text) => {
+  const code = stripComments(text);
+  return (
+    /\bcreateMountedComponentHarness\s*\(/.test(code) ||
+    /\bimport\s*\{[^}]*\bcreateMountedComponentHarness\b[^}]*\}/.test(code)
+  );
+};
+
+/** Whether comment-stripped `text` imports the scoped-screen factories' module. */
+const importsScopeMountModules = (text) =>
+  /\bfrom\s*['"][^'"]*componentScopeMountModules\.js['"]/.test(stripComments(text));
+
+/** The suites in `corpus` (path to text) that compile a tree this parser cannot read. */
+function unreadableSuites(corpus) {
   const unreadable = [];
-  for (const suitePath of repoPathsUnder('tests', '.test.js')) {
-    const suite = readRepoFile(suitePath);
+  for (const [suitePath, suite] of Object.entries(corpus)) {
     // The same CALL form as the guard above.
     if (!suite.includes('writeCompiledSvelte(') && !suite.includes('compiledModules')) continue;
-    if (suite.includes('createMountedComponentHarness')) continue;
+    // This file resolves no component of its own: its strings are fixtures for the guard above.
+    if (suitePath === SELF_SUITE) continue;
+    // Both factories carry their own closure, and a suite that only mentions them in prose has none.
+    if (usesMountedHarness(suite)) continue;
     // The scoped-screen factories (`tests/helpers/componentScopeMountModules.js`) hand a suite
-    // its `compiledModules` as a RETURN VALUE, not as a literal it declares, and they carry
-    // their own closure exactly as `createMountedComponentHarness` does — so a suite that only
-    // reads that manifest back (issue 1371's rendered catalogue suite walks it for scoped
-    // `<style>` blocks) names no path this parser can read, and is not vacuous for it.
-    if (suite.includes('componentScopeMountModules.js')) continue;
+    // its `compiledModules` as a RETURN VALUE, not as a literal it declares, so a suite that only
+    // reads that manifest back (a rendered catalogue suite) names no path this parser
+    // can read, and is not vacuous for it.
+    if (importsScopeMountModules(suite)) continue;
 
     const compiled = new Set(compiledPathsOf(suite, suitePath));
     if (!componentPaths.some((path) => compiled.has(path))) unreadable.push(suitePath);
   }
+  return unreadable;
+}
+
+test('every inspected suite resolves at least one real component, so none passes vacuously', () => {
+  // The RATCHET on the guard above.
+  const corpus = Object.fromEntries(
+    repoPathsUnder('tests', '.test.js').map((suitePath) => [suitePath, readRepoFile(suitePath)])
+  );
+  const unreadable = unreadableSuites(corpus);
 
   assert.deepEqual(
     unreadable,
     [],
-    'these suites compile components the parser cannot read, so the guard above holds over an '
-      + 'empty set for them and reports clean whatever they render:\n- '
-      + unreadable.join('\n- ')
+    'these suites compile components the parser cannot read, so the guard above holds over an ' +
+      'empty set for them and reports clean whatever they render:\n- ' +
+      unreadable.join('\n- ')
   );
+});
+
+test('a suite that only mentions a harness is still inspected, and one that uses it is not', () => {
+  // Assembled at run time, so this file never imports or calls a harness itself: only the
+  // self-exclusion keeps it out of the live walk above.
+  const harness = ['createMounted', 'ComponentHarness'].join('');
+  const scopeModule = ['../helpers/componentScope', 'MountModules.js'].join('');
+  const none = 'h({ @KEY: [] });';
+  const corpus = {
+    'tests/mention-comment.test.js': syntheticSuite(`// ${harness}({ x });`, none),
+    'tests/mention-block.test.js': syntheticSuite(`/* from '${scopeModule}' */`, none),
+    'tests/uses-harness.test.js': syntheticSuite(`const m = ${harness}({});`, none),
+    'tests/imports-harness.test.js': syntheticSuite(`import { ${harness} } from './h.js';`, none),
+    'tests/imports-scope.test.js': syntheticSuite(`import { scoped } from '${scopeModule}';`, none),
+    [SELF_SUITE]: syntheticSuite(none),
+  };
+  assert.deepEqual(unreadableSuites(corpus), [
+    'tests/mention-comment.test.js',
+    'tests/mention-block.test.js',
+  ]);
 });
 
 // The declared APPLICATION ROOTS a shared primitive may live under.
@@ -505,7 +664,7 @@ test('the shared primitives are reachable from a declared application root, so t
 test('a shared component two application roots render is adjudicated, in or out', () => {
   // The guard above fires only for a suite that compiles a tree holding a listed primitive but not
   // the primitive, so an entry every suite already compiles could be dropped without a failure.
-  // This clause is what makes dropping one fail by name (issue 1782).
+  // This clause is what makes dropping one fail by name.
   const rootClosures = APPLICATION_ROOTS.map((root) => closures.get(root));
   const adjudicated = new Set([...SHARED_PRIMITIVES, ...ADJUDICATED_NON_MEMBERS]);
   const shared = componentPaths.filter(
@@ -525,7 +684,7 @@ test('a shared component two application roots render is adjudicated, in or out'
   );
 });
 
-// A COMMENT INSIDE A ROSTER IS INSIDE THAT ROSTER'S CAPTURED BODY (issue 1514).
+// A comment inside a roster is inside that roster's captured body.
 const ROSTER_HELPERS = Object.freeze([
   'tests/helpers/svelte-component-harness.js',
   'tests/helpers/checksHarnessModules.js',

@@ -210,7 +210,7 @@ test('redactSegment masks every segment, longest first, and skips empty values',
   assert.equal(redactSegment('a/seg/b seg', ['seg', 'seg']), 'a/***/b ***');
 });
 
-// Per-group tester segments (issue 1988)
+// Per-group tester segments
 
 const TWO_GROUPS = {
   moduleId: 'fabricate',
@@ -482,7 +482,7 @@ test('provenanceMetadata keys the stamp on version, source sha and build profile
   );
 });
 
-test('assertUniformBuildProfile returns the shared profile, or fails naming issue 345', () => {
+test('assertUniformBuildProfile returns the shared profile, or fails on mixed profiles', () => {
   assert.equal(
     assertUniformBuildProfile([{ buildProfile: 'community' }, { buildProfile: 'community' }]),
     'community'
@@ -493,8 +493,7 @@ test('assertUniformBuildProfile returns the shared profile, or fails naming issu
   } catch (caught) {
     error = caught;
   }
-  assert.ok(error, 'a mixed-profile publish must throw');
-  assert.match(error.message, /345/);
+  assert.ok(error instanceof Error, 'a mixed-profile publish must throw');
   assert.match(error.message, /build profile/);
   assert.doesNotMatch(error.message, /edition/);
 });
@@ -551,7 +550,7 @@ const TE_MANIFEST = 'testers/closed-beta-2026/seg/fabricate/module.json';
 
 /**
  * A `main()` harness with a tiny STATEFUL S3 double: manifest writes are reflected so the
- * post-publish read-back sees the version just published (issue 1565).
+ * post-publish read-back sees the version just published.
  */
 async function makeMain({
   config = MAIN_CONFIG,
@@ -641,13 +640,13 @@ const manifestPut = (puts, key) =>
 const zipPut = (puts, key) =>
   puts.find((p) => p.key === key && p.contentType === 'application/zip');
 
-// Issue 1565's composition proof for THIS publish path.
+// The composition proof for this publish path.
 test('main() refuses to publish a staged archive short a chunk its entry script references', async () => {
   const missingChunk = 'chunks/absent-DEADBEEF.js';
   const harness = await makeMain({
     realArchiveGate: true,
     // The entry script that ships inside every staged archive, referencing a chunk the build never
-    // emitted — which is exactly the packaging regression no gate could previously see.
+    // emitted — which is exactly the packaging regression no gate could see.
     distFiles: { 'main.js': `import "./${missingChunk}";\n` },
     builtManifestExtra: { esmodules: ['main.js'] },
   });
@@ -761,7 +760,7 @@ test('main() fails when ONLY the tester manifest reads back stale — every targ
   );
 });
 
-test('main() refuses a mixed-build-profile publish and writes NOTHING, naming issue 345', async () => {
+test('main() refuses a mixed-build-profile publish and writes NOTHING', async () => {
   const harness = await makeMain({
     config: {
       ...MAIN_CONFIG,
@@ -769,14 +768,14 @@ test('main() refuses a mixed-build-profile publish and writes NOTHING, naming is
         beta: {
           testerGroups: ['closed-beta-2026'],
           testerSecretEnv: 'S3_TESTER_PATH_SECRET',
-          // A patron tester group under the community channel build — issue 345's failure mode.
+          // A patron tester group under the community channel build: the mixed-profile case.
           testerBuildProfile: 'patron',
         },
       },
     },
   });
 
-  await assert.rejects(harness.run('--version', '1.4.0-beta.1', '--source-sha', 'deadbeef'), /345/);
+  await assert.rejects(harness.run('--version', '1.4.0-beta.1', '--source-sha', 'deadbeef'), Error);
   assert.deepEqual(harness.puts, [], 'the tripwire must fire before anything is written');
 });
 
@@ -847,7 +846,7 @@ test('a zip backfilled with an "unknown" sha is treated by the guard as absent (
   assert.equal(verdict.ok, false);
 });
 
-// Issue 1988 — the workflow ref's publisher builds the release tag's tree, never the tag's publisher
+// The workflow ref's publisher builds the release tag's tree, never the tag's publisher.
 
 test('main() hands the build the version and the resolved --source-root', async () => {
   const harness = await makeMain();

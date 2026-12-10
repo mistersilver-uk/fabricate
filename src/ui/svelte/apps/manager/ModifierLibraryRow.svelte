@@ -1,6 +1,6 @@
 <!--
   ONE ROW PER WORLD MODIFIER — the manager's shared presentation of an entry in
-  `characterLibraries.modifiers[]` (issue 1373). It owns the ANATOMY (glyph, name, expression) and no
+  `characterLibraries.modifiers[]`. It owns the anatomy (glyph, name, expression) and no
   appearance: the geometry is `styles/fabricate.css`'s joined block, stated on the ROW's own class so
   a fourth caller opts in with the prop, which `tests/components/manager-layout.test.js` asserts.
   `controlPlacement` and `textLayout` are the reference's two anatomies as declared props rather than

@@ -1,5 +1,5 @@
 /**
- * The browse-listing shape the four player stores share (issue 1673): the load envelope, a page
+ * The browse-listing shape the four player stores share: the load envelope, a page
  * window over one list, and the first-visible selection fallback. `items` is a thunk, never an
  * array: a store's filtered list depends on this window's page state, so the thunk is read inside
  * the window's own `$derived.by` to subscribe across the module boundary, where passing the array
@@ -18,18 +18,25 @@ export function createListingLoad({ fetch, onResult, afterCommit } = {}) {
   let loading = $state(false);
   let error = $state(null);
   let loadedOnce = $state(false);
+  let generation = 0;
 
-  /** Fetch and commit one pass; `quiet` leaves the `loading` flag alone so the list cannot flash. */
+  /**
+   * Fetch and commit one pass; `quiet` leaves the `loading` flag alone so the list cannot flash.
+   * Only the newest pass commits: one a later pass overtook while its fetch was in flight is dropped.
+   */
   async function refresh(quiet = false) {
+    const mine = ++generation;
     if (!quiet) loading = true;
     error = null;
     try {
-      listing = (await fetch()) ?? null;
+      const next = (await fetch()) ?? null;
+      if (mine !== generation) return;
+      listing = next;
       onResult?.();
       loadedOnce = true;
       if (afterCommit) await afterCommit(quiet);
     } catch (error_) {
-      error = error_?.message ?? String(error_);
+      if (mine === generation) error = error_?.message ?? String(error_);
     } finally {
       if (!quiet) loading = false;
     }

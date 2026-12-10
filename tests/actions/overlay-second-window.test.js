@@ -1,9 +1,10 @@
 /**
  * The overlay plumbing inside a second happy-dom `Window`, the stand-in for a Foundry 14 detached
- * window (issue 2454): each action binds its listeners to the node's own document and window and
+ * window: each action binds its listeners to the node's own document and window and
  * reads that window's viewport and style, and tells a node by `nodeType`. Each clause except the
- * `portal in a second window` pair, which pins what happy-dom 20's shared classes already give, is
- * red against an action that reads the global `document`, `window` or `instanceof`.
+ * `portal in a second window` pair, which pins what happy-dom 20's shared classes already give, and
+ * the two `onDetached` clauses, which pin the watch's stated limit, is red against an
+ * action that reads the global `document`, `window` or `instanceof`.
  * Limit: happy-dom 20 shares its classes between Windows, so its second Window's nodes pass this
  * realm's `instanceof`; a node of another realm is stood in by an object no class of this realm
  * recognises, which carries `nodeType` as a detached window's node does.
@@ -259,18 +260,29 @@ describe('anchoredPopover in a second window', () => {
   });
 
   it('re-measures when the panel’s own document finishes loading its fonts', async () => {
-    const { promise: ready, resolve } = Promise.withResolvers();
-    Object.defineProperty(doc, 'fonts', { value: { ready }, configurable: true });
+    const own = Promise.withResolvers();
+    const other = Promise.withResolvers();
+    Object.defineProperty(doc, 'fonts', { value: { ready: own.promise }, configurable: true });
+    Object.defineProperty(document, 'fonts', {
+      value: { ready: other.promise },
+      configurable: true,
+    });
     const { trigger, panel } = detachedScene();
     const counter = { measures: 0 };
     const handle = countedPopover(panel, trigger, counter);
-    await new Promise((done) => setTimeout(done, 0));
-    assert.equal(counter.measures, 1, 'no other document’s fonts re-measure it');
-    resolve();
-    await ready;
-    await new Promise((done) => setTimeout(done, 0));
-    assert.equal(counter.measures, 2, 'measured again once its own fonts are ready');
-    handle.destroy();
+    try {
+      other.resolve();
+      await other.promise;
+      await new Promise((done) => setTimeout(done, 0));
+      assert.equal(counter.measures, 1, 'no other document’s fonts re-measure it');
+      own.resolve();
+      await own.promise;
+      await new Promise((done) => setTimeout(done, 0));
+      assert.equal(counter.measures, 2, 'measured again once its own fonts are ready');
+    } finally {
+      handle.destroy();
+      delete document.fonts;
+    }
   });
 
   it('binds nothing and stays closed in a document without a window', () => {
@@ -344,6 +356,92 @@ describe('dismissOnOutsideClick in a second window', () => {
     handle.destroy();
     outside.dispatchEvent(new second.MouseEvent('mousedown', { bubbles: true }));
     assert.equal(dismissed.length, 2, 'a destroyed action leaves no listener');
+  });
+
+  it('calls onFocusLeave for a relatedTarget of another realm, told by nodeType', () => {
+    const node = doc.createElement('div');
+    const field = doc.createElement('input');
+    node.append(field);
+    doc.body.append(node);
+    const left = [];
+    const handle = dismissOnOutsideClick(node, {
+      onFocusLeave: (event) => {
+        left.push(event.relatedTarget);
+      },
+    });
+    const outside = foreignNode(1);
+    field.dispatchEvent(
+      Object.defineProperty(new second.FocusEvent('focusout', { bubbles: true }), 'relatedTarget', {
+        value: outside,
+      })
+    );
+    field.dispatchEvent(
+      Object.defineProperty(new second.FocusEvent('focusout', { bubbles: true }), 'relatedTarget', {
+        value: { nodeName: 'BUTTON' },
+      })
+    );
+    assert.ok(
+      left.length === 1 && left[0] === outside,
+      'a foreign node leaves; a non-node does not'
+    );
+    handle.destroy();
+  });
+
+  it('hears the new document’s focusout once re-enabled after adoptNode', () => {
+    const node = document.createElement('div');
+    const field = document.createElement('input');
+    node.append(field);
+    document.body.append(node);
+    const left = [];
+    const onFocusLeave = () => {
+      left.push('left');
+    };
+    const handle = dismissOnOutsideClick(node, { onFocusLeave });
+    doc.body.append(doc.adoptNode(node));
+    const outside = doc.createElement('button');
+    doc.body.append(outside);
+    const leave = () =>
+      field.dispatchEvent(
+        new second.FocusEvent('focusout', { bubbles: true, relatedTarget: outside })
+      );
+    leave();
+    assert.deepEqual(left, [], 'still bound to the document it was enabled in');
+    handle.update({ enabled: false, onFocusLeave });
+    handle.update({ enabled: true, onFocusLeave });
+    leave();
+    assert.deepEqual(left, ['left']);
+    handle.destroy();
+  });
+
+  // happy-dom delivers mutation records from a microtask, and a later task sees them all.
+  const settle = () => new Promise((done) => setTimeout(done, 0));
+
+  it('calls no onDetached for a node adopted into the second window, nor for a later removal there', async () => {
+    const node = document.createElement('div');
+    document.body.append(node);
+    const calls = [];
+    const handle = dismissOnOutsideClick(node, {
+      onDetached: () => {
+        calls.push('detached');
+      },
+    });
+    doc.body.append(doc.adoptNode(node));
+    await settle();
+    assert.ok(node.ownerDocument === doc && node.isConnected, 'moved and connected');
+    assert.deepEqual(calls, [], 'connected again when the mutation is read');
+    node.remove();
+    await settle();
+    assert.deepEqual(calls, [], 'the document it moved to is not watched');
+    handle.destroy();
+  });
+
+  it('destroys a watching action after its window has closed without throwing', async () => {
+    const closing = new Window({ url: 'http://localhost/closing' });
+    const node = closing.document.createElement('div');
+    closing.document.body.append(node);
+    const handle = dismissOnOutsideClick(node, { onDetached: () => {} });
+    await closing.happyDOM.close();
+    assert.doesNotThrow(() => handle.destroy());
   });
 });
 

@@ -7,7 +7,25 @@
   `option` snippet, a trigger the caller styles and keys through the `trigger` snippet, and a
   right-aligned panel with a measured whole-row list height through props.
 
+  Props:
+  | prop | values | default | contract |
+  | --- | --- | --- | --- |
+  | `ariaLabel` / `listLabel` / `searchLabel` | resolved strings | `''` | The trigger's name and tooltip, the list's and its dialog's name, and the query field's name. A captioned trigger's name is `ariaLabel`, its trailing punctuation dropped, a comma and its caption, unless `ariaLabel` already holds the caption as whole words, so it always holds its visible label (WCAG 2.5.3). |
+  | `searchPlaceholder` | resolved string | `''` | The query field's hint text, which is not its name. |
+  | `noMatchesText` | resolved string | `''` | The line the list draws when a query matches no glyph. |
+  | `tint` | one of `TINTS` | `''` | Recolours the trigger's glyph alone in that `--fab-tag-*` colour; any other value tints nothing. |
+  | `iconOnly` | `true` | `false` | Draws the glyph's tile alone, a square with no caption or caret, named by `ariaLabel` alone and described by the chosen glyph's caption, its list aligned to its start edge; any other value draws the captioned trigger. |
+
   Invariants:
+  - An icon-only trigger's `aria-describedby` names the chosen glyph by its caption in every mount,
+    a published one included, and names nothing while `value` holds no glyph; a captioned
+    trigger's name holds its caption, so it describes nothing.
+  - Each copy fallback is written at its use site and localized through the `APP_LOCALIZER`
+    context; a tree mounted without one draws the English and no placeholder.
+  - The snippet trigger states `type="button"` and `data-keyboard-focus="true"` itself, in every
+    shape, as the published seam's keyboard-focus rule reads this file's markup.
+  - List metrics are read from the window holding the panel, so a detached window measures its
+    own styles.
   - THE `.essence-icon-picker-*` CLASS FAMILY IS PRESERVED DELIBERATELY, being addressed by the View
     Lab case registry, the live Foundry smoke and some thirty assertions.
     `fabricate-icon-picker` and `fabricate-icon-picker-popover` are this picker's own namespace ROOTS
@@ -22,21 +40,48 @@
     their glyph is present.
 -->
 <script>
+  import { getContext } from 'svelte';
+
+  import { containsLabel } from '../../labelInName.js';
+  import { localizeWith } from '../../../utils/localizeWithFallback.js';
+  import { APP_LOCALIZER } from '../util/appLocalizer.js';
   import SearchablePopover from './SearchablePopover.svelte';
-  import { localize } from '../util/foundryBridge.js';
   import {
     DEFAULT_ESSENCE_ICON,
     getEssenceIconOptions,
     filterEssenceIconOptions,
+    getEssenceIconName,
     getEssenceIconOption,
     normalizeEssenceIcon,
   } from '../util/essenceIcons.js';
   import { MANAGER_SCROLLER_SELECTOR } from '../util/overlayBounds.js';
 
+  /** `Avatar`'s tint keys, the published `tint` set. */
+  const TINTS = new Set([
+    'sage',
+    'mist',
+    'lavender',
+    'rose',
+    'peach',
+    'butter',
+    'aqua',
+    'mauve',
+    'ember',
+    'verdant',
+    'azure',
+    'bone',
+    'slate',
+  ]);
+
   let {
     value = DEFAULT_ESSENCE_ICON,
     disabled = false,
     ariaLabel = '',
+    listLabel = '',
+    searchLabel = '',
+    searchPlaceholder = '',
+    noMatchesText = '',
+    tint = '',
     iconOnly = false,
     triggerClass = '',
     triggerStyle = '',
@@ -45,6 +90,9 @@
     bounds = MANAGER_SCROLLER_SELECTOR,
     onChange = () => {},
   } = $props();
+
+  const localize = getContext(APP_LOCALIZER);
+  const copy = (key, fallback) => localizeWith(localize, key, undefined, fallback);
 
   const iconOptions = getEssenceIconOptions();
   const selectedIconClass = $derived(normalizeEssenceIcon(value));
@@ -56,10 +104,19 @@
         option.aliases?.includes(selectedOption.iconName)
     )?.iconClass ?? selectedOption.iconClass
   );
-  const triggerName = $derived(
-    ariaLabel || localize('FABRICATE.Admin.Features.Essences.ChooseIcon')
+  const tintKey = $derived(TINTS.has(tint) ? tint : '');
+  const uid = $props.id();
+  const choiceId = `${uid}-choice`;
+  const glyphOnly = $derived(iconOnly === true);
+  const describesChoice = $derived(glyphOnly && Boolean(getEssenceIconName(value)));
+  const ownName = $derived(
+    ariaLabel || copy('FABRICATE.Admin.Features.Essences.ChooseIcon', 'Choose icon')
   );
-  const dialogLabel = $derived(localize('FABRICATE.Admin.Features.Essences.IconDialogLabel'));
+  const triggerName = $derived(
+    glyphOnly || containsLabel(ownName, selectedOption.label)
+      ? ownName
+      : `${String(ownName).replace(/[\s:;,.-]+$/u, '') || ownName}, ${selectedOption.label}`
+  );
 
   function iconRow(option, pinned) {
     return {
@@ -88,8 +145,9 @@
 
   function measurePopoverMetrics({ popover, list, search }) {
     if (!popover || !list) return {};
-    const popoverStyles = getComputedStyle(popover);
-    const listStyles = getComputedStyle(list);
+    const view = popover.ownerDocument.defaultView;
+    const popoverStyles = view.getComputedStyle(popover);
+    const listStyles = view.getComputedStyle(list);
     const firstRow = list.querySelector('.essence-icon-picker-option');
     const rowHeight = firstRow?.getBoundingClientRect?.().height ?? 0;
     const rowGap = Number.parseFloat(listStyles.rowGap) || 0;
@@ -97,7 +155,7 @@
 
     const pinnedRow = list.querySelector('.essence-icon-picker-option.pinned');
     const pinnedMargin = pinnedRow
-      ? Number.parseFloat(getComputedStyle(pinnedRow).marginBottom) || 0
+      ? Number.parseFloat(view.getComputedStyle(pinnedRow).marginBottom) || 0
       : 0;
 
     const chromeHeight =
@@ -135,11 +193,17 @@
   searchClass="essence-icon-picker-search"
   listClass="essence-icon-picker-options"
   optionClass="essence-icon-picker-option"
-  panelLabel={dialogLabel}
-  searchPlaceholder={localize('FABRICATE.Admin.Features.Essences.SearchIconPlaceholder')}
-  searchLabel={localize('FABRICATE.Admin.Features.Essences.SearchIconLabel')}
-  noMatchesHint={localize('FABRICATE.Admin.Features.Essences.NoIconsFound')}
-  horizontalAlign={iconOnly ? 'left' : 'right'}
+  panelLabel={listLabel ||
+    copy('FABRICATE.Admin.Features.Essences.IconDialogLabel', 'Essence icon picker')}
+  searchPlaceholder={searchPlaceholder ||
+    (localize
+      ? copy('FABRICATE.Admin.Features.Essences.SearchIconPlaceholder', 'Search icons...')
+      : '')}
+  searchLabel={searchLabel ||
+    copy('FABRICATE.Admin.Features.Essences.SearchIconLabel', 'Search essence icons')}
+  noMatchesHint={noMatchesText ||
+    copy('FABRICATE.Admin.Features.Essences.NoIconsFound', 'No icons match that search.')}
+  horizontalAlign={glyphOnly ? 'left' : 'right'}
   minWidth={260}
   maxWidth={340}
   measureListMetrics={measurePopoverMetrics}
@@ -151,19 +215,29 @@
   {#snippet trigger({ attributes, open })}
     <button
       class={`essence-icon-picker-trigger ${triggerClass}`}
-      class:icon-only={iconOnly}
+      class:icon-only={glyphOnly}
       style={triggerStyle}
       oncontextmenu={handleTriggerContextMenu}
       {disabled}
       aria-label={triggerName}
+      aria-describedby={describesChoice ? choiceId : undefined}
       title={triggerName}
+      type="button"
+      data-keyboard-focus="true"
       {...attributes}
     >
-      <span class="essence-icon-picker-preview" aria-hidden="true">
+      <span
+        class="essence-icon-picker-preview"
+        aria-hidden="true"
+        class:is-tinted={Boolean(tintKey)}
+        style:--fab-icon-picker-tint={tintKey ? `var(--fab-tag-${tintKey})` : undefined}
+      >
         <i class={selectedOption.iconClass}></i>
       </span>
-      {#if !iconOnly}
+      {#if !glyphOnly}
         <span class="essence-icon-picker-trigger-label">{selectedOption.label}</span>
+      {:else if describesChoice}
+        <span id={choiceId} hidden>{selectedOption.label}</span>
       {/if}
       <span class="essence-icon-picker-trigger-caret" aria-hidden="true">
         <i class={`fas ${open ? 'fa-chevron-up' : 'fa-chevron-down'}`}></i>

@@ -1,5 +1,5 @@
 /**
- * The checks studio's converted select vocabularies and their `<Select>` rows (issue 1510), and the
+ * The checks studio's select vocabularies and their `<Select>` rows, and the
  * outcome toggle's segments.
  * Every label is carried verbatim from the `<option>` it replaced and every list keeps its authored
  * order. Localized copy arrives through an injected `text`, so this stays an import-free leaf — the
@@ -76,7 +76,7 @@ const ROLL_TOTAL = Object.freeze({
   fallback: 'Roll total',
 });
 
-// A counting check's total is its net successes (issue 2006).
+// A counting check's total is its net successes.
 const NET_SUCCESSES = Object.freeze({
   value: 'rollTotal',
   labelKey: 'FABRICATE.Admin.Manager.Checks.Count.Triggers.TypeNetSuccesses',

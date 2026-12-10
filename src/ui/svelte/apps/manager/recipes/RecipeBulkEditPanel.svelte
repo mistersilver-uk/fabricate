@@ -10,24 +10,16 @@
   so this panel and the Component Studio's render the same controls rather than two implementations
   of one meaning. What is here is about RECIPES: the category, status, lock, check-tier and book axes.
 
-  THE BOOK AXIS IS A PICKER, NOT A CHIP RUN, and the divergence from the Component Studio is
-  maintainer-decided: a chip per book stops being readable at the eight-plus recipe items a real
-  system carries, where a tag vocabulary is small and flat by nature. So it is a SEARCH AND PICK
-  control over one book at a time, with a STAGED LIST accumulating the answers. The divergence is
-  confined to the staged AXIS — the chrome and the staged SHAPE are unchanged, and one book on
-  screen is a property of the CONTROL, never of the staged set. Accepted consequence: Edit and
-  Duplicate live only in `RecipeBrowserInspector`, so ticking one box hides them until the selection
-  clears, with `Clear selection` as the documented escape. Delete is not in that list, because the
-  swap was making the one DESTRUCTIVE affordance harder to reach exactly when a GM had selected the
-  rows they wanted rid of.
+  The book axis is a picker, not a chip run: a chip per book stops being
+  readable at the eight-plus recipe items a real system carries. It is a search-and-pick control
+  over one book at a time with a staged list accumulating the answers; the chrome and the staged
+  shape match the Component Studio's. Edit and Duplicate live only in `RecipeBrowserInspector`, so
+  ticking one box hides them until `Clear selection`; Delete stays reachable here.
 
-  THE BULK DELETE IS ARMED, AND IT IS PAIRED WITH AN IMPACT STATEMENT. `AGENTS.md` reserves
-  `confirmDialog` for bulk actions EXCEPT where the panel states the pending impact in view before
-  the control is armed. Do not substitute a `confirmDialog`, and do not remove the impact list and
-  leave the arm: the carve-out is the pair, not the button. The impact list is the immediately
-  preceding sibling INSIDE the same card, so no scroll position reaches the arm without it. The card
-  is the shared `BulkDeleteCard`; what is left here is the four sentences, the standing hint and the
-  impact prop.
+  The bulk delete is armed and paired with an impact statement. `AGENTS.md` reserves `confirmDialog`
+  for bulk actions except where the panel states the pending impact in view before the control is
+  armed: the carve-out is the pair, not the button. The card is the shared `BulkDeleteCard`; what is
+  left here is the four sentences, the standing hint and the impact prop.
 
   THE STANDING HINT IS NOT A COUNT, which is why it always renders. Deleting a recipe is
   irreversible in a way deleting a component is not: an orphan learned entry frees no budget, a
@@ -68,6 +60,8 @@
 <script>
   import BulkDeleteCard from '../BulkDeleteCard.svelte';
   import Callout from '../../../components/Callout.svelte';
+  import Kicker from '../../../components/Kicker.svelte';
+  import Well from '../../../components/Well.svelte';
   import SearchablePopover from '../../../components/SearchablePopover.svelte';
   import SegmentedControl from '../../../components/SegmentedControl.svelte';
   import BulkEditPanelShell from '../BulkEditPanelShell.svelte';
@@ -141,7 +135,7 @@
 
   const stagedStatus = $derived(draft?.status || 'unchanged');
   const stagedLock = $derived(draft?.lock || 'unchanged');
-  const inert = $derived(applying === true);
+  const inert = $derived(applying === true || deleting === true);
   const canApply = $derived(bulkRecipeDraftHasChanges(draft) && !inert);
 
   const headingLabel = $derived(
@@ -452,27 +446,23 @@
 
   // ── The book axis ────────────────────────────────────────────────────────────────
 
-  // `books` is the PROJECTION, which emits `resolvedName` and never a bare `name`, in BOTH
-  // publishes the panel can render against — so a `name`-first chain falls through to the id and
-  // paints `sm-book` where the GM wrote "Forgecraft Folio". The chain is
-  // `CraftingSystemManagerRoot.recipeItemSourceSnapshot`'s, with `id` as a last resort because an
-  // unnamed option is neither readable nor nameable by speech input.
+  // `books` is the projection, which emits `resolvedName` and never a bare `name`, so a
+  // `name`-first chain would paint `sm-book` for "Forgecraft Folio". The chain is
+  // `CraftingSystemManagerRoot.recipeItemSourceSnapshot`'s, with `id` last: an unnamed option is
+  // neither readable nor nameable by speech input.
   function bookLabel(book) {
     return book?.resolvedName || book?.name || book?.id || '';
   }
 
-  // How many of the SELECTED recipes this book holds, from the caller's basis-aware map and NEVER
-  // from `book.recipeIds`: while the membership-basis marker is unset, membership resolves through
-  // the legacy scalar and a book holding every selected recipe still carries an EMPTY `recipeIds`,
-  // which would disable Remove on exactly the worlds that most need this axis. Clamped to the
-  // selection size, so a stale map cannot render "holds 5 of 3 selected".
+  // How many selected recipes this book holds, from the caller's basis-aware map and never from
+  // `book.recipeIds`, which stays empty while the membership-basis marker is unset and would disable
+  // Remove on exactly the worlds that need it. Clamped to the selection size.
   function holdsCount(bookId) {
     return Math.min(Number(bookMembership?.get?.(bookId)) || 0, count);
   }
 
-  // The `kind` half of an option's second line. `Incomplete` is deliberately NOT surfaced: the
-  // synchronous publish emits it for EVERY book unconditionally, so it is untrue one publish in
-  // two, and it names a validation state rather than a kind — on the commonest Add target there is.
+  // The `kind` half of an option's second line. `Incomplete` is deliberately not surfaced: the
+  // synchronous publish emits it for every book, so it is untrue one publish in two.
   function bookKind(book) {
     const type = String(book?.derivedType || '');
     if (type === 'Book') {
@@ -601,34 +591,40 @@
     );
   }
 
-  // THE STAGED LIST, which the prototype computes and never renders — leaving a one-book-at-a-time
-  // control with no record of what the other books were told to do. It is the confirmation, the
-  // undo, and the only surface a mixed add/remove draft can be read on. Sorted by name, so it is
-  // stable under re-staging rather than ordered by which book the GM picked first.
+  const missingBookName = text(
+    'FABRICATE.Admin.Manager.Recipe.BulkEdit.BookMissing',
+    'This book or scroll is no longer in this system'
+  );
+
+  // The staged list is the confirmation, the undo, and the only surface a mixed add/remove draft
+  // can be read on. It walks the draft's ids, so a book deleted while staged keeps its row, and is
+  // sorted by name (then id) so it is stable under re-staging.
   const stagedBooks = $derived.by(() =>
-    books
-      .filter((book) => bulkRecipeBookOp(draft, book.id) !== 'none')
-      .map((book) => {
-        const op = bulkRecipeBookOp(draft, book.id);
-        const holds = holdsCount(book.id);
-        const affected = op === 'add' ? count - holds : holds;
+    [...(draft?.bookAdd ?? []), ...(draft?.bookRemove ?? [])]
+      .map((id) => {
+        const book = books.find((entry) => entry.id === id);
+        const op = bulkRecipeBookOp(draft, id);
+        const holds = holdsCount(id);
+        // "no change" is reachable — Add on a book that already holds every selected recipe, or
+        // one that no longer exists — and is the only warning before Apply reports nothing.
+        const affected = !book ? 0 : op === 'add' ? count - holds : holds;
+        const name = book ? bookLabel(book) : missingBookName;
         return {
-          id: book.id,
+          id,
           op,
-          name: bookLabel(book),
+          missing: !book,
+          name,
           opLabel: opWord(op),
           icon: op === 'add' ? 'fas fa-plus' : 'fas fa-minus',
-          // "no change" is reachable — Add on a book that already holds every selected recipe —
-          // and this is the only warning before Apply reports nothing happened.
           countLabel: stagedCountLabel(affected),
           unstageLabel: format(
             'FABRICATE.Admin.Manager.Recipe.BulkEdit.BookUnstage',
             '{book} — leave this book unchanged.',
-            { book: bookLabel(book) }
+            { book: name }
           ),
         };
       })
-      .sort((left, right) => left.name.localeCompare(right.name))
+      .sort((left, right) => left.name.localeCompare(right.name) || left.id.localeCompare(right.id))
   );
 
   function stagedCountLabel(affected) {
@@ -707,9 +703,9 @@
   const PANEL_ATTR = 'data-recipe-bulk-panel';
   const PANEL_HOOK = `[${PANEL_ATTR}]`;
   const BOOK_TRIGGER = '.fab-bulk-book-trigger';
+  const FOCUS_FALLBACKS = [BOOK_TRIGGER, '[data-recipe-bulk-clear]'];
 
-  // First candidate that exists, is attached and is not disabled; otherwise focus is left where it
-  // is rather than parked on an inert control.
+  // First candidate that exists, is attached and enabled; otherwise focus stays where it is.
   function focusAfterRerender(selectors) {
     queueMicrotask(() => {
       if (typeof document === 'undefined') return;
@@ -737,17 +733,14 @@
     focusAfterRerender([BOOK_TRIGGER]);
   }
 
-  // Staging CLEARS the pick, the one place this control departs from the prototype's BEHAVIOUR
-  // rather than its defects: keeping the book picked leaves two surfaces claiming authority over
-  // one fact and costs an extra dismissal per book. With the staged list rendered, the row IS the
-  // confirmation and carries the undo, so the pick card is a transient composer. Focus follows the
-  // gesture to that row's undo, with the trigger as the fallback when no row renders.
+  // Staging clears the pick: keeping it leaves two surfaces claiming authority over one fact. The
+  // staged row is the confirmation and carries the undo; focus follows to it, else a fallback.
   function stageBook(op) {
     if (!pickedBook) return;
     const bookId = pickedBook.id;
     onDraftChange(setBulkRecipeBookOp(draft, bookId, op));
     pickedBookId = '';
-    focusAfterRerender([`[data-recipe-bulk-book-unstage="${bookId}"]`, BOOK_TRIGGER]);
+    focusAfterRerender([`[data-recipe-bulk-book-unstage="${bookId}"]`, ...FOCUS_FALLBACKS]);
   }
 
   // Read BEFORE the mutation, because afterwards this row and its position are gone: the row that
@@ -757,9 +750,10 @@
     const index = order.indexOf(bookId);
     const neighbour = index < 0 ? '' : (order[index + 1] ?? order[index - 1] ?? '');
     onDraftChange(setBulkRecipeBookOp(draft, bookId, 'none'));
-    focusAfterRerender(
-      neighbour ? [`[data-recipe-bulk-book-unstage="${neighbour}"]`, BOOK_TRIGGER] : [BOOK_TRIGGER]
-    );
+    focusAfterRerender([
+      ...(neighbour ? [`[data-recipe-bulk-book-unstage="${neighbour}"]`] : []),
+      ...FOCUS_FALLBACKS,
+    ]);
   }
 </script>
 
@@ -878,9 +872,9 @@
   />
   {#if books.length > 0}
     {#if pickedBook}
-      <!-- The PICK CARD: one book, its membership, and the two instructions about it. It REPLACES
+      <!-- The pick well: one book, its membership, and the two instructions about it. It REPLACES
            the trigger, because showing both would put two book-shaped controls in a 300px rail. -->
-      <div class="fab-bulk-book-pick" data-recipe-bulk-book-pick={pickedBook.id}>
+      <Well tone="accent" class="fab-bulk-book-pick" data-recipe-bulk-book-pick={pickedBook.id}>
         <div class="fab-bulk-book-pick-head">
           <span class="fab-bulk-book-pick-art" aria-hidden="true">
             {#if pickedBook.resolvedImg}
@@ -931,7 +925,7 @@
             <i class="fas fa-minus" aria-hidden="true"></i>{opButtonLabel('remove', pickedHolds)}
           </button>
         </div>
-      </div>
+      </Well>
     {:else}
       <!-- The shipped `SearchablePopover`, not a hand-rolled search field: it owns the input, the
            rows, outside-click and Escape dismissal, DISMISSAL focus restoration, a portal past the
@@ -962,42 +956,45 @@
         onSelect={(id) => pickBook(id)}
       />
     {/if}
-    {#if stagedBooks.length > 0}
-      <!-- A LIST rather than a chip row: rows of record, each carrying an operation, an affected
-           count and its own undo, read down the rail rather than scanned across it. -->
-      <ul class="fab-bulk-book-staged" aria-label={booksLabel} data-recipe-bulk-books-staged>
-        {#each stagedBooks as entry (entry.id)}
-          <li
-            class={`fab-bulk-book-staged-row is-${entry.op}`}
-            data-bulk-book={entry.id}
-            data-bulk-book-state={entry.op}
-          >
-            <span class="fab-bulk-book-staged-op">
-              <i class={entry.icon} aria-hidden="true"></i>{entry.opLabel}
-            </span>
-            <span class="fab-bulk-book-staged-copy">
-              <span class="fab-bulk-book-staged-name">{entry.name}</span>
-              <span class="fab-bulk-book-staged-count">{entry.countLabel}</span>
-            </span>
-            <button
-              type="button"
-              class="fab-bulk-book-unstage fab-hit-area"
-              data-recipe-bulk-book-unstage={entry.id}
-              aria-label={entry.unstageLabel}
-              disabled={inert}
-              onclick={() => unstageBook(entry.id)}
+  {/if}
+  {#if stagedBooks.length > 0}
+    <!-- A LIST rather than a chip row: rows of record, each carrying an operation, an affected
+         count and its own undo, read down the rail rather than scanned across it. -->
+    <ul class="fab-bulk-book-staged" aria-label={booksLabel} data-recipe-bulk-books-staged>
+      {#each stagedBooks as entry (entry.id)}
+        <li
+          class={`fab-bulk-book-staged-row is-${entry.missing ? 'missing' : entry.op}`}
+          data-bulk-book={entry.id}
+          data-bulk-book-state={entry.op}
+          data-bulk-book-missing={entry.missing ? '' : undefined}
+        >
+          <span class="fab-bulk-book-staged-op">
+            <i class={entry.icon} aria-hidden="true"></i><Kicker as="span" size="9"
+              >{entry.opLabel}</Kicker
             >
-              <i class="fas fa-xmark" aria-hidden="true"></i>
-            </button>
-          </li>
-        {/each}
-      </ul>
-    {/if}
+          </span>
+          <span class="fab-bulk-book-staged-copy">
+            <span class="fab-bulk-book-staged-name">{entry.name}</span>
+            <span class="fab-bulk-book-staged-count">{entry.countLabel}</span>
+          </span>
+          <button
+            type="button"
+            class="fab-bulk-book-unstage fab-hit-area"
+            data-recipe-bulk-book-unstage={entry.id}
+            aria-label={entry.unstageLabel}
+            disabled={inert}
+            onclick={() => unstageBook(entry.id)}
+          >
+            <i class="fas fa-xmark" aria-hidden="true"></i>
+          </button>
+        </li>
+      {/each}
+    </ul>
   {/if}
 </BulkEditPanelShell>
 
 <!--
-  The DELETE card rides the dock under Apply (maintainer ruling 2026-10-14). `busy` is `deleting`,
+  The delete card rides the dock under Apply. `busy` is `deleting`,
   kept out of `disabled` for the in-flight face; `applying` inerts it so apply and delete never race.
 -->
 {#snippet deleteCard()}
@@ -1042,16 +1039,7 @@
      one generation and names its purpose"). It sits here rather than in `styles/fabricate.css` so
      `scripts/ui-pr-screenshot-evidence.mjs` routes a change to the views that render it. */
 
-  /* ── The pick card ─────────────────────────────────────────────────────────────── */
-  .fab-bulk-book-pick {
-    display: flex;
-    flex-direction: column;
-    gap: var(--fab-space-2);
-    padding: var(--fab-space-2);
-    border: 1px solid var(--fab-accent);
-    border-radius: 9px;
-    background: var(--fab-bg-1);
-  }
+  /* ── The pick: an accent well, its head over its actions ─────────────────────── */
 
   .fab-bulk-book-pick-head {
     display: flex;
@@ -1097,10 +1085,11 @@
     white-space: nowrap;
   }
 
+  /* The secondary ink, because the muted one is under 4.5:1 on the accent well's fill. */
   .fab-bulk-book-pick-meta {
     min-width: 0;
     overflow: hidden;
-    color: var(--fab-text-muted);
+    color: var(--fab-text-secondary);
     font-size: 0.62rem;
     line-height: 1.3;
     text-overflow: ellipsis;
@@ -1134,6 +1123,7 @@
 
   .fab-bulk-book-pick-actions {
     display: flex;
+    margin-top: var(--fab-space-2);
     gap: var(--fab-space-1);
     min-width: 0;
   }
@@ -1199,15 +1189,13 @@
     border-radius: 6px;
   }
 
+  /* The operation's glyph carries its tone; the word is the kicker. */
   .fab-bulk-book-staged-op {
     display: flex;
     flex: 0 0 auto;
     align-items: center;
     gap: var(--fab-space-2xs);
     font-size: 0.58rem;
-    font-weight: 700;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
   }
 
   .fab-bulk-book-staged-row.is-add {
@@ -1224,6 +1212,13 @@
 
   .fab-bulk-book-staged-row.is-remove .fab-bulk-book-staged-op {
     color: var(--fab-danger-text);
+  }
+
+  .fab-bulk-book-staged-row.is-missing .fab-bulk-book-staged-name {
+    color: var(--fab-text-muted);
+    font-style: italic;
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
 
   .fab-bulk-book-staged-copy {

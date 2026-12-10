@@ -1,4 +1,4 @@
-/** Issue 2006 — the shared die-tile model and its escaped chat renderer (N28). */
+/** The shared die-tile model and its escaped chat renderer. */
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
@@ -16,7 +16,7 @@ import {
 } from '../src/ui/presenters/countDiceTiles.js';
 import { shippedLocalize } from './helpers/checkEvidenceFixtures.js';
 
-/** The legend as written: each mark's tile glyph beside its word (issue 2134), then the dashed key. */
+/** The legend as written: each mark's tile glyph beside its word, then the dashed key. */
 const LEGEND_OPEN = '<p class="fabricate-dice-tiles__legend" data-dice-tiles-legend="">';
 const glyphKey = (glyph, word) =>
   `<span class="fabricate-dice-tiles__key"><i class="fa-solid fa-${glyph}" aria-hidden="true"></i>${word}</span>`;
@@ -216,7 +216,7 @@ function boughtPool(bought) {
 const boughtSummary = (model) =>
   model.tiles.map((tile) => [tile.face, tileMarkTokens(tile), tile.generated]);
 
-describe('bought dice (issue 2008)', () => {
+describe('bought dice', () => {
   it('marks the last original dice in roll order, never the dice their explosions rolled', () => {
     assert.deepEqual(boughtSummary(tileModel(boughtPool(1))), [
       [2, '', false],

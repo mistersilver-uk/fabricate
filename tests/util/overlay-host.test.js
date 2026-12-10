@@ -1,8 +1,9 @@
 /**
- * The overlay host registry and the seam's shared standalone layer (issue 2454), with stand-in
+ * The overlay host registry and the seam's shared standalone layer, with stand-in
  * chains: the nearest registered target above an anchor wins, an overlay opened inside another's
- * container joins that chain, a held overlay keeps its container, and the layer is counted per
- * document. The real chain is `components/published-overlays-mounted.test.js`'s.
+ * container joins that chain, a held overlay keeps its container, the layer is counted per
+ * document, and each held overlay is known by what it was opened from.
+ * The real chain is `components/published-overlays-mounted.test.js`'s.
  */
 import assert from 'node:assert/strict';
 import { after, afterEach, before, describe, it } from 'node:test';
@@ -13,10 +14,14 @@ const {
   acquireOverlayHost,
   acquireStandaloneOverlayLayer,
   createOverlayContainer,
+  createStandaloneOverlayLayer,
+  heldBy,
   overlayHostRect,
+  overlaysOpenedFrom,
   registerOverlayChain,
   releaseOverlayHost,
   resetOverlayHostDiagnostics,
+  topLayerAbove,
   unregisterOverlayChain,
 } = await import('../../src/ui/svelte/util/overlayHost.js');
 
@@ -127,6 +132,132 @@ describe('acquireOverlayHost', () => {
   });
 });
 
+describe('heldBy', () => {
+  it('answers false for a target that is not a node, as a Window', () => {
+    assert.equal(heldBy(element(), document.defaultView), false);
+    assert.equal(heldBy(element(), null), false);
+  });
+
+  it('never hands a target that is not a node to contains, which throws on one in a browser', () => {
+    const strict = {
+      contains(node) {
+        if (typeof node?.nodeType !== 'number') throw new TypeError('not a Node');
+        return false;
+      },
+    };
+    assert.equal(heldBy(strict, document.defaultView), false);
+  });
+
+  it('answers true for a node in the container and for one in an open shadow root under it', () => {
+    const container = element();
+    const inside = element('span', container);
+    const hostNode = element('div', container);
+    const shadow = hostNode.attachShadow({ mode: 'open' });
+    const deep = document.createElement('i');
+    shadow.append(deep);
+    assert.equal(heldBy(container, inside), true);
+    assert.equal(heldBy(container, deep), true);
+    assert.equal(heldBy(element(), inside), false);
+  });
+});
+
+describe('overlaysOpenedFrom', () => {
+  const acquired = [];
+  /** Acquires a panel named `name` from `anchor`, released after the test. */
+  function acquire(name, anchor, overlay = element()) {
+    overlay.dataset.probe = name;
+    acquired.push(overlay);
+    acquireOverlayHost(overlay, anchor, { component: 'Probe' });
+    return overlay;
+  }
+  /** The probe names `root`'s answer holds, sorted, so a failure prints no element. */
+  const openedFrom = (root) =>
+    overlaysOpenedFrom(root)
+      .map((overlay) => overlay.dataset.probe)
+      .sort((a, b) => a.localeCompare(b));
+  afterEach(() => {
+    for (const overlay of acquired) releaseOverlayHost(overlay);
+    acquired.length = 0;
+  });
+
+  it('answers [] while no overlay is held', () => {
+    assert.deepEqual(openedFrom(element()), []);
+  });
+
+  it('counts an overlay acquired from an anchor in root, by the class walk and by a chain', () => {
+    const root = element();
+    root.className = 'fabricate-app';
+    acquire('walked', element('button', root));
+    const target = element('div', root);
+    const chain = standInChain(element('section'));
+    registerOverlayChain(target, chain);
+    try {
+      acquire('chained', element('button', target));
+      assert.deepEqual(chain.log, ['acquire'], 'the chain hosts the second');
+      assert.deepEqual(openedFrom(root), ['chained', 'walked']);
+      assert.deepEqual(openedFrom(element()), [], 'another root holds neither');
+    } finally {
+      unregisterOverlayChain(target, chain);
+    }
+  });
+
+  it('forgets an overlay once it is released', () => {
+    const root = element();
+    const overlay = acquire('released', element('button', root));
+    releaseOverlayHost(overlay);
+    assert.deepEqual(openedFrom(root), []);
+  });
+
+  it('never answers root itself, nor stores an overlay acquired from itself', () => {
+    const outer = element();
+    const root = element('div', outer);
+    acquire('root', element('button', root), root);
+    const dialog = element('div', outer);
+    acquire('dialog', dialog, dialog);
+    assert.deepEqual(openedFrom(root), [], 'root is not its own panel');
+    assert.deepEqual(openedFrom(outer), ['root'], 'the self-anchored dialog is not stored');
+  });
+
+  for (const [label, anchorOf] of [
+    ['null', () => null],
+    ['a text node', () => document.createTextNode('x')],
+  ]) {
+    it(`forgets an overlay re-acquired from ${label}`, () => {
+      const root = element();
+      const overlay = acquire('moved', element('button', root));
+      acquire('moved', anchorOf(), overlay);
+      assert.deepEqual(openedFrom(root), []);
+      assert.deepEqual(openedFrom(document.body), [], 'no entry is left anywhere');
+    });
+  }
+
+  it('follows a re-acquire whose anchor left root', () => {
+    const [first, second] = [element(), element()];
+    const overlay = acquire('moved', element('button', first));
+    acquire('moved', element('button', second), overlay);
+    assert.deepEqual(openedFrom(first), [], 'the old root no longer holds it');
+    assert.deepEqual(openedFrom(second), ['moved']);
+  });
+
+  it('counts an overlay opened from inside a counted one, to a fixed point', () => {
+    const root = element();
+    const [third, second, first] = [element(), element(), element()];
+    acquire('third', element('button', second), third);
+    acquire('second', element('button', first), second);
+    acquire('first', element('button', root), first);
+    acquire('elsewhere', element('button'));
+    assert.deepEqual(openedFrom(root), ['first', 'second', 'third']);
+  });
+
+  it('counts an anchor inside an open shadow root that root holds', () => {
+    const root = element();
+    const anchor = document.createElement('button');
+    element('span', root).attachShadow({ mode: 'open' }).append(anchor);
+    acquire('shadowed', anchor);
+    assert.deepEqual(openedFrom(root), ['shadowed']);
+  });
+});
+
 describe('overlayHostRect', () => {
   it('measures a container’s host, because a container draws no box', () => {
     const host = element('section');
@@ -185,6 +316,27 @@ describe('anchoredPopover under a registered chain', () => {
   });
 });
 
+describe('anchoredPopover when its layout throws at setup', () => {
+  it('leaves no registry entry and no panel in the host', () => {
+    const app = element();
+    app.className = 'fabricate-app';
+    const trigger = element('button', app);
+    const panel = element();
+    assert.throws(
+      () =>
+        anchoredPopover(panel, {
+          component: 'ThrowingPopover',
+          trigger,
+          layout() {
+            throw new Error('layout failed');
+          },
+        }),
+      /layout failed/
+    );
+    assert.deepEqual(overlaysOpenedFrom(app), [], 'the registry holds nothing');
+  });
+});
+
 describe('acquireStandaloneOverlayLayer', () => {
   it('shares one layer per document, made on the first acquire and removed on the last release', () => {
     const one = acquireStandaloneOverlayLayer(document, { 'data-fabricate-theme': 'night' });
@@ -199,6 +351,39 @@ describe('acquireStandaloneOverlayLayer', () => {
     assert.ok(!document.querySelector(LAYER), 'gone with the last release');
   });
 
+  it('spans its window’s viewport and takes no pointer, and a container on it takes the pointer', () => {
+    const layer = acquireStandaloneOverlayLayer(document, {});
+    const { right, bottom, pointerEvents } = layer.host.style;
+    assert.deepEqual([right, bottom, pointerEvents], ['0px', '0px', 'none']);
+    const container = createOverlayContainer(layer.host, standInChain(layer.host));
+    assert.equal(container.style.pointerEvents, 'auto', 'its panel takes the pointer');
+    const framed = createOverlayContainer(element(), standInChain(layer.host));
+    assert.equal(framed.style.pointerEvents, '', 'a container elsewhere states none');
+    layer.release();
+  });
+
+  it('gives a container on it a Fabricate window’s typeface and size, and one elsewhere neither', () => {
+    const layer = acquireStandaloneOverlayLayer(document, {});
+    const face = ({ style }) => [style.fontFamily, style.fontSize];
+    const container = createOverlayContainer(layer.host, standInChain(layer.host));
+    assert.deepEqual(face(container), [
+      'var(--font-body, var(--font-primary, sans-serif))',
+      'var(--font-size-14)',
+    ]);
+    assert.deepEqual(face(layer.host), ['', ''], 'the layer itself states none');
+    const framed = createOverlayContainer(element(), standInChain(layer.host));
+    assert.deepEqual(face(framed), ['', ''], 'a container elsewhere states none');
+    layer.release();
+  });
+
+  it('leaves a layer made directly, as the roll prompt makes its own, unspanned', () => {
+    const own = createStandaloneOverlayLayer(document);
+    const { right, bottom, pointerEvents, fontFamily, fontSize } = own.style;
+    assert.deepEqual([right, bottom, pointerEvents], ['', '', ''], 'no inline geometry');
+    assert.deepEqual([fontFamily, fontSize], ['', ''], 'and no face');
+    own.remove();
+  });
+
   it('makes a new layer when the shared one was removed by another hand', () => {
     const one = acquireStandaloneOverlayLayer(document, {});
     one.host.remove();
@@ -207,5 +392,99 @@ describe('acquireStandaloneOverlayLayer', () => {
     two.release();
     one.release();
     assert.ok(!document.querySelector(LAYER));
+  });
+});
+
+describe('a standalone layer in a top-layer element', () => {
+  it('keeps one layer per parent, apart from the one on the body, removed with its last release', () => {
+    const dialog = element('dialog');
+    const onBody = acquireStandaloneOverlayLayer(document, {});
+    const one = acquireStandaloneOverlayLayer(
+      document,
+      { 'data-fabricate-theme': 'night' },
+      dialog
+    );
+    const two = acquireStandaloneOverlayLayer(document, {}, dialog);
+    assert.ok(
+      one.host === two.host && one.host.parentElement === dialog,
+      'one layer in the dialog'
+    );
+    assert.ok(one.host !== onBody.host, 'apart from the body’s');
+    assert.equal(one.host.getAttribute('data-fabricate-theme'), 'night');
+    assert.deepEqual([one.host.style.right, one.host.style.pointerEvents], ['0px', 'none']);
+    one.release();
+    two.release();
+    assert.ok(!dialog.querySelector(LAYER), 'gone with the last release');
+    assert.ok(onBody.host.isConnected, 'the body’s is untouched');
+    onBody.release();
+  });
+
+  it('measures that layer by its own box, which a transformed parent moves', () => {
+    const dialog = element('dialog');
+    const layer = acquireStandaloneOverlayLayer(document, {}, dialog);
+    layer.host.getBoundingClientRect = () => ({ left: 30, top: 40, width: 300, height: 200 });
+    const container = createOverlayContainer(layer.host, standInChain(layer.host));
+    assert.deepEqual(overlayHostRect(container), { left: 30, top: 40, width: 300, height: 200 });
+    layer.release();
+  });
+
+  it('answers the nearest top-layer element above the first node with one, else null', () => {
+    const outer = element('dialog');
+    const inner = element('div', outer);
+    const plain = element();
+    const open = new Set([outer]);
+    const fake = (node) => {
+      node.closest = (selector) => {
+        assert.equal(selector, ':modal, :popover-open');
+        for (let at = node; at; at = at.parentElement) if (open.has(at)) return at;
+        return null;
+      };
+      return node;
+    };
+    assert.ok(topLayerAbove([undefined, fake(plain), fake(inner)]) === outer);
+    assert.ok(topLayerAbove([fake(element())]) === null);
+    assert.ok(topLayerAbove([]) === null);
+  });
+
+  it('falls back to :modal where :popover-open does not parse, and finds none where neither does', () => {
+    const dialog = element('dialog');
+    const inner = element('div', dialog);
+    const tried = [];
+    inner.closest = (selector) => {
+      tried.push(selector);
+      if (selector.includes(':popover-open')) throw new SyntaxError('unknown pseudo-class');
+      return dialog;
+    };
+    assert.ok(topLayerAbove([inner]) === dialog);
+    assert.deepEqual(tried, [':modal, :popover-open', ':modal']);
+    inner.closest = () => {
+      throw new SyntaxError('unknown pseudo-class');
+    };
+    assert.ok(topLayerAbove([inner]) === null);
+  });
+
+  it('counts a fullscreen document element as no top-layer element', () => {
+    const inner = element();
+    inner.closest = () => document.documentElement;
+    assert.ok(topLayerAbove([inner]) === null);
+  });
+
+  it('hands the chain the measured anchor and the anchor the host is acquired from', () => {
+    const target = element();
+    const anchor = element('button', target);
+    const measured = element('button');
+    const seen = [];
+    const chain = standInChain(element());
+    const acquire = chain.acquire;
+    chain.acquire = (overlay, from) => {
+      seen.push(from);
+      return acquire(overlay, from);
+    };
+    registerOverlayChain(target, chain);
+    const overlay = element();
+    acquireOverlayHost(overlay, anchor, { anchor: measured });
+    assert.ok(seen[0][0] === measured && seen[0][1] === anchor);
+    releaseOverlayHost(overlay);
+    unregisterOverlayChain(target, chain);
   });
 });

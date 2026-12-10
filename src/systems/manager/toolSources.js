@@ -1,5 +1,5 @@
 /**
- * The tool-source transaction (issue 1923): `upsertTool` and `deleteTool` save the Tool array,
+ * The tool-source transaction: `upsertTool` and `deleteTool` save the Tool array,
  * then write the source Item's `roles[systemId].toolId` leaf; a failed flag write restores the
  * array, both source flags and their `_stats` provenance. Collaborators arrive in `io`.
  */
@@ -37,7 +37,7 @@ export function toolSourcesCollaborators(manager) {
   };
 }
 
-/** The id of the single world Tool sharing `candidate`'s source (issue 2554), or `null` when none
+/** The id of the single world Tool sharing `candidate`'s source, or `null` when none
  * or several do, or `system` already holds a row under it. */
 function worldToolIdFor(io, system, candidate) {
   const parseUuid = io.parseUuid();
@@ -193,7 +193,7 @@ export async function upsertTool(io, systemId, data = {}, { itemUuid } = {}) {
   const tools = Array.isArray(system.tools) ? system.tools : []; // ratchet-exempt(world-scope): writer
   const existing = findToolForUpsert(tools, data, resolved, source, flagKey);
   const snapshot = settleCompendiumClaim(resolved, existing, source);
-  // The Valid Id Basis `_normalizeSystem` uses (issue 1308), via the same helper: this site
+  // The Valid Id Basis `_normalizeSystem` uses, via the same helper: this site
   // bypasses `_normalizeSystem`, and a real-but-empty Set here would strip every tool's
   // prerequisites in a healthy migrated world.
   const { prerequisiteIds: validPrerequisiteIds } = io.characterLibraryBasis(system);
@@ -244,8 +244,8 @@ export async function upsertTool(io, systemId, data = {}, { itemUuid } = {}) {
   return { item: staged, action: existing ? 'updated' : 'added' };
 }
 
-/** Remove a Tool and clear only its `roles[systemId].toolId` leaf from the source Item
- * (issue 561), preserving a sibling `componentId` leaf. GM-gated, saved. */
+/** Remove a Tool and clear only its `roles[systemId].toolId` leaf from the source Item,
+ * preserving a sibling `componentId` leaf. GM-gated, saved. */
 export async function deleteTool(io, systemId, toolId) {
   io.assertGM('delete tool');
   const system = io.getSystem(systemId);

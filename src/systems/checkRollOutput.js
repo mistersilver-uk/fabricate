@@ -11,7 +11,7 @@ import { postBundledCheckRoll } from './checkModifierRolls.js';
 /**
  * The evaluated roll's dice as `{ groupId, group: "NdS", sum, results }`. `groupId` is the index
  * in `roll.dice` order, which `diceGroup` triggers target. Rolling check modifiers append their
- * dice after the authored ones (issue 1118), so authored indices never move; a trigger whose
+ * dice after the authored ones, so authored indices never move; a trigger whose
  * index already dangled may now match a modifier's die, deliberately unguarded because a
  * re-parsed group count disagrees with `roll.dice` on some formulas. `sum` is the post-modifier
  * `DiceTerm#total` (else the active faces' sum) and `results` are the active-only raw faces
@@ -23,13 +23,13 @@ export function rolledDiceGroups(roll) {
     const count = Number(die?.number);
     const faces = Number(die?.faces);
     const dieTotal = Number(die?.total);
-    // `active !== false`: Foundry omits `active` on a kept result (issue 419).
+    // `active !== false`: Foundry omits `active` on a kept result.
     const rawResults = Array.isArray(die?.results) ? die.results : [];
     const results = rawResults
       .filter((entry) => entry?.active !== false)
       .map((entry) => Number(entry?.result))
       .filter((face) => Number.isFinite(face));
-    // Post-modifier total, else the active faces' sum for an unevaluated die (issue 443).
+    // Post-modifier total, else the active faces' sum for an unevaluated die.
     const sum = Number.isFinite(dieTotal) ? dieTotal : results.reduce((acc, face) => acc + face, 0);
     return {
       groupId,

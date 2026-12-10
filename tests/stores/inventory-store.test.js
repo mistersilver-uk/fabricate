@@ -1,6 +1,7 @@
 import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { flushSync } from '../../node_modules/svelte/src/index-client.js';
+import { cleanupStalePreferences } from '../../src/config/preferencesCleanup.js';
 
 import { createSvelteModuleCompiler } from '../helpers/compile-svelte-module.js';
 import { expectedMemberKinds, storeMemberKinds } from '../helpers/storeMemberKinds.js';
@@ -64,7 +65,7 @@ const INVENTORY_STORE_SHAPE = {
 describe('inventoryStore', () => {
   before(async () => {
     compiler = createSvelteModuleCompiler('fabricate-inventory-store-');
-    // The store's real import graph, walked rather than restated (issue 1286).
+    // The store's real import graph, walked rather than restated.
     ({ createInventoryStore } = await compiler.loadWithClosure(
       'src/ui/svelte/stores/inventoryStore.svelte.js'
     ));
@@ -397,7 +398,7 @@ describe('inventoryStore', () => {
     assert.equal(calls.listInventoryForActor.length, before, 'a failed learn does not reload');
   });
 
-  // Salvage (issue 675). `salvage()` has FOUR outcomes, not two.
+  // Salvage. `salvage()` has FOUR outcomes, not two.
 
   function salvageRow(overrides = {}) {
     return row('sys:c1', 'Iron', {
@@ -456,7 +457,7 @@ describe('inventoryStore', () => {
       assert.equal('actorUuid' in calls[0], false, 'no uuid is accepted from the UI');
     });
 
-    it('AC7: threads NO result order into the options bag', async () => {
+    it('threads NO result order into the options bag', async () => {
       // The engine captures the player's order onto the run record at start. Threading
       // one here would reintroduce the executing-user read the capture exists to prevent.
       const { services, calls } = salvageServices({ result: { success: true, results: [{}] } });
@@ -474,8 +475,8 @@ describe('inventoryStore', () => {
       ]);
     });
 
-    it('AC4: a cancelled prompt returns to the pre-roll state and calls NO notify', async () => {
-      // "No error toast" is the substance of AC3/AC4: the player CHOSE to dismiss the
+    it('a cancelled prompt returns to the pre-roll state and calls NO notify', async () => {
+      // "No error toast" is the substance of this case: the player CHOSE to dismiss the
       // prompt, so a warning would be a lie about a mutation that never happened.
       const { services, notes } = salvageServices({
         result: { success: false, cancelled: true, results: null },
@@ -493,11 +494,11 @@ describe('inventoryStore', () => {
       assert.equal(store.salvagingKey, null, 'the busy state is released');
     });
 
-    it('AC9: a time-gated salvage (waiting: true) shows a waiting state, no ribbon', async () => {
+    it('a time-gated salvage (waiting: true) shows a waiting state, no ribbon', async () => {
       const { services, notes } = salvageServices({
         result: {
           success: true,
-          // Issue 859: the store reads the engine's explicit `waiting` flag now,
+          // The store reads the engine's explicit `waiting` flag,
           // not `results == null` — see `salvage()`'s own docblock.
           waiting: true,
           results: null,
@@ -519,7 +520,7 @@ describe('inventoryStore', () => {
 
     it('a successful salvage holds the outcome and quietly reloads the listing', async () => {
       const { services, calls: _calls } = salvageServices({
-        // Issue 675: the engine threads the rolled total top-level as `value`; the store
+        // The engine threads the rolled total top-level as `value`; the store
         // must carry it onto `salvageResult.rollValue` for the summary's roll phrase.
         result: { success: true, results: [{}], message: 'Salvaged Iron', value: 23 },
       });
@@ -609,10 +610,10 @@ describe('inventoryStore', () => {
       assert.equal(store.salvagingKey, null);
     });
 
-    // AC10 / decision 11. Salvaging the last copy DROPS the row from the listing, and
+    // Salvaging the last copy DROPS the row from the listing, and
     // `selectedItem` would fall through to `visibleItems[0]` - rendering the success ribbon against
     // a completely different component.
-    it('AC10: holds the salvaged row selected after its last copy is consumed', async () => {
+    it('holds the salvaged row selected after its last copy is consumed', async () => {
       const other = row('sys:c9', 'Aether', { systemId: 'sys', componentId: 'c9' });
       let listingRows = [salvageRow(), other];
       const notes = [];
@@ -639,7 +640,7 @@ describe('inventoryStore', () => {
       assert.equal(store.rows.length, 1, 'the salvaged row has left the listing');
       assert.equal(store.selectedItem.key, 'sys:c1', 'the ribbon stays on the SALVAGED component');
       assert.equal(store.salvageResult.state, 'success');
-      // Defect 3 (issue 675): the held snapshot carries the TRUE post-salvage remaining
+      // The held snapshot carries the TRUE post-salvage remaining
       // (0 — the last copy was consumed), never the stale pre-roll count of 1.
       assert.equal(
         store.selectedItem.totalQuantity,
@@ -654,7 +655,7 @@ describe('inventoryStore', () => {
       assert.equal(store.salvageResult, null, 'the ribbon is dismissed with the selection');
     });
 
-    // Defect 3 (issue 675): when copies REMAIN after the salvage, the live row is still
+    // When copies REMAIN after the salvage, the live row is still
     // in the listing (with a decremented count) and `selectedItem` prefers it — the
     // header shows the real remaining, and "Salvage again" stays available upstream.
     it('reads the decremented live count when copies remain after salvage', async () => {
@@ -705,7 +706,7 @@ describe('inventoryStore', () => {
     });
   });
 
-  // Progressive salvage reorder (issue 675). The first consumer of
+  // Progressive salvage reorder. The first consumer of
   // `Component.salvage.allowPlayerResultReorder`.
 
   function progressiveRow() {
@@ -874,6 +875,25 @@ describe('inventoryStore', () => {
       flushSync();
       assert.deepEqual(flush, { ok: true });
       assert.deepEqual(log, [['setProgressiveResultOrder', 'salvage:sys:c1', ['s2', 's1']]]);
+
+      // The key it wrote is one the stale-preference sweep keeps while its system holds the component.
+      const [, key, order] = log[0];
+
+      const settings = { progressiveResultOrder: { [key]: order } };
+      const sweep = (held) =>
+        cleanupStalePreferences(
+          new Set(),
+          new Set(),
+          (name) => settings[name] ?? null,
+          async (name, value) => {
+            settings[name] = value;
+          },
+          { validSalvageComponentsBySystem: held }
+        );
+      await sweep(new Map([['sys', new Set(['c1'])]]));
+      assert.deepEqual(Object.keys(settings.progressiveResultOrder), [key], 'the live key survives');
+      await sweep(new Map([['sys', new Set(['other'])]]));
+      assert.deepEqual(settings.progressiveResultOrder, {}, 'and goes once the component does');
     });
 
     // The threshold is CUMULATIVE - a property of a stage's POSITION, not of the stage.
@@ -923,11 +943,11 @@ describe('inventoryStore', () => {
       );
     });
 
-    // AC5. Stated as an ORDERED CALL LOG against a DEFERRED mock because "await the
+    // This is asserted as an ORDERED CALL LOG against a DEFERRED mock because "await the
     // flush" is not pinnable against the crafting store's shape: its
     // `commitProgressiveOrder` swallows rejections, so its flush resolves successfully
     // even when the write failed and the order was silently reverted.
-    it('AC5: the order write is SETTLED before salvageComponent is invoked', async () => {
+    it('the order write is SETTLED before salvageComponent is invoked', async () => {
       let releaseWrite;
       const deferred = new Promise((resolve) => (releaseWrite = resolve));
       const { store, log } = await loadedProgressiveStore({ setOrder: () => deferred });
@@ -957,9 +977,9 @@ describe('inventoryStore', () => {
       assert.deepEqual(log[0][2], ['s2', 's1'], 'the order captured is the CURRENT one');
     });
 
-    // AC6 / decision 9. The write is optimistic, so by the time a rejection returns the row has
+    // The write is optimistic, so by the time a rejection returns the row has
     // already moved and the live region has already announced it.
-    it('AC6: a REJECTED order write reverts, announces, and ABORTS the salvage', async () => {
+    it('a REJECTED order write reverts, announces, and ABORTS the salvage', async () => {
       const { store, log } = await loadedProgressiveStore({
         setOrder: () => Promise.reject(new Error('user setting write failed')),
       });
@@ -988,7 +1008,7 @@ describe('inventoryStore', () => {
       );
     });
 
-    it('AC6: a move between two rejected writes clears the revert, so the second is spoken', async () => {
+    it('a move between two rejected writes clears the revert, so the second is spoken', async () => {
       const { store } = await loadedProgressiveStore({
         setOrder: () => Promise.reject(new Error('user setting write failed')),
       });
@@ -1041,7 +1061,7 @@ describe('inventoryStore', () => {
     });
   });
 
-  // --- Selected-participation salvage routing (issue 766) ------------------------
+  // --- Selected-participation salvage routing ------------------------
   describe('inventoryStore - multi-system participation routing', () => {
     function multiSystemServices() {
       const calls = [];
@@ -1133,7 +1153,7 @@ describe('inventoryStore', () => {
     });
   });
 
-  // Bulk salvage / bulk destroy (issue 859).
+  // Bulk salvage / bulk destroy.
 
   /** A salvage projection with every field the bulk partition and preview read. */
   function salvageProjection(overrides = {}) {
@@ -1521,7 +1541,7 @@ describe('inventoryStore', () => {
     });
 
     it('a BROKEN but salvageable row stays in the QUEUE', async () => {
-      // Divergence 1 / acceptance 3. Brokenness is about USABILITY, not salvageability,
+      // Brokenness is about USABILITY, not salvageability,
       // and Fabricate has no repair action to point a blocked player at — so blocking
       // here would refuse something Fabricate permits and name a remedy it does not have.
       const { store } = await loadedBulkStore([
@@ -1690,9 +1710,8 @@ describe('inventoryStore', () => {
     });
 
     it('keeps SAME-NAMED components apart, aggregating on id rather than display name', async () => {
-      // The defect this closes: the preview aggregated on `name`, so two genuinely different
-      // components that share a display name collapsed into ONE row and the player was shown a
-      // subset of what a best-case roll actually yields (issue 859).
+      // Aggregating on `name` would collapse two genuinely different components that share a
+      // display name into ONE row, showing the player a subset of what a best-case roll yields.
       const preview = await previewFor(
         salvageProjection({
           mode: 'progressive',
@@ -2241,10 +2260,10 @@ describe('inventoryStore', () => {
     // Two progressive cards (the shared `progressiveBulkRow` above), so a selection
     // change between the gesture and the flush is real.
     it('commits the key captured when the reorder was SCHEDULED, not the live one', async () => {
-      // The latent bug this change fixes: `reorderSalvageStage` computed the order key at SCHEDULE
-      // time but `flushSalvageOrder` re-derived it at FLUSH time, so a selection change in between
-      // committed the reordered array under a DIFFERENT participation's key — silently, with no
-      // error and no visible symptom until the wrong card opened in the wrong order.
+      // `reorderSalvageStage` computes the order key at SCHEDULE time and `flushSalvageOrder`
+      // must not re-derive it at FLUSH time: a selection change in between would commit the
+      // reordered array under a DIFFERENT participation's key — silently, with no error and no
+      // visible symptom until the wrong card opened in the wrong order.
       const { store, log } = await loadedBulkStore([
         progressiveBulkRow('cA', 'Alpha'),
         progressiveBulkRow('cB', 'Beta'),

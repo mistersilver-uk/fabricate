@@ -35,8 +35,8 @@ export function resolveMarkerImage({ behaviorSystem, environment, task, availabl
   const available =
     typeof availableImg === 'string' && availableImg.trim() ? availableImg.trim() : '';
 
-  // A SCOPED node reads depletion and swap image off the behaviour's own pool, independent of any
-  // resolved env or task (issue 302).
+  // A scoped node reads depletion and swap image off the behaviour's own pool, independent of any
+  // resolved env or task.
   if (system.taskNodeLink === 'unlinked' && system.node) {
     const swapImage =
       typeof system.node.depletedBehavior?.swapImage === 'string'

@@ -166,11 +166,11 @@ test('rolledDiceGroups fallback sums only active results: false excluded, absent
     dice: [{ number: 3, faces: 6, results: MIXED_ACTIVE_RESULTS }],
   });
   // 3 (active:true) + 6 (active absent) — 5 (active:false) is dropped. The entry
-  // carries the #419 groupId + active-only raw faces alongside the #443 fallback sum.
+  // carries the groupId + active-only raw faces alongside the fallback sum.
   assert.deepEqual(groups, [{ groupId: 0, group: '3d6', sum: 9, results: [3, 6] }]);
 });
 
-// ── the appended check-modifier term: eval == display (issues 770, 1094) ─────
+// ── the appended check-modifier term: eval == display ─────
 
 // A Roll stub with BOTH an instance evaluate() (records the formula it rolled) and
 // the static replaceFormulaData the display path uses.
@@ -190,7 +190,7 @@ function stubCraftingModRoll() {
       const value = path.split('.').reduce((o, k) => (o == null ? undefined : o[k]), data);
       return value === undefined || value === null ? (missing ?? `@${path}`) : String(value);
     });
-  // Tightened for issue 1094 against RECORDED real-Foundry behaviour, because the
+  // Tightened against recorded real-Foundry behaviour, because the
   // retirement shim's residue check is graded by this predicate and a permissive double
   // would grade nothing: real `Roll.validate` REJECTS the empty string (`Roll.parse('')`
   // returns `[]`, `RollParser.toAST([])` pops an empty array) and REJECTS a formula ending
@@ -206,7 +206,7 @@ function stubCraftingModRoll() {
 }
 
 /**
- * The shared term-bearing double (issue 2007) for the advantage tests: records each EVALUATED
+ * The shared term-bearing double for the advantage tests: records each evaluated
  * roll's `_formula`, because the keep transform will act on the constructed Roll's terms.
  */
 function stubTermBearingRoll() {
@@ -243,7 +243,7 @@ test('check modifiers: evaluateCheckRoll APPENDS the scalar and its display matc
   });
 
   // highest(3, 5) = 5, appended BEFORE the roll as one flavoured term. The GM authored no
-  // placeholder and could not have forgotten one (issue 1094).
+  // placeholder and could not have forgotten one.
   assert.equal(rolledFormulas.at(-1), '1d20 + 5[Modifiers]', 'the scalar is appended before Roll');
   // The eval path's display equals the standalone display path (eval == display).
   const display = resolveCheckFormulaDisplay('1d20', actor, MOD_CONTEXT);
@@ -327,7 +327,7 @@ test('the routed runner passes its comparison and selected modifier to the promp
   delete globalThis.Roll;
 });
 
-test('the prompt shows the offer it is given, and a bonus still applies with it off (issue 2005)', async () => {
+test('the prompt shows the offer it is given, and a bonus still applies with it off', async () => {
   for (const [offer, shownOffer] of [[false, false], [true, true], [undefined, true]]) {
     const rolledFormulas = stubCraftingModRoll();
     let shown;
@@ -344,7 +344,7 @@ test('the prompt shows the offer it is given, and a bonus still applies with it 
   delete globalThis.Roll;
 });
 
-test('a forced routed roll-under keeps the rolled tier in terms that fold to its target (issue 2005)', async () => {
+test('a forced routed roll-under keeps the rolled tier in terms that fold to its target', async () => {
   stubRoll(35);
   globalThis.Roll.fromData = (data) => ({ ...data });
   const result = await runFormulaRouted({
@@ -382,7 +382,7 @@ test('resolveRolledFormula trims the authored formula when no modifier context a
   assert.equal(resolveRolledFormula(' 1d20 + 4 ', null, null, undefined), '1d20 + 4');
 });
 
-// ── the retirement shim, at the head of the roll path (issue 1094) ───────────
+// ── the retirement shim, at the head of the roll path ───────────
 
 // A token that SURVIVED the 1.21.0 migration — hand-edited, imported, or seeded by a
 // fixture — is stripped before anything else reads the formula, so it can never
@@ -441,7 +441,7 @@ test('shim: resolveCheckFormulaDisplay reports no formula for a placeholder-only
   delete globalThis.Roll;
 });
 
-// ── interactive playerPicks: the DEFERRED modifier term (issues 770 P2, 1094) ──
+// ── interactive playerPicks: the deferred modifier term ──
 
 // The interactive `playerPicks` descriptor: eligible modifiers + the best legal pre-selection.
 // Herbalism (5) is the default; Medicine (3) is the override option.
@@ -561,7 +561,7 @@ test('playerPicks: an unknown chosen id contributes 0, so no term is appended', 
   delete globalThis.Roll;
 });
 
-// multi-pick playerPicks: the returned SELECTION (issue 1055). The prompt now returns
+// multi-pick playerPicks: the returned selection. The prompt now returns
 // `chosenModifierIds` (an array).
 
 /** Roll the interactive path once and report the formula that reached `Roll`. */
@@ -581,7 +581,7 @@ async function rollChoice(modifierChoice, choice) {
   return rolled;
 }
 
-// a chosen ROLLING modifier (issue 1118). A descriptor option carries `formula` instead of `value`
+// a chosen rolling modifier. A descriptor option carries `formula` instead of `value`
 // when its expression rolls, and the chosen fragment is appended VERBATIM as its own flavoured
 // term.
 const DICE_PICK_CHOICE = {
@@ -646,7 +646,7 @@ test('playerPicks: a rolling PRE-SELECTION is what a headless confirm rolls', as
   );
 });
 
-// advantage belongs to the AUTHORED check, not to a modifier (issue 1118 review).
+// advantage belongs to the authored check, not to a modifier.
 // `parsePlainDiceGroups` splits on parens AND flavour brackets, so `(1d20)[Modifiers]` tokenises to
 // a plain `1d20`.
 const D20_MODIFIER_CHOICE = {
@@ -659,7 +659,7 @@ const D20_MODIFIER_CHOICE = {
   defaultSelectedId: 'wild',
 };
 
-// R1 class (a) (issue 2007): the check's own plain `3d6` now keeps; the modifier's d20 never does.
+// The check's own plain `3d6` now keeps; the modifier's d20 never does.
 test("a d20 MODIFIER never receives the keep; the check's own plain first group does", async () => {
   const rolledFormulas = stubTermBearingRoll();
   let asked = null;
@@ -686,7 +686,7 @@ test("a d20 MODIFIER never receives the keep; the check's own plain first group 
 
 // The NON-DEFERRED path asked the same question of the POST-append formula, so it is
 // covered separately: on the deferred path the two readings coincide and a mutation there
-// would go unnoticed. R1 class (a) (issue 2007): the offer is now the check's own plain 3d6.
+// would go unnoticed. The offer is now the check's own plain 3d6.
 test('a non-deferred d20 modifier never becomes the offered or kept group', async () => {
   const rolledFormulas = stubTermBearingRoll();
   let asked = null;
@@ -875,7 +875,7 @@ test('playerPicks: a cancelled prompt aborts with no appended term and no roll',
   delete globalThis.Roll;
 });
 
-// eval == display is an acceptance criterion of #855, and the SITUATIONAL-BONUS branch is where it
+// eval == display is required, and the situational-bonus branch is where it
 // can silently break: `effectiveFormula` gets the bonus appended, and only the paired `resolved =
 // resolveCheckFormulaDisplay(...)` recompute keeps the journal / `resolvedFormula` in step.
 test('playerPicks: eval == display with a situational bonus (and advantage) composed on top', async () => {
@@ -1056,7 +1056,7 @@ test('playerPicks: an unlabelled chosen modifier leaves the flavor untouched', a
   delete globalThis.Roll;
 });
 
-// THE BACK-COMPAT GUARANTEE (issue 1055), pinned in BOTH halves because only the pair says
+// The back-compat guarantee, pinned in both halves because only the pair says
 // anything.
 test('playerPicks non-interactive: a cap of 1 resolves the scalar exactly as highest', async () => {
   const rolledFormulas = stubCraftingModRoll();
@@ -1577,8 +1577,8 @@ test('runFormulaRouted fixed: a roll below the recipe minimum tier fails outrigh
   assert.equal(r.data.outcomeId, null);
   assert.equal(r.data.breakTools, false);
   assert.equal(r.data.minTierFailed, true);
-  // Issue 975 renamed this from `rolledOutcomeId`: with stepping placed before the
-  // gate, the tier the gate blocked is the FINAL (post-step) one, while "rolled" is
+  // Stepping is placed before the gate, so the tier the gate blocked is the final
+  // (post-step) one, while "rolled" is
   // now a term of art for the pre-step tier.
   assert.equal(r.data.blockedOutcomeId, 'mid', 'the blocked tier is surfaced for explanation');
   assert.equal(r.value, 8);
@@ -1769,10 +1769,11 @@ test('runFormulaRouted: a throwing roll fails with a labelled message', async ()
   assert.match(r.message, /Salvage check roll failed/);
 });
 
-// classifyCheckTotal (issue 1097). The Checks Studio's odds histogram buckets every enumerated face
+// classifyCheckTotal. The Checks Studio's odds histogram buckets every enumerated face
 // through this function, and `runFormulaRouted` resolves a real roll through it too.
 
 const { classifyCheckTotal } = await import('../src/systems/checkRoll.js');
+const { fixedRangeHolds } = await import('../src/systems/checkRouting.js');
 
 test('executed simple evidence records the raw sum/over comparison under a forced success', async () => {
   stubRoll(8, [{ number: 1, faces: 20, total: 8, results: [{ result: 8 }] }]);
@@ -1790,7 +1791,7 @@ test('executed simple evidence records the raw sum/over comparison under a force
 });
 
 test('standalone companion check prompts and rolls an interactive count with additional dice enabled', async () => {
-  // The interim refusal is gone (issue 2008): the prompt offers the dice, here with no source set.
+  // The interim refusal is gone: the prompt offers the dice, here with no source set.
   const dice = installCountDice({ faces: [9, 3] });
   const offers = [];
   try {
@@ -2246,4 +2247,56 @@ test('classifyCheckTotal: a forced outcome BYPASSES the recipe minimum-success-t
   assert.equal(forced.minTierFailed, false, 'a natural crit is never judged by a recipe minimum');
   assert.equal(forced.matched?.id, 'slag', 'the forced tier routes, minimum or not');
   assert.equal(forced.blockedOutcomeId, null, 'and no tier is reported as blocked');
+});
+
+// A fixed tier with no finite `start` is unplaced, never a tier starting at 0.
+const DRAFTY = { id: 'drafty', name: 'Drafty', success: false, start: null, end: 8 };
+const BOTCH = { id: 'botch', name: 'Botch', success: false, start: 1, end: 8 };
+const HIGH = { id: 'high', name: 'High', success: true, start: 9, end: 20 };
+const fixedArgs = (total, fixedOutcomes, extra = {}) => ({
+  type: 'fixed',
+  total,
+  dc: 0,
+  comparison: 'meet',
+  relativeOutcomes: [],
+  fixedOutcomes,
+  triggers: [],
+  ...extra,
+});
+
+test('classifyCheckTotal: a fixed tier with no start is never matched', () => {
+  for (let total = 0; total <= 8; total += 1) {
+    assert.equal(
+      classifyCheckTotal(fixedArgs(total, [DRAFTY, HIGH])).matched,
+      null,
+      `total ${total} falls in the unplaced tier's span and matches nothing`
+    );
+  }
+  assert.equal(classifyCheckTotal(fixedArgs(9, [DRAFTY, HIGH])).matched?.id, 'high');
+});
+
+test('classifyCheckTotal: a forced failure skips a tier with no start', () => {
+  const triggers = [{ id: 'f', condition: { type: 'rollTotal', operator: '==', value: 12 }, outcome: 'failure' }];
+  const { matched } = classifyCheckTotal(fixedArgs(12, [DRAFTY, BOTCH, HIGH], { triggers }));
+  assert.equal(matched?.id, 'botch', 'the lowest placed failure tier, not the unplaced one');
+});
+
+test('classifyCheckTotal: a tier step down from the lowest placed tier never lands on a tier with no start', () => {
+  const stepDown = {
+    ...STEP_UP_ONE,
+    condition: { ...STEP_UP_ONE.condition, value: 5 },
+    tierStep: { mode: 'down', steps: 1 },
+  };
+  const diceGroups = [{ groupId: 0, group: '1d20', sum: 5, results: [5] }];
+  const classified = classifyCheckTotal(
+    fixedArgs(5, [DRAFTY, BOTCH, HIGH], { triggers: [stepDown], diceGroups })
+  );
+  assert.equal(classified.matched?.id, 'botch', 'the step clamps at Botch rather than reaching Drafty');
+  assert.equal(classified.tierStepApplied, null, 'the clamped step moves nothing');
+});
+
+test('fixedRangeHolds: a missing bound holds nothing, never a bound of 0', () => {
+  assert.equal(fixedRangeHolds({ start: 0, end: 5 }, 0), true);
+  assert.equal(fixedRangeHolds({ start: null, end: 5 }, 0), false);
+  assert.equal(fixedRangeHolds({ start: 0, end: null }, 0), false);
 });

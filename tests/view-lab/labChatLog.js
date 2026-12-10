@@ -1,6 +1,6 @@
 /**
  * A Foundry-shaped chat log docked inside the lab window (`chatLog=1`), so a case can photograph
- * the result card a real craft or salvage posts beside the screen that posted it (issue 2005).
+ * the result card a real craft or salvage posts beside the screen that posted it.
  * Each message is drawn in core's `chat-message` markup, classed `whisper` or `blind` as core
  * classes a message it would not show every player; nothing shipped reads this module.
  */
@@ -87,10 +87,12 @@ export function installLabChatLog(frame, doc = globalThis.document, { side = 'ri
   });
   frame.append(log);
   const create = globalThis.ChatMessage.create.bind(globalThis.ChatMessage);
-  globalThis.ChatMessage.create = async (data = {}, options = {}) => {
-    const message = await create(data, options);
-    log.append(messageElement(doc, data, options));
-    return message;
-  };
+  Object.assign(globalThis.ChatMessage, {
+    async create(data = {}, options = {}) {
+      const message = await create(data, options);
+      log.append(messageElement(doc, data, options));
+      return message;
+    },
+  });
   return log;
 }

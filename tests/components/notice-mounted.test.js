@@ -1,4 +1,4 @@
-/** THE NOTICE'S CONTRACT (issue 1505), pinned at the PRIMITIVE rather than through a caller. */
+/** The Notice's contract, pinned at the primitive rather than through a caller. */
 
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -44,7 +44,7 @@ function ruleBody(selector) {
   return declarationsOnly.slice(open + 1, close);
 }
 
-describe('1505 Notice — the API the library states', () => {
+describe('Notice — the API the library states', () => {
   before(async () => {
     await harness.setup();
   });
@@ -266,7 +266,7 @@ describe('1505 Notice — the API the library states', () => {
     });
   });
 
-  it('describes an action by its optional description, and only when one is given (issue 2006)', async () => {
+  it('describes an action by its optional description, and only when one is given', async () => {
     const described = await harness.mount({
       title: 'This formula counts successes',
       action: { label: 'Convert', description: 'Copies the DCs.', onClick: () => {} },
@@ -379,7 +379,7 @@ describe('1505 Notice — the API the library states', () => {
     );
   });
 
-  it('declares flex-start rather than inheriting it, and keeps the detail neutral', () => {
+  it('declares flex-start rather than inheriting it, and keeps the detail secondary', () => {
     const root = ruleBody('.fab-notice');
     assert.match(
       root,
@@ -391,7 +391,7 @@ describe('1505 Notice — the API the library states', () => {
     assert.match(root, /gap:\s*var\(--fab-space-3\)/);
 
     const detail = ruleBody('.fab-notice-detail');
-    assert.match(detail, /color:\s*var\(--fab-text-muted\)/, 'the detail is neutral at every tone');
+    assert.match(detail, /color:\s*var\(--fab-text-secondary\)/, 'the detail is secondary at every tone');
     assert.match(
       detail,
       /font-variant-numeric:\s*tabular-nums/,
@@ -400,7 +400,7 @@ describe('1505 Notice — the API the library states', () => {
   });
 
   it('carries the evidence as a band across the padding box, not a third line of the body', () => {
-    // Issue 1648. The band is TABULAR — a caller renders a consumed/produced grid into it.
+    // The band is tabular — a caller renders a consumed/produced grid into it.
     const emittedAt = noticeSource.indexOf('class="fab-notice-evidence"');
     assert.ok(emittedAt > 0, 'the band is emitted');
     assert.ok(

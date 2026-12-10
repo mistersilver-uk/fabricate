@@ -1,5 +1,5 @@
 /**
- * The row-agnostic bulk selection model shared by the manager's browsers (issues 772, 1010). The
+ * The row-agnostic bulk selection model shared by the manager's browsers. The
  * semantics pinned here are the ones the plan called easy to get subtly wrong:
  */
 import assert from 'node:assert/strict';
@@ -12,14 +12,8 @@ import {
   setBulkSelection,
   toggleBulkSelection,
 } from '../src/utils/bulkSelectionModel.js';
-import {
-  describeComponentSelection,
-  pruneComponentSelection,
-  setComponentSelection,
-  toggleComponentSelection,
-} from '../src/ui/model/componentBulkEditModel.js';
 
-describe('bulk selection model (issue 772) — describing the selection', () => {
+describe('bulk selection model — describing the selection', () => {
   const describe_ = (pageIds, filteredIds, selectedIds) =>
     describeBulkSelection({ pageIds, filteredIds, selectedIds: new Set(selectedIds) });
 
@@ -68,7 +62,7 @@ describe('bulk selection model (issue 772) — describing the selection', () => 
   });
 });
 
-describe('bulk selection model (issue 772) — the selection set', () => {
+describe('bulk selection model — the selection set', () => {
   it('toggleBulkSelection adds, removes, and always returns a NEW Set', () => {
     const empty = new Set();
     const withA = toggleBulkSelection(empty, 'a');
@@ -100,17 +94,9 @@ describe('bulk selection model (issue 772) — the selection set', () => {
     assert.deepEqual([...selected], ['a', 'b', 'c'], 'the input Set is not mutated');
     assert.deepEqual([...pruneBulkSelection(selected, [])], []);
   });
-
-  it('componentBulkEditModel re-exports all four under the names its call sites import', () => {
-    // The Component Studio's Svelte surfaces still import `…ComponentSelection`.
-    assert.equal(describeComponentSelection, describeBulkSelection);
-    assert.equal(toggleComponentSelection, toggleBulkSelection);
-    assert.equal(setComponentSelection, setBulkSelection);
-    assert.equal(pruneComponentSelection, pruneBulkSelection);
-  });
 });
 
-describe('bulk selection model (issue 1132) — the id coercion', () => {
+describe('bulk selection model — the id coercion', () => {
   // IT TRIMS, and that is not cosmetic.
   it('trims, so the describer and the writer cannot mean different ids', () => {
     assert.deepEqual(normalizeSelectionIds([' r1 ', 'r2	']), ['r1', 'r2']);

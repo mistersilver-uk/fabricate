@@ -156,7 +156,7 @@ export const CHECK_ISSUE_LABELS = Object.freeze({
   ],
   modifiersInertNoModifierSupport: [
     'IssueModifiersInertNoModifierSupport',
-    'The d100 roll against each drop’s chance is this mode’s check, and it cannot take check modifiers yet, so the ones selected here are never applied.',
+    'The d100 roll against each drop’s chance is this mode’s check, and it cannot take check modifiers, so the ones selected here are never applied.',
   ],
   modifiersInertNoFormula: [
     'IssueModifiersInertNoFormula',
@@ -305,7 +305,7 @@ const ISSUE_PHRASES = Object.freeze({
 });
 
 /** Every issue's short title, drawn over its sentence in the Validation row and the section
- *  notice alike (issue 2082). */
+ *  notice alike. */
 const TITLE_FALLBACKS = {
   noRollFormula: 'The check has no roll formula',
   retiredPlaceholderInFormula: 'The formula still uses @craftingmod',
@@ -438,7 +438,7 @@ function quotedName(name, text) {
 }
 
 /**
- * What a `freeTextCountingFormula` row adds about its Convert (issue 2006): a kept macro read as
+ * What a `freeTextCountingFormula` row adds about its Convert: a kept macro read as
  * the successes needed, the records overriding only the DC, or the count that falls outside 0–20.
  */
 function conversionNotes(data, text) {
@@ -562,8 +562,8 @@ export function countComparisonPhrase(direction, thresholdMode, text) {
 }
 
 /**
- * A counting check's Two outcomes subtitles, `{ success, failure }`, in the successes `required`
- * (issue 2006): the prototype's `Reaches {T} successes` and `Fewer than {T}` for the `record`.
+ * A counting check's Two outcomes subtitles, `{ success, failure }`, in the successes `required`:
+ * the prototype's `Reaches {T} successes` and `Fewer than {T}` for the `record`.
  */
 export function countOutcomeCopy(required, record, text) {
   const success =
@@ -620,18 +620,20 @@ export function checkTargetChip(evaluation, dc, text) {
 }
 
 /**
- * The Check type chooser's two options (the prototype's copy), each sentence resolved with the
- * activity's own record words before it reaches `RadioCardGroup`, which takes no interpolation.
+ * The Check type chooser's two options (the prototype's copy), each label and sentence resolved,
+ * with the activity's own record words, before it reaches `RadioCardGroup`, which takes final text.
  * Icons name what a tier threshold IS: an offset from the record's DC, or a measured segment.
+ *
+ * Only the iterative screen hands the editor `tierCopy`, so its presence marks an iterative check.
  */
-export function checkTypeOptions(text, { record, records }) {
+export function checkTypeOptions(text, { record, records, tierCopy }) {
+  const iterative = Boolean(tierCopy);
   const words = { record, records };
   return [
     {
       value: 'relative',
       icon: 'fas fa-plus-minus',
-      labelKey: 'FABRICATE.Admin.Manager.Checks.Crafting.TypeRelative',
-      fallback: 'Relative',
+      label: text('FABRICATE.Admin.Manager.Checks.Crafting.TypeRelative', 'Relative'),
       description: interpolate(
         text(
           'FABRICATE.Admin.Manager.Checks.Crafting.TypeRelativeDesc',
@@ -643,13 +645,17 @@ export function checkTypeOptions(text, { record, records }) {
     {
       value: 'fixed',
       icon: 'fas fa-ruler',
-      labelKey: 'FABRICATE.Admin.Manager.Checks.Crafting.TypeFixed',
-      fallback: 'Fixed',
+      label: text('FABRICATE.Admin.Manager.Checks.Crafting.TypeFixed', 'Fixed'),
       description: interpolate(
-        text(
-          'FABRICATE.Admin.Manager.Checks.Crafting.TypeFixedDesc',
-          'Bands are absolute roll values and never move — 13 to 17 is always Good. {records} carry no DC at all; they only route their result sets to these tiers.'
-        ),
+        iterative
+          ? text(
+              'FABRICATE.Admin.Manager.Checks.Iterative.TypeFixedDesc',
+              'Bands are absolute roll values and never move — 13 to 17 is always Good. {records} carry no DC at all; the outcome decides which of their effects apply.'
+            )
+          : text(
+              'FABRICATE.Admin.Manager.Checks.Crafting.TypeFixedDesc',
+              'Bands are absolute roll values and never move — 13 to 17 is always Good. {records} carry no DC at all; they only route their result sets to these tiers.'
+            ),
         words
       ),
     },
@@ -677,4 +683,30 @@ export function outcomeThresholdLabels(type, column, text) {
     return [text('FABRICATE.Admin.Manager.Checks.Count.Bands.ExtraSuccesses', 'Extra successes')];
   }
   return [text('FABRICATE.Admin.Manager.Checks.Crafting.OutcomeDc', 'DC ±')];
+}
+
+/**
+ * The Outcomes pane's lead sentence. A routed iterative check binds no result set to a tier: the
+ * outcome picks which of an action's effects apply.
+ */
+export function outcomesLeadCopy(text, { routed, iterative, mode }) {
+  if (routed && iterative)
+    return text(
+      'FABRICATE.Admin.Manager.Checks.Iterative.OutcomesLead',
+      'What each result of the roll means. The outcome decides which of an action’s effects apply.'
+    );
+  if (routed)
+    return text(
+      'FABRICATE.Admin.Manager.Checks.Sections.OutcomesLeadRouted',
+      'What each result of the roll produces. A record binds its result sets to the tiers set here.'
+    );
+  if (mode === 'progressive')
+    return text(
+      'FABRICATE.Admin.Manager.Checks.Sections.OutcomesLeadProgressive',
+      'How the rolled value is spent down an ordered list of results.'
+    );
+  return text(
+    'FABRICATE.Admin.Manager.Checks.Sections.OutcomesLeadSimple',
+    'A simple check has exactly two outcomes.'
+  );
 }

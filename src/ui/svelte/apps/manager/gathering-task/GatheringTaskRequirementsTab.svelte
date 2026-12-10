@@ -1,5 +1,5 @@
 <!--
-  The gathering task editor's Requirements tab (issue 1522): what an attempt needs — availability,
+  The gathering task editor's Requirements tab: what an attempt needs — availability,
   stamina, the task's check modifiers and check override, and its required tools. The tool search
   and page are bound through from the view; the availability menus close when the tab is left.
 -->
@@ -51,7 +51,7 @@
   <GatheringTaskStaminaCard {text} {task} {characterModifierLibrary} {onUpdateTask} />
 {/if}
 
-<!-- This task's own CHECK-modifier pick (issue 1095), under the gathering check's `bySubject` rule in
+<!-- This task's own check-modifier pick, under the gathering check's `bySubject` rule in
      every resolution mode. The Checks screen carries the dormancy notice. -->
 {#if gatheringModifierPolicy === 'bySubject'}
   <GatheringTaskCard

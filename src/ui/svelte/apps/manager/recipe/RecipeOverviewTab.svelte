@@ -12,6 +12,7 @@
   import Button from '../../../components/Button.svelte';
   import Callout from '../../../components/Callout.svelte';
   import Chip from '../../../components/Chip.svelte';
+  import InspectorCard from '../../../components/InspectorCard.svelte';
   import { localize } from '../../../util/foundryBridge.js';
   import { resolveRecipeImage } from '../../../util/craftingImageDefaults.js';
   import {
@@ -24,6 +25,10 @@
   import ToggleCard from '../../../components/ToggleCard.svelte';
   import RecipeStepsCard from '../RecipeStepsCard.svelte';
   import RecipeCraftingModifierField from './RecipeCraftingModifierField.svelte';
+  import { recipeModifierDisposition } from './recipeModifierDisposition.js';
+  import IterativeActionDifficulty from './iterative/IterativeActionDifficulty.svelte';
+  import IterativeOverview from './iterative/IterativeOverview.svelte';
+  import { checkTierHint } from '../iterative/iterativeDifficultyModel.js';
   import RecipeDurationSteppers from './RecipeDurationSteppers.svelte';
   import RecipeRoutingCard from './RecipeRoutingCard.svelte';
   import SegmentedControl from '../../../components/SegmentedControl.svelte';
@@ -32,10 +37,12 @@
     buildCategoryOptions,
     buildCheckTierOptions,
     buildMinSuccessTierOptions,
+    buildStepModeOptions,
+    stepModeHintText,
   } from './recipeOverviewSelectOptions.js';
 
   let {
-    // The resolution-mode callout, rendered as this tab's heading block (issue 1522).
+    // The resolution-mode callout, rendered as this tab's heading block.
     modeCallout = undefined,
     recipe = null,
     name = '',
@@ -108,6 +115,11 @@
     onReorderSteps = () => {},
     onUpdateStep = () => {},
     onDeleteStep = () => {},
+    // The iterative route model in an iterative system, else `null`: the Counters card reads it.
+    iterative = null,
+    // An iterative recipe's sole step offers no delete; the Steps card's warning links to settings.
+    soleStepLocked = false,
+    onOpenCraftingSettings = () => {},
   } = $props();
 
   function text(key, fallback) {
@@ -115,7 +127,7 @@
     return translated && translated !== key ? translated : fallback;
   }
 
-  // The caption ids the three demoted select wrappers point their triggers at (issue 1510), minted
+  // The caption ids the three select wrappers point their triggers at, minted
   // per INSTANCE rather than as three more fixed literals: a recipe editor can be open beside
   // another one, and two triggers sharing a caption id would name both controls the same.
   const instanceId = $props.id();
@@ -123,48 +135,20 @@
   const checkTierCaptionId = `${instanceId}-check-tier`;
   const minSuccessTierCaptionId = `${instanceId}-min-success-tier`;
 
-  // The callout copy for each inert cause: the same two causes the Checks card names, said from
-  // this tab's point of view — what the GM loses here, not what to fix there. Each sentence closes
-  // on the RECIPE's outcome, so it stays true however the surface below it is arranged.
-  const MODIFIER_INERT_COPY = {
-    noCheck: {
-      key: 'FABRICATE.Admin.Manager.Recipe.CraftingModifierInertNoCheck',
-      fallback:
-        'This system resolves without a crafting check, so check modifiers change nothing for this recipe.',
-    },
-    noFormula: {
-      key: 'FABRICATE.Admin.Manager.Recipe.CraftingModifierInertNoFormula',
-      fallback:
-        'The system’s crafting check has no roll formula yet, so check modifiers change nothing for this recipe.',
-    },
-  };
-
-  const modifierInert = $derived(MODIFIER_INERT_COPY[craftingModifierInertCause] || null);
-  const hasModifierCatalogue = $derived(craftingModifierOptions.length > 0);
-  // `bySubject` is the ONE rule that defers the selection to the recipe author, so it is the only
-  // rule under which this tab shows anything: a control the system will ignore is worse than no
-  // control. The comparison is against the CANONICAL token and the projection normalizes the
-  // legacy `byRecipe` on the way here, so an unmigrated world still renders the picker.
-  const modifierDeferredToRecipe = $derived(
-    hasModifierCatalogue && craftingModifierPolicy === 'bySubject'
+  const {
+    inert: modifierInert,
+    showInert: showModifierInert,
+    showControls: showModifierControls,
+  } = $derived(
+    recipeModifierDisposition({
+      options: craftingModifierOptions,
+      policy: craftingModifierPolicy,
+      inertCause: craftingModifierInertCause,
+    })
   );
-  // Two mutually exclusive dispositions under that rule, and the inert callout wins: the system
-  // asked this recipe to pick but rolls no check for the picks to reach.
-  const showModifierInert = $derived(modifierDeferredToRecipe && !!modifierInert);
-  const showModifierControls = $derived(modifierDeferredToRecipe && !modifierInert);
 
-  const STEP_MODE_OPTIONS = [
-    {
-      value: 'single',
-      icon: 'fas fa-square',
-      label: text('FABRICATE.Admin.Manager.Recipe.SingleStep', 'Single step'),
-    },
-    {
-      value: 'multi',
-      icon: 'fas fa-list-ol',
-      label: text('FABRICATE.Admin.Manager.Recipe.MultiStep', 'Multi-step'),
-    },
-  ];
+  const STEP_MODE_OPTIONS = buildStepModeOptions(text);
+  const stepModeHint = $derived(stepModeHintText(text, Boolean(iterative), isMultiStep));
 
   // Reverting to single-step DISCARDS the per-step authoring, so the handler confirms
   // before staging it — never call these unless the mode actually changes.
@@ -203,15 +187,9 @@
     onSetCategory(chosen);
   }
 
-  // The four option vocabularies (issue 1510), mapped beside this file rather than in it.
+  // The four option vocabularies, mapped beside this file rather than in it.
   const categorySelectOptions = $derived(
     buildCategoryOptions(categoryOptions, (category) => getRecipeCategoryLabel(category, localize))
-  );
-  const checkTierSelectOptions = $derived(
-    buildCheckTierOptions(checkTierOptions, text, checkEvaluation)
-  );
-  const minSuccessTierSelectOptions = $derived(
-    buildMinSuccessTierOptions(minSuccessTierOptions, text)
   );
 </script>
 
@@ -279,7 +257,7 @@
     <!-- A <div>, not a <label>: Select.svelte's host invariant — a caption click would dismiss
          then re-open the portaled panel. The caption names the trigger with aria-labelledby; the
          wrapper stays because the micro-label treatment and the cell hooks are the studio's, not
-         the primitive's (issue 1510). -->
+         the primitive's. -->
     <div class="manager-recipe-field" data-recipe-field-category>
       <span class="manager-recipe-micro-label" id={categoryCaptionId}
         >{text('FABRICATE.Admin.Manager.Recipe.Category', 'Category')}</span
@@ -308,7 +286,8 @@
         >
         <Select
           value={recipe?.checkTierId || ''}
-          options={checkTierSelectOptions}
+          options={buildCheckTierOptions(checkTierOptions, text, checkEvaluation)}
+          hint={checkTierHint(text, iterative)}
           ariaLabelledBy={checkTierCaptionId}
           disabled={saving}
           triggerProps={{ 'data-recipe-field': 'checkTierId' }}
@@ -323,7 +302,7 @@
         >
         <Select
           value={recipe?.minSuccessOutcomeId || ''}
-          options={minSuccessTierSelectOptions}
+          options={buildMinSuccessTierOptions(minSuccessTierOptions, text)}
           ariaLabelledBy={minSuccessTierCaptionId}
           disabled={saving}
           triggerProps={{ 'data-recipe-field': 'minSuccessOutcomeId' }}
@@ -430,50 +409,45 @@
     <!-- Step mode sits directly above the surface it governs: the card below is either the steps
          list or the recipe's single Duration. Hidden while collapsed, because a collapsed recipe
          is NOT reverted — its steps are preserved and restored when the feature is. -->
-    <section class="manager-recipe-step-mode-card" data-recipe-section="recipe-step-mode">
-      <div>
-        <h3 class="manager-recipe-section-title">
-          {text('FABRICATE.Admin.Manager.Recipe.StepMode', 'Step mode')}
-        </h3>
-        <p class="manager-muted">
-          {text(
-            'FABRICATE.Admin.Manager.Recipe.StepModeHint',
-            'A multi-step recipe crafts its ordered steps in sequence, each with its own ingredients, results and tools.'
-          )}
-        </p>
-      </div>
-      <SegmentedControl
-        options={STEP_MODE_OPTIONS}
-        value={isMultiStep ? 'multi' : 'single'}
-        groupName="manager-recipe-step-mode"
-        ariaLabel={text('FABRICATE.Admin.Manager.Recipe.StepMode', 'Step mode')}
-        optionDataAttr="data-recipe-step-mode-option"
-        onChange={selectStepMode}
-      />
-    </section>
+    <InspectorCard class="manager-recipe-step-mode-card" data-recipe-section="recipe-step-mode">
+      {#snippet title()}{text('FABRICATE.Admin.Manager.Recipe.StepMode', 'Step mode')}{/snippet}
+      {#snippet note()}{stepModeHint}{/snippet}
+      {#snippet trailing()}
+        <SegmentedControl
+          options={STEP_MODE_OPTIONS}
+          value={isMultiStep ? 'multi' : 'single'}
+          groupName="manager-recipe-step-mode"
+          ariaLabel={text('FABRICATE.Admin.Manager.Recipe.StepMode', 'Step mode')}
+          optionDataAttr="data-recipe-step-mode-option"
+          onChange={selectStepMode}
+        />
+      {/snippet}
+    </InspectorCard>
+  {/if}
+
+  {#if iterative}
+    <IterativeOverview {recipe} {iterative} {isMultiStep} disabled={saving} {onUpdateRecipe} />
   {/if}
 
   {#if collapsed}
     <!-- Collapsed chain: step authoring is read-only and the steps are listed verbatim for
          reference, while the chain's effective output is edited on the Results tab. -->
-    <section
+    <InspectorCard
       class="manager-recipe-duration-card manager-recipe-collapsed-steps-card"
       data-recipe-section="collapsed-steps"
     >
-      <div>
-        <h3 class="manager-recipe-section-title">
-          {text(
-            'FABRICATE.Admin.Manager.Recipe.CollapsedStepsTitle',
-            'Steps (multi-step disabled)'
-          )}
-        </h3>
-        <p class="manager-muted" data-recipe-collapsed-note>
+      {#snippet title()}{text(
+          'FABRICATE.Admin.Manager.Recipe.CollapsedStepsTitle',
+          'Steps (multi-step disabled)'
+        )}{/snippet}
+      {#snippet note()}
+        <span data-recipe-collapsed-note>
           {text(
             'FABRICATE.Admin.Manager.Recipe.CollapsedStepsNote',
             'This recipe keeps its steps but runs as one combined action while multi-step recipes are disabled for this system. Turn multi-step recipes back on to edit steps.'
           )}
-        </p>
-      </div>
+        </span>
+      {/snippet}
       <ol class="manager-recipe-collapsed-step-list">
         {#each recipe?.steps || [] as step, index (step.id ?? index)}
           <li class="manager-recipe-collapsed-step">
@@ -482,30 +456,30 @@
           </li>
         {/each}
       </ol>
-    </section>
+    </InspectorCard>
   {:else if isMultiStep}
     <RecipeStepsCard
       steps={recipe?.steps || []}
       {timeRequirementsEnabled}
+      {recipe}
+      {iterative}
+      {multiStepEnabled}
+      removable={!soleStepLocked || (recipe?.steps?.length ?? 0) > 1}
+      disabled={saving}
+      {onOpenCraftingSettings}
       {onAddStep}
       {onReorderSteps}
       {onUpdateStep}
       {onDeleteStep}
     />
-  {:else if timeRequirementsEnabled}
-    <section class="manager-recipe-duration-card" data-recipe-section="duration">
-      <div class="manager-recipe-duration-card-head">
-        <div>
-          <h3 class="manager-recipe-section-title">
-            {text('FABRICATE.Admin.Manager.Recipe.Duration', 'Duration')}
-          </h3>
-          <p class="manager-muted">
-            {text(
-              'FABRICATE.Admin.Manager.Recipe.DurationHint',
-              'How long this recipe takes to craft. Leave at zero for an instant craft.'
-            )}
-          </p>
-        </div>
+  {:else if timeRequirementsEnabled && !iterative}
+    <InspectorCard class="manager-recipe-duration-card" data-recipe-section="duration">
+      {#snippet title()}{text('FABRICATE.Admin.Manager.Recipe.Duration', 'Duration')}{/snippet}
+      {#snippet note()}{text(
+          'FABRICATE.Admin.Manager.Recipe.DurationHint',
+          'How long this recipe takes to craft. Leave at zero for an instant craft.'
+        )}{/snippet}
+      {#snippet trailing()}
         <Chip
           class="manager-recipe-duration-pill"
           icon="fa-solid fa-clock"
@@ -513,14 +487,17 @@
         >
           <span>{formatTimeRequirementCompact(recipe?.timeRequirement || null)}</span>
         </Chip>
-      </div>
+      {/snippet}
       <RecipeDurationSteppers
         timeRequirement={recipe?.timeRequirement || null}
         disabled={saving}
         showLabel={false}
         onChange={(next) => onUpdateRecipe({ timeRequirement: next })}
       />
-    </section>
+    </InspectorCard>
+  {/if}
+  {#if iterative}
+    <IterativeActionDifficulty {recipe} {iterative} disabled={saving} {onUpdateRecipe} />
   {/if}
 
   <RecipeRoutingCard {recipe} {collapsed} {routing} disabled={saving} {onOpenChecks} />

@@ -1,4 +1,4 @@
-/* Component Studio font-size gate (issue 676). */
+/* Component Studio font-size gate. */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -40,10 +40,9 @@ const FIXTURE = `
             <div class="manager-component-filter-field">
               <span class="manager-component-filter-label">Sort by</span>
               <div class="fabricate-picker manager-travel-picker fabricate-select"><button type="button" class="fabricate-select-trigger fabricate-select-trigger-toolbar" data-m="sort-select" role="combobox" aria-haspopup="listbox" aria-expanded="false" aria-label="Sort components"><span class="manager-travel-picker-value fabricate-select-value">Name</span><i class="fas fa-chevron-down" aria-hidden="true"></i></button></div>
-              <!-- Carries the class list the shipped control does (issue 1118; the root alone since
-                   issue 2540):
+              <!-- Carries the class list the shipped control does (the root alone):
                    ComponentsBrowserView renders this toggle through Button, and the
-                   .fabricate-button.manager-component-sort-direction rule was chained onto the
+                   .fabricate-button.manager-component-sort-direction rule is chained onto the
                    primitive rung so its 9px radius and compact scale stop depending on source
                    order. Note this fixture still measured 11.52px WITHOUT the marker, because
                    the components view has a toolbar rule of its own that supplies it — so it
@@ -55,9 +54,9 @@ const FIXTURE = `
             <span class="manager-chip is-info manager-component-filter-chip" data-m="filter-chip"><span>Category: Reagent</span></span>
             <span class="manager-component-count" data-m="count">1–2 of 2</span>
           </div>
-          <!-- The multi-select row (issue 772) — the toolbar's FOURTH row, above the list.
+          <!-- The multi-select row — the toolbar's fourth row, above the list.
                Its markup moved to the shared BulkSelectionToolbar.svelte under apps/manager/
-               (issue 1010) and its own classes were renamed with it; the host row class
+               and its own classes were renamed with it; the host row class
                ".manager-component-filter-row is-selection" is a PROP of that primitive,
                defaulted to this studio's string, so the row context below is unchanged.
 
@@ -66,7 +65,7 @@ const FIXTURE = `
                contract: that component's focus ring is drawn by the adjacent-sibling selector
                ".fab-selection-input:focus-visible + .fab-selection-check", written inside
                :global() because it reaches across a component boundary — so nothing analyses
-               it (issue 924). This fixture is a font-size probe and does not check the ring;
+               it. This fixture is a font-size probe and does not check the ring;
                the ring's structure and the drift of those class tokens are asserted in
                tests/components/bulk-selection-toolbar-mounted.test.js. If either class name
                changes in SelectionCheckbox.svelte, update this fixture too, so the two stop
@@ -110,10 +109,10 @@ const FIXTURE = `
             </div>
           </div>
           <!-- Tags in effect, as ComponentBrowserInspector renders it: the shared Chip at
-               density="inspector" inside manager-chip-row. It was a hand-copy of
-               .manager-availability-pill.is-tag until issue 1515, which is a class the inspector
-               stopped emitting and whose rule that change swept - the mirror rot this file's
-               header records, caught by the area-scope gate rather than by this one.
+               density="inspector" inside manager-chip-row. A hand-copy of
+               .manager-availability-pill.is-tag would mirror a class the inspector does not
+               emit - the mirror rot this file's header records, which the area-scope gate
+               catches rather than this one.
                (No backticks in here - this whole block is a JS template literal.) -->
           <div class="manager-chip-row" data-component-tag-list>
             <span class="manager-chip is-tag is-inspector" data-m="tag-pill">metal</span>
@@ -121,16 +120,15 @@ const FIXTURE = `
         </section>
 
         <!--
-          The BULK EDIT panel (issue 772). It REPLACES the inspector above in the same rail
+          The bulk edit panel. It replaces the inspector above in the same rail
           while the selection is non-empty, so both surfaces are pinned here: the swap must
           not re-type the rail. Its appearance is a scoped block, which is why the panel is
           in the scoped-component pairing below - without that treatment every role in
           here would match nothing and land on Foundry's 14px app base.
 
-          Its CHROME moved to BulkEditPanelShell / BulkEditSection / BulkEditSelect under
-          apps/manager/ (issue 1010) and its classes were renamed with it; only the essence
-          grid and the DC row are still the component panel's own. Every EXPECTED px value
-          below is unchanged, which is the point: the extraction is a pure move.
+          Its chrome lives in BulkEditPanelShell / BulkEditSection / BulkEditSelect under
+          apps/manager/ with their own classes; only the essence
+          grid and the DC row are the component panel's own.
         -->
         <section class="fab-bulk-edit-panel" data-component-bulk-panel>
           <header class="fab-bulk-edit-header">
@@ -146,7 +144,7 @@ const FIXTURE = `
           </div>
           <p class="fab-bulk-edit-label" data-m="bulk-label">Category</p>
           <!--
-            THE BULK EDIT AXIS, no longer a native select (issue 1504). What is written here is
+            The bulk edit axis is not a native select. What is written here is
             the converted control's own markup: Select's picker ROOT with the trigger nested
             inside it, because the root is where .fabricate-select lands and the three rungs are
             declared as .fabricate-select .fabricate-select-trigger-RUNG. A trigger-only fixture
@@ -200,15 +198,14 @@ const FIXTURE = `
             <i class="fas fa-dice-d20"></i>
             <span class="manager-component-bulk-dc-copy" data-m="bulk-dc-copy">Set every selected component to</span>
           </div>
-          <!-- Apply is wrapped in its sticky dock (issue 1015). The wrapper is part of the
+          <!-- Apply is wrapped in its sticky dock. The wrapper is part of the
                shipped markup, so it is mirrored here: a fixture that kept Apply as a direct
                child of the panel would go on measuring a box the product no longer renders. -->
           <div class="fab-bulk-edit-dock">
-            <!-- Carrying the primitive's class list since issue 1118 converted BulkEditPanelShell.
-                 The marking and the re-chain landed in ONE commit, and had to: while
-                 .fab-bulk-edit-apply was a SCOPED rule at (0,2,0), the primitive's (0,3,0)
-                 control would have taken its 38px/0.78rem down to 34px/0.72rem and broken the
-                 bottom-slot equality below against a shipped control that has not moved.
+            <!-- Carrying the primitive's class list, as BulkEditPanelShell does.
+                 The marking and the re-chain go together: a scoped .fab-bulk-edit-apply rule at
+                 (0,2,0) would let the primitive's (0,3,0) control take its 38px/0.78rem down to
+                 34px/0.72rem and break the bottom-slot equality below.
                  That rule now names .fabricate-button.fabricate-button and compiles to
                  (0,4,0), so the box this fixture measures is the same box it always was. -->
             <button type="button" class="fabricate-button fab-bulk-edit-apply" data-m="bulk-apply"><i class="fas fa-check-double"></i><span>Apply to 2 components</span></button>
@@ -229,7 +226,7 @@ const FIXTURE = `
             cannot see a cascade change that moves one RENDERED value while both sources sit
             unchanged, which is the drift that desynchronises the slot.
           -->
-          <!-- Carries the shipped control's class list (issue 1118; the root alone since issue 2540). The
+          <!-- Carries the shipped control's class list (the root alone). The
                inspector's stacked action column was chained onto the primitive rung: at
                (0,3,0) it only TIED the primitive's own control and held its 38px and 0.78rem
                by source order alone. Unmarked, this fixture matched no rule at all and fell to
@@ -240,10 +237,10 @@ const FIXTURE = `
 
       <div class="fabricate fabricate-manager" data-fabricate-theme="dark" data-manager-view="component-edit">
         <form class="manager-component-edit-view">
-          <!-- THE STRIP AS ComponentIdentityStrip.svelte NOW RENDERS IT (issue 1371). The chip,
-               the lock badge, the description paragraph and the 186px drop target are gone from
-               the product, and their rules with them; a fixture that kept drawing them would pin
-               CSS that paints nothing, which is the exact rot this gate exists to catch.
+          <!-- The strip as ComponentIdentityStrip.svelte renders it. The chip,
+               the lock badge, the description paragraph and the 186px drop target are not part of
+               the product; a fixture that drew them would pin CSS that paints nothing, which is
+               the exact rot this gate exists to catch.
                No backticks in here: this markup is a template literal. -->
           <section class="manager-component-panel manager-component-identity-strip">
             <div class="manager-component-identity-copy">
@@ -259,7 +256,7 @@ const FIXTURE = `
                 <h3 data-m="panel-title">Category</h3>
                 <p class="manager-muted" data-m="panel-sub">Groups this component in the browser.</p>
               </div>
-              <!-- The shared Select since issue 1510, drawn as the bulk axis above is: the picker
+              <!-- The shared Select, drawn as the bulk axis above is: the picker
                    root carries the caller's class and the trigger carries the rung, so the rule
                    this role measures has to reach a button rather than a select. (No backticks in
                    here: this markup is a template literal.) -->
@@ -292,7 +289,7 @@ const FIXTURE = `
                  <div class="fabricate-sortable-list-line">
                   <button type="button" class="fabricate-icon-button is-size-24 fabricate-sortable-list-grip"><i class="fas fa-grip-vertical" data-m="stage-grip"></i></button>
                   <span class="fabricate-sortable-list-ordinal" data-m="stage-ordinal">1</span>
-                  <!-- A salvage stage is the requirement row (issue 1516), its DC and Edit link in
+                  <!-- A salvage stage is the requirement row, its DC and Edit link in
                        the row's trailing controls, as the recipe stage row draws them. -->
                   <div class="manager-recipe-ingredient-option-row is-component is-result">
                     <span class="manager-recipe-option-name-field">
@@ -314,11 +311,11 @@ const FIXTURE = `
               </ul>
             </div>
             <div class="manager-component-tag-run">
-              <!-- The label alone: the own-tag run dropped its leading tag glyph and its
-                   trailing state circle at issue 1371 r11 (UX F-F), because proto:1337 draws the
-                   label and carries the selection in the chip's fill. This fixture is a COPY of
-                   the component's markup, so it keeps passing whatever the component emits; it
-                   is re-cut here so the copy does not go on describing a chip nobody renders. -->
+              <!-- The label alone: the own-tag run has no leading tag glyph or trailing state
+                   circle, because the reference draws the label and carries the selection in
+                   the chip's fill. This fixture is a copy of the component's markup, so it
+                   keeps passing whatever the component emits; keep it in step with the
+                   component so the copy does not describe a chip nobody renders. -->
               <button type="button" class="manager-chip is-tag" data-m="tag-toggle">Brass</button>
             </div>
           </section>
@@ -337,7 +334,6 @@ const SCOPED_COMPONENTS = [
   'src/ui/svelte/apps/manager/BulkEditPanelShell.svelte',
   'src/ui/svelte/apps/manager/InspectorPanel.svelte',
   'src/ui/svelte/apps/manager/BulkEditSection.svelte',
-  // `BulkEditSelect.svelte` is NOT here any more (issue 1504).
   'src/ui/svelte/apps/manager/components/EssenceQuantityCard.svelte',
   'src/ui/svelte/apps/manager/components/ComponentBulkEditPanel.svelte',
 ].map((componentPath) => scopedComponentCss(resolve(repoRoot, componentPath)));
@@ -366,104 +362,87 @@ function page() {
     <body class="game">${SCOPED_FIXTURE}</body></html>`;
 }
 
-// px at the 16px root: rem * 16. Each entry names the Phase 0 prototype target it
+// px at the 16px root: rem * 16. Each entry names the prototype target it
 // corresponds to, so drift from the design is visible rather than merely tolerated.
 const EXPECTED = {
-  // ── The toolbar. It is the Recipe Studio's bar now (issue 676, ruling 1), so every
+  // ── The toolbar. It is the Recipe Studio's bar, so every
   // control reads at the shared --fab-manager-recipe-control-font and the micro-label at the
-  // recipe micro-label size. Both numbers MOVED in that change, and both moved TOWARD
-  // the prototype — the map below is re-measured against the real markup, not carried
-  // over. The old map pinned the drift and its own comments admitted it
-  // ("filter-label: 12.48, // prototype toolbar micro-label 8.5px").
-  search: 12.5, // the library's `<Search>` at 500 12.5px, which is also the prototype's (issue 1782)
-  // `proto:1062` — the toolbar micro-label at 8.5px, which is now the SHIPPED value rather than
-  // the target this pin's own comment used to name (issue 1371 r11, UX finding F-K). The 0.08em
-  // tracking is unchanged and resolves against this size, so the reference's 0.68px comes with
+  // recipe micro-label size, both measured against the real markup.
+  search: 12.5, // the library's `<Search>` at 500 12.5px, which is also the prototype's
+  // The toolbar micro-label at 8.5px, the reference's value. The 0.08em
+  // tracking resolves against this size, so the reference's 0.68px comes with
   // it. Route-scoped in the sheet, so the Recipe Studio's and the Essence library's labels are
   // untouched at 8.8 — which is why this fixture's root carries `data-manager-view="components"`.
-  'filter-label': 8.5, // proto:1062 toolbar micro-label 8.5px @ .08em (was 8.8, and 12.48 before)
+  'filter-label': 8.5, // toolbar micro-label 8.5px @ .08em
   // The two FILTER triggers share the search's row and take `Select`'s `form` rung, the search's
-  // own 500 12.5px (issue 1782). The SORT trigger is the `toolbar` rung's 11.5px (`proto:1066`).
+  // own 500 12.5px. The sort trigger is the `toolbar` rung's 11.5px.
   'filter-select': 12.5, // the `form` rung, beside the search
-  'sort-select': 11.5, // proto:1066
+  'sort-select': 11.5,
   'essence-select': 12.5, // the `form` rung, beside the search
-  'toolbar-button': 11, // proto:1067 — the sort-direction toggle at `600 11px` (was 11.52)
-  // Every chip role below MOVED from 12 (0.75rem) to 9.92 (0.62rem) in issue 883. That is
-  // the deliberate change, not drift: the compact Tool Studio scale is now the only chip
-  // scale, so these five roles are re-pinned to it rather than being relaxed or dropped.
-  // They also read much closer to the prototype numbers their old comments quoted (9px,
-  // 9.5px) than the 12px they were pinned at.
-  'filter-chip': 9.92, // 0.62rem — the one chip scale (was 12)
+  'toolbar-button': 11, // the sort-direction toggle at `600 11px`
+  // Every chip role below reads at 9.92 (0.62rem): the compact Tool Studio scale is the only
+  // chip scale, so these five roles are pinned to it.
+  'filter-chip': 9.92, // 0.62rem — the one chip scale
   count: 10.88, // 0.68rem — quiet right-aligned metadata, not a control
   // ── The list.
-  // `proto:1087` (`font:600 13.5px var(--serif)`) — the C5 rebuild writes the row name in the
-  // reference's own 13.5px/600 serif. Authored as a px literal because a font size is a
-  // literal, not a scale member; this pin previously carried the drift its own comment named.
-  // (The cite read `proto:1084`, which is the row's bulk-select checkbox, until issue 1371
-  // revision 8; a cite nobody can check is a pin taken on trust.)
+  // The row name is written in the reference's own 13.5px/600 serif (`font:600 13.5px
+  // var(--serif)`). Authored as a px literal because a font size is a literal, not a scale
+  // member.
   'row-name': 13.5,
-  // `proto:1088` (`font:400 11px var(--sans)`).
+  // The row description is the reference's `font:400 11px var(--sans)`.
   'row-description': 11,
-  'row-badge': 9.92, // 0.62rem — prototype row badge/chip 9px sans (was 12)
+  'row-badge': 9.92, // 0.62rem — prototype row badge/chip 9px sans
   'row-difficulty': 9.92, // same chip family
-  // ── The browser inspector (issue 676). It shares the recipe inspector's rules.
+  // ── The browser inspector. It shares the recipe inspector's rules.
   'inspector-label': 9.28, // 0.58rem — a section micro-label on the panel background
   'inspector-flavour': 11.52, // 0.72rem — the description, whole
   'stat-value': 14.72, // 0.92rem serif, tabular figures
   'stat-label': 9.92, // 0.62rem
-  // 10px, and a REAL change (issue 1515). The role used to measure a hand-copy of
-  // `.manager-availability-pill.is-tag` at 0.76rem; the inspector renders the shared `Chip` at
-  // `density="inspector"`, whose own scoped rule states 10px, and the fixture now names what
-  // the product draws. `proto:5663` draws this pill at `font: 600 10px`, so the role moves ONTO
-  // the reference rather than away from it.
+  // 10px: the inspector renders the shared `Chip` at `density="inspector"`, whose own scoped
+  // rule states 10px, and the fixture names what the product draws. The reference draws this
+  // pill at `font: 600 10px`.
   'tag-pill': 10,
   // ── The editor column.
   'panel-title': 16, // 1rem — prototype panel h3 14px serif
   'panel-sub': 12.48, // 0.78rem — prototype panel sub 10px sans
-  'readonly-label': 8.5, // the Field caption is the kicker (issue 2532)
-  // 12.5px, the shared `<Select>`'s `form` rung, and a REAL change (issue 1510). It was 12 — the
-  // literal `.manager-component-category-select` stated for the native control it painted, which
-  // has no carrier now that the card's one control is the shared picker. The role still follows
-  // the control rather than the markup: the fixture draws the trigger the product draws, and the
-  // rung states the size itself, so the anti-bleed loop below still proves it is stated rather
-  // than inherited. (px, not rem: a font size is a literal — `design-system/spec.md:218-222`.)
+  'readonly-label': 8.5, // the Field caption is the kicker
+  // 12.5px, the shared `<Select>`'s `form` rung. The card's one control is the shared
+  // picker, so the role follows the control rather than the markup: the fixture draws the
+  // trigger the product draws, and the rung states the size itself, so the anti-bleed loop
+  // below still proves it is stated rather than inherited. (px, not rem: a font size is a
+  // literal — `design-system/spec.md`.)
   'field-select': 12.5,
-  // ── The identity STRIP (issue 676, rebuilt at 1371). It is display, not a form.
+  // ── The identity strip. It is display, not a form.
   'identity-name': 15.04,
-  // 0.72rem. `proto:1314` is `font:400 11.5px/1.55 var(--sans)`.
+  // 0.72rem; the reference is `font:400 11.5px/1.55 var(--sans)`.
   'identity-note': 11.52,
   // ── The salvage panel.
-  'salvage-mode-pill': 9.92, // 0.62rem — prototype mode pill 9.5px sans (was 12)
+  'salvage-mode-pill': 9.92, // 0.62rem — prototype mode pill 9.5px sans
   'micro-label': 8.48, // 0.53rem @ .08em — prototype "ENABLED" eyebrow 8.5px. Near-exact.
-  // The ordinal badge is the shared ordered list's as of issue 1512, at the specimen's 10px mono.
+  // The ordinal badge is the shared ordered list's, at the specimen's 10px mono.
   'stage-ordinal': 10,
-  // The stage names its component in the requirement row's pill (issue 1516), at the size the
+  // The stage names its component in the requirement row's pill, at the size the
   // recipe stage row's pill reads in `recipe-studio-font-size.test.js`.
   'stage-picker-name': 11.52, // 0.72rem — the requirement row pill's name
   'stage-dc': 13, // 0.8125rem mono 700 — prototype read-only DC chip 13px mono. Exact.
-  // It is the ONLY route to the DC rendered beside it, so it is sized as a real link
-  // rather than the 0.56rem speck it shipped as — smaller than its own caption. Raised
-  // again from 0.72rem: it now MATCHES `stage-dc`, so the read-only fact and the control
-  // that changes it read as one pair rather than a number with a speck beside it.
+  // It is the ONLY route to the DC rendered beside it, so it is sized as a real link and
+  // matches `stage-dc`, so the read-only fact and the control that changes it read as one pair.
   'stage-edit': 13, // 0.8125rem — deliberately identical to stage-dc
   // The rocker and the grip are the list's controls too: 9px for the chevron, 14px for the grip — the specimen draws its grip at 14px and the rocker and ordinal ship in px, so a rem grip alone would rescale under Foundry's font-size setting.
   'stage-move': 9,
   'stage-grip': 14,
-  // The editor's tag pill converged on the shared `Chip` (issue 772), so it MOVED from
-  // 11.2 (its own 0.7rem, near-exact against the prototype's 11px pill) to the one chip
-  // scale it now shares with every other chip on this screen. That is the declared cost of
-  // the conversion, not drift: the alternative was a second pill implementation sitting
-  // beside the bulk-edit panel's, which is what issue 772 exists to remove. The role is
-  // re-authored above as a real `.manager-chip` and re-measured here.
-  'tag-toggle': 9.92, // 0.62rem — the one chip scale (was 11.2)
-  // ── The multi-select row (issue 772). One scale for the whole row: the box's caption,
+  // The editor's tag pill is the shared `Chip`, at the one chip scale it shares with every
+  // other chip on this screen; a second pill implementation would sit beside the bulk-edit
+  // panel's. The role is authored above as a real `.manager-chip` and measured here.
+  'tag-toggle': 9.92, // 0.62rem — the one chip scale
+  // ── The multi-select row. One scale for the whole row: the box's caption,
   // the count readout and the two text actions are peers, and a row that sized them
   // differently would read as three registers stacked in one bar.
   'bulk-select-all': 10.88, // 0.68rem
   'bulk-selected-count': 10.88, // 0.68rem — accent, but the SAME size
   'bulk-results-link': 10.88,
   'bulk-clear': 10.88,
-  // ── The BULK EDIT panel. It replaces the browser inspector in the same rail, so its
+  // ── The bulk edit panel. It replaces the browser inspector in the same rail, so its
   // micro-label matches `inspector-label` exactly (0.58rem) and its hero sits just under
   // the inspector's `stat-value`: the swap must not re-type the rail.
   'bulk-eyebrow': 9.28, // 0.58rem — the rail micro-label scale, in accent
@@ -478,20 +457,18 @@ const EXPECTED = {
   // A STANDING SENTENCE addressed to the GM — the essence-overwrite warning, the DC's
   // meaning, the no-tags empty state. It is read rather than glanced at, and one of them
   // is the only prose explaining a destructive axis, so it is a step up from the inline
-  // hint and matches the hero's own hint. It used to share `bulk-hint`, which made that
-  // sentence the SMALLEST text in the panel.
+  // hint and matches the hero's own hint rather than sharing `bulk-hint`.
   'bulk-subhint': 9.92, // 0.62rem — identical to `bulk-hero-hint`
-  // 12.5px, the shared `<Select>` `form` rung, and a REAL change (issue 1504). It was 11.52 —
-  // the manager control-text scale the retired native `<select>` took from its own scoped block.
-  // The staged axis is a FORM control in a 300px rail of full-width fields, and the shared
+  // 12.5px, the shared `<Select>` `form` rung. The staged axis is a form control in a 300px
+  // rail of full-width fields, and the shared
   // primitive's form rung is 38px / radius 9 / 12.5px / weight 500. The literal is written here
   // because the rung is: the family may not read `--fab-manager-recipe-control-font`, which is
   // declared only under `.fabricate-manager`.
   'bulk-select': 12.5,
   'bulk-tag-chip': 9.92, // 0.62rem — the one chip scale, as everywhere else
-  // 0.72rem. `proto:1348` is `font:600 11.5px var(--sans);color:var(--text2)`: the tile's
+  // 0.72rem; the reference is `font:600 11.5px var(--sans);color:var(--text2)`: the tile's
   // subject is the numeral under it, so the name recedes a rung instead of competing.
-  // Still the extracted card, and still shared with the editor grid.
+  // The extracted card, shared with the editor grid.
   'bulk-essence-name': 11.52,
   'bulk-stepper-input': 11.5, // 11.5px mono — the shared Stepper, shared with the editor
   'bulk-dc-copy': 9.92, // 0.62rem
@@ -536,8 +513,8 @@ test('component studio font-sizes are pinned under real Foundry core CSS', async
     }
 
     // Every studio role except the deliberate baseline must be free of the bleed.
-    // The grip is the one studio role whose declared figure IS 14px (the specimen's, issue
-    // 1512), so the guard cannot tell its rule from the base and the pin above carries it.
+    // The grip is the one studio role whose declared figure IS 14px (the specimen's),
+    // so the guard cannot tell its rule from the base and the pin above carries it.
     for (const [role, box] of Object.entries(measured)) {
       if (role === 'bleed-baseline' || role === 'stage-grip') continue;
       assert.notEqual(
@@ -547,7 +524,7 @@ test('component studio font-sizes are pinned under real Foundry core CSS', async
       );
     }
 
-    // ── THE RAIL'S BOTTOM SLOT (issue 1015) ──────────────────────────────────────────
+    // ── The rail's bottom slot ──────────────────────────────────────────
     // Apply and the browser inspector's Edit SWAP PLACES in that slot, so the swap must
     // neither resize nor re-type it. Asserted as an equality between the two RENDERED
     // boxes rather than as two independent constants: the values come from different

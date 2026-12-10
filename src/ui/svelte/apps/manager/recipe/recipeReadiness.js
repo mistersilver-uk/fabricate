@@ -17,16 +17,19 @@
  * this file hands the row action, and `tests/components/recipe-edit-mounted.test.js` resolves that
  * address onto a real control. Either half alone would pass while the other drifted.
  *
- * @typedef {{ id: string, satisfied: boolean }} ReadinessCheck
- * @typedef {{ id: string, severity: 'critical' | 'warning' | 'info', blocks?: 'enable', target?: 'ingredients' | 'results' | 'overview', focusTarget?: string, stepId?: string, stepName?: string }} ReadinessIssue
+ * @typedef {{ id: string, satisfied: boolean, owners?: string[] }} ReadinessCheck
+ * @typedef {{ id: string, severity: 'critical' | 'warning' | 'info', blocks?: 'enable', target?: 'ingredients' | 'results' | 'overview', focusTarget?: string, stepId?: string, stepName?: string, iterativeCode?: string, entityName?: string }} ReadinessIssue
  * @typedef {{ id: string, name: string, success?: boolean }} RoutedOutcomeTier
  */
 
+import { resultGroupRequired } from '../../../../../models/iterativeStepConfig.js';
 import { getMatchHandler } from '../../../../../models/match/matchTypes.js';
 import { isChoiceGroup } from '../../../../../utils/choiceGroupShape.js';
+import { buildRecipeActivationIssue } from '../../../../../utils/recipeActivationMessages.js';
 import { trimString as trimmed } from '../../../../../utils/scalars.js';
 import { groupProblems } from '../../../components/resultGroupEdits.js';
 
+import { iterativeRecipeReadiness } from './iterative/iterativeRecipeReadiness.js';
 import { buildRoutingModel } from './recipeRoutingModel.js';
 
 function asArray(value) {
@@ -95,8 +98,12 @@ function resultGroupTarget(group) {
   return id ? `result-group-${id}` : '';
 }
 
+/** Whether `step` lacks a result group it requires (`resultGroupRequired`). */
+const missesResultGroup = (step, index, steps, iterativeMode) =>
+  step.resultGroups.length === 0 && resultGroupRequired(index, steps.length, iterativeMode);
+
 /** Missing-set and missing-group issues, one per offending step, blocking and critical. */
-function collectMissingRequirementIssues(executionSteps, isMultiStep) {
+function collectMissingRequirementIssues(executionSteps, isMultiStep, iterativeMode) {
   const issues = [];
   for (const step of executionSteps) {
     if (step.ingredientSets.length === 0) {
@@ -109,8 +116,8 @@ function collectMissingRequirementIssues(executionSteps, isMultiStep) {
       });
     }
   }
-  for (const step of executionSteps) {
-    if (step.resultGroups.length === 0) {
+  for (const [index, step] of executionSteps.entries()) {
+    if (missesResultGroup(step, index, executionSteps, iterativeMode)) {
       issues.push({
         id: 'noResultGroup',
         severity: 'critical',
@@ -344,13 +351,13 @@ function collectRoutedCheckIssues(executionSteps, isMultiStep, routedOutcomeTier
 function collectUnreachableGroupIssues(executionSteps, isMultiStep) {
   const issues = [];
   for (const step of executionSteps) {
-    const { inbound } = buildRoutingModel({
+    const { unreachable } = buildRoutingModel({
       provider: 'ingredientSet',
       ingredientSets: step.ingredientSets,
       resultGroups: step.resultGroups,
     });
-    const index = inbound.findIndex((sources) => sources.length === 0);
-    if (index === -1) continue;
+    const [index] = unreachable;
+    if (index === undefined) continue;
     issues.push({
       id: 'unreachableResultGroup',
       severity: 'warning',
@@ -365,7 +372,7 @@ function collectUnreachableGroupIssues(executionSteps, isMultiStep) {
   };
 }
 
-/** A set's awardable rows: each flat result, and each choice group's alternatives (issue 1773). */
+/** A set's awardable rows: each flat result, and each choice group's alternatives. */
 const awardRows = (group) =>
   asArray(group?.results).flatMap((result) =>
     isChoiceGroup(result) ? result.alternatives : [result]
@@ -373,7 +380,7 @@ const awardRows = (group) =>
 
 /**
  * A knowledge result naming a recipe its system does not hold, which every craft's pre-flight
- * refuses (issue 1773): one critical issue per offending set, and a check only on a recipe that
+ * refuses: one critical issue per offending set, and a check only on a recipe that
  * teaches. An unnamed knowledge row is the save path's to refuse, so it is not counted here.
  */
 function collectTaughtRecipeReadiness(executionSteps, isMultiStep, systemRecipes) {
@@ -399,6 +406,44 @@ function collectTaughtRecipeReadiness(executionSteps, isMultiStep, systemRecipes
   return { issues, checks };
 }
 
+/** A model-style label: the authored name, else the 1-based position. */
+const positionLabel = (entity, index) => trimmed(entity?.name) || String(index + 1);
+
+/**
+ * A result id repeated within one scope (the recipe, or one step), which save refuses: one critical
+ * issue per later duplicate, addressed to the set holding it and worded by the save path's own
+ * `resultDuplicate` message. A result with no id yet is a draft's, not a repeat.
+ */
+function collectDuplicateResultIssues(executionSteps, isMultiStep) {
+  const issues = [];
+  for (const [stepIndex, step] of executionSteps.entries()) {
+    const location = isMultiStep ? `Step "${positionLabel(step, stepIndex)}"` : 'Recipe';
+    const seen = new Set();
+    for (const group of step.resultGroups) {
+      for (const [resultIndex, result] of asArray(group?.results).entries()) {
+        const id = result?.id;
+        if (!id) continue;
+        if (seen.has(id)) {
+          issues.push({
+            id: 'resultDuplicate',
+            severity: 'critical',
+            blocks: 'enable',
+            target: 'results',
+            ...buildRecipeActivationIssue('resultDuplicate', {
+              location,
+              result: positionLabel(result, resultIndex),
+            }),
+            ...focusTag(resultGroupTarget(group)),
+            ...stepTag(step, isMultiStep),
+          });
+        }
+        seen.add(id);
+      }
+    }
+  }
+  return issues;
+}
+
 /** The issue each `groupProblems` code raises, in the order the Validation tab lists them; a set
  *  holding a group under progressive, which awards every stage in order, raises `progressive`. */
 const CHOICE_GROUP_ISSUES = Object.freeze({
@@ -411,7 +456,7 @@ const CHOICE_GROUP_ISSUES = Object.freeze({
 });
 
 /**
- * What blocks a result set's choice groups from saving (issue 1773): one critical issue per set and
+ * What blocks a result set's choice groups from saving: one critical issue per set and
  * problem, addressed to the set, and a check only on a recipe that holds a group.
  */
 function collectChoiceGroupReadiness(executionSteps, isMultiStep, progressive) {
@@ -438,6 +483,23 @@ function collectChoiceGroupReadiness(executionSteps, isMultiStep, progressive) {
   }
   const checks = grouped ? [{ id: 'choiceGroupsValid', satisfied: issues.length === 0 }] : [];
   return { issues, checks };
+}
+
+/** What blocks a step's result sets from saving: their choice groups, and any repeated result id. */
+function collectResultSetReadiness(executionSteps, isMultiStep, progressive) {
+  const choiceGroups = collectChoiceGroupReadiness(
+    executionSteps,
+    isMultiStep,
+    progressive === true
+  );
+  const duplicates = collectDuplicateResultIssues(executionSteps, isMultiStep);
+  return {
+    issues: [...choiceGroups.issues, ...duplicates],
+    checks: [
+      ...choiceGroups.checks,
+      { id: 'noDuplicateResults', satisfied: duplicates.length === 0 },
+    ],
+  };
 }
 
 /**
@@ -502,7 +564,9 @@ function collectAlchemyReadiness(recipe, alchemy, signatureConflicts) {
  * one on `ingredientSet`;
  * `routedOutcomeTierOptions`, the system's policy-conditional tiers; `progressive`, the system's
  * mode, under which a set may hold no choice group; and `alchemy` with
- * `signatureConflicts`, which drive the two enable blockers above and are ignored without it.
+ * `signatureConflicts`, which drive the two enable blockers above and are ignored without it;
+ * and `iterative`, the iterative route model's `recipeReadinessInput`, whose absence adds nothing.
+ * `iterativeMode`, or a present `iterative`, waives the result group of a step before the last.
  */
 export function evaluateRecipeReadiness(recipe = {}, options = {}) {
   const systemComponents = Array.isArray(options.systemComponents) ? options.systemComponents : [];
@@ -518,10 +582,13 @@ export function evaluateRecipeReadiness(recipe = {}, options = {}) {
   const executionSteps = getExecutionSteps(recipe);
   const isMultiStep = executionSteps.length > 0 && executionSteps[0].explicit;
   const active = recipe?.enabled !== false;
+  const iterativeMode = options.iterativeMode === true || Boolean(options.iterative);
 
   const hasName = Boolean(trimmed(recipe?.name));
   const hasIngredientSet = executionSteps.every((step) => step.ingredientSets.length > 0);
-  const hasResultGroup = executionSteps.every((step) => step.resultGroups.length > 0);
+  const hasResultGroup = executionSteps.every(
+    (step, index, steps) => !missesResultGroup(step, index, steps, iterativeMode)
+  );
   const stepsNamed = executionSteps.every((step) => Boolean(step.name));
 
   const checks = [
@@ -545,7 +612,7 @@ export function evaluateRecipeReadiness(recipe = {}, options = {}) {
     });
   }
 
-  issues.push(...collectMissingRequirementIssues(executionSteps, isMultiStep));
+  issues.push(...collectMissingRequirementIssues(executionSteps, isMultiStep, iterativeMode));
 
   const duplicateIssues = collectDuplicateMatchIssues(executionSteps, isMultiStep);
   issues.push(...duplicateIssues);
@@ -577,18 +644,17 @@ export function evaluateRecipeReadiness(recipe = {}, options = {}) {
     checks.push(...taught.checks);
   }
 
-  const choiceGroups = collectChoiceGroupReadiness(
-    executionSteps,
-    isMultiStep,
-    options.progressive === true
-  );
-  issues.push(...choiceGroups.issues);
-  checks.push(...choiceGroups.checks);
+  const resultSets = collectResultSetReadiness(executionSteps, isMultiStep, options.progressive);
+  issues.push(...resultSets.issues);
+  checks.push(...resultSets.checks);
 
   // The two blockers the enable path enforces and the generic readiness checks never inspect.
   const alchemyReadiness = collectAlchemyReadiness(recipe, alchemy, signatureConflicts);
   issues.push(...alchemyReadiness.issues);
   checks.push(...alchemyReadiness.checks);
+
+  if (options.iterative)
+    appendReadiness({ checks, issues }, iterativeRecipeReadiness(options.iterative));
 
   // A disabled recipe still saves, but cannot be ENABLED until the critical requirements above
   // are met; the projected `incomplete` is preferred, with the local gaps as the fallback.
@@ -601,6 +667,12 @@ export function evaluateRecipeReadiness(recipe = {}, options = {}) {
   }
 
   return { checks, issues };
+}
+
+/** Appends `part`'s checks and issues to `into`'s, in order. */
+function appendReadiness(into, part) {
+  into.checks.push(...part.checks);
+  into.issues.push(...part.issues);
 }
 
 export function countIssues(severity, issues = []) {
@@ -631,6 +703,7 @@ export const CHECK_TO_ISSUES = Object.freeze({
   routedResultGroupsReachable: ['unreachableResultGroup'],
   taughtRecipesResolve: ['missingTaughtRecipe'],
   choiceGroupsValid: Object.values(CHOICE_GROUP_ISSUES),
+  noDuplicateResults: ['resultDuplicate'],
   alchemyResultSelection: ['alchemyResultSelection'],
   noSignatureCollision: ['signatureCollision'],
 });
@@ -656,7 +729,7 @@ export function recipeValidationRowStates(readiness = {}) {
   const issues = Array.isArray(readiness?.issues) ? readiness.issues : [];
   const claimed = new Set();
   const rows = checks.map((check) => {
-    const owners = CHECK_TO_ISSUES[check.id] || [];
+    const owners = check.owners ?? CHECK_TO_ISSUES[check.id] ?? [];
     const issue = check.satisfied
       ? null
       : issues.find((entry) => owners.includes(entry.id)) || null;

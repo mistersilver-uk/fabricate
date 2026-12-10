@@ -46,11 +46,11 @@ const { mountManager, openRecipeEditor } = createManagerMounts({
   adoptStore: () => {},
 });
 
-// ── The rail's rendered DOM, pinned per reachable state (issue 1717) ─────────────────────────
+// ── The rail's rendered DOM, pinned per reachable state ─────────────────────────
 // The extraction forwards about sixty bindings by hand across two component levels, so the defect
 // it can produce is a correctly-shaped element fed the wrong prop; only a census of attribute
 // values sees that. The walk and the literal writer live in `tests/helpers/domCensus.js`, which the
-// page-header census shares (issue 1720).
+// page-header census shares.
 const CENSUS_REGENERATE =
   'UPDATE_RAIL_CENSUS=1 node --conditions=browser --test tests/components/manager-mounted.test.js';
 const CENSUS_FILE = resolve(import.meta.dirname, 'manager-rail-mounted.js');
@@ -71,11 +71,12 @@ const RAIL_CENSUS = Object.freeze({
   /* rail-census:start */
   base: [
     "0 aside aria-label=\"Crafting manager navigation\" class=\"manager-rail\"",
-    "1 p class=\"manager-rail-title\" data-manager-rail-section=\"\" | GM management",
+    "1 div class=\"manager-rail-title\" data-manager-rail-section=\"\"",
+    "2 p class=\"fab-kicker svelte-q4je4u\" | GM management",
     "1 section aria-label=\"Manager scope\" class=\"manager-rail-block\"",
-    "2 div class=\"manager-scope-card\"",
+    "2 div class=\"fab-well manager-scope-card svelte-y2znd1\"",
     "3 div class=\"manager-scope-card-head\"",
-    "4 p class=\"manager-kicker\" | Crafting system",
+    "4 p class=\"fab-kicker svelte-q4je4u\" | Crafting system",
     "4 button aria-disabled=\"false\" aria-label=\"Collapse navigation rail\" aria-pressed=\"false\" class=\"manager-rail-toggle manager-scope-collapse\" data-manager-rail-toggle=\"\" title=\"Collapse navigation rail\" type=\"button\"",
     "5 i aria-hidden=\"true\" class=\"fas fa-angles-left\"",
     "3 div class=\"fabricate-picker manager-travel-picker fabricate-select manager-scope-select\"",
@@ -132,7 +133,8 @@ const RAIL_CENSUS = Object.freeze({
     "2 span class=\"visually-hidden\" id=\"manager-nav-graph-reason\" | Graph is planned for a future release.",
     "2 section aria-labelledby=\"manager-world-heading\" class=\"manager-world-nav\" data-world-nav-section=\"\"",
     "3 div class=\"manager-world-heading-row\"",
-    "4 h2 id=\"manager-world-heading\" | WORLD",
+    "4 h2 id=\"manager-world-heading\"",
+    "5 span class=\"fab-kicker svelte-q4je4u\" | WORLD",
     "4 span id=\"manager-world-scope\" | every system",
     "3 button aria-label=\"Component catalogue\" class=\"manager-nav-button manager-world-nav-item \" data-keyboard-focus=\"true\" data-world-nav-item=\"component-catalogue\" id=\"manager-world-nav-component-catalogue\" type=\"button\"",
     "4 i aria-hidden=\"true\" class=\"fas fa-cubes-stacked\"",
@@ -155,11 +157,11 @@ const RAIL_CENSUS = Object.freeze({
     "4 span class=\"manager-nav-label\" | Parties",
     "4 span class=\"manager-nav-count\" | 2",
     "3 div class=\"manager-nav-group manager-world-travel-group \" data-world-travel-section=\"\"",
-    "4 button aria-controls=\"manager-travel-submenu\" aria-expanded=\"false\" aria-label=\"Travel\" class=\"manager-nav-button manager-nav-parent manager-world-nav-item \" data-keyboard-focus=\"true\" data-world-nav-item=\"travel\" id=\"manager-world-nav-travel\" type=\"button\"",
+    "4 button aria-controls=\"manager-travel-submenu\" aria-expanded=\"false\" aria-label=\"Realms & travel\" class=\"manager-nav-button manager-nav-parent manager-world-nav-item \" data-keyboard-focus=\"true\" data-world-nav-item=\"travel\" id=\"manager-world-nav-travel\" type=\"button\"",
     "5 i aria-hidden=\"true\" class=\"fas fa-route\"",
-    "5 span class=\"manager-nav-label\" | Travel",
+    "5 span class=\"manager-nav-label\" | Realms & travel",
     "5 span class=\"manager-nav-count\" | 1",
-    "4 button aria-controls=\"manager-travel-submenu\" aria-disabled=\"false\" aria-expanded=\"false\" aria-label=\"Expand Travel\" class=\"manager-nav-toggle\" data-keyboard-focus=\"true\" data-world-travel-toggle=\"\" id=\"manager-travel-toggle\" type=\"button\"",
+    "4 button aria-controls=\"manager-travel-submenu\" aria-disabled=\"false\" aria-expanded=\"false\" aria-label=\"Expand Realms & travel\" class=\"manager-nav-toggle\" data-keyboard-focus=\"true\" data-world-travel-toggle=\"\" id=\"manager-travel-toggle\" type=\"button\"",
     "5 i aria-hidden=\"true\" class=\"fas fa-chevron-down\"",
     "3 div class=\"manager-nav-group manager-world-rules-group \" data-world-rules-section=\"\"",
     "4 button aria-controls=\"manager-rules-submenu\" aria-expanded=\"false\" aria-label=\"Rules & Resources\" class=\"manager-nav-button manager-nav-parent manager-world-nav-item \" data-keyboard-focus=\"true\" data-world-nav-item=\"rules\" id=\"manager-world-nav-rules\" type=\"button\"",
@@ -169,17 +171,17 @@ const RAIL_CENSUS = Object.freeze({
     "4 button aria-controls=\"manager-rules-submenu\" aria-disabled=\"false\" aria-expanded=\"false\" aria-label=\"Expand Rules & Resources\" class=\"manager-nav-toggle\" data-keyboard-focus=\"true\" data-world-rules-toggle=\"\" id=\"manager-rules-toggle\" type=\"button\"",
     "5 i aria-hidden=\"true\" class=\"fas fa-chevron-down\"",
     "3 div class=\"manager-nav-group manager-world-downtime-group \" data-world-downtime-section=\"\"",
-    "4 button aria-controls=\"manager-downtime-submenu\" aria-expanded=\"false\" aria-label=\"Downtime\" class=\"manager-nav-button manager-nav-parent manager-world-nav-item \" data-keyboard-focus=\"true\" data-world-nav-item=\"downtime\" id=\"manager-world-nav-downtime\" title=\"Unlock Downtime Studio with Fabricate Premium\" type=\"button\"",
+    "4 button aria-controls=\"manager-downtime-submenu\" aria-expanded=\"false\" aria-labelledby=\"manager-world-nav-downtime-label manager-world-nav-downtime-mark\" class=\"manager-nav-button manager-nav-parent manager-world-nav-item \" data-keyboard-focus=\"true\" data-world-nav-item=\"downtime\" id=\"manager-world-nav-downtime\" title=\"Unlock Downtime Studio with Fabricate Premium\" type=\"button\"",
     "5 i aria-hidden=\"true\" class=\"fas fa-hourglass-half\"",
-    "5 span class=\"manager-nav-label\" | Downtime",
-    "5 span class=\"manager-nav-premium \" data-world-nav-premium=\"\" data-world-nav-premium-state=\"preview\" | PREMIUM",
+    "5 span class=\"manager-nav-label\" id=\"manager-world-nav-downtime-label\" | Downtime",
+    "5 span class=\"manager-nav-premium \" data-world-nav-premium=\"\" data-world-nav-premium-state=\"preview\" id=\"manager-world-nav-downtime-mark\" | PREMIUM",
     "4 button aria-controls=\"manager-downtime-submenu\" aria-disabled=\"false\" aria-expanded=\"false\" aria-label=\"Expand Downtime\" class=\"manager-nav-toggle\" data-keyboard-focus=\"true\" data-world-downtime-toggle=\"\" id=\"manager-downtime-toggle\" type=\"button\"",
     "5 i aria-hidden=\"true\" class=\"fas fa-chevron-down\"",
   ],
   deltas: {
     "no crafting system selected, which is the other scope-card branch": [
-      "- 4 p class=\"manager-kicker\" | Crafting system",
-      "+ 4 p class=\"manager-kicker\" | Fabricate",
+      "- 4 p class=\"fab-kicker svelte-q4je4u\" | Crafting system",
+      "+ 4 p class=\"fab-kicker svelte-q4je4u\" | Fabricate",
       "- 3 div class=\"fabricate-picker manager-travel-picker fabricate-select manager-scope-select\"",
       "- 4 button aria-expanded=\"false\" aria-haspopup=\"listbox\" aria-label=\"Select a system\" class=\"fabricate-select-trigger fabricate-select-trigger-inline\" data-keyboard-focus=\"true\" data-manager-scope-select=\"\" data-select-size=\"inline\" role=\"combobox\" type=\"button\"",
       "- 5 span class=\"manager-travel-picker-value fabricate-select-value\" | Alchemy",
@@ -234,6 +236,8 @@ const RAIL_CENSUS = Object.freeze({
       "- 2 span class=\"visually-hidden\" id=\"manager-nav-graph-reason\" | Graph is planned for a future release.",
     ],
     "the rail collapsed on the stored preference": [
+      "- 2 div class=\"fab-well manager-scope-card svelte-y2znd1\"",
+      "+ 2 div class=\"manager-scope-card\"",
       "- 4 button aria-disabled=\"false\" aria-label=\"Collapse navigation rail\" aria-pressed=\"false\" class=\"manager-rail-toggle manager-scope-collapse\" data-manager-rail-toggle=\"\" title=\"Collapse navigation rail\" type=\"button\"",
       "- 5 i aria-hidden=\"true\" class=\"fas fa-angles-left\"",
       "+ 4 button aria-disabled=\"false\" aria-label=\"Expand navigation rail\" aria-pressed=\"true\" class=\"manager-rail-toggle manager-scope-collapse\" data-manager-rail-toggle=\"\" title=\"Expand navigation rail\" type=\"button\"",
@@ -329,12 +333,12 @@ const RAIL_CENSUS = Object.freeze({
       "- 3 button aria-disabled=\"true\" aria-label=\"Return to System Library\" class=\"manager-scope-return is-disabled\" disabled=\"\" title=\"Return to System Library\" type=\"button\"",
       "+ 3 button aria-disabled=\"false\" aria-label=\"Return to System Library\" class=\"manager-scope-return \" title=\"Return to System Library\" type=\"button\"",
       "- 3 div class=\"manager-nav-group manager-world-travel-group \" data-world-travel-section=\"\"",
-      "- 4 button aria-controls=\"manager-travel-submenu\" aria-expanded=\"false\" aria-label=\"Travel\" class=\"manager-nav-button manager-nav-parent manager-world-nav-item \" data-keyboard-focus=\"true\" data-world-nav-item=\"travel\" id=\"manager-world-nav-travel\" type=\"button\"",
+      "- 4 button aria-controls=\"manager-travel-submenu\" aria-expanded=\"false\" aria-label=\"Realms & travel\" class=\"manager-nav-button manager-nav-parent manager-world-nav-item \" data-keyboard-focus=\"true\" data-world-nav-item=\"travel\" id=\"manager-world-nav-travel\" type=\"button\"",
       "+ 3 div class=\"manager-nav-group manager-world-travel-group is-expanded\" data-world-travel-section=\"\"",
-      "+ 4 button aria-controls=\"manager-travel-submenu\" aria-current=\"page\" aria-expanded=\"true\" aria-label=\"Travel\" class=\"manager-nav-button manager-nav-parent manager-world-nav-item is-active\" data-keyboard-focus=\"true\" data-world-nav-item=\"travel\" id=\"manager-world-nav-travel\" type=\"button\"",
-      "- 4 button aria-controls=\"manager-travel-submenu\" aria-disabled=\"false\" aria-expanded=\"false\" aria-label=\"Expand Travel\" class=\"manager-nav-toggle\" data-keyboard-focus=\"true\" data-world-travel-toggle=\"\" id=\"manager-travel-toggle\" type=\"button\"",
+      "+ 4 button aria-controls=\"manager-travel-submenu\" aria-current=\"page\" aria-expanded=\"true\" aria-label=\"Realms & travel\" class=\"manager-nav-button manager-nav-parent manager-world-nav-item is-active\" data-keyboard-focus=\"true\" data-world-nav-item=\"travel\" id=\"manager-world-nav-travel\" type=\"button\"",
+      "- 4 button aria-controls=\"manager-travel-submenu\" aria-disabled=\"false\" aria-expanded=\"false\" aria-label=\"Expand Realms & travel\" class=\"manager-nav-toggle\" data-keyboard-focus=\"true\" data-world-travel-toggle=\"\" id=\"manager-travel-toggle\" type=\"button\"",
       "- 5 i aria-hidden=\"true\" class=\"fas fa-chevron-down\"",
-      "+ 4 button aria-controls=\"manager-travel-submenu\" aria-describedby=\"manager-travel-submenu-reason\" aria-disabled=\"true\" aria-expanded=\"true\" aria-label=\"Collapse Travel\" class=\"manager-nav-toggle\" data-keyboard-focus=\"true\" data-world-travel-toggle=\"\" disabled=\"\" id=\"manager-travel-toggle\" title=\"This section stays open while you are on one of its pages.\" type=\"button\"",
+      "+ 4 button aria-controls=\"manager-travel-submenu\" aria-describedby=\"manager-travel-submenu-reason\" aria-disabled=\"true\" aria-expanded=\"true\" aria-label=\"Collapse Realms & travel\" class=\"manager-nav-toggle\" data-keyboard-focus=\"true\" data-world-travel-toggle=\"\" disabled=\"\" id=\"manager-travel-toggle\" title=\"This section stays open while you are on one of its pages.\" type=\"button\"",
       "+ 5 i aria-hidden=\"true\" class=\"fas fa-chevron-up\"",
       "+ 4 span class=\"visually-hidden\" id=\"manager-travel-submenu-reason\" | This section stays open while you are on one of its pages.",
       "+ 4 div aria-label=\"Travel destinations\" class=\"manager-nav-submenu\" data-world-travel-submenu=\"\" id=\"manager-travel-submenu\" role=\"group\"",
@@ -349,14 +353,14 @@ const RAIL_CENSUS = Object.freeze({
       "- 3 button aria-disabled=\"true\" aria-label=\"Return to System Library\" class=\"manager-scope-return is-disabled\" disabled=\"\" title=\"Return to System Library\" type=\"button\"",
       "+ 3 button aria-disabled=\"false\" aria-label=\"Return to System Library\" class=\"manager-scope-return \" title=\"Return to System Library\" type=\"button\"",
       "- 3 div class=\"manager-nav-group manager-world-travel-group \" data-world-travel-section=\"\"",
-      "- 4 button aria-controls=\"manager-travel-submenu\" aria-expanded=\"false\" aria-label=\"Travel\" class=\"manager-nav-button manager-nav-parent manager-world-nav-item \" data-keyboard-focus=\"true\" data-world-nav-item=\"travel\" id=\"manager-world-nav-travel\" type=\"button\"",
+      "- 4 button aria-controls=\"manager-travel-submenu\" aria-expanded=\"false\" aria-label=\"Realms & travel\" class=\"manager-nav-button manager-nav-parent manager-world-nav-item \" data-keyboard-focus=\"true\" data-world-nav-item=\"travel\" id=\"manager-world-nav-travel\" type=\"button\"",
       "+ 3 div class=\"manager-nav-group manager-world-travel-group is-expanded\" data-world-travel-section=\"\"",
-      "+ 4 button aria-controls=\"manager-travel-submenu\" aria-expanded=\"true\" aria-label=\"Travel\" class=\"manager-nav-button manager-nav-parent manager-world-nav-item \" data-keyboard-focus=\"true\" data-world-nav-item=\"travel\" id=\"manager-world-nav-travel\" type=\"button\"",
-      "- 4 button aria-controls=\"manager-travel-submenu\" aria-disabled=\"false\" aria-expanded=\"false\" aria-label=\"Expand Travel\" class=\"manager-nav-toggle\" data-keyboard-focus=\"true\" data-world-travel-toggle=\"\" id=\"manager-travel-toggle\" type=\"button\"",
+      "+ 4 button aria-controls=\"manager-travel-submenu\" aria-expanded=\"true\" aria-label=\"Realms & travel\" class=\"manager-nav-button manager-nav-parent manager-world-nav-item \" data-keyboard-focus=\"true\" data-world-nav-item=\"travel\" id=\"manager-world-nav-travel\" type=\"button\"",
+      "- 4 button aria-controls=\"manager-travel-submenu\" aria-disabled=\"false\" aria-expanded=\"false\" aria-label=\"Expand Realms & travel\" class=\"manager-nav-toggle\" data-keyboard-focus=\"true\" data-world-travel-toggle=\"\" id=\"manager-travel-toggle\" type=\"button\"",
       "- 5 i aria-hidden=\"true\" class=\"fas fa-chevron-down\"",
       "- 3 div class=\"manager-nav-group manager-world-rules-group \" data-world-rules-section=\"\"",
       "- 4 button aria-controls=\"manager-rules-submenu\" aria-expanded=\"false\" aria-label=\"Rules & Resources\" class=\"manager-nav-button manager-nav-parent manager-world-nav-item \" data-keyboard-focus=\"true\" data-world-nav-item=\"rules\" id=\"manager-world-nav-rules\" type=\"button\"",
-      "+ 4 button aria-controls=\"manager-travel-submenu\" aria-disabled=\"false\" aria-expanded=\"true\" aria-label=\"Collapse Travel\" class=\"manager-nav-toggle\" data-keyboard-focus=\"true\" data-world-travel-toggle=\"\" id=\"manager-travel-toggle\" type=\"button\"",
+      "+ 4 button aria-controls=\"manager-travel-submenu\" aria-disabled=\"false\" aria-expanded=\"true\" aria-label=\"Collapse Realms & travel\" class=\"manager-nav-toggle\" data-keyboard-focus=\"true\" data-world-travel-toggle=\"\" id=\"manager-travel-toggle\" type=\"button\"",
       "+ 5 i aria-hidden=\"true\" class=\"fas fa-chevron-up\"",
       "+ 4 div aria-label=\"Travel destinations\" class=\"manager-nav-submenu\" data-world-travel-submenu=\"\" id=\"manager-travel-submenu\" role=\"group\"",
       "+ 5 button class=\"manager-nav-subitem \" data-keyboard-focus=\"true\" data-world-travel-item=\"realms\" id=\"manager-travel-nav-realms\" type=\"button\"",
@@ -433,13 +437,6 @@ const RAIL_CENSUS = Object.freeze({
       "- 3 span class=\"manager-nav-label\" | Graph",
       "- 3 span class=\"manager-nav-planned\" | Soon",
       "- 2 span class=\"visually-hidden\" id=\"manager-nav-graph-reason\" | Graph is planned for a future release.",
-      "- 3 div class=\"manager-nav-group manager-world-downtime-group \" data-world-downtime-section=\"\"",
-      "- 4 button aria-controls=\"manager-downtime-submenu\" aria-expanded=\"false\" aria-label=\"Downtime\" class=\"manager-nav-button manager-nav-parent manager-world-nav-item \" data-keyboard-focus=\"true\" data-world-nav-item=\"downtime\" id=\"manager-world-nav-downtime\" title=\"Unlock Downtime Studio with Fabricate Premium\" type=\"button\"",
-      "- 5 i aria-hidden=\"true\" class=\"fas fa-hourglass-half\"",
-      "- 5 span class=\"manager-nav-label\" | Downtime",
-      "- 5 span class=\"manager-nav-premium \" data-world-nav-premium=\"\" data-world-nav-premium-state=\"preview\" | PREMIUM",
-      "- 4 button aria-controls=\"manager-downtime-submenu\" aria-disabled=\"false\" aria-expanded=\"false\" aria-label=\"Expand Downtime\" class=\"manager-nav-toggle\" data-keyboard-focus=\"true\" data-world-downtime-toggle=\"\" id=\"manager-downtime-toggle\" type=\"button\"",
-      "- 5 i aria-hidden=\"true\" class=\"fas fa-chevron-down\"",
     ],
   },
   /* rail-census:end */
@@ -464,8 +461,8 @@ export function registerRailCases() {
   });
 
 
-  // What issue 1185 took off the titlebar is asserted by its absence: each would return silently.
-  it('renders the titlebar and its resolution status, without the chrome issue 1185 removed', () => {
+  // The chrome removed from the titlebar is asserted by its absence: each would return silently.
+  it('renders the titlebar and its resolution status, without the removed chrome', () => {
     useShippedLocalization();
     mountManager();
 
@@ -489,31 +486,19 @@ export function registerRailCases() {
     }
   });
 
-  // The shell derives the mode and the tier count; ManagerTitleBar only formats them (issue 1777).
-  it('summarises a routed-by-check selection with its outcome tiers in the titlebar', () => {
+  // The shell derives the mode, the recipe count and the name; ManagerTitleBar only formats them.
+  it('summarises the selection as its mode, recipe count and name in the titlebar', () => {
     useShippedLocalization();
-    mountManager([], {
-      alchemyResolutionMode: 'routedByCheck',
-      craftingCheck: { routed: { type: 'fixed', fixedOutcomes: [{ id: 'great' }, { id: 'fair' }] } },
-    });
-    assert.equal(
-      target
-        .querySelector('[data-manager-titlebar-status]')
-        .querySelector('.manager-titlebar-status-text').textContent,
-      'Routed by check · 2 outcome tiers'
-    );
-  });
-
-  it('counts no outcome tiers for a selection that does not route by check', () => {
-    useShippedLocalization();
-    mountManager([], {
-      craftingCheck: { routed: { type: 'fixed', fixedOutcomes: [{ id: 'great' }, { id: 'fair' }] } },
-    });
-    const status = target
-      .querySelector('[data-manager-titlebar-status]')
-      .querySelector('.manager-titlebar-status-text').textContent;
-    assert.ok(status.length > 0, 'the selection still reports its resolution');
-    assert.ok(!status.includes('outcome tier'), 'leftover routed tiers are not counted: ' + status);
+    const recipe = (id) => ({ id, name: id, ingredients: [], results: [] });
+    const caption = () =>
+      target.querySelector(':scope [data-manager-titlebar-status] .manager-titlebar-status-text')
+        .textContent;
+    mountManager([], { alchemyResolutionMode: 'simple', recipes: [recipe('a'), recipe('b')] });
+    assert.equal(caption(), 'Simple · 2 recipes in Alchemy');
+    unmount(mounted);
+    target.remove();
+    mountManager([], { alchemyResolutionMode: 'simple', recipes: [recipe('a')] });
+    assert.equal(caption(), 'Simple · 1 recipe in Alchemy');
   });
 
   it('draws no titlebar status line without a selected system', () => {
@@ -573,7 +558,7 @@ export function registerRailCases() {
     assert.ok(target.querySelector('.manager-main'));
     assert.ok(target.querySelector('.manager-inspector'));
     assert.equal(target.querySelectorAll('.manager-system-row').length, 2);
-    // The strip is `aria-hidden` and carries no `columnheader` since issue 1515.
+    // The strip is `aria-hidden` and carries no `columnheader`.
     const systemsHead = target.querySelector('.manager-table-head');
     assert.equal(systemsHead.getAttribute('aria-hidden'), 'true');
     assert.deepEqual(
@@ -585,11 +570,10 @@ export function registerRailCases() {
     assert.equal(target.querySelectorAll('.manager-system-row[role="listitem"]').length, 2);
     assert.equal(target.querySelectorAll('.manager-count-cluster').length, 0);
     assert.ok(target.querySelector('.manager-breadcrumbs'));
-    // ONE PAGE HEADER, EYEBROW INCLUDED (issue 1515). The library used to draw its own
-    // `manager-section-header` — `Browse` / `System library` / a second hint — directly under the
-    // shell's. The eyebrow survives as the shell's `<Kicker>`; the second title does not, and the
-    // lede is the library's own actionable sentence rather than the generic one that described
-    // what a crafting system IS.
+    // One page header, eyebrow included. The library draws no `manager-section-header` of its
+    // own (`Browse` / `System library` / a second hint) under the shell's. The eyebrow is the
+    // shell's `<Kicker>`; there is no second title, and the lede is the library's own actionable
+    // sentence rather than the generic one that described what a crafting system is.
     assert.ok(
       !target.querySelector('.manager-header .manager-heading > .manager-kicker'),
       'the shell eyebrow is the shared Kicker primitive, not the manager class it replaces'
@@ -622,18 +606,19 @@ export function registerRailCases() {
         'Tool Rules',
         'Checks',
         'Gathering',
-        // The four world scoped-entity leaves (issue 1362).
+        // The four world scoped-entity leaves.
         'Component catalogue',
         'Tags & Categories',
         'Essence Catalogue',
         'Tools Catalogue',
-        // No 'Downtime' (issue 1257): the World > Downtime group is gated behind
+        // No 'Downtime' here: the World > Downtime group is gated behind
         // `fabricate.experimentalFeatures`, which this store fixture leaves at its default off.
         'Parties',
-        // World > Travel (issue 1282) and World > Currency (issue 1278) sit under Parties and
-        // are UNGATED, unlike Downtime.
-        'Travel',
+        // World > Travel and World > Currency sit under Parties and
+        // are ungated, like Downtime.
+        'Realms & travel',
         'Rules & Resources',
+        'Downtime',
       ]
     );
     assert.equal(
@@ -659,7 +644,7 @@ export function registerRailCases() {
       0,
       'the standalone Overview nav item should be removed'
     );
-    // NO ZERO BADGE (issue 1373). The rail states counts where there is something to count.
+    // No zero badge. The rail states counts where there is something to count.
     const toolsNav = navButton('Tool Rules');
     assert.ok(!toolsNav.querySelector('.manager-nav-count'), 'no zero count badge on Tool Rules');
     assert.ok(target.textContent.includes('Alchemy'));
@@ -691,7 +676,7 @@ export function registerRailCases() {
     );
   });
 
-  it('keeps the Crafting group available and hides Graph with experimental features off (issue 745)', async () => {
+  it('keeps the Crafting group available and hides Graph with experimental features off', async () => {
     const calls = [];
     target = document.createElement('div');
     document.body.appendChild(target);
@@ -729,7 +714,7 @@ export function registerRailCases() {
     assert.equal(target.querySelector('.fabricate-manager').dataset.managerView, 'recipes');
   });
 
-  // ── THE LIFTED BROWSE VIEW-STATE (issue 1438) ────────────────────────────────────────
+  // ── The lifted browse view-state ────────────────────────────────────────
   const LIFTED_BROWSE_SURFACES = [
     {
       name: 'the system library',
@@ -804,7 +789,7 @@ export function registerRailCases() {
       open: async () => {
         navButton('Tool Rules').click();
       },
-      // Sentence case since issue 1373's parity pass.
+      // Sentence case.
       searchLabel: 'Search tools',
       term: 'Hammer',
       leave: () => navButton('Essence Rules').click(),
@@ -820,7 +805,7 @@ export function registerRailCases() {
       },
       searchLabel: 'Search recipe categories',
       term: 'Poti',
-      // A ROUTE trip since issue 1915: the three vocabularies mount together, so there is no tab
+      // A route trip: the three vocabularies mount together, so there is no tab
       // to switch to and the whole screen is what unmounts. The sibling panel is still checked,
       // because three panels on one screen share a slot registry and only ONE of them may hold
       // this term.
@@ -851,7 +836,7 @@ export function registerRailCases() {
       name: 'the world travel realm list',
       trip: 'switching Travel sub-tab and back',
       open: async () => {
-        worldNavButton('Travel').click();
+        worldNavButton('Realms & travel').click();
       },
       searchLabel: 'Search realms',
       term: 'North',
@@ -965,7 +950,7 @@ export function registerRailCases() {
     await tick();
     flushSync();
 
-    // The status filter is a shared `<Select>` named by its caption (issue 1510).
+    // The status filter is a shared `<Select>` named by its caption.
     const statusFilter =
       '[data-gathering-tasks-browser] .fabricate-select-trigger[aria-labelledby$="-status-filter"]';
     // `active` rather than `disabled`: both are non-default.
@@ -1014,11 +999,11 @@ export function registerRailCases() {
     await tick();
     flushSync();
 
-    // The FOUR the issue names, all four declared in `GatheringTaskEditView.svelte`. The
+    // The four searches the gathering task editor's tabs draw (the `gathering-task/` cards). The
     // manager root's own `Search character modifiers to add` box is NOT one of them — it is the
     // shell's modifier picker, a different surface with a different owner, and asserting on it
     // here would have measured something this component does not control.
-    // Each on the tab that draws it (issue 1522), so the terms also cross a tab switch.
+    // Each on the tab that draws it, so the terms also cross a tab switch.
     const EDITOR_SEARCHES = [
       ['Search component names', 'results'],
       ['Search component tags', 'results'],
@@ -1058,7 +1043,7 @@ export function registerRailCases() {
     }
   });
 
-  it('shows the Crafting group unconditionally and gates only Graph on experimental features (issue 745)', async () => {
+  it('shows the Crafting group unconditionally and gates only Graph on experimental features', async () => {
     // Experimental OFF (the shipped default).
     target = document.createElement('div');
     document.body.appendChild(target);
@@ -1101,7 +1086,7 @@ export function registerRailCases() {
     assert.equal(graph.querySelector('.manager-nav-planned')?.textContent.trim(), 'Soon');
     assert.ok(
       !graph.querySelector('.manager-nav-count'),
-      'and the placeholder word is not drawn through the record-count vehicle (issue 1515)'
+      'and the placeholder word is not drawn through the record-count vehicle'
     );
   });
 
@@ -1122,12 +1107,12 @@ export function registerRailCases() {
     const parent = target.querySelector('#manager-nav-crafting');
     assert.ok(parent, 'Crafting parent renders when experimental on');
     assert.equal(parent.getAttribute('aria-expanded'), 'false');
-    // Parent total = 2 recipes + 2 books & scrolls items in the default fixture (issue 643).
+    // Parent total = 2 recipes + 2 books & scrolls items in the default fixture.
     assert.equal(parent.querySelector('.manager-nav-count').textContent.trim(), '4');
     const toggle = target.querySelector('#manager-nav-crafting + .manager-nav-toggle');
     assert.equal(toggle.getAttribute('aria-controls'), 'manager-crafting-submenu');
     assert.equal(toggle.getAttribute('aria-label'), 'Expand crafting menu');
-    assert.equal(target.querySelector('#manager-crafting-submenu'), null);
+    assert.ok(target.querySelector('#manager-crafting-submenu') === null);
 
     // Clicking the parent routes to Recipes and expands the submenu.
     parent.click();
@@ -1135,8 +1120,8 @@ export function registerRailCases() {
     flushSync();
     assert.equal(target.querySelector('.fabricate-manager').dataset.managerView, 'recipes');
     assert.equal(parent.getAttribute('aria-expanded'), 'true');
-    // The row announces itself as the current page on a route inside its own group; this is the
-    // replacement for the source pin `recipe-edit-placeholder.test.js` retired (issue 1717).
+    // The row announces itself as the current page on a route inside its own group; this
+    // replaces the source pin that `recipe-edit-placeholder.test.js` held.
     assert.equal(parent.getAttribute('aria-current'), 'page');
     const submenu = target.querySelector('#manager-crafting-submenu');
     assert.ok(submenu, 'crafting submenu renders when expanded');
@@ -1147,8 +1132,8 @@ export function registerRailCases() {
       'Collapse crafting menu'
     );
     // The Crafting sub-tabs are a conditional set keyed on the system's
-    // visibilityMode (issue 511, PR-B) plus, for Knowledge, its resolutionMode
-    // (issue 785). The default fixture has no visibilityMode (→ 'knowledge') and a
+    // visibilityMode plus, for Knowledge, its resolutionMode.
+    // The default fixture has no visibilityMode (→ 'knowledge') and a
     // resolutionMode of 'alchemy', so BOTH Knowledge disjuncts are true: Access is
     // hidden, Books & Scrolls is shown, and Knowledge appears in every mounted
     // manager test. Order is Recipes · Books & Scrolls · Knowledge · Settings.
@@ -1185,7 +1170,7 @@ export function registerRailCases() {
       'the recipe resolution-mode card renders on Crafting Settings'
     );
     // The inspector aside is suppressed on the crafting-settings route.
-    assert.equal(target.querySelector('.manager-inspector'), null);
+    assert.ok(target.querySelector('.manager-inspector') === null);
 
     // Recipes sub-item routes back to the recipes browser.
     craftingSubitem('Recipes').click();
@@ -1229,7 +1214,7 @@ export function registerRailCases() {
   });
 
   it('names the Gathering sub-tab in the trail, and the group above it navigates', async () => {
-    // FOUR SCREENS UNDER ONE NAME (issue 1328). Gathering is Environments, Tasks.
+    // Four screens under one name: Gathering is Environments, Tasks.
     target = document.createElement('div');
     document.body.appendChild(target);
     mounted = mount(Component, {
@@ -1271,7 +1256,7 @@ export function registerRailCases() {
     );
   });
 
-  // ── Rail group expand / collapse (issue 1185) ──────────────────────────────────────────
+  // ── Rail group expand / collapse ──────────────────────────────────────────
   describe('rail group expansion is independent, sticky, and locked only by an active sub-tab', () => {
     // The five groups, each with the disclosure that opens it.
     const RAIL_GROUPS = [
@@ -1301,7 +1286,7 @@ export function registerRailCases() {
       },
       {
         id: 'worldTravel',
-        label: 'Travel',
+        label: 'Realms & travel',
         toggle: '#manager-travel-toggle',
         submenu: '#manager-travel-submenu',
         childView: 'world-travel',
@@ -1343,14 +1328,7 @@ export function registerRailCases() {
     }
 
     function mountRail(rootProps = {}) {
-      // `experimentalFeaturesEnabled` unlocks the World > Downtime group (issue 1257),
-      // which is one of the five groups this suite's disclosure contract covers.
-      mountManager(
-        [],
-        { gatheringRealmsEnabled: true, experimentalFeaturesEnabled: true },
-        {},
-        rootProps
-      );
+      mountManager([], { gatheringRealmsEnabled: true }, {}, rootProps);
       assert.equal(currentManagerView(), 'systems', 'the rail starts on a route inside no group');
       assert.deepEqual(expandedGroupIds(), [], 'and with every group collapsed');
     }
@@ -1553,8 +1531,8 @@ export function registerRailCases() {
 
   // The rail's assistive-technology contract lives in attribute values that no screenshot renders.
   // The states are its reachable shapes: every group open on one of its own routes and every leaf
-  // kind current, so each row's active, current, count and lock attributes are pinned by value
-  // (issue 1777). The Downtime submenu is pinned by `tests/components/manager-downtime-mounted.js`.
+  // kind current, so each row's active, current, count and lock attributes are pinned by value.
+  // The Downtime submenu is pinned by `tests/components/manager-downtime-mounted.js`.
   it('emits the same rail DOM, attribute for attribute, in each of its states', async () => {
     const openAfter = (storeOptions, ...presses) => async () => {
       mountManager([], { gatheringRealmsEnabled: true, ...storeOptions });
@@ -1671,7 +1649,7 @@ export function registerRailCases() {
     assert.deepEqual(
       observed,
       RAIL_CENSUS,
-      'the rail’s emitted DOM moved. This change is behaviour-preserving, so the expected ' +
+      'the rail’s emitted DOM moved. A refactor leaves it unchanged, so the expected ' +
         'answer is that nothing did. If it moved deliberately, re-derive the literal with ' +
         `${CENSUS_REGENERATE} and say in the commit what moved and why.`
     );
@@ -1680,7 +1658,7 @@ export function registerRailCases() {
   // The gathering reset is the one expansion writer that carries a value rather than an open, and
   // it is reached by a system switch, not by a route move: the effect returns early unless the
   // selected system changed. Normalised to an unconditional open it would leave the group standing
-  // open on a route that is not its own, which nothing else in this suite observes (issue 1717).
+  // open on a route that is not its own, which nothing else in this suite observes.
   it('closes the Gathering group when the GM switches to another system off a gathering route', async () => {
     useShippedLocalization();
     mountManager([], {
@@ -1722,7 +1700,7 @@ export function registerRailCases() {
     assert.equal(gatheringParent().getAttribute('aria-expanded'), 'false');
   });
 
-  // Leaving a library's route clears its search (issue 1462)
+  // Leaving a library's route clears its search
   describe('route-scoped library search clear', () => {
     function clearCallCount(calls) {
       return calls.filter((call) => call[0] === 'clearLibrarySearches').length;
@@ -1791,9 +1769,8 @@ export function registerRailCases() {
 
     it('Recipes -> Access clears the library searches', async () => {
       // Access binds the same recipe search pair as the recipe browser and renders its own
-      // box, so this is a real behaviour change on a surface nobody reported. It is the
-      // maintainer's own rule applied literally: the search is preserved for the browser's
-      // detail editor and for nothing else, and Access is a sibling library.
+      // box. The search is preserved for the browser's detail editor and for nothing else,
+      // and Access is a sibling library, so leaving for it clears the searches.
       const calls = [];
       await openRecipeLibrary(calls, { selectedSystemOverrides: { visibilityMode: 'restricted' } });
       const outcome = await clickForClearDelta(calls, () => craftingSubitem('Access'), 'Access');

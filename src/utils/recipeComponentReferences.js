@@ -1,5 +1,5 @@
 /**
- * The component half of the recipe-reference vocabulary (issue 1129): does a recipe name this
+ * The component half of the recipe-reference vocabulary: does a recipe name this
  * component, what does it look like once the component is gone, and is what remains craftable. The
  * bulk-delete impact statement COUNTS through the same functions the delete EXECUTES through, so
  * its promised numbers are exact by construction. Detection and rewrite both walk `steps[]`, because
@@ -8,8 +8,10 @@
  */
 
 import { getIngredientComponentId } from '../models/match/matchTypes.js';
+import { actionsNamingComponents } from '../systems/iterativeMaterialReferences.js';
+import { isIncompleteByCounts } from '../systems/recipeValidation.js';
 
-/** A result's component-bearing rows: itself, or a choice group's members (issue 1773). */
+/** A result's component-bearing rows: itself, or a choice group's members. */
 const resultRows = (results) =>
   (results || []).flatMap((result) =>
     Array.isArray(result?.alternatives) ? result.alternatives : [result]
@@ -58,17 +60,17 @@ export function recipeReferencesAnyComponent(recipe, componentIds) {
 }
 
 /**
- * Whether a rewritten recipe has lost its ingredient sets or its results entirely and must
- * therefore be clamped to disabled.
+ * Whether a rewritten recipe in a system resolving under `mode` has lost an ingredient set or a
+ * result group it requires and must be clamped to disabled. A recipe with explicit steps reads
+ * `isIncompleteByCounts`, so an `iterative` step before the last may have no group; one without
+ * steps reads its own sets and results, the legacy flat `results` alias included.
  */
-export function recipeLostItsShape(updated) {
+export function recipeLostItsShape(updated, mode) {
+  const steps = Array.isArray(updated?.steps) ? updated.steps : [];
+  if (steps.length > 0) return isIncompleteByCounts(updated, mode);
   const hasResults =
-    (updated?.resultGroups?.length || 0) > 0 ||
-    (updated?.results?.length || 0) > 0 ||
-    (updated?.steps || []).some((step) => (step?.resultGroups?.length || 0) > 0);
-  const hasIngredientSets =
-    (updated?.ingredientSets?.length || 0) > 0 ||
-    (updated?.steps || []).some((step) => (step?.ingredientSets?.length || 0) > 0);
+    (updated?.resultGroups?.length || 0) > 0 || (updated?.results?.length || 0) > 0;
+  const hasIngredientSets = (updated?.ingredientSets?.length || 0) > 0;
   return !hasIngredientSets || !hasResults;
 }
 
@@ -123,9 +125,9 @@ export function stripComponentsFromRecipeJson(recipe, componentIds) {
     return [{ ...result, alternatives: members }];
   };
 
-  // Only a group THIS strip emptied is residue. A group that ARRIVED empty is authored data —
-  // the reserved `role: 'failure'` group, and a non-terminal step's deliberately empty group
-  // (issue 1907) — so pruning it would turn a valid recipe into one missing a step's result group.
+  // Only a group this strip emptied is residue. A group that arrived empty is authored data —
+  // the reserved `role: 'failure'` group, and a non-terminal step's deliberately empty group —
+  // so pruning it would turn a valid recipe into one missing a step's result group.
   const stripResultGroups = (groups) =>
     (groups || []).flatMap((group) => {
       const authored = (group?.results || []).length;
@@ -136,7 +138,7 @@ export function stripComponentsFromRecipeJson(recipe, componentIds) {
 
   json.ingredientSets = stripSets(source?.ingredientSets);
   json.resultGroups = stripResultGroups(source?.resultGroups);
-  // The flat top-level `results` alias is NOT re-emitted (issue 1087).
+  // The flat top-level `results` alias is not re-emitted.
 
   // The STEP copies, rewritten by the same two helpers.
   if (Array.isArray(source?.steps)) {
@@ -153,9 +155,10 @@ export function stripComponentsFromRecipeJson(recipe, componentIds) {
 
 /**
  * What a delete of the selected components would actually do — the impact statement the bulk panel
- * renders BEFORE the GM arms the control.
+ * renders BEFORE the GM arms the control, for a system resolving under `mode` — and the Crafting
+ * Actions of `system` whose materials keep naming them, as `actions: [{ id, label }]`.
  */
-export function describeComponentDeleteImpact(componentIds, recipes) {
+export function describeComponentDeleteImpact(componentIds, recipes, mode, { system } = {}) {
   const ids = new Set(Array.from(componentIds || [], String).filter(Boolean));
   const rows = Array.isArray(recipes) ? recipes : [];
 
@@ -169,7 +172,7 @@ export function describeComponentDeleteImpact(componentIds, recipes) {
 
       const before = typeof recipe?.toJSON === 'function' ? recipe.toJSON() : recipe;
       const { json } = stripComponentsFromRecipeJson(recipe, ids);
-      if (before?.enabled !== false && recipeLostItsShape(json)) recipesDisabled += 1;
+      if (before?.enabled !== false && recipeLostItsShape(json, mode)) recipesDisabled += 1;
     }
   }
 
@@ -178,5 +181,6 @@ export function describeComponentDeleteImpact(componentIds, recipes) {
     deletableIds: [...ids],
     recipesRewritten,
     recipesDisabled,
+    actions: ids.size > 0 ? actionsNamingComponents(system, ids) : [],
   };
 }

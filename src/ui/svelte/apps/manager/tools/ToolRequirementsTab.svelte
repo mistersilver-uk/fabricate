@@ -407,7 +407,7 @@
     disabled={saving}
     onToggle={onToggleInherited}
   >
-    <!-- THE CONTROL HALF, for the `bonus` check (issue 1517). Same shape and same reason as the
+    <!-- The control half, for the `bonus` check. Same shape and same reason as the
          prerequisites section above; `toolStudio.js` addresses it as `tool-bonus`. -->
     <section
       class="manager-tool-requirements-section fab-stack"
@@ -561,7 +561,7 @@
     border-top: 1px solid var(--fab-border);
   }
 
-  /* Checks Studio frame 26: the kicker over a hairline table of `bg-1` rows, a 150px label track. */
+  /* The Checks Studio prototype: the kicker over a hairline table of `bg-1` rows, a 150px label track. */
   .manager-tool-bonus-behaviour-block {
     display: flex;
     flex-direction: column;

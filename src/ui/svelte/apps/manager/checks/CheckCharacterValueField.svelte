@@ -2,7 +2,7 @@
 <!--
   A check's character value: the expression field with its reading for the Preview-as actor, and
   the Studio's own line for what that reading cannot say. The roll-under target, and a counting
-  pool's base and threshold (issue 2006), share this one field.
+  pool's base and threshold, share this one field.
 
   Props:
   | prop | values | default | contract |

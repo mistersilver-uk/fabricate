@@ -1,5 +1,5 @@
 /**
- * DRIVING A CONVERTED `<Select>` FROM A MOUNTED SUITE (issue 1504). `root` is always the harness's
+ * Driving a converted `<Select>` from a mounted suite. `root` is always the harness's
  * mount target — the element `createMountedComponentHarness` gives `rootClass` to.
  */
 import assert from 'node:assert/strict';
@@ -62,7 +62,7 @@ export function chooseSelectOption(root, triggerSelector, value) {
 }
 
 /**
- * Closes a converted select's panel, the way clicking away from it does (issue 1510).
+ * Closes a converted select's panel, the way clicking away from it does.
  *
  * @param {HTMLElement} root The harness mount target.
  * @param {string} triggerSelector A selector for the trigger.
@@ -131,7 +131,7 @@ export function selectTriggerText(root, triggerSelector) {
 }
 
 /**
- * The accessible NAME a converted trigger actually resolves to, asserted non-empty (issue 1510).
+ * The accessible NAME a converted trigger actually resolves to, asserted non-empty.
  * WHY A POSITIVE ASSERTION RATHER THAN A WARNING COUNT.
  *
  * @param {HTMLElement} root The harness mount target.
@@ -147,7 +147,7 @@ export function assertSelectHasResolvedName(root, triggerSelector) {
     // THE DOCUMENT, not `root`. The caption may sit outside the harness mount target when a
     // suite mounts a portaled surface, and an `aria-labelledby` is resolved against the whole
     // document either way — so scoping the lookup here would report a working name as broken.
-    // An IDREF list, as the routing overview's badge-and-connector name is (issue 2513).
+    // An IDREF list, as the routing overview's badge-and-connector name is.
     const captions = labelledBy
       .split(/\s+/u)
       .filter(Boolean)
@@ -179,7 +179,7 @@ export function assertSelectHasResolvedName(root, triggerSelector) {
 
 /**
  * Asserts the open panel is named by the trigger's own `aria-labelledby`, on both the dialog and
- * its list, then closes it (issue 1777).
+ * its list, then closes it.
  *
  * @param {HTMLElement} root The harness mount target.
  * @param {string} triggerSelector A selector for the trigger.
@@ -216,7 +216,7 @@ function assertClosedOnTrigger(trigger, why) {
 }
 
 /**
- * Drives a converted select from the keyboard (issue 1777): ArrowDown opens it on the focused
+ * Drives a converted select from the keyboard: ArrowDown opens it on the focused
  * trigger and Escape shuts it with nothing chosen; ArrowDown reopens it and walks to `value`, and
  * Enter commits that row. Focus must be back on the trigger after both.
  *
@@ -227,6 +227,8 @@ function assertClosedOnTrigger(trigger, why) {
 export async function chooseSelectOptionByKeyboard(root, triggerSelector, value) {
   const trigger = root.querySelector(triggerSelector);
   assert.ok(Boolean(trigger), `no converted select trigger matches ${triggerSelector}`);
+  // An earlier pointer choice's focus return lands first, so it cannot take focus off this trigger.
+  await tick();
   trigger.focus();
   await pressFocused('ArrowDown');
   assert.equal(trigger.getAttribute('aria-expanded'), 'true', 'ArrowDown opens the list');
@@ -246,4 +248,34 @@ export async function chooseSelectOptionByKeyboard(root, triggerSelector, value)
   assert.equal(active(), wanted, `ArrowDown never reached ${wanted} on ${triggerSelector}`);
   await pressFocused('Enter');
   assertClosedOnTrigger(trigger, 'Enter');
+}
+
+/**
+ * The rail's "Preview against" caption, asserted against the record triggers it names.
+ * `expected` is the number of record selectors the route renders: 0 where the progressive sandbox
+ * or an off check replaces it, otherwise 1 — and the caption count must equal the trigger count.
+ *
+ * @param {HTMLElement} root The harness mount target.
+ * @param {number} expected The number of record triggers the route renders.
+ * @param {string} [label] The caption's text; the English default fits the unkeyed harness.
+ */
+export function assertPreviewRecordCaptions(root, expected, label = 'Preview against') {
+  const triggers = root.querySelectorAll('[data-checks-preview-record]');
+  const captions = root.querySelectorAll('[data-checks-preview-record-caption]');
+  assert.equal(triggers.length, expected, 'the route renders the expected record selectors');
+  assert.equal(captions.length, triggers.length, 'one caption per record selector, none without');
+  if (expected === 0) return;
+  const ids = [...captions].map((caption) => caption.id);
+  assert.equal(new Set(ids).size, ids.length, 'caption ids are unique, so two rails never collide');
+  for (const [index, caption] of [...captions].entries()) {
+    const trigger = triggers[index];
+    assert.ok(caption.id.length > 0, 'every caption carries an id');
+    assert.equal(caption.textContent.trim(), label, 'the caption is the localized key');
+    assert.equal(trigger.getAttribute('aria-labelledby'), caption.id, 'and names its own trigger');
+    assert.equal(
+      assertSelectHasResolvedName(trigger.parentElement, '[data-checks-preview-record]'),
+      label,
+      'so the trigger resolves its name through it'
+    );
+  }
 }

@@ -370,7 +370,7 @@
     "cap": "a component reward, and one still searching — plus the set’s one adder over its offered kinds",
     "draws": ":scope > div:nth-of-type(1) > div",
     "path": "src/ui/svelte/components/PickerRow.svelte",
-    "note": "The two reward rows. The Result adder and its kind menu beneath stay drawn here: `KindAdder` stands live in its own `<KindAdder>` entry, whose several-kinds unit copies this drawing. The adder's menu is drawn in the kind menu's inks, which carry its #2368 debt.",
+    "note": "The two reward rows. The Result adder and its kind menu beneath stay drawn here: `KindAdder` stands live in its own `<KindAdder>` entry, whose several-kinds unit copies this drawing. The adder's menu is drawn in the kind menu's inks.",
     "props": {
       "value": {
         "kind": "component",
@@ -469,6 +469,35 @@
         }
       ],
       "anyOneOfHint": "the crafter picks one of these three"
+    }
+  },
+  {
+    "spec": "<PickerRow> <ChoiceGroup>",
+    "cap": "ingredient with detail — a line beneath each row",
+    "draws": ":scope > div",
+    "path": "src/ui/svelte/components/ChoiceGroup.svelte",
+    "fixture": "ChoiceGroupOptionDetail",
+    "data": { "detail": "Starting counters · Heat +2 each · from the component’s rules" },
+    "note": "The fixture hands the group an `optionDetail` snippet, because a snippet is not plain JSON.",
+    "props": {
+      "group": {
+        "id": "bar",
+        "options": [
+          {
+            "quantity": 2,
+            "match": {
+              "type": "component",
+              "componentId": "iron-bar"
+            }
+          }
+        ]
+      },
+      "componentOptions": [
+        {
+          "id": "iron-bar",
+          "name": "Iron Bar"
+        }
+      ]
     }
   },
   {
@@ -689,7 +718,7 @@
       },
       "allowAny": true
     },
-    "note": "The whole bare requirement row stands around its `or…`, because the trigger and its menu are `PickerRowKindMenu`, a part of `PickerRow` rather than a primitive a fixture may compose. The act opens the menu. A boxed slot, because the menu is portalled to the window: 585 by 194 holds the row on one line with its subject cell whole, and the menu opens 4px beneath its trigger at its end edge, unclamped and unflipped; below 585 the trailing controls wrap to a second line rather than squeeze the subject cell, and the whole menu fits with 3px to spare (191 is the least height that holds it and 190 clips it; the slot keeps 194 so CI's chrome has room). On the panel's bg-3 the shipped `--fab-text-muted` heading (2.65 to 4.48:1 in five themes) and `--fab-text-secondary` items (3.51 and 4.06:1 in hearth-herb and ironblood-forge) fall under 4.5:1, and the kind tints under 3:1 (1.81 to 2.85:1 in ironblood-forge, hearth-herb and foundry-native), so the drawing inks the heading and items in `--fab-text` and the glyphs in `--fab-text-secondary`: debt owned by #2368."
+    "note": "The whole bare requirement row stands around its `or…`, because the trigger and its menu are `PickerRowKindMenu`, a part of `PickerRow` rather than a primitive a fixture may compose. The act opens the menu. A boxed slot, because the menu is portalled to the window: 585 by 194 holds the row on one line with its subject cell whole, and the menu opens 4px beneath its trigger at its end edge, unclamped and unflipped; below 585 the trailing controls wrap to a second line rather than squeeze the subject cell, and the whole menu fits with 3px to spare (191 is the least height that holds it and 190 clips it; the slot keeps 194 so CI's chrome has room). On the panel's bg-3 the shipped `--fab-text-muted` heading (2.65 to 4.48:1 in five themes) and `--fab-text-secondary` items (3.51 and 4.06:1 in hearth-herb and ironblood-forge) fall under 4.5:1, and the kind tints under 3:1 (1.81 to 2.85:1 in ironblood-forge, hearth-herb and foundry-native), so the drawing inks the heading and items in `--fab-text` and the glyphs in `--fab-text-secondary`."
   },
   {
     "spec": "<PickerRow> <ChoiceGroup>",
@@ -722,7 +751,7 @@
       "currencyUnits": [{ "id": "gp", "label": "Gold", "abbreviation": "gp" }],
       "currencyEnabled": true
     },
-    "note": "The whole choice group stands around its `Alternative` adder, because this unit draws the adder inside its group; `KindAdder` stands alone in its own `<KindAdder>` entry. It renders only once the group holds two alternatives, and the menu offers Essence and Currency only while the system has an essence and an enabled currency, so the row passes both. The act opens the menu. A boxed slot, because the menu is portalled to the window: 661 by 347 holds both alternatives on one line, and the menu opens 4px beneath the adder at its start edge, unclamped and unflipped; below 661 a member row wraps to a second line, and 347 is the least height that holds the menu beneath the adder (at 346 it flips above it). Its drawn inks carry the bare row's #2368 debt."
+    "note": "The whole choice group stands around its `Alternative` adder, because this unit draws the adder inside its group; `KindAdder` stands alone in its own `<KindAdder>` entry. It renders only once the group holds two alternatives, and the menu offers Essence and Currency only while the system has an essence and an enabled currency, so the row passes both. The act opens the menu. A boxed slot, because the menu is portalled to the window: 661 by 347 holds both alternatives on one line, and the menu opens 4px beneath the adder at its start edge, unclamped and unflipped; below 661 a member row wraps to a second line, and 347 is the least height that holds the menu beneath the adder (at 346 it flips above it)."
   },
   {
     "spec": "<PickerRowAmount>",
@@ -761,6 +790,43 @@
     }
   },
   {
+    "spec": "<PickerRowAmount>",
+    "cap": "formula — Fixed at 0, unbounded",
+    "draws": ":scope > div",
+    "path": "src/ui/svelte/components/PickerRowAmount.svelte",
+    "fixture": "PickerRowAmountFormula",
+    "note": "Under `formula` a stored 0 shows as 0 and the stepper clamps nothing, and the hint is drawn only under Formula. The slot renders a flex-wrapping root, so the toggle and the stepper stand at the root's 8px gap, as the drawing's wrapper draws it.",
+    "undrawn": {
+      "Unresolved": "the caller’s statement for an expression that does not reduce; Fixed draws no expression"
+    },
+    "props": {
+      "value": { "kind": "component", "quantity": 0 },
+      "name": "Heat"
+    },
+    "data": {
+      "unresolvedKey": "FABRICATE.Admin.Manager.Checks.Evaluation.ReadingUnresolved"
+    }
+  },
+  {
+    "spec": "<PickerRowAmount>",
+    "cap": "formula — the expression, its reading and its hint",
+    "draws": ":scope > div",
+    "path": "src/ui/svelte/components/PickerRowAmount.svelte",
+    "fixture": "PickerRowAmountFormula",
+    "note": "Measured: the expression stays 102 by 28, the reading chip stands under it and the hint is muted text on a line of its own under the controls, so a Formula row grows by those two lines alone.",
+    "undrawn": {
+      "Unresolved": "the caller’s statement for an expression that does not reduce; the drawing draws one that does"
+    },
+    "props": {
+      "value": { "kind": "component", "quantityFormula": "40 + 2" },
+      "name": "Heat"
+    },
+    "data": {
+      "unresolvedKey": "FABRICATE.Admin.Manager.Checks.Evaluation.ReadingUnresolved",
+      "hint": "A number, dice, or character data such as @abilities.con.mod. Dice roll once, when the step starts."
+    }
+  },
+  {
     "spec": "<KindAdder>",
     "cap": "one kind offered — appends directly",
     "draws": ".k-btn",
@@ -782,7 +848,7 @@
     "undrawn": {
       "manager-recipe-or-menu manager-recipe-result-menu": "the portaled panel's classes, which draw the kind menu's 150px; the drawing draws the panel they style"
     },
-    "note": "The act opens the menu. A boxed slot, because the menu is portalled to the window: at 166 by 131 the menu opens 4px beneath the button, 150 by 93, unflipped. It stands 8px in from the button's start edge, the menu's margin inside its host, because the adder stands at the window's own edge here; 166 is the least width that keeps that margin on both sides (165 moves it to 7), and 131 the least height that holds the whole menu (130 clips it). Its drawn inks carry the bare row's #2368 debt.",
+    "note": "The act opens the menu. A boxed slot, because the menu is portalled to the window: at 166 by 131 the menu opens 4px beneath the button, 150 by 93, unflipped. It stands 8px in from the button's start edge, the menu's margin inside its host, because the adder stands at the window's own edge here; 166 is the least width that keeps that margin on both sides (165 moves it to 7), and 131 the least height that holds the whole menu (130 clips it).",
     "props": {
       "kinds": ["component", "currency"],
       "label": "Result",
@@ -892,7 +958,7 @@
         }
       ]
     },
-    "note": "A boxed slot, because the panel is portalled to the window beneath the token run and its Add: 386 by 363 is the least box in which it opens at the Add's left edge, unclamped and unflipped. The act opens Add and types the query, nothing more, so the footer reads 2 selected and Apply stays disabled until something is staged. The shipped 9px `--fab-text-subtle` count falls under 4.5:1 on bg-0 in six themes (3.64 to 4.10:1), so the drawing inks it in `--fab-text-muted`: debt owned by #2368."
+    "note": "A boxed slot, because the panel is portalled to the window beneath the token run and its Add: 386 by 363 is the least box in which it opens at the Add's left edge, unclamped and unflipped. The act opens Add and types the query, nothing more, so the footer reads 2 selected and Apply stays disabled until something is staged. The shipped 9px `--fab-text-subtle` count falls under 4.5:1 on bg-0 in six themes (3.64 to 4.10:1), so the drawing inks it in `--fab-text-muted`."
   },
   {
     "spec": "<RuleRow> <RuleSentence>",
@@ -1060,6 +1126,37 @@
       "removeLabel": "Delete modifier"
     },
     "note": "Wired as `GatheringModifierEditor` wires a condition modifier, with its sheet class for the positive tone. The value field is that editor's own snippet markup, so the rule carries no steps; a follow-up renders it through `Stepper`."
+  },
+  {
+    "spec": "<RuleRow> <RuleSentence>",
+    "cap": "one condition the caller combines (All)",
+    "draws": ":scope > div",
+    "path": "src/ui/svelte/components/RuleRow.svelte",
+    "fixture": "RuleRowPredicate",
+    "undrawn": {
+      ">=": "the stored comparison operator; the drawing draws it as ≥",
+      "inline": "the field chain’s select size rung, a value rather than a word"
+    },
+    "props": {
+      "value": {
+        "source": "counter",
+        "counterId": "heat",
+        "op": ">=",
+        "value": 3
+      },
+      "class": "manager-iterative-rule-row"
+    },
+    "data": {
+      "icon": "fas fa-bolt",
+      "title": "When",
+      "connective": true,
+      "removeLabel": "Remove rule",
+      "sourceLabel": "Heat",
+      "opLabel": "≥",
+      "selectSize": "inline",
+      "valueLabel": "Value"
+    },
+    "note": "Wired as `CounterRuleList` wires a counter predicate: the rule carries no sentence of its own, because the caller combines its siblings with All or Any and states that once above the list; its source, comparison and value are the field chain, drawn through `Select` and `Stepper`. Its \"When\" passes `head.connective`, so it draws muted at weight 500."
   },
   {
     "spec": "<SortableList>",
@@ -1267,7 +1364,7 @@
     "cap": "a tag requirement — several items satisfy it",
     "draws": ":scope > div",
     "path": "src/ui/svelte/components/RequirementChooser.svelte",
-    "note": "The chooser's root: the #Hardwood slot open in the tile row, and its alternatives in the well beneath, Oak Haft chosen and Bog Oak short with no reading. The shipped chooser dims a short alternative to .6 as a whole, which puts its danger pip at 2.43 to 3.42:1 in every theme and its danger caption at 4.11 to 4.38:1 on `--fab-bg-1` in four, so the drawing draws Bog Oak undimmed: debt owned by #2368. The default Medallion glyph ships in `--fab-accent` on `--fab-bg-3`, 2.85 and 2.51:1 in ironblood-forge and hearth-herb against the 3:1 glyph floor, so the drawing draws it in `--fab-text-secondary`: debt owned by #2368.",
+    "note": "The chooser's root: the #Hardwood slot open in the tile row, and its alternatives in the well beneath, Oak Haft chosen and Bog Oak short with no reading. The shipped chooser dims a short alternative to .6 as a whole, which puts its danger pip at 2.43 to 3.42:1 in every theme and its danger caption at 4.11 to 4.38:1 on `--fab-bg-1` in four, so the drawing draws Bog Oak undimmed. The default Medallion glyph ships in `--fab-accent` on `--fab-bg-3`, 2.85 and 2.51:1 in ironblood-forge and hearth-herb against the 3:1 glyph floor, so the drawing draws it in `--fab-text-secondary`.",
     "props": {
       "ariaLabel": "Requirements",
       "alternativesLabel": "Alternatives",
@@ -1328,7 +1425,7 @@
     "draws": ":scope > div",
     "path": "src/ui/svelte/components/RequirementChooser.svelte",
     "fixture": "RequirementChooserEssence",
-    "note": "The chooser's root: the Vitality slot open, and beneath it the stage's pool as the chooser's `panel`, wired as crafting's `EssencePoolPanel` wires its pool, the only shipped caller that puts a pool in a chooser: its title, hint, `capAtHeld`, stepper names and overshoot. Steel Ingot ×2 and Ash Haft ×1 deliver 6 of 4. Each carrier's reading is the row's string, because the caller assembles it with punctuation a fixture may not author. The pool's 9px kicker, its hint and overshoot (`--fab-text-subtle`, 3.54 to 3.98:1 on `--fab-bg-1` in six themes) and its readings (3.34 to 3.78:1 on `--fab-bg-2` in six) are drawn in `--fab-text-muted`: debt owned by #2368. The default Medallion glyph ships in `--fab-accent` on `--fab-bg-3`, 2.85 and 2.51:1 in ironblood-forge and hearth-herb against the 3:1 glyph floor, so the drawing draws it in `--fab-text-secondary`: debt owned by #2368.",
+    "note": "The chooser's root: the Vitality slot open, and beneath it the stage's pool as the chooser's `panel`, wired as crafting's `EssencePoolPanel` wires its pool, the only shipped caller that puts a pool in a chooser: its title, hint, `capAtHeld`, stepper names and overshoot. Steel Ingot ×2 and Ash Haft ×1 deliver 6 of 4. Each carrier's reading is the row's string, because the caller assembles it with punctuation a fixture may not author. The pool's 9px kicker, its hint and overshoot (`--fab-text-subtle`, 3.54 to 3.98:1 on `--fab-bg-1` in six themes) and its readings (3.34 to 3.78:1 on `--fab-bg-2` in six) are drawn in `--fab-text-muted`. The default Medallion glyph ships in `--fab-accent` on `--fab-bg-3`, 2.85 and 2.51:1 in ironblood-forge and hearth-herb against the 3:1 glyph floor, so the drawing draws it in `--fab-text-secondary`.",
     "props": {
       "ariaLabel": "Requirements",
       "openSlotId": "vitality",
@@ -1383,7 +1480,7 @@
     "cap": "requirement chooser — the player side",
     "draws": ":scope > div:nth-of-type(1)",
     "path": "src/ui/svelte/components/RequirementChooser.svelte",
-    "note": "The chooser's root, the tile row with the haft slot open on the pressed fill and Moonsilver short. The \"This craft will use\" panel below is crafting's `ConsumptionPlanPanel`, an app surface beside the chooser rather than a primitive, so it stays drawn; its 10px \"You own\" line ships in `--fab-text-subtle`, 3.36 to 3.88:1 on `--fab-surface-soft` over `--fab-bg-1` in six themes, and is drawn in `--fab-text-muted`: debt owned by #2368. The default Medallion glyph ships in `--fab-accent` on `--fab-bg-3`, 2.85 and 2.51:1 in ironblood-forge and hearth-herb against the 3:1 glyph floor, so the drawing draws it in `--fab-text-secondary`: debt owned by #2368.",
+    "note": "The chooser's root, the tile row with the haft slot open on the pressed fill and Moonsilver short. The \"This craft will use\" panel below is crafting's `ConsumptionPlanPanel`, an app surface beside the chooser rather than a primitive, so it stays drawn; its 10px \"You own\" line ships in `--fab-text-subtle`, 3.36 to 3.88:1 on `--fab-surface-soft` over `--fab-bg-1` in six themes, and is drawn in `--fab-text-muted`. The default Medallion glyph ships in `--fab-accent` on `--fab-bg-3`, 2.85 and 2.51:1 in ironblood-forge and hearth-herb against the 3:1 glyph floor, so the drawing draws it in `--fab-text-secondary`.",
     "props": {
       "ariaLabel": "Requirements",
       "openSlotId": "haft",
@@ -1508,7 +1605,7 @@
       "labelKey": "FABRICATE.App.Journal.Stage.Requirements",
       "hintKey": "FABRICATE.App.Journal.Stage.RequirementsHint"
     },
-    "note": "Wired as `StepDetails.svelte:438-458` wires its row: `held` and `claimed` read stock by component, each tile is named by its slot's label, and the heading and the open slot's list take the Journal's own copy. `StepDetails` sets no affordance line, so the drawing's comes through each requirement's `affordanceLabel`. Inset by 8, because the pip sits 7px above the tile and the pressed outline 4px outside it."
+    "note": "Wired as `StepDetails.svelte` wires its row: `held` and `claimed` read stock by component, each tile is named by its slot's label, and the heading and the open slot's list take the Journal's own copy. `StepDetails` sets no affordance line, so the drawing's comes through each requirement's `affordanceLabel`. Inset by 8, because the pip sits 7px above the tile and the pressed outline 4px outside it."
   },
   {
     "spec": "<SlotRow> <SlotTile> <ChoiceOptionList>",
@@ -1561,7 +1658,7 @@
       "labelKey": "FABRICATE.App.Journal.Stage.Choose",
       "summaryKey": "FABRICATE.App.Journal.Stage.Choices"
     },
-    "note": "Wired as `SlotRow.svelte:115-127` hands its list the heading, `held`, `claimed` and reading `StepDetails.svelte:438-458` supplies."
+    "note": "Wired as `SlotRow.svelte` hands its list the heading, `held`, `claimed` and reading `StepDetails.svelte` supplies."
   },
   {
     "spec": "<SlotRow> <SlotTile> <ChoiceOptionList>",
@@ -1685,6 +1782,54 @@
   },
   {
     "spec": "<RunProgress> <StageNav> <StageCard>",
+    "cap": "progress — a failed stage, in danger",
+    "draws": ":scope > div",
+    "path": "src/ui/svelte/components/RunProgress.svelte",
+    "note": "A finished workpiece's record: the first stage done and the second failed, drawn in danger and read as failed through the shipped key.",
+    "props": {
+      "label": "Progress",
+      "current": 1,
+      "progress": 100,
+      "stages": [
+        {
+          "id": "rough",
+          "name": "Rough out the blade",
+          "status": "done"
+        },
+        {
+          "id": "edge",
+          "name": "Forge the edge",
+          "status": "failed"
+        }
+      ]
+    }
+  },
+  {
+    "spec": "<RunProgress> <StageNav> <StageCard>",
+    "cap": "progress — a note beside the kicker",
+    "draws": ":scope > div",
+    "path": "src/ui/svelte/components/RunProgress.svelte",
+    "note": "The stage being worked, with the muted note the Workpiece view states its goal in.",
+    "props": {
+      "label": "Progress",
+      "current": 1,
+      "progress": 75,
+      "note": "Step 2: Shape 45 of 60",
+      "stages": [
+        {
+          "id": "rough",
+          "name": "Rough out the blade",
+          "status": "done"
+        },
+        {
+          "id": "edge",
+          "name": "Forge the edge"
+        }
+      ]
+    }
+  },
+  {
+    "spec": "<RunProgress> <StageNav> <StageCard>",
     "cap": "stage nav — a five-stage window over a longer run",
     "draws": ":scope > nav",
     "path": "src/ui/svelte/components/StageNav.svelte",
@@ -1739,7 +1884,7 @@
       "positionKey": "FABRICATE.App.Journal.Stage.Position",
       "returnKey": "FABRICATE.App.Journal.Stage.Return"
     },
-    "note": "Wired as `RunDetail` wires its pager: every name and reading is the Journal's own copy. Its numerals and position line ship in `--fab-text-subtle`, under the 4.5:1 floor in six themes, so the drawing inks them `--fab-text-muted`; issue 2353 owns that debt."
+    "note": "Wired as `RunDetail` wires its pager: every name and reading is the Journal's own copy. `WorkpieceView` wires it the same way over its step copy, the second importer that makes it a shared primitive. Its numerals and position line ink `--fab-text-muted`, which clears the 4.5:1 floor in all seven themes."
   },
   {
     "spec": "<RunProgress> <StageNav> <StageCard>",
@@ -1747,7 +1892,7 @@
     "draws": ":scope > div",
     "path": "src/ui/svelte/components/StageCard.svelte",
     "partial": "no body",
-    "note": "The worked stage states its output only. Its body, the slot row, is the caller's `body(stage)` snippet, handed the stage it draws, which a row cannot carry. Its io groups are the four-column truncated `ListRow` grid (issue 1648) the drawing also draws, which truncates a name at a quarter of the card, as it does in the Journal’s 580px detail pane.",
+    "note": "The worked stage states its output only. Its body, the slot row, is the caller's `body(stage)` snippet, handed the stage it draws, which a row cannot carry. Its io groups are the four-column truncated `ListRow` grid the drawing also draws, which truncates a name at a quarter of the card, as it does in the Journal’s 580px detail pane.",
     "props": {
       "stage": {
         "name": "Hammer the rivets"
@@ -1814,7 +1959,7 @@
     "cap": "a stage you are only looking at — dashed, muted, inert",
     "draws": ":scope > div > div",
     "path": "src/ui/svelte/components/StageCard.svelte",
-    "note": "The past stage, consumed and produced. Its io groups are the four-column truncated `ListRow` grid (issue 1648) the drawing also draws, which truncates a name at a quarter of the card, as it does in the Journal’s 580px detail pane.",
+    "note": "The past stage, consumed and produced. Its io groups are the four-column truncated `ListRow` grid the drawing also draws, which truncates a name at a quarter of the card, as it does in the Journal’s 580px detail pane.",
     "props": {
       "stage": {
         "name": "Draw the billet",
@@ -1861,6 +2006,7 @@
           "id": "greyfell",
           "name": "Greyfell Scree",
           "chance": 100,
+          "threshold": 1,
           "qty": 3,
           "icon": "fas fa-hammer",
           "tint": "slate"
@@ -1869,6 +2015,7 @@
           "id": "iron",
           "name": "Iron Nodule",
           "chance": 70,
+          "threshold": 31,
           "qty": 2,
           "icon": "fas fa-hammer",
           "tint": "mist"
@@ -1877,6 +2024,7 @@
           "id": "silver",
           "name": "Silver Seam",
           "chance": 30,
+          "threshold": 71,
           "qty": 1,
           "icon": "fas fa-star",
           "tint": "bone"
@@ -1885,6 +2033,7 @@
           "id": "skyfall",
           "name": "Skyfall Shard",
           "chance": 5,
+          "threshold": 96,
           "qty": 1,
           "icon": "fas fa-star",
           "tint": "lavender"
@@ -1902,7 +2051,7 @@
       "thresholdKey": "FABRICATE.App.Journal.Yields.HighRollThreshold",
       "labelKey": "FABRICATE.App.Journal.Yields.PreviewTitle"
     },
-    "note": "Wired as `RunDetail.svelte:582-602` wires a d100 run's preview: the heading, each threshold and each quantity are the Journal's own copy, and each chance is the row's string, because `RunDetail` appends a % a fixture may not author."
+    "note": "Wired as `GatheringYieldPreview.svelte` wires a d100 run's preview: the heading, each authored threshold and each quantity are the Journal's own copy, and each chance is the row's string, because `GatheringYieldPreview` appends a % a fixture may not author."
   },
   {
     "spec": "<YieldScale> <OutcomeLadder>",
@@ -1965,7 +2114,7 @@
       "cutKey": "FABRICATE.App.Journal.History.Cut",
       "labelKey": "FABRICATE.App.Journal.History.Scale"
     },
-    "note": "Wired as `HistoricalRunDetail.svelte:218-235` records a shared roll: the heading, cut chip and cut note are the Journal's own copy, and each reading and chance is the row's string, because `dropEvidence` (`:33-57`) joins its parts with a separator a fixture may not author."
+    "note": "Wired as `HistoricalRunDetail.svelte` records a shared roll: the heading, cut chip and cut note are the Journal's own copy, and each reading and chance is the row's string, because `dropEvidence` joins its parts with a separator a fixture may not author."
   },
   {
     "spec": "<YieldScale> <OutcomeLadder>",
@@ -2006,7 +2155,7 @@
       "quantityKey": "FABRICATE.App.Journal.Quantity",
       "labelKey": "FABRICATE.App.Journal.History.ScalePerRow"
     },
-    "note": "Wired as `HistoricalRunDetail.svelte:218-235` records per-row rolls, each reading and chance the row's string as in the shared record above. The drawing inks the chance chip and the reading in the secondary ink, where the shipped neutral chip (3.70 to 5.69:1), and the `--fab-text-subtle` reading and quantity (3.09 to 4.30:1 on the cleared wash), measure under 4.5:1; issue 2368 owns that debt."
+    "note": "Wired as `HistoricalRunDetail.svelte` records per-row rolls, each reading and chance the row's string as in the shared record above. The drawing inks the chance chip in the secondary ink, where the shipped neutral chip measures 3.70 to 5.69:1, under 4.5:1. The reading and quantity on the cleared wash ink secondary and clear 4.5:1 in all seven themes."
   },
   {
     "spec": "<YieldScale> <OutcomeLadder>",
@@ -2100,6 +2249,50 @@
     }
   },
   {
+    "spec": "<YieldScale> <OutcomeLadder>",
+    "cap": "before a step ends — one tier per end kind, by row",
+    "draws": ":scope > div",
+    "path": "src/ui/svelte/components/OutcomeLadder.svelte",
+    "undrawn": {
+      "Success": "the status glyph’s accessible name; the drawing draws the glyph",
+      "Failure": "the status glyph’s accessible name; the drawing draws the glyph"
+    },
+    "props": {
+      "reachedLabel": "Now",
+      "successLabel": "Success",
+      "failureLabel": "Failure",
+      "tiers": [
+        {
+          "id": "plain",
+          "name": "Plain blade",
+          "reached": true,
+          "reachedName": "Now (success)",
+          "yields": [
+            {
+              "name": "Longsword",
+              "icon": "fas fa-hammer",
+              "quantity": "×1"
+            }
+          ]
+        },
+        {
+          "id": "slag",
+          "name": "Slag",
+          "fail": true,
+          "reached": true,
+          "reachedName": "Now (failure)",
+          "yields": [
+            {
+              "name": "Iron scrap",
+              "icon": "fas fa-hammer",
+              "quantity": "×2"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
     "spec": "<EssencePool>",
     "cap": "two thresholds, one spend — a bar each, a source list once",
     "draws": ".k-well",
@@ -2184,7 +2377,7 @@
       "increaseKey": "FABRICATE.App.Journal.Stage.Increase",
       "overshootKey": "FABRICATE.App.Journal.Stage.Overshoot"
     },
-    "note": "Wired as `StepDetails` wires the open stage's pool, in the Journal's copy: its kicker, each bar named by its essence, the steppers' names and the overshoot. Each carrier's reading is the row's string, because the caller assembles it with punctuation a fixture may not author. The kicker and the overshoot ship in `--fab-text-subtle` (3.54 to 3.98:1 on `--fab-bg-1` in six themes) and the readings likewise (3.34 to 3.78:1 on `--fab-bg-2`); the drawing draws them in `--fab-text-muted`: debt owned by #2368. The Shadow and Shade Ink chips ship and are drawn in `--fab-tag-mauve`, 2.74:1 on `--fab-bg-3` in foundry-native against the 3:1 glyph floor: debt owned by #2368."
+    "note": "Wired as `StepDetails` wires the open stage's pool, in the Journal's copy: its kicker, each bar named by its essence, the steppers' names and the overshoot. Each carrier's reading is the row's string, because the caller assembles it with punctuation a fixture may not author. The kicker and the overshoot ship in `--fab-text-subtle` (3.54 to 3.98:1 on `--fab-bg-1` in six themes) and the readings likewise (3.34 to 3.78:1 on `--fab-bg-2`); the drawing draws them in `--fab-text-muted`. The Shadow and Shade Ink chips ship and are drawn in `--fab-tag-mauve`, 2.74:1 on `--fab-bg-3` in foundry-native against the 3:1 glyph floor."
   },
   {
     "spec": "<EssencePool>",
@@ -2244,6 +2437,6 @@
       "increaseKey": "FABRICATE.App.Journal.Stage.Increase",
       "overshootKey": "FABRICATE.App.Journal.Stage.Overshoot"
     },
-    "note": "Wired as the pool above, short of its one threshold, so no overshoot is stated. `StepDetails` lists only a carrier that gives an essence the stage needs. The kicker and readings carry the debt named above, owned by #2368."
+    "note": "Wired as the pool above, short of its one threshold, so no overshoot is stated. `StepDetails` lists only a carrier that gives an essence the stage needs."
   }
 ]

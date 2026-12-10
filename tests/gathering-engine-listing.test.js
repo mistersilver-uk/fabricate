@@ -1404,7 +1404,7 @@ test('getTaskDropBreakdown returns award/event info + per-drop chances with comp
   assert.equal(result.eventPolicy, 'successWithEvent');
   assert.equal(result.drops.length, 4);
   assert.equal(result.drops[0].img, 'icons/iron.webp', 'drop image resolved from the component');
-  // Issue 1644: a drop authored by dropping a component carries no name of its own.
+  // A drop authored by dropping a component carries no name of its own.
   assert.deepEqual(result.drops.map((drop) => drop.name), ['Iron vein', 'Coal', 'Iron', ''],
     'authored name, else the component, else an empty string; a blank name is no name');
   assert.equal(previewCalls.length, 1, 'delegated to richState.previewDropBreakdown once');
@@ -1424,14 +1424,14 @@ test('getTaskDropBreakdown returns empty drops when richState has no previewDrop
   assert.deepEqual(result.drops, []);
 });
 
-// System-validity gate (issue 429): a system with a `blocks: 'system'` validation issue exposes
+// System-validity gate: a system with a `blocks: 'system'` validation issue exposes
 // nothing to non-GM viewers, while a GM still sees it.
 
 const blockedGatheringSystem = {
   id: 'system-a',
   enabled: true,
-  features: { gathering: true, multiStepRecipes: true },
-  resolutionMode: 'alchemy',
+  features: { gathering: true },
+  resolutionMode: 'routedByCheck',
   components: []
 };
 

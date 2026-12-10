@@ -1,6 +1,7 @@
 /** One ingredient option, matched by component, tags, currency or essence. */
 import { getFabricateFlag } from '../config/flags.js';
 
+import { startRulesOverride, withoutStartRules } from './componentStartRules.js';
 import { getMatchHandler, normalizeMatch } from './match/matchTypes.js';
 import {
   isEmptyArray,
@@ -9,7 +10,7 @@ import {
   omitReconstructibleDefaults,
 } from './reconstructibleDefaults.js';
 
-/** Fields the constructor rebuilds exactly from absence (issue 1135). */
+/** Fields the constructor rebuilds exactly from absence. */
 export const INGREDIENT_OMITTED_WHEN_DEFAULT = {
   componentId: isNull,
   itemUuid: isNull,
@@ -36,6 +37,7 @@ export class Ingredient {
 
     this.extractEffects = data.extractEffects === undefined ? false : data.extractEffects;
     this.effectFilter = data.effectFilter || null; // Regex or array of effect names to extract
+    this.startingCounterRules = startRulesOverride(data, this.match);
   }
 
   _normalizeMatch(data = {}) {
@@ -122,7 +124,10 @@ export class Ingredient {
     return 'Unknown ingredient';
   }
 
-  /** Omits reconstructible defaults and the write-retired `systemItemId` alias (issue 1135). */
+  /**
+   * Omits reconstructible defaults and does not emit the `systemItemId` alias, and
+   * emits `startingCounterRules` only when the option holds an override.
+   */
   toJSON() {
     return omitReconstructibleDefaults(
       {
@@ -131,9 +136,12 @@ export class Ingredient {
         itemUuid: this.itemUuid,
         quantity: this.quantity,
         tag: this.tag,
-        alternatives: this.alternatives.map((alt) => alt.toJSON()),
+        alternatives: this.alternatives.map((alt) => withoutStartRules(alt.toJSON())),
         extractEffects: this.extractEffects,
         effectFilter: this.effectFilter,
+        ...(this.startingCounterRules != null && {
+          startingCounterRules: this.startingCounterRules,
+        }),
       },
       INGREDIENT_OMITTED_WHEN_DEFAULT
     );
@@ -142,7 +150,9 @@ export class Ingredient {
   static fromJSON(data) {
     const ingredient = new Ingredient(data);
     if (data.alternatives) {
-      ingredient.alternatives = data.alternatives.map((alt) => Ingredient.fromJSON(alt));
+      ingredient.alternatives = data.alternatives.map((alt) =>
+        Ingredient.fromJSON(withoutStartRules(alt))
+      );
     }
     return ingredient;
   }

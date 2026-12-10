@@ -1,5 +1,5 @@
 /**
- * THE manager's labelled push-button, mounted (issues 1096 and 1118).
+ * The manager's labelled push-button, mounted.
  * `is-warning-action` is the sharpest of them. Five of the six roles emit `is-${role}` and
  * `warning` does not: the sheet declares `.fabricate-button.is-warning-action` and declares
  * `.fabricate-button.is-warning` NOWHERE. That asymmetry is the entire reason `ROLE_CLASSES`
@@ -98,7 +98,7 @@ describe('Button emits the element and classes its call sites are styled against
     assert.ok(!button().classList.contains('is-full-width'), button().className);
   });
 
-  // ── THE 38px RUNG (issue 1371) ────────────────────────────────────────────────────────
+  // ── The 38px rung ─────────────────────────────────────────────────────────────────────
   it('emits NO size class by default, so every shipped button keeps its 34px control', async () => {
     await harness.mount({ role: 'primary' });
     assert.equal(button().className, 'fabricate-button is-primary');
@@ -113,7 +113,7 @@ describe('Button emits the element and classes its call sites are styled against
     );
   });
 
-  it('emits is-size-28 for the 28px rung (issue 2515)', async () => {
+  it('emits is-size-28 for the 28px rung', async () => {
     await harness.mount({ role: 'dashed', size: '28' });
     assert.equal(button().className, 'fabricate-button is-dashed is-size-28');
   });
@@ -136,7 +136,7 @@ describe('Button emits the element and classes its call sites are styled against
     }
   });
 
-  // ── THE LEADING ICON (issue 2540) ─────────────────────────────────────────────────────
+  // ── The leading icon ──────────────────────────────────────────────────────────────────
   it('draws one hidden <i> carrying the icon class as the first child', async () => {
     const children = createRawSnippet(() => ({ render: () => '<span>Add</span>' }));
     await harness.mount({ icon: 'fas fa-plus', children });
@@ -152,10 +152,10 @@ describe('Button emits the element and classes its call sites are styled against
 
   it('draws no <i> for an empty icon, and none by default', async () => {
     await harness.mount({ icon: '' });
-    assert.equal(button().querySelector('i'), null);
+    assert.ok(button().querySelector('i') === null);
     harness.remount();
     await harness.mount({});
-    assert.equal(button().querySelector('i'), null);
+    assert.ok(button().querySelector('i') === null);
   });
 
   it('leaves the root class unchanged by an icon', async () => {
@@ -163,7 +163,7 @@ describe('Button emits the element and classes its call sites are styled against
     assert.equal(button().className, 'fabricate-button is-ghost');
   });
 
-  // ── THE BUSY STATE (issue 2540) ───────────────────────────────────────────────────────
+  // ── The busy state ────────────────────────────────────────────────────────────────────
   it('writes aria-busy and aria-disabled for busy, and never disabled', async () => {
     await harness.mount({ role: 'primary', busy: true });
     const node = button();
@@ -207,6 +207,35 @@ describe('Button emits the element and classes its call sites are styled against
     assert.deepEqual(presses, [], 'a busy anchor press reaches no callback');
     assert.equal(event.defaultPrevented, true);
     assert.equal(button().getAttribute('aria-disabled'), 'true');
+  });
+
+  // ── THE UNAVAILABLE STATE: the readable disabled form ───────────
+  it('writes aria-disabled and is-unavailable for unavailable, and never disabled', async () => {
+    await harness.mount({ role: 'primary', unavailable: true, description: 'Blocked for now.' });
+    const node = button();
+    assert.equal(node.getAttribute('aria-disabled'), 'true');
+    assert.ok(!node.hasAttribute('aria-busy'), 'unavailable is not in flight');
+    assert.equal(node.disabled, false, 'unavailable keeps the tab stop and focus');
+    assert.equal(node.className, 'fabricate-button is-primary is-unavailable');
+    node.focus();
+    assert.ok(document.activeElement === node, 'focus() lands on an unavailable button');
+  });
+
+  it('swallows a press while unavailable and forwards it once available', async () => {
+    const presses = [];
+    const onclick = () => {
+      presses.push('press');
+    };
+    await harness.mount({ unavailable: true, onclick });
+    const event = new MouseEvent('click', { bubbles: true, cancelable: true });
+    button().dispatchEvent(event);
+    assert.deepEqual(presses, [], 'an unavailable press reaches no callback');
+    assert.equal(event.defaultPrevented, true);
+    harness.remount();
+    await harness.mount({ unavailable: false, onclick });
+    button().click();
+    assert.deepEqual(presses, ['press']);
+    assert.ok(!button().classList.contains('is-unavailable'));
   });
 
   it('renders disabled when disabled and busy are both set', async () => {

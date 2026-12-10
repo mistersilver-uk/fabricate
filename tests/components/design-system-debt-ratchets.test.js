@@ -217,23 +217,21 @@ test('the five Foundry-core focus resets are recognised, and a look-alike is not
   assert.deepEqual(
     [...new Set(exempt.map((entry) => entry.reset))].sort(byCodePoint),
     ['.fabricate'],
-    'the set of roots suppressing core focus has changed. It is ONE root now: issue 1501 ' +
-      'collapsed the app/manager pair onto the module root `.fabricate`, and issue 1520 deleted ' +
-      'the four per-area copies that outlived it — the interactable browser, the interactable ' +
-      'config sheet, the interactables manager and the roll-prompt dialog. Each of those emits ' +
-      '`fabricate` itself, so the module reset already reached every element the copy named, at ' +
-      'the same (0,2,1) rank and with a wider element list. A root arriving here is a per-area ' +
+    'the set of roots suppressing core focus has changed. It is ONE root: the module root ' +
+      '`.fabricate`, with no per-area copy for the interactable browser, the interactable ' +
+      'config sheet, the interactables manager or the roll-prompt dialog. Each of those emits ' +
+      '`fabricate` itself, so the module reset already reaches every element a copy would name, ' +
+      'at the same (0,2,1) rank and with a wider element list. A root arriving here is a per-area ' +
       'copy of a suppression the module root already writes, and it needs a reason no reader of ' +
       'either block could otherwise see.'
   );
   assert.equal(
     exempt.length,
     5,
-    'the one surviving block names 5 selectors. It was 24 across five blocks before issue 1520: ' +
-      'the module reset named six, the config, browser and manager copies named five each, and ' +
-      'the roll-prompt copy named three — 6 + 5 + 5 + 5 + 3 — of which 18 went with the four ' +
-      'deleted blocks, and issue 1777 took the module reset`s `select` leg with the last native ' +
-      'select a template rendered.'
+    'the one surviving block names 5 selectors. The module reset ' +
+      'carries no `select` leg, because no template renders a native select, and the per-area ' +
+      'copies (config, browser, manager and roll-prompt) are gone, so nothing else adds to the ' +
+      'count.'
   );
 
   // A rule that merely CONTAINS a reset compound is not a reset. This is the cheapest way to
@@ -294,19 +292,18 @@ test('a primitive family’s focus STRIP half is recognised, and a look-alike is
       'ten is the strip half of a pair `design-system/spec.md` requires, so one disappearing ' +
       'means that family repaints its ring ON TOP of Foundry core`s treatment in any host ' +
       'carrying neither application root — a deliberate edit here, never a silent one. `Field` ' +
-      'and `SearchField` joined at issue 1508 phase 1 and `ChanceSlider` and ' +
-      '`StatusToggle` at its phase 3, as each family was rooted at the class it emits; ' +
+      'and `SearchField`, `ChanceSlider` and `StatusToggle` are each rooted at the class they ' +
+      'emit; ' +
       '`Field`s member is ONE `:is()` compound because this recogniser accepts ' +
       'exactly one list member, while its RING half is two comma-separated legs because ' +
       '`bareElementRingRoot` reads one element per member. Both forms are asserted, here and in ' +
-      'the ring-root clause below, so neither can be "unified" into the other. `RadioCardGroup` ' +
-      'joined at issue 1509 phase 3 by SPLITTING the list its strip shared with the Tool ' +
-      'Requirements bonus row — the rule and its two declarations are unchanged; what changed is ' +
-      'that the option row`s member is now its own rule and therefore its own compound. ' +
+      'the ring-root clause below, so neither can be "unified" into the other. `RadioCardGroup`s ' +
+      'strip is its own rule, split from the list the Tool Requirements bonus row sits in, ' +
+      'so the option row`s member is its own compound. ' +
       '`StatusToggle` is ' +
       'the one family with TWO members: its checkbox host is a `<label>`, which never matches ' +
       '`:focus`, so that host`s strip is written on the `<input>` the label wraps while its ' +
-      'repaint stays a `:has()` ring on the label itself. `Notice` joined at issue 2452: its ' +
+      'repaint stays a `:has()` ring on the label itself. `Notice`s ' +
       'strip is scoped to its own `<style>`, because a published notice has no `.fabricate` ' +
       'ancestor to take the module pair from.'
   );
@@ -317,14 +314,11 @@ test('a primitive family’s focus STRIP half is recognised, and a look-alike is
       'compounds. The two numbers differ by one, and always for the same reason: `StatusToggle` ' +
       'declares two, because its checkbox host is a `<label>` that never matches `:focus` and ' +
       'that host`s strip is therefore written on the `<input>` the label wraps. Every other ' +
-      'family declares exactly one. `EditorTabs` is the eighth family (issue 1509) and its strip ' +
-      'is `.fabricate-tabs button:focus`, the shape `.fabricate-pagination button:focus` already ' +
-      'ships: a root whose own control is a bare `<button>` it renders itself. `RadioCardGroup` ' +
-      'is the ninth (issue 1509 phase 3) and its strip is the one that arrived by SPLITTING ' +
-      'rather than by writing: the rule already existed and already carried exactly ' +
-      '`outline: none; box-shadow: none`, but it shared a selector list with the Tool ' +
-      'Requirements bonus row and this recogniser accepts one compound, so the split is what ' +
-      'made an existing strip recognisable.'
+      'family declares exactly one. The `EditorTabs` strip ' +
+      'is `.fabricate-tabs button:focus`, the shape `.fabricate-pagination button:focus` also ' +
+      'ships: a root whose own control is a bare `<button>` it renders itself. `RadioCardGroup`s ' +
+      'strip carries exactly `outline: none; box-shadow: none` in a rule of its own, apart from ' +
+      'the Tool Requirements bonus row, because this recogniser accepts one compound.'
   );
 
   // `declarationsIn` stamps the file onto each declaration and `primitiveFocusStrip` never reads
@@ -977,6 +971,7 @@ const oneLine = (selector) => selector.replaceAll(/\s+/gu, ' ').trim();
  */
 const FLOATING_SURFACES = Object.freeze([
   ['src/ui/svelte/components/Modal.svelte', '.fabricate-modal', 'a dialog over the window'],
+  ['src/ui/svelte/components/Popover.svelte', '.fabricate-popover', 'a popover over its anchor'],
   [
     MODULE_SHEET,
     '.fabricate-typeahead-list.fabricate-typeahead-list',
@@ -1080,23 +1075,14 @@ const HAIRLINE_EDGES = Object.freeze([
   ],
   [
     MODULE_SHEET,
-    '.fabricate-manager .manager-task-core-card, .fabricate-manager .manager-task-availability-card, ' +
-      '.fabricate-manager .manager-task-component-browser-card, ' +
-      '.fabricate-manager .manager-task-overview-card, .fabricate-manager .manager-task-drops-card, ' +
-      '.fabricate-manager .manager-selected-drop-editor',
+    '.fabricate-manager .manager-task-component-browser-card, ' +
+      '.fabricate-manager .manager-task-drops-card, .fabricate-manager .manager-selected-drop-editor',
     'card',
   ],
-  [MODULE_SHEET, '.fabricate-manager .manager-task-required-tools-card', 'card'],
   [
     MODULE_SHEET,
     '.fabricate-manager .manager-drop-editor-card [data-gathering-drop-inspector-rate] ' +
       '.manager-drop-rate-control',
-    'card',
-  ],
-  [
-    'src/ui/svelte/apps/manager/gathering-task/GatheringTaskCard.svelte',
-    '.manager-task-stamina-card, .manager-task-nodes-card, .manager-task-dc-card, ' +
-      '.manager-task-resolution-card, .manager-task-results-card',
     'card',
   ],
 ]);
@@ -1200,13 +1186,7 @@ const STATE_TINTS = Object.freeze([
     'an accent verb deepens in its own family',
   ],
   [
-    `${MANAGER}/scoped/WorldToolCataloguePage.svelte`,
-    '.manager-world-tool-break-segments label.is-selected',
-    'var(--fab-accent)',
-    'the library segment specimen’s chosen face',
-  ],
-  [
-    `${COMPONENTS}/Chip.svelte`,
+    `${COMPONENTS}/ChipFrame.svelte`,
     '.manager-chip.is-active, .manager-chip.is-positive',
     'var(--fab-success-soft)',
     'the `active` status tone, a rest face named like a state',
@@ -1218,7 +1198,7 @@ const STATE_TINTS = Object.freeze([
     'a destructive verb hovers in the danger family it acts in',
   ],
   [
-    `${COMPONENTS}/Chip.svelte`,
+    `${COMPONENTS}/ChipFrame.svelte`,
     '.manager-chip.is-solid:is(.is-active, .is-positive)',
     'var(--fab-success)',
     'the `active` status tone’s solid emphasis, a rest face',
@@ -1257,7 +1237,19 @@ const STATE_TINTS = Object.freeze([
     `${COMPONENTS}/SegmentedControl.svelte`,
     '.manager-segmented.is-accent-soft .manager-segment.is-active',
     'var(--fab-accent-soft)',
-    'the `accent-soft` tone, the chosen chip’s face, `.k-chip.sel` (library.html:191)',
+    'the `accent-soft` tone, the chosen chip’s face, `.k-chip.sel` (the `library.html` specimen rule)',
+  ],
+  [
+    `${COMPONENTS}/SegmentedControl.svelte`,
+    '.manager-segmented.is-info .manager-segment.is-active',
+    'var(--fab-info)',
+    'the `info` tone: the accent tone’s solid chosen face in the info family',
+  ],
+  [
+    `${COMPONENTS}/SegmentedControl.svelte`,
+    '.manager-segmented.is-accent .manager-segment.is-active.is-info, .manager-segmented.is-accent-soft .manager-segment.is-active.is-info',
+    'var(--fab-info-soft)',
+    'a per-option info variant inside an accent track keeps naming what choosing it means',
   ],
   ...['success', 'info', 'warning', 'danger'].map((family) => [
     `${COMPONENTS}/SegmentedControl.svelte`,
@@ -1315,12 +1307,6 @@ const STATE_TINTS = Object.freeze([
   ],
   [
     MODULE_SHEET,
-    '.fabricate-manager .manager-recipe-tool-remove:hover',
-    'var(--fab-danger-soft)',
-    'a destructive verb hovers in the danger family it acts in',
-  ],
-  [
-    MODULE_SHEET,
     '.fabricate-manager .manager-recipe-tag-trigger:hover',
     'var(--fab-purple-soft)',
     'the tag adder rests in the tag family it hovers in',
@@ -1363,6 +1349,48 @@ const STATE_TINTS = Object.freeze([
   ],
   [
     MODULE_SHEET,
+    ".fabricate-button.fabricate-button.is-info-action:not(:disabled, [aria-disabled='true']):hover",
+    'var(--fab-info-soft)',
+    'the info verb keeps its own fill',
+  ],
+  [
+    MODULE_SHEET,
+    ".fabricate-button.fabricate-button.is-accent-action:not(:disabled, [aria-disabled='true']):hover",
+    'var(--fab-accent-soft)',
+    'the outlined accent verb fills in the family it inks in',
+  ],
+  [
+    MODULE_SHEET,
+    ".fabricate-button.fabricate-button.is-urgent-action:not(:disabled, [aria-disabled='true']):hover",
+    'var(--fab-accent-hover)',
+    'the urgent verb deepens in the accent tile it fills',
+  ],
+  [
+    MODULE_SHEET,
+    ".fabricate-button.fabricate-button.is-confirm-action:not(:disabled, [aria-disabled='true']):hover",
+    'var(--fab-success-soft)',
+    'the outlined confirm verb fills in the family it inks in',
+  ],
+  [
+    MODULE_SHEET,
+    ".fabricate-button.fabricate-button.fabricate-button.fabricate-button.is-pressed:not(:disabled, [aria-disabled='true']):hover",
+    'var(--fab-accent-hover)',
+    'a pressed toggle deepens in the accent tile it fills',
+  ],
+  [
+    MODULE_SHEET,
+    ".fabricate-button.fabricate-button.fabricate-button.fabricate-button.is-pressed:not(:disabled, .is-unavailable), .fabricate-button.fabricate-button.fabricate-button.fabricate-button.is-pressed:not(:disabled, [aria-disabled='true']):hover",
+    'highlight',
+    'under forced colours a pressed toggle is the reader’s Highlight at rest and under the pointer',
+  ],
+  [
+    `${COMPONENTS}/SegmentedControl.svelte`,
+    '.manager-segmented .manager-segment.is-active, .manager-segmented .manager-segment.is-active .manager-segment-count',
+    'highlight',
+    'under forced colours the chosen segment is the reader’s Highlight',
+  ],
+  [
+    MODULE_SHEET,
     '.fabricate-pill-select .manager-availability-remove:hover, .fabricate-pill-select .manager-availability-remove:focus-visible, .fabricate-manager .manager-danger-tag-remove:hover, .fabricate-manager .manager-danger-tag-remove:focus-visible',
     'var(--fab-danger-soft)',
     'a destructive verb hovers in the danger family it acts in',
@@ -1372,12 +1400,6 @@ const STATE_TINTS = Object.freeze([
     '.fabricate-manager .manager-task-required-tools-card-item:hover .manager-task-required-tools-add-icon, .fabricate-manager .manager-task-required-tools-card-item:focus-visible .manager-task-required-tools-add-icon',
     'var(--fab-bg-3)',
     'the add glyph’s chip, a mark inside the item',
-  ],
-  [
-    MODULE_SHEET,
-    '.fabricate-manager .manager-tools-authority-segments label.is-selected',
-    'var(--fab-accent)',
-    'the library segment specimen’s chosen face',
   ],
   [
     MODULE_SHEET,
@@ -1398,17 +1420,32 @@ const STATE_TINTS = Object.freeze([
     file,
     `:global(.fab-bulk-inset .fab-bulk-inset-${row})`,
     `var(--fab-${fill})`,
-    `the staged ${verb} face, pressed: the reference’s staged pair (proto:5601-5604)`,
+    `the staged ${verb} face, pressed: the reference’s staged pair`,
   ]),
-  ...[
-    [`${MANAGER}/BulkStagingInset.svelte`, ':global(.fab-bulk-inset .fab-bulk-inset-box.is-on)'],
-    [`${COMPONENTS}/SelectionCheckbox.svelte`, '.fab-selection-check.is-checked'],
-  ].map(([file, selector]) => [
-    file,
-    selector,
+  [
+    `${COMPONENTS}/SelectionCheckbox.svelte`,
+    '.fab-selection-check.is-checked',
     'var(--fab-accent)',
-    'the ticked box, `.k-cb.on i` (library.html:181)',
-  ]),
+    'the ticked box, `.k-cb.on i` (the `library.html` specimen rule)',
+  ],
+  [
+    `${COMPONENTS}/SelectionCheckbox.svelte`,
+    '.fab-selection-check.is-checked.is-success',
+    'var(--fab-success)',
+    'the ticked success box, `.k-cb.done i`, for a done row',
+  ],
+  [
+    `${COMPONENTS}/SelectionCheckbox.svelte`,
+    '.fab-selection-check:is(.is-sm, .is-md, .is-lg):is(.is-checked, .is-indeterminate)',
+    'highlight',
+    'under forced colours a ticked or mixed box is the reader’s Highlight',
+  ],
+  [
+    `${COMPONENTS}/SelectionCheckbox.svelte`,
+    '.fab-selection-input:disabled + .fab-selection-check:is(.is-sm, .is-md, .is-lg):is(.is-checked, .is-indeterminate)',
+    'graytext',
+    'under forced colours a disabled ticked or mixed box is GrayText, its glyph still drawn',
+  ],
   [
     `${COMPONENTS}/LogList.svelte`,
     '.fab-log-list-entry.is-open:not(.is-selected):hover',
@@ -1416,16 +1453,22 @@ const STATE_TINTS = Object.freeze([
     '`is-open` marks an entry that opens, not an open one, so this is its hover raise',
   ],
   [
+    `${COMPONENTS}/LogList.svelte`,
+    '.fab-log-list-entry.is-danger.is-open:not(.is-selected):hover',
+    'color-mix(in srgb, var(--fab-danger-soft) 90%, var(--fab-danger))',
+    'a failed entry’s own danger face, raised on hover: the neutral raise would drop its hue',
+  ],
+  [
     MODULE_SHEET,
     '.fabricate-manager .manager-checks-card .manager-modifier-eligibility.is-on',
     'var(--fab-accent-soft)',
-    'the eligibility pill’s pressed face, `.k-chip.sel` (library.html:191)',
+    'the eligibility pill’s pressed face, `.k-chip.sel` (the `library.html` specimen rule)',
   ],
   [
     MODULE_SHEET,
     '.fabricate-manager .manager-checks-card .manager-modifier-eligibility.is-on .manager-modifier-eligibility-dot',
     'var(--fab-accent)',
-    'the lit state dot, `.k-dot` (library.html:197): a mark inside the pill',
+    'the lit state dot, `.k-dot` (the `library.html` specimen rule): a mark inside the pill',
   ],
   [
     MODULE_SHEET,
@@ -1437,7 +1480,7 @@ const STATE_TINTS = Object.freeze([
     'src/ui/svelte/apps/crafting/RollPrompt.svelte',
     '.modifier-choice.is-chosen',
     'var(--fab-accent-soft)',
-    'the chosen modifier chip’s face, `.k-chip.sel` (library.html:191)',
+    'the chosen modifier chip’s face, `.k-chip.sel` (the `library.html` specimen rule)',
   ],
   [
     'src/ui/svelte/apps/crafting/RollPrompt.svelte',
@@ -1463,13 +1506,8 @@ const STATE_TINTS = Object.freeze([
     'var(--fab-accent-soft)',
     'the current step’s marker, a mark inside the timeline',
   ],
-  // A flag that is on is a status reading, not a selection: `.k-status.on` (library.html:200).
+  // A flag that is on is a status reading, not a selection: `.k-status.on` (the `library.html` specimen rule).
   ...[
-    [
-      `${MANAGER}/CraftingEffectPanel.svelte`,
-      '.manager-crafting-effect-badge.is-on',
-      'success-soft',
-    ],
     [`${MANAGER}/PartyExpandedBody.svelte`, '.manager-party-enable-pill.is-on', 'success-soft'],
     [
       MODULE_SHEET,
@@ -1650,7 +1688,7 @@ const HOVER_EDGE_TINTS = Object.freeze(
     MODULE_SHEET,
     selector,
     'var(--fab-accent-border)',
-    'the dashed adder’s hover edge, `.k-btn.dashed:hover` (library.html:141)',
+    'the dashed adder’s hover edge, `.k-btn.dashed:hover` (the `library.html` specimen rule)',
   ])
 );
 
@@ -1671,13 +1709,68 @@ const tintedHoverEdges = (corpus) =>
     })
     .sort(byCodePoint);
 
-// Decision 5's rule: a neutral hover fill under a tinted edge reads as a site tint.
+// A neutral hover fill under a tinted edge reads as a site tint.
 test('no hover in the sheet and every scoped block tints its edge over a rung fill unlisted', () => {
   assert.deepEqual(
     tintedHoverEdges(treeStyles()),
     pinnedSites(HOVER_EDGE_TINTS),
     'a hover over a rung fill takes the neutral `--fab-border-strong` edge; a tinted one is listed ' +
       'in HOVER_EDGE_TINTS with the specimen that draws it'
+  );
+});
+
+const HOVER_STATE_EVERYWHERE = new RegExp(HOVER_STATE.source, 'gu');
+const BACKGROUND_FILL = /^background(?:-color)?$/u;
+
+/**
+ * Each in-scope hover item that raises its surface, with the fills its own rest rule takes in the
+ * same file and at-context (`null` when the sheet holds no such rest rule: the item is unpaired).
+ */
+function hoverRaises(corpus) {
+  const fills = declarationsOf(corpus, (property) => BACKGROUND_FILL.test(property))
+    .filter(unmarkedInScope(corpus))
+    .map((d) => ({ ...d, value: normaliseValue(d.value) }));
+  const keyOf = (d, item) => `${d.file}|${d.context}|${oneLine(item.replaceAll(NEGATION, ''))}`;
+  const rests = new Map();
+  const restItems = fills.flatMap((d) =>
+    splitSelectorList(d.selector)
+      .filter((one) => stateOf(one) === null)
+      .map((item) => ({ key: keyOf(d, item), value: d.value }))
+  );
+  for (const { key, value } of restItems) rests.set(key, [...(rests.get(key) ?? []), value]);
+  const raised = fills.filter((d) => d.value === STATE_FILL.hover);
+  return raised.flatMap((d) =>
+    splitSelectorList(d.selector)
+      .filter((item) => stateOf(item) === 'hover')
+      .map((item) => ({
+        d,
+        item,
+        rest: rests.get(keyOf(d, item.replaceAll(HOVER_STATE_EVERYWHERE, ''))) ?? null,
+      }))
+  );
+}
+
+/** A hover that raises to the rung its own rest rule already takes changes nothing under the pointer. */
+const HOVER_RESTATES_GATE = styleGate((corpus) =>
+  hoverRaises(corpus)
+    .filter(({ rest }) => rest?.includes(STATE_FILL.hover))
+    .map(({ d, item }) => declarationSite('hover restates its rest fill', { ...d, selector: item }))
+);
+
+test('no hover raises a surface to the fill its own rest rule already takes', (t) => {
+  const hovers = hoverRaises(treeStyles());
+  const paired = hovers.filter(({ rest }) => rest !== null).length;
+  // Measured on this tree: 73 hover items read and 65 paired with a rest rule; none restates it.
+  assert.ok(hovers.length >= 60, `only ${hovers.length} in-scope hover raises were read`);
+  assert.ok(paired >= 50, `only ${paired} hover raises met a rest rule of their own`);
+  checkGate(
+    t,
+    HOVER_RESTATES_GATE,
+    'A hover raises a surface off its rest fill, so a rest rule already on `--fab-surface-raised` ' +
+      'leaves the pointer nothing to show. Rest takes the `soft` rung, or the hover does not raise. ' +
+      'This reads the hover item against a rest rule in the same file and at-context only, ' +
+      'pairing loosely across differing `:not(...)` groups (rest `.h:not(.x)` raised with hover ' +
+      '`.h:hover` is flagged); a panel with no hover rule at all is held by review.'
   );
 });
 
@@ -1745,7 +1838,7 @@ test('a reasoned marker above a native <select> exempts it, and prose or distanc
 });
 
 test('a converted select file renders no native <select>, marked or not', () => {
-  // THE THIRD POLARITY (issue 1504), and the one the two clauses above cannot express: a marker
+  // The third polarity, which the two clauses above cannot express: a marker
   // pays the ratchet while the operating system's drop-down goes on shipping. The scan reads the
   // template, not the markers, so a marked `<select>` in one of these files still fails here.
   const CONVERTED = [
@@ -1758,7 +1851,7 @@ test('a converted select file renders no native <select>, marked or not', () => 
     'src/ui/svelte/apps/inventory/detail/InventoryBookDetail.svelte',
     'src/ui/svelte/apps/inventory/detail/InventorySystemSelector.svelte',
     'src/ui/svelte/apps/journal/JournalListShell.svelte',
-    // The relocated manager selects (issue 1777).
+    // The relocated manager selects.
     'src/ui/svelte/apps/manager/SystemBrowserInspector.svelte',
     'src/ui/svelte/apps/manager/environment/GatheringModifierEditor.svelte',
     'src/ui/svelte/apps/manager/environment/GatheringRulesInspector.svelte',
@@ -1768,6 +1861,18 @@ test('a converted select file renders no native <select>, marked or not', () => 
     nativeSelectSites(templatesOf(() => probe, ['src/ui/svelte/Probe.svelte'])).length,
     1,
     'the scan must count a marked native `<select>`, or every file below passes on nothing'
+  );
+  const dynamicProbe = (markup) =>
+    nativeSelectSites(templatesOf(() => markup, ['src/ui/svelte/Probe.svelte'])).length;
+  assert.equal(
+    dynamicProbe('<svelte:element this="select"></svelte:element>'),
+    1,
+    'a static `this="select"` is a native select'
+  );
+  assert.equal(
+    dynamicProbe('<svelte:element this={tag}></svelte:element>'),
+    0,
+    'a tag known only at runtime names no select'
   );
   const { readFile } = workingTree(TEMPLATE_CORPUS);
   for (const file of CONVERTED) {
@@ -1830,7 +1935,7 @@ test('no new native <select> is written into a JavaScript template string', (t) 
   );
 });
 
-/** The three DialogV2 bodies that keep a native select, with the body each renders (issue 1779). */
+/** The three DialogV2 bodies that keep a native select, with the body each renders. */
 const DIALOG_SELECT_BODIES = Object.freeze({
   'src/canvas/environmentDialog.js': [
     '<div class="fabricate-canvas-env-dialog">',
@@ -2056,7 +2161,7 @@ const SHAPE_CORNERS = Object.freeze(['0', '999px', '50%', 'inherit']);
 /** Sized rules whose corner follows another kind: `[file: selector, its corners, why]`. */
 const CORNER_KIND_EXCEPTIONS = Object.freeze([
   [
-    'src/ui/svelte/components/Chip.svelte: .manager-chip',
+    'src/ui/svelte/components/ChipFrame.svelte: .manager-chip',
     ['11px'],
     'a text chip keeps its stadium',
   ],
@@ -2099,11 +2204,6 @@ const CORNER_KIND_EXCEPTIONS = Object.freeze([
     'styles/fabricate.css: .fabricate-dice-tiles__tile',
     ['9px'],
     "the library's DiceTiles specimen: 44 high at radius 9",
-  ],
-  [
-    'styles/fabricate.css: .fabricate-manager .manager-tools-authority-segments label',
-    ['6px'],
-    "a segment takes its track's inner rung",
   ],
 ]);
 
@@ -2156,9 +2256,10 @@ const cornersOf = (radii, definitions) => [
  * Every in-scope rule pairing a banded size with a corner off its band, and how many paired rules
  * were judged. Read: each `height`, `min-height` and `width` (logical twins too) in px, in rem at
  * Foundry's 16px root or through `var()`; every radius shorthand and longhand. A marker exempts
- * only the radius or size declaration it sits on. Unseen, so the rendered corner audit holds them:
- * a size and a corner split across two rules, an inherited corner, a size set by markup or a
- * prop, and a `calc()` size.
+ * only the radius or size declaration it sits on. Unseen here: a size and a corner split across
+ * two rules, an inherited corner, a size set by markup or a prop, and a `calc()` size. The View Lab
+ * computed census (`scripts/lib/viewLabComputedCensus.js`) judges controls so sized; an unsized
+ * card, panel or well is held by review.
  */
 function offBandCorners({ declarations, definitions, sources }) {
   const rules = new Map();
@@ -2255,8 +2356,8 @@ test('every sized box in the sheet and every scoped block takes its size band’
 
 /** The two size ladders `design-system/spec.md` publishes: a record's art and an actor's portrait. */
 const SIZE_LADDERS = Object.freeze({
-  art: new Set([22, 26, 30, 38]),
-  portrait: new Set([26, 32]),
+  art: new Set([22, 24, 26, 28, 30, 32, 34, 36, 38, 44]),
+  portrait: new Set([26, 28, 30, 32]),
 });
 
 /** The components that ARE the art tile, each with its own default size and the ladder it is held to. */
@@ -2325,7 +2426,7 @@ test('each art tile is held to its own kind of ladder', () => {
       "import Medallion from './Medallion.svelte';" +
       "import Portrait from '../components/Avatar.svelte';</script>" +
       '<Avatar size={32} /><Avatar size={38} /><Avatar size={size} />' +
-      '<Medallion size={38} /><Medallion size={32} /><Medallion />' +
+      '<Medallion size={38} /><Medallion size={46} /><Medallion />' +
       '<Portrait size={50} />',
     ['src/ui/svelte/Fixture.svelte']
   );
@@ -2333,7 +2434,7 @@ test('each art tile is held to its own kind of ladder', () => {
     artTileSizes(fixture)
       .filter((site) => !isOnLadder(site))
       .map((site) => `${site.kind} ${site.size}`),
-    ['portrait 38', 'portrait dynamic', 'art 32', 'art 40', 'portrait 50'],
+    ['portrait 38', 'portrait dynamic', 'art 46', 'art 40', 'portrait 50'],
     'a portrait at its 32px rung is on its ladder and a 38px portrait is not, while a record tile ' +
       'is held to the art ladder and its 40px default is off it, and an aliased import is held to the ladder of the file it imports'
   );
@@ -2362,8 +2463,8 @@ test('no new art tile renders at an off-ladder size', (t) => {
   checkGate(
     t,
     ART_SIZE_GATE,
-    'Art and portraits carry their own size ladders — art at 22, 26, 30 and 38, default 26; a ' +
-      'portrait at 32 alone and 26 stacked — and this ' +
+    'Art and portraits carry their own size ladders — art at 22, 24, 26, 28, 30, 32, 34, 36, 38 and 44, ' +
+      'default 26; a portrait at 26, 28, 30 and 32 — and this ' +
       'gate fails a render site off its ladder that the base commit does not have. A new one is not ' +
       'automatically wrong: restricting `size` would move almost every art tile in the app, so ' +
       'the geometry sweep owns that correction. What a new site does mean is that a decision was ' +
@@ -2421,7 +2522,7 @@ const declarationMap = (rule) =>
     ])
   );
 
-/** The utilities issue 1501 shipped, each declared ONCE and rooted at the module root. */
+/** The module utilities, each declared ONCE and rooted at the module root. */
 const MODULE_UTILITIES = Object.freeze([
   { name: 'visually-hidden', selector: '.fabricate .visually-hidden' },
   { name: 'fab-truncate', selector: '.fabricate .fab-truncate' },
@@ -2435,17 +2536,17 @@ const MODULE_FOCUS_PAIR = Object.freeze([
     half: 'the Foundry-core focus reset',
     compound: RESET_COMPOUND,
     declarations: { outline: 'none', 'box-shadow': 'none' },
-    // EMPTY SINCE ISSUE 1520, which is the state this pin was written to reach. Four area roots
-    // carried a byte-for-byte copy of this half; every one of them emits `fabricate`, so the
-    // module reset already reached the same elements at the same rank and source order alone
-    // decided which painted. An entry returning here is a regression, not a decision deferred.
+    // EMPTY, which is the state this pin was written to reach. An area root carrying a
+    // byte-for-byte copy of this half would emit `fabricate` too, so the module reset already
+    // reaches the same elements at the same rank and source order alone would decide which
+    // painted. An entry here is a regression, not a decision deferred.
     areaRoots: [],
   },
   {
     half: 'its paired :focus-visible ring',
     compound: RING_COMPOUND,
     declarations: { outline: '2px solid var(--fab-accent)', 'outline-offset': '2px' },
-    // EMPTY SINCE ISSUE 1520. Three area roots wrote a copy of this half and all three are gone.
+    // EMPTY. No area root writes a copy of this half.
     areaRoots: [],
   },
 ]);
@@ -2462,23 +2563,15 @@ const QUALIFIED_RING_COMPOUND = /^(\.[\w-]+):where\([^()]*\) [a-z]+:focus-visibl
 /**
  * Every root that may write a `:focus-visible` ring over BARE ELEMENTS, at ANY element shape.
  * Derived from the sheet rather than asserted: 8 roots over 8 blocks, every one of them
- * legitimate today, which is exactly why a ninth would not stand out to a reader. It was 9
- * over 10 until issue 1508 rooted `Field` and `SearchField` at the classes they emit and
- * each gained the ring half of its own pair, and 11 over 12 until its third phase did the same
- * for `ChanceSlider`. Issue 1509 rooted `EditorTabs` and its tab strip gained
- * `.fabricate-tabs button:focus-visible` — a `<root> <element>:focus-visible` block over a bare
- * `button`, which is exactly {@link RING_COMPOUND}'s shape and therefore exactly this population
- * — taking it to 13 over 14. Issue 1520 then deleted the interactable browser's, the interactable
- * config sheet's and the interactables manager's per-area rings, three roots over three blocks,
- * each a copy of the module ring reaching the same elements at the same rank; and the roll-prompt
- * dialog's `button, input` ring, a FOURTH block whose root stays. Three roots and four blocks, so
- * 13 over 14 became 10 over 10. Issue 1511 then took `.fabricate-app` out entirely, one root over
- * one block: its `select:focus-visible` ring was a VARIANT rather than a copy — an inset
- * `box-shadow` against the module's outset `outline`, written because an outset ring on a select
- * flush to an overflow-clipped container is clipped — and it was deleted rather than narrowed
- * because the player app's last native select converted and no carrier is left under that root.
- * Issue 2021 took `.fabricate-roll-prompt-dialog` out the same way, one root over one block: the
- * prompt left DialogV2 for `Modal`, so its dialog-rooted `select` ring has no carrier.
+ * legitimate today, which is exactly why a ninth would not stand out to a reader. `Field`,
+ * `SearchField`, `ChanceSlider` and `EditorTabs` are each rooted at the class they emit, and
+ * `EditorTabs`' tab strip carries `.fabricate-tabs button:focus-visible` — a
+ * `<root> <element>:focus-visible` block over a bare `button`, which is exactly
+ * {@link RING_COMPOUND}'s shape and therefore exactly this population. The per-area rings of the
+ * interactable browser, the interactable config sheet and the interactables manager are not
+ * here: each would be a copy of the module ring reaching the same elements at the same rank.
+ * Neither are `.fabricate-app` nor `.fabricate-roll-prompt-dialog`: no native select is left
+ * under either root to carry a `select` ring.
  * `StatusToggle` is NOT here and must not be, for a structural reason rather than an oversight:
  */
 const RING_ROOTS = Object.freeze(
@@ -2514,7 +2607,7 @@ function bareElementRingRoot(selector) {
   return roots.size === 1 ? [...roots][0] : null;
 }
 
-/** The classes issue 1501 considered, measured, and did NOT declare. */
+/** The classes considered, measured, and did NOT declare. */
 const WITHDRAWN_UTILITIES = Object.freeze([
   {
     name: 'fab-list-reset',
@@ -2526,7 +2619,7 @@ const WITHDRAWN_UTILITIES = Object.freeze([
   {
     name: 'fab-field-skin',
     why:
-      'withdrawn and not shipped (issue 1523, decision D4): its border, radius and fill tuple ' +
+      'withdrawn and not shipped: its border, radius and fill tuple ' +
       'is carried by blocks that are pinned by a test or script reading their selectors, are ' +
       'keyed on an ancestor chain or a rule-level guard a stamped class cannot express, or ' +
       'would repaint nothing by adopting it, so each block keeps its own declarations',
@@ -2534,7 +2627,7 @@ const WITHDRAWN_UTILITIES = Object.freeze([
   {
     name: 'fab-card-skin',
     why:
-      'withdrawn and not shipped (issue 1523, decision D4): the proposed `--fab-bg-2` tuple ' +
+      'withdrawn and not shipped: the proposed `--fab-bg-2` tuple ' +
       'and the info callout tuple each clear the two-adopter floor, but an adoption repaints ' +
       'nothing and owes its own blocker walk, so each block keeps its own declarations',
   },
@@ -2548,7 +2641,7 @@ test('each module utility is declared exactly once, at the module root', () => {
       declared.map((entry) => entry.selector),
       [selector],
       `\`.${name}\` must be declared exactly once, at \`${selector}\`. A second declaration is ` +
-        'the per-application copy issue 1501 collapsed, and it reaches the same elements at the ' +
+        'the per-application copy, and it reaches the same elements at the ' +
         'same rank, so which one paints is decided by source order rather than by anything a ' +
         'reader of either rule can see.'
     );
@@ -2623,9 +2716,9 @@ test('every emitted `data-gap` rung is declared, and each default is written as 
 
   assert.ok(
     emitted.length >= 12,
-    `only ${emitted.length} \`data-gap\` emitters reached this scan, against the 16 the tree ` +
-      "held when this clause was written, 15 after issue 1371 rebuilt the component inspector's " +
-      'hero. The floor carries slack DELIBERATELY, so that removing one call site reds nothing ' +
+    `only ${emitted.length} \`data-gap\` emitters reached this scan, against the 16 emitters ` +
+      'the floor was sized from. ' +
+      'The floor carries slack DELIBERATELY, so that removing one call site reds nothing ' +
       'and only a collapse gets here: a walk that stopped seeing call sites reports a clean ' +
       'mirror, which is the one direction an absence check cannot distinguish from success.'
   );
@@ -2656,6 +2749,52 @@ test('every emitted `data-gap` rung is declared, and each default is written as 
   }
 });
 
+/** The rung rules whose `--<utility>-gap` is not `var(--fab-space-<rung>)`, as `utility=rung`. */
+const rungsOffTheirToken = (rungs) =>
+  rungs
+    .filter(({ rung, value }) => value !== undefined && value !== `var(--fab-space-${rung})`)
+    .map(({ utility, rung }) => gapRungKey(utility, rung));
+
+test('every declared `data-gap` rung takes the spacing token of the same rung', () => {
+  // The default-rung check above pins one rung per utility. This one binds all of them, so
+  // `[data-gap='3']` cannot be re-pointed at `--fab-space-1` and still read as rung 3.
+  const rungs = [];
+  for (const rule of sheetRules()) {
+    for (const member of rule.selectors) {
+      for (const [, utility, rung] of member.matchAll(
+        /\.(fab-[\w-]+)\[data-gap=['"]([^'"]+)['"]\]/gu
+      )) {
+        rungs.push({ utility, rung, value: declarationMap(rule)[`--${utility}-gap`] });
+      }
+    }
+  }
+
+  assert.ok(
+    rungs.length >= 7,
+    `only ${rungs.length} \`data-gap\` rung rules reached this scan, below the 7 the sheet held when ` +
+      'this was written. A selector that stopped matching reads as a clean sheet.'
+  );
+  assert.deepEqual(
+    rungsOffTheirToken(rungs),
+    [],
+    'a rung R must set `--<utility>-gap` to `var(--fab-space-R)`. A rung on another token makes ' +
+      'the attribute name a step that the rule does not take.'
+  );
+  assert.deepEqual(
+    rungs.filter(({ value }) => value === undefined),
+    [],
+    'every rung rule sets its utility’s gap property, or the rung paints the base default.'
+  );
+  assert.deepEqual(
+    rungsOffTheirToken([
+      { utility: 'fab-stack', rung: '3', value: 'var(--fab-space-1)' },
+      { utility: 'fab-stack', rung: '2xs', value: 'var(--fab-space-2xs)' },
+    ]),
+    ['fab-stack=3'],
+    'the check reports a rung on the wrong token and passes a named rung on its own'
+  );
+});
+
 test('each half of the module focus pair is declared exactly once, at the module root', () => {
   for (const { half, compound, declarations } of MODULE_FOCUS_PAIR) {
     const blocks = sheetRules().filter(
@@ -2681,7 +2820,7 @@ test('each half of the module focus pair is declared exactly once, at the module
 
 test('no area root writes a copy of either half of the module focus pair', () => {
   // GATE 1 PINS THE RESET ROOTS AND NOTHING PINNED THE RING ROOTS. A byte-identical
-  // `.fabricate-manager …:focus-visible` block is exactly the duplication issue 1501 removed; it
+  // `.fabricate-manager …:focus-visible` block is exactly a duplication of the module root; it
   // is a singleton under gate 8's `count >= 2` filter, gate 1 reads bare `:focus` and never sees
   // it, and the clause above counts only `.fabricate`-rooted blocks — so without this clause it
   // lands green. The two halves have DIFFERENT expected lists, derived from the tree rather than
@@ -2693,10 +2832,9 @@ test('no area root writes a copy of either half of the module focus pair', () =>
     assert.deepEqual(
       [...new Set(roots)].sort(byCodePoint),
       areaRoots,
-      `${half} must be written once at the module root, and since issue 1520 no area root ` +
+      `${half} must be written once at the module root, and no area root ` +
         'writes a copy of either half — the list above is empty and is meant to stay empty. ' +
-        'Issue 1501 collapsed the pair onto `.fabricate` and left four per-area copies standing; ' +
-        'issue 1520 discharged them. Any root arriving here is a fresh copy of a pair the module ' +
+        'Any root arriving here is a fresh copy of a pair the module ' +
         'already writes, reaching the same elements at the same rank, so which one paints is ' +
         'decided by source order rather than by anything a reader of either block can see. A ' +
         'genuine VARIANT — a different treatment, not a different spelling of the same one — is ' +
@@ -3046,5 +3184,51 @@ test('a reasoned marker at the site exempts it, and an empty one fails', (t) => 
       head: { [PROBE]: probeWith({ markup: [...marked.markup, '<select></select>'] }) },
       failures: [`${PROBE}: native <select> rose from 1 to 2`],
     },
+  ]);
+});
+
+test('the hover-restates gate fails a hover over a raised rest and passes the rest it can raise from', (t) => {
+  const restates = '.fabricate .h:hover | var(--fab-surface-raised)';
+  const failure = `${MODULE_SHEET}: hover restates its rest fill ${restates} is new (1)`;
+  const rule = (selector, fill) => `${selector} { background: var(--fab-surface-${fill}); }`;
+
+  assertGateCases(t, HOVER_RESTATES_GATE, WIRING_BASE, [
+    {
+      head: {
+        [MODULE_SHEET]: sheetWith(
+          rule('.fabricate .h', 'raised'),
+          rule('.fabricate .h:hover', 'raised')
+        ),
+      },
+      failures: [failure],
+    },
+    {
+      head: {
+        [MODULE_SHEET]: sheetWith(
+          rule('.fabricate .h', 'soft'),
+          rule('.fabricate .h:hover', 'raised')
+        ),
+      },
+      failures: [],
+    },
+    {
+      head: {
+        [MODULE_SHEET]: sheetWith(
+          rule('.fabricate .h', 'raised'),
+          `@container (min-width: 1px) { ${rule('.fabricate .h:hover', 'raised')} }`
+        ),
+      },
+      failures: [],
+    },
+    {
+      head: {
+        [MODULE_SHEET]: sheetWith(
+          rule('.fabricate .h:not(.x)', 'raised'),
+          rule('.fabricate .h:hover', 'raised')
+        ),
+      },
+      failures: [failure],
+    },
+    { head: { [MODULE_SHEET]: sheetWith(rule('.fabricate .h:hover', 'raised')) }, failures: [] },
   ]);
 });

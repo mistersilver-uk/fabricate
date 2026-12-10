@@ -1,6 +1,6 @@
 /**
- * The two shared primitives the Checks simulator's rolled readout extends by prop (issue 2080): the
- * icon fact row's `line` density, row tones and meta hook, and the medallion's glyph ink (R2).
+ * The two shared primitives the Checks simulator's rolled readout extends by prop: the
+ * icon fact row's `line` density, row tones and meta hook, and the medallion's glyph ink.
  */
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
@@ -66,7 +66,7 @@ describe('IconFactRow: the line density, row tones and meta hook', () => {
   });
 });
 
-describe('Medallion: the glyph ink (R2)', () => {
+describe('Medallion: the glyph ink', () => {
   const medallion = createMountedComponentHarness({
     repoRoot,
     tmpPrefix: 'fabricate-medallion-ink-',
@@ -99,6 +99,12 @@ describe('Medallion: the glyph ink (R2)', () => {
       'is-ink-danger',
     ]);
     assert.deepEqual(await classesFor({ ...base, ink: 'accent' }), [
+      'fab-medallion',
+      'is-glyph-chip',
+      'is-corner-7',
+      'is-ink-accent',
+    ]);
+    assert.deepEqual(await classesFor({ ...base, ink: 'primary' }), [
       'fab-medallion',
       'is-glyph-chip',
       'is-corner-7',

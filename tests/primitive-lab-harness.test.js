@@ -1,5 +1,5 @@
 /**
- * The Primitive Lab's browser-free harness (issue 1487): the Foundry globals one specimen realm
+ * The Primitive Lab's browser-free harness: the Foundry globals one specimen realm
  * runs under, and the catalogue reader and mounted-set comparison `npm run lab:check` decides on.
  */
 import assert from 'node:assert/strict';
@@ -26,6 +26,8 @@ import {
   expectedSpecimenCount,
   readLabExpectations,
 } from '../scripts/lib/primitiveLabSmoke.js';
+import { getFoundryCuratedIconDefinitionsForMajor } from '../src/ui/svelte/util/essenceIcons.js';
+import { FOUNDRY_CURATED_ICON_DEFINITIONS } from '../src/ui/svelte/util/foundryIconVocabulary.js';
 
 import { byCodePoint } from './helpers/codePointOrder.js';
 import { readDesignLibrary } from './helpers/designLibrary.js';
@@ -125,7 +127,24 @@ test('the Primitive Lab declares the client release the harvested chrome is', ()
   });
 });
 
-test('the shared View Lab shim declares no release, so no View Lab frame changes icon path', () => {
+/** The curated vocabulary this client offers when its loaded Font Awesome draws `gear` alone. */
+const curatedUnderGearOnlyBundle = () =>
+  getFoundryCuratedIconDefinitionsForMajor(undefined, {
+    glyphsByName: new Map([['gear', 'u+f013']]),
+  });
+
+test('the Primitive Lab registers its release, so its curated vocabulary is the committed catalogue', () => {
+  withGlobals(installLab, () => {
+    assert.equal(curatedUnderGearOnlyBundle(), FOUNDRY_CURATED_ICON_DEFINITIONS);
+  });
+  assert.notEqual(
+    curatedUnderGearOnlyBundle(),
+    FOUNDRY_CURATED_ICON_DEFINITIONS,
+    'restore clears the registration, so the vocabulary is measured again'
+  );
+});
+
+test('the shared View Lab shim declares no release, and nothing registers one for the vocabulary', () => {
   withGlobals(installShared, () => {
     assert.equal(globalThis.game.release, undefined);
     assert.equal(globalThis.game.version, undefined);
@@ -605,7 +624,10 @@ test('lab:check expects every library section and every catalogued beside specim
     beside,
     'the per-entry keys must account for every beside specimen'
   );
-  assert.ok(Object.keys(besideByEntry).length > 1, 'one key, so the keying is not keying');
+  assert.ok(
+    Object.keys(besideByEntry).length > 0 && Object.keys(besideByEntry).every((key) => key !== '?'),
+    'every beside specimen is keyed by the heading of its own entry'
+  );
   const partial = catalogueEntries(REPO_ROOT).filter((entry) => entry.row.partial).length;
   assert.ok(partial > 1, `${partial} partial rows, so the partial caption has no domain`);
   assert.equal(Object.values(partialByEntry).flat().length, partial);

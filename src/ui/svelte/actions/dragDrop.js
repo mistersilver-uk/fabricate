@@ -3,7 +3,7 @@ import { getDragEventData } from '../util/foundryBridge.js';
 // Svelte action wiring an element into Foundry's drag-and-drop: dragover/dragleave/drop listeners,
 // an active CSS class, and `onDrop` with the extracted drag data. `onActiveChange` exists because
 // the class alone serves a CSS-only hover state, while a zone that swaps its ICON or COPY (the
-// component editor's identity strip, issue 676) needs the state in the component — and re-listening
+// component editor's identity strip) needs the state in the component — and re-listening
 // for dragover beside this action would be a second, drifting copy of the same bookkeeping.
 export function dragDrop(node, options) {
   // Mutable so `update()` can change them without re-attaching listeners.

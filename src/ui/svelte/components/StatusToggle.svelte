@@ -6,9 +6,11 @@
   | prop | values | default | contract |
   | --- | --- | --- | --- |
   | `as` | `'button'` \| `'indicator'` \| `'checkbox'` | `'button'` | A CLOSED set, and each is a different THING rather than a variant of the first; see the invariants. An unrecognised value renders the `button` host. |
-  | `on` | boolean | `false` | The state. Drives `is-on`/`is-off`, `aria-pressed` and the knob's travel. |
-  | `label` / `ariaLabel` | pre-localized strings | `''` | The reading beside the switch and the accessible name, each dropped when empty. A site naming its switch through `aria-labelledby` passes that attribute through the rest spread. |
+  | `on` | boolean | `false` | The state. Drives `is-on`/`is-off`, `aria-pressed` (`aria-checked` under `semantics="switch"`) and the knob's travel. |
+  | `semantics` | `'pressed'` \| `'switch'` | `'pressed'` | A CLOSED set naming what the `button` host announces: `pressed` is a toggle button (`aria-pressed`), `switch` a press that writes the setting at once (`role="switch"`, `aria-checked`). An unrecognised value renders `pressed`; the other hosts ignore it. |
+  | `label` / `ariaLabel` | pre-localized string or snippet / string | `''` | The reading beside the switch and the accessible name, each dropped when empty. A string is the capped reading Fabricate's own rows draw; a snippet, which is what the published `text` key arrives as, is the switch's name, drawn uncapped in `has-name` and naming the button where `ariaLabel` is empty. A site naming its switch through `aria-labelledby` passes that attribute through the rest spread. |
   | `disabled` | boolean | `false` | The `button` host's own attribute and the `checkbox` host's `<input>` attribute; meaningless on `indicator`. |
+  | `unavailable` | boolean | `false` | The `button` host's readable disabled form, as `Button`'s: `aria-disabled` and the `is-disabled` face, never `disabled`, so the switch keeps its tab stop and its description, and the press is swallowed. Meaningless on the other hosts. |
   | `onclick` / `onChange(checked)` / `trailing` | functions / snippet | no-op / no-op / `undefined` | The `button` host's handler, forwarded verbatim; the `checkbox` host's, named for the value because the `<input>` is an implementation detail of that host; and content rendered after the label. |
   | `class` | class string | `''` | An EXTRA class, appended to the primitive's own, never a replacement. |
 
@@ -22,11 +24,12 @@
     rules are `openspec/specs/design-system/spec.md`'s.
 
   Invariants:
-  - THE THREE HOSTS ARE THREE THINGS. `button` is the pressable switch, with `aria-pressed` on a
-    plain `<button>` as the house pattern — this repository uses `role="switch"` nowhere;
-    `indicator` is a locked activation READING, a `<span role="img">`, deliberately not a disabled
-    button because there is nothing to press; and `checkbox` is a real `<input type="checkbox">`
-    inside a `<label>`, made invisible and laid over the track.
+  - THE THREE HOSTS ARE THREE THINGS. `button` is the pressable switch: `aria-pressed` on a plain
+    `<button>` for a staged edit the caller's own Save applies, `semantics="switch"` for a press
+    that writes the setting at once; `indicator` is a locked activation READING, a
+    `<span role="img">`, deliberately not a disabled button because there is nothing to press;
+    and `checkbox` is a real `<input type="checkbox">` inside a `<label>`, made invisible and laid
+    over the track.
   - EACH HOST'S EXTRA CLASS IS EMITTED HERE rather than remembered per call site, because both are
     load-bearing for the HOST: the sheet's hover rule excludes `.is-locked` by name, since
     `:disabled` cannot match a span, and the checkbox host's own class gives the label the box its
@@ -50,9 +53,11 @@
     label = '',
     ariaLabel = '',
     disabled = false,
+    unavailable = false,
     onclick = () => {},
     onChange = () => {},
     trailing = undefined,
+    semantics = 'pressed',
     class: extraClass = '',
     ...rest
   } = $props();
@@ -67,13 +72,29 @@
   const host = $derived(HOSTS.includes(as) ? as : 'button');
   const isCheckbox = $derived(host === 'checkbox');
   const isIndicator = $derived(host === 'indicator');
+  const isSwitch = $derived(semantics === 'switch');
 
   const STATE_CLASSES = Object.freeze({ on: 'is-on', off: 'is-off' });
+
+  // The sheet's class form of the disabled face, here on a button that keeps focus.
+  const UNAVAILABLE_CLASS = 'is-disabled';
+  const refused = $derived(host === 'button' && unavailable === true);
+
+  // The button host's press: an unavailable switch swallows it, as `Button`'s does.
+  function press(event) {
+    if (refused) event.preventDefault();
+    else onclick(event);
+  }
+
+  const named = $derived(typeof label === 'function');
+  const NAME_CLASS = 'has-name';
 
   const classes = $derived(
     [
       'fabricate-toggle',
       HOST_CLASSES[host] ?? '',
+      named ? NAME_CLASS : '',
+      refused ? UNAVAILABLE_CLASS : '',
       extraClass,
       on ? STATE_CLASSES.on : STATE_CLASSES.off,
     ]
@@ -89,7 +110,8 @@
 {#snippet face()}
   <span class="manager-status-toggle-track" aria-hidden="true"
     ><span class="manager-status-toggle-knob"></span></span
-  >{#if label}{SPACE}<span class="manager-status-toggle-label">{label}</span
+  >{#if named}<span class="manager-status-toggle-name">{@render label()}</span
+    >{:else if label}{SPACE}<span class="manager-status-toggle-label">{label}</span
     >{/if}{#if trailing}{SPACE}{@render trailing()}{/if}
 {/snippet}
 
@@ -115,10 +137,13 @@
     type="button"
     class={classes}
     data-keyboard-focus="true"
-    aria-pressed={on}
+    role={isSwitch ? 'switch' : undefined}
+    aria-pressed={isSwitch ? undefined : on}
+    aria-checked={isSwitch ? on : undefined}
     aria-label={accessibleName}
+    aria-disabled={refused ? 'true' : undefined}
     {disabled}
-    {onclick}
+    onclick={press}
     {...rest}
   >
     {@render face()}

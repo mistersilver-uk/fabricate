@@ -1,5 +1,5 @@
 /**
- * The census of a published root class over every stylesheet (issues 2451, 2452): which selectors
+ * The census of a published root class over every stylesheet: which selectors
  * name it, which of those a published mount can match, where they sit and what they draw, the bare
  * `button` rules beside them, the classes the published closures spell, and the DOM reads of an ARIA
  * attribute. `tests/published-component-manifest.test.js`, `tests/published-toggle-census.test.js`
@@ -21,19 +21,21 @@ import {
   isStrip,
   moduleRing,
   sameDeclarations,
+  selectorsNaming,
   selectorsWithRules,
   writtenSelector,
 } from './publishedComponentGate.js';
 
 /**
- * The published `StatusToggle`'s root (issue 2452): the state classes `on` writes beside it, the
- * classes under which a sheet rule redraws a switch, no extension target sitting in one, the
- * classes its file spells that no published key draws, and what its `:focus-visible` rule
- * declares beside the module ring. No published key writes `disabled`.
+ * The published `StatusToggle`'s root: the state classes `on` writes beside it and
+ * the named form's class `label` writes, the classes under which a sheet rule
+ * redraws a switch, no extension target sitting in one, the classes its file spells that no
+ * published key draws, and what its `:focus-visible` rule declares beside the module ring.
+ * No published key writes `disabled`.
  */
 export const TOGGLE = Object.freeze({
   root: 'fabricate-toggle',
-  writable: new Set(['is-on', 'is-off']),
+  writable: new Set(['is-on', 'is-off', 'has-name']),
   ancestors: new Set([
     'manager-checks-active-card',
     'manager-character-modifier-override-row',
@@ -50,6 +52,29 @@ export const TOGGLE = Object.freeze({
   ringExtras: Object.freeze([['box-shadow', 'none']]),
 });
 
+/**
+ * The published `ToggleCard`'s root: the class its file writes beside the root and the
+ * state classes `on` writes and the tone classes `tone` writes, the classes under which a sheet rule
+ * lays a status card out, no extension target sitting in one. No published key writes `variant`.
+ */
+export const TOGGLE_CARD = Object.freeze({
+  root: 'fabricate-toggle-card',
+  writable: new Set([
+    'manager-recipe-status-card',
+    'is-on',
+    'is-off',
+    'is-enabled',
+    'is-locked',
+    'is-info',
+  ]),
+  ancestors: new Set([
+    'manager-checks-flag-list',
+    'manager-checks-breakage-trigger',
+    'manager-tool-system-enabled',
+  ]),
+  drawsChildren: true,
+});
+
 /** The classes under which a sheet rule redraws a bare `button`; no extension target sits in one. */
 export const BARE_BUTTON_ANCESTORS = new Set([
   'fabricate-tabs',
@@ -60,6 +85,8 @@ export const BARE_BUTTON_ANCESTORS = new Set([
   'dialog-buttons',
   'manager-selected-tag-pill',
   'fabricate-pagination',
+  // ListRow's unpublished `asideControls`: no published seam writes it.
+  'is-aside-controls',
 ]);
 
 export const classesOf = (compound) =>
@@ -88,15 +115,26 @@ export function compoundsOf(complex) {
   return compounds;
 }
 
+/** The test for a descendant class a mount cannot hold, per the shape's `drawsChildren`. */
+function unheldClassIn(drawsChildren, spelled, undrawn) {
+  if (drawsChildren === undefined) throw new TypeError('a census shape states drawsChildren');
+  if (drawsChildren === 'caller') return () => false;
+  if (!drawsChildren) return () => true;
+  return (name) => (name.startsWith('manager-') && !spelled.has(name)) || undrawn.has(name);
+}
+
 /**
  * Whether no element a published component draws at `shape.root` can match `complex`: its root
  * compound takes a class the published keys cannot write, or `:disabled` where the shape does not
  * say `disables`, or an earlier compound is a pinned ancestor, or a later one needs a descendant
- * the mount cannot hold. `drawsChildren` is `false` for a root whose published keys draw no
- * classed descendant, as `Chip` and `Button` are; any other root holds no descendant classed
- * `manager-*` unless a published closure spells that class, nor one of `undrawn`, the classes a
- * closure spells that no published key draws. An attribute selector never makes a selector safe,
- * and anything else fails closed, a root named only inside `:has()` included.
+ * the mount cannot hold. A shape states `drawsChildren`: `false` for a root whose published keys
+ * draw no classed descendant; `'caller'` for a root whose `icon` key draws a glyph child in classes
+ * the companion chooses, as `Chip` and `Button` do (and whose `truncate` wraps the label in
+ * `Chip`'s own `manager-chip-label`), so no classed descendant is kept off; `true`
+ * for any other root, which holds no descendant classed `manager-*` unless a published closure
+ * spells that class, nor one of `undrawn`, the classes a closure spells that no published key
+ * draws. An attribute selector never makes a selector safe, and anything else fails closed, a
+ * root named only inside `:has()` included.
  */
 export function cannotMatchPublished(complex, shape, spelled = new Set()) {
   const { root, writable, ancestors, drawsChildren, disables = false, undrawn = new Set() } = shape;
@@ -108,9 +146,7 @@ export function cannotMatchPublished(complex, shape, spelled = new Set()) {
   const disabled =
     !disables &&
     own.selectors.some((part) => part.type === 'PseudoClassSelector' && part.name === 'disabled');
-  const unheld = drawsChildren
-    ? (name) => (name.startsWith('manager-') && !spelled.has(name)) || undrawn.has(name)
-    : () => true;
+  const unheld = unheldClassIn(drawsChildren, spelled, undrawn);
   const classedChild = compounds.slice(at + 1).some((compound) => classesOf(compound).some(unheld));
   const pinnedAncestor = compounds
     .slice(0, at)
@@ -172,6 +208,22 @@ function censusSelectors(file, css, shape, { spelled, own = new Set() } = {}) {
     }));
 }
 
+/** Every selector of `sheets` naming a part of `parts` with no `shape.root` or pinned ancestor above it. */
+export function partFaults(sheets, parts, shape) {
+  return sheets.flatMap(([file, css]) =>
+    parts.flatMap((part) =>
+      selectorsNaming(css, part).flatMap((complex) => {
+        const compounds = compoundsOf(complex);
+        const at = compounds.findLastIndex((compound) => classesOf(compound).includes(part));
+        const above =
+          at === -1 ? [] : compounds.slice(0, at).flatMap((compound) => classesOf(compound));
+        const held = above.includes(shape.root) || above.some((name) => shape.ancestors.has(name));
+        return held ? [] : [`${file}: ${writtenSelector(css, complex)}`];
+      })
+    )
+  );
+}
+
 /** The pinned ancestors of `shape` that keep none of `census` off a published mount, so are stale. */
 export function staleAncestors(shape, census, spelled) {
   const without = (name) => new Set([...shape.ancestors].filter((other) => other !== name));
@@ -209,16 +261,41 @@ export function placementFaults(reaching, shape, hooks) {
     });
 }
 
+/** The system colours a forced-colours ring may name. */
+const SYSTEM_RING_COLOURS = new Set(['canvastext', 'highlight', 'buttontext']);
+
+/** Whether a reaching row is a ring that names one system colour inside an at-rule. */
+export const isSystemRing = ({ rule, within, complex }) => {
+  const declared = declarationsOf(rule);
+  return (
+    carries(complex, 'focus-visible') &&
+    new Set(within).has('@media') &&
+    declared.length === 1 &&
+    declared[0][0] === 'outline-color' &&
+    SYSTEM_RING_COLOURS.has(declared[0][1].toLowerCase())
+  );
+};
+
 /**
  * Clauses 2 and 3 of the reaching set: exactly one selector carries `:focus-visible` and declares
  * exactly the module ring and `shape.ringExtras`, each `[property, value]`, exactly one carries
  * `:focus` and is the strip, and no other declares `all`, `box-shadow` or a property whose name
- * starts `outline`.
+ * starts `outline`. A selector `shape.forcedRings` pins, as written, may instead name the ring's
+ * colour in one system colour under an `@media`, for a face that opts out of forced colours.
  */
-export function ringFaults(reaching, { ringExtras = [] } = {}, ring = moduleRing()) {
-  const marks = reaching.filter(({ complex }) => carries(complex, 'focus-visible'));
+export function ringFaults(
+  reaching,
+  { ringExtras = [], forcedRings = [] } = {},
+  ring = moduleRing()
+) {
+  const forced = reaching.filter((row) => forcedRings.includes(row.written) && isSystemRing(row));
+  const marks = reaching.filter(
+    (row) => carries(row.complex, 'focus-visible') && !forced.includes(row)
+  );
   const strips = reaching.filter(({ complex }) => carries(complex, 'focus'));
-  const others = reaching.filter((row) => !marks.includes(row) && !strips.includes(row));
+  const others = reaching.filter(
+    (row) => !marks.includes(row) && !strips.includes(row) && !forced.includes(row)
+  );
   const drawn = [['outline', ring.outline], ['outline-offset', ring.offset], ...ringExtras];
   return [
     ...(marks.length === 1 ? [] : [`${marks.length} reaching selectors carry :focus-visible`]),

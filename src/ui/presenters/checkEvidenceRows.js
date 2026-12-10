@@ -1,5 +1,5 @@
 /**
- * The rows a result box and a result chat card state for an executed summed check (issue 2005),
+ * The rows a result box and a result chat card state for an executed summed check,
  * read from its display projection only: Target, Pre-rolled and Margin, or for a fixed roll-high
  * target Needed and Margin. `localize` is key-only, as every card module's is.
  */
@@ -22,6 +22,7 @@ const KEYS = Object.freeze({
   difficulty: 'FABRICATE.Check.Evidence.Difficulty',
   tierAdjustment: 'FABRICATE.Check.Evidence.TierAdjustment',
   tools: 'FABRICATE.Check.Evidence.Tools',
+  circumstance: 'FABRICATE.Check.Evidence.Circumstance',
   modifiers: 'FABRICATE.Check.Evidence.Modifiers',
   situational: 'FABRICATE.Check.Evidence.Situational',
   preRoll: 'FABRICATE.Check.Evidence.PreRoll',
@@ -35,6 +36,7 @@ const KEYS = Object.freeze({
 /** Which benefit group a term or pre-roll source joins, in the order the Target row names them. */
 const BENEFIT_GROUPS = Object.freeze([
   ['tools', ['tool']],
+  ['circumstance', ['circumstance']],
   ['modifiers', ['library', 'advantage']],
   ['situational', ['situational']],
 ]);
@@ -44,7 +46,7 @@ const PATH_DOT = /@[\w.]+/g;
 
 /**
  * `text` split after each inner dot of every `@path`, so a path too wide for its column breaks at
- * `@skills.smith.` / `level` rather than mid-word (maintainer ruling); joined, the pieces are `text`.
+ * `@skills.smith.` / `level` rather than mid-word; joined, the pieces are `text`.
  */
 export function pathBreakSegments(text) {
   const value = String(text ?? '');
@@ -127,9 +129,15 @@ function targetParts(evidence, loc) {
   const totals = benefitTotals(evidence);
   for (const [group] of BENEFIT_GROUPS) {
     const total = totals.get(group);
-    if (total) parts.push(fill(loc(KEYS[group]), { value: formatSignedStep(total) }));
+    if (total) parts.push(benefitPart(group, formatSignedStep(total), loc));
   }
   return parts;
+}
+
+/** A benefit group's part; the circumstance's is its name beside the value, as a tier's is. */
+function benefitPart(group, value, loc) {
+  if (group !== 'circumstance') return fill(loc(KEYS[group]), { value });
+  return fill(loc(KEYS.tierAdjustment), { label: loc(KEYS.circumstance), value });
 }
 
 function targetText(evidence, loc) {
@@ -173,7 +181,7 @@ function preRolledText(evidence, loc) {
     .join('; ');
 }
 
-/** `Needed: DC 12, meet or beat` for a fixed roll-high target (frame 37). */
+/** `Needed: DC 12, meet or beat` for a fixed roll-high target. */
 function neededRow(evidence, loc) {
   return {
     id: 'needed',

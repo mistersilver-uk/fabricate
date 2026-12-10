@@ -8,8 +8,8 @@ import {
 import { unionScopedDefinitions } from './scopedDefinitionStore.js';
 
 /**
- * The component half of Scoped Entity Definitions (issue 1358). `category` and `essences` are
- * sections whose inherit switch the read union honours (issues 1371, 1372). A component carries no
+ * The component half of Scoped Entity Definitions. `category` and `essences` are
+ * sections whose inherit switch the read union honours. A component carries no
  * `enabled` flag, structurally, so the resolver omits the key. `tags` is not a section: additive
  * with per-tag muting, and the union's in-system re-spread discards the resolved set, so world tags
  * and mutes are authored but unconsumed. Neither helper reads a vocabulary; each takes the world

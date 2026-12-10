@@ -1,5 +1,5 @@
 <!--
-  The system essence rules editor (issues 1036 and 1372) — the system-scope half of the essence
+  The system essence rules editor — the system-scope half of the essence
   model: a world record holds the identity, and this screen holds what that essence does on craft in
   ONE system. Everything visual belongs to the tab bodies under `essences/` and the shared cards
   under `scoped/`; here are the draft, the dirty computation, the save and the two async
@@ -36,7 +36,7 @@
   import {
     MACRO_DROP_REJECTED_NOT_SCRIPT,
     evaluateMacroDrop,
-    resolveMacroName,
+    watchMacroName,
   } from '../../../model/macroReference.js';
   import { essenceEditorValidation } from '../../../model/essenceValidation.js';
   import {
@@ -75,7 +75,7 @@
     // no-op: `ItemDropZone` renders the copy button only when it is given a handler, so an absent
     // seam hides the control instead of shipping one that silently does nothing.
     onCopySourceUuid = null,
-    // The route out to the shared definition (issue 1372). A page cannot navigate, so the shell
+    // The route out to the shared definition. A page cannot navigate, so the shell
     // supplies this and it opens `world-essence-entry`. Null-by-default for the same reason as
     // the clipboard seam above.
     onOpenSharedDefinition = null,
@@ -86,7 +86,7 @@
   let name = $state('');
   let description = $state('');
   let icon = $state(DEFAULT_ESSENCE_ICON);
-  // The optional per-essence colour (issue 917). '' is the first-class "unset" state: the essence
+  // The optional per-essence colour. '' is the first-class "unset" state: the essence
   // then renders in the theme accent, which is what every essence rendered as before, so an
   // unauthored system needs no migration.
   let colorToken = $state('');
@@ -95,7 +95,7 @@
   let sourceComponentId = $state('');
   let sourceTouched = $state(false);
   // THE COLOUR LATCH. `colorToken` is seeded from a prop that carries the WORLD colour overlaid
-  // over this system's row (M29), so sending it unconditionally persisted the world's colour on
+  // over this system's row, so sending it unconditionally persisted the world's colour on
   // every save. Only a GM edit sends it, and CLEARING sets the latch too, so clearing an authored
   // colour still persists as null.
   let colourTouched = $state(false);
@@ -133,7 +133,7 @@
     macro: scopedKnown && member && inheritedMap.macro !== false,
   });
   // WHAT THE WORLD DEFAULT ACTUALLY IS, resolved once and read by BOTH halves: the note under an
-  // inherit row and the locked tile beneath it must name the SAME thing (issue 1372).
+  // inherit row and the locked tile beneath it must name the same thing.
   const worldSourceReferent = $derived(
     essenceEffectSourceReferent(worldEntry?.defaults?.effectSource)
   );
@@ -307,7 +307,7 @@
   // most needs to know where they landed.
   let issueAnnouncement = $state('');
 
-  // The destination TAB PANEL, and the focus fallback for a route-only row (issue 1517). Four of
+  // The destination tab panel, and the focus fallback for a route-only row. Four of
   // this editor's checks are about the RECORD rather than one control, so they route and address
   // nothing; the panel is where their action lands.
   let tabPanel = $state(null);
@@ -334,12 +334,10 @@
     });
   }
 
-  // The macro's display NAME, resolved cancellably. The `cancelled` latch inside
-  // `resolveMacroName` stops a slow lookup of the OLD uuid landing after a fast lookup of the new
-  // one and naming a macro that is no longer linked.
+  // The macro's current NAME, followed through renames and deletes; a uuid change cancels the read.
   $effect(() => {
     const uuid = propertyMacroUuid;
-    return resolveMacroName(uuid, ({ name: resolved, missing }) => {
+    return watchMacroName(uuid, ({ name: resolved, missing }) => {
       macroName = resolved;
       macroMissing = missing;
     });
@@ -544,7 +542,7 @@
     in the View Lab, every click on a visible, enabled tab button was intercepted by the form. The
     wrapper keeps the grid at two children whatever this head grows to carry.
   -->
-  <!-- The row action's live region (issue 1517): a row action unmounts the validation panel in
+  <!-- The row action's live region: a row action unmounts the validation panel in
        the update meant to announce, so this stays in the DOM outside the tab chain with its own
        `{#if}`, out of flow (no grid track) and hooked by `data-` (no pinned class family). -->
   <div class="visually-hidden" role="status" aria-live="polite" data-essence-issue-announcement>
@@ -579,7 +577,7 @@
             )}
       />
     {/if}
-    <!-- Bound: the route-only validation row's focus destination (issue 1517). -->
+    <!-- Bound: the route-only validation row's focus destination. -->
     <div
       class="manager-essence-tab-panel"
       id={`essence-panel-${activeTab}`}
@@ -618,12 +616,12 @@
           {#if rulesMode}
             <!-- WHAT THIS SCREEN DOES NOT OWN, STATED FIRST, with the one route to it.
 
-               The callout names the WORLD record, not this system's projection of it (issue 1654):
+               The callout names the world record, not this system's projection of it:
                `1.34.0` merges equivalent world essences and neither `icon` nor `description` is in
                its equivalence key, so one world entity can back N in-system records whose icons
                differ, and a pill reading `World definition` must not caption a per-system glyph.
                `colorToken` is the one field the world overlay already carries into the in-system
-               projection (M29), so `tint` keeps reading it. -->
+               projection, so `tint` keeps reading it. -->
             <SharedDefinitionCallout
               name={worldEntry?.entity?.name ?? essence?.name ?? ''}
               icon={normalizeEssenceIcon(
@@ -682,7 +680,7 @@
             {:else}
               <!-- THE BLOCK STATE. No membership record means nothing in this system reads any of
                  the values below, so the editor says so and offers the one action that changes it.
-                 WARNING stands (issue 1505): this is a conditional the GM can resolve, on this
+                 The tone is warning: this is a conditional the GM can resolve, on this
                  record, right now — which is what warning names. -->
               <Callout
                 tone="warning"

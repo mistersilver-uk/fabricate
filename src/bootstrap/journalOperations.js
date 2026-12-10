@@ -8,6 +8,10 @@ import { publicAdditionalDiceOffer } from '../systems/additionalDiceReach.js';
 import { publicAdvantageOffer } from '../systems/checkAdvantage.js';
 import { evaluatePreparedCraftingCheck, postCheckRollHandoff } from '../systems/checkRoll.js';
 import { EVENT_SCENE_SOCKET } from '../systems/eventSceneCoordinator.js';
+import { withCircumstanceContribution } from '../systems/iterative/circumstanceCheckBonus.js';
+import { withIterativeOperations } from '../systems/iterative/iterativeJournalOperation.js';
+import { JOURNAL_RUN_REFUSALS } from '../systems/iterative/iterativeRefusals.js';
+import { setJournalWriteProgressSink } from '../systems/journalEffectSequence.js';
 import { createFoundryJournalRunAuthority } from '../systems/journalRunAuthority.js';
 import {
   createGatheringJournalRunOperations,
@@ -19,11 +23,15 @@ import {
 import { resolveRunRecipe } from '../systems/runTerms.js';
 import { resolvedComponentsFor } from '../systems/scopedEntityReads.js';
 import { engineWithStationPresence } from '../systems/stationPresence.js';
+import { journalRefusalMessage } from '../ui/presenters/journalRunReasons.js';
 import { promptCheckRoll } from '../ui/svelte/apps/crafting/rollPrompt.js';
 import { resolveAlchemySubmissions } from '../utils/alchemySubmissions.js';
+import { displayFormula } from '../utils/craftingCheckExpression.js';
 import { localizeWith } from '../utils/localizeWithFallback.js';
 
 import { getGatheringEngine } from './gatheringRuntime.js';
+
+const { sourceActorNotFound, unsupportedOperation } = JOURNAL_RUN_REFUSALS;
 
 /** What a player reads when a re-prepared check differs from the one they answered. */
 function checkChangedNotice() {
@@ -33,15 +41,6 @@ function checkChangedNotice() {
     undefined,
     "This roll's details changed while you were deciding. Check them and roll again."
   );
-}
-
-/** Formula flavour such as `[Modifiers]` labels a term for the chat card, not for the prompt. */
-function displayFormula(formula) {
-  if (typeof formula !== 'string') return formula;
-  return formula
-    .replaceAll(/\[[^\]]*\]/g, '')
-    .replaceAll(/\s+/g, ' ')
-    .trim();
 }
 
 /**
@@ -63,6 +62,9 @@ export function promptJournalStageCheck(descriptor, prompt = promptCheckRoll, { 
     ...(descriptor?.targetSource === 'attribute' && { targetSource: 'attribute' }),
     targetBasis: descriptor?.targetBasis,
     toolBonus: descriptor?.toolBonus,
+    ...(Number.isFinite(descriptor?.circumstanceBonus) && {
+      circumstanceBonus: descriptor.circumstanceBonus,
+    }),
     comparison: descriptor?.comparison,
     thresholdMode: descriptor?.comparison === 'exceed' ? 'exceed' : null,
     selectedModifiers: descriptor?.selectedModifiers,
@@ -104,6 +106,24 @@ export function journalCheckSeams() {
 }
 
 /**
+ * What a player is told when the GM's reply reaches them after the wait gave up: a localized
+ * sentence, the shared refusal wording on failure, and the roll an on-time reply would have posted.
+ */
+export function journalLateReplyNotifier(postRollHandoff = journalCheckSeams().postRollHandoff) {
+  return async (_command, response) => {
+    const localize = (key) => globalThis.game?.i18n?.localize?.(key);
+    const notifications = globalThis.ui?.notifications;
+    if (response?.success !== true) {
+      const generic = localize('FABRICATE.App.Journal.CommandError.Fallback');
+      notifications?.warn?.(journalRefusalMessage(response, localize, generic));
+      return;
+    }
+    notifications?.info?.(localize('FABRICATE.App.Journal.LateReplyApplied'));
+    if (response.rollHandoff) await postRollHandoff(response.rollHandoff);
+  };
+}
+
+/**
  * A named gathering prompt carries its activity, as a crafting one already does; a descriptor
  * without a `label` is a hidden check and keeps the prompt's generic title.
  */
@@ -123,7 +143,7 @@ export function withPromptActivity(operations, activity) {
 
 /**
  * A check that cannot roll refuses at describe as it does at evaluate, `roll-unavailable` with its
- * sentence (issue 2139), so the client clears a stale result as for any misconfigured check. Any
+ * sentence, so the client clears a stale result as for any misconfigured check. Any
  * other describe failure still throws.
  */
 export function withUnrollableCheckRefusal(operations) {
@@ -196,7 +216,7 @@ function buildAlchemyOperations(fabricate) {
     prepareStart: async ({ actor, payload, preparationGrant, requestId }) => {
       if (payload.activityKind !== 'alchemy') return { success: true, payload };
       const sourceActors = await resolveJournalSourceActors(null, payload, actor);
-      if (!sourceActors) return { success: false, reason: 'source-actor-not-found' };
+      if (!sourceActors) return { success: false, reason: sourceActorNotFound };
       const system = fabricate.craftingSystemManager?.getSystem?.(payload.craftingSystemId) ?? null;
       if (!system || system.resolutionMode !== 'alchemy') {
         return { success: false, reason: 'alchemy-system-not-found' };
@@ -221,7 +241,7 @@ function buildAlchemyOperations(fabricate) {
         return { success: false, reason: 'alchemy-submission-invalid' };
       }
       const prepare = fabricate.craftingEngine?.prepareVersionedAlchemyStart;
-      if (typeof prepare !== 'function') return { success: false, reason: 'unsupported-operation' };
+      if (typeof prepare !== 'function') return { success: false, reason: unsupportedOperation };
       const prepared = await prepare.call(fabricate.craftingEngine, {
         actor,
         sourceActors,
@@ -251,7 +271,7 @@ function buildAlchemyOperations(fabricate) {
     },
     executeAlchemyFizzle: async ({ actor, payload, executionGrant, requestId, sender }) => {
       const sourceActors = await resolveJournalSourceActors(null, payload, actor);
-      if (!sourceActors) return { success: false, reason: 'source-actor-not-found' };
+      if (!sourceActors) return { success: false, reason: sourceActorNotFound };
       const system = fabricate.craftingSystemManager?.getSystem?.(payload.craftingSystemId) ?? null;
       const submitted = Array.isArray(payload.submittedItems) ? payload.submittedItems : [];
       const submittedItems = resolveAlchemySubmissions(
@@ -267,7 +287,7 @@ function buildAlchemyOperations(fabricate) {
         return { success: false, reason: 'alchemy-submission-invalid' };
       }
       const execute = fabricate.craftingEngine?.executeVersionedAlchemyFizzle;
-      if (typeof execute !== 'function') return { success: false, reason: 'unsupported-operation' };
+      if (typeof execute !== 'function') return { success: false, reason: unsupportedOperation };
       return execute.call(fabricate.craftingEngine, {
         viewer: sender,
         actor,
@@ -286,10 +306,10 @@ function buildRunStartOperations(fabricate) {
   return {
     start: async ({ actor, payload, executionGrant, requestId, sender }) => {
       const sourceActors = await resolveJournalSourceActors(null, payload, actor);
-      if (!sourceActors) return { success: false, reason: 'source-actor-not-found' };
+      if (!sourceActors) return { success: false, reason: sourceActorNotFound };
       const engine = engineWithStationPresence(fabricate.craftingEngine, payload.presentTools);
       const start = engine?.startVersionedRun;
-      if (typeof start !== 'function') return { success: false, reason: 'unsupported-operation' };
+      if (typeof start !== 'function') return { success: false, reason: unsupportedOperation };
       return start.call(engine, {
         viewer: sender,
         actor,
@@ -321,21 +341,27 @@ function countPromptWording(prompt) {
 /** The check legs: what the GM describes to the initiator, and how a decision is graded. */
 function buildCheckOperations(fabricate, authorizeRollHandoff) {
   return {
-    describeCheck: async ({ actor, run, payload, sender, preparationGrant, requestId }) => {
+    describeCheck: async ({ actor, run, payload, sender, preparationGrant, requestId, action }) => {
       const componentSourceActors = await resolveJournalSourceActors(run, payload, actor);
-      if (!componentSourceActors) return { required: false, blocked: 'source-actor-not-found' };
+      if (!componentSourceActors) return { required: false, blocked: sourceActorNotFound };
       const engine = engineWithStationPresence(fabricate.craftingEngine, payload.presentTools);
-      const describe = engine?.describeVersionedStageCheck;
+      const describe =
+        action === 'takeAction'
+          ? engine?.describeIterativeAttemptCheck
+          : engine?.describeVersionedStageCheck;
       if (typeof describe !== 'function') {
-        return { required: false, blocked: 'unsupported-operation' };
+        return { required: false, blocked: unsupportedOperation };
       }
       const descriptor = await describe.call(engine, {
         actor,
         componentSourceActors,
         runId: run.id,
         selectionPlan: payload.selectionPlan,
+        actionId: payload.actionId,
+        materialChoices: payload.materialChoices,
         preparationGrant,
         requestId,
+        expectedRevision: run.runRevision ?? 0,
       });
       if (!descriptor?.required) return descriptor;
       const visible = await authorizeRollHandoff({
@@ -383,10 +409,11 @@ function buildCheckOperations(fabricate, authorizeRollHandoff) {
             })
             ?.some?.((candidate) => candidate?.recipe?.id === recipe.id)
         );
-      return evaluatePreparedCraftingCheck(privateEvaluation, actor, decision, {
+      const result = await evaluatePreparedCraftingCheck(privateEvaluation, actor, decision, {
         secret: !visible,
         user: sender,
       });
+      return withCircumstanceContribution(result, privateEvaluation);
     },
     authorizeRollHandoff,
   };
@@ -394,7 +421,7 @@ function buildCheckOperations(fabricate, authorizeRollHandoff) {
 
 /**
  * The stage legs: execute, begin and cancel, each re-resolving its own source actors. A crafting
- * command's `payload.presentTools` reaches Tool presence for that command only (issue 2265).
+ * command's `payload.presentTools` reaches Tool presence for that command only.
  */
 function buildStageOperations(fabricate) {
   return {
@@ -408,10 +435,10 @@ function buildStageOperations(fabricate) {
       sender,
     }) => {
       const componentSourceActors = await resolveJournalSourceActors(run, payload, actor);
-      if (!componentSourceActors) return { success: false, reason: 'source-actor-not-found' };
+      if (!componentSourceActors) return { success: false, reason: sourceActorNotFound };
       const engine = engineWithStationPresence(fabricate.craftingEngine, payload.presentTools);
       const execute = engine?.executeVersionedStage;
-      if (typeof execute !== 'function') return { success: false, reason: 'unsupported-operation' };
+      if (typeof execute !== 'function') return { success: false, reason: unsupportedOperation };
       return execute.call(engine, {
         viewer: sender,
         actor,
@@ -434,10 +461,10 @@ function buildStageOperations(fabricate) {
       sender,
     }) => {
       const componentSourceActors = await resolveJournalSourceActors(run, payload, actor);
-      if (!componentSourceActors) return { success: false, reason: 'source-actor-not-found' };
+      if (!componentSourceActors) return { success: false, reason: sourceActorNotFound };
       const engine = engineWithStationPresence(fabricate.craftingEngine, payload.presentTools);
       const begin = engine?.beginVersionedStage;
-      if (typeof begin !== 'function') return { success: false, reason: 'unsupported-operation' };
+      if (typeof begin !== 'function') return { success: false, reason: unsupportedOperation };
       return begin.call(engine, {
         viewer: sender,
         actor,
@@ -451,9 +478,9 @@ function buildStageOperations(fabricate) {
     },
     cancel: async ({ actor, run, payload, executionGrant, requestId, expectedRevision }) => {
       const componentSourceActors = await resolveJournalSourceActors(run, payload, actor);
-      if (!componentSourceActors) return { success: false, reason: 'source-actor-not-found' };
+      if (!componentSourceActors) return { success: false, reason: sourceActorNotFound };
       const cancel = fabricate.craftingEngine?.cancelVersionedRun;
-      if (typeof cancel !== 'function') return { success: false, reason: 'unsupported-operation' };
+      if (typeof cancel !== 'function') return { success: false, reason: unsupportedOperation };
       return cancel.call(fabricate.craftingEngine, {
         actor,
         runId: run.id,
@@ -466,12 +493,12 @@ function buildStageOperations(fabricate) {
 }
 
 /** The award-choice leg: settle a pending reward pick under its own `chooseAward` grant, on an
- *  active or terminal run (issue 1773). */
+ *  active or terminal run. */
 function buildAwardChoiceOperations(fabricate) {
   return {
     chooseAward: async ({ actor, run, payload, executionGrant, requestId, expectedRevision }) => {
       const settle = fabricate.craftingEngine?.settleAwardChoice;
-      if (typeof settle !== 'function') return { success: false, reason: 'unsupported-operation' };
+      if (typeof settle !== 'function') return { success: false, reason: unsupportedOperation };
       return settle.call(fabricate.craftingEngine, {
         actor,
         runId: run.id,
@@ -572,14 +599,22 @@ function createCraftingJournalOperations(fabricate, getService) {
 
 export function createJournalCommandsForFabricate(
   fabricate,
-  authority = createJournalAuthorityForFabricate(fabricate)
+  authority = createJournalAuthorityForFabricate(fabricate),
+  { iterativeEnginePort: enginePort } = {}
 ) {
   let service = null;
   service = createJournalRunCommandService({
     authority,
     operations: {
       crafting: withUnrollableCheckRefusal(
-        createCraftingJournalOperations(fabricate, () => service)
+        withIterativeOperations(
+          createCraftingJournalOperations(fabricate, () => service),
+          {
+            fabricate,
+            resolveSourceActors: resolveJournalSourceActors,
+            enginePort,
+          }
+        )
       ),
       gathering: withPromptActivity(
         withUnrollableCheckRefusal(
@@ -606,11 +641,18 @@ export function createJournalCommandsForFabricate(
     emit: (message, options) => game.socket?.emit(EVENT_SCENE_SOCKET, message, options ?? {}),
     randomId: () => foundry.utils.randomID(),
     ...journalCheckSeams(),
+    onLateReply: journalLateReplyNotifier(),
     getDismissals: () => getSetting(SETTING_KEYS.JOURNAL_RUN_DISMISSALS),
     setDismissals: (value) => setSetting(SETTING_KEYS.JOURNAL_RUN_DISMISSALS, value),
     onDismissalsChanged: (payload) => Hooks.callAll('fabricate.journalDismissalsChanged', payload),
   });
   installCraftingJournalRunAuthority({ engine: fabricate.craftingEngine, service });
+  // A run write names its command by the journal it lands on; an id with no live command is ignored.
+  setJournalWriteProgressSink((run) => {
+    for (const journal of [run?.executionJournal, run?.awardChoiceJournal]) {
+      if (journal?.requestId) service.notifyProgress?.({ requestId: journal.requestId });
+    }
+  });
   return service;
 }
 
@@ -625,8 +667,10 @@ export function createJournalAuthorityForFabricate(fabricate) {
       getGatheringRunManager: () => fabricate.gatheringRunManager,
     }),
     // A refusal that has LIFTED invalidates every surface that captured it, the Journal having read
-    // availability when it built its listing (issue 1648, M25). Broadcast the LIFT, never the
+    // availability when it built its listing. Broadcast the lift, never the
     // refusal: a refusal is true while it holds, and announcing it repaints mid-command.
     onAvailabilityRestored: () => Hooks.callAll('fabricate.journalRunAuthorityRestored'),
+    // The command service hangs on the facade after the authority is built, so look it up late.
+    onProgress: (request) => fabricate.journalRunCommands?.notifyProgress?.(request),
   });
 }

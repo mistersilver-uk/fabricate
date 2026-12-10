@@ -19,28 +19,30 @@
   import RecipeStepAccordion from './RecipeStepAccordion.svelte';
   import RecipeToolsSection from './RecipeToolsSection.svelte';
   import SetCard from '../../../components/SetCard.svelte';
+  import { uniqueRowKeys } from '../../../components/resultRows.js';
   import { localizeOr } from '../../../util/localizeOr.js';
 
   let {
-    // The resolution-mode callout, rendered in this tab's heading block (issue 1522).
+    // The resolution-mode callout, rendered in this tab's heading block.
     modeCallout = undefined,
     recipe = null,
     isMultiStep = false,
-    // COLLAPSED chain (issue 710): the system's multi-step feature is off but the
+    // Collapsed chain: the system's multi-step feature is off but the
     // recipe still carries authored steps. Step-level tool authoring is gated read-only
     // behind a note; the preserved step data is restored on re-enable.
     collapsed = false,
     toolIds = [],
+    toolAlternatives = [],
     toolsLibrary = [],
     routingProvider = null,
     onUpdateIngredientSets = () => {},
-    onAddTool = () => {},
-    onRemoveTool = () => {},
-    onAddStepTool = () => {},
-    onRemoveStepTool = () => {},
-    onAddIngredientSetTool = () => {},
-    onRemoveIngredientSetTool = () => {},
+    // Each takes the scope's next `{ toolIds, toolAlternatives }`.
+    onChangeTools = () => {},
+    onChangeStepTools = () => {},
+    onChangeIngredientSetTools = () => {},
     onDeleteStep = () => {},
+    // An iterative recipe's sole step offers no delete: Collapse is the way back to one step.
+    soleStepLocked = false,
   } = $props();
 
   function text(key, fallback) {
@@ -56,10 +58,6 @@
 
   function ingredientSets(scope) {
     return Array.isArray(scope?.ingredientSets) ? scope.ingredientSets : [];
-  }
-
-  function setToolIds(set) {
-    return Array.isArray(set?.toolIds) ? set.toolIds : [];
   }
 
   // The sets whose empty rename was refused, keyed by id, until a rename lands.
@@ -114,14 +112,14 @@
   >
     <RecipeToolsSection
       {idPrefix}
-      toolIds={setToolIds(set)}
+      toolIds={set.toolIds ?? []}
+      toolAlternatives={set.toolAlternatives ?? []}
       {toolsLibrary}
       emptyLabel={text(
         'FABRICATE.Admin.Manager.Recipe.ToolsEmptyIngredientSet',
         'No tools needed for this ingredient set.'
       )}
-      onAddTool={(toolId) => onAddIngredientSetTool(stepId, set.id, toolId)}
-      onRemoveTool={(toolId) => onRemoveIngredientSetTool(stepId, set.id, toolId)}
+      onChange={(patch) => onChangeIngredientSetTools(stepId, set.id, patch)}
     />
   </SetCard>
 {/snippet}
@@ -161,7 +159,7 @@
 
   <!-- A collapsed chain authors nothing here; the heading block's note says why. -->
   {#if isMultiStep && steps.length > 0 && !collapsed}
-    <!-- The recipe-level tools are GLOBAL — required for every step (§D2). -->
+    <!-- The recipe-level tools are global — required for every step. -->
     <div class="manager-recipe-tools-global" data-recipe-tools-global>
       <div class="manager-recipe-tools-global-head">
         <span class="manager-recipe-tools-global-medallion" aria-hidden="true"
@@ -178,14 +176,14 @@
       </div>
       <RecipeToolsSection
         {toolIds}
+        {toolAlternatives}
         {toolsLibrary}
         emptyLabel={text(
           'FABRICATE.Admin.Manager.Recipe.ToolsEmptyGlobal',
           'No global tools — add one that every step needs.'
         )}
         addLabel={text('FABRICATE.Admin.Manager.Recipe.AddGlobalTool', 'Add global tool')}
-        {onAddTool}
-        {onRemoveTool}
+        onChange={onChangeTools}
       />
     </div>
 
@@ -193,20 +191,28 @@
       <span>{text('FABRICATE.Admin.Manager.Recipe.PlusPerStep', 'Plus, per step')}</span>
     </div>
 
-    <RecipeStepAccordion {steps} alwaysOpen {onDeleteStep}>
+    <RecipeStepAccordion
+      {steps}
+      alwaysOpen
+      {onDeleteStep}
+      removable={!soleStepLocked || steps.length > 1}
+    >
       {#snippet body(step)}
         <RecipeToolsSection
           idPrefix={`step-${step.id}-`}
+          heading={text('FABRICATE.Admin.Manager.Recipe.ToolsKicker', 'Tools')}
           toolIds={stepToolIds(step)}
+          toolAlternatives={step.toolAlternatives ?? []}
           {toolsLibrary}
           emptyLabel={text(
             'FABRICATE.Admin.Manager.Recipe.ToolsEmptyStep',
             'No tools needed for this step.'
           )}
-          onAddTool={(toolId) => onAddStepTool(step.id, toolId)}
-          onRemoveTool={(toolId) => onRemoveStepTool(step.id, toolId)}
+          onChange={(patch) => onChangeStepTools(step.id, patch)}
         />
-        {#each toolEligibleIngredientSets(step) as set (set.id)}
+        {@const stepSets = toolEligibleIngredientSets(step)}
+        {@const stepSetKeys = uniqueRowKeys(stepSets)}
+        {#each stepSets as set, index (stepSetKeys[index])}
           {@render setTools(step.id, step, set, `step-${step.id}-set-${set.id}-`)}
         {/each}
       {/snippet}
@@ -214,12 +220,14 @@
   {:else if !collapsed}
     <RecipeToolsSection
       {toolIds}
+      {toolAlternatives}
       {toolsLibrary}
       emptyLabel={text('FABRICATE.Admin.Manager.Recipe.ToolsEmptyPanel', 'No tools required.')}
-      {onAddTool}
-      {onRemoveTool}
+      onChange={onChangeTools}
     />
-    {#each toolEligibleIngredientSets(recipe) as set (set.id)}
+    {@const recipeSets = toolEligibleIngredientSets(recipe)}
+    {@const recipeSetKeys = uniqueRowKeys(recipeSets)}
+    {#each recipeSets as set, index (recipeSetKeys[index])}
       {@render setTools(null, recipe, set, `set-${set.id}-`)}
     {/each}
   {/if}

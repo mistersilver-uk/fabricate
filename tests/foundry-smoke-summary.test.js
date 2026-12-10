@@ -15,14 +15,15 @@ import {
   TRANSIENT_TEARDOWN_SKIP_PREFIX,
 } from '../scripts/lib/foundrySmokeSignal.js';
 import { attachConsoleCapture } from '../scripts/foundry-smoke/pageOps/pageLifecycle.mjs';
+import { D0_SKIPPABLE_SECTIONS } from '../scripts/lib/screenshotCaptureMap.js';
 import {
   SMOKE_SOURCE,
   SMOKE_SOURCE_FILES,
   SMOKE_SOURCE_SEGMENTS,
 } from './helpers/interactablesSmokeLocators.js';
 
-// A stand-in for "some pattern supplied as an in-source default", built HERE (issue 1010).
-const RETIRED_OBJECTS_WAIVER = /reading 'OBJECTS'/;
+// A stand-in for "some pattern supplied as an in-source default", built here.
+const OBJECTS_READ_WAIVER = /reading 'OBJECTS'/;
 
 /** One smoke module's own text, so an ordered pin cannot be satisfied across a module boundary. */
 function smokeModule(fileSuffix) {
@@ -103,7 +104,7 @@ test('parseAllowedConsoleErrorPatterns fails fast on a malformed pattern, naming
 });
 
 test('--allowed-console-error-patterns APPENDS to the in-source defaults, never replaces them', () => {
-  const combined = appendAllowedConsoleErrorPatterns([RETIRED_OBJECTS_WAIVER], 'my-benign-pattern');
+  const combined = appendAllowedConsoleErrorPatterns([OBJECTS_READ_WAIVER], 'my-benign-pattern');
 
   // The appended pattern is honoured...
   assert.ok(isConsoleErrorWaived('saw my-benign-pattern in the log', combined));
@@ -113,27 +114,27 @@ test('--allowed-console-error-patterns APPENDS to the in-source defaults, never 
 
   // Defaults come first, then the CSV patterns; nothing is dropped.
   assert.equal(combined.length, 2);
-  assert.equal(combined[0], RETIRED_OBJECTS_WAIVER);
+  assert.equal(combined[0], OBJECTS_READ_WAIVER);
 });
 
 test('an unrelated error is still gating even with a waiver pattern set', () => {
-  const combined = appendAllowedConsoleErrorPatterns([RETIRED_OBJECTS_WAIVER], 'my-benign-pattern');
+  const combined = appendAllowedConsoleErrorPatterns([OBJECTS_READ_WAIVER], 'my-benign-pattern');
   assert.equal(isConsoleErrorWaived('a real Fabricate regression', combined), false);
 });
 
 test('a pageerror is waivable by a matching pattern and NOT by a non-matching one', () => {
   // The pageerror handler tests err.message against the same pattern set, so a
   // matching appended pattern waives it — the deliberate existing capability.
-  const waived = appendAllowedConsoleErrorPatterns([RETIRED_OBJECTS_WAIVER], 'benign lifecycle glitch');
+  const waived = appendAllowedConsoleErrorPatterns([OBJECTS_READ_WAIVER], 'benign lifecycle glitch');
   assert.ok(isConsoleErrorWaived('benign lifecycle glitch during teardown', waived));
 
   // A non-matching pattern does not waive it.
-  const nonMatching = appendAllowedConsoleErrorPatterns([RETIRED_OBJECTS_WAIVER], 'some other thing');
+  const nonMatching = appendAllowedConsoleErrorPatterns([OBJECTS_READ_WAIVER], 'some other thing');
   assert.equal(isConsoleErrorWaived('benign lifecycle glitch during teardown', nonMatching), false);
 
   // And a supplied default keeps waiving with no CLI patterns at all, so an empty CSV narrows
   // nothing.
-  const defaultsOnly = appendAllowedConsoleErrorPatterns([RETIRED_OBJECTS_WAIVER], '');
+  const defaultsOnly = appendAllowedConsoleErrorPatterns([OBJECTS_READ_WAIVER], '');
   assert.ok(isConsoleErrorWaived("Cannot read properties of undefined (reading 'OBJECTS')", defaultsOnly));
 });
 
@@ -158,10 +159,28 @@ test('a console error throws only once steps are clean', () => {
   assert.equal(outcome.reason, 'console-errors');
 });
 
+test('the console-error throw hands back a copy, so the catch cannot append to what is persisted', () => {
+  // The runner's path: `results.errors = outcome.errors`, the catch pushes the thrown
+  // message onto `results.errors`, and cleanup persists the captured array and counts it.
+  const consoleErrors = ['pageerror: a', 'pageerror: b', 'pageerror: c'];
+  const steps = [{ step: 'a', passed: true }];
+  const outcome = evaluateSmokeOutcome({ steps, consoleErrors });
+  assert.equal(outcome.reason, 'console-errors');
+  assert.deepEqual(outcome.errors, consoleErrors);
+
+  const results = { steps, errors: outcome.errors };
+  results.errors.push(outcome.message);
+  results.consoleErrors = consoleErrors;
+
+  assert.deepEqual(consoleErrors, ['pageerror: a', 'pageerror: b', 'pageerror: c']);
+  assert.equal(computeSmokeSignal(results).consoleErrorCount, 3);
+  assert.deepEqual(results.errors, [...consoleErrors, '3 runtime console error(s) captured.']);
+});
+
 test('no input waives a step failure — an all-waived console list still throws on the step', () => {
   // Model the full pipeline: the waiver removed every console error (consoleErrors is empty because
   // all matched a pattern), yet a step failed.
-  const patterns = appendAllowedConsoleErrorPatterns([RETIRED_OBJECTS_WAIVER], 'everything is benign');
+  const patterns = appendAllowedConsoleErrorPatterns([OBJECTS_READ_WAIVER], 'everything is benign');
   const capturedButAllWaived = ['everything is benign here', "reading 'OBJECTS'"];
   const gatingConsoleErrors = capturedButAllWaived.filter((text) => !isConsoleErrorWaived(text, patterns));
   assert.deepEqual(gatingConsoleErrors, []); // all waived → nothing gates on console
@@ -175,7 +194,7 @@ test('no input waives a step failure — an all-waived console list still throws
 });
 
 test('a clean run with all console errors waived does not throw', () => {
-  const patterns = appendAllowedConsoleErrorPatterns([RETIRED_OBJECTS_WAIVER], 'benign');
+  const patterns = appendAllowedConsoleErrorPatterns([OBJECTS_READ_WAIVER], 'benign');
   const captured = ['a benign thing', "reading 'OBJECTS'"];
   const gating = captured.filter((text) => !isConsoleErrorWaived(text, patterns));
   const outcome = evaluateSmokeOutcome({
@@ -188,7 +207,7 @@ test('a clean run with all console errors waived does not throw', () => {
 // ── The shared capture-routing seam (both handlers go through it) ─────────
 
 test('classifyCapturedError routes a matching error to waived and a non-matching one to gating', () => {
-  const patterns = appendAllowedConsoleErrorPatterns([RETIRED_OBJECTS_WAIVER], 'benign lifecycle glitch');
+  const patterns = appendAllowedConsoleErrorPatterns([OBJECTS_READ_WAIVER], 'benign lifecycle glitch');
 
   // The Foundry canvas-artefact default and an appended pattern both waive.
   assert.deepEqual(classifyCapturedError("reading 'OBJECTS' blew up", patterns), { waived: true });
@@ -201,11 +220,11 @@ test('classifyCapturedError routes a matching error to waived and a non-matching
 test('classifyCapturedError routes identically regardless of console-vs-pageerror origin', () => {
   // Both handlers feed the SAME classifier, so a pageerror message and a console
   // error text with the same content route the same way — pageerror stays waivable.
-  const patterns = appendAllowedConsoleErrorPatterns([RETIRED_OBJECTS_WAIVER], 'shared benign');
+  const patterns = appendAllowedConsoleErrorPatterns([OBJECTS_READ_WAIVER], 'shared benign');
   const text = 'shared benign teardown noise';
   assert.equal(classifyCapturedError(text, patterns).waived, true);
 
-  const nonMatching = appendAllowedConsoleErrorPatterns([RETIRED_OBJECTS_WAIVER], 'something else');
+  const nonMatching = appendAllowedConsoleErrorPatterns([OBJECTS_READ_WAIVER], 'something else');
   assert.equal(classifyCapturedError(text, nonMatching).waived, false);
 });
 
@@ -267,7 +286,7 @@ test('attachConsoleCapture logs failed responses and requests without gating on 
 
 // ── Source contract: the signal is written inside runSmokeCleanup ─────────
 // The runner-side half of this contract — that runSmokeCleanup is called from the runner's own
-// `finally` — is pinned separately by tests/foundry-smoke-scenarios.test.js:176-189.
+// `finally` — is pinned separately by tests/foundry-smoke-scenarios.test.js.
 
 test('runSmokeCleanup assigns stepFailures/consoleErrorCount after the cleanup phase, before summary.json', () => {
   const source = smokeModule('cleanup.mjs');
@@ -303,9 +322,13 @@ test('runSmokeCleanup assigns stepFailures/consoleErrorCount after the cleanup p
 
 test('the runner evaluates its terminal gate via evaluateSmokeOutcome, not an inline re-implementation', () => {
   // The terminal throw at the end of the runner's try goes through evaluateSmokeOutcome
-  // (steps-first ordering, no input waives a step) — a runner-side concern, not cleanup.mjs's.
+  // (steps-first ordering, no input waives a step) — a runner-side concern, not cleanup.mjs's. Its
+  // console-error branch takes the outcome's copy, never the array cleanup.mjs persists.
   const source = smokeModule('foundry-test-run.mjs');
-  assert.match(source, /evaluateSmokeOutcome\(\{ steps: results\.steps, consoleErrors \}\)/);
+  assert.match(
+    source,
+    /evaluateSmokeOutcome\(\{ steps: results\.steps, consoleErrors \}\);\s*if \(outcome\.reason === 'console-errors'\) \{\s*results\.errors = outcome\.errors;/
+  );
 });
 
 test('isTransientPageTeardown recognises browser/page teardown, not real failures', () => {
@@ -343,7 +366,7 @@ test('the harness guards the process against a late teardown rejection and exits
   assert.match(source, /isTransientPageTeardown\(message\)/);
   // browser.close() on a crashed browser is swallowed in the finally (never re-thrown),
   // so it cannot abort the run before summary.json is written.
-  assert.match(source, /browser\.close\(\) failed \(ignored\)/);
+  assert.ok(!/\bthrow\b/.test(source.match(/try \{\s*await browser\.close\(\);\s*\} catch \((\w+)\) \{\s*process\.stderr\.write\(([\s\S]*?)\n\s*\}/)?.[2] ?? 'throw'));
   // The final exit keys on the harness's own verdict, immediately.
   assert.match(source, /process\.exit\(results\.passed \? 0 : 1\)/);
 });
@@ -351,7 +374,8 @@ test('the harness guards the process against a late teardown rejection and exits
 test('source: Manager readiness resolves the explicit or registered owner of the unique connected DOM', async () => {
   const source = SMOKE_SOURCE;
   const start = source.indexOf('async function waitForManagerApplicationRendered(page)');
-  const end = source.indexOf('/**\n * Resize the rendered Crafting System Manager', start);
+  const endAnchor = 'export async function setManagerWindowSize(';
+  const end = source.indexOf(endAnchor, start);
   assert.ok(start > 0 && end > start, 'expected to bound the Manager readiness helper');
   const body = source.slice(start, end);
 
@@ -366,21 +390,20 @@ test('source: Manager readiness resolves the explicit or registered owner of the
     body,
     /liveMatches = applicationCandidates\.filter\(\(candidate\) => candidate\.liveMatch\)/
   );
-  assert.match(
-    body,
-    /ApplicationV2 render readiness failed \(\$\{causeMessage\}\)/
-  );
+  assert.match(body, /causeMessage = error instanceof Error[^;]*;[\s\S]*?new Error\(\s*`[^`]*\$\{causeMessage\}[^`]*`[\s\S]*?\{ cause: error \}/);
 });
 
 test('source: responsive evidence viewports narrowly waive Foundry minimum-resolution warnings', async () => {
-  const source = SMOKE_SOURCE;
-  assert.match(
-    source,
-    /Foundry Virtual Tabletop requires a screen resolution of 1366px by 768px or greater[\s\S]*?1280px by 720px\|1280px by 520px\|900px by 700px\|680px by 700px/,
-  );
+  const waiverLiteral = SMOKE_SOURCE.match(/^\s*\/([^\n]*1280px by 720px[^\n]*)\/i,$/m);
+  assert.ok(waiverLiteral, 'expected the dimension-specific waiver pattern literal');
+  const waiver = new RegExp(waiverLiteral[1], 'i');
+  const warning = (size) => `Foundry Virtual Tabletop requires a screen resolution of 1366px by 768px or greater. Your display has a resolution of ${size}.`;
+  for (const size of ['1280px by 720px', '1280px by 520px', '900px by 700px', '680px by 700px']) {
+    assert.equal(waiver.test(warning(size)), true, size);
+  }
   // The waiver stays dimension-specific: an unexpected low-resolution run must still
-  // fail the smoke, so a catch-all pattern would defeat its purpose (issue 881).
-  assert.doesNotMatch(source, /display has a resolution of \(\?:\.\*\)/);
+  // fail the smoke, so a catch-all pattern would defeat its purpose.
+  assert.equal(waiver.test(warning('800px by 600px')), false);
 });
 
 test('source: smoke-world cleanup removes stale chat cards before stale documents', async () => {
@@ -395,9 +418,9 @@ test('source: smoke-world cleanup removes stale chat cards before stale document
   );
 });
 
-// Issue #807: transient D0 renderer-teardown tolerance. Walk-order note (reconciled against the
-// real D0 walk): the motivating essence-edit interaction is the `manager-essence-edit-first-state`
-// capture, which runs BEFORE the `manager-experimental-off` milestone (several captures upstream).
+// Transient D0 renderer-teardown tolerance. Walk order: the motivating essence-edit interaction
+// is the `manager-essence-edit-first-state` capture, which runs before the D0 milestone, the
+// iterative section's last capture.
 
 test('shouldTolerateSmokeTeardown: truth table (teardown class AND required captures complete)', () => {
   const teardown = 'locator.click: Target page, context or browser has been closed';
@@ -509,8 +532,8 @@ test('a tolerated D0 skip step does NOT waive a coincident console error — con
 test('source: the D0 screenshot-manager catch tolerates WITHOUT rethrowing', async () => {
   const source = SMOKE_SOURCE;
 
-  // Bound the catch region between its enclosing `catch` and the D0 `finally`. The old code had
-  // `throw err;` in exactly this span; the fix removes it.
+  // Bound the catch region between its enclosing `catch` and the D0 `finally`. The span holds
+  // no `throw err;`.
   const failPush = source.indexOf("step: 'screenshot-manager', passed: false, error: error.message");
   assert.ok(failPush > 0, 'expected the D0 screenshot-manager hard-failure push');
   const finallyClose = source.indexOf('} finally {', failPush);
@@ -532,26 +555,32 @@ test('source: the D0 screenshot-manager catch tolerates WITHOUT rethrowing', asy
 });
 
 test('source: d0RequiredCapturesComplete flips true AFTER the last capture, BEFORE the screenshot-manager pass push (not hoisted)', async () => {
-  const source = SMOKE_SOURCE;
+  const assign = 'ctx.shared.d0RequiredCapturesComplete = true';
+  // The last D0 section's last label, which the walk captures last.
+  const lastLabel = D0_SKIPPABLE_SECTIONS.at(-1).labels.at(-1);
+  assert.equal(lastLabel, 'manager-crafting-settings-iterative-switch-out');
+  const section = smokeModule('d0-iterative.mjs');
+  const screenshotAnchor = section.indexOf(`screenshot(page, '${lastLabel}')`);
+  assert.ok(screenshotAnchor > 0, `expected the ${lastLabel} milestone capture`);
+  // Pin against hoisting: the section's ONLY `= true` assignment follows its last capture.
+  assert.ok(section.indexOf(assign) > screenshotAnchor, 'milestone flag must be set AFTER the last capture');
+  assert.equal(section.indexOf(assign), section.lastIndexOf(assign), 'the section sets the flag once');
 
-  const screenshotAnchor = source.indexOf("screenshot(page, 'manager-experimental-off')");
-  assert.ok(screenshotAnchor > 0, 'expected the manager-experimental-off milestone capture');
-
-  const milestoneAssign = source.indexOf('ctx.shared.d0RequiredCapturesComplete = true', screenshotAnchor);
-  assert.ok(milestoneAssign > screenshotAnchor, 'milestone flag must be set AFTER the last capture');
-
-  // The success push {step:'screenshot-manager', passed:true} (single line, no skipped).
-  const managerPassPush = source.indexOf("step: 'screenshot-manager', passed: true }", screenshotAnchor);
-  assert.ok(managerPassPush > milestoneAssign, 'milestone flag must be set BEFORE the screenshot-manager pass push');
-
-  // Pin against hoisting: the ONLY `= true` assignment is the post-milestone one.
-  assert.equal(
-    source.indexOf('ctx.shared.d0RequiredCapturesComplete = true'),
-    milestoneAssign,
-    'd0RequiredCapturesComplete must not be assigned true anywhere before the milestone'
+  // No other section sets it; the spine's own scoped assignment follows its children.
+  const spine = smokeModule('d0-spine.mjs');
+  for (const [index, file] of SMOKE_SOURCE_FILES.entries()) {
+    if (/d0-(?:iterative|spine)\.mjs$/.test(file)) continue;
+    assert.ok(!SMOKE_SOURCE_SEGMENTS[index].includes(assign), `${file} sets the D0 milestone`);
+  }
+  const children = spine.indexOf('await runChildren();');
+  assert.ok(spine.indexOf(assign) > children, 'the spine marks the milestone only after its children');
+  // The success push {step:'screenshot-manager', passed:true} follows every section.
+  assert.ok(
+    spine.indexOf("step: 'screenshot-manager', passed: true }") > children,
+    'milestone flag must be set BEFORE the screenshot-manager pass push'
   );
   // And it is initialised false on the shared channel to begin with.
-  assert.match(source, /d0RequiredCapturesComplete: false,/);
+  assert.match(SMOKE_SOURCE, /d0RequiredCapturesComplete: false,/);
 });
 
 test('runSmokeCleanup assigns results.degraded and results.rendererCrashed after the cleanup phase, before summary.json', () => {
@@ -583,7 +612,7 @@ test('a causation-bearing renderer-crash listener feeds results.rendererCrashed'
   assert.match(source, /page\.on\('crash'/);
 });
 
-test('source (F2): the Phase E craft-failure screenshot is wrapped, and the Phase E guard keys on d0TeardownTolerated', async () => {
+test('source: the Phase E craft-failure screenshot is wrapped, and the Phase E guard keys on d0TeardownTolerated', async () => {
   const source = SMOKE_SOURCE;
 
   // (a) A gone-page failure screenshot cannot throw out of the Phase E catch into
@@ -601,7 +630,7 @@ test('source (F2): the Phase E craft-failure screenshot is wrapped, and the Phas
   assert.match(source, /step: 'craft-item-phase', passed: true, skipped: true/);
 });
 
-test('source (F4): both teardown-skip writer sites reference the exported TRANSIENT_TEARDOWN_SKIP_PREFIX symbol, no re-inlined literal', async () => {
+test('source: both teardown-skip writer sites reference the exported TRANSIENT_TEARDOWN_SKIP_PREFIX symbol, no re-inlined literal', async () => {
   const source = SMOKE_SOURCE;
 
   // Both writer sites (D0 skip + Journal skip) stamp the error via the symbol.
@@ -616,11 +645,10 @@ test('source (F4): both teardown-skip writer sites reference the exported TRANSI
   );
 });
 
-// ── The refusal diagnostic (issue #1019) ──────────────────────────────────
+// ── The refusal diagnostic ────────────────────────────────────────────────
 
-// `evaluateSmokeOutcome`'s excerpt format was entirely unpinned before #1019: dropping the step
-// name, dropping the error, changing the `|| 'failed'` fallback and changing the `'; '` join ALL
-// passed this suite.
+// `evaluateSmokeOutcome`'s excerpt format is pinned: dropping the step name, dropping the error,
+// changing the `|| 'failed'` fallback and changing the `'; '` join must each fail this suite.
 test('evaluateSmokeOutcome pins its failed-step excerpt byte for byte', () => {
   // (a) step name + error, and the `: ` between them.
   assert.equal(
@@ -701,9 +729,9 @@ const ABSENT = Object.freeze(Object.fromEntries(CONDITION_ORDER.map((name) => [n
 const trippedConditions = (summary) =>
   CONDITION_ORDER.filter((name) => CONDITION_TRIPPED[name](summary));
 
-// NEVER SILENT, NEVER PARTIAL. Item 8's floor is "at least one condition", but "at least one"
+// Never silent, never partial. The floor is "at least one condition", but "at least one"
 // permits a first-match-wins builder that emits "the run did not pass" and nothing else on the real
-// incident summary — reproducing the exact class-of-fault message this change exists to replace,
+// incident summary — reproducing the exact class-of-fault message a first-match-wins builder emits,
 // green.
 test('explainSmokeSummaryRefusal names every tripped condition, over all 31 combinations', () => {
   for (const offNominalValues of [OFF_NOMINAL, ABSENT]) {
@@ -889,9 +917,8 @@ test('explainSmokeSummaryRefusal survives absent, null, and non-array evidence f
   assert.equal(typeof explainSmokeSummaryRefusal(null), 'string');
 });
 
-// `waivedConsoleErrors` is a `string[]` (`scripts/foundry-test-run.mjs:207`, `:6627`, `:6650`,
-// `:13279`), not a count — reading it as a number would render `[Object]`-shaped nonsense or
-// silently print nothing.
+// `waivedConsoleErrors` is a `string[]`, not a count — reading it as a number would render
+// `[Object]`-shaped nonsense or silently print nothing.
 test('explainSmokeSummaryRefusal reports how many console errors were suppressed', () => {
   // Pinned in full, not just up to the count.
   assert.match(

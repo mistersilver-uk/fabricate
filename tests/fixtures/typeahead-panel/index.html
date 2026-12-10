@@ -31,7 +31,8 @@
 
       /* Arial, so every text-derived box reproduces on a runner without Foundry's licensed face. */
       body {
-        font-family: Arial, sans-serif;
+        --font-body: Arial, sans-serif;
+        font-family: var(--font-body);
       }
 
       /*
@@ -112,8 +113,8 @@
         max-height: 64px;
       }
 
-      /* The page above the card, which the Overview cards drew before the task editor's tabs
-         (issue 1522): without it the field cannot be scrolled onto the stage's bottom edge. */
+      /* The page above the card, which the Overview cards drew before the task editor's tabs:
+         without it the field cannot be scrolled onto the stage's bottom edge. */
       .fixture-above {
         height: 100vh;
       }

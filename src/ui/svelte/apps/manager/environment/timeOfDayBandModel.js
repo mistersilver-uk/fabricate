@@ -1,12 +1,12 @@
 /**
- * The time-of-day bar's pure model (issue 2431): the periods over one calendar day, rotated so the
+ * The time-of-day bar's pure model: the periods over one calendar day, rotated so the
  * axis starts at the first-listed period's start hour, the tiling verdict, the world-clock and
  * current markers, each band's rail seed and the add form's default start hour.
  */
 import { resolveTimeOfDayStartHour } from '../../../../../systems/normalize/gatheringConditionOptions.js';
-import { clock } from '../../../util/worldTimeLabel.js';
+import { clock } from '../../../../presenters/worldTimeLabel.js';
 
-/** The tag palette in the library drawing's order; a band takes the one at its authored index. */
+/** A drawing order for bands, not an entity-tint offering; a band takes the tag at its authored index. */
 export const TIME_OF_DAY_TAGS = Object.freeze([
   'mist',
   'butter',

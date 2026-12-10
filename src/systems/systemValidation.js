@@ -4,15 +4,17 @@
  * report. It reads only its arguments, never a Foundry global or a store, so the synchronous
  * visibility hot path and the GM Validation tab share it. The evaluators take the admin store's
  * PROJECTED shapes, rebuilt here as the editors build them, and recipes get the policy-conditional
- * `routedOutcomeTierOptions` the recipe editor's picker offers (issue 1098). Importing the
+ * `routedOutcomeTierOptions` the recipe editor's picker offers. Importing the
  * readiness evaluators from `src/ui/svelte/apps/manager/` is a documented layering exception.
  *
  * @typedef {'recipe'|'environment'|'task'|'event'|'salvage'|'system'} IssueKind
  * @typedef {{ kind: IssueKind, entityId: string|null, environmentId?: string|null,
- *   entityName: string, severity: 'critical'|'warning'|'info',
+ *   stepId?: string|null, stepIndex?: number|null, entityName: string,
+ *   severity: 'critical'|'warning'|'info',
  *   blocks: 'enable'|'visibility'|'system'|undefined, code: string, message: string,
  *   nav: { view: string, tab?: string } }} SystemValidationIssue `environmentId` names the owning
  *   environment of an environment, task or event issue, the environment editor's deep-link target.
+ *   `stepId` and `stepIndex` address the explicit step a recipe-scoped iterative issue belongs to.
  * @typedef {{ issues: SystemValidationIssue[], blocksSystem: boolean,
  *   counts: { critical: number, warning: number, info: number, blockers: number } }}
  *   SystemValidationReport
@@ -27,6 +29,8 @@ import {
 } from '../utils/routedOutcomeKeywords.js';
 import { trimString as trimmed } from '../utils/scalars.js';
 
+import { evaluateIterativeReadiness } from './iterative/iterativeReadiness.js';
+import { isIncompleteByCounts, modeValidationFlags } from './recipeValidation.js';
 import { ResolutionModeService } from './ResolutionModeService.js';
 import { hasActiveCheck } from './salvageCheckUsability.js';
 import { SignatureValidator } from './SignatureValidator.js';
@@ -75,30 +79,24 @@ function projectRecipe(recipe, system) {
     resultGroups: asArray(raw.resultGroups),
     resultSelection: raw.resultSelection || null,
     toolIds: asArray(raw.toolIds),
-    incomplete: isRecipeIncomplete(recipe, raw, system?.resolutionMode === 'progressive'),
+    incomplete: isRecipeIncomplete(recipe, raw, system?.resolutionMode),
     structureKey: raw.structureKey,
   };
 }
 
 /**
- * A persistable but uncraftable shell, per the model's `validate()` and `validateStructure()` when
- * present, else a count-only fallback (the admin store's `_isRecipeIncomplete`).
+ * A persistable but uncraftable shell under `mode`, per the model's `validate()` and
+ * `validateStructure()` when present, else `isIncompleteByCounts`, as the Recipes library's
+ * `_isRecipeIncomplete` reads it.
  */
-function isRecipeIncomplete(recipe, raw, progressive) {
+export function isRecipeIncomplete(recipe, raw, mode) {
   if (typeof recipe?.validate === 'function' && typeof recipe?.validateStructure === 'function') {
-    const injected = { Roll: diceEngine(), progressive };
+    const injected = { Roll: diceEngine(), ...modeValidationFlags(mode) };
     return (
       recipe.validate(injected).valid === false && recipe.validateStructure(injected).valid === true
     );
   }
-  const steps = asArray(raw?.steps);
-  if (steps.length > 0) {
-    return steps.some(
-      (step) =>
-        asArray(step?.ingredientSets).length === 0 || asArray(step?.resultGroups).length === 0
-    );
-  }
-  return asArray(raw?.ingredientSets).length === 0 || asArray(raw?.resultGroups).length === 0;
+  return isIncompleteByCounts(raw, mode);
 }
 
 /** Headless English per code; the Validation tab localizes by `code`. */
@@ -122,6 +120,7 @@ const READINESS_ISSUE_MESSAGES = {
   choiceGroupRanges:
     'A rolled choice of rewards has a missing, backwards, fractional or overlapping range.',
   choiceGroupCount: 'An up-to choice of rewards does not say how many it awards.',
+  resultDuplicate: 'A recipe or step lists the same result entry twice, so it cannot be saved.',
   alchemyResultSelection: 'An alchemy recipe does not resolve to exactly one result set.',
   signatureCollision: 'The recipe shares its ingredient signature with another recipe.',
   disabledIncomplete: 'Recipe is disabled and cannot be enabled until its gaps are fixed.',
@@ -190,7 +189,7 @@ function recipeRoutingProvider(system, mode) {
 
 /** Every recipe's readiness issues, with the routing context the routed warnings need. */
 function collectRecipeIssues(system, recipes, systemComponents) {
-  // POLICY-CONDITIONAL, the SAME set the recipe editor's picker offers (issue 1098): with failure
+  // Policy-conditional, the same set the recipe editor's picker offers: with failure
   // results permitted it is the unfiltered tier list, or every failure-tier assignment would read
   // as an unrouted group.
   const routedOutcomeTierOptions = routedTierOptionsForPolicy(
@@ -207,6 +206,7 @@ function collectRecipeIssues(system, recipes, systemComponents) {
       routingProvider,
       routedOutcomeTierOptions,
       progressive: mode === 'progressive',
+      iterativeMode: mode === 'iterative',
     });
     for (const issue of recipeIssues) {
       issues.push(tagRecipeIssue(issue, projected));
@@ -396,20 +396,6 @@ function collectSystemBlockers(system, recipes, components) {
     }
   }
 
-  // Alchemy attempts are single-step, so multi-step recipes left on break recipe authoring.
-  if (mode === 'alchemy' && features.multiStepRecipes === true) {
-    blockers.push({
-      kind: 'system',
-      entityId: null,
-      entityName: trimmed(system?.name) || system?.id || 'system',
-      severity: 'critical',
-      blocks: 'system',
-      code: 'multiStepInAlchemy',
-      message: 'Multi-step recipes cannot be used while the system is in alchemy mode.',
-      nav: { view: 'system-overview' },
-    });
-  }
-
   // Simple or Tiered alchemy makes the check MANDATORY on its slot (`simple` or `routed`); None
   // never checks.
   if (mode === 'alchemy') {
@@ -435,8 +421,8 @@ function collectSystemBlockers(system, recipes, components) {
     }
 
     // Global visibility reveals an alchemy recipe only from `learnedRecipes`, written by
-    // `learnOnCraft` and the GM knowledge grant (issue 1289); with learning off only a GM can fill
-    // it, and brewing still works, so this is a warning (issue 966).
+    // `learnOnCraft` and the GM knowledge grant; with learning off only a GM can fill
+    // it, and brewing still works, so this is a warning.
     const alchemyVisibilityMode = system?.visibilityMode || null;
     if (alchemyVisibilityMode === 'global' && system?.alchemy?.learnOnCraft === false) {
       blockers.push({
@@ -465,6 +451,8 @@ export function evaluateSystemValidation(system, { recipes, environments, compon
     ...collectEnvironmentIssues(environments),
     ...collectSalvageIssues(system, components),
     ...collectSystemBlockers(system, recipes, components),
+    // Never `blocks: 'system'` or `'visibility'`, so `computeSystemVisibility` does not read it.
+    ...evaluateIterativeReadiness(system, recipes),
   ];
 
   const counts = {

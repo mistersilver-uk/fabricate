@@ -1,6 +1,6 @@
 /**
  * Mount the real known-recipe column, component column (one row disabled) and discipline chooser,
- * recording each callback on the document (issue 1778).
+ * recording each callback on the document.
  */
 import { mount } from 'svelte';
 

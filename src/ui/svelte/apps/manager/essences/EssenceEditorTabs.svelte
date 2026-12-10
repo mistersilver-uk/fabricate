@@ -21,7 +21,9 @@
 -->
 <script>
   import EditorTabs from '../../../components/EditorTabs.svelte';
+  import { localizeOr, localizeTabs } from '../../../util/localizeOr.js';
   import { localize } from '../../../util/foundryBridge.js';
+  import { TAB_COUNT_UNITS, tabCountMark } from '../../../util/tabCountMark.js';
   import { ESSENCE_EDITOR_TABS } from './essenceStudio.js';
 
   let {
@@ -87,18 +89,17 @@
   }
 
   const badges = $derived({
-    oncraft: { vehicle: 'count', label: onCraftCount },
+    oncraft: tabCountMark(onCraftCount, TAB_COUNT_UNITS.behaviours),
     validation: validationBadgeFor(blockingCount, warningCount),
   });
 </script>
 
 <EditorTabs
-  tabs={editorTabs}
+  tabs={localizeTabs(editorTabs)}
   {activeTab}
   {badges}
   onSelect={onChange}
-  ariaLabelKey="FABRICATE.Admin.Manager.Essence.Tabs.Label"
-  ariaLabel="Essence editor sections"
+  ariaLabel={localizeOr('FABRICATE.Admin.Manager.Essence.Tabs.Label', 'Essence editor sections')}
   idStem="essence"
   tabDataAttr="data-essence-tab"
   containerClass="manager-essence-editor-tabs manager-editor-tabs"

@@ -1,5 +1,5 @@
 /**
- * `1.33.0`: the mark that keeps every subject pick rolling (issue 1608); spec § Subject Modifier
+ * `1.33.0`: the mark that keeps every subject pick rolling; spec § Subject Modifier
  * Mark Seed owns both halves and why they fire together. Pure, clone-first and idempotent.
  */
 

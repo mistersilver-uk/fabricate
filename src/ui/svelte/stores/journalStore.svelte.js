@@ -1,16 +1,24 @@
+import { normalizeRevision } from '../../../systems/runLifecycleState.js';
 import { journalCommandRefusal, spentDiceNotice } from '../../presenters/additionalDicePrompt.js';
+import { readyStatus } from '../../presenters/iterative/iterativeSupply.js';
+import {
+  isResolvedFailureOutcome,
+  journalRedactedRefusal,
+  resolvedFailureMessage,
+} from '../../presenters/journalRunReasons.js';
+import { runStageAnchor } from '../../presenters/runStageAnchor.js';
 import { RUN_KINDS, runActivityKind } from '../util/journalRunKinds.js';
-import { isResolvedFailureOutcome, resolvedFailureMessage } from '../util/journalRunReasons.js';
 
 import { createPageWindow } from './browseListing.svelte.js';
+import { createIterativeAttemptStore } from './iterativeAttempt.svelte.js';
+import { createLegacyRunCommands, notifyEach } from './journalLegacyCommands.js';
 
 const PAGE_SIZES = Object.freeze([4, 6, 12, 25]);
 const RECENT_TERMINAL_LIMIT = 3;
 /**
  * The player-facing Active status tabs. `inProgress` selects BOTH projected statuses that wear
- * the merged `In progress` badge (issue 1648, D-029): before the merge there was no tab for
- * `inProgress` at all, so a run between stages — or any unbegun stage — matched nothing but
- * `All`, and the tab counts reported `Ready 0, Waiting 0, Paused 0` beside `Active (1)`.
+ * the merged `In progress` badge, so a run between stages — or any unbegun stage — is listed under
+ * it and counted by it, not only under `All`.
  */
 const ACTIVE_STATUS_FILTERS = new Set(['all', 'ready', 'inProgress', 'paused']);
 /** The projected `derivedStatus` values each tab selects. */
@@ -52,7 +60,7 @@ export function createJournalStore({ services } = {}) {
     return Number(services?.getWorldTime?.() ?? 0);
   }
 
-  const allActiveRuns = $derived.by(() => [...(listing?.activeRuns ?? [])]);
+  const allActiveRuns = $derived(runsAt(listing?.activeRuns, worldTime(), services));
   const allHistoryRuns = $derived.by(() => [...(listing?.history ?? [])]);
   const kindActiveRuns = $derived.by(() => allActiveRuns.filter(matchesKind(kindFilter)));
   const activeCounts = $derived.by(() => countActiveStatuses(kindActiveRuns));
@@ -105,7 +113,7 @@ export function createJournalStore({ services } = {}) {
     if (!run) return null;
     const key = runKey(run, listing);
     const remembered = Number(viewedStageByRunKey[key]);
-    const fallback = stageAnchor(run);
+    const fallback = runStageAnchor(run);
     return normalizeStageIndex(run, Number.isSafeInteger(remembered) ? remembered : fallback);
   });
   const viewedStage = $derived.by(() => {
@@ -130,6 +138,7 @@ export function createJournalStore({ services } = {}) {
       });
       if (!isCurrentLoad()) return;
       listing = next ?? null;
+      iterative.reconcile(listing);
       if (
         commandResult &&
         [...(listing?.history ?? [])].every((run) => runKey(run, listing) !== commandResult.runKey)
@@ -175,6 +184,7 @@ export function createJournalStore({ services } = {}) {
     const run = resolveRun(runOrId, runType, listing);
     selectedRunId = run?.id ?? (typeof runOrId === 'string' ? runOrId : '');
     selectedRunKey = run ? runKey(run, listing) : '';
+    iterative.onSelect(selectedRunKey);
     if (commandError && commandError.runKey !== selectedRunKey) clearCommandError();
   }
 
@@ -215,13 +225,13 @@ export function createJournalStore({ services } = {}) {
 
   function returnToCurrentStage(run = selectedRun) {
     if (!run) return;
-    viewStage(run, stageAnchor(run));
+    viewStage(run, runStageAnchor(run));
   }
 
   // Versioned actions send revision/stage-scoped commands; legacy crafting retains its own seam.
   async function execute(run, payload) {
     if (run?.lifecycleContract === 'legacy' || !run?.lifecycleContract) {
-      return advanceLegacy(run);
+      return legacy.advance(run);
     }
     return runCommand(run, 'execute', payload === undefined ? { interactive: true } : payload);
   }
@@ -231,8 +241,7 @@ export function createJournalStore({ services } = {}) {
   async function beginStep(run) {
     // Beginning COMMITS the stage's choice, so the command carries the plan the screen showed
     // rather than depending on a separate earlier write having landed. The persisted plan is the
-    // base; the projection's resolved route fills the id a just-advanced stage has yet to record
-    // (issue 1648, M17).
+    // base; the projection's resolved route fills the id a just-advanced stage has yet to record.
     const step = run?.currentStep ?? null;
     const selectedIngredientSetId =
       step?.selectionPlan?.selectedIngredientSetId ??
@@ -297,7 +306,7 @@ export function createJournalStore({ services } = {}) {
         payload: payload ?? {},
       });
       // A DISMISSED prompt changed nothing, so nothing is re-read; a CANCEL also answers
-      // `cancelled`, as `success: true`, and must reach the refresh below (issue 1648, M25).
+      // `cancelled`, as `success: true`, and must reach the refresh below.
       if (result?.success === false && result?.cancelled === true) return;
       // A REFUSAL carries `reason` and no `message`; a resolved failed check is an OUTCOME the
       // run's history records, raising no command error and no "Nothing was consumed" promise.
@@ -306,8 +315,7 @@ export function createJournalStore({ services } = {}) {
       let message = safeCommandMessage(result?.message);
       if (outcome) message = resolvedFailureMessage(services?.localize);
       if (refused) {
-        const generic = services?.craftErrorMessage?.();
-        message = journalCommandRefusal(result, services?.localize, generic);
+        message = commandRefusal(run, result, services, action);
         setCommandError(request, message);
       }
       notifyEach(services, [message, spentDiceNotice(result, services?.localize)]);
@@ -365,75 +373,45 @@ export function createJournalStore({ services } = {}) {
     return typeof value === 'string' ? value.trim() : '';
   }
 
-  async function advanceLegacy(run) {
-    if (!run?.id || busyRunKey) return;
-    busyRunId = run.id;
-    busyRunKey = runKey(run, listing);
-    try {
-      const result = await services?.advanceCraftingRun?.({
-        actorId: listing?.selectedActorId ?? null,
-        runId: run.id,
-        interactive: true,
-      });
-      if (result?.cancelled === true) return;
-      if (result?.message) services?.notify?.(result.message);
-      await load(true);
-    } catch (err) {
-      console.error('Fabricate | Error advancing a crafting run:', err);
-      services?.notify?.(services?.craftErrorMessage?.() ?? '');
-    } finally {
-      busyRunId = '';
-      busyRunKey = '';
-    }
-  }
-
-  async function cancel(run) {
-    if (run?.lifecycleContract === 'current') return runCommand(run, 'cancel', {});
-    if (!run?.id || busyRunKey) return;
-    busyRunId = run.id;
-    busyRunKey = runKey(run, listing);
-    try {
-      const result = await services?.cancelCraftingRun?.({
-        actorId: listing?.selectedActorId ?? null,
-        runId: run.id,
-      });
-      if (result?.message) services?.notify?.(result.message);
-      await load(true);
-    } catch (err) {
-      console.error('Fabricate | Error cancelling a crafting run:', err);
-      services?.notify?.(services?.craftErrorMessage?.() ?? '');
-    } finally {
-      busyRunId = '';
-      busyRunKey = '';
-    }
-  }
-
-  // Refresh only after the user-scoped dismissal write settles; actor history remains intact.
-  async function dismiss(run) {
-    if (!run?.id || busyRunKey || run?.actions?.dismiss !== true) return;
-    busyRunId = run.id;
-    busyRunKey = runKey(run, listing);
-    try {
-      const result = await services?.dismissJournalRun?.({
-        actorUuid: run.actorUuid ?? listing?.selectedActorUuid ?? null,
-        runType: run.runType,
-        runId: run.id,
-      });
-      if (result?.message) services?.notify?.(result.message);
-      await load(true);
-    } catch (err) {
-      console.error('Fabricate | Error dismissing a Journal run:', err);
-      services?.notify?.(services?.craftErrorMessage?.() ?? '');
-      await load(true);
-    } finally {
-      busyRunId = '';
-      busyRunKey = '';
-    }
-  }
+  const cancel = (run) =>
+    run?.lifecycleContract === 'current' ? runCommand(run, 'cancel', {}) : legacy.cancel(run);
 
   function tickWorldTime() {
     worldTimeTick += 1;
   }
+
+  // One busy key serves every command, so none runs while another saves: a release function, or
+  // `null` while it is held.
+  function claimBusy(key, id) {
+    if (busyRunKey) return null;
+    busyRunKey = key;
+    busyRunId = id;
+    return () => {
+      busyRunKey = '';
+      busyRunId = '';
+    };
+  }
+  const runKeyOf = (run) => runKey(run, listing);
+  const legacy = createLegacyRunCommands({
+    services,
+    claimBusy,
+    runKeyOf,
+    load,
+    getListing: () => listing,
+  });
+  const iterative = createIterativeAttemptStore({
+    services,
+    beginStep,
+    claimBusy,
+    runKeyOf,
+    reload: () => load(true),
+    markResolved: (key) => {
+      if (selectedRunKey === key) commandResult = { runKey: key };
+    },
+    releaseResolved: (key) => {
+      if (commandResult?.runKey === key) commandResult = null;
+    },
+  });
 
   return {
     get listing() {
@@ -559,13 +537,27 @@ export function createJournalStore({ services } = {}) {
     awardChoiceSettled: settledAwards.has,
     advance: execute,
     cancel,
-    dismiss,
+    dismiss: legacy.dismiss,
     tickWorldTime,
+    iterative,
   };
 }
 
-function notifyEach(services, messages) {
-  for (const message of messages) if (message) services?.notify?.(message);
+const START_EXPRESSION_INVALID = 'FABRICATE.App.Journal.Reason.IterativeStartExpressionInvalid';
+
+/** A refused command's wording; a redacted run's reason is read by its code, never `message`. */
+function commandRefusal(run, result, services, action) {
+  // A step that cannot start because an authored starting amount fails is no action's amount: the
+  // attempt's wording would blame an action the player never took.
+  if (action === 'beginStep' && result?.reason === 'expression-invalid' && run.redacted !== true) {
+    const wording = services?.localize?.(START_EXPRESSION_INVALID);
+    if (typeof wording === 'string' && wording.trim() && wording !== START_EXPRESSION_INVALID) {
+      return wording;
+    }
+  }
+  const fallback = run.redacted === true ? journalRedactedRefusal : undefined;
+  const generic = services?.craftErrorMessage?.();
+  return journalCommandRefusal(result, services?.localize, generic, fallback);
 }
 
 /** `kinds` with `kind` flipped in or out, the others untouched, in `RUN_KINDS` order. */
@@ -593,7 +585,7 @@ function matchesSearch(query) {
 const awardPayload = ({ choiceId, picks } = {}) => ({ choiceId, picks: [...(picks ?? [])] });
 
 /**
- * The runs whose last owed pick this client settled (issue 1773), so the crafting outcome stops
+ * The runs whose last owed pick this client settled, so the crafting outcome stops
  * naming it: `settled(run, result)` records a settle's reply and answers it.
  */
 function createSettledAwards() {
@@ -609,8 +601,19 @@ function createSettledAwards() {
   };
 }
 
-/** The status a run is tabbed by: one owing a pick awaits its player, so it is `ready` (issue
- *  1773) unless paused, whatever its own closed or in-progress status. */
+/** The active `runs`, an iterative one's ready-or-in-progress status read again at `now`. */
+function runsAt(runs, now, services) {
+  const localize = (key, data) => services?.localize?.(key, data) ?? key;
+  return (runs ?? []).map((run) => {
+    const status = run?.derivedStatus;
+    if (!run?.iterative || (status !== 'ready' && status !== 'inProgress')) return run;
+    const live = readyStatus(run, now, localize);
+    return live === status ? run : { ...run, derivedStatus: live };
+  });
+}
+
+/** The status a run is tabbed by: one owing a pick awaits its player, so it is `ready` unless
+ *  paused, whatever its own closed or in-progress status. */
 function activeStatusOf(run) {
   const owed = run?.awardChoicePending === true && run?.derivedStatus !== 'paused';
   return owed ? 'ready' : run?.derivedStatus;
@@ -648,27 +651,10 @@ function runKey(run, listing) {
   ]);
 }
 
-function stageAnchor(run) {
-  const current = run.stepIndex == null ? null : Number(run.stepIndex);
-  if (Number.isSafeInteger(current)) return current;
-  if (!run.lifecycleContract || run.lifecycleContract === 'legacy') {
-    const executed =
-      run.steps?.findLastIndex((step) => ['succeeded', 'failed', 'done'].includes(step?.status)) ??
-      -1;
-    if (executed >= 0) return executed;
-  }
-  return Math.max(0, (run.steps?.length ?? 1) - 1);
-}
-
 function normalizeStageIndex(run, value) {
   const upper = Math.max(0, (run?.steps?.length ?? 1) - 1);
   const index = Math.trunc(Number(value) || 0);
   return Math.min(upper, Math.max(0, index));
-}
-
-function normalizeRevision(value) {
-  const revision = Number(value);
-  return Number.isSafeInteger(revision) && revision >= 0 ? revision : 0;
 }
 
 function runAvailableAt(run) {

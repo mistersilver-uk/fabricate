@@ -1,6 +1,6 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  What a finished bulk run did (issue 859): a banner rolling the whole batch up, a
+  What a finished bulk run did: a banner rolling the whole batch up, a
   per-item list carrying each item's own outcome and its own rolled total, and the
   two aggregate lists the player actually cares about — what arrived in their pack
   and what did not.

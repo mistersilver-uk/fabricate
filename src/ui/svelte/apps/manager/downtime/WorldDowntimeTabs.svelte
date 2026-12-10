@@ -1,6 +1,8 @@
 <script>
   import { localize } from '../../../util/foundryBridge.js';
   import EditorTabs from '../../../components/EditorTabs.svelte';
+  import InspectorCard from '../../../components/InspectorCard.svelte';
+  import { localizeOr, localizeTabs } from '../../../util/localizeOr.js';
 
   // CORE-FALLBACK ONLY: a registered provider's tabs are the rail's Downtime sub-items, so provider
   // mode renders no strip. Hence no `coreFallback` prop, Core's four fields read as lang keys (a
@@ -16,8 +18,11 @@
       icon: tab.icon,
       labelKey: tab.label,
       label: tab.label,
-      ariaLabelKey: tab.accessibleName,
-      ariaLabel: tab.accessibleName,
+      // The accessible name carries the visible label in its `{label}` slot, so the label is always
+      // in the name; it is final text here, so `localizeTabs` passes it through.
+      ariaLabel: localizeOr(tab.accessibleName, tab.accessibleName, {
+        label: localizeOr(tab.label, tab.label),
+      }),
       tooltipKey: tab.tooltip,
       tooltip: tab.tooltip,
       tierGated: true,
@@ -25,7 +30,7 @@
   );
 </script>
 
-<div class="downtime-tab-card">
+<InspectorCard class="downtime-tab-card">
   <div class="downtime-connected-studio" data-downtime-connected-studio>
     <span class="downtime-connected-icon" aria-hidden="true">
       <i class="fas fa-diagram-project"></i>
@@ -36,36 +41,31 @@
     </div>
   </div>
   <EditorTabs
-    tabs={stripTabs}
+    tabs={localizeTabs(stripTabs)}
     activeTab={activeTabId}
     {onSelect}
     idStem="world-downtime"
+    annotated
     tabDataAttr="data-downtime-tab"
     tooltipDataAttr="data-downtime-tooltip"
-    ariaLabelKey={TABLIST_KEY}
-    ariaLabel={TABLIST_KEY}
+    ariaLabel={localizeOr(TABLIST_KEY, TABLIST_KEY)}
     data-downtime-tablist=""
   />
-</div>
+</InspectorCard>
 
 <style>
   /* The host states no inset, so each row carries its own; this card is the last row and needs a
      bottom gutter. `position: relative` makes the card the containing block of the strip's
      descriptions, which is what bounds each one to the pane. The card is a row — identity left,
-     strip at the right end — which is why the parity spec measures `display`/`flex-direction` here. */
-  .downtime-tab-card {
+     strip at the right end — which is why the parity spec measures `display`/`flex-direction` here.
+     The card draws the box; this rule only places it. */
+  :global(.fabricate-card.fabricate-card.downtime-tab-card) {
     position: relative;
-    display: flex;
     align-items: center;
     flex-direction: row;
     flex-wrap: wrap;
     gap: var(--fab-space-4);
-    min-width: 0;
     margin: var(--fab-space-4) var(--fab-space-5) var(--fab-space-5);
-    padding: var(--fab-space-3) var(--fab-space-4);
-    border: 1px solid var(--fab-border-strong);
-    border-radius: 11px;
-    background: var(--fab-bg-2);
   }
 
   /* `1 1 240px` rather than `1`: it carries the strip onto its own line when the card runs out of

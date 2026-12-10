@@ -56,6 +56,7 @@ When the workflow driver routes the change into the documentation loop (behaviou
 When implementation faithfully realized the delta, confirm it.
 When it justifiably deviated, return replacement `openspec-delta` block text with the difference and justification under `### Deviations` so the workflow driver can update the issue.
 3. Review the docs writer's JSDoc and Jekyll updates for terminology fidelity and lifecycle accuracy.
+On end-user pages also apply the deletion test and the Fabricate anti-patterns in [Writing for users](../fabricate-docs-writer/references/writing-for-users.md), and grade prose that inventories the screen in place of a reader task `MEDIUM`.
 4. Emit `DOCS APPROVED` or `DOCS NEEDS_CHANGES` with concrete findings, each graded `HIGH`, `MEDIUM` or `LOW` per [Iteration cycles](../fabricate-orchestrator/references/agentic-workflow.md#iteration-cycles).
 5. Iterate with the docs writer until every finding is applied or dispositioned, per [Iteration cycles](../fabricate-orchestrator/references/agentic-workflow.md#iteration-cycles) — one full round by default, then disposition-only confirmation — capped at 3 revisions before escalating to the user through the workflow driver.
 
@@ -73,7 +74,8 @@ Check for:
 
 - A `DOMAIN.md` glossary entry is a `####` heading, a definition of one to three sentences, one per line, and one link line into its notes file under `docs/domain/`.
 Everything else about the term — the rest of its prose, its canonical mapping and its spec reference — goes in that notes file, and `tests/domain-glossary.test.js` gates the pairing.
-The `DOMAIN.md` size ceiling is pinned by `tests/domain-table-reflow.test.js`.
+Iterative-mode terms (Counters, Crafting Actions, Iterative Attempts, Workpieces, Session Supply and the other entries of the `### Iterative Mode Terms` section) are the exception: their entries go in `docs/domain/iterative.md`, in the same shape, with a link line of the form `[Notes](terms.md#anchor)` into `docs/domain/terms.md`, and `DOMAIN.md` keeps only a pointer to that file.
+The `DOMAIN.md` size ceiling and the `docs/domain/iterative.md` ceiling are pinned by `tests/domain-table-reflow.test.js`.
 - Show naming proposals as `current -> proposed -> reason`.
 - Prefer concise mermaid diagrams for relationships and lifecycles.
 - Do not implement production features from this skill.

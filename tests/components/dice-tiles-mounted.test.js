@@ -1,4 +1,4 @@
-/** Issue 2006 — the shared die tiles, MOUNTED, and laid out at chat-sidebar width (N28). */
+/** The shared die tiles, MOUNTED, and laid out at chat-sidebar width. */
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { after, before, describe, it } from 'node:test';
@@ -12,10 +12,21 @@ import {
 } from '../../src/ui/presenters/countDiceTiles.js';
 import { FOUNDRY_BRIDGE_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
 import { renderWithCascade } from '../helpers/layout-harness.js';
+import { installKeyedI18n, localized, rendered } from '../helpers/localizedCopy.js';
 import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
 const DICE_TILES = 'src/ui/svelte/components/DiceTiles.svelte';
+const SIMULATOR = 'FABRICATE.Admin.Manager.Checks.Simulator';
+const [QUALIFIED, CANCELLED, EXPLODED, JOIN] = ['Qualified', 'Cancelled', 'Exploded', 'Join'].map(
+  (name) => localized(`${SIMULATOR}.Mark${name}`)
+);
+const GENERATED = localized('FABRICATE.Common.DiceTiles.Generated');
+const SEPARATOR = localized('FABRICATE.Common.DiceTiles.LegendSeparator');
+const faceMarked = (face, marks) => rendered(`${SIMULATOR}.FaceMarked`, { face, marks });
+/** The chat renderer's own localizer: the one the mounted tiles read. */
+const chatLocalize = (key) => globalThis.game.i18n.localize(key);
+let restoreI18n;
 
 const harness = createMountedComponentHarness({
   repoRoot,
@@ -62,7 +73,13 @@ function canonical(node) {
   const attributes = [...node.attributes]
     .map(({ name, value }) =>
       name === 'class'
-        ? [name, value.split(/\s+/).filter((token) => token && !token.startsWith('svelte-')).join(' ')]
+        ? [
+            name,
+            value
+              .split(/\s+/)
+              .filter((token) => token && !token.startsWith('svelte-'))
+              .join(' '),
+          ]
         : [name, value]
     )
     .sort(([a], [b]) => a.localeCompare(b));
@@ -76,9 +93,15 @@ function parsed(html) {
   return canonical(host.firstElementChild);
 }
 
-describe('2006 DiceTiles', () => {
-  before(() => harness.setup());
-  after(() => harness.teardown());
+describe('DiceTiles', () => {
+  before(async () => {
+    await harness.setup();
+    restoreI18n = installKeyedI18n({ fillSlots: true });
+  });
+  after(() => {
+    restoreI18n();
+    harness.teardown();
+  });
 
   it('renders one list item per die with every mark, and each explosion die after its parent', async () => {
     const root = await harness.mount({ model: smithing() });
@@ -109,10 +132,25 @@ describe('2006 DiceTiles', () => {
       'both marks draw on the one tile'
     );
     assert.ok(glyphs.every((glyph) => glyph.getAttribute('aria-hidden') === 'true'));
-    assert.equal(tiles[1].getAttribute('aria-label'), '10, qualified and exploded');
-    assert.equal(tiles[2].getAttribute('aria-label'), '10, qualified, exploded and rolled by an explosion');
+    assert.equal(
+      tiles[1].getAttribute('aria-label'),
+      faceMarked('10', `${QUALIFIED}${JOIN}${EXPLODED}`)
+    );
+    assert.equal(
+      tiles[2].getAttribute('aria-label'),
+      faceMarked('10', `${QUALIFIED}, ${EXPLODED}${JOIN}${GENERATED}`),
+      'every mark but the last joins with a comma, the last with the join word'
+    );
+    assert.equal(
+      tiles[4].getAttribute('aria-label'),
+      faceMarked('1', CANCELLED),
+      'one mark, no join'
+    );
     assert.equal(tiles[5].getAttribute('aria-label'), '3');
-    assert.ok(!tiles[5].querySelector('.fabricate-dice-tiles__marks'), 'a plain die draws no marks');
+    assert.ok(
+      !tiles[5].querySelector('.fabricate-dice-tiles__marks'),
+      'a plain die draws no marks'
+    );
     assert.ok(tiles[1].classList.contains('fabricate-dice-tiles__tile--success'));
     assert.ok(tiles[4].classList.contains('fabricate-dice-tiles__tile--danger'));
     assert.ok(!root.querySelector('.fabricate-dice-tiles__legend'), 'no legend unless asked');
@@ -123,7 +161,7 @@ describe('2006 DiceTiles', () => {
     const root = await harness.mount({ model, legend: true });
     assert.deepEqual(
       canonical(root.querySelector('.fabricate-dice-tiles')),
-      parsed(renderDiceTilesHtml(model, (key) => key, { legend: true }))
+      parsed(renderDiceTilesHtml(model, chatLocalize, { legend: true }))
     );
   });
 
@@ -137,11 +175,16 @@ describe('2006 DiceTiles', () => {
     });
     assert.equal(
       root.querySelector('[data-checks-simulator-legend]').textContent.trim(),
-      'qualified · cancelled · exploded'
+      [QUALIFIED, CANCELLED, EXPLODED].join(SEPARATOR)
     );
     assert.equal(root.querySelectorAll('[data-checks-simulator-face]').length, 8);
-    assert.equal(root.querySelectorAll('[data-dice-tile-face], [data-dice-tiles-legend]').length, 0);
-    await harness.setProps({ model: { tiles: [{ face: 4, marks: [], generated: false }], more: 0 } });
+    assert.equal(
+      root.querySelectorAll('[data-dice-tile-face], [data-dice-tiles-legend]').length,
+      0
+    );
+    await harness.setProps({
+      model: { tiles: [{ face: 4, marks: [], generated: false }], more: 0 },
+    });
     assert.deepEqual(
       tilesOf(root).map((tile) => tile.dataset.checksSimulatorFace),
       ['4']
@@ -157,27 +200,37 @@ describe('2006 DiceTiles', () => {
     const more = root.querySelector('[data-dice-tiles-more]');
     assert.equal(more.tagName, 'LI');
     assert.equal(more.dataset.diceTilesMore, '12');
-    assert.equal(more.textContent.trim(), '+12 more');
+    assert.equal(
+      more.textContent.trim(),
+      rendered('FABRICATE.Common.DiceTiles.More', { count: 12 })
+    );
   });
 
   it('marks the bought die, says so in its label and the legend, as the chat renderer does', async () => {
     const model = tileModel({ ...projectedSmithing(), bought: 1 });
     const root = await harness.mount({ model, legend: true });
     const tiles = tilesOf(root);
-    const bought = tiles.filter((tile) => tile.classList.contains('fabricate-dice-tiles__tile--bought'));
+    const bought = tiles.filter((tile) =>
+      tile.classList.contains('fabricate-dice-tiles__tile--bought')
+    );
     assert.deepEqual(
       bought.map((tile) => [tile.dataset.diceTileFace, tile.dataset.diceTileMarks]),
       [['2', 'bought']],
       'the last original die, after the explosions earlier dice rolled'
     );
-    assert.equal(bought[0].getAttribute('aria-label'), '2, bought');
+    assert.equal(
+      bought[0].getAttribute('aria-label'),
+      rendered('FABRICATE.Check.BoughtDice.TileLabel', { label: '2' })
+    );
     const legend = root.querySelector('[data-dice-tiles-legend]');
     assert.equal(
       legend.textContent.trim(),
-      'qualified · cancelled · exploded · dashed\u{A0}=\u{A0}bought',
+      [QUALIFIED, CANCELLED, EXPLODED, localized('FABRICATE.Check.BoughtDice.Legend')].join(
+        SEPARATOR
+      ),
       'the words carry the key to a screen reader'
     );
-    // Each key draws the very glyph its tile draws, hidden from a screen reader (issue 2134).
+    // Each key draws the very glyph its tile draws, hidden from a screen reader.
     const glyphs = [...legend.querySelectorAll('i')];
     assert.deepEqual(
       glyphs.map((glyph) => [glyph.className, glyph.getAttribute('aria-hidden')]),
@@ -185,14 +238,24 @@ describe('2006 DiceTiles', () => {
     );
     assert.deepEqual(
       canonical(root.querySelector('.fabricate-dice-tiles')),
-      parsed(renderDiceTilesHtml(model, (key) => key, { legend: true }))
+      parsed(renderDiceTilesHtml(model, chatLocalize, { legend: true }))
     );
   });
 
   it('dashes a bought tile’s border and keeps the colour its tone gives it', async () => {
-    const tile = (face, marks, bought = false) => ({ face, marks, generated: false, ...(bought && { bought }) });
+    const tile = (face, marks, bought = false) => ({
+      face,
+      marks,
+      generated: false,
+      ...(bought && { bought }),
+    });
     const model = {
-      tiles: [tile(9, ['qualified']), tile(9, ['qualified'], true), tile(1, ['cancelled'], true), tile(3, [], true)],
+      tiles: [
+        tile(9, ['qualified']),
+        tile(9, ['qualified'], true),
+        tile(1, ['cancelled'], true),
+        tile(3, [], true),
+      ],
       more: 0,
       bought: 3,
     };
@@ -219,14 +282,31 @@ describe('2006 DiceTiles', () => {
           probe.after(danger);
           return [probe, danger].map((node) => getComputedStyle(node).borderTopColor);
         });
-        assert.deepEqual(borders.map(([style]) => style), ['solid', 'dashed', 'dashed', 'dashed'], host);
+        assert.deepEqual(
+          borders.map(([style]) => style),
+          ['solid', 'dashed', 'dashed', 'dashed'],
+          host
+        );
         assert.equal(new Set([borders[0][1], ...plain]).size, 3, `${host} the three tones differ`);
-        assert.equal(borders[1][1], borders[0][1], `${host} a bought success tile keeps the success border`);
+        assert.equal(
+          borders[1][1],
+          borders[0][1],
+          `${host} a bought success tile keeps the success border`
+        );
         assert.equal(borders[2][1], plain[1], `${host} a bought cancel keeps the danger border`);
         // An untoned bought die inks its dash (WCAG 1.4.11); a chat card mixes it into its own ink.
-        if (host) assert.equal(borders[3][1], plain[0], `${host} a bought plain die keeps the hairline`);
-        else assert.equal(borders[3][1], 'rgba(217, 184, 156, 0.74)', 'a bought plain die inks its dash');
-        assert.ok(borders.every((border) => border[2] === '1px'), `${host} only the style changes`);
+        if (host)
+          assert.equal(borders[3][1], plain[0], `${host} a bought plain die keeps the hairline`);
+        else
+          assert.equal(
+            borders[3][1],
+            'rgba(217, 184, 156, 0.74)',
+            'a bought plain die inks its dash'
+          );
+        assert.ok(
+          borders.every((border) => border[2] === '1px'),
+          `${host} only the style changes`
+        );
       } finally {
         await view.close();
       }
@@ -241,8 +321,13 @@ describe('2006 DiceTiles', () => {
       cancelled: index % 5 === 0,
       exploded: index % 7 === 0,
     }));
-    const root = await harness.mount({ model: { ...tileModel({ results }), more: 959 }, legend: true });
-    const componentCss = [...document.head.querySelectorAll('style')].map((node) => node.textContent);
+    const root = await harness.mount({
+      model: { ...tileModel({ results }), more: 959 },
+      legend: true,
+    });
+    const componentCss = [...document.head.querySelectorAll('style')].map(
+      (node) => node.textContent
+    );
     const tokens = readStylesheet();
     // Styled once, globally: a chat card draws these tiles outside every Fabricate window.
     assert.ok(tokens.includes('.fabricate-dice-tiles__list {'), 'the family is in the sheet');
@@ -270,7 +355,7 @@ describe('2006 DiceTiles', () => {
       assert.equal(layout.overflow, 0, 'nothing scrolls sideways');
       assert.equal(layout.outside, 0, 'every tile and the overflow item stay inside the column');
       assert.ok(layout.rows >= 6, `forty tiles wrap onto several rows, measured ${layout.rows}`);
-      assert.deepEqual(layout.tile, [38, 44], 'frame 39’s tile');
+      assert.deepEqual(layout.tile, [38, 44], 'the tile');
     } finally {
       await view.close();
     }

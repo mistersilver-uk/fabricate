@@ -18,6 +18,7 @@ import {
   labCaseSelector,
   managerComponents,
   settleBetweenTests,
+  settleRouteExit,
   titledIconButtons,
   assertNoTitledIconButton,
 } from './manager-mounted-shared.js';
@@ -89,7 +90,7 @@ export function registerToolsCases() {
     });
     flushSync();
 
-    // THREE BANDS AND A LIST (issue 1373). The `create` band is GONE.
+    // Three bands and a list. The `create` band is absent.
     assert.deepEqual(
       [...target.querySelector('.manager-tools-main-content').children].map((element) =>
         element.hasAttribute('data-manager-tools-authority')
@@ -103,13 +104,13 @@ export function registerToolsCases() {
       ['authority', 'search', 'sort', 'list']
     );
     const authority = target.querySelector('[data-manager-tools-authority]');
-    // THREE, not two (issue 1373): `Inherit`, `Tool-specific`.
+    // Three, not two: `Inherit`, `Tool-specific`.
     assert.equal(authority.querySelectorAll('[data-tool-authority-segment]').length, 3);
     assert.deepEqual(
       [...authority.children].map((element) =>
         element.classList.contains('manager-tools-authority-heading')
           ? 'heading'
-          : element.classList.contains('manager-tools-authority-segments')
+          : element.matches('.manager-segmented[role="radiogroup"]')
             ? 'segments'
             : 'other'
       ),
@@ -128,9 +129,8 @@ export function registerToolsCases() {
       !target.querySelector('[data-item-drop-zone="tool-create"]'),
       'the system Tool Rules list offers no creation surface at all'
     );
-    assert.equal(
-      target.querySelector('[data-manager-tools-search] .manager-chip'),
-      null,
+    assert.ok(
+      target.querySelector('[data-manager-tools-search] .manager-chip') === null,
       'the bare search control does not disguise the result count as a chip'
     );
     assert.match(
@@ -145,12 +145,8 @@ export function registerToolsCases() {
       ),
       ['in', 'all', 'over']
     );
-    // THE BROWSE ARCHETYPE'S FILTER BAR (issue 1515). The search and the membership filter are
-    // the screen's two filters and render in one `FilterBar` INSIDE the search card, which
-    // is why the band above still reports as `search`: the card is unchanged and the bar nests
-    // in it. Identity rather than presence, because two `.fabricate-filter-bar` elements on one
-    // screen - a bar per control - is the failure this reads for, and `querySelector` would
-    // find the first either way.
+    // The search and membership filter share one `FilterBar` INSIDE the search card. Identity
+    // rather than presence: a bar per control is the failure, and `querySelector` finds the first.
     const toolsBar = target.querySelector('[data-manager-tools-search] .fabricate-filter-bar');
     assert.ok(Boolean(toolsBar), 'the Tools search band renders the shared filter bar');
     assert.equal(
@@ -177,7 +173,7 @@ export function registerToolsCases() {
       'the breakage-source segments are a setting, not a filter'
     );
 
-    // THE ROW SWITCH IS THE SHARED PRIMITIVE (issue 1515, D2).
+    // The row switch is the shared primitive.
     const enabledSwitch = target.querySelector('.manager-tools-enabled-toggle');
     assert.ok(Boolean(enabledSwitch), 'the row still writes its enable switch');
     assert.equal(enabledSwitch.tagName, 'BUTTON');
@@ -211,9 +207,9 @@ export function registerToolsCases() {
     select.click();
     assert.deepEqual(selections, ['tool-catalyst', 'tool-catalyst']);
     assert.ok(target.querySelector('[data-tool-library-scroll]'));
-    // NO FOOT PAGER ON ONE PAGE (issue 1373). `PROTO-tool-rules.png` draws three rows and no bar
-    // under them, and this list shipped a `persistent` one that could only ever read
-    // `Showing 1-1 of 1 · Page 1 of 1` beside a result count already saying `1 shown`.
+    // No foot pager on one page. The reference draws three rows and no bar under them; a
+    // `persistent` bar could only ever read `Showing 1-1 of 1 · Page 1 of 1` beside a result
+    // count already saying `1 shown`.
     assert.ok(
       Boolean(target.querySelector('[data-tool-browser-pagination]')),
       'the bottom-pinned pager slot must survive the bar it no longer holds'
@@ -233,7 +229,7 @@ export function registerToolsCases() {
 
   it('clamps a lifted page the library can no longer reach, and leaves a reachable one', () => {
     // Every control in this toolbar resets the page itself, so an out-of-range lifted page is the
-    // only way into the clamp from here (issue 1716). The lifted object a test passes is a plain
+    // only way into the clamp from here. The lifted object a test passes is a plain
     // one, which the view reads at first render rather than tracking, so the observation is the
     // write the clamp makes rather than a re-render.
     const twelveTools = Array.from({ length: 12 }, (unused, index) => ({
@@ -242,19 +238,20 @@ export function registerToolsCases() {
       label: `Tool ${String(index + 1).padStart(2, '0')}`,
     }));
 
-    const unreachable = { ...createToolsBrowserState(), pageIndex: 2 };
+    // The sentinel names the mounted system, so seeding a page is not read as a system switch.
+    const unreachable = { ...createToolsBrowserState(), systemId: 'sys-forge', pageIndex: 2 };
     mountToolsBrowser({ tools: twelveTools, browserState: unreachable });
     assert.equal(
       unreachable.pageIndex,
-      0,
-      'twelve tools over a page of eight is two pages, so page three holds nothing'
+      1,
+      'twelve tools over a page of eight is two pages, so page three clamps to page two'
     );
 
     unmount(mounted);
     mounted = null;
     target.remove();
 
-    const reachable = { ...createToolsBrowserState(), pageIndex: 1 };
+    const reachable = { ...createToolsBrowserState(), systemId: 'sys-forge', pageIndex: 1 };
     mountToolsBrowser({ tools: twelveTools, browserState: reachable });
     assert.equal(
       reachable.pageIndex,
@@ -327,7 +324,7 @@ export function registerToolsCases() {
   });
 
   it('ends each rules row with the count of THIS system\u2019s recipes that require it', () => {
-    // C5 (issue 1373). The design's row ends `[N RECIPES] [Edit rules]`.
+    // The design's row ends `[N RECIPES] [Edit rules]`.
     target = document.createElement('div');
     document.body.appendChild(target);
     mounted = mount(ToolsBrowserViewComponent, {
@@ -356,6 +353,8 @@ export function registerToolsCases() {
 
     const cell = target.querySelector('[data-tool-row-recipes="tool-catalyst"]');
     assert.ok(Boolean(cell), 'the row states how much of this system leans on the Tool');
+    assert.ok(Boolean(cell.querySelector('.fab-kicker')), 'the unit under the count is a kicker');
+    assert.ok(Boolean(target.querySelector(':scope [data-manager-tools-sort] > .fab-kicker')), 'sort by');
     assert.equal(
       cell.querySelector('strong').textContent,
       '2',
@@ -458,7 +457,7 @@ export function registerToolsCases() {
   it('wires Tool library selection to the shell inspector without restoring an inline editor', async () => {
     const calls = await mountToolRoute();
 
-    // THE TITLE BAND RENDERS HERE NOW (issue 1373). It was suppressed on both Tool routes.
+    // The title band renders on this route.
     assert.ok(
       Boolean(target.querySelector('.fabricate-manager > .manager-titlebar')),
       'the Tool library draws the shared title band'
@@ -467,19 +466,18 @@ export function registerToolsCases() {
       '.fabricate-manager > .manager-header[data-tool-library-context]'
     );
     assert.ok(contextHeader, 'the Tool library owns one full-shell context header');
-    // THE WHOLE TRAIL, ROOT INCLUDED (issue 1328). This used to be a substring match.
+    // The whole trail, root included, not a substring match.
     assert.deepEqual(
       Array.from(contextHeader.querySelectorAll('.manager-breadcrumbs > *'))
         .filter((node) => node.tagName.toLowerCase() !== 'i')
         .map((node) => node.textContent.trim()),
-      // 'Tool Rules' is the Tool Studio's screen title since issue 1362 (see the rail
-      // relabel). The crumb takes it too: a trail whose leaf disagrees with the heading
-      // below it is the WCAG 2.5.3 "Label in Name" hazard the relabel had to avoid.
-      // NO `Crafting` CRUMB (issue 1373). It claimed Tool Rules sits inside the Crafting group,
-      // and the rail rendered in the same frame shows that group holding Recipes and Settings
-      // with Tool Rules a sibling OUTSIDE it. Two navigations one pane apart disagreed about the
-      // shape of the app; the rail is the one a GM clicks, and the EDITOR's own trail never had
-      // the crumb, so dropping it also makes the two Tool screens agree with each other.
+      // 'Tool Rules' is the Tool Studio's screen title, as in the rail. The crumb takes it too:
+      // a trail whose leaf disagrees with the heading below it is the WCAG 2.5.3 "Label in
+      // Name" hazard.
+      // No `Crafting` crumb: Tool Rules is not inside the Crafting group, and the rail shows that
+      // group holding Recipes and Settings with Tool Rules a sibling outside it. The rail is the
+      // navigation a GM clicks, and the editor's own trail has no such crumb, so the two Tool
+      // screens agree with each other.
       ['Crafting Systems', 'Alchemy', 'Tool Rules']
     );
     assert.equal(contextHeader.querySelector('.manager-title').textContent, 'Tool Studio');
@@ -497,17 +495,18 @@ export function registerToolsCases() {
       rail.querySelector('[data-manager-scope-select]'),
       'the Tool library retains the shared crafting-system selector'
     );
-    const railToggle = rail.querySelector('.manager-scope-card-head [data-manager-rail-toggle]');
-    assert.ok(railToggle, 'the Tool library retains the compact in-card rail toggle');
-    railToggle.click();
+    // The card is redrawn without its Well when the rail collapses, so the toggle is re-read.
+    const railToggle = () => rail.querySelector('.manager-scope-card-head [data-manager-rail-toggle]');
+    assert.ok(railToggle(), 'the Tool library retains the compact in-card rail toggle');
+    railToggle().click();
     await tick();
     flushSync();
     assert.ok(
       target.querySelector('.manager-body').classList.contains('is-rail-collapsed'),
       'the Tool library can collapse the shared rail'
     );
-    assert.equal(railToggle.getAttribute('aria-label'), 'Expand navigation rail');
-    railToggle.click();
+    assert.equal(railToggle().getAttribute('aria-label'), 'Expand navigation rail');
+    railToggle().click();
     await tick();
     flushSync();
     assert.equal(
@@ -529,11 +528,11 @@ export function registerToolsCases() {
     // AN INLINE EDITOR is what this route must not restore.
     // inspector's own route into the tool-edit ROUTE is a different thing and is asserted in
     // its own test below; `[data-manager-tool-editor]` is the inline one.
-    assert.equal(target.querySelector('[data-manager-tool-editor]'), null);
+    assert.ok(target.querySelector('[data-manager-tool-editor]') === null);
     assert.ok(calls.some((call) => call[0] === 'openToolDraft' && call[1] === 'tool-catalyst'));
   });
 
-  // ── THE AUTO-SELECTED ROW IS THE ONE THE GM IS LOOKING AT (issue 1373) ───────────────────
+  // ── The auto-selected row is the one the GM is looking at ───────────────────
   // The library's auto-selection read `tools[0]` - the raw authored prop - while the list
   // renders `pagedTools`: the membership filter, the search term, the sort key and direction
   // and the page slice, applied in that order. Those two agreed until the design's
@@ -596,7 +595,7 @@ export function registerToolsCases() {
     );
 
   /**
-   * THE PANE-LEVEL INVARIANT this defect broke, written once (issue 1373).
+   * The pane-level invariant, written once.
    *
    * @param {string} why What the pane was doing when the invariant was checked.
    * @returns {void}
@@ -782,7 +781,7 @@ export function registerToolsCases() {
     );
   });
 
-  // ── THE COHORT'S ZERO POINT (issue 1373) ────────────────────────────────────────────────
+  // ── The cohort's zero point ────────────────────────────────────────────────
   // The case above mounts TWO adopted Tools, and that is precisely why it could not see the
   // defect these three pin. The list body's three-way branch gated its zero state on the raw
   // `tools` prop — THIS system's adopted Tools — while the counts, the rows, the pager and the
@@ -828,7 +827,7 @@ export function registerToolsCases() {
       !target.querySelector('[data-tool-library-empty]'),
       'a list drawing three rows must not also claim there is nothing here'
     );
-    // READ FROM THE REGISTRY, NOT RESTATED (issue 1373). This is the exact selector
+    // Read from the registry, not restated. This is the exact selector
     // `manager-tool-zero-state-browse-world-1280x720` publishes its frame on, and a restated
     // copy is the drift `labCaseSelector` exists to stop: the copy goes on passing after the
     // case it mirrors changes, and the frame is then published on a state nothing asserts.
@@ -853,10 +852,10 @@ export function registerToolsCases() {
     await tick();
     flushSync();
 
-    // THE COPY AND THE TALLY ARE TWO ELEMENTS SINCE THE CONVERSION (issue 1515). The counts used
-    // to be baked into the label string (`All world tools (3)`); `<SegmentedControl>` draws them
-    // in its own `count` slot, so the words and the numerals are read separately rather than
-    // through one `textContent` that would now report `All world tools3`.
+    // The copy and the tally are two elements. `<SegmentedControl>` draws the counts in its own
+    // `count` slot rather than baking them into the label string (`All world tools (3)`), so the
+    // words and the numerals are read separately rather than through one `textContent` that would
+    // report `All world tools3`.
     assert.deepEqual(
       [...target.querySelectorAll('[data-tool-membership-option] .manager-segment-label')].map(
         (label) => label.textContent.trim()
@@ -1161,10 +1160,9 @@ export function registerToolsCases() {
       inspector.querySelector('[data-tool-inspector-description]').textContent,
       'A well-balanced forge hammer.'
     );
-    // ONE GROUP HEADING, NOT FOUR (issue 1373). Each row used to carry its own kicker —
-    // `BREAKAGE` over a row already reading `5 uses` in bold — so the assertions matched the
-    // heading and the value together. The heading the panel needs is the one naming the whole
-    // group, and it is asserted separately below.
+    // One group heading, not four. A per-row kicker such as `BREAKAGE` over a row already reading
+    // `5 uses` in bold would make the assertions match the heading and the value together. The
+    // heading the panel needs is the one naming the whole group, asserted separately below.
     assert.match(
       inspector.querySelector('[data-tool-inspector-rule="breakage"]').textContent,
       /5 uses/
@@ -1181,8 +1179,8 @@ export function registerToolsCases() {
       inspector.querySelector('[data-tool-inspector-rule="bonus"]').textContent,
       /Adds @prof/
     );
-    // TWO REGIONS, EACH WITH ONE HEADING (issue 1373). This asserted ONE. Each is a rail
-    // section named by its heading (issue 1782).
+    // Two regions, each with one heading. Each is a rail
+    // section named by its heading.
     assert.deepEqual(
       Array.from(inspector.querySelectorAll('.fab-rail[role="group"]')).map((section) =>
         document
@@ -1216,7 +1214,7 @@ export function registerToolsCases() {
       0
     );
     assert.ok(!inspector.querySelector('[data-tool-inspector-validation]'));
-    // Issue 881: the library inspector renders the SAME icon fact row the editor's
+    // The library inspector renders the same icon fact row the editor's
     // behavior preview does, from the same behavior-fact projection — one implementation,
     // so the two side panels cannot hold two geometries for one meaning.
     assert.equal(
@@ -1295,15 +1293,13 @@ export function registerToolsCases() {
       'the composed tool-edit route has one identity/action header'
     );
     const editorHeader = target.querySelector('[data-tool-editor-header]');
-    assert.equal(
-      target.querySelector('.fabricate-manager > .manager-header'),
-      null,
+    assert.ok(
+      target.querySelector('.fabricate-manager > .manager-header') === null,
       'the editor does not pay for a separate root breadcrumb header'
     );
-    // THE TITLE BAND RENDERS HERE TOO (issue 1373). Suppressing it left the Tool editor showing
-    // ~18px of empty ground where the reference states the selected system's resolution — and
-    // the shared `.manager-header` above IS still suppressed, because this route draws a header
-    // of its own; the two gates were never the same decision. `assert.ok(Boolean(...))` rather
+    // The title band renders on the editor too, where the reference states the selected system's
+    // resolution, while the shared `.manager-header` above is suppressed because this route draws
+    // a header of its own; the two gates are separate decisions. `assert.ok(Boolean(...))` rather
     // than an identity comparison: serialising a mounted element for a diff walks its circular
     // tree until the heap dies, so a one-line failure surfaces as an OOM with no message.
     assert.ok(
@@ -1331,23 +1327,21 @@ export function registerToolsCases() {
     assert.ok(editorHeader.querySelector('[data-tool-editor-open-systems]'));
     assert.ok(editorHeader.querySelector('[data-tool-editor-open-system]'));
     assert.ok(editorHeader.querySelector('[data-tool-editor-open-tools]'));
-    assert.equal(
-      target.querySelector('.manager-heading > .manager-title'),
-      null,
+    assert.ok(
+      target.querySelector('.manager-heading > .manager-title') === null,
       'the manager shell must not restore its generic Edit Tool heading above the editor'
     );
-    assert.equal(
-      target.querySelector('.manager-heading > .manager-subtitle'),
-      null,
+    assert.ok(
+      target.querySelector('.manager-heading > .manager-subtitle') === null,
       'the manager shell must not restore its generic Tool subtitle above the editor'
     );
-    // THREE TABS AND NO `Delete` (issue 1373). Identity is world scope's.
+    // Three tabs and no `Delete`. Identity is world scope's.
     assert.equal(editor.querySelectorAll('[role="tab"]').length, 3);
     assert.ok(editor.querySelector('[data-tool-editor-back]'));
     assert.ok(!editor.querySelector('[data-tool-editor-delete]'));
     assert.ok(editor.querySelector('[data-tool-editor-save]'));
     assert.ok(editor.querySelector('[data-tool-behavior-preview]'));
-    assert.equal(editor.querySelector('footer'), null);
+    assert.ok(editor.querySelector('footer') === null);
   });
 
   it('keeps replacement authoring Component-only, with no creation surface on this route', async () => {
@@ -1362,7 +1356,7 @@ export function registerToolsCases() {
       },
     });
 
-    // NO CREATION SURFACE ON THIS ROUTE (issue 1373).
+    // No creation surface on this route.
     assert.ok(!target.querySelector('[data-item-drop-zone="tool-create"]'));
 
     await openFixtureToolEditor(calls);
@@ -1370,9 +1364,9 @@ export function registerToolsCases() {
     await tick();
     flushSync();
 
-    assert.equal(target.querySelector('input[name="tool-replacement-type"]'), null);
-    assert.equal(target.querySelector('[data-item-drop-zone="tool-replacement"]'), null);
-    // Which picker, rather than "not a native select" (issue 1510). The replacement target is a
+    assert.ok(target.querySelector('input[name="tool-replacement-type"]') === null);
+    assert.ok(target.querySelector('[data-item-drop-zone="tool-replacement"]') === null);
+    // Which picker, rather than "not a native select". The replacement target is a
     // `SearchablePopover` because each row draws a Component's art; the shared one-of-N `Select`
     // draws a label and no image, so the two are told apart by the trigger the card renders.
     const replacement = target.querySelector('[data-tool-replacement-target]');
@@ -1475,9 +1469,8 @@ export function registerToolsCases() {
   });
 
   it('offers NO Tool creation on the system Tool Rules route, on any drop target', async () => {
-    // RETARGETED, NOT DELETED (issue 1373). This test used to drop an Item on this route's own
-    // creation zone and assert a system-scope draft opened. Creation moved to the world Tools
-    // Catalogue, so what remains to govern here is the half a regression would quietly undo:
+    // Creation lives in the world Tools Catalogue, so what governs here is the half a regression
+    // would quietly undo.
     const calls = await mountToolRoute({
       services: {
         resolveToolSource: async (uuid) => ({
@@ -1499,8 +1492,8 @@ export function registerToolsCases() {
   });
 
   it('offers NO source drop zone on the system Tool editor, at any tab', async () => {
-    // THE RELOCATION, MEASURED AT THE ROUTE (issue 1373). The system editor used to carry the
-    // linked-item card, so a crafting system could re-point which world Item a Tool IS.
+    // The system editor carries no linked-item card, so a crafting system cannot re-point which
+    // world Item a Tool is.
     const calls = await mountToolRoute({});
     await openFixtureToolEditor(calls);
 
@@ -1530,6 +1523,59 @@ export function registerToolsCases() {
     assert.ok(calls.some((call) => call[0] === 'confirmDirtyToolsNavigation'));
     assert.equal(target.querySelector('.fabricate-manager').dataset.managerView, 'tool-edit');
     assert.ok(target.querySelector('[data-tool-editor-dirty]'));
+  });
+
+  it('keeps a dirty Tool mounted and surfaces Validation when Save-on-navigate is refused', async () => {
+    // The route-exit finisher, not the Save button: a refused save must not complete the exit.
+    const warnings = [];
+    const previousUi = globalThis.ui;
+    // ratchet-exempt(lint): the bridge reads `ui.notifications.warn` from the global scope.
+    globalThis.ui = {
+      notifications: {
+        warn: (message) => {
+          warnings.push(message);
+        },
+      },
+    };
+    try {
+      const calls = await mountToolRoute({
+        storeOptions: { saveToolDraftResult: false },
+        services: { confirmDirtyToolsNavigation: () => 'save' },
+      });
+      await openFixtureToolEditor(calls);
+      const input = target.querySelector('[data-tool-label]');
+      input.value = 'Changed';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      await tick();
+      navButton('Component Rules').click();
+      await settleRouteExit();
+
+      assert.ok(
+        calls.some((call) => call[0] === 'saveToolDraft'),
+        'the save is attempted'
+      );
+      assert.equal(
+        target.querySelector('.fabricate-manager').dataset.managerView,
+        'tool-edit',
+        'a refused save keeps the GM on the editor'
+      );
+      assert.ok(
+        target
+          .querySelector('[role="tab"][aria-selected="true"]')
+          .textContent.trim()
+          .startsWith('Validation'),
+        'and the Validation tab is selected'
+      );
+      assert.equal(warnings.length, 1, 'and the save-blocked warning is raised once');
+      assert.equal(warnings[0], 'FABRICATE.Admin.Manager.Tools.SaveBlockedInvalid');
+    } finally {
+      if (previousUi === undefined) {
+        delete globalThis.ui;
+      } else {
+        // ratchet-exempt(lint): puts back the global the install above replaced.
+        globalThis.ui = previousUi;
+      }
+    }
   });
 
   it('discards the focused baseline before navigating away', async () => {
@@ -1654,7 +1700,7 @@ export function registerToolsCases() {
     assert.equal(target.querySelector('.fabricate-manager').dataset.managerView, 'system-edit');
   });
 
-  // The selected ids, typed: a click event reaching `selectSystem` is the defect issue 1777 fixed,
+  // The selected ids, typed: a click event reaching `selectSystem` is the defect this reads for,
   // and an object is never serialised into an assertion message (a DOM event OOMs the diff).
   const selectedSystemIds = (calls) =>
     calls.filter((call) => call[0] === 'selectSystem').map((call) => String(call[1]));

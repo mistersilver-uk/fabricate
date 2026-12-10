@@ -10,7 +10,7 @@ import { quantityFormulaErrors } from '../utils/rollFormulaRollability.js';
 
 import { isNull, omitReconstructibleDefaults } from './reconstructibleDefaults.js';
 
-/** What a result awards (issue 1773); an absent `kind` is `component`. */
+/** What a result awards; an absent `kind` is `component`. */
 export const RESULT_KINDS = Object.freeze(['component', 'currency', 'knowledge']);
 
 export {
@@ -20,7 +20,7 @@ export {
 } from '../utils/choiceGroupShape.js';
 export { quantityFormulaErrors } from '../utils/rollFormulaRollability.js';
 
-/** Fields the constructor rebuilds exactly from absence (issue 1135). */
+/** Fields the constructor rebuilds exactly from absence. */
 export const RESULT_OMITTED_WHEN_DEFAULT = {
   kind: (value) => value === 'component',
   unit: isNull,
@@ -44,9 +44,15 @@ export function normalizeQuantityFormula(value) {
   return text.length > 0 ? text : null;
 }
 
+/** A stored property macro uuid: a string trimmed, blank as `null`; any other falsy value is
+ *  `null`, and a truthy non-string is kept so `validate` still refuses it (`data-models` Result). */
+export function normalizePropertyMacroUuid(value) {
+  return typeof value === 'string' ? value.trim() || null : value || null;
+}
+
 const textOrNull = (value) => (typeof value === 'string' && value.trim() ? value.trim() : null);
 
-/** The kind-specific half of `Result.validate` (issue 1773). */
+/** The kind-specific half of `Result.validate`. */
 function kindErrors(result) {
   const { kind } = result;
   if (!RESULT_KINDS.includes(kind)) return [`Result kind "${kind}" is not recognised`];
@@ -114,7 +120,7 @@ function rolledErrors(group, Roll) {
   return [...errors, ...ladderErrors(group.alternatives)];
 }
 
-/** The choice-group half of `Result.validate` (issue 1773): members, settings and the ladder. */
+/** The choice-group half of `Result.validate`: members, settings and the ladder. */
 function groupErrors(group, Roll) {
   const errors = memberErrors(group.alternatives, Roll);
   if (!knownSetting(group.chooser, GROUP_CHOOSERS)) {
@@ -159,7 +165,7 @@ export class Result {
     // amount it falls back to. `''` and whitespace ARE absence, so the two on-disk states are one.
     this.quantityFormula = normalizeQuantityFormula(data.quantityFormula);
 
-    this.propertyMacroUuid = data.propertyMacroUuid || null;
+    this.propertyMacroUuid = normalizePropertyMacroUuid(data.propertyMacroUuid);
 
     // Present makes this result a choice group; each setting is kept only in the cell that reads
     // it, so a group unwrapped or switched to another cell drops it (Result requirement 11).
@@ -207,7 +213,7 @@ export class Result {
     };
   }
 
-  /** The AUTHORED amount: a rolled result states its expression, never a number (issue 1645). */
+  /** The authored amount: a rolled result states its expression, never a number. */
   getDescription() {
     return `${this.quantityFormula ?? this.quantity}x item`;
   }

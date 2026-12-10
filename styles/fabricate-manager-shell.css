@@ -1,10 +1,10 @@
 /* ========================================== Crafting System Manager ========================================== */
 
 .fabricate.crafting-system-manager {
-  font-family: var(--font-primary);
+  font-family: var(--font-body, var(--font-primary, sans-serif));
 }
 
-/* The manager renders its own edge-to-edge chrome — a titlebar, a header and a three-column body — so the Foundry window frame is the only frame it needs (issue 643). */
+/* The manager renders its own edge-to-edge chrome — a titlebar, a header and a three-column body — so the Foundry window frame is the only frame it needs. */
 .fabricate.crafting-system-manager .window-content {
   margin: 0;
   padding: 0;
@@ -16,10 +16,10 @@
 }
 
 .fabricate-manager {
-  /* The dark UA scheme for the manager root (issue 772). */
+  /* The dark UA scheme for the manager root. */
   color-scheme: dark;
 
-  /* One control-text scale shared by the recipe browser filter bar (search + selects) and the recipe editor overview fields (name, flavour, selects), so both read at the same size (issue 643). */
+  /* One control-text scale shared by the recipe browser filter bar (search + selects) and the recipe editor overview fields (name, flavour, selects), so both read at the same size. */
   --fab-manager-recipe-control-font: 0.72rem;
 
   position: relative;
@@ -31,19 +31,19 @@
   height: 100%;
   min-width: 0;
 
-  /* CLIP, NOT HIDDEN (issue 1286). */
+  /* Clip, not hidden. */
   overflow: clip;
   color: var(--fab-text);
   background: var(--fab-bg-1);
 
-  /* THE SCROLLERS (issue 1096, maintainer parity round 2). Nothing in this sheet ever selected a colour for a scrollbar, so every scrolling region in the manager inherited Foundry core's own — which is a dark red. */
+  /* The scrollers. Without a scrollbar colour on the manager root, every scrolling region in the manager would inherit Foundry core's own — which is a dark red. */
   scrollbar-color: var(--fab-bg-3) transparent;
 }
 
 .fabricate-manager * {
   box-sizing: border-box;
 
-  /* THE SCROLLERS, restated per element rather than inherited (issue 1096, round 3). */
+  /* The scrollers, restated per element rather than inherited. */
   scrollbar-color: var(--fab-bg-3) transparent;
 }
 
@@ -53,7 +53,7 @@
   font: inherit;
 }
 
-/* THE FONT FLOOR FOR THE FAMILIES WHOSE ROOT IS NOT THEIR CONTROL (issues 1508, 1509). */
+/* The font floor for the families whose root is not their control. */
 .fabricate-field :is(input, textarea),
 .fabricate-search input,
 .fabricate-slider input,
@@ -61,8 +61,8 @@
   font: inherit;
 }
 
-/* PERMANENT baseline for free-text controls in the manager (issues 643, 1050, 1515). */
-.fabricate-manager input[type="text"],
+/* Permanent baseline for free-text controls in the manager. `:not(:where(.fab-stepper-input))` leaves the formatted Stepper's field to the component without adding specificity to the rule. */
+.fabricate-manager input[type="text"]:not(:where(.fab-stepper-input)),
 .fabricate-manager input[type="url"],
 .fabricate-manager input[type="email"],
 .fabricate-manager input[type="tel"],
@@ -85,7 +85,7 @@
   line-height: 1.4;
 }
 
-.fabricate-manager input[type="text"]:disabled,
+.fabricate-manager input[type="text"]:not(:where(.fab-stepper-input)):disabled,
 .fabricate-manager input[type="url"]:disabled,
 .fabricate-manager input[type="email"]:disabled,
 .fabricate-manager input[type="tel"]:disabled,
@@ -97,12 +97,14 @@
   cursor: default;
 }
 
-/* The manager titlebar — a thin identity strip above the header, shared by every manager screen (issues 643, 1185). */
+/* The manager titlebar — a thin identity strip above the header, shared by every manager screen. Its content row is pinned to 16px (33px with the padding and rule), so the mark and the status line can come and go without shifting the screen below. */
 .fabricate-manager .manager-titlebar {
   display: flex;
   align-items: center;
   gap: var(--fab-space-2);
   min-width: 0;
+  min-height: 33px;
+  line-height: 16px;
   padding: var(--fab-space-2) var(--fab-space-4);
   border-bottom: 1px solid var(--fab-border);
   background: var(--fab-bg-0);
@@ -115,6 +117,7 @@
   padding: var(--fab-space-2xs) var(--fab-space-2);
   border-radius: 6px;
   font-size: 0.62rem;
+  line-height: 12px;
   letter-spacing: 0.06em;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -144,7 +147,7 @@
   white-space: nowrap;
 }
 
-/* The page header's family is rooted at PageHeader's own class (issue 1777), doubled to keep (0,2,0); the title and subtitle keep both roots because the rail and scoped cards spell them too. The trail spans the first row; the heading and actions share the second, top-aligned (issue 2257). */
+/* The page header's family is rooted at PageHeader's own class, doubled to keep (0,2,0); the title and subtitle keep both roots because the rail and scoped cards spell them too. The trail spans the first row; the heading and actions share the second, top-aligned. */
 .fabricate-page-header.fabricate-page-header {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -153,30 +156,30 @@
   min-width: 0;
   padding: var(--fab-space-4);
   border-bottom: 1px solid var(--fab-border);
-  background: var(--fab-bg-2);
+  background: var(--fab-bg-0);
 }
 
 .fabricate-page-header .manager-heading {
   min-width: 0;
 }
 
-/* THE MANAGER'S EYEBROW, AT THE REFERENCE'S OWN FIGURES (issue 1373). */
+/* The manager's eyebrow, at the reference's own figures. */
 
-/* THE PAGE HEADER'S EYEBROW WRAPPER. The eyebrow itself is `Kicker.svelte`, which declares `margin: 0` and takes no `class` — a caller needing layout keeps its own element and nests the primitive inside it (issue 1515). */
+/* The page header's eyebrow wrapper. The eyebrow itself is `Kicker.svelte`, which declares `margin: 0` and takes no `class` — a caller needing layout keeps its own element and nests the primitive inside it. */
 .fabricate-page-header .manager-page-kicker {
   margin-bottom: var(--fab-space-2xs);
 }
 
 .fabricate-manager .manager-kicker {
   margin: 0 0 var(--fab-space-2xs);
-  color: var(--fab-text-subtle);
+  color: var(--fab-text-muted);
   font-size: 8.5px;
   font-weight: 700;
   letter-spacing: 0.11em;
   text-transform: uppercase;
 }
 
-/* The screen title is the manager's display type — and the ONLY page title on the screen (issue 643: the recipe library used to render a second `manager-section-header` under this one). */
+/* The screen title is the manager's display type — and the only page title on the screen: the recipe library renders no second `manager-section-header` under this one. */
 .fabricate-manager .manager-title,
 .fabricate-page-header .manager-title {
   margin: 0;
@@ -187,9 +190,14 @@
   overflow-wrap: anywhere;
 }
 
-/* ── The tool studio's treatment, released from its ancestor ── the rules below re-declare the tool studio's values on the `fabricate-button` root alone, tripled so they keep the (0,3,0) they held before issue 2540, with NO ancestor requirement (issue 1096). */
+/* The page header's own title is the specimen's, at line height `normal`, on the doubled header root its subtitle's rule below also uses; the rail's heading keeps 1.2. */
+.fabricate-page-header.fabricate-page-header .manager-title {
+  line-height: normal;
+}
 
-/* THE RADIUS JOINS THE HEIGHT (issue 1371, maintainer ruling M12a). This rule declared the 34px control and no corner, so every converted manager button fell through to the base `.fabricate-button.fabricate-button` rule's 6px — and `design-system/spec.md`'s radius ladder puts 6 on a chip AT OR BELOW 24px and 9 on a control in the 34-38px band. */
+/* ── The tool studio's treatment, released from its ancestor ── the rules below re-declare the tool studio's values on the `fabricate-button` root alone, tripled so they keep the tool studio's (0,3,0), with no ancestor requirement. */
+
+/* The radius joins the height. This rule declares the 34px control, so without a corner every converted manager button would fall through to the base `.fabricate-button.fabricate-button` rule's 6px — and `design-system/spec.md`'s radius ladder puts 6 on a chip at or below 24px and 9 on a control in the 34-38px band. */
 .fabricate-button.fabricate-button.fabricate-button {
   min-height: 34px;
   padding: 0 var(--fab-space-3);
@@ -202,8 +210,8 @@
   font-weight: 700;
 }
 
-/* The ghost's RESTING border is the difference that matters: the base `.is-ghost` is borderless until hover, while the tool studio's Back button keeps a border so it reads as a button before the pointer arrives (§F6) (issue 1118). */
-.fabricate-button.fabricate-button.fabricate-button.is-ghost:not(:disabled) {
+/* The ghost's resting border is the difference that matters: the base `.is-ghost` is borderless until hover, while the tool studio's Back button keeps a border so it reads as a button before the pointer arrives. */
+.fabricate-button.fabricate-button.fabricate-button.is-ghost:not(:disabled, .is-unavailable) {
   border-color: var(--fab-border);
   color: var(--fab-text-muted);
   background: transparent;
@@ -215,7 +223,7 @@
   background: var(--fab-surface-raised);
 }
 
-/* The `dashed` role (issue 1096): the append action at the foot of a list (issue 1118). */
+/* The `dashed` role: the append action at the foot of a list. */
 .fabricate-button.fabricate-button.fabricate-button.is-dashed {
   display: flex;
 
@@ -233,7 +241,7 @@
 }
 
 /* Paint only, and qualified: see the invariant at `.fabricate-button:disabled` below. */
-.fabricate-button.fabricate-button.fabricate-button.is-dashed:not(:disabled) {
+.fabricate-button.fabricate-button.fabricate-button.is-dashed:not(:disabled, .is-unavailable) {
   border-color: var(--fab-border-strong);
   color: var(--fab-text-muted);
   background: transparent;
@@ -245,12 +253,12 @@
   background: var(--fab-surface-raised);
 }
 
-/* `fullWidth`, split out of the `dashed` role that used to carry it (issue 1118). */
+/* `fullWidth`, a capability separate from the `dashed` role. */
 .fabricate-button.fabricate-button.fabricate-button.is-full-width {
   width: 100%;
 }
 
-/* The attempted-and-failed save alert that the editor toolbars render beside Save (issues 919, 1118). */
+/* The attempted-and-failed save alert that the editor toolbars render beside Save. */
 .fabricate-manager .manager-header-actions .manager-header-save-error {
   margin: 0;
   padding: var(--fab-space-1) var(--fab-space-2);
@@ -267,13 +275,13 @@
   margin: var(--fab-space-2xs) 0 0;
   color: var(--fab-text-muted);
 
-  /* 0.72rem (~11.5px) matches the prototype's subtitle scale; 0.82rem read ~2px hot against the design (issue 643 font-size audit). */
+  /* 0.72rem (~11.5px) matches the prototype's subtitle scale; 0.82rem would run ~2px hot against the design. */
   font-size: 0.72rem;
   line-height: 1.35;
   overflow-wrap: anywhere;
 }
 
-/* The page header's own subtitle is the specimen's, identity snippets included (issue 2257 D2). */
+/* The page header's own subtitle is the specimen's, identity snippets included. */
 .fabricate-page-header.fabricate-page-header .manager-subtitle {
   max-width: 74ch;
   margin-top: var(--fab-space-chip);
@@ -293,9 +301,7 @@
   flex-wrap: wrap;
 }
 
-/* NO CHIP RULE LIVES HERE ANY MORE, and the reason is ownership rather than taste (issue 1118). */
-
-/* The specimen's trail at the ruled readable size: 12px in the muted ink, its leaf in the secondary (issue 2257 E4). */
+/* The specimen's trail at the ruled readable size: 12px in the muted ink, its leaf in the secondary. */
 .fabricate-page-header .manager-breadcrumbs {
   display: flex;
   align-items: center;
@@ -362,10 +368,10 @@
   overflow: hidden;
 }
 
-/* A world catalogue's flush bulk scroller is `InspectorPanel`'s scroller there, so it carries the panel's two tokens: the column's 16px inset, and the frame aside's `--fab-bg-1` fill (`EntityListInspectorFrame`'s `.manager-scoped-list-inspector`). */
+/* A world catalogue's flush bulk scroller is `InspectorPanel`'s scroller there, so it carries the panel's two tokens: the column's 16px inset, and the frame aside's `--fab-bg-2` fill, the shared inspector ground (`EntityListInspectorFrame`'s `.manager-scoped-list-inspector`). */
 .fabricate-manager .manager-scoped-list-inspector-scroll.is-flush-bulk {
   --fab-manager-inspector-pad: var(--fab-space-4);
-  --fab-manager-inspector-bg: var(--fab-bg-1);
+  --fab-manager-inspector-bg: var(--fab-bg-2);
 
   padding: var(--fab-manager-inspector-pad);
 }
@@ -402,7 +408,7 @@
   gap: var(--fab-space-3);
   padding: var(--fab-space-3);
   border-right: 1px solid var(--fab-border);
-  background: var(--fab-bg-0);
+  background: var(--fab-bg-1);
 
   /* The backstop under the nav's own scroller (see `.manager-nav`), and inert in normal use: the nav absorbs the rail's slack, so the rail itself only ever overflows when it is too short for the pinned label, the scope card and the nav's floor together. */
   overflow: hidden auto;
@@ -453,9 +459,6 @@
 }
 
 .fabricate-manager .manager-body.is-rail-collapsed .manager-scope-card {
-  padding: 0;
-  border: 0;
-  background: transparent;
   overflow: visible;
 }
 
@@ -463,7 +466,7 @@
   justify-content: center;
 }
 
-.fabricate-manager .manager-body.is-rail-collapsed .manager-scope-card-head .manager-kicker,
+.fabricate-manager .manager-body.is-rail-collapsed .manager-scope-card-head > :not(.manager-scope-collapse),
 .fabricate-manager .manager-body.is-rail-collapsed .manager-scope-select,
 .fabricate-manager .manager-body.is-rail-collapsed .manager-scope-return,
 .fabricate-manager .manager-body.is-rail-collapsed .manager-scope-card > .manager-title {
@@ -476,7 +479,7 @@
   border-radius: 7px;
 }
 
-/* The 56px collapsed rail keeps ONLY the icon gutter. Every element the Studio rail adds has to opt out explicitly, or it blows the column out: the crafting-system card content (above), the uppercase section label, and every trailing marker that reports on the row's own contents rather than raising an alert (issue 1515). */
+/* The 56px collapsed rail keeps only the icon gutter. Every element the Studio rail adds has to opt out explicitly, or it blows the column out: the crafting-system card content (above), the uppercase section label, and every trailing marker that reports on the row's own contents rather than raising an alert. */
 .fabricate-manager .manager-body.is-rail-collapsed .manager-rail-title {
   display: none;
 }
@@ -529,42 +532,42 @@
 .fabricate-manager .manager-main {
   display: grid;
   grid-template-rows: auto auto 1fr;
-  background: var(--fab-bg-2);
+  background: var(--fab-bg-0);
 }
 
-/* The settings tab's scrolling form, and nothing above it. The leading `auto` track was the view's own duplicate page header; with that deleted the form is the only child, and leaving two tracks put the form in the `auto` row and left the growing one empty — the same failure the components pager and the tags workspace hit when their headers went (issue 1515). */
+/* The settings tab's scrolling form, and nothing above it. The view has no page header of its own, so the form is the only child, and two tracks would put the form in the `auto` row and leave the growing one empty — the same failure the components pager and the tags workspace avoid. */
 .fabricate-manager .manager-system-edit-main {
   grid-template-rows: minmax(0, 1fr);
 }
 
-/* Drop zone, toolbar, the LIST (which takes the slack), then the pager. The fourth `auto` track used to be the view's own duplicate page header; with that deleted, leaving the template at `auto auto auto minmax(0, 1fr)` handed the growing track to the PAGER and left the list to size to its content (issue 676). */
+/* Drop zone, toolbar, the list (which takes the slack), then the pager. A template of `auto auto auto minmax(0, 1fr)` would hand the growing track to the pager and leave the list to size to its content. */
 .fabricate-manager[data-manager-view="components"] .manager-main {
   grid-template-rows: auto auto minmax(0, 1fr) auto;
 }
 
-/* Toolbar, then the LIST which takes the slack, then the pager (issue 1036). */
+/* Toolbar, then the list which takes the slack, then the pager. */
 .fabricate-manager[data-manager-view="essences"] .manager-main {
   grid-template-rows: auto minmax(0, 1fr) auto;
 }
 
-/* Drop zone, filter toolbar, then the TABLE which takes the slack. Named explicitly rather than left to the shared `auto auto 1fr`: this view carried its own duplicate page header until issue 785, so it had four children against a three-track template — the `1fr` landed on the TOOLBAR, which absorbed every pixel of slack and floated mid-panel, while the table fell into an implicit `auto` row pinned to the bottom. */
+/* Drop zone, filter toolbar, then the table which takes the slack. Named explicitly rather than left to the shared `auto auto 1fr`: a template one track short of the children would land the `1fr` on the toolbar, which would absorb every pixel of slack and float mid-panel, while the table fell into an implicit `auto` row pinned to the bottom. */
 .fabricate-manager[data-manager-view="books-scrolls"] .manager-main {
   grid-template-rows: auto auto minmax(0, 1fr);
 }
 
-/* Filter toolbar, then the LIST which takes the slack, then the pager (issue 1515). */
+/* Filter toolbar, then the list which takes the slack, then the pager. */
 .fabricate-manager[data-manager-view="systems"] .manager-main,
 .fabricate-manager[data-manager-view="access"] .manager-main {
   grid-template-rows: auto minmax(0, 1fr) auto;
 }
 
-/* The recipe library is filter bar → list → pager, with no per-view page header of its own: the shell's `.manager-header` is the only one (issues 643, 1515). */
+/* The recipe library is filter bar → list → pager, with no per-view page header of its own: the shell's `.manager-header` is the only one. */
 .fabricate-manager[data-manager-view="recipes"] .manager-main {
   position: relative;
   grid-template-rows: auto auto minmax(0, 1fr) auto;
 }
 
-/* ONE SCROLLING ROW HOLDING THE SHARED VOCABULARY SHELL, at the same values the seven world routes declare (issue 1915). The tab strip this route used to lead with is retired, so a leading `auto` track would size the shell's status line and leave the growing track to the panels beneath it; and the shell declares none of these properties itself, because an unlayered scoped rule beats this layered one at any specificity. It is its own rule rather than a member of the world list, which stays byte-identical. */
+/* One scrolling row holding the shared vocabulary shell, at the same values the seven world routes declare. The route leads with no tab strip, so a leading `auto` track would size the shell's status line and leave the growing track to the panels beneath it; and the shell declares none of these properties itself, because an unlayered scoped rule beats this layered one at any specificity. It is its own rule rather than a member of the world list, which stays byte-identical. */
 .fabricate-manager[data-manager-view="tags"] .manager-main {
   display: grid;
   grid-template-rows: minmax(0, 1fr);
@@ -574,13 +577,14 @@
   padding: var(--fab-space-4);
 }
 
-/* Tab strip, then the scrolling tab body. One track was right while the editor was a single flat card; the tabbed editor has two children and a single `1fr` would stretch the strip (issue 1036). */
+/* Tab strip, then the scrolling tab body. One track was right while the editor was a single flat card; the tabbed editor has two children and a single `1fr` would stretch the strip. */
 .fabricate-manager[data-manager-view="essence-edit"] .manager-main {
   grid-template-rows: auto minmax(0, 1fr);
 }
 
 .fabricate-manager[data-manager-view="environment-edit"] .manager-main,
 .fabricate-manager[data-manager-view^="checks"] .manager-main,
+.fabricate-manager[data-manager-view^="iterative"] .manager-main,
 .fabricate-manager[data-manager-view="crafting-settings"] .manager-main,
 .fabricate-manager[data-manager-view="recipe-item-edit"] .manager-main,
 .fabricate-manager[data-manager-view="system-edit"] .manager-main {
@@ -592,7 +596,7 @@
   grid-template-rows: minmax(0, 1fr);
 }
 
-/* Same contract for the World Currency, Prerequisites, Modifiers and Travel routes, and for the same reason: the tab renders a single child straight into `.manager-main`, so without this it lands in the shared shell's auto-sized first row and a tall ladder grows the Manager instead of scrolling inside `.manager-world-currency`'s own overflow (issue 1278). */
+/* Same contract for the World Currency, Prerequisites, Modifiers and Travel routes, and for the same reason: the tab renders a single child straight into `.manager-main`, so without this it lands in the shared shell's auto-sized first row and a tall ladder grows the Manager instead of scrolling inside `.manager-world-currency`'s own overflow. */
 .fabricate-manager[data-manager-view="world-currency"] .manager-main,
 .fabricate-manager[data-manager-view="world-prerequisites"] .manager-main,
 .fabricate-manager[data-manager-view="world-modifiers"] .manager-main,

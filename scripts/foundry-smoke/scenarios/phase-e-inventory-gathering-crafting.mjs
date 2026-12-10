@@ -5,8 +5,8 @@ import {
   assertNoScreenshotOverlays,
   assertPointerTarget,
   closeOpenApplications,
-  describeBlockingOverlay,
 } from '../pageOps/pageLifecycle.mjs';
+import { showItemsDirectoryAction } from '../pageOps/sidebarTabs.mjs';
 import { ensureSlotOpen } from '../pageOps/toolStudio.mjs';
 
 /**
@@ -30,25 +30,9 @@ export async function runPhaseEInventoryGatheringAndCrafting(ctx) {
   // window on the Gathering tab.
   process.stdout.write('  Opening shared Fabricate app via "Craft Item"...\n');
   await closeOpenApplications(page);
-  const sidebarItemsTab = page.locator('#sidebar [data-tab="items"]').first();
-  await sidebarItemsTab.click({ force: true });
   // The craft button is the readiness signal — it lives in the Items directory header, so it
   // can only be visible once that panel is active.
-  const craftButton = page.locator('button[data-fabricate-action="craft"]').first();
-  try {
-    await craftButton.waitFor({ state: 'visible', timeout: 10_000 });
-  } catch (waitError) {
-    const blocker = await describeBlockingOverlay(page);
-    if (blocker) {
-      throw new Error(
-        `The "Craft Item" sidebar action never became visible, and ${blocker} is on screen — ` +
-          'a modal overlay intercepts the sidebar click even with force:true. ' +
-          `Original error: ${waitError.message}`,
-        { cause: waitError }
-      );
-    }
-    throw waitError;
-  }
+  const craftButton = await showItemsDirectoryAction(page, 'craft');
   await craftButton.evaluate((button) => button.click());
 
   const appShell = page.locator('#fabricate-app').first();
@@ -80,8 +64,7 @@ export async function runPhaseEInventoryGatheringAndCrafting(ctx) {
   }
 
   // "Gathering" focuses the SAME window and switches to the Gathering tab.
-  const gatheringButton = page.locator('button[data-fabricate-action="gathering"]').first();
-  await gatheringButton.waitFor({ state: 'visible', timeout: 10_000 });
+  const gatheringButton = await showItemsDirectoryAction(page, 'gathering');
   await gatheringButton.evaluate((button) => button.click());
 
   if ((await page.locator('#fabricate-app').count()) !== 1) {
@@ -146,7 +129,7 @@ export async function runPhaseEInventoryGatheringAndCrafting(ctx) {
   await assertNoScreenshotOverlays(page);
   await screenshot(page, 'player-inventory');
 
-  // Dedicated player salvage evidence (issue 675) — the first player-facing salvage surface.
+  // Dedicated player salvage evidence: the player-facing salvage surface.
   const salvageSearch = appShell.locator('[data-inventory-filters] input').first();
   await salvageSearch.waitFor({ state: 'visible', timeout: 10_000 });
   await salvageSearch.fill('Smoke Cracked Amphora');
@@ -190,7 +173,7 @@ export async function runPhaseEInventoryGatheringAndCrafting(ctx) {
   await assertNoScreenshotOverlays(page);
   await screenshot(page, 'player-salvage-no-check');
 
-  // Issue 777: the pre-roll required-tools disclosure.
+  // The pre-roll required-tools disclosure.
   await salvageSearch.fill('Smoke Toolchest');
   await page.waitForTimeout(200);
   await appShell
@@ -208,7 +191,7 @@ export async function runPhaseEInventoryGatheringAndCrafting(ctx) {
   await assertNoScreenshotOverlays(page);
   await screenshot(page, 'player-salvage-tools');
 
-  // Issue 766: one physical stack registered as salvageable in two systems must render as a
+  // One physical stack registered as salvageable in two systems must render as a
   // single inventory card, counted once, carrying a System selector that re-scopes the detail.
   const collapseSearch = appShell.locator('[data-inventory-filters] input').first();
   await collapseSearch.waitFor({ state: 'visible', timeout: 10_000 });
@@ -229,7 +212,7 @@ export async function runPhaseEInventoryGatheringAndCrafting(ctx) {
   await assertNoScreenshotOverlays(page);
   await screenshot(page, 'player-inventory-multi-system');
 
-  // Issue 764: the GM-facing Simple-mode misconfigured salvage cue. A stored Simple config
+  // The GM-facing Simple-mode misconfigured salvage cue. A stored Simple config
   // with more than one success result group is invalid (the engine awards only the first).
   await page.evaluate(
     ({ systemId, componentId }) => {
@@ -237,7 +220,7 @@ export async function runPhaseEInventoryGatheringAndCrafting(ctx) {
       const system = csm.getSystem(systemId);
       const component = system?.components?.find((c) => c.id === componentId);
       if (!component?.salvage) {
-        throw new Error('issue 764 frame: Smoke Relic salvage not found for in-memory injection');
+        throw new Error('salvage cue frame: Smoke Relic salvage not found for in-memory injection');
       }
       component.salvage.resultGroups.push({
         id: 'smoke-relic-surplus-764',
@@ -397,15 +380,16 @@ export async function runPhaseEInventoryGatheringAndCrafting(ctx) {
       .first()
       .click();
     if (prompts) await answerRollPrompt(ctx, 'player-gathering-roll-prompt');
-    // The attempt keeps a ready button disabled until its listing reload lands, and that reload
-    // re-keys the task rows; selecting a row before it settles races a detached element.
+    // The attempt keeps a ready button busy (`aria-busy`, never `disabled`) until its listing
+    // reload lands, and that reload re-keys the task rows; selecting a row before it settles races
+    // a detached element.
     await page.waitForFunction(
       () => {
         const app = document.querySelector('#fabricate-app');
         return (
           Boolean(app?.querySelector('[data-gathering-state="populated"]')) &&
           !app.querySelector(
-            '[data-gathering-attempt][data-gathering-attempt-blocked="false"]:disabled'
+            '[data-gathering-attempt][data-gathering-attempt-blocked="false"]:is(:disabled, [aria-busy="true"])'
           )
         );
       },
@@ -463,7 +447,7 @@ export async function runPhaseEInventoryGatheringAndCrafting(ctx) {
     });
 
     await selectGatheringEnvironment('Moonlit Blind Grove');
-    // The blind gather is the centre header's one primary (issue 1518).
+    // The blind gather is the centre header's one primary.
     await appShell
       .locator('[data-gathering-blind-attempt]')
       .first()
@@ -473,7 +457,7 @@ export async function runPhaseEInventoryGatheringAndCrafting(ctx) {
     await clearGatheringEnvironmentSearch();
   }
 
-  // Region-lock evidence (#294): the locked "Hidden Hollow" env sorts last, so page forward
+  // Region-lock evidence: the locked "Hidden Hollow" env sorts last, so page forward
   // until it appears, then capture it.
   const lockedEnvCard = appShell.locator('.gathering-env-card[data-locked="true"]');
   const envNextPage = appShell.locator('.gathering-env-list [data-pagination-next]');
@@ -495,7 +479,7 @@ export async function runPhaseEInventoryGatheringAndCrafting(ctx) {
     await screenshot(page, 'player-gathering-realm-locked');
   }
 
-  // Narrow-window stacked evidence (#330): shrink the Fabricate window below the gathering
+  // Narrow-window stacked evidence: shrink the Fabricate window below the gathering
   // grid's stacking breakpoint so the three columns reflow into a single vertical stack
   // instead of clipping the side columns.
   const envPrevPage = appShell.locator('.gathering-env-list [data-pagination-prev]');
@@ -505,7 +489,7 @@ export async function runPhaseEInventoryGatheringAndCrafting(ctx) {
     await page.waitForTimeout(150);
   }
   // Drive the window below the gathering grid's stacking breakpoint. This simulates the
-  // small-screen case from #330 where Foundry constrains the window to a viewport narrower
+  // small-screen case where Foundry constrains the window to a viewport narrower
   // than the CSS floor.
   const stackedSize = await page.evaluate(() => {
     const app = document.querySelector('#fabricate-app');
@@ -607,7 +591,7 @@ export async function runPhaseEInventoryGatheringAndCrafting(ctx) {
       await assertNoScreenshotOverlays(page);
       await screenshot(page, 'player-crafting-run-summary');
 
-      // Roll-result box evidence (issue #752 — evidence for #727's pill fix): the run summary
+      // Roll-result box evidence: the run summary
       // only renders when a craft recorded a roll result, and it embeds the RollResultBox
       // (awarded pills + outcome).
       try {
@@ -630,7 +614,7 @@ export async function runPhaseEInventoryGatheringAndCrafting(ctx) {
         );
       }
 
-      // Multi-option ingredient selector evidence (issue #552): 'Smoke Weave Filigree' offers a
+      // Multi-option ingredient selector evidence: 'Smoke Weave Filigree' offers a
       // held component or an authored essence, so the detail renders the two-row radiogroup.
       try {
         // The recipe list is paginated (12/page); filter to the multi-option recipe via the browser
@@ -643,7 +627,7 @@ export async function runPhaseEInventoryGatheringAndCrafting(ctx) {
           .first();
         await altRecipeRow.scrollIntoViewIfNeeded({ timeout: 5000 }).catch(() => {});
         await altRecipeRow.locator('.crafting-recipe-row-main').click({ timeout: 5000 });
-        // The open choice slot's panel holds its alternative tiles (issue 1518).
+        // The open choice slot's panel holds its alternative tiles.
         await appShell
           .locator('[data-recipe-section="requirement-rail"]')
           .first()
@@ -654,7 +638,7 @@ export async function runPhaseEInventoryGatheringAndCrafting(ctx) {
         await ensureSlotOpen(altSlotTile).catch(() => {});
         const altSection = appShell.locator('[data-requirement-panel]').first();
         await altSection.waitFor({ state: 'visible', timeout: 10_000 });
-        // Pointer hit-test (issue 917): the whole 80px slot-tile column is the control, under the
+        // Pointer hit-test: the whole 80px slot-tile column is the control, under the
         // rail's wrapping flex row. happy-dom computes no cascade, so only a real frame can prove
         // Foundry's global button chrome is not swallowing the click.
         await assertPointerTarget(
@@ -715,9 +699,8 @@ export async function runPhaseEInventoryGatheringAndCrafting(ctx) {
         await legacy.recipeSearch.fill('');
 
         const firstClass = await selectCraftingRecipeByName('Smoke First-Class Essence Draught');
-        // Issue 917 re-point: a first-class essence requirement is no longer a separate essence
-        // thumb inside the ingredient image grid — it is a rail slot whose glyph carries the
-        // authored icon and colour token.
+        // A first-class essence requirement is a rail slot whose glyph carries the authored icon
+        // and colour token, not a thumb inside the ingredient image grid.
         await appShell
           .locator(
             '[data-recipe-section="requirement-rail"] [data-slot-kind="essence"] [data-medallion]'
@@ -728,7 +711,7 @@ export async function runPhaseEInventoryGatheringAndCrafting(ctx) {
         await screenshot(page, 'player-crafting-essence-ingredient');
 
         await firstClass.row.locator('.crafting-recipe-row-add').click({ timeout: 5000 });
-        // Issue 1506: the acquire card's essence row draws the shared art tile in its glyph face.
+        // The acquire card's essence row draws the shared art tile in its glyph face.
         await appShell
           .locator('[data-shopping-acquire-components] [data-medallion="glyph"]')
           .first()
@@ -758,7 +741,7 @@ export async function runPhaseEInventoryGatheringAndCrafting(ctx) {
           await input.blur().catch(() => {});
           await page.waitForTimeout(300);
         };
-        // `ensureSlotOpen` (issue 917): the tile is a real disclosure, and focus auto-advance
+        // `ensureSlotOpen`: the tile is a real disclosure, and focus auto-advance
         // already opens the rail's first unsatisfied openable slot the moment a recipe is picked.
         const openEssencePool = async () => {
           await ensureSlotOpen(
@@ -809,7 +792,7 @@ export async function runPhaseEInventoryGatheringAndCrafting(ctx) {
         await screenshot(page, 'player-crafting-slot-rail');
         await railRecipe.recipeSearch.fill('');
 
-        // (2) Acceptance criterion 5. Nothing in inventory carries the authored tag, so the
+        // (2) The item-bag fallback. Nothing in inventory carries the authored tag, so the
         // tile has no item image to borrow and must render its glyph — never Foundry's
         // `icons/svg/item-bag.svg`.
         const tagRecipe = await selectCraftingRecipeByName('Smoke Sigil Etching');
@@ -824,7 +807,7 @@ export async function runPhaseEInventoryGatheringAndCrafting(ctx) {
             bagImages: [...rail.querySelectorAll('img')].filter((img) =>
               String(img.getAttribute('src') ?? '').includes('item-bag')
             ).length,
-            // Issue 1506: the fallback glyph is the shared art tile's glyph face.
+            // The fallback glyph is the shared art tile's glyph face.
             glyphTiles: rail.querySelectorAll('[data-medallion="glyph"]').length,
             openChoosers: document.querySelectorAll('#fabricate-app [data-requirement-panel]')
               .length,
@@ -854,7 +837,7 @@ export async function runPhaseEInventoryGatheringAndCrafting(ctx) {
         await railSlots.waitFor({ state: 'visible', timeout: 10_000 });
         await openEssencePool();
         const poolWand = appShell.locator('[data-requirement-pick-for-me]').first();
-        // Pointer hit-test (issue 917): a new card-shaped pill button in the rail's own
+        // Pointer hit-test: a card-shaped pill button in the rail's own
         // header row, which no mounted test can evaluate for stacking.
         await assertPointerTarget(
           page,
@@ -866,7 +849,7 @@ export async function runPhaseEInventoryGatheringAndCrafting(ctx) {
         await page.waitForTimeout(400);
         await setCarrierUnits('Smoke Tidebloom', 0);
         await setCarrierUnits('Smoke Starmote', 0);
-        // Pointer hit-test (issue 917): the `+` adjunct is a 24px icon-only control nested in a
+        // Pointer hit-test: the `+` adjunct is a 24px icon-only control nested in a
         // list row inside a panel that only exists while its slot is open — a new stacking
         // arrangement no mounted test can evaluate.
         await assertPointerTarget(
@@ -924,7 +907,7 @@ export async function runPhaseEInventoryGatheringAndCrafting(ctx) {
             `Shared pool was ${JSON.stringify(sharedMeters)}, expected one met and one part-delivered meter`
           );
         }
-        // Issue 1644: the shared pool states a carrier's yield as one reading, `+N <essence>` per
+        // The shared pool states a carrier's yield as one reading, `+N <essence>` per
         // pool it funds, so the dual carrier's row must name two contributions.
         const duskReading = await appShell
           .locator('[data-essence-carrier]:has-text("Smoke Duskcrystal")')
@@ -1114,7 +1097,7 @@ export async function runPhaseEInventoryGatheringAndCrafting(ctx) {
           announcement: reordered.region?.text ?? '',
         });
 
-        // (3) Flag OFF (D13): no grips, no rocker, ordinals + difficulty kept, the muted
+        // (3) Flag off: no grips, no rocker, ordinals + difficulty kept, the muted
         // "Order set by your GM." line, and the one live region kept mounted and empty.
         // Default-true means an explicit false has to be authored to reach this state.
         await selectRecipeByName('Smoke Kiln Firing');

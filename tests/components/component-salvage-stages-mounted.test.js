@@ -1,19 +1,19 @@
-/** The progressive salvage stage list forwards every edit to the view that owns it (issue 1522). */
+/** The progressive salvage stage list forwards every edit to the view that owns it. */
 import assert from 'node:assert/strict';
-import { resolve } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 
 import { createRawSnippet } from 'svelte';
 
 import { componentCatalogue } from '../../src/ui/svelte/components/resultRows.js';
-import {
-  callRecorder,
-  cardText,
-  componentCardHarness,
-} from '../helpers/componentEditViewModules.js';
-import { createLangBackedI18n } from '../helpers/langBackedI18n.js';
+import { callRecorder, componentCardHarness } from '../helpers/componentEditViewModules.js';
+import { installKeyedI18n, localized, mentions, rendered } from '../helpers/localizedCopy.js';
 
 const harness = componentCardHarness('ComponentSalvageStages');
+const SUMMARY = 'FABRICATE.Admin.Manager.Component.Complications.Summary';
+const EDITOR = 'FABRICATE.Admin.Manager.Component.SalvageEditor';
+let restoreI18n;
+/** The host's `text`: the localized string, as the editor hands it down. */
+const hostText = (key) => game.i18n.localize(key);
 
 const COMPONENTS = Object.freeze([
   { id: 'cmp-scrap', name: 'Scrap Metal', difficulty: 4 },
@@ -36,7 +36,7 @@ const DC_CARD = createRawSnippet(() => ({ render: () => '<section data-test-dc-c
 async function mountWith(overrides = {}) {
   const { calls, record } = callRecorder();
   const target = await harness.mount({
-    text: cardText,
+    text: hostText,
     stageGroup: GROUP,
     stages: STAGES,
     resultKinds: ['component'],
@@ -57,8 +57,24 @@ async function mountWith(overrides = {}) {
 const stage = (target, n) => target.querySelector(`[data-salvage-stage="${n}"]`);
 
 describe('ComponentSalvageStages', () => {
-  before(() => harness.setup());
-  after(() => harness.teardown());
+  before(async () => {
+    await harness.setup();
+    restoreI18n = installKeyedI18n({ fillSlots: true });
+  });
+  after(() => {
+    restoreI18n();
+    harness.teardown();
+  });
+
+  it('draws every stage when two of them share an id', async () => {
+    const twins = [
+      { id: 'dup', componentId: 'cmp-scrap', quantity: 1 },
+      { id: 'dup', componentId: 'cmp-dust', quantity: 1 },
+    ];
+    const { target } = await mountWith({ stages: twins, stageGroup: { ...GROUP, results: twins } });
+    assert.ok(Boolean(stage(target, 1)) && Boolean(stage(target, 2)), 'both stages draw');
+    harness.remount();
+  });
 
   it('RED: forwards add, remove, move, a cleared pick and the one row Edit link', async () => {
     const { calls, target } = await mountWith();
@@ -90,14 +106,23 @@ describe('ComponentSalvageStages', () => {
   });
 
   it('RED: the row Edit link’s name and tooltip name complications as well as difficulty', async () => {
-    const en = createLangBackedI18n(resolve(import.meta.dirname, '../..'));
-    const { target } = await mountWith({ text: (key) => en.localize(key) });
+    const { target } = await mountWith();
     const edit = stage(target, 2).querySelector('[data-salvage-result-edit]');
+    assert.equal(edit.getAttribute('title'), localized(`${EDITOR}.EditDcHint`));
     assert.equal(
-      edit.getAttribute('title'),
-      'Difficulty and complications are set on this component in its editor'
+      edit.getAttribute('aria-label'),
+      rendered(`${EDITOR}.EditResult`, { name: COMPONENTS[1].name })
     );
-    assert.equal(edit.getAttribute('aria-label'), 'Edit difficulty and complications on Dust');
+    harness.remount();
+  });
+
+  it('names the row Edit link literally for a component whose name carries $ patterns', async () => {
+    const name = "Dust $& $` $' end";
+    const { target } = await mountWith({ componentName: (id) => (id === 'cmp-dust' ? name : '') });
+    assert.equal(
+      stage(target, 2).querySelector('[data-salvage-result-edit]').getAttribute('aria-label'),
+      rendered(`${EDITOR}.EditResult`, { name })
+    );
     harness.remount();
   });
 
@@ -109,14 +134,43 @@ describe('ComponentSalvageStages', () => {
       when: { stageMissed: true },
       macroUuid: 'Macro.burst',
     };
+    const macro = { uuid: 'Macro.burst', name: 'Shrapnel Burst' };
     const { target } = await mountWith({
-      macroOptions: [{ uuid: 'Macro.burst', name: 'Shrapnel Burst' }],
+      macroOptions: [macro],
       componentOptions: [scrap, { ...dust, complications: [burst] }],
     });
-    assert.match(
+    assert.equal(
       stage(target, 2).querySelector('.fab-complication-row-body').getAttribute('title'),
-      /runs Shrapnel Burst/
+      rendered(`${SUMMARY}.SentenceWithEffects`, {
+        clauses: localized(`${SUMMARY}.StageMissed`),
+        effects: rendered(`${SUMMARY}.EffectMacro`, { name: macro.name }),
+      })
     );
+    harness.remount();
+  });
+
+  it('names a salvage trigger by its own label when a crafting trigger shares its id', async () => {
+    const [scrap, dust] = COMPONENTS;
+    const snapped = { ...dust.complications[0], when: { checkTrigger: 'trig-snap' } };
+    const triggers = [
+      { id: 'trig-snap', label: 'the spring snaps', activity: 'crafting' },
+      { id: 'trig-snap', label: 'the salvage jams', activity: 'salvage' },
+    ];
+    const { target } = await mountWith({
+      componentOptions: [scrap, { ...dust, complications: [snapped] }],
+      complicationTriggerOptions: triggers,
+    });
+    const sentence = stage(target, 2)
+      .querySelector('.fab-complication-row-body')
+      .getAttribute('title');
+    assert.equal(
+      sentence,
+      rendered(`${SUMMARY}.Sentence`, {
+        clauses: rendered(`${SUMMARY}.CheckTriggerNamed`, { name: triggers[1].label }),
+      }),
+      'the salvage trigger keeps its own label'
+    );
+    assert.ok(!sentence.includes(triggers[0].label), 'a crafting trigger does not overwrite it');
     harness.remount();
   });
 
@@ -125,11 +179,11 @@ describe('ComponentSalvageStages', () => {
     const { target } = await mountWith();
     assert.equal(
       stage(target, 1).querySelector('[data-salvage-result-difficulty]').textContent,
-      'DC 4'
+      `${localized(`${EDITOR}.DifficultyShort`)} ${COMPONENTS[0].difficulty}`
     );
     assert.equal(
       stage(target, 2).querySelector('[data-salvage-result-difficulty]').textContent,
-      'No difficulty'
+      localized(`${EDITOR}.DifficultyUnset`)
     );
     const band = target.querySelectorAll('[data-stage-complication]');
     assert.equal(band.length, 1, 'the crafting-only complication is filtered out');
@@ -145,7 +199,7 @@ describe('ComponentSalvageStages', () => {
       stages: [],
       difficultyCard: DC_CARD,
     });
-    assert.match(target.textContent, /No results yet\./);
+    assert.ok(mentions(target.textContent, `${EDITOR}.NoResultsYet`));
     const adder = target.querySelector('[data-add-salvage-result]');
     assert.ok(adder.hasAttribute('data-add-salvage-group'), 'with no group it adds the group');
     adder.click();

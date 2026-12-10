@@ -1,6 +1,6 @@
 /**
- * Issue 570 — copy-import component-id regeneration + within-payload reference remap. Case (b)
- * INVERTS, and that inversion is the point of the change rather than a casualty of it.
+ * Copy-import component-id regeneration + within-payload reference remap. Case (b) is the
+ * residual closure: a second copy from one origin binds to the first copy's world entities.
  */
 
 import assert from 'node:assert/strict';
@@ -74,9 +74,9 @@ function liveRecipeComponentIds(recipeJson) {
   return ids;
 }
 
-// (a) Regenerate + remap every D1 category
+// (a) Regenerate + remap every reference category
 
-test('(a) copy-import regenerates every component id and remaps every D1 reference site', () => {
+test('(a) copy-import regenerates every component id and remaps every reference site', () => {
   const keep = prepareForImport(buildCopyImportComponentFixture(), 'keep');
   const copy = copyImport();
   const { map, oldIds, newIds } = idMapFromKeepAndCopy(keep, copy);
@@ -105,7 +105,7 @@ test('(a) copy-import regenerates every component id and remaps every D1 referen
     assert.ok(!oldIdSet.has(site.value), `site ${site.path} still holds an old id: ${site.value}`);
   }
 
-  // Spot-check a representative from each D1 category resolves into the new-id set.
+  // Spot-check a representative from each reference category resolves into the new-id set.
   const newIdSet = new Set(newIds);
   for (const { path, value } of copySites) {
     assert.ok(newIdSet.has(value), `site ${path} value ${value} is not a regenerated component id`);
@@ -114,7 +114,7 @@ test('(a) copy-import regenerates every component id and remaps every D1 referen
 
 // (b) Residual closure
 
-test('(b) a second copy from one origin BINDS to the first copy\'s world entities (issue 1364)', () => {
+test('(b) a second copy from one origin BINDS to the first copy\'s world entities', () => {
   // The shared, GROWING destination index: the first import's world entities are what the second
   // import matches against, which is exactly what the two live call sites build from the three
   // world-scope entity stores.

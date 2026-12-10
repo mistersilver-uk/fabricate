@@ -1,4 +1,4 @@
-/** Resume pairing of a stage's planned tool items with its Tools (issue 2265). */
+/** Resume pairing of a stage's planned tool items with its Tools. */
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
@@ -66,4 +66,11 @@ test('an applied tool effect replays from its receipt, so a destroyed item is no
   const pairs = pair([tool('anvil')], [item('Item.destroyed')], true);
   assert.equal(pairs.length, 1, 'the Tool still yields a pair, so the effect is rebuilt');
   assert.ok(pairs.every((entry) => entry.item?.uuid !== 'Item.destroyed'));
+});
+
+test('an any-one-of group pairs the alternative whose item was planned, else its first as virtual', () => {
+  const [axe, saw] = [tool('axe'), tool('saw')];
+  const group = { id: 'alternatives:cut', alternatives: [axe, saw] };
+  assert.deepEqual(shape(pair([group], [item('Item.saw', 'saw')])), [['saw', 'Item.saw', false]]);
+  assert.deepEqual(shape(pair([group], [])), [['axe', null, true]]);
 });

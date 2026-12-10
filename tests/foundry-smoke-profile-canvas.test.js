@@ -1,5 +1,5 @@
 /**
- * Which smoke profiles turn the GM page's canvas off (issue 2192): only `rc`, the one walk that
+ * Which smoke profiles turn the GM page's canvas off: only `rc`, the one walk that
  * never views a scene, whose idle canvas ticker otherwise starves the GM page of frames on CI.
  */
 import assert from 'node:assert/strict';

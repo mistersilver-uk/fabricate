@@ -1,10 +1,10 @@
 /*
- * The essence GRID card's equal-height contract (issue 1036, maintainer review round 2).
+ * The essence GRID card's equal-height contract.
  * ── WHY THIS IS A REAL BROWSER AND NOT A SOURCE ASSERTION ────────────────────────
- * The maintainer read the defect off a published frame: in `manager-essences-grid.png` the
- * `Water` card is 4px taller than the two cards beside it, its footer 4px lower, with no
- * content difference to explain it. A previous round answered "the cards are equal height"
- * by looking at that same image, which is how the defect survived a review.
+ * A published frame can hide the defect: in `manager-essences-grid.png` the `Water` card
+ * was 4px taller than the two cards beside it, its footer 4px lower, with no content
+ * difference to explain it. Looking at that image cannot establish "the cards are equal
+ * height", so the heights are measured.
  */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -59,9 +59,8 @@ function card(essence) {
   const pills = (essence.pills || [])
     .map((pill) => chip(pill.label, { tone: pill.tone, icon: pill.icon }))
     .join('');
-  // The row's Disabled badge is the same shared chip as the capability badges beside it
-  // (issue 1506); before that it was a second pill component, and this fixture stamped its
-  // markup by hand. It is built through `chip()` for the reason the badges are: a fixture that
+  // The row's Disabled badge is the same shared chip as the capability badges beside it,
+  // and this fixture is built through `chip()` for the reason the badges are: a fixture that
   // spells a component's markup itself keeps measuring the old anatomy after the app stops
   // rendering it.
   const disabledPill = essence.off

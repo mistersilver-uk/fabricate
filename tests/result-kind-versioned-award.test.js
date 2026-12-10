@@ -1,5 +1,5 @@
 /**
- * Issue 1773 PR1: the versioned `award-rewards` effect, through the real engine, run manager and
+ * The versioned `award-rewards` effect, through the real engine, run manager and
  * serialized actor flags. It follows `award-results` only when the routed set holds a reward,
  * applies the plan that receipt carries, and is never replayed.
  */
@@ -8,6 +8,7 @@ import test from 'node:test';
 
 import { rewardableCrafter as rewardable } from './helpers/companionRewardWorld.js';
 import { createPersistedCraftingHistory } from './helpers/journal-fixtures.js';
+import { hasJournalStep } from './helpers/journal-transitions.js';
 
 const rewards = (recipeId) => [
   { id: 'coin', kind: 'currency', unit: 'gp', quantity: 2, label: 'Fee', reason: 'For the work' },
@@ -45,7 +46,7 @@ const effectIds = (record) => record.executionJournal.effects.map((effect) => ef
 const receiptOf = (record, id) =>
   record.executionJournal.effects.find((effect) => effect.effectId === id)?.receipt;
 
-test('1773 V&A 1: a component-only stage plans exactly the effects it planned before', async () => {
+test('a component-only stage plans no award-rewards effect and writes no empty reward key', async () => {
   const { record } = await runWithRewards({ extra: () => [] });
   assert.ok(!effectIds(record).includes('award-rewards'));
   assert.deepEqual(Object.keys(receiptOf(record, 'award-results')), ['results', 'resolutionMeta']);
@@ -53,7 +54,7 @@ test('1773 V&A 1: a component-only stage plans exactly the effects it planned be
   assert.ok(!('knowledgeGrants' in record.steps[0]));
 });
 
-test('1773 V&A 3: award-rewards follows award-results and credits and grants once', async () => {
+test('award-rewards follows award-results and credits and grants once', async () => {
   const { record, actor } = await runWithRewards();
   const ids = effectIds(record);
   assert.equal(ids.indexOf('award-rewards'), ids.indexOf('award-results') + 1);
@@ -97,13 +98,13 @@ test('1773 V&A 3: award-rewards follows award-results and credits and grants onc
   });
 });
 
-test('1773 V&A 14: a resume after award-results applied hydrates the plan and awards once', async () => {
+test('a resume after award-results applied hydrates the plan and awards once', async () => {
   const { record, actor } = await runWithRewards({
     around: async ({ execute, manager }) => {
       const runs = manager();
       const update = runs.updateExecutionJournal.bind(runs);
       runs.updateExecutionJournal = async (...args) => {
-        if (args[2].type === 'effectApplying' && args[2].effectId === 'award-rewards') {
+        if (hasJournalStep(args[2], 'effectApplying', 'award-rewards')) {
           throw new Error('stopped between effects');
         }
         return update(...args);
@@ -120,13 +121,13 @@ test('1773 V&A 14: a resume after award-results applied hydrates the plan and aw
   assert.equal(record.steps[0].knowledgeGrants[0].outcome, 'granted');
 });
 
-test('1773 V&A 3: an interrupted award-rewards requires recovery and is never re-credited', async () => {
+test('an interrupted award-rewards requires recovery and is never re-credited', async () => {
   const { record, actor, outcome } = await runWithRewards({
     around: async ({ execute, manager }) => {
       const runs = manager();
       const update = runs.updateExecutionJournal.bind(runs);
       runs.updateExecutionJournal = async (...args) => {
-        if (args[2].type === 'effectApplied' && args[2].effectId === 'award-rewards') {
+        if (hasJournalStep(args[2], 'effectApplied', 'award-rewards')) {
           throw new Error('receipt lost');
         }
         return update(...args);
@@ -146,7 +147,7 @@ test('1773 V&A 3: an interrupted award-rewards requires recovery and is never re
   assert.notEqual(outcome?.success, true, 'the retry did not complete the stage');
 });
 
-test('1773 V&A 3: each credit marks the actor with its run, effect, result and plan index', async () => {
+test('each credit marks the actor with its run, effect, result and plan index', async () => {
   const single = await runWithRewards();
   assert.deepEqual(single.actor.source.flags.fabricate.companionEffect, {
     runId: single.record.id,
@@ -165,13 +166,13 @@ test('1773 V&A 3: each credit marks the actor with its run, effect, result and p
   });
 });
 
-test('1773 V&A 14: a resume after award-rewards applied credits nothing again and records it', async () => {
+test('a resume after award-rewards applied credits nothing again and records it', async () => {
   const { record, actor } = await runWithRewards({
     around: async ({ execute, manager }) => {
       const runs = manager();
       const update = runs.updateExecutionJournal.bind(runs);
       runs.updateExecutionJournal = async (...args) => {
-        if (args[2].type === 'effectApplying' && args[2].effectId === 'finalize-stage') {
+        if (hasJournalStep(args[2], 'effectApplying', 'finalize-stage')) {
           throw new Error('stopped before finalizing');
         }
         return update(...args);
@@ -190,14 +191,14 @@ test('1773 V&A 14: a resume after award-rewards applied credits nothing again an
   assert.equal(record.steps[0].currencyCredits.length, 1, 'and the finalized step records it');
 });
 
-test('1773 V&A 14: a component-only journal planned as before resumes without a plan mismatch', async () => {
+test('a component-only journal with no reward step resumes without a plan mismatch', async () => {
   const { record } = await runWithRewards({
     extra: () => [],
     around: async ({ execute, manager }) => {
       const runs = manager();
       const update = runs.updateExecutionJournal.bind(runs);
       runs.updateExecutionJournal = async (...args) => {
-        if (args[2].type === 'effectApplying' && args[2].effectId === 'award-results') {
+        if (hasJournalStep(args[2], 'effectApplying', 'award-results')) {
           throw new Error('stopped before awarding');
         }
         return update(...args);
@@ -212,7 +213,7 @@ test('1773 V&A 14: a component-only journal planned as before resumes without a 
   assert.ok(!effectIds(record).includes('award-rewards'));
 });
 
-test('1773 V&A 3: the recovery view states the credit an interrupted reward step confirmed', async () => {
+test('the recovery view states the credit an interrupted reward step confirmed', async () => {
   const { RunJournalBuilder } = await import('../src/ui/presenters/RunJournalBuilder.js');
   const second = { id: 'coin2', kind: 'currency', unit: 'gp', quantity: 1 };
   const { record, actor } = await runWithRewards({
@@ -267,7 +268,7 @@ async function beginSecondStage(later) {
   });
 }
 
-test('1773 V&A 5: a later stage re-runs the reward pre-flight before its start commits', async () => {
+test('a later stage re-runs the reward pre-flight before its start commits', async () => {
   const refused = await beginSecondStage([
     { id: 'mark', kind: 'currency', unit: 'mark', quantity: 1 },
   ]);

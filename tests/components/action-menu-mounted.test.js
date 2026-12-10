@@ -1,9 +1,10 @@
-/** THE ACTION MENU'S CONTRACT (issue 1477). */
+/** The action menu's contract. */
 import { after, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { assertClassSet } from '../helpers/classSet.js';
 import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -19,6 +20,7 @@ const RAW_MODULES = [
   'src/ui/svelte/actions/anchoredPopover.js',
   'src/ui/svelte/util/actionMenuLayout.js',
   'src/ui/svelte/util/overlayHost.js',
+  'src/ui/svelte/util/appLocalizer.js',
 ];
 const COMPILED_MODULES = [
   'src/ui/svelte/components/IconButton.svelte',
@@ -85,7 +87,7 @@ async function open(target) {
   return target;
 }
 
-describe('1477 ActionMenu announces a MENU, never a listbox', () => {
+describe('ActionMenu announces a MENU, never a listbox', () => {
   before(() => harness.setup());
   after(() => harness.teardown());
 
@@ -94,10 +96,10 @@ describe('1477 ActionMenu announces a MENU, never a listbox', () => {
     const button = trigger(target);
     assert.ok(Boolean(button), 'the trigger announces `aria-haspopup="menu"`');
     assert.equal(button.getAttribute('aria-expanded'), 'false');
-    assert.equal(
-      button.className,
+    assertClassSet(
+      button,
       'fabricate-icon-button',
-      'the trigger IS the shared IconButton, root class first (issue 1502)'
+      'the trigger IS the shared IconButton, root class first'
     );
     assert.equal(
       button.getAttribute('aria-label'),
@@ -114,7 +116,7 @@ describe('1477 ActionMenu announces a MENU, never a listbox', () => {
   it('the trigger’s tooltip is `triggerTitle`, else its name, and never a native title', async () => {
     const titled = trigger(await harness.mount({ ...props(), triggerTitle: 'Row actions' }));
     assert.equal(titled.getAttribute('data-tooltip-text'), 'Row actions');
-    assert.ok(!titled.hasAttribute('title'), '`triggerTitle` routes to the tooltip (issue 2541)');
+    assert.ok(!titled.hasAttribute('title'), '`triggerTitle` routes to the tooltip');
     harness.remount();
     const named = trigger(await harness.mount(props()));
     assert.equal(named.getAttribute('data-tooltip-text'), 'More actions');
@@ -154,7 +156,8 @@ describe('1477 ActionMenu announces a MENU, never a listbox', () => {
     assert.ok(!target.querySelector('[role="dialog"]'), 'no dialog');
     assert.ok(!target.querySelector('[aria-selected]'), 'nothing is selected');
     assert.ok(
-      !menu.hasAttribute('aria-activedescendant') && !trigger(target).hasAttribute('aria-activedescendant'),
+      !menu.hasAttribute('aria-activedescendant') &&
+        !trigger(target).hasAttribute('aria-activedescendant'),
       'a menu MOVES focus to its items rather than pointing at them, so nothing here points'
     );
     harness.remount();
@@ -164,7 +167,11 @@ describe('1477 ActionMenu announces a MENU, never a listbox', () => {
     const target = await open(await harness.mount(props()));
     const forced = target.querySelector('[data-action="force-include"]');
     assert.ok(Boolean(forced), 'the per-item `data` map is stamped on the item button');
-    assert.equal(forced.getAttribute('role'), 'menuitem', 'and cannot overwrite the primitive’s own role');
+    assert.equal(
+      forced.getAttribute('role'),
+      'menuitem',
+      'and cannot overwrite the primitive’s own role'
+    );
     assert.ok(
       target.querySelector('.manager-action-menu-item.is-danger'),
       'a danger verb keeps its modifier class'
@@ -181,7 +188,7 @@ describe('1477 ActionMenu announces a MENU, never a listbox', () => {
   });
 });
 
-describe('1477 ActionMenu keyboard contract (APG menu button)', () => {
+describe('ActionMenu keyboard contract (APG menu button)', () => {
   before(() => harness.setup());
   after(() => harness.teardown());
 
@@ -303,7 +310,7 @@ describe('1477 ActionMenu keyboard contract (APG menu button)', () => {
   });
 });
 
-describe('1516 ActionMenu trigger snippet, heading and item tone', () => {
+describe('ActionMenu trigger snippet, heading and item tone', () => {
   before(() => hostHarness.setup());
   after(() => hostHarness.teardown());
 
@@ -416,7 +423,10 @@ describe('1516 ActionMenu trigger snippet, heading and item tone', () => {
       enabledItems(doc)[1].click();
       await flushRender();
       assert.deepEqual(chosen, ['middle']);
-      assert.ok(doc.activeElement === hostTrigger(target), 'focus comes back to the caller’s button');
+      assert.ok(
+        doc.activeElement === hostTrigger(target),
+        'focus comes back to the caller’s button'
+      );
     });
   });
 
@@ -439,5 +449,130 @@ describe('1516 ActionMenu trigger snippet, heading and item tone', () => {
     );
     assert.ok(last.classList.contains('is-danger'), 'danger keeps its own modifier');
     hostHarness.remount();
+  });
+});
+
+describe('ActionMenu marks the focus it moves', () => {
+  before(() => harness.setup());
+  after(() => harness.teardown());
+
+  const MARK = 'data-action-menu-focused';
+
+  /** That `node` alone in its document carries the focus mark, and holds focus. */
+  function assertMarks(node, why) {
+    const marks = [...node.ownerDocument.querySelectorAll(`[${MARK}]`)];
+    assert.equal(marks.length, 1, `${why}: one element is marked`);
+    assert.ok(marks[0] === node, `${why}: the expected element`);
+    assert.ok(node.ownerDocument.activeElement === node, `${why}: which holds focus`);
+  }
+
+  it('on the item focus reaches, past the disabled note, in a click-opened menu', async () => {
+    const target = await open(await harness.mount(props()));
+    try {
+      const enabled = enabledItems(target);
+      assertMarks(enabled[0], 'on open');
+      for (const [key, index] of [
+        ['ArrowDown', 1],
+        ['ArrowDown', 2],
+        ['ArrowDown', 0],
+        ['End', 2],
+      ]) {
+        keydown(target.ownerDocument.activeElement, key);
+        assertMarks(enabled[index], key);
+      }
+    } finally {
+      harness.remount();
+    }
+  });
+
+  it('on the first item of an ArrowDown-opened headed menu', async () => {
+    const target = await harness.mount({ ...props(), heading: 'Accept instead' });
+    try {
+      keydown(trigger(target), 'ArrowDown');
+      await flushRender();
+      assertMarks(enabledItems(target.ownerDocument)[0], 'ArrowDown-opened');
+    } finally {
+      harness.remount();
+    }
+  });
+
+  it('drops the mark of a headed menu on a window blur, restores it, and drops it for good when focus leaves', async () => {
+    const target = await open(await harness.mount({ ...props(), heading: 'Accept instead' }));
+    try {
+      const owner = target.ownerDocument;
+      const item = enabledItems(target)[0];
+      const focusEvent = (node, type) => {
+        node.dispatchEvent(
+          new owner.defaultView.FocusEvent(type, { bubbles: true, relatedTarget: null })
+        );
+      };
+      owner.hasFocus = () => false;
+      try {
+        focusEvent(item, 'focusout');
+      } finally {
+        delete owner.hasFocus;
+      }
+      await flushRender();
+      assert.ok(!item.hasAttribute(MARK), 'a blurred window shows no mark');
+      focusEvent(item, 'focusin');
+      await flushRender();
+      assertMarks(item, 'focus returns to the window');
+      const elsewhere = owner.createElement('button');
+      owner.body.append(elsewhere);
+      elsewhere.focus();
+      await flushRender();
+      assert.ok(!item.hasAttribute(MARK), 'focus moved out of the menu');
+      focusEvent(item, 'focusin');
+      await flushRender();
+      assert.ok(!item.hasAttribute(MARK), 'and a later focusin does not restore it');
+    } finally {
+      harness.remount();
+    }
+  });
+
+  for (const heading of ['', 'Accept instead']) {
+    it(`on the ${heading ? 'headed list' : 'panel'} when every item is disabled`, async () => {
+      const disabled = items().map((item) => ({ ...item, disabled: true }));
+      const target = await open(await harness.mount({ ...props(), items: disabled, heading }));
+      try {
+        const menu = panel(target.ownerDocument);
+        assert.equal(menu.classList.contains('manager-action-menu-list'), Boolean(heading));
+        assertMarks(menu, 'no item to choose');
+      } finally {
+        harness.remount();
+      }
+    });
+  }
+});
+
+describe('ActionMenu closes a menu whose root leaves the document', () => {
+  before(() => harness.setup());
+  after(() => harness.teardown());
+
+  it('removes the open menu, chooses nothing and moves no focus, and reads closed once back', async () => {
+    const chosen = [];
+    const target = await open(await harness.mount(props(chosen)));
+    assert.ok(Boolean(panel(target)), 'the menu is open');
+    const root = target.querySelector('.fabricate-action-menu');
+    const button = trigger(target);
+    const focused = [];
+    button.focus = () => {
+      focused.push('trigger');
+    };
+    // Registered after the menu's own watch, so it puts the root back before the close's focus
+    // step would run, where a focus restore would find the trigger connected.
+    const putBack = new document.defaultView.MutationObserver(() => {
+      putBack.disconnect();
+      target.append(root);
+    });
+    putBack.observe(document, { childList: true, subtree: true });
+    root.remove();
+    await flushRender();
+    assert.ok(!panel(target), 'the menu is gone');
+    assert.ok(root.isConnected, 'the root is back');
+    assert.deepEqual(chosen, [], 'nothing is chosen');
+    assert.deepEqual(focused, [], 'no focus is moved');
+    assert.equal(button.getAttribute('aria-expanded'), 'false');
+    harness.remount();
   });
 });

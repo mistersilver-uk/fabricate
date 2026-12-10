@@ -6,13 +6,13 @@
  *
  * Citations name a requirement heading in double quotes, never a line number, and
  * `tests/design-system-coverage.test.js` resolves every one against the capability's own headings.
- * The `fabricate.css:NNN` line citations the rows carry are deliberately unguarded: nothing can
- * resolve a line number, and a pin on one would red on unrelated edits to that sheet (issue 1472).
  *
  * Row shape is `{ path, library, status, evidence, scope, why }` on
  * {@link DESIGN_SYSTEM_PRIMITIVES} and `{ path, library, evidence, callers, why }` on
  * {@link NOT_A_PRIMITIVE}. `evidence` is `'broad'` or `'targeted'` and drives `viewLabCases.js`
  * routing; `callers` holds paths, asserted equal to what `componentImporters.js` measures.
+ * In the JSON a `why` may be an array of prose fragments, one per line so that independent edits
+ * land on different lines; every row here carries it joined with a single space.
  */
 import { readFileSync } from 'node:fs';
 
@@ -52,6 +52,7 @@ const MANIFEST = JSON.parse(
 function frozenTable(rows) {
   return Object.freeze(
     rows.map((row) => {
+      if (Array.isArray(row.why)) row.why = row.why.join(' ');
       for (const value of Object.values(row)) if (Array.isArray(value)) Object.freeze(value);
       return Object.freeze(row);
     })

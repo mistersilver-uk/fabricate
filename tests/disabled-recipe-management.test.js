@@ -1,9 +1,9 @@
 /**
- * Unit tests for T-053: Disabled recipe editing and re-enabling. Covers: AC1 - Disabled recipe
- * remains in recipe list (enabled=false) AC2 - GM can update fields on a disabled recipe AC3 - GM
- * can re-enable a disabled recipe AC4 - Re-enabled recipe persists after save/reload cycle AC5 -
- * Non-GM cannot toggle recipe enabled state AC6 - Full disable -> edit -> re-enable flow AC7 -
- * RecipeManager _buildDraft preserves enabled=false
+ * Unit tests for disabled recipe editing and re-enabling. Covers: a disabled recipe remains in the
+ * recipe list (enabled=false); a GM can update fields on a disabled recipe; a GM can re-enable a
+ * disabled recipe; a re-enabled recipe persists after save/reload; a non-GM cannot toggle recipe
+ * enabled state; the full disable -> edit -> re-enable flow; and RecipeManager _buildDraft
+ * preserves enabled=false.
  */
 
 import test from 'node:test';
@@ -74,9 +74,9 @@ function makeRecipe(overrides = {}) {
   };
 }
 
-// AC1 - Disabled recipe remains in recipe list
+// Disabled recipe remains in recipe list
 
-test('AC1 - disabled recipe appears in getRecipes() without enabled filter', async () => {
+test('disabled recipe appears in getRecipes() without enabled filter', async () => {
   const manager = makeManager();
 
   const recipe = await manager.createRecipe(makeRecipe({ enabled: false }));
@@ -87,9 +87,9 @@ test('AC1 - disabled recipe appears in getRecipes() without enabled filter', asy
   assert.equal(all[0].enabled, false);
 });
 
-// AC2 - GM can update fields on a disabled recipe
+// GM can update fields on a disabled recipe
 
-test('AC2 - GM can update fields on a disabled recipe without re-enabling it', async () => {
+test('GM can update fields on a disabled recipe without re-enabling it', async () => {
   const manager = makeManager();
 
   const recipe = await manager.createRecipe(makeRecipe({ enabled: false }));
@@ -100,9 +100,9 @@ test('AC2 - GM can update fields on a disabled recipe without re-enabling it', a
   assert.equal(updated.enabled, false, 'enabled should remain false after field update');
 });
 
-// AC3 - GM can re-enable a disabled recipe
+// GM can re-enable a disabled recipe
 
-test('AC3 - GM can re-enable a disabled recipe', async () => {
+test('GM can re-enable a disabled recipe', async () => {
   const manager = makeManager();
 
   const recipe = await manager.createRecipe(makeRecipe({ enabled: false }));
@@ -113,9 +113,9 @@ test('AC3 - GM can re-enable a disabled recipe', async () => {
   assert.equal(updated.enabled, true);
 });
 
-// AC4 - Re-enabled recipe persists after save/reload cycle
+// Re-enabled recipe persists after save/reload cycle
 
-test('AC4 - re-enabled recipe persists in saved data', async () => {
+test('re-enabled recipe persists in saved data', async () => {
   const manager = makeManager();
   savedData = null;
 
@@ -129,9 +129,9 @@ test('AC4 - re-enabled recipe persists in saved data', async () => {
   assert.equal(saved.enabled, true, 'saved data should reflect enabled: true');
 });
 
-// AC5 - Non-GM cannot toggle recipe enabled state
+// Non-GM cannot toggle recipe enabled state
 
-test('AC5 - non-GM cannot update recipe enabled state', async () => {
+test('non-GM cannot update recipe enabled state', async () => {
   const manager = makeManager();
   const recipe = await manager.createRecipe(makeRecipe({ enabled: false }));
 
@@ -149,9 +149,9 @@ test('AC5 - non-GM cannot update recipe enabled state', async () => {
   }
 });
 
-// AC6 - Disable -> edit other fields -> re-enable flow
+// Disable -> edit other fields -> re-enable flow
 
-test('AC6 - full disable/edit/re-enable flow preserves all changes', async () => {
+test('full disable/edit/re-enable flow preserves all changes', async () => {
   const manager = makeManager();
 
   const recipe = await manager.createRecipe(makeRecipe({ enabled: true }));
@@ -167,16 +167,16 @@ test('AC6 - full disable/edit/re-enable flow preserves all changes', async () =>
   assert.equal(final.description, 'Edited while disabled', 'description should be preserved');
 });
 
-// AC7 - Recipe model preserves enabled=false (draft build equivalent)
+// Recipe model preserves enabled=false (draft build equivalent)
 
-test('AC7 - Recipe model preserves enabled=false when constructed from data', () => {
+test('Recipe model preserves enabled=false when constructed from data', () => {
   const data = makeRecipe({ enabled: false });
   const recipe = new Recipe(data);
 
   assert.equal(recipe.enabled, false, 'Recipe should preserve enabled: false');
 });
 
-test('AC7b - Recipe.fromJSON round-trips enabled=false correctly', () => {
+test('Recipe.fromJSON round-trips enabled=false correctly', () => {
   const original = new Recipe(makeRecipe({ enabled: false }));
   const json = original.toJSON();
   const restored = Recipe.fromJSON(json);

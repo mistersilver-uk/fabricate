@@ -4,7 +4,7 @@ import { readFileSync, writeFileSync, mkdirSync, mkdtempSync, rmSync, symlinkSyn
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { compile, compileModule } from 'svelte/compiler';
+import { compileModule } from 'svelte/compiler';
 import { flushSync, mount, tick, unmount } from '../../node_modules/svelte/src/index-client.js';
 import { setupDOM, teardownDOM } from '../helpers/svelte-dom.js';
 import { rewriteClientImports } from '../helpers/rewriteClientImports.js';
@@ -17,6 +17,8 @@ import {
   SEARCHABLE_POPOVER_RAW_MODULES,
   PAGINATION_COMPILED_MODULES,
   SELECT_COMPILED_MODULES,
+  STATUS_TONE_RAW_MODULES,
+  createSvelteCompiler,
 } from '../helpers/svelte-component-harness.js';
 import { installFoundryBridgeEnv } from '../helpers/foundryBridgeEnv.js';
 import { FOUNDRY_BRIDGE_RAW_MODULES, LOCALIZE_OR_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
@@ -30,13 +32,7 @@ let mounted;
 let target;
 
 
-function writeCompiledSvelte(sourcePath) {
-  const source = readFileSync(resolve(repoRoot, sourcePath), 'utf8');
-  const compiled = compile(source, { filename: sourcePath, generate: 'client', dev: true, css: 'injected' });
-  const destination = join(tempRoot, `${sourcePath}.js`);
-  mkdirSync(dirname(destination), { recursive: true });
-  writeFileSync(destination, rewriteClientImports(compiled.js.code));
-}
+const { writeCompiledSvelte } = createSvelteCompiler(repoRoot, () => tempRoot);
 
 function writeCompiledModule(sourcePath) {
   const source = readFileSync(resolve(repoRoot, sourcePath), 'utf8');
@@ -135,9 +131,9 @@ describe('GatheringView ↔ actor bar wiring', () => {
     copyModule('src/ui/svelte/util/gatheringFormat.js');
     copyModule('src/ui/svelte/util/gatheringConditionIcons.js');
     copyModule('src/ui/svelte/apps/gathering/gatheringBlockedReasons.js');
-    // Issue 1648: the authority-refusal wording GatheringView falls back to when a
+    // The authority-refusal wording GatheringView falls back to when a
     // versioned start is refused. Omitting it HANGS this suite (# cancelled).
-    copyModule('src/ui/svelte/util/journalRunReasons.js');
+    copyModule('src/ui/presenters/journalRunReasons.js');
     copyModule('src/ui/svelte/apps/gathering/selectionDefault.js');
     copyModule('src/ui/svelte/apps/gathering/scopedSelection.js');
     copyModule('src/ui/svelte/util/sceneImages.js');
@@ -147,10 +143,11 @@ describe('GatheringView ↔ actor bar wiring', () => {
     copyModule('src/ui/svelte/util/formatDuration.js');
     copyModule('src/systems/foundryCalendar.js');
     // GatheringView routes its crafting-data subscription through the invalidation-domain
-    // taxonomy (issue 1078 part B1); omitting it HANGS this suite (# cancelled).
+    // taxonomy; omitting it hangs this suite (# cancelled).
     copyModule('src/systems/invalidationDomains.js');
-    // Issue 2008: an attempt's additional-dice notice is worded by the prompt presenter.
+    // An attempt's additional-dice notice is worded by the prompt presenter.
     for (const modulePath of [
+      ...STATUS_TONE_RAW_MODULES,
       ...ADDITIONAL_DICE_NOTICE_RAW_MODULES,
       ...CHECK_TARGET_RAW_MODULES,
       'src/systems/countEvaluation.js',
@@ -167,9 +164,9 @@ describe('GatheringView ↔ actor bar wiring', () => {
     for (const paginationModule of PAGINATION_COMPILED_MODULES) {
       writeCompiledSvelte(paginationModule);
     }
-    // Issue 1504: the raw closure the shared `<Select>` reaches through `SearchablePopover`.
-    // Issue 2053: the attempt buttons record the window a roll prompt opens in.
-    // Issue 1782: the drop-rate ramp the chance bar's `BandedBar` reads its fills from.
+    // The raw closure the shared `<Select>` reaches through `SearchablePopover`.
+    // The attempt buttons record the window a roll prompt opens in.
+    // The drop-rate ramp the chance bar's `BandedBar` reads its fills from.
     for (const rawModule of [
       ...SEARCHABLE_POPOVER_RAW_MODULES,
       ...LOCALIZE_OR_RAW_MODULES,
@@ -180,14 +177,14 @@ describe('GatheringView ↔ actor bar wiring', () => {
       mkdirSync(dirname(rawDestination), { recursive: true });
       writeFileSync(rawDestination, readFileSync(resolve(repoRoot, rawModule), 'utf8'));
     }
-    // Issue 1504: the shared `<Select>`'s whole compiled closure, spread rather than copied.
+    // The shared `<Select>`'s whole compiled closure, spread rather than copied.
     for (const selectModule of SELECT_COMPILED_MODULES) {
       writeCompiledSvelte(selectModule);
     }
     writeCompiledSvelte('src/ui/svelte/components/IconButton.svelte');
     writeCompiledSvelte('src/ui/svelte/apps/gathering/EnvironmentCard.svelte');
     writeCompiledSvelte('src/ui/svelte/apps/gathering/GatheringEnvironmentList.svelte');
-    // `ChanceBar` is a single-row `BandedBar` over the shared `FillBar` (issues 1096, 1782). A
+    // `ChanceBar` is a single-row `BandedBar` over the shared `FillBar`. A
     // hand-rolled harness that omits either HANGS (# cancelled) rather than failing.
     for (const instrument of [
       'src/ui/svelte/components/FillBar.svelte',
@@ -201,7 +198,7 @@ describe('GatheringView ↔ actor bar wiring', () => {
     writeCompiledSvelte('src/ui/svelte/apps/gathering/GatheringTaskRow.svelte');
     writeCompiledSvelte('src/ui/svelte/apps/gathering/GatheringEventRow.svelte');
     writeCompiledSvelte('src/ui/svelte/apps/gathering/GatheringEventDetail.svelte');
-    // The tab strip and the shared EditorTabs it renders (issue 1518).
+    // The tab strip and the shared EditorTabs it renders.
     for (const tabStrip of [
       'src/ui/svelte/apps/gathering/GatheringDetailTabs.svelte',
       'src/ui/svelte/components/EditorTabs.svelte',
@@ -437,13 +434,13 @@ describe('GatheringView ↔ actor bar wiring', () => {
     assert.equal(attempts[0].taskId, 'task-1');
   });
 
-  // #287: when no environment is selected (every environment locked, or the
+  // When no environment is selected (every environment locked, or the
   // empty/loading state) the header condition chips must still respect the
   // active system's weather / time-of-day settings instead of defaulting to
   // shown. The engine stamps weatherEnabled / timeOfDayEnabled on every
   // environment summary (including locked teasers), so the view derives header
   // visibility from the listing when there is no selection.
-  it('#287: no selection (all envs locked) hides a system-disabled weather chip, keeping time-of-day', async () => {
+  it('no selection (all envs locked) hides a system-disabled weather chip, keeping time-of-day', async () => {
     const store = makeStore({ actors: [{ id: 'a1', name: 'Aria', img: null }], seededId: 'a1' });
     store.loadSelectableActors();
     flushSync();
@@ -462,7 +459,7 @@ describe('GatheringView ↔ actor bar wiring', () => {
     assert.equal(store.conditionVisibility.timeOfDay, true, 'time-of-day chip still shown independently');
   });
 
-  it('#287: no selection (all envs locked) hides a system-disabled time-of-day chip, keeping weather', async () => {
+  it('no selection (all envs locked) hides a system-disabled time-of-day chip, keeping weather', async () => {
     const store = makeStore({ actors: [{ id: 'a1', name: 'Aria', img: null }], seededId: 'a1' });
     store.loadSelectableActors();
     flushSync();
@@ -479,7 +476,7 @@ describe('GatheringView ↔ actor bar wiring', () => {
     assert.equal(store.conditionVisibility.weather, true, 'weather chip still shown independently');
   });
 
-  it('#287: no selection shows a dimension when at least one listed system enables it', async () => {
+  it('no selection shows a dimension when at least one listed system enables it', async () => {
     const store = makeStore({ actors: [{ id: 'a1', name: 'Aria', img: null }], seededId: 'a1' });
     store.loadSelectableActors();
     flushSync();
@@ -497,11 +494,11 @@ describe('GatheringView ↔ actor bar wiring', () => {
     assert.equal(store.conditionVisibility.timeOfDay, false, 'time-of-day hidden: no listed system enables it');
   });
 
-  // #357: the header realm chip's baseline is the listing-level realm context
+  // The header realm chip's baseline is the listing-level realm context
   // (party/system-scoped), so it shows even when every environment is realm-
   // locked and none is selectable. The View pushes listing.realmContext straight
   // through setRealmContext when there is no selection.
-  it('#357: pushes listing.realmContext (enabled, no current realm) when no environment is selected', async () => {
+  it('pushes listing.realmContext (enabled, no current realm) when no environment is selected', async () => {
     const store = makeStore({ actors: [{ id: 'a1', name: 'Aria', img: null }], seededId: 'a1' });
     store.loadSelectableActors();
     flushSync();
@@ -521,7 +518,7 @@ describe('GatheringView ↔ actor bar wiring', () => {
     assert.deepEqual(store.realmContext.realms, [], 'empty realm list ("No current realm")');
   });
 
-  it('#357: a selected environment refines the realm context over the listing baseline', async () => {
+  it('a selected environment refines the realm context over the listing baseline', async () => {
     const store = makeStore({ actors: [{ id: 'a1', name: 'Aria', img: null }], seededId: 'a1' });
     store.loadSelectableActors();
     flushSync();
@@ -574,7 +571,7 @@ describe('GatheringView ↔ actor bar wiring', () => {
     }
   });
 
-  // Issue 1648: a versioned start goes through the run authority.
+  // A versioned start goes through the run authority.
   it('warns with the worded reason when the run authority refuses a versioned start', async () => {
     const warns = [];
     globalThis.ui = { notifications: { warn: (msg) => warns.push(msg) } };
@@ -600,7 +597,7 @@ describe('GatheringView ↔ actor bar wiring', () => {
     }
   });
 
-  it('warns once for a refused additional-dice choice and stays silent for a dismissal (issue 2008)', async () => {
+  it('warns once for a refused additional-dice choice and stays silent for a dismissal', async () => {
     const refused = {
       success: false,
       cancelled: true,
@@ -662,7 +659,7 @@ describe('GatheringView ↔ actor bar wiring', () => {
     }
   });
 
-  // Issue 2398: a dismissed d100 prompt leaves its run ready in the Journal, so the listing reloads.
+  // A dismissed d100 prompt leaves its run ready in the Journal, so the listing reloads.
   it('reloads the listing and warns nothing when the roll prompt is dismissed', async () => {
     const warns = [];
     const notifications = {

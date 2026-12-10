@@ -17,6 +17,7 @@
     describeAdditionalDice,
   } from '../../../presenters/additionalDicePrompt.js';
   import Chip from '../../components/Chip.svelte';
+  import Kicker from '../../components/Kicker.svelte';
   import Field from '../../components/Field.svelte';
   import Select from '../../components/Select.svelte';
   import SelectionCheckbox from '../../components/SelectionCheckbox.svelte';
@@ -99,7 +100,7 @@
   dialogProps={{ 'data-roll-prompt': data.kind }}
   closeOnOutsideClick={false}
   trapFocus
-  initialFocus={INITIAL_FOCUS}
+  initialFocusSelector={INITIAL_FOCUS}
   footerLayout="equal"
   onClose={dismiss}
   onSubmit={(event) => answer(event.target, 'normal')}
@@ -135,7 +136,7 @@
         {/if}
       {:else}
         <section class="bulk-group">
-          <p class="eyebrow">{data.labels.bulkRows}</p>
+          <div class="kicker-slot"><Kicker>{data.labels.bulkRows}</Kicker></div>
           {#if data.subjects.length}
             <div class="bulk-list">
               {#each data.subjects as subject, index (index)}
@@ -158,8 +159,11 @@
 
       {#if data.choicePlan.options.length}
         <fieldset class="modifier-group">
-          <legend class="eyebrow"
-            >{data.labels.modifierChoice}{#if multiPick}{` · ${data.labels.pickUpTo}`}{/if}</legend
+          <legend class="kicker-slot"
+            ><Kicker as="span"
+              >{data.labels
+                .modifierChoice}{#if multiPick}{` · ${data.labels.pickUpTo}`}{/if}</Kicker
+            ></legend
           >
           <div class="modifier-chips">
             {#each data.choicePlan.options as modifier (modifier.id)}
@@ -202,7 +206,7 @@
         </fieldset>
       {:else if data.selectedModifiers?.length}
         <section class="static-modifiers" aria-label={data.labels.modifiers}>
-          <p class="eyebrow">{data.labels.modifiers}</p>
+          <div class="kicker-slot"><Kicker>{data.labels.modifiers}</Kicker></div>
           <div class="modifier-chips">
             {#each data.selectedModifiers as modifier, index (index)}
               <Chip tone="accent" density="tag-run" icon={modifier.icon || 'fa-solid fa-dice-d20'}
@@ -218,7 +222,7 @@
       {#if data.offerSituationalBonus !== false}
         <div class="bonus-group">
           <Field as="label" class="prompt-field bonus-field">
-            <span class="eyebrow field-caption">{data.labels.bonus}</span>
+            <Kicker as="span">{data.labels.bonus}</Kicker>
             <input
               type="text"
               name="situationalBonus"
@@ -243,7 +247,7 @@
 
       <!-- A `div`, not a `label`: a caption click would re-open the list its mousedown dismissed. -->
       <Field as="div" class="prompt-field mode-field">
-        <span class="eyebrow field-caption" id={modeCaptionId}>{data.labels.rollMode}</span>
+        <span id={modeCaptionId}><Kicker as="span">{data.labels.rollMode}</Kicker></span>
         <Select
           size="inline"
           name="rollMode"
@@ -274,6 +278,9 @@
     flex: 1 1 auto;
     gap: var(--fab-space-4);
     min-height: 0;
+    /* The scroll box clips at its padding edge, so it holds the controls' 4px ring reach inside it and the margin hands that room back to the body's padding. */
+    padding: var(--fab-space-1);
+    margin: calc(var(--fab-space-1) * -1);
     overflow-y: auto;
     color: var(--fab-text);
   }
@@ -314,18 +321,9 @@
   .formula + .formula-note {
     margin-top: calc(var(--fab-space-2xs) - var(--fab-space-2));
   }
-  .eyebrow {
+  .kicker-slot {
     margin: 0 0 var(--fab-space-chip);
     padding: 0;
-    color: var(--fab-text-subtle);
-    font-size: 8.5px;
-    font-weight: 700;
-    line-height: normal;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-  }
-  .field-caption {
-    margin: 0;
   }
   .help {
     margin: 0;

@@ -1,4 +1,4 @@
-/** The companion contract's vocabulary (issue 1289). */
+/** The companion contract's vocabulary. */
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
@@ -69,7 +69,7 @@ const EXPECTED_MEMBERS = Object.freeze([
   ['resolveBulkCheckDecision', 'facade', 'stable', 'method'],
   ['awardComponents', 'facade', 'stable', 'method'],
   ['creditCurrency', 'facade', 'stable', 'method'],
-  // Appended again for the same reason, one issue later (1342).
+  // Appended again for the same reason.
   ['readPooledHoldings', 'facade', 'stable', 'method'],
   ['consumePooledHoldings', 'facade', 'stable', 'method'],
 ]);
@@ -111,7 +111,7 @@ const EXPECTED_OUTCOMES = Object.freeze([
   'notElected',
   'decided',
   'nothingToDecide',
-  // awardComponents (issue 1301). `awarded` and `awardFailed` are answered at BOTH levels; the
+  // awardComponents. `awarded` and `awardFailed` are answered at both levels; the
   // three after them are ENTRY-level only and can never be a call-level `outcome`.
   'awarded',
   'partiallyAwarded',
@@ -120,12 +120,12 @@ const EXPECTED_OUTCOMES = Object.freeze([
   'invalidQuantity',
   'multiUnitUnsupported',
   'invalidAwards',
-  // creditCurrency (issue 1301): four outcomes carrying three values of `credited`.
+  // creditCurrency: four outcomes carrying three values of `credited`.
   'credited',
   'creditFailed',
   'creditUnavailable',
   'creditNotConfigured',
-  // readPooledHoldings (issue 1342).
+  // readPooledHoldings.
   'read',
   'readFailed',
   'balanceNotConfigured',
@@ -134,7 +134,7 @@ const EXPECTED_OUTCOMES = Object.freeze([
   'costTypeUnsupported',
   'invalidCosts',
   'invalidActorUuids',
-  // consumePooledHoldings (issue 1342). Neither `costNotFound` nor `partiallyConsumed` is
+  // consumePooledHoldings. Neither `costNotFound` nor `partiallyConsumed` is
   // here, and their absence is asserted rather than remembered further down.
   'consumed',
   'consumeFailed',
@@ -326,7 +326,7 @@ test('the member table is exactly the declared set at its declared promise tiers
   assert.equal(new Set(names).size, names.length, 'member names are unique');
 });
 
-test('AC-1 — the member table grew by APPENDING, and the eighth member did not move', () => {
+test('the member table grew by APPENDING, and the eighth member did not move', () => {
   assert.equal(
     COMPANION_MEMBERS.length,
     14,
@@ -347,7 +347,7 @@ test('AC-1 — the member table grew by APPENDING, and the eighth member did not
   assert.equal(COMPANION_MEMBERS[7].name, 'getCraftingEngine().findComponentItems');
 });
 
-test('AC-2 — success is DERIVED, and every new token is declared in all three places', () => {
+test('success is DERIVED, and every new token is declared in all three places', () => {
   // `buildResult` computes `success` as membership of `SUCCESSFUL_OUTCOMES` AND the presence of the
   // outcome in the member's OWN key table, so an omission from EITHER place flips a published
   // boolean with nothing else failing.
@@ -429,7 +429,7 @@ test('the outcome vocabulary is complete for this schema version and maps token 
 });
 
 // `rollActorCheck`'s table also carries these, auxiliary to `checkPassed`/`checkFailed`: a
-// target-graded answer (issue 2003) or a count answer (issue 2004) keeps that OUTCOME and picks
+// target-graded answer or a count answer keeps that outcome and picks
 // one of these keys instead of Passed/Failed, so none of them is itself a declared outcome token.
 const CHECK_ROLL_AUXILIARY_MESSAGE_KEYS = Object.freeze([
   'checkPassedTarget',
@@ -542,7 +542,7 @@ test('every outcome message key resolves to a string leaf in lang/en.json', () =
   assert.doesNotMatch(localizedString(CHECK_ROLL_MESSAGE_KEYS.checkPassed), /failed/);
   assert.match(localizedString(CHECK_ROLL_MESSAGE_KEYS.checkFailed), /failed/);
   assert.doesNotMatch(localizedString(CHECK_ROLL_MESSAGE_KEYS.checkFailed), /passed/);
-  // The count-graded pair (issue 2004) is the same swap risk, one word apart, naming the
+  // The count-graded pair is the same swap risk, one word apart, naming the
   // successes needed rather than a DC.
   for (const outcome of ['checkPassedCount', 'checkFailedCount']) {
     assert.match(
@@ -846,7 +846,7 @@ test('a legitimate rolled zero answers 0, and never the null a refusal answers',
   assert.equal(refusal.total, null, 'and the two are distinguishable, which is the whole point');
 });
 
-test('a target-graded pass or fail picks the target key over Passed/Failed (issue 2003)', () => {
+test('a target-graded pass or fail picks the target key over Passed/Failed', () => {
   const targetEvidence = {
     total: 8,
     product: 'sum',
@@ -886,7 +886,7 @@ test('a target-graded pass or fail picks the target key over Passed/Failed (issu
   assert.equal(refused.message, CHECK_ROLL_MESSAGE_KEYS.rollFailed);
 });
 
-test('a count pass or fail picks the count key, and a zero pool picks its own (issue 2004)', () => {
+test('a count pass or fail picks the count key, and a zero pool picks its own', () => {
   const countEvidence = {
     total: 1,
     product: 'count',
@@ -914,7 +914,7 @@ test('a count pass or fail picks the count key, and a zero pool picks its own (i
   assert.equal(failed.message, CHECK_ROLL_MESSAGE_KEYS.checkFailedCount);
   assertMessageDataCovers(failed, 'a count failure');
 
-  // A zero pool (issue 2004) is a checkFailed answer too, but it never reached the dice, so it
+  // A zero pool is a checkFailed answer too, but it never reached the dice, so it
   // picks its own key and needs no `total`/`required` in its messageData.
   const zeroPool = checkRollResult(
     'checkFailed',
@@ -933,7 +933,7 @@ test('a count pass or fail picks the count key, and a zero pool picks its own (i
   assert.equal(nonZero.message, CHECK_ROLL_MESSAGE_KEYS.checkFailedCount);
 });
 
-test('an additional-dice refusal reports its reason key, and an executed answer its bought dice (issue 2008)', () => {
+test('an additional-dice refusal reports its reason key, and an executed answer its bought dice', () => {
   const reasonKey = 'FABRICATE.Check.AdditionalDiceRefusal.SpendRefused';
   const data = { label: 'Fabricate', reason: 'spendRefused', actor: 'Idrin', resource: 'Momentum' };
   const refused = checkRollResult('additionalDiceRefused', data, { refusalKey: reasonKey, total: 3 });
@@ -955,7 +955,7 @@ test('an additional-dice refusal reports its reason key, and an executed answer 
   assert.equal('boughtDice' in checkRollResult('rollFailed', { label: 'x', detail: '' }), false);
 });
 
-test('only a gmAction purchase may spend: a broadcast refuses broadcastCallSite (issue 2008)', () => {
+test('only a gmAction purchase may spend: a broadcast refuses broadcastCallSite', () => {
   assert.equal(additionalDiceCallSiteRefusal({ callSite: COMPANION_CALL_SITES.gmAction }), null);
   assert.equal(
     additionalDiceCallSiteRefusal({ callSite: COMPANION_CALL_SITES.broadcast }),

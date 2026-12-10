@@ -11,11 +11,15 @@ import {
   subscribeInventoryChange,
   subscribeCraftingDataChange,
   subscribeActorRunFlagChange,
+  subscribeSelectedActorRunFlagChanges,
+  subscribePlayerRosterChange,
   CRAFTING_DATA_CHANGED_HOOK,
   RUN_FLAG_DIFF_PATHS,
+  RUN_OR_SUPPLY_FLAG_DIFF_PATHS,
   readCraftingDataFallbackCount,
   resetCraftingDataFallbackCount,
 } from '../../src/ui/svelte/util/foundryHooks.js';
+import { FakeForcedDeletion, FakeForcedReplacement } from '../helpers/forcedDeletion.js';
 import { installFoundryBridgeEnv } from '../helpers/foundryBridgeEnv.js';
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -128,6 +132,48 @@ describe('subscribeInventoryChange', () => {
   });
 });
 
+describe('subscribePlayerRosterChange', () => {
+  let env;
+  let hooks;
+  beforeEach(() => {
+    env = installFoundryBridgeEnv();
+    hooks = env.hooks;
+  });
+  afterEach(() => env.restore());
+
+  it('fires on a world actor`s name, art or ownership, and a user`s name, and unsubscribes', () => {
+    let calls = 0;
+    const unsubscribe = subscribePlayerRosterChange(() => {
+      calls += 1;
+    });
+    for (const diff of [{ name: 'Brenna' }, { img: 'b.webp' }, { ownership: { u1: 3 } }]) {
+      hooks.fire('updateActor', { id: 'a1' }, diff);
+    }
+    hooks.fire('updateUser', { id: 'u1' }, { name: 'Ana' });
+    assert.equal(calls, 4);
+    unsubscribe();
+    assert.equal(hooks.count('updateActor') + hooks.count('updateUser'), 0);
+  });
+
+  it('ignores an HP tick, a flag write, a user`s colour, and a pack or token actor', () => {
+    let calls = 0;
+    subscribePlayerRosterChange(() => {
+      calls += 1;
+    });
+    hooks.fire('updateActor', { id: 'a1' }, { system: { attributes: { hp: { value: 3 } } } });
+    hooks.fire('updateActor', { id: 'a1' }, { flags: { fabricate: {} } });
+    hooks.fire('updateActor', { id: 'a1', pack: 'world.heroes' }, { name: 'Brenna' });
+    hooks.fire('updateActor', { id: 'a1', isToken: true }, { name: 'Brenna' });
+    hooks.fire('updateUser', { id: 'u1' }, { color: '#fff' });
+    assert.equal(calls, 0);
+  });
+
+  it('no-ops when Hooks is absent', () => {
+    delete globalThis.Hooks;
+    assert.doesNotThrow(() => subscribePlayerRosterChange(() => {})());
+  });
+});
+
 describe('subscribeCraftingDataChange', () => {
   let env;
   let hooks;
@@ -142,9 +188,8 @@ describe('subscribeCraftingDataChange', () => {
   const change = (...domains) => ({ source: 'recipes', scopes: [{ systemId: 'sys-a', domains }] });
 
   it('binds ONLY the unpublished scoped hook, not the two published ones', () => {
-    // The zero-argument bindings on `fabricate.craftingSystemsChanged` / `fabricate.recipesChanged`
-    // discarded the payload, so no narrowing was possible however good a delta was emitted (issue
-    // 1078).
+    // Zero-argument bindings on `fabricate.craftingSystemsChanged` / `fabricate.recipesChanged`
+    // discard the payload, so no narrowing is possible however good a delta is emitted.
     const unsubscribe = subscribeCraftingDataChange(() => {});
     assert.equal(hooks.count(CRAFTING_DATA_CHANGED_HOOK), 1);
     assert.equal(hooks.count('fabricate.craftingSystemsChanged'), 0);
@@ -208,7 +253,7 @@ describe('subscribeCraftingDataChange', () => {
     hooks.fire(CRAFTING_DATA_CHANGED_HOOK, change('narrative'));
     hooks.fire(CRAFTING_DATA_CHANGED_HOOK, change('held-inventory'));
 
-    assert.equal(calls, 2, 'an unscoped subscriber is the pre-#1078 behaviour and stays default');
+    assert.equal(calls, 2, 'an unscoped subscriber keeps the default behaviour');
     assert.equal(readCraftingDataFallbackCount(), 0, 'and it is not the broad FALLBACK');
   });
 
@@ -323,13 +368,13 @@ describe('subscribeActorRunFlagChange', () => {
     assert.doesNotThrow(() => subscribeActorRunFlagChange(() => {})());
   });
 
-  // Update-operator spellings, and the mirror that must not drift (issue 1654). An update operator
-  // is part of the last path segment, so a write using one arrives under a different key: the
-  // 1.34.0 remap force-replaces each run container, reaching this diff as
-  // `flags.fabricate.fabricate.==craftingRuns`.
+  // Update-operator spellings, and the mirror that must not drift. A V13 update
+  // operator is part of the last path segment, so the 1.34.0 remap's forced replacement reaches
+  // this diff as `flags.fabricate.fabricate.==craftingRuns`; V14 carries an operator value at the
+  // plain path instead.
 
   /** The expanded diff Foundry hands `updateActor` for one flattened update key. */
-  const diffFor = (updateKey) => {
+  const diffFor = (updateKey, value) => {
     const segments = updateKey.split('.');
     const diff = {};
     let node = diff;
@@ -337,14 +382,14 @@ describe('subscribeActorRunFlagChange', () => {
       node[segment] = {};
       node = node[segment];
     }
-    node[segments.at(-1)] = { active: {}, history: [] };
+    node[segments.at(-1)] = value;
     return diff;
   };
 
-  const firesFor = (updateKey) => {
+  const firesFor = (updateKey, value = { active: {}, history: [] }) => {
     let calls = 0;
     const unsubscribe = subscribeActorRunFlagChange(() => (calls += 1));
-    hooks.fire('updateActor', { id: 'a' }, diffFor(updateKey));
+    hooks.fire('updateActor', { id: 'a' }, diffFor(updateKey, value));
     unsubscribe();
     return calls === 1;
   };
@@ -364,6 +409,32 @@ describe('subscribeActorRunFlagChange', () => {
     );
   });
 
+  it('diffs the run containers and the Session Supply flag, the run list unchanged', () => {
+    const byText = (left, right) => left.localeCompare(right);
+    const supply = 'flags.fabricate.fabricate.sessionSupply';
+    assert.deepEqual(
+      [...RUN_OR_SUPPLY_FLAG_DIFF_PATHS].sort(byText),
+      [
+        ...RUN_FLAG_DIFF_PATHS,
+        supply,
+        'flags.fabricate.fabricate.-=sessionSupply',
+        'flags.fabricate.fabricate.==sessionSupply',
+      ].sort(byText)
+    );
+    assert.ok(!RUN_FLAG_DIFF_PATHS.includes(supply), 'the drift-guarded run list stays run-only');
+  });
+
+  it('fires for a supply-only write: a grant, a V13 key deletion and a V14 operator', () => {
+    const entry = { available: 2, accruedThrough: null };
+    assert.ok(firesFor('flags.fabricate.fabricate.sessionSupply.forge', entry), 'a grant');
+    assert.ok(firesFor('flags.fabricate.fabricate.sessionSupply.-=forge', null), 'V13 delete');
+    assert.ok(
+      firesFor('flags.fabricate.fabricate.sessionSupply.forge', new FakeForcedDeletion()),
+      'V14 delete'
+    );
+    assert.ok(!firesFor('flags.fabricate.sessionSupply.forge', entry), 'not at the wrong depth');
+  });
+
   for (const operator of ['==', '-=']) {
     it(`fires for a \`${operator}\`-keyed write at BOTH flag depths`, () => {
       // Both depths, because the asymmetry is the trap the shared module's header names:
@@ -371,6 +442,18 @@ describe('subscribeActorRunFlagChange', () => {
       assert.ok(firesFor(`flags.fabricate.fabricate.${operator}craftingRuns`), 'crafting');
       assert.ok(firesFor(`flags.fabricate.fabricate.${operator}salvageRuns`), 'salvage');
       assert.ok(firesFor(`flags.fabricate.${operator}gatheringRuns`), 'gathering');
+    });
+  }
+
+  for (const [label, operator] of [
+    ['ForcedReplacement', () => FakeForcedReplacement.create({ active: {}, history: [] })],
+    ['ForcedDeletion', () => new FakeForcedDeletion()],
+  ]) {
+    it(`fires for a V14 ${label} value at the plain path, at both flag depths`, () => {
+      assert.ok(firesFor('flags.fabricate.fabricate.craftingRuns', operator()), 'crafting');
+      assert.ok(firesFor('flags.fabricate.fabricate.salvageRuns', operator()), 'salvage');
+      assert.ok(firesFor('flags.fabricate.gatheringRuns', operator()), 'gathering');
+      assert.ok(!firesFor('flags.fabricate.craftingRuns', operator()), 'not at the wrong depth');
     });
   }
 
@@ -393,5 +476,64 @@ describe('subscribeActorRunFlagChange', () => {
     delete globalThis.foundry;
     assert.ok(!firesFor('flags.fabricate.fabricate.craftingRuns'), 'not even the plain spelling');
     assert.ok(!firesFor('flags.fabricate.fabricate.==craftingRuns'));
+  });
+});
+
+describe('subscribeSelectedActorRunFlagChanges', () => {
+  let env;
+  let hooks;
+  beforeEach(() => {
+    env = installFoundryBridgeEnv();
+    hooks = env.hooks;
+    globalThis.foundry.utils.hasProperty = (object, path) =>
+      String(path)
+        .split('.')
+        .reduce((node, key) => node?.[key], object) !== undefined;
+  });
+  afterEach(() => env.restore());
+
+  const runFlag = { flags: { fabricate: { fabricate: { craftingRuns: { active: {} } } } } };
+
+  it('fires each handler only for its own selected actor, read when the hook fires', () => {
+    const fired = [];
+    let selectedA = 'actor-A';
+    let selectedB = 'actor-B';
+    const cleanup = subscribeSelectedActorRunFlagChanges([
+      [
+        () => {
+          fired.push('A');
+        },
+        () => selectedA,
+      ],
+      [
+        () => {
+          fired.push('B');
+        },
+        () => selectedB,
+      ],
+    ]);
+    assert.equal(hooks.count('updateActor'), 2);
+
+    hooks.fire('updateActor', { id: 'actor-A' }, runFlag);
+    assert.deepEqual(fired, ['A']);
+    fired.length = 0;
+    hooks.fire('updateActor', { id: 'actor-B' }, runFlag);
+    assert.deepEqual(fired, ['B']);
+
+    fired.length = 0;
+    selectedA = 'actor-B';
+    selectedB = 'actor-C';
+    hooks.fire('updateActor', { id: 'actor-B' }, runFlag);
+    assert.deepEqual(fired, ['A'], 'the selection is re-read at fire time');
+
+    fired.length = 0;
+    selectedA = '';
+    selectedB = null;
+    hooks.fire('updateActor', { id: '' }, runFlag);
+    hooks.fire('updateActor', { id: 'null' }, runFlag);
+    assert.deepEqual(fired, [], 'an empty selection fires nothing');
+
+    cleanup();
+    assert.equal(hooks.count('updateActor'), 0, 'one cleanup removes both listeners');
   });
 });

@@ -1,5 +1,5 @@
 /**
- * The gathering half of the public API and its bootstrap seams (issue 1933): the facade wrappers
+ * The gathering half of the public API and its bootstrap seams: the facade wrappers
  * driven on the real class over the module-private engine holder, the bar predicate, the adapters,
  * and the composition wiring the boot contract cannot identity-check, as structure-contract rows.
  */

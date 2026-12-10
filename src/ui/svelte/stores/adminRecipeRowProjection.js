@@ -1,6 +1,5 @@
 /**
- * adminRecipeRowProjection — the GM recipe-browser row projection, as a pure module
- * (issue 1090).
+ * adminRecipeRowProjection — the GM recipe-browser row projection, as a pure module.
  *
  * `buildRecipeList` is the whole of what the recipes tab renders: the filtered rows, the
  * category counts, and the per-row derivations the row itself cannot compute (the
@@ -12,7 +11,7 @@
  * and several of the per-field comments below exist because that has already shipped more
  * than once. Add to the literal deliberately; never trim it to "tidy up".
  *
- * ## Two tiers, on ONE row object (issue 1081)
+ * ## Two tiers, on one row object
  *
  * The browser filters, sorts, counts and paginates the WHOLE filtered cohort and then
  * renders 25 rows, so projecting every row richly is `O(cohort)` work to display
@@ -37,15 +36,17 @@
  * activation gate), so the cohort must not pay for it under a sort key that does not read
  * it. Sorting by `attention` reads it for every row; every other sort reads it for the page
  * and for the bulk selection only. The audit behind it is compiled ONCE per revision by
- * issue 1074's retained `_alchemySignatureReport`, so N reads cost one audit, not N.
+ * the retained `_alchemySignatureReport`, so N reads cost one audit, not N.
  *
  * Pure by construction: it touches no `svelte/store`, no `game.*` and no module state, so
- * a test (or a benchmark, per issues 1071 and 1072) can call it directly with plain
+ * a test (or a benchmark) can call it directly with plain
  * fixtures and no store.
  *
  * Deliberately a LEAF under `stores/`: no `.svelte` imports from `src/ui/svelte/stores/`,
  * so this module cannot reach a mounted-component test's dependency closure.
  */
+import { alternativesOf } from '../../../models/toolAlternatives.js';
+import { isIncompleteByCounts, modeValidationFlags } from '../../../systems/recipeValidation.js';
 import { ingredientSetToolsAreActive } from '../../../systems/toolCheckBonus.js';
 import { normalizeRecipeCategory } from '../../../utils/recipeCategories.js';
 import { recipeItemDefinitionsContaining } from '../../../utils/recipeItemMembership.js';
@@ -53,6 +54,7 @@ import { diceEngine } from '../../../utils/rollFormulaRollability.js';
 import { countRecipeTagPlaceholderUsage } from '../../model/vocabularyUsage.js';
 
 import { recipeCheckContext, recipeCheckSummary } from './recipeCheckSummaryProjection.js';
+import { createIterativeStatusContext, defineIterativeStatus } from './recipeIterativeStatus.js';
 
 /**
  * Build a human-readable visibility summary for a recipe row.
@@ -90,6 +92,10 @@ function _getRecipeExecutionSteps(recipe) {
   ];
 }
 
+/** A scope's required Tools: each single one, and each any-one-of group as one. */
+const toolRequirementCount = (scope) =>
+  (Array.isArray(scope?.toolIds) ? scope.toolIds.length : 0) + alternativesOf(scope).length;
+
 function _usesExplicitRecipeSteps(recipe, executionSteps) {
   return (Array.isArray(recipe?.steps) && recipe.steps.length > 0) || executionSteps.length > 1;
 }
@@ -97,7 +103,7 @@ function _usesExplicitRecipeSteps(recipe, executionSteps) {
 function _buildRequirementPreviewStep(
   step,
   index,
-  sharedRecipeToolIds = [],
+  sharedRecipeToolCount = 0,
   craftingSystem = null
 ) {
   const ingredientSets = Array.isArray(step?.ingredientSets) ? step.ingredientSets : [];
@@ -105,12 +111,9 @@ function _buildRequirementPreviewStep(
     id: set?.id || `set-${setIndex + 1}`,
     name: set?.name || `Set ${setIndex + 1}`,
     ingredientCount: _ingredientCountForSet(set),
-    toolCount:
-      ingredientSetToolsAreActive(craftingSystem, set) && Array.isArray(set?.toolIds)
-        ? set.toolIds.length
-        : 0,
+    toolCount: ingredientSetToolsAreActive(craftingSystem, set) ? toolRequirementCount(set) : 0,
   }));
-  const stepToolCount = Array.isArray(step?.toolIds) ? step.toolIds.length : 0;
+  const stepToolCount = toolRequirementCount(step);
   const previewIngredientCount =
     ingredientSetSummaries.length > 0
       ? Math.max(...ingredientSetSummaries.map((set) => set.ingredientCount))
@@ -127,11 +130,11 @@ function _buildRequirementPreviewStep(
     name: step?.name || `Step ${index + 1}`,
     ingredientSetCount: ingredientSets.length,
     ingredientCount: previewIngredientCount,
-    toolCount: sharedRecipeToolIds.length + stepToolCount + previewSetToolCount,
+    toolCount: sharedRecipeToolCount + stepToolCount + previewSetToolCount,
     resultGroupCount: resultGroups.length,
     // The number of result ITEMS across the step's groups. Distinct from
     // `resultGroupCount`: the browser row's "N out" half is only meaningful in
-    // `simple` / `progressive` (issue 643 §9); tier- and set-keyed modes render
+    // `simple` / `progressive`; tier- and set-keyed modes render
     // the GROUP count instead, so both numbers have to be projected.
     resultItemCount: resultGroups.reduce(
       (sum, group) => sum + (Array.isArray(group?.results) ? group.results.length : 0),
@@ -153,30 +156,6 @@ function _recipeStructure(isSimple, stepCount) {
 }
 
 /**
- * Coarse fallback for {@link _isRecipeIncomplete} when a recipe model instance
- * (with `validate()` / `validateStructure()`) is unavailable. Detects the common
- * shell shapes — missing ingredient sets / result groups — but not the deeper
- * completeness cases the validators reject.
- * @param {object} recipe
- * @returns {boolean}
- */
-function _isRecipeIncompleteByCounts(recipe) {
-  const steps = Array.isArray(recipe?.steps) ? recipe.steps : [];
-  if (steps.length > 0) {
-    return steps.some(
-      (step) =>
-        !Array.isArray(step?.ingredientSets) ||
-        step.ingredientSets.length === 0 ||
-        !Array.isArray(step?.resultGroups) ||
-        step.resultGroups.length === 0
-    );
-  }
-  const ingredientSets = Array.isArray(recipe?.ingredientSets) ? recipe.ingredientSets : [];
-  const resultGroups = Array.isArray(recipe?.resultGroups) ? recipe.resultGroups : [];
-  return ingredientSets.length === 0 || resultGroups.length === 0;
-}
-
-/**
  * Whether a recipe is an incomplete authoring shell — persistable but not craftable. It is
  * incomplete iff it is structurally sound but fails the full completeness contract the engine
  * gates craft on, so the chip never reads "complete" for a recipe whose ingredient set has no
@@ -185,16 +164,16 @@ function _isRecipeIncompleteByCounts(recipe) {
  */
 function _isRecipeIncomplete(recipe, system) {
   if (typeof recipe?.validate === 'function' && typeof recipe?.validateStructure === 'function') {
-    const injected = { Roll: diceEngine(), progressive: system?.resolutionMode === 'progressive' };
+    const injected = { Roll: diceEngine(), ...modeValidationFlags(system?.resolutionMode) };
     return (
       recipe.validate(injected).valid === false && recipe.validateStructure(injected).valid === true
     );
   }
-  return _isRecipeIncompleteByCounts(recipe);
+  return isIncompleteByCounts(recipe, system?.resolutionMode);
 }
 
 /**
- * Derive whether ACTIVATION would refuse this recipe (issue 1010) — the ONE predicate
+ * Derive whether activation would refuse this recipe — the one predicate
  * behind the row's `Can't enable` pill, the bulk panel's pre-flight count and the bulk
  * write's `blockedEnables`. `RecipeManager.canActivateRecipe` runs the same
  * `_validateRecipeForActivation` the write runs, against a clone with `enabled: true`.
@@ -220,8 +199,8 @@ function _isRecipeEnableBlocked(recipeManager, recipe) {
 }
 
 /**
- * The four structural NUMBERS a browser row sorts and reads out on, folded straight off the
- * execution steps (issue 1081).
+ * The four structural numbers a browser row sorts and reads out on, folded straight off the
+ * execution steps.
  *
  * Byte-for-byte the same arithmetic {@link _buildRequirementPreviewStep} performs — the
  * per-step ingredient figure is the MAXIMUM across that step's alternative ingredient sets,
@@ -275,12 +254,11 @@ function _recipeStructureCounts(executionSteps) {
  *   structureLabel: string}}
  */
 function _buildRecipeBrowserDisplay(recipe, executionSteps, isSimple, craftingSystem = null) {
-  const sharedRecipeToolIds =
-    _usesExplicitRecipeSteps(recipe, executionSteps) && Array.isArray(recipe?.toolIds)
-      ? recipe.toolIds
-      : [];
+  const sharedRecipeToolCount = _usesExplicitRecipeSteps(recipe, executionSteps)
+    ? toolRequirementCount(recipe)
+    : 0;
   const requirementsPreview = executionSteps.map((step, index) =>
-    _buildRequirementPreviewStep(step, index, sharedRecipeToolIds, craftingSystem)
+    _buildRequirementPreviewStep(step, index, sharedRecipeToolCount, craftingSystem)
   );
 
   return {
@@ -291,7 +269,7 @@ function _buildRecipeBrowserDisplay(recipe, executionSteps, isSimple, craftingSy
 }
 
 /**
- * The DETAIL-tier field names, in one list (issue 1081).
+ * The detail-tier field names, in one list.
  *
  * Every one of them is an enumerable accessor on the row, so the projected row's key set is
  * unchanged and `tests/stores/admin-projection-modules.test.js` still pins ONE exact
@@ -321,6 +299,7 @@ const RECIPE_DETAIL_FIELDS = Object.freeze([
   'structureKey',
   'structureLabel',
   'timeRequirement',
+  'toolAlternatives',
   'toolCount',
   'toolIds',
   'tools',
@@ -392,14 +371,14 @@ function _buildRecipeRowDetail(recipe, executionSteps, summary, context) {
     outcomeRouting: raw.outcomeRouting || null,
     checkTierId: raw.checkTierId ?? null,
     minSuccessOutcomeId: raw.minSuccessOutcomeId ?? null,
-    // Per-recipe crafting-check modifier override (issue 770). This projection is a
-    // hand-built ALLOWLIST: omitting it makes the Overview override control seed from
+    // Per-recipe crafting-check modifier override. This projection is a
+    // hand-built allowlist: omitting it makes the Overview override control seed from
     // `undefined`, render "Inherit system default", and silently write the override
     // back to null on the next save (data loss). `raw` is `recipe.toJSON()`, which
     // carries `craftingModifier` per the model.
     craftingModifier: raw.craftingModifier ?? null,
-    // Single-step recipe duration (issue 845). This projection is a hand-built
-    // ALLOWLIST: omitting it makes the Overview Duration steppers seed from
+    // Single-step recipe duration. This projection is a hand-built
+    // allowlist: omitting it makes the Overview Duration steppers seed from
     // `undefined` and render "Instant" on every editor open — the persisted value
     // is NOT lost (RecipeManager.updateRecipe shallow-merges it back from the stored
     // record when the draft omits the key), so craft time still applies, but the GM
@@ -408,6 +387,8 @@ function _buildRecipeRowDetail(recipe, executionSteps, summary, context) {
     timeRequirement: raw.timeRequirement ?? null,
     complex: raw.complex === true,
     toolIds: Array.isArray(raw.toolIds) ? raw.toolIds : [],
+    // The recipe-wide any-one-of groups, so the editor's Tools card seeds and saves them.
+    toolAlternatives: alternativesOf(raw),
     visibilitySummary: _visibilitySummary(recipe),
     // The raw `{ restricted, allowedUserIds }` object (display string aside) so
     // the per-recipe restriction editor can seed, stage, and save an edit. Without
@@ -427,8 +408,8 @@ function _buildRecipeRowDetail(recipe, executionSteps, summary, context) {
     },
     // Derived (no stored flag): a shell missing ingredient sets / result groups is
     // persistable but not craftable. Surfaced as an "Incomplete" chip in the browser.
-    // Two full model validators per row, and NOT a sort key — `attentionRank` reads
-    // `enableBlocked`, deliberately (issue 1010) — so the cohort must not pay for it.
+    // Two full model validators per row, and not a sort key — `attentionRank` reads
+    // `enableBlocked`, deliberately — so the cohort must not pay for it.
     incomplete: _isRecipeIncomplete(recipe, context.system),
     toolCount: display.toolCount,
     structureKey: display.structureKey,
@@ -436,17 +417,19 @@ function _buildRecipeRowDetail(recipe, executionSteps, summary, context) {
     requirementsPreview: display.requirementsPreview,
     ingredients: new Array(summary.ingredientCount),
     tools: new Array(display.toolCount),
+    iterative: raw.iterative,
   };
 }
 
 /**
- * The per-cohort inputs every row derivation shares, resolved once (issue 1081).
+ * The per-cohort inputs every row derivation shares, resolved once.
  *
  * @param {object} recipeManager
  * @param {object} selectedSystem the RAW manager system.
+ * @param {object[]} roster the system's recipe models, whose iterative readiness is shared.
  * @returns {object}
  */
-function _createRecipeRowContext(recipeManager, selectedSystem) {
+function _createRecipeRowContext(recipeManager, selectedSystem, roster) {
   const definitions = Array.isArray(selectedSystem.recipeItemDefinitions)
     ? selectedSystem.recipeItemDefinitions
     : [];
@@ -457,12 +440,13 @@ function _createRecipeRowContext(recipeManager, selectedSystem) {
     definitions,
     membershipResolvesByRecipeIds: selectedSystem.membershipResolvesByRecipeIds,
     membershipLookups: _cohortMembershipLookups(definitions),
+    iterativeStatus: createIterativeStatusContext(selectedSystem, roster),
   };
 }
 
 /**
  * A per-COHORT `recipeId -> definitions` bucket index for the membership leaf's `recipeIds[]`
- * leg (issue 1081).
+ * leg.
  *
  * The leaf's default lookup is `definitions.filter(d => d.recipeIds.some(...))`, which is
  * `O(books x members)` PER RECIPE — the dominant summary-tier cost on a library with a real
@@ -515,17 +499,16 @@ function _createRecipeRow(recipe, context) {
     typeof recipe.isSimpleRecipe === 'function' ? recipe.isSimpleRecipe(context.system) : true;
 
   // Book membership (many-to-many): the books that contain this recipe. The
-  // legacy scalars `recipeItemId`/name/source reflect the FIRST containing book —
-  // an accident of definition order, which is exactly why NO image is derived from
-  // them (issue 884): a recipe's icon is its own `img` and nothing else.
+  // legacy scalars `recipeItemId`/name/source reflect the first containing book —
+  // an accident of definition order, which is exactly why no image is derived from
+  // them: a recipe's icon is its own `img` and nothing else.
   // `context.system` here is the RAW manager system (`getSystems()`), not the
   // hand-built viewState projection, so the membership-basis marker is reachable
-  // without adding it to that allowlist (issue 1011).
+  // without adding it to that allowlist.
   //
-  // The rule is the shared leaf every membership reader asks (issue 1155). This row
-  // used to carry a LOCAL copy of it with no `linkedRecipeItemUuid` → `originItemUuid`
-  // leg, so on an un-migrated world the browser's book column and the delete card's
-  // impact statement could name different books for the same recipe.
+  // The rule is the shared leaf every membership reader asks, including its
+  // `linkedRecipeItemUuid` → `originItemUuid` leg, so on an un-migrated world the browser's
+  // book column and the delete card's impact statement name the same books for the same recipe.
   //
   // SUMMARY tier, not detail: `enrichRecipeItemLibrary` builds its legacy `recipeItemId`
   // index over the WHOLE projected cohort, so deferring membership would materialise every
@@ -549,24 +532,23 @@ function _createRecipeRow(recipe, context) {
     category: normalizeRecipeCategory(recipe.category),
     locked: recipe.locked === true,
     enabled: recipe.enabled !== false,
-    // GM policy: may a player reorder this recipe's progressive result stages
-    // (issue 651)? This projection is a hand-built ALLOWLIST — an omitted field is
-    // invisible to the editor, so the Results tab's toggle card would seed from
-    // `undefined`, read default-true, and silently render ON for a recipe the GM had
-    // authored OFF. Default-true here mirrors the model's constructor.
+    // GM policy: may a player reorder this recipe's progressive result stages? This projection
+    // is a hand-built allowlist — an omitted field is invisible to the editor, so the Results
+    // tab's toggle card would seed from `undefined`, read default-true, and silently render ON
+    // for a recipe the GM had authored OFF. Default-true here mirrors the model's constructor.
     allowPlayerResultReorder: recipe.allowPlayerResultReorder !== false,
     // Book membership: all books containing this recipe (many-to-many), plus the
     // first book's id/name/source for legacy single-link consumers. Deliberately no
-    // book IMAGE among them (issue 884): the GM readers resolve `recipe.img` through
+    // book image among them: the GM readers resolve `recipe.img` through
     // the shared `resolveRecipeImage` helper, never a containing book's artwork.
     recipeItemIds,
     recipeItemId,
     recipeItemName: recipeItemDefinition?.name || '',
     recipeItemSourceUuid: recipeItemDefinition?.originItemUuid || '',
     // The row's check pill: the system check's DC resolved through this recipe's
-    // `checkTierId`, or `{ kind: 'none' }` when the system has no USABLE check
+    // `checkTierId`, or `{ kind: 'none' }` when the system has no usable check
     // (usable iff an authored rollFormula exists — "checks enabled" is not the
-    // same thing). The row cannot derive this (issue 643 §9).
+    // same thing). The row cannot derive this.
     //
     // SUMMARY tier: `checkSummary.dc` is the `dc` sort key, which orders the whole
     // filtered cohort before pagination.
@@ -576,6 +558,7 @@ function _createRecipeRow(recipe, context) {
     // `results` sort keys, and `resultGroupCount` is the other half of the row's I/O
     // readout (`deriveRecipeIo`). Folded arithmetically — see `_recipeStructureCounts`.
     stepCount: counts.stepCount,
+    explicitStepCount: Array.isArray(recipe?.steps) ? recipe.steps.length : 0,
     ingredientCount: counts.ingredientCount,
     resultGroupCount: counts.resultGroupCount,
     resultItemCount: counts.resultItemCount,
@@ -587,27 +570,32 @@ function _createRecipeRow(recipe, context) {
   // This projection is a hand-built ALLOWLIST, so omitting the field would leave it
   // invisible to the row pill and every downstream blocked-enable count silently zero.
   //
-  // Its OWN memo slot, separate from the detail bundle (issue 1081). It is the
+  // Its own memo slot, separate from the detail bundle. It is the
   // `attention` sort key, so it must be answerable across the whole filtered cohort —
   // but it is also the most expensive field on the row, and the default sort is `name`.
   // Slotting it alone means sorting by attention pays N activation checks and NOTHING
   // else, while every other sort pays for the page and the bulk selection only. The
   // signature audit each one would otherwise have run is compiled once per revision by
-  // `RecipeManager._alchemySignatureReport` (issue 1074), so N reads still cost one audit.
+  // `RecipeManager._alchemySignatureReport`, so N reads still cost one audit.
   _defineLazyFields(row, ['enableBlocked'], () => ({
     enableBlocked: _isRecipeEnableBlocked(context.recipeManager, recipe),
   }));
-  _defineLazyFields(row, RECIPE_DETAIL_FIELDS, () =>
+  // An iterative recipe's draft carries its Counter Instances and `Recipe.iterative.step`.
+  const detailFields = recipe.iterative
+    ? [...RECIPE_DETAIL_FIELDS, 'iterative']
+    : RECIPE_DETAIL_FIELDS;
+  _defineLazyFields(row, detailFields, () =>
     _buildRecipeRowDetail(recipe, executionSteps, { isSimple, ...counts }, context)
   );
+  defineIterativeStatus(row, recipe, context.iterativeStatus);
   return row;
 }
 
 /**
  * Count the recipes per category across a roster.
  *
- * Takes the roster as an ARRAY rather than re-reading it from the manager (issue 1081): the
- * category counts are deliberately over the UNFILTERED roster while the rows are over the
+ * Takes the roster as an array rather than re-reading it from the manager: the
+ * category counts are deliberately over the unfiltered roster while the rows are over the
  * search-filtered one, and two derivations over one fetch is the shape that keeps them
  * distinct without copying the corpus twice.
  *
@@ -633,11 +621,9 @@ function _countRecipeCategories(roster) {
  * present and reads identically; the detail half simply computes on first access, so a caller
  * that renders 25 of 10,000 rows performs 25 rows' worth of expensive projection.
  *
- * ONE cohort fetch, THREE derivations (issues 1081 and 1462). This used to call `getRecipes`
- * twice — once for the rows and once for the category counts — and the admin store called it a
- * third time for the essence cards, so a GM refresh copied the whole recipe corpus three times.
- * `options.roster` lets that caller supply the array it already holds. The derivations stay
- * DISTINCT, and each one answers a different question:
+ * One cohort read, three derivations: the roster comes from `getRecipes` once, or from the
+ * caller's `options.roster` when supplied, and the rows and the category counts both read it.
+ * The derivations stay distinct, and each one answers a different question:
  *
  * - `recipeCategories` counts the UNFILTERED roster (a category chip that disappeared when the
  *   GM typed in the search box would be a different feature);
@@ -646,8 +632,9 @@ function _countRecipeCategories(roster) {
  * - `rosterRecipes` is every projected row, unfiltered. It exists because a search-filtered
  *   list is a valid COHORT but never a valid RESOLUTION TABLE: `enrichRecipeItemLibrary` maps a
  *   book's stored `recipeIds` through it, so filtering it does not report a different number,
- *   it reports a false one (issue 1462 — every book read `Incomplete` while a non-matching
- *   search was live).
+ *   it reports a false one (a book reads `Incomplete` while a non-matching search is live);
+ * - `iterativeSetupCount` counts the roster's rows that need iterative setup, so a search does
+ *   not shrink the Recipes page's notice.
  *
  * With no search term the two row arrays are THE SAME ARRAY, not a copy, so the no-search cost
  * is unchanged; a live search adds only the projection of the non-matching rows, whose detail
@@ -680,6 +667,7 @@ export function buildRecipeList(
       recipeCategories: [],
       recipeTagPlaceholderCounts: {},
       showVisibilitySummary: false,
+      iterativeSetupCount: 0,
     };
   }
 
@@ -692,7 +680,7 @@ export function buildRecipeList(
 
   const recipeCategories = _countRecipeCategories(roster);
 
-  const context = _createRecipeRowContext(recipeManager, selectedSystem);
+  const context = _createRecipeRowContext(recipeManager, selectedSystem, roster);
   const rosterRecipes = roster.map((recipe) => _createRecipeRow(recipe, context));
 
   // The filter selects an INDEX MASK over the roster and both arrays are read positionally,
@@ -722,11 +710,11 @@ export function buildRecipeList(
     // exists to reduce rather than duplicate.
     rosterRecipes,
     // Its published RESOLUTION TABLE, `{ id, name, img }` alone so no reader takes it for rows: a
-    // knowledge result names its taught recipe from it, which a search must not hide (issue 1773).
+    // knowledge result names its taught recipe from it, which a search must not hide.
     recipeRoster: rosterRecipes.map(({ id, name, img }) => ({ id, name, img })),
     recipeCategories,
-    // The recipe half of the Tags & Categories reference count, folded here off the RECIPE
-    // MODELS (issue 1081). Its consumer is the manager's persistent left nav rail, which is
+    // The recipe half of the Tags & Categories reference count, folded here off the recipe
+    // models. Its consumer is the manager's persistent left nav rail, which is
     // a sibling of every view rather than a child of one — so it re-derived on every render
     // of the manager, and the walk it performed reads `ingredientSets` and `steps`. Those
     // are DETAIL-tier row fields sharing one memoized producer, so an always-mounted badge
@@ -737,21 +725,21 @@ export function buildRecipeList(
     // Over the SEARCH-FILTERED models, NOT the roster: the count the screen renders today is
     // over the filtered cohort, the same models `recipes` is selected from. Whether it should
     // instead be roster-wide is a real question about that screen and a change to a rendered
-    // number, so it is deliberately not decided here — issue 1191 owns it, and issue 1462
-    // deliberately left it alone while re-cohorting the book membership above it.
+    // number, so it is deliberately not decided here.
     recipeTagPlaceholderCounts: countRecipeTagPlaceholderUsage(matched),
     showVisibilitySummary,
+    iterativeSetupCount: rosterRecipes.filter((row) => row.iterativeStatus?.id === 'setup').length,
   };
 }
 
 /**
- * Fields {@link buildRecipeList} DERIVES onto a projected recipe row that are not
- * authored recipe state (issue 978).
+ * Fields {@link buildRecipeList} derives onto a projected recipe row that are not
+ * authored recipe state.
  *
  * They exist for display — the browser's book column, the editor's Books & Scrolls tab,
  * and `handleRemoveRecipeItem`'s post-unlink refresh all read them — but the editor
  * seeds its draft from a whole projected row and Save posts the whole draft, so without
- * a strip at the write boundary `recipeItemId` (the only one of the four that is also a
+ * a strip at the write boundary `recipeItemId` (the only one of them that is also a
  * real `Recipe` field) is persisted onto the model. Its value is
  * `containingDefinitions[0]`, i.e. definition order — an authoring accident.
  *
@@ -764,6 +752,7 @@ export const DERIVED_RECIPE_PROJECTION_FIELDS = Object.freeze([
   'recipeItemIds',
   'recipeItemName',
   'recipeItemSourceUuid',
+  'iterativeStatus',
 ]);
 
 /**

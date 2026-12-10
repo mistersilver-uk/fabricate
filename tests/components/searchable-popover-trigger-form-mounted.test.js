@@ -1,4 +1,4 @@
-/** THE PICKER'S TRIGGER FORMS, AND THE ONE ISSUE 1371 ADDS (`triggerButton`). */
+/** The picker's trigger forms, including the `triggerButton` form. */
 
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -46,7 +46,7 @@ function triggerClasses() {
   return [...trigger.classList].filter((name) => !name.startsWith('svelte-'));
 }
 
-describe('1371 SearchablePopover — the Button trigger form', () => {
+describe('SearchablePopover — the Button trigger form', () => {
   before(harness.setup);
   after(harness.teardown);
 
@@ -206,16 +206,15 @@ describe('1371 SearchablePopover — the Button trigger form', () => {
       ?.click();
     flushSync();
     await new Promise((done) => setTimeout(done, 0));
-    assert.equal(
-      harness.target.ownerDocument.activeElement,
-      trigger,
+    assert.ok(
+      harness.target.ownerDocument.activeElement === trigger,
       'focus must come back to the control the GM pressed'
     );
     harness.remount();
   });
 });
 
-describe('2459 SearchablePopover — anchor mode is the prop`s presence', () => {
+describe('SearchablePopover — anchor mode is the prop`s presence', () => {
   before(harness.setup);
   after(harness.teardown);
 

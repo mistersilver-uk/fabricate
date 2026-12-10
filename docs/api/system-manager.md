@@ -104,7 +104,7 @@ The returned system object also includes the following top-level salvage fields,
 
 | Field | Type | Default | Description |
 |:------|:-----|:--------|:------------|
-| `enabled` | `boolean` | `false` | Whether the optional simple-mode salvage check is active. |
+| `enabled` | `boolean` | `false` | The stored state of the on and off switch on **Checks** > **Salvage**, which does not decide whether a salvage rolls. |
 | `simple` | `object` | see below | Simple pass/fail salvage check (`simple` salvage mode). Usable only when `simple.rollFormula` is set. |
 | `routed` | `object` | see below | Routed salvage check (`routed` salvage mode). Usable only when `routed.rollFormula` is set. |
 | `consumption.consumeComponentOnFail` | `boolean` | `true` | Consume the source component even when the check fails |
@@ -114,6 +114,8 @@ The returned system object also includes the following top-level salvage fields,
 | `outcomes` | `string[]` | `["fail","pass"]` | Named outcome labels used for routed check routing |
 
 <!-- markdownlint-enable markdownlint-sentences-per-line -->
+
+A salvage rolls whenever the active mode's check has a roll formula or a counting pool, whichever way `enabled` is set.
 
 The `craftingCheck` field is always present on the returned system object.
 It controls how skill/ability checks gate recipe outcomes in routed-by-check and progressive modes.
@@ -283,7 +285,84 @@ Hooks.once('fabricate.ready', async () => {
 ```
 
 {: .warning }
-> Changing `resolutionMode` is destructive and deletes all recipes in the system.
+> Changing `resolutionMode` is destructive.
+> It migrates each recipe to the new mode and deletes any recipe whose structure cannot fit it.
+> The Crafting Settings page shows a dry-run warning and writes only on its Save button, but `updateSystem` writes at once and asks nothing.
+
+`resolutionMode` accepts `"simple"`, `"routedByIngredients"`, `"routedByCheck"`, `"progressive"`, `"alchemy"` and `"iterative"`.
+An unknown token normalizes to `"simple"`.
+
+A change into or out of `"iterative"` is refused while the system has active crafting runs.
+`updateSystem` rejects with an `Error` before it writes anything, whose message reads `Blocked until the 2 crafting runs in progress are finished or cancelled.` into `"iterative"` and `Blocked until the 2 workpieces in progress are finished or cancelled.` out of it.
+The error also carries `reason: 'modeChangeRunsActive'`, `count` and `direction`, which is `'into'` or `'out'`.
+The count reads the active runs of the world's actors and does not count a run whose start is still in flight.
+A change between two modes that are not `"iterative"` is never refused.
+Switching `"routedByIngredients"` into `"routedByCheck"` or `"iterative"` copies an authored `craftingCheck.simple` onto `craftingCheck.routed` when the routed check has no roll formula.
+While a system's `resolutionMode` is `"alchemy"`, its `features.multiStepRecipes` always reads `false`, whatever you pass.
+
+```javascript
+Hooks.once('fabricate.ready', async () => {
+  const mgr = game.fabricate.getCraftingSystemManager();
+  try {
+    await mgr.updateSystem('blacksmithing-system-id', { resolutionMode: 'iterative' });
+  } catch (error) {
+    if (error.reason === 'modeChangeRunsActive') console.warn(error.message, error.count);
+    else throw error;
+  }
+});
+```
+
+#### Teaser mode
+
+A system reveals undiscovered recipes as teasers while `recipeVisibility.listMode` is `"teaser"`, the fourth list mode beside `"global"`, `"player"` and `"knowledge"`.
+The manager screens have no control for it, so `updateSystem` is the only way to set it.
+`updateSystem` replaces `recipeVisibility` whole, so spread the system's current value to keep its `knowledge` settings.
+While it is set, players see what teaser mode allows and the system's `visibilityMode` no longer decides, as [evaluateRecipeAccess]({% link api/visibility-service.md %}#teaser-mode) describes.
+It has no effect on an Alchemy system.
+
+`teaserConfig` holds the system's teaser settings.
+
+<!-- markdownlint-disable markdownlint-sentences-per-line -->
+
+| Field | Type | Default | Description |
+|:------|:-----|:--------|:------------|
+| `enabled` | `boolean` | `false` | Turns on automatic fragment discovery. |
+| `discoveryMode` | `string` | `"threshold"` | `"threshold"`, `"fragments"` or `"both"`. |
+| `fragments` | `object[]` | `[]` | The fragments players can find. |
+
+<!-- markdownlint-enable markdownlint-sentences-per-line -->
+
+Access in teaser mode does not read `enabled`.
+Fabricate watches for fragment items only under `"fragments"` and `"both"`.
+Each fragment is `{ id, name, linkedItemUuid, recipeIds, progressValue }`.
+An entry with no `id` is dropped.
+`name` defaults to `"Fragment"`, `linkedItemUuid` is the item whose arrival triggers discovery, `recipeIds` lists the recipes it feeds, and `progressValue` is clamped to 0 through 100.
+
+```javascript
+Hooks.once('fabricate.ready', async () => {
+  const mgr = game.fabricate.getCraftingSystemManager();
+  const system = mgr.getSystem('system-id');
+  await mgr.updateSystem(system.id, {
+    recipeVisibility: { ...system.recipeVisibility, listMode: 'teaser' },
+    teaserConfig: {
+      enabled: true,
+      discoveryMode: 'both',
+      fragments: [
+        {
+          id: 'torn-page',
+          name: 'Torn page',
+          linkedItemUuid: 'Item.abc123',
+          recipeIds: ['recipe-id'],
+          progressValue: 25
+        }
+      ]
+    }
+  });
+});
+```
+
+Set a player's progress with `setDiscoveryProgress` and read it back with `getDiscoveryProgressForActor` on the [RecipeVisibilityService]({% link api/visibility-service.md %}#teaser-mode), which a macro reaches with `game.fabricate.getRecipeVisibilityService()`.
+Each recipe's own teaser fields are set through [updateRecipe]({% link api/recipe-manager.md %}#teaser-fields).
 
 ### deleteSystem(systemId)
 
@@ -461,9 +540,9 @@ Hooks.once('fabricate.ready', async () => {
 ```
 
 {: .note }
-> You can also trigger bulk import from the UI by dragging a compendium pack header onto the **Items** tab drop zone in the Crafting Admin panel.
+> You can also trigger bulk import from the UI by dragging a compendium pack header onto the drop zone on a crafting system's **Component Rules** screen.
 > The same deduplication logic applies.
-> See [Bulk compendium pack drop]({% link components/index.md %}#bulk-compendium-pack-drop) for details.
+> See [Bulk compendium pack drop]({% link components/index.md %}#drop-a-whole-pack-or-folder) for details.
 
 ### flushWorldComponentRegistrations(registrations)
 
@@ -586,6 +665,9 @@ It is clamped to `false` whenever the normalised `salvage.resultGroups` is empty
 The clamp only ever turns `enabled` off, so it never enables salvage on a component that did not ask for it.
 This runs on every write, including imports, so `{ enabled: true, resultGroups: [] }` normalises to `{ enabled: false, resultGroups: [] }`.
 
+The manager has no control for a component's salvage `toolIds`, `timeRequirement` or `currencyRequirement`, so this call is the only way to set them.
+A salvage Tool listed in `toolIds` is required of the salvaging character, as [Tools]({% link tools.md %}) describes.
+
 ```javascript
 // Configure salvage for a Dragon Scale component
 Hooks.once('fabricate.ready', async () => {
@@ -661,7 +743,7 @@ Each returned object has the following shape:
 | `icon` | `string` | FontAwesome class string. Always a non-empty string, and defaults to `fas fa-mortar-pestle`. |
 | `colorToken` | `string\|null` | Palette key for the essence's colour, or `null` for the theme accent default |
 | `enabled` | `boolean` | Default `true`. Gates essence-carried *behaviour* only, never essence arithmetic: a disabled essence still matches, accumulates, and is consumed, but neither its effect transfer nor its property macro runs. See [Essences]({% link essences/index.md %}#enabling-and-disabling-an-essence). |
-| `propertyMacroUuid` | `string\|null` | UUID of a script Macro run against every result this essence contributes to, before that item is created. Requires `features.propertyMacros` and `features.essences`. See [Essences]({% link essences/index.md %}#the-essence-property-macro). |
+| `propertyMacroUuid` | `string\|null` | UUID of a script Macro run against every result this essence contributes to, before that item is created. Requires `features.propertyMacros` and `features.essences`. See [Essences]({% link essences/index.md %}#rewrite-crafted-items-with-a-macro). |
 | `sourceItemUuid` | `string\|null` | Authoritative field. The `componentId` of the component linked to this essence, or `null`. |
 
 <!-- markdownlint-enable markdownlint-sentences-per-line -->

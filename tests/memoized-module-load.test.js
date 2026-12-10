@@ -1,7 +1,7 @@
 /**
- * `createMemoizedLoad` (issue 1565) — the memoization `src/main.js` has carried since issue 150,
- * moved behind a seam a test can actually execute. 1. REPEAT callers after a success share the
- * resolved attempt.
+ * `createMemoizedLoad`, the memoization `src/main.js` uses, behind a seam a test can execute:
+ * repeat callers after a success share the resolved attempt, concurrent callers share one attempt,
+ * and a rejection leaves nothing memoized.
  */
 import assert from 'node:assert/strict';
 import test from 'node:test';

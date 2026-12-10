@@ -1,10 +1,10 @@
 /**
- * Which run managers an `updateActor` diff touches (issues 733, 739), so each drops the runs a
+ * Which run managers an `updateActor` diff touches, so each drops the runs a
  * write on another client made stale. `setFabricateFlag` stores crafting and salvage DOUBLY nested
  * at `flags.fabricate.fabricate.<container>` (see `.agents/docs/foundry-and-architecture.md`);
  * gathering's bare `setFlag` stores `flags.fabricate.gatheringRuns`. A forced replacement arrives
- * as `flags.fabricate.fabricate.==craftingRuns` (issue 1654). A probe at the wrong depth or
- * spelling silently never fires.
+ * as `flags.fabricate.fabricate.==craftingRuns` on V13 and as an operator at the plain path on V14.
+ * A probe at the wrong depth or spelling silently never fires.
  */
 
 import { hasByPath, pathSegments } from '../utils/objectPath.js';
@@ -48,4 +48,27 @@ export function runContainersChanged(changes, hasProperty = hasByPath) {
   return RUN_CONTAINER_DIFF_PATHS.filter(({ diffPaths }) =>
     diffPaths.some((path) => probe(changes, path))
   ).map(({ manager }) => manager);
+}
+
+/** Whether an `updateActor` diff touches crafting runs, which begin on world actors only. */
+export function worldCraftingRunsChanged(actor, changes) {
+  if (actor?.pack || actor?.isToken === true) return false;
+  return runContainersChanged(changes).includes('crafting');
+}
+
+/** The Session Supply flag's diff paths, a sibling of `craftingRuns` (`data-models` Session Supply Flag). */
+const SUPPLY_DIFF_PATHS = Object.freeze(
+  runContainerDiffPaths('flags.fabricate.fabricate.sessionSupply')
+);
+
+/**
+ * Whether an `updateActor` diff touches a world actor's crafting runs or its Session Supply, so a
+ * grant, a spend or a system delete's supply deletion re-reads what the manager shows.
+ */
+export function worldRunsOrSupplyChanged(actor, changes) {
+  if (worldCraftingRunsChanged(actor, changes)) return true;
+  if (actor?.pack || actor?.isToken === true || !changes || typeof changes !== 'object') {
+    return false;
+  }
+  return SUPPLY_DIFF_PATHS.some((path) => hasByPath(changes, path));
 }

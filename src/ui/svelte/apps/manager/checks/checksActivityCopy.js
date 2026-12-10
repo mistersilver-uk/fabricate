@@ -24,14 +24,46 @@ const ACTIVITY_WORDS = Object.freeze({
   gathering: ['FABRICATE.Admin.Manager.Checks.Simulator.ActivityGathering', 'gathering'],
 });
 
-/** The activity's record noun, crafting's for an unknown activity. */
-export function recordNounFor(activity, text) {
+// An iterative check is rolled per Crafting Action, so its difficulty reads per action.
+const ACTION_NOUN = ['FABRICATE.Admin.Manager.Checks.RecordNoun.Action', 'action'];
+const ACTION_NOUN_PLURAL = ['FABRICATE.Admin.Manager.Checks.RecordNoun.ActionPlural', 'Actions'];
+
+/** The activity's record noun, crafting's for an unknown activity, and "action" while iterative. */
+export function recordNounFor(activity, text, { iterative = false } = {}) {
+  if (iterative) return text(...ACTION_NOUN);
   return text(...(RECORD_NOUNS[activity] || RECORD_NOUNS.crafting));
 }
 
 /** The same noun's plural. */
-export function recordNounPluralFor(activity, text) {
+export function recordNounPluralFor(activity, text, { iterative = false } = {}) {
+  if (iterative) return text(...ACTION_NOUN_PLURAL);
   return text(...(RECORD_NOUNS_PLURAL[activity] || RECORD_NOUNS_PLURAL.crafting));
+}
+
+/**
+ * The off pane's title and hint: the shared pair, or the iterative check's, whose every session
+ * succeeds and whose tiers are kept for when it is turned back on.
+ */
+export function offCopyFor({ iterative = false } = {}, text) {
+  if (iterative) {
+    return {
+      title: text(
+        'FABRICATE.Admin.Manager.Checks.Iterative.OffPaneTitle',
+        'The crafting check is off'
+      ),
+      hint: text(
+        'FABRICATE.Admin.Manager.Checks.Iterative.OffPaneHint',
+        'The check is off, so every session succeeds. Difficulty tiers and outcome tiers are kept for when you turn it back on.'
+      ),
+    };
+  }
+  return {
+    title: text('FABRICATE.Admin.Manager.Checks.Off.Title', 'This activity needs no check'),
+    hint: text(
+      'FABRICATE.Admin.Manager.Checks.Off.Lead',
+      'This system can roll a check here, but it is switched off. Every attempt that meets its requirements succeeds outright — no formula, no DC, no failure policy.'
+    ),
+  };
 }
 
 /** The activity as the Roll button names it; blank for an unknown activity. */
@@ -53,7 +85,7 @@ export function failurePolicyInertNote(
     return gatheringD100
       ? text(
           'FABRICATE.Admin.Manager.Checks.FailureResults.InertGatheringD100',
-          'The d100 gathering roll has no failure outcome to produce — and routed and progressive gathering are not available yet. This setting is kept and takes effect when they are.'
+          'The d100 gathering roll has no failure outcome to produce, so this setting does not apply to d100 tasks. It is kept and applies to tasks resolved by Check.'
         )
       : '';
   }
@@ -89,6 +121,7 @@ const SUBSYSTEM_MODE_LABELS = Object.freeze({
     routedByCheck: ['FABRICATE.Admin.Manager.ResolutionRoutedByCheck', 'Routed by check'],
     progressive: ['FABRICATE.Admin.SystemSettings.ResolutionProgressive', 'Progressive'],
     alchemy: ['FABRICATE.Admin.SystemSettings.ResolutionAlchemy', 'Alchemy'],
+    iterative: ['FABRICATE.Admin.SystemSettings.ResolutionIterative', 'Iterative'],
   },
   // Alchemy's row names the ALCHEMY CHECK MODE, the choice deciding what alchemy rolls.
   alchemy: {

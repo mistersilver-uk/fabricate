@@ -1,4 +1,4 @@
-/** Tests for recipeGraphBuilder.js (T-057) Uses node:test + node:assert/strict */
+/** Tests for recipeGraphBuilder.js Uses node:test + node:assert/strict */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -69,7 +69,7 @@ describe('extractComponentIds', () => {
     assert.ok(outputIds.has('c3'));
   });
 
-  it('extracts every alternative of a result choice group (issue 1773)', () => {
+  it('extracts every alternative of a result choice group', () => {
     const recipe = makeRecipe({ id: 'r1' });
     recipe.resultGroups = [
       { results: [{ id: 'g', alternatives: [{ componentId: 'c4' }, { kind: 'currency', unit: 'gp' }, { componentId: 'c5' }] }] }
@@ -332,7 +332,7 @@ describe('filterGraph — filtering', () => {
   });
 });
 
-// Deep-chain regression — issue 1082
+// Deep dependency chains
 
 /**
  * A strictly linear producer/consumer chain: recipe `i` consumes `c<i-1>` and produces `c<i>`.
@@ -362,7 +362,7 @@ function makeChainIndex(depth) {
 /** The chain depth every test below runs at. */
 const OVERFLOWING_CHAIN_DEPTH = 20_000;
 
-describe('layoutGraph — deep dependency chains (issue 1082)', () => {
+describe('layoutGraph — deep dependency chains', () => {
   it('20. Lays out a chain deeper than the old recursion limit without throwing', () => {
     const graph = layoutGraph(buildRecipeGraph(makeChain(OVERFLOWING_CHAIN_DEPTH)));
 
@@ -395,7 +395,7 @@ describe('layoutGraph — deep dependency chains (issue 1082)', () => {
   });
 });
 
-// Retained index + bounded query — issue 1082
+// Retained index and bounded query
 
 describe('createRecipeGraphIndex', () => {
   it('22. Indexes producers and consumers by component id', () => {
@@ -429,7 +429,7 @@ describe('createRecipeGraphIndex', () => {
   });
 });
 
-describe('buildBoundedRecipeGraph — bounds and scopes (issue 1082)', () => {
+describe('buildBoundedRecipeGraph — bounds and scopes', () => {
   /**
    * A hub corpus: `producers` recipes all produce one component and `consumers` recipes all consume
    * it.
@@ -535,7 +535,7 @@ describe('buildBoundedRecipeGraph — bounds and scopes (issue 1082)', () => {
   });
 
   it('32. A scoped view does not enumerate unrelated producer x consumer pairs', () => {
-    // The acceptance criterion as an edge-count bound. The complete hub graph has
+    // The scoped view is held to an edge-count bound. The complete hub graph has
     // 60 x 60 = 3,600 edges; a 20-node scoped view must not pay for them.
     const index = createRecipeGraphIndex(makeHub({ producers: 60, consumers: 60 }));
     const complete = buildBoundedRecipeGraph(index, { unbounded: true });
@@ -572,12 +572,12 @@ describe('buildBoundedRecipeGraph — bounds and scopes (issue 1082)', () => {
   });
 });
 
-// Layout adjacency instrumentation — issue 1082
+// Layout adjacency instrumentation
 
-describe('layoutGraph — adjacency instrumentation (issue 1082)', () => {
+describe('layoutGraph — adjacency instrumentation', () => {
   it('35. Examines each edge at most once across the whole ordering pass', () => {
-    // The acceptance criterion "layout performs no repeated whole-edge filtering per node", as a
-    // counter rather than a code-review note.
+    // Layout performs no repeated whole-edge filtering per node, checked as a counter rather than
+    // a code-review note.
     const recipes = [];
     for (let layer = 0; layer < 20; layer++) {
       for (let slot = 0; slot < 5; slot++) {

@@ -7,8 +7,7 @@
   (knowledge mode) or a Craft button (item mode). "Read & learn" every recipe is
   the header's primary when the reader can learn the whole book.
 
-  Extracted from the former double-duty `InventoryDetail.svelte` (issue 675).
-  `InventoryDetail` remains the entry point that routes here, which is what keeps
+  `InventoryDetail` is the entry point that routes here, which is what keeps
   the GM "How players see it" preview in `RecipeItemEditor.svelte` rendering the
   REAL player component rather than a re-implementation — a no-drift guarantee
   that is canonical spec text. A book is never salvageable, so this branch never
@@ -59,7 +58,7 @@
   const bookDescription = $derived(String(item?.description ?? '').trim());
   const bookRecipes = $derived(Array.isArray(item?.recipes) ? item.recipes : []);
   const recipeTotal = $derived(bookRecipes.length);
-  // Per-book learning requirements (issue 544): read-only "Needs: <name>" chips
+  // Per-book learning requirements: read-only "Needs: <name>" chips
   // (Required Knowledge + Learning prerequisites) with per-requirement met/unmet.
   // Empty unless the book is learnable with Limited learning on (builder-decided).
   const requirements = $derived(Array.isArray(item?.requirements) ? item.requirements : []);
@@ -315,7 +314,7 @@
             {@const bodyId = `fab-book-recipe-body-${recipe.id}`}
             <li class="inventory-detail-accordion-item" data-inventory-learn-recipe={recipe.id}>
               <div class="inventory-detail-accordion-header">
-                <!-- The whole header is the disclosure (issue 1512): it declares itself focused,
+                <!-- The whole header is the disclosure: it declares itself focused,
                      is named by its own copy plus the hidden phrase, and emits `aria-controls` only
                      while the body it names is mounted. -->
                 <button
@@ -458,7 +457,7 @@
     color: var(--fab-success-text, var(--fab-text-muted));
   }
 
-  /* Book-level "Needs: <name>" requirement chips (issue 544): a full-width wrapping
+  /* Book-level "Needs: <name>" requirement chips: a full-width wrapping
      row below the header. Met vs unmet is a two-signal state — a success/danger ramp
      AND a trailing status glyph (check / lock) plus a stateful aria-label — never
      colour alone. */

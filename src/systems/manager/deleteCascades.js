@@ -1,10 +1,11 @@
 /**
- * The delete cascades (issue 1923): a crafting system with its recipes and system-scoped state, a
+ * The delete cascades: a crafting system with its recipes and system-scoped state, a
  * recipe set with its book membership and actor flags, a component set with its recipe
  * references, salvage runs and alchemy signature conflicts, and an essence set with its component
  * rows and recipe ingredient sets. Collaborators arrive in `io`.
  */
 import { normalizeSelectionIds } from '../../utils/bulkSelectionModel.js';
+import { advanceDefinitionRevision } from '../../utils/definitionIndex.js';
 import {
   recipeLostItsShape,
   recipeReferencesAnyComponent,
@@ -17,6 +18,7 @@ import {
 } from '../../utils/recipeDeleteImpact.js';
 import { recipeReferencesEssence } from '../../utils/recipeEssenceReferences.js';
 import { ALL_INVALIDATION_DOMAINS } from '../invalidationDomains.js';
+import { pruneComponentRules } from '../iterativeComponentRuleReferences.js';
 import { runGatedMutationCleanup } from '../mutationCleanupComposition.js';
 import { resolvedComponentEssencesById } from '../resolvedComponentEssences.js';
 import { removeScopedMemberships } from '../scopedMembershipPrune.js';
@@ -127,7 +129,7 @@ export async function deleteSystem(io, systemId) {
   const affected = io.recipeManager().getRecipes({ craftingSystemId: systemId });
   const failedRecipeIds = [];
   // Ids actually removed, which the mutation-time Valid Id Basis gate prunes when the corpus
-  // cannot be attested complete (issue 1226); a failed delete's recipe still exists.
+  // cannot be attested complete; a failed delete's recipe still exists.
   const deletedRecipeIds = [];
   for (const recipe of affected) {
     try {
@@ -176,8 +178,8 @@ export async function deleteSystem(io, systemId) {
 
 /** Cascade cleanup across every store keyed by `systemId`, skipping unavailable services.
  * Learned-recipe flags are cleaned once after recipes and the system are gone. Only the
- * learned-recipe and preference sweeps are corpus-derived and gated on a Valid Id Basis (issue
- * 1226); the rest, the membership prune last, name the deleted system. */
+ * learned-recipe and preference sweeps are corpus-derived and gated on a Valid Id Basis; the
+ * rest, the membership prune last, name the deleted system. */
 export async function cleanupSystemScopedState(io, systemId, { removedRecipeIds = [] } = {}) {
   const environmentStore = io.getGatheringEnvironmentStore();
   if (environmentStore?.cleanupByCraftingSystem) {
@@ -265,10 +267,10 @@ export async function cleanupSystemScopedState(io, systemId, { removedRecipeIds 
 }
 
 /**
- * The shared body of every cascading recipe delete (issue 1132). It writes `recipes`, then
+ * The shared body of every cascading recipe delete. It writes `recipes`, then
  * `craftingSystems`, then actor flags: a failed book write leaves dangling ids the next delete
  * repairs, where books first could drop surviving recipes, and a revoked `SETTINGS_MODIFY` mutates
- * no actor. The membership prune never sets, reads or seeds the basis marker (issue 1011) and is
+ * no actor. The membership prune never sets, reads or seeds the basis marker and is
  * restored if its save fails; both change hooks fire, gated per axis. `system` is the live record,
  * not a snapshot: `updateSystem`'s mode change calls this and saves the same record afterwards.
  */
@@ -318,12 +320,15 @@ export async function deleteRecipeSet(io, system, recipeIds, options = {}) {
   }
   const recipeItemsRewritten = plan.prunes.length;
   if (recipeItemsRewritten > 0) {
+    // `recipeIds` is an indexed field rewritten in place, so the retained index needs the advance.
+    advanceDefinitionRevision(system.recipeItemDefinitions);
     try {
       await io.saveSystems({ put: system, domains: RECIPE_ITEM_FACTS });
     } catch (error) {
       // Restore the live definitions before rethrowing, so this client never shows a prune the
       // world did not receive.
       for (const [definition, recipeIds] of membershipRestore) definition.recipeIds = recipeIds;
+      advanceDefinitionRevision(system.recipeItemDefinitions);
       throw error;
     }
   }
@@ -368,7 +373,7 @@ export async function deleteItem(io, systemId, itemId) {
 }
 
 /**
- * Delete a set of components in one `craftingSystems` write and one `recipes` write (issue 1129),
+ * Delete a set of components in one `craftingSystems` write and one `recipes` write,
  * rather than one of each per component; a recipe referencing two deleted components is rewritten
  * once. Both settings are replaced, so no `-=` key is needed. In-use components are warned about,
  * not refused; `recipesDisabled` counts recipes this call took from enabled to disabled.
@@ -450,6 +455,7 @@ export async function deleteComponentSet(io, systemId, componentIds) {
   }));
   system.essenceDefinitions = essenceDefinitions; // ratchet-exempt(world-scope): writer
   system.essences = essenceDefinitions.map((def) => def.id);
+  pruneComponentRules(system, removedIdSet);
 
   const { recipesUpdated, recipesDisabled } = await io.stripComponentsFromRecipes(
     systemId,
@@ -491,10 +497,11 @@ export async function stripComponentsFromRecipes(io, systemId, removedIdSet) {
         recipe.craftingSystemId === systemId && recipeReferencesAnyComponent(recipe, removedIdSet)
     );
 
+  const mode = io.getSystem(systemId)?.resolutionMode;
   let recipesDisabled = 0;
   for (const recipe of recipes) {
     const { json } = stripComponentsFromRecipeJson(recipe, removedIdSet);
-    if (recipeLostItsShape(json)) {
+    if (recipeLostItsShape(json, mode)) {
       if (json.enabled !== false) recipesDisabled += 1;
       json.enabled = false;
     }
@@ -511,7 +518,7 @@ export async function stripComponentsFromRecipes(io, systemId, removedIdSet) {
     await io.recipeManager().save();
     // One change signal for the batch, restoring what `emitChange: false` suppressed:
     // `settingChangeBridge` re-emits only when `reload()` returns truthy, which it does not on
-    // the writing client. The component-side attribution travels with it (issue 1078).
+    // the writing client. The component-side attribution travels with it.
     io.recipeManager().notifyRecipesChanged({
       action: 'update',
       domains: ESSENCE_FACTS,
@@ -535,7 +542,7 @@ export async function reconcileAlchemySignaturesAfterDeletion(io, system) {
 }
 
 /**
- * Make the essence delete an override before it strips (issue 1371): since the `1.32.0` election
+ * Make the essence delete an override before it strips: since the `1.32.0` election
  * a component's `essences` are a world section a system inherits, so stripping the in-system row
  * alone changes nothing resolved. Each affected inheriting pair is flipped first, seeded from the
  * map it resolved before the flip; the world map and other systems are untouched, and
@@ -630,7 +637,7 @@ export async function deleteEssence(io, systemId, essenceId, { overrideInherited
       ingredientSets: io.stripEssenceFromSets(step.ingredientSets, essenceId),
     }));
 
-    if (recipeLostItsShape(updated)) updated.enabled = false;
+    if (recipeLostItsShape(updated, system.resolutionMode)) updated.enabled = false;
 
     await io.recipeManager().updateRecipe(recipe.id, updated, {
       notify: false,
@@ -654,7 +661,7 @@ export async function deleteEssence(io, systemId, essenceId, { overrideInherited
 }
 
 /**
- * Delete essence definitions in one `craftingSystems` and one `recipes` write (issue 1036):
+ * Delete essence definitions in one `craftingSystems` and one `recipes` write:
  * looping `deleteEssence` would write `recipes` per recipe, each a `reload()`, serialization diff
  * and `Hooks.callAll` on every client, twice for a recipe naming two deleted essences. Both
  * settings are replaced, so no `-=` key. Recipe rewrites precede the save, safe only as the
@@ -714,7 +721,7 @@ export async function deleteEssences(io, systemId, essenceIds, { overrideInherit
 
 /** Strip the deleted essences from referencing recipes in one `recipes` write, each recipe
  * rewritten once; the trailing save is the only persist. `recipeLostItsShape` reads the
- * `recipe.toJSON()` shape, whose results live in `resultGroups` alone (issue 1087). */
+ * `recipe.toJSON()` shape, whose results live in `resultGroups` alone. */
 async function stripEssencesFromRecipes(io, systemId, removedIds) {
   const recipes = io
     .recipeManager()
@@ -725,6 +732,7 @@ async function stripEssencesFromRecipes(io, systemId, removedIds) {
         removedIds.some((essenceId) => recipeReferencesEssence(recipe, essenceId))
     );
 
+  const mode = io.getSystem(systemId)?.resolutionMode;
   let recipesDisabled = 0;
   for (const recipe of recipes) {
     const updated = recipe.toJSON();
@@ -735,7 +743,7 @@ async function stripEssencesFromRecipes(io, systemId, removedIds) {
         ingredientSets: io.stripEssenceFromSets(step.ingredientSets, essenceId),
       }));
     }
-    if (recipeLostItsShape(updated)) {
+    if (recipeLostItsShape(updated, mode)) {
       if (updated.enabled !== false) recipesDisabled += 1;
       updated.enabled = false;
     }
@@ -755,9 +763,9 @@ async function stripEssencesFromRecipes(io, systemId, removedIds) {
 /**
  * Strip an essence from ingredient sets: remove the legacy per-set map key and any essence option
  * from each group, drop groups left with no options, then sets left with nothing. `ingredients` is
- * resolved, never spread through (issue 1036): a pre-1135 stale flat mirror would keep a set alive
+ * resolved, never spread through: a stale persisted flat `ingredients` mirror would keep a set alive
  * on the deleted essence alone, failing persistence mid-cascade and letting `IngredientSet`
- * resurrect the option. A group-authored set drops the mirror (issue 1135); a legacy flat-shape set
+ * resurrect the option. A group-authored set drops the mirror; a legacy flat-shape set
  * keeps it, filtered. `essences: {}` retires on the same reasoning.
  */
 export function stripEssenceFromSets(sets, essenceId) {

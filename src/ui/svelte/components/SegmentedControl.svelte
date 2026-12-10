@@ -5,13 +5,16 @@
   Props:
   | prop | values | default | contract |
   | --- | --- | --- | --- |
-  | `options` | `[{ value, label, icon?, variant?, disabled?, count?, badge?, validationTarget? }]` | `[]` | the segments, in order. `label` is already localized: the segment's text and, when `iconOnly`, its `title`, so the control resolves no lang key and imports nothing. `variant` tints the ACTIVE segment only; `disabled` is carried onto the radio ITSELF, because `select()` only guards `next !== value` and a dimmed-but-live segment would still fire `onChange`; a caller passes `count` or `badge`, never both; and `validationTarget` stamps `data-validation-target` on that segment's radio, the focusable half a Validation row lands on. |
-  | `value` / `groupName` / `ariaLabel` | strings | | the selection, the shared radio `name` (unique per rendered control) and the radiogroup's accessible name |
+  | `options` | `[{ value, label, ariaLabel?, title?, icon?, variant?, disabled?, count?, badge?, validationTarget? }]` | `[]` | the segments, in order. `label` is already localized: the segment's text and, when `iconOnly`, its `title`, so the control resolves no lang key and imports nothing. A non-blank `ariaLabel` replaces the label as the radio's accessible name, and the published seam holds it to containing the label. `title` is a plain-text hint, already localized, drawn as the segment's Foundry tooltip (`data-tooltip-text`) under the pointer and published as the radio's accessible description (`aria-describedby`, a hidden node outside the label), never as its accessible name, which stays the label. `variant` tints the ACTIVE segment only; `disabled` is carried onto the radio ITSELF, because `select()` only guards `next !== value` and a dimmed-but-live segment would still fire `onChange`; a caller passes `count` or `badge`, never both; and `validationTarget` stamps `data-validation-target` on that segment's radio, the focusable half a Validation row lands on. |
+  | `value` / `groupName` / `ariaLabel` | strings | | the selection, the shared radio `name` (empty falls back to a name unique to the mount) and the radiogroup's accessible name |
   | `optionDataAttr` / `fill` / `iconOnly` / `class` | | `''` / `false` / `''` | the per-segment data-* hook name, whether segments share the track `flex: 1 1 0`, whether each renders its `icon` alone with the label clipped, and an extra class appended to the root's own |
-  | `shape` \| `density` \| `tone` | `'pill'` \| `'compact'`/`'field'`/`'inline'` \| `'tag'`/`'accent'`/`'accent-soft'` | `''`/`'default'`/`''` | the construction, the scale and the paint, as variants on the primitive: the design system forbids a layout-context rule restyling a primitive's `font-*`, `border`, `border-radius` and `background`. `is-accent` is a prefix of `is-accent-soft`, so only a whole-token match tells the two apart. `tone="tag"` draws its own 22px track, and `density` `'inline'` / `'field'` beside it draw that track at 30px / 34px, bare: only the height, the type size and, at 34px, the corner follow the rung, never the well. |
+  | `shape` \| `density` \| `tone` | `'pill'` \| `'compact'`/`'field'`/`'inline'` \| `'tag'`/`'accent'`/`'accent-soft'`/`'info'` | `''`/`'default'`/`''` | the construction, the scale and the paint, as variants on the primitive: the design system forbids a layout-context rule restyling a primitive's `font-*`, `border`, `border-radius` and `background`. `is-accent` is a prefix of `is-accent-soft`, so only a whole-token match tells the two apart; `info` is the solid fill of the info family, as `accent` is of the accent one. `tone="tag"` draws its own 22px track, and `density` `'inline'` / `'field'` beside it draw that track at 30px / 34px, bare: only the height, the type size and, at 34px, the corner follow the rung, never the well. |
+  | `surface` | `'default'` \| `'panel'` | `'default'` | the ground the track is inset into: `'panel'` fills the track with `--fab-bg-0`, one step below a `--fab-bg-1` panel, on every density; the `pill` shape and the `tag` tone draw no track fill, so it draws nothing there. |
+  | `size` | `34` \| `'34'` | `''` | the track's height rung, as a number or its string: `34` pins the track at 34px, its segments filling it inside the density's padding; any other value, and the `tag` tone, keep the density's own height. |
 
   Callbacks:
-  - `onChange(value)` — the chosen option's `value`.
+  - `onChange(value)` — the chosen option's `value`. When it returns, or throws, each radio is
+    checked as `value` then says, so a change the caller declines leaves the previous radio checked.
 
   Rest spread:
   - `{...rest}` lands on the radiogroup root, written after `class`, and carries a caller's hook.
@@ -27,20 +30,41 @@
     fill = false,
     iconOnly = false,
     density = 'default',
-    // `variant` says what choosing a segment MEANS, `tone` what the track is ABOUT. 'tag' carries
-    // its own 22px SCALE, so a `tone="tag"` consumer in a row that must not grow passes no `density`;
-    // `inline` (30px) and `field` (34px) lift it to those rungs for a row of taller siblings.
+    // `variant` says what choosing a segment MEANS, `tone` what the track is ABOUT. 'tag' carries its own 22px SCALE,
+    // so a `tone="tag"` consumer in a row that must not grow passes no `density`; `inline` (30px) and `field` (34px) lift it to those rungs.
     tone = '',
     shape = '',
+    surface = 'default',
+    size = '',
     class: extraClass = '',
     ...rest
   } = $props();
 
+  const uid = $props.id();
   const extraClasses = $derived(extraClass ? ` ${extraClass}` : '');
+  const segmentHooks = $derived(
+    options.map((option) => (optionDataAttr ? { [optionDataAttr]: option.value } : {}))
+  );
+  let track;
 
+  // Re-syncs by option, never `input.value`, because a value may be a number.
   function select(next) {
-    if (next !== value) onChange(next);
+    const drawn = options;
+    try {
+      if (next !== value) onChange(next);
+    } finally {
+      if (track?.isConnected) {
+        const radios = [...track.querySelectorAll('input')];
+        for (const [i, radio] of radios.entries()) radio.checked = drawn[i]?.value === value;
+      }
+    }
   }
+
+  // `34` and `'34'` both draw the 34px rung, as `Field`'s `size` does.
+  const sizeClass = $derived([34, '34'].includes(size) ? ' is-size-34' : '');
+  // Index-based, because an option's value may be a number or contain characters an id cannot.
+  const hintId = (i) => `fabricate-segmented-${uid}-hint-${i}`;
+  const textOf = (value) => (typeof value === 'string' && value.trim() ? value : undefined);
 
   // Class list for one segment; the variant tint applies to the ACTIVE segment only.
   function segmentClass(option) {
@@ -51,25 +75,30 @@
 </script>
 
 <div
-  class={`manager-segmented${fill ? ' is-fill' : ''}${iconOnly ? ' is-icon-only' : ''}${density === 'compact' ? ' is-compact' : ''}${density === 'field' ? ' is-field' : ''}${density === 'inline' ? ' is-inline' : ''}${tone === 'tag' ? ' is-tag' : ''}${tone === 'accent' ? ' is-accent' : ''}${tone === 'accent-soft' ? ' is-accent-soft' : ''}${shape === 'pill' ? ' is-pill' : ''}${extraClasses}`}
+  class={`manager-segmented${fill ? ' is-fill' : ''}${iconOnly ? ' is-icon-only' : ''}${density === 'compact' ? ' is-compact' : ''}${density === 'field' ? ' is-field' : ''}${density === 'inline' ? ' is-inline' : ''}${tone === 'tag' ? ' is-tag' : ''}${tone === 'accent' ? ' is-accent' : ''}${tone === 'accent-soft' ? ' is-accent-soft' : ''}${tone === 'info' ? ' is-info' : ''}${shape === 'pill' ? ' is-pill' : ''}${surface === 'panel' ? ' is-panel' : ''}${sizeClass}${extraClasses}`}
   role="radiogroup"
   aria-label={ariaLabel || undefined}
   {...rest}
+  bind:this={track}
 >
-  {#each options as option (option.value)}
-    <!-- `title` ONLY in the icon-only variant, the pointer half of what the clipped label already
-         gives the a11y tree; `undefined` omits it, so a labelled consumer's markup is untouched. -->
+  {#each options as option, i (option.value)}
+    {@const hint = textOf(option.title)}
+    <!-- A native `title` only in icon-only and without a hint. A hint is `data-tooltip-text` and,
+      for assistive technology, the radio's description, held outside the label so the name stays. -->
     <label
       class={segmentClass(option)}
-      title={iconOnly ? option.label : undefined}
-      {...optionDataAttr ? { [optionDataAttr]: option.value } : {}}
+      title={iconOnly && !hint ? option.label : undefined}
+      data-tooltip-text={hint}
+      {...segmentHooks[i]}
     >
       <input
         type="radio"
         class="manager-segment-input"
-        name={groupName}
+        name={groupName || `fabricate-segmented-${uid}`}
         value={option.value}
         checked={option.value === value}
+        aria-label={textOf(option.ariaLabel)}
+        aria-describedby={hint ? hintId(i) : undefined}
         disabled={option.disabled === true}
         data-validation-target={option.validationTarget || undefined}
         onchange={() => select(option.value)}
@@ -87,6 +116,7 @@
         >
       {/if}
     </label>
+    {#if hint}<span id={hintId(i)} hidden>{hint}</span>{/if}
   {/each}
 </div>
 
@@ -100,7 +130,7 @@
     border-radius: 9px;
   }
 
-  /* Full-width variant (issue 643): the segments share the track equally. */
+  /* Full-width variant: the segments share the track equally. */
   .manager-segmented.is-fill {
     display: flex;
     width: 100%;
@@ -110,9 +140,10 @@
     flex: 1 1 0;
   }
 
-  /* COMPACT density, declared BEFORE `.is-active` so the active tile's weight still wins at equal
-     specificity. */
-  .manager-segmented.is-compact {
+  /* COMPACT and FIELD densities, declared BEFORE `.is-active` so the active tile's weight still wins
+     at equal specificity. FIELD is a third density, not a rule from the Difficulty card: those four properties are the primitive's. */
+  .manager-segmented.is-compact,
+  .manager-segmented.is-field {
     gap: var(--fab-space-1);
     padding: var(--fab-space-1);
     border-radius: 9px;
@@ -127,21 +158,6 @@
     font-size: 10.5px;
   }
 
-  /* `:not(.is-active)` is load-bearing: (0,3,0) against `.is-active`'s (0,2,0). */
-  .manager-segmented.is-compact .manager-segment:not(.is-active) {
-    color: var(--fab-text-subtle);
-    font-weight: 500;
-  }
-
-  /* FIELD density: a third density rather than a rule written from the Difficulty card, because
-     those four properties are the primitive's to state. */
-  .manager-segmented.is-field {
-    gap: var(--fab-space-1);
-    padding: var(--fab-space-1);
-    border-radius: 9px;
-    background: var(--fab-bg-1);
-  }
-
   .manager-segmented.is-field .manager-segment {
     flex: 1 1 0;
     height: 26px;
@@ -150,9 +166,11 @@
     font-size: 10.5px;
   }
 
-  /* `:not(.is-active)` is load-bearing here for the same specificity reason as on `.is-compact`. */
-  .manager-segmented.is-field .manager-segment:not(.is-active) {
-    color: var(--fab-text-subtle);
+  /* `:not(.is-active)` is load-bearing: (0,3,0) against `.is-active`'s (0,2,0). */
+  .manager-segmented.is-compact .manager-segment:not(.is-active),
+  .manager-segmented.is-field .manager-segment:not(.is-active),
+  .manager-segmented.is-inline .manager-segment:not(.is-active) {
+    color: var(--fab-text-muted);
     font-weight: 500;
   }
 
@@ -161,8 +179,7 @@
     background: var(--fab-surface-active);
   }
 
-  /* Inline density: a 30px track (24px segments, 2px padding, 1px border) for a row whose other
-     controls are 30px, so the track never makes its row taller than its siblings. */
+  /* Inline density: a 30px track (24px segments, 2px padding, 1px border), so it never makes a row of 30px controls taller. */
   .manager-segmented.is-inline {
     gap: var(--fab-space-2xs);
     padding: var(--fab-space-2xs);
@@ -178,16 +195,9 @@
     font-size: 10px;
   }
 
-  /* `:not(.is-active)` is load-bearing here for the same specificity reason as on `.is-compact`. */
-  .manager-segmented.is-inline .manager-segment:not(.is-active) {
-    color: var(--fab-text-subtle);
-    font-weight: 500;
-  }
-
-  /* TAG tone. `overflow: hidden` is why no segment restates a corner radius and why the track
-     carries no padding or gap. THE TRACK IS SHORTER than the other rungs and that is load-bearing:
-     a taller one makes an EMPTY tag row stand above every sibling, guarded by `the tag requirement
-     row keeps its arm whole, and an EMPTY one is a row like any other`. */
+  /* TAG tone. `overflow: hidden` is why no segment restates a corner radius and why the track carries no
+     padding or gap. THE TRACK IS SHORTER than the other rungs and that is load-bearing: a taller one makes an EMPTY
+     tag row stand above every sibling, guarded by `the tag requirement row keeps its arm whole, and an EMPTY one is a row like any other`. */
   .manager-segmented.is-tag {
     gap: 0;
     padding: 0;
@@ -207,16 +217,14 @@
     font-weight: 600;
   }
 
-  /* `:not(.is-active)` again: at (0,4,0) this would otherwise out-specify `.is-active`'s ink. The
-     weight is restated because `is-inline` and `is-field` set an idle 500 at the same specificity. */
+  /* `:not(.is-active)` again: at (0,4,0) this would otherwise out-specify `.is-active`'s ink. The weight is restated because `is-inline` and `is-field` set an idle 500 at the same specificity. */
   .manager-segmented.is-tag .manager-segment:not(.is-active) {
-    color: var(--fab-text-subtle);
+    color: var(--fab-text-muted);
     font-weight: 600;
   }
 
-  /* TAG tone on a taller rung: `density` lifts the track to the height of its row's siblings and
-     nothing else, so the well, the gap and the equal-width segments the density would bring stay
-     out. The track owns the rung and the segments stretch to fill it inside its border. */
+  /* TAG tone on a taller rung: `density` lifts the track to its row's height and nothing else, so the
+     well, the gap and the equal-width segments stay out. The track owns the rung; segments stretch to fill it. */
   .manager-segmented.is-tag.is-inline {
     box-sizing: border-box;
     height: 30px;
@@ -259,8 +267,7 @@
     outline-offset: -2px;
   }
 
-  /* ICON-ONLY (issue 1036). `min-width: 32px` is the TARGET, one step inside the 34px icon button
-     because the track adds its own padding and border around the pair. */
+  /* ICON-ONLY. `min-width: 32px` is the TARGET, one step inside the 34px icon button: the track adds its own padding and border. */
   .manager-segmented.is-icon-only .manager-segment {
     /* A local containing block for the two clipped 1px children. */
     position: relative;
@@ -269,9 +276,10 @@
     padding: var(--fab-space-chip) var(--fab-space-2);
   }
 
-  /* The label is CLIPPED, never removed: the `<label>` IS the radio's accessible name. It restates
-     `.visually-hidden` because a scoped block cannot see a global class, and stamping that class
-     into the markup would fire it for labelled consumers too. */
+  /* The label is CLIPPED, never removed: the `<label>` IS the radio's accessible name. It restates `.visually-hidden`
+     because a scoped block cannot see a global class, and stamping that class into the markup would fire it for labelled
+     consumers too. The radio is hidden the same way and stays focusable: the segment is the visible control, the radio the keyboard's. */
+  .manager-segment-input,
   .manager-segmented.is-icon-only .manager-segment-label {
     position: absolute;
     width: 1px;
@@ -284,9 +292,8 @@
     border: 0;
   }
 
-  /* PILL shape: the track gives up its fill, edge and padding. WRITTEN AFTER `is-compact` AND
-     `is-field`, because it ties them on specificity and ORDER decides the corner; and
-     `border-color: transparent` rather than `border: 0` keeps the 1px it contributes. */
+  /* PILL shape: the track gives up its fill, edge and padding. WRITTEN AFTER `is-compact` AND `is-field`,
+     because it ties them on specificity and ORDER decides the corner; `border-color: transparent` rather than `border: 0` keeps the 1px. */
   .manager-segmented.is-pill {
     gap: var(--fab-space-2);
     padding: 0;
@@ -304,6 +311,22 @@
     font-weight: 600;
   }
 
+  /* PANEL surface, one step below a `--fab-bg-1` panel; (0,3,0) clears every density's fill. */
+  .manager-segmented.is-panel:not(.is-pill, .is-tag) {
+    background: var(--fab-bg-0);
+  }
+
+  /* The 34px rung owns the track's height, as the tag tone's do; (0,3,0) clears each density's. */
+  .manager-segmented.is-size-34:not(.is-tag) {
+    box-sizing: border-box;
+    height: 34px;
+  }
+
+  .manager-segmented.is-size-34:not(.is-tag) .manager-segment {
+    height: auto;
+    align-self: stretch;
+  }
+
   /* ACCENT tone: colour only, written after the `is-compact` block it composes with. */
   .manager-segmented.is-accent .manager-segment.is-active {
     border-color: var(--fab-accent);
@@ -311,25 +334,34 @@
     color: var(--fab-on-accent);
   }
 
-  .manager-segmented.is-accent .manager-segment:not(.is-active) {
+  .manager-segmented.is-accent .manager-segment:not(.is-active),
+  .manager-segmented.is-info .manager-segment:not(.is-active) {
     border-color: transparent;
     background: none;
     color: var(--fab-text-muted);
   }
 
-  /* Both selectors reach (0,4,0), because the shipped `.is-active .manager-segment-count` below is
-     (0,3,0) and is written LATER. */
+  /* INFO tone: the accent tone's construction in the info family. */
+  .manager-segmented.is-info .manager-segment.is-active {
+    border-color: var(--fab-info);
+    background: var(--fab-info);
+    color: var(--fab-on-info);
+  }
+
+  /* Both reach (0,4,0), because the shipped `.is-active .manager-segment-count` below is (0,3,0) and written LATER. */
   .manager-segmented.is-accent .manager-segment.is-active .manager-segment-count {
     color: inherit;
   }
 
-  .manager-segmented.is-accent .manager-segment:not(.is-active) .manager-segment-count {
+  .manager-segmented.is-info .manager-segment.is-active .manager-segment-count,
+  .manager-segmented.is-accent .manager-segment:not(.is-active) .manager-segment-count,
+  .manager-segmented.is-info .manager-segment:not(.is-active) .manager-segment-count {
     color: inherit;
   }
 
-  /* SOFT ACCENT tone: colour only, pinned by `segmented-control-mounted.test.js`; the measurement
-     is in the issue, because `theme-colour-contract.test.js` scans prose too. `--fab-bg-1` for the
-     idle fill is this epic's standing licensed departure (issue 676). */
+  /* Soft accent tone: colour only, pinned by `segmented-control-mounted.test.js`. The contrast
+     measurement stays out of this comment because `theme-colour-contract.test.js` scans prose
+     too. `--fab-bg-1` for the idle fill is a licensed departure from the specimen. */
   .manager-segmented.is-accent-soft .manager-segment.is-active {
     border-color: var(--fab-accent-border);
     background: var(--fab-accent-soft);
@@ -342,9 +374,9 @@
     color: var(--fab-text-muted);
   }
 
-  /* THE CHOSEN SEGMENT'S TALLY, and only the chosen one's. THE IDLE ONE IS DELIBERATELY NOT
-     RESTATED: `.manager-segment-count.is-badge` already declares `--fab-text-subtle`, and a
-     `:not(.is-active)` rule here would out-specify it and pull the idle numeral brighter. */
+  /* THE CHOSEN SEGMENT'S TALLY, and only the chosen one's. THE IDLE ONE IS DELIBERATELY NOT RESTATED:
+     `.manager-segment-count.is-badge` already declares `--fab-text-muted`, and a `:not(.is-active)` rule
+     here would out-specify it and pull the idle numeral brighter. */
   .manager-segmented.is-accent-soft .manager-segment.is-active .manager-segment-count {
     color: inherit;
   }
@@ -378,7 +410,7 @@
     font-family: var(--fab-font-mono);
     font-weight: 500;
     font-size: 0.6rem;
-    color: var(--fab-text-subtle);
+    color: var(--fab-text-muted);
   }
 
   .manager-segment-input:checked ~ .manager-segment-count.is-badge {
@@ -389,8 +421,7 @@
     color: var(--fab-text-secondary);
   }
 
-  /* Active option is a raised dark tile (issue 643 §G3), not a solid accent fill — the accent
-     fill out-shouted the Save button on the editor rail. */
+  /* Active option is a raised dark tile, not a solid accent fill: that out-shouted the Save button on the editor rail. */
   .manager-segment.is-active {
     border: 1px solid var(--fab-border-strong);
     background: var(--fab-surface-active);
@@ -398,17 +429,15 @@
     font-weight: 600;
   }
 
-  /* Optional per-option tints for the ACTIVE segment (issue 975). `neutral` declares nothing and
-     exists so a three-way control can name every segment; the coloured cells share one formula —
-     the family's `-border`, `-soft` and `-text` — so this is one ramp at four hues. */
+  /* Optional per-option tints for the ACTIVE segment. `neutral` declares nothing and exists so a three-way
+     control can name every segment; the coloured cells share one formula, the family's `-border`, `-soft` and `-text`. */
   .manager-segment.is-active.is-success {
     border-color: var(--fab-success-border);
     background: var(--fab-success-soft);
     color: var(--fab-success-text);
   }
 
-  /* INFO and WARNING (issue 1286) complete the ramp: without them a severity control's two
-     unpainted segments would read as the unchosen ones even while selected. */
+  /* INFO and WARNING complete the ramp: without them a severity control's two unpainted segments read as unchosen while selected. */
   .manager-segment.is-active.is-info {
     border-color: var(--fab-info-border);
     background: var(--fab-info-soft);
@@ -427,8 +456,15 @@
     color: var(--fab-danger-text);
   }
 
-  /* `:not(.is-disabled)` is load-bearing: without it a disabled segment still recolours under the
-     pointer and reads as choosable. */
+  /* An info option inside an accent track keeps its own tint: the track's tone rules above out-specify the ramp. */
+  .manager-segmented.is-accent .manager-segment.is-active.is-info,
+  .manager-segmented.is-accent-soft .manager-segment.is-active.is-info {
+    border-color: var(--fab-info-border);
+    background: var(--fab-info-soft);
+    color: var(--fab-info-text);
+  }
+
+  /* `:not(.is-disabled)` is load-bearing: without it a disabled segment recolours under the pointer and reads as choosable. */
   .manager-segment:hover:not(.is-active):not(.is-disabled) {
     color: var(--fab-text-secondary);
   }
@@ -439,24 +475,25 @@
     cursor: default;
   }
 
-  /* Visually hidden but focusable: the label segment is the visible control, the radio stays in
-     the a11y and keyboard tree. */
-  .manager-segment-input {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    margin: -1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
-    border: 0;
-  }
-
-  /* `:has(:focus-visible)`, not `:focus-within`, so a mouse click does not leave a persistent
-     ring — the visually-hidden radio keeps focus after click. */
+  /* `:has(:focus-visible)`, not `:focus-within`: a mouse click leaves no persistent ring, though the hidden radio keeps focus. */
   .manager-segment:has(:focus-visible) {
     outline: 2px solid var(--fab-accent);
     outline-offset: 2px;
+  }
+
+  /* Forced colours: the chosen segment is the reader's Highlight behind HighlightText, out of the
+     repaint's reach, and its ring canvastext; `!important` outranks the tone and variant rules. */
+  @media (forced-colors: active) {
+    .manager-segmented .manager-segment.is-active,
+    .manager-segmented .manager-segment.is-active .manager-segment-count {
+      forced-color-adjust: none;
+      border-color: highlight !important;
+      background: highlight !important;
+      color: highlighttext !important;
+    }
+
+    .manager-segmented .manager-segment.is-active:has(:focus-visible) {
+      outline-color: canvastext;
+    }
   }
 </style>

@@ -1,7 +1,7 @@
 /**
- * What a published entry that draws a control must hold (issue 2452), over the files each entry's
+ * What a published entry that draws a control must hold, over the files each entry's
  * drawn closure reaches (`helpers/publishedClosureDrawn.js`): every `callback` key is called from
- * an admitted event handler, and every `value` key is written only from one (issue 2453); every
+ * an admitted event handler, and every `value` key is written only from one; every
  * focusable element is pinned to the published key that draws it, to `'always'`, to the defaults
  * of props the entry does not publish, or to `null`; a reached one draws its own mark for keyboard
  * focus and is named by the companion; an entry that publishes `aria-labelledby` names each
@@ -22,21 +22,31 @@
  * Limit: a value write is an assignment, an update, a `for…of` or `for…in` head or a `bind:`
  * directive naming the key's own local, so a write through an alias or a shadowing name is not
  * seen.
+ * Limit: an event beyond `CALLBACK_EVENTS` is admitted only on the tag its entry's `ENTRY_EVENTS`
+ * row names; which keys the handler acts on is that row's mounted clause's.
  * Limit: a script function counts as an event's only when it is a top-level declaration or `const`
  * function every reference to which is an admitted attribute's value, a call inside one, or a
  * call inside another such function; inside one, a deferred call is not seen. A callback handed
  * to a child component fails closed unless `FORWARDED_CALLBACKS` pins it; an exported function and
  * one also called from `onMount` fail closed.
+ * Limit: a `listeners` function handed to an action is not followed into that action, so
+ * whether `dismissOnOutsideClick.js` calls `onDismiss` only from its listeners is not seen.
  * Limit: a scoped ring pin is matched by its selector as written, and judged by its declarations.
  * Limit: a name is read from the element's own `aria-label` or content, a `const` or `$derived`
  * local followed through its value operands, and not from a child element or `aria-labelledby`;
  * whether a name is drawn in every state is the mounted suite's; a control in a closure file other
- * than the entry's is named by its `CLOSURE_NAMES` pin, which the mounted suite holds.
+ * than the entry's is named by its `CLOSURE_NAMES` pin, and one of the entry's own file named
+ * through an item it cannot follow by its `OWN_NAMES` pin, which the mounted suite holds; one in
+ * another published entry's own file is judged by its `NESTED_NAMES` row, and its key pin under
+ * that entry alone.
+ * Limit: a closure control two entries reach may take a `{ byEntry }` row, which `pinsFor` resolves
+ * for each, and a `class:` directive or `style` attribute the drawn closure holds falsy draws
+ * nothing.
  * Limit: whether a control draws text of its own follows the snippets its file defines, counts a
  * child component as text, and holds off only an `{#if}` on an unpublished prop at a falsy default.
  */
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, it } from 'node:test';
 
@@ -45,7 +55,7 @@ import { PUBLISHED_COMPONENT_MANIFEST } from '../src/ui/publishedComponentManife
 import { PROBE_ENTRY } from './fixtures/published-components/probeEntry.js';
 import { templateOf } from './helpers/apiConvention.js';
 import { literalStrings, walkNodes, walkWithAncestors } from './helpers/moduleAst.js';
-import { drawnClosure, drawsNode } from './helpers/publishedClosureDrawn.js';
+import { drawnClosure, drawsNode, heldFalsy } from './helpers/publishedClosureDrawn.js';
 import {
   DYNAMIC_ELEMENTS,
   SHIPPED,
@@ -56,6 +66,7 @@ import {
   everyStylesheet,
   focusableElements,
   followedProps,
+  gatedRoot,
   importClosure,
   isComponent,
   isControlTag,
@@ -78,32 +89,112 @@ import { styleRules } from './helpers/svelteStructureContract.js';
 const ENTRIES = Object.freeze([...PUBLISHED_COMPONENT_MANIFEST, PROBE_ENTRY]);
 
 /**
+ * One entry's flat view of a `FOCUSABLE_REACH` or `CLOSURE_NAMES` table: a `{ byEntry }` row gives
+ * that entry's pin, which gains `entry` when it is an object, or nothing.
+ */
+function pinsFor(entry, table) {
+  const view = {};
+  for (const [id, pin] of Object.entries(table)) {
+    if (!pin?.byEntry) view[id] = pin;
+    else if (Object.hasOwn(pin.byEntry, entry.name)) {
+      const own = pin.byEntry[entry.name];
+      view[id] = own && typeof own === 'object' ? { ...own, entry: entry.name } : own;
+    }
+  }
+  return view;
+}
+
+/** Every pin a table holds, a `{ byEntry }` row's each, with the entry a by-entry pin is for. */
+const flatPins = (table) =>
+  Object.entries(table).flatMap(([id, pin]) =>
+    pin?.byEntry
+      ? Object.entries(pin.byEntry).map(([entry, own]) => ({ id, pin: own, entry }))
+      : [{ id, pin, entry: pin?.entry }]
+  );
+
+/**
  * Each focusable element the shipped closures draw, by file and static hook: the published key
  * whose guard draws it, `'always'` for one no guard hides, `{ defaults, heldBy }` for one drawn
  * while each prop of `defaults`, which the entry does not publish, keeps its default, `heldBy`
- * naming the mounted clause that holds it, or `null` for one no published key reaches.
+ * naming the mounted clause that holds it, or `null` for one no published key reaches; a file two
+ * entries reach may take a `{ byEntry }` row of each one's pin, resolved by `pinsFor`.
  */
 const FOCUSABLE_REACH = Object.freeze({
+  // One item for each of `items`.
+  'src/ui/svelte/components/ActionMenu.svelte: button': 'items',
+  // The unheaded menu, drawn while the menu is open and `heading` keeps its default.
+  'src/ui/svelte/components/ActionMenu.svelte: div': {
+    defaults: ['heading', 'open'],
+    heldBy:
+      'tests/components/published-action-menu-mounted.test.js: the published ActionMenu opens its menu',
+  },
+  // The headed menu's list, under `heading`, which the entry does not publish.
+  'src/ui/svelte/components/ActionMenu.svelte: div[data-action-menu-list]': null,
   'src/ui/svelte/components/Button.svelte: svelte:element': 'always',
+  // The picker's own trigger, its `trigger` snippet, which no guard hides.
+  'src/ui/svelte/components/IconPicker.svelte: button': 'always',
+  // The whole-row button, drawn only while `onOpen` holds a function; a control in
+  // `trailing` is the companion's, so the file draws no other.
+  'src/ui/svelte/components/ListRow.svelte: button': 'onOpen',
   // Under `removeControl`, a derived of three props the entry does not publish.
   'src/ui/svelte/components/Chip.svelte: button[data-chip-remove]': null,
+  // The head, which no guard hides.
+  'src/ui/svelte/components/Disclosure.svelte: button': 'always',
+  // One tab button for each item of `tabs`.
+  'src/ui/svelte/components/EditorTabs.svelte: button': 'tabs',
+  'src/ui/svelte/components/IconButton.svelte: button': 'always',
+  // The dialog element, a `tabindex="-1"` target drawn while `open`.
+  'src/ui/svelte/components/Modal.svelte: div[data-manager-modal]': 'open',
+  // The panel, a `tabindex="-1"` target drawn while `open` and its anchor is present.
+  'src/ui/svelte/components/Popover.svelte: div': 'open',
+  // Its body, focus's fallback and a Tab stop only while it overflows with no control in it.
+  'src/ui/svelte/components/Popover.svelte: div[data-popover-body]': 'body',
   'src/ui/svelte/components/Notice.svelte: button[data-notice-action]': 'action',
   'src/ui/svelte/components/Notice.svelte: button[data-notice-dismiss]': 'dismissable',
-  // The picker's own trigger, past every trigger form `Select` does not pass.
+  // One radio for each item of `options`.
+  'src/ui/svelte/components/RadioCardGroup.svelte: input': 'options',
+  // The picker's own trigger, past every trigger form `Select` does not pass; `IconPicker` passes
+  // its own `trigger` snippet.
   'src/ui/svelte/components/SearchablePopover.svelte: button': {
-    defaults: ['anchor', 'inlineSearchTrigger', 'open', 'trigger', 'triggerButton', 'triggerChip'],
-    heldBy:
-      'tests/components/published-select-mounted.test.js: the published Select draws its trigger alone',
+    byEntry: {
+      Select: {
+        defaults: [
+          'anchor',
+          'inlineSearchTrigger',
+          'open',
+          'trigger',
+          'triggerButton',
+          'triggerChip',
+        ],
+        heldBy:
+          'tests/components/published-select-mounted.test.js: the published Select draws its trigger alone',
+      },
+      IconPicker: null,
+    },
   },
   // The inline query and its close control, under `inlineSearchTrigger`, which `Select` does not pass.
   'src/ui/svelte/components/SearchablePopover.svelte: button[data-picker-inline-close]': null,
   'src/ui/svelte/components/SearchablePopover.svelte: input': null,
-  // The panel and its rows, which its own file draws unguarded; the query field, under `showSearch`.
+  // The panel and its rows, which its own file draws unguarded; the query field, under `showSearch`,
+  // which `Select` turns off and `IconPicker` keeps at its default.
   'src/ui/svelte/components/SearchablePopoverPanel.svelte: div': 'always',
+  // The list, a `tabindex="-1"` target drawn while rows are listed, under the panel's own props.
+  'src/ui/svelte/components/SearchablePopoverPanel.svelte: div[data-popover-list]': null,
   'src/ui/svelte/components/SearchablePopoverPanel.svelte: button': 'always',
-  'src/ui/svelte/components/SearchablePopoverPanel.svelte: input': null,
+  'src/ui/svelte/components/SearchablePopoverPanel.svelte: input': {
+    byEntry: {
+      Select: null,
+      IconPicker: {
+        defaults: ['inlineSearchTrigger', 'showSearch'],
+        heldBy:
+          'tests/components/published-icon-picker-mounted.test.js: the published IconPicker opens its list',
+      },
+    },
+  },
   // In the `control` snippet, which both branches of `{#if label}` render.
   'src/ui/svelte/components/SearchField.svelte: input': 'always',
+  // One radio for each item of `options`.
+  'src/ui/svelte/components/SegmentedControl.svelte: input': 'options',
   'src/ui/svelte/components/StatusToggle.svelte: button': {
     defaults: ['as'],
     heldBy:
@@ -111,16 +202,21 @@ const FOCUSABLE_REACH = Object.freeze({
   },
   // Drawn only when `as`, which the entry does not publish, is `'checkbox'`.
   'src/ui/svelte/components/StatusToggle.svelte: input': null,
+  // In the `control` snippet, which both wrapper forms render and reach reads as unguarded; the
+  // decorative form draws neither.
+  'src/ui/svelte/components/SelectionCheckbox.svelte: input': 'always',
   // In snippets both branches of `{#if isVertical}` render, which reach reads as unguarded.
   'src/ui/svelte/components/Stepper.svelte: button[data-stepper-decrement]': 'always',
   'src/ui/svelte/components/Stepper.svelte: button[data-stepper-increment]': 'always',
-  'src/ui/svelte/components/Stepper.svelte: input[data-stepper-input][type="number"]': {
-    defaults: ['formatValue', 'parseValue'],
-    heldBy:
-      'tests/components/published-stepper-mounted.test.js: the default draws the number field',
-  },
-  // The formatted mode's, drawn only when `formatValue` and `parseValue`, which the entry does not publish, are set.
-  'src/ui/svelte/components/Stepper.svelte: input[data-stepper-input][type="text"]': null,
+  // The number field and the formatted mode's text field are the two branches of one guard, on `format`.
+  'src/ui/svelte/components/Stepper.svelte: input[data-stepper-input][type="number"]': 'format',
+  'src/ui/svelte/components/Stepper.svelte: input[data-stepper-input][type="text"]': 'format',
+  // One row for each of `options`.
+  'src/ui/svelte/components/Typeahead.svelte: button': 'options',
+  // One radio for each tint `tints` offers, all ten when it offers none.
+  'src/ui/svelte/components/TintSwatches.svelte: button': 'tints',
+  // The No-colour radio, drawn only beside `onClear`, which the entry does not publish.
+  'src/ui/svelte/components/TintSwatches.svelte: button[data-manager-color-none]': null,
   'tests/fixtures/published-components/PublishedProbe.svelte: button[data-probe-press]': 'always',
   'tests/fixtures/published-components/PublishedProbe.svelte: input[data-probe-count]': 'always',
   'tests/fixtures/published-components/PublishedProbe.svelte: input[data-probe-query]': 'always',
@@ -128,8 +224,9 @@ const FOCUSABLE_REACH = Object.freeze({
 
 /**
  * The reached controls of a closure file other than the entry's own, by id: the published keys
- * whose text names it, which the gate does not follow across files, and the mounted clause that
- * reads its accessible name.
+ * whose text names it, which the gate does not follow across files, or the group sentence that
+ * states its `vocabulary`, and the mounted clause that reads its accessible name; a control two
+ * entries reach takes a `{ byEntry }` row.
  */
 const CLOSURE_NAMES = Object.freeze({
   'src/ui/svelte/components/SearchablePopover.svelte: button': {
@@ -138,22 +235,200 @@ const CLOSURE_NAMES = Object.freeze({
     heldBy: 'tests/components/published-select-mounted.test.js: the published Select names',
   },
   'src/ui/svelte/components/SearchablePopoverPanel.svelte: div': {
-    entry: 'Select',
-    keys: ['ariaLabel'],
-    heldBy: 'tests/components/published-select-mounted.test.js: the published Select names',
+    byEntry: {
+      Select: {
+        keys: ['ariaLabel'],
+        heldBy: 'tests/components/published-select-mounted.test.js: the published Select names',
+      },
+      IconPicker: {
+        keys: ['listLabel'],
+        heldBy:
+          'tests/components/published-icon-picker-mounted.test.js: the published IconPicker names',
+      },
+    },
   },
-  // Each row's `label` member, which the entry's group states is required.
+  // `Select`'s, each row's `label` member, which the entry's group states is required;
+  // `IconPicker`'s, each glyph's vocabulary label, which its group states.
   'src/ui/svelte/components/SearchablePopoverPanel.svelte: button': {
-    entry: 'Select',
+    byEntry: {
+      Select: {
+        keys: ['options'],
+        heldBy: 'tests/components/published-select-mounted.test.js: the published Select names',
+      },
+      IconPicker: {
+        vocabulary: true,
+        heldBy:
+          'tests/components/published-icon-picker-mounted.test.js: the published IconPicker names',
+      },
+    },
+  },
+  'src/ui/svelte/components/SearchablePopoverPanel.svelte: input': {
+    entry: 'IconPicker',
+    keys: ['searchLabel'],
+    heldBy:
+      'tests/components/published-icon-picker-mounted.test.js: the published IconPicker names',
+  },
+});
+
+/**
+ * The reached controls of an entry's own file whose name the gate cannot follow, by id: the
+ * published keys whose items' text names it, and the mounted clause that reads its accessible name.
+ */
+const OWN_NAMES = Object.freeze({
+  // Each tint's `labels` text, or else Fabricate's own name for it.
+  'src/ui/svelte/components/TintSwatches.svelte: button': {
+    entry: 'TintSwatches',
+    vocabulary: true,
+    heldBy:
+      'tests/components/published-tint-swatches-mounted.test.js: the published TintSwatches names',
+  },
+  // Each item's `label`, which the entry's group states is required.
+  'src/ui/svelte/components/ActionMenu.svelte: button': {
+    entry: 'ActionMenu',
+    keys: ['items'],
+    heldBy:
+      'tests/components/published-action-menu-mounted.test.js: the published ActionMenu names',
+  },
+  // `ariaLabel`, through `panelName`'s `$derived` past `panelLabel`, which the entry does not publish.
+  'src/ui/svelte/components/ActionMenu.svelte: div': {
+    entry: 'ActionMenu',
+    keys: ['ariaLabel'],
+    heldBy:
+      'tests/components/published-action-menu-mounted.test.js: the published ActionMenu names',
+  },
+  // The companion's own text in `head`, a slot the button's content renders.
+  'src/ui/svelte/components/Disclosure.svelte: button': {
+    entry: 'Disclosure',
+    vocabulary: true,
+    heldBy:
+      'tests/components/published-disclosure-rendered.test.js: the published Disclosure names',
+  },
+  // Each option's `label`, which the entry's group states is required, in the row's own text; the
+  // row's other form, Fabricate's own `itemLabel`, is drawn only without `options`, which it requires.
+  'src/ui/svelte/components/Typeahead.svelte: button': {
+    entry: 'Typeahead',
     keys: ['options'],
-    heldBy: 'tests/components/published-select-mounted.test.js: the published Select names',
+    heldBy: 'tests/components/published-typeahead-mounted.test.js: the published Typeahead names',
+  },
+  // `ariaLabel`, or else the `title` heading it points at, the required key `ariaLabel` waives.
+  'src/ui/svelte/components/Popover.svelte: div': {
+    entry: 'Popover',
+    keys: ['title', 'ariaLabel'],
+    heldBy: 'tests/components/published-popover-mounted.test.js: the published Popover names',
+  },
+  // The body, focus's fallback, whose content is the companion's own, as its group states.
+  'src/ui/svelte/components/Popover.svelte: div[data-popover-body]': {
+    entry: 'Popover',
+    vocabulary: true,
+    heldBy: 'tests/components/published-popover-mounted.test.js: the published Popover names',
+  },
+  // `name`, which the entry requires, drawn in a span of the button's own content.
+  'src/ui/svelte/components/ListRow.svelte: button': {
+    entry: 'ListRow',
+    keys: ['name'],
+    heldBy: 'tests/components/published-list-row-mounted.test.js: the published ListRow names',
+  },
+  // `ariaLabel`, through the `$derived` that falls back to Fabricate's own copy.
+  'src/ui/svelte/components/IconPicker.svelte: button': {
+    entry: 'IconPicker',
+    keys: ['ariaLabel'],
+    heldBy:
+      'tests/components/published-icon-picker-mounted.test.js: the published IconPicker names',
+  },
+  // Each tab's `label`, which the entry's group states is required; its `aria-label` is written
+  // only under props the entry does not publish.
+  'src/ui/svelte/components/EditorTabs.svelte: button': {
+    entry: 'EditorTabs',
+    keys: ['tabs'],
+    heldBy:
+      'tests/components/published-editor-tabs-mounted.test.js: the published EditorTabs names',
+  },
+  // Each option's `label`, which the entry's group states is required, through the radio's
+  // `aria-labelledby`.
+  'src/ui/svelte/components/RadioCardGroup.svelte: input': {
+    entry: 'RadioCardGroup',
+    keys: ['options'],
+    heldBy:
+      'tests/components/published-radio-card-group-mounted.test.js: the published RadioCardGroup names',
+  },
+  // A required text key that `ariaLabel` waives, drawn as the button's own content.
+  'src/ui/svelte/components/StatusToggle.svelte: button': {
+    entry: 'StatusToggle',
+    vocabulary: true,
+    heldBy:
+      'tests/components/published-toggle-label-mounted.test.js: the published StatusToggle names',
+  },
+  // A required text key that `ariaLabel` waives, through the input's wrapping `<label>`.
+  'src/ui/svelte/components/SelectionCheckbox.svelte: input': {
+    entry: 'SelectionCheckbox',
+    vocabulary: true,
+    heldBy:
+      'tests/components/published-selection-checkbox-mounted.test.js: the published SelectionCheckbox names',
+  },
+  // Each option's `label`, which the entry's group states is required, through the radio's
+  // wrapping `<label>`.
+  'src/ui/svelte/components/SegmentedControl.svelte: input': {
+    entry: 'SegmentedControl',
+    keys: ['options'],
+    heldBy:
+      'tests/components/published-segmented-control-mounted.test.js: the published SegmentedControl names',
+  },
+});
+
+/**
+ * The reached controls an entry draws from another published entry's own file, by entry then id:
+ * the drawing entry's required `data` keys that feed the control's name, which the gate does not
+ * follow across files, and the mounted clause that reads its accessible name.
+ */
+const NESTED_NAMES = Object.freeze({
+  ActionMenu: {
+    'src/ui/svelte/components/IconButton.svelte: button': {
+      keys: ['ariaLabel'],
+      heldBy:
+        'tests/components/published-action-menu-mounted.test.js: the published ActionMenu names',
+    },
+  },
+  Modal: {
+    'src/ui/svelte/components/IconButton.svelte: button': {
+      keys: ['closeLabel'],
+      heldBy: 'tests/components/published-modal-mounted.test.js: the published Modal names',
+    },
+  },
+  Typeahead: {
+    'src/ui/svelte/components/SearchField.svelte: input': {
+      keys: ['ariaLabel'],
+      heldBy: 'tests/components/published-typeahead-mounted.test.js: the published Typeahead names',
+    },
+  },
+  ToggleCard: {
+    'src/ui/svelte/components/StatusToggle.svelte: button': {
+      keys: ['title'],
+      heldBy:
+        'tests/components/published-toggle-card-mounted.test.js: the published ToggleCard names',
+    },
+  },
+  Pagination: {
+    'src/ui/svelte/components/IconButton.svelte: button': {
+      keys: ['previousLabel', 'nextLabel'],
+      heldBy:
+        'tests/components/published-pagination-mounted.test.js: the published Pagination names',
+    },
+    // Each size's numeral, from the sizes offered and the size shown.
+    'src/ui/svelte/components/SegmentedControl.svelte: input': {
+      keys: ['pageSizeOptions', 'pageSize'],
+      heldBy:
+        'tests/components/published-pagination-mounted.test.js: the published Pagination names',
+    },
   },
 });
 
 /**
  * The callback keys an entry hands a closure child as the child's own callback, which the gate
- * does not follow into the child: the script function that calls the key, the child's prop it is
- * passed as, and the mounted clause that operates the child by pointer and by key.
+ * does not follow into the child: the script function, or the list of them, that calls the key,
+ * the child's prop each is passed as, and the mounted clause that operates the child by pointer
+ * and by key. A `listeners` list names the script functions that may also call one of those
+ * functions, each handed only to an action, as `forwardedFaults` states; a pin with no `as` hands
+ * its function to no child, and its listeners alone call it.
  */
 const FORWARDED_CALLBACKS = Object.freeze({
   Select: {
@@ -161,6 +436,70 @@ const FORWARDED_CALLBACKS = Object.freeze({
       by: 'choose',
       as: 'onSelect',
       heldBy: 'tests/components/published-select-mounted.test.js: a choice in the published Select',
+    },
+  },
+  IconPicker: {
+    onChange: {
+      by: 'selectIcon',
+      as: 'onSelect',
+      heldBy:
+        'tests/components/published-icon-picker-mounted.test.js: a choice in the published IconPicker',
+    },
+  },
+  Modal: {
+    // `requestClose` is the close control's `onclick`, and the outside-press and Escape listeners call it.
+    onClose: {
+      by: 'requestClose',
+      as: 'onclick',
+      listeners: ['dismissFromOutside', 'handleKeydown'],
+      heldBy: 'tests/components/published-modal-mounted.test.js: closing the published Modal',
+    },
+  },
+  Popover: {
+    // The outside-press and Escape listeners its actions are handed call `requestClose`.
+    onClose: {
+      by: 'requestClose',
+      listeners: ['dismissFromOutside', 'closeOnEscape'],
+      heldBy: 'tests/components/published-popover-mounted.test.js: closing the published Popover',
+    },
+  },
+  ToggleCard: {
+    onToggle: {
+      by: 'toggle',
+      as: 'onclick',
+      heldBy:
+        'tests/components/published-toggle-card-mounted.test.js: a press on the published ToggleCard',
+    },
+  },
+  // Handed to the holder's config, whose option click and field keydown call them.
+  Typeahead: {
+    onChange: {
+      by: 'choose',
+      as: 'onChoose',
+      into: { name: 'createTypeaheadCombobox', from: '../util/typeaheadCombobox.svelte.js' },
+      heldBy:
+        'tests/components/published-typeahead-mounted.test.js: a choice in the published Typeahead',
+    },
+    onFreeText: {
+      by: 'commitFree',
+      as: 'onEnterUnchosen',
+      into: { name: 'createTypeaheadCombobox', from: '../util/typeaheadCombobox.svelte.js' },
+      heldBy:
+        'tests/components/published-typeahead-mounted.test.js: free text in the published Typeahead',
+    },
+  },
+  Pagination: {
+    onPageChange: {
+      by: ['previousPage', 'nextPage'],
+      as: 'onclick',
+      heldBy:
+        'tests/components/published-pagination-mounted.test.js: a page turn in the published Pagination',
+    },
+    onPageSizeChange: {
+      by: 'changePageSize',
+      as: 'onChange',
+      heldBy:
+        'tests/components/published-pagination-mounted.test.js: a page-size choice in the published Pagination',
     },
   },
 });
@@ -198,14 +537,62 @@ const CALLBACK_EVENTS = Object.freeze({
   onkeydown: 'input',
 });
 
-/** Whether a reference is an admitted event attribute's whole value on a DOM element, or inside a function that is. */
-function isEventReference(ancestors) {
+/**
+ * The events an entry's group names beyond `CALLBACK_EVENTS`, by entry: each attribute with the
+ * one tag it is admitted on there, and the mounted clause that presses the keys the group names.
+ */
+const ENTRY_EVENTS = Object.freeze({
+  EditorTabs: {
+    onkeydown: {
+      tag: 'button',
+      heldBy:
+        'tests/components/published-editor-tabs-mounted.test.js: the keyboard on the published EditorTabs',
+    },
+  },
+  RadioCardGroup: {
+    onchange: {
+      tag: 'input',
+      heldBy:
+        'tests/components/published-radio-card-group-mounted.test.js: the keyboard on the published RadioCardGroup',
+    },
+  },
+  SegmentedControl: {
+    onchange: {
+      tag: 'input',
+      heldBy:
+        'tests/components/published-segmented-control-mounted.test.js: the keyboard on the published SegmentedControl',
+    },
+  },
+  TintSwatches: {
+    onkeydown: {
+      tag: 'button',
+      heldBy:
+        'tests/components/published-tint-swatches-mounted.test.js: the keyboard on the published TintSwatches',
+    },
+  },
+  SelectionCheckbox: {
+    onchange: {
+      tag: 'input',
+      heldBy:
+        'tests/components/published-selection-checkbox-mounted.test.js: a press on the published SelectionCheckbox',
+    },
+  },
+});
+
+/**
+ * Whether a reference is an admitted event attribute's whole value on a DOM element, or inside a
+ * function that is; `extra` is the entry's `ENTRY_EVENTS` row.
+ */
+function isEventReference(ancestors, extra = {}) {
+  const admitted = (name) => Object.hasOwn(CALLBACK_EVENTS, name) || Object.hasOwn(extra, name);
   const at = ancestors.findLastIndex(
-    (ancestor) => ancestor.type === 'Attribute' && Object.hasOwn(CALLBACK_EVENTS, ancestor.name)
+    (ancestor) => ancestor.type === 'Attribute' && admitted(ancestor.name)
   );
   if (at < 1 || !DOM_ELEMENTS.has(ancestors[at - 1].type)) return false;
-  const only = CALLBACK_EVENTS[ancestors[at].name];
-  if (only !== null && ancestors[at - 1].name !== only) return false;
+  const { name } = ancestors[at];
+  const element = ancestors[at - 1].name;
+  const only = CALLBACK_EVENTS[name];
+  if (only !== null && only !== element && extra[name]?.tag !== element) return false;
   const [tag, value] = ancestors.slice(at + 1);
   return tag?.type === 'ExpressionTag' && (value === undefined || isFunction(value));
 }
@@ -228,10 +615,10 @@ function scriptFunctions(ast) {
  * call inside one (`'entry'`), a call inside a script function (that function's name), or else
  * `'other'`.
  */
-function functionSite(node, ancestors, bodies) {
+function functionSite(node, ancestors, bodies, extra) {
   const parent = ancestors.at(-1);
   const called = parent?.type === 'CallExpression' && parent.callee === node;
-  if (isEventReference(ancestors)) {
+  if (isEventReference(ancestors, extra)) {
     return parent?.type === 'ExpressionTag' || called ? 'entry' : 'other';
   }
   const body = ancestors.findLast((ancestor) => bodies.has(ancestor));
@@ -239,7 +626,7 @@ function functionSite(node, ancestors, bodies) {
 }
 
 /** Every reference's `functionSite`, by the script function it names; a declaring name is none. */
-function functionReferences(ast, functions) {
+function functionReferences(ast, functions, extra) {
   const bodies = new Map([...functions].map(([name, node]) => [node, name]));
   const found = new Map([...functions.keys()].map((name) => [name, []]));
   for (const root of [ast.module, ast.instance, ast.fragment]) {
@@ -249,7 +636,7 @@ function functionReferences(ast, functions) {
       const declares = parent?.id === node;
       const member = parent?.type === 'MemberExpression' && parent.property === node;
       if (declares || (member && !parent.computed)) return;
-      found.get(node.name).push(functionSite(node, ancestors, bodies));
+      found.get(node.name).push(functionSite(node, ancestors, bodies, extra));
     });
   }
   return found;
@@ -259,9 +646,9 @@ function functionReferences(ast, functions) {
  * The script functions only events reach, by node: the greatest set none of whose members is
  * referenced but as an event entry or a call from a member, then those of it an entry reaches.
  */
-function eventOnlyFunctions(ast) {
+function eventOnlyFunctions(ast, extra) {
   const functions = scriptFunctions(ast);
-  const references = functionReferences(ast, functions);
+  const references = functionReferences(ast, functions, extra);
   const kept = new Set(references.keys());
   let changed = true;
   while (changed) {
@@ -297,12 +684,31 @@ function isGuardRead(node, ancestors) {
 }
 
 /**
- * Where each reference to `local` sits: `'event'` in an admitted event attribute or a script
- * function only events reach, `'guard'` or `'other'`; its own declaration is none.
+ * Whether a reference is only tested for truthiness where it stands, as an `{#if}` test reads it:
+ * the one argument of `Boolean(…)`, the operand of `!`, the test of `?:` or the left of `&&`,
+ * none of which yields the function itself.
  */
-function referenceSites(ast, local) {
+function isTruthinessRead(node, parent) {
+  if (parent?.type === 'UnaryExpression') return parent.operator === '!';
+  if (parent?.type === 'ConditionalExpression') return parent.test === node;
+  if (parent?.type === 'LogicalExpression') return parent.operator === '&&' && parent.left === node;
+  return (
+    parent?.type === 'CallExpression' &&
+    parent.callee?.type === 'Identifier' &&
+    parent.callee.name === 'Boolean' &&
+    parent.arguments.length === 1 &&
+    parent.arguments[0] === node
+  );
+}
+
+/**
+ * Where each reference to `local` sits: `'event'` in an admitted event attribute or a script
+ * function only events reach, `'guard'` in an `{#if}` test or a truthiness test, or `'other'`;
+ * its own declaration is none.
+ */
+function referenceSites(ast, local, extra) {
   const sites = [];
-  const live = eventOnlyFunctions(ast);
+  const live = eventOnlyFunctions(ast, extra);
   const declares = (ancestor) =>
     ancestor.type === 'VariableDeclarator' && ancestor.init?.callee?.name === '$props';
   for (const root of [ast.module, ast.instance, ast.fragment]) {
@@ -313,22 +719,146 @@ function referenceSites(ast, local) {
         return;
       }
       if (ancestors.some(declares)) return;
-      const event = isEventReference(ancestors) || ancestors.some((ancestor) => live.has(ancestor));
+      const event =
+        isEventReference(ancestors, extra) || ancestors.some((ancestor) => live.has(ancestor));
       if (event) sites.push('event');
-      else sites.push(isGuardRead(node, ancestors) ? 'guard' : 'other');
+      else if (isGuardRead(node, ancestors) || isTruthinessRead(node, parent)) sites.push('guard');
+      else sites.push('other');
     });
   }
   return sites;
 }
 
+/** The script functions referenced only as a `use:` directive's name, each named by one at least. */
+function actionFunctions(ast, functions) {
+  const used = new Set();
+  const referenced = new Set();
+  walkWithAncestors(ast.fragment, (node) => {
+    if (node.type === 'UseDirective') used.add(node.name);
+  });
+  for (const root of [ast.instance, ast.fragment]) {
+    walkWithAncestors(root, (node, ancestors) => {
+      const parent = ancestors.at(-1);
+      const member = parent?.type === 'MemberExpression' && parent.property === node;
+      if (node.type === 'Identifier' && parent?.id !== node && !(member && !parent.computed)) {
+        referenced.add(node.name);
+      }
+    });
+  }
+  const actions = [...functions].filter(([name]) => used.has(name) && !referenced.has(name));
+  return actions.map(([, node]) => node);
+}
+
+const LISTENER_CALLS = new Set(['addEventListener', 'removeEventListener']);
+
 /**
- * What a forwarded callback key breaks: a reference that is not a call inside the function `by`,
- * and a reference to `by` that is not the whole value of a child component's `as` attribute.
+ * Whether a reference to a `listeners` function is a member value of the object that is a `use:`
+ * directive's whole expression, or the listener argument of an `addEventListener` or
+ * `removeEventListener` call inside an action function, the `destroy` it returns included.
  */
-function forwardedFaults(ast, key, local, { by, as }) {
-  const holder = scriptFunctions(ast).get(by);
+function isListenerSite(node, ancestors, actions) {
+  const [directive, object, property] = ancestors.slice(-3);
+  if (property?.type === 'Property' && property.value === node && !property.computed) {
+    return directive?.type === 'UseDirective' && directive.expression === object;
+  }
+  const call = ancestors.at(-1);
+  const { callee } = call ?? {};
+  const listening =
+    call?.type === 'CallExpression' &&
+    call.arguments[1] === node &&
+    callee?.type === 'MemberExpression' &&
+    !callee.computed &&
+    LISTENER_CALLS.has(callee.property.name);
+  return listening && actions.some((action) => ancestors.includes(action));
+}
+
+/**
+ * The local name the instance script binds by importing `into.name` from `into.from`, or `null`.
+ * A holder factory is known by its import, never by a bare name.
+ */
+function importedLocal(ast, into) {
+  for (const statement of ast.instance?.content.body ?? []) {
+    if (statement.type !== 'ImportDeclaration' || statement.source.value !== into?.from) continue;
+    const specifier = statement.specifiers.find(
+      ({ type, imported }) => type === 'ImportSpecifier' && imported?.name === into.name
+    );
+    if (specifier) return specifier.local.name;
+  }
+  return null;
+}
+
+/**
+ * Whether a reference is the whole value of the plain `as` member of an object literal handed to
+ * a call of `local`, the holder factory's imported binding; a getter never is.
+ */
+function isHandedInto(node, ancestors, as, local) {
+  const [call, object, property] = ancestors.slice(-3);
+  return (
+    local !== null &&
+    property?.type === 'Property' &&
+    property.kind === 'init' &&
+    !property.computed &&
+    (property.key?.name ?? property.key?.value) === as &&
+    property.value === node &&
+    object?.type === 'ObjectExpression' &&
+    call?.type === 'CallExpression' &&
+    call.callee?.type === 'Identifier' &&
+    call.callee.name === local &&
+    call.arguments.includes(object)
+  );
+}
+
+/**
+ * Where one reference to a `by` function sits: a call inside a `listeners` function
+ * (`'listener'`), the whole value of a child component's `as` attribute, or with `into` the `as`
+ * member of the holder config `into` takes (`'handed'`), or else `'other'`.
+ */
+function byFunctionSite(node, ancestors, as, listening, intoLocal) {
+  const parent = ancestors.at(-1);
+  const called = parent?.type === 'CallExpression' && parent.callee === node;
+  if (called && listening.some((listener) => ancestors.includes(listener))) return 'listener';
+  if (intoLocal !== undefined) {
+    return isHandedInto(node, ancestors, as, intoLocal) ? 'handed' : 'other';
+  }
+  const [component, attribute, tag] = ancestors.slice(-3);
+  const passed = component?.type === 'Component' && attribute?.name === as && tag === parent;
+  return passed ? 'handed' : 'other';
+}
+
+/** Whether a function node contains a call of one of the named functions. */
+function callsAny(fn, names) {
+  let found = false;
+  if (fn) {
+    walkWithAncestors(fn, (node) => {
+      if (node.type === 'CallExpression' && names.includes(node.callee?.name)) found = true;
+    });
+  }
+  return found;
+}
+
+/**
+ * What a forwarded callback key breaks: a reference that is not a call inside a function `by`
+ * lists, a reference to one that is neither the whole value of a child component's `as` attribute
+ * nor a call inside a function `listeners` lists, one handed to no child, and a reference to a
+ * `listeners` function that `isListenerSite` does not admit.
+ */
+function forwardedFaults(ast, key, local, { by, as, into, listeners = [] }) {
+  const listed = [by].flat();
+  const functions = scriptFunctions(ast);
+  const holders = listed.map((name) => functions.get(name)).filter(Boolean);
+  const listening = listeners.map((name) => functions.get(name)).filter(Boolean);
+  const actions = actionFunctions(ast, functions);
+  const intoLocal = into ? importedLocal(ast, into) : undefined;
   const faults = new Set();
-  let handed = 0;
+  for (const name of listeners) {
+    if (!callsAny(functions.get(name), listed)) {
+      faults.add(
+        `${name} is listed as a listener but is no script function that calls ${listed.join(', ')}`
+      );
+    }
+  }
+  const handed = new Map(listed.map((name) => [name, 0]));
+  const heard = new Set();
   for (const root of [ast.instance, ast.fragment]) {
     walkWithAncestors(root, (node, ancestors) => {
       if (node.type !== 'Identifier') return;
@@ -340,16 +870,27 @@ function forwardedFaults(ast, key, local, { by, as }) {
         ancestors.every((above) => above.init?.callee?.name !== '$props')
       ) {
         const called = parent?.type === 'CallExpression' && parent.callee === node;
-        if (!called || !ancestors.includes(holder)) faults.add(`${key} is called outside ${by}`);
+        const inside = holders.some((holder) => ancestors.includes(holder));
+        if (!called || !inside) faults.add(`${key} is called outside ${listed.join(', ')}`);
       }
-      if (node.name !== by || parent?.id === node) return;
-      const [component, attribute, tag] = ancestors.slice(-3);
-      const passed = component?.type === 'Component' && attribute?.name === as && tag === parent;
-      if (passed) handed += 1;
-      else faults.add(`${by} is referenced but as a child's ${as}`);
+      if (parent?.id === node) return;
+      if (listeners.includes(node.name)) {
+        if (isListenerSite(node, ancestors, actions)) heard.add(node.name);
+        else faults.add(`${node.name} is referenced but as an action's listener`);
+      } else if (handed.has(node.name)) {
+        const site = byFunctionSite(node, ancestors, as, listening, intoLocal);
+        if (site === 'handed') handed.set(node.name, handed.get(node.name) + 1);
+        if (site === 'other') faults.add(`${node.name} is referenced but as a child's ${as}`);
+      }
     });
   }
-  if (handed === 0) faults.add(`${by} is handed to no child as ${as}`);
+  for (const [name, count] of handed) {
+    if (count === 0 && as) faults.add(`${name} is handed to no child as ${as}`);
+  }
+  // With no child to hand it to, a listener is the only way the key is reached, so each must be.
+  for (const name of as ? [] : listeners) {
+    if (!heard.has(name)) faults.add(`${name} is listed as a listener but no action is handed it`);
+  }
   return [...faults];
 }
 
@@ -357,12 +898,12 @@ function forwardedFaults(ast, key, local, { by, as }) {
  * What each `callback` key of an entry breaks: referenced outside an event, or called by none; a
  * key `forwarded` pins is judged by `forwardedFaults` instead.
  */
-function eventFaults(entry, ast, forwarded = FORWARDED_CALLBACKS) {
+function eventFaults(entry, ast, forwarded = FORWARDED_CALLBACKS, events = ENTRY_EVENTS) {
   const callbacks = propLocals(ast).filter(({ key }) => entry.props[key]?.kind === 'callback');
   return callbacks.flatMap(({ key, local }) => {
     const pin = forwarded[entry.name]?.[key];
     if (pin) return forwardedFaults(ast, key, local, pin);
-    const sites = referenceSites(ast, local);
+    const sites = referenceSites(ast, local, events[entry.name]);
     return [
       ...(sites.includes('other') ? [`${key} ${OUTSIDE_AN_EVENT}`] : []),
       ...(sites.includes('event') ? [] : [`${key} ${NOTHING_CALLS}`]),
@@ -392,30 +933,88 @@ function isWrite(node, ancestors) {
 }
 
 /** Where each write of `local` sits: `'event'` as `referenceSites` reads one, else `'other'`. */
-function writeSites(ast, local) {
+function writeSites(ast, local, extra) {
   const sites = [];
-  const live = eventOnlyFunctions(ast);
+  const live = eventOnlyFunctions(ast, extra);
   for (const root of [ast.module, ast.instance, ast.fragment]) {
     walkWithAncestors(root, (node, ancestors) => {
       if (node.type !== 'Identifier' || node.name !== local || !isWrite(node, ancestors)) return;
-      const event = isEventReference(ancestors) || ancestors.some((ancestor) => live.has(ancestor));
+      const event =
+        isEventReference(ancestors, extra) || ancestors.some((ancestor) => live.has(ancestor));
       sites.push(event ? 'event' : 'other');
     });
   }
   return sites;
 }
 
+/**
+ * The value keys an entry writes through a holder rather than in its own handlers, by entry then
+ * key: `bound` the published child whose prop the key is bound to, which writes it
+ * from its own events alone, and `by` the script function handed as the `as` member of the
+ * config `into` takes, the only other writer, beside the mounted clause that types and clears it.
+ */
+const WRITTEN_THROUGH = Object.freeze({
+  Typeahead: {
+    query: {
+      bound: { component: 'SearchField', as: 'value' },
+      by: 'writeQuery',
+      into: { name: 'createTypeaheadCombobox', from: '../util/typeaheadCombobox.svelte.js' },
+      as: 'setQuery',
+      heldBy: 'tests/components/published-typeahead-mounted.test.js: the published Typeahead query',
+    },
+  },
+});
+
+/** Whether every reference to the function `by` is handed as the `as` member of `into`'s config. */
+function handedOnlyInto(ast, { by, into, as }) {
+  const local = importedLocal(ast, into);
+  const sites = [];
+  for (const root of [ast.instance, ast.fragment]) {
+    walkWithAncestors(root, (node, ancestors) => {
+      if (node.type !== 'Identifier' || node.name !== by) return;
+      const parent = ancestors.at(-1);
+      if (parent?.id === node || (parent?.type === 'MemberExpression' && parent.property === node))
+        return;
+      sites.push(isHandedInto(node, ancestors, as, local));
+    });
+  }
+  return sites.length > 0 && sites.every(Boolean);
+}
+
+/** Where each write of `local` sits under a `WRITTEN_THROUGH` pin: `'event'` where the pin admits it. */
+function throughWriteSites(ast, local, pin) {
+  const holder = handedOnlyInto(ast, pin) ? scriptFunctions(ast).get(pin.by) : undefined;
+  const sites = [];
+  for (const root of [ast.module, ast.instance, ast.fragment]) {
+    walkWithAncestors(root, (node, ancestors) => {
+      if (node.type !== 'Identifier' || node.name !== local || !isWrite(node, ancestors)) return;
+      const [component, directive] = ancestors.slice(-2);
+      const bound =
+        directive?.type === 'BindDirective' &&
+        directive.name === pin.bound.as &&
+        component?.type === 'Component' &&
+        component.name === pin.bound.component;
+      sites.push(bound || (holder && ancestors.includes(holder)) ? 'event' : 'other');
+    });
+  }
+  return sites;
+}
+
 /** What each `value` key of an entry breaks: written outside an event handler. */
-function valueWriteFaults(entry, ast) {
+function valueWriteFaults(entry, ast, events = ENTRY_EVENTS, through = WRITTEN_THROUGH) {
   const values = propLocals(ast).filter(({ key }) => entry.props[key]?.kind === 'value');
-  return values.flatMap(({ key, local }) =>
-    writeSites(ast, local).includes('other') ? [`${key} ${WRITTEN_OUTSIDE_AN_EVENT}`] : []
-  );
+  return values.flatMap(({ key, local }) => {
+    const pin = through[entry.name]?.[key];
+    const sites = pin
+      ? throughWriteSites(ast, local, pin)
+      : writeSites(ast, local, events[entry.name]);
+    return sites.includes('other') ? [`${key} ${WRITTEN_OUTSIDE_AN_EVENT}`] : [];
+  });
 }
 
 /**
  * Every focusable element an entry's closure draws, each with the entry and its parsed file, in
- * the files its drawn closure reaches (issue 2454). An element in the entry's own file also
+ * the files its drawn closure reaches. An element in the entry's own file also
  * carries the entry's published keys by local name.
  */
 function controlsOf(entry, reader = SHIPPED, dynamic = DYNAMIC_ELEMENTS) {
@@ -426,6 +1025,7 @@ function controlsOf(entry, reader = SHIPPED, dynamic = DYNAMIC_ELEMENTS) {
     const published = file === entry.path ? own : new Map();
     return focusableElements(file, ast, dynamic).elements.map((element) => ({
       ...element,
+      file,
       entry,
       ast,
       published,
@@ -457,14 +1057,22 @@ function defaultsPinFaults({ id, entry, ast }, { defaults, heldBy }, followed) {
   ];
 }
 
-/** What one control's pin breaks, its guards followed to the props they read. */
-function reachFaults(control, pins) {
+/** Whether a control sits in another published entry's own file than the entry drawing it. */
+const isNested = ({ file, entry }, entries = ENTRIES) =>
+  entries.some((owner) => owner.path === file && owner.name !== entry.name);
+
+/**
+ * What one control's pin breaks, its guards followed to the props they read. A key pin on a
+ * control in another published entry's own file is that entry's to judge.
+ */
+function reachFaults(control, pins, entries = ENTRIES) {
   const { id, guards, published, entry, ast } = control;
   if (!Object.hasOwn(pins, id)) return [`${id} has no reach pin`];
   const pin = pins[id];
   if (pin === 'always') return guards.size > 0 ? [`${id} is pinned always under a guard`] : [];
   const followed = followedProps(ast, guards, published);
   if (pin?.defaults) return defaultsPinFaults(control, pin, followed);
+  if (pin !== null && isNested(control, entries)) return [];
   if (pin !== null) {
     if (!Object.hasOwn(entry.props, pin)) {
       return [`${id} is pinned to ${pin}, which ${entry.name} does not publish`];
@@ -540,14 +1148,15 @@ function pairFaults(id, strip, mark) {
 }
 
 /**
- * What a reached control's focus mark breaks. At `any`, its file holds one `:focus` rule declaring
- * exactly `outline: none` and `box-shadow: none`, then one `:focus-visible` rule drawing the module
- * ring, each outside any at-rule, on a subject made only of the element's static classes, the
- * first naming no more of them than the second. At another root the module ring names each tag it
- * can draw as a control, every tag where it states `tabindex`, or an attribute it states.
+ * What a reached control's focus mark breaks, at the root `gatedRoot` judges. At `any`, its file
+ * holds one `:focus` rule declaring exactly `outline: none` and `box-shadow: none`, then one
+ * `:focus-visible` rule drawing the module ring, each outside any at-rule, on a subject made only
+ * of the element's static classes, the first naming no more of them than the second. At another
+ * root the module ring names each tag it can draw as a control, every tag where it states
+ * `tabindex`, or an attribute it states.
  */
 function focusMarkFaults({ id, node, tags, ast, entry }, moduleRule = moduleRing()) {
-  if (entry.root !== 'any') {
+  if (gatedRoot(entry) !== 'any') {
     if (moduleRule.attributes.some((name) => attributeOf(node, name))) return [];
     const every = Boolean(attributeOf(node, 'tabindex'));
     return tags
@@ -592,22 +1201,29 @@ function dataNameOf(expression, { ast, published, entry }) {
 /**
  * What one part of a name breaks: text, an expression, or a render tag. A control drawn whatever
  * the companion passes (`strict`) is named only by required keys, and one pinned to its `guard`
- * key only by that key, required keys and keys `requiredWhen` that guard (issue 2452).
+ * key only by that key, required keys and keys `requiredWhen` that guard.
  */
 function namePartFault(part, control, strict, guard = null) {
   const { published, entry } = control;
   const specOf = (local) => entry.props[published.get(local)];
   if (part.type === 'Text') return LITERAL;
   if (part.type === 'RenderTag') {
-    const { callee } =
-      part.expression.type === 'ChainExpression' ? part.expression.expression : part.expression;
+    const callee = renderCallee(part);
     if (specOf(callee?.name)?.kind !== 'text') return UNPUBLISHED_NAME;
     return specOf(callee.name).required === true ? null : OPTIONAL_NAME;
   }
   if (part.type !== 'ExpressionTag') return UNPUBLISHED_NAME;
   const { fault, keys } = dataNameOf(part.expression, control);
   if (fault) return fault;
-  const isRequired = (key) => entry.props[key].required === true;
+  // A `contains` key replaces a required text key's name, which names the control while it is
+  // absent, so it counts as required where the control's content renders that key.
+  const rendersText = (key) =>
+    contentParts(control.node).some(
+      (child) => child.type === 'RenderTag' && published.get(renderCallee(child)?.name) === key
+    );
+  const fallsBack = ({ contains }) =>
+    entry.props[contains]?.required === true && rendersText(contains);
+  const isRequired = (key) => entry.props[key].required === true || fallsBack(entry.props[key]);
   if (strict) return keys.every(isRequired) ? null : OPTIONAL_DATA_NAME;
   const held = (key) => key === guard || isRequired(key) || entry.props[key].requiredWhen === guard;
   return guard === null || keys.every(held) ? null : UNGUARDED_NAME;
@@ -627,13 +1243,25 @@ function isHiddenGlyph(child) {
   return Boolean(hidden) && [hidden.value].flat().every((part) => part?.data === 'true');
 }
 
-/** A control's name parts: its `aria-label`'s, or else its content's, less any hidden glyph. */
-function nameParts(node) {
-  const label = attributeOf(node, 'aria-label');
-  if (label) return [label.value === true ? { type: 'Text' } : label.value].flat();
+/** A render tag's callee, through a `?.()` call. */
+function renderCallee(tag) {
+  const call =
+    tag.expression.type === 'ChainExpression' ? tag.expression.expression : tag.expression;
+  return call.callee;
+}
+
+/** A control's content, less blank text and any hidden glyph. */
+function contentParts(node) {
   return node.fragment.nodes.filter(
     (child) => (child.type !== 'Text' || child.data.trim() !== '') && !isHiddenGlyph(child)
   );
+}
+
+/** A control's name parts: its `aria-label`'s, or else its content's. */
+function nameParts(node) {
+  const label = attributeOf(node, 'aria-label');
+  if (label) return [label.value === true ? { type: 'Text' } : label.value].flat();
+  return contentParts(node);
 }
 
 /**
@@ -642,9 +1270,21 @@ function nameParts(node) {
  * on a control drawn whatever the companion passes, outside `OPTIONAL_NAME_PINS`, each of those
  * `data` keys is required.
  */
-function nameFaults(control, pins, optional = OPTIONAL_NAME_PINS, names = CLOSURE_NAMES) {
-  const { id, node } = control;
-  if (Object.hasOwn(names, id)) return closureNameFaults(control, names[id]);
+function nameFaults(
+  control,
+  pins,
+  optional = OPTIONAL_NAME_PINS,
+  names = undefined,
+  nested = NESTED_NAMES,
+  entries = ENTRIES
+) {
+  const { id, node, entry } = control;
+  const named = names ?? { ...pinsFor(entry, CLOSURE_NAMES), ...OWN_NAMES };
+  const row = nested[entry.name]?.[id];
+  if (row) return closureNameFaults(control, { ...row, entry: entry.name });
+  if (isNested(control, entries))
+    return [`${id} is drawn by ${entry.name} and has no NESTED_NAMES row`];
+  if (Object.hasOwn(named, id)) return closureNameFaults(control, named[id]);
   const parts = nameParts(node);
   if (parts.length === 0) return [`${id} has no name`];
   const strict = isAlwaysDrawn(control, pins) && !optional.includes(id);
@@ -653,10 +1293,115 @@ function nameFaults(control, pins, optional = OPTIONAL_NAME_PINS, names = CLOSUR
   return [...new Set(faults)].map((fault) => `${id} ${fault}`);
 }
 
-/** What a closure name pin breaks: another entry, or a key its entry does not publish as required data. */
-function closureNameFaults({ id, entry }, pin) {
+/**
+ * Each `nested` row naming a control its entry's drawn closure does not reach, or an entry that is
+ * not published.
+ */
+function nestedRowFaults(nested = NESTED_NAMES, pins = FOCUSABLE_REACH, reader = SHIPPED) {
+  return Object.entries(nested).flatMap(([name, rows]) => {
+    const entry = ENTRIES.find((candidate) => candidate.name === name);
+    if (!entry) return [`${name} is no published entry`];
+    const reach = pinsFor(entry, pins);
+    const controls = controlsOf(entry, reader).filter((control) => isReached(control, reach));
+    const reached = new Set(controls.map(({ id }) => id));
+    return Object.keys(rows)
+      .filter((id) => !reached.has(id))
+      .map((id) => `${name} names ${id}, which its drawn closure does not reach`);
+  });
+}
+
+/**
+ * What the `{ byEntry }` rows break: a key that is no published entry, a row on a
+ * published entry's own path, which gate (b) judges through that entry, a reach row that does not
+ * name exactly the entries whose drawn closure lists its id, and a name row that does not name
+ * exactly those of them whose resolved reach pin reaches it.
+ */
+function byEntryRowFaults(
+  reach = FOCUSABLE_REACH,
+  names = CLOSURE_NAMES,
+  entries = ENTRIES,
+  reader = SHIPPED
+) {
+  const drawing = (id) =>
+    entries.filter((entry) => controlsOf(entry, reader).some((control) => control.id === id));
+  const reaching = (id) => drawing(id).filter((entry) => isReached({ id }, pinsFor(entry, reach)));
+  const rowFaults = (table, label, expected) =>
+    Object.entries(table).flatMap(([id, pin]) => {
+      if (!pin?.byEntry) return [];
+      const keys = Object.keys(pin.byEntry).sort(byName);
+      const named = expected(id)
+        .map(({ name }) => name)
+        .sort(byName);
+      return [
+        ...keys
+          .filter((key) => entries.every(({ name }) => name !== key))
+          .map((key) => `${label} ${id} names ${key}, which is no published entry`),
+        ...(entries.some(({ path }) => id.startsWith(`${path}: `))
+          ? [`${label} ${id} is a by-entry row on a published entry's own file`]
+          : []),
+        ...(keys.join(',') === named.join(',')
+          ? []
+          : [`${label} ${id} names [${keys}], and [${named}] reach it`]),
+      ];
+    });
+  return [...rowFaults(reach, 'reach', drawing), ...rowFaults(names, 'name', reaching)];
+}
+
+const EXTENSION_SPEC = 'openspec/specs/ui-extension-points/spec.md';
+let extensionSpecLines;
+/** The `ui-extension-points` spec's lines, read once. */
+const specLines = () =>
+  (extensionSpecLines ??= readFileSync(resolve(repoRoot, EXTENSION_SPEC), 'utf8').split('\n'));
+
+/** A group's opening line, `- **\`Name\`.**`, or its `- **Private:**` line, each closing the group above. */
+const GROUP_LINE = /^- \*\*(?:`([^`]+)`\.|Private:)\*\*/u;
+
+/** The lines of `entry`'s group in the spec, past its opening line to the next group, Private line or heading. */
+function groupLines(entry, lines) {
+  const start = lines.findIndex((line) => GROUP_LINE.exec(line)?.[1] === entry);
+  if (start === -1) return [];
+  const end = lines.findIndex(
+    (line, at) => at > start && (GROUP_LINE.test(line) || line.startsWith('#'))
+  );
+  return lines.slice(start + 1, end === -1 ? lines.length : end);
+}
+
+/** Whether `entry`'s group states something, as a non-empty line past its opening line. */
+const groupStates = (entry, lines) => groupLines(entry, lines).some((line) => line.trim() !== '');
+
+/**
+ * What a closure name pin breaks: another entry, or a key its entry does not publish as required
+ * data; a vocabulary pin, an entry whose group states nothing, or no `heldBy`.
+ */
+function closureNameFaults({ id, entry }, pin, lines = specLines()) {
   if (pin.entry !== entry.name) return [`${id} is named for ${pin.entry}, not ${entry.name}`];
+  if (Object.hasOwn(pin, 'vocabulary')) {
+    const heldFile = (pin.heldBy ?? '').split(':', 1)[0];
+    return [
+      ...(groupStates(entry.name, lines)
+        ? []
+        : [`${id} is named by a vocabulary ${entry.name}'s group does not state`]),
+      ...(pin.heldBy
+        ? []
+        : [`${id} is named by a vocabulary and names no mounted clause in heldBy`]),
+      ...(!pin.heldBy || existsSync(resolve(repoRoot, heldFile))
+        ? []
+        : [`${id} is held by ${heldFile}, no file`]),
+      ...(groupLines(entry.name, lines).some((line) => /^\s+- /.test(line))
+        ? []
+        : [`${id} is named by a vocabulary whose group has no sub-item line`]),
+    ];
+  }
+  // A required key the pin lists with every key that waives it, each waiver a name that must hold
+  // the key's own words (`contains`): one of them always names the control.
+  const jointly = pin.keys.flatMap((key) => {
+    const { required, waivedBy = [] } = entry.props[key] ?? {};
+    const names = (name) => pin.keys.includes(name) && entry.props[name]?.contains === key;
+    const held = required === true && waivedBy.length > 0 && waivedBy.every(names);
+    return held ? [key, ...waivedBy] : [];
+  });
   return pin.keys
+    .filter((key) => !jointly.includes(key))
     .filter((key) => entry.props[key]?.kind !== 'data' || entry.props[key].required !== true)
     .map((key) => `${id} is named by ${key}, which ${entry.name} does not require as data`);
 }
@@ -676,9 +1421,43 @@ function namedByRequiredLabel(control) {
   return Boolean(keys) && keys.every((key) => entry.props[key].required === true);
 }
 
+/**
+ * The entries whose control draws a published `text` key's words beside `aria-labelledby`, by
+ * entry: the key, which must be required and waived only by names that hold its words, the entry's
+ * group stating something about it.
+ */
+const LABELLED_BY_EXCEPTIONS = Object.freeze({
+  StatusToggle: {
+    key: 'label',
+  },
+});
+
+/** What a `LABELLED_BY_EXCEPTIONS` row breaks: a key that is no required text name, or a group that states nothing. */
+function labelledByExceptionFaults(entry, { key }, lines) {
+  const spec = entry.props[key];
+  const named = (spec?.waivedBy ?? []).every((name) => entry.props[name]?.contains === key);
+  return [
+    ...(spec?.kind === 'text' && spec.required === true && named
+      ? []
+      : [`${entry.name} draws ${key} beside aria-labelledby, which is no required text name`]),
+    ...(groupStates(entry.name, lines)
+      ? []
+      : [`${entry.name} draws ${key} beside aria-labelledby, and its group states nothing`]),
+  ];
+}
+
 /** What an entry that publishes `aria-labelledby` breaks: a reached control it may not sit beside, or none. */
-function labelledByFaults(entry, controls, pins) {
+function labelledByFaults(
+  entry,
+  controls,
+  pins,
+  exceptions = LABELLED_BY_EXCEPTIONS,
+  lines = specLines()
+) {
   if (entry.props[LABELLED_BY]?.kind !== 'aria') return [];
+  if (Object.hasOwn(exceptions, entry.name)) {
+    return labelledByExceptionFaults(entry, exceptions[entry.name], lines);
+  }
   const reached = controls.filter((control) => isReached(control, pins));
   const admitted = reached.length > 0 && reached.every((control) => namedByRequiredLabel(control));
   return admitted ? [] : [`${entry.name} publishes aria-labelledby beside no required name`];
@@ -692,12 +1471,10 @@ const INLINE_STYLE = 'states an inline style under a root that supplies the ring
 /**
  * The focus rules a closure file draws for its own controls in place of the window's ring, by
  * file: each as its selector is written, beside its declarations. A file's design-system entry
- * states the variant in `statedBy`.
+ * names the component.
  */
 const SCOPED_RINGS = Object.freeze({
   'src/ui/svelte/components/Stepper.svelte': {
-    statedBy:
-      "The `Stepper` input keeps its own ring, 2px at a 1px offset, which its scoped rule draws around the value between the two adjuncts, and its `−`/`+` adjuncts draw the same 2px accent ring at a 1px offset; in the default horizontal row each sits at offset 0, the input's unless it fills its row and the adjuncts' unless the density is comfortable.",
     rules: [
       {
         selector:
@@ -707,6 +1484,17 @@ const SCOPED_RINGS = Object.freeze({
       {
         selector: '.fab-stepper-input[data-stepper-endpoint]:not(:focus-visible)',
         declarations: [['color', 'var(--fab-text-muted)']],
+      },
+      {
+        selector: '.fab-stepper-input:not(:focus-visible)::placeholder',
+        declarations: [['color', 'var(--fab-text-muted)']],
+      },
+      {
+        selector: [
+          ".fab-stepper-input[aria-invalid='true'][data-stepper-endpoint]:not(:focus-visible)",
+          ".fab-stepper-input[aria-invalid='true']:not(:focus-visible)::placeholder",
+        ].join(',\n  '),
+        declarations: [['color', 'var(--fab-text-secondary)']],
       },
       {
         selector: '.fab-stepper-input:focus-visible',
@@ -726,12 +1514,62 @@ const SCOPED_RINGS = Object.freeze({
           ['outline-offset', '1px'],
         ],
       },
+      {
+        selector: [
+          '.fab-stepper.is-size-26:not(.is-vertical):not(.is-comfortable) .fab-stepper-adjunct:focus-visible',
+          '.fab-stepper.is-size-26:not(.is-vertical):not(.is-comfortable) .fab-stepper-input:focus-visible',
+        ].join(',\n  '),
+        declarations: [['outline-offset', '-1px']],
+      },
+    ],
+  },
+  'src/ui/svelte/components/SelectionCheckbox.svelte': {
+    rules: [
+      {
+        selector:
+          '.fab-selection-checkbox:has(.fab-selection-input:focus-visible) .fab-selection-check',
+        declarations: [
+          ['outline', '2px solid var(--fab-accent)'],
+          ['outline-offset', '2px'],
+        ],
+      },
+    ],
+  },
+  'src/ui/svelte/components/TintSwatches.svelte': {
+    rules: [
+      {
+        selector: '.fabricate-tint-swatch:focus-visible',
+        declarations: [
+          ['outline', '2px solid var(--fab-accent)'],
+          ['outline-offset', '-2px'],
+        ],
+      },
+    ],
+  },
+  'src/ui/svelte/components/SegmentedControl.svelte': {
+    rules: [
+      {
+        selector: '.manager-segment:has(:focus-visible)',
+        declarations: [
+          ['outline', '2px solid var(--fab-accent)'],
+          ['outline-offset', '2px'],
+        ],
+      },
+      {
+        selector: '.manager-segmented.is-tag .manager-segment:has(:focus-visible)',
+        declarations: [['outline-offset', '-2px']],
+      },
+      // Under forced colours the chosen segment opts out of the repaint, so its ring is named.
+      {
+        selector: '.manager-segmented .manager-segment.is-active:has(:focus-visible)',
+        declarations: [['outline-color', 'canvastext']],
+      },
     ],
   },
 });
 
 /** What a scoped ring pin may declare: the module ring's outline, an offset, and a colour. */
-const RING_PROPERTIES = new Set(['outline', 'outline-offset', 'color']);
+const RING_PROPERTIES = new Set(['outline', 'outline-offset', 'outline-color', 'color']);
 
 /** A rule's whole selector list as its stylesheet writes it. */
 const writtenPrelude = (css, rule) =>
@@ -776,11 +1614,14 @@ function scopedRingFaults(file, css, pinned = [], moduleRule = moduleRing()) {
   return { exempt, faults };
 }
 
-/** Every class one element's `class` attribute or `class:` directive spells, its expression's literals included. */
-function elementClasses(node) {
+/**
+ * Every class one element's `class` attribute or `class:` directive spells, its expression's
+ * literals included, but a directive `omits` answers true for.
+ */
+function elementClasses(node, omits = () => false) {
   const tokens = [];
   for (const attribute of node.attributes) {
-    if (attribute.type === 'ClassDirective') tokens.push(attribute.name);
+    if (attribute.type === 'ClassDirective' && !omits(attribute)) tokens.push(attribute.name);
     if (attribute.type !== 'Attribute' || attribute.name !== 'class') continue;
     for (const part of [attribute.value].flat()) {
       const texts = part.type === 'Text' ? [part.data] : literalStrings(part);
@@ -792,8 +1633,8 @@ function elementClasses(node) {
 
 /**
  * The classes one drawn closure file spells on elements only where no published key reaches them:
- * an element its drawn closure leaves undrawn, or a control the reach pins call unreached and what
- * it holds, and never in its script (issue 2454).
+ * an element its drawn closure leaves undrawn, a control the reach pins call unreached and what it
+ * holds, or a `class:` directive the drawn closure holds falsy, and never in its script.
  */
 function unreachedClasses(file, ast, drawn, controls, pins) {
   const unreached = new Set(
@@ -806,11 +1647,31 @@ function unreachedClasses(file, ast, drawn, controls, pins) {
     if (node.type !== 'RegularElement' && node.type !== 'SvelteElement') return;
     const hidden =
       !drawsNode(drawn, file, node) || [node, ...ancestors].some((above) => unreached.has(above));
-    for (const name of elementClasses(node)) off.set(name, (off.get(name) ?? true) && hidden);
+    const omits = (directive) => heldFalsy(drawn, file, directive.expression);
+    for (const name of elementClasses(node, omits)) {
+      off.set(name, (off.get(name) ?? true) && hidden);
+    }
+    const held = node.attributes.filter(
+      (attribute) => attribute.type === 'ClassDirective' && omits(attribute)
+    );
+    for (const { name } of held) if (!off.has(name)) off.set(name, true);
   });
   const scripted = new Set(literalStrings(ast.instance).flatMap((text) => text.split(/\s+/)));
   return new Set(
     [...off].filter(([name, hidden]) => hidden && !scripted.has(name)).map(([name]) => name)
+  );
+}
+
+/** Whether an attribute states an inline style: a `style:` directive, or a `style` the drawn closure does not hold falsy. */
+function statesStyle(attribute, drawn, file) {
+  if (attribute.type === 'StyleDirective') return true;
+  if (attribute.name !== 'style') return false;
+  const parts = [attribute.value].flat();
+  const [only] = parts;
+  return !(
+    parts.length === 1 &&
+    only.type === 'ExpressionTag' &&
+    heldFalsy(drawn, file, only.expression)
   );
 }
 
@@ -835,24 +1696,24 @@ const onlyOn = (rule, classes) =>
  * What a closure whose reached control takes a window's ring breaks: no file of its closure holds
  * a selector that carries a focus pseudo-class anywhere, in or out of an at-rule, scoped or
  * `:global`, none declares `all` or a property whose name starts `outline`, and no reached control
- * states a `style` attribute or a `style:` directive. A rule `rings` pins for its file is exempt as
+ * states a `style:` directive or a `style` attribute the drawn closure does not hold falsy. A rule `rings` pins for its file is exempt as
  * `scopedRingFaults` judges it, so is one whose every selector names a class `unreachedClasses`
  * answers, and so is every rule holding no `:global` in a file the drawn closure does not reach.
- * Vacuous for a closure that draws no reached control, and at `any` but for a pin, which that
- * root never takes.
+ * Vacuous for a closure that draws no reached control, and at `any`, the root `gatedRoot` judges,
+ * but for a pin, which that root never takes.
  */
 function focusRuleFaults(entry, controls, pins, reader, rings = SCOPED_RINGS) {
   const drawn = drawnClosure(entry, reader);
   const components = [...importClosure(entry.path, reader)].filter((file) => isComponent(file));
   const reached = controls.filter((control) => isReached(control, pins));
-  if (entry.root === 'any') {
+  if (gatedRoot(entry) === 'any') {
     return components
       .filter((file) => Object.hasOwn(rings, file))
       .map((file) => `${file} pins a scoped ring under an entry whose root is any`);
   }
   if (reached.length === 0) return [];
-  const styled = reached.filter(({ node }) =>
-    node.attributes.some(({ type, name }) => type === 'StyleDirective' || name === 'style')
+  const styled = reached.filter(({ node, file }) =>
+    node.attributes.some((attribute) => statesStyle(attribute, drawn, file))
   );
   const inline = styled.map(({ id }) => `${id} ${INLINE_STYLE}`);
   const ruled = components.flatMap((file) => {
@@ -883,19 +1744,25 @@ function focusRuleFaults(entry, controls, pins, reader, rings = SCOPED_RINGS) {
   return [...inline, ...ruled];
 }
 
-/** Every fault of every control an entry draws, against `pins`, then of its closure's focus rules. */
+/**
+ * Every fault of every control an entry draws, against its view of the reach `table` and of
+ * `closureNames`, then of its closure's focus rules.
+ */
 function controlFaults(
   entry,
-  pins,
+  table,
   reader = SHIPPED,
   dynamic = DYNAMIC_ELEMENTS,
-  rings = SCOPED_RINGS
+  rings = SCOPED_RINGS,
+  closureNames = CLOSURE_NAMES
 ) {
+  const pins = pinsFor(entry, table);
+  const names = { ...pinsFor(entry, closureNames), ...OWN_NAMES };
   const controls = controlsOf(entry, reader, dynamic);
   const faults = controls.flatMap((control) => [
     ...reachFaults(control, pins),
     ...(isReached(control, pins)
-      ? [...focusMarkFaults(control), ...nameFaults(control, pins)]
+      ? [...focusMarkFaults(control), ...nameFaults(control, pins, OPTIONAL_NAME_PINS, names)]
       : []),
   ]);
   return [
@@ -946,17 +1813,26 @@ describe('each published entry that draws a control', () => {
   }
 
   it('names a describe block of its mounted suite in each defaults pin', () => {
-    const held = Object.values(FOCUSABLE_REACH).flatMap((pin) =>
+    const held = flatPins(FOCUSABLE_REACH).flatMap(({ pin }) =>
       pin?.defaults ? [pin.heldBy] : []
     );
     assert.ok(held.length > 0, 'the switch is pinned to the default of as');
     assert.deepEqual(unheldClauses(held), []);
   });
 
-  it('names a describe block of its mounted suite in each closure name and forwarded callback pin', () => {
+  it('names a describe block of its mounted suite in each name, nested name, forwarded callback, written-through value and entry event pin', () => {
     const held = [
-      ...Object.values(CLOSURE_NAMES).map(({ heldBy }) => heldBy),
+      ...[...flatPins(CLOSURE_NAMES), ...flatPins(OWN_NAMES)].map(({ pin }) => pin.heldBy),
+      ...Object.values(NESTED_NAMES).flatMap((rows) =>
+        Object.values(rows).map(({ heldBy }) => heldBy)
+      ),
+      ...Object.values(ENTRY_EVENTS).flatMap((events) =>
+        Object.values(events).map(({ heldBy }) => heldBy)
+      ),
       ...Object.values(FORWARDED_CALLBACKS).flatMap((keys) =>
+        Object.values(keys).map(({ heldBy }) => heldBy)
+      ),
+      ...Object.values(WRITTEN_THROUGH).flatMap((keys) =>
         Object.values(keys).map(({ heldBy }) => heldBy)
       ),
     ];
@@ -964,14 +1840,33 @@ describe('each published entry that draws a control', () => {
     assert.deepEqual(unheldClauses(held), []);
   });
 
-  it('pins a closure name only on a reach pin of a published entry, and forwards only a callback key', () => {
-    for (const [id, { entry }] of Object.entries(CLOSURE_NAMES)) {
-      assert.ok(Object.hasOwn(FOCUSABLE_REACH, id), `${id} is a reach pin`);
+  it('pins a name only on a reach pin of a published entry, in its own file or not as the table says, and forwards only a callback key', () => {
+    for (const [table, own] of [
+      [CLOSURE_NAMES, false],
+      [OWN_NAMES, true],
+    ]) {
+      for (const { id, entry } of flatPins(table)) {
+        assert.ok(Object.hasOwn(FOCUSABLE_REACH, id), `${id} is a reach pin`);
+        const published = ENTRIES.find(({ name }) => name === entry);
+        assert.ok(published, `${id} names the published ${entry}`);
+        assert.equal(id.startsWith(`${published.path}: `), own, `${id} sits where its table says`);
+      }
+    }
+    for (const name of [...Object.keys(ENTRY_EVENTS), ...Object.keys(NESTED_NAMES)]) {
       assert.ok(
-        ENTRIES.some(({ name }) => name === entry),
-        `${id} names the published ${entry}`
+        ENTRIES.some((entry) => entry.name === name),
+        `${name} is a published entry`
       );
     }
+    for (const [name, rows] of Object.entries(NESTED_NAMES)) {
+      for (const id of Object.keys(rows)) {
+        assert.ok(Object.hasOwn(FOCUSABLE_REACH, id), `${id} is a reach pin`);
+        const owner = ENTRIES.find(({ path }) => id.startsWith(`${path}: `));
+        assert.ok(owner && owner.name !== name, `${id} sits in another published entry's own file`);
+      }
+    }
+    assert.deepEqual(nestedRowFaults(), [], 'each nested name row is a control its entry reaches');
+    assert.deepEqual(byEntryRowFaults(), [], 'each by-entry row names exactly its entries');
     for (const [name, keys] of Object.entries(FORWARDED_CALLBACKS)) {
       const entry = ENTRIES.find((candidate) => candidate.name === name);
       for (const key of Object.keys(keys)) {
@@ -996,18 +1891,13 @@ describe('each published entry that draws a control', () => {
     assert.deepEqual(partSelectors(everyStylesheet(), NOTICE_ACTION, own), []);
   });
 
-  it('pins scoped rings only on a file a shipped entry draws, whose design-system entry states its own ring', () => {
+  it('pins scoped rings only on a file a shipped entry draws', () => {
     const drawn = new Set(
       PUBLISHED_COMPONENT_MANIFEST.flatMap((entry) => [...importClosure(entry.path, SHIPPED)])
     );
-    const spec = resolve(repoRoot, 'openspec/specs/design-system/spec.md');
-    const stated = readFileSync(spec, 'utf8').split('\n');
-    const pinned = Object.entries(SCOPED_RINGS);
+    const pinned = Object.keys(SCOPED_RINGS);
     assert.ok(pinned.length > 0, 'the stepper is pinned');
-    for (const [file, { statedBy }] of pinned) {
-      assert.ok(drawn.has(file), `${file} is drawn by a shipped entry`);
-      assert.ok(stated.includes(statedBy), `${file}: the design-system spec states ${statedBy}`);
-    }
+    for (const file of pinned) assert.ok(drawn.has(file), `${file} is drawn by a shipped entry`);
   });
 
   it('reads a module ring from the sheet that names button and draws an outline at an offset', () => {
@@ -1464,7 +2354,7 @@ describe('the scoped ring clause', () => {
     syntheticFaults(script('label') + button() + styled(css), {
       pin: 'always',
       root,
-      rings: { [E]: { statedBy: 'a design-system sentence', rules } },
+      rings: { [E]: { rules } },
     });
   const pinFault = (fault) => `${E} pins ${SELECTOR}, ${fault}`;
 
@@ -1771,6 +2661,44 @@ describe('the aria-labelledby admission clause', () => {
       ).includes(REFUSED)
     );
   });
+
+  describe('an excepted entry, which draws a text key beside it', () => {
+    const EXCEPTED = { E: { key: 'label' } };
+    const STATED = ['- **`E`.**', '  - A companion states its name.'];
+    const NAMED_BY = { kind: 'data', contains: 'label' };
+    const WAIVED = { kind: 'text', required: true, waivedBy: ['ariaLabel'] };
+    const faultsOf = (label, lines = STATED, ariaLabel = NAMED_BY) =>
+      labelledByFaults(
+        { name: 'E', props: { label, ariaLabel, ...LABELLED } },
+        [],
+        {},
+        EXCEPTED,
+        lines
+      );
+    const UNNAMED = 'E draws label beside aria-labelledby, which is no required text name';
+    const UNBARRED = 'E draws label beside aria-labelledby, and its group states nothing';
+
+    it('admits a required text key, waived by a name holding its words, whose group states something', () => {
+      assert.deepEqual(faultsOf(WAIVED), []);
+    });
+
+    for (const [claim, label, lines, ariaLabel, fault] of [
+      ['a group that states nothing', WAIVED, ['- **`E`.**'], NAMED_BY, UNBARRED],
+      ['a key that is not text', { kind: 'data', required: true }, STATED, NAMED_BY, UNNAMED],
+      ['a text key that is not required', { kind: 'text' }, STATED, NAMED_BY, UNNAMED],
+      ['a waiver that need not hold its words', WAIVED, STATED, { kind: 'data' }, UNNAMED],
+    ]) {
+      it(`names ${claim} as a fault`, () => {
+        assert.deepEqual(faultsOf(label, lines, ariaLabel), [fault]);
+      });
+    }
+
+    it('excepts only the shipped StatusToggle, whose group states something', () => {
+      assert.deepEqual(Object.keys(LABELLED_BY_EXCEPTIONS), ['StatusToggle']);
+      const entry = ENTRIES.find(({ name }) => name === 'StatusToggle');
+      assert.deepEqual(labelledByFaults(entry, [], {}), []);
+    });
+  });
 });
 
 describe('the called-from-an-event clause', () => {
@@ -1815,6 +2743,44 @@ describe('the called-from-an-event clause', () => {
   ]) {
     it(`names ${claim} as a fault`, () => {
       assert.deepEqual(faultsOf(key), [`${key} ${fault}`]);
+    });
+  }
+
+  const TESTED = templateOf(
+    'Tested.svelte',
+    [
+      '<script>',
+      '  let { asBoolean, negated, asTernary, andLeft, orLeft, nullish, andRight, invoked } = $props();',
+      '  const held = $derived([',
+      '    Boolean(asBoolean), !!negated, asTernary ? 1 : 0, andLeft && 1,',
+      '    orLeft || 1, nullish ?? 1, 1 && andRight, Boolean(invoked?.()),',
+      '  ]);',
+      '</script>',
+      '<p>{held}</p>',
+      '<button type="button" onclick={() => { asBoolean?.(); negated?.(); asTernary?.(); andLeft?.(); orLeft?.(); nullish?.(); andRight?.(); invoked?.(); }}>x</button>',
+    ].join('\n')
+  ).ast;
+  const testedFaults = (key) => eventFaults({ props: { [key]: callback } }, TESTED);
+
+  for (const [claim, key] of [
+    ['the argument of Boolean()', 'asBoolean'],
+    ['the operand of !', 'negated'],
+    ['the test of ?:', 'asTernary'],
+    ['the left of &&', 'andLeft'],
+  ]) {
+    it(`passes a key tested for truthiness as ${claim}, as an {#if} test reads it`, () => {
+      assert.deepEqual(testedFaults(key), []);
+    });
+  }
+
+  for (const [claim, key] of [
+    ['the left of ||, which yields the function', 'orLeft'],
+    ['the left of ??, which yields the function', 'nullish'],
+    ['the right of &&, which yields the function', 'andRight'],
+    ['a call inside Boolean()', 'invoked'],
+  ]) {
+    it(`names a key read as ${claim} as a fault`, () => {
+      assert.deepEqual(testedFaults(key), [`${key} ${OUTSIDE_AN_EVENT}`]);
     });
   }
 
@@ -1907,6 +2873,20 @@ describe('the called-from-an-event clause', () => {
     });
   }
 
+  it('admits keydown on a button only for an entry whose events pin names that tag', () => {
+    const { ast } = templateOf(
+      'Keyed.svelte',
+      closed(PRESSES, '<button type="button" onkeydown={(event) => press(event)}>x</button>')
+    );
+    const entry = { name: 'Keyed', props: { onPress: callback } };
+    const pinned = { Keyed: { onkeydown: { tag: 'button', heldBy: 'a mounted clause' } } };
+    assert.deepEqual(eventFaults(entry, ast, FORWARDED_CALLBACKS, pinned), []);
+    const closedFaults = [`onPress ${OUTSIDE_AN_EVENT}`, `onPress ${NOTHING_CALLS}`];
+    assert.deepEqual(eventFaults(entry, ast, FORWARDED_CALLBACKS, {}), closedFaults);
+    const elsewhere = { Keyed: { onkeydown: { tag: 'div', heldBy: 'a mounted clause' } } };
+    assert.deepEqual(eventFaults(entry, ast, FORWARDED_CALLBACKS, elsewhere), closedFaults);
+  });
+
   for (const [claim, key, handler] of [
     ['the key as the whole value', 'onclick', '{onclick}'],
     ['a function that calls the key', 'onPress', 'onclick={() => onPress?.()}'],
@@ -1979,7 +2959,91 @@ describe('the written-from-an-event clause', () => {
   }
 });
 
-describe('a control drawn in a closure child, and a callback handed to one (issue 2454)', () => {
+describe('a value key written through a holder, and a callback handed into one', () => {
+  const PIN = {
+    bound: { component: 'C', as: 'value' },
+    by: 'write',
+    into: { name: 'holder', from: './h.js' },
+    as: 'setQuery',
+  };
+  const SCRIPT =
+    "import C from './C.svelte'; import { holder } from './h.js';" +
+    " let { query = $bindable(''), onPick } = $props();" +
+    ' function write(next) { query = next; } function pick(index) { onPick(index); }';
+  const astOf = (script, markup) =>
+    templateOf('Through.svelte', `<script>${SCRIPT} ${script}</script>${markup}`).ast;
+  const writes = (script, markup, pin = PIN) =>
+    valueWriteFaults(
+      { name: 'E', props: { query: { kind: 'value', initial: '' } } },
+      astOf(script, markup),
+      {},
+      { E: { query: pin } }
+    );
+  const picks = (script, markup, source = SCRIPT) =>
+    eventFaults(
+      { name: 'E', props: { onPick: { kind: 'callback', required: true } } },
+      templateOf('Through.svelte', `<script>${source} ${script}</script>${markup}`).ast,
+      { E: { onPick: { by: 'pick', as: 'onChoose', into: { name: 'holder', from: './h.js' } } } }
+    );
+  const HOLDER = 'const combo = holder({ setQuery: write, onChoose: pick });';
+  const WRITTEN = [`query ${WRITTEN_OUTSIDE_AN_EVENT}`];
+
+  it('passes a bind to the pinned child and a write in the function handed to the holder', () => {
+    assert.deepEqual(writes(HOLDER, '<C bind:value={query} />'), []);
+    assert.deepEqual(picks(HOLDER, ''), []);
+  });
+
+  for (const [claim, script, source] of [
+    ['a getter returning it', 'const combo = holder({ get onChoose() { return pick; } });', SCRIPT],
+    [
+      'a getter that calls it and returns nothing of it',
+      'const combo = holder({ get onChoose() { pick(0); return null; } });',
+      SCRIPT,
+    ],
+    [
+      'a factory of that name not imported',
+      'const combo = holder({ onChoose: pick });',
+      SCRIPT.replace(
+        "import { holder } from './h.js';",
+        'function holder(config) { return config; }'
+      ),
+    ],
+    [
+      'a factory of that name imported from another module',
+      'const combo = holder({ onChoose: pick });',
+      SCRIPT.replace("'./h.js'", "'./other.js'"),
+    ],
+  ]) {
+    it(`fails closed on a callback handed through ${claim}`, () => {
+      assert.ok(picks(script, '', source).includes('pick is handed to no child as onChoose'));
+    });
+  }
+
+  for (const [claim, script, markup] of [
+    ['a bind to another child', HOLDER, '<D bind:value={query} />'],
+    ['a bind to another prop of the child', HOLDER, '<C bind:other={query} />'],
+    ['a bind on an element', HOLDER, '<input bind:value={query} />'],
+    ['the writer also called from an $effect', `${HOLDER} $effect(() => write('x'));`, ''],
+    ['the writer handed under another member', 'const combo = holder({ other: write });', ''],
+    ['the writer handed to another call', 'const combo = other({ setQuery: write });', ''],
+    ['a write outside the writer', `${HOLDER} $effect(() => { query = 'x'; });`, ''],
+  ]) {
+    it(`fails closed on ${claim}`, () => {
+      assert.deepEqual(writes(script, markup), WRITTEN);
+    });
+  }
+
+  it('fails closed on a writer the holder never takes, and a callback handed elsewhere', () => {
+    assert.deepEqual(writes('', ''), WRITTEN);
+    assert.deepEqual(writes(`${HOLDER} const kept = write;`, ''), WRITTEN);
+    assert.deepEqual(picks('const combo = holder({ onOther: pick });', ''), [
+      "pick is referenced but as a child's onChoose",
+      'pick is handed to no child as onChoose',
+    ]);
+  });
+});
+
+describe('a control drawn in a closure child, and a callback handed to one', () => {
   const C = 'src/C.svelte';
   const CHILD_PRESS = `${C}: button[data-press]`;
   const entry = {
@@ -2144,7 +3208,192 @@ describe('a control drawn in a closure child, and a callback handed to one (issu
   }
 });
 
-describe('the drawn closure, which fails closed (issue 2454)', () => {
+describe('a published child drawn inside another entry', () => {
+  const C = 'src/C.svelte';
+  const CHILD_PRESS = `${C}: button[data-press]`;
+  const drawer = {
+    name: 'E',
+    path: E,
+    root: 'fabricate',
+    props: { label: { kind: 'data', required: true }, note: { kind: 'data' } },
+  };
+  const child = {
+    name: 'C',
+    path: C,
+    root: 'fabricate',
+    props: { shown: { kind: 'data' }, name: { kind: 'data', required: true } },
+  };
+  const reader = syntheticReader({
+    [E]: "<script>import C from './C.svelte'; let { label, note } = $props();</script><C name={label} shown />",
+    [C]:
+      "<script>let { shown = false, name = '' } = $props();</script>" +
+      '{#if shown}<button type="button" data-keyboard-focus="true" data-press aria-label={name}>x</button>{/if}',
+  });
+  const [control] = controlsOf(drawer, reader);
+  const pins = { [CHILD_PRESS]: 'shown' };
+
+  it('judges a key pin in another published entry’s own file under that entry alone', () => {
+    assert.deepEqual(reachFaults(control, pins, [drawer, child]), []);
+    assert.ok(isReached(control, pins), 'the drawing entry counts the control as reached');
+  });
+
+  it('judges the same key pin under the drawing entry where its file is no entry’s own', () => {
+    assert.deepEqual(reachFaults(control, pins, [drawer]), [
+      `${CHILD_PRESS} is pinned to shown, which E does not publish`,
+    ]);
+  });
+
+  const named = (rows) => nameFaults(control, pins, [], {}, rows, [drawer, child]);
+
+  it('names a nested control by the drawing entry’s required data keys its row states', () => {
+    assert.deepEqual(named({ E: { [CHILD_PRESS]: { keys: ['label'] } } }), []);
+  });
+
+  it('names a nested control with no row, or a row naming a key not required as data, as a fault', () => {
+    assert.deepEqual(named({}), [`${CHILD_PRESS} is drawn by E and has no NESTED_NAMES row`]);
+    assert.deepEqual(named({ E: { [CHILD_PRESS]: { keys: ['note'] } } }), [
+      `${CHILD_PRESS} is named by note, which E does not require as data`,
+    ]);
+  });
+
+  it('names a nested row for a control its entry does not reach, or for no published entry', () => {
+    const unreached = 'src/ui/svelte/components/Button.svelte: svelte:element';
+    assert.deepEqual(nestedRowFaults({ Pagination: { [unreached]: { keys: ['nextLabel'] } } }), [
+      `Pagination names ${unreached}, which its drawn closure does not reach`,
+    ]);
+    assert.deepEqual(nestedRowFaults({ Nowhere: {} }), ['Nowhere is no published entry']);
+    const press = 'src/ui/svelte/components/IconButton.svelte: button';
+    const elsewhere = { ...FOCUSABLE_REACH, [press]: { byEntry: { Select: 'always' } } };
+    assert.deepEqual(
+      nestedRowFaults({ Pagination: { [press]: { keys: ['nextLabel'] } } }, elsewhere),
+      [`Pagination names ${press}, which its drawn closure does not reach`]
+    );
+  });
+
+  const forwardedOf = (script, markup) =>
+    eventFaults(
+      { name: 'E', props: { onTurn: { kind: 'callback', required: true } } },
+      templateOf(
+        E,
+        `<script>import C from './C.svelte'; let { onTurn } = $props(); function back() { onTurn(0); } function on() { onTurn(1); } ${script}</script>${markup}`
+      ).ast,
+      { E: { onTurn: { by: ['back', 'on'], as: 'onclick' } } }
+    );
+
+  it('passes a callback key called only in the functions its list names, each handed as the child’s callback', () => {
+    assert.deepEqual(forwardedOf('', '<C onclick={back} /><C onclick={on} />'), []);
+  });
+
+  it('names a key called in an unlisted function, and a listed function handed to no child', () => {
+    assert.ok(
+      forwardedOf(
+        'function skip() { onTurn(9); }',
+        '<C onclick={back} /><C onclick={on} /><C onclick={skip} />'
+      ).includes('onTurn is called outside back, on')
+    );
+    assert.deepEqual(forwardedOf('', '<C onclick={back} />'), [
+      'on is handed to no child as onclick',
+    ]);
+  });
+});
+
+describe('a callback reached through an action’s listeners', () => {
+  const LISTENING = { by: 'shut', as: 'onclick', listeners: ['outside', 'keys'] };
+  const SCRIPT =
+    "import C from './C.svelte'; let { onShut } = $props(); function shut() { onShut(); }" +
+    ' function outside() { shut(); }' +
+    " function keys(event) { if (event.key === 'Escape') shut(); }" +
+    " function listen(node) { node.addEventListener('keydown', keys);" +
+    " return { destroy: () => node.removeEventListener('keydown', keys) }; }";
+  const MARKUP =
+    '<div use:dismiss={{ enabled: true, onDismiss: outside }} use:listen><C onclick={shut} /></div>';
+  const forwardedOf = (script = '', markup = '', pin = LISTENING) =>
+    eventFaults(
+      { name: 'E', props: { onShut: { kind: 'callback', required: true } } },
+      templateOf(E, `<script>${SCRIPT} ${script}</script>${MARKUP}${markup}`).ast,
+      { E: { onShut: pin } }
+    );
+  const OFF_SITE = (name) => `${name} is referenced but as an action's listener`;
+
+  it('passes a listener as a use: object member and as the add and remove pair inside an action', () => {
+    assert.deepEqual(forwardedOf(), []);
+  });
+
+  it('names the calls inside the listeners as a fault where the pin lists no listeners', () => {
+    assert.deepEqual(forwardedOf('', '', { by: 'shut', as: 'onclick' }), [
+      "shut is referenced but as a child's onclick",
+    ]);
+  });
+
+  for (const [claim, script, markup, fault] of [
+    ['called from an $effect', "$effect(() => keys({ key: 'Escape' }));", '', OFF_SITE('keys')],
+    ['referenced at the top level of the script', 'const kept = outside;', '', OFF_SITE('outside')],
+    [
+      'removed by a removeEventListener outside a use: function',
+      "$effect(() => () => document.removeEventListener('keydown', keys));",
+      '',
+      OFF_SITE('keys'),
+    ],
+    [
+      'added inside an action function that is also referenced',
+      'const held = listen;',
+      '',
+      OFF_SITE('keys'),
+    ],
+    [
+      'passed as a use: directive’s whole value',
+      '',
+      '<p use:dismiss={outside}></p>',
+      OFF_SITE('outside'),
+    ],
+    ['handed to a child component', '', '<C onclick={outside} />', OFF_SITE('outside')],
+  ]) {
+    it(`names a listeners function ${claim} as a fault`, () => {
+      assert.deepEqual(forwardedOf(script, markup), [fault]);
+    });
+  }
+
+  it('names a listed listener that does not call the by function as a fault', () => {
+    assert.deepEqual(
+      forwardedOf('', '', { by: 'shut', as: 'onclick', listeners: ['outside', 'keys', 'gone'] }),
+      ['gone is listed as a listener but is no script function that calls shut']
+    );
+  });
+
+  it('names a listener no action is handed as a fault, where the pin hands the by function to no child', () => {
+    const childless = { by: 'shut', listeners: ['outside', 'keys'] };
+    const ast = (markup) =>
+      templateOf(
+        E,
+        `<script>let { onShut } = $props(); function shut() { onShut(); } function outside() { shut(); } function keys(event) { if (event.key === 'Escape') shut(); }</script>${markup}`
+      ).ast;
+    const faultsOf = (markup) =>
+      eventFaults(
+        { name: 'E', props: { onShut: { kind: 'callback', required: true } } },
+        ast(markup),
+        { E: { onShut: childless } }
+      );
+    assert.deepEqual(
+      faultsOf('<div use:dismiss={{ onDismiss: outside }} use:k={{ on: keys }}></div>'),
+      []
+    );
+    assert.deepEqual(faultsOf('<div use:dismiss={{ onDismiss: outside }}></div>'), [
+      'keys is listed as a listener but no action is handed it',
+    ]);
+  });
+
+  it('names a call of the by function outside the listed functions as a fault', () => {
+    assert.deepEqual(
+      forwardedOf(
+        'function other() { shut(); }',
+        '<button type="button" onclick={other}>x</button>'
+      ),
+      ["shut is referenced but as a child's onclick"]
+    );
+  });
+});
+
+describe('the drawn closure, which fails closed', () => {
   const C = 'src/C.svelte';
   const W = 'src/W.svelte';
   const CHILD_PRESS = `${C}: button[data-press]`;
@@ -2411,5 +3660,174 @@ describe('the drawn closure, which fails closed (issue 2454)', () => {
     const imports = "import * as Ns from './C.svelte';";
     assert.deepEqual(idsOver('<Ns.default {label} />', { imports }), [CHILD_PRESS]);
     assert.deepEqual(childFalsy('<Ns.default {label} />', { imports }), []);
+  });
+});
+
+describe('a control two published entries reach', () => {
+  const C = 'src/C.svelte';
+  const F = 'src/F.svelte';
+  const CHILD_PRESS = `${C}: button[data-press]`;
+  const drawerOf = (name, path) => ({
+    name,
+    path,
+    root: 'fabricate',
+    props: { label: { kind: 'data', required: true } },
+  });
+  const [e, f, g] = [drawerOf('E', E), drawerOf('F', F), drawerOf('G', 'src/G.svelte')];
+  const DRAWING =
+    "<script>import C from './C.svelte'; let { label } = $props();</script><C {label} />";
+  const reader = syntheticReader({
+    [E]: DRAWING,
+    [F]: DRAWING,
+    'src/G.svelte': '<script>let { label } = $props();</script><p>{label}</p>',
+    [C]:
+      '<script>let { label } = $props();</script>' +
+      '<button type="button" data-keyboard-focus="true" data-press aria-label={label}>x</button>',
+  });
+  const NAMED = { [CHILD_PRESS]: { byEntry: { E: { keys: ['label'] }, F: { keys: ['label'] } } } };
+  const faultsOf = (entry, reach, names = NAMED) =>
+    controlFaults(entry, reach, reader, DYNAMIC_ELEMENTS, SCOPED_RINGS, names);
+
+  it('passes a flat always row under each entry that reaches its file', () => {
+    const reach = { [CHILD_PRESS]: 'always' };
+    assert.deepEqual(faultsOf(e, reach), []);
+    assert.deepEqual(faultsOf(f, reach), []);
+    assert.deepEqual(byEntryRowFaults(reach, NAMED, [e, f, g], reader), []);
+  });
+
+  it('faults an entry a by-entry reach row omits, though the row lists the id', () => {
+    const reach = { [CHILD_PRESS]: { byEntry: { F: 'always' } } };
+    assert.deepEqual(faultsOf(f, reach), []);
+    assert.deepEqual(faultsOf(e, reach), [`${CHILD_PRESS} has no reach pin`]);
+    assert.deepEqual(byEntryRowFaults(reach, {}, [e, f], reader), [
+      `reach ${CHILD_PRESS} names [F], and [E,F] reach it`,
+    ]);
+  });
+
+  it('faults a by-entry reach row naming an entry that does not draw the id, or no entry', () => {
+    const reach = {
+      [CHILD_PRESS]: { byEntry: { E: 'always', F: 'always', G: 'always', H: null } },
+    };
+    assert.deepEqual(byEntryRowFaults(reach, {}, [e, f, g], reader), [
+      `reach ${CHILD_PRESS} names H, which is no published entry`,
+      `reach ${CHILD_PRESS} names [E,F,G,H], and [E,F] reach it`,
+    ]);
+  });
+
+  it("faults a by-entry row on a published entry's own file", () => {
+    const owner = { ...drawerOf('C', C), props: { label: { kind: 'data', required: true } } };
+    const reach = { [CHILD_PRESS]: { byEntry: { C: 'always', E: 'always', F: 'always' } } };
+    assert.ok(
+      byEntryRowFaults(reach, {}, [e, f, owner], reader).includes(
+        `reach ${CHILD_PRESS} is a by-entry row on a published entry's own file`
+      )
+    );
+  });
+
+  it('faults a by-entry name row naming an entry under which the control is unreached', () => {
+    const reach = { [CHILD_PRESS]: { byEntry: { E: 'always', F: null } } };
+    assert.deepEqual(byEntryRowFaults(reach, NAMED, [e, f], reader), [
+      `name ${CHILD_PRESS} names [E,F], and [E] reach it`,
+    ]);
+  });
+
+  it('faults a flat key pin one reaching entry passes and another does not publish', () => {
+    const own = syntheticReader({
+      [E]: [script('label, shown'), '{#if shown}', button(), '{/if}', styled(PAIR)].join(''),
+      [F]: "<script>import E from './E.svelte'; let { label } = $props();</script><E {label} shown />",
+    });
+    const pins = { [PRESS]: 'shown' };
+    const entry = { ...e, root: 'any', props: { ...e.props, shown: { kind: 'data' } } };
+    assert.deepEqual(controlFaults(entry, pins, own), []);
+    assert.ok(
+      controlFaults(f, pins, own).includes(`${PRESS} is pinned to shown, which F does not publish`)
+    );
+  });
+
+  const GROUPS = [
+    '- **`E`.**',
+    '  - It is a picker.',
+    '- **`F`.**',
+    '  - It is a tile.',
+    '- **Private:** It is a hook.',
+  ];
+  const [control] = controlsOf(e, reader);
+  const HELD = 'tests/components/published-select-mounted.test.js: a clause';
+  const vocabulary = (heldBy = HELD, lines = GROUPS) =>
+    closureNameFaults(control, { entry: 'E', vocabulary: true, heldBy }, lines);
+
+  it("passes a vocabulary pin whose entry's group states something", () => {
+    assert.deepEqual(vocabulary(), []);
+  });
+
+  it("faults a vocabulary pin whose entry's group states nothing, or that names no clause", () => {
+    const LACKS = `${CHILD_PRESS} is named by a vocabulary E's group does not state`;
+    const ITEM = `${CHILD_PRESS} is named by a vocabulary whose group has no sub-item line`;
+    assert.deepEqual(vocabulary(HELD, ['- **`E`.**', '- **`F`.**', '  - Stated.']), [LACKS, ITEM]);
+    assert.deepEqual(vocabulary(HELD, ['- **`E`.**', 'Prose only.', '- **`F`.**']), [ITEM]);
+    const GONE = 'tests/no-such-file.test.js';
+    assert.deepEqual(vocabulary(`${GONE}: x`), [`${CHILD_PRESS} is held by ${GONE}, no file`]);
+    assert.deepEqual(vocabulary(''), [
+      `${CHILD_PRESS} is named by a vocabulary and names no mounted clause in heldBy`,
+    ]);
+  });
+
+  it('passes a keys pin naming a required key with every name that waives it, and faults one that omits a waiver or lists a waiver that is no name', () => {
+    const waivedAs = (props) => ({ ...control, entry: { name: 'E', props } });
+    const pin = (keys) => ({ entry: 'E', keys, heldBy: 'a mounted clause' });
+    const labelled = waivedAs({
+      title: { kind: 'text', required: true, waivedBy: ['ariaLabel'] },
+      ariaLabel: { kind: 'data', contains: 'title' },
+    });
+    assert.deepEqual(closureNameFaults(labelled, pin(['title', 'ariaLabel'])), []);
+    assert.deepEqual(closureNameFaults(labelled, pin(['title'])), [
+      `${CHILD_PRESS} is named by title, which E does not require as data`,
+    ]);
+    const glyph = waivedAs({
+      title: { kind: 'text', required: true, waivedBy: ['icon'] },
+      icon: { kind: 'data' },
+    });
+    assert.deepEqual(closureNameFaults(glyph, pin(['title', 'icon'])), [
+      `${CHILD_PRESS} is named by title, which E does not require as data`,
+      `${CHILD_PRESS} is named by icon, which E does not require as data`,
+    ]);
+  });
+});
+
+describe('a class or a style the drawn closure holds falsy', () => {
+  const OWN = `${E} ${OWN_FOCUS_RULE}`;
+  /** The faults at fabricate of a marked button beside `markup`, publishing `props` beside `label`. */
+  const heldFaults = (keys, markup, css, props = {}) =>
+    syntheticFaults(script(keys) + markup + button() + (css ? styled(css) : ''), {
+      pin: 'always',
+      root: 'fabricate',
+      props: { label: { kind: 'data', required: true }, ...props },
+    });
+  const RULE = '.x:focus-visible { color: var(--fab-text); }';
+  const CLASSED = '<span class:x={p}></span>';
+
+  it('exempts a focus rule on a class only a class: directive on an unpublished falsy prop writes', () => {
+    assert.deepEqual(heldFaults('label, p = false', CLASSED, RULE), []);
+  });
+
+  it('faults the same rule when the prop is published, or its default is truthy', () => {
+    assert.deepEqual(heldFaults('label, p = false', CLASSED, RULE, { p: { kind: 'data' } }), [OWN]);
+    assert.deepEqual(heldFaults('label, p = true', CLASSED, RULE), [OWN]);
+  });
+
+  const styledPress = (keys, props = {}) =>
+    syntheticFaults(script(keys) + button(LABEL, ' style={s}'), {
+      pin: 'always',
+      root: 'fabricate',
+      props: { label: { kind: 'data', required: true }, ...props },
+    });
+
+  it('reads a style attribute of one expression the drawn closure holds falsy as no inline style', () => {
+    assert.deepEqual(styledPress("label, s = ''"), []);
+  });
+
+  it('faults the same style attribute when its prop is published, or its default is truthy', () => {
+    assert.deepEqual(styledPress("label, s = ''", { s: { kind: 'data' } }), [INLINE_STYLE]);
+    assert.deepEqual(styledPress("label, s = 'outline: none'"), [INLINE_STYLE]);
   });
 });

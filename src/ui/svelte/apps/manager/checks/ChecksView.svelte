@@ -18,6 +18,7 @@
   import ToggleCard from '../../../components/ToggleCard.svelte';
   import CheckFailurePolicy from './CheckFailurePolicy.svelte';
   import ChecksEditorTabs from './ChecksEditorTabs.svelte';
+  import ChecksOffPane from './ChecksOffPane.svelte';
   import ChecksRightMenu from './ChecksRightMenu.svelte';
   import CraftingCheckEditor from './CraftingCheckEditor.svelte';
   import SimpleCraftingCheckEditor from './SimpleCraftingCheckEditor.svelte';
@@ -38,15 +39,18 @@
   import { focusValidationTarget } from '../validationFocus.js';
   import { announceValidationOutcome } from '../validationAnnouncement.js';
   import InspectorCard from '../../../components/InspectorCard.svelte';
-  import { checkIssueText, convertActionCopy } from './checksCopy.js';
+  import { checkIssueText, convertActionCopy, outcomesLeadCopy } from './checksCopy.js';
   import {
     activityWordFor,
     failurePolicyInertNote as inertNoteFor,
+    offCopyFor,
     recordNounFor,
     recordNounPluralFor,
     subsystemModeLabel as modeLabelFor,
   } from './checksActivityCopy.js';
   import { allChecksDetail, issueRowStatus } from './checksValidationRows.js';
+  import { ACTIVITY_ICONS } from './checksNav.js';
+  import { checkSectionIds } from './iterative/iterativeCheckSections.js';
   import {
     buildCheckModifierContext,
     resolveActiveCraftingCheckFormula,
@@ -83,6 +87,7 @@
     parsePreviewDifficulties,
   } from '../../../../../systems/progressiveCheckSandbox.js';
   import { normalizeCheckEvaluation } from '../../../../../systems/normalize/checkEvaluation.js';
+  import { usesRoutedCheck } from '../../../../../systems/checkRouting.js';
 
   // `resolutionMode` picks the crafting editor; the three `craftingCheck*` props are its drafts.
   let {
@@ -132,7 +137,7 @@
     gatheringResolutionMode = 'd100',
     gatheringCheckProgressive = null,
     gatheringCheckRouted = null,
-    // The raw records overrides live on, outside any check draft (issue 2078): every managed
+    // The raw records overrides live on, outside any check draft: every managed
     // component (read for salvage) and every gathering task (read for gathering).
     components = [],
     gatheringTasks = [],
@@ -180,7 +185,6 @@
     return translated && translated !== key ? translated : fallback;
   }
 
-  /** The Validation route's own sentence for a readiness issue — the same one, not a copy. */
   // The alchemy check-mode selector, at the TOP of the crafting route's roll section, STAGING
   // the mode on the root's draft and swapping the editor below. "NO CHECK" IS NOT A MODE
   // HERE: the persisted enum still carries `none`, but a third radio made the on/off decision
@@ -189,20 +193,20 @@
     {
       value: 'simple',
       icon: 'fas fa-dice-d20',
-      labelKey: 'FABRICATE.Admin.SystemSettings.Alchemy.CheckModeSimple',
-      fallback: 'Simple check',
-      descKey: 'FABRICATE.Admin.SystemSettings.Alchemy.CheckModeSimpleDesc',
-      descFallback:
-        'A pass/fail check you can switch off. On a pass the success result set is produced; on a fail, the recipe’s failure result set is, if it has one.',
+      label: text('FABRICATE.Admin.SystemSettings.Alchemy.CheckModeSimple', 'Simple check'),
+      description: text(
+        'FABRICATE.Admin.SystemSettings.Alchemy.CheckModeSimpleDesc',
+        'A pass/fail check you can switch off. On a pass the success result set is produced; on a fail, the recipe’s failure result set is, if it has one.'
+      ),
     },
     {
       value: 'tiered',
       icon: 'fas fa-stairs',
-      labelKey: 'FABRICATE.Admin.SystemSettings.Alchemy.CheckModeTiered',
-      fallback: 'Tiered check',
-      descKey: 'FABRICATE.Admin.SystemSettings.Alchemy.CheckModeTieredDesc',
-      descFallback:
-        'A mandatory routed check. Each success outcome tier routes to its assigned result set, exactly like routed-by-check.',
+      label: text('FABRICATE.Admin.SystemSettings.Alchemy.CheckModeTiered', 'Tiered check'),
+      description: text(
+        'FABRICATE.Admin.SystemSettings.Alchemy.CheckModeTieredDesc',
+        'A mandatory routed check. Each success outcome tier routes to its assigned result set, exactly like routed-by-check.'
+      ),
     },
   ];
 
@@ -217,12 +221,11 @@
   const consumeComponentOnFail = $derived(salvageConsumption?.consumeComponentOnFail !== false);
   const salvageBreakToolsOnFail = $derived(salvageConsumption?.breakToolsOnFail === true);
 
-  // Only `routedByCheck` uses the tier-routing editor, and alchemy has a dedicated FIRST
-  // branch, so `craftingAlchemy` wins before these two can match — but they still INCLUDE the
-  // alchemy cases, so `validationSections` picks the right draft. Do not tighten them.
+  // `usesRoutedCheck` modes use the tier-routing editor. Alchemy wins first, yet these two
+  // INCLUDE its cases so `validationSections` picks the right draft: do not tighten them.
   const craftingAlchemy = $derived(resolutionMode === 'alchemy');
   const craftingRouted = $derived(
-    resolutionMode === 'routedByCheck' || (craftingAlchemy && alchemyCheckMode === 'tiered')
+    usesRoutedCheck(resolutionMode) || (craftingAlchemy && alchemyCheckMode === 'tiered')
   );
   const craftingSimple = $derived(
     resolutionMode === 'simple' ||
@@ -230,6 +233,7 @@
       (craftingAlchemy && alchemyCheckMode === 'simple')
   );
   const craftingProgressive = $derived(resolutionMode === 'progressive');
+  const iterative = $derived(activity === 'crafting' && resolutionMode === 'iterative');
 
   // Which crafting check this mode actually rolls, and whether it has an authored formula,
   // through the shared five-mode selector rather than a local ternary with no alchemy `none`
@@ -516,7 +520,7 @@
       'on-failure': null,
     };
     // An OFF check collapses to ONE section: four sections of empty states is not information.
-    const ids = routeIsOff ? ['roll'] : CHECK_SECTION_IDS;
+    const ids = routeIsOff ? ['roll'] : checkSectionIds({ iterative });
     return ids.map((id) => ({
       id,
       icon: SECTION_META[id].icon,
@@ -549,11 +553,6 @@
   });
 
   // The Validation rail's "All checks" card, from the SAME pass the route's groups use.
-  const SUBSYSTEM_ICONS = {
-    crafting: 'fas fa-hammer',
-    salvage: 'fas fa-recycle',
-    gathering: 'fas fa-seedling',
-  };
   const allChecksSummary = $derived(
     validationSections.map((row) => {
       const readiness = evaluateCheckReadiness(row.check || {}, {
@@ -576,7 +575,7 @@
             ).replace('{count}', String(readiness.issues.length));
       return {
         id: row.subsystem,
-        icon: SUBSYSTEM_ICONS[row.subsystem] || 'fas fa-dice-d20',
+        icon: ACTIVITY_ICONS[row.subsystem] || 'fas fa-dice-d20',
         label: `${label} · ${state}`,
         detail: allChecksDetail(row, text),
       };
@@ -653,32 +652,20 @@
   // `activeReadiness` pass the strip's dot is counted from and renders the SAME exported copy
   // the Validation route does; the heading is keyed on the SECTION, the activity being named
   // by the rail, the breadcrumb and the route title.
-  const outcomesLead = $derived.by(() => {
-    if (routeIsRouted)
-      return text(
-        'FABRICATE.Admin.Manager.Checks.Sections.OutcomesLeadRouted',
-        'What each result of the roll produces. A record binds its result sets to the tiers set here.'
-      );
-    if (activeMode === 'progressive')
-      return text(
-        'FABRICATE.Admin.Manager.Checks.Sections.OutcomesLeadProgressive',
-        'How the rolled value is spent down an ordered list of results.'
-      );
-    return text(
-      'FABRICATE.Admin.Manager.Checks.Sections.OutcomesLeadSimple',
-      'A simple check has exactly two outcomes.'
-    );
-  });
+  const outcomesLead = $derived(
+    outcomesLeadCopy(text, { routed: routeIsRouted, iterative, mode: activeMode })
+  );
 
   const paneHead = $derived.by(() => {
     if (activity === 'validation') return null;
     const HEADS = {
       roll: [
         text('FABRICATE.Admin.Manager.Checks.Sections.Roll', 'The roll'),
-        text(
-          'FABRICATE.Admin.Manager.Checks.Sections.RollLead',
-          'How this system turns an attempt into a result — the formula that is rolled and the difficulty it is measured against. Any modifier set on the Modifiers section is added to this roll automatically; it does not appear in the formula.'
-        ),
+        activation?.[activity]?.rollLead ??
+          text(
+            'FABRICATE.Admin.Manager.Checks.Sections.RollLead',
+            'How this system turns an attempt into a result — the formula that is rolled and the difficulty it is measured against. Any modifier set on the Modifiers section is added to this roll automatically; it does not appear in the formula.'
+          ),
       ],
       outcomes: [
         text('FABRICATE.Admin.Manager.Checks.Sections.Outcomes', 'Outcomes'),
@@ -730,9 +717,9 @@
   );
 
   // The activity's own words, from `checksActivityCopy.js`.
-  const recordNoun = $derived(recordNounFor(activity, text));
+  const recordNoun = $derived(recordNounFor(activity, text, { iterative }));
   const activityWord = $derived(activityWordFor(activity, text));
-  const recordNounPlural = $derived(recordNounPluralFor(activity, text));
+  const recordNounPlural = $derived(recordNounPluralFor(activity, text, { iterative }));
 
   // The failure-result policy of the activity on screen, read by its card and the readout alike.
   const activeFailureResultPolicy = $derived(
@@ -769,7 +756,7 @@
   });
 
   // Transient warnings explain themselves here but never feed a dot, badge or tally. Every notice
-  // is amber, so blocking issues sort first, as the Validation tab orders its rows (issue 2082).
+  // is amber, so blocking issues sort first, as the Validation tab orders its rows.
   const sectionNotices = $derived(
     [...activeReadiness.issues, ...activeReadiness.transient]
       .filter((issue) => sectionForIssue(issue.id) === activeSection)
@@ -808,7 +795,7 @@
   }
 
   /**
-   * Convert a summing counting formula (issue 2006): staged into the draft, so Save applies it and
+   * Convert a summing counting formula: staged into the draft, so Save applies it and
    * Discard restores the summing check, then the roll section opens on `Count successes`.
    */
   function convertCheck(subsystem) {
@@ -939,6 +926,8 @@
         failureResultPolicy: activeFailureResultPolicy,
         consumption: previewConsumption,
         sandbox: previewSandbox,
+        // An iterative check's per-action words: its waiting hint and its counts-as card.
+        ...activation?.[activity]?.readout,
       },
       text
     )
@@ -1089,7 +1078,7 @@
     tone="neutral"
     text={text(
       'FABRICATE.Admin.Manager.Checks.FailureResults.GatheringDormant',
-      'Routed and progressive gathering are still being built, so nothing on this screen changes what a failed gathering attempt does yet. What you set here is kept and takes effect when they arrive.'
+      'The failure result policy applies to gathering tasks resolved by Check. A d100 task has no failure outcome to produce, so nothing on this screen changes it.'
     )}
     data-gathering-failure-dormant
   />
@@ -1237,27 +1226,13 @@
           onConvert={convertCheck}
         />
       {:else if routeIsOff}
-        <!-- The check is optional and the GM turned it off, so the way back on is IN the panel. -->
-        <div class="manager-checks-page" data-checks-panel={activity} data-checks-off>
-          <EmptyState
-            icon="fas fa-dice-d20"
-            data-checks-off-empty
-            title={text('FABRICATE.Admin.Manager.Checks.Off.Title', 'This activity needs no check')}
-            hint={text(
-              'FABRICATE.Admin.Manager.Checks.Off.Lead',
-              'This system can roll a check here, but it is switched off. Every attempt that meets its requirements succeeds outright — no formula, no DC, no failure policy.'
-            )}
-          >
-            <Button
-              role="primary"
-              data-checks-turn-on
-              onclick={() => onToggleCheckActive(activity, true)}
-            >
-              <i class="fas fa-power-off" aria-hidden="true"></i>
-              <span>{text('FABRICATE.Admin.Manager.Checks.Off.TurnOn', 'Turn this check on')}</span>
-            </Button>
-          </EmptyState>
-        </div>
+        <ChecksOffPane
+          {activity}
+          {...offCopyFor({ iterative }, text)}
+          blocker={activation?.[activity]?.blocker}
+          data-iterative-check-off={iterative ? '' : undefined}
+          onTurnOn={() => onToggleCheckActive(activity, true)}
+        />
       {:else if activity === 'crafting' && craftingAlchemy}
         <div class="manager-checks-editor-stack" data-checks-panel="crafting" {...evaluationAttrs}>
           {#if activeSection === 'roll'}
@@ -1272,12 +1247,13 @@
                 )}
               </p>
               <RadioCardGroup
-                legendKey="FABRICATE.Admin.SystemSettings.Alchemy.CheckModeHeading"
-                legend="Alchemy check"
+                legend={text(
+                  'FABRICATE.Admin.SystemSettings.Alchemy.CheckModeHeading',
+                  'Alchemy check'
+                )}
                 options={ALCHEMY_CHECK_MODE_OPTIONS}
                 value={alchemyCheckMode}
                 groupName="crafting-alchemy-checkmode"
-                columns={2}
                 data-crafting-alchemy-checkmode
                 optionDataAttr="data-crafting-alchemy-checkmode-option"
                 onChange={(mode) => onSetAlchemyCheckMode(mode)}
@@ -1388,8 +1364,7 @@
             </InspectorCard>
           {/if}
 
-          <!-- There is no alchemy `none` branch here: an off alchemy check is an OFF check rather
-                         than an inert mode, so it takes the shared `routeIsOff` empty state above. -->
+          <!-- No alchemy `none` branch: an off alchemy check takes the `routeIsOff` state above. -->
           {#if craftingRouted}
             <CraftingCheckEditor
               {appliedModifiers}
@@ -1423,9 +1398,8 @@
           {/if}
         </div>
       {:else if activity === 'crafting' && (craftingRouted || craftingSimple || craftingProgressive)}
-        <!-- Non-alchemy crafting: the per-mode editor plus the system-level failure consumption
-                     policy. The wrapper keeps `data-checks-panel="crafting"` but deliberately NOT the
-                     `manager-checks-page` class, which a test asserts is absent here. -->
+        <!-- Non-alchemy crafting: the per-mode editor plus the failure consumption policy, in a
+                     wrapper keeping `data-checks-panel` but not the `manager-checks-page` class. -->
         <div class="manager-checks-editor-stack" data-checks-panel="crafting" {...evaluationAttrs}>
           {#if craftingRouted}
             <CraftingCheckEditor
@@ -1434,11 +1408,13 @@
               {recordNoun}
               {recordNounPlural}
               value={craftingCheck}
+              showName={resolutionMode === 'iterative'}
               {resolutionMode}
               section={activeSection}
               {foundrySystemId}
               breakageAuthority={craftingBreakageAuthority}
               {...routedPreviewProps}
+              tierCopy={activation?.crafting?.tierCopy}
               onChange={onUpdateCraftingCheck}
             />
           {:else if craftingSimple}
@@ -1741,7 +1717,7 @@
       onSelectPreviewRecord={selectPreviewRecord}
       onEditPreviewDifficulties={updatePreviewDifficulties}
       onRollPreview={rollPreview}
-      onToggleActive={(enabled) => onToggleCheckActive(activity, enabled)}
+      onToggleActive={(enabled, patch) => onToggleCheckActive(activity, enabled, patch)}
       onOpen={(target, section) => onOpenActivity(target, section)}
     />
   </div>

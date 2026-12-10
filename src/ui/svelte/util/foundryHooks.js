@@ -20,6 +20,27 @@ export function subscribeWorldTime(handler) {
   };
 }
 
+// What a player-character roster row shows besides its counts: an actor's name, art or ownership
+// (who plays it), and a user's name. `updateActor` is noisy, so it is key-filtered on the diff, and
+// a compendium or synthetic token actor is never on a world roster.
+export function subscribePlayerRosterChange(handler) {
+  const hooks = globalThis.Hooks;
+  if (!hooks?.on || typeof handler !== 'function') return () => {};
+  const onActor = (actor, changed) => {
+    if (actor?.pack || actor?.isToken === true) return;
+    if (['name', 'img', 'ownership'].some((key) => key in (changed || {}))) handler();
+  };
+  const onUser = (_user, changed) => {
+    if ('name' in (changed || {})) handler();
+  };
+  const actorId = hooks.on('updateActor', onActor);
+  const userId = hooks.on('updateUser', onUser);
+  return () => {
+    hooks.off?.('updateActor', actorId);
+    hooks.off?.('updateUser', userId);
+  };
+}
+
 // Owned-item changes, for inventory-derived views. `isRelevantActor` is load-bearing: the item
 // hooks fire on every connected client, and world/sidebar items have no actor parent at all.
 // Item mutations arrive in BURSTS — crafting deletes N ingredients and creates the product — so the
@@ -113,12 +134,12 @@ function payloadDomains(payload) {
 
 // The UNPUBLISHED `fabricate.craftingDataChanged` hook, which both managers emit beside their
 // published change hooks and `main.js`'s `updateSetting` bridge re-emits on every other client, so
-// one subscription covers same-client and cross-client edits alike. It deliberately no longer binds
-// `craftingSystemsChanged`/`recipesChanged` (issue 1078): those bindings were ZERO-ARGUMENT, so the
-// payload was discarded and no narrowing was possible. Both still fire for third-party subscribers,
-// and every publisher of one also publishes the scoped signal.
+// one subscription covers same-client and cross-client edits alike. It deliberately does not bind
+// `craftingSystemsChanged`/`recipesChanged`: their payloads carry no `scopes`, so no narrowing is
+// possible. Both still fire for third-party subscribers, and every publisher of one also publishes
+// the scoped signal.
 // `wantedDomains` is normally `STORE_DOMAINS[store]` from `src/systems/invalidationDomains.js`;
-// omitting it means every domain, the behaviour before issue 1078, and stays the safe default.
+// omitting it means every domain, which stays the safe default.
 export function subscribeCraftingDataChange(handler, { domains = null } = {}) {
   const hooks = globalThis.Hooks;
   if (!hooks?.on || typeof handler !== 'function') return () => {};
@@ -202,7 +223,7 @@ export function subscribeTravelMarkerMove(handler) {
 
 // A local mirror of `runFlagInvalidation.js`'s `RUN_CONTAINER_FLAG_PATHS`, deliberately not an
 // import: a mounted manifest missing a transitive import does not fail, it HANGS and reports
-// `# cancelled`. `tests/util/foundry-bridge-subscriptions.test.js` pins the mirror (issue 1654).
+// `# cancelled`. `tests/util/foundry-bridge-subscriptions.test.js` pins the mirror.
 const RUN_FLAG_BASE_PATHS = Object.freeze([
   'flags.fabricate.fabricate.craftingRuns',
   'flags.fabricate.fabricate.salvageRuns',
@@ -213,19 +234,30 @@ const RUN_FLAG_BASE_PATHS = Object.freeze([
 const RUN_FLAG_OPERATOR_PREFIXES = Object.freeze(['-=', '==']);
 
 // Each base path plus one per update-operator prefix on its LAST segment, the only segment an
-// operator may sit on. Exported for the drift guard, not as a runtime surface.
-export const RUN_FLAG_DIFF_PATHS = Object.freeze(
-  RUN_FLAG_BASE_PATHS.flatMap((path) => {
+// operator may sit on.
+const withOperatorPaths = (paths) =>
+  paths.flatMap((path) => {
     const lastDot = path.lastIndexOf('.');
     const parent = path.slice(0, lastDot + 1);
     const key = path.slice(lastDot + 1);
     return [path, ...RUN_FLAG_OPERATOR_PREFIXES.map((operator) => `${parent}${operator}${key}`)];
-  })
-);
+  });
 
-// Run-flag writes by ANY client, including the primary-GM world-time resume (issues 733, 739).
-// `updateActor` fires on every HP tick, so BOTH filters — the relevant actor and the run-container
-// flag path — are load-bearing.
+// The run containers only, exported for the drift guard, not as a runtime surface.
+export const RUN_FLAG_DIFF_PATHS = Object.freeze(withOperatorPaths(RUN_FLAG_BASE_PATHS));
+
+// A character's Session Supply, which a GM adjustment writes with no run write.
+const SUPPLY_FLAG_BASE_PATHS = Object.freeze(['flags.fabricate.fabricate.sessionSupply']);
+
+// What a run-flag subscriber diffs: the run containers and the Session Supply.
+export const RUN_OR_SUPPLY_FLAG_DIFF_PATHS = Object.freeze([
+  ...RUN_FLAG_DIFF_PATHS,
+  ...withOperatorPaths(SUPPLY_FLAG_BASE_PATHS),
+]);
+
+// Run-flag writes by any client, including the primary-GM world-time resume, and
+// Session Supply writes. `updateActor` fires on every HP tick, so BOTH filters — the relevant actor
+// and the flag path — are load-bearing.
 export function subscribeActorRunFlagChange(handler, { isRelevantActor } = {}) {
   const hooks = globalThis.Hooks;
   if (!hooks?.on || typeof handler !== 'function') return () => {};
@@ -235,7 +267,7 @@ export function subscribeActorRunFlagChange(handler, { isRelevantActor } = {}) {
   // which is what the shared matcher's fallback would do; the subscriptions test pins that choice.
   const touchesRunFlag = (changes) =>
     typeof hasProperty === 'function' &&
-    RUN_FLAG_DIFF_PATHS.some((path) => hasProperty(changes, path));
+    RUN_OR_SUPPLY_FLAG_DIFF_PATHS.some((path) => hasProperty(changes, path));
   const onUpdate = (actor, changes) => {
     const actorId = actor?.id ?? null;
     if (actorId && relevant(actorId) && touchesRunFlag(changes)) handler();
@@ -243,6 +275,22 @@ export function subscribeActorRunFlagChange(handler, { isRelevantActor } = {}) {
   const id = hooks.on('updateActor', onUpdate);
   return () => {
     hooks.off?.('updateActor', id);
+  };
+}
+
+// Each `[handler, selectedActorId]` pair refreshes on a run-flag write by any client to the actor
+// `selectedActorId()` names at fire time; the one cleanup removes them all.
+export function subscribeSelectedActorRunFlagChanges(pairs) {
+  const cleanups = pairs.map(([handler, selectedActorId]) =>
+    subscribeActorRunFlagChange(handler, {
+      isRelevantActor: (actorId) => {
+        const selected = selectedActorId() || null;
+        return Boolean(selected) && String(selected) === String(actorId);
+      },
+    })
+  );
+  return () => {
+    for (const cleanup of cleanups) cleanup();
   };
 }
 

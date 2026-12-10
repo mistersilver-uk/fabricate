@@ -1,8 +1,8 @@
 <!-- Svelte 5 runes mode -->
 <!--
   The rail's crafting-system entries: System Overview, the Crafting, Checks and Gathering groups,
-  the four rule leaves, and the disabled placeholder row (issue 1717, extracted from the root),
-  built by `managerSystemNavItems` and drawn by `NavSidebar`'s `rows` (issue 1777).
+  the four rule leaves, and the disabled placeholder row,
+  built by `managerSystemNavItems` and drawn by `NavSidebar`'s `rows`.
 
   Props:
   | prop | values | default | contract |

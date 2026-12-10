@@ -4,10 +4,9 @@ import { readFileSync, writeFileSync, mkdirSync, mkdtempSync, rmSync, symlinkSyn
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { compile } from 'svelte/compiler';
 import { flushSync, mount, tick, unmount } from '../../node_modules/svelte/src/index-client.js';
+import { VIEW_LAB_CASES } from '../../scripts/lib/viewLabCases.js';
 import { setupDOM, teardownDOM } from '../helpers/svelte-dom.js';
-import { rewriteClientImports } from '../helpers/rewriteClientImports.js';
 // The raw `.js` closure of `SearchablePopover`.
 import {
   ADDITIONAL_DICE_NOTICE_RAW_MODULES,
@@ -17,6 +16,8 @@ import {
   SEARCHABLE_POPOVER_RAW_MODULES,
   PAGINATION_COMPILED_MODULES,
   SELECT_COMPILED_MODULES,
+  STATUS_TONE_RAW_MODULES,
+  createSvelteCompiler,
 } from '../helpers/svelte-component-harness.js';
 import {
   FOUNDRY_BRIDGE_RAW_MODULES,
@@ -35,18 +36,7 @@ let GatheringTaskDetail;
 let mounted;
 let target;
 
-function writeCompiledSvelte(sourcePath) {
-  const source = readFileSync(resolve(repoRoot, sourcePath), 'utf8');
-  const compiled = compile(source, {
-    filename: sourcePath,
-    generate: 'client',
-    dev: true,
-    css: 'injected',
-  });
-  const destination = join(tempRoot, `${sourcePath}.js`);
-  mkdirSync(dirname(destination), { recursive: true });
-  writeFileSync(destination, rewriteClientImports(compiled.js.code));
-}
+const { writeCompiledSvelte } = createSvelteCompiler(repoRoot, () => tempRoot);
 
 function taskModel(overrides = {}) {
   return {
@@ -180,7 +170,7 @@ async function settle() {
   flushSync();
 }
 
-// Mount the task ROW / task DETAIL components directly (issue 301 exhausted-node
+// Mount the task ROW / task DETAIL components directly (exhausted-node
 // assertions), reusing this suite's compiled-component harness.
 async function renderRow(props = {}, component = GatheringTaskRow) {
   target = document.createElement('div');
@@ -268,13 +258,13 @@ describe('GatheringDetail (center column) mounted behavior', () => {
     tempRoot = mkdtempSync(join(tmpdir(), 'fabricate-gathering-detail-'));
     symlinkSync(resolve(repoRoot, 'node_modules'), join(tempRoot, 'node_modules'), 'junction');
 
-    // Issue 1648: the authority-refusal wording GatheringView reads. A module the
+    // The authority-refusal wording GatheringView reads. A module the
     // compiled tree imports but the temp tree lacks CANCELS this suite.
-    const reasonsDestination = join(tempRoot, 'src/ui/svelte/util/journalRunReasons.js');
+    const reasonsDestination = join(tempRoot, 'src/ui/presenters/journalRunReasons.js');
     mkdirSync(dirname(reasonsDestination), { recursive: true });
     writeFileSync(
       reasonsDestination,
-      readFileSync(resolve(repoRoot, 'src/ui/svelte/util/journalRunReasons.js'), 'utf8')
+      readFileSync(resolve(repoRoot, 'src/ui/presenters/journalRunReasons.js'), 'utf8')
     );
 
     // The retained-claim release a refused Attempt offers a GM, and its notice wording.
@@ -287,10 +277,11 @@ describe('GatheringDetail (center column) mounted behavior', () => {
       writeFileSync(recoveryDestination, readFileSync(resolve(repoRoot, modulePath), 'utf8'));
     }
 
-    // Issue 2008: GatheringView words an additional-dice notice through the prompt presenter.
+    // GatheringView words an additional-dice notice through the prompt presenter.
     for (const modulePath of [
       ...FOUNDRY_BRIDGE_RAW_MODULES,
       ...LOCALIZE_OR_RAW_MODULES,
+      ...STATUS_TONE_RAW_MODULES,
       ...ADDITIONAL_DICE_NOTICE_RAW_MODULES,
       ...CHECK_TARGET_RAW_MODULES,
       'src/systems/countEvaluation.js',
@@ -344,7 +335,7 @@ describe('GatheringDetail (center column) mounted behavior', () => {
       sceneImagesDestination,
       readFileSync(resolve(repoRoot, 'src/ui/svelte/util/sceneImages.js'), 'utf8')
     );
-    // The linked-scene image the environment card and the centre header share (issue 1518).
+    // The linked-scene image the environment card and the centre header share.
     const linkedSceneImage = 'src/ui/svelte/apps/gathering/linkedSceneImage.js';
     mkdirSync(dirname(join(tempRoot, linkedSceneImage)), { recursive: true });
     writeFileSync(
@@ -368,7 +359,7 @@ describe('GatheringDetail (center column) mounted behavior', () => {
     );
 
     // GatheringView routes its crafting-data subscription through the invalidation-domain
-    // taxonomy (issue 1078 part B1). The module imports nothing, so this one entry closes the
+    // taxonomy. The module imports nothing, so this one entry closes the
     // graph; omitting it HANGS this suite (# cancelled) rather than failing it.
     const invalidationDomainsDestination = join(tempRoot, 'src/systems/invalidationDomains.js');
     mkdirSync(dirname(invalidationDomainsDestination), { recursive: true });
@@ -408,9 +399,9 @@ describe('GatheringDetail (center column) mounted behavior', () => {
     for (const paginationModule of PAGINATION_COMPILED_MODULES) {
       writeCompiledSvelte(paginationModule);
     }
-    // Issue 1504: the raw closure the shared `<Select>` reaches through `SearchablePopover`.
-    // Issue 2053: the attempt buttons record the window a roll prompt opens in.
-    // Issue 1782: the drop-rate ramp the chance bar's `BandedBar` reads its fills from.
+    // The raw closure the shared `<Select>` reaches through `SearchablePopover`.
+    // The attempt buttons record the window a roll prompt opens in.
+    // The drop-rate ramp the chance bar's `BandedBar` reads its fills from.
     for (const rawModule of [
       ...SEARCHABLE_POPOVER_RAW_MODULES,
       'src/ui/svelte/util/rollPromptOrigin.js',
@@ -420,14 +411,14 @@ describe('GatheringDetail (center column) mounted behavior', () => {
       mkdirSync(dirname(rawDestination), { recursive: true });
       writeFileSync(rawDestination, readFileSync(resolve(repoRoot, rawModule), 'utf8'));
     }
-    // Issue 1504: the shared `<Select>`'s whole compiled closure, spread rather than copied.
+    // The shared `<Select>`'s whole compiled closure, spread rather than copied.
     for (const selectModule of SELECT_COMPILED_MODULES) {
       writeCompiledSvelte(selectModule);
     }
     writeCompiledSvelte('src/ui/svelte/components/IconButton.svelte');
     writeCompiledSvelte('src/ui/svelte/apps/gathering/EnvironmentCard.svelte');
     writeCompiledSvelte('src/ui/svelte/apps/gathering/GatheringEnvironmentList.svelte');
-    // `ChanceBar` is a single-row `BandedBar` over the shared `FillBar` (issues 1096, 1782). A
+    // `ChanceBar` is a single-row `BandedBar` over the shared `FillBar`. A
     // hand-rolled harness that omits either HANGS (# cancelled) rather than failing.
     for (const instrument of [
       'src/ui/svelte/components/FillBar.svelte',
@@ -441,7 +432,7 @@ describe('GatheringDetail (center column) mounted behavior', () => {
     writeCompiledSvelte('src/ui/svelte/apps/gathering/GatheringTaskRow.svelte');
     writeCompiledSvelte('src/ui/svelte/apps/gathering/GatheringEventRow.svelte');
     writeCompiledSvelte('src/ui/svelte/apps/gathering/GatheringEventDetail.svelte');
-    // The tab strip and the shared EditorTabs it renders (issue 1518).
+    // The tab strip and the shared EditorTabs it renders.
     for (const tabStrip of [
       'src/ui/svelte/apps/gathering/GatheringDetailTabs.svelte',
       'src/ui/svelte/components/EditorTabs.svelte',
@@ -518,9 +509,8 @@ describe('GatheringDetail (center column) mounted behavior', () => {
     assert.ok(pips.textContent.includes('Forest'), 'biome pip present');
     // Region is no longer a composition/display axis.
     assert.ok(!pips.textContent.includes('Greenvale'), 'no legacy region pip');
-    assert.equal(
-      target.querySelector('.gathering-detail-pip i.fa-map-location-dot'),
-      null,
+    assert.ok(
+      target.querySelector('.gathering-detail-pip i.fa-map-location-dot') === null,
       'region pip icon removed'
     );
     // Danger is localized via the Risk.<value> key (not the raw enum).
@@ -538,9 +528,8 @@ describe('GatheringDetail (center column) mounted behavior', () => {
       'success-chance bar present for d100 task'
     );
     // The center row is now read-only: no attempt button.
-    assert.equal(
-      row.querySelector('[data-gathering-attempt]'),
-      null,
+    assert.ok(
+      row.querySelector('[data-gathering-attempt]') === null,
       'center row has no attempt button'
     );
     const desc = row.querySelector('[data-gathering-task-description]');
@@ -556,9 +545,8 @@ describe('GatheringDetail (center column) mounted behavior', () => {
       inspectorAttempt && !inspectorAttempt.disabled,
       'right-column attempt enabled for the attemptable task'
     );
-    assert.equal(
-      inspectorAttempt.querySelector('.fa-ban'),
-      null,
+    assert.ok(
+      inspectorAttempt.querySelector('.fa-ban') === null,
       'no ban icon on an attemptable task'
     );
     assert.equal(inspectorAttempt.getAttribute('data-gathering-attempt-blocked'), 'false');
@@ -572,7 +560,7 @@ describe('GatheringDetail (center column) mounted behavior', () => {
     );
   });
 
-  // Issue 1521: the stamina pool is the one fact of an info strip under its own kicker; the node
+  // The stamina pool is the one fact of an info strip under its own kicker; the node
   // legend is a muted line after it, and with stamina off no strip renders.
   it('states the stamina pool as an info strip named by its kicker, the node legend after it', async () => {
     const env = environment({
@@ -667,7 +655,7 @@ describe('GatheringDetail (center column) mounted behavior', () => {
     );
   });
 
-  // Issue 1518: one primary per pane, in its identity row.
+  // One primary per pane, in its identity row.
   it('leads each pane with one identity row: the task inspector’s holds the Attempt, the centre’s none', async () => {
     const { services } = makeServices(listing([environment()]));
     await mountView(services);
@@ -730,7 +718,7 @@ describe('GatheringDetail (center column) mounted behavior', () => {
     );
   });
 
-  // Issue 1644: reward selection is by authored order, so the preview never re-sorts by chance.
+  // Reward selection is by authored order, so the preview never re-sorts by chance.
   const DETAIL_TEXT = JSON.parse(readFileSync(resolve(repoRoot, 'lang/en.json'), 'utf8')).FABRICATE
     .App.Gathering.Detail;
   const REWARD_HINTS = {
@@ -898,14 +886,14 @@ describe('GatheringDetail (center column) mounted behavior', () => {
     assert.equal(bar.getAttribute('data-gathering-event-tier'), 'amber');
     // Explanatory hint shown; the "safe" hint is not.
     assert.ok(section.textContent.includes('EventChanceHint'), 'explanatory event hint shown');
-    // AND IT IS NOT A CALLOUT (issue 1514). "Your chance of encountering an event while
+    // AND IT IS NOT A CALLOUT. "Your chance of encountering an event while
     // gathering here" is a CAPTION for the bar on the line directly above it — it documents a
-    // control rather than stating something about the world — so it stays the bare line it has
-    // always been while its `EventSafeHint` sibling converts. Converted, it measured
+    // control rather than stating something about the world — so it stays a bare line while
+    // its `EventSafeHint` sibling is a callout. As a callout it would measure
     // 432.3x44.39 against 432.3x15: a strip with an edge, a fill and a 12px inset drawn around
     // a caption for a 6px track. Recorded in the ruled-out register as a control caption —
-    // `openspec/specs/design-system/spec.md` and section 15 of `library.html` — rather than
-    // against issue 1519, which is the geometry sweep and never owned this deferral.
+    // `openspec/specs/design-system/spec.md` and section 15 of `library.html` —
+    // rather than against the geometry sweep.
     assert.ok(
       Boolean(section.querySelector('.gathering-detail-event-hint')),
       'the chance caption keeps its own bare line'
@@ -915,16 +903,14 @@ describe('GatheringDetail (center column) mounted behavior', () => {
       'and does NOT become a callout: a caption for a control is not a standing statement, and ' +
         'converting it would draw a box around a bar label'
     );
-    assert.equal(
-      section.querySelector('[data-gathering-safe-hint]'),
-      null,
+    assert.ok(
+      section.querySelector('[data-gathering-safe-hint]') === null,
       'safe hint hidden when chance > 0'
     );
     // Targeted (non-blind) environments never show the "events hidden" redaction
     // hint — that is blind-only, even with chance > 0 and no individual events.
-    assert.equal(
-      target.querySelector('[data-gathering-events-hidden]'),
-      null,
+    assert.ok(
+      target.querySelector('[data-gathering-events-hidden]') === null,
       'no "events hidden" hint for a targeted environment'
     );
   });
@@ -940,15 +926,14 @@ describe('GatheringDetail (center column) mounted behavior', () => {
       section.textContent.includes('Risk.safe'),
       'danger level still shown for a safe environment'
     );
-    assert.equal(
-      section.querySelector('[data-gathering-event-value]'),
-      null,
+    assert.ok(
+      section.querySelector('[data-gathering-event-value]') === null,
       'no event bar when chance is zero'
     );
     const safe = section.querySelector('[data-gathering-safe-hint]');
     assert.ok(safe, 'safe hint shown when chance is zero');
     assert.ok(safe.textContent.includes('EventSafeHint'), 'safe hint uses the localized message');
-    // THE CONVERSION ITSELF, which nothing asserted (issue 1514).
+    // THE CONVERSION ITSELF.
     assert.equal(
       safe.getAttribute('data-callout-tone'),
       'info',
@@ -975,26 +960,23 @@ describe('GatheringDetail (center column) mounted behavior', () => {
     await mountView(services);
 
     // No tab strip at all in the restricted tiers.
-    assert.equal(target.querySelector('[data-gathering-detail-tab]'), null, 'tab strip is hidden');
+    assert.ok(target.querySelector('[data-gathering-detail-tab]') === null, 'tab strip is hidden');
     // The environment still carries its danger tag in the header pips.
     assert.ok(
       target.querySelector('[data-gathering-pips] .is-danger'),
       'danger pip retained in the header'
     );
     // No chance bar and no events summary/list, but a risk note above the tasks.
-    assert.equal(
-      target.querySelector('[data-gathering-event-value]'),
-      null,
+    assert.ok(
+      target.querySelector('[data-gathering-event-value]') === null,
       'no chance bar under dangerLevelOnly'
     );
-    assert.equal(
-      target.querySelector('[data-gathering-event-section]'),
-      null,
+    assert.ok(
+      target.querySelector('[data-gathering-event-section]') === null,
       'no full-tier event block'
     );
-    assert.equal(
-      target.querySelector('[data-gathering-events-section]'),
-      null,
+    assert.ok(
+      target.querySelector('[data-gathering-events-section]') === null,
       'no individual event list'
     );
     const note = target.querySelector('[data-gathering-event-risk-note]');
@@ -1025,21 +1007,19 @@ describe('GatheringDetail (center column) mounted behavior', () => {
     );
     await mountView(services);
 
-    assert.equal(target.querySelector('[data-gathering-detail-tab]'), null, 'tab strip is hidden');
+    assert.ok(target.querySelector('[data-gathering-detail-tab]') === null, 'tab strip is hidden');
     const summary = target.querySelector('[data-gathering-event-summary]');
     assert.ok(summary, 'an event summary renders above the tasks');
     assert.ok(
       summary.querySelector('[data-gathering-event-value]'),
       'the encounter-chance bar is shown'
     );
-    assert.equal(
-      target.querySelector('[data-gathering-event-risk-note]'),
-      null,
+    assert.ok(
+      target.querySelector('[data-gathering-event-risk-note]') === null,
       'no risk note in encounterChance (bar only)'
     );
-    assert.equal(
-      target.querySelector('[data-gathering-events-section]'),
-      null,
+    assert.ok(
+      target.querySelector('[data-gathering-events-section]') === null,
       'no individual event list under encounterChance'
     );
     assert.ok(
@@ -1063,15 +1043,14 @@ describe('GatheringDetail (center column) mounted behavior', () => {
 
     const summary = target.querySelector('[data-gathering-event-summary]');
     assert.ok(summary, 'an event summary renders');
-    assert.equal(
-      summary.querySelector('[data-gathering-event-value]'),
-      null,
+    assert.ok(
+      summary.querySelector('[data-gathering-event-value]') === null,
       'no bar when chance is zero'
     );
     const safe = summary.querySelector('[data-gathering-safe-hint]');
     assert.ok(safe, 'the safe hint is shown instead');
     assert.ok(safe.textContent.includes('EventSafeHint'), 'safe hint uses the localized message');
-    // THE CONVERSION ITSELF, which nothing asserted (issue 1514).
+    // THE CONVERSION ITSELF.
     assert.equal(
       safe.getAttribute('data-callout-tone'),
       'info',
@@ -1110,19 +1089,16 @@ describe('GatheringDetail (center column) mounted behavior', () => {
     const callouts = row.querySelector('[data-gathering-callouts]');
     assert.ok(callouts, 'header callout bar present');
     assert.ok(callouts.textContent.includes('Conditions'), 'a conditions callout is shown');
-    assert.equal(
-      row.querySelector('[data-gathering-success-value]'),
-      null,
+    assert.ok(
+      row.querySelector('[data-gathering-success-value]') === null,
       'no success bar when successChance is null'
     );
-    assert.equal(
-      row.querySelector('[data-gathering-attempt]'),
-      null,
+    assert.ok(
+      row.querySelector('[data-gathering-attempt]') === null,
       'center row has no attempt button'
     );
-    assert.equal(
-      row.querySelector('[data-gathering-blocked]'),
-      null,
+    assert.ok(
+      row.querySelector('[data-gathering-blocked]') === null,
       'no inline blocked detail in the center row'
     );
 
@@ -1184,9 +1160,8 @@ describe('GatheringDetail (center column) mounted behavior', () => {
       row.querySelector('[data-gathering-callouts]').textContent.includes('Callout.MissingTools'),
       'missing-tools callout shown'
     );
-    assert.equal(
-      row.querySelector('[data-gathering-tools]'),
-      null,
+    assert.ok(
+      row.querySelector('[data-gathering-tools]') === null,
       'center row does not render the tools inline'
     );
 
@@ -1198,6 +1173,21 @@ describe('GatheringDetail (center column) mounted behavior', () => {
     assert.equal(toolRows[0].getAttribute('data-tool-state'), 'present');
     assert.equal(toolRows[1].getAttribute('data-tool-state'), 'missing');
     assert.ok(toolRows[0].textContent.includes('Stone Pickaxe'));
+
+    // The Tool-row clause each station frame waits on matches this real markup.
+    const toolClauseOf = (id) => {
+      const { expectSelector } = VIEW_LAB_CASES.find((viewCase) => viewCase.id === id);
+      return expectSelector.slice(expectSelector.lastIndexOf(':has(') + ':has('.length, -1);
+    };
+    for (const id of [
+      'player-gathering-station-tool-available',
+      'player-gathering-station-tool-unnamed',
+      'player-gathering-station-tool-absent',
+    ]) {
+      const state = id.endsWith('absent') ? 'missing' : 'present';
+      const found = target.querySelector(toolClauseOf(id));
+      assert.equal(found?.getAttribute('data-tool-state'), state, id);
+    }
   });
 
   it('draws each drop on the shared list row, its artwork on the borderless 26px mark', async () => {
@@ -1260,7 +1250,7 @@ describe('GatheringDetail (center column) mounted behavior', () => {
     );
   });
 
-  // ─── THE THREE ERRORS THAT USED TO BE SWALLOWED (issue 1514) ────────────────────────────
+  // ─── THE THREE ERRORS THAT ARE NEVER SWALLOWED ────────────────────────────
 
   it('says it is still calculating while the breakdown loads, and draws no find rows yet', async () => {
     const { services } = makeServices(listing([environment()]));
@@ -1313,7 +1303,7 @@ describe('GatheringDetail (center column) mounted behavior', () => {
       'status',
       'announced politely rather than as an alert'
     );
-    // TITLE OVER DETAIL, not one string in the title slot (issue 1514). `Notice`'s title is a
+    // TITLE OVER DETAIL, not one string in the title slot. `Notice`'s title is a
     // 12px/600 HEADING slot with no declared leading, and the whole two-sentence string handed
     // to it rendered as a three-line shouty heading.
     assert.equal(
@@ -1376,11 +1366,10 @@ describe('GatheringDetail (center column) mounted behavior', () => {
       const fault = scene.querySelector('[data-gathering-scene-unresolved]');
       assert.ok(Boolean(fault), 'the broken link is named');
       assert.ok(fault.textContent.includes('SceneUnresolved'), 'with the localized sentence');
-      // WHERE it is named is the fix (issue 1514). It was written into
-      // `.gathering-linked-scene-name`, which is `nowrap` with an ellipsis in about 165px and
-      // carries no `title` on that branch — so a 70-character sentence rendered as "This
-      // linked scene coul…" and its actionable half was unreachable by mouse and keyboard
-      // alike. The wait slot WRAPS.
+      // WHERE it is named matters. `.gathering-linked-scene-name` is `nowrap` with an ellipsis
+      // in about 165px and carries no `title` on that branch — so a 70-character sentence would
+      // render as "This linked scene coul…" and its actionable half would be unreachable by
+      // mouse and keyboard alike. The wait slot WRAPS.
       assert.ok(
         fault.classList.contains('gathering-linked-scene-wait'),
         'the fault sentence renders in the WRAPPING slot, not in the nowrap ellipsised name slot'
@@ -1389,11 +1378,10 @@ describe('GatheringDetail (center column) mounted behavior', () => {
         !scene.querySelector('.gathering-linked-scene-name.is-fault'),
         'and the name slot carries no fault sentence any more'
       );
-      // AND IT IS THE ONLY LINE (issue 1514). `sceneUnresolved` leaves `canView` and
-      // `permissionUnknown` both false, so before the wait branch was guarded the card read
-      // "This linked scene coul… Wait until the GM activates the linked scene." — a broken
-      // link reported as a scene the GM has not activated, which sends the player to the
-      // wrong action.
+      // AND IT IS THE ONLY LINE. `sceneUnresolved` leaves `canView` and `permissionUnknown`
+      // both false, so an unguarded wait branch would read "This linked scene coul… Wait until
+      // the GM activates the linked scene." — a broken link reported as a scene the GM has not
+      // activated, which sends the player to the wrong action.
       assert.ok(
         !scene.querySelector('[data-gathering-scene-wait]'),
         'a broken link is NOT also reported as a scene waiting to be activated'
@@ -1510,9 +1498,8 @@ describe('GatheringDetail (center column) mounted behavior', () => {
       !callouts || !callouts.textContent.includes('VisitScene'),
       'no scene callout on the task card'
     );
-    assert.equal(
-      row.querySelector('[data-gathering-scene]'),
-      null,
+    assert.ok(
+      row.querySelector('[data-gathering-scene]') === null,
       'no linked-scene panel inside the task card'
     );
   });
@@ -1596,9 +1583,8 @@ describe('GatheringDetail (center column) mounted behavior', () => {
       target.querySelector('[data-gathering-blind-attempt]'),
       'blind attempt button still present'
     );
-    assert.equal(
-      target.querySelector('[data-gathering-discovered]'),
-      null,
+    assert.ok(
+      target.querySelector('[data-gathering-discovered]') === null,
       'no discovered section when reveal is never'
     );
     assert.equal(
@@ -1664,45 +1650,85 @@ describe('GatheringDetail (center column) mounted behavior', () => {
     assert.equal(calls.list, 2, 'listing re-fetched after the attempt');
   });
 
-  it('guards against double-submit while an attempt is in flight', async () => {
-    // A deferred attempt promise lets us click again before the first settles.
-    let releaseAttempt;
-    const calls = { list: 0, attempts: [] };
-    const services = {
-      listGatheringForActor: () => {
-        calls.list += 1;
-        return Promise.resolve(listing([environment()]));
-      },
-      startGatheringAttempt: (opts) => {
-        calls.attempts.push(opts);
-        return new Promise((resolve) => {
-          releaseAttempt = resolve;
-        });
-      },
-    };
-    await mountView(services);
+  // Each header's one Attempt: the task inspector's and the blind centre's.
+  const IN_FLIGHT_CASES = [
+    {
+      name: 'the task inspector Attempt',
+      fixture: () => environment(),
+      selector: '[data-gathering-task-detail] [data-gathering-attempt]',
+      idle: 'Detail.Attempt',
+      busy: 'Detail.AttemptBusy',
+    },
+    {
+      name: 'the blind Attempt',
+      fixture: () =>
+        environment({
+          id: 'env-blind',
+          selectionMode: 'blind',
+          revealPolicy: 'never',
+          tasks: [{ action: 'blindGather', label: 'Blind', blind: true, attemptable: true }],
+          discoveredTasks: [],
+        }),
+      selector: '[data-gathering-blind-attempt]',
+      idle: 'Detail.BlindAttempt',
+      busy: 'Detail.BlindAttemptBusy',
+    },
+  ];
 
-    const attemptBtn = target.querySelector(
-      '[data-gathering-task-detail] [data-gathering-attempt]'
-    );
-    attemptBtn.click();
-    await tick();
-    flushSync();
-    // While in flight the button is disabled and a second click is ignored.
-    assert.ok(
-      target.querySelector('[data-gathering-task-detail] [data-gathering-attempt]').disabled,
-      'button disabled during the round-trip'
-    );
-    target.querySelector('[data-gathering-task-detail] [data-gathering-attempt]').click();
-    await tick();
-    flushSync();
-    assert.equal(calls.attempts.length, 1, 'second click is a no-op while busy');
+  // The localize stub returns the key, so the whole trimmed text tells an idle label from a busy one.
+  const label = (button) => button.textContent.trim().replace('FABRICATE.App.Gathering.', '');
 
-    releaseAttempt({ accepted: true });
-    await settle();
-    assert.equal(calls.attempts.length, 1, 'still exactly one attempt after settle');
-    assert.equal(calls.list, 2, 'listing re-fetched once after the attempt resolves');
-  });
+  for (const inFlight of IN_FLIGHT_CASES) {
+    it(`keeps focus on ${inFlight.name} and ignores a second press while an attempt is in flight`, async () => {
+      // A deferred attempt promise lets us press again before the first settles.
+      let releaseAttempt;
+      const calls = { list: 0, attempts: [] };
+      const services = {
+        listGatheringForActor: () => {
+          calls.list += 1;
+          return Promise.resolve(listing([inFlight.fixture()]));
+        },
+        startGatheringAttempt: (opts) => {
+          calls.attempts.push(opts);
+          return new Promise((resolve) => {
+            releaseAttempt = resolve;
+          });
+        },
+      };
+      await mountView(services);
+
+      const attemptBtn = target.querySelector(inFlight.selector);
+      assert.equal(label(attemptBtn), inFlight.idle, 'idle label before the press');
+      attemptBtn.focus();
+      attemptBtn.click();
+      await tick();
+      flushSync();
+
+      const busyBtn = target.querySelector(inFlight.selector);
+      assert.ok(busyBtn === attemptBtn, 'the same button node survives the press');
+      assert.ok(document.activeElement === busyBtn, 'the pressed button keeps DOM focus');
+      assert.equal(busyBtn.getAttribute('aria-busy'), 'true', 'and announces the busy state');
+      assert.equal(busyBtn.getAttribute('aria-disabled'), 'true');
+      assert.equal(busyBtn.disabled, false, 'busy is not disabled, so the tab stop stays');
+      assert.equal(label(busyBtn), inFlight.busy, 'and the label names the work');
+      assert.ok(Boolean(busyBtn.querySelector('i.fa-spinner')), 'with the spinner glyph');
+
+      busyBtn.click();
+      await tick();
+      flushSync();
+      assert.equal(calls.attempts.length, 1, 'second press is a no-op while busy');
+
+      releaseAttempt({ accepted: true });
+      // The attempt awaits the retained-claim offer before it re-reads the listing.
+      await settle();
+      await settle();
+      assert.equal(calls.attempts.length, 1, 'still exactly one attempt after settle');
+      assert.equal(calls.list, 2, 'listing re-fetched once after the attempt resolves');
+      const idleBtn = target.querySelector(inFlight.selector);
+      assert.ok(!idleBtn.hasAttribute('aria-busy'), 'the busy face clears when the attempt ends');
+      assert.equal(label(idleBtn), inFlight.idle, 'and the idle label returns');
+    });
+  }
 
   it('auto-selects the first attemptable task and shows it in the right-column inspector', async () => {
     const { services } = makeServices(listing([environment()]));
@@ -1772,9 +1798,8 @@ describe('GatheringDetail (center column) mounted behavior', () => {
       target.querySelector('[data-task-id="task-1"]').getAttribute('data-selected'),
       'false'
     );
-    assert.equal(
-      target.querySelector('[data-task-id="task-2"] [data-gathering-tools]'),
-      null,
+    assert.ok(
+      target.querySelector('[data-task-id="task-2"] [data-gathering-tools]') === null,
       'center row has no inline requirements'
     );
   });
@@ -1900,9 +1925,8 @@ describe('GatheringDetail (center column) mounted behavior', () => {
       target.querySelector('[data-gathering-tasks-section]'),
       'tasks panel shown by default'
     );
-    assert.equal(
-      target.querySelector('[data-gathering-event-section]'),
-      null,
+    assert.ok(
+      target.querySelector('[data-gathering-event-section]') === null,
       'event summary not shown on the Tasks tab'
     );
 
@@ -1915,14 +1939,13 @@ describe('GatheringDetail (center column) mounted behavior', () => {
       target.querySelector('[data-gathering-event-section]'),
       'event summary shown on the Events tab'
     );
-    assert.equal(
-      target.querySelector('[data-gathering-tasks-section]'),
-      null,
+    assert.ok(
+      target.querySelector('[data-gathering-tasks-section]') === null,
       'tasks panel hidden on the Events tab'
     );
   });
 
-  // Issue 1518: the strip is the shared `EditorTabs`, which owns the arrow keys.
+  // The strip is the shared `EditorTabs`, which owns the arrow keys.
   it('moves focus and selection to the next tab on ArrowRight', async () => {
     const events = [
       {
@@ -2111,9 +2134,8 @@ describe('GatheringDetail (center column) mounted behavior', () => {
       target.querySelector('[data-gathering-event-section] [data-gathering-event-value]'),
       'aggregate chance bar still shown for a blind env'
     );
-    assert.equal(
-      target.querySelector('.gathering-event-row'),
-      null,
+    assert.ok(
+      target.querySelector('.gathering-event-row') === null,
       'no individual event rows for a blind env'
     );
     assert.ok(
@@ -2122,7 +2144,7 @@ describe('GatheringDetail (center column) mounted behavior', () => {
     );
   });
 
-  // Issue 1778: the task row is the selectable list row, its chance in the aside beside its button.
+  // The task row is the selectable list row, its chance in the aside beside its button.
   it('draws a task as one list-row button, named by its name and chance, its chance beside it', async () => {
     const picked = [];
     const task = taskModel({ rich: { nodes: { current: 2, max: 3 }, stamina: { cost: 1 } } });
@@ -2261,7 +2283,7 @@ describe('GatheringDetail (center column) mounted behavior', () => {
     assert.deepEqual(picked, ['haz-1']);
   });
 
-  // issue 301: permanently-exhausted (nonRegenerating) node state.
+  // Permanently-exhausted (nonRegenerating) node state.
   it('row shows the Exhausted callout for a NODE_EXHAUSTED block', async () => {
     await renderRow({
       task: {
@@ -2276,6 +2298,55 @@ describe('GatheringDetail (center column) mounted behavior', () => {
     assert.ok(
       callouts.textContent.includes('Callout.NodeExhausted'),
       'the exhausted callout label is shown'
+    );
+  });
+
+  it('row draws each callout as a list-density chip in the tone the specimen uses', async () => {
+    await renderRow({
+      task: {
+        id: 't1',
+        name: 'Vein',
+        attemptable: false,
+        blockedReasons: [
+          { code: 'TOOL_BLOCKED' },
+          { code: 'GAME_PAUSED' },
+          { code: 'SOMETHING_NEW', message: 'Unmapped reason' },
+        ],
+      },
+    });
+    const chips = [...target.querySelectorAll('[data-gathering-callouts] > *')];
+    assert.deepEqual(
+      chips.map((chip) => [chip.textContent.trim(), chip.classList.contains('manager-chip')]),
+      [
+        ['FABRICATE.App.Gathering.Detail.Callout.MissingTools', true],
+        ['FABRICATE.App.Gathering.Detail.Callout.Paused', true],
+        ['Unmapped reason', true],
+      ],
+      'one shared Chip per distinct blocked reason, with its label unchanged'
+    );
+    assert.ok(
+      chips.every((chip) => chip.classList.contains('is-list')),
+      'at the list density the specimen draws its badges at'
+    );
+    assert.deepEqual(
+      chips.map((chip) => [
+        chip.classList.contains('is-warning'),
+        chip.classList.contains('is-neutral'),
+      ]),
+      [
+        [true, false],
+        [false, true],
+        [true, false],
+      ],
+      'warning stays warning and neutral stays neutral'
+    );
+    assert.ok(
+      chips.every((chip) => chip.querySelector('i.fas') !== null),
+      'each keeps its leading glyph'
+    );
+    assert.ok(
+      !target.querySelector('.gathering-task-callout'),
+      'and no hand-rolled scoped pill remains'
     );
   });
 
@@ -2308,7 +2379,7 @@ describe('GatheringDetail (center column) mounted behavior', () => {
       !callout.textContent.includes('NodeDepletedRespawns'),
       'does NOT show the replenishes-over-time copy'
     );
-    // RETARGETED, not deleted (issue 1514). The ETA moved onto `Notice`'s `detail` line.
+    // The ETA lives on `Notice`'s `detail` line.
     assert.ok(
       !callout.querySelector('.fab-notice-detail'),
       'no respawn ETA for a permanently exhausted node'
@@ -2345,11 +2416,10 @@ describe('GatheringDetail (center column) mounted behavior', () => {
       'does NOT show the permanent copy'
     );
 
-    // THE BANNER'S TREATMENT, WHICH NOTHING ASSERTED (issue 1514). Copy was covered and the
-    // four things the conversion actually decided were not: flipping this banner to
+    // THE BANNER'S TREATMENT. Copy alone does not decide it: flipping this banner to
     // `tone="danger"` with an alert glyph, or adding `blocking` — which swaps `role="status"`
     // plus `aria-live` for a bare `role="alert"`, the deciding argument this component's own
-    // comment gives — left the whole suite green.
+    // comment gives — must not go unnoticed.
     assert.equal(
       callout.getAttribute('data-notice-tone'),
       'warning',
@@ -2374,11 +2444,10 @@ describe('GatheringDetail (center column) mounted behavior', () => {
     );
   });
 
-  // The POSITIVE half of the two "no respawn ETA" assertions above (issue 1514). Without it
+  // The POSITIVE half of the two "no respawn ETA" assertions above. Without it
   // they prove only that an element is absent, which is what they would prove if the ETA had
-  // stopped rendering everywhere — the exact failure the conversion of this banner to `Notice`
-  // could have caused, since the ETA is now the banner's `detail` line rather than a span of
-  // its own.
+  // stopped rendering everywhere — a failure the banner's `Notice` `detail` line could cause,
+  // since the ETA is not a span of its own.
   it('detail renders the respawn ETA as the depleted banner second line when one is known', async () => {
     await renderDetail({
       task: {
@@ -2406,7 +2475,7 @@ describe('GatheringDetail (center column) mounted behavior', () => {
     assert.ok(detail.textContent.includes('NodeRespawnEta'), 'and it is the ETA key');
   });
 
-  // issue 301 (UI simplification): a nonRegenerating pool surfaces a plain permanence
+  // A nonRegenerating pool surfaces a plain permanence
   // line BEFORE exhaustion (scarcity, current > 0) and the exhausted permanence copy
   // once exhausted (current <= 0), distinct from the regenerating "replenishes over
   // time" copy. Neither line repeats the node count (shown on the NodesAvailable line).
@@ -2453,9 +2522,8 @@ describe('GatheringDetail (center column) mounted behavior', () => {
       'does not repeat the node count'
     );
     // It is NOT the depleted/exhausted callout (resource is not yet exhausted).
-    assert.equal(
-      target.querySelector('[data-gathering-node-depleted]'),
-      null,
+    assert.ok(
+      target.querySelector('[data-gathering-node-depleted]') === null,
       'no depleted/exhausted callout while current > 0'
     );
   });
@@ -2498,9 +2566,8 @@ describe('GatheringDetail (center column) mounted behavior', () => {
       !callout.querySelector('.fab-notice-detail'),
       'no respawn ETA for a permanently exhausted node'
     );
-    assert.equal(
-      target.querySelector('[data-gathering-node-scarce]'),
-      null,
+    assert.ok(
+      target.querySelector('[data-gathering-node-scarce]') === null,
       'the pre-exhaustion scarcity callout is not used at current <= 0'
     );
   });

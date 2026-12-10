@@ -1,4 +1,4 @@
-/** Every reply shape the Workbench banner classifies (issue 2574). */
+/** Every reply shape the Workbench banner classifies. */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
@@ -68,6 +68,16 @@ const cases = [
     'a legacy failure award',
     { success: false, disposition: 'produced-on-failure' },
     'produced-on-failure',
+    '',
+  ],
+  [
+    'a failed brew that awarded nothing',
+    {
+      success: false,
+      results: null,
+      disposition: 'failed',
+    },
+    'check-failed',
     '',
   ],
   [

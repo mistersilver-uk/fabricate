@@ -3,29 +3,13 @@
  * substring: `sm-longsword` must BE an id in the world, not merely appear somewhere in the file.
  */
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import test from 'node:test';
 
-import { getCompendiumSourceUuid, getItemSourceReferences } from '../src/utils/sourceUuid.js';
 import { VIEW_LAB_CASES } from '../scripts/lib/viewLabCases.js';
-import { buildLabContent, LAB_SYSTEM_IDS } from './view-lab/world/labContent.js';
-import {
-  buildLabActors,
-  buildDocumentIndex,
-  seedLearnableBook,
-} from './view-lab/world/labActors.js';
-import { stockJournalPrototype } from './view-lab/world/labJournalPrototype.js';
-import { SMOKE_SOURCE } from './helpers/interactablesSmokeLocators.js';
-import {
-  LAB_JOURNAL_CASE_STATE_RUN_IDS,
-  buildLabRunStates,
-  createLabJournalCaseController,
-  installLabRunStates,
-} from './view-lab/world/labRunStates.js';
-import { LAB_HISTORY_DATA_STATES } from './view-lab/world/labHistoryEvidence.js';
-import { LAB_CHECK_PREVIEW_STATES } from './view-lab/world/labCheckPreviews.js';
 import { Recipe } from '../src/models/Recipe.js';
-import { RecipeVisibilityService } from '../src/systems/RecipeVisibilityService.js';
 import { CraftingRunManager } from '../src/systems/CraftingRunManager.js';
 import { SalvageRunManager } from '../src/systems/SalvageRunManager.js';
 import { GatheringRunManager } from '../src/systems/GatheringRunManager.js';
@@ -39,6 +23,44 @@ import {
   createJournalRunCommandService,
   JOURNAL_RUN_SOCKET_KIND,
 } from '../src/systems/journalRunCommands.js';
+import { RecipeVisibilityService } from '../src/systems/RecipeVisibilityService.js';
+import { getCompendiumSourceUuid, getItemSourceReferences } from '../src/utils/sourceUuid.js';
+
+import { byCodePoint } from './helpers/codePointOrder.js';
+import { SMOKE_SOURCE } from './helpers/interactablesSmokeLocators.js';
+import { repoRoot } from './helpers/sourceScan.js';
+import {
+  buildLabActors,
+  buildDocumentIndex,
+  seedLearnableBook,
+} from './view-lab/world/labActors.js';
+import { LAB_CHECK_PREVIEW_STATES } from './view-lab/world/labCheckPreviews.js';
+import { buildLabContent, LAB_SYSTEM_IDS } from './view-lab/world/labContent.js';
+import { LAB_HISTORY_DATA_STATES } from './view-lab/world/labHistoryEvidence.js';
+import {
+  LAB_ITERATIVE_RECIPE_STATES,
+  LAB_ITERATIVE_STATES,
+  seedIterativeRecipes,
+  seedIterativeState,
+} from './view-lab/world/labIterative.js';
+import { LAB_CHECK_STATES } from './view-lab/world/labIterativeCheck.js';
+import { workpieceCircumstances } from './view-lab/world/labIterativeCircumstances.js';
+import { LAB_PREVIEW_RECIPE_STATES } from './view-lab/world/labIterativePreview.js';
+import { LAB_REQUIREMENT_RECIPE_STATES } from './view-lab/world/labIterativeRequirements.js';
+import { isIterativeState } from './view-lab/world/labIterativeRuns.js';
+import { ADDED_SYSTEM_IDS, LAB_SESSION_CHARACTERS } from './view-lab/world/labIterativeSupply.js';
+import {
+  JOURNAL_PROTOTYPE_BINDINGS,
+  REDACTED_STAGE_STATES,
+  journalPrototypeRecipeId,
+  stockJournalPrototype,
+} from './view-lab/world/labJournalPrototype.js';
+import {
+  LAB_JOURNAL_CASE_STATE_RUN_IDS,
+  buildLabRunStates,
+  createLabJournalCaseController,
+  installLabRunStates,
+} from './view-lab/world/labRunStates.js';
 
 const content = buildLabContent();
 const actors = buildLabActors(content);
@@ -99,11 +121,80 @@ function modifierLibraryIds() {
   );
 }
 
+/** The Ironworks state a recipe state is seeded over: the Preview's are over the `workpiece` one. */
+const recipeStateBase = (state) =>
+  Object.hasOwn(LAB_PREVIEW_RECIPE_STATES, state) ? 'workpiece' : 'populated';
+
+/** The world a frame naming `query.iterativeRecipes: state` opens, and its Ironworks. */
+function seededIronworks(state) {
+  const seeded = buildLabContent();
+  seedIterativeState(seeded, recipeStateBase(state));
+  seedIterativeRecipes(seeded, buildLabActors(seeded), state);
+  const system = seeded.systems.find((entry) => entry.id === LAB_SYSTEM_IDS.IRONWORKS);
+  return { content: seeded, system };
+}
+
+/** Every result and choice-group member id an Ironworks recipe's sets hold, steps included. */
+function resultIdsOf(seeded) {
+  return seeded.recipes
+    .flatMap((entry) =>
+      entry.craftingSystemId === LAB_SYSTEM_IDS.IRONWORKS ? [entry, ...(entry.steps ?? [])] : []
+    )
+    .flatMap((owner) => owner.resultGroups ?? [])
+    .flatMap((group) => group.results ?? [])
+    .flatMap((result) => [result, ...(result.alternatives ?? [])])
+    .map((result) => result.id)
+    .filter(Boolean);
+}
+
+/**
+ * Per recipe state, the ids only a frame seeding it holds, so a `preview`-only id is unknown to an
+ * `authoring` case: its recipes, and the Preview's action and counter hooks over its library.
+ */
+const SEEDED_IRONWORKS_SOURCES = Object.freeze(
+  Object.fromEntries(
+    Object.keys(LAB_ITERATIVE_RECIPE_STATES).map((state) => {
+      const { content: seeded, system } = seededIronworks(state);
+      const recipeIds = new Set(seeded.recipes.map((entry) => entry.id));
+      return [
+        state,
+        {
+          'data-recipe-id': recipeIds,
+          'data-recipe-edit': recipeIds,
+          'data-iterative-action': new Set(system.iterative.actions.map((a) => a.id)),
+          'data-iterative-preview-counter': new Set(system.iterative.counters.map((c) => c.id)),
+          'data-iterative-result-macro': new Set(resultIdsOf(seeded)),
+        },
+      ];
+    })
+  )
+);
+
+/** Per `query.iterative` state, the components only a frame seeding it holds. */
+const SEEDED_ITERATIVE_COMPONENTS = Object.freeze(
+  Object.fromEntries(
+    Object.keys(LAB_ITERATIVE_STATES).map((state) => {
+      const seeded = buildLabContent();
+      seedIterativeState(seeded, state);
+      const recipeIds = new Set(seeded.recipes.map((entry) => entry.id));
+      return [
+        state,
+        {
+          'data-component-select': new Set(seeded.components.map((c) => c.id)),
+          // The check states seed their own Ironworks recipes.
+          'data-recipe-edit': recipeIds,
+          'data-recipe-id': recipeIds,
+        },
+      ];
+    })
+  )
+);
+
 /** Attribute name -> the set of values the lab world actually contains. */
 const IDENTITY_SOURCES = {
   'data-component-id': new Set(content.components.map((entry) => entry.id)),
   'data-recipe-id': new Set(content.recipes.map((entry) => entry.id)),
-  // The inventory inspector's cross-reference row hooks (issue 2321).
+  // The inventory inspector's cross-reference row hooks.
   'data-inventory-required-for': new Set(content.recipes.map((entry) => entry.id)),
   'data-inventory-contributor': new Set(content.components.map((entry) => entry.id)),
   'data-manager-tool-id': new Set(content.tools.map((entry) => entry.id)),
@@ -113,20 +204,19 @@ const IDENTITY_SOURCES = {
   'data-environment-id': new Set(content.environments.map((entry) => entry.id)),
   'data-knowledge-actor': new Set(actors.map((entry) => entry.id)),
 
-  // The ten below were the gap this file's own header describes and did not actually close.
+  // The ten below are the identity hooks this file's header describes.
   'data-recipe-edit': new Set(content.recipes.map((entry) => entry.id)),
   'data-component-select': new Set(content.components.map((entry) => entry.id)),
-  // The recipe browser's bulk selection control (issue 1010) — the exact mirror of
-  // `data-component-select` above, and unguarded until now: the three
-  // `manager-recipes-bulk-edit*` cases pin fixture ids in their row clicks, so a rename
-  // would otherwise surface only in a capture run.
+  // The recipe browser's bulk selection control, the exact mirror of `data-component-select`
+  // above: the three `manager-recipes-bulk-edit*` cases pin fixture ids in their row clicks,
+  // so a rename would otherwise surface only in a capture run.
   'data-recipe-select': new Set(content.recipes.map((entry) => entry.id)),
   'data-system-id': new Set(content.systems.map((entry) => entry.id)),
-  // The system Modifiers card's per-entry row and its roll note (issue 1118).
+  // The system Modifiers card's per-entry row and its roll note.
   'data-world-modifier': new Set(modifierLibraryIds()),
   'data-world-modifier-roll-note': new Set(modifierLibraryIds()),
-  // The essence browser's bulk selection control (issue 1036) — the exact mirror of
-  // `data-component-select` and `data-recipe-select` above.
+  // The essence browser's bulk selection control, the exact mirror of `data-component-select`
+  // and `data-recipe-select` above.
   'data-essence-select': new Set(
     content.systems.flatMap((system) =>
       (system.essenceDefinitions ?? []).map((essence) => essence.id)
@@ -148,12 +238,11 @@ const IDENTITY_SOURCES = {
   ),
   // Generated ids include paginated siblings and the blind run's shared constant.
   'data-history-run-id': new Set(labRunIds()),
-  // The ACTIVE-run counterpart, carried by `RunCard`. Unguarded until issue 901's blind Journal
-  // cases needed it, which is the same gap `labRunIds` above describes from the other end.
+  // The ACTIVE-run counterpart, carried by `RunCard`, drawn from the same `labRunIds`.
   'data-run-id': new Set(labRunIds()),
-  // The DEFINING evidence of the sixteen `history-data` witnesses (issue 1648, Q-M3): their
-  // record-selection step was guarded while the attribute their `expectSelector` reads was not,
-  // so a renamed drop row would have failed the capture closed rather than here.
+  // The DEFINING evidence of the sixteen `history-data` witnesses: their record-selection step
+  // is guarded and so is the attribute their `expectSelector` reads, so a renamed drop row fails
+  // here rather than closing the capture.
   'data-yield-entry': new Set(labYieldEntryIds()),
   // Composite keys. The listing builds these itself, so the guard has to build them the same way
   // or it would reject the very values the DOM carries.
@@ -175,6 +264,66 @@ const IDENTITY_SOURCES = {
   ),
 };
 
+/** The ids of one collection of the `workpiece` Ironworks, seeded as a frame naming it would. */
+function workpieceIds(collection) {
+  const seeded = buildLabContent();
+  seedIterativeState(seeded, 'workpiece');
+  return seeded[collection].filter((entry) => entry.craftingSystemId === LAB_SYSTEM_IDS.IRONWORKS);
+}
+
+/** Every id under `key` (actions, statuses, every-session effects) any seeded iterative library holds. */
+function iterativeLibraryIds(key) {
+  return Object.keys(LAB_ITERATIVE_STATES).flatMap((state) => {
+    const seeded = buildLabContent();
+    seedIterativeState(seeded, state);
+    const ironworks = seeded.systems.find((entry) => entry.id === LAB_SYSTEM_IDS.IRONWORKS);
+    // A dotted key reads a nested list, such as `circumstances.list`; one kept as authored lists none.
+    const list = key.split('.').reduce((value, part) => value?.[part], ironworks.iterative);
+    return Array.isArray(list) ? list.map((entry) => entry.id) : [];
+  });
+}
+const iterativeActionIds = () => iterativeLibraryIds('actions');
+
+// The workbench's recipes join the recipe hooks, and its actions are a hook of their own.
+const WORKPIECE_RECIPE_IDS = workpieceIds('recipes').map((entry) => entry.id);
+for (const hook of ['data-recipe-id', 'data-recipe-edit']) {
+  IDENTITY_SOURCES[hook] = new Set([...IDENTITY_SOURCES[hook], ...WORKPIECE_RECIPE_IDS]);
+}
+IDENTITY_SOURCES['data-iterative-action'] = new Set(iterativeActionIds());
+// The Sessions cards' rows and the player's chips, from the status library states.
+IDENTITY_SOURCES['data-iterative-status'] = new Set(iterativeLibraryIds('statuses'));
+IDENTITY_SOURCES['data-iterative-status-chip'] = IDENTITY_SOURCES['data-iterative-status'];
+IDENTITY_SOURCES['data-iterative-every-session'] = new Set(iterativeLibraryIds('everySession'));
+// The pool chip's system ids, the lab's own and the second iterative system.
+IDENTITY_SOURCES['data-iterative-supply'] = new Set([
+  ...Object.values(LAB_SYSTEM_IDS),
+  ...ADDED_SYSTEM_IDS,
+]);
+// The recipe Overview's override rows are keyed by the action they override.
+IDENTITY_SOURCES['data-iterative-action-difficulty-row'] =
+  IDENTITY_SOURCES['data-iterative-action'];
+// The Circumstances card's rows, from the circumstance library states.
+IDENTITY_SOURCES['data-iterative-circumstance-row'] = new Set(
+  iterativeLibraryIds('circumstances.list')
+);
+// The step card's boxes name the same circumstances.
+IDENTITY_SOURCES['data-iterative-step-circumstance'] =
+  IDENTITY_SOURCES['data-iterative-circumstance-row'];
+// The player's banner, sessions and notice name the library's and the runs' circumstances.
+IDENTITY_SOURCES['data-iterative-circumstance'] = new Set([
+  ...IDENTITY_SOURCES['data-iterative-circumstance-row'],
+  ...workpieceCircumstances().list.map((entry) => entry.id),
+]);
+IDENTITY_SOURCES['data-iterative-session-circumstance'] =
+  IDENTITY_SOURCES['data-iterative-circumstance'];
+IDENTITY_SOURCES['data-iterative-next-circumstance'] =
+  IDENTITY_SOURCES['data-iterative-circumstance'];
+// The Sessions table's rows, the lab's characters and the ones `sessions*` seeds.
+IDENTITY_SOURCES['data-iterative-supply-row'] = new Set([
+  ...actors.map((entry) => entry.id),
+  ...LAB_SESSION_CHARACTERS.map((entry) => entry.id),
+]);
+
 /** Every `key="value"` pair in a selector, in source order. */
 function attributePairs(selector) {
   return [...selector.matchAll(/\[([a-z][\w-]*)\s*=\s*"([^"]*)"\]/g)].map((match) => ({
@@ -185,20 +334,27 @@ function attributePairs(selector) {
 
 /**
  * The identifier pins in a selector that `IDENTITY_SOURCES` recognises, each marked with whether
- * its value exists in the lab world.
+ * its value exists in the lab world `viewCase` opens, which holds the Ironworks recipes only when
+ * the case seeds them, and an iterative state's components only when it names it.
  */
-function identifierPins(selector) {
+function identifierPins(selector, viewCase) {
+  const fromRecipes = SEEDED_IRONWORKS_SOURCES[viewCase?.query?.iterativeRecipes];
+  const fromState = SEEDED_ITERATIVE_COMPONENTS[viewCase?.query?.iterative];
+  const seeded = { ...fromRecipes, ...fromState };
+  for (const name of Object.keys(fromState ?? {})) {
+    if (fromRecipes?.[name]) seeded[name] = new Set([...fromRecipes[name], ...fromState[name]]);
+  }
   const pins = [];
   for (const { name, value } of attributePairs(selector)) {
-    const source = IDENTITY_SOURCES[name];
+    const source = IDENTITY_SOURCES[name] ?? seeded[name];
     if (!source || value === '') continue;
-    pins.push({ name, value, known: source.has(value) });
+    const known = source.has(value) || seeded[name]?.has(value);
+    pins.push({ name, value, known: Boolean(known) });
   }
   return pins;
 }
 
-// `data-popover-option` is deliberately absent from IDENTITY_SOURCES, and the widening it was left
-// out FOR has since happened (issue 1504).
+// `data-popover-option` is deliberately absent from IDENTITY_SOURCES.
 
 test('every query.system names a real lab crafting system', () => {
   const known = new Set(Object.values(LAB_SYSTEM_IDS));
@@ -234,12 +390,472 @@ test('every query.checkPreviewState names a state the lab seeds', () => {
   );
 });
 
+test('every query.iterative names a state the lab seeds', () => {
+  // An unknown state seeds nothing, so the case would photograph a system the lab does not hold.
+  const unknown = [];
+  let named = 0;
+  for (const viewCase of VIEW_LAB_CASES) {
+    const state = viewCase.query?.iterative;
+    if (!state) continue;
+    named += 1;
+    if (!Object.hasOwn(LAB_ITERATIVE_STATES, state)) unknown.push(`${viewCase.id}: ${state}`);
+  }
+  assert.ok(named > 0, 'no case names an iterative state, so this sweep proves nothing');
+  assert.deepEqual(unknown, [], `these cases name no seeded state: ${unknown.join(', ')}`);
+});
+
+test('the lab world holds no iterative system unless a frame asks for one', () => {
+  const base = buildLabContent();
+  assert.ok(base.systems.every((system) => system.id !== LAB_SYSTEM_IDS.IRONWORKS));
+  for (const absent of [null, undefined, '', 'nonsense', 'toString', '__proto__']) {
+    const content = structuredClone(base);
+    seedIterativeState(content, absent);
+    assert.deepEqual(content, base, `${String(absent)} must leave the world as it was`);
+  }
+  for (const state of Object.keys(LAB_ITERATIVE_STATES)) {
+    const content = structuredClone(base);
+    seedIterativeState(content, state);
+    assert.deepEqual(content.systems.slice(0, base.systems.length), base.systems, state);
+    assert.deepEqual(content.recipes.slice(0, base.recipes.length), base.recipes, state);
+    const [ironworks, ...rest] = content.systems.slice(base.systems.length);
+    const added = { supplyTwoSystems: 1, supplyThreeSystemsLong: 2 }[state] ?? 0;
+    // Glassworks, then Enamelworks, each iterative, after Ironworks; every other state adds none.
+    const ids = rest.map((entry) => entry.id);
+    assert.deepEqual(ids, ADDED_SYSTEM_IDS.slice(0, added), state);
+    for (const entry of rest) assert.equal(entry.resolutionMode, 'iterative', state);
+    assert.equal(ironworks.id, LAB_SYSTEM_IDS.IRONWORKS);
+    assert.equal(ironworks.resolutionMode, 'iterative');
+    assert.notEqual(ironworks.name, 'Karrun Forgecraft', 'the lab names its systems apart');
+  }
+  // The workbench's world appends its components and three recipes, to Ironworks alone.
+  const workbench = structuredClone(base);
+  seedIterativeState(workbench, 'workpiece');
+  assert.deepEqual(workbench.components.slice(0, base.components.length), base.components);
+  const appended = workbench.recipes.slice(base.recipes.length);
+  assert.deepEqual(
+    appended.map((entry) => entry.id),
+    ['iw-r-longsword', 'iw-r-spear', 'iw-r-veiled']
+  );
+  assert.ok(appended.every((entry) => entry.craftingSystemId === LAB_SYSTEM_IDS.IRONWORKS));
+  assert.ok(
+    workbench.components.slice(base.components.length).every((entry) => entry.id.startsWith('iw-')),
+    'its components are its own'
+  );
+});
+
+test('every query.iterativeRecipes names a recipe state the lab seeds, beside an iterative one', () => {
+  const unknown = [];
+  let named = 0;
+  for (const viewCase of VIEW_LAB_CASES) {
+    const state = viewCase.query?.iterativeRecipes;
+    if (!state) continue;
+    named += 1;
+    if (!Object.hasOwn(LAB_ITERATIVE_RECIPE_STATES, state))
+      unknown.push(`${viewCase.id}: ${state}`);
+    if (!viewCase.query.iterative) unknown.push(`${viewCase.id}: sets no iterative state`);
+  }
+  assert.ok(named > 0, 'no case names an iterative recipe state, so this sweep proves nothing');
+  assert.deepEqual(unknown, [], `these cases cannot seed their recipes: ${unknown.join(', ')}`);
+});
+
+/** The reachable-state matrix, one case per row, written out by hand. */
+const ITERATIVE_RECIPE_CASE_IDS = Object.freeze([
+  'manager-recipes-iterative',
+  'manager-recipes-iterative-setup-notice',
+  'manager-recipes-iterative-enable-refused',
+  'manager-recipes-iterative-chain-step-empty',
+  'manager-recipe-edit-iterative',
+  'manager-recipe-edit-iterative-docs',
+  'manager-recipe-edit-iterative-counters-empty',
+  'manager-recipe-edit-iterative-counters-no-library',
+  'manager-recipe-edit-iterative-counters-bounds',
+  'manager-recipe-edit-iterative-counters-bad-bounds',
+  'manager-recipe-edit-iterative-counters-all-used',
+  'manager-recipe-edit-iterative-counter-unknown',
+  'manager-recipe-edit-iterative-step-all',
+  'manager-recipe-edit-iterative-step-only',
+  'manager-recipe-edit-iterative-step-none',
+  'manager-recipe-edit-iterative-no-success-rule',
+  'manager-recipe-edit-iterative-rule-untracked',
+  'manager-recipe-edit-iterative-multistep',
+  'manager-recipe-edit-iterative-single-locked',
+  // A step's rest.
+  'manager-recipe-edit-iterative-rest',
+  'manager-recipe-edit-iterative-rest-unnamed',
+  'manager-recipe-edit-iterative-rest-none',
+  'manager-recipe-edit-iterative-step-issues',
+  'manager-recipe-edit-iterative-enter-multistep',
+  'manager-recipe-edit-iterative-collapse-confirm',
+  'manager-recipe-edit-iterative-multistep-off',
+  'manager-recipe-edit-iterative-steps-multi-narrow',
+  'manager-recipe-edit-iterative-ingredients-multistep',
+  'manager-recipe-edit-iterative-mid-run',
+  'manager-recipe-edit-iterative-results',
+  'manager-recipe-edit-iterative-results-never',
+  'manager-recipe-edit-iterative-results-empty',
+  'manager-recipe-edit-iterative-results-narrow',
+  // Each set's Result macros.
+  'manager-recipe-edit-iterative-results-macros-off',
+  'manager-recipe-edit-iterative-results-macro-unlinked',
+  'manager-recipe-edit-iterative-results-macros',
+  'manager-recipe-edit-iterative-results-macros-narrow',
+  'manager-recipe-edit-iterative-results-macro-missing',
+  'manager-recipe-edit-iterative-results-macro-members',
+  'manager-recipe-edit-iterative-validation',
+  'manager-recipe-edit-iterative-validation-ready',
+  'manager-recipe-edit-iterative-validation-chain',
+  'manager-recipe-edit-iterative-narrow',
+  'manager-iterative-action-edit-in-progress',
+  'manager-crafting-settings-iterative-switch-out-deletes',
+  'manager-crafting-settings-iterative-blocked',
+  'manager-crafting-settings-iterative-narrow',
+  'manager-crafting-settings-iterative-multistep-off',
+  'manager-crafting-settings-iterative-multistep-guard',
+  // A step's circumstances.
+  'manager-recipe-edit-iterative-step-circumstances',
+  'manager-recipe-edit-iterative-step-circumstances-single',
+  'manager-recipe-edit-iterative-step-no-circumstance',
+  // The Requirements tab and its Validation row.
+  'manager-recipe-edit-iterative-requirements-none',
+  'manager-recipe-edit-iterative-requirements-library-empty',
+  'manager-recipe-edit-iterative-requirements',
+  'manager-recipe-edit-iterative-requirements-gone',
+  'manager-recipe-edit-iterative-requirements-no-characters',
+  'manager-recipe-edit-iterative-requirements-no-player',
+  'manager-recipe-edit-iterative-ingredient-rules',
+  'manager-recipe-edit-iterative-ingredient-override',
+  'manager-recipe-edit-iterative-ingredient-override-empty',
+  'manager-recipe-edit-iterative-ingredient-no-rules',
+  'manager-recipe-edit-iterative-ingredient-untracked',
+  'manager-component-edit-iterative-start-rules-empty',
+  'manager-component-edit-iterative-start-rules',
+  'manager-component-edit-iterative-start-rules-invalid',
+  'manager-component-edit-iterative-start-rules-uses',
+  'manager-component-edit-iterative-start-rules-uses-none',
+  'manager-components-iterative-rules',
+  'manager-component-edit-iterative-start-rules-unreadable',
+  'manager-component-edit-iterative-start-rules-no-counters',
+  'manager-recipe-edit-iterative-ingredient-override-seeded',
+  'manager-recipe-edit-iterative-ingredient-tag-option',
+  'manager-recipe-edit-iterative-validation-requirement-gone',
+]);
+
+/** The rows the smoke's iterative section also photographs, each under its own id. */
+const SMOKE_PAIRED_IDS = new Set([
+  'manager-recipes-iterative-setup-notice',
+  'manager-recipe-edit-iterative',
+  'manager-recipe-edit-iterative-results',
+  'manager-crafting-settings-iterative-blocked',
+]);
+
+/** The reachable-state matrix, one case per row, written out by hand. */
+const ITERATIVE_PREVIEW_CASE_IDS = Object.freeze(
+  [
+    'ready',
+    'single',
+    'blocked',
+    'no-actor',
+    'start-refused',
+    'character',
+    'mid-run',
+    'running',
+    'cards',
+    'no-actions',
+    'no-check',
+    'result',
+    'rolled',
+    'choose',
+    'choose-tiers',
+    'choose-own-tier',
+    'many-tiers',
+    'many-tiers-narrow',
+    'busy',
+    'refusal',
+    'sessions',
+    'step-done',
+    'rest-end',
+    'next-ready',
+    'next-running',
+    'finished',
+    'failed',
+    'failed-carried',
+    'reset',
+    'focus',
+    'long-names',
+    'long-names-actions',
+    'goal-long-name',
+    'narrow',
+    'materials-cards',
+    'statuses',
+    'every-session',
+    'used',
+    'check-off',
+    'check-off-last',
+    'against',
+    'circumstance',
+    'circumstance-bonus',
+    'circumstance-log',
+    'macro',
+    'macro-off',
+    'macro-missing',
+    'macro-many',
+    'start-rules',
+    'modifier',
+    'requirements-none',
+    'requirements',
+    'requirements-warning',
+    'requirements-later-step',
+    'prerequisite-card',
+  ].map((row) => `manager-recipe-edit-iterative-preview-${row}`)
+);
+const isPreviewCase = (id) => id.startsWith('manager-recipe-edit-iterative-preview-');
+const byId = new Map(VIEW_LAB_CASES.map((viewCase) => [viewCase.id, viewCase]));
+
+test('every iterative recipe matrix row has its own case, and no other case seeds the recipes', () => {
+  const seeding = VIEW_LAB_CASES.filter(
+    (viewCase) => viewCase.query?.iterativeRecipes && !isPreviewCase(viewCase.id)
+  );
+  assert.deepEqual(
+    seeding.map((viewCase) => viewCase.id).sort(byCodePoint),
+    [...ITERATIVE_RECIPE_CASE_IDS].sort(byCodePoint)
+  );
+  for (const id of ITERATIVE_RECIPE_CASE_IDS) {
+    const viewCase = byId.get(id);
+    const paired = SMOKE_PAIRED_IDS.has(id);
+    assert.equal(viewCase.reaches, paired ? 'window' : 'beyond', `${id} reaches as the smoke does`);
+    assert.deepEqual(viewCase.smokeLabels, paired ? [id] : [], id);
+    assert.ok(viewCase.expectView && viewCase.expectSelector, `${id} states its view and state`);
+  }
+  const selectors = ITERATIVE_RECIPE_CASE_IDS.map((id) => byId.get(id).expectSelector);
+  assert.equal(new Set(selectors).size, selectors.length, 'each row asserts its own state');
+  for (const control of ['manager-recipes-normal', 'manager-recipe-edit-normal']) {
+    assert.equal(
+      byId.get(control)?.query?.iterativeRecipes,
+      undefined,
+      `${control} is the control`
+    );
+  }
+});
+
+test('every Preview matrix row has its own case, beyond the smoke walk, with its own state', () => {
+  assert.deepEqual(VIEW_LAB_CASES.map((viewCase) => viewCase.id).filter(isPreviewCase), [
+    ...ITERATIVE_PREVIEW_CASE_IDS,
+  ]);
+  for (const id of ITERATIVE_PREVIEW_CASE_IDS) {
+    const viewCase = byId.get(id);
+    assert.equal(viewCase.reaches, 'beyond', id);
+    assert.deepEqual(viewCase.smokeLabels, [], id);
+    assert.equal(viewCase.expectView, 'recipe-edit', id);
+    const seeded =
+      viewCase.query.iterativeRecipes ||
+      typeof LAB_CHECK_STATES[viewCase.query.iterative]?.recipes === 'function';
+    assert.ok(seeded, `${id} seeds its recipes`);
+  }
+});
+
+const PREVIEW_FOLDER = 'src/ui/svelte/apps/manager/recipe/iterative/preview/';
+/** The Preview's components: tracked, and in the working tree, so a new one is claimed before it lands. */
+function previewComponents() {
+  const tracked = execFileSync('git', ['ls-files', PREVIEW_FOLDER], {
+    cwd: repoRoot,
+    encoding: 'utf8',
+  })
+    .split(/\r?\n/)
+    .filter(Boolean);
+  const present = readdirSync(join(repoRoot, PREVIEW_FOLDER)).map(
+    (name) => `${PREVIEW_FOLDER}${name}`
+  );
+  return [...new Set([...tracked, ...present])].filter((path) => path.endsWith('.svelte'));
+}
+const claims = (viewCase, path) =>
+  (viewCase.sourceMatches ?? []).some((pattern) => pattern.test(path));
+
+test('every Preview component is claimed by a Preview case and by no recipe editor case', () => {
+  const components = previewComponents();
+  assert.ok(components.length >= 3, 'the sweep found no Preview component');
+  const previewCases = VIEW_LAB_CASES.filter((viewCase) => isPreviewCase(viewCase.id));
+  const editorCases = VIEW_LAB_CASES.filter(
+    (viewCase) =>
+      viewCase.id.startsWith('manager-recipe-edit-iterative') && !isPreviewCase(viewCase.id)
+  );
+  for (const path of components) {
+    assert.ok(
+      previewCases.some((viewCase) => claims(viewCase, path)),
+      `${path} is claimed`
+    );
+    assert.deepEqual(
+      editorCases.filter((viewCase) => claims(viewCase, path)).map((viewCase) => viewCase.id),
+      [],
+      `${path} is claimed only by the Preview`
+    );
+  }
+  const ready = 'manager-recipe-edit-iterative-preview-ready';
+  for (const path of [
+    'src/ui/svelte/apps/manager/recipe/RecipeEditorTabs.svelte',
+    'src/ui/svelte/apps/manager/recipe/recipeEditTabs.js',
+  ]) {
+    for (const id of [ready, 'manager-recipe-edit-normal']) {
+      const viewCase = VIEW_LAB_CASES.find((entry) => entry.id === id);
+      assert.ok(claims(viewCase, path), `${id} claims ${path}`);
+    }
+  }
+});
+
+test('the iterative recipe states leave every other world as it was', () => {
+  const base = buildLabContent();
+  const seeded = () => {
+    const content = structuredClone(base);
+    seedIterativeState(content, 'populated');
+    return content;
+  };
+  const without = seeded();
+  for (const absent of [null, undefined, '', 'nonsense', 'toString', '__proto__']) {
+    const content = seeded();
+    seedIterativeRecipes(content, [], absent);
+    assert.deepEqual(content, without, `${String(absent)} must leave the world as it was`);
+  }
+  const bare = structuredClone(base);
+  seedIterativeRecipes(bare, [], 'authoring');
+  assert.deepEqual(bare, base, 'a world with no Ironworks has nothing to author');
+});
+
+const AUTHORED_IDS = [
+  'iw-r-blade',
+  'iw-r-hinge',
+  'iw-r-ingot',
+  'iw-r-nail',
+  'iw-r-rivet',
+  'iw-r-sword',
+];
+const AUTHORED_ACTIONS = ['quench', 'stoke', 'strike'];
+const PREVIEW_IDS = [
+  'iw-r-dagger',
+  'iw-r-hook',
+  'iw-r-longsword',
+  'iw-r-rivet',
+  'iw-r-spear',
+  'iw-r-tongs',
+  'iw-r-veiled',
+];
+const PREVIEW_ACTIONS = ['fitHilt', 'grind', 'hammer', 'normalise', 'planish', 'stoke', 'warp'];
+/** Per recipe state: the Ironworks state it is seeded over, its recipe ids and its action ids. */
+const RECIPE_STATE_EXPECTATIONS = Object.freeze({
+  authoring: { base: 'populated', recipeIds: AUTHORED_IDS, actionIds: AUTHORED_ACTIONS },
+  multiStepOff: { base: 'populated', recipeIds: AUTHORED_IDS, actionIds: AUTHORED_ACTIONS },
+  midRun: { base: 'populated', recipeIds: AUTHORED_IDS, actionIds: AUTHORED_ACTIONS },
+  chain: {
+    base: 'populated',
+    recipeIds: [...AUTHORED_IDS, 'iw-r-chain'],
+    actionIds: AUTHORED_ACTIONS,
+  },
+  noLibrary: { base: 'populated', recipeIds: AUTHORED_IDS, actionIds: [] },
+  resultMacros: { base: 'populated', recipeIds: AUTHORED_IDS, actionIds: AUTHORED_ACTIONS },
+  resultMacrosOff: { base: 'populated', recipeIds: AUTHORED_IDS, actionIds: AUTHORED_ACTIONS },
+  preview: { base: 'workpiece', recipeIds: PREVIEW_IDS, actionIds: PREVIEW_ACTIONS },
+  previewNoCheck: { base: 'workpiece', recipeIds: PREVIEW_IDS, actionIds: PREVIEW_ACTIONS },
+  previewNoActions: { base: 'workpiece', recipeIds: PREVIEW_IDS, actionIds: [] },
+  previewManyTiers: { base: 'workpiece', recipeIds: PREVIEW_IDS, actionIds: PREVIEW_ACTIONS },
+  previewRest: { base: 'workpiece', recipeIds: PREVIEW_IDS, actionIds: PREVIEW_ACTIONS },
+  previewMacro: { base: 'workpiece', recipeIds: PREVIEW_IDS, actionIds: PREVIEW_ACTIONS },
+  previewMacroOff: { base: 'workpiece', recipeIds: PREVIEW_IDS, actionIds: PREVIEW_ACTIONS },
+  previewMacroMany: { base: 'workpiece', recipeIds: PREVIEW_IDS, actionIds: PREVIEW_ACTIONS },
+  previewMacroMissing: { base: 'workpiece', recipeIds: PREVIEW_IDS, actionIds: PREVIEW_ACTIONS },
+  previewStatuses: { base: 'workpiece', recipeIds: PREVIEW_IDS, actionIds: PREVIEW_ACTIONS },
+  previewCircumstances: { base: 'workpiece', recipeIds: PREVIEW_IDS, actionIds: PREVIEW_ACTIONS },
+  previewStartRules: { base: 'workpiece', recipeIds: PREVIEW_IDS, actionIds: PREVIEW_ACTIONS },
+  previewModifier: { base: 'workpiece', recipeIds: PREVIEW_IDS, actionIds: PREVIEW_ACTIONS },
+  previewMoltenEnd: {
+    base: 'workpiece',
+    recipeIds: PREVIEW_IDS,
+    actionIds: ['fitHilt', 'grind', 'hammer', 'normalise', 'planish', 'sear', 'stoke', 'warp'],
+  },
+  previewRequirements: { base: 'workpiece', recipeIds: PREVIEW_IDS, actionIds: PREVIEW_ACTIONS },
+  previewRequirementsCard: {
+    base: 'workpiece',
+    recipeIds: PREVIEW_IDS,
+    actionIds: PREVIEW_ACTIONS,
+  },
+  previewLongNames: {
+    base: 'workpiece',
+    recipeIds: PREVIEW_IDS,
+    actionIds: [...PREVIEW_ACTIONS, 'longName'],
+  },
+  previewLongGoal: { base: 'workpiece', recipeIds: PREVIEW_IDS, actionIds: PREVIEW_ACTIONS },
+  stepCircumstances: { base: 'populated', recipeIds: AUTHORED_IDS, actionIds: AUTHORED_ACTIONS },
+  stepCircumstancesSingle: {
+    base: 'populated',
+    recipeIds: AUTHORED_IDS,
+    actionIds: AUTHORED_ACTIONS,
+  },
+  stepNoCircumstance: { base: 'populated', recipeIds: AUTHORED_IDS, actionIds: AUTHORED_ACTIONS },
+  ...Object.fromEntries(
+    [
+      ...Object.keys(LAB_REQUIREMENT_RECIPE_STATES),
+      'ingredientOverride',
+      'ingredientOverrideEmpty',
+      'ingredientTagOption',
+    ].map((state) => [
+      state,
+      { base: 'populated', recipeIds: AUTHORED_IDS, actionIds: AUTHORED_ACTIONS },
+    ])
+  ),
+});
+
+test('each iterative recipe state authors the Ironworks recipes once, by id', () => {
+  assert.deepEqual(
+    Object.keys(LAB_ITERATIVE_RECIPE_STATES).sort(byCodePoint),
+    Object.keys(RECIPE_STATE_EXPECTATIONS).sort(byCodePoint),
+    'every recipe state states its expectations'
+  );
+  for (const [state, { base, recipeIds, actionIds }] of Object.entries(RECIPE_STATE_EXPECTATIONS)) {
+    assert.equal(recipeStateBase(state), base, state);
+    const { content, system } = seededIronworks(state);
+    const ids = content.recipes
+      .filter((entry) => entry.craftingSystemId === LAB_SYSTEM_IDS.IRONWORKS)
+      .map((entry) => entry.id);
+    assert.deepEqual([...ids].sort(byCodePoint), [...recipeIds].sort(byCodePoint), state);
+    assert.deepEqual(
+      system.iterative.actions.map((entry) => entry.id).sort(byCodePoint),
+      [...actionIds].sort(byCodePoint),
+      state
+    );
+    assert.equal(new Set(content.recipes.map((entry) => entry.id)).size, content.recipes.length);
+    for (const entry of system.components) {
+      const copies = content.components.filter((c) => c.id === entry.id).length;
+      assert.equal(copies, 1, `${state} ${entry.id}`);
+    }
+    assert.equal(system.features.multiStepRecipes, state !== 'multiStepOff', state);
+    assert.equal(system.iterative.counters.length === 0, state === 'noLibrary', state);
+  }
+  const held = seededIronworks('authoring').system.components.map((entry) => entry.id);
+  assert.deepEqual(held.sort(byCodePoint), ['iw-iron-bar', 'iw-steel-blade']);
+  const usable = (state) => seededIronworks(state).system.craftingCheck.routed.rollFormula;
+  assert.deepEqual([usable('preview'), usable('previewNoCheck')], ['1d20', '']);
+});
+
+test('every iterative case asserts a selector of its own', () => {
+  const selectors = new Map();
+  for (const viewCase of VIEW_LAB_CASES) {
+    if (!viewCase.query?.iterative) continue;
+    assert.equal(typeof viewCase.expectSelector, 'string', `${viewCase.id} asserts no selector`);
+    // A manager frame names its view; a player frame names its tab (`expectView` is manager-only).
+    assert.ok(viewCase.expectView || viewCase.expectTab, `${viewCase.id} asserts no view`);
+    selectors.set(viewCase.expectSelector, [
+      ...(selectors.get(viewCase.expectSelector) ?? []),
+      viewCase.id,
+    ]);
+  }
+  const shared = [...selectors].filter(([, ids]) => ids.length > 1);
+  assert.deepEqual(shared, [], 'these iterative cases share one expectSelector');
+  assert.ok(selectors.size > 0, 'no iterative case exists, so this proves nothing');
+});
+
 test('every fixture id a selector names exists in the lab world', () => {
   const unknown = [];
   for (const viewCase of VIEW_LAB_CASES) {
     for (const step of viewCase.steps ?? []) {
       if (typeof step !== 'object') continue;
-      for (const pin of identifierPins(step.selector)) {
+      for (const pin of identifierPins(step.selector, viewCase)) {
         if (!pin.known) unknown.push(`${viewCase.id}: [${pin.name}="${pin.value}"]`);
       }
     }
@@ -258,7 +874,7 @@ test('every fixture id an expectSelector names exists in the lab world', () => {
   let recognized = 0;
   for (const viewCase of VIEW_LAB_CASES) {
     if (typeof viewCase.expectSelector !== 'string') continue;
-    for (const pin of identifierPins(viewCase.expectSelector)) {
+    for (const pin of identifierPins(viewCase.expectSelector, viewCase)) {
       recognized++;
       if (!pin.known) unknown.push(`${viewCase.id}: [${pin.name}="${pin.value}"]`);
     }
@@ -320,6 +936,70 @@ test('the lab seeds game.items from the document index, Items only', async () =>
   );
 });
 
+test('the suppressed subject-modifier seed authors both hosts in every copy, and only behind its flag', () => {
+  const seed = fixtureFunction('./view-lab/world/labWorld.js', 'seedSubjectModifierPicks', {
+    LAB_SYSTEM_IDS,
+  });
+  const picksOf = (content) => {
+    const herbalism = content.systems.find((entry) => entry.id === LAB_SYSTEM_IDS.HERBALISM);
+    const slice = content.gatheringConfig.systems[LAB_SYSTEM_IDS.HERBALISM];
+    const salvage = (list) => list.find((e) => e.id === 'hb-cracked-alembic').salvage;
+    const task = (list) => list.find((e) => e.id === 'hb-task-slowbloom');
+    return [
+      salvage(content.components).checkModifierIds,
+      salvage(herbalism.components).checkModifierIds,
+      task(content.gatheringConfig.tasks).checkModifierIds,
+      task(slice.tasks).checkModifierIds,
+    ];
+  };
+
+  const inherit = structuredClone(buildLabContent({}));
+  seed(inherit, null);
+  assert.deepEqual(picksOf(inherit), [undefined, undefined, undefined, undefined]);
+
+  const seeded = structuredClone(buildLabContent({}));
+  seed(seeded, 'suppressed');
+  const salvagePick = ['hb-mod-medicine', 'hb-mod-tools'];
+  const taskPick = ['hb-mod-nature', 'hb-mod-tools'];
+  assert.deepEqual(picksOf(seeded), [salvagePick, salvagePick, taskPick, taskPick]);
+
+  const missing = structuredClone(buildLabContent({}));
+  seed(missing, 'missing');
+  const deletedPick = ['hb-mod-medicine', 'hb-mod-deleted'];
+  assert.ok(
+    !JSON.stringify(buildLabContent({})).includes('hb-mod-deleted'),
+    'the deleted id names no catalogue entry anywhere in the unseeded world'
+  );
+  assert.deepEqual(picksOf(missing)[0], deletedPick);
+});
+
+test('the suppressed subject-modifier cases reach the seed through the query, mount and world', () => {
+  const ids = [
+    'manager-component-edit-salvage-modifier-suppressed',
+    'manager-gathering-task-edit-modifier-suppressed',
+  ];
+  for (const id of ids) {
+    const viewCase = VIEW_LAB_CASES.find((entry) => entry.id === id);
+    assert.equal(viewCase?.query?.subjectModifierPicks, 'suppressed', `${id} sets the flag`);
+  }
+  const missingCase = VIEW_LAB_CASES.find(
+    (entry) => entry.id === 'manager-component-edit-salvage-modifier-missing'
+  );
+  assert.equal(
+    missingCase?.query?.subjectModifierPicks,
+    'missing',
+    'the missing case sets its flag'
+  );
+  const read = (file) => readFileSync(new URL(file, import.meta.url), 'utf8');
+  const mount = read('./view-lab/mount.js');
+  assert.match(mount, /subjectModifierPicks: params\.get\('subjectModifierPicks'\)/);
+  assert.match(mount, /subjectModifierPicks: params\.subjectModifierPicks/);
+  assert.match(
+    read('./view-lab/world/labWorld.js'),
+    /seedSubjectModifierPicks\(content, subjectModifierPicks\)/
+  );
+});
+
 function fixtureFunction(file, name, dependencies = {}) {
   const source = readFileSync(new URL(file, import.meta.url), 'utf8');
   const start = source.indexOf(`function ${name}(`);
@@ -344,6 +1024,8 @@ function journalFixture(state) {
       mode
     );
   }
+  // The workbench's states read the world they are named for, and throw in any other.
+  if (isIterativeState(state)) seedIterativeState(seeded, 'workpiece');
   const actor = buildLabActors(seeded)[0];
   const recipes = seeded.recipes.map((entry) => new Recipe(entry));
   const containers = buildLabRunStates({
@@ -1068,9 +1750,9 @@ test('Journal error fixture refuses repeated initial loads and retries until exp
 });
 
 // The only two fixtures allowed to arm a clock without a start receipt, and each is a WITNESS to
-// that exact shape rather than a case that merely needs one (issue 1648).
+// that exact shape rather than a case that merely needs one.
 const EDITABLE_GATED_STATES = new Set([
-  // The deliberate pre-D-026 witness: a run the shipped release armed, which is exactly this
+  // The deliberate witness: a run the shipped release armed, which is exactly this
   // shape and is what its frame exists to photograph.
   'legacy-armed',
   // A version-1-less record, which has no stage-start commit to carry at all.
@@ -1078,9 +1760,9 @@ const EDITABLE_GATED_STATES = new Set([
 ]);
 
 test('no Journal fixture arms a clock the product could not have armed', () => {
-  // Under D-026/D-028 a stage cannot hold a `timeGate` without a `preparedConsumption`: both
-  // `markStepStarted` and the legacy `_startTimedStep` write the receipt before they arm the gate
-  // (issue 1648).
+  // A stage the product starts cannot hold a `timeGate` without a `preparedConsumption`:
+  // `markStepStarted` writes the receipt as it arms the gate, and `_startTimedStep` prepares the
+  // step before `markStepWaitingForTime` arms it.
   const offenders = [];
   for (const state of Object.keys(LAB_JOURNAL_CASE_STATE_RUN_IDS)) {
     if (EDITABLE_GATED_STATES.has(state)) continue;
@@ -1096,9 +1778,9 @@ test('no Journal fixture arms a clock the product could not have armed', () => {
 });
 
 test('the Journal fixture simulator refuses the stage transitions the engine refuses', async () => {
-  // The simulator used to accept `beginStep` and `execute` unconditionally, so no case could
-  // reach a refusal and the lab could depict a control that works where the product's does
-  // not (issue 1648). These are the engine's own lifecycle preconditions.
+  // The simulator refuses `beginStep` and `execute` where the engine does, so the lab never
+  // depicts a control that works where the product's does not. These are the engine's own
+  // lifecycle preconditions.
   const refusals = [
     ['ready-single', 'beginStep', /already started/],
     ['waiting-auto-eligible', 'execute', /still in progress/],
@@ -1131,6 +1813,32 @@ test('the Journal fixture simulator refuses the stage transitions the engine ref
   }
 });
 
+// Each redacted-stage state hides exactly its bound recipe from the lab player.
+test('the redacted-stage states hide only their bound recipe, and its run projects redacted', () => {
+  const player = { id: 'user-lab-player', isGM: false };
+  for (const state of REDACTED_STAGE_STATES) {
+    const fixture = journalFixture(state);
+    const { actor, recipes, seeded } = fixture;
+    const service = new RecipeVisibilityService(null, {
+      getSystem: (id) => seeded.systems.find((entry) => entry.id === id),
+    });
+    const bound = journalPrototypeRecipeId(JOURNAL_PROTOTYPE_BINDINGS[state]);
+    const visibleTo = (recipe, viewer) =>
+      service.evaluateRecipeAccess({ recipe, viewer, craftingActor: actor }).visible;
+    const prototype = recipes.filter((recipe) => recipe.id.startsWith('jp-recipe-'));
+    assert.ok(prototype.length > 1, `${state} seeds the prototype cohort`);
+    for (const recipe of prototype)
+      assert.equal(visibleTo(recipe, player), recipe.id !== bound, `${state}: ${recipe.id}`);
+    const boundRecipe = recipes.find((recipe) => recipe.id === bound);
+    assert.equal(visibleTo(boundRecipe, { isGM: true }), true, `${state}: a GM still sees it`);
+    const run = journalProjection(state, player, fixture).activeRuns.find(
+      (entry) => entry.id === LAB_JOURNAL_CASE_STATE_RUN_IDS[state]
+    );
+    assert.equal(run?.redacted, true, `${state} projects its run redacted`);
+    assert.equal(run.actions.atStageStart, true, `${state} sits at its stage's start`);
+  }
+});
+
 test('every Journal state survives the real run-manager normalizers at its declared identity', () => {
   for (const [state, runId] of Object.entries(LAB_JOURNAL_CASE_STATE_RUN_IDS)) {
     const { actor, containers } = journalFixture(state);
@@ -1147,6 +1855,23 @@ test('every Journal state survives the real run-manager normalizers at its decla
       );
     if (state === 'no-actor-empty') assert.equal(normalized.length, 0);
   }
+});
+
+test('the needs-tools gathering fixture seeds a matured run on the Tool-gated task its actor cannot equip', () => {
+  const fixture = journalFixture('gathering-needs-tools');
+  const [run, ...others] = Object.values(fixture.containers.gatheringRuns.active);
+  assert.equal(others.length, 0, 'one active gathering run');
+  assert.equal(run.id, LAB_JOURNAL_CASE_STATE_RUN_IDS['gathering-needs-tools']);
+  assert.equal(run.taskId, 'hb-task-icecap');
+  assert.equal(run.status, 'waitingTime');
+  assert.ok(run.timeGate.availableAt <= run.updatedAtWorldTime, 'the run is matured');
+  const task = fixture.seeded.gatheringConfig.tasks.find((entry) => entry.id === run.taskId);
+  assert.deepEqual(task.toolIds, ['hb-tool-alembic']);
+  const tool = fixture.seeded.tools.find((entry) => entry.id === 'hb-tool-alembic');
+  assert.ok(
+    fixture.actor.items.every((item) => item.uuid !== tool.registeredItemUuid),
+    'the lab actor holds no alembic'
+  );
 });
 
 test('finished gathering fixtures persist actual mode-specific awards and shared-roll evidence', async () => {

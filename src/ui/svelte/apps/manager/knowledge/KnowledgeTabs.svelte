@@ -14,6 +14,8 @@
 -->
 <script>
   import EditorTabs from '../../../components/EditorTabs.svelte';
+  import { localizeOr, localizeTabs } from '../../../util/localizeOr.js';
+  import { TAB_COUNT_UNITS, tabCountMark } from '../../../util/tabCountMark.js';
   import { KNOWLEDGE_TAB_LEARNED_RECIPES, KNOWLEDGE_TAB_RECIPE_ITEMS } from './knowledgeStudio.js';
 
   let {
@@ -42,22 +44,21 @@
   ];
 
   const marks = $derived({
-    [KNOWLEDGE_TAB_RECIPE_ITEMS]: { vehicle: 'count', label: itemCount, suppressZero: false },
-    [KNOWLEDGE_TAB_LEARNED_RECIPES]: {
-      vehicle: 'count',
-      label: learnedCount,
+    [KNOWLEDGE_TAB_RECIPE_ITEMS]: tabCountMark(itemCount, TAB_COUNT_UNITS.recipeItems, {
       suppressZero: false,
-    },
+    }),
+    [KNOWLEDGE_TAB_LEARNED_RECIPES]: tabCountMark(learnedCount, TAB_COUNT_UNITS.learnedRecipes, {
+      suppressZero: false,
+    }),
   });
 </script>
 
 <EditorTabs
-  tabs={TABS}
+  tabs={localizeTabs(TABS)}
   {activeTab}
   badges={marks}
   onSelect={onChange}
-  ariaLabelKey="FABRICATE.Admin.Manager.Knowledge.Tabs.Label"
-  ariaLabel="Knowledge sections"
+  ariaLabel={localizeOr('FABRICATE.Admin.Manager.Knowledge.Tabs.Label', 'Knowledge sections')}
   idStem="knowledge"
   tabDataAttr="data-knowledge-tab"
   countDataAttr="data-knowledge-tab-count"

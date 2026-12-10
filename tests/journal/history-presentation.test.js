@@ -81,6 +81,16 @@ describe('recorded Journal presentation', () => {
       'a legacy cancellation is unaffected by the plural split');
   });
 
+  it('gives a run a GM closed its own guidance ahead of the cancelled copy', () => {
+    const gmReconciliation = { disposition: 'reconciled', userName: 'Morgan', note: null };
+    const closed = (run) => presentHistory({ status: 'cancelled', lifecycleContract: 'legacy',
+      steps: [{ stepId: 's0', index: 0, attempted: true }], ...run }, text).closed;
+    assert.equal(closed({ gmReconciliation }), 'ClosedGmReconciled{"count":1}');
+    assert.equal(closed({ gmReconciliation: null }), 'ClosedLegacyCancelled{"count":1}');
+    assert.match(closed({ gmReconciliation, redacted: true }), /^ClosedRedacted/,
+      'a protected run keeps its redacted guidance');
+  });
+
   it('keeps the real reloaded writer evidence and actor-qualified shared carriers', async () => {
     const { model } = await createPersistedCraftingHistory({ failLast: true });
     const account = presentHistory(model, text);
@@ -105,7 +115,7 @@ describe('recorded Journal presentation', () => {
     assert.equal(summary.value, `RollResult${JSON.stringify({ formula, total, value: total })}`);
   });
 
-  it('names a roll-under stage roll by its executed target and margin, never a DC (issue 2005)', () => {
+  it('names a roll-under stage roll by its executed target and margin, never a DC', () => {
     const stage = (lastCheckResult) => presentStage({ lastCheckResult }, text).check;
     const under = { formula: '1d20', total: 11, value: 11, dc: null, target: 14, margin: 3 };
     assert.equal(
@@ -123,7 +133,7 @@ describe('recorded Journal presentation', () => {
     );
   });
 
-  it('names a count stage and gathering roll by its net successes, never a target or DC (issue 2006)', () => {
+  it('names a count stage and gathering roll by its net successes, never a target or DC', () => {
     const stage = (lastCheckResult) => presentStage({ lastCheckResult }, text).check;
     const count = (fields) => ({ formula: null, total: 4, value: 4, dc: null, target: null, margin: null, count: fields });
     assert.equal(stage(count({ net: 4, required: 2, zeroPool: false })), `RollResult${JSON.stringify({ net: '4', required: 2 })}`);

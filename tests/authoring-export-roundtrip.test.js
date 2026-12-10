@@ -1,5 +1,5 @@
 /**
- * Q1 — TRUE single-store KEEP-mode round-trip. export → import → export through ONE shared
+ * TRUE single-store KEEP-mode round-trip. export → import → export through ONE shared
  * in-memory settings map + the REAL GatheringEnvironmentStore, so the second export reads exactly
  * what the import persisted.
  */
@@ -62,7 +62,7 @@ function seedFutureCheckFields(fixture) {
           },
         },
       };
-      // Issue 2007: a non-default advantage record per slot, so a dropped record cannot pass.
+      // A non-default advantage record per slot, so a dropped record cannot pass.
       const advantage = {
         mode: ordinal % 2 === 0 ? 'off' : 'bonus',
         extraDice: 1 + (ordinal % 4),
@@ -123,14 +123,14 @@ test('round-trip: export → import(keep) → export is deep-equal modulo volati
           id: 'result-herb',
           componentId: 'comp-herb',
           quantity: 3,
-          // Issue 1645: a rolled amount must survive export → import → export verbatim.
+          // A rolled amount must survive export → import → export verbatim.
           quantityFormula: '1d4+1',
           propertyMacroUuid: 'Macro.herb-properties'
         }
       ]
     }
   ];
-  // Issue 1516: a recipe result's rolled amount, authored through the result card, rides the same trip.
+  // A recipe result's rolled amount, authored through the result card, rides the same trip.
   const rolledResult = { id: 'res-rolled', componentId: 'comp-herb', quantity: 2, quantityFormula: '1d4+1' };
   fixture.recipes[0].resultGroups = [{ id: 'rg-1', name: 'Vigor', results: [rolledResult] }];
   // …and so does a salvage result's, authored through the salvage row.
@@ -148,7 +148,7 @@ test('round-trip: export → import(keep) → export is deep-equal modulo volati
   for (const env of first.gatheringEnvironments) {
     assert.deepEqual(env.nodeRuntime, {}, 'nodeRuntime stripped');
   }
-  // A1 — current-condition selection reset to defaults; authoring survives.
+  // Current-condition selection reset to defaults; authoring survives.
   const slice = first.gatheringConfig.system;
   assert.equal(slice.conditions.weather.current, 'clear', 'weather current reset');
   assert.equal(slice.conditions.timeOfDay.current, 'day', 'timeOfDay current reset');
@@ -184,7 +184,7 @@ test('round-trip: export → import(keep) → export is deep-equal modulo volati
 
   assert.deepEqual(normalizeExportEnvelope(second), normalizeExportEnvelope(first));
 
-  // issue 1095, stated FIELD BY FIELD rather than left to the deep-equal. The envelope comparison
+  // Stated field by field rather than left to the deep-equal. The envelope comparison
   // above is a strong guard, but it cannot distinguish "both exports carry the field" from "NEITHER
   // does".
   const exported = second.system;
@@ -192,7 +192,7 @@ test('round-trip: export → import(keep) → export is deep-equal modulo volati
   assert.deepEqual(
     second.characterLibraries.modifiers,
     [
-      // `isRollExpression` IS present since issue 1308: the world slice is assembled through the
+      // `isRollExpression` is present: the world slice is assembled through the
       // real `normalizeModifierLibrary`, which derives it, whereas the old per-system copy rode
       // this harness's plain-store system manager and was never normalized.
       {
@@ -237,7 +237,7 @@ test('round-trip: export → import(keep) → export is deep-equal modulo volati
   assert.equal(
     Object.hasOwn(second.gatheringConfig.system, 'characterModifiers'),
     false,
-    'and the gathering slice carries no second library (issue 1117)'
+    'and the gathering slice carries no second library'
   );
   for (const [key, policy, ids, cap] of [
     ['craftingCheck', 'bySubject', ['mod-medicine'], 2],
@@ -273,7 +273,7 @@ test('round-trip: export → import(keep) → export is deep-equal modulo volati
   assert.equal(
     task.resultGroups[0].results[0].quantityFormula,
     '1d4+1',
-    'a rolled amount survives export → import → export verbatim (issue 1645)'
+    'a rolled amount survives export → import → export verbatim'
   );
   assert.deepEqual(
     task.checkModifierIds,
@@ -345,7 +345,7 @@ test('copy-mode: id rebind is self-consistent (env→task linkage preserved)', (
   // System + environment container ids regenerated.
   assert.equal(copy.system.id, undefined, 'system id stripped for copy');
 
-  // REALM ids are NOT regenerated (issue 1282).
+  // Realm ids are not regenerated.
   assert.deepEqual(
     copy.travelConfig.realms.map((realm) => realm.id),
     [FIXTURE_REALM_ID],

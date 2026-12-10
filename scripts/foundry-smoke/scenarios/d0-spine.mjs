@@ -1,8 +1,8 @@
 /**
  * Phase D0's spine owns the phase's one try/catch/finally, its single `screenshot-manager` step,
- * the world-scoped `experimentalFeatures` flip its `finally` restores, and the issue-#807 signals
- * phase E reads; its nine children run in order inside that `try`. `phase` is null because the
- * skipped branch opens a differently-named phase.
+ * the world-scoped `experimentalFeatures` flip its `finally` restores, and the teardown-tolerance
+ * signals phase E reads; its ten children run in order inside that `try`. `phase` is null because
+ * the skipped branch opens a differently-named phase.
  */
 
 import {
@@ -26,6 +26,8 @@ import {
   closeOpenApplications,
   exerciseManagerPointerTargets,
   exerciseManagerSystemEditPointerTargets,
+  MANAGER_CREATE_ACTION,
+  MANAGER_IMPORT_ACTION,
   managerSystemRowSelector,
   selectSmokeSystemInManager,
   setManagerWindowSize,
@@ -35,12 +37,27 @@ import {
 import d0ComponentsChecks from './d0-components-checks.mjs';
 import d0Gathering from './d0-gathering.mjs';
 import d0ImportAlchemyExperimental from './d0-import-alchemy-experimental.mjs';
+import d0Iterative from './d0-iterative.mjs';
 import d0Knowledge from './d0-knowledge.mjs';
 import d0OverviewInteractables from './d0-overview-interactables.mjs';
 import d0Recipes from './d0-recipes.mjs';
 import d0TagsEssences from './d0-tags-essences.mjs';
 import d0Tools from './d0-tools.mjs';
 import d0WorldScopeIdentity from './d0-world-scope-identity.mjs';
+
+/** The System library header offers `action` once, and no copy of it sits anywhere else. */
+async function assertSingleHeaderAction(page, action, name) {
+  const inHeader = await page
+    .locator(`.fabricate-manager .manager-header-actions ${action}`)
+    .count();
+  if (inHeader !== 1) {
+    throw new Error(`Manager System library header should offer one ${name}; saw ${inHeader}.`);
+  }
+  const inWindow = await page.locator(`.fabricate-manager ${action}`).count();
+  if (inWindow !== inHeader) {
+    throw new Error(`Manager duplicated ${name} outside the header (${inWindow} in the window).`);
+  }
+}
 
 async function seedSmokeGatheringLibrary(page, craftingSetup) {
   await page.evaluate(
@@ -305,6 +322,7 @@ export default {
     d0Knowledge,
     d0OverviewInteractables,
     d0ImportAlchemyExperimental,
+    d0Iterative,
   ],
   publishes: ['d0TeardownTolerated', 'd0RequiredCapturesComplete'],
   consumes: ['cleanup', 'craftingSetup', 'd0RequiredCapturesComplete'],
@@ -432,7 +450,7 @@ export default {
             `Manager selected nav should keep System Overview first. Saw: ${navLabels.join(', ')}`
           );
         }
-        // The membership loop, by ID AND then by label (issue 1362).
+        // The membership loop, by id and then by label.
         for (const entry of [
           ...MANAGER_SYSTEM_RAIL_ENTRIES,
           ...MANAGER_WORLD_SCOPED_RAIL_ENTRIES,
@@ -451,9 +469,9 @@ export default {
             );
           }
         }
-        // The rail's crafting-system card selects (issue 643): it names the current system AND
+        // The rail's crafting-system card selects: it names the current system and
         // lists every other, so the GM can switch without a round trip through the system library.
-        // It is the shared Select (issue 1777), so the selected system is its ticked option.
+        // It is the shared Select, so the selected system is its ticked option.
         const scopeTrigger = page
           .locator('.fabricate-manager .manager-scope-card [data-manager-scope-select]')
           .first();
@@ -478,24 +496,8 @@ export default {
         ) {
           throw new Error('Manager selected-system scope is missing the return-to-library action.');
         }
-        if (
-          (await page
-            .locator(
-              '.fabricate-manager .manager-section-header .fabricate-button:has-text("Import")'
-            )
-            .count()) > 0
-        ) {
-          throw new Error('Manager duplicated Import in the System library header.');
-        }
-        if (
-          (await page
-            .locator(
-              '.fabricate-manager .manager-section-header .fabricate-button:has-text("Create")'
-            )
-            .count()) > 0
-        ) {
-          throw new Error('Manager duplicated Create in the System library header.');
-        }
+        await assertSingleHeaderAction(page, MANAGER_IMPORT_ACTION, 'Import');
+        await assertSingleHeaderAction(page, MANAGER_CREATE_ACTION, 'Create');
         if (
           (await page
             .locator('.fabricate-manager .manager-card-title:has-text("Quick actions")')
@@ -556,7 +558,7 @@ export default {
         await settleManagerNav(page);
         // The settle signature (geometry x navCount) can be identical across this
         // transition, so anchor on the browser row actually re-mounting before the
-        // non-retrying count assertions below (issue 750 review finding).
+        // non-retrying count assertions below.
         await page
           .locator(managerSystemRowSelector(craftingSetup.systemId))
           .first()
@@ -654,7 +656,7 @@ export default {
           await csm.updateSystem(sysId, { features: { essences: true, gathering: true } });
         }, craftingSetup.systemId);
         await seedSmokeGatheringLibrary(page, craftingSetup);
-        // Travel route (#257): seed a region and an enabled party BEFORE the manager opens so the
+        // Travel route: seed a region and an enabled party before the manager opens so the
         // initial store refresh picks them up and the Travel route renders real content (a party
         // row plus a current-region override) instead of the empty setup-checklist state.
         await page.evaluate(
@@ -664,15 +666,14 @@ export default {
             if (!realmStore || !partyStore) {
               throw new Error('Gathering realm/party stores unavailable for Travel seeding.');
             }
-            // Select the party actors by stable id (#816).
+            // Select the party actors by stable id.
             const crafter = game.actors.get(crafterId);
             const travelMember = travelMemberId ? game.actors.get(travelMemberId) : null;
             if (!crafter) {
               throw new Error('No smoke-seeded gathering actor found for Travel seeding.');
             }
-            // Travel & Realms is disabled by default (#286). Participation is a crafting system flag
-            // since #1282 — the realm library itself is world scope — so this is a system write, not
-            // a realm-store one.
+            // Travel & Realms is disabled by default. Participation is a crafting system flag — the
+            // realm library itself is world scope — so this is a system write, not a realm-store one.
             const systemManager = game.fabricate.getCraftingSystemManager?.();
             await systemManager?.updateSystem?.(sysId, {
               gatheringRealmSettings: { enabled: true },
@@ -691,8 +692,8 @@ export default {
             if (!scene || !sceneRegion) {
               throw new Error('Smoke Travel map Region fixture is unavailable.');
             }
-            // ONE write (#1282): `setSceneRegionLink` strips the region from every realm and
-            // attaches it to this one, so the old read-modify-write loop cannot lose an update.
+            // One write: `setSceneRegionLink` strips the region from every realm and attaches it
+            // to this one, so no read-modify-write loop can lose an update.
             await realmStore.setSceneRegionLink(sceneRegion.uuid, realm.id, {
               sceneUuid: scene.uuid,
             });
@@ -703,7 +704,7 @@ export default {
             await partyStore.setEnabled(party.id, true);
             await partyStore.setCurrentRealmOverride(party.id, [realm.id]);
 
-            // Realm-lock evidence (#294): a second realm the party is NOT in, plus an environment
+            // Realm-lock evidence: a second realm the party is not in, plus an environment
             // that requires it.
             const environmentStore = game.fabricate.getGatheringEnvironmentStore?.();
             if (environmentStore) {
@@ -785,8 +786,7 @@ export default {
         for (const selector of [
           '#manager-system-name',
           '#manager-system-description',
-          // Recipe-resolution mode moved to the Crafting Settings section
-          // (#511 Books & Scrolls); it is no longer a system-edit control.
+          // Recipe-resolution mode lives in the Crafting Settings section, not the system-edit view.
           '[data-edit-control="advanced-options"]',
           '[data-feature-key="gathering"]',
         ]) {
@@ -796,8 +796,8 @@ export default {
         }
         await assertManagerLayoutStable(page, 'system edit normal');
         await assertNoScreenshotOverlays(page);
-        // The pointer-target pass typed a name without saving, so the identity form is dirty (issue
-        // 767 now lights an Unsaved chip).
+        // The pointer-target pass typed a name without saving, so the identity form is dirty and its
+        // Unsaved chip is lit.
         const systemNameField = page.locator('.fabricate-manager #manager-system-name').first();
         const saveDetailsButton = page
           .locator('.fabricate-manager .manager-edit-card-heading button[type="submit"]')
@@ -805,7 +805,7 @@ export default {
         await saveDetailsButton.click();
         await page.waitForTimeout(400);
         // Scroll the optional-feature tiles fully into frame so the capture
-        // shows the complete feature set (incl. the issue-714 time tile).
+        // shows the complete feature set (incl. the time tile).
         const timeFeatureTile = page
           .locator('.fabricate-manager [data-feature-key="time"]')
           .first();
@@ -819,7 +819,7 @@ export default {
         await assertNoScreenshotOverlays(page);
         await screenshot(page, 'manager-system-edit-narrow');
 
-        // --- Dirty identity form (issue 767) --- Type an un-saved name change so the identity form
+        // --- Dirty identity form --- Type an un-saved name change so the identity form
         // is dirty, then frame the identity card so the lit "Unsaved" chip beside "Save details" is
         // captured.
         await setManagerWindowSize(page, { width: 1280, height: 820 });
@@ -845,7 +845,7 @@ export default {
           .waitFor({ state: 'detached', timeout: 5000 })
           .catch(() => {});
 
-        // --- Settings-list ergonomics (issue 768) ---
+        // --- Settings-list ergonomics ---
         // The three lists each own a World > Rules & Resources route now, so this captures the
         // ergonomics on Modifiers: the shared IconPicker open, and a row-level copy button.
         await setManagerWindowSize(page, { width: 1280, height: 980 });
@@ -888,7 +888,7 @@ export default {
           await page.waitForTimeout(150);
         }
 
-        // --- World currency configuration (#393) --- The ladder is world scope, so this walks to
+        // --- World currency configuration --- The ladder is world scope, so this walks to
         // World > Rules & Resources > Currency, which is ungated precisely so a GM can author the
         // coins before any system enables them.
         await setManagerWindowSize(page, { width: 1280, height: 900 });
@@ -919,7 +919,7 @@ export default {
         await showCurrencyCard();
         await screenshot(page, 'currency-actor-property');
 
-        // The spend strategy is the app's own option list (issue 1510), so `selectOption` — which
+        // The spend strategy is the app's own option list, so `selectOption` — which
         // is Playwright's `<select>`-ONLY API and throws on anything else — is replaced by the
         // harness's own two-click drive.
         const currencyStrategy = page
@@ -948,7 +948,7 @@ export default {
 
         await runChildren();
 
-        // A scoped `screenshots` run may skip the experimental-off milestone capture, so mark the
+        // A scoped `screenshots` run may skip the iterative section's milestone capture, so mark the
         // required captures complete here: every targeted section has run, which makes a later
         // renderer teardown the tolerable post-milestone class.
         if (SCREENSHOT_SCOPING_ACTIVE) {
@@ -970,7 +970,7 @@ export default {
           'Phase D0 complete: Crafting System Manager screenshotted and hit-tested.\n'
         );
       } catch (error) {
-        // Issue #807: tolerate-or-fail.
+        // Tolerate-or-fail.
         if (
           shouldTolerateSmokeTeardown({
             message: error.message,

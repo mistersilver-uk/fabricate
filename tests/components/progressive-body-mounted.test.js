@@ -1,4 +1,4 @@
-/** Issue 651 — the player's progressive stage list (mounted), drawn by `SortableList` (issue 2381). */
+/** The player's progressive stage list (mounted), drawn by `SortableList`. */
 import { describe, it, before, after, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
@@ -11,6 +11,7 @@ import {
   CRAFTING_APP_COMPILED_MODULES,
 } from '../helpers/svelte-component-harness.js';
 import { recipe, craftability } from '../helpers/crafting-fixtures.js';
+import { installKeyedI18n, localized, rendered } from '../helpers/localizedCopy.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
 
@@ -83,10 +84,17 @@ const keydown = (node, key) =>
     new globalThis.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })
   );
 
-/** The shared sentence, as the harness's `format` stub echoes it: the key and its data. */
-const MOVED_MASTER_TO_2 =
-  'FABRICATE.Admin.Manager.ListErgonomics.ReorderedAnnouncement:' +
-  '{"name":"Master Blade","position":"2","total":"3"}';
+/** The shared sentence for the Master Blade moved to the second of three places. */
+const MOVED_MASTER_TO_2 = localized(
+  'FABRICATE.Admin.Manager.ListErgonomics.ReorderedAnnouncement',
+  {
+    name: STAGES[2].name,
+    position: '2',
+    total: '3',
+  }
+);
+
+const ANNOUNCED = 'Could not save your order.';
 
 /** A callback that records each call's arguments, and the list it records them in. */
 function recorder() {
@@ -107,20 +115,27 @@ const moved = (stages, index, target) => {
   return next;
 };
 
-describe('ProgressiveBody — the player stage list (issue 651)', () => {
-  before(() => harness.setup());
-  after(() => harness.teardown());
+describe('ProgressiveBody — the player stage list', () => {
+  let restoreI18n;
+  before(async () => {
+    await harness.setup();
+    restoreI18n = installKeyedI18n();
+  });
+  after(() => {
+    restoreI18n();
+    harness.teardown();
+  });
   afterEach(() => harness.remount());
 
-  // ── F1 ───────────────────────────────────────────────────────────────────
+  // ── the shared stage list ────────────────────────────────────────────────
 
-  it('F1: renders the stage list through the shared SortableList', async () => {
+  it('renders the stage list through the shared SortableList', async () => {
     const target = await mountBody();
     assert.ok(target.querySelector(`${LIST}.fabricate-sortable-list`), 'the list is the primitive');
     assert.equal(rows(target).length, 3, 'every authored stage, not the zero-budget award');
   });
 
-  it('F1: renders the stages in the order it is given', async () => {
+  it('renders the stages in the order it is given', async () => {
     const target = await mountBody({ stages: [STAGES[2], STAGES[0], STAGES[1]] });
     assert.deepEqual(
       rows(target).map((row) => row.getAttribute('data-progressive-stage')),
@@ -129,7 +144,7 @@ describe('ProgressiveBody — the player stage list (issue 651)', () => {
     );
   });
 
-  it('F1: a stage list REPLACES the generic IO output table', async () => {
+  it('a stage list REPLACES the generic IO output table', async () => {
     const target = await mountBody();
     assert.ok(target.querySelector('[data-progressive-stage]'));
     assert.ok(
@@ -225,7 +240,7 @@ describe('ProgressiveBody — the player stage list (issue 651)', () => {
       MOVED_MASTER_TO_2,
       'the shared sentence names the stage that MOVED, read before the move'
     );
-    assert.equal(globalThis.document.activeElement, up, 'focus stays on the pressed chevron');
+    assert.ok(globalThis.document.activeElement === up, 'focus stays on the pressed chevron');
   });
 
   it('a grip arrow key moves the stage, keeps focus on the grip and announces', async () => {
@@ -251,15 +266,15 @@ describe('ProgressiveBody — the player stage list (issue 651)', () => {
     assert.equal(status.getAttribute('aria-live'), 'polite');
     assert.ok(status.classList.contains('visually-hidden'), 'and is visually hidden');
 
-    await harness.setProps({ stageAnnouncement: 'Could not save your order.' });
-    assert.equal(regionAfterList(target).textContent.trim(), 'Could not save your order.');
+    await harness.setProps({ stageAnnouncement: ANNOUNCED });
+    assert.equal(regionAfterList(target).textContent.trim(), ANNOUNCED);
     assert.equal(target.querySelectorAll('[data-sortable-list-status]').length, 1);
   });
 
   it('a recipe switch remounts the list, so a pending sentence is never re-spoken', async () => {
     const target = await mountBody({ stageAnnouncement: '' });
-    await harness.setProps({ stageAnnouncement: 'Could not save your order.' });
-    assert.equal(regionAfterList(target).textContent.trim(), 'Could not save your order.');
+    await harness.setProps({ stageAnnouncement: ANNOUNCED });
+    assert.equal(regionAfterList(target).textContent.trim(), ANNOUNCED);
 
     await harness.setProps({ recipe: progressiveRecipe({ id: 'another-recipe' }) });
     assert.equal(regionAfterList(target).textContent.trim(), '', 'the next recipe starts silent');
@@ -268,13 +283,17 @@ describe('ProgressiveBody — the player stage list (issue 651)', () => {
   it('the rocker names carry the stage', async () => {
     const target = await mountBody();
     const name = (direction) => rocker(target, direction)[1].getAttribute('aria-label');
-    assert.equal(name('up'), 'FABRICATE.Common.SortableList.MoveUp:{"name":"Fine Blade"}');
-    assert.equal(name('down'), 'FABRICATE.Common.SortableList.MoveDown:{"name":"Fine Blade"}');
+    const { name: stage } = STAGES[1];
+    assert.equal(name('up'), localized('FABRICATE.Common.SortableList.MoveUp', { name: stage }));
+    assert.equal(
+      name('down'),
+      localized('FABRICATE.Common.SortableList.MoveDown', { name: stage })
+    );
   });
 
-  // ── D13: the fixed state ─────────────────────────────────────────────────
+  // ── the fixed state ─────────────────────────────────────────────────
 
-  it('D13: fixed rows keep the ordinal and difficulty', async () => {
+  it('fixed rows keep the ordinal and difficulty', async () => {
     const target = await mountBody({ canReorder: false });
     assert.equal(rows(target).length, 3, 'the order is still information');
     assert.deepEqual(
@@ -284,7 +303,7 @@ describe('ProgressiveBody — the player stage list (issue 651)', () => {
     assert.equal(target.querySelectorAll('[data-progressive-stage-difficulty]').length, 3);
   });
 
-  it('D13: fixed rows drop the grip and the rocker and reorder nothing', async () => {
+  it('fixed rows drop the grip and the rocker and reorder nothing', async () => {
     const [moves, onReorderStage] = recorder();
     const target = await mountBody({ canReorder: false, onReorderStage });
     assert.equal(grips(target).length, 0, 'the grip IS the affordance signal');
@@ -300,11 +319,14 @@ describe('ProgressiveBody — the player stage list (issue 651)', () => {
     assert.deepEqual(moves, [], 'a full drag lifecycle reorders nothing');
   });
 
-  it('D13: fixed rows explain themselves, and the one region stays mounted and empty', async () => {
+  it('fixed rows explain themselves, and the one region stays mounted and empty', async () => {
     const target = await mountBody({ canReorder: false });
     const note = target.querySelector('[data-progressive-stage-fixed-note]');
     assert.ok(note, 'one muted line says why there is nothing to grab');
-    assert.match(note.textContent, /Order set by your GM\./);
+    assert.ok(
+      note.textContent.includes(rendered('FABRICATE.App.Crafting.Detail.StageOrderFixed')),
+      'the fixed note'
+    );
     assert.equal(target.querySelectorAll('[data-sortable-list-status]').length, 1);
     assert.equal(regionAfterList(target).textContent.trim(), '', 'nothing is announced');
     assert.ok(!target.querySelector('[data-progressive-stage-status]'), 'and no second region');
@@ -329,7 +351,7 @@ describe('ProgressiveBody — the player stage list (issue 651)', () => {
     assert.deepEqual(settled, [], 'only the drop settles');
   });
 
-  it('D13: reorderable rows DO reorder by a drag from the grip (the converse)', async () => {
+  it('reorderable rows DO reorder by a drag from the grip (the converse)', async () => {
     const [moves, onReorderStage] = recorder();
     const target = await mountBody({ onReorderStage });
     assert.ok(target.querySelector('[data-progressive-stage-reorderable]'));
@@ -341,9 +363,9 @@ describe('ProgressiveBody — the player stage list (issue 651)', () => {
     assert.deepEqual(moves, [[0, 2]], 'a drag from row 1 onto row 3 reorders');
   });
 
-  // ── Issue 675: the salvage extensions are OPT-IN ─────────────────────────
+  // ── the salvage extensions are opt-in ─────────────────────────
 
-  it('675: the crafting row carries no state chip and every number', async () => {
+  it('the crafting row carries no state chip and every number', async () => {
     const target = await mountBody();
     assert.ok(!target.querySelector('[data-progressive-stage-state]'), 'no state chip');
     const first = rows(target)[0];
@@ -353,7 +375,7 @@ describe('ProgressiveBody — the player stage list (issue 651)', () => {
     assert.ok(first.querySelector('[data-sortable-move]'));
   });
 
-  it('675: a stage carrying a quantity renders NONE — progressive is quantity-less', async () => {
+  it('a stage carrying a quantity renders NONE — progressive is quantity-less', async () => {
     const target = await mountBody({
       stages: [{ ...STAGES[0], quantity: 3 }, STAGES[1], STAGES[2]],
     });
@@ -377,9 +399,9 @@ describe('ProgressiveBody — the player stage list (issue 651)', () => {
     ]);
   });
 
-  // ── 1286: the crafting body opts into the complication band, FORECAST-only ───────
+  // ── the crafting body opts into the complication band, forecast-only ───────
 
-  it('1286: mounts the forecast band only on the stage that carries complications', async () => {
+  it('mounts the forecast band only on the stage that carries complications', async () => {
     const stages = [
       { ...STAGES[0] },
       {
@@ -404,7 +426,7 @@ describe('ProgressiveBody — the player stage list (issue 651)', () => {
     );
     assert.ok(band, 'the crafting body mounts the band');
     assert.equal(band.getAttribute('data-progressive-stage-complication-tense'), 'forecast');
-    assert.match(band.textContent, /This can go wrong/);
+    assert.ok(band.textContent.includes(rendered('FABRICATE.App.Complications.Forecast')));
     const [plain, banded] = rows(target);
     assert.ok(banded.classList.contains('has-band'));
     assert.ok(!plain.classList.contains('has-band'), 'a stage carrying nothing is the plain row');

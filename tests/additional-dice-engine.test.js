@@ -1,8 +1,7 @@
 /**
- * Issue 2008 — bought dice through the count engine and the immediate paths of all three
+ * Bought dice through the count engine and the immediate paths of all three
  * activities: the read before the decision, the spend just before the main Roll, the refusal
- * channel every cancelled site keeps, the bought-dice evidence and the preview seam (AD13–AD24,
- * AD66–AD68, AD70). Dice come from the core-faithful double; the resource is a stored path on a
+ * channel every cancelled site keeps, the bought-dice evidence and the preview seam Dice come from the core-faithful double; the resource is a stored path on a
  * fake actor whose `update` writes the `_source` it reads, or a read/spend script macro pair.
  */
 import assert from 'node:assert/strict';

@@ -1,8 +1,8 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  Tab strip for the recipe editor (Overview / Ingredients / Results / Tools / Access / Books &
-  Scrolls / Validation), a thin caller of the promoted `EditorTabs` primitive. This file owns the
-  TAB LIST — including the mode gate below — and this site's DOM contract: the
+  Tab strip for the recipe editor (Overview / Ingredients / Results / Tools / Requirements / Access
+  / Books & Scrolls / Preview / Validation), a thin caller of the promoted `EditorTabs` primitive. This file
+  owns the TAB LIST — including the mode gate below — and this site's DOM contract: the
   `data-recipe-tab-button` hook, the `recipe-tab-*` / `recipe-panel-*` id stem whose one panel
   `RecipeEditView.svelte` renders, and the strip's own aria-label. Every class it used to render
   by hand is the primitive's default, so it passes no class override.
@@ -15,11 +15,13 @@
     global         (neither)          -> neither tab
 
   The gate lives HERE rather than in the panels so the tab BUTTON disappears with its content, and
-  `TAB_IDS` in RecipeEditView derives from the same `visibilityEffect`, so a deep link cannot
-  select a tab that does not exist.
+  `recipeTabIds` (`recipeEditTabs.js`) derives from the same `visibilityEffect` and `preview`, so a
+  deep link cannot select a tab that does not exist.
 -->
 <script>
   import EditorTabs from '../../../components/EditorTabs.svelte';
+  import { localizeOr, localizeTabs } from '../../../util/localizeOr.js';
+  import { TAB_COUNT_UNITS, nameTabCounts } from '../../../util/tabCountMark.js';
 
   let {
     activeTab = 'overview',
@@ -27,8 +29,16 @@
     // The system's craftingEffect matrix row. NOT named `effect`: the compiler would read
     // `$effect(...)` as a store subscription.
     visibilityEffect = { showAccess: false, showBooksScrolls: true },
+    // Whether the iterative Requirements tab, after Tools, and Preview tab, before Validation, are offered.
+    preview = false,
     onSelect = () => {},
   } = $props();
+
+  const COUNT_UNITS = {
+    ingredients: TAB_COUNT_UNITS.ingredients,
+    results: TAB_COUNT_UNITS.results,
+    tools: TAB_COUNT_UNITS.tools,
+  };
 
   // The label keys are written out as LITERALS rather than interpolated, because
   // `ui-lang-keys-resolve` and `lang-keys-no-orphans` read the SOURCE: an interpolated key is
@@ -59,6 +69,16 @@
       labelKey: 'FABRICATE.Admin.Manager.Recipe.Tabs.Tools',
       label: 'Tools',
     },
+    ...(preview
+      ? [
+          {
+            id: 'requirements',
+            icon: 'fas fa-user-shield',
+            labelKey: 'FABRICATE.Admin.Manager.Recipe.Tabs.Requirements',
+            label: 'Requirements',
+          },
+        ]
+      : []),
     ...(visibilityEffect?.showAccess
       ? [
           {
@@ -79,6 +99,16 @@
           },
         ]
       : []),
+    ...(preview
+      ? [
+          {
+            id: 'preview',
+            icon: 'fas fa-play',
+            labelKey: 'FABRICATE.Admin.Manager.Recipe.Tabs.Preview',
+            label: 'Preview',
+          },
+        ]
+      : []),
     {
       id: 'validation',
       icon: 'fas fa-clipboard-check',
@@ -89,12 +119,11 @@
 </script>
 
 <EditorTabs
-  tabs={TABS}
+  tabs={localizeTabs(TABS)}
   {activeTab}
-  {badges}
+  badges={nameTabCounts(badges, COUNT_UNITS)}
   {onSelect}
-  ariaLabelKey="FABRICATE.Admin.Manager.Recipe.Tabs.Label"
-  ariaLabel="Recipe editor sections"
+  ariaLabel={localizeOr('FABRICATE.Admin.Manager.Recipe.Tabs.Label', 'Recipe editor sections')}
   idStem="recipe"
   tabDataAttr="data-recipe-tab-button"
   activePanelOnly

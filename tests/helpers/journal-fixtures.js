@@ -166,10 +166,10 @@ export async function createPersistedCraftingHistory({
   // `recipeModel` builds a real `Recipe` (so a run can snapshot its terms); `prepare` edits the
   // world after it is built and before the run starts.
   recipeModel = false, prepare = null,
-  // Sets the world up before the run starts, as `drive` acts on it after (issue 1773).
+  // Sets the world up before the run starts, as `drive` acts on it after.
   beforeStart = null,
   // The 99gp plan and the canned 2gp settlement below exist so a history-capture fixture has
-  // currency EVIDENCE to project (issue 1648).
+  // currency evidence to project.
   stubCurrencySettlement = drive === null,
 } = {}) {
   const { CraftingEngine } = await import('../../src/systems/CraftingEngine.js');
@@ -236,8 +236,8 @@ export async function createPersistedCraftingHistory({
   };
   let manager = new CraftingRunManager();
   const recipeManager = { getRecipe: () => recipe, canCraft: () => ({ canCraft: true }), getToolsForSet: () => [] };
-  // A REAL ladder and a REAL spender, so the projection's currency answer and the engine's come
-  // from the same place production reads them from (issue 1648, QE2-5).
+  // A real ladder and a real spender, so the projection's currency answer and the engine's come
+  // from the same place production reads them from.
   const currencyConfigStore = { get: () => makeWorldCurrencyConfig() };
   const currencySeams = {
     actorPropertyCoinSpender: new ActorPropertyCoinSpender(),
@@ -325,7 +325,7 @@ export async function createPersistedCraftingHistory({
         getResultItem: () => null, getComponent: () => null,
         nowWorldTime: () => Number(game.time?.worldTime ?? 0),
         getComponentSourceActors: () => sources,
-        // The three resolution seams `main.js` wires (issue 1648).
+        // The three resolution seams `main.js` wires.
         resolveItemEssences: ({ item, recipe: view }) =>
           resolveItemEssences(
             item,
@@ -446,7 +446,11 @@ export async function createPersistedGatheringHistory({ mode = 'straight', timed
     return saveFlag.call(this, namespace, key, value);
   };
   const create = actor.createEmbeddedDocuments;
-  actor.createEmbeddedDocuments = async function(...args) { creates++; return creates === refuseAt ? [] : create.apply(this, args); };
+  // `refuseAt` vetoes the nth created Item: the batch call answers the rest, as a hook veto would.
+  actor.createEmbeddedDocuments = async function(type, data, options) {
+    const accepted = data.filter(() => ++creates !== refuseAt);
+    return accepted.length > 0 ? create.call(this, type, accepted, options) : [];
+  };
   const outputs = [2, 1].map((quantity, index) => ({ id: `row-${index}`, componentId: `output-${index}`, quantity }));
   const task = { id: 'gathering-task', name: 'Gathering', enabled: true, resolutionMode: mode, toolIds: [],
     timeRequirement: timed ? { minutes: 1 } : null,
@@ -610,9 +614,12 @@ function historyActor(id) {
       this.flags[namespace][key] = mergeHistoryFlag(this.flags[namespace][key], value);
       return this;
     },
-    async createEmbeddedDocuments(_type, data) {
+    async updateEmbeddedDocuments(_type, updates) {
+      return Promise.all(updates.map(({ _id, ...patch }) => this.items.find((item) => item.id === _id)?.update(patch)));
+    },
+    async createEmbeddedDocuments(_type, data, { keepId = false } = {}) {
       return data.map((source) => {
-        const item = { ...structuredClone(source), id: `award-${this.items.length}`, documentName: 'Item', parent: this,
+        const item = { ...structuredClone(source), id: keepId && source._id ? source._id : `award-${this.items.length}`, documentName: 'Item', parent: this,
           _source: structuredClone(source), getFlag(namespace, key) { return this.flags?.[namespace]?.[key]; },
           async update(patch) { for (const [path, value] of Object.entries(patch)) { const parts = path.split('.'); let target = this._source; for (const part of parts.slice(0, -1)) target = target[part]; target[parts.at(-1)] = value; } this.system = structuredClone(this._source.system); return this; },
         };

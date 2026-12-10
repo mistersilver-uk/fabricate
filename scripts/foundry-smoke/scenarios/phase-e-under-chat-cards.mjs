@@ -1,5 +1,5 @@
 /**
- * Phase E's roll-under chat cards (issue 2005): one dedicated system whose crafting check is
+ * Phase E's roll-under chat cards: one dedicated system whose crafting check is
  * rewritten per case and crafted interactively with a public roll. The rolled cases assert the
  * card the execute created and its roll; the refusing case asserts that nothing is posted and that
  * the Crafting tab shows the refusal. The assertions run in every profile; only the frames are
@@ -24,11 +24,13 @@ import {
   withinTime,
   writeCaseCheck,
 } from '../pageOps/chatCardCrafts.mjs';
+import { cleanupRegister } from '../pageOps/iterativeForge.mjs';
 import { closeOpenApplications } from '../pageOps/pageLifecycle.mjs';
+import { showItemsDirectoryAction } from '../pageOps/sidebarTabs.mjs';
 
 const UNDER_FORGE = Object.freeze({
   name: 'Smoke Roll-Under Forge',
-  description: 'Issue 2005: roll-under chat cards, decided by construction.',
+  description: 'Roll-under chat cards, decided by construction.',
   tokenName: 'Smoke Under Token',
   charmName: 'Smoke Under Charm',
   // Named for the routed success tier, which routes on it; the simple cases award it too.
@@ -115,13 +117,7 @@ async function chatLogCardCount(page) {
  */
 async function showRefusalInCraftingTab(page, { recipeId, recipeName }) {
   await closeOpenApplications(page);
-  await page
-    .locator('#sidebar [data-tab="items"]')
-    .first()
-    .click({ force: true })
-    .catch(() => {});
-  const craftItem = page.locator('button[data-fabricate-action="craft"]').first();
-  await craftItem.waitFor({ state: 'visible', timeout: 10_000 });
+  const craftItem = await showItemsDirectoryAction(page, 'craft');
   await craftItem.evaluate((button) => button.click());
   const app = page.locator('#fabricate-app').first();
   await app.waitFor({ state: 'visible', timeout: 10_000 });
@@ -195,11 +191,16 @@ async function runMisconfiguredCase(ctx, forge, entry) {
 
 export async function runUnderChatCards(ctx) {
   const { cleanup } = ctx.shared;
-  process.stdout.write('  Crafting the roll-under chat card cases (#2005)...\n');
+  process.stdout.write('  Crafting the roll-under chat card cases...\n');
   await dismissStandingPrompts(ctx.page);
   let forge;
   try {
-    forge = await seedChatCardForge(ctx.page, cleanup.crafterId, UNDER_FORGE);
+    forge = await seedChatCardForge(
+      ctx.page,
+      cleanup.crafterId,
+      UNDER_FORGE,
+      cleanupRegister(cleanup)
+    );
   } catch (error) {
     ctx.results.steps.push({
       step: 'chat-craft-card-under-seed',
@@ -208,9 +209,6 @@ export async function runUnderChatCards(ctx) {
     });
     return;
   }
-  cleanup.executionSystemIds = [...(cleanup.executionSystemIds || []), forge.systemId];
-  cleanup.executionItemIds = [...(cleanup.executionItemIds || []), ...forge.itemIds];
-  cleanup.recipeIds = [...(cleanup.recipeIds || []), forge.recipeId];
   const characterValue = await readCharacterValue(ctx.page, cleanup.crafterId);
   for (const entry of UNDER_CHAT_CARD_CASES) {
     if (entry.id === 'misconfigured') await runMisconfiguredCase(ctx, forge, entry);

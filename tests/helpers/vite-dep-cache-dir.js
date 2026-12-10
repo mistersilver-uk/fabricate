@@ -1,4 +1,4 @@
-/** A dep-optimizer cache directory no other test process can invalidate (issue 1654). */
+/** A dep-optimizer cache directory no other test process can invalidate. */
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';

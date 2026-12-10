@@ -1,0 +1,338 @@
+/**
+ * The Iterative Attempt resolver (`resolution-modes` § Iterative Attempt Resolution and
+ * § Workpiece Statuses and Every-session Effects), pure and synchronous: the same state, action,
+ * step terms, roll data, check summary and die source always give the same result, and no input is
+ * ever mutated. A refusal changes nothing. It never rolls the check; the executor does, and passes
+ * the summary in.
+ */
+import { arrayOrEmpty, cloneJson, isPlainObject } from '../../utils/scalars.js';
+
+import { adjustAmount, effectAdjustmentKind, recordAdjustments } from './actionAdjustments.js';
+import { iterativeCheckOff } from './checkLanding.js';
+import { advanceCircumstance, circumstanceRecord } from './circumstanceAdvance.js';
+import { comparisonHolds, evaluateCounterRule } from './counterRule.js';
+import { everySessionPhase } from './everySessionPhase.js';
+import { analyzeIterativeExpression, evaluateIterativeExpression, sum } from './expression.js';
+import { ITERATIVE_ATTEMPT_REFUSALS, refuse } from './iterativeRefusals.js';
+import { expressionRefusal, preflightAttempt, stepOf } from './preflightAttempt.js';
+import { selectProducedGroup } from './routing.js';
+import {
+  clampToBounds,
+  combineHolds,
+  counterBounds,
+  namesCheckFact,
+  rootsFor,
+  stateFacts,
+} from './stepTerms.js';
+import { applyStatusEffect, countDownStatuses, statusRows } from './workpieceStatusPhase.js';
+
+/** The frozen evaluation order of an attempt's phases. */
+export const ATTEMPT_PHASES = Object.freeze([
+  'preflight',
+  'check',
+  'costs',
+  'effects',
+  'clamp',
+  'terminal',
+  'everySession',
+  'reclamp',
+  'countdown',
+  'routing',
+]);
+
+/**
+ * The countdown phase's steps in order, the status countdown before the circumstance advance
+ * (`resolution-modes` § Iterative Circumstances); each returns a refusal or nothing.
+ */
+export const COUNTDOWN_STEPS = Object.freeze([countDownStatuses, advanceCircumstance]);
+
+const REASON = ITERATIVE_ATTEMPT_REFUSALS;
+
+/** Per-counter deltas in first-touch order; a counter whose deltas cancel is left out. */
+function createLedger() {
+  const totals = new Map();
+  return {
+    add: (counterId, delta) => totals.set(counterId, (totals.get(counterId) ?? 0) + delta),
+    rows: () =>
+      [...totals]
+        .filter(([, delta]) => delta !== 0)
+        .map(([counterId, delta]) => ({ counterId, delta })),
+  };
+}
+
+/** The sealed phase context: inputs, the draft, then each phase's outputs; every field is declared here. */
+function createContext(input) {
+  const { state, action, stepTerms, rollData, check, rollDie, advance } = input;
+  const before = stateFacts(state);
+  const checkValue = check?.value ?? null;
+  return Object.seal({
+    // read-only inputs
+    state,
+    action,
+    stepTerms,
+    check,
+    rollDie,
+    advance,
+    rollData: rollData ?? {},
+    prerequisiteRollData: input.prerequisiteRollData ?? rollData ?? {},
+    step: stepOf(stepTerms),
+    before,
+    roots: rootsFor(stepTerms, before, checkValue),
+    // the draft the phases fold over
+    draft: {
+      counters: new Map(before.counters),
+      statuses: new Map(before.statuses),
+      sessionCount: before.sessionCount,
+    },
+    // outputs: preflight, costs and effects
+    costs: [],
+    adjustments: [],
+    paid: createLedger(),
+    changed: createLedger(),
+    rolls: [],
+    everySession: [],
+    statusChanges: [],
+    freshStatusIds: new Set(),
+    // outputs: terminal, countdown and routing
+    nextStatuses: null,
+    circumstanceNextId: null,
+    circumstanceRolls: [],
+    ended: null,
+    endedRules: null,
+    resultGroupId: null,
+  });
+}
+
+/** What the `terminal` to `routing` phases read: the draft, with the action being resolved as the previous action. */
+const draftFacts = ({ draft, action, before }) => ({
+  counters: draft.counters,
+  statuses: draft.statuses,
+  sessionCount: draft.sessionCount,
+  previousActionId: action.id,
+  circumstanceId: before.circumstanceId,
+});
+
+function clampDraft({ draft, stepTerms }) {
+  for (const [counterId, value] of draft.counters) {
+    draft.counters.set(counterId, clampToBounds(value, counterBounds(counterId, stepTerms)));
+  }
+}
+
+/** How `step` ends over `facts`: `{ kind: 'success', rules }` when it has success rules and all hold, else `{ kind: 'failure', rules: [firstHolding] }`, else `null`; rules are the step's own objects. */
+export function endingRules(step, facts) {
+  const holds = (rule) => evaluateCounterRule(rule, facts);
+  const success = arrayOrEmpty(step.success);
+  if (success.length > 0 && success.every(holds)) return { kind: 'success', rules: success };
+  const held = arrayOrEmpty(step.failure).find(holds);
+  return held ? { kind: 'failure', rules: [held] } : null;
+}
+
+/** Judges the draft once and records the end kind with the rules that decided it. */
+function judgeEnd(ctx) {
+  const ending = endingRules(ctx.step, draftFacts(ctx));
+  ctx.ended = ending?.kind ?? null;
+  ctx.endedRules = ending?.rules ?? null;
+}
+
+/** A rolled summary has a finite value; a landed one has none, and only while the check is off. */
+const valueHolds = (check, stepTerms) =>
+  check.landed === true
+    ? check.value === null && iterativeCheckOff(stepTerms.check)
+    : Number.isFinite(check.value);
+
+function checkPhase({ action, check, stepTerms }) {
+  const wellFormed =
+    isPlainObject(check) &&
+    typeof check.success === 'boolean' &&
+    (check.outcomeId === null || typeof check.outcomeId === 'string') &&
+    valueHolds(check, stepTerms);
+  const matches = action.check === 'roll' ? wellFormed : check === null;
+  return matches ? null : refuse(REASON.checkMismatch, { actionId: action.id });
+}
+
+function costsPhase(ctx) {
+  for (const { counterId, amount } of ctx.costs) {
+    ctx.draft.counters.set(counterId, ctx.draft.counters.get(counterId) - amount);
+    ctx.paid.add(counterId, -amount);
+  }
+}
+
+/** A comparison of the check value; a landed attempt's `null` value holds none. */
+const checkValueHolds = (comparison, value) => comparisonHolds(comparison, value);
+
+function whenHolds(when, check, facts) {
+  const ids = arrayOrEmpty(when?.checkOutcomeIds);
+  const conditions = [
+    ...(ids.length > 0 ? [check !== null && ids.includes(check.outcomeId)] : []),
+    ...(typeof when?.success === 'boolean'
+      ? [check !== null && check.success === when.success]
+      : []),
+    ...(when?.value == null ? [] : [check !== null && checkValueHolds(when.value, check.value)]),
+    ...arrayOrEmpty(when?.rules).map((rule) => evaluateCounterRule(rule, facts)),
+  ];
+  return combineHolds(when?.combine, conditions);
+}
+
+/** Each effect target kind's profile and `effects` runner, which returns `{ entryId, reason }` or `null`. */
+const EFFECT_KINDS = {
+  counter: { profile: 'effect', run: counterEffect },
+  status: { profile: 'duration', run: applyStatusEffect },
+};
+
+/**
+ * Whether `entry` runs now: a known target kind, not on a locked counter, not on a check fact the
+ * attempt lacks, and, on a landed attempt, not with an amount reading `@check`, which has no value.
+ */
+function effectApplies(entry, ctx) {
+  const kind = EFFECT_KINDS[entry.target?.kind];
+  if (!kind) return false;
+  if (arrayOrEmpty(ctx.step.lockedCounterIds).includes(entry.target.counterId)) return false;
+  const amountReadsCheck = analyzeIterativeExpression(entry.amount, kind.profile).roots.check;
+  if (ctx.check === null && (namesCheckFact(entry.when) || amountReadsCheck)) return false;
+  if (ctx.check?.landed === true && amountReadsCheck) return false;
+  return whenHolds(entry.when, ctx.check, ctx.before);
+}
+
+/** The effects of `action` that would run against `state` at `check`, in authored order. */
+export function applyingEffects({ state, action, stepTerms, check = null }) {
+  const ctx = { step: stepOf(stepTerms), check, before: stateFacts(state) };
+  return arrayOrEmpty(action?.effects).filter((entry) => effectApplies(entry, ctx));
+}
+
+function applyEffect({ draft, changed }, { op, target }, amount) {
+  const held = draft.counters.get(target.counterId);
+  const delta = { add: amount, subtract: -amount, set: amount - held }[op];
+  draft.counters.set(target.counterId, op === 'set' ? amount : held + delta);
+  changed.add(target.counterId, delta);
+}
+
+function counterEffect(ctx, entry) {
+  const { roots, rollData, rollDie } = ctx;
+  const outcome = evaluateIterativeExpression(entry.amount, {
+    profile: 'effect',
+    roots,
+    rollData,
+    rollDie,
+  });
+  if (!outcome.ok) return { entryId: entry.id, reason: outcome.reason };
+  const kind = effectAdjustmentKind(entry.op);
+  const adjusted = kind
+    ? adjustAmount(ctx, { kind, counterId: entry.target.counterId }, outcome.value)
+    : { ok: true, value: outcome.value, adjustmentIds: [] };
+  if (!adjusted.ok) return { entryId: adjusted.entryId, reason: adjusted.reason };
+  recordAdjustments(ctx.adjustments, 'effect', entry.id, adjusted.adjustmentIds);
+  applyEffect(ctx, entry, adjusted.value);
+  if (outcome.dice.length > 0) {
+    ctx.rolls.push({ effectId: entry.id, total: sum(outcome.dice.map((term) => term.value)) });
+  }
+  return null;
+}
+
+function effectsPhase(ctx) {
+  for (const entry of arrayOrEmpty(ctx.action.effects)) {
+    if (!effectApplies(entry, ctx)) continue;
+    const failure = EFFECT_KINDS[entry.target.kind].run(ctx, entry);
+    if (failure) return expressionRefusal(failure.entryId, failure.reason);
+  }
+  return null;
+}
+
+/** Phase runners by name; `ATTEMPT_PHASES` fixes the order, and a runner returns a refusal or nothing. */
+const PHASE_RUNNERS = {
+  preflight(ctx) {
+    const outcome = preflightAttempt(ctx);
+    if (!outcome.ok) return outcome;
+    ctx.costs = outcome.costs;
+    ctx.adjustments.push(...arrayOrEmpty(outcome.adjustments));
+    return null;
+  },
+  check: checkPhase,
+  costs: costsPhase,
+  effects: effectsPhase,
+  clamp(ctx) {
+    clampDraft(ctx);
+    if (ctx.action.usesSession) ctx.draft.sessionCount += 1;
+  },
+  terminal(ctx) {
+    judgeEnd(ctx);
+  },
+  everySession(ctx) {
+    const failure = everySessionPhase(ctx, draftFacts(ctx));
+    return failure && expressionRefusal(failure.entryId, failure.reason);
+  },
+  reclamp(ctx) {
+    if (ctx.ended !== null) return;
+    clampDraft(ctx);
+    judgeEnd(ctx);
+  },
+  countdown: (ctx) => COUNTDOWN_STEPS.reduce((refusal, step) => refusal ?? step(ctx), null),
+  routing(ctx) {
+    if (ctx.ended === null) return;
+    const group = selectProducedGroup(ctx.stepTerms.resultGroups, ctx.ended, draftFacts(ctx));
+    ctx.resultGroupId = group?.id ?? null;
+  },
+};
+
+function buildResult(ctx) {
+  const { state, action, check, draft } = ctx;
+  const attempt = state.attemptCount + 1;
+  const terminal = ctx.ended && { kind: ctx.ended, attempt, resultGroupId: ctx.resultGroupId };
+  const { circumstanceId, circumstance } = circumstanceRecord(ctx);
+  return {
+    ok: true,
+    next: {
+      version: state.version,
+      counters: arrayOrEmpty(state.counters).map(({ counterId }) => ({
+        counterId,
+        value: draft.counters.get(counterId),
+      })),
+      statuses: statusRows(ctx.nextStatuses),
+      attemptCount: attempt,
+      sessionCount: draft.sessionCount,
+      startedWith: cloneJson(state.startedWith) ?? [],
+      log: cloneJson(state.log) ?? [],
+      compacted: cloneJson(state.compacted) ?? null,
+      labels: cloneJson(state.labels) ?? null,
+      toolBreakOwed: cloneJson(state.toolBreakOwed) ?? null,
+      terminal: terminal || null,
+      circumstanceId,
+    },
+    entry: {
+      attempt,
+      sessionNumber: action.usesSession ? state.sessionCount + 1 : null,
+      actionId: action.id,
+      check: check && {
+        success: check.success,
+        outcomeId: check.outcomeId,
+        value: check.value,
+        ...(check.landed === true && { landed: true }),
+      },
+      rolls: ctx.rolls,
+      paid: ctx.paid.rows(),
+      changed: ctx.changed.rows(),
+      ...(ctx.adjustments.length > 0 && { adjustments: ctx.adjustments }),
+      everySession: ctx.everySession,
+      statusChanges: ctx.statusChanges,
+      circumstance,
+    },
+    terminal: terminal ? { ...terminal, rules: cloneJson(ctx.endedRules) } : null,
+  };
+}
+
+/**
+ * Resolves one attempt. `check` is `null` exactly when `action.check` is `'none'`, else
+ * `{ success, outcomeId, value, circumstanceBonus? }`, or `{ ..., value: null, landed: true }` while
+ * the step terms' check is off; `rollDie(faces)` returns an integer in `[1, faces]`. With `advance`
+ * false the circumstance is never advanced, so no circumstance die is drawn.
+ * `terminal.rules` holds the deciding rules (judged before the countdown) and is never persisted.
+ * @returns {{ ok: true, next: object, entry: object, terminal: object | null }
+ *   | { ok: false, reason: string, detail: object }}
+ */
+export function resolveAttempt({ check = null, advance = true, ...input }) {
+  const ctx = createContext({ ...input, check, advance });
+  for (const phase of ATTEMPT_PHASES) {
+    const refusal = PHASE_RUNNERS[phase](ctx);
+    if (refusal) return refusal;
+  }
+  return buildResult(ctx);
+}

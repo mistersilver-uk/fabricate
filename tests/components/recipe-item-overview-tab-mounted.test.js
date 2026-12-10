@@ -1,8 +1,10 @@
 import { describe, it, before, after, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
+import { assertWell } from '../helpers/containerLevels.js';
 import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
 import { FOUNDRY_BRIDGE_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
+import { managerText, withKeyedI18n } from '../helpers/recipeEditCopy.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
 
@@ -14,14 +16,16 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/util/listReorderAnnouncement.js',
     'src/ui/svelte/util/dropUtils.js',
     'src/ui/svelte/actions/dragDrop.js',
+    'src/ui/svelte/util/appLocalizer.js',
   ],
   compiledModules: [
+    'src/ui/svelte/components/Well.svelte',
     'src/ui/svelte/components/IconButton.svelte',
     'src/ui/svelte/components/ItemDropZone.svelte',
     'src/ui/svelte/components/Medallion.svelte',
     'src/ui/svelte/components/Button.svelte',
     'src/ui/svelte/components/StatusToggle.svelte',
-    // The shared eyebrow (issue 1505). All three field labels are `<Kicker>`s.
+    // The shared eyebrow. All three field labels are `<Kicker>`s.
     'src/ui/svelte/components/Kicker.svelte',
     'src/ui/svelte/apps/manager/recipe-item/RecipeItemOverviewTab.svelte',
   ],
@@ -35,11 +39,12 @@ const LINKED_ITEM = {
   type: 'Tome',
   description: 'A heavy tome.',
 };
+withKeyedI18n(harness);
 before(() => harness.setup());
 after(() => harness.teardown());
 afterEach(() => harness.remount());
 
-describe('ItemDropZone emits the namespace root its rules are anchored on (issue 1509)', () => {
+describe('ItemDropZone emits the namespace root its rules are anchored on', () => {
   /* THE ONE ASSERTION IN THIS REPOSITORY THAT READS THE LINK FIELD'S RENDERED ROOT. */
   it('writes `fabricate-link-field` first on its root div, in the linked state', async () => {
     const root = await harness.mount({
@@ -79,9 +84,8 @@ describe('ItemDropZone emits the namespace root its rules are anchored on (issue
   });
 
   it('renders the two faces of its DERIVED hook bag, one per link state, never both', async () => {
-    // `data-recipe-item-link` and `data-recipe-item-dropzone` were `kind === 'recipe-item' && item`
-    // and `&& !item` inside the primitive (issue 1509 replaced all thirteen such branches with one
-    // `hookAttrs` bag). They key on `item`, NOT on the caller's id, so this site's bag is
+    // `data-recipe-item-link` and `data-recipe-item-dropzone` come from the one `hookAttrs` bag the
+    // caller hands the primitive. They key on `item`, not on the caller's id, so this site's bag is
     // `$derived` on its own link state; a static object here would render both or neither, and
     // that is a state no mount of a single face can see.
     const linked = await harness.mount({
@@ -122,19 +126,19 @@ describe('RecipeItemOverviewTab (mounted)', () => {
     });
     assert.ok(root.querySelector('[data-recipe-item-link]'), 'expected the filled link chip');
     // The raw UUID text is no longer shown — the Copy button carries it.
-    assert.equal(root.querySelector('[data-recipe-item-uuid]'), null);
+    assert.ok(root.querySelector('[data-recipe-item-uuid]') === null);
     assert.ok(!root.querySelector('[data-item-drop-zone-uuid]'), 'nor does the zone draw it');
     assert.equal(
       root.querySelector('[data-recipe-item-name]').textContent.trim(),
-      'Ashfall Compendium'
+      LINKED_ITEM.name
     );
     assert.equal(
       root.querySelector('[data-recipe-item-description]').textContent.trim(),
-      'A heavy tome.'
+      LINKED_ITEM.description
     );
     assert.ok(root.querySelector('[data-recipe-item-copy-uuid]'));
     assert.ok(root.querySelector('[data-recipe-item-unlink]'));
-    assert.equal(root.querySelector('[data-recipe-item-dropzone]'), null);
+    assert.ok(root.querySelector('[data-recipe-item-dropzone]') === null);
   });
 
   it('shows a drag-only drop zone and placeholder name when unlinked', async () => {
@@ -144,10 +148,10 @@ describe('RecipeItemOverviewTab (mounted)', () => {
     });
     const dropzone = root.querySelector('[data-recipe-item-dropzone]');
     assert.ok(dropzone, 'expected the empty drop zone');
-    assert.equal(root.querySelector('[data-recipe-item-link]'), null);
+    assert.ok(root.querySelector('[data-recipe-item-link]') === null);
     assert.equal(
       root.querySelector('[data-recipe-item-name]').textContent.trim(),
-      'Untitled recipe item'
+      managerText('RecipeItem.Overview.NamePlaceholder')
     );
   });
 
@@ -160,7 +164,7 @@ describe('RecipeItemOverviewTab (mounted)', () => {
     });
     const dropzone = root.querySelector('[data-recipe-item-dropzone]');
     dropzone.click();
-    assert.equal(document.querySelector('.manager-item-picker-dialog'), null);
+    assert.ok(document.querySelector('.manager-item-picker-dialog') === null);
     assert.deepEqual(calls, []);
 
     const drop = new Event('drop', { bubbles: true, cancelable: true });
@@ -176,7 +180,7 @@ describe('RecipeItemOverviewTab (mounted)', () => {
     dropzone.dispatchEvent(drop);
     assert.deepEqual(calls, ['Compendium.fabricate.items.Item.primer']);
 
-    // Issue 1036/7: still rejects every payload that is not an Item naming a document.
+    // Rejects every payload that is not an Item naming a document.
     for (const payload of [
       { type: 'Actor', uuid: 'Actor.hero' },
       { type: 'Macro', uuid: 'Macro.dc' },
@@ -245,5 +249,19 @@ describe('RecipeItemOverviewTab (mounted)', () => {
     assert.ok(toggle.classList.contains('is-on'));
     toggle.click();
     assert.deepEqual(patches, [{ enabled: false }]);
+  });
+
+  it('draws the read-only values and the enabled row as wells, the placeholder as a state', async () => {
+    const root = await harness.mount({
+      recipeItem: { id: 'ri1', enabled: true, caps: { item: {}, learn: {} } },
+      linkedItem: null,
+    });
+    const name = root.querySelector('[data-recipe-item-name]');
+    assertWell(name, 'the name', { tone: '' });
+    assert.ok(name.classList.contains('is-placeholder'), 'an unlinked name reads as a placeholder');
+    assertWell(root.querySelector('[data-recipe-item-description]'), 'the description');
+    const toggle = root.querySelector('[data-recipe-item-enabled]');
+    assertWell(toggle.parentElement, 'the enabled row');
+    assert.ok(Boolean(root.querySelector('.fab-kicker')), 'the field labels are kickers');
   });
 });

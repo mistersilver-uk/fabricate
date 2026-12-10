@@ -476,7 +476,7 @@ test('rich gathering service preserves explicit biome record labels icons and co
 
 test('rich gathering service keeps every offered tint on a biome and folds any other onto sage', () => {
   // The service's biome vocabulary cannot import the manager palette, so this holds them equal.
-  // A build predating a tint folds it the same way and persists the fold on its next save, which is issue 2352 D5's stated downgrade.
+  // A build predating a tint folds it the same way and persists the fold on its next save.
   const tokens = [...MANAGER_COLOR_TOKEN_KEYS, 'ember', 'bone', 'slate'];
   const { service } = makeRichState({
     config: {
@@ -736,8 +736,8 @@ test('environment task and event toggles preserve mixed-case library IDs', async
   const store = makeEnvironmentStore();
   const saved = await store.create(
     environment({
-      // Saved DISABLED: this half of the test is about id-case preservation, and the half below is
-      // about automatic composition, which ignores `enabledTaskIds` entirely (issue 1315).
+      // Saved disabled: this half of the test is about id-case preservation, and the half below is
+      // about automatic composition, which ignores `enabledTaskIds` entirely.
       enabled: false,
       enabledTaskIds: ['Task-Mixed'],
       disabledEventIds: ['Event-Mixed'],
@@ -919,6 +919,100 @@ test('player listing exposes current conditions as context without weather/time 
   assert.equal(listing.environments[0].tasks[0].rich.conditions.weather, 'fog');
   assert.equal('weatherFilters' in listing, false);
   assert.equal('timeOfDayFilters' in listing, false);
+});
+
+const FOG_TASK = {
+  id: 'task-fog',
+  name: 'Gather Fog Fern',
+  dropRows: [{ id: 'drop-fern', componentId: 'herb', quantity: 1, dropRate: 100 }],
+};
+
+function clearRainWeather() {
+  return {
+    enabled: true,
+    current: 'clear',
+    values: [
+      { id: 'clear', label: 'Clear', icon: '' },
+      { id: 'rain', label: 'Rain', icon: '' },
+    ],
+  };
+}
+
+test('player listing publishes the system current when its options exclude the set global tag', async () => {
+  const { service } = makeRichState({
+    config: {
+      systems: {
+        'system-a': { tasks: [FOG_TASK], conditions: { weather: clearRainWeather() } },
+      },
+    },
+  });
+  await service.setConditions({ weather: 'fog' });
+  const engine = makeEngine({ richState: service });
+
+  const listing = await engine.listForActor({ viewer, actor });
+  const [row] = listing.environments;
+
+  assert.equal(service.getConditions().weather, 'fog');
+  assert.equal(row.conditions.weather, 'clear');
+  assert.equal(row.tasks[0].rich.conditions.weather, 'clear');
+  assert.deepEqual(row.tasks[0].rich.conditions, row.conditions);
+});
+
+test('player listing publishes the global current for a system with no persisted conditions block', async () => {
+  const { service } = makeRichState({
+    config: { systems: { 'system-a': { tasks: [FOG_TASK] } } },
+  });
+  await service.setConditions({ weather: 'fog', timeOfDay: 'dawn' });
+  const engine = makeEngine({ richState: service });
+
+  const listing = await engine.listForActor({ viewer, actor });
+  const [row] = listing.environments;
+
+  assert.deepEqual(row.tasks[0].rich.conditions, { weather: 'fog', timeOfDay: 'dawn' });
+  assert.deepEqual(row.tasks[0].rich.conditions, row.conditions);
+});
+
+test('opaque blind listing row carries the system current in rich conditions', async () => {
+  const { service } = makeRichState({
+    config: {
+      systems: {
+        'system-a': { tasks: [FOG_TASK], conditions: { weather: clearRainWeather() } },
+      },
+    },
+  });
+  await service.setConditions({ weather: 'fog' });
+  const engine = makeEngine({
+    richState: service,
+    env: environment({ selectionMode: 'blind' }),
+  });
+
+  const listing = await engine.listForActor({ viewer, actor });
+
+  assert.equal(listing.environments[0].tasks[0].rich.conditions.weather, 'clear');
+});
+
+test('economy evidence records the system current that the condition snapshot records', async () => {
+  const { service } = makeRichState({
+    config: {
+      systems: {
+        'system-a': { tasks: [FOG_TASK], conditions: { weather: clearRainWeather() } },
+      },
+    },
+  });
+  await service.setConditions({ weather: 'fog' });
+  const calls = {};
+  const engine = makeEngine({
+    richState: service,
+    env: environment({ selectionMode: 'blind' }),
+    calls,
+  });
+
+  const result = await engine.startAttempt({ viewer, actor, environmentId: 'env-a' });
+  const { payload } = calls.terminal[0];
+
+  assert.equal(result.accepted, true);
+  assert.equal(payload.conditionSnapshot.weather, 'clear');
+  assert.deepEqual(payload.economyEvidence.conditions, payload.conditionSnapshot);
 });
 
 test('blind player listing redacts matched event identity and drop rates', async () => {
@@ -1841,7 +1935,7 @@ test('normalizeLibraryTask coerces toolIds entries to trimmed strings and drops 
   assert.deepEqual(task.toolIds, ['tool-axe', '7', 'tool-saw']);
 });
 
-// A prompted d100 attempt resolves with the face its answer carries (issue 2398); the prompt, the
+// A prompted d100 attempt resolves with the face its answer carries; the prompt, the
 // evaluator and the Journal settle are pinned in tests/gathering-d100-prompt.test.js.
 
 test('resolveD100Attempt grades every item row against a preset attempt roll plus the bonus', async () => {

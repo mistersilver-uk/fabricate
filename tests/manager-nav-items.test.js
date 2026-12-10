@@ -1,5 +1,5 @@
 /**
- * The manager rail's item model (issue 1777): what each section's rows say, which of them a gate
+ * The manager rail's item model: what each section's rows say, which of them a gate
  * or a lock removes, the counts and marks they carry, and where each press goes. The localizer
  * answers with the fallback, so a row's label is its shipped English; the rendered DOM of the same
  * rows is pinned by the rail and Downtime censuses in `tests/components/`.
@@ -280,6 +280,30 @@ describe('the crafting-system section', () => {
     assert.deepEqual(clean.parent.markers, [], 'no badge at zero issues');
   });
 
+  it('badges Crafting Validation with its blocking issues alone, apart from System Overview', () => {
+    const validation = { id: 'validation', icon: 'fas fa-list-check', labelFallback: 'Validation' };
+    const rows = (issueCount) =>
+      managerSystemNavItems(
+        systemProps({
+          systemOverviewCount: 3,
+          craftingNavItems: [...systemProps().craftingNavItems, { ...validation, issueCount }],
+        }),
+        text
+      );
+    const child = (issueCount) => byId(byId(rows(issueCount), 'crafting').children, 'validation');
+    assert.deepEqual(child(2).markers, [
+      {
+        kind: 'issues',
+        count: 2,
+        name: '2 blocking issues',
+        hooks: { 'data-crafting-nav-issues': 'validation' },
+      },
+    ]);
+    assert.equal(child(1).markers[0].name, '1 blocking issue');
+    assert.deepEqual(child(0).markers, [], 'no badge at zero blocking issues');
+    assert.equal(countOf(byId(rows(2), 'system-overview')), 3, 'System Overview keeps its total');
+  });
+
   it('keeps the Crafting and Gathering parents out of the pill on their own routes', () => {
     const onRoute = managerSystemNavItems(
       systemProps({ isCraftingRoute: true, isGatheringRoute: true, isChecksRoute: true }),
@@ -481,9 +505,10 @@ describe('the world section', () => {
     assert.deepEqual(travel.hooks, { 'data-world-travel-section': '' });
     assert.equal(travel.parent.controls, 'manager-travel-submenu');
     assert.deepEqual(
-      [travel.toggle.domId, travel.toggle.hooks, travel.toggle.label, travel.lockedReason],
-      ['manager-travel-toggle', { 'data-world-travel-toggle': '' }, 'Expand Travel', undefined]
+      [travel.toggle.domId, travel.toggle.hooks, travel.lockedReason],
+      ['manager-travel-toggle', { 'data-world-travel-toggle': '' }, undefined]
     );
+    assert.equal(travel.toggle.label, 'Expand Realms & travel');
     assert.deepEqual(
       travel.children.map((child) => child.hooks),
       [{ 'data-world-travel-item': 'realms' }, { 'data-world-travel-item': 'map' }]
@@ -506,7 +531,6 @@ const tabText = (tab, field) => (field === 'accessibleName' ? `Open ${tab.label}
 function downtimeProps(overrides = {}) {
   return {
     navRail: navRail(),
-    worldDowntimeAvailable: true,
     downtimeTabs: CORE_TABS,
     downtimeTabText: tabText,
     downtimeNavLabelId: (id) => `label-${id}`,
@@ -525,22 +549,15 @@ const PROVIDER = {
 describe('the Downtime group', () => {
   it('builds the same group from omitted props as from the unit’s shipped defaults', () => {
     const rail = navRail();
-    const open = { navRail: rail, worldDowntimeAvailable: true };
+    const open = { navRail: rail };
     assert.deepEqual(
       shapeOf(managerDowntimeNavGroup(open, text)),
       shapeOf(managerDowntimeNavGroup({ ...open, ...DOWNTIME_PROP_DEFAULTS }, text))
     );
   });
 
-  it('is absent behind a shut gate', () => {
-    assert.equal(
-      managerDowntimeNavGroup(downtimeProps({ worldDowntimeAvailable: false }), text),
-      null
-    );
-  });
-
   it('sells Core’s preview: the gold PREMIUM chip, a padlock on every tab, and the note', () => {
-    // A stored runtime badge never reaches Core’s own preview rows (issue 1302, AC-15).
+    // A stored runtime badge never reaches Core’s own preview rows.
     const stored = { tracking: { count: 4, accessibleName: '4 waiting' } };
     const group = managerDowntimeNavGroup(downtimeProps({ downtimeNavTabBadges: stored }), text);
     assert.deepEqual(group.parent.markers, [
@@ -548,11 +565,16 @@ describe('the Downtime group', () => {
         kind: 'premium',
         text: 'PREMIUM',
         installed: false,
+        domId: 'manager-world-nav-downtime-mark',
         hooks: { 'data-world-nav-premium': '', 'data-world-nav-premium-state': 'preview' },
       },
     ]);
     assert.equal(group.parent.title, 'Unlock Downtime Studio with Fabricate Premium');
-    assert.equal(group.parent.ariaLabel, 'Downtime');
+    assert.ok(!('ariaLabel' in group.parent), 'an aria-label would replace the chip in the name');
+    assert.equal(
+      group.parent.ariaLabelledBy,
+      `${group.parent.labelId} ${group.parent.markers[0].domId}`
+    );
     for (const child of group.children) {
       assert.deepEqual(child.markers, [], 'the padlock is not a mark');
       assert.equal(child.tierGated, true, 'it is the tier gate, drawn by the row');
@@ -574,6 +596,7 @@ describe('the Downtime group', () => {
       kind: 'premium',
       text: 'PREMIUM',
       installed: true,
+      domId: 'manager-world-nav-downtime-mark',
       hooks: { 'data-world-nav-premium': '', 'data-world-nav-premium-state': 'installed' },
     });
     assert.equal(group.parent.title, 'Downtime Studio is unlocked by Fabricate Premium');
@@ -607,11 +630,7 @@ describe('the Downtime group', () => {
       text
     );
     assert.equal(group.children[1].markers[0].count, 9);
-    assert.equal(
-      group.parent.ariaLabel,
-      'Downtime, 12 updates',
-      'and the rollup sums what resolves'
-    );
+    assert.equal(group.parent.markers[0].count, 12, 'and the rollup sums what resolves');
   });
 
   it('summarises the hidden badges on the parent only while the children are hidden', () => {
@@ -621,17 +640,25 @@ describe('the Downtime group', () => {
         kind: 'issues',
         count: 5,
         name: '5 updates',
+        domId: 'manager-world-nav-downtime-mark',
         hooks: { 'data-world-downtime-badge-total': '' },
       },
     ]);
-    assert.equal(closed.parent.ariaLabel, 'Downtime, 5 updates');
+    assert.ok(!('ariaLabel' in closed.parent));
+    assert.equal(
+      closed.parent.ariaLabelledBy,
+      `${closed.parent.labelId} ${closed.parent.markers[0].domId}`
+    );
 
     const open = managerDowntimeNavGroup(
       downtimeProps({ ...PROVIDER, navRail: navRail({ expanded: { worldDowntime: true } }) }),
       text
     );
     assert.deepEqual(markerKinds(open.parent), ['premium']);
-    assert.equal(open.parent.ariaLabel, 'Downtime');
+    assert.equal(
+      open.parent.ariaLabelledBy,
+      `${open.parent.labelId} ${open.parent.markers[0].domId}`
+    );
 
     const collapsedRail = managerDowntimeNavGroup(
       downtimeProps({

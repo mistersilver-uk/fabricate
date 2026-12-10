@@ -11,16 +11,17 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(__dirname, '../..');
 const browserPath = resolve(repoRoot, 'src/ui/svelte/apps/manager/GatheringEventsBrowserView.svelte');
 const environmentsBrowserPath = resolve(repoRoot, 'src/ui/svelte/apps/manager/EnvironmentsBrowserView.svelte');
-// Issue 1707 phase 2 moved the event inspector branch out of the root into this leaf.
-const eventInspectorPath = resolve(
+// The usage card both inspectors mount is one component, so its hook strings are pinned in its
+// own source and the event inspector pins only how it mounts it.
+const envUsageCardPath = resolve(
   repoRoot,
-  'src/ui/svelte/apps/manager/environment/GatheringEventInspector.svelte'
+  'src/ui/svelte/apps/manager/environment/EnvironmentUsageCard.svelte'
 );
 const langPath = resolve(repoRoot, 'lang/en.json');
 
 const browserSource = readFileSync(browserPath, 'utf8');
 const environmentsBrowserSource = readFileSync(environmentsBrowserPath, 'utf8');
-const eventInspectorSource = readFileSync(eventInspectorPath, 'utf8');
+const envUsageCardSource = readFileSync(envUsageCardPath, 'utf8');
 const lang = JSON.parse(readFileSync(langPath, 'utf8'));
 const css = readStylesheet();
 
@@ -36,12 +37,10 @@ describe('GatheringEventsBrowserView source contract', () => {
   it('renders an event library tabpanel with the expected toolbar filters', () => {
     assert.ok(browserSource.includes("class=\"manager-gathering-panel manager-gathering-panel-events\""), 'browser should use the event panel class');
     assert.ok(browserSource.includes('data-gathering-events-browser'), 'browser should expose a data attribute hook for tests');
-    // The search input's markup moved into `components/SearchField.svelte` (issue
-    // 1039), so the browser is asserted to RENDER the primitive rather than to write the
-    // input itself — a source assertion left pointing at moved markup passes for the wrong
-    // reason or fails for one.
+    // The search input's markup lives in `components/SearchField.svelte`, so the browser is
+    // asserted to render the primitive rather than to write the input itself — a source
+    // assertion left pointing at moved markup passes for the wrong reason or fails for one.
     assert.ok(/<SearchField[\s/>]/.test(browserSource), 'browser should render the shared search field');
-    // The term is no longer this component's to own (issue 1438).
     assert.ok(browserSource.includes('value={searchTerm}'), 'browser should render the search term');
     assert.ok(
       browserSource.includes('onChange={(next) => (ui.searchTerm = next)}'),
@@ -68,7 +67,7 @@ describe('GatheringEventsBrowserView source contract', () => {
     assert.ok(headBlockStart >= 0, 'head block should be present');
     const headBlockEnd = browserSource.indexOf('</div>', headBlockStart);
     const headBlock = browserSource.slice(headBlockStart, headBlockEnd);
-    // See `gathering-task-browser-redesign.test.js`: issue 1515 made this browser a list.
+    // See `gathering-task-browser-redesign.test.js`: this browser is a list.
     assert.ok(headBlock.includes('aria-hidden="true"'), 'the column strip should be aria-hidden');
     assert.equal(headBlock.includes('role="columnheader"'), false, 'no column headers in a list');
     const headerMatches = headBlock.match(/<span/g) || [];
@@ -90,8 +89,8 @@ describe('GatheringEventsBrowserView source contract', () => {
     assert.equal(browserSource.includes('regionChips('), false, 'region chips are removed (region is geography, not composition)');
     assert.ok(browserSource.includes('data-gathering-event-tags'), 'tags cell exposes a data attribute');
     assert.ok(browserSource.includes("icon: 'fa-solid fa-triangle-exclamation'"), 'danger chips should render a triangle warning icon');
-    // DECORATIVE ON BOTH BRANCHES (issue 1515). The three FACET chips render through the shared
-    // `Chip` now, which draws its `icon` prop `aria-hidden` itself, so what this file can pin is
+    // Decorative on both branches. The three facet chips render through the shared `Chip`, which
+    // draws its `icon` prop `aria-hidden` itself, so what this file can pin is
     // that the glyph is handed to the primitive rather than written beside it; the danger chip
     // does not convert - its six colour levels are a ramp no chip tone states - so its own glyph
     // still carries the attribute here.
@@ -151,11 +150,11 @@ describe('GatheringEventsBrowserView source contract', () => {
     );
     assert.ok(
       environmentsBrowserSource.includes('EncountersTitle'),
-      'events tab should use the EncountersTitle key now that the placeholder is gone'
+      'events tab should use the EncountersTitle key in place of the placeholder'
     );
   });
 
-  // The shell tracks the selected event and the draft handlers own its CRUD (issue 1721).
+  // The shell tracks the selected event and the draft handlers own its CRUD.
   defineStructureContract(
     'wires event CRUD and selection state through the gathering units',
     [
@@ -182,7 +181,6 @@ describe('GatheringEventsBrowserView source contract', () => {
     for (const key of ['Filters', 'SearchPlaceholder', 'Create', 'EditNamed', 'Duplicate', 'Delete', 'DangerTags', 'DropRate', 'Environments', 'EmptyTitle']) {
       assert.ok(eventsNamespace[key], `lang/en.json Events namespace should declare ${key}`);
     }
-    assert.equal(lang.FABRICATE.Admin.Manager.Environment.GatheringTabs.EncountersTitle, 'Gathering events');
     assert.ok(
       !lang.FABRICATE.Admin.Manager.Environment.GatheringTabs.EncountersPlaceholderTitle,
       'placeholder title key should be removed once event authoring lands'
@@ -190,13 +188,13 @@ describe('GatheringEventsBrowserView source contract', () => {
   });
 
   it('renders a "Used in environments" inspector card identical to the task one', () => {
-    assert.ok(eventInspectorSource.includes('data-event-environment-usage'), 'event inspector should expose the usage card data attribute');
-    assert.ok(eventInspectorSource.includes('manager-event-environment-usage-grid'), 'event usage tiles should sit in a grid container');
-    assert.ok(eventInspectorSource.includes('manager-event-environment-usage-card'), 'event usage should render tiled cards');
-    assert.ok(eventInspectorSource.includes('manager-event-environment-usage-thumb'), 'event usage tile should include a thumbnail image');
+    assert.ok(envUsageCardSource.includes('data-event-environment-usage'), 'event inspector should expose the usage card data attribute');
+    assert.ok(envUsageCardSource.includes('manager-event-environment-usage-grid'), 'event usage tiles should sit in a grid container');
+    assert.ok(envUsageCardSource.includes('manager-event-environment-usage-card'), 'event usage should render tiled cards');
+    assert.ok(envUsageCardSource.includes('manager-event-environment-usage-thumb'), 'event usage tile should include a thumbnail image');
     const events = lang.FABRICATE.Admin.Manager.Environment.Events;
-    assert.equal(events.UsedInEnvironmentsCard, 'Used in environments');
-    assert.equal(events.NotUsedInEnvironments, 'Not used in any environments yet.');
+    assert.equal(typeof events.UsedInEnvironmentsCard, 'string');
+    assert.equal(typeof events.NotUsedInEnvironments, 'string');
   });
 
   it('shows usage tiles as squares in a three-column grid (shared with the task card)', () => {

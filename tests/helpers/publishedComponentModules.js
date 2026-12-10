@@ -1,5 +1,5 @@
 /**
- * What the published-component mounted suites share (issue 2448): the harness lists of the seam,
+ * What the published-component mounted suites share: the harness lists of the seam,
  * its adapter and every shipped entry's import closure, and the target helpers. Each list is
  * one frozen literal with no nested bracket, because
  * `tests/components/mounted-harness-primitive-allowlist.test.js` reads a roster's paths as text.
@@ -26,20 +26,40 @@ export const PUBLISHED_RAW_MODULES = Object.freeze([
   'src/ui/publishedComponentValues.js',
   'src/ui/publishedComponentManifest.js',
   'src/ui/publishedComponentOverlays.js',
+  'src/ui/publishedComponentStandaloneRoot.js',
   'src/ui/svelte/util/overlayHost.js',
   'src/ui/theme.js',
   'src/ui/svelte/util/dropRateTier.js',
   'src/ui/svelte/actions/anchoredPopover.js',
+  'src/ui/svelte/actions/typeaheadPanel.js',
   'src/ui/svelte/actions/portal.js',
+  'src/ui/svelte/util/modalFocus.js',
+  'src/ui/svelte/actions/scrim.js',
   'src/ui/svelte/actions/dismissOnOutsideClick.js',
   'src/ui/svelte/util/overlayBounds.js',
   'src/ui/svelte/util/iconPickerPopover.js',
   'src/ui/svelte/util/listboxNavigation.js',
   'src/ui/svelte/util/pickerOptionModel.js',
   'src/ui/svelte/util/appLocalizer.js',
+  'src/ui/svelte/util/foundryTooltip.js',
+  'src/utils/fillPlaceholders.js',
+  'src/ui/svelte/util/essenceIcons.js',
+  'src/ui/labelInName.js',
+  'src/ui/svelte/util/foundryIconVocabulary.js',
+  'src/ui/svelte/util/foundryIconCatalogue.js',
+  'src/ui/svelte/util/foundryIconCatalogue.json',
+  'src/ui/svelte/util/actionMenuLayout.js',
+  'src/ui/svelte/actions/watchFocusable.js',
+  'src/ui/svelte/actions/followAnchor.js',
+  'src/ui/svelte/actions/popoverFocus.js',
+  'src/ui/svelte/util/popoverLayout.js',
+  'src/ui/svelte/util/managerColorTokens.js',
 ]);
 
-export const PUBLISHED_RUNE_MODULES = Object.freeze(['src/ui/publishedComponents.svelte.js']);
+export const PUBLISHED_RUNE_MODULES = Object.freeze([
+  'src/ui/publishedComponents.svelte.js',
+  'src/ui/svelte/util/typeaheadCombobox.svelte.js',
+]);
 
 export const PUBLISHED_COMPILED_MODULES = Object.freeze([
   'src/ui/svelte/published/PublishedComponentHost.svelte',
@@ -66,6 +86,23 @@ export const PUBLISHED_COMPILED_MODULES = Object.freeze([
   'src/ui/svelte/components/SearchablePopover.svelte',
   'src/ui/svelte/components/SearchablePopoverPanel.svelte',
   'src/ui/svelte/components/StageBars.svelte',
+  'src/ui/svelte/components/Well.svelte',
+  'src/ui/svelte/components/Callout.svelte',
+  'src/ui/svelte/components/IconButton.svelte',
+  'src/ui/svelte/components/EditorTabs.svelte',
+  'src/ui/svelte/components/RadioCardGroup.svelte',
+  'src/ui/svelte/components/SegmentedControl.svelte',
+  'src/ui/svelte/components/Pagination.svelte',
+  'src/ui/svelte/components/IconPicker.svelte',
+  'src/ui/svelte/components/ActionMenu.svelte',
+  'src/ui/svelte/components/Modal.svelte',
+  'src/ui/svelte/components/ListRow.svelte',
+  'src/ui/svelte/components/ToggleCard.svelte',
+  'src/ui/svelte/components/SelectionCheckbox.svelte',
+  'src/ui/svelte/components/Disclosure.svelte',
+  'src/ui/svelte/components/Typeahead.svelte',
+  'src/ui/svelte/components/Popover.svelte',
+  'src/ui/svelte/components/TintSwatches.svelte',
 ]);
 
 /** Past Svelte's flush and the boundary's `onerror` microtask, and the deferred unmount after it. */
@@ -87,6 +124,15 @@ export function companionTarget(shells) {
   const target = fabricateTarget(shells, 'companion-sheet');
   assert.ok(!target.closest('.fabricate, .fabricate-app, .fabricate-manager'), 'no app root');
   return target;
+}
+
+/** The standalone style root a mount wrote in `target`, asserted the only element there. */
+export function standaloneRootIn(target) {
+  assert.equal(target.children.length, 1, 'one element in target');
+  const root = target.firstElementChild;
+  assert.equal(root.className, 'fabricate fabricate-standalone-root');
+  assert.equal(root.style.display, 'contents');
+  return root;
 }
 
 /** Runs `run` with `css` in the document and a theme named on its root, then removes both. */
@@ -136,7 +182,7 @@ const UNLOADED = Object.freeze(
 
 /**
  * A fresh seam over the shipped manifest, registered with the adapter's own `components` table and
- * the suite's `loaders`, since no suite resolves the adapter's own `import()` (issue 2455).
+ * the suite's `loaders`, since no suite resolves the adapter's own `import()`.
  */
 export function shippedSeam({
   createPublishedComponents,

@@ -1,5 +1,5 @@
 /**
- * Issue 2007 — what a result box, result card and Journal row state for an executed bonus die
+ * What a result box, result card and Journal row state for an executed bonus die
  * or count pool change, rolled through the real runner and read back through the one display
  * projection: a negated pre-roll lowers the target it names, and a removed die reads as
  * disadvantage.

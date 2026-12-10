@@ -1,5 +1,5 @@
 /**
- * Phase E's advantage rule chat cards (issue 2007): one dedicated system whose crafting check is
+ * Phase E's advantage rule chat cards: one dedicated system whose crafting check is
  * rewritten per case and crafted interactively, answered with that case's Advantage, Disadvantage
  * or Roll choice. Each case is decided by construction, and every assertion binds to the roll the
  * craft's own message carries, read back through `game.messages.get(id)`. The assertions run in
@@ -24,10 +24,11 @@ import {
   withinTime,
   writeCaseCheck,
 } from '../pageOps/chatCardCrafts.mjs';
+import { cleanupRegister } from '../pageOps/iterativeForge.mjs';
 
 const ADVANTAGE_FORGE = Object.freeze({
   name: 'Smoke Advantage Forge',
-  description: 'Issue 2007: the advantage rule, decided by construction.',
+  description: 'The advantage rule, decided by construction.',
   tokenName: 'Smoke Advantage Token',
   charmName: 'Smoke Advantage Charm',
   crafts: ADVANTAGE_CHAT_CARD_CASES.length + 1,
@@ -126,11 +127,16 @@ async function runAdvantageCase(ctx, forge, entry) {
 
 export async function runAdvantageChatCards(ctx) {
   const { cleanup } = ctx.shared;
-  process.stdout.write('  Crafting the advantage rule chat card cases (#2007)...\n');
+  process.stdout.write('  Crafting the advantage rule chat card cases...\n');
   await clearStandingPrompts(ctx.page).catch(() => {});
   let forge;
   try {
-    forge = await seedChatCardForge(ctx.page, cleanup.crafterId, ADVANTAGE_FORGE);
+    forge = await seedChatCardForge(
+      ctx.page,
+      cleanup.crafterId,
+      ADVANTAGE_FORGE,
+      cleanupRegister(cleanup)
+    );
   } catch (error) {
     ctx.results.steps.push({
       step: 'chat-craft-card-advantage-seed',
@@ -139,8 +145,5 @@ export async function runAdvantageChatCards(ctx) {
     });
     return;
   }
-  cleanup.executionSystemIds = [...(cleanup.executionSystemIds || []), forge.systemId];
-  cleanup.executionItemIds = [...(cleanup.executionItemIds || []), ...forge.itemIds];
-  cleanup.recipeIds = [...(cleanup.recipeIds || []), forge.recipeId];
   for (const entry of ADVANTAGE_CHAT_CARD_CASES) await runAdvantageCase(ctx, forge, entry);
 }

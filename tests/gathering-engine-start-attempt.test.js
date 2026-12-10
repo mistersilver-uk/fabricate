@@ -362,11 +362,11 @@ test('startAttempt creates one waitingTime run for a fully guarded timed task', 
   assert.equal(waitingRunData.craftingSystemId, 'system-a');
   assert.equal(waitingRunData.environmentId, 'env-a');
   assert.equal(waitingRunData.taskId, 'timed-task');
-  // Load-bearing (issue 1288): a WAITING run is the only run a relayed blind start creates, and it
-  // is created on the ELECTED GM's client.
+  // Load-bearing: a waiting run is the only run a relayed blind start creates, and it
+  // is created on the elected GM's client.
   assert.equal(waitingRunData.userId, viewer.id);
   // All non-blind timed tasks carry their start-time runtime contract so later live
-  // authoring edits cannot change the mode or yields at maturity (#1650).
+  // authoring edits cannot change the mode or yields at maturity.
   assert.equal(waitingRunData.economyEvidence.runtimeSnapshot.task.resolutionMode, 'routed');
   assert.equal(waitingRunData.economyEvidence.runtimeSnapshot.task.id, 'timed-task');
   assert.equal('usedTools' in calls.createWaitingRun[0][1], false);
@@ -508,14 +508,14 @@ test('startAttempt rejects disabled gathering systems before record guards', asy
   assertNoRunMutation(calls);
 });
 
-// A `blocks: 'system'` gathering system (issue 429): gathering is ENABLED, so it passes the
-// pre-existing features.gathering guard, but multi-step recipes left on in alchemy mode is a
-// structural system-validation blocker (needs no recipes to fire).
+// A `blocks: 'system'` gathering system: gathering is enabled, so it passes the
+// pre-existing features.gathering guard, but `routedByCheck` with no routed crafting-check formula
+// is a structural system-validation blocker (needs no recipes to fire).
 const blockedGatheringSystem = {
   id: 'system-a',
   enabled: true,
-  features: { gathering: true, multiStepRecipes: true },
-  resolutionMode: 'alchemy',
+  features: { gathering: true },
+  resolutionMode: 'routedByCheck',
   components: [],
   gatheringCraftingCheck: routedSystemCheck()
 };
@@ -805,7 +805,7 @@ test('startAttempt rejects task misconfiguration after tools but before run writ
   assertNoRunMutation(calls);
 });
 
-test('1645: startAttempt rejects a rolled result amount that can never award anything', async () => {
+test('startAttempt rejects a rolled result amount that can never award anything', async () => {
   const { Roll } = seededRollClass({ maxima: { '1d4+1': 5, '1d4 - 10': -6 } });
   const rolledTask = quantityFormula => task({
     resultGroups: [{ id: 'group-a', name: 'Iron', results: [{ id: 'ore', componentId: 'ore', quantity: 1, quantityFormula }] }]

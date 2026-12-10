@@ -116,7 +116,7 @@ async function assertGridLayout(page, expectation, label) {
   }
 }
 
-// The fill element must end where the grid ends: a capped rail stops short of it (issue 1972).
+// The fill element must end where the grid ends: a capped rail stops short of it.
 async function assertFillsGrid(page, grid, { gridSelector, fillSelector }, label) {
   const fill = await requiredLocator(page, fillSelector, 'fill', label);
   const bottom = (element) => element.getBoundingClientRect().bottom;
@@ -131,7 +131,7 @@ async function assertFillsGrid(page, grid, { gridSelector, fillSelector }, label
 }
 
 /**
- * The requirement row's geometry (issue 1516): `oneLineRows` rows whose direct children share a
+ * The requirement row's geometry: `oneLineRows` rows whose direct children share a
  * line, `wrappedRows` `{ rows, lines }` rows whose `lines` of selectors each share a line below the
  * last, `alignedRight` and `alignedLeft` controls on one edge, `minInlineSize`
  * `{ selector, pixels }` fields no narrower than their stated minimum, and `unclipped` labels whose

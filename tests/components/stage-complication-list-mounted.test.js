@@ -1,5 +1,5 @@
 /**
- * Issue 2445 — the GM read-only complication list both studios render in a stage row's body: a
+ * The GM read-only complication list both studios render in a stage row's body: a
  * non-reorderable, unnumbered `SortableList` of the library's complication rows, under the muted
  * "Complications" kicker, named for its count and owner, and drawing no control or severity tile.
  */
@@ -35,6 +35,7 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/util/listReorderAnnouncement.js',
     'src/ui/model/complicationSummary.js',
     'src/systems/characterPrerequisites.js',
+    'src/ui/svelte/util/appLocalizer.js',
   ],
   compiledModules: [
     'src/ui/svelte/components/IconButton.svelte',
@@ -83,7 +84,7 @@ function mountList(complications = COMPLICATIONS) {
 /** The rows, addressed by the row primitive's own variant hook rather than a caller's. */
 const rowsOf = (target) => [...target.querySelectorAll('[data-complication-row="readonly-gm"]')];
 
-describe('2445 StageComplicationList', () => {
+describe('StageComplicationList', () => {
   before(() => harness.setup());
   after(() => harness.teardown());
   afterEach(() => harness.remount());

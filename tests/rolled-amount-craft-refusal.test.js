@@ -1,6 +1,6 @@
 /**
  * A rolled amount the crafting character's roll data breaks is refused before anything is
- * consumed (issue 1516): a path resolving to text, and a divisor that is zero for this character.
+ * consumed: a path resolving to text, and a divisor that is zero for this character.
  * The dice double reads roll data as core's grammar does (`rollDataRollClass`).
  */
 import assert from 'node:assert/strict';
@@ -46,7 +46,7 @@ function rolledWorld(formula, rollData) {
 const effects = (world) => world.journal.entries.map(([name]) => name);
 
 for (const { formula, rollData, sound } of BROKEN) {
-  test(`1516: "${formula}" the character's roll data breaks is refused with zero mutation`, async () => {
+  test(`"${formula}" the character's roll data breaks is refused with zero mutation`, async () => {
     await withRoll(Roll, async () => {
       const world = rolledWorld(formula, rollData);
       const result = await world.craft();
@@ -60,7 +60,7 @@ for (const { formula, rollData, sound } of BROKEN) {
     });
   });
 
-  test(`1516: "${formula}" crafts for a character whose roll data it reads`, async () => {
+  test(`"${formula}" crafts for a character whose roll data it reads`, async () => {
     await withRoll(Roll, async () => {
       const world = rolledWorld(formula, sound);
       const result = await world.craft();
@@ -84,7 +84,7 @@ const versionedRefusal = (world) =>
     runManager: world.runManager,
   });
 
-test('1516: the versioned start refuses the same formula before it creates a run', async () => {
+test('the versioned start refuses the same formula before it creates a run', async () => {
   await withRoll(Roll, async () => {
     const world = rolledWorld('1d4 + @name', { name: 'Elf' });
     const refusal = versionedRefusal(world);
@@ -95,7 +95,7 @@ test('1516: the versioned start refuses the same formula before it creates a run
   });
 });
 
-test('1516: every result group is read once, and a progressive system reads none', () => {
+test('every result group is read once, and a progressive system reads none', () => {
   const group = { results: [{ quantityFormula: '1d4 + @name' }] };
   const recipe = {
     resultGroups: [group],
@@ -144,7 +144,7 @@ async function gatherRolled(rollData) {
   });
 }
 
-test('1516: a gathering amount the character breaks fails at plan time and awards nothing', async () => {
+test('a gathering amount the character breaks fails at plan time and awards nothing', async () => {
   const refused = await gatherRolled({ name: 'Elf' });
   assert.equal(refused.error, null);
   assert.equal(refused.response.accepted, false);
@@ -160,7 +160,7 @@ test('1516: a gathering amount the character breaks fails at plan time and award
   assert.equal(gathered.actor.items.length, 1);
 });
 
-test('1516: the dice double splices roll data as core does', () => {
+test('the dice double splices roll data as core does', () => {
   const total = (formula, data, options = {}) =>
     new Roll(formula, data).evaluateSync(options).total;
   assert.equal(total('@n + 1', { n: '3' }), 4, 'a numeric string substitutes');

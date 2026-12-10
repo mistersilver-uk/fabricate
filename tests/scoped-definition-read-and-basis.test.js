@@ -1,6 +1,6 @@
 /**
- * THE TWO UNIONS, and the Valid Id Basis that stops anything pruning against a corpus it cannot see
- * (issue 1359, part of epic 1357).
+ * THE TWO UNIONS, and the Valid Id Basis that stops anything pruning against a corpus it cannot
+ * see.
  */
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -57,7 +57,7 @@ function settingsSeam(initial = {}) {
  */
 const asStored = (value) => JSON.parse(JSON.stringify(value));
 
-// Criterion 1 — equivalence with the pre-#1359 tree, and the enumerated divergences
+// Equivalence with the golden baseline, and the enumerated divergences
 
 describe('with every world setting unwritten', () => {
   it('the fixture is not vacuous', () => {
@@ -77,7 +77,7 @@ describe('with every world setting unwritten', () => {
     assert.equal(GOLDEN.baseline.tools.length, corpus.tools.length);
   });
 
-  it('_normalizeSystem is byte-for-byte what the pre-#1359 tree emitted', () => {
+  it('_normalizeSystem is byte-for-byte the golden baseline', () => {
     assert.deepEqual(asStored(unwiredManager()._normalizeSystem(scopedDefinitionCorpus())), {
       ...GOLDEN.baseline,
     });
@@ -101,8 +101,8 @@ describe('with every world setting unwritten', () => {
 describe('the enumerated UNKNOWN-basis divergences', () => {
   /**
    * Each case is an in-system array that is EMPTY while a record elsewhere still references an id
-   * of that type — the state the epic's migration produces on a client whose world setting has not
-   * replicated. `origin/main` prunes; this change retains.
+   * of that type — the state a migration produces on a client whose world setting has not
+   * replicated. Such a basis retains the record rather than pruning it.
    */
   const divergence = (key) => ({
     golden: GOLDEN[key],
@@ -139,8 +139,7 @@ describe('the enumerated UNKNOWN-basis divergences', () => {
     assert.equal(nowEssence.sourceComponentId, 'cmp-ash-salt', 'and the id itself never moved');
   });
 
-  // Criterion 10: the two icon maps are asserted SEPARATELY, because they are gated by DIFFERENT
-  // vocabularies.
+  // The two icon maps are asserted SEPARATELY, because they are gated by DIFFERENT vocabularies.
   it('retains componentCategoryIcons against an EMPTY componentCategories', () => {
     const { golden, now } = divergence('emptyComponentCategories');
     assert.deepEqual(golden.componentCategoryIcons, {}, 'origin/main deleted every authored icon');
@@ -178,7 +177,7 @@ describe('the enumerated UNKNOWN-basis divergences', () => {
   });
 });
 
-// Criterion 2 (second half) — when the basis is null
+// When the basis is null
 
 describe('the Valid Id Basis', () => {
   const seededStore = (create, key, value) => create(settingsSeam({ [key]: value }));
@@ -305,7 +304,7 @@ describe('the Valid Id Basis', () => {
   });
 });
 
-// Criterion 6 — the two unions, asserted as a PAIR on one fixture
+// The two unions, asserted as a PAIR on one fixture
 
 describe('the READ union and the BASIS union', () => {
   const SYSTEM_ID = 'sys-a';
@@ -342,7 +341,7 @@ describe('the READ union and the BASIS union', () => {
         { id: 'legacy-only', name: 'Legacy Only', category: 'reagent' },
         { id: 'shared', name: 'Legacy Shared', category: 'general' },
         // A member whose in-system record carries identity but authors no `category`, so the world
-        // default is still observable through it (issue 1370).
+        // default is still observable through it.
         { id: 'w-member', name: 'Legacy Member' },
       ],
     };
@@ -387,13 +386,12 @@ describe('the READ union and the BASIS union', () => {
     assert.equal(member.category, 'ore', 'the world DEFAULT, resolved through the inherit map');
     assert.equal(member.name, 'Legacy Member', 'while identity still comes from the in-system row');
     assert.equal(member.member, true);
-    // BOTH component sections, since `essences` joined at issue 1371 r18-store (M31).
+    // BOTH component sections inherit: `category` and `essences`.
     assert.deepEqual(member.inherited, { category: true, essences: true });
     assert.equal('enabled' in member, false, 'a component carries no enabled flag at all');
   });
 
   it('lets the IN-SYSTEM record win an id collision on IDENTITY', () => {
-    // INVERTED at issue 1370, and issue 1372 kept the identity half verbatim.
     const { manager, system } = pairFixture();
     const shared = manager.resolveScopedComponents(system).filter((e) => e.id === 'shared');
     assert.equal(shared.length, 1, 'one entry, not two');
@@ -402,7 +400,6 @@ describe('the READ union and the BASIS union', () => {
   });
 
   it('and lets the WORLD DEFAULT win a SECTION the membership record inherits', () => {
-    // THE OTHER HALF, and the one issue 1372 moved.
     const { manager, system } = pairFixture();
     const shared = manager.resolveScopedComponents(system).find((e) => e.id === 'shared');
     assert.equal(shared.category, 'ingot');
@@ -489,7 +486,7 @@ describe('the READ union and the BASIS union', () => {
   });
 });
 
-// Criterion 12 — the memo is invalidated by BOTH edits, asserted on resolved CONTENT
+// The memo is invalidated by BOTH edits, asserted on resolved CONTENT
 
 describe('the resolved-union memo', () => {
   function memoFixture() {
@@ -571,12 +568,12 @@ describe('the resolved-union memo', () => {
   });
 });
 
-// Criterion 8 — the census
+// The census
 
 const MANAGER = 'src/systems/CraftingSystemManager.js';
 const ITEM_SOURCES = 'src/systems/manager/itemSources.js';
 const BULK_EDITS = 'src/systems/manager/bulkEdits.js';
-// Every `manager/` cluster module (issue 1923), so a site moved into one the census has not named
+// Every `manager/` cluster module, so a site moved into one the census has not named
 // yet still fails it.
 const MANAGER_MODULES = readdirSync(new URL('../src/systems/manager/', import.meta.url))
   .filter((name) => name.endsWith('.js'))
@@ -591,8 +588,8 @@ const BYPASS_SITES = {
 
 describe('the _scopeBasis call sites', () => {
   // A seventh site added later fails here until it is named — which is the point: five of these
-  // six BYPASS `_normalizeSystem` entirely, so "the normalizer handles it" has already been an
-  // untrue assumption once, at issue 1308. And the whole mechanism is one `new Set()` away from a
+  // six BYPASS `_normalizeSystem` entirely, so "the normalizer handles it" is an
+  // untrue assumption for them. And the whole mechanism is one `new Set()` away from a
   // no-op that reads as a guard.
   defineStructureContract('are exactly the six named prune sites, none defaulting the basis', MANAGER, {
     callers: [['_scopeBasis', ['_normalizeSystem', ...BYPASS_SITES[MANAGER]]]],
@@ -622,7 +619,7 @@ describe('the _scopeBasis call sites', () => {
   );
 });
 
-// Criterion 7 — construction order in the composition root, observed from a real boot by
+// Construction order in the composition root, observed from a real boot by
 // `tests/bootstrap/fabricate-boot-contract.test.js`: `compositionLog` orders `registerSettings()`
 // and `_runMigrations()` before the four stores, and `worldStoreOrder` orders each store's load
 // before the drift audit's corpus reads, both before either manager, with no setting written
@@ -638,7 +635,7 @@ describe('the scope store accessors', () => {
       componentScopeStore: 'getComponentScopeStore',
       essenceScopeStore: 'getEssenceScopeStore',
       toolScopeStore: 'getToolScopeStore',
-      // Issue 1392. Its NAME is fixed by `adminStore`'s read and write legs.
+      // Its NAME is fixed by `adminStore`'s read and write legs.
       worldVocabularyStore: 'getVocabularyScopeStore',
     };
     for (const [field, accessor] of Object.entries(stores)) {

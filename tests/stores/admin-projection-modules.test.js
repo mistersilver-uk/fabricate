@@ -1,9 +1,19 @@
-/** The GM browser projection modules extracted from `adminStore.js` in issue 1090. */
+// ratchet-exempt(file-size): the `toolAlternatives` allowlist entry and its draft case pin the same projection as their neighbours, through this file's counting recipe manager
+/** The GM browser projection modules extracted from `adminStore.js`. */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { Recipe } from '../../src/models/Recipe.js';
-import { buildRecipeList } from '../../src/ui/svelte/stores/adminRecipeRowProjection.js';
+import { evaluateIterativeReadiness } from '../../src/systems/iterative/iterativeReadiness.js';
+import {
+  iterativeRecipeIssues,
+  iterativeRecipeStatus,
+} from '../../src/ui/model/iterativeRecipeIssues.js';
+import {
+  DERIVED_RECIPE_PROJECTION_FIELDS,
+  buildRecipeList,
+  withoutDerivedRecipeProjectionFields,
+} from '../../src/ui/svelte/stores/adminRecipeRowProjection.js';
 import {
   buildItemCards,
   hydrateItemCards,
@@ -13,6 +23,10 @@ import {
   buildSelectedSystemViewData,
   enrichRecipeItemLibrary,
 } from '../../src/ui/svelte/stores/adminSystemInspectorProjection.js';
+import {
+  createIterativeStatusContext,
+  defineIterativeStatus,
+} from '../../src/ui/svelte/stores/recipeIterativeStatus.js';
 import { countingCandidates } from '../helpers/scale/scaleCounters.js';
 import { seededRollClass, withRoll } from '../helpers/seededRoll.js';
 import { recipeItemDefinitionsContaining } from '../../src/utils/recipeItemMembership.js';
@@ -28,20 +42,19 @@ const SELECTED_SYSTEM_FIELDS = [
   'componentCategoryIcons',
   'componentTagOptions',
   'craftingCheck',
-  'craftingEffect',
   'description',
   'enabled',
   'essenceDefinitions',
   'features',
   'gatheringCraftingCheck',
-  // Travel & Realms PARTICIPATION, and nothing else (issue 1282): the realm library, the reveal
+  // Travel & Realms PARTICIPATION, and nothing else: the realm library, the reveal
   // mode and the modifier visibility are world scope, so a `realms` array here would be a second
   // and always-empty source of truth for whoever reached for it.
   'gatheringRealmSettings',
   'id',
   'itemTags',
   'managedItemOptions',
-  // NO `modifiers` and NO `characterPrerequisites` (issue 1308): both libraries are world scope, so
+  // NO `modifiers` and NO `characterPrerequisites`: both libraries are world scope, so
   // projecting either here would be a second and always-empty source of truth, exactly as the realm
   // and currency notes above describe.
   'name',
@@ -74,6 +87,7 @@ const RECIPE_ROW_FIELDS = [
   'description',
   'enableBlocked',
   'enabled',
+  'explicitStepCount',
   'id',
   'img',
   'incomplete',
@@ -99,6 +113,7 @@ const RECIPE_ROW_FIELDS = [
   'structureKey',
   'structureLabel',
   'timeRequirement',
+  'toolAlternatives',
   'toolCount',
   'toolIds',
   'tools',
@@ -121,6 +136,7 @@ const ITEM_CARD_DERIVED_FIELDS = [
   'sourceMissing',
   'sourceOrigin',
   'sourceOriginLabel',
+  'startRulesSummary',
   'tags',
 ];
 
@@ -140,8 +156,8 @@ const RECIPE_ITEM_DEFINITION_FIELDS = [
   'resolvedName',
 ];
 
-// The selection triple + the two derivations every activity check carries (issues 1055,
-// 1095). Nested inside the allowlist above, so an exact top-level set cannot see them.
+// The selection triple + the two derivations every activity check carries.
+// Nested inside the allowlist above, so an exact top-level set cannot see them.
 const CHECK_MODIFIER_SELECTION_FIELDS = [
   'defaultModifierIds',
   'defaultModifierPolicy',
@@ -202,8 +218,10 @@ function makeRecipe(overrides = {}) {
       timeRequirement: overrides.timeRequirement ?? null,
       complex: false,
       toolIds: recipe.toolIds,
+      ...(recipe.toolAlternatives && { toolAlternatives: recipe.toolAlternatives }),
       visibility: recipe.visibility,
       access: { characterIds: ['char-1'], playerIds: ['p-1', 'p-2'] },
+      ...(recipe.iterative && { iterative: recipe.iterative }),
     }),
   };
 }
@@ -352,6 +370,54 @@ describe('adminRecipeRowProjection: the incomplete chip follows the resolution m
   });
 });
 
+describe('adminRecipeRowProjection: a step before the last may have no result set in iterative', () => {
+  const { Roll } = seededRollClass();
+  /** Two steps, each with one ingredient set; step 1 has no result set. */
+  const chainJson = (
+    lastGroups = [{ id: 'g', results: [{ id: 'r', componentId: 'c-1', quantity: 1 }] }]
+  ) => ({
+    id: 'r-chain',
+    name: 'Chain Link',
+    craftingSystemId: 'sys-1',
+    enabled: true,
+    steps: [
+      {
+        id: 's1',
+        name: 'Heat',
+        ingredientSets: [{ id: 'is1', ingredients: [] }],
+        resultGroups: [],
+      },
+      {
+        id: 's2',
+        name: 'Close',
+        ingredientSets: [{ id: 'is2', ingredients: [] }],
+        resultGroups: lastGroups,
+      },
+    ],
+  });
+  const chip = (recipe, resolutionMode) =>
+    withRoll(
+      Roll,
+      () =>
+        buildRecipeList(null, makeRecipeManager([recipe]), makeSystem({ resolutionMode }), '')
+          .recipes[0].incomplete
+    );
+
+  for (const [label, build] of [
+    ['model path', (json) => Recipe.fromJSON(json)],
+    ['count-only path', (json) => ({ ...json, toJSON: () => json })],
+  ]) {
+    it(`${label}: Chain Link is complete in iterative, incomplete elsewhere`, async () => {
+      assert.equal(await chip(build(chainJson()), 'iterative'), false);
+      assert.equal(await chip(build(chainJson()), 'routedByCheck'), true);
+    });
+
+    it(`${label}: an iterative last step with no result set is still incomplete`, async () => {
+      assert.equal(await chip(build(chainJson([])), 'iterative'), true);
+    });
+  }
+});
+
 describe('adminRecipeRowProjection.buildRecipeList (direct, no store)', () => {
   it('projects rows carrying exactly the pinned allowlist of fields', () => {
     const recipes = [makeRecipe()];
@@ -361,7 +427,7 @@ describe('adminRecipeRowProjection.buildRecipeList (direct, no store)', () => {
     assert.deepEqual(sortedKeys(result.recipes[0]), RECIPE_ROW_FIELDS);
   });
 
-  it('names a counting check pill by its successes needed, never its DC or a missing formula (issue 2006)', () => {
+  it('names a counting check pill by its successes needed, never its DC or a missing formula', () => {
     const recipes = [
       makeRecipe({ id: 'r-tier', checkTierId: 'tier-hard' }),
       makeRecipe({ id: 'r-unset', checkTierId: 'tier-unset' }),
@@ -394,7 +460,7 @@ describe('adminRecipeRowProjection.buildRecipeList (direct, no store)', () => {
     });
   });
 
-  it('names a roll-under Target and a character value in the check pill, never a DC (issue 2005)', () => {
+  it('names a roll-under Target and a character value in the check pill, never a DC', () => {
     const recipes = [
       makeRecipe({ id: 'r-tier', checkTierId: 'tier-hard' }),
       makeRecipe({ id: 'r-default' }),
@@ -437,6 +503,36 @@ describe('adminRecipeRowProjection.buildRecipeList (direct, no store)', () => {
       dc: null,
     });
     assert.deepEqual(dynamic({ product: 'sum', direction: 'over' }), { kind: 'dynamic', dc: null });
+  });
+
+  it('reads every row of an iterative system as Per action, with or without a usable routed check', () => {
+    const kinds = (system) =>
+      buildRecipeList(
+        null,
+        makeRecipeManager([makeRecipe({ id: 'r-a' }), makeRecipe({ id: 'r-b' })]),
+        system,
+        ''
+      ).recipes.map((row) => row.checkSummary);
+    const perAction = [
+      { kind: 'perAction', dc: null },
+      { kind: 'perAction', dc: null },
+    ];
+    const routed = makeSystem({ resolutionMode: 'iterative' });
+    assert.ok(
+      String(routed.craftingCheck.routed.rollFormula).trim(),
+      'the fixture check is usable'
+    );
+    assert.deepEqual(kinds(routed), perAction, 'a usable routed check');
+    const bare = makeSystem({ resolutionMode: 'iterative' });
+    Object.assign(bare.craftingCheck.routed, { rollFormula: '' });
+    Object.assign(bare.craftingCheck.simple, { rollFormula: '' });
+    assert.deepEqual(kinds(bare), perAction, 'no usable check');
+    const off = makeSystem({ resolutionMode: 'alchemy', alchemy: { checkMode: 'none' } });
+    assert.deepEqual(
+      kinds(off)[0],
+      { kind: 'checkOff', dc: null },
+      'alchemy check off is unchanged'
+    );
   });
 
   it('derives the structure, counts, check pill and membership a row cannot compute', () => {
@@ -495,10 +591,11 @@ describe('adminRecipeRowProjection.buildRecipeList (direct, no store)', () => {
       recipeCategories: [],
       recipeTagPlaceholderCounts: {},
       showVisibilitySummary: false,
+      iterativeSetupCount: 0,
     });
   });
 
-  // The two recipe cohorts (issue 1462). `recipes` is the search-filtered COHORT the GM library
+  // The two recipe cohorts. `recipes` is the search-filtered COHORT the GM library
   // lists.
 
   it('returns the unfiltered projected cohort alongside the filtered rows', () => {
@@ -523,7 +620,7 @@ describe('adminRecipeRowProjection.buildRecipeList (direct, no store)', () => {
       ['r-1', 'r-2'],
       'the roster cohort is unfiltered and in roster order'
     );
-    // Its published table (issue 1773): the same roster, cut to what resolves a taught recipe.
+    // Its published table: the same roster, cut to what resolves a taught recipe.
     assert.deepEqual(
       searched.recipeRoster.map(({ id, name }) => [id, name]),
       searched.rosterRecipes.map(({ id, name }) => [id, name])
@@ -571,7 +668,7 @@ describe('adminRecipeRowProjection.buildRecipeList (direct, no store)', () => {
   });
 
   it('keeps recipeTagPlaceholderCounts over the FILTERED cohort', () => {
-    // The deliberately-filtered half, pinned against an over-correction (issue 1191).
+    // The deliberately-filtered half, pinned against an over-correction.
     const tagged = makeRecipe({
       id: 'r-tag',
       name: 'Herbal Brew',
@@ -614,7 +711,7 @@ describe('adminRecipeRowProjection.buildRecipeList (direct, no store)', () => {
 });
 
 /**
- * The two-tier row (issue 1081). The claim is narrow and mechanical: the fields
+ * The two-tier row. The claim is narrow and mechanical: the fields
  * `recipeBrowserModel` reads to filter, sort, count and paginate are computed for EVERY row in the
  * cohort, and everything else is computed only for the rows something actually reads.
  */
@@ -698,6 +795,40 @@ describe('adminRecipeRowProjection: summary tier vs detail tier', () => {
 
     for (const row of rows.slice(0, 25)) void row.enableBlocked;
     assert.equal(calls.canActivateRecipe, 25, 'and one activation check per row read');
+  });
+
+  const ITERATIVE = Object.freeze({
+    counters: [{ counterId: 'heat', start: 0, visible: true }],
+    step: { actions: { mode: 'all', actionIds: [] }, success: [] },
+  });
+  const iterativeCohort = (size) =>
+    makeCohort(size).map((recipe, index) =>
+      index % 2 === 0 ? makeRecipe({ id: recipe.id, iterative: ITERATIVE }) : recipe
+    );
+
+  it('adds `iterative` to an iterative row alone, and only as a detail field', () => {
+    const { calls, manager } = makeCountingRecipeManager(iterativeCohort(4));
+    const rows = buildRecipeList(null, manager, makeSystem(), '').recipes;
+
+    assert.deepEqual(sortedKeys(rows[1]), RECIPE_ROW_FIELDS, 'a non-iterative row keeps its keys');
+    assert.deepEqual(
+      sortedKeys(rows[0]),
+      [...RECIPE_ROW_FIELDS, 'iterative'].sort((a, b) => a.localeCompare(b))
+    );
+    assert.equal(calls.toJSON, 0, 'listing the keys clones no row body');
+    assert.deepEqual(rows[0].iterative, ITERATIVE, 'the draft carries the instances and the step');
+    assert.equal(calls.toJSON, 1, 'reading it is one detail clone');
+    assert.equal(JSON.parse(JSON.stringify(rows[1])).iterative, undefined);
+  });
+
+  it('projects an iterative cohort with no toJSON until a detail field is read', () => {
+    const { calls, manager } = makeCountingRecipeManager(iterativeCohort(50));
+    const rows = buildRecipeList(null, manager, makeSystem(), '').recipes;
+
+    assert.equal(rows.length, 50);
+    assert.equal(calls.toJSON, 0, 'no iterative row is cloned to build the cohort');
+    void rows[0].steps;
+    assert.equal(calls.toJSON, 1);
   });
 
   it('memoizes each tier per row, so a second read costs nothing', () => {
@@ -834,9 +965,173 @@ describe('adminRecipeRowProjection: summary tier vs detail tier', () => {
     assert.equal(draft.visibilitySummary, 'Restricted (2)');
     assert.equal(Array.isArray(draft.requirementsPreview), true);
   });
+
+  it('carries the recipe-wide any-one-of groups into the draft, so a reopened editor keeps them', () => {
+    const groups = [{ id: 'tool-group-1', toolIds: ['t-hammer', 't-mallet'] }];
+    const { manager } = makeCountingRecipeManager([makeRecipe({ toolAlternatives: groups })]);
+    const [row] = buildRecipeList(null, manager, makeSystem(), '').recipes;
+    const draft = JSON.parse(JSON.stringify(row));
+    assert.deepEqual(draft.toolAlternatives, groups);
+    const [bare] = buildRecipeList(
+      null,
+      makeCountingRecipeManager(makeCohort(1)).manager,
+      makeSystem(),
+      ''
+    ).recipes;
+    assert.deepEqual(bare.toolAlternatives, [], 'a recipe with none projects an empty list');
+  });
+
+  // The library's iterative status, one readiness evaluation per cohort.
+  describe('an iterative system’s rows carry their iterative status', () => {
+    const LIBRARY = Object.freeze({
+      version: 1,
+      counters: [{ id: 'heat', label: 'Heat', limit: 'none' }],
+      actions: [],
+    });
+    const heatRule = { source: 'counter', counterId: 'heat', op: '>=', value: 3 };
+    const configOf = (counterId) => ({
+      counters: [{ counterId, start: 0 }],
+      step: { actions: { mode: 'all', actionIds: [] }, success: [heatRule] },
+    });
+    // Ready, blocking (an unknown counter), then setup (no Counter Instances), in turn.
+    const CONFIGS = [configOf('heat'), configOf('rust'), null];
+    const statusCohort = (size) =>
+      Array.from({ length: size }, (_, index) => {
+        const iterative = CONFIGS[index % CONFIGS.length];
+        return makeRecipe({ id: `r-${index}`, ...(iterative && { iterative }) });
+      });
+    const iterativeSystem = () => makeSystem({ resolutionMode: 'iterative', iterative: LIBRARY });
+    const withStatus = (fields) =>
+      [...fields, 'iterativeStatus'].sort((a, b) => a.localeCompare(b));
+
+    it('adds `iterativeStatus` to every row of an iterative system and to no other', () => {
+      const { calls, manager } = makeCountingRecipeManager(statusCohort(3));
+      const rows = buildRecipeList(null, manager, iterativeSystem(), '').recipes;
+
+      assert.deepEqual(sortedKeys(rows[0]), withStatus([...RECIPE_ROW_FIELDS, 'iterative']));
+      assert.deepEqual(sortedKeys(rows[2]), withStatus(RECIPE_ROW_FIELDS));
+      const plain = buildRecipeList(null, manager, makeSystem(), '').recipes;
+      for (const row of plain) {
+        assert.equal(Object.keys(row).includes('iterativeStatus'), false, `${row.id} has no key`);
+      }
+      assert.equal(calls.toJSON, 0, 'listing the keys clones no row body');
+    });
+
+    it('answers each row’s status as the editor reads it, cloning no row body', () => {
+      const { calls, manager, recipes } = makeCountingRecipeManager(statusCohort(6));
+      const system = iterativeSystem();
+      const rows = buildRecipeList(null, manager, system, '').recipes;
+      const issues = evaluateIterativeReadiness(system, recipes);
+      const expected = recipes.map((recipe) =>
+        iterativeRecipeStatus(iterativeRecipeIssues(issues, recipe, system))
+      );
+
+      assert.deepEqual(
+        rows.map((row) => row.iterativeStatus),
+        expected
+      );
+      assert.deepEqual(
+        expected.slice(0, 3).map((status) => status.id),
+        ['ready', 'blocking', 'setup'],
+        'the cohort holds every status, so the agreement is not vacuous'
+      );
+      assert.equal(calls.toJSON, 0, 'the status reads the models, never a clone of one');
+    });
+
+    it('evaluates the cohort’s readiness once, on the first status a row reads', () => {
+      const roster = statusCohort(30);
+      let evaluations = 0;
+      const evaluate = (system, recipes) => {
+        evaluations += 1;
+        return evaluateIterativeReadiness(system, recipes);
+      };
+      const context = createIterativeStatusContext(iterativeSystem(), roster, { evaluate });
+      const rows = roster.map((recipe) => {
+        const row = { id: recipe.id };
+        defineIterativeStatus(row, recipe, context);
+        return row;
+      });
+
+      assert.equal(evaluations, 0, 'defining the field evaluates nothing');
+      for (const row of rows) void row.iterativeStatus;
+      for (const row of rows) void row.iterativeStatus;
+      assert.equal(evaluations, 1, 'thirty rows, read twice, share one evaluation');
+      assert.equal(rows[0].iterativeStatus, rows[0].iterativeStatus, 'each row keeps its status');
+      assert.equal(createIterativeStatusContext(makeSystem(), roster, { evaluate }), null);
+      const bare = { id: 'r-0' };
+      defineIterativeStatus(bare, roster[0], null);
+      assert.deepEqual(Object.keys(bare), ['id'], 'no context, no key');
+    });
+
+    it('counts the roster rows that need setup, whatever the search leaves', () => {
+      // Ready, blocking, setup in turn: indices 2 and 5 need setup.
+      const roster = statusCohort(6).map((recipe, index) => ({
+        ...recipe,
+        name: index === 2 ? 'Bent Nail' : `Iron Ingot ${index}`,
+      }));
+      const { calls, manager } = makeCountingRecipeManager(roster);
+
+      const unsearched = buildRecipeList(null, manager, iterativeSystem(), '');
+      assert.equal(unsearched.iterativeSetupCount, 2);
+      assert.deepEqual(
+        [calls.toJSON, calls.previewSets, calls.canActivateRecipe],
+        [0, 0, 0],
+        'counting reads the status over the models, so no row builds its detail tier'
+      );
+      const searched = buildRecipeList(null, manager, iterativeSystem(), 'nail');
+      assert.deepEqual(
+        searched.recipes.map((row) => row.id),
+        ['r-2'],
+        'the search narrows the rows'
+      );
+      assert.equal(searched.iterativeSetupCount, 2, 'the count is over the roster');
+      assert.equal(
+        buildRecipeList(null, manager, makeSystem(), '').iterativeSetupCount,
+        0,
+        'no other mode carries a status, so none counts'
+      );
+    });
+
+    it('counts only the setup status, not the ready or blocking rows beside it', () => {
+      // Three ready, three blocking, two setup: no other status count equals the setup count.
+      const { manager } = makeCountingRecipeManager(statusCohort(8));
+      assert.equal(buildRecipeList(null, manager, iterativeSystem(), '').iterativeSetupCount, 2);
+      const lone = makeCountingRecipeManager(statusCohort(1)).manager;
+      assert.equal(buildRecipeList(null, lone, iterativeSystem(), '').iterativeSetupCount, 0);
+    });
+
+    it('is a derived field, so a saved draft never posts it', () => {
+      const { manager } = makeCountingRecipeManager(statusCohort(1));
+      const [row] = buildRecipeList(null, manager, iterativeSystem(), '').recipes;
+      const draft = JSON.parse(JSON.stringify(row));
+
+      assert.deepEqual(draft.iterativeStatus, { id: 'ready' }, 'the draft does carry it');
+      assert.ok(DERIVED_RECIPE_PROJECTION_FIELDS.includes('iterativeStatus'));
+      assert.equal('iterativeStatus' in withoutDerivedRecipeProjectionFields(draft), false);
+    });
+  });
 });
 
 describe('adminComponentRowProjection.buildItemCards (direct, no store)', () => {
+  it('summarizes Starting Counter Rules only in an iterative system', async () => {
+    const componentRules = [
+      { componentId: 'c-1', rules: [{ id: 'a' }, { id: 'b' }] },
+      { componentId: 'c-2', rules: 'kept as authored' },
+    ];
+    const read = async (resolutionMode) =>
+      buildItemCards(
+        makeItemsManager(COMPONENTS),
+        makeSystem({ components: COMPONENTS, resolutionMode, iterative: { componentRules } }),
+        '',
+        { essenceDefinitionById: ESSENCE_BY_ID }
+      );
+    const [ore, other] = await read('iterative');
+    assert.deepEqual(ore.startRulesSummary, { count: 2 });
+    assert.equal(other.startRulesSummary, null, 'an unreadable list counts nothing');
+    const [routed] = await read('routedByCheck');
+    assert.equal(routed.startRulesSummary, null, 'no summary outside an iterative system');
+  });
+
   it('projects every derived card field and reuses a memo hit verbatim', async () => {
     const cache = new Map();
     const system = makeSystem({ components: COMPONENTS });
@@ -854,7 +1149,7 @@ describe('adminComponentRowProjection.buildItemCards (direct, no store)', () => 
       assert.ok(field in cold[0], `the card derives ${field}`);
     }
     assert.deepEqual(cold[0].essences, [
-      // `colorToken` since issue 1371 r18-colour (M29): '' when the definition authored none.
+      // `colorToken` is '' when the definition authored none.
       { id: 'earth', name: 'Earth', icon: 'fas fa-mountain', colorToken: '', quantity: 2 },
     ]);
     assert.equal(cold[0].img, 'icons/svg/item-bag.svg', 'an empty img falls back');
@@ -863,7 +1158,7 @@ describe('adminComponentRowProjection.buildItemCards (direct, no store)', () => 
     assert.equal(
       cache.size,
       0,
-      'projecting the cohort memoizes nothing: the memo keys the HYDRATED half (issue 1081)'
+      'projecting the cohort memoizes nothing: the memo keys the HYDRATED half'
     );
 
     await hydrateItemCards(cold);
@@ -875,14 +1170,14 @@ describe('adminComponentRowProjection.buildItemCards (direct, no store)', () => 
     await hydrateItemCards(warm);
     assert.equal(cache.size, 2, 'no new memo entries: both hydrations hit');
 
-    // THE NEW CONTRACT, stated rather than left implicit (issue 1081).
+    // The card-identity contract, stated rather than left implicit.
     assert.ok(warm[0] !== cold[0], 'a refresh projects a FRESH card object');
     assert.deepEqual(warm[0].sourceOrigin, cold[0].sourceOrigin);
     assert.equal(warm[0].description, cold[0].description);
     assert.equal(warm[0].sourceMissing, cold[0].sourceMissing);
   });
 
-  /** A REJECTED hydration must not be memoized (issue 1081). */
+  /** A REJECTED hydration must not be memoized. */
   it('does not memoize a REJECTED hydration, so a later render retries — and says so', async () => {
     const component = {
       id: 'c-throw',
@@ -1041,7 +1336,6 @@ describe('adminSystemInspectorProjection (direct, no store)', () => {
       true,
       'a legacy system missing the key refunds'
     );
-    assert.equal(view.craftingEffect !== undefined, true);
   });
 
   it('normalizes library tools through the model, coalescing the legacy uuid spellings', () => {
@@ -1054,7 +1348,7 @@ describe('adminSystemInspectorProjection (direct, no store)', () => {
   it('paints the Books & Scrolls library synchronously, then enriches it', async () => {
     const view = buildSelectedSystemViewData(makeSystem(), [], [], [], [], []);
     assert.deepEqual(sortedKeys(view.recipeItemDefinitions[0]), RECIPE_ITEM_DEFINITION_FIELDS);
-    assert.deepEqual(view.recipeItemDefinitions[0].recipes, [], 'phase 1 resolves nothing');
+    assert.deepEqual(view.recipeItemDefinitions[0].recipes, [], 'the paint resolves nothing');
     assert.equal(view.recipeItemDefinitions[0].derivedType, 'Incomplete');
 
     const enriched = await enrichRecipeItemLibrary(

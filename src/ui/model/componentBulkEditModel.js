@@ -1,7 +1,6 @@
 /**
- * Pure staging model for the GM component browser's bulk edit (issue 772). Two shapes travel
- * together: the SELECTION (a `Set` the browser owns, defined in `bulkSelectionModel.js` and
- * re-exported at the foot of this file under its original `…ComponentSelection` names) and the
+ * Pure staging model for the GM component browser's bulk edit. Two shapes travel
+ * together: the SELECTION (a `Set` the browser owns, defined in `bulkSelectionModel.js`) and the
  * DRAFT, which is what this file defines. Every helper returns a NEW draft. Essences and difficulty
  * carry an explicit `…Staged` flag because `{}` and `0` are meaningful values — a staged all-zero
  * essence map means "clear essences", so emptiness is never "no change" downstream.
@@ -185,8 +184,8 @@ export function countComponentsChangingEssences(selectedCards, stagedEssences) {
 }
 
 /**
- * The axes a draft stages, in the order the reference's foot names them (issue 1371 r16-list,
- * `proto:5523`-`5528`): `category`, `tags`, `essences`, `difficulty`.
+ * The axes a draft stages, in the order the prototype's foot names them:
+ * `category`, `tags`, `essences`, `difficulty`.
  */
 export function stagedBulkAxes(draft) {
   const next = readDraft(draft);
@@ -200,7 +199,7 @@ export function stagedBulkAxes(draft) {
 
 /**
  * How many of the selected components' effective category is `category` — the `n/N` an inset row
- * states beside the value it would write (`proto:5571`, `carried`).
+ * states beside the value it would write (the prototype's `carried`).
  */
 export function countSelectedWithCategory(selectedCards, category) {
   const wanted = String(category ?? '');
@@ -264,14 +263,3 @@ export function pageBulkInsetRows(
     rangeEnd: rows.length > 0 ? start + rows.length : 0,
   };
 }
-
-/**
- * The selection helpers this module used to define, re-exported under the names every call site
- * already imports.
- */
-export {
-  describeBulkSelection as describeComponentSelection,
-  toggleBulkSelection as toggleComponentSelection,
-  setBulkSelection as setComponentSelection,
-  pruneBulkSelection as pruneComponentSelection,
-} from '../../utils/bulkSelectionModel.js';

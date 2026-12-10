@@ -1,5 +1,5 @@
 /**
- * A surface-map table routes readers from an index spec to its siblings (issue 1937).
+ * A surface-map table routes readers from an index spec to its siblings.
  * `openspec/README.md` makes it navigational and never normative, which only holds while the route
  * runs both ways: a renamed shard or section orphans a row silently, and a shard no row names is
  * reachable only by guessing.

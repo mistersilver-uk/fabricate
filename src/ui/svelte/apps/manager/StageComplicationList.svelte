@@ -1,7 +1,7 @@
 <!-- Svelte 5 runes mode -->
 <!--
   The GM read-only list of the complications a progressive stage's component authors, in the stage
-  row's body in both studios (issues 1286, 2445): a muted "Complications" kicker over a nested,
+  row's body in both studios: a muted "Complications" kicker over a nested,
   non-reorderable, unnumbered `SortableList` whose rows are `ComplicationSummaryRow`'s `readonly-gm`
   variant. It draws no band, fill, accent rule, tile or control; the stage row's own Edit is the route.
 

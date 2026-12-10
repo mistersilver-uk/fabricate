@@ -33,10 +33,10 @@ function toEssenceQuantityMap(currentEssences) {
 
 // This row shape is a WHITELIST rebuild, exactly like the normalizer it mirrors: a field
 // the definition carries but this map does not name is silently absent downstream. That is
-// why `enabled` is here (issue 1036) — without it every option row reads as enabled, and
+// why `enabled` is here — without it every option row reads as enabled, and
 // `selectableEssenceOptions` (src/ui/model/essenceValidation.js) can withhold NOTHING no
 // matter how correct the persisted field, the normalizer and the store projection are.
-// The rows stay UNFILTERED: `buildComponentEditorUpdates` rebuilds `updates.essences`
+// The rows stay UNFILTERED: `essenceMapFromRows` rebuilds `updates.essences`
 // SOLELY from these rows, so dropping a disabled essence here would destroy its authored
 // quantity on the very next component save. Filtering belongs to the offer, never the data.
 export function buildEditableEssenceOptions(essenceDefinitions = [], currentEssences = {}) {
@@ -51,10 +51,10 @@ export function buildEditableEssenceOptions(essenceDefinitions = [], currentEsse
       // Default-true, matching the persisted convention: a definition predating the field
       // is enabled, and only an explicit `false` disables.
       enabled: def.enabled !== false,
-      // The essence's colour as the bare `--fab-tag-*` key it is stored under (issue 1371
-      // r18-colour, M29). The card took a colour prop for years that this whitelist never
-      // named, so every tile painted the accent; '' rather than null, because the card
-      // interpolates the key into a custom property and an empty key is "no tint".
+      // The essence's colour as the bare `--fab-tag-*` key it is stored under:
+      // the card reads it as a colour prop, so the whitelist must name it or every tile paints
+      // the accent. '' rather than null, because the card interpolates the key into a custom
+      // property and an empty key is "no tint".
       colorToken: typeof def.colorToken === 'string' ? def.colorToken : '',
       quantity: clampComponentEssenceQuantity(quantities[def.id])
     }))
@@ -63,7 +63,7 @@ export function buildEditableEssenceOptions(essenceDefinitions = [], currentEsse
 
 // A world essence map is NOT narrowed to the ids a given system holds (`data-models`, Component
 // scope), so a resolved map can carry an essence this system never joined — and such an id gets no
-// row, so the next save DROPPED it silently (issue 1371). These entries are CARRIED FORWARD
+// row, so the next save dropped it silently. These entries are carried forward
 // verbatim rather than rendered: the system has no name, icon or colour for them and no control
 // that could edit them. The quantity passes through UNCLAMPED for the same reason, since re-flooring
 // a value this editor cannot show is an edit the GM did not make; non-positive and non-finite
@@ -106,15 +106,6 @@ export function buildComponentEditorState(system, item) {
   const essenceOptions = showEssences
     ? buildEditableEssenceOptions(essenceDefinitions, currentEssences)
     : [];
-  // The two facts a SAVE needs and the rendered rows cannot carry (issue 1371 r20-store3).
-  // `carriedEssences` is what this system's roster does not define and the write must not drop;
-  // `baselineEssences` is exactly the map an UNTOUCHED save of these rows produces, which is what
-  // the override rule compares against to answer "did the GM author anything" without assuming
-  // which of the two maps this editor was seeded from.
-  const carriedEssences = showEssences
-    ? carriedComponentEssences(currentEssences, essenceOptions)
-    : {};
-
   return {
     itemId: item?.id || '',
     itemName: item?.name || '',
@@ -128,38 +119,18 @@ export function buildComponentEditorState(system, item) {
         checked: selectedTags.has(tag)
       }))
       : [],
-    essenceOptions,
-    carriedEssences,
-    baselineEssences: buildComponentEditorUpdates({
-      showEssences,
-      essenceOptions,
-      carriedEssences
-    }).essences
+    essenceOptions
   };
 }
 
-export function buildComponentEditorUpdates(draft = {}) {
-  const updates = {};
-
-  if (draft.showTags) {
-    updates.tags = Array.isArray(draft.tagOptions)
-      ? draft.tagOptions.filter(opt => opt?.checked).map(opt => opt.tag)
-      : [];
+// The essence map a set of rows persists: the carried entries first, then every row with a positive
+// clamped quantity on top. A rendered row never shares an id with a carried one, because
+// `carriedComponentEssences` excludes every offered id, so the order is documentation, not precedence.
+export function essenceMapFromRows(rows, carried = {}) {
+  const essences = { ...carried };
+  for (const option of Array.isArray(rows) ? rows : []) {
+    const quantity = clampComponentEssenceQuantity(option?.quantity);
+    if (quantity > 0 && option?.id) essences[option.id] = quantity;
   }
-
-  if (draft.showEssences) {
-    // THE CARRIED ENTRIES FIRST, then the rows on top (issue 1371 r20-store3). A rendered row
-    // never shares an id with a carried one — `carriedComponentEssences` excludes every offered id
-    // — so the order is documentation rather than precedence.
-    const essences = { ...draft.carriedEssences };
-    for (const option of Array.isArray(draft.essenceOptions) ? draft.essenceOptions : []) {
-      const quantity = clampComponentEssenceQuantity(option?.quantity);
-      if (quantity > 0 && option?.id) {
-        essences[option.id] = quantity;
-      }
-    }
-    updates.essences = essences;
-  }
-
-  return updates;
+  return essences;
 }

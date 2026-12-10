@@ -1,4 +1,4 @@
-/** Tests for adminStore factory (T-120) Uses node:test + node:assert/strict */
+/** Tests for adminStore factory. Uses node:test + node:assert/strict */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { get } from 'svelte/store';
@@ -7,6 +7,7 @@ import {
   DEFAULT_GATHERING_TASK_IMG,
 } from '../../src/gatheringImageDefaults.js';
 import { CraftingSystemManager } from '../../src/systems/CraftingSystemManager.js';
+import { modeChangeRunsMessage } from '../../src/systems/manager/resolutionModeChange.js';
 import { normalizeCheckEvaluation } from '../../src/systems/normalize/checkEvaluation.js';
 import {
   cloneRoutedCheck,
@@ -17,6 +18,8 @@ import {
   REPORTER_ENRICHER_DESCRIPTION,
   REPORTER_RESOLVED_EXPECTED,
 } from '../helpers/enricherDescriptionFixtures.js';
+import { buildLabContent } from '../view-lab/world/labContent.js';
+import { seedIterativeRecipes, seedIterativeState } from '../view-lab/world/labIterative.js';
 
 // Mock helpers
 
@@ -140,7 +143,7 @@ function createMockServices(overrides = {}) {
       sys.essences = sys.essenceDefinitions.map((d) => d.id);
       return true;
     },
-    // The cascading recipe delete every GM-initiated delete routes through (issue 1132) —
+    // The cascading recipe delete every GM-initiated delete routes through —
     // the studio singular included, which is why this double reaches the recipe manager's
     // leaf rather than deleting from `recipes` itself.
     deleteRecipes: async (systemId, recipeIds) => {
@@ -182,7 +185,7 @@ function createMockServices(overrides = {}) {
     exportRecipes: () => recipes.map((r) => r.toJSON()),
   };
 
-  // The world character libraries (issue 1308).
+  // The world character libraries.
   const characterLibraries = { characterPrerequisites: [], modifiers: [] };
   const mockCharacterLibrariesStore = {
     isSeeded: () => true,
@@ -293,7 +296,7 @@ describe('createAdminStore', () => {
 
     it('projects features.refundOnPlayerCancel (default ON) into the selected system', async () => {
       // The projection is a hand-built allowlist: without the projected field the
-      // player-cancel refund toggle (issue 848) would be invisible to the manager UI.
+      // player-cancel refund toggle would be invisible to the manager UI.
       const services = createMockServices();
       const store = createAdminStore(services);
       await store.refresh();
@@ -331,7 +334,7 @@ describe('createAdminStore', () => {
       assert.equal(get(store.selectedSystemId), 'sys1');
     });
 
-    it('falls back to first system when saved system no longer exists', async () => {
+    it('falls back to first system when the saved system is missing', async () => {
       const services = createMockServices({
         getSetting: (key) => (key === 'lastManagedCraftingSystem' ? 'sys-gone' : ''),
       });
@@ -343,7 +346,7 @@ describe('createAdminStore', () => {
     });
 
     it('publishes systems list and selected-system context synchronously before phase-2 await chain', async () => {
-      // Regression: previously refresh() built systemList early but only wrote viewState after
+      // Regression: refresh() built systemList early but only wrote viewState after
       // awaiting expensive per-system work (item cards, environments), so the v2 systems browser
       // flashed "No crafting systems yet" on open.
       const services = createMockServices();
@@ -370,7 +373,7 @@ describe('createAdminStore', () => {
       await store.refresh();
     });
 
-    it('projects toolBreakage.authority and preserves per-check checkBreakage blocks (issue 419)', async () => {
+    it('projects toolBreakage.authority and preserves per-check checkBreakage blocks', async () => {
       const services = createMockServices();
       // Seed the selected system with checkDriven authority and a checkBreakage
       // block on every per-mode check sub-object the projection clones.
@@ -404,8 +407,8 @@ describe('createAdminStore', () => {
       await store.refresh();
       const selected = get(store.viewState).selectedSystem;
 
-      // Authority is now visible in the projection (was previously unprojected), and since issue
-      // 1374 it is RESOLVED against the world scope and carries the scope that authored it.
+      // Authority is visible in the projection, RESOLVED against the world scope, and carries the
+      // scope that authored it.
       assert.deepEqual(selected.toolBreakage, { authority: 'checkDriven', source: 'system' });
 
       // The checkBreakage block survives the _clonePlain projection for every mode.
@@ -425,7 +428,7 @@ describe('createAdminStore', () => {
       }
     });
 
-    it('projects the crafting check-modifier catalogue, policy, and default ids (issue 770 allowlist)', async () => {
+    it('projects the crafting check-modifier catalogue, policy, and default ids', async () => {
       // The projection is a hand-built allowlist: a field dropped from it is invisible to the UI.
       const services = createMockServices();
       const sys = services._getSystemsMutable().find((s) => s.id === 'sys1');
@@ -453,7 +456,7 @@ describe('createAdminStore', () => {
       const selected = get(store.viewState).selectedSystem;
       const check = selected.craftingCheck;
 
-      // The library is WORLD scope since issue 1308, so it is projected as a top-level slice and
+      // The library is WORLD scope, so it is projected as a top-level slice and
       // NOT off the selection — hanging it there would make the same library appear to change
       // when the GM merely clicks a different crafting system.
       const worldModifiers = get(store.viewState).worldModifiers;
@@ -477,13 +480,13 @@ describe('createAdminStore', () => {
       assert.equal(selected.gatheringCraftingCheck.defaultModifierPolicy, 'playerPicks');
       assert.deepEqual(selected.gatheringCraftingCheck.defaultModifierIds, ['med', 'alch']);
       // Every activity gets an inert cause; gathering reads `noCheck` because `d100` is
-      // the only mode a GM can select today (issue 1095, decision 8).
+      // the only mode a GM can select.
       assert.equal(selected.salvageCraftingCheck.modifierFormulaInertCause, 'noFormula');
       assert.equal(selected.gatheringCraftingCheck.modifierFormulaInertCause, 'noCheck');
     });
 
-    it('projects every policy the manager accepts, including playerPicks (issue 855)', async () => {
-      // The projection normalized the policy through a LOCAL allowlist that predated `playerPicks`,
+    it('projects every policy the manager accepts, including playerPicks', async () => {
+      // The projection normalized the policy through a LOCAL allowlist that omitted `playerPicks`,
       // so a stored `playerPicks` came back out as `addAll`: the GM clicked "Player picks", the
       // card re-rendered on "Apply all", and the system-level policy was unselectable through the UI
       // even though the write itself was correct.
@@ -496,13 +499,13 @@ describe('createAdminStore', () => {
         return get(store.viewState).selectedSystem.craftingCheck.defaultModifierPolicy;
       };
 
-      // All FOUR rules, `bySubject` included (issue 1055): it is a first-class rule with
+      // All FOUR rules, `bySubject` included: it is a first-class rule with
       // its own radio-card, so a projection that translated it away would recreate this
       // very defect — the GM clicks "By recipe" and the card re-renders on "Apply all".
       for (const policy of ['addAll', 'highest', 'bySubject', 'playerPicks']) {
         assert.equal(await projectPolicy(policy), policy, `${policy} survives the projection`);
       }
-      // The pre-1095 spelling is READ and rewritten on the way out (issue 1095), so a
+      // The legacy spelling is READ and rewritten on the way out, so a
       // world that has not yet run the `1.22.0` migration still selects the right card.
       assert.equal(
         await projectPolicy('byRecipe'),
@@ -513,9 +516,9 @@ describe('createAdminStore', () => {
       assert.equal(await projectPolicy(undefined), 'addAll', 'an absent policy still defaults');
     });
 
-    // Absence is a real value (issue 1055) — UNLIMITED — so a defaulted projection would forge a GM
+    // Absence is a real value — UNLIMITED — so a defaulted projection would forge a GM
     // decision that was never made and would silently truncate the recipe picks already on disk.
-    it('projects maxModifierPicks WITHOUT defaulting its absence (issue 1055)', async () => {
+    it('projects maxModifierPicks WITHOUT defaulting its absence', async () => {
       const services = createMockServices();
       const sys = services._getSystemsMutable().find((s) => s.id === 'sys1');
       const store = createAdminStore(services);
@@ -548,8 +551,8 @@ describe('createAdminStore', () => {
       );
     });
 
-    // Deliberately NOT projected (issue 1055).
-    it('does NOT project a modifierPolicyDefersSelection key (issue 1055)', async () => {
+    // Deliberately NOT projected.
+    it('does NOT project a modifierPolicyDefersSelection key', async () => {
       const services = createMockServices();
       const sys = services._getSystemsMutable().find((s) => s.id === 'sys1');
       const store = createAdminStore(services);
@@ -570,7 +573,7 @@ describe('createAdminStore', () => {
 
     // A catalogue reaching no roll has two distinct causes with two distinct
     // remedies, so the projection discriminates them rather than collapsing to a boolean.
-    it('projects which of the two inert causes applies to the active check (issues 1055, 1094)', async () => {
+    it('projects which of the two inert causes applies to the active check', async () => {
       const services = createMockServices();
       const sys = services._getSystemsMutable().find((s) => s.id === 'sys1');
       const store = createAdminStore(services);
@@ -598,7 +601,7 @@ describe('createAdminStore', () => {
         'noFormula',
         'a slot with no authored formula'
       );
-      // The THIRD cause is gone with the placeholder (issue 1094).
+      // There is no third cause.
       assert.equal(
         await projectCause({
           resolutionMode: 'simple',
@@ -609,9 +612,9 @@ describe('createAdminStore', () => {
       );
     });
 
-    it('saveCraftingCheckModifiers preserves sibling check fields and never writes the library (issue 770 persistence trap)', async () => {
+    it('saveCraftingCheckModifiers preserves sibling check fields and never writes the library', async () => {
       // updateSystem shallow-merges only the top level, so a selection patch that failed to spread
-      // `...existing` would drop every sibling check field (issue 1117).
+      // `...existing` would drop every sibling check field.
       let updateArgs = null;
       const services = createMockServices();
       const sys = services._getSystemsMutable().find((s) => s.id === 'sys1');
@@ -657,7 +660,7 @@ describe('createAdminStore', () => {
       // A sibling modifier field NOT in the patch is preserved from existing.
       assert.equal(persisted.defaultModifierPolicy, 'addAll');
 
-      // THE LIBRARY IS UNREACHABLE FROM HERE (issue 1117).
+      // THE LIBRARY IS UNREACHABLE FROM HERE.
       await store.saveCraftingCheckModifiers({
         modifiers: [{ id: 'med', label: 'Medicine', expression: '@med' }],
       });
@@ -674,7 +677,7 @@ describe('createAdminStore', () => {
       );
     });
 
-    // The two NEW savers (issue 1095).
+    // The salvage and gathering savers.
     for (const [activity, saver, key] of [
       ['salvage', 'saveSalvageCheckModifiers', 'salvageCraftingCheck'],
       ['gathering', 'saveGatheringCheckModifiers', 'gatheringCraftingCheck'],
@@ -720,7 +723,7 @@ describe('createAdminStore', () => {
       });
     }
 
-    // THE ONE AUTHORING SURFACE'S WRITE PATH (issue 1117), now at WORLD scope (issue 1308).
+    // THE ONE AUTHORING SURFACE'S WRITE PATH, at WORLD scope.
     it('addModifier and deleteModifier write the WORLD library, alone', async () => {
       const calls = [];
       const services = createMockServices();
@@ -788,7 +791,7 @@ describe('createAdminStore', () => {
       await store.selectSystem('sys1');
 
       assert.equal(await store.addModifier({ id: 'med' }), null);
-      // The id goes in the FIRST argument since issue 1308 dropped the system id.
+      // The id goes in the FIRST argument, with no system id.
       assert.equal(await store.deleteModifier('ghost'), false);
       assert.equal(await store.updateModifier('ghost', { label: 'X' }), false);
       assert.deepEqual(calls, [], 'no op that changes nothing reaches updateSystem');
@@ -816,7 +819,7 @@ describe('createAdminStore', () => {
       assert.deepEqual(calls, [], 'an empty patch is a no-op, not a full-system rewrite');
     });
 
-    // A `maxModifierPicks: null` is a real VALUE in that patch, not an omission (issue 1055):
+    // A `maxModifierPicks: null` is a real VALUE in that patch, not an omission:
     // absence means UNLIMITED, so clearing the field has to be able to overwrite a stored bound.
     it('saveCraftingCheckModifiers writes a null maxModifierPicks over a stored cap', async () => {
       let persisted = null;
@@ -852,7 +855,7 @@ describe('createAdminStore', () => {
       assert.equal(persisted.maxModifierPicks, 2);
     });
 
-    it('projects toolBreakage.authority as toolSpecific when the system has none (issue 419)', async () => {
+    it('projects toolBreakage.authority as toolSpecific when the system has none', async () => {
       const services = createMockServices();
       const store = createAdminStore(services);
       await store.refresh();
@@ -861,7 +864,7 @@ describe('createAdminStore', () => {
         selected.toolBreakage,
         { authority: 'toolSpecific', source: 'default' },
         'a system with no toolBreakage, in a world with none either, projects the default — and ' +
-          'says which scope produced it (issue 1374), because the token alone cannot'
+          'says which scope produced it, because the token alone cannot'
       );
     });
 
@@ -1107,8 +1110,8 @@ describe('createAdminStore', () => {
       assert.ok(vs.systems.some((s) => s.id === sysId));
     });
 
-    // NO `craftingCheck` seed (issue 1055).
-    it('createSystem seeds no craftingCheck opinion of its own (issue 1055)', async () => {
+    // NO `craftingCheck` seed.
+    it('createSystem seeds no craftingCheck opinion of its own', async () => {
       const services = createMockServices();
       const manager = services.getCraftingSystemManager();
       const create = manager.createSystem;
@@ -1292,10 +1295,10 @@ describe('createAdminStore', () => {
     });
 
     it('deleteSystem asks in a titled window with a Delete button, all localized', async () => {
-      // The most destructive action in the app, and until issue 1154 it asked for that with
-      // hardcoded English in an untitled window whose confirm button read the generic *Yes* —
-      // `DialogV2.confirm` merges `yes` over a default with `mergeObject`, which iterates
-      // `Object.keys(other)`, and a function has none.
+      // The delete confirmation carries a localized title and body and a Delete label rather
+      // than the generic *Yes*. `DialogV2.confirm` merges `yes` over a default with
+      // `mergeObject`, which iterates `Object.keys(other)`, and a function has none, so `yes`
+      // and `no` must be objects.
       let options = null;
       const services = createMockServices({
         confirmDialog: async (bag) => {
@@ -1396,13 +1399,13 @@ describe('createAdminStore', () => {
       assert.equal(updateArgs.updates.enabled, false);
     });
 
-    it('setResolutionMode confirms and persists the new mode', async () => {
+    it('setResolutionMode persists the new mode with no confirm dialog', async () => {
       let confirmCalled = false;
       let updateArgs = null;
       const services = createMockServices({
         confirmDialog: async () => {
           confirmCalled = true;
-          return true;
+          return false;
         },
       });
       const origManager = services.getCraftingSystemManager();
@@ -1419,87 +1422,87 @@ describe('createAdminStore', () => {
       const result = await store.setResolutionMode('routed');
 
       assert.equal(result, true);
-      assert.equal(confirmCalled, true);
+      assert.equal(confirmCalled, false, 'Crafting Settings’ Save is the confirmation');
       assert.equal(updateArgs?.id, 'sys1');
       assert.equal(updateArgs?.updates?.resolutionMode, 'routed');
     });
 
-    it('setResolutionMode leaves the system unchanged when the confirmation is declined', async () => {
-      let updateCalled = false;
+    /** A store over `systems`, counting every confirm and every system write. */
+    async function modeChangeHarness(systems = null) {
+      const calls = { confirm: 0, update: 0 };
       const services = createMockServices({
-        confirmDialog: async () => false,
+        ...(systems && { systems }),
+        confirmDialog: async () => {
+          calls.confirm += 1;
+          return true;
+        },
       });
       const origManager = services.getCraftingSystemManager();
       services.getCraftingSystemManager = () => ({
         ...origManager,
-        updateSystem: async () => {
-          updateCalled = true;
+        updateSystem: async (id, updates) => {
+          calls.update += 1;
+          await origManager.updateSystem(id, updates);
         },
       });
-
       const store = createAdminStore(services);
       await store.selectSystem('sys1');
-      const result = await store.setResolutionMode('routed');
-
-      assert.equal(result, false);
-      assert.equal(updateCalled, false);
-    });
-
-    /** The confirm `content` a mode change to `mode` shows, over `recipes` and English copy. */
-    async function resolutionModeConfirmContent(mode, recipes) {
-      let content = null;
-      const services = createMockServices({
-        localize: () => '',
-        confirmDialog: async (options) => {
-          content = options.content;
-          return false;
-        },
-      });
-      services._getRecipesMutable().splice(0, Infinity, ...recipes);
-      const store = createAdminStore(services);
-      await store.selectSystem('sys1');
-      await store.setResolutionMode(mode);
-      return content;
+      return { store, calls };
     }
 
-    it('setResolutionMode names, escaped, the recipes losing their failure set into progressive', async () => {
-      const content = await resolutionModeConfirmContent('progressive', [
-        {
-          id: 'r-a',
-          name: '<b>A</b>',
-          craftingSystemId: 'sys1',
-          ingredientSets: [{ id: 's-1' }],
-          resultGroups: [
-            { id: 'g-1', name: 'Default', results: [] },
-            { id: 'g-f', name: '', role: 'failure', results: [] },
-          ],
-        },
-      ]);
-      assert.equal(
-        content,
-        '<p>1 recipe(s) will be migrated to progressive.</p>' +
-          '<p>1 recipe(s) will lose their failure result set, which progressive does not have: &lt;b&gt;A&lt;/b&gt;.</p>'
-      );
+    it('setResolutionMode writes iterative with no confirm, and refuses an unknown token', async () => {
+      const refused = await modeChangeHarness(null);
+      assert.equal(await refused.store.setResolutionMode('bogus'), false);
+      assert.deepEqual(refused.calls, { confirm: 0, update: 0 });
+      for (const mode of ['iterative', 'routed']) {
+        const { store, calls } = await modeChangeHarness(null);
+        assert.equal(await store.setResolutionMode(mode), true, mode);
+        assert.deepEqual(calls, { confirm: 0, update: 1 }, mode);
+      }
     });
 
-    it('setResolutionMode names the ingredient set an alchemy collapse drops', async () => {
-      const content = await resolutionModeConfirmContent('alchemy', [
-        {
-          id: 'r-a',
-          name: 'Recipe A',
-          craftingSystemId: 'sys1',
-          ingredientSets: [{ id: 's-1', name: 'Iron route' }, { id: 's-2', name: 'Gold route' }],
-          resultGroups: [{ id: 'g-1', name: 'Default', results: [] }],
-        },
-      ]);
-      assert.ok(content.includes('these ingredient sets will be dropped: Recipe A (Gold route).'), content);
+    it('setResolutionMode re-selecting the current iterative mode is still a no-op that succeeds', async () => {
+      const systems = [makeSystem({ id: 'sys1', name: 'Forge', resolutionMode: 'iterative' })];
+      const { store, calls } = await modeChangeHarness(systems);
+      assert.equal(await store.setResolutionMode('iterative'), true);
+      assert.deepEqual(calls, { confirm: 0, update: 0 });
     });
 
-    it('setResolutionMode with nothing dropped confirms with exactly one paragraph', async () => {
-      const content = await resolutionModeConfirmContent('routedByCheck', [
-        { id: 'r-a', name: 'Recipe A', craftingSystemId: 'sys1', ingredientSets: [{ id: 's-1' }] },
+    it('setResolutionMode notifies a refused change its run message, writes nothing and answers false', async () => {
+      const systems = [makeSystem({ id: 'sys1', name: 'Forge', resolutionMode: 'iterative' })];
+      const errors = [];
+      let writes = 0;
+      const services = createMockServices({
+        systems,
+        notify: {
+          info: () => {},
+          warn: () => {},
+          error: (message) => {
+            errors.push(message);
+          },
+        },
+      });
+      const origManager = services.getCraftingSystemManager();
+      const refusal = { reason: 'modeChangeRunsActive', count: 2, direction: 'out' };
+      services.getCraftingSystemManager = () => ({
+        ...origManager,
+        updateSystem: async () => {
+          throw Object.assign(new Error(modeChangeRunsMessage(refusal)), refusal);
+        },
+        save: async () => {
+          writes += 1;
+        },
+      });
+      services._getRecipesMutable().length = 0;
+      const store = createAdminStore(services);
+      await store.selectSystem('sys1');
+
+      assert.equal(await store.setResolutionMode('routedByCheck'), false);
+      assert.deepEqual(errors, [
+        'Blocked until the 2 workpieces in progress are finished or cancelled.',
       ]);
-      assert.equal(content, '<p>1 recipe(s) will be migrated to routedByCheck.</p>');
+      assert.equal(writes, 0);
+      assert.equal(origManager.getSystem('sys1').resolutionMode, 'iterative');
     });
 
     // Salvage mode change is non-destructive (updateSystem runs only the inline
@@ -1705,7 +1708,7 @@ describe('createAdminStore', () => {
       assert.ok(savedCategories.includes('Weapons'));
     });
 
-    // The COMPONENT category vocabulary (issue 676) ────────────────────────── A sibling of the
+    // The COMPONENT category vocabulary ────────────────────────── A sibling of the
     // recipe handlers above, mirroring their coverage.
 
     function trackComponentCategoryWrites(seed = null) {
@@ -1894,7 +1897,7 @@ describe('createAdminStore', () => {
   // 8. Essence management
 
   describe('essence management', () => {
-    // The authored-colour cases (issue 917) all need the same rig: optionally seeded essence
+    // The authored-colour cases all need the same rig: optionally seeded essence
     // definitions, plus a capture of the definitions that actually reach updateSystem.
     function createEssenceColourRig(seeded = null) {
       const captured = { essenceDefinitions: null };
@@ -1950,7 +1953,7 @@ describe('createAdminStore', () => {
       assert.equal(newEssence.associatedSystemItemId, 'comp-1');
     });
 
-    it('issue 560 (asymmetric): a NEW-name-only component resolves the essence source link, while the essence keeps its OWN sourceItemUuid', async () => {
+    it('asymmetric: a NEW-name-only component resolves the essence source link, while the essence keeps its OWN sourceItemUuid', async () => {
       // Post-migration data: the linked component carries ONLY the renamed
       // registeredItemUuid/originItemUuid (no legacy sourceUuid/sourceItemUuid).
       let savedEssences = null;
@@ -2223,7 +2226,7 @@ describe('createAdminStore', () => {
       assert.equal(savedEssences?.[0].associatedSystemItemId, null);
     });
 
-    it('updateEssence persists a newly authored colour token (issue 917)', async () => {
+    it('updateEssence persists a newly authored colour token', async () => {
       const { services, manager, captured } = createEssenceColourRig([
         {
           id: 'ess1',
@@ -2251,7 +2254,7 @@ describe('createAdminStore', () => {
       assert.equal(storedEssence(manager, 'ess1')?.colorToken, 'sage');
     });
 
-    it('updateEssence clears an authored colour token when the editor sends null (issue 917)', async () => {
+    it('updateEssence clears an authored colour token when the editor sends null', async () => {
       const { services, manager, captured } = createEssenceColourRig([
         {
           id: 'ess1',
@@ -2275,7 +2278,7 @@ describe('createAdminStore', () => {
       assert.equal(storedEssence(manager, 'ess1')?.colorToken, null);
     });
 
-    it('updateEssence leaves an authored colour token alone when the field is absent (issue 917)', async () => {
+    it('updateEssence leaves an authored colour token alone when the field is absent', async () => {
       const { services, manager, captured } = createEssenceColourRig([
         {
           id: 'ess1',
@@ -2342,7 +2345,7 @@ describe('createAdminStore', () => {
 
   describe('recipe list operations', () => {
     // The studio singular routes through `CraftingSystemManager.deleteRecipes`, not
-    // `RecipeManager.deleteRecipe` (issue 1132): the leaf does not cascade the recipe-item
+    // `RecipeManager.deleteRecipe`: the leaf does not cascade the recipe-item
     // membership prune, so a singular delete that called it directly would leave the very dangling
     // ids the set delete exists to stop leaving.
     it('deleteRecipe shows confirm and routes through the cascading set delete', async () => {
@@ -2569,6 +2572,12 @@ describe('createAdminStore', () => {
       assert.equal(yes, true, 'returns true when the user confirms');
       assert.equal(captured.title, 'Delete step?', 'forwards the title');
       assert.equal(captured.content, '<p>Remove it?</p>', 'forwards the content');
+      assert.equal('label' in captured.yes, false, 'no confirm label is omitted, never undefined');
+      assert.equal('label' in captured.no, false, 'and so is no cancel label');
+
+      await store.confirmRecipeAction({ title: 't', confirmLabel: 'Go', cancelLabel: 'Keep' });
+      assert.equal(captured.yes.label, 'Go', 'a confirm label is forwarded');
+      assert.equal(captured.no.label, 'Keep', 'and so is a cancel label');
 
       const noServices = createMockServices({ confirmDialog: async () => false });
       const noStore = createAdminStore(noServices);
@@ -2666,9 +2675,9 @@ describe('createAdminStore', () => {
       assert.equal(projected.resultGroups.length, 1, 'top-level resultGroups projected');
     });
 
-    it('viewState.recipes projects the per-recipe craftingModifier override for the editor (issue 770 allowlist)', async () => {
-      // Retargeted for issue 1055: the seeded rule was `byRecipe`, which the authoring surface can
-      // no longer produce, so the fixture modelled a state the editor would never round-trip.
+    it('viewState.recipes projects the per-recipe craftingModifier override for the editor', async () => {
+      // The seeded rule is not `byRecipe`, which the authoring surface cannot produce: a fixture
+      // on it would model a state the editor would never round-trip.
       const services = createMockServices();
       const origManager = services.getRecipeManager();
       const recipe = makeRecipe({
@@ -2700,8 +2709,8 @@ describe('createAdminStore', () => {
       );
     });
 
-    // The AUTHORED EMPTY set has to cross the same allowlist (issue 1055).
-    it('viewState.recipes projects an AUTHORED EMPTY craftingModifier set (issue 1055)', async () => {
+    // The AUTHORED EMPTY set has to cross the same allowlist.
+    it('viewState.recipes projects an AUTHORED EMPTY craftingModifier set', async () => {
       const services = createMockServices();
       const origManager = services.getRecipeManager();
       const recipe = makeRecipe({
@@ -2732,7 +2741,7 @@ describe('createAdminStore', () => {
       );
     });
 
-    it('viewState.recipes projects a null craftingModifier when the recipe inherits (issue 770)', async () => {
+    it('viewState.recipes projects a null craftingModifier when the recipe inherits', async () => {
       const services = createMockServices();
       const origManager = services.getRecipeManager();
       const recipe = makeRecipe({
@@ -2750,7 +2759,7 @@ describe('createAdminStore', () => {
       assert.equal(projected.craftingModifier, null, 'no override projects as null (inherit)');
     });
 
-    it('viewState.recipes projects enableBlocked true for a STRUCTURALLY BROKEN recipe that reads incomplete false (issue 1010)', async () => {
+    it('viewState.recipes projects enableBlocked true for a STRUCTURALLY BROKEN recipe that reads incomplete false', async () => {
       // The case proving `incomplete` could not have served.
       const services = createMockServices();
       const origManager = services.getRecipeManager();
@@ -2783,7 +2792,7 @@ describe('createAdminStore', () => {
       );
     });
 
-    it('viewState.recipes projects enableBlocked false for an activatable recipe (issue 1010)', async () => {
+    it('viewState.recipes projects enableBlocked false for an activatable recipe', async () => {
       const services = createMockServices();
       const origManager = services.getRecipeManager();
       const healthy = makeRecipe({
@@ -2805,7 +2814,7 @@ describe('createAdminStore', () => {
       assert.equal(projected.incomplete, false);
     });
 
-    it('viewState.recipes projects enableBlocked false when the recipe manager has no activation predicate (issue 1010)', async () => {
+    it('viewState.recipes projects enableBlocked false when the recipe manager has no activation predicate', async () => {
       // The projection runs against injected services, so a manager without the predicate must not
       // throw at projection time.
       const services = createMockServices();
@@ -2817,7 +2826,7 @@ describe('createAdminStore', () => {
       assert.equal(projected.enableBlocked, false);
     });
 
-    it('updateRecipe threads a craftingModifier override through the save path (issue 770 round-trip)', async () => {
+    it('updateRecipe threads a craftingModifier override through the save path', async () => {
       // The editor saves the whole draft (seeded from the projection above).
       let updateArgs = null;
       const services = createMockServices();
@@ -2843,7 +2852,7 @@ describe('createAdminStore', () => {
       );
     });
 
-    // Issue 978. `_buildRecipeList` DERIVES `recipeItemId` from `containingDefinitions[0]` —
+    // `_buildRecipeList` DERIVES `recipeItemId` from `containingDefinitions[0]` —
     // definition order, an authoring accident.
     it('updateRecipe strips the derived recipe-item projection fields from the save payload', async () => {
       let updateArgs = null;
@@ -2884,6 +2893,103 @@ describe('createAdminStore', () => {
           `${field} is OMITTED, not nulled — an explicit null would destroy the scalar the alchemy cohort relies on`
         );
       }
+    });
+
+    // An iterative system's row derives its library status, which is no recipe state.
+    it('updateRecipe strips the derived iterative status from a saved draft', async () => {
+      let updateArgs = null;
+      const services = createMockServices();
+      const sys = services.getCraftingSystemManager().getSystem('sys1');
+      sys.resolutionMode = 'iterative';
+      sys.iterative = { version: 2, counters: [], actions: [] };
+      const origManager = services.getRecipeManager();
+      services.getRecipeManager = () => ({
+        ...origManager,
+        updateRecipe: async (id, updates, options) => {
+          updateArgs = { id, updates, options };
+          return origManager.updateRecipe(id, updates, options);
+        },
+      });
+      const store = createAdminStore(services);
+      await store.selectSystem('sys1');
+
+      // Non-vacuity: the draft the editor seeds from the row does carry the status.
+      const row = get(store.viewState).recipes.find((r) => r.id === 'r1');
+      const draft = JSON.parse(JSON.stringify(row));
+      assert.equal(draft.iterativeStatus?.id, 'setup', 'a recipe with no counters needs setup');
+
+      assert.equal(await store.updateRecipe('r1', { ...draft, name: 'Renamed' }), true);
+      assert.equal(updateArgs.updates.name, 'Renamed');
+      assert.equal('iterativeStatus' in updateArgs.updates, false, 'the status is never posted');
+    });
+
+    // The list state is published whole, with the roster's setup count.
+    it('publishes the setup count with the rest of the recipe list, never the unprojected roster', async () => {
+      const services = createMockServices();
+      const sys = services.getCraftingSystemManager().getSystem('sys1');
+      sys.resolutionMode = 'iterative';
+      sys.iterative = { version: 1, counters: [], actions: [] };
+      sys.recipeVisibility = { listMode: 'player' };
+      const store = createAdminStore(services);
+      const published = [];
+      const unsubscribe = store.viewState.subscribe((state) => {
+        published.push(state);
+      });
+      await store.selectSystem('sys1');
+      unsubscribe();
+
+      const withRecipes = published.filter((state) => (state.recipes || []).length > 0);
+      assert.ok(withRecipes.length >= 2, 'both publish phases carry the recipes');
+      for (const state of withRecipes) {
+        assert.equal(state.iterativeSetupCount, 1, 'the count accompanies the rows it describes');
+        assert.equal('rosterRecipes' in state, false, 'the unprojected rows stay in the refresh');
+      }
+      const state = get(store.viewState);
+      assert.deepEqual(
+        state.recipeRoster.map((entry) => entry.id),
+        ['r1']
+      );
+      assert.equal(state.showVisibilitySummary, true);
+      assert.ok(Array.isArray(state.recipeCategories) && 'recipeTagPlaceholderCounts' in state);
+
+      await store.setRecipeSearch('no such recipe');
+      const searched = get(store.viewState);
+      assert.deepEqual(searched.recipes, [], 'the search empties the rows');
+      assert.equal(searched.iterativeSetupCount, 1, 'and does not shrink the count');
+      assert.equal(searched.recipeRoster.length, 1, 'nor the roster');
+    });
+
+    it('publishes a zero setup count outside an iterative system', async () => {
+      const store = createAdminStore(createMockServices());
+      await store.selectSystem('sys1');
+      assert.equal(get(store.viewState).iterativeSetupCount, 0);
+    });
+
+    it('publishes a zero setup count with no system', async () => {
+      const empty = createAdminStore(createMockServices({ systems: [] }));
+      await empty.refresh();
+      assert.equal(get(empty.viewState).iterativeSetupCount, 0, 'no system, no count');
+    });
+
+    it('clears the setup count with the rows while Fabricate is not ready', async () => {
+      let ready = true;
+      const services = createMockServices({
+        isFabricateReady: () => ready,
+        onFabricateReady: () => () => {},
+      });
+      const sys = services.getCraftingSystemManager().getSystem('sys1');
+      sys.resolutionMode = 'iterative';
+      sys.iterative = { version: 1, counters: [], actions: [] };
+      const store = createAdminStore(services);
+      await store.selectSystem('sys1');
+      assert.equal(get(store.viewState).iterativeSetupCount, 1, 'non-vacuous: the count is live');
+
+      ready = false;
+      await store.refresh();
+      const loading = get(store.viewState);
+      assert.equal(loading.systemsLoading, true);
+      assert.deepEqual(loading.recipes, [], 'the loading state empties the rows');
+      assert.equal(loading.iterativeSetupCount, 0, 'and the count that described them');
     });
 
     it('updateRecipe strips the derived scalar in either membership order', async () => {
@@ -3157,8 +3263,8 @@ describe('createAdminStore', () => {
       assert.deepEqual(deletedArgs, { sysId: 'sys1', itemId: 'comp-1' });
     });
 
-    // ── Issue 1156: the singular delete dialog omits a stated-zero consequence, per
-    // consequence — the component sibling of the recipe dialog's #1152 fix. ─────────────────
+    // ── The singular delete dialog omits a stated-zero consequence, per consequence, as the
+    // recipe dialog does. ─────────────────
 
     /** A recipe referencing `componentIds` as ingredient options and `resultId` as its result. */
     function componentRecipe(id, { componentIds = [], resultId = 'output' } = {}) {
@@ -3260,7 +3366,35 @@ describe('createAdminStore', () => {
       assert.deepEqual(call.data, { name: 'Iron', recipes: 1, disabled: 1 });
     });
 
-    // The set delete (issue 1129). The store half is a passthrough with NO confirmDialog: the panel
+    it('deleteComponent names the Crafting Actions whose materials keep naming it', async () => {
+      const { services, localizations } = servicesWithComponentAndRecipes(
+        [makeItem({ id: 'iron', name: 'Iron' })],
+        []
+      );
+      const sys = services.getCraftingSystemManager().getSystem('sys1');
+      const option = {
+        id: 'option1',
+        quantity: 1,
+        match: { type: 'component', componentId: 'iron' },
+      };
+      sys.iterative = {
+        version: 2,
+        counters: [],
+        actions: [{ id: 'temper', label: 'Temper', materials: [{ id: 'rod', options: [option] }] }],
+      };
+      const store = createAdminStore(services);
+      await store.selectSystem('sys1');
+      assert.deepEqual(store.describeComponentDelete(['iron']).actions, [
+        { id: 'temper', label: 'Temper' },
+      ]);
+      await store.deleteComponent('iron');
+      const call = localizations.find(
+        (entry) => entry.key === 'FABRICATE.Admin.Manager.Component.DeleteConfirm.ContentActionsOne'
+      );
+      assert.deepEqual(call?.data, { count: 1, actions: 'Temper' });
+    });
+
+    // The set delete. The store half is a passthrough with NO confirmDialog: the panel
     // arms beside an impact statement, which carries strictly more information than a modal.
 
     it('deleteComponents routes the whole set through the BATCHED manager primitive', async () => {
@@ -3395,6 +3529,30 @@ describe('createAdminStore', () => {
       assert.equal(store.describeComponentDelete([]).deletable, 0);
     });
 
+    it('describeComponentDelete counts under the system’s mode, so Chain Link survives in iterative', async () => {
+      // Chain Link's step 1 has no result set, and here also accepts a steel blade.
+      const content = buildLabContent();
+      seedIterativeState(content, 'populated');
+      seedIterativeRecipes(content, [], 'chain');
+      const chain = content.recipes.find((entry) => entry.id === 'iw-r-chain');
+      chain.steps[0].ingredientSets[0].ingredientGroups[0].options.push({
+        componentId: 'iw-steel-blade',
+        quantity: 1,
+      });
+      const disabledUnder = async (resolutionMode) => {
+        const services = createMockServices();
+        const sys = services.getCraftingSystemManager().getSystem('sys1');
+        Object.assign(sys, { resolutionMode, components: [makeItem({ id: 'iw-steel-blade' })] });
+        delete sys.items;
+        const store = createAdminStore(services);
+        await store.selectSystem('sys1');
+        services.getRecipeManager = () => ({ getRecipes: () => [chain] });
+        return store.describeComponentDelete(['iw-steel-blade']).recipesDisabled;
+      };
+      assert.equal(await disabledUnder('iterative'), 0);
+      assert.equal(await disabledUnder('routedByCheck'), 1, 'step 1 needs a set outside iterative');
+    });
+
     it('describeComponentDelete returns the zero impact rather than throwing', async () => {
       // It is called from a `$derived` in the manager root on EVERY selection change, so it runs on
       // the render path.
@@ -3424,14 +3582,14 @@ describe('createAdminStore', () => {
       recipeless.getRecipeManager = null;
       assert.deepEqual(
         degrading.describeComponentDelete(['comp-1']),
-        { ...zero, deletable: 1, deletableIds: ['comp-1'] },
+        { ...zero, deletable: 1, deletableIds: ['comp-1'], actions: [] },
         'no recipe manager still yields a countable component impact'
       );
 
       recipeless.getRecipeManager = () => ({ getRecipes: () => undefined });
       assert.deepEqual(
         degrading.describeComponentDelete(['comp-1']),
-        { ...zero, deletable: 1, deletableIds: ['comp-1'] },
+        { ...zero, deletable: 1, deletableIds: ['comp-1'], actions: [] },
         'a recipe manager returning no list yields the same countable impact, not a throw'
       );
     });
@@ -3523,7 +3681,7 @@ describe('createAdminStore', () => {
       assert.ok(!vs.recipes.some((r) => r.id === 'r2'));
     });
 
-    // Leaving a library's route clears its search (issue 1462). The route effect in
+    // Leaving a library's route clears its search. The route effect in
     // `CraftingSystemManagerRoot` calls this on EVERY manager navigation and lets the store decide,
     // so the short-circuit is what stands between that and a full `refresh()` per rail click.
     function storeWithRefreshCounter(extraOverrides = {}) {
@@ -3800,7 +3958,7 @@ describe('createAdminStore', () => {
     });
 
     // A Checks Studio draft is cloned from the projection, edited, and saved over the whole slot, so
-    // every field the clone drops is wiped by an unrelated save (issue 1999).
+    // every field the clone drops is wiped by an unrelated save.
     const COUNT_UNDER_EVALUATION = normalizeCheckEvaluation({
       product: 'count',
       direction: 'under',
@@ -3966,7 +4124,7 @@ describe('createAdminStore', () => {
       assert.equal(updateArgs.updates.craftingCheck.routed.rollExpression, '1d20');
     });
 
-    it('projects craftingCheck.consumption into view state, preserving an authored-off consumeIngredientsOnFail (issue 712)', async () => {
+    it('projects craftingCheck.consumption into view state, preserving an authored-off consumeIngredientsOnFail', async () => {
       const services = createMockServices();
       const manager = services.getCraftingSystemManager();
       const sys = manager.getSystem('sys1');
@@ -3989,7 +4147,7 @@ describe('createAdminStore', () => {
       assert.equal(vs.selectedSystem.craftingCheck.consumption.breakToolsOnFail, true);
     });
 
-    it('saveCraftingCheckConsumption spreads the nested consumption block and preserves other check fields (issue 712)', async () => {
+    it('saveCraftingCheckConsumption spreads the nested consumption block and preserves other check fields', async () => {
       let updateArgs = null;
       const services = createMockServices();
       const origManager = services.getCraftingSystemManager();
@@ -4144,7 +4302,7 @@ describe('createAdminStore', () => {
       assert.equal(updateArgs.updates.alchemy.showAttemptHistoryToPlayers, false);
     });
 
-    it('projects the alchemy behaviour flags into view state, preserving authored-off defaults (issue 713)', async () => {
+    it('projects the alchemy behaviour flags into view state, preserving authored-off defaults', async () => {
       const services = createMockServices();
       const manager = services.getCraftingSystemManager();
       const sys = manager.getSystem('sys1');
@@ -4290,6 +4448,8 @@ describe('createAdminStore', () => {
         'setTab',
         'toggleSystemEnabled',
         'toggleFeature',
+        'previewResolutionModeChange',
+        'confirmDiscardDirtyResolutionModeDraft',
         'toggleRequirement',
         'addCategory',
         'removeCategory',
@@ -4414,7 +4574,7 @@ describe('createAdminStore', () => {
       assert.ok(features, 'features should exist');
       assert.ok(
         !('complexRecipes' in features),
-        'complexRecipes is no longer a normalized feature (#102)'
+        'complexRecipes is not a normalized feature'
       );
       for (const key of [
         'recipeCategories',
@@ -4435,7 +4595,7 @@ describe('createAdminStore', () => {
     it('viewState.selectedSystem.features.salvage reflects the stored value (salvage is optional)', async () => {
       const services = createMockServices();
       const sys = services.getCraftingSystemManager().getSystem('sys1');
-      // Salvage is now an opt-out feature: an explicit salvage:false projects as off.
+      // Salvage is an opt-out feature: an explicit salvage:false projects as off.
       if (sys) sys.features = { ...sys.features, salvage: false };
       const store = createAdminStore(services);
       await store.selectSystem('sys1');
@@ -4944,6 +5104,86 @@ describe('createAdminStore', () => {
 
       assert.deepEqual(task.dropRows, []);
       assert.deepEqual(services._store.gatheringConfig.systems.sys1.tasks[0].dropRows, []);
+    });
+
+    it('rejects a straight or routed gathering task that repeats a result id', async () => {
+      const services = createMockServices();
+      const sys = services.getCraftingSystemManager().getSystem('sys1');
+      sys.features = { gathering: true };
+      sys.components = [{ id: 'herb', name: 'Herb', img: 'herb.webp' }];
+      const store = createAdminStore(services);
+      await store.selectSystem('sys1');
+
+      const result = (id) => ({ id, componentId: 'herb', quantity: 1 });
+      const repeated = store.validateGatheringLibraryTask({
+        id: 't-dup',
+        name: 'Gather',
+        resolutionMode: 'straight',
+        resultGroups: [{ id: 'g1', name: 'Haul', results: [result('dup'), result('dup')] }],
+      });
+      assert.equal(repeated.valid, false);
+      assert.deepEqual(repeated.resultErrors, [
+        'Task "Gather" result group "Haul" result 2 repeats the id of an earlier result',
+      ]);
+
+      const acrossSets = store.validateGatheringLibraryTask({
+        id: 't-dup-sets',
+        name: 'Gather',
+        resolutionMode: 'routed',
+        resultGroups: [
+          { id: 'g1', name: 'Rich', results: [result('dup')] },
+          { id: 'g2', name: 'Poor', results: [result('dup')] },
+        ],
+      });
+      assert.ok(
+        acrossSets.resultErrors.includes(
+          'Task "Gather" result group "Poor" result 1 repeats the id of an earlier result'
+        )
+      );
+
+      const distinct = store.validateGatheringLibraryTask({
+        id: 't-ok',
+        name: 'Gather',
+        resolutionMode: 'straight',
+        resultGroups: [{ id: 'g1', name: 'Haul', results: [result('a'), result('b')] }],
+      });
+      assert.equal(distinct.valid, true);
+    });
+
+    it('refuses an update to a stored task that repeats a result id until the later duplicate is removed', async () => {
+      const services = createMockServices({ notify: { error: () => {} } });
+      const sys = services.getCraftingSystemManager().getSystem('sys1');
+      sys.features = { gathering: true };
+      sys.components = [{ id: 'herb', name: 'Herb', img: 'herb.webp' }];
+      const store = createAdminStore(services);
+      await store.selectSystem('sys1');
+      const task = await store.addGatheringLibraryTask('sys1');
+      const result = (id) => ({ id, componentId: 'herb', quantity: 1 });
+      const stored = services._store.gatheringConfig.systems.sys1.tasks[0];
+      Object.assign(stored, {
+        name: 'Forage',
+        resolutionMode: 'straight',
+        resultGroups: [{ id: 'g1', name: 'Haul', results: [result('dup'), result('dup')] }],
+      });
+
+      assert.equal(
+        await store.updateGatheringLibraryTask('sys1', task.id, { name: 'Forage again' }),
+        false,
+        'an edit is refused while the stored repeat stands'
+      );
+
+      const cleared = [{ id: 'g1', name: 'Haul', results: [result('dup')] }];
+      assert.equal(
+        await store.updateGatheringLibraryTask('sys1', task.id, { resultGroups: cleared }),
+        true,
+        'deleting the later duplicate clears it'
+      );
+      assert.equal(
+        await store.updateGatheringLibraryTask('sys1', task.id, { name: 'Forage again' }),
+        true,
+        'and the task saves again'
+      );
+      assert.equal(services._store.gatheringConfig.systems.sys1.tasks[0].name, 'Forage again');
     });
 
     it('rejects gathering library task save when drops are missing or unresolved', async () => {
@@ -5536,7 +5776,7 @@ describe('createAdminStore', () => {
       );
     });
 
-    it('keeps every offered tint on a biome and folds any other onto sage (issue 2352)', async () => {
+    it('keeps every offered tint on a biome and folds any other onto sage', async () => {
       const services = createMockServices();
       const sys = services.getCraftingSystemManager().getSystem('sys1');
       sys.features = { gathering: true };
@@ -5753,7 +5993,7 @@ describe('createAdminStore', () => {
       );
     });
 
-    it('issue 299: normalizes the global dropModifierMode and strips any per-reference/per-entry mode (defaults, unknown fallback, valid preserved, legacy key)', async () => {
+    it('normalizes the global dropModifierMode and strips any per-reference/per-entry mode (defaults, unknown fallback, valid preserved, legacy key)', async () => {
       const services = createMockServices();
       const sys = services.getCraftingSystemManager().getSystem('sys1');
       sys.features = { gathering: true };
@@ -5870,7 +6110,7 @@ describe('createAdminStore', () => {
       );
     });
 
-    it('issue 299: reads the legacy characterModifierMode rule key (read-time compat)', async () => {
+    it('reads the legacy characterModifierMode rule key (read-time compat)', async () => {
       const services = createMockServices();
       const sys = services.getCraftingSystemManager().getSystem('sys1');
       sys.features = { gathering: true };
@@ -6208,7 +6448,7 @@ describe('createAdminStore', () => {
       assert.equal(staleManualDisabled.runtimeState, 'unavailable');
       assert.equal(composition.counts.excludedTasks, 0);
 
-      // The editor offers no force add in manual mode any more (issue #1315), but the store method
+      // The editor offers no force add in manual mode, but the store method
       // survives for the automatic-mode control, so this pins that writing the force list on a
       // MANUAL environment classifies nothing: manual mode reads `enabledTaskIds` and no other
       // list.
@@ -6231,9 +6471,9 @@ describe('createAdminStore', () => {
     });
 
     it('automatic composition classifies a forced record as forceIncluded, matching or not', async () => {
-      // The mode where force add LIVES (issue #1315), and the classification arm that did not
-      // exist before it: without this, a flip making `forceIncluded` unreachable in either mode
-      // would ship green, because every other force test in this suite is a manual-mode one.
+      // The mode where force add LIVES, and the classification arm for it: without this, a flip
+      // making `forceIncluded` unreachable in either mode would ship green, because every other
+      // force test in this suite is a manual-mode one.
       const services = createMockServices();
       const sys = services.getCraftingSystemManager().getSystem('sys1');
       sys.features = { gathering: true };
@@ -6335,7 +6575,7 @@ describe('createAdminStore', () => {
     });
 
     // AUTOMATIC mode, because the two populations this test needs — records that compose by
-    // matching and a record that composes by force — can only coexist there since issue #1315.
+    // matching and a record that composes by force — can only coexist there.
     it('reorders all included events including condition-blocked force-added events', async () => {
       const services = createMockServices();
       const sys = services.getCraftingSystemManager().getSystem('sys1');
@@ -6425,7 +6665,7 @@ describe('createAdminStore', () => {
     });
 
     it('keeps force-added events included after environment edits make them match', async () => {
-      // AUTOMATIC mode (issue #1315): force add is an automatic-mode override, so this is where a
+      // AUTOMATIC mode: force add is an automatic-mode override, so this is where a
       // force can outlive the mismatch that motivated it.
       const services = createMockServices();
       const sys = services.getCraftingSystemManager().getSystem('sys1');
@@ -6739,8 +6979,8 @@ describe('createAdminStore', () => {
       });
       const sys = services.getCraftingSystemManager().getSystem('sys1');
       sys.features = { gathering: true };
-      // The library a drop-row reference points INTO is the ONE library (issue 1117), WORLD scope
-      // since issue 1308; the gathering config carries only the tasks and events referencing it.
+      // The library a drop-row reference points INTO is the ONE library, at WORLD scope;
+      // the gathering config carries only the tasks and events referencing it.
       services._characterLibraries.modifiers = [
         {
           id: 'strength',
@@ -6783,7 +7023,7 @@ describe('createAdminStore', () => {
       assert.equal(
         'mode' in dropRef,
         false,
-        'new drop ref carries no per-reference mode (issue 299)'
+        'new drop ref carries no per-reference mode'
       );
       let task = services._store.gatheringConfig.systems.sys1.tasks[0];
       assert.equal(task.dropRows[0].characterModifiers.length, 1);
@@ -6810,7 +7050,7 @@ describe('createAdminStore', () => {
       assert.equal(
         'mode' in task.dropRows[0].characterModifiers[0],
         false,
-        'a stray mode partial is dropped on normalization (issue 299)'
+        'a stray mode partial is dropped on normalization'
       );
       assert.equal(task.dropRows[0].characterModifiers[0].min, -2);
       assert.equal(task.dropRows[0].characterModifiers[0].max, 5);
@@ -6829,7 +7069,7 @@ describe('createAdminStore', () => {
       assert.equal(
         'mode' in eventRef,
         false,
-        'new event ref carries no per-reference mode (issue 299)'
+        'new event ref carries no per-reference mode'
       );
       let event = services._store.gatheringConfig.systems.sys1.events[0];
       assert.equal(event.characterModifiers.length, 1);
@@ -6984,7 +7224,7 @@ describe('createAdminStore', () => {
           'category',
           'enabled',
           'locked',
-          // The legacy book scalars issue 884 deliberately KEEPS.
+          // The legacy book scalars the store deliberately KEEPS.
           'recipeItemId',
           'recipeItemIds',
           'recipeItemName',
@@ -7006,7 +7246,7 @@ describe('createAdminStore', () => {
       }
     });
 
-    // Issue 884. Book membership is many-to-many, so "the containing book" is not a well-defined
+    // Book membership is many-to-many, so "the containing book" is not a well-defined
     // thing to borrow an image from: which definition lands at index 0 is the order of
     // `selectedSystem.recipeItemDefinitions`, an authoring accident.
     it('viewState.recipes projects no containing-book image, in either membership order', async () => {
@@ -7624,7 +7864,7 @@ describe('createAdminStore', () => {
       assert.equal(card.sourceMissing, false);
       assert.deepEqual(card.tags, ['fire']);
       assert.deepEqual(card.essences, [
-        // issue 1371 r18 (M29): the row card carries the essence's colour token beside its icon.
+        // The row card carries the essence's colour token beside its icon.
         { id: 'ess-fire', name: 'Fire', icon: 'fas fa-fire', colorToken: '', quantity: 2 },
         { id: 'ess-shadow', name: 'Shadow', icon: 'fas fa-mortar-pestle', colorToken: '', quantity: 1 },
       ]);
@@ -7669,7 +7909,7 @@ describe('createAdminStore', () => {
       assert.ok(!JSON.stringify(vs.itemCards).includes('[object Object]'));
     });
 
-    // Issue 800 — read-side precedence.
+    // Read-side precedence.
 
     /**
      * Seed `sys1` with a single component and drive a refresh, with `fromUuid` and the
@@ -7695,8 +7935,8 @@ describe('createAdminStore', () => {
       try {
         const store = createAdminStore(services);
         await store.selectSystem('sys1');
-        // The store projects every card CHEAPLY and the browser hydrates the page it renders (issue
-        // 1081), so the linked-source half — the live description fallback and the "Missing"
+        // The store projects every card CHEAPLY and the browser hydrates the page it renders,
+        // so the linked-source half — the live description fallback and the "Missing"
         // verdict — resolves on `hydrate()`, not on refresh.
         const card = get(store.viewState).itemCards[0];
         await card?.hydrate?.();
@@ -7706,7 +7946,7 @@ describe('createAdminStore', () => {
       }
     }
 
-    it('itemCards prefer a NON-EMPTY stored description over a differing live document (issue 800)', async () => {
+    it('itemCards prefer a NON-EMPTY stored description over a differing live document', async () => {
       const { card, enrichCalls, sourceLookups } = await itemCardFor(
         {
           id: 'comp-stored',
@@ -7717,8 +7957,8 @@ describe('createAdminStore', () => {
         { liveDoc: { system: { description: { value: 'Something else entirely.' } } } }
       );
 
-      // POSITIVE CONTROL, same fixture, same seam, and load-bearing since issue 1081 made the
-      // resolution on-demand: an un-hydrated card ALREADY carries the stored description and
+      // POSITIVE CONTROL, same fixture, same seam, and load-bearing because the
+      // resolution is on-demand: an un-hydrated card ALREADY carries the stored description and
       // has already made zero enrich calls, so without proving that hydration actually ran,
       // both assertions below are satisfied by a card that never resolved anything.
       assert.deepEqual(
@@ -7735,10 +7975,10 @@ describe('createAdminStore', () => {
       );
     });
 
-    it('itemCards fall back to the ENRICHED live document when the stored description is empty (issue 800)', async () => {
-      // The issue 676 population — a compendium-linked component with no stored description — is
-      // exactly the population whose live text carries raw directives, so a non-enriching fallback
-      // would leave the reported bug visible here until a GM ran Repair.
+    it('itemCards fall back to the ENRICHED live document when the stored description is empty', async () => {
+      // A compendium-linked component with no stored description is exactly the population whose
+      // live text carries raw directives, so a non-enriching fallback would leave raw directives
+      // visible here until a GM ran Repair.
       const { card, enrichCalls } = await itemCardFor(
         {
           id: 'comp-empty',
@@ -7762,8 +8002,8 @@ describe('createAdminStore', () => {
       );
     });
 
-    it('every read surface forwards the STORED string unchanged (issue 800 cross-caller invariant)', async () => {
-      // The cross-caller invariant in its new form.
+    it('every read surface forwards the STORED string unchanged (cross-caller invariant)', async () => {
+      // Every read surface forwards the same stored string.
       const stored = REPORTER_RESOLVED_EXPECTED;
       const { card } = await itemCardFor({
         id: 'comp-forward',
@@ -7808,7 +8048,7 @@ describe('createAdminStore', () => {
       );
     });
 
-    it('read surfaces DIVERGE on an un-repaired labelled directive, and that is the real contract (issue 800)', async () => {
+    it('read surfaces DIVERGE on an un-repaired labelled directive, and that is the real contract', async () => {
       // The test above passes for a resolved string, but a resolved string is already plain text —
       // so normalization is a no-op there and it would pass identically if the surfaces diverged
       // wildly.
@@ -7857,12 +8097,12 @@ describe('createAdminStore', () => {
       );
     });
 
-    // Issue 148 — per-store item-card memo.
+    // Per-store item-card memo.
 
     /**
      * Seed `sys1` with `components`, instrument `globalThis.fromUuid` with a call counter, create
      * the store, and run `body` with a `count()` reader and a `reset()`. Restores `fromUuid`
-     * afterwards (issue 1081).
+     * afterwards.
      */
     async function withMemoStore(components, servicesOverrides, body) {
       const services = createMockServices(servicesOverrides);
@@ -7895,7 +8135,7 @@ describe('createAdminStore', () => {
       }
     }
 
-    it('memoizes item cards: a single-component edit re-resolves 1, a no-op refresh re-resolves 0 (issue 148)', async () => {
+    it('memoizes item cards: a single-component edit re-resolves 1, a no-op refresh re-resolves 0', async () => {
       const components = Array.from({ length: 75 }, (_, i) =>
         makeItem({
           id: `comp-${i}`,
@@ -7923,7 +8163,7 @@ describe('createAdminStore', () => {
         await hydrateAll();
         assert.equal(count(), 0, 'an unchanged same-system refresh resolves nothing');
 
-        // PAGE SCOPE (issue 1081): the refresh itself resolves nothing at all, so a GM who
+        // PAGE SCOPE: the refresh itself resolves nothing at all, so a GM who
         // never scrolls past page 1 never pays for the other 50.
         reset();
         sys.components = sys.components.map((item, i) =>
@@ -7940,7 +8180,7 @@ describe('createAdminStore', () => {
       });
     });
 
-    it('stale-card guard: editing ONLY a component category yields a fresh card with the new category (issue 148)', async () => {
+    it('stale-card guard: editing ONLY a component category yields a fresh card with the new category', async () => {
       // `category` is not read by `fromUuid`, so a hand-enumerated signature subset
       // (name/description/tags/essences) would leave the signature unchanged and serve
       // a STALE card. The whole-item serialization catches it.
@@ -7958,7 +8198,7 @@ describe('createAdminStore', () => {
       });
     });
 
-    it('salvage toggle refreshes every card salvageSummary (issue 148)', async () => {
+    it('salvage toggle refreshes every card salvageSummary', async () => {
       // `showSalvage = features.salvage` is neither an item field nor a system-id
       // change, so it lives IN the signature: flipping it must miss every card.
       const salvage = {
@@ -7988,7 +8228,7 @@ describe('createAdminStore', () => {
       });
     });
 
-    it('two-phase publish: the settled selectedSystem is a NEW reference carrying enriched recipeItemDefinitions (issue 148 invariant)', async () => {
+    it('two-phase publish: the settled selectedSystem is a NEW reference carrying enriched recipeItemDefinitions', async () => {
       // The memo must not touch `selectedSystem`: phase-2 still builds a NEW selectedSystemData
       // object, or Svelte's `$derived` never re-propagates the enriched Books & Scrolls projection.
       const services = createMockServices();
@@ -8019,8 +8259,8 @@ describe('createAdminStore', () => {
       );
     });
 
-    it('viewState.selectedSystem projects componentCategories, independently of categories (issue 676)', async () => {
-      // AC6 clause 3. This hand-built projection is an ALLOWLIST, and its failure mode is silent:
+    it('viewState.selectedSystem projects componentCategories, independently of categories', async () => {
+      // This hand-built projection is an ALLOWLIST, and its failure mode is silent:
       // without the line, the Tags & Categories screen's component-categories section is
       // permanently EMPTY however correctly the normalizer and the write path behave.
       const services = createMockServices();
@@ -8095,7 +8335,7 @@ describe('createAdminStore', () => {
       const vs = get(store.viewState);
       const [linkedEssence, unlinkedEssence] = vs.selectedSystem.essenceDefinitions;
 
-      // `category` (issue 676) is projected here unconditionally — this is the PER-COMPONENT field
+      // `category` is projected here unconditionally — this is the PER-COMPONENT field
       // projection, distinct from the system-level `componentCategories` vocabulary projection.
       assert.deepEqual(vs.selectedSystem.managedItemOptions, [
         {
@@ -8146,14 +8386,14 @@ describe('createAdminStore', () => {
 
       // Built as { id, tags, essences } from managed items, with tags trim-normalized
       // to line up with how the tags-match handler stores match tags, and essences
-      // trimmed + numeric-positive so an essence option expands correctly (issue 649).
+      // trimmed + numeric-positive so an essence option expands correctly.
       assert.deepEqual(vs.selectedSystem.componentTagOptions, [
         { id: 'comp-1', tags: ['metal', 'ore'], essences: { 'ess-fire': 2 } },
         { id: 'comp-2', tags: ['plant'], essences: {} },
         { id: 'comp-3', tags: [], essences: {} },
       ]);
 
-      // The managedItemOptions contract shape is unchanged (no tags leak in) (issue 676).
+      // The managedItemOptions contract shape is unchanged (no tags leak in).
       assert.deepEqual(vs.selectedSystem.managedItemOptions, [
         { id: 'comp-1', name: 'Iron Ore', img: 'item.png', description: '', category: 'general' },
         { id: 'comp-2', name: 'Herb', img: 'item.png', description: '', category: 'general' },
@@ -8161,7 +8401,7 @@ describe('createAdminStore', () => {
       ]);
     });
 
-    // COMPLICATIONS ON THE COMPONENT-OPTION PROJECTION (issue 1286). `managedItemOptions` is the
+    // COMPLICATIONS ON THE COMPONENT-OPTION PROJECTION. `managedItemOptions` is the
     // feed for BOTH GM read-only complication strips — the Component Studio's progressive salvage
     // rows and the Recipe Studio's progressive stage rows.
     it('managedItemOptions carries the authored complications, and preserves their absence', async () => {
@@ -8225,7 +8465,7 @@ describe('createAdminStore', () => {
       );
     });
 
-    // SAVE → RELOAD (issues 651, 676, and now 1286). The failure this pins has shipped twice: a
+    // SAVE → RELOAD. The failure this pins has shipped twice: a
     // field is authored, shown, and silently discarded on save, with persistence working perfectly
     // the whole time.
     it('updateComponent round-trips complications back onto the reloaded component options', async () => {
@@ -8502,11 +8742,11 @@ describe('createAdminStore — gathering economy', () => {
   });
 });
 
-// The FAILURE-RESULT POLICY and salvage's failure CONSUMPTION (issue 1098).
+// The FAILURE-RESULT POLICY and salvage's failure CONSUMPTION.
 // `_buildSelectedSystemViewData` is a hand-built ALLOWLIST: a field omitted there is INVISIBLE to
 // the UI however correctly the normalizer and the write path behave.
 
-describe('createAdminStore — failure-result policy (issue 1098)', () => {
+describe('createAdminStore — failure-result policy', () => {
   /** Project a raw system through the real store and read one activity's check back. */
   async function projectChecks(mutate) {
     const services = createMockServices();
@@ -8655,9 +8895,9 @@ describe('createAdminStore — failure-result policy (issue 1098)', () => {
   });
 });
 
-// Issue 1081 — the store's half of the page-scoped component browser
+// The store's half of the page-scoped component browser
 
-describe('adminStore item-card hydration and cohort fetching (issue 1081)', () => {
+describe('adminStore item-card hydration and cohort fetching', () => {
   /** Seed `sys1` with `count` compendium-linked components carrying no stored description. */
   function seedLinkedComponents(services, count) {
     const sys = services.getCraftingSystemManager().getSystem('sys1');
@@ -8752,7 +8992,7 @@ describe('adminStore item-card hydration and cohort fetching (issue 1081)', () =
   /**
    * The recipe half of the Tags & Categories reference count is published as DATA, and the count
    * has to accompany the rows it describes in every state the store publishes — not merely arrive
-   * by the time the refresh settles (issue 689).
+   * by the time the refresh settles.
    */
   it('publishes tag-placeholder counts alongside the recipes in every published state', async () => {
     const services = createMockServices();
@@ -8824,8 +9064,7 @@ describe('adminStore item-card hydration and cohort fetching (issue 1081)', () =
 
   /**
    * The roster the essence cards are built from is THREADED into the row projection rather than
-   * re-fetched there, so a 10,000-recipe library is not copied an extra time per GM refresh (issue
-   * 1373).
+   * re-fetched there, so a 10,000-recipe library is not copied an extra time per GM refresh.
    */
   it('fetches the recipe cohort on a fixed per-refresh budget, threading it to the row projection', async () => {
     const services = createMockServices();

@@ -58,7 +58,7 @@ describe('FabricateAppRoot shell', () => {
       rootSource.includes('showAlchemy,') && rootSource.includes('buildPlayerNavTabs({'),
       'the shell should hand showAlchemy to the one shared rail derivation'
     );
-    // The gate itself moved into the UI-free leaf (issue 1198) so the shell.
+    // The gate itself lives in the UI-free leaf rather than the shell.
     assert.ok(
       navModelSource.includes("tab.requires !== 'alchemy' || showAlchemy"),
       'the alchemy tab should only render when showAlchemy is true'
@@ -93,7 +93,7 @@ describe('FabricateAppRoot shell', () => {
     );
   });
 
-  // Issue 1198. The rendered behaviour is proved in `fabricate-app-root-mounted.test.js`
+  // The rendered behaviour is proved in `fabricate-app-root-mounted.test.js`
   // against a real registry; these are the structural claims a mount cannot see.
   describe('companion navigation surfaces', () => {
     it('renders the extension branch through PlayerExtensionHost', () => {
@@ -129,7 +129,6 @@ describe('FabricateAppRoot shell', () => {
     });
   });
 
-  // AC12 / maintainer decision A1. Scope prose expires when an issue closes; this does not.
   it('carries no premium signal of any kind, in any player-side component', () => {
     const forbidden = [
       'premiumInstalled',
@@ -238,8 +237,7 @@ describe('FabricateAppRoot shell', () => {
       rootSource.includes('onSelectTab?.(routeKey)'),
       'clicks should delegate selection to the host'
     );
-    // The rail-button accessibility contract (issue 1198). It predates this change and is
-    // closed by it, because this change is what puts third-party content inside the panel and
+    // The rail-button accessibility contract: third-party content sits inside the panel and
     // grows the tablist.
     assert.ok(rootSource.includes('panelId="player-nav-panel"'), 'buttons control the panel');
     assert.ok(
@@ -247,15 +245,14 @@ describe('FabricateAppRoot shell', () => {
       'and the panel is labelled by the active button'
     );
     // The tablist itself, its roving stop, its vertical keys and its truncating label are
-    // `NavSidebar`'s, pinned by `tests/components/nav-sidebar-mounted.test.js` (issue 1777).
+    // `NavSidebar`'s, pinned by `tests/components/nav-sidebar-mounted.test.js`.
   });
 });
 
 describe('SvelteFabricateApp shell window', () => {
-  // Issue 1648: manual authority setup is gone from the player app. The affordance existed only
-  // because a world could boot with no ledger, and this replay proves the premise itself is gone —
-  // boot provisions one. With it gone the services bag must carry neither the setup seam nor the
-  // active-GM check that existed solely to guard it, and no setup dialog copy may survive.
+  // The player app has no manual authority setup. A world never boots without a ledger — boot
+  // provisions one — so the services bag must carry neither a setup seam nor an active-GM check
+  // that would guard one, and no setup dialog copy may exist.
   it('boots with a provisioned ledger and exposes no manual authority setup seam', async () => {
     await withFabricateLifecycleReplay(async ({ world, loadModule }) => {
       const { SvelteFabricateApp } = await loadModule('/src/ui/SvelteFabricateApp.svelte.js');
@@ -280,7 +277,7 @@ describe('SvelteFabricateApp shell window', () => {
       );
     });
   });
-  it('1773: opening a run in the Journal selects that run, then switches to the Journal tab', async () => {
+  it('opening a run in the Journal selects that run, then switches to the Journal tab', async () => {
     await withFabricateLifecycleReplay(async ({ loadModule }) => {
       const { SvelteFabricateApp } = await loadModule('/src/ui/SvelteFabricateApp.svelte.js');
       const app = Object.create(SvelteFabricateApp.prototype);
@@ -301,7 +298,51 @@ describe('SvelteFabricateApp shell window', () => {
       ]);
     });
   });
-  // Issue 2048: the listing and the attempt must carry the SAME interactable ref, read per call,
+  it('a run of another actor than the Journal lists switches the Journal to it first', async () => {
+    await withFabricateLifecycleReplay(async ({ loadModule }) => {
+      const { SvelteFabricateApp } = await loadModule('/src/ui/SvelteFabricateApp.svelte.js');
+      const app = Object.create(SvelteFabricateApp.prototype);
+      const services = app._buildServices();
+      const calls = [];
+      let journalActor = 'actor-gatherer';
+      services.getSelectedActorId = () => journalActor;
+      services.actorBar = {
+        selectScopedActor: (id) => {
+          calls.push(['actor', id]);
+          journalActor = id;
+        },
+      };
+      services.journal = {
+        load: async (quiet) => {
+          calls.push(['load', quiet, journalActor]);
+        },
+        select: (...args) => {
+          calls.push(['select', ...args]);
+        },
+      };
+      app._selectTab = (tab) => {
+        calls.push(['tab', tab]);
+      };
+      await services.navigateToJournalRun('run-7', 'actor-crafter');
+      assert.deepEqual(calls, [
+        ['actor', 'actor-crafter'],
+        ['load', true, 'actor-crafter'],
+        ['select', 'run-7', 'crafting'],
+        ['tab', 'journal'],
+      ]);
+      calls.length = 0;
+      await services.navigateToJournalRun('run-8', 'actor-crafter');
+      assert.deepEqual(
+        calls,
+        [
+          ['select', 'run-8', 'crafting'],
+          ['tab', 'journal'],
+        ],
+        'the Journal already lists that actor, so nothing reloads'
+      );
+    });
+  });
+  // The listing and the attempt must carry the SAME interactable ref, read per call,
   // so a scoped listing shows and gates on the pool the attempt decrements, and a re-show or close
   // never leaves a stale scope behind for the next refresh.
   it('threads the scoped interactable ref into listings as well as attempts', async () => {
@@ -343,7 +384,7 @@ describe('SvelteFabricateApp shell window', () => {
     );
   });
 
-  describe('activeCanvasTool session context (Phase 4)', () => {
+  describe('activeCanvasTool session context', () => {
     it('show accepts a two-arg { activeCanvasTool } options bag without breaking single-arg callers', () => {
       assert.ok(
         appSource.includes(
@@ -378,11 +419,15 @@ describe('SvelteFabricateApp shell window', () => {
       );
     });
 
-    it('exposes the active canvas tool through the services bag', () => {
-      assert.ok(
-        appSource.includes('getActiveCanvasTool: () => this._activeCanvasTool ?? null'),
-        '_buildServices should expose getActiveCanvasTool'
-      );
+    it('exposes the active canvas tool through the services bag', async () => {
+      await withFabricateLifecycleReplay(async ({ loadModule }) => {
+        const { SvelteFabricateApp } = await loadModule('/src/ui/SvelteFabricateApp.svelte.js');
+        const app = Object.create(SvelteFabricateApp.prototype);
+        const services = app._buildServices();
+        assert.equal(services.getActiveCanvasTool(), null);
+        app._activeCanvasTool = { systemId: 'survival', toolId: 'sickle' };
+        assert.equal(services.getActiveCanvasTool(), app._activeCanvasTool);
+      });
     });
 
     it('clears the active canvas tool on close() and the _onClose safety net', () => {
@@ -402,8 +447,8 @@ describe('SvelteFabricateApp shell window', () => {
     });
 
     // componentId is a per-system id, so the system rides with it; an item-sourced Tool has no
-    // componentId and is carried by its library Tool id (issue 1119). Every seam reads the same
-    // payload per call, and only a crafting Journal command carries it (issue 2265).
+    // componentId and is carried by its library Tool id. Every seam reads the same
+    // payload per call, and only a crafting or gathering Journal command carries it.
     it('derives one system-scoped presentTools payload for every station seam, per call', async () => {
       await withFabricateLifecycleReplay(async ({ loadModule }) => {
         const { SvelteFabricateApp } = await loadModule('/src/ui/SvelteFabricateApp.svelte.js');
@@ -416,6 +461,7 @@ describe('SvelteFabricateApp shell window', () => {
           'craftRecipe',
           'advanceCraftingRun',
           'listJournalForActor',
+          'submitAlchemyAttempt',
         ];
         const received = {};
         for (const seam of [...seams, 'executeJournalRunCommand']) {
@@ -438,12 +484,13 @@ describe('SvelteFabricateApp shell window', () => {
             assert.deepEqual(received[seam].presentTools, expected, `${seam} ${JSON.stringify(station)}`);
             assert.equal(received[seam].actorId, 'actor-1', 'the caller options survive');
           }
-          for (const runType of ['crafting', 'gathering']) {
+          for (const runType of ['crafting', 'gathering', 'salvage']) {
             services.executeJournalRunCommand({ runType, action: 'execute', payload: { trigger: 'manual' } });
             const sent = received.executeJournalRunCommand.payload;
+            const carries = runType !== 'salvage' && Boolean(expected);
             assert.equal(sent.trigger, 'manual');
-            assert.deepEqual(sent.presentTools, runType === 'crafting' ? (expected ?? undefined) : undefined);
-            assert.equal(Object.hasOwn(sent, 'presentTools'), runType === 'crafting' && Boolean(expected));
+            assert.deepEqual(sent.presentTools, carries ? expected : undefined, runType);
+            assert.equal(Object.hasOwn(sent, 'presentTools'), carries, runType);
           }
         }
       });
@@ -457,7 +504,7 @@ describe('SvelteFabricateApp shell window', () => {
     });
   });
 
-  describe('interactable close re-prompt callback (issue 332)', () => {
+  describe('interactable close re-prompt callback', () => {
     it('threads a one-shot onClose option through show into the constructor', () => {
       assert.ok(
         appSource.includes(
@@ -559,7 +606,7 @@ describe('SvelteFabricateApp shell window', () => {
     }
   });
 
-  // Issue 1198. Every claim here is one a mounted test cannot make.
+  // Every claim here is one a mounted test cannot make.
   describe('companion navigation surfaces', () => {
     it('SEEDS the snapshot in _prepareSvelteProps, derived rather than read off a field', () => {
       const start = appSource.indexOf('_prepareSvelteProps() {');
@@ -567,13 +614,8 @@ describe('SvelteFabricateApp shell window', () => {
       assert.ok(start >= 0, '_prepareSvelteProps exists');
       // `_registerHooks()` runs from `_onRender` — AFTER this method.
       assert.ok(
-        body.includes('extensionSurfaces: deriveExtensionSurfaces(playerExtensions, {'),
+        body.includes('extensionSurfaces: deriveExtensionSurfaces(playerExtensions)'),
         'the first frame props must DERIVE the snapshot'
-      );
-      // The temporary player Downtime gate (issue 1257).
-      assert.ok(
-        body.includes('experimentalFeaturesEnabled: isExperimentalFeaturesEnabled()'),
-        'and must state the experimental gate it is derived under'
       );
       assert.ok(
         !body.includes('extensionSurfaces: this._'),
@@ -605,11 +647,7 @@ describe('SvelteFabricateApp shell window', () => {
       const start = appSource.indexOf('_refreshExtensionSurfaces() {');
       assert.ok(start >= 0, '_refreshExtensionSurfaces exists');
       const body = appSource.slice(start, start + 600);
-      assert.ok(body.includes('deriveExtensionSurfaces(playerExtensions, {'), 'fresh snapshot');
-      assert.ok(
-        body.includes('experimentalFeaturesEnabled: isExperimentalFeaturesEnabled()'),
-        'and re-reads the experimental gate rather than caching the first frame\'s answer'
-      );
+      assert.ok(body.includes('deriveExtensionSurfaces(playerExtensions)'), 'fresh snapshot');
       assert.ok(body.includes('resolveActiveTab('), 'and the shared fallback rule');
       assert.ok(body.includes('this.updateProps({ extensionSurfaces'), 'pushed down reactively');
     });
@@ -632,25 +670,32 @@ describe('SvelteFabricateApp shell window', () => {
     });
   });
 
-  it('wires the player Inventory tab seam, store, and cross-tab navigation', () => {
-    assert.ok(
-      appSource.includes(
-        'listInventoryForActor: (opts = {}) => game?.fabricate?.listInventoryForActor?.(opts)'
-      ),
-      '_buildServices should expose the listInventoryForActor seam'
-    );
-    assert.ok(
-      appSource.includes('services.inventory = createInventoryStore({ services })'),
-      'the inventory store should be instantiated as a shared singleton'
-    );
-    assert.ok(
-      appSource.includes('services.navigateToCraftingRecipe ='),
-      'a cross-tab navigation seam should be exposed for Pin for Crafting'
-    );
-    assert.ok(
-      appSource.includes("this._selectTab('crafting')"),
-      'navigation should switch to the Crafting tab'
-    );
+  it('wires the player Inventory tab seam, store, and cross-tab navigation', async () => {
+    await withFabricateLifecycleReplay(async ({ loadModule }) => {
+      const { SvelteFabricateApp } = await loadModule('/src/ui/SvelteFabricateApp.svelte.js');
+      const app = Object.create(SvelteFabricateApp.prototype);
+      const received = [];
+      globalThis.game.fabricate.listInventoryForActor = (opts) => {
+        received.push(opts);
+      };
+      const services = app._buildServices();
+      services.listInventoryForActor({ actorId: 'actor-1' });
+      assert.deepEqual(received, [{ actorId: 'actor-1' }], 'the Inventory seam reaches the facade');
+      assert.ok(services.inventory, 'the inventory store should be instantiated as a singleton');
+      const tabs = [];
+      const selected = [];
+      services.crafting = {
+        select: (id) => {
+          selected.push(id);
+        },
+      };
+      app._selectTab = (tab) => {
+        tabs.push(tab);
+      };
+      services.navigateToCraftingRecipe('recipe-1');
+      assert.deepEqual(selected, ['recipe-1']);
+      assert.deepEqual(tabs, ['crafting'], 'navigation should switch to the Crafting tab');
+    });
   });
 
   it('computes and live-refreshes Alchemy tab availability', () => {
@@ -674,7 +719,7 @@ describe('SvelteFabricateApp shell window', () => {
   });
 
   // The window teardown is the ONLY net either progressive-order writer has.
-  describe('_flushPendingOrderWrite (issues 651, 675)', () => {
+  describe('_flushPendingOrderWrite', () => {
     it('flushes BOTH progressive-order writers on teardown', () => {
       assert.ok(
         appSource.includes('this._services?.crafting?.flushProgressiveOrder?.()'),

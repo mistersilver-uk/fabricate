@@ -1,4 +1,4 @@
-/** The player Alchemy tab's host suite (issue 1514). */
+/** The player Alchemy tab's host suite. */
 import { describe, it, before, after, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
@@ -42,7 +42,7 @@ describe('AlchemyView mounted behavior', () => {
   });
 
   it('announces the loading root as busy, and does not once the view is ready', async () => {
-    // The criterion this suite was created for. It is asserted on the RENDERED DOM because a
+    // The contract this suite exists to protect. It is asserted on the RENDERED DOM because a
     // composition that declares `aria-busy` and stops rendering it passes every source-text
     // reader, and the negative half is asserted because an attribute that is always present
     // says nothing about the state it is supposed to describe.
@@ -70,7 +70,7 @@ describe('AlchemyView mounted behavior', () => {
     );
   });
 
-  it('records the window a Brew came from as its roll prompt origin (issue 2053)', async () => {
+  it('records the window a Brew came from as its roll prompt origin', async () => {
     const { activeRollPromptOrigin } = await harness.loadRawModule(
       'src/ui/svelte/util/rollPromptOrigin.js'
     );

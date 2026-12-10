@@ -2,7 +2,7 @@
 <!--
   The manager's navigation rail: the aside itself, its section label, the crafting-system scope
   card with the collapse toggle, and `NavSidebar`'s `labelled` nav, whose rows the system and
-  world entry units render (issue 1717, extracted from the root; issue 1777).
+  world entry units render.
 
   Props:
   | prop | values | default | contract |
@@ -17,14 +17,19 @@
   - Every rail-toggle attribute reads `navRail.collapsedDisplay`, never the stored preference, so
     a locked-open rail does not un-collapse every other route — pinned by
     `tests/components/manager-downtime-mounted.js`.
-  - The toggle is written twice, once per scope-card branch, and both sites carry the same state
-    attributes — pinned by `tests/components/manager-contract.test.js`.
+  - The toggle is written once, in the card head both scope-card branches render, so every state
+    attribute holds in each — pinned by `tests/components/manager-contract.test.js`.
+  - The card is a `Well` only while the rail displays expanded; toggling the rail by keyboard keeps
+    focus on the toggle — measured by `tests/components/manager-rail-ds-rendered.test.js`.
 -->
 <script>
+  import { tick } from 'svelte';
+  import Kicker from '../../components/Kicker.svelte';
   import ManagerSystemNav from './ManagerSystemNav.svelte';
   import NavSidebar from '../../components/NavSidebar.svelte';
   import Select from '../../components/Select.svelte';
   import ManagerWorldNav from './ManagerWorldNav.svelte';
+  import Well from '../../components/Well.svelte';
   import { localize } from '../../util/foundryBridge.js';
 
   let {
@@ -77,7 +82,6 @@
     isWorldPrerequisitesRoute = false,
     isWorldModifiersRoute = false,
     openWorldRulesDestination = () => {},
-    worldDowntimeAvailable = false,
     isWorldDowntimeRoute = false,
     downtimeCoreFallback = true,
     downtimeTabs = [],
@@ -112,6 +116,16 @@
   );
   const systemOptions = $derived(systems.map(({ id, name }) => ({ value: id, label: name })));
 
+  let railToggle = $state(null);
+
+  // The card swaps between its Well and a plain box, so the toggle is redrawn; focus follows it.
+  async function toggleRail() {
+    const hadFocus = railToggle !== null && railToggle === railToggle.ownerDocument.activeElement;
+    navRail.toggleRail();
+    await tick();
+    if (hadFocus) railToggle?.focus();
+  }
+
   // The shared Select reports a pick of the ticked row too; the system in scope is not a change.
   function chooseScopeSystem(systemId) {
     if (systemId !== selectedSystem?.id) changeScopeSystem(systemId);
@@ -125,9 +139,9 @@
   <!--
     Name the workspace before its scope controls. Every manager route.
   -->
-  <p class="manager-rail-title" data-manager-rail-section>
-    {text('FABRICATE.Admin.Manager.Nav.SectionLabel', 'GM management')}
-  </p>
+  <div class="manager-rail-title" data-manager-rail-section>
+    <Kicker>{text('FABRICATE.Admin.Manager.Nav.SectionLabel', 'GM management')}</Kicker>
+  </div>
 
   <!--
     The rail's crafting-system card.
@@ -136,26 +150,29 @@
     class="manager-rail-block"
     aria-label={text('FABRICATE.Admin.Manager.ManagerScope', 'Manager scope')}
   >
-    {#if selectedSystem}
-      <div class="manager-scope-card">
-        <div class="manager-scope-card-head">
-          <p class="manager-kicker">
-            {text('FABRICATE.Admin.Manager.CraftingSystem', 'Crafting system')}
-          </p>
-          <button
-            type="button"
-            class="manager-rail-toggle manager-scope-collapse"
-            data-manager-rail-toggle
-            aria-pressed={navRail.collapsedDisplay}
-            aria-label={railToggleLabel}
-            title={railToggleTitle}
-            disabled={navRail.railLockedOpen}
-            aria-disabled={navRail.railLockedOpen}
-            onclick={navRail.toggleRail}
-          >
-            <i class={railToggleIcon} aria-hidden="true"></i>
-          </button>
-        </div>
+    {#snippet cardHead(label)}
+      <div class="manager-scope-card-head">
+        <Kicker>{label}</Kicker>
+        <button
+          bind:this={railToggle}
+          type="button"
+          class="manager-rail-toggle manager-scope-collapse"
+          data-manager-rail-toggle
+          aria-pressed={navRail.collapsedDisplay}
+          aria-label={railToggleLabel}
+          title={railToggleTitle}
+          disabled={navRail.railLockedOpen}
+          aria-disabled={navRail.railLockedOpen}
+          onclick={toggleRail}
+        >
+          <i class={railToggleIcon} aria-hidden="true"></i>
+        </button>
+      </div>
+    {/snippet}
+
+    {#snippet cardBody()}
+      {#if selectedSystem}
+        {@render cardHead(text('FABRICATE.Admin.Manager.CraftingSystem', 'Crafting system'))}
         <Select
           class="manager-scope-select"
           size="inline"
@@ -183,29 +200,18 @@
           <i class="fas fa-arrow-left-long" aria-hidden="true"></i>
           <span>{text('FABRICATE.Admin.Manager.AllCraftingSystems', 'All crafting systems')}</span>
         </button>
-      </div>
-    {:else}
-      <div class="manager-scope-card">
-        <div class="manager-scope-card-head">
-          <p class="manager-kicker">{text('FABRICATE.Admin.Manager.Product', 'Fabricate')}</p>
-          <button
-            type="button"
-            class="manager-rail-toggle manager-scope-collapse"
-            data-manager-rail-toggle
-            aria-pressed={navRail.collapsedDisplay}
-            aria-label={railToggleLabel}
-            title={railToggleTitle}
-            disabled={navRail.railLockedOpen}
-            aria-disabled={navRail.railLockedOpen}
-            onclick={navRail.toggleRail}
-          >
-            <i class={railToggleIcon} aria-hidden="true"></i>
-          </button>
-        </div>
+      {:else}
+        {@render cardHead(text('FABRICATE.Admin.Manager.Product', 'Fabricate'))}
         <h2 class="manager-title">
           {text('FABRICATE.Admin.Manager.Nav.Systems', 'Crafting Systems')}
         </h2>
-      </div>
+      {/if}
+    {/snippet}
+
+    {#if navRail.collapsedDisplay}
+      <div class="manager-scope-card">{@render cardBody()}</div>
+    {:else}
+      <Well class="manager-scope-card">{@render cardBody()}</Well>
     {/if}
   </section>
 
@@ -268,7 +274,6 @@
         {isWorldPrerequisitesRoute}
         {isWorldModifiersRoute}
         {openWorldRulesDestination}
-        {worldDowntimeAvailable}
         {isWorldDowntimeRoute}
         {downtimeCoreFallback}
         {downtimeTabs}

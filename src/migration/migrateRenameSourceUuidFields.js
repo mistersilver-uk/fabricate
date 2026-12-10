@@ -1,6 +1,6 @@
 /**
  * `1.16.0` — rename the three registered-entry source-reference fields so their names say what they
- * mean (issue 560), across every system's components, recipe-item definitions and tools. The
+ * mean, across every system's components, recipe-item definitions and tools. The
  * semantics are frozen: a world that matched an item before matches it identically after.
  * The essence definition's own `sourceItemUuid` and the canvas interactable `sourceUuid` are
  * DIFFERENT field families and are deliberately not touched.

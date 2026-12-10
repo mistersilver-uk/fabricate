@@ -1,4 +1,4 @@
-/** Shared fakes for the `check-screenshots` gate suites (issue 1133). */
+/** Shared fakes for the `check-screenshots` gate suites. */
 
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -9,7 +9,7 @@ export const BLOCK_START = '<!-- fabricate:screenshots:start -->';
 export const BLOCK_END = '<!-- fabricate:screenshots:end -->';
 
 /** The head branch both suites use, and the one {@link workflowRun} reports by default. */
-export const DEFAULT_HEAD_BRANCH = 'agent/1133-screenshot-gate';
+export const DEFAULT_HEAD_BRANCH = 'agent/sample-screenshot-gate';
 
 /**
  * The `check` command's three (optionally four) file inputs, in a fresh temp directory. The caller
@@ -91,10 +91,11 @@ function resolveTextFixture(source, state, field) {
  * @param {object[]|Function} [fixture.runs] The `workflow_runs` array per poll.
  * @param {string|Function} [fixture.body] The live body per read.
  * @param {string|Function} [fixture.headOid] The live head SHA.
+ * @param {string} [fixture.headOidFails] When set, the head read fails with this text as its stderr.
  * @returns {{runGh: Function, calls: string[][], state: {runListCalls: number, bodyReads: number}}}
  * The runner, its call log, and its counters.
  */
-export function makeGhFake({ runs = [], body = '', headOid = '' } = {}) {
+export function makeGhFake({ runs = [], body = '', headOid = '', headOidFails } = {}) {
   const calls = [];
   const state = { runListCalls: 0, bodyReads: 0 };
   const ok = (stdout) => ({ status: 0, stdout, stderr: '' });
@@ -106,7 +107,10 @@ export function makeGhFake({ runs = [], body = '', headOid = '' } = {}) {
       state.runListCalls += 1;
       return ok(JSON.stringify({ total_count: workflowRuns.length, workflow_runs: workflowRuns }));
     }
-    if (args.includes('headRefOid')) return ok(resolveTextFixture(headOid, state, 'headOid'));
+    if (args.includes('headRefOid')) {
+      if (headOidFails !== undefined) return { status: 1, stdout: '', stderr: headOidFails };
+      return ok(resolveTextFixture(headOid, state, 'headOid'));
+    }
     if (args.includes('body')) {
       const value = resolveTextFixture(body, state, 'body');
       state.bodyReads += 1;
@@ -221,7 +225,12 @@ export async function runPreservingExitCode(fn) {
  * @param {string} [frame.prefix] The S3 screenshot prefix.
  * @returns {string} The block.
  */
-export function managedScreenshotBlock({
+export function managedScreenshotBlock(frame) {
+  return `${BLOCK_START}\n## Screenshots\n\n${publishedFrameMarkdown(frame)}\n${BLOCK_END}`;
+}
+
+/** The frames alone, as `upsertScreenshotsBlock` takes them; options as {@link managedScreenshotBlock}. */
+export function publishedFrameMarkdown({
   prNumber,
   caseIds,
   headSha = null,
@@ -229,10 +238,7 @@ export function managedScreenshotBlock({
   prefix = 'pr-screenshots',
 }) {
   const scope = headSha ? `${prefix}/${prNumber}/${headSha}` : `${prefix}/${prNumber}`;
-  const images = caseIds
-    .map((id) => `![pr-${prNumber} ${id}](${baseUrl}/${scope}/${id}.png)`)
-    .join('\n\n');
-  return `${BLOCK_START}\n## Screenshots\n\n${images}\n${BLOCK_END}`;
+  return caseIds.map((id) => `![pr-${prNumber} ${id}](${baseUrl}/${scope}/${id}.png)`).join('\n\n');
 }
 
 /**

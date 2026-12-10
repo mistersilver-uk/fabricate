@@ -1,5 +1,5 @@
 /**
- * The one armed focus request three editors share (issue 2511): it settles only while armed, a miss
+ * The one armed focus request three editors share: it settles only while armed, a miss
  * disarms it unless `keepUntilHeld`, and a hold focuses in a task rather than synchronously.
  */
 import assert from 'node:assert/strict';

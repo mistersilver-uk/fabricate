@@ -1,20 +1,27 @@
 /**
- * Issue 2448's seven published leaves, and issue 2451's `Kicker`, `Chip`, `Rail`, `InspectorCard`,
+ * The seven published leaves, and `Kicker`, `Chip`, `Rail`, `InspectorCard`,
  * `EmptyState` and `Notice`, on Fabricate's real Svelte runtime, each through a fresh seam
  * registered with the adapter's own table, into a bare companion target or the shell its root
- * needs: mount, update on one root and destroy; the seam's refusal of an unpublished or missing
+ * needs, and `InspectorCard` under the standalone style root in a bare one: mount,
+ * update on one root and destroy; the seam's refusal of an unpublished or missing
  * prop; a `text` key drawn as text and a `slot` key filled, omitted and requested again; what
  * each `any` leaf draws from its own stylesheet under no Fabricate ancestor; and `Notice`'s action
- * button with its `onAction` callback (issue 2452). The published `Button`, `StatusToggle`,
- * `Stepper`, `SearchField` and `StageBars` mount here as leaves; what each draws and refuses is
- * `published-button-mounted.test.js`'s, `published-toggle-mounted.test.js`'s,
- * `published-stepper-mounted.test.js`'s, `published-search-mounted.test.js`'s and
- * `published-stage-bars-mounted.test.js`'s.
+ * button with its `onAction` callback. The published `Button`, `StatusToggle`,
+ * `Stepper`, `SearchField`, `StageBars`, `IconButton`, `EditorTabs`, `Pagination`, `IconPicker`,
+ * `ActionMenu`, `Modal` and `ListRow` mount here as leaves; what each draws and refuses is
+ * `published-button-mounted.test.js`'s,
+ * `published-toggle-mounted.test.js`'s, `published-stepper-mounted.test.js`'s,
+ * `published-search-mounted.test.js`'s, `published-stage-bars-mounted.test.js`'s,
+ * `published-icon-button-mounted.test.js`'s, `published-editor-tabs-mounted.test.js`'s,
+ * `published-pagination-mounted.test.js`'s, `published-icon-picker-mounted.test.js`'s,
+ * `published-action-menu-mounted.test.js`'s, `published-modal-mounted.test.js`'s and
+ * `published-list-row-mounted.test.js`'s.
  */
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { after, afterEach, before, beforeEach, describe, it } from 'node:test';
 
+import { flushSync } from '../../node_modules/svelte/src/index-client.js';
 import { PUBLISHED_COMPONENT_MANIFEST } from '../../src/ui/publishedComponentManifest.js';
 import { deferredLoader } from '../helpers/publishedComponentFakes.js';
 import {
@@ -32,6 +39,7 @@ import {
   recordEscapes,
   settle,
   shippedSeam,
+  standaloneRootIn,
   underSheet,
 } from '../helpers/publishedComponentModules.js';
 import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
@@ -78,15 +86,24 @@ function mountLeaf(name, props) {
   return { target, handle: ui().mount(name, { target, props }) };
 }
 
+/** The anchor the popover leaf names, a companion's button kept in the document for the file. */
+const LEAF_ANCHOR = 'leaf-popover-anchor';
+let leafAnchor;
+
 before(async () => {
   await harness.setup();
+  leafAnchor = Object.assign(document.createElement('button'), { id: LEAF_ANCHOR });
+  document.body.append(leafAnchor);
   const { publishedComponentRuntime: runtime, COMPONENTS: components } =
     await harness.loadRuneModule(PUBLISHED_ADAPTER);
   const { createPublishedComponents } = await harness.loadRawModule(PUBLISHED_SEAM);
   seamParts = { createPublishedComponents, runtime, components, loaders: harnessLoaders(harness) };
 });
 
-after(() => harness.teardown());
+after(() => {
+  leafAnchor?.remove();
+  return harness.teardown();
+});
 
 beforeEach(async () => {
   reports = [];
@@ -100,7 +117,61 @@ afterEach(() => {
   for (const shell of targets) shell.remove();
 });
 
-/** Each leaf's root, a mount and an update that changes `read`, and the shell its root needs. */
+/** Two options, each its required `value` and `label`. */
+const BREAKAGE_OPTIONS = Object.freeze([
+  { value: 'breakable', label: 'Breakable' },
+  { value: 'immune', label: 'Immune' },
+]);
+const INGREDIENT_FILTERS = Object.freeze([
+  { value: 'all', label: 'All' },
+  { value: 'owned', label: 'Owned' },
+]);
+/** A pager's seven labels, each its required final text. */
+const REAGENT_PAGER_LABELS = Object.freeze({
+  ariaLabel: 'Reagent pages',
+  navLabel: 'Reagent page navigation',
+  previousLabel: 'Previous reagents page',
+  nextLabel: 'Next reagents page',
+  perPageLabel: 'Per page',
+  rangeTemplate: '{first}–{last} of {total} reagents',
+  pageTemplate: 'Page {page} of {total}',
+});
+const REAGENT_PAGER = Object.freeze({
+  totalCount: 60,
+  pageSize: 25,
+  pageSizeOptions: [10, 25, 50],
+  ...REAGENT_PAGER_LABELS,
+  onPageChange() {},
+  onPageSizeChange() {},
+});
+/** An icon picker's published keys but its trigger's name. */
+const REAGENT_ICON_PICKER = Object.freeze({
+  value: 'fas fa-flask',
+  onChange() {},
+  listLabel: 'Reagent icons',
+  searchLabel: 'Search reagent icons',
+  noMatchesText: 'No reagent icon matches.',
+});
+/** Three menu commands, the second disabled and the third a danger, each its `id`, `label` and `icon`. */
+const REAGENT_ACTIONS = Object.freeze([
+  { id: 'duplicate', label: 'Duplicate reagent', icon: 'fas fa-copy' },
+  { id: 'archive', label: 'Archive reagent', icon: 'fas fa-box-archive', disabled: true },
+  { id: 'delete', label: 'Delete reagent', icon: 'fas fa-trash', danger: true },
+]);
+/** An open dialog with its required `title`, `closeLabel` and `onClose`. */
+const MODAL_PROPS = Object.freeze({
+  open: true,
+  title: 'Rename the reagent',
+  closeLabel: 'Close',
+  onClose() {},
+});
+/** Two tabs, each its required `id` and `label`. */
+const REAGENT_TABS = Object.freeze([
+  { id: 'inputs', label: 'Inputs' },
+  { id: 'outputs', label: 'Outputs' },
+]);
+
+/** Each leaf's root, props and next, its two readings or a reader of the props, and its shell. */
 const LEAVES = Object.freeze([
   {
     name: 'Avatar',
@@ -156,7 +227,7 @@ const LEAVES = Object.freeze([
     props: { label: 'Conditions', facts: [{ value: 'Clear' }] },
     next: { label: 'Conditions', facts: [{ value: 'Storm' }] },
     read: (root) => root.querySelector('.fabricate-info-strip-value').textContent,
-    drawn: ['Clear', 'Storm'],
+    drawn: (given) => given.facts[0].value,
   },
   {
     name: 'Kicker',
@@ -164,7 +235,7 @@ const LEAVES = Object.freeze([
     props: { children: 'Standing' },
     next: { children: 'Renown', tone: 'accent' },
     read: (root) => root.textContent,
-    drawn: ['Standing', 'Renown'],
+    drawn: (given) => given.children,
   },
   {
     name: 'Chip',
@@ -172,7 +243,7 @@ const LEAVES = Object.freeze([
     props: { children: 'Locked', tone: 'neutral', density: 'list' },
     next: { children: 'Open', tone: 'positive', density: 'list' },
     read: (root) => root.textContent,
-    drawn: ['Locked', 'Open'],
+    drawn: (given) => given.children,
   },
   {
     name: 'Rail',
@@ -180,7 +251,7 @@ const LEAVES = Object.freeze([
     props: { label: 'Standing' },
     next: { label: 'Renown' },
     read: (root) => root.querySelector('.fab-rail-label').textContent,
-    drawn: ['Standing', 'Renown'],
+    drawn: (given) => given.label,
   },
   {
     name: 'InspectorCard',
@@ -197,7 +268,7 @@ const LEAVES = Object.freeze([
     props: { title: 'No factions yet' },
     next: { title: 'No standing yet' },
     read: (root) => root.querySelector('h3').textContent,
-    drawn: ['No factions yet', 'No standing yet'],
+    drawn: (given) => given.title,
   },
   {
     name: 'Notice',
@@ -205,7 +276,7 @@ const LEAVES = Object.freeze([
     props: { title: 'Over the limit' },
     next: { title: 'Back under the limit' },
     read: (root) => root.querySelector('.fab-notice-title').textContent,
-    drawn: ['Over the limit', 'Back under the limit'],
+    drawn: (given) => given.title,
   },
   {
     name: 'Button',
@@ -214,14 +285,14 @@ const LEAVES = Object.freeze([
     props: { children: 'Clear filters', onclick() {} },
     next: { children: 'Filters cleared', onclick() {} },
     read: (root) => root.textContent,
-    drawn: ['Clear filters', 'Filters cleared'],
+    drawn: (given) => given.children,
   },
   {
     name: 'StatusToggle',
     under: 'fabricate',
     root: '.fabricate-toggle',
-    props: { on: false, ariaLabel: 'Group by category', onclick() {} },
-    next: { on: true, ariaLabel: 'Group by category', onclick() {} },
+    props: { on: false, label: 'Group by category', onclick() {} },
+    next: { on: true, label: 'Group by category', onclick() {} },
     read: (root) => root.getAttribute('aria-pressed'),
     drawn: ['false', 'true'],
   },
@@ -278,7 +349,7 @@ const LEAVES = Object.freeze([
       onChange() {},
     },
     read: (root) => root.querySelector('button').textContent.trim(),
-    drawn: ['Ten rows', 'Twenty-five rows'],
+    drawn: (given) => given.options.find(({ value }) => value === given.value).label,
   },
   {
     name: 'StageBars',
@@ -288,9 +359,176 @@ const LEAVES = Object.freeze([
     read: (root) => root.querySelector('[role="progressbar"]').getAttribute('aria-valuenow'),
     drawn: ['40', '80'],
   },
+  {
+    name: 'Field',
+    under: 'fabricate',
+    root: '.fabricate-field',
+    props: { as: 'div', 'data-companion-field': 'name' },
+    next: { as: 'div', 'data-companion-field': 'title' },
+    read: (root) => root.getAttribute('data-companion-field'),
+    drawn: (given) => given['data-companion-field'],
+  },
+  {
+    name: 'Well',
+    under: 'fabricate',
+    root: '.fab-well',
+    props: {},
+    next: { label: 'Chosen reagents' },
+    read: (root) => root.getAttribute('aria-label'),
+    drawn: (given) => given.label ?? null,
+  },
+  {
+    name: 'Callout',
+    root: '.manager-callout',
+    props: { text: 'Salvage returns half.' },
+    next: { text: 'Salvage returns all.', tone: 'info' },
+    read: (root) => root.textContent.trim(),
+    drawn: (given) => given.text,
+  },
+  {
+    name: 'IconButton',
+    under: 'fabricate',
+    root: '.fabricate-icon-button',
+    props: { icon: 'fas fa-trash', ariaLabel: 'Remove Iron ingot', onclick() {} },
+    next: { icon: 'fas fa-trash', ariaLabel: 'Remove Ember salt', onclick() {} },
+    read: (root) => root.getAttribute('aria-label'),
+    drawn: (given) => given.ariaLabel,
+  },
+  {
+    name: 'EditorTabs',
+    under: 'fabricate',
+    root: '.fabricate-tabs',
+    props: { tabs: REAGENT_TABS, ariaLabel: 'Reagent sections', idStem: 'acme', onSelect() {} },
+    next: { tabs: REAGENT_TABS, ariaLabel: 'Reagent pages', idStem: 'acme', onSelect() {} },
+    read: (root) => root.getAttribute('aria-label'),
+    drawn: (given) => given.ariaLabel,
+  },
+  {
+    name: 'RadioCardGroup',
+    under: 'fabricate',
+    root: '.fabricate-option-cards',
+    props: { options: BREAKAGE_OPTIONS, legend: 'When it breaks', onChange() {} },
+    next: { options: BREAKAGE_OPTIONS, legend: 'Breakage', onChange() {} },
+    read: (root) => root.querySelector('legend').textContent,
+    drawn: (given) => given.legend,
+  },
+  {
+    name: 'SegmentedControl',
+    under: 'fabricate',
+    root: '.manager-segmented',
+    props: { options: INGREDIENT_FILTERS, ariaLabel: 'Ingredient filter', onChange() {} },
+    next: { options: INGREDIENT_FILTERS, ariaLabel: 'Ingredient view', onChange() {} },
+    read: (root) => root.getAttribute('aria-label'),
+    drawn: (given) => given.ariaLabel,
+  },
+  {
+    name: 'Pagination',
+    under: 'fabricate',
+    root: '.fabricate-pagination',
+    props: { ...REAGENT_PAGER, pageIndex: 0 },
+    next: { ...REAGENT_PAGER, pageIndex: 1 },
+    read: (root) => root.querySelector('[data-pagination-summary]').textContent.trim(),
+    drawn: ['1–25 of 60 reagents', '26–50 of 60 reagents'],
+  },
+  {
+    name: 'IconPicker',
+    under: 'fabricate',
+    root: '.fabricate-icon-picker',
+    props: { ...REAGENT_ICON_PICKER, ariaLabel: 'Reagent icon' },
+    next: { ...REAGENT_ICON_PICKER, ariaLabel: 'Tool icon' },
+    read: (root) => root.querySelector('button').getAttribute('aria-label'),
+    drawn: (given) => `${given.ariaLabel}, Flask`,
+  },
+  {
+    name: 'ActionMenu',
+    under: 'fabricate',
+    root: '.fabricate-action-menu',
+    props: { items: REAGENT_ACTIONS, ariaLabel: 'Reagent actions for Flask', onSelect() {} },
+    next: { items: REAGENT_ACTIONS, ariaLabel: 'Reagent actions for Salt', onSelect() {} },
+    read: (root) => root.querySelector('button').getAttribute('aria-label'),
+    drawn: (given) => given.ariaLabel,
+  },
+  {
+    name: 'Modal',
+    under: 'fabricate',
+    root: '[data-manager-modal-overlay]',
+    props: MODAL_PROPS,
+    next: { ...MODAL_PROPS, title: 'Rename the tool' },
+    read: (root) =>
+      root.ownerDocument.querySelector('[data-manager-modal]').getAttribute('aria-label'),
+    drawn: (given) => given.title,
+  },
+  {
+    name: 'ListRow',
+    under: 'fabricate',
+    root: '.fabricate-list-row',
+    props: { name: 'Iron ingot', onOpen() {} },
+    next: { name: 'Ember salt', onOpen() {} },
+    read: (root) => root.querySelector('button').textContent.trim(),
+    drawn: (given) => given.name,
+  },
+  {
+    name: 'ToggleCard',
+    under: 'fabricate',
+    root: '.fabricate-toggle-card',
+    props: { title: 'Spend when this stage begins', on: false, onToggle() {} },
+    next: { title: 'Spend when this stage begins', on: true, onToggle() {} },
+    read: (root) => root.querySelector('button').getAttribute('aria-pressed'),
+    drawn: ['false', 'true'],
+  },
+  {
+    name: 'SelectionCheckbox',
+    under: 'fabricate',
+    root: '.fab-selection-checkbox',
+    props: { checked: false, label: 'Spent', onChange() {} },
+    next: { checked: true, label: 'Spent', onChange() {} },
+    read: (root) => String(root.querySelector('input').checked),
+    drawn: ['false', 'true'],
+  },
+  {
+    name: 'Disclosure',
+    under: 'fabricate',
+    root: '.fabricate-disclosure',
+    props: { open: false, onToggle() {} },
+    next: { open: true, onToggle() {} },
+    read: (root) => root.querySelector('button').getAttribute('aria-expanded'),
+    drawn: ['false', 'true'],
+  },
+  {
+    name: 'Typeahead',
+    under: 'fabricate',
+    root: '.fabricate-typeahead-control',
+    props: { options: [], ariaLabel: 'Find a reward', onChange() {} },
+    next: { options: [], ariaLabel: 'Find a tool', onChange() {} },
+    read: (root) => root.querySelector('input').getAttribute('aria-label'),
+    drawn: (given) => given.ariaLabel,
+  },
+  {
+    name: 'Popover',
+    under: 'fabricate',
+    root: '.fabricate-popover-origin',
+    props: { open: true, anchorId: LEAF_ANCHOR, title: 'Strength', onClose() {} },
+    next: { open: true, anchorId: LEAF_ANCHOR, title: 'Wisdom', onClose() {} },
+    // The panel is drawn at the flush that finds the anchor, after `mount` returns.
+    read: (root) => {
+      flushSync();
+      return root.ownerDocument.querySelector(`#${LEAF_ANCHOR}-popover`).textContent.trim();
+    },
+    drawn: (given) => given.title,
+  },
+  {
+    name: 'TintSwatches',
+    under: 'fabricate',
+    root: '.fabricate-tint-swatches',
+    props: { value: 'rose', ariaLabel: 'Activity colour', onChange() {} },
+    next: { value: 'aqua', ariaLabel: 'Activity colour', onChange() {} },
+    read: (root) => root.querySelector('[aria-checked="true"]').dataset.managerColorToken,
+    drawn: ['rose', 'aqua'],
+  },
 ]);
 
 const propsOf = (name) => LEAVES.find((leaf) => leaf.name === name).props;
+const nextOf = (name) => LEAVES.find((leaf) => leaf.name === name).next;
 
 /** A node's authored classes, without Svelte's scope hash. */
 const authoredClasses = (node) => [...node.classList].filter((name) => !name.startsWith('svelte-'));
@@ -323,11 +561,11 @@ describe('each published leaf through the seam', () => {
       const { target, handle } = mountLeaf(name, props);
       const node = target.querySelector(root);
       assert.ok(node?.parentElement === target, `${root} is in place when mount returns`);
-      assert.equal(read(node), drawn[0]);
+      assert.equal(read(node), typeof drawn === 'function' ? drawn(props) : drawn[0]);
       assert.equal(handle.update(next), true);
       await settle();
       assert.ok(target.querySelector(root) === node, 'the same root node, so nothing remounted');
-      assert.equal(read(node), drawn[1]);
+      assert.equal(read(node), typeof drawn === 'function' ? drawn(next) : drawn[1]);
       handle.destroy();
       assert.equal(target.childNodes.length, 0);
       await settle();
@@ -352,12 +590,13 @@ describe("InfoStrip's per-item props", () => {
         .filter((name) => name !== 'class')
         .filter((name) => drawn().hasAttribute(name));
     assert.deepEqual(named(), []);
-    assert.equal(drawn().textContent.trim(), 'Clear');
+    assert.equal(drawn().textContent.trim(), facts[0].value);
     const strip = target.querySelector('.fabricate-info-strip');
     assert.ok(strip.hasAttribute('aria-labelledby'), 'the strip keeps its accessible name');
-    handle.update({ label: 'Conditions', facts: [{ value: 'Storm', props: { ...attributes } }] });
+    const next = { value: 'Storm', props: { ...attributes } };
+    handle.update({ label: 'Conditions', facts: [next] });
     await settle();
-    assert.equal(drawn().textContent.trim(), 'Storm');
+    assert.equal(drawn().textContent.trim(), next.value);
     assert.deepEqual(named(), []);
     assert.deepEqual(facts[0].props, attributes);
     assert.deepEqual(reports, []);
@@ -369,36 +608,36 @@ describe('a key a leaf does not publish', () => {
     ['Avatar', 'class', 'is not a prop of Avatar'],
     ['Medallion', 'src', 'is not a prop of Medallion'],
     ['FillBar', 'class', 'is not a data attribute'],
-    ['FillBar', 'shares', 'is not a data attribute'],
     ['StatBox', 'valueDataAttr', 'is not a data attribute'],
     ['Meter', 'aria-label', 'is not a data attribute'],
     ['Meter', 'labelId', 'is not a data attribute'],
+    ['Meter', 'tone', 'is not a data attribute'],
     ['InfoStrip', 'ariaLabel', 'is not a data attribute'],
     ['Kicker', 'class', 'is not a data attribute'],
     ['Chip', 'class', 'is not a data attribute'],
     ['Chip', 'tag', 'is not a data attribute'],
     ['Chip', 'removable', 'is not a data attribute'],
     ['Chip', 'element', 'is not a data attribute'],
+    ['Chip', 'swatch', 'is not a data attribute'],
+    ['Chip', 'tint', 'is not a data attribute'],
+    ['Chip', 'iconOnly', 'is not a data attribute'],
+    ['Chip', 'presentation', 'is not a data attribute'],
     ['Rail', 'class', 'is not a data attribute'],
     ['InspectorCard', 'class', 'is not a data attribute'],
     ['EmptyState', 'contextClass', 'is not a data attribute'],
-    ['EmptyState', 'compact', 'is not a data attribute'],
-    ['EmptyState', 'inline', 'is not a data attribute'],
     ['EmptyState', 'field', 'is not a data attribute'],
     ['EmptyState', 'fill', 'is not a data attribute'],
-    ['EmptyState', 'note', 'is not a data attribute'],
     ['Notice', 'blocking', 'is not a data attribute'],
     ['Notice', 'evidence', 'is not a data attribute'],
-    ['Button', 'size', 'is not a data attribute'],
     ['Button', 'tag', 'is not a data attribute'],
-    ['Button', 'type', 'is not a data attribute'],
     ['Button', 'class', 'is not a data attribute'],
     ['StatusToggle', 'as', 'is not a data attribute'],
-    ['StatusToggle', 'label', 'is not a data attribute'],
-    ['Stepper', 'disabled', 'is not a prop of Stepper'],
+    ['Stepper', 'orientation', 'is not a prop of Stepper'],
+    ['Stepper', 'formatValue', 'is not a prop of Stepper'],
+    ['Stepper', 'inputProps', 'is not a prop of Stepper'],
     ['SearchField', 'label', 'is not a data attribute'],
     ['SearchField', 'ariaLabelledBy', 'is not a data attribute'],
-    ['SearchField', 'density', 'is not a data attribute'],
+    ['SearchField', 'size', 'is not a data attribute'],
     ['SearchField', 'icon', 'is not a data attribute'],
     ['SearchField', 'onChange', 'is not a data attribute'],
     ['SearchField', 'inputProps', 'is not a data attribute'],
@@ -408,6 +647,82 @@ describe('a key a leaf does not publish', () => {
     ['Select', 'triggerProps', 'is not a prop of Select'],
     ['StageBars', 'ariaLabelledBy', 'is not a data attribute'],
     ['StageBars', 'class', 'is not a data attribute'],
+    ['Field', 'class', 'is not a data attribute'],
+    ['Field', 'label', 'is not a data attribute'],
+    ['Field', 'caption', 'is not a data attribute'],
+    ['Well', 'class', 'is not a data attribute'],
+    ['Callout', 'class', 'is not a data attribute'],
+    ['IconButton', 'tooltip', 'is not a data attribute'],
+    ['IconButton', 'class', 'is not a data attribute'],
+    ['EditorTabs', 'annotated', 'is not a data attribute'],
+    ['EditorTabs', 'containerClass', 'is not a data attribute'],
+    ['SegmentedControl', 'groupName', 'is not a data attribute'],
+    ['SegmentedControl', 'class', 'is not a data attribute'],
+    ['Pagination', 'showPageSize', 'is not a prop of Pagination'],
+    ['Pagination', 'multiPageOnly', 'is not a prop of Pagination'],
+    ['Pagination', 'edge', 'is not a prop of Pagination'],
+    ['Pagination', 'class', 'is not a prop of Pagination'],
+    ...[
+      'disabled',
+      'bounds',
+      'triggerClass',
+      'triggerStyle',
+      'onTriggerContextMenu',
+      'onTriggerKeydown',
+      'class',
+    ].map((key) => ['IconPicker', key, 'is not a prop of IconPicker']),
+    ...[
+      'disabled',
+      'triggerClass',
+      'triggerIcon',
+      'triggerTitle',
+      'triggerProps',
+      'menuClass',
+      'panelLabel',
+      'heading',
+      'trigger',
+      'open',
+      'class',
+      'data-x',
+    ].map((key) => ['ActionMenu', key, 'is not a prop of ActionMenu']),
+    ...['width', 'dialogProps', 'initialFocusSelector', 'onSubmit', 'class', 'data-x'].map(
+      (key) => ['Modal', key, 'is not a prop of Modal']
+    ),
+    ...['inset', 'openProps', 'children', 'class'].map((key) => [
+      'ListRow',
+      key,
+      'is not a data attribute',
+    ]),
+    ...[
+      'variant',
+      'toggleLabel',
+      'toggleTitle',
+      'disabled',
+      'section',
+      'field',
+      'subDataAttr',
+      'toggleDataAttr',
+      'class',
+      'data-x',
+    ].map((key) => ['ToggleCard', key, 'is not a prop of ToggleCard']),
+    ...['wrapper', 'input', 'class', 'value', 'name'].map((key) => [
+      'SelectionCheckbox',
+      key,
+      'is not a data attribute',
+    ]),
+    ...['source', 'itemLabel', 'onChoose', 'listProps', 'optionDataAttr', 'class', 'data-x'].map(
+      (key) => ['Typeahead', key, 'is not a prop of Typeahead']
+    ),
+    ...['trapFocus', 'initialFocus', 'width', 'offset', 'class', 'data-x'].map((key) => [
+      'Popover',
+      key,
+      'is not a prop of Popover',
+    ]),
+    ...['noneLabel', 'noneChecked', 'onClear', 'class', 'data-x'].map((key) => [
+      'TintSwatches',
+      key,
+      'is not a prop of TintSwatches',
+    ]),
   ];
   for (const [name, key, refusal] of UNPUBLISHED) {
     it(`${name} refuses ${key}, and renders nothing`, () => {
@@ -574,6 +889,8 @@ const SLOT_LEAVES = [
   ['Rail', '.fab-rail'],
   ['InspectorCard', '.fabricate-card'],
   ['EmptyState', '.manager-empty > div'],
+  ['Field', '.fabricate-field'],
+  ['Well', '.fab-well'],
 ];
 
 describe('a slot key through the shipped seam', () => {
@@ -627,12 +944,12 @@ describe('a slot key through the shipped seam', () => {
 
 describe('Rail under a bare ancestor', () => {
   it('names itself a group by its label, drawn as a paragraph', () => {
-    const { target, handle } = mountLeaf('Rail', { label: 'Standing' });
+    const { target, handle } = mountLeaf('Rail', propsOf('Rail'));
     const rail = target.querySelector('.fab-rail');
     assert.equal(rail.localName, 'section');
     assert.equal(rail.getAttribute('role'), 'group');
     const label = rail.querySelector('p.fab-rail-label');
-    assert.equal(label.textContent, 'Standing');
+    assert.equal(label.textContent, propsOf('Rail').label);
     assert.ok(label.id.length > 0, 'the label carries an id');
     assert.equal(rail.getAttribute('aria-labelledby'), label.id);
     handle.destroy();
@@ -672,7 +989,7 @@ describe('Rail, which is lazy', () => {
     const pending = deferredLoader();
     const seam = shippedSeam({ ...seamParts, loaders: { [RAIL]: pending.load } });
     const target = companionTarget(targets);
-    const mountRail = () => seam.mount('Rail', { target, props: { label: 'Standing' } });
+    const mountRail = () => seam.mount('Rail', { target, props: propsOf('Rail') });
     const unloaded = { name: 'TypeError', message: `${REFUSAL}"Rail" is not loaded` };
     assert.throws(mountRail, unloaded);
     const loads = [seam.load(['Rail']), seam.load(['Kicker', 'Rail'])];
@@ -682,7 +999,7 @@ describe('Rail, which is lazy', () => {
     await Promise.all(loads);
     assert.equal(pending.calls, 1, 'one import for two concurrent loads');
     const handle = mountRail();
-    assert.equal(target.querySelector('.fab-rail-label').textContent, 'Standing');
+    assert.equal(target.querySelector('.fab-rail-label').textContent, propsOf('Rail').label);
     handle.destroy();
     assert.equal(target.childNodes.length, 0);
   });
@@ -705,7 +1022,7 @@ describe('Rail, which is lazy', () => {
     const handles = seam.mountMany('Rail', items);
     assert.deepEqual(
       items.map(({ target }) => target.querySelector('.fab-rail-label').textContent),
-      ['Standing', 'Renown', 'Favour']
+      items.map(({ props }) => props.label)
     );
     for (const handle of handles) handle.destroy();
   });
@@ -728,13 +1045,14 @@ describe('EmptyState under a bare ancestor', () => {
   });
 
   it('draws a glyph tile, a level-3 title and a hint, and writes filtered as its one state class', () => {
-    const { target, handle } = mountLeaf('EmptyState', {
+    const empty = {
       icon: 'fas fa-feather',
       title: 'No factions yet',
       hint: 'Add a faction to begin.',
       filtered: true,
       children: true,
-    });
+    };
+    const { target, handle } = mountLeaf('EmptyState', empty);
     assert.deepEqual(authoredClasses(target.querySelector('.manager-empty')), [
       'manager-empty',
       'is-filtered',
@@ -745,7 +1063,7 @@ describe('EmptyState under a bare ancestor', () => {
       ['i', 'h3', 'p', 'div']
     );
     assert.equal(glyph.getAttribute('aria-hidden'), 'true');
-    assert.equal(title.textContent, 'No factions yet');
+    assert.deepEqual([title.textContent, hint.textContent.trim()], [empty.title, empty.hint]);
     assert.ok(!target.querySelector(FOCUSABLE), 'nothing focusable, whatever its published keys');
     handle.destroy();
   });
@@ -819,11 +1137,11 @@ describe('Notice under a bare ancestor', () => {
     const notice = target.querySelector('.fab-notice');
     const announces = () => [notice.getAttribute('role'), notice.getAttribute('aria-live')];
     assert.deepEqual(announces(), ['status', 'polite']);
-    assert.equal(handle.update({ title: 'Back under the limit' }), true);
+    assert.equal(handle.update(nextOf('Notice')), true);
     await settle();
     assert.ok(target.querySelector('.fab-notice') === notice, 'the same root');
     assert.deepEqual(announces(), ['status', 'polite']);
-    assert.equal(notice.querySelector('.fab-notice-title').textContent, 'Back under the limit');
+    assert.equal(notice.querySelector('.fab-notice-title').textContent, nextOf('Notice').title);
     handle.destroy();
     await settle();
     assert.deepEqual(reports, []);
@@ -940,7 +1258,7 @@ describe('Notice with an action under a bare ancestor', () => {
     assert.equal(handle.update(next), true);
     await settle();
     assert.ok(actionOf(target) === button, 'the same button node');
-    assert.equal(button.textContent, 'Working…');
+    assert.equal(button.textContent, next.action.label);
     assert.ok(document.activeElement === button, 'focus stays on it');
     handle.destroy();
   });
@@ -1068,7 +1386,7 @@ describe('Notice with an action under a bare ancestor', () => {
     const id = actionOf(target).getAttribute('aria-describedby');
     assert.ok(id, 'the button is described');
     const description = target.querySelector(`#${id}`);
-    assert.equal(description.textContent, 'Clears the hold on this stage.');
+    assert.equal(description.textContent, action.description);
     assertClipped(description, 'the action description');
     assert.equal(target.querySelectorAll(FOCUSABLE).length, 1, 'still one focusable element');
     handle.destroy();
@@ -1112,13 +1430,14 @@ describe('Notice with an action under a bare ancestor', () => {
   });
 });
 
-describe('InspectorCard and its required root', () => {
-  it('refuses a bare target (M16), and renders nothing', () => {
+describe('InspectorCard and its root', () => {
+  it('draws the card inside one standalone style root in a bare target, and destroy leaves it empty', () => {
     const target = companionTarget(targets);
-    assert.throws(() => ui().mount('InspectorCard', { target, props: {} }), {
-      name: 'TypeError',
-      message: `${REFUSAL}InspectorCard needs a Fabricate window ancestor`,
-    });
+    const handle = ui().mount('InspectorCard', { target, props: {} });
+    const card = standaloneRootIn(target).firstElementChild;
+    assert.equal(card.localName, 'section');
+    assert.deepEqual([...card.classList], ['fabricate-card']);
+    handle.destroy();
     assert.equal(target.childNodes.length, 0);
   });
 
@@ -1130,67 +1449,6 @@ describe('InspectorCard and its required root', () => {
     assert.ok(!card.hasAttribute('role') && !card.hasAttribute('aria-labelledby'), 'no naming');
     assert.equal(card.getAttribute('data-companion-card'), 'renown');
     handle.destroy();
-  });
-});
-
-describe("Kicker's host element", () => {
-  it('replaces its root when as changes, on the same mount, handle and claim', async () => {
-    const seam = ui();
-    const target = companionTarget(targets);
-    const handle = seam.mount('Kicker', { target, props: { children: 'Standing' } });
-    const paragraph = target.querySelector('p.fab-kicker');
-    assert.ok(Boolean(paragraph), 'a <p> by default');
-    assert.equal(handle.update({ as: 'h3', children: 'Renown' }), true);
-    await settle();
-    assert.ok(!target.contains(paragraph), 'the <p> is gone');
-    assert.equal(target.children.length, 1, 'one root');
-    const [heading] = target.children;
-    assert.equal(heading.localName, 'h3');
-    assert.equal(heading.children.length, 1, 'holding one label element');
-    assert.equal(heading.children[0].localName, 'span');
-    assert.equal(heading.textContent, 'Renown', 'reading the current text');
-    assert.throws(() => seam.mount('Kicker', { target, props: { children: 'Second' } }), {
-      name: 'TypeError',
-      message: `${REFUSAL}target already holds a published component`,
-    });
-    assert.equal(handle.update({ as: 'h3', children: 'Still live' }), true);
-    await settle();
-    assert.equal(heading.textContent, 'Still live');
-    handle.destroy();
-    assert.equal(target.childNodes.length, 0);
-    assert.deepEqual(reports, []);
-  });
-
-  // The clause `DYNAMIC_ELEMENTS` names for the kicker's pinned tags.
-  it('draws a <p> for an as outside its three hosts, every control tag included, so as draws no control', async () => {
-    for (const as of ['button', 'a', 'input', 'select', 'textarea', 'h1']) {
-      const { target, handle } = mountLeaf('Kicker', { as, children: 'Standing' });
-      await settle();
-      assert.equal(target.children.length, 1, 'one root');
-      assert.equal(target.children[0].localName, 'p', `as: '${as}'`);
-      assert.ok(!target.querySelector(FOCUSABLE), 'nothing focusable');
-      handle.destroy();
-    }
-    assert.deepEqual(reports, []);
-  });
-
-  it('draws 8.5px upper case in a literal face, with no Foundry variable defined', async () => {
-    const { target, handle } = mountLeaf('Kicker', { children: 'Standing' });
-    await settle();
-    const style = getComputedStyle(target.querySelector('.fab-kicker'));
-    assert.equal(style.fontFamily, 'sans-serif');
-    assert.equal(style.fontSize, '8.5px');
-    assert.equal(style.textTransform, 'uppercase');
-    handle.destroy();
-  });
-
-  it('resolves its accent ink from :root[data-fabricate-theme]', async () => {
-    await underSheet(':root[data-fabricate-theme] { --fab-accent: rgb(1, 2, 3); }', async () => {
-      const { target, handle } = mountLeaf('Kicker', { children: 'Standing', tone: 'accent' });
-      await settle();
-      assert.equal(getComputedStyle(target.querySelector('.fab-kicker')).color, 'rgb(1, 2, 3)');
-      handle.destroy();
-    });
   });
 });
 
@@ -1220,7 +1478,7 @@ describe('Meter under a bare ancestor', () => {
     await settle();
     const meter = target.querySelector('.fab-meter');
     const hidden = meter.querySelector('.fab-meter-hidden');
-    assert.equal(hidden.textContent, 'Labourers');
+    assert.equal(hidden.textContent, READING.label);
     assert.ok(hidden.id.length > 0, 'the label carries an id');
     assert.equal(meter.getAttribute('aria-labelledby'), hidden.id);
     assert.equal(meter.getAttribute('aria-valuetext'), '7 / 11');
@@ -1404,7 +1662,7 @@ describe('BandedBar with no drawable rows', () => {
     await settle();
     const meter = target.querySelector('.fab-banded-bar.is-single');
     assert.equal(meter.getAttribute('role'), 'meter');
-    assert.equal(meter.getAttribute('aria-label'), 'Event chance');
+    assert.equal(meter.getAttribute('aria-label'), propsOf('BandedBar').rows[0].name);
     handle.destroy();
     assert.equal(target.childNodes.length, 0);
     assert.deepEqual(reports, []);

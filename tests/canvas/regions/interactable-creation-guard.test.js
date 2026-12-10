@@ -16,9 +16,9 @@ import {
 // this test cannot silently mirror a stale subtype string.
 const INTERACTABLE = INTERACTABLE_BEHAVIOR_SUBTYPE;
 
-test('evaluateInteractableCreate ALLOWS a sourceless fabricate.interactable (issue 342)', () => {
-  // The native "+ Add Behavior" path instantiates with empty system data. Since
-  // issue 342 this is allowed through (born unconfigured + inert), not cancelled.
+test('evaluateInteractableCreate ALLOWS a sourceless fabricate.interactable', () => {
+  // The native "+ Add Behavior" path instantiates with empty system data. The guard
+  // allows it through (born unconfigured + inert), not cancelled.
   const emptySystem = { type: INTERACTABLE, system: {} };
   assert.deepEqual(evaluateInteractableCreate(emptySystem), { allow: true });
 
@@ -64,8 +64,8 @@ test('evaluateInteractableCreate never cancels a non-interactable carrying a lin
   );
 });
 
-test('evaluateInteractableCreate allows any interactable shape (issue 342 allow-through)', () => {
-  // Since issue 342 the guard always allows an interactable create — sourceless or not — because a
+test('evaluateInteractableCreate allows any interactable shape', () => {
+  // The guard always allows an interactable create — sourceless or not — because a
   // sourceless one is born unconfigured + inert and configured later.
   assert.deepEqual(
     evaluateInteractableCreate({

@@ -1,6 +1,6 @@
 /**
- * The wiring probes `tests/bootstrap/fabricate-boot-contract.test.js` runs against one real boot
- * (issue 1933): identities the composition root hands its collaborators, the single-writer gates
+ * The wiring probes `tests/bootstrap/fabricate-boot-contract.test.js` runs against one real boot:
+ * identities the composition root hands its collaborators, the single-writer gates
  * asked as three users, and the boot-registered hook and socket handlers called with core-shaped
  * payloads. Every spy is restored, so the descriptors the contract measures afterwards are intact.
  */
@@ -212,6 +212,18 @@ export function probeSettingBridge(facade) {
   return reached;
 }
 
+/** One world actor the Post-goal Rest scan reads, with `getActiveRuns` recording its reads. */
+function spyOnRestScan(facade, record) {
+  const actor = { id: 'probe-actor' };
+  return [
+    spyOn(globalThis.game, 'actors', [actor]),
+    spyOn(facade.craftingRunManager, 'getActiveRuns', (read) => {
+      record(read.id);
+      return [];
+    }),
+  ];
+}
+
 /** What one `updateWorldTime` reaches, the handler dispatching without awaiting. */
 export async function probeWorldTimeDispatch(facade, runtime) {
   const reached = {};
@@ -224,6 +236,7 @@ export async function probeWorldTimeDispatch(facade, runtime) {
     spyOn(facade.craftingEngine, 'processVersionedWorldTime', record('versionedCrafting')),
     spyOn(facade.craftingEngine, 'processPendingSalvageRuns', record('salvage')),
     spyOn(engine, 'processWorldTime', record('gathering')),
+    ...spyOnRestScan(facade, record('iterativeRests')),
   ];
   const tick = () => new Promise((settle) => setTimeout(settle, 0));
   try {
@@ -461,15 +474,28 @@ export function probeEnvironmentRunCleanup(facade) {
   return reached;
 }
 
-/** Which journal-authority seam each boot-registered document and user hook reaches. */
-export function probeJournalAuthorityHooks(facade) {
+const nextTask = () => new Promise((settle) => setTimeout(settle, 0));
+
+/**
+ * Which journal-authority seam each boot-registered document and user hook reaches. A user hook
+ * bootstraps, then the Post-goal Rest scan reads the world's actors; a rejected bootstrap skips it.
+ */
+export async function probeJournalAuthorityHooks(facade) {
   const reached = [];
   const commands = facade.journalRunCommands;
+  let bootstrapped = () => Promise.resolve();
   const restores = [
     spyOn(commands, 'refreshJournalRunAuthorityAvailability', () => reached.push('refresh')),
-    spyOn(commands, 'bootstrapJournalRunAuthority', () => reached.push('bootstrap')),
+    spyOn(commands, 'bootstrapJournalRunAuthority', () => {
+      reached.push('bootstrap');
+      return bootstrapped();
+    }),
+    ...spyOnRestScan(facade, () => {
+      reached.push('rest-scan');
+    }),
   ];
   const user = globalThis.game.user;
+  const { error } = console;
   try {
     for (const [event, args] of [
       ['createJournalEntryPage', [{}, {}, 'user-lab-gm']],
@@ -478,16 +504,51 @@ export function probeJournalAuthorityHooks(facade) {
       ['userConnected', [user, true]],
     ]) {
       handlerOf(event)?.(...args);
+      await nextTask();
     }
+    bootstrapped = () => Promise.reject(new Error('probe: the bootstrap failed'));
+    console.error = () => {};
+    handlerOf('userConnected')?.(user, true);
+    await nextTask();
   } finally {
+    console.error = error;
     for (const restore of restores) restore();
   }
   return reached;
 }
 
+/** How many times the Post-goal Rest scan read the world's actors for each user a hook fired as. */
+export async function probeRestScanGate(facade) {
+  const reads = [];
+  const restores = [
+    spyOn(facade.journalRunCommands, 'bootstrapJournalRunAuthority', () => Promise.resolve()),
+    ...spyOnRestScan(facade, (id) => {
+      reads.push(id);
+    }),
+  ];
+  const game = globalThis.game;
+  const asUser = async (user) => {
+    reads.length = 0;
+    await asLabUser(user, async () => {
+      handlerOf('updateUser')?.(user, { active: true }, {}, 'user-lab-gm');
+      await nextTask();
+    });
+    return reads.length;
+  };
+  try {
+    return {
+      activeGm: await asUser(game.user),
+      assistantGm: await asUser(ASSISTANT_GM),
+      player: await asUser(game.users.get('user-lab-player')),
+    };
+  } finally {
+    for (const restore of restores) restore();
+  }
+}
+
 /**
- * The scene gate asked for an environment on scene B while this client views scene A (issue
- * 1912): a remote requester viewing B is judged on B, and this client's own user on its canvas.
+ * The scene gate asked for an environment on scene B while this client views scene A:
+ * a remote requester viewing B is judged on B, and this client's own user on its canvas.
  */
 export function probeGatheringSceneFollowsRequester(runtime) {
   const game = globalThis.game;

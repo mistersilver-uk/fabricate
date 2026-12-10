@@ -1,6 +1,6 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  ONE group card in the bulk panel's "What could go wrong" block (issue 1286): the
+  One group card in the bulk panel's "What could go wrong" block: the
   queued row it belongs to, and that row's player-visible complication forecast.
 
   ## The grouping unit is the QUEUED ENTRY

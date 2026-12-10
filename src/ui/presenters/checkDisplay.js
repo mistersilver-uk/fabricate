@@ -1,5 +1,5 @@
 /**
- * The one display projection of a check (issues 2005 and 2006): immutable plain data rebuilt from
+ * The one display projection of a check: immutable plain data rebuilt from
  * an allowlist, which the prompt, the descriptor, the result box and the chat cards read. It
  * carries no evaluation record, path or policy; executed evidence alone names the recorded typed
  * formula, character and tier labels. Actor reads and target resolution stay with their adapters.
@@ -10,7 +10,7 @@ import { numberOrNull } from '../../utils/scalars.js';
 import { tileModel } from './countDiceTiles.js';
 
 const TERM_KINDS = Object.freeze(['anchor', 'adjustment', 'multiplier', 'benefit']);
-const TERM_SOURCES = Object.freeze(['tool', 'library', 'situational', 'advantage']);
+const TERM_SOURCES = Object.freeze(['tool', 'circumstance', 'library', 'situational', 'advantage']);
 const ROLL_MODES = Object.freeze(['publicroll', 'gmroll', 'blindroll', 'selfroll']);
 
 const oneOf = (allowed, value) => (allowed.includes(value) ? value : null);
@@ -155,7 +155,7 @@ function countTerms(terms) {
     .filter((term) => term.source && term.value !== null);
 }
 
-/** A label in which no `[[`, `&Name[` or `@` survives for an enricher to match (issue 2005). */
+/** A label in which no `[[`, `&Name[` or `@` survives for an enricher to match. */
 function inertLabel(value) {
   return text(value)
     .replaceAll(/\[(?=\[)/g, '[\u{2060}')
@@ -164,7 +164,7 @@ function inertLabel(value) {
 }
 
 /**
- * The dice a count bought (issue 2008): the persisted `count`, the `marked` dice the roll added
+ * The dice a count bought: the persisted `count`, the `marked` dice the roll added
  * (`countDisplay.bought`) and the inert Resource name; never a path, macro or source. Null for
  * none.
  */
@@ -178,7 +178,7 @@ function boughtProjection(boughtDice, display) {
 }
 
 /**
- * The executed dice of a count check (issue 2006), folded from the engine's unpersisted
+ * The executed dice of a count check, folded from the engine's unpersisted
  * `countDisplay`: tiles, totals, the required count and margin, and the pool and threshold with
  * their settled terms. Literal numbers and enumerated words only, never an expression, path or
  * policy, and no label but the Resource name of the dice `boughtDice` bought; null without one.

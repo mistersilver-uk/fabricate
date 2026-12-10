@@ -1,5 +1,5 @@
 /**
- * Issue 1773 PR4: the Journal projection of a run that owes an award choice, built from the real
+ * The Journal projection of a run that owes an award choice, built from the real
  * engine's persisted run through `journalFacade`'s own builder. It lists the run under Active and
  * counts it there until it is settled, and projects the face's choices and the `chooseAward`
  * action for an entitled owner only. It holds a later stage on `awardChoicePending` and refuses
@@ -19,6 +19,7 @@ import {
   pickGroup,
   unclaimableGroup,
 } from './helpers/choiceGroupWorld.js';
+import { hasJournalStep } from './helpers/journal-transitions.js';
 
 /**
  * The listing `journalFacade` builds, wiring the engine's own claimability, for `viewer`, with the
@@ -41,7 +42,7 @@ function listing(world, { viewer = world.gm, authority = null, recipeVisibility 
 
 const owedRun = (built) => built.activeRuns.find((run) => run.awardChoicePending === true);
 
-test('1773 PR4: a closed run owing a pick is listed and counted under Active, with its choice', async () => {
+test('a closed run owing a pick is listed and counted under Active, with its choice', async () => {
   const { built, settled } = await craftWithGroup(pickGroup(), {
     act: async (world) => {
       await world.execute();
@@ -77,7 +78,7 @@ test('1773 PR4: a closed run owing a pick is listed and counted under Active, wi
   );
   assert.equal(choice.alternatives[0].name, 'Award stage-0', 'a component reads its library name');
   assert.equal(choice.alternatives[1].amountText, '3 gp');
-  // Hand-off 6: the stage's own results read as recorded while its pick is owed.
+  // The stage's own results read as recorded while its pick is owed.
   const [step] = run.steps;
   assert.equal(step.createdResultsRecorded, true);
   assert.equal(step.pendingAwardChoices.length, 1, 'the step projects its pending choice');
@@ -89,7 +90,7 @@ test('1773 PR4: a closed run owing a pick is listed and counted under Active, wi
   ]);
 });
 
-test('1773 PR4 Escalation 12: an already-known recipe and a gone component are disabled with a reason', async () => {
+test('an already-known recipe and a gone component are disabled with a reason', async () => {
   const group = pickGroup({ alternatives: [gem({ componentId: 'retired' }), coin(), lore] });
   const { built } = await craftWithGroup(group, {
     midRun: true,
@@ -105,7 +106,7 @@ test('1773 PR4 Escalation 12: an already-known recipe and a gone component are d
   assert.deepEqual(reasons, ['componentMissing', null, 'alreadyKnown']);
 });
 
-test('1773 PR4: a later stage is held on awardChoicePending while a claimable pick is owed', async () => {
+test('a later stage is held on awardChoicePending while a claimable pick is owed', async () => {
   const { built } = await craftWithGroup(pickGroup(), {
     stageCount: 2,
     act: async (world) => {
@@ -122,7 +123,7 @@ test('1773 PR4: a later stage is held on awardChoicePending while a claimable pi
   assert.equal(run.awaitingChoice, false, 'a reward is not the stage choice');
 });
 
-test('1773 PR4: a viewer who is neither owner nor GM reads the choice and may not settle', async () => {
+test('a viewer who is neither owner nor GM reads the choice and may not settle', async () => {
   const { built } = await craftWithGroup(pickGroup(), {
     act: async (world) => {
       await world.execute();
@@ -136,7 +137,7 @@ test('1773 PR4: a viewer who is neither owner nor GM reads the choice and may no
   assert.equal(run.awardChoices.length, 1, 'the GM viewer still sees the tiles');
 });
 
-test('1773 PR4: with no GM connected the settle is withheld for the authority reason', async () => {
+test('with no GM connected the settle is withheld for the authority reason', async () => {
   const { built } = await craftWithGroup(pickGroup(), {
     act: async (world) => {
       await world.execute();
@@ -151,14 +152,12 @@ test('1773 PR4: with no GM connected the settle is withheld for the authority re
   assert.ok(run, 'the choice stays pending');
 });
 
-test('1773 PR4 hand-off 4: an interrupted settle surfaces as recovery and may be dismissed', async () => {
+test('an interrupted settle surfaces as recovery and may be dismissed', async () => {
   const { built } = await craftWithGroup(pickGroup(), {
     act: async (world) => {
       await world.execute();
-      interrupt(
-        world.manager,
-        (transition) =>
-          transition.type === 'effectApplied' && transition.effectId === 'award-choice'
+      interrupt(world.manager, (transition) =>
+        hasJournalStep(transition, 'effectApplied', 'award-choice')
       );
       await assert.rejects(world.settle(['coin']));
       return { built: listing(world) };
@@ -176,7 +175,7 @@ test('1773 PR4 hand-off 4: an interrupted settle surfaces as recovery and may be
   );
 });
 
-test('1773 PR4: an owner not entitled to the run is shown no reward and may not settle it', async () => {
+test('an owner not entitled to the run is shown no reward and may not settle it', async () => {
   const { hidden, shown } = await craftWithGroup(pickGroup(), {
     act: async (world) => {
       await world.execute();
@@ -198,7 +197,7 @@ test('1773 PR4: an owner not entitled to the run is shown no reward and may not 
   assert.equal(entitled.actions.chooseAward, true);
 });
 
-test('1773 PR4: an unclaimable alternative and the stage hold come through the facade wiring', async () => {
+test('an unclaimable alternative and the stage hold come through the facade wiring', async () => {
   const group = pickGroup({ alternatives: [gem({ componentId: 'retired' }), coin()] });
   const { built } = await craftWithGroup(group, {
     stageCount: 2,
@@ -215,7 +214,7 @@ test('1773 PR4: an unclaimable alternative and the stage hold come through the f
   assert.equal(run.actions.disabledReason, 'awardChoicePending', 'the coin still holds the stage');
 });
 
-test('1773 PR4: a pick with nothing claimable holds no stage and blocks nothing', async () => {
+test('a pick with nothing claimable holds no stage and blocks nothing', async () => {
   const { built, blocks } = await craftWithGroup(unclaimableGroup(), {
     midRun: true,
     stageCount: 2,
@@ -234,7 +233,7 @@ test('1773 PR4: a pick with nothing claimable holds no stage and blocks nothing'
   assert.notEqual(run.actions.disabledReason, 'awardChoicePending', 'so it holds no stage');
 });
 
-test('1773 PR4: the engine’s owed-pick predicate judges claimability against the run’s actor', async () => {
+test('the engine’s owed-pick predicate judges claimability against the run’s actor', async () => {
   const { blocks } = await craftWithGroup(pickGroup(), {
     stageCount: 2,
     act: async (world) => {
@@ -245,7 +244,7 @@ test('1773 PR4: the engine’s owed-pick predicate judges claimability against t
   assert.equal(blocks, true, 'a claimable coin and gem are owed to the actor');
 });
 
-test('1773 PR4: a recipe the actor already knows is no owed pick for that actor', async () => {
+test('a recipe the actor already knows is no owed pick for that actor', async () => {
   const { blocks } = await craftWithGroup(pickGroup({ alternatives: [lore] }), {
     midRun: true,
     stageCount: 2,
@@ -260,7 +259,7 @@ test('1773 PR4: a recipe the actor already knows is no owed pick for that actor'
   assert.equal(blocks, false, 'the only alternative is already known by the run’s actor');
 });
 
-test('1773 PR4: a taught recipe this viewer may not read is named as one not learned', async () => {
+test('a taught recipe this viewer may not read is named as one not learned', async () => {
   const { built } = await craftWithGroup(pickGroup(), {
     act: async (world) => {
       await world.execute();

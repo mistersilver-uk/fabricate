@@ -125,10 +125,9 @@ test('a beta head Foundry considers older than the promoted version is refused (
 });
 
 test('the beta backwards refusal names a REACHABLE remedy: bring the release line back into the prerelease line', () => {
-  // Issue #1001. The old message named only "push the feature work to main so beta.yml mints a
-  // newer beta", which is unreachable in exactly the state that produces this refusal: while the
-  // prerelease line is itself numbered below v1.6.0, the next version it mints (1.4.0-beta.69) is
-  // below it too.
+  // Naming only "push the feature work to main so beta.yml mints a newer beta" would be
+  // unreachable in exactly the state that produces this refusal: while the prerelease line is
+  // itself numbered below v1.6.0, the next version it mints (1.4.0-beta.69) is below it too.
   const verdict = evaluateRegistryLeadTarget({
     channel: 'beta',
     sourceChannel: 'early-access',
@@ -238,7 +237,7 @@ test('an undefined head is treated as absent, not compared', () => {
   assert.equal(verdict.kind, 'absent');
 });
 
-// ── evaluateTesterConfigDrift (issue 1872, §Tester group identity) ──────────────────────────────
+// ── evaluateTesterConfigDrift (§Tester group identity) ─────────────────────────────────────
 
 /** A config declaring one channel's tester identity, plus the fields drift must ignore. */
 function configWith({ testerGroups, testerSecretEnv, bucket = 'bucket-a', baseUrl = 'https://a' }) {
@@ -409,8 +408,8 @@ test('the shipped release.s3.config.json declares an early-access identity the g
   assert.match(drift.summary, /S3_GUILD_ARTISAN_PATH_SECRET/);
 });
 
-// Issue 1988: per-group secrets. `release` keeps the legacy array until a promotion carries the new
-// shape there, so the same declaration in either shape must read as agreement, not drift.
+// Per-group secrets. `release` keeps the legacy array until a promotion carries the new shape
+// there, so the same declaration in either shape must read as agreement, not drift.
 
 const PER_GROUP = {
   moduleId: 'fabricate',

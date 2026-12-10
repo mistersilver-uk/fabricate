@@ -1,5 +1,5 @@
 <!--
-  The gathering task's Resource node card (issue 1522): node count, depletion timing, respawn and
+  The gathering task's Resource node card: node count, depletion timing, respawn and
   the depleted-marker art, or a hint when the system has resource nodes off. Writes `nodes` whole
   through `onUpdateTask(patch)`, and `nodes: null` when the count is cleared.
 -->
@@ -25,7 +25,7 @@
     onUpdateTask = () => {},
   } = $props();
 
-  // The caption ids the converted pickers are named by, per instance (issue 1510).
+  // The caption ids the pickers are named by, per instance.
   const instanceId = $props.id();
   const captionIds = {
     deplete: `${instanceId}-node-deplete`,
@@ -392,7 +392,7 @@
   /* Size the unit picker to its content, refusing the `width: 100%` the other converted fields ask
      for. `:global()` is load-bearing and so is the attribute: the trigger is a child component's
      `<button>`, which carries no scoping hash, and the attribute lifts the class column to 3 so it
-     out-ranks a two-class caller rule rather than tying it on stylesheet order (issue 1510). */
+     out-ranks a two-class caller rule rather than tying it on stylesheet order. */
   .manager-task-node-interval-row
     :global(.fabricate-select-trigger[data-gathering-task-node-interval-unit]) {
     width: auto;

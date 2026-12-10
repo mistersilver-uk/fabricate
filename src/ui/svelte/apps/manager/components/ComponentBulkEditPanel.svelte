@@ -48,6 +48,7 @@
   import Callout from '../../../components/Callout.svelte';
   import Chip from '../../../components/Chip.svelte';
   import Stepper from '../../../components/Stepper.svelte';
+  import Well from '../../../components/Well.svelte';
   import { localize } from '../../../util/foundryBridge.js';
   import { announceAfterFocusMove } from '../../../util/announceAfterFocus.js';
   import { getComponentCategoryLabel } from '../../../../../utils/componentCategories.js';
@@ -70,6 +71,7 @@
     toggleBulkDifficultyStaged,
     toggleBulkEssencesStaged,
   } from '../../../../model/componentBulkEditModel.js';
+  import { impactSentences } from './componentDeleteImpactCopy.js';
 
   let {
     count = 0,
@@ -328,6 +330,7 @@
     deletableIds: Array.isArray(deleteImpact?.deletableIds) ? deleteImpact.deletableIds : [],
     recipesRewritten: Number(deleteImpact?.recipesRewritten) || 0,
     recipesDisabled: Number(deleteImpact?.recipesDisabled) || 0,
+    actions: Array.isArray(deleteImpact?.actions) ? deleteImpact.actions.length : 0,
   });
   const removeRefused = $derived(impact.deletable === 0);
 
@@ -367,32 +370,11 @@
         'Removing them drops their rules in {system} only. Their catalogue entries and every other system are untouched.',
         { system }
       ),
+      ...impactSentences(impact, format),
     ];
-    if (impact.recipesRewritten > 0) {
-      sentences.push(
-        impact.recipesRewritten === 1
-          ? text(`${KEY}.ImpactRecipesOne`, '1 recipe will be rewritten.')
-          : format(`${KEY}.ImpactRecipes`, '{count} recipes will be rewritten.', {
-              count: impact.recipesRewritten,
-            })
-      );
-    }
-    if (impact.recipesDisabled > 0) {
-      sentences.push(
-        impact.recipesDisabled === 1
-          ? text(
-              `${KEY}.ImpactDisabledOne`,
-              '1 of those recipes is enabled today and will be disabled.'
-            )
-          : format(
-              `${KEY}.ImpactDisabled`,
-              '{count} of those recipes are enabled today and will be disabled.',
-              { count: impact.recipesDisabled }
-            )
-      );
-    }
     return sentences.join(' ');
   });
+  const removeBusyLabel = $derived(text(`${KEY}.RemoveBusy`, 'Removing…'));
   const removeArmedAnnouncement = $derived(
     format(
       `${KEY}.RemoveArmedAnnouncement`,
@@ -401,9 +383,8 @@
     )
   );
 
-  // Arming changes the control's label and accessible name WHILE IT HOLDS FOCUS, and a name change
-  // under focus is not reliably announced, so the state change gets its own polite region. Three
-  // transitions, and the last two are indistinguishable from the props alone, so this is `$state`.
+  // Arming and starting the write rename the focused control, which is not reliably announced,
+  // so a polite region says both. Cancel and idle look alike from props, hence `$state`.
   let announcement = $state('');
   let wasArmed = false;
   let announcedOutcome = '';
@@ -425,7 +406,7 @@
   }
 
   function speakOutcome(outcome) {
-    announcementTicket += 1;
+    say('');
     const ticket = announcementTicket;
     announceAfterFocusMove(restoreFocusToControl, () => {
       if (ticket === announcementTicket) announcement = outcome;
@@ -437,7 +418,7 @@
     if (deleting === true) {
       wasArmed = false;
       announcedOutcome = '';
-      say('');
+      say(removeBusyLabel);
       return;
     }
     if (deleteArmed === true) {
@@ -514,12 +495,10 @@
   <!-- The standing explanation, directly under the hero: it says what CANNOT be bulk-edited, so it
        belongs before the groups a GM is about to read.
 
-       INFO IS RETAINED AND THE JUDGEMENT IS RECORDED. `openspec/specs/ui-visual-style/spec.md` →
-       "Standing statements" would put a permanent explanation at neutral, and the prototype asks
-       for the tint here and on the world twin at `scoped/ComponentCatalogueBulkPanel.svelte`. The
-       two panels carrying this note without that anchor are already quieted, so the open question
-       is only whether a prototype anchor outranks the tone rule — issue 1580's, and this pair
-       moves under it together or not at all. -->
+       `info` is retained. `openspec/specs/ui-visual-style/spec.md` → "Standing statements"
+       would put a permanent explanation at neutral, and the prototype asks for the tint here and
+       on the world twin at `scoped/ComponentCatalogueBulkPanel.svelte`, and the two panels change tone
+       together or not at all. -->
   <Callout
     tone="info"
     text={text(
@@ -610,7 +589,7 @@
           icon={TAG_ICONS[tagState(tag)]}
           data-component-bulk-tag-chip={tag}
           data-component-bulk-tag-chip-state={tagState(tag)}
-          aria-label={tagActionLabel(tag)}
+          ariaLabel={tagActionLabel(tag)}
           disabled={inert}
           onclick={() => cycleTag(tag)}>{tag}</Chip
         >
@@ -684,7 +663,7 @@
           type="button"
           tone={essencesStaged ? 'warning' : 'neutral'}
           data-component-bulk-essences-staged={essencesStaged}
-          aria-label={essencesStaged
+          ariaLabel={essencesStaged
             ? text(
                 `${KEY}.EssencesStagedChipAction`,
                 'Will overwrite — essences will be overwritten on every selected component. Activate to leave them unchanged.'
@@ -770,7 +749,7 @@
           type="button"
           tone={difficultyStaged ? 'warning' : 'neutral'}
           data-component-bulk-difficulty-staged={difficultyStaged}
-          aria-label={difficultyStaged
+          ariaLabel={difficultyStaged
             ? text(
                 `${KEY}.ProgressiveDcStagedChipAction`,
                 'Will set — the progressive DC will be set on every selected component. Activate to leave it unchanged.'
@@ -787,30 +766,32 @@
         >
       {/snippet}
     </BulkEditSection>
-    <div class="manager-component-bulk-dc-row">
-      <i class="fas fa-dice-d20" aria-hidden="true"></i>
-      <span class="manager-component-bulk-dc-copy"
-        >{text(`${KEY}.ProgressiveDcSentence`, 'Set every selected component to')}</span
-      >
-      <!-- 0..35, matching the shipped single-component control; 0 CLEARS the value. -->
-      <Stepper
-        value={Number(draft?.difficulty) || 0}
-        min={0}
-        max={35}
-        disabled={inert}
-        ariaLabel={text(`${KEY}.ProgressiveDc`, 'Progressive DC')}
-        decrementLabel={text(
-          'FABRICATE.Admin.Manager.Component.ProgressiveDifficultyDecrement',
-          'Decrease difficulty'
-        )}
-        incrementLabel={text(
-          'FABRICATE.Admin.Manager.Component.ProgressiveDifficultyIncrement',
-          'Increase difficulty'
-        )}
-        inputProps={{ 'data-component-bulk-difficulty': '' }}
-        onChange={(value) => setDifficulty(value)}
-      />
-    </div>
+    <Well class="manager-component-bulk-dc-row">
+      <div class="manager-component-bulk-dc-line">
+        <i class="fas fa-dice-d20" aria-hidden="true"></i>
+        <span class="manager-component-bulk-dc-copy"
+          >{text(`${KEY}.ProgressiveDcSentence`, 'Set every selected component to')}</span
+        >
+        <!-- 0..35, matching the shipped single-component control; 0 CLEARS the value. -->
+        <Stepper
+          value={Number(draft?.difficulty) || 0}
+          min={0}
+          max={35}
+          disabled={inert}
+          ariaLabel={text(`${KEY}.ProgressiveDc`, 'Progressive DC')}
+          decrementLabel={text(
+            'FABRICATE.Admin.Manager.Component.ProgressiveDifficultyDecrement',
+            'Decrease difficulty'
+          )}
+          incrementLabel={text(
+            'FABRICATE.Admin.Manager.Component.ProgressiveDifficultyIncrement',
+            'Increase difficulty'
+          )}
+          inputProps={{ 'data-component-bulk-difficulty': '' }}
+          onChange={(value) => setDifficulty(value)}
+        />
+      </div>
+    </Well>
   {/if}
 </BulkEditPanelShell>
 
@@ -832,7 +813,7 @@
       idleIcon="fas fa-arrow-right-from-bracket"
       idleLabel={removeLabel}
       armedLabel={removeArmedLabel}
-      busyLabel={text(`${KEY}.RemoveBusy`, 'Removing…')}
+      busyLabel={removeBusyLabel}
       idleAriaLabel={removeLabel}
       armedAriaLabel={`${removeArmedLabel} — ${removeNote}`}
       ariaDescribedBy="component-bulk-remove-note"
@@ -845,6 +826,7 @@
       class="fab-component-bulk-note"
       id="component-bulk-remove-note"
       data-component-bulk-remove-note={removeRefused ? 'refused' : 'proceed'}
+      data-component-bulk-remove-actions={impact.actions || undefined}
     >
       {removeNote}
     </p>
@@ -897,7 +879,7 @@
     font-size: 0.68rem;
   }
 
-  /* The note under a control, in the reference's 10px subtle ink (`proto:1164`). */
+  /* The note under a control, in the reference's 10px subtle ink. */
   .fab-component-bulk-note {
     margin: 0;
     color: var(--fab-text-subtle);
@@ -932,18 +914,15 @@
     outline-offset: 2px;
   }
 
-  .manager-component-bulk-dc-row {
+  /* The DC well's one line: the glyph, the sentence and the stepper. */
+  .manager-component-bulk-dc-line {
     display: flex;
     gap: var(--fab-space-2);
     align-items: center;
     min-width: 0;
-    padding: var(--fab-space-2);
-    border: 1px solid var(--fab-border);
-    border-radius: 9px;
-    background: var(--fab-bg-1);
   }
 
-  .manager-component-bulk-dc-row > i {
+  .manager-component-bulk-dc-line > i {
     flex: 0 0 auto;
     color: var(--fab-info);
     font-size: 0.8rem;

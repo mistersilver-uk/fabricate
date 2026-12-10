@@ -14,7 +14,7 @@
  * sibling stores/seams; this store reads the current ids through `services` when
  * it loads or crafts.
  *
- * ## Two phases: cheap rows, one hydrated detail (issue 1075)
+ * ## Two phases: cheap rows, one hydrated detail
  *
  * `listing.summaries` is a page-cheap row per browsable recipe — identity, grouping,
  * browse status and an OPTIMISTIC material-availability verdict, and nothing else. Search,
@@ -37,10 +37,10 @@
  * @param {object} deps.services Injected services bag exposing
  *   `listCraftingForActor({ rememberedActorId, componentSourceActorIds })`,
  *   `hydrateCraftingRecipe({ recipeId, actorId, componentSourceActorIds })` (the exact
- *   rich model for ONE recipe — issue 1075),
+ *   rich model for one recipe),
  *   `craftRecipe({ actorId, recipeId, ingredientSetId, ingredientOptionOverrides, componentSourceActorIds })`,
  *   `evaluateSelectedSet({ recipeId, setId, optionOverrides, actorId, componentSourceActorIds })`
- *   (fresh per-set craftability for an in-session option override — issue 552),
+ *   (fresh per-set craftability for an in-session option override),
  *   `notify(message)`, `craftErrorMessage()` (localized generic craft-failure
  *   text), `localize(key)` (used to word an authority refusal that carries a
  *   `reason` and no `message`), `getRecipeManager()`, `getCraftingSourceActors()`,
@@ -55,7 +55,7 @@ import {
   isResolvedFailureOutcome,
   journalRefusalMessage,
   resolvedFailureMessage,
-} from '../util/journalRunReasons.js';
+} from '../../presenters/journalRunReasons.js';
 import {
   CLOSED_SLOT_ID,
   buildRequirementSlots,
@@ -65,9 +65,9 @@ import {
   switchesOntoEssence,
 } from '../util/requirementSlots.js';
 import { createListingLoad, createPageWindow, firstVisible } from './browseListing.svelte.js';
+import { CRAFTING_DEFAULT_PAGE_SIZE } from './craftingPaging.js';
 import { createPlayerResultOrder } from './playerResultOrder.svelte.js';
 
-const DEFAULT_PAGE_SIZE = 12;
 // Mirrors CRAFTING_BROWSE_STATUS.AVAILABLE (ui/presenters/CraftingListingBuilder.js). A
 // local copy keeps the store free of the builder import so its unit-test compiler
 // need not resolve that module graph.
@@ -93,11 +93,11 @@ export function createCraftingStore({ services } = {}) {
   let selectedRecipeId = $state(null);
   let search = $state('');
   let selectedIngredientSetId = $state(null);
-  // Option overrides (issue 552) per set, then group: `{ [setId]: { [groupId]: { optionIndex,
+  // Option overrides per set, then group: `{ [setId]: { [groupId]: { optionIndex,
   // heldItemId } } }`, empty for the default resolution. Kept across a set switch and reset with
   // the recipe; readers take `selectedIngredientOptions`, the selected set's alone.
   let ingredientOptionsBySet = $state({});
-  // The player's essence funding (issue 917), keyed by the COMPOSED scope key
+  // The player's essence funding, keyed by the composed scope key
   // (`setId` plus the model's active step id) → `{ [itemKey]: units }`. The engine
   // consumes per set per step, so the pool is scoped the same way; a set-only key
   // would carry a step-1 allocation into a step-2 craft.
@@ -152,7 +152,7 @@ export function createCraftingStore({ services } = {}) {
   /**
    * The crafting actor, picked OUT of the source-actor list the same derive already has.
    *
-   * Matched by ID, never by position (issue 1493). `getCraftingSourceActors` unshifts the
+   * Matched by ID, never by position. `getCraftingSourceActors` unshifts the
    * crafting actor only when it is not already among the persisted component sources, so
    * index 0 is the crafting actor exactly when the player has NOT also lent that actor's
    * inventory — the commonest configuration being the one where it is not.
@@ -230,7 +230,7 @@ export function createCraftingStore({ services } = {}) {
 
   const pageWindow = createPageWindow({
     items: () => visibleRecipes,
-    defaultPageSize: DEFAULT_PAGE_SIZE,
+    defaultPageSize: CRAFTING_DEFAULT_PAGE_SIZE,
   });
 
   const selectedSummary = $derived.by(() => {
@@ -295,15 +295,15 @@ export function createCraftingStore({ services } = {}) {
   const selectedRecipe = $derived.by(() => hydrateDetail(selectedSummary?.id ?? null));
 
   /**
-   * Player Result Order editing for the selected recipe (issue 651), through the composable both
-   * progressive player surfaces share (issue 1695).
+   * Player Result Order editing for the selected recipe, through the composable both
+   * progressive player surfaces share.
    *
    * Ordering is applied here and not in the builder: the order must re-derive when the player
    * reorders, without a rebuild round-trip, and both award call sites plus this one then share one
    * reconciliation rule rather than three hand-rolled sorts. The GM's permission gates it,
    * default-true, so only an explicit `false` pins the authored order.
    *
-   * The player complication projection rides along for free (issue 1286), because
+   * The player complication projection rides along for free, because
    * `CraftingListingBuilder._buildProgressiveStages` attaches each stage's player-visible forecast
    * to the row itself; a parallel list keyed by result id would desynchronise at exactly the point
    * the reorder happens.
@@ -363,14 +363,13 @@ export function createCraftingStore({ services } = {}) {
   // allocation this is the baked listing value (single evaluate at listing-build
   // time). As soon as the player overrides an option OR allocates a carrier to the
   // essence pool, the baked value is stale (ingredient display state is precomputed
-  // and NOT reactive to an in-session choice), so re-evaluate the ONE selected set
+  // and NOT reactive to an in-session choice), so re-evaluate the one selected set
   // through the same RecipeManager.evaluateCraftability → resolveIngredientSelection
-  // seam the engine consumes, keeping the tiles == the consumed plan (issue 553).
+  // seam the engine consumes, keeping the tiles == the consumed plan.
   //
-  // THE ALLOCATION HALF OF THAT GUARD IS LOAD-BEARING (issue 917): gating only on
-  // overrides means a stepper-only change never re-evaluates, so the pool would ship
-  // green and completely inert — every bar frozen at the baked suggestion while the
-  // craft consumed something else.
+  // The allocation half of that guard is load-bearing: gating only on overrides means a
+  // stepper-only change never re-evaluates, so the pool would ship green and completely inert
+  // — every bar frozen at the baked suggestion while the craft consumed something else.
   const selectedCraftability = $derived.by(() => {
     const set = selectedSet;
     const baked = set?.craftability ?? null;
@@ -416,10 +415,9 @@ export function createCraftingStore({ services } = {}) {
   );
 
   const shoppingAggregate = $derived.by(() => {
+    void listing; // a load pass, such as a station change or an inventory mutation, re-evaluates it
     const recipeManager = services?.getRecipeManager?.() ?? null;
-    if (!recipeManager || shoppingEntries.length === 0) {
-      return aggregateShoppingList([], recipeManager, []);
-    }
+    if (!recipeManager || shoppingEntries.length === 0) return aggregateShoppingList([], null, []);
     const sourceActors = services?.getCraftingSourceActors?.() ?? [];
     return aggregateShoppingList(shoppingEntries, recipeManager, sourceActors, {
       craftingActor: resolveCraftingActorFrom(sourceActors),
@@ -441,8 +439,8 @@ export function createCraftingStore({ services } = {}) {
     selectedIngredientSetId = null;
     ingredientOptionsBySet = {};
     resetRequirementSelection();
-    // Hydrate the exact detail HERE, on the click, rather than leaving it to the first
-    // reader (issue 1075). The derive below would fetch it anyway, so this buys no
+    // Hydrate the exact detail here, on the click, rather than leaving it to the first
+    // reader. The derive below would fetch it anyway, so this buys no
     // correctness — it buys attribution: the round-trip happens inside the interaction that
     // asked for it instead of inside whichever render happened to read the model first.
     hydrateDetail(selectedRecipeId);
@@ -566,7 +564,7 @@ export function createCraftingStore({ services } = {}) {
    * recomputed in the UI; on an infeasible inventory its suggestion is the best partial one.
    *
    * @param {string} [announcement] pre-formatted live-region text (the component
-   *   owns the i18n, exactly as the progressive reorder path does).
+   *   owns the i18n).
    */
   function pickForMe(announcement = '') {
     const current = selectedCraftability;
@@ -594,7 +592,7 @@ export function createCraftingStore({ services } = {}) {
 
   /**
    * Choose a specific option (and, for a tag option matching multiple held stacks,
-   * a specific held item) for one ingredient group (issue 552). Passing a nullish
+   * a specific held item) for one ingredient group. Passing a nullish
    * `optionIndex` clears the group's override (back to the default resolution). The
    * whole map is reassigned so the `selectedCraftability` derive recomputes.
    *
@@ -701,9 +699,9 @@ export function createCraftingStore({ services } = {}) {
         actorId: currentActorId(),
         recipeId,
         ingredientSetId: selectedIngredientSetId ?? recipe?.defaultSetId ?? null,
-        // Per-group overrides (issue 552): the engine consumes the option/stack the tiles show.
+        // Per-group overrides: the engine consumes the option/stack the tiles show.
         ingredientOptionOverrides: selectedIngredientOptions,
-        // The essence funding for the ACTIVE step's set (issue 917), as the pool bars showed.
+        // The essence funding for the active step's set, as the pool bars showed.
         ingredientEssenceAllocation: essenceAllocationPayload(recipe),
         componentSourceActorIds: currentSourceIds(),
         // UI-triggered craft: an interactive roll posted to chat; macros omit this and stay silent.
@@ -711,7 +709,7 @@ export function createCraftingStore({ services } = {}) {
       });
       const actor = resolveCraftingActorFrom(services?.getCraftingSourceActors?.() ?? []);
       notifyAdditionalDice(result, services, actor?.name);
-      // A dismissal is a choice, not a failure: a cancelled result returns first and quietly (issue 2008).
+      // A dismissal is a choice, not a failure: a cancelled result returns first and quietly.
       if (result?.cancelled === true) return result;
       // An authority refusal carries `reason` and NO `message`; refused dice already said why.
       if (result && result.success === false && !isResolvedFailureOutcome(result)) {
@@ -719,7 +717,7 @@ export function createCraftingStore({ services } = {}) {
           const generic = services?.craftErrorMessage?.();
           services?.notify?.(journalRefusalMessage(result, services?.localize, generic));
         }
-        // A check that cannot roll shows its refusal, never the last attempt's facts (issue 2005).
+        // A check that cannot roll shows its refusal, never the last attempt's facts.
         if (result.misconfigured === true || result.reason === 'roll-unavailable') {
           lastRollResult = Object.fromEntries(
             Object.entries(lastRollResult).filter(([id]) => id !== recipeId)
@@ -869,7 +867,7 @@ export function createCraftingStore({ services } = {}) {
     get selectedSummary() {
       return selectedSummary;
     },
-    /** The selected recipe's exact, hydrated rich model (issue 1075). */
+    /** The selected recipe's exact, hydrated rich model. */
     get selectedRecipe() {
       return selectedRecipe;
     },

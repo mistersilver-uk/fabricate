@@ -1,5 +1,5 @@
 /**
- * A player's immediate d100 gather opens the roll prompt and resolves with its answer (issue 2398):
+ * A player's immediate d100 gather opens the roll prompt and resolves with its answer:
  * the versioned descriptor, the GM evaluator, the stage resolution and the Journal command path.
  */
 import assert from 'node:assert/strict';
@@ -12,11 +12,12 @@ import { safeRollDecision } from '../src/systems/journalPreparedCheck.js';
 import {
   createGatheringJournalRunOperations,
   createJournalRunCommandService,
-  executePublicGather,
   installGatheringJournalRunAuthority,
   JOURNAL_RUN_SOCKET_KIND,
 } from '../src/systems/journalRunCommands.js';
 import { preparedDecisionPolicy } from '../src/systems/preparedDecisionPolicy.js';
+import { executePublicGather } from '../src/systems/publicGatheringAttempt.js';
+import { RunJournalBuilder } from '../src/ui/presenters/RunJournalBuilder.js';
 
 import {
   buildEngine,
@@ -437,6 +438,16 @@ test('a timed d100 run, a straight task and routed or progressive tasks describe
   });
   const waiting = timed.runManager.getActiveRuns(timed.actor)[0];
   assert.ok(waiting.timeGate, 'a timed run carries its time gate');
+  // The Journal offers the completion selector exactly where the engine will not prompt.
+  const projected = new RunJournalBuilder({
+    gatheringRunSource: timed.runManager,
+    getGatheringTask: () => timed.environment.tasks[0],
+    nowWorldTime: () => timed.clock.worldTime,
+  }).buildListing({
+    actor: Object.create(timed.actor, { isOwner: { value: true } }),
+    viewer: timed.viewer,
+  }).activeRuns[0];
+  assert.equal(projected.derivedStatus, 'waiting');
   timed.clock.worldTime += 120;
   const timedDescriptor = await timed.engine.describeVersionedStageCheck({
     actor: timed.actor,
@@ -445,6 +456,7 @@ test('a timed d100 run, a straight task and routed or progressive tasks describe
     requestId: 'describe',
   });
   assert.equal(timedDescriptor.required, false);
+  assert.equal(projected.actions.setCompletionMode, !timedDescriptor.required);
 
   const yieldGroup = {
     id: 'yield',
@@ -1043,6 +1055,35 @@ test('a timed d100 run collected manually opens no prompt', async () => {
   assert.equal(result.success, true, JSON.stringify(result));
   assert.equal(world.seen.prompts.length, 0);
   assert.deepEqual(world.tokenStatuses(), []);
+});
+
+test('an active d100 run records no roll while it waits, prompts or is dismissed', async () => {
+  stubDice({ faces: [50] });
+  const recorded = (world, run) => world.actor.getFlag('fabricate', 'gatheringRuns').active[run.id];
+  const firstActive = (world) => world.runManager.getActiveRuns(world.actor)[0];
+
+  const timed = commandWorld({ fixture: herbFixture({ timeRequirement: { minutes: 1 } }) });
+  await timed.gather();
+  timed.clock.worldTime += 120;
+  const waiting = firstActive(timed);
+  assert.ok(waiting.timeGate, 'a timed run waits on its time gate');
+  assert.equal(recorded(timed, waiting).checkResult, undefined, 'a ready timed run has no roll');
+
+  let atPrompt;
+  const untimed = commandWorld({
+    answer: async (_descriptor, { world }) => {
+      atPrompt = recorded(world, firstActive(world));
+      return { confirmed: false };
+    },
+  });
+  await untimed.gather();
+  assert.ok(atPrompt, 'the prompt opened against an active run');
+  assert.equal(atPrompt.checkResult, undefined, 'the prompt precedes any roll');
+  assert.equal(
+    recorded(untimed, firstActive(untimed)).checkResult,
+    undefined,
+    'a dismissed prompt leaves a ready run with no roll'
+  );
 });
 
 test('offersD100Prompt keys on the run, not the live task', async () => {

@@ -354,6 +354,8 @@ Spec reference: openspec/specs/data-models/spec.md, openspec/specs/recipes-and-s
 
 ## Currency Spend Strategy
 
+It is a world setting, not a crafting-system field, and `requirements.currency.spendStrategy` and `requirements.currency.macros` are stale names that documentation never reintroduces.
+`CraftingEngine._spendCraftCurrency` drives the deduction on every craft path and `_refundCraftCurrency` drives the player-cancel refund, and component-level currency spending remains a deferred follow-up.
 One of **three peer top-level strategies**: `actorProperty` — a flat numeric actor data path per unit (e.g. dnd5e `system.currency.gp`), read/spent via batched `actor.update(...)` with Fabricate-owned change-making; `actorInventory` — coins held in the actor inventory and resolved through a preconfigured **inventory provider** (filtered by `game.system.id`); or `macro` — the GM's own currency macros (the macro receives the actor and does whatever it needs).
 Macro is **not inventory-specific**, so it is its own peer strategy rather than a sub-mode of `actorInventory` (the retired nested `inventoryMode` field is mapped forward on normalization and never re-emitted).
 A consumer resolves a symmetric **coin spender** per strategy behind a common `{ check, spend, refund }` interface and drives the up-front affordability check, the deduction, and the player-cancel refund uniformly.
@@ -455,9 +457,9 @@ Spec reference: openspec/specs/data-models/spec.md, openspec/specs/gathering-and
 Activating a Tool interactable opens the **Crafting** tab (`describeGrant` returns `{ tab: 'crafting' }`; the Crafting tab is a shipped player surface — recipe browse/detail/shopping list/craft/run summary — and the injected tool feeds tool-availability checks, with the active-tool chip in the header as the visible marker).
 The payload is **system-scoped** (`presentTools = { systemId, componentIds, toolIds }`, keyed by the station's library `toolId` and any linked `componentId`) so a system-A station tool cannot satisfy a system-B prerequisite sharing a `componentId` or `toolId`.
 Set on the `SvelteFabricateApp` instance by `show('crafting', { activeCanvasTool })`, replaced on every show, and cleared by a plain `show(tab)` and by close.
-It is carried per call — to recipe detail, selected-set evaluation, craft submission, the step advance and the Journal listing — and per Journal run command as that crafting command's own `payload.presentTools`, which the active GM applies to that command alone through a per-command presence view.
+It is carried per call — to recipe detail, selected-set evaluation, craft submission, the step advance, the Journal listing, the shopping list and alchemy submission — and per Journal run command as that crafting or gathering command's own `payload.presentTools`, which the active GM applies to that command alone (a per-command presence view for crafting, the execute's own Tool consult for gathering).
 It is never persisted to a run record, a stage's `selectionPlan` or the run authority's ledger.
-It does not reach salvage, companion pooled holdings, alchemy submission or the shopping-list aggregate.
+It does not reach salvage or companion pooled holdings.
 The chip names the Tool by the Tool display-name precedence (Display label, then name snapshot, then linked component name), falling back to the generic localized label.
 **UI placement:** the active station tool is surfaced as an accent-pill status chip in the tab header bar's right-side context cluster (alongside gathering's weather/time/realm), implemented in `ActorSelectTopBar` (`.actor-bar-tool-chip`); the chip appears on whatever tab is active (gathering next to the conditions; crafting/alchemy in the otherwise-empty right).
 When the Crafting and (conditional, feature-gated) Alchemy tabs gain their own header/context bars, the chip should move into that bar's right side next to the tab's own context info.
@@ -633,7 +635,7 @@ Spec reference: openspec/specs/ui-entity-editors/spec.md, openspec/specs/design-
 A result set (`ResultGroup`) is unreachable under `routedByIngredients` when no ingredient set reaches it by effective routing.
 The routing is the set's `resultGroupId`, else its `resultMapping`, else the scope's first group.
 The recipe-readiness warning `unreachableResultGroup` is raised once per step for the first such group, with a `results` target and a focus tag on the group, and never blocks enabling.
-It carries the check `routedResultGroupsReachable` and is built from `buildRoutingModel`'s `inbound`, with no role filter, so a `role: 'failure'` group is held to the same rule because this mode never awards one on a failed check (the set card's own "Nothing — unreachable" reading still skips it, issue 2520).
+It carries the check `routedResultGroupsReachable` and is built from `buildRoutingModel`'s `unreachable`, the reading the set card's "Nothing — unreachable" line and warning edge also use, so a `role: 'failure'` group is held to the same rule because this mode never awards one on a failed check.
 `systemValidation`'s `collectRecipeIssues` derives `routingProvider = 'ingredientSet'` under `routedByIngredients`, so the System Overview lists the warning with a headless message too, and a gap between fixed tiers raises nothing there.
 
 Canonical mapping: `collectUnreachableGroupIssues` in `recipeReadiness.js`; `CHECK_TO_ISSUES.routedResultGroupsReachable`; `READINESS_ISSUE_MESSAGES.unreachableResultGroup` in `src/systems/systemValidation.js`
@@ -665,6 +667,533 @@ Canonical mapping: `resolutionMode: "alchemy"`, `alchemy.checkMode`, `visibility
 
 Spec reference: openspec/specs/resolution-modes/spec.md, openspec/specs/recipe-visibility/spec.md, openspec/specs/ui-crafting-app/spec.md, openspec/specs/ui-entity-editors/spec.md
 
+## Iterative
+
+Each step has exactly one ingredient set, and its result groups are selected by **Produced When** at the step's end.
+It is not **Progressive**: Progressive spends one rolled value against ordered thresholds, while Iterative repeats player-chosen Crafting Actions against Counters.
+It reuses the routed crafting check only for an action with `check: 'roll'`, reading the check's outcome tiers in an effect's `when` and never routing on them.
+`minSuccessOutcomeId`, `failureResultPolicy` and `breakToolsOnFail` are never read, and Tools are used at every step end.
+`RESOLUTION_MODES` holds the mode, so the system normalizer accepts it on read and write.
+Every mode write path and the importer accept it, and Crafting Settings offers it as the last of its six resolution-mode cards, staged and written on Save.
+The versioned run start and the step start run for an iterative recipe, and each later move is an **Iterative Attempt**.
+The legacy craft, the versioned execute, the stage check description and the immediate-execute probe refuse it before anything is created, consumed, spent, rolled or awarded.
+A start is refused, with nothing spent, while the recipe has a critical iterative readiness issue, while a critical library issue names a counter or action its terms snapshot would carry, or while the library version is unsupported.
+Iterative data is kept, inert, in a system of any other mode.
+Its structural readiness runs only for an iterative system, and no iterative issue blocks the system or visibility, so a recipe stays listed and refuses a start.
+A recipe with no Counter Instance or a step with no success rule is in the derived "Needs iterative setup" tier, and no setup marker is persisted.
+A recipe-scoped iterative issue carries `stepId` and `stepIndex`, the explicit step that raises it, and is `null` for both on a recipe-wide issue, so a recipe has one issue per code and step address.
+`iterativeStartOutOfBounds` is a recipe-scoped blocking issue for a fixed start outside its effective bounds, and `iterativeNoAllowedActions` is one for an "Only these" step that allows no action.
+In the GM recipe editor an iterative recipe's status is one of "Needs iterative setup", "N blocking" or "Ready", and its Recipes library row shows the same status by the same rule.
+"Ready" means `iterativeStartRefusal` is `null`, and it is withheld while a structural gap still blocks enabling, when the editor header draws the row's own "Incomplete" or "Can't enable" pill instead.
+A library issue counts as blocking in that status and on the recipe's Validation tab, because it refuses the recipe's start, but it carries no `blocks`, so it never blocks enabling the recipe, and activation enforces only a recipe-scoped `blocks: 'enable'` issue.
+The recipe editor offers a Preview tab before Validation that runs the staged draft as a dry run for one character, saving, posting and changing nothing, and the Recipes page lede says that every recipe in the system resolves as Iterative.
+For an iterative system the Crafting rail adds Counters and Actions entries after Recipes.
+Checks › Crafting shows the routed check editor with an Iterative callout reading Check · Optional, Outcomes · {n} tiers and Difficulty · Per action.
+The callout says that actions that roll the check roll it once per session, and that the outcome decides which of their effects apply.
+Its tiers card is "Action difficulty tiers", and each tier names the actions, recipe overrides and recipe Check tiers that use it, or "Not used yet" only when nothing does.
+Its sections are The roll, Outcomes, Triggers and Modifiers, and it draws no On failure section, because those policies are inert for an iterative check.
+The rail's switch stages and saves the library's iterative check with Save checks, and beneath it "When off, every session lands on" stages the **Landing Outcome**, disabled while the check is on.
+While the check is off the shared off pane replaces the editor, says every session succeeds and keeps the difficulty and outcome tiers.
+The system's iterative issues are grouped under Counters, Actions, Sessions and Statuses and adjustments in the Crafting › Validation report (a shared validation surface that opens with a ready / ready with warnings / blocked verdict, lists blocking rows above warnings and shows a kind with no issue as a passing group), which the Crafting submenu of an iterative system opens, with a badge counting blocking issues only, and none of them blocks the system.
+While the saved mode is `iterative`, Crafting Settings adds a read-only Crafting check summary, which edits nothing and reads the saved mode, so a staged mode does not draw it.
+A change into or out of `iterative` is refused while the system has an active run, and Crafting Settings states that on each card the refusal applies to and disables Save.
+
+Canonical mapping: `resolutionMode: "iterative"`, `RESOLUTION_MODES`, and the gate `modeChangeRefusal` (an unknown mode token) and `importModeRefusal` (an iterative block newer than the build) (`src/systems/resolutionModeAvailability.js`), `iterativeCraftRefusal`, `iterativeStartRefusal` and `ITERATIVE_CRAFT_REFUSAL` (`src/systems/iterative/iterativeCraftGate.js`), `evaluateIterativeReadiness` and `needsIterativeSetup` (`src/systems/iterative/iterativeReadiness.js`), `iterativeStartBlockers` (`src/systems/iterative/iterativeStartBlockers.js`), `iterativeRecipeIssues` and `iterativeRecipeStatus` (`src/ui/model/iterativeRecipeIssues.js`), `ITERATIVE_STATUS` (`src/ui/svelte/apps/manager/iterative/iterativeStatusCopy.js`)
+
+Spec reference: openspec/specs/resolution-modes/spec.md, openspec/specs/recipes-and-steps/spec.md, openspec/specs/data-models/spec.md, openspec/specs/import-export/spec.md, openspec/specs/recipe-visibility/spec.md, openspec/specs/ui-entity-editors/spec.md
+
+## Counter
+
+A counter is `{ id, label, description?, limit, min?, max? }`, and its id matches `^[a-z][A-Za-z0-9]*$`, is unique within the library and is never minted or rewritten by a normalizer.
+`limit` decides how its bounds are read: `none` reads no bounds, `perRecipe` reads `min` and `max` as defaults a **Counter Instance** overrides, and `global` reads them as fixed bounds.
+`min` and `max` are kept under every limit, so switching the limit back restores them.
+A counter with a missing, malformed or repeated id is dropped, the first one winning, because every reference to it then reports `iterativeUnknownCounter`.
+A Counter is configuration, and a recipe gives it a start value through a Counter Instance.
+It is distinct from a Tool's usage counter, the per-item `flags.fabricate.toolUsage.timesUsed` that `limitedUses` breakage reads, and from a **Count Check**, which counts dice successes.
+Counter ids are local to their system, and a copy-mode import preserves them even when one equals a component id.
+The manager, not a normalizer, mints a Counter's id once, when the GM creates it: the label it has then in camelCase, `counter` when the label has no ASCII letter or digit, and a numeric suffix until it is unique.
+The id is never changed afterwards, so renaming a Counter rewrites no expression.
+The GM authors Counters on the Counters screen of the Crafting rail, which edits as it goes with no Save, refuses an empty or duplicate name and writes a minimum above a maximum as a blocking issue.
+Deleting one is WARNED, not BLOCKED: the confirmation names each use, no reference is rewritten, each becomes a blocking readiness issue, and its freed id satisfies any later Counter whose derived id equals it.
+
+Canonical mapping: `CraftingSystem.iterative.counters[]`, `COUNTER_LIMITS` and `normalizeIterativeLibrary` (`src/systems/normalize/iterativeLibrary.js`), `deriveIterativeId` (`src/ui/model/iterativeLibraryNames.js`), `createIterativeLibrarySection` (`src/ui/svelte/stores/adminIterativeLibrarySection.js`)
+
+Spec reference: openspec/specs/data-models/spec.md, openspec/specs/import-export/spec.md, openspec/specs/ui-system-studio/spec.md, openspec/specs/destructive-changes-and-migrations/spec.md
+
+## Counter Instance
+
+A Counter Instance is `{ counterId, start, startFormula?, min?, max?, target?, visible }`, unique by `counterId`, with `start` defaulting to `0` and `visible` to `true`.
+When present, `startFormula` replaces `start`, which is kept so switching back to a fixed start restores it, and an empty `startFormula` normalizes to absent.
+Its `min` and `max` override the counter's only under `perRecipe`, and are kept but unread under `none` and `global`.
+A present start, start formula, bound or target that cannot be read normalizes to `null` and raises the blocking `iterativeInvalidNumber`.
+An instance with a missing, malformed or repeated `counterId` is dropped, and one naming no library counter raises `iterativeUnknownCounter`.
+A step's `hiddenCounterIds` and `lockedCounterIds` name Counter Instances, and a recipe with none raises `iterativeNoCounters`.
+A present fixed `start` outside the instance's effective bounds raises the blocking `iterativeStartOutOfBounds`, and a start formula, a `null` start or inverted bounds do not.
+The recipe editor lists the instances in a Counters table on Overview, with Start, Min, Max, Target and Player sees, and its start amount shows `null` as an unset "—".
+A multi-step recipe's step hides or locks each instance, and a single-step recipe shows its hide and lock lists once one is non-empty and keeps them until the Overview tab is left.
+Removing an instance prunes its id from every step's hide and lock lists in the same write, once no other instance names it, and a rule that names it is kept and reads "not tracked".
+
+Canonical mapping: `Recipe.iterative.counters[]`, `normalizeRecipeIterative` (`src/models/iterativeStepConfig.js`), `counterRemovalPatch` (`src/ui/svelte/apps/manager/recipe/iterative/iterativeCounterRows.js`)
+
+Spec reference: openspec/specs/data-models/spec.md, openspec/specs/resolution-modes/spec.md, openspec/specs/ui-entity-editors/spec.md
+
+## Crafting Action
+
+An action is `{ id, label, description?, icon?, categories, usesSession, availability, costs, check, effects, materials? }`, and its id follows the Counter id rules.
+`usesSession` defaults to `true`, and an action with `usesSession: false` is a free action.
+`availability` is `{ combine, rules }` over Counter Rules, defaulting to `{ combine: 'all', rules: [] }`.
+A cost is `{ id, counterId, amount, needsEnough }`, with `needsEnough` defaulting to `true`.
+`check` is `'roll'` or `'none'` (the default), and a `'roll'` action reads the routed crafting check, so it raises `iterativeActionCheckUnavailable`, and a recipe that allows it `iterativeCheckUnavailable`, when that check has no active roll.
+An effect changes one counter by `add`, `subtract` or `set` with an `amount`, under an `EffectWhen` that may read check outcomes, the check's success, a rolled value and Counter Rules.
+A step allows every action under `actions.mode: 'all'` and only the named ones under `'only'`, so `{ mode: 'only', actionIds: [] }` allows none and raises the blocking `iterativeNoAllowedActions`.
+A cost, effect, material or material option that does not parse is kept as authored and raises the blocking `iterativeInvalidEntry`, and is never dropped.
+An action's categories are grouped in the Actions browser filter ignoring case and surrounding space, and an action with no non-blank category is under "No category".
+The fold is a browsing and authoring convention, and an Action Adjustment's category `from` matches an action's categories on the same basis, so `Fire` matches `fire` and ` Fire ` but not `Fireball`.
+Stored spellings are kept and never rewritten, and Recipe and Component categories stay case-preserving and are not folded.
+The term is always written in full, because a bare "action" already names UI and run-control actions.
+The GM-facing screens shorten it to "action" inside the Actions screen and the Crafting Action editor, where the context removes the collision, and still say "Crafting Action" wherever it could be mistaken for a UI action.
+An action's and its cost's and effect's ids are minted once, at creation, by the same rule as a Counter's and are never rewritten.
+In the GM editor a "blocking" issue is a critical readiness issue only: the header pill, the notice and the browser chip count critical issues, a warning shows only as its field mark, and the browser's "Has issues" filter matches any issue.
+A blocking action still saves, and players cannot take it until it is fixed.
+Choosing No check clears every effect's outcomes, check success and check-value comparison from the staged edit, and discarding the edit restores them.
+An effect that still reads a check fact on an action with no check raises the warning `iterativeCheckFactWithoutCheck`.
+Deleting an action is WARNED, not BLOCKED, and follows the Counter delete rule: the confirmation names each recipe step that allows it and each `previousAction` rule that names it, never the action itself.
+
+Canonical mapping: `CraftingSystem.iterative.actions[]`, `ACTION_CHECKS`, `EFFECT_OPS`, `normalizeEffectWhen`, `iterativeEntryFault` and `actionEntryFaults` (`src/systems/normalize/iterativeLibrary.js`), `Step.iterative.actions` (`src/models/iterativeStepConfig.js`), `createIterativeActionDraft` (`src/ui/svelte/apps/manager/iterative/iterativeActionDraft.svelte.js`); `unmetAvailabilityRules` (`src/ui/presenters/iterative/iterativeCards.js`), `prerequisitesOf` and `withPrerequisiteStatus` (`src/ui/presenters/iterative/iterativeCraftingFace.js`), `PrerequisiteGlyph.svelte` and `previewPrerequisites` (`previewSetupModel.js`) in `src/ui/svelte/apps/manager/recipe/iterative/`, `PreviewOutcomeChooser.svelte` in its `preview/`, `toggledOutcomes` (`src/ui/svelte/apps/manager/iterative/effectDraftEdits.js`), `libraryOutcomeIds` (`src/systems/iterative/iterativeReadiness.js`), `CRAFTING_BROWSE_STATUS.PREREQUISITES_UNMET` (`src/ui/presenters/craftingBrowseStatus.js`)
+
+Spec reference: openspec/specs/data-models/spec.md, openspec/specs/resolution-modes/spec.md, openspec/specs/ui-system-studio/spec.md, openspec/specs/ui-manager-shell/spec.md, openspec/specs/destructive-changes-and-migrations/spec.md
+
+## Landing Outcome
+
+The Landing Outcome is the success outcome, the iterative name for an Outcome Tier, that an iterative step's rolling Crafting Action lands on while the system's iterative check is switched off.
+It is `iterative.check.landingOutcomeId`, and when that is unset it is the least demanding success outcome of the routed check.
+An id naming no success outcome, or a check with no success outcome, resolves no Landing Outcome, and readiness then raises the blocking `iterativeCheckLandingUnknown` while an action rolls.
+A landed action is not rolled: it records `success: true` with no value, and an action with no check is unchanged.
+The check in the run's accepted terms decides whether a take lands, so switching the check afterwards does not change a started run.
+On Checks › Crafting the Landing Outcome is chosen under "When off, every session lands on", and the choice is staged and saved with the switch.
+**Check-off reading.** While the check is off, the recipe Preview's setup and latest session say every session succeeds, a checked action lands on the Landing Outcome with no roll and no value, and Choose mode is not offered.
+While the check in the run's accepted terms is off, the Journal draws no Check tag on any card, a landed session reads "No check" in its notice and in Actions taken, and the step's Check fact reads "No check"; each reading follows the accepted terms, never the live switch.
+
+Canonical mapping: `iterative.check.landingOutcomeId`; `iterativeLandingUnknown` and `iterativeCheckOff` (`src/systems/iterative/checkLanding.js`); `CheckLandingField` (`src/ui/svelte/apps/manager/checks/iterative/CheckLandingField.svelte`); the `no-check` reply class (`src/ui/svelte/stores/iterativeAttempt.svelte.js`)
+
+Spec reference: openspec/specs/resolution-modes/spec.md, openspec/specs/ui-system-studio/spec.md, openspec/specs/ui-entity-editors/spec.md, openspec/specs/ui-journal-app/spec.md
+
+## Action Difficulty
+
+An Action Difficulty is what a rolling Crafting Action's check is measured against.
+It is the recipe's override for that action, else the action's own pick of a difficulty tier or a custom value, else the recipe's Check tier, else the check's default.
+A difficulty tier is one of the routed check's tiers, shown on Checks › Crafting as an "Action difficulty tier" with a "Used by" line.
+A custom value is read from the one field the check's evaluation reads, and a value held for another field is a **Dormant Override**.
+In the Action editor a rolling action on a usable relative check that is on picks Default, a difficulty tier or Custom, and only Custom enables the number.
+A pick writes either a tier or a custom value, never both, and every write keeps the values the check ignores, so a Dormant Override is never cleared.
+A recipe overrides it per action from an Action difficulty card on the recipe, one row for each rolling action the recipe's steps allow, through one shared allow rule that readiness and the iterative terms also read.
+An override row's Default forces the check's base difficulty, while the action's own Default falls back to the recipe's Check tier first.
+The card is hidden while the check is off or fixed, and an override of an action that no longer rolls or is no longer allowed stays with a warning.
+The prepared check captures the difficulty when the attempt is described, so a take never re-resolves it.
+The recipe Preview resolves each roll's difficulty as the run does and states what the roll was measured against, and the Journal's iterative Check fact names the check's formula and no recipe-wide DC, because each action resolves its own.
+**Choosable.** An outcome is choosable for a Crafting Action when the action can take it at its Action Difficulty, the difficulty the run would resolve for it.
+Outcomes are therefore choosable per action, not per step: a custom pick that needs fewer successes can make an outcome unreachable for that action while another action still takes it.
+**Choose note.** In the recipe Preview's Choose mode the outcome is chosen on each press, from the pressed action's own choosable outcomes.
+An action with one choosable outcome takes it without asking, and one with none is refused.
+The choice holds for that press only, and Roll mode and the check-off Landing Outcome are unchanged.
+A `fixed`-type routed check reads no difficulty.
+Distinct from a **Recipe Check Tier**, which is a recipe's own pick in the other routed modes: here it is only the third fallback.
+
+Canonical mapping: `craftingCheck.routed.tiers`; the action's `difficulty`; `Recipe.iterative.actionDifficulty[]`; `src/systems/iterative/actionDifficulty.js`; the described tier `iterative-action-difficulty`; `tiersWithCustomPick` (`src/systems/runTerms.js`); `journalCheckAnchor` (`src/ui/presenters/journalCheckText.js`)
+
+Spec reference: openspec/specs/resolution-modes/spec.md, openspec/specs/ui-system-studio/spec.md, openspec/specs/ui-entity-editors/spec.md, openspec/specs/ui-journal-app/spec.md
+
+## Action Material
+
+A material is `{ id, options }` in a Crafting Action's `materials`, which is emitted only when non-empty, and a material past the 32nd does not parse and is kept as authored.
+An option is a component and a positive whole quantity, `{ id, quantity, match: { type: 'component', componentId } }`, or a currency amount, `{ id, quantity: 1, match: { type: 'currency', unit, amount } }`.
+Each Iterative Attempt of the action uses up one option of every material from the run's component sources and the crafting actor's currency, and never an Item serving as one of the step's Tools.
+The option is the attempt's `materialChoices` entry, else the first option in authored order, whatever its kind, that the sources and the purse cover once earlier materials have taken their picks, so materials naming one component or paying one purse share it.
+Preflight decides materials before any check is prepared and refuses, material by material: `material-choice-invalid` for a choice naming nothing or a short pick while another option covers, `material-unavailable` for a chosen option, or with no choice every option, naming a missing component, an unconfigured unit or currency while it is off, and `material-short` when no option covers.
+A material attempt settles through the run's execution journal as `consume-materials`, then `spend-materials`, then `record-attempt`, and an uncertain consumption or spend leaves the run requiring recovery.
+Each Attempt Entry's `used` rows name the option, its `match` and its quantity, which for currency is its amount.
+It is an attempt cost, distinct from an ingredient, which a step consumes once at its start, and from a counter cost, which an action pays from a counter; it is never refunded, by a cancel, `refundOnPlayerCancel` or a terminal failure.
+Deleting a component leaves each option naming it as the blocking `iterativeUnknownMaterial`, never a cascade, and copy-mode import and every world-scope rekey remap its `componentId`.
+The material basis is the known component ids, the currency unit ids and the currency-enabled flag that material options are judged against, so an option naming an unknown component or a disabled currency is unavailable.
+Bare "materials" elsewhere, such as the `missingMaterials` status and the stage `material` blocker, still means a recipe's inputs.
+
+Canonical mapping: `CraftingSystem.iterative.actions[].materials`, `ACTION_MATERIAL_LIMIT` and `iterativeEntryFault` (`src/systems/normalize/iterativeLibrary.js`), `ITERATIVE_MATERIAL_REFUSALS` (`src/systems/iterative/iterativeRefusals.js`), `chooseMaterialOptions`, `materialUse` and `materialIngredientSet` (`src/systems/iterative/attemptMaterials.js`), `resolveAttemptMaterials` and `materialEffects` (`src/systems/iterative/attemptMaterialEffects.js`), `materialBasisOf`, `materialAvailable` and `unknownMaterialOption` (`src/systems/iterative/materialBasis.js`), `worldMaterialBasisOf` (`src/systems/iterative/worldMaterialBasis.js`), `rewriteIterativeMaterialReferences` and `reportIterativeMaterialReferences` (`src/systems/iterativeMaterialReferences.js`)
+
+Spec reference: openspec/specs/data-models/spec.md, openspec/specs/recipes-and-steps/spec.md, openspec/specs/resolution-modes/spec.md, openspec/specs/import-export/spec.md, openspec/specs/destructive-changes-and-migrations/spec.md
+
+## Action Adjustment
+
+An Action Adjustment is `{ id, name, op, target, counterId, from, amount, when }` in `CraftingSystem.iterative.actionAdjustments`, emitted only when the list holds an entry, and the GM-facing screens call it an "Adjustment".
+`op` is `add`, `subtract` or `multiply`, and `target` is the `cost` of an action, or the `increase` or `reduction` an effect makes to a counter.
+`counterId` is one Counter or, when null, every Counter.
+`from` is `{ kind: 'all' }`, `{ kind: 'category', category }` or `{ kind: 'action', actionId }`, and a category matches ignoring case and surrounding space.
+`amount` is an iterative expression, and `when` is `{ combine, rules }` over Counter Rules that read the step as the attempt began, so no rule means it always applies.
+Adjustments apply in authored order, the adds and subtracts first and then the multiplies, and an amount an adjustment changed is floored at zero.
+An effect that sets a counter, a status effect and an every-session effect are never adjusted, and an amount that reads `@check` is skipped when the action has no check value.
+Each Attempt Entry records the ids of the adjustments that changed each cost or effect, and the Journal ledger names them after the amount.
+An adjustment that does not parse is kept with only its known keys, raises the start-blocking `iterativeInvalidAdjustment` and holds nothing; one that matches no action raises the warning `iterativeAdjustmentMatchesNothing`.
+It is distinct from a **Check Modifier**, which adds a term to a check's roll, from a **Difficulty Adjustment**, which changes a check's target and never an amount, and from a Session Supply adjustment, which changes how many sessions a character holds; GM copy calls only an Action Adjustment an "Adjustments".
+
+Canonical mapping: `CraftingSystem.iterative.actionAdjustments`, `actionAdjustmentsEntry`, `actionAdjustmentFault` and `fromMatchesAction` in `src/systems/normalize/iterativeAdjustments.js`, `adjustAmount`, `adjustmentFault` and `recordAdjustments` in `src/systems/iterative/actionAdjustments.js`, `adjustmentReadiness.js`, `actionAdjustmentWriters` in `src/ui/svelte/stores/adminActionAdjustmentsSection.js`, `ActionAdjustmentsSection.svelte`, `ActionAdjustmentRowBody.svelte` and `actionAdjustmentCopy.js` in `src/ui/svelte/apps/manager/iterative/sessions/`, `FABRICATE.Admin.Manager.Iterative.Adjustments.*` in `lang/en.json`
+
+Spec reference: openspec/specs/resolution-modes/spec.md, openspec/specs/data-models/spec.md
+
+## Iterative Step State
+
+It is `{ version, counters, statuses, attemptCount, sessionCount, startedWith, log, compacted, labels, toolBreakOwed, terminal, rest, circumstanceId }`, present only on a started step of an iterative run.
+Starting a step consumes its inputs once through the shared stage-start commit, arms its gate when it has an honoured time requirement, and writes the state in that commit.
+The first step's `counters` and `startedWith` come from the Counter Instances' start values, resolved once against live actor roll data before anything is consumed.
+A later step carries the previous step's final counter values verbatim, records each as a plain start, and restarts `attemptCount` and `sessionCount` at 0.
+Every write rebuilds the closed key set, and `compacted`, `labels`, `toolBreakOwed`, `terminal`, `terminal.resultGroupId`, `rest` and `circumstanceId` are explicit `null` when empty.
+`statuses` holds the active Workpiece Statuses ([Notes](#workpiece-status)), and `circumstanceId` is the **Circumstance** the next Crafting Session is worked in, written at the step start and moved only by the countdown phase, after the status countdown.
+Foundry's flag merge replaces the `steps` array whole, so a key the writer drops is never resurrected.
+`readIterativeStepState` drops unknown keys, and a state whose `version` is above the build's is kept verbatim, never trimmed, and refuses every Iterative Attempt.
+A version-1 state reads as version 2 with `used: []` on every entry and on a non-null `compacted`, a version-2 one as version 3 with `rest: null`, and every supported write stamps the build's `ITERATIVE_STEP_STATE_VERSION`.
+`toolBreakOwed` is `{ attempt }` from the first checked Iterative Attempt whose `checkBreakage` trigger fires under `checkDriven`, and it never moves, so the Tools break once, at the step's end.
+Hidden counters are stored unfiltered, and presentation decides what a non-GM viewer sees.
+**Evidence bound.** While the run is active, `log` keeps the newest 25 Attempt Entries, oldest first, and each older one folds into `compacted = { attempts, sessions, paid, changed, used }`.
+`sessions` counts the folded entries whose `sessionNumber` is not `null`, `paid` and `changed` sum per counter in first-touch order, and `used` sums per material option the same way, so `log` and `compacted` together equal the unbounded totals.
+At archive each supported state is trimmed to its newest 10 entries the same way, and `labels` is written once from the terms snapshot, which the archive then deletes.
+Each Iterative Attempt's flag write resends the whole `steps` array, so one write carries up to about 8 KiB per started step.
+A `previousAction` rule reads the newest log entry, which compaction always retains.
+
+Canonical mapping: `CraftingRunStepState.iterative`, `ITERATIVE_STEP_STATE_VERSION` (`src/systems/iterative/preflightAttempt.js`), `createIterativeStepState`, `readIterativeStepState`, `appendAttemptEntry`, `archiveRunTerms`, `ITERATIVE_LOG_LIMIT` and `ITERATIVE_ARCHIVE_LOG_LIMIT` (`src/systems/iterative/iterativeStepState.js`), `prepareIterativeStepStart` (`src/systems/iterative/iterativeStepStart.js`)
+
+Spec reference: openspec/specs/data-models/spec.md, openspec/specs/recipes-and-steps/spec.md
+
+## Iterative Attempt
+
+**Attempt pipeline.** An Iterative Attempt is the `takeAction` journal command, executed by the active-GM command authority, and `Fabricate#takeCraftingAction` sends the same command.
+The authority first answers a replayed Attempt id from the run's log, active or archived, once none of the run's execution journals is uncommitted, and otherwise refuses `recoveryRequired`.
+It then refuses a stale `expectedRevision` before any roll, re-reads the run under its claim, re-checks the step, its gate, the action, Tool presence, preflight and the action's materials, and rolls the routed check only for an action with `check: 'roll'`.
+A prepared check is keyed to its action, so a roll leg for another action refuses `check-mismatch`.
+The **Step Terms** come from the run's `termsSnapshot.iterative` and its recipe terms, while actor roll data is read live at every attempt.
+`resolveAttempt` is a pure, synchronous function of the step state, the action, the Step Terms, the actor roll data, the check summary and an injected die source, and it never rolls the check or mutates an input.
+A non-terminal attempt whose action uses no material is one guarded run write that advances `runRevision` by one; an attempt that uses materials, and every terminal attempt, settles once through one execution journal, advancing `runRevision` once per journal write.
+A refused attempt changes no counter, count, Tool, item or currency, and a refusal found after the check is evaluated returns no roll for the player to post.
+A committed attempt answers `success: true` even when its step failed, so `success: false` from `takeAction` is a refusal, except an answer carrying `recoveryRequired: true`, whose confirmed consumption or spend stands.
+**Evaluation order.** `ATTEMPT_PHASES` freezes the phases: preflight, check, costs, effects, clamp, terminal, every-session effects, reclamp, countdown and routing.
+Preflight, costs and effects read the step state as it stood when the attempt began, and the terminal check and later phases read the post-clamp draft, whose `sessionCount` already counts this Crafting Session.
+Preflight prices every cost before any check is prepared, so a negative, invalid or unaffordable cost refuses with nothing spent.
+Effects apply in authored order, `add` and `subtract` accumulate, `set` replaces, and a locked counter ignores every cost and effect aimed at it.
+A failed check is not terminal: the step succeeds only when it has a success rule and every success rule holds, and otherwise fails when any failure rule holds.
+The resolver returns the deciding rules on its non-persisted terminal, judged on the draft before the countdown phase, while the persisted `terminal` stays `{ kind, attempt, resultGroupId }`.
+The countdown phase counts the Workpiece Statuses down and then advances the **Circumstance**, and a phase whose extension is absent is a no-op, so the order never changes.
+Dice draw in a fixed order: start formulas in Counter Instance order at step start, then effects in authored order, then Every-session Effects in authored order, each amount's terms left to right, and each term's base dice before its explosions, then a rolled follower's roll and each Circumstance Roll.
+A skipped effect or Every-session Effect draws nothing, and a cost draws nothing.
+**Reserved expression roots.** A cost, effect or start amount is an iterative expression: the deterministic grammar plus `abs`, `min`, `max` and `NdF` dice with an optional `x` and then an optional `kh` or `kl`.
+The reserved roots `@counter.<id>`, `@min.<id>`, `@max.<id>`, `@target.<id>`, `@status.<id>`, `@circumstance.<id>`, `@sessionCount` and `@check.value` resolve before actor roll data and are never shadowed by it, and every other root reads roll data.
+A reserved root ends at the first character that cannot continue it, so `@counter.heat-1` is the counter minus one, because an id never holds a hyphen.
+`@status.<id>` reads a Workpiece Status's stacks while it is active and 0 otherwise, and `@circumstance.<id>` is 1 while that Circumstance is in force and 0 otherwise; every field profile but the start formula reads both.
+`@check.value` is the only check fact an expression reads.
+A cost reads no dice and no `@check`, a start formula rolls once and reads only `@min`, `@max` and `@target` of the reserved roots, and an effect reads everything.
+A dice term of more than 1000 dice, or one whose explosions would pass 1000 results, refuses as `explode-limit`.
+At runtime the die source is `Math.ceil((1 - u) * faces)` for `u = CONFIG.Dice.randomUniform()`, built at the bootstrap edge, and effect dice post no chat roll.
+**Terminal routing.** At a step end the step's result groups are read in order, and the first with a **Produced When** line for that end whose rules all hold is selected, otherwise none.
+The selected group settles once, in the order `consume-materials` and `spend-materials` when the action uses materials, `record-attempt`, `apply-tools`, the award effects, `finalize-iterative-step`, `record-recipe-use` on a success, and `post-chat`.
+The `post-chat` card of the step end that ends the run lists every step's start inputs, summed by Item, and every Tool any step used, once, read from each step's `consumedIngredients` and `toolsUsed`; any other step end's card lists its own step's.
+A terminal success advances the run to its next step, unstarted, or completes it `succeeded`.
+A terminal failure ends the step and the run `failed` with `failureReason: 'iterativeFailure'`, keeps the inputs consumed, awards only a matching failure group, and never advances.
+No complication fires, because component complications are progressive-only.
+The term is always written in full, because a bare "attempt" already names gathering and alchemy attempts, and an Iterative Attempt is neither a stage start nor a stage resolution.
+
+Canonical mapping: `takeAction` in `MUTATING_ACTIONS` and `CHECKED_ACTIONS` (`src/systems/journalRunCommandActions.js`), `withIterativeOperations` (`src/systems/iterative/iterativeJournalOperation.js`), `takeIterativeAttempt` (`src/systems/iterative/IterativeAttemptExecutor.js`), `ATTEMPT_PHASES` and `resolveAttempt` (`src/systems/iterative/resolveAttempt.js`), `resolveStartedWith` (`src/systems/iterative/iterativeStepStart.js`), `preflightAttempt` (`src/systems/iterative/preflightAttempt.js`), `ITERATIVE_ATTEMPT_REFUSALS` (`src/systems/iterative/iterativeRefusals.js`), `evaluateIterativeExpression` and `ITERATIVE_EXPRESSION_PROFILES` (`src/systems/iterative/expression.js`), `selectProducedGroup` (`src/systems/iterative/routing.js`), `settleJournalledAttempt` (`src/systems/iterative/iterativeTerminalOperation.js`), `createFoundryRollDie` (`src/bootstrap/iterativeRollDie.js`), `takeCraftingAction` (`src/bootstrap/craftingFacade.js`)
+
+Spec reference: openspec/specs/resolution-modes/spec.md, openspec/specs/recipes-and-steps/spec.md, openspec/specs/ui-journal-app/spec.md
+
+## Step Terms
+
+Step Terms are the per-step view of a recipe's terms that an Iterative Attempt and its readiness read.
+`buildStepTerms` gathers it from the system's `CraftingSystem.iterative` block, which may be live or a terms snapshot, and the recipe's Counter Instances, for one step index.
+A step index past the last step gives `step: null` and no result groups.
+
+Canonical mapping: `buildStepTerms` (`src/systems/iterative/stepTerms.js`)
+
+Spec reference: openspec/specs/resolution-modes/spec.md
+
+## Attempt Entry
+
+An entry is `{ attempt, sessionNumber, actionId, requestId, check, rolls, paid, changed, used, everySession, statusChanges, circumstance }`.
+`attempt` restarts at 1 on each step, and `sessionNumber` is `null` for a free action.
+`requestId` is the Attempt id, which the command and `takeCraftingAction` call `attemptId`, so a retry with the same id is answered from the log and never pays twice.
+The stored `check` is `null` or the check summary `{ success, outcomeId, value }`, and a reply hides it as `null` from a sender who cannot see a secret check's recipe.
+`rolls` holds one `{ effectId, total }` per effect whose amount drew dice, and the individual dice are not kept.
+`paid` and `changed` are per-counter deltas taken before the clamp, in first-touch order with zeros omitted, and a paid delta is negative.
+`used` holds one `{ materialId, optionId, match, quantity }` per Action Material the attempt used up, its quantity a currency option's amount, and is `[]` for an action with none; each row carries its `match`, so a closed run still names the component or unit.
+`circumstance` is `{ id, checkBonus, rolls, nextId }` for the **Circumstance** the session was worked in, and `null` while circumstances are off or none is in force.
+The resolver builds the entry without `requestId`, and the executor stamps it and appends it to the log.
+
+Canonical mapping: `AttemptEntry`, `appendAttemptEntry` and `findAttemptEntry` (`src/systems/iterative/iterativeStepState.js`), `ATTEMPT_ID_MAX_LENGTH` (`src/systems/iterative/iterativeJournalOperation.js`)
+
+Spec reference: openspec/specs/data-models/spec.md, openspec/specs/ui-journal-app/spec.md
+
+## Attempt Log
+
+The Attempt Log is a started step's persisted, bounded record of its Iterative Attempts: the `log` of Attempt Entries plus the `compacted` fold of the older ones.
+It lives in the Iterative Step State and is bounded as described there: `log` keeps the newest 25 entries while the run is active and the newest 10 once it is archived, and `compacted` folds the rest.
+Its player view is the attempt table, headed "Actions taken", which draws the entries newest first and says how many earlier actions are not listed.
+The Attempt Log is the stored record, never the table, and the Preview reuses the same table for its own dry-run state.
+It is distinct from an **Attempt Entry**, which is one record in it.
+
+Canonical mapping: `log`, `compacted`, `appendAttemptEntry`, `ITERATIVE_LOG_LIMIT` and `ITERATIVE_ARCHIVE_LOG_LIMIT` (`src/systems/iterative/iterativeStepState.js`); the player view `attemptRows` in `src/ui/presenters/iterative/iterativeAttempts.js`, `attemptCheckKind` in `src/ui/presenters/iterative/attemptCheckKind.js` and `AttemptTable.svelte` in `src/ui/svelte/apps/journal/iterative/`; `FABRICATE.App.Journal.Iterative.Attempts.*` in `lang/en.json`
+
+Spec reference: openspec/specs/data-models/spec.md, openspec/specs/ui-journal-app/spec.md
+
+## Crafting Session
+
+Its Attempt Entry carries `sessionNumber`, one above the `sessionCount` before the attempt.
+The extensions that add every-session effects, statuses, circumstances and session supply advance only on a Crafting Session.
+A Crafting Action with `usesSession: false` makes a free action, which counts in `attemptCount` and not in `sessionCount`.
+It is distinct from a client session, the sense the command authority already gives the bare word, so no persisted field, enum value or reserved root is a bare `session`.
+
+Canonical mapping: `usesSession` (`CraftingSystem.iterative.actions[]`), `IterativeStepState.sessionCount`, `AttemptEntry.sessionNumber`, `@sessionCount`
+
+Spec reference: openspec/specs/data-models/spec.md, openspec/specs/resolution-modes/spec.md
+
+## Circumstance
+
+The system authors one list in `CraftingSystem.iterative.circumstances` (`{ enabled, startId, roll, list }`), and an absent block reads as off.
+Each listed circumstance has a label, an optional inclusive range of Circumstance Roll totals, a check bonus and an optional follower.
+A step narrows the ones it allows with `circumstances: { mode, circumstanceIds }`, and an absent narrowing allows them all.
+**Start circumstance.** `startId` names the circumstance step 1 starts in, and step 1 always allows it whatever its narrowing says.
+A later step keeps the circumstance its predecessor ended in when it allows it, else takes the first allowed one in list order, and no step start draws a die.
+**Circumstance Roll.** The system's `roll`, under the `circumstanceRoll` expression profile, drawn after a Crafting Session that does not end the step, once its statuses have counted down.
+The first circumstance in the whole list whose range holds the total is taken when the step allows it, a disallowed hit rolls again up to 20 times, and a total in no range keeps the current circumstance.
+**Follower.** A circumstance's `next`, the circumstance taken ahead of the Circumstance Roll when the step allows it: always, or, when `always` is false, only when the follower's own roll lands in its own range.
+A free action, a resting step and an attempt that ends its step keep the circumstance and draw nothing.
+**Check bonus.** A checked Iterative Attempt's crafting check takes the current circumstance's `checkBonus`, captured when the check is described, as a `circumstance` contribution placed as a Tool bonus is.
+Under sum/over it is one formula term labelled `Circumstance`, never the authored label, and it lands on the target under sum/under and in the pool or threshold of a count check.
+It is distinct from the Situational Bonus a player types at the roll prompt, and turning the **Situational Bonus Offer** off never removes it.
+**Gate.** A Counter Rule with `source: 'circumstance'` holds while the current circumstance is (`in`) or is not (`notIn`) listed, wherever rules are read.
+An Attempt Entry records the circumstance, the bonus its check applied, every follower and Circumstance Roll total in draw order, and the circumstance in force after the advance.
+The word replaces the prototype's "condition", because a bare _condition_ already names the gathering current conditions and a Check Breakage trigger's `condition`.
+
+Canonical mapping: `CraftingSystem.iterative.circumstances`, `step.iterative.circumstances`, `IterativeStepState.circumstanceId`, `AttemptEntry.circumstance`, `@circumstance`; `stepStartCircumstanceId`, `advanceCircumstance`, `circumstanceRecord` and `CIRCUMSTANCE_REROLL_LIMIT` (`src/systems/iterative/circumstanceAdvance.js`), `circumstanceCheckContributions` and `appliedCircumstanceBonus` (`src/systems/iterative/circumstanceCheckBonus.js`), `CIRCUMSTANCE_TERM_LABEL` (`src/systems/toolCheckBonus.js`), `circumstanceLibraryRows` (`src/systems/iterative/circumstanceReadiness.js`)
+
+Spec reference: openspec/specs/resolution-modes/spec.md (### Iterative Circumstances), openspec/specs/data-models/spec.md
+
+## Every-session Effect
+
+An Every-session Effect is a `CraftingSystem.iterative.everySession[]` entry, `{ id, description?, when: { combine, rules? }, target: { kind: 'counter', counterId }, op, amount }`, with `op` one of `add`, `subtract` and `set`.
+It runs after each Crafting Session that does not end the step, in authored order, and never on a free action.
+Its `when` holds only Counter Rules, so it reads no check fact, and its amount is judged under the `everySession` profile, which reads dice and every reserved root but `@check`, because a check total never reaches an effect applied between sessions.
+**One post-effect snapshot.** Every entry reads one snapshot taken as the phase begins: the post-effect, post-clamp draft, in which `@sessionCount` counts this session, the previous action is this action and statuses applied in this attempt are active.
+No entry reads a value an earlier entry wrote, so two entries on one counter both read the same value, and none reads the state from before the attempt or the counted-down statuses.
+**Skips and refusals.** An entry whose counter the step locks or the recipe does not track is skipped silently and draws nothing, because the effect is system-wide and a recipe may not track its counter.
+An amount that fails at evaluation refuses the whole attempt with nothing spent, as an action effect's does.
+**Records.** Each entry that runs appends `{ everySessionId, counterId, delta, rolled }` to the Attempt Entry's `everySession`, a delta of 0 included, with `rolled` its dice total or `null`.
+Its delta is never part of the entry's `changed`, and a folded log sums the rows per counter into `compacted.everySession`.
+The persisted key is `everySession`, never `then`, because an object with a `then` key is thenable.
+The terms snapshot carries every Every-session Effect whole, so a mid-run edit changes no begun workpiece.
+
+Canonical mapping: `CraftingSystem.iterative.everySession`, `everySessionEntry` and `everySessionFault` (`src/systems/normalize/everySessionEffects.js`), `everySessionPhase` (`src/systems/iterative/everySessionPhase.js`), `AttemptEntry.everySession`, `compacted.everySession`, `ITERATIVE_TERMS_EXTENSION_KEYS` (`src/systems/iterative/iterativeTerms.js`)
+
+Spec reference: openspec/specs/data-models/spec.md, openspec/specs/resolution-modes/spec.md, openspec/specs/import-export/spec.md
+
+## Session Supply
+
+A Session Supply is the number of Crafting Sessions one character may still spend in one crafting system, stored on the actor per system and replenished by game time, GM adjustments or both, as the system's policy says.
+The Sessions screen's source label "GM grants" names the GM-adjustment source.
+The policy is `CraftingSystem.iterative.sessionSupply`, `{ mode, start, every, unit, bankLimited, bankLimit }`, emitted only when authored, and an absent policy reads as `mode: 'none'`, which means no limit.
+`mode` is `none`, `time`, `gm` or `both`, `unit` is `hours` or `days`, and the defaults are `start: 3`, `every: 8`, `unit: 'hours'`, `bankLimited: true` and `bankLimit: 5`.
+A policy with a present field outside its range is kept whole as authored, because coercing it would hand out sessions the GM never granted.
+It raises the library issue `iterativeSessionSupplyInvalid`, refuses a new run's start, and leaves an active workpiece its free actions.
+A library of version 2 reads as version 3 with no policy, a library of version 3 reads as version 4, and the built library version is 4.
+**Bank limit.** The bank limit is the most a character's supply reaches by accrual.
+The persisted fields are `bankLimited` and `bankLimit`, and the words "cap" and "capped" name no field.
+Lowering `bankLimit`, or turning the limit on above it, never reduces what a character holds.
+**Start.** The policy's `start` is the sessions a character holds before any entry is stored, and it is distinct from a Counter Instance's `start`, which is a counter's first value in a recipe.
+A changed `start` moves only characters with no entry, and a copy-mode import mints a new system id, so its characters begin from the policy's `start` again.
+**Accrual anchor.** The stored `accruedThrough` is the world time the supply has accrued through.
+It is an accrual anchor of the World-Time Anchor taxonomy, so a world clock at or behind it freezes accrual, and it never moves backwards.
+It is seeded at its first write, by a spend or an adjustment, and never at a read, because a read computes the accrual without persisting it.
+A character with no stored anchor reads the **derived anchor**, the earliest `startedAt` of the actor's active iterative runs in that system, and with no such run it begins at the current world time with no backlog.
+Under `gm`, a write keeps the later of the stored anchor and the current world time.
+**Adjustment.** An adjustment is a signed whole-number delta, which a positive one adds and a negative one removes, and the result is floored at zero and never capped by the bank limit.
+The word "grant" survives only in the refusal reasons and the `gm` mode name.
+A Session Supply adjustment is distinct from an **Action Adjustment**; GM copy calls only the latter "Adjustments".
+A frozen anchor under `time` has no GM remedy, and that remedy is the existing issue 894.
+The policy is read live, so a changed `every` or `unit` re-reads the elapsed time under the new period.
+**What the player sees.** The Journal's top bar draws, left of the world clock, one Crafting Sessions chip per enabled iterative-mode crafting system whose policy limits sessions, whether or not the character has begun a workpiece in it.
+The chip reads "{n} Crafting Sessions", "{n}/{bankLimit} Crafting Sessions" under a bank on game-time accrual, and "Sessions can't be counted" when the policy cannot be read, and it names the system only when two or more show.
+Under `time` or `both`, and short of a full bank, it ends "Next in {span}", the time until the next session to the nearest whole day, hour, minute or second.
+An empty pool marks the run "No sessions" and disables every action card except a free action, which stays takeable, and an unreadable policy disables them the same way.
+Cards re-enable as game time accrues sessions, with no actor write.
+Durations in the supply, the chip and a rest use a fixed 24-hour day, because Foundry's time components carry no day length.
+
+Canonical mapping: `CraftingSystem.iterative.sessionSupply`, `normalizeSessionSupply`, `sessionSupplyFault` and `SESSION_SUPPLY_DEFAULTS` (`src/systems/normalize/iterativeSessionSupply.js`), `ITERATIVE_LIBRARY_VERSION` (`src/systems/normalize/iterativeLibrary.js`), `supplyPolicyOf`, `accrue`, `derivedSupplyAnchor`, `spendPatch`, `adjustPatch` and `SESSION_SUPPLY_FLAG_PATH` (`src/systems/iterative/sessionSupply.js`), `iterativeSessionSupplyInvalid` (`src/systems/iterative/iterativeReadiness.js`)
+
+Spec reference: openspec/specs/data-models/spec.md, openspec/specs/resolution-modes/spec.md, openspec/specs/import-export/spec.md, openspec/specs/destructive-changes-and-migrations/spec.md
+
+## Post-goal Rest
+
+A Post-goal Rest is a step's game-time wait between meeting its success goal and the award of its result group.
+It is `Step.iterative.rest`, `{ time: { years, months, days, hours, minutes }, label, description }`, emitted only when its units sum above zero.
+Each unit is a non-negative integer, a fractional one is truncated, and `label` and `description` are trimmed strings.
+A malformed rest is coerced rather than kept as authored, because it can only lose a wait, so a non-object one or one whose units sum to zero emits no key.
+`rest` in code and copy always means a Post-goal Rest, and it never means a game system's short or long rest.
+The persisted key is a bare `rest`, so the word needs this entry to stay unambiguous.
+The step's Tools are used at the goal, the rest does not hold them, and a Crafting Session cannot shorten it.
+**Step state.** An Iterative Step State carries `rest: null | { readyAt }`, where `readyAt` is a world-time second, and a version-2 state reads as version 3 with `rest: null`.
+A present `rest` is rebuilt as `{ readyAt }` alone.
+`readyAt` is a **commitment deadline** of the World-Time Anchor taxonomy: it is an absolute maturity instant for work in flight, and a world-time rewind never moves it.
+A run whose step rests is active, so a change out of `iterative` is refused while one rests.
+**Settlement.** The goal's journal records the attempt, uses the Tools and ends with `hold-rest`, which records them on the step; when world time reaches `readyAt`, the active GM's scan sends `settleRest`, which awards the selected group, completes the step, records recipe use and posts the card with no roll.
+The rest scan and `worldTimeDueStep` never take one run, because the latter skips iterative steps.
+**What the player sees.** A resting step shows a resting verdict with the ready moment and the time left in game time, a "Resting" badge and a step tag, and it shows neither a time-remaining box nor yield chips.
+The verdict says sessions cannot speed the rest up, and once the rest is due it reads "is over" until the GM's client settles it.
+The rest's name is shown exactly as the GM authored it, never lowercased, and with no name the player sees only "Resting".
+Action cards on a resting step read "{name} until {when}", and "Start step" stays hidden.
+Cancel is hidden while the rest is pending and returns once it is due, so a player is never held by a settlement that waits on the GM's client.
+A rest's wait and the verdict's time left use a fixed 24-hour day.
+
+Canonical mapping: `Step.iterative.rest`, `normalizeStepIterative` and `REST_TIME_UNITS` (`src/models/iterativeStepConfig.js`), `IterativeStepState.rest`, `readIterativeStepState`, `createIterativeStepState` and `pendingRestOf` (`src/systems/iterative/iterativeStepState.js`), `settleRestedStep` (`src/systems/iterative/iterativeRestSettlement.js`), `createIterativeRestScan` and `dueRest` (`src/systems/iterative/iterativeRestScan.js`)
+
+Spec reference: openspec/specs/data-models/spec.md, openspec/specs/recipes-and-steps/spec.md, openspec/specs/destructive-changes-and-migrations/spec.md
+
+## Workpiece
+
+A Workpiece is a Crafting Run whose system is in `iterative` mode, and no record, field or enum is named for it.
+Player copy uses it, for instance in the unaffordable-cost refusal, and a mismatched check states that the workpiece is unchanged.
+GM copy uses it in the Counters subtitle, in the delete confirmations, which say workpieces in progress are not affected, in the recipe and Crafting Action editors' in-progress notices, in Crafting Settings' run block and its out-of-Iterative warning, and in the multi-step disable dialog.
+Those notices count the system's active iterative runs, read from a store-owned memo (`activeIterativeRuns`), and say each workpiece keeps the terms it started with, so an edit applies only to workpieces started after the save.
+It is distinct from the alchemy **Workbench**, which holds submitted components rather than a run.
+**What the player sees.** The Journal's Active list row reads "Ready" only while an attempt can be taken, counts the focus step's completed sessions, and reads "No sessions" on an empty supply or the rest's name and ready moment while resting.
+The Workpiece view is the run detail: the header with "Step N of M" and the next session, one notice, per-step progress, the step browser, the viewed step's card with its counters, results and one card per allowed Crafting Action, Actions taken, This run and guidance.
+A card commits on press, so the view offers no primary or pause while a step is worked, and its one notice is ranked recovery, unsupported version, other blockers, the Iterative Attempt notice, then the shipped reward, choice and paused notices.
+
+Canonical mapping: no persisted name; the `IterativeCostUnaffordable`, `IterativeCheckMismatch`, `IterativeActionNotFound` and `IterativeNotReady` sentences (`FABRICATE.App.Journal.Reason.*` in `lang/en.json`), the `MidRunTitle` and `ActionInProgress` sentences (`FABRICATE.Admin.Manager.*`), `activeIterativeRuns` and `createActiveRunsMemo`
+
+Spec reference: openspec/specs/ui-journal-app/spec.md, openspec/specs/ui-entity-editors/spec.md, openspec/specs/ui-system-studio/spec.md
+
+## Workpiece Status
+
+A Workpiece Status is a `CraftingSystem.iterative.statuses[]` entry, `{ id, label, description?, maxStacks }`, that a workpiece holds for a Status Duration or until removed, and UI copy calls it a "Status".
+Only an action effect whose `target` is `{ kind: 'status', statusId }` applies or removes it, with `op` `apply` or `remove`.
+A status rule, `{ source: 'status', op: 'in' | 'notIn', statusIds }`, tests whether any named status is active, and `@status.<id>` reads its stacks while it is active and 0 otherwise.
+**Not the other statuses.** It is never a run or step `status`, the recipe's iterative status (`ITERATIVE_STATUS`), `derivedStatus`, Crafting Browse Status, Workbench Status Mode or `StatusToggle`.
+In persisted data it is always `iterative.statuses`, and its modules are named `workpieceStatus*`.
+**Status Duration and stacks.** A Status Duration is the number of Crafting Sessions a status lasts, written as the status effect's `amount`, and a blank one lasts until removed.
+It is never a recipe's or step's game-time crafting duration, the one a Pre-Craft Duration Preview shows.
+It is judged under the `duration` profile, rounded to the nearest integer, and a result below 1 applies nothing.
+Stacks count how many times an active status has been applied, up to its `maxStacks`, and they never lengthen its duration.
+A re-apply adds one stack up to `maxStacks` and keeps the longer remaining duration, with until removed the longest, and a remove clears every stack.
+**Countdown.** After each Crafting Session, the one that ends the step included, every active timed status loses one, and it ends at 0.
+A fresh status, one applied in this attempt, skips its first countdown, so a status applied for 3 sessions is still active for the next 3.
+A free action counts nothing down, and routing reads the statuses the step's end was judged on, before the countdown.
+**Step state.** The Iterative Step State holds the active statuses as `statuses: [{ statusId, remaining, stacks }]` in first-application order, with `remaining: null` until removed.
+Each apply, remove or end appends a `statusChanges` row to the Attempt Entry, and a later step starts with the statuses the previous step ended with, as counters carry.
+The terms snapshot carries every status whole, so deleting one changes no begun workpiece.
+
+Canonical mapping: `CraftingSystem.iterative.statuses`, `statusesEntry` and `workpieceStatusFault` (`src/systems/normalize/workpieceStatuses.js`), `applyStatusEffect`, `countDownStatuses` and `statusFault` (`src/systems/iterative/workpieceStatusPhase.js`), `statusLibraryRows` and `statusStartBlocks` (`src/systems/iterative/workpieceStatusReadiness.js`), `IterativeStepState.statuses`, `AttemptEntry.statusChanges`, `@status`
+
+Spec reference: openspec/specs/data-models/spec.md, openspec/specs/resolution-modes/spec.md, openspec/specs/import-export/spec.md
+
+## Start Rule
+
+A Start Rule adds or subtracts an amount on one Counter when a step's start consumes a component.
+A component's rules sit in `CraftingSystem.iterative.componentRules`, and an ingredient option's `startingCounterRules` replaces them for that option, even when it is empty.
+An amount is a number or a formula whose dice roll once, a rule counts once or per unit used, and a per-unit rule may cap its total after the multiplication.
+A step's contributions come only from the components that step's start consumes.
+Earlier steps' contributions persist only through the carried counter values and are never re-applied.
+A rule on a counter the recipe does not track does nothing, and the value is held to the counter's bounds afterwards.
+The GM edits a component's rules on its Starting counters card, and a recipe overrides them on its Ingredients tab.
+
+Canonical mapping: `componentRules` (`src/systems/iterative/iterativeTerms.js`), `Ingredient.startingCounterRules` (`src/models/Ingredient.js`, `src/models/componentStartRules.js`), `ruleSources` (`src/systems/iterative/startContributions.js`), `iterativeStepStart` (`src/systems/iterative/iterativeStepStart.js`)
+
+Spec reference: openspec/specs/recipes-and-steps/spec.md, openspec/specs/data-models/spec.md, openspec/specs/resolution-modes/spec.md
+
+## Counter Rule
+
+A Counter Rule is a persisted rule `{ source, ... }` that holds or does not against a step's facts.
+`source: 'counter'` is `{ counterId, op, value }` and `source: 'sessionCount'` is `{ op, value }`, with `op` one of `>=`, `<=`, `>`, `<` and `=`.
+`source: 'previousAction'` is `{ actionIds }` and holds when the previous action is listed.
+`source: 'status'` and `source: 'circumstance'` are list rules, `{ op, statusIds }` and `{ op, circumstanceIds }`, with `op` `in` or `notIn` and an absent `op` reading `in`.
+A rule that does not parse is kept with only its known keys and holds nothing, so it blocks.
+A counter with no value, and `previousAction` with no previous action, also hold nothing, and with no circumstance only `notIn` holds.
+Counter Rules appear in availability, effect `when`, Every-session Effect `when`, success and failure rules and **Produced When** lines.
+
+Canonical mapping: `CounterRule`, `counterRuleFault`, `normalizeCounterRule`, `COUNTER_RULE_OPS` and `LIST_RULE_OPS` (`src/systems/normalize/iterativeCounterRule.js`), `evaluateCounterRule` (`src/systems/iterative/counterRule.js`)
+
+Spec reference: openspec/specs/data-models/spec.md, openspec/specs/resolution-modes/spec.md
+
+## Produced When
+
+`producedWhen` is `[{ end: 'success' | 'failure', rules: CounterRule[] }]` on a recipe or step result group, and it is the iterative routing basis.
+A line's rules are **Counter Rules** of any of the five sources, `counter`, `sessionCount`, `previousAction`, `status` and `circumstance`, the last two being list rules `{ source, op: 'in' | 'notIn', statusIds | circumstanceIds }` whose absent `op` reads `in`.
+It is normalized on recipe and step groups only, salvage and gathering normalizers drop it, and it is emitted only when it holds a line.
+In iterative mode the reserved `role: 'failure'` group is selected only by its `producedWhen`, never by its role.
+A line that does not parse is kept as authored and raises the blocking `iterativeInvalidEntry`.
+An `end: 'success'` line on the failure group raises the warning `iterativeSuccessLineOnFailureGroup`, and a final step with no `end: 'success'` line raises `iterativeFinalStepProducesNothing`.
+The recipe editor's Results tab lists each scope's result sets in checked order, marks the failure set, and says a set with no line is never produced.
+
+Canonical mapping: `ResultGroup.producedWhen`, `PRODUCED_WHEN_ENDS`, `normalizeProducedWhen`, `producedWhenLineFault` and `iterativeStepsOf` (`src/models/iterativeStepConfig.js`), `CounterRule` and `counterRuleFault` (`src/systems/normalize/iterativeCounterRule.js`)
+
+Spec reference: openspec/specs/data-models/spec.md, openspec/specs/resolution-modes/spec.md, openspec/specs/ui-entity-editors/spec.md
+
+## Route (Iterative)
+
+A route's ordinal counts only the lines `producedWhenLineFault` accepts, restarts at each step, and runs across the step's sets in authored order: sets top to bottom, then each set's lines.
+It is the authored position, not the order the Preview ladder draws.
+A set with no such line has no route, and the Validation tab warns that it is never produced without blocking enabling.
+
+Canonical mapping: `iterativeReadinessInput` (`src/ui/model/iterativeRecipeIssues.js`), `iterativeRecipeReadiness` (`src/ui/svelte/apps/manager/recipe/iterative/iterativeRecipeReadiness.js`)
+
+Spec reference: openspec/specs/ui-entity-editors/spec.md
+
+## Result Macro
+
+A Result Macro is a result's own property macro, the GM-authored script Macro a component result links through `propertyMacroUuid` to rewrite the item it makes before creation.
+"Property macro" stays the umbrella for it and the essence property macro (`EssenceDefinition.propertyMacroUuid`), and the GM-facing copy names the iterative block "Result macros".
+It is meaningful only on a `component` result, runs only while the system's `features.propertyMacros` is on, and while the feature is off the stored uuid is kept, inert and not validated.
+It runs only when its uuid resolves to a `script` Macro with a string command; otherwise it is logged and skipped silently, as an essence property macro is, and only a body that throws raises the `Property macro failed` notification, the item being created either way.
+There is one per result and no step-level macro field, by the maintainer's "Reuse per-Result macro" and "One per result" rulings.
+**Iterative mode.** An iterative award is a GM-authority execution, so its Result Macros and essence property macros run on the active GM's client, and each receives the step's **Iterative Macro Facts**.
+Every award path hands them over: the terminal attempt, a settled **Post-goal Rest** and an award choice picked later.
+In iterative mode `checkResult` takes three shapes: the evaluated roll plus `resolutionMeta` for an unrested checked terminal, `{ resolutionMeta }` with no roll keys after a rest or an unchecked terminal, and `null` for a choice settled later.
+A macro therefore reads `iterative.check`, never `checkResult.success`, whose missing roll reads `undefined` and looks like failure, and reads `iterative.terminal.kind` for how the step ended, because `resolutionMeta.disposition` reads `success` whenever a group is selected.
+**Authoring.** While Property macros is on, the iterative Results tab gives each result set a "Result macros" block with one script-macro drop zone per component result and component choice-group member, never a choice wrapper or a currency or knowledge reward.
+The Result macros zone is a **Macro Zone**.
+A zone links, replaces or unlinks that result's macro, names a macro that no longer resolves, and refuses a non-script or missing drop with its reason in the row's live region; a result retyped away from component drops its uuid.
+While the feature is off the block is absent and links are kept, and in an iterative system the Crafting Settings Property macros sub-line reads "Adds a Result macros section to each recipe, where each item a step makes can run a script macro, using the step’s final counter values." (iterative only, the non-iterative copy is unchanged).
+**Preview.** An ended step's dry run draws one note per distinct macro its selected set links, naming the macro, the items it runs on and every labelled counter's final value, hidden ones included, and saying that what it changes depends on the macro; it never runs a macro.
+A macro that no longer resolves draws a warning note that it won't run on those items and to relink it under Result macros.
+The note shows the macro's current name after a rename.
+**Import.** A Result Macro uuid is an external macro reference, collected, reported and remapped on recipe and step result groups, their `alternatives[]` and the flat `results` alias (read only while the owner's `resultGroups` is empty), owned by the recipe, and on a component's salvage results, owned by the component.
+The uuid is collected trimmed, as `Result` stores it.
+Left uncollected, the uuid would never be remapped and the result would run the wrong macro in the importing world.
+
+Canonical mapping: `Result.propertyMacroUuid`; `resultMacroRuns` (`src/systems/resultMacroTrust.js`); `runResultPropertyMacro` (`src/systems/resultPropertyMacro.js`); `buildPropertyMacroContext` and `iterativeMember` (`src/systems/propertyMacroContext.js`); `collectResultMacroDescriptors` (`src/systems/resultMacroReferences.js`); `macroSlots` and `macroRows` (`src/ui/svelte/apps/manager/recipe/iterative/resultMacroRows.js`); `IterativeResultMacros.svelte`; `previewMacroLines` (`src/ui/svelte/apps/manager/recipe/iterative/preview/previewMacroLines.js`)
+
+Spec reference: openspec/specs/data-models/spec.md, openspec/specs/recipes-and-steps/spec.md, openspec/specs/import-export/spec.md, openspec/specs/ui-entity-editors/spec.md, openspec/specs/ui-system-studio/spec.md
+
+## Iterative Macro Facts
+
+The Iterative Macro Facts are `context.iterative` of the Property Macro Contract, present only when an iterative step's result group is awarded: `{ counters: { [counterId]: number }, terminal: { kind, attempt, resultGroupId }, check }`.
+`counters` holds the step's final counter values, `terminal` is how the step ended, and `check` is the terminal attempt's logged check, cloned whole, `null` when that action rolls no check and carrying a `null` value on a landed check.
+They carry no Workpiece Status, Circumstance or Action Adjustment.
+Each Result Macro and essence property macro call receives its own copy, so a macro cannot change the run or another macro's view, and facts that cannot be copied skip that one macro with a console warning while the award goes on.
+The facts are read from actor flags the owning player can write, so they are bounded first: at most 64 counters whose id matches `[\w-]+` and is no prototype key and whose value is finite, a string `terminal.kind`, a `terminal.attempt` that is a finite number or a numeric string read as its number, and `0` otherwise, a string or `null` `terminal.resultGroupId`, and a `check` over 16,384 serialised characters reads `null`.
+They remain player input, so a macro looks a counter up by an id it knows and never builds a returned path from a counter id.
+
+Canonical mapping: `iterativeMacroFacts` (`src/systems/iterative/iterativeMacroContext.js`), read by `iterativeTerminalOperation.js`, `iterativeRestSettlement.js` and `awardChoiceSettle.js`; `iterativeMember` (`src/systems/propertyMacroContext.js`)
+
+Spec reference: openspec/specs/data-models/spec.md, openspec/specs/recipes-and-steps/spec.md
+
+## Live-Recipe Macro Bound
+
+The Live-Recipe Macro Bound is the exception, for macros, to a begun run keeping its accepted terms: the terms and a pending award choice's member snapshot live on actor flags the owning player can write, while their awards run on the elected GM's client.
+A Result Macro read from a run's `termsSnapshot` or a member snapshot runs only when the live recipe, looked up by the recipe's own `id`, links that same uuid on one of its results, so a deleted recipe links none.
+A dynamic-DC or additional-dice macro in the accepted crafting check is dropped unless the live system's crafting check links the same uuid under the same field.
+The live recipe's `craftingSystemId`, not the terms' own, selects the system whose `propertyMacros` gate, essence property macros and check apply.
+The bound is a provenance mark set where a run record is read, so every award built from one inherits it and fails closed; a skipped or dropped macro is never run, logs a console warning and notifies a GM in text naming only live data: once per skipped result macro, and once per run's accepted check for a dropped check macro, which is nulled in place.
+A GM who relinks or removes a result's macro while a run of the recipe is active therefore makes that run skip the old macro.
+Salvage results read their uuids from live world data and are not affected.
+
+Canonical mapping: `markRunRecord`, `isRunRecord`, `linkedResultMacros`, `resultMacroLinked`, `trustedSystem`, `dropUnlinkedCheckMacros` and `reportSkippedMacro` (`src/systems/resultMacroTrust.js`); the mark is set in `src/systems/runTerms.js` and `awardChoiceSettle.js`
+
+Spec reference: openspec/specs/recipes-and-steps/spec.md, openspec/specs/data-models/spec.md
+
 ## Legacy Resolution Mode (`mapped` / `tiered`)
 
 They are **not live modes** and have no runtime, editor, or validation branch: they are accepted **only as one-time migration inputs**.
@@ -691,20 +1220,24 @@ Spec reference: openspec/specs/destructive-changes-and-migrations/spec.md, opens
 
 ## Resolution Mode Change (migration-first)
 
-A GM confirms; the confirm dialog runs a pure **dry-run** (`summarizeModeChange` over `classifyModeChange`, no mutation) and reports accurate migrate/delete counts — when nothing will be deleted the copy must not mention deletion (two distinct lang keys: `ResolutionModeChangeContent` vs `ResolutionModeChangeContentDelete`).
+A GM stages the mode on Crafting Settings, and the warning under the option cards runs a pure **dry-run** (`summarizeModeChange` over `classifyModeChange`, no mutation) and reports accurate migrate/delete counts.
+Nothing is written until the warning's Save, and no confirm dialog opens.
+When nothing will be deleted the copy must not mention deletion (two distinct lang keys: `ResolutionModeChangeContent` vs `ResolutionModeChangeContentDelete`).
 It also names what a SURVIVING recipe loses, each in its own paragraph that is omitted when empty: the ingredient sets an alchemy collapse drops (each recipe with its sets, an unnamed set read "Set N") and the recipes that lose their failure set on a move into `progressive`.
-The merged system (new mode) is **persisted FIRST**, so recipe migration/validation read the new mode through the in-memory `systems` map, then each recipe is run through `migrateRecipeForModeChange(recipeJSON, fromMode, toMode, system)` per the normative **5×5 migratability matrix** (rows = source, columns = target `simple` / `routedByIngredients` (RI) / `routedByCheck` (RC) / `progressive` / `alchemy`): no target seeds a per-recipe `resultSelection.provider` (retired for the system-level `alchemy.checkMode`, issue 554) — migrating _into_ `alchemy` `clear`s any stale `resultSelection` and collapses a multi-**ingredient-set** recipe to its first set (best-effort, single `console.warn`), while the system-level `alchemy.checkMode` is seeded separately by the startup migration (default `none`); `clear` sets `resultSelection` to `null` for every other target too (a no-op for the routed modes, which never carry one); `carry` verbatim into a structurally-identical target (`RI↔RC`, or alchemy↔routed survival); `reconcile` (a `reconcile: true` flag on `ModeChangeResult`) when a carried/cleared recipe's routing data is stale for the new basis — entering `routedByCheck` from any source, or `RC → RI` — so the recipe survives but is surfaced as a re-authoring validation issue, never silently mis-routed.
+The merged system (new mode) is **persisted FIRST**, so recipe migration/validation read the new mode through the in-memory `systems` map, then each recipe is run through `migrateRecipeForModeChange(recipeJSON, fromMode, toMode, system)` per the normative **6×6 migratability matrix** (rows = source, columns = target `simple` / `routedByIngredients` (RI) / `routedByCheck` (RC) / `progressive` / `alchemy` / `iterative`): no target seeds a per-recipe `resultSelection.provider` (retired for the system-level `alchemy.checkMode`, issue 554) — migrating _into_ `alchemy` `clear`s any stale `resultSelection` and collapses a multi-**ingredient-set** recipe to its first set (best-effort, single `console.warn`), while the system-level `alchemy.checkMode` is seeded separately by the startup migration (default `none`); `clear` sets `resultSelection` to `null` for every other target too (a no-op for the routed modes, which never carry one); `carry` verbatim into a structurally-identical target (`RI↔RC`, or alchemy↔routed survival); `reconcile` (a `reconcile: true` flag on `ModeChangeResult`) when a carried/cleared recipe's routing data is stale for the new basis — entering `routedByCheck` from any source, or `RC → RI` or `iterative → RI` — so the recipe survives but is surfaced as a re-authoring validation issue, never silently mis-routed.
 **`RI↔RC` never deletes** (`carry`, with `reconcile` for the stale direction).
+The `iterative` column deletes nothing: each scope's `resultSelection` clears, each scope keeps its first ingredient set, and each reserved failure group with no `producedWhen` gains the failure line, while `checkOutcomeIds`, `outcomeRouting` and `resultGroupId` stay, unread.
+The `iterative` row follows `routedByCheck`'s row, so a recipe with steps, or with more than one ingredient set or success group, is deleted on a move into `simple` or `progressive`, and one with more than one step on a move into `alchemy`.
 Migrating into `progressive` drops every reserved `role: 'failure'` group, because that mode has none, so a `[success, failure]` recipe survives the narrowing and persists without the failure group; every other target keeps it.
-A recipe is **deleted ONLY** for a per-recipe **structural** constraint of the target mode: narrowing into `simple`/`progressive` (which require **1×1** — exactly one ingredient set and one SUCCESS result group; a reserved `role: 'failure'` group is not counted) from a non-1×1 recipe, or moving a multi-step recipe into `alchemy` (no multi-step support).
+A recipe is **deleted ONLY** for a per-recipe **structural** constraint of the target mode: narrowing into `simple`/`progressive` (which require **1×1** — exactly one ingredient set and one SUCCESS result group; a reserved `role: 'failure'` group is not counted) from a non-1×1 recipe (a recipe with explicit steps is never 1×1), or moving a multi-step recipe into `alchemy` (no multi-step support).
 **System-level gaps never delete or disable** here — they are surfaced by the System Validation aggregator as `blocks:'system'` issues that gate visibility, not deletion.
 Migrated recipes persist on structural validity alone (`updateRecipe(..., { allowIncomplete: true })`).
-Standard clean-up (runs, learned entries, progressive ordering prefs) applies only to deleted recipes; in alchemy the signature reconciliation (disable colliding recipes) re-runs **only** on mode-into-alchemy.
+Standard clean-up (runs, learned entries, progressive ordering prefs) applies only to deleted recipes, and a stale-preference sweep runs after every mode change; in alchemy the signature reconciliation (disable colliding recipes) re-runs **only** on mode-into-alchemy.
 An edit to an already-`alchemy` system that would introduce a collision is **hard-blocked before persist** (the #99 behavior, `_assertNoAlchemySignatureCollisions`), not reconciled-after — so there is no longer a separate component-list-edit reconcile branch.
 Notifications are aggregated (one migrated summary, one deleted-recipes warning when any were deleted) with a single `recipesChanged` emission.
 The migration helper is pure and reuses the `_clone` idiom from `migrateLegacyResolutionModes.js` (it no longer seeds an alchemy provider; `_seedProvider` survives only for the recipe editor's per-recipe seeding path, retained but off the mode-change pass).
 
-Canonical mapping: `migrateRecipeForModeChange`/`classifyModeChange` in `src/systems/migrateRecipeForModeChange.js`; `CraftingSystemManager.updateSystem`/`_migrateRecipesForModeChange`/`_assertNoAlchemySignatureCollisions`; `summarizeModeChange` in the same file; `modeChangeConfirmContent` in `src/ui/svelte/stores/modeChangeConfirm.js`, which `adminStore.setResolutionMode` passes to the confirm dialog
+Canonical mapping: `migrateRecipeForModeChange`/`classifyModeChange` in `src/systems/migrateRecipeForModeChange.js`; `CraftingSystemManager.updateSystem`/`_migrateRecipesForModeChange`/`_assertNoAlchemySignatureCollisions`; `summarizeModeChange` in the same file; `modeChangeWarning` in `src/ui/svelte/apps/manager/crafting-settings/modeChangeWarning.js`, whose rows the staged switch draws on Crafting Settings, written on Save by `adminStore.setResolutionMode` with no confirm dialog after `modeChangeRefusal` in `src/systems/resolutionModeAvailability.js` has refused an unknown mode token; `prepareModeChange`, `modeChangeRunRefusal` and `modeChangeRunsMessage` in `src/systems/manager/resolutionModeChange.js`, which refuse a change across `iterative` while the system has an active run
 
 Spec reference: openspec/specs/resolution-modes/spec.md, openspec/specs/destructive-changes-and-migrations/spec.md, openspec/specs/recipe-visibility/spec.md
 
@@ -712,7 +1245,7 @@ Spec reference: openspec/specs/resolution-modes/spec.md, openspec/specs/destruct
 
 `evaluateSystemValidation(system, { recipes, environments, components })` → `{ issues, counts, blocksSystem }`.
 Each issue is `{ kind: 'recipe'|'environment'|'task'|'event'|'salvage'|'system', entityId, entityName, severity: 'critical'|'warning'|'info', blocks: 'enable'|'visibility'|'system'|undefined, code, message, nav: { view, tab? } }`.
-It **composes** the existing per-entity readiness evaluators (recipe / environment / salvage / signature) — rebuilding the admin-store **projected** shapes the editors pass (so #431's routed `unroutedResultGroup`/`unproducedOutcomeTier` warnings surface) — and **re-tags** each issue with `kind`/`entityId`/`nav`, then adds the NEW **system-blocker** checks keyed on system fields (each `blocks:'system'`): a `routedByCheck` system with no usable crafting check (unconditional — every recipe in the mode routes by the check, so the blocker holds even with zero recipes, computed with no recipe scan); progressive mode with no progressive check or no component with `difficulty >= 1`; `multiStepRecipes` left on in alchemy mode; and (subsuming **#99**) any `SignatureValidator.validateSystem` alchemy signature collision.
+It **composes** the existing per-entity readiness evaluators (recipe / environment / salvage / signature) — rebuilding the admin-store **projected** shapes the editors pass (so #431's routed `unroutedResultGroup`/`unproducedOutcomeTier` warnings surface) — and **re-tags** each issue with `kind`/`entityId`/`nav`, then adds the NEW **system-blocker** checks keyed on system fields (each `blocks:'system'`): a `routedByCheck` system with no usable crafting check (unconditional — every recipe in the mode routes by the check, so the blocker holds even with zero recipes, computed with no recipe scan); progressive mode with no progressive check or no component with `difficulty >= 1`; and (subsuming **#99**) any `SignatureValidator.validateSystem` alchemy signature collision.
 These system-blockers are **distinct** from #431's per-recipe routed _warnings_ (those stay `severity:'warning'` with no `blocks`).
 `blocksSystem` is true iff any issue is `blocks:'system'`.
 Pure: no `game`/`ui`/`Hooks`, no store reads, no I/O — reusable from both the synchronous visibility hot-path and the GM overview view.
@@ -725,12 +1258,13 @@ Spec reference: openspec/specs/data-models/spec.md, openspec/specs/recipe-visibi
 
 The clone is load-bearing rather than defensive, because the signature scan reads only enabled recipes, so scanning the stored disabled recipe would filter the candidate out of its own scan and answer "not blocked" for a recipe the write then refuses.
 Projected onto every GM recipe browser row as `enableBlocked`, and NOT derivable from `incomplete` (`validate()` false while `validateStructure()` true): a structurally broken recipe reads `incomplete: false` and still cannot be enabled, and a dangling essence reference, a tag placeholder, an unmet resolution-mode requirement and a signature conflict move it no further.
-ONE predicate feeds the row's `Can't enable` pill, the row's `Incomplete` pill, the bulk panel's pre-flight count and the bulk write itself, so no two surfaces can disagree about one recipe.
+An iterative recipe's critical readiness issue (`iterativeNotReady`) also makes `enableBlocked` true.
+ONE predicate (including `iterativeNotReady`) feeds the row's `Can't enable` pill, the row's `Incomplete` pill, the bulk panel's pre-flight count and the bulk write itself, so no two surfaces can disagree about one recipe.
 `Can't enable` and `Incomplete` differ ONLY in whether the recipe is currently off, because the gate runs on a transition INTO the enabled state and an already-enabled recipe is therefore never refused anything.
 EXACT for the persistence and completeness blockers.
 A LOWER BOUND for the alchemy signature collisions a BATCH creates itself: two selected recipes that collide only with each other both answer "not blocked" against the pre-batch list, while the write enables the first and refuses the second, so a pre-flight count is worded as a lower bound and the post-apply report is the authority.
 The recipe editor's enable TOGGLE is gated by a DIFFERENT predicate, `enableToggleBlocked` (`RecipeEditView.svelte`), and the two are INCOMPARABLE — neither bounds the other.
-`enableToggleBlocked` is `!enabled && blocksEnable(readiness.issues)`, a FORECAST computed from `evaluateRecipeReadiness` rather than this gate itself, and readiness raises exactly seven blocking ids: `noName`, `noIngredientSet`, `noResultGroup`, `duplicateAlternative`, `duplicateRequirement`, `alchemyResultSelection`, `signatureCollision`.
+`enableToggleBlocked` is `!enabled && blocksEnable(readiness.issues)`, a FORECAST computed from `evaluateRecipeReadiness` rather than this gate itself, and readiness raises the blocking ids `noName`, `noIngredientSet`, `noResultGroup`, `duplicateAlternative`, `duplicateRequirement`, `missingTaughtRecipe`, `resultDuplicate`, the six `choiceGroup*` ids, `alchemyResultSelection` and `signatureCollision`, and, in an iterative system, each recipe-scoped critical iterative issue, which activation reports as the one `iterativeNotReady`.
 It UNDER-reports: readiness does not run `_validateEssenceReferences`, `_validateTagPlaceholders`, `_validateResolutionMode` or `_validateEnabledEssenceReferences`, so a dangling essence reference, a tag placeholder, an unmet resolution-mode requirement or a DISABLED essence reference blocks activation while leaving the editor toggle live, in every resolution mode and not only alchemy (the ONE readiness counterpart to any of these is `alchemyResultSelection`, which independently mirrors alchemy's None/Simple single-success-group rule).
 It also OVER-reports: `duplicateAlternative` and `duplicateRequirement` disable the toggle for a recipe this gate accepts, because no activation validator implements duplicate-match detection — a DEFECT tracked by #1067, and this sentence retires with it.
 A third divergence, likewise an UNDER-report, is a DEFECT rather than design: readiness receives signature conflicts precomputed by `adminStore.getRecipeSignatureConflicts`, which substitutes the live draft into the enabled-scoped `SignatureValidator.validateSystem` WITHOUT forcing `enabled: true`, so — because `enableToggleBlocked` is consulted only while the recipe is off — the draft is filtered out of its own scan and the collision branch never reaches the toggle, the same self-exclusion the `enabled: true` clone above exists to prevent; tracked by #1066, and this sentence retires with it.
@@ -775,8 +1309,9 @@ Spec reference: openspec/specs/gathering-and-harvesting/spec.md
 
 ## Gathering Resolution Mode (system-level economy)
 
-It is distinct from both `CraftingSystem.resolutionMode` (recipe) and the per-task `GatheringTask.resolutionMode`: this is the system-level default for gathering, whereas Task Resolution Mode is the per-task choice.
-Today only `d100` is honored at runtime; `progressive`/`routed` are modelled but unimplemented, surfaced disabled with a "Coming soon" affordance in the GM gathering economy UI.
+It is distinct from both `CraftingSystem.resolutionMode` (recipe) and the per-task `GatheringTask.resolutionMode`: this is a system-level compatibility field, whereas Task Resolution Mode is the per-task choice that governs runtime.
+It is compatibility data that no UI edits: the GM gathering economy UI exposes no control for it, and the engine never lets it override the per-task `GatheringTask.resolutionMode`, which each task authors on its Overview tab (`straight`, `d100` or `routed`, with legacy `progressive` kept until the GM chooses another mode).
+The Checks › Gathering editor and the component editor's progressive-DC gate still read it, a known limitation tracked as issue 2696.
 It is GM configuration and is not part of the player gathering listing payload.
 
 Canonical mapping: `gatheringConfig.systems[systemId].economy.resolutionMode`, `GatheringRichStateService.normalizeGatheringEconomy`
@@ -826,7 +1361,7 @@ Spec reference: openspec/specs/resolution-modes/spec.md, openspec/specs/data-mod
 A newly-created system defaults to `perRecord`; an absent or unrecognized value normalizes to `perRecord` on read (the **Tool-Breakage Authority** precedent); and the `1.25.0` migration seeds `never` onto every check that already exists, so no upgraded world changes behaviour.
 It **SELECTS an authored failure output and never fabricates one**, so `always` on a record authoring none produces nothing — which is why `perRecord` and `always` share ONE runtime predicate and differ as GM-facing declarations of intent rather than as a second branch.
 It is orthogonal to the failure CONSUMPTION axis (`recipes-and-steps` §Failure Consumption and Failure-Result Policy), which answers whether a failed attempt consumes; gathering carries the produce axis and no consume axis, and **Failure Outcome** continues to own its text/macro feedback through `_applyFailureFeedback`.
-Its reach is bounded by what each mode's model can express: real on crafting `simple` and `alchemy simple` and on salvage `simple` (the reserved `role: 'failure'` group, selected BY ROLE and never by index — the retain-one clamp guarantees index 0 is the SUCCESS group); real on crafting `routedByCheck` and salvage `routed`, where — and only where — the policy permits, failure-marked outcome tiers become assignable in the recipe result-authoring UI and route with a `disposition: 'failure'`; inert on `routedByIngredients` and `progressive`, which have no tier to mark; and on gathering the whole path ships DORMANT pending issue 683.
+Its reach is bounded by what each mode's model can express: real on crafting `simple` and `alchemy simple` and on salvage `simple` (the reserved `role: 'failure'` group, selected BY ROLE and never by index — the retain-one clamp guarantees index 0 is the SUCCESS group); real on crafting `routedByCheck` and salvage `routed`, where — and only where — the policy permits, failure-marked outcome tiers become assignable in the recipe result-authoring UI and route with a `disposition: 'failure'`; inert on `routedByIngredients` and `progressive`, which have no tier to mark; and on gathering it applies to a task resolved by Check and is inert for a d100 task, which has no failure outcome to produce.
 On a single-step crafting `simple` or `alchemy simple` recipe the opt-in is the PRESENCE of its `role: 'failure'` group: the editor adds it empty and removes it, with its results, through the "Award results on a failed check" toggle, and never synthesizes it, so an edit to the success set cannot create it (a step of a multi-step recipe has no toggle, issue 2523).
 Under `never` that toggle is disabled while the group is absent and still removes a group already present, which stays drawn with a note that it awards nothing; an empty failure group draws an "Optional" note rather than a "Nothing produced" warning.
 **The policy therefore gates AUTHORING as well as resolution** — the tier picker, the readiness validator and the routing all read the same policy-conditional set.
@@ -874,6 +1409,24 @@ Spec reference: openspec/specs/gathering-and-harvesting/spec.md
 Absence means immediate resolution during `startAttempt`; presence means a timed active `waitingTime` run that completes after world time reaches the derived gate.
 
 Canonical mapping: `GatheringTask.timeRequirement`, `GatheringRun.timeGate`
+
+Spec reference: openspec/specs/gathering-and-harvesting/spec.md
+
+## Global Current Condition
+
+Written by `setConditions`, `setWeather` and `setTimeOfDay`; a system with no persisted `conditions` block inherits it directly.
+It never gates on its own: composition reads the owning system's current.
+
+Canonical mapping: `gatheringConfig.conditions`; `GatheringRichStateService.setConditions`
+
+Spec reference: openspec/specs/gathering-and-harvesting/spec.md
+
+## System Current Condition
+
+A system whose options do not offer a newly set global tag keeps its current unchanged.
+The public `updateGatheringConditions({ environmentId, conditions })` branch writes an `environment.conditions` value that composition overwrites with this one, so it is inert.
+
+Canonical mapping: `gatheringConfig.systems[systemId].conditions[kind].current`; `GatheringRichStateService.composeEnvironment`, `buildListingMetadata`
 
 Spec reference: openspec/specs/gathering-and-harvesting/spec.md
 
@@ -1036,7 +1589,7 @@ Both are absence-preserving exactly as `maxModifierPicks` is (only a FINITE numb
 An authored `min > max` is preserved verbatim rather than reordered, is the BLOCKING readiness issue `modifierBoundsInverted`, and makes that entry contribute exactly 0 until it is repaired — deliberately the same refuse posture `INVALID_CHARACTER_MODIFIER_BOUNDS` already takes for gathering drop modifiers.
 **CRAFTING and SALVAGE build a choice** under `playerPicks`, through the one shared `_buildInteractiveModifierChoice`; **GATHERING builds none** — it threads the context through both formula-rolled runners and resolves a `playerPicks` selection through the deterministic best-legal-selection, with the roll-time prompt deferred to issue 683 alongside the rest of the seam, and its `d100` mode rolls no formula so the selection is inert there with cause `noModifierSupport` — the d100 against each drop's chance IS that mode's check, so the cause names the absent modifier seam rather than denying the mode rolls.
 
-Canonical mapping: `checkModifierResolver.js` (`isRollExpression`, `classifyModifierExpression`, `resolveCheckModifierContribution`, `resolveSelectedCheckModifiers`, `resolveEligibleModifierIds`, `resolveMaxModifierPicks`, `resolveModifierBounds`, `clampModifierValue`, `policyDefersSelection`, `appendResolvedCheckModifier`, `resolvedLibraryContributions`, `appendPlannedLibraryTerms`, `buildCheckModifierContext`, `buildCheckModifierChoice`, `normalizeModifierPolicy`, `MODIFIER_POLICIES`, `resolveActiveSalvageCheckFormula`, `resolveActiveGatheringCheckFormula`), `checkModifierRouter.js` (`planModifierPlacement`, `settlePlacement`, `SUM_OVER_EVALUATION`), `checkModifierRolls.js` (`resolveModifierPreRolls`, `postBundledCheckRoll`), `checkRollDecision.js` (`resolveCheckDecision`), `CraftingSystem.modifiers`, `craftingCheck` / `salvageCraftingCheck` / `gatheringCraftingCheck` `.defaultModifierPolicy` / `.defaultModifierIds` / `.maxModifierPicks`, `Recipe.craftingModifier`, `Component.salvage.checkModifierIds`, `GatheringTask.checkModifierIds`, `normalizeModifierLibrary` in `src/systems/modifierLibrary.js`, `CraftingSystemManager._normalizeCheckModifierSelection` / `._characterLibraryBasis`, `normalizeCheckModifierSelection` in `src/systems/normalize/craftingCheck.js`, `resolveModifierLibrary` in `src/systems/characterLibraries.js`, `src/utils/checkModifierPicks.js`, `src/migration/migrateSystemCheckModifierCatalogue.js`, `src/migration/migrateUnifyModifierLibraries.js`, `src/migration/migrateMaxModifierPicks.js`, `CraftingEngine._buildInteractiveModifierChoice`, `CraftingListingBuilder`, `toolCheckBonus.js` `appendCheckModifierTerm` / `appendCheckModifierRollTerms`, `src/utils/rollExpressionAverage.js` `reduceRollExpression`, `craftingCheckExpression.js` `stripRetiredModifierPlaceholder`, `src/migration/migrateRetireCraftingModToken.js`, `checkRoll.js` `evaluateCheckRoll` / `postCheckRollHandoff`, `promptCheckRoll` `modifierChoice`, `CraftingModifierCatalogueCard.svelte`, `RecipeOverviewTab.svelte`
+Canonical mapping: `checkModifierResolver.js` (`isRollExpression`, `classifyModifierExpression`, `resolveCheckModifierContribution`, `resolveSelectedCheckModifiers`, `resolveEligibleModifierIds`, `partitionPickedModifierIds`, `resolveMaxModifierPicks`, `resolveModifierBounds`, `clampModifierValue`, `policyDefersSelection`, `appendResolvedCheckModifier`, `resolvedLibraryContributions`, `appendPlannedLibraryTerms`, `buildCheckModifierContext`, `buildCheckModifierChoice`, `normalizeModifierPolicy`, `MODIFIER_POLICIES`, `resolveActiveSalvageCheckFormula`, `resolveActiveGatheringCheckFormula`), `checkModifierRouter.js` (`planModifierPlacement`, `settlePlacement`, `SUM_OVER_EVALUATION`), `checkModifierRolls.js` (`resolveModifierPreRolls`, `postBundledCheckRoll`), `checkRollDecision.js` (`resolveCheckDecision`), `CraftingSystem.modifiers`, `craftingCheck` / `salvageCraftingCheck` / `gatheringCraftingCheck` `.defaultModifierPolicy` / `.defaultModifierIds` / `.maxModifierPicks`, `Recipe.craftingModifier`, `Component.salvage.checkModifierIds`, `GatheringTask.checkModifierIds`, `normalizeModifierLibrary` in `src/systems/modifierLibrary.js`, `CraftingSystemManager._normalizeCheckModifierSelection` / `._characterLibraryBasis`, `normalizeCheckModifierSelection` in `src/systems/normalize/craftingCheck.js`, `resolveModifierLibrary` in `src/systems/characterLibraries.js`, `src/utils/checkModifierPicks.js`, `src/migration/migrateSystemCheckModifierCatalogue.js`, `src/migration/migrateUnifyModifierLibraries.js`, `src/migration/migrateMaxModifierPicks.js`, `CraftingEngine._buildInteractiveModifierChoice`, `CraftingListingBuilder`, `toolCheckBonus.js` `appendCheckModifierTerm` / `appendCheckModifierRollTerms`, `src/utils/rollExpressionAverage.js` `reduceRollExpression`, `craftingCheckExpression.js` `stripRetiredModifierPlaceholder`, `src/migration/migrateRetireCraftingModToken.js`, `checkRoll.js` `evaluateCheckRoll` / `postCheckRollHandoff`, `promptCheckRoll` `modifierChoice`, `CraftingModifierCatalogueCard.svelte`, `RecipeOverviewTab.svelte`
 
 Spec reference: openspec/specs/resolution-modes/spec.md, openspec/specs/data-models/spec.md, openspec/specs/destructive-changes-and-migrations/spec.md, openspec/specs/import-export/spec.md, openspec/specs/ui-entity-editors/spec.md, openspec/specs/ui-world-scope/spec.md
 
@@ -1051,6 +1604,7 @@ Those arithmetics stay incompatible, so an entry is a shared definition and neve
 The list has moved THREE times: `craftingCheck.checkModifiers` before `1.22.0`, `CraftingSystem.checkModifiers` between `1.22.0` and `1.23.0`, and `CraftingSystem.modifiers` between `1.23.0` and `1.28.0` — the last move being to WORLD scope (issue 1308), because an expression evaluated against the acting character is not a fact about a crafting system and three systems meant three copies of Medicine that could drift apart.
 **ABSENT IS NOT EMPTY since that move**: an unwritten world setting reads back as the registered default, so emptiness alone cannot say whether the GM emptied the library or never wrote it, and the store's raw-key-presence predicate (`isSeeded()`) is what makes the difference decidable — see **Valid Id Basis**.
 A read RESOLVES the union of the world library and a crafting system's surviving legacy copy, so an unmigrated player or assistant GM still resolves every `modifierId`; that union is bounded by the `1.28.0` migration and is not a permanent read-alias — it is the shipped instance of a **Read Union**.
+The UI names it the Modifiers library.
 
 Canonical mapping: `characterLibraries.modifiers`, `normalizeModifierLibrary` in `src/systems/modifierLibrary.js`, `CharacterLibrariesStore`, `resolveModifierLibrary` in `src/systems/characterLibraries.js`, `checkModifierResolver.js` (`isRollExpression`, `classifyModifierExpression`, `buildCheckModifierContext`), `src/utils/rollExpressionAverage.js`, `GatheringRichStateService._systemModifierLibrary`, `SystemEditView.svelte`, `src/migration/migrateSystemCheckModifierCatalogue.js`, `src/migration/migrateUnifyModifierLibraries.js`, `src/migration/migrateCharacterLibrariesToWorldScope.js`
 
@@ -1062,8 +1616,10 @@ The rule's meaning is activity-independent — "the record being resolved picks,
 All three obey ONE authoredness rule: an AUTHORED EMPTY array is a real pick of zero (nothing is appended), an ABSENT one inherits the activity's `defaultModifierIds`, and the two are told apart by `Array.isArray` AT ENTRY rather than by the filtered array's length — so a malformed member cannot flip an authored empty set back to inherit.
 All three are truncated to `maxModifierPicks` at the resolver, not only at the picker.
 `GatheringTask` alone is normalized by THREE whitelist rebuilds and ALL THREE must emit the key: the two mirrored LIBRARY rebuilds plus the engine-facing `_libraryTaskToRuntimeTask`, whose failure mode is distinct — the pick persists correctly and both library rebuilds agree, but it is never read at roll time, so `bySubject` can be silently and wholly broken on gathering even when the two-rebuild reading is satisfied.
+A stored pick is eligible (in the Modifiers library and marked by the check), un-marked (in the library but not marked, so it returns if the check marks it again) or missing (naming no library entry, so nothing returns it).
+`partitionPickedModifierIds` is the one definition of that split, and a missing pick gets its own note because the un-marked note promises a return a deleted modifier cannot make.
 
-Canonical mapping: `src/utils/checkModifierPicks.js`, `Recipe._normalizeCraftingModifier`, `CraftingSystemManager._normalizeSalvage`, `normalizeSalvage` in `src/systems/normalize/salvage.js`, `normalizeLibraryTask` (`GatheringRichStateService.js`), `_normalizeGatheringTask` (`adminStore.js`), `_libraryTaskToRuntimeTask` (`GatheringRichStateService.js`), `resolveEligibleModifierIds`
+Canonical mapping: `src/utils/checkModifierPicks.js`, `Recipe._normalizeCraftingModifier`, `CraftingSystemManager._normalizeSalvage`, `normalizeSalvage` in `src/systems/normalize/salvage.js`, `normalizeLibraryTask` (`GatheringRichStateService.js`), `_normalizeGatheringTask` (`adminStore.js`), `_libraryTaskToRuntimeTask` (`GatheringRichStateService.js`), `resolveEligibleModifierIds`, `partitionPickedModifierIds`
 
 Spec reference: openspec/specs/data-models/spec.md, openspec/specs/resolution-modes/spec.md
 
@@ -1410,7 +1966,9 @@ It refuses `knowledgeNotObservable` and performs **zero writes** where **Learned
 It is **idempotent**: an already-known recipe (read through the entry-boundary reader, never a bare index, so a dot-expanded legacy id is not re-granted) answers `success: true` with outcome `alreadyKnown` and zero writes, because the caller is an automation tick that may legitimately re-run and a bare `success: false` would make a correct re-run read as a failure.
 The written entry is four scalars — `{ learnedAt, sourceItemUuid: null, granted: true, grantedBy }` — spread over the raw persisted map exactly as `learnRecipeOnCraft` already does, so no second write shape is introduced.
 `granted` is the **display discriminant**: stamped `true` and never `false` (absence means not granted, so no migration touches the existing corpus), and kept separate from the presence of a label because a label-less grant — the likely common case, a macro with nothing meaningful to say — must still render as a grant rather than falling through to "Learned by crafting".
-`grantedBy` is an optional, caller-supplied provenance label — a trimmed string of at most 64 characters, or `null` — **refused, never coerced or truncated**, on the reasoning `normalizeGrantedBy` states and the **Alignment Findings** table records: see that table for why the field is `grantedBy` and not `source`.
+`grantedBy` is an optional, caller-supplied provenance label — a trimmed string of at most 64 characters, or `null` — **refused, never coerced or truncated**, on the reasoning `normalizeGrantedBy` states and the **Alignment Findings** table records.
+It is named `grantedBy` and not `source`, because a learned entry's `source*` family (`sourceItemUuid`, `sourceOwned`, `sourceItemName`, `sourceDefinitionName`, `sourceCapped`, `sourceKind`, `sourceName`) already means the book a copy was learned from.
+A bare `source` beside those would read as a sixth book-provenance field on an entry that has no book at all, reintroducing at the field-naming level the false provenance this write path removes.
 Distinct from the pre-existing **Recipe Access Grant** and **Knowledge Access Grant** terms, both of which name **read-side** visibility/access evaluation; this term names the one **write** path a companion or a GM macro reaches with no book in play.
 
 Canonical mapping: `grantRecipeKnowledge` (`src/systems/companionKnowledgeGrant.js`); `Fabricate.grantRecipeKnowledge`/`Fabricate._requireGmActor` (`src/bootstrap/companionFacade.js`); `game.fabricate.api.companion`; `normalizeGrantedBy`/`GRANTED_BY_MAX_LENGTH` (`src/systems/companionContract.js`)
@@ -1438,6 +1996,9 @@ Three neighbours it is deliberately NOT.
 **Award Item Stacking** is the _gathering_ award's own stacking rule set (`gathering-and-harvesting/spec.md`), whose fallback is shared raw source references rather than a name match at all — two capabilities one word apart, and the cross-reference each way is what stops the wrong rule being applied to either.
 `awardMode` (the progressive gathering `equal` / `partial` / `exceed` policy, in the gathering lifecycle notes below) decides how much a progressive roll awards; it is a QUANTITY concept a reader of a member that takes `quantity` will reach for, and it is not this.
 And `CURRENCY_SPEND_CALLERS.award` is a **currency-path caller scope** meaning "this currency question came from the companion path" — true of a **Currency Credit** and of `checkAffordability`, and NEVER produced by a Component Award, the one member actually named for it.
+It is named `award` rather than `grant` or `place`.
+`grant` is bound to the knowledge domain and to a different write shape (**Knowledge Grant**, with `granted`, `grantedBy` and `alreadyKnown`), so one verb for two unrelated published writes would be exactly the collision the **Alignment Findings** table exists to prevent.
+`place` mints a verb with no precedent in the tree and orphans the `awarded` outcome token the member answers with.
 
 Canonical mapping: `awardComponents` (`src/systems/companionComponentAward.js`); `Fabricate.awardComponents` (`src/bootstrap/companionFacade.js`); `COMPONENT_AWARD_MESSAGE_KEYS` / `COMPONENT_AWARD_ENTRY_OUTCOMES` / `AWARD_ENTRIES_MAX` (`src/systems/companionContract.js`)
 
@@ -1448,7 +2009,9 @@ Spec reference: openspec/specs/companion-api/spec.md, openspec/specs/gathering-a
 It is the first world-scoped currency member that WRITES: it resolves the denomination through the same resolution `checkAffordability` uses, so the check and the credit cannot disagree about what a unit is; it requires a positive safe-integer amount rather than truncating one; and it reaches the configured coin spender's `refund` directly, never `refundCurrencySpends`, which for a recipe-less request returns a silent `{ valid: true, groups: [] }` success that credits nothing.
 Its `credited` scalar carries THREE values across four outcomes: the amount when Fabricate observed the credit, `0` for `creditNotConfigured` and for every refusal taken before any mechanism ran, and `null` for `creditFailed` and `creditUnavailable` alike — `0` means Fabricate can PROVE nothing moved and `null` means it cannot say.
 Under `spendStrategy: "macro"` it runs the GM's `increment` macro with `caller: "award"`, the first companion-reachable occasion for that key and the second occasion for that macro.
-Named `credit` rather than `award`; see **Alignment Findings** for why.
+It is named `credit` rather than `award`, because `CURRENCY_SPEND_CALLERS.award` is already set by `checkAffordability` (`currencyAffordance.js`).
+An `awardCurrency` member would make `caller: 'award'` true of a member named `checkAffordability` and of one named `awardCurrency`, distinctive of neither and a live overload of a token a GM's macro branches on.
+`creditCurrency` also keeps the rule that every `stable` member's success outcome is its own verb (`granted`, `affordable`, `rolled`, `decided`).
 
 Canonical mapping: `creditWorldCurrency` (`src/systems/currencyAffordance.js`); `Fabricate.creditCurrency` (`src/bootstrap/companionFacade.js`); `CURRENCY_CREDIT_MESSAGE_KEYS` / `currencyCreditResult` (`src/systems/companionContract.js`)
 
@@ -1544,6 +2107,9 @@ Spec reference: openspec/specs/data-models/spec.md (Registration Source Identity
 
 ## Recipe Item Match Tiers
 
+The list-aware `identity` tier is evaluated first: the durable per-system `flags.fabricate.roles[systemId].recipeItemDefinitionId` leaf (the third `roles` sibling after `componentId` and `toolId`), then the legacy scalar `flags.fabricate.recipeItemDefinitionId`, a transitional read-only fallback.
+Each names a definition in the candidate set exclusively and otherwise falls through.
+Among the source tiers the first match wins with no fall-through: `uuid` is the item's own uuid in the definition's union refs, `compendium` is the item's compendium **Source UUID** in the union, and `duplicate` is the item's `_stats.duplicateSource` in the union.
 Definition ids are NOT globally unique (generated per system), so `systemId` scopes the identity tier exactly like components; a dotted/unsafe id degrades to the legacy-scalar + source-uuid tiers (warn once), never throws.
 There is **no clone-gate** and no derivative gate at match time (tier 3 is always trusted).
 The clone-gate is a **registration, source-replacement and source-repair** rule: a world source Item carrying `_stats.duplicateSource` at registration is a duplicate and keys on its own uuid only (excluding the inherited compendium source), so a registered duplicate becomes a NEW definition instead of overwriting the original.
@@ -1668,6 +2234,18 @@ Canonical mapping: Derived from actor inventories + system components
 
 Spec reference: openspec/specs/resolution-modes/spec.md
 
+## Entity Tint
+
+Other wording for the same concept, such as tint, preset, colour token or tag token, names the `colorToken` value and is not a second term.
+The wording "palette key" is not canonical: say tint or tag token.
+Do not call it a palette: `Component Palette` is the unrelated grid of components, so say tint or tag token.
+A tint colours a glyph, a badge ink and a bar fill, and it is never a chip background.
+The offered set follows a stated rule: a tint is pickable unless it is a neutral that would read as body text or a disabled state, or it is bound to a fixed brand site.
+
+Canonical mapping: `MANAGER_COLOR_TOKENS` (the ten offered tokens in render order), `ESSENCE_COLOR_TOKENS` (the essence vocabulary), `BIOME_COLOR_TOKENS` and `GATHERING_BIOME_COLOR_TOKENS` (the biome vocabulary, with `customColor` as the biome-only sibling)
+
+Spec reference: openspec/specs/data-models/spec.md, openspec/specs/design-system/spec.md, openspec/specs/gathering-and-harvesting/spec.md
+
 ## Auto-Fill
 
 Scoped to recipes reducible to a concrete plain-component multiset; rich signatures are shown but not auto-filled (client fails safe to `untried`).
@@ -1703,7 +2281,7 @@ Spec reference: openspec/specs/data-models/spec.md, openspec/specs/resolution-mo
 ## Situational Bonus Offer
 
 `offerSituationalBonus` normalizes to `true` unless the stored value is exactly `false` (`normalizeSituationalBonusOffer` in `src/systems/normalize/craftingCheck.js`), and is carried beside `evaluation` on all eight normalized check sub-objects.
-It survives `checkDraftClone.js`'s clone functions, the Studio's save wiring, schema-6 export/import, and `CraftingSystemManager._copyPassFailCheckFields`'s crossing of the routed-by-ingredients boundary.
+It survives `checkDraftClone.js`'s clone functions, the Studio's save wiring, schema-6 export/import, and `copyPassFailCheckFields`'s crossing of the routed-by-ingredients boundary in `src/systems/manager/resolutionModeChange.js`.
 It is a display flag only: the Studio's `CheckPromptOptions.svelte` toggle writes it, and the roll prompt (`RollPrompt.svelte`, `rollPrompt.js`) reads it to decide whether the interactive roll prompt's **In the roll prompt** group shows a **Situational bonus** field at all, and with it `false` the prompt shows no bonus field, caption or help text, so the shared `Modal`'s initial focus falls through to the Roll button.
 `allowsSituationalModifier` (threaded from each activity's own usability check, read at `checkRoll.js:501`) is the SEPARATE authority gate a decision's typed bonus is checked against, and it is never derived from the offer: a Tool bonus, an eligible named modifier, and a programmatic bonus a Macro or companion module supplies all keep applying while the offer is off.
 A bulk prompt hides its bonus field only when every usable subject's check has the offer off, and a companion call through `rollActorCheck`/`resolveBulkCheckDecision` always offers the field regardless of any system's own offer.
@@ -1719,7 +2297,7 @@ It is normalized once by `normalizeCheckAdvantage` and carried beside `evaluatio
 It survives `checkDraftClone.js`'s clone functions, schema-6 export/import with no migration, and the prepared descriptor's `checkConfig` snapshot.
 A **Standalone Check Roll** authors no rule of its own and rolls under the untouched default record (`mode: 'keep'`, one extra die, disadvantage offered), by maintainer ruling R2.
 
-Canonical mapping: `normalizeCheckAdvantage` in `src/systems/normalize/checkAdvantage.js`; spread in `src/systems/normalize/craftingCheck.js`, `checkDraftClone.js` and `CraftingSystemManager._copyPassFailCheckFields`
+Canonical mapping: `normalizeCheckAdvantage` in `src/systems/normalize/checkAdvantage.js`; spread in `src/systems/normalize/craftingCheck.js`, `checkDraftClone.js` and `copyPassFailCheckFields` (`src/systems/manager/resolutionModeChange.js`)
 
 Spec reference: openspec/specs/data-models/spec.md, openspec/specs/resolution-modes/spec.md, openspec/specs/companion-api/spec.md
 
@@ -1927,7 +2505,7 @@ An unresolved or non-numeric value is a **Target Refusal** and never reads as 0.
 A progressive check and a fixed-range routed check read no target, so their target source is inert.
 The crafting dynamic-DC macro runs after validation, receives the anchor (the adjusted character value under an attribute source) as `anchorDc` with a cloned `evaluation`, and its result replaces that anchor.
 
-Canonical mapping: `evaluation.target.source`/`expression`; `resolveCheckTarget`/`resolveActivityTarget`/`actorRollData` in `src/systems/checkTarget.js`; the `pathMode: 'foundry'` option of `resolveDeterministicExpression` in `src/systems/checkEvaluation.js`; `resolveCraftingCheckTarget` in `src/systems/craftingCheckRefusal.js`, `CraftingEngine._resolveSalvageTarget`, `GatheringEngine._resolveGatheringRoutedTarget`
+Canonical mapping: `evaluation.target.source`/`expression`; `resolveCheckTarget`/`resolveActivityTarget`/`actorRollData` in `src/systems/checkTarget.js`; the `pathMode: 'foundry'` option of `resolveDeterministicExpression` (`src/systems/checkEvaluation.js`), read through `readFoundryPath` in `src/systems/expressionReader.js`; `resolveCraftingCheckTarget` in `src/systems/craftingCheckRefusal.js`, `CraftingEngine._resolveSalvageTarget`, `GatheringEngine._resolveGatheringRoutedTarget`
 
 Spec reference: openspec/specs/resolution-modes/spec.md, openspec/specs/data-models/spec.md
 
@@ -1971,7 +2549,7 @@ A terminal stage records the refused consumption complete-empty, and an active s
 Salvage returns `{ success: false, refused: true, message }` naming the item, discards a run that call created, and completes a reused run `failed`.
 A bulk salvage row reports the `refused` outcome, labelled "Not consumed" on the report and the chat card, and the report counts it as neither recovered nor empty-handed.
 On a consume-on-failure path the attempt still happened, so tool breakage, and on a crafting path the currency spend, still apply.
-Contrast **Target Refusal**, a check that cannot grade its target, and an uncertain consumption, which blocks the run until a GM recovers it.
+Contrast **Target Refusal**, a check that cannot grade its target, and an uncertain consumption, which blocks the run until **Native Reconciliation** or manual recovery closes it.
 The accepted risk is a socket disconnect after the server commits a write, which can read as definite.
 
 Canonical mapping: `definiteEffectRefusal` / `isDefiniteEffectRefusal` / `confirmItemConsumption` / `failedFizzleSettlement` in `src/systems/runHistoryEvidence.js`.
@@ -2042,9 +2620,10 @@ The **final** tier's `name` is the routing key: a **Tier Stepping** trigger effe
 **Clamp (relative only):** a total that meets no relative threshold, where no **Otherwise Tier** applies, routes to the least demanding tier (the lowest threshold over, the highest under) rather than a null outcome, so a rising base DC never leaves a rolled attempt unrouted — opted into by all three activity runners (crafting, salvage, gathering) via `clampToNearest`; **fixed** mode keeps the null "no match" behaviour (its ranges are authored explicitly).
 The clamp routes to the closest tier, it does not force success — a below-lowest roll adopts that tier's own `success`/`breakTools` flags, so a failing lowest tier still fails.
 **No DC in fixed mode:** because fixed tiers match by explicit range, the check DC and the meet/exceed `thresholdMode` are unused for `routedByCheck` + `type: fixed` (DC is relative-only), so the Checks editor hides both and no `DC N` chip renders on the player check card or the interactive roll prompt; `routedByIngredients` (a pass/fail gate) and relative tiers still use the DC.
-**Per-recipe minimum success tier (fixed only):** a `routedByCheck` recipe may carry `minSuccessOutcomeId` (a fixed success-tier id); when the **final** (post-step) tier ranks below it (by `start` in the check's direction), the craft fails outright (`success:false`, no outcome routes, the recipe's normal failure/consumption path runs, no success result), the default null = the final tier, a forced (crit) outcome bypasses it, and a stale/unknown id no-ops.
+**Per-recipe minimum success tier (fixed only):** a `routedByCheck` recipe may carry `minSuccessOutcomeId` (a fixed success-tier id); when the **final** (post-step) tier ranks below it (by `start` in the check's direction), the craft fails outright (`success:false`, no outcome routes, the recipe's normal failure/consumption path runs, no success result), the default null = the final tier, a forced (crit) outcome bypasses it, and a stale/unknown id, or one naming a tier with no finite `start`, no-ops.
 It is threaded only by the crafting `_runRoutedCheck` caller through `runFormulaRouted`'s optional `minOutcomeId`, so salvage and gathering routed checks are unaffected; on a blocked craft the tier it blocked is recorded as `data.blockedOutcomeId`.
 **One ranking (issue 975):** tier ORDER is derived in exactly one place, `rankedRoutedOutcomes`, shared by the forced reroute, this minimum gate and the tier-step pass, and the same ranking rule picks the best qualifying tier and the clamp's tier — a fixed range by `start` and a multiply tier by its threshold, both in the check's direction, an additive relative tier by its benefit-signed `dc`, an **Otherwise Tier** lowest, other non-finite ranks dropped, and the FIRST authored tier kept among equal ranks in both directions.
+A fixed tier with no finite `start` is therefore unplaced: it ranks nowhere, no total matches it, and no forced outcome or tier step lands on it, which only unnormalized or draft input can author, since a saved tier always has a finite `start`.
 The gate consumes it only to LOCATE the required tier and still compares `start` VALUES as a meet in the check's direction, so two fixed tiers sharing a `start` compare equal and the craft passes, where an index comparison would strictly fail it.
 After a successful crafting or salvage roll the player sees the reached tier marked **Your roll**, read from the recorded `outcomeId`; a failed roll, or a secret or blind one, marks no tier.
 
@@ -2065,6 +2644,8 @@ Spec reference: openspec/specs/resolution-modes/spec.md, openspec/specs/data-mod
 
 ## Forced Outcome
 
+`resolveForcedOutcome` reuses the shared `evaluateCheckBreakageCondition` and ignores `outcomeTier` conditions as circular, because the routed tier is not known at forcing time, so an `outcomeTier` trigger pins `outcome` to `'none'`.
+That pin is scoped to forcing, and the same trigger stays live at the two later seams where a tier is known, so it can still drive a **Tier Stepping** effect and still break tools.
 Triggers are ORed and a matched **failure takes precedence over a matched success**.
 The forced disposition differs by runner: **simple** forces pass/fail; **progressive** forces award-all (`MAX_SAFE_INTEGER`) or award-none (`0`); **routed** REROUTES — a forced success routes to the best succeeding tier and a forced failure to the worst failing tier, and when no tier of that disposition exists the match is **dropped entirely** (no outcome).
 A **Tier Stepping** effect may then move that rerouted tier, but stepping is **disposition-preserving**: it moves only within the ranked subset of tiers sharing the forced disposition and clamps there, so a forced success never surfaces a failing tier's name and `data.success` never disagrees with the final tier's own `success`.
@@ -2077,6 +2658,19 @@ Legacy per-die `DiceCrit` rows migrate ON READ into triggers (`success:true`→`
 Canonical mapping: `resolveForcedOutcome`/`rolledDiceGroups` in `src/systems/checkRoll.js`; triggers normalized by `CraftingSystemManager._normalizeUnifiedTriggers`/`_convertDiceCritsToTriggers`/`_normalizeUnifiedTrigger`, `normalizeUnifiedTriggers`/`convertDiceCritsToTriggers`/`normalizeUnifiedTrigger` in `src/systems/normalize/craftingCheck.js`; plain-die classifier `parsePlainDiceGroups` in `src/utils/craftingCheckExpression.js`; `evaluateCheckBreakageCondition` in `src/toolBreakageRuntime.js`
 
 Spec reference: openspec/specs/resolution-modes/spec.md, openspec/specs/gathering-and-harvesting/spec.md, openspec/specs/data-models/spec.md
+
+## Check Name
+
+It includes its noun ("Smithing check", "forge-sense pool"), so copy reads "Rolls the {name}" without adding one; its normalization rules are stated once, in openspec/specs/data-models/spec.md § Check evaluation record.
+It is crafting-only: `normalizeRoutedCraftingCheck` keeps it only under `keepName`, which only the crafting check passes in every resolution mode, so a salvage or gathering routed check drops it; the Name field is offered only on an iterative system's crafting check.
+The Checks Studio's crafting draft clone keeps the raw typed string when it is non-blank, and persistence normalizes it on save.
+It renders as text; with none, every surface reads the `FABRICATE.App.Journal.Iterative.Card.CheckName` lang key ("crafting check") as the fallback noun, so its earlier copy is unchanged.
+No migration adds it, and a version that predates it drops it on its next save.
+The key is cleared by omission: for settings-array-backed crafting data, `updateSystem` runs `_normalizeSystem`, which rebuilds the record, and `game.settings.set` replaces the whole stored value, so an optional key left out is gone, where `Document.update` is a merge and needs `-=key`.
+
+Canonical mapping: `normalizeCheckName` in `src/systems/normalize/checkName.js`; `normalizeRoutedCraftingCheck` in `src/systems/normalize/craftingCheck.js`; `cloneCraftingRoutedCheck` in `src/ui/svelte/apps/manager/checks/checkDraftClone.js`; `CheckNameCard.svelte`
+
+Spec reference: openspec/specs/data-models/spec.md, openspec/specs/ui-system-studio/spec.md, openspec/specs/ui-journal-app/spec.md
 
 ## System Salvage Check
 
@@ -2114,6 +2708,7 @@ A salvage component's `dcOverride`/`adjustmentOverride` pair (and a gathering ta
 Switching **Fixed difficulty** ↔ **Character value** never rewrites the dormant field.
 `keptOverrides` names every set field that is not the active one, as `{field, value}`, and the editor turns that into a plain callout naming the kept value and stating that the active target source does not read it, so a value authored under one target source is exactly what comes back when the record switches back to it.
 A kind switch (`add` ↔ `multiply`) can leave a kept `adjustmentOverride` invalid for the new kind (a multiplier at or below zero, say); `overrideInvalidForKind` flags that on the ACTIVE field alone, without touching the dormant one (issue 2078).
+An action's `difficulty` and a recipe's `actionDifficulty` override keep the same principle: a pick rewrites only the active field or tier and leaves every value the check ignores in place.
 Converting a summed check to counting keeps the same principle in the other direction: the record's `dcOverride`/`adjustmentOverride` survives unread while `successesOverride` takes over, and switching back to a summed product restores it exactly as authored.
 
 Canonical mapping: `checkOverrideField`/`keptOverrides`/`overrideInvalidForKind` in `src/ui/svelte/apps/manager/component/overridePlayerSees.js`; `CheckOverrideField.svelte`; `taskOverrideCopy.js`; **Check DC Override**
@@ -2143,15 +2738,18 @@ Spec reference: openspec/specs/gathering-and-harvesting/spec.md
 Governing principle, stated once and applying to all three families: _a rewind must neither re-grant an entitlement nor re-impose a restriction resolved in the discarded timeline; a commitment still in flight is simply not yet due._
 **Accrual anchor** — a resource-node pool's `respawn.lastEvaluatedWorldTime`, an actor stamina pool's `lastRegenWorldTime` — is a high-water mark of entitlement already granted: monotonic non-decreasing, so a backward `now` FREEZES it (writes nothing for that resource, and it may legitimately sit ahead of `now`, including from a foreign-timeline actor import, not only a rewind); an ABSENT anchor (missing key, or `null`) is SEEDED at `now` and persisted instead of frozen — seeding establishes an anchor that never existed and is not itself a re-anchor.
 The absent predicate is **nullish or non-finite, never falsy**: world time `0` is a legitimate anchor, and `Number(null) === 0` is finite, so a bare finiteness check reads a `null` anchor as anchored at epoch.
-A GM re-anchor remedy for a frozen accrual anchor is deferred (issue 894); today only the stamina side has one (`game.fabricate.rollGatheringStamina`, lossy).
+A GM re-anchor remedy for a frozen accrual anchor is deferred (issue 894), and it covers a frozen Session Supply anchor under `time` too, while today only the stamina side has one (`game.fabricate.rollGatheringStamina`, lossy).
+A character's Session Supply `accruedThrough` is an accrual anchor with one departure from the seeding rule above: it is seeded at its first write, by a spend or an adjustment, never at its first read, because a Session Supply read persists nothing.
+Its seed is the **derived anchor**, the earliest `startedAt` of the actor's active iterative runs in the system, else `now`, so a character does not lose the time a workpiece has already run.
 **Restriction anchor** — an interactable's cooldown `state.cooldown.lastUsedWorldTime` — measures a penalty running FROM a recorded instant, so its rule is the INVERSE of accrual: clamp forward to `now` when the anchor sits ahead, since leaving it in place would re-impose a penalty resolved in a discarded timeline.
 Specified here for taxonomy completeness only; NOT implemented (issue 891).
 **Commitment deadline** — a gathering run's `timeGate.availableAt` — is an absolute maturity instant for work already in flight and is never adjusted in either direction, since a rewound world genuinely has not reached it yet; it is normatively specified in the recipes-and-steps and data-models specs, and this row is its cross-subsystem taxonomy home rather than a second normative source.
+A step's Post-goal Rest `rest.readyAt` is a commitment deadline too, and a world-time rewind never moves it.
 **Record** (not an anchor at all) — `startedAtWorldTime`, `completedAtWorldTime`, `updatedAtWorldTime`, and the `worldTime` stamped onto a history event — nothing is gated on it, a world-time move never adjusts it, and it may legitimately read as later than the current world time.
 
-Canonical mapping: `nodeRespawnMath.js` `respawnNodeOnce` (node accrual anchor, all three call paths — environment pools, interactable-scoped pools, and `GatheringRichStateService.commitAcceptedAttempt`'s seed); `GatheringStaminaService.regenerateActorStamina` (stamina accrual anchor); interactable `state.cooldown.lastUsedWorldTime` (restriction anchor, unimplemented — issue 891); run `timeGate.availableAt` in `CraftingRunManager`/`CraftingEngine` (commitment deadline).
+Canonical mapping: `nodeRespawnMath.js` `respawnNodeOnce` (node accrual anchor, all three call paths — environment pools, interactable-scoped pools, and `GatheringRichStateService.commitAcceptedAttempt`'s seed); `GatheringStaminaService.regenerateActorStamina` (stamina accrual anchor); interactable `state.cooldown.lastUsedWorldTime` (restriction anchor, unimplemented — issue 891); run `timeGate.availableAt` in `CraftingRunManager`/`CraftingEngine` (commitment deadline); `accrue` and `derivedSupplyAnchor` in `src/systems/iterative/sessionSupply.js` (Session Supply accrual anchor); `IterativeStepState.rest.readyAt` (commitment deadline).
 **Trap:** `numberOrNull` names two different null policies.
-`src/utils/scalars.js` exports both — `numberOrNull` answers `null` for `null`, `undefined` and `''`, while `laxNumberOrNull` collapses `null` and `''` to `0` because `Number(null)` and `Number('')` are `0`, and of those three only `undefined` still answers `null` — and the bare name `numberOrNull` still carries the lax policy in `systems/gatheringEngineInternals.js`, which re-publishes it to its importers, and in `systems/GatheringRichStateService.js`, which aliases it at import beside `numberOrNullStrict` for the strict one.
+`src/utils/scalars.js` exports both — `numberOrNull` answers `null` for `null`, `undefined` and `''`, while `laxNumberOrNull` collapses `null` and `''` to `0` because `Number(null)` and `Number('')` are `0`, and of those three only `undefined` still answers `null` — and every importer now uses the canonical name for the policy it wants, with no hub re-publishing either under the other's name.
 An accrual-anchor absent-check must consume the `null`-preserving one: the lax (`0`-collapsing) one would make the seed branch unreachable in production even though hand-built unit fixtures still pass against it.
 
 Spec reference: openspec/specs/gathering-and-harvesting/spec.md (## World-Time Anchors and Rewind Policy; Gathering Resource Nodes Requirement 14; Gathering Economy and Stamina Requirement 27), openspec/specs/recipes-and-steps/spec.md, openspec/specs/data-models/spec.md
@@ -2193,7 +2791,7 @@ The second shape relaxes nothing about what makes a basis known-complete and rep
 _Neighbour disclosed:_ the UI surface specs already use _basis_ as an ALWAYS-QUALIFIED noun — **membership basis** (`ui-system-studio/spec.md` _Books & Scrolls Surface_, "Which basis resolves membership is recorded on the system, not inferred per read"), **routing basis** (`ui-entity-editors/spec.md` _Step Editor_), **disabled-action basis** (`ui-crafting-app/spec.md` _Player Salvage Surface_) — and in every one of those it names the RULE by which something is resolved, whereas _Valid Id Basis_ names the DATA a decision rests on; the senses differ, so the qualifier is mandatory and the bare noun is never used for this concept, but it FITS that established always-qualified pattern rather than colliding with a single term, which is why it is preferred to a fresh coinage.
 _Definition Corpus Completeness_ was rejected because `DOMAIN.md` (**Projection Tier**) already uses "the completeness verdict" as a PER-RECIPE authoring field, and per-record versus per-corpus is exactly the confusion that must not be introduced here.
 
-Canonical mapping: `buildStartupPassList` and `WHOLE_CORPUS_ID_BASIS` in `src/systems/startupMaintenance.js`; `cleanupStalePreferences` in `src/config/preferencesCleanup.js`; `CraftingSystemManager._characterLibraryBasis` (the sentinel shape) with `_normalizeToolPrerequisites` (`normalizeToolPrerequisites` in `src/systems/normalize/tools.js`), `_normalizeCheckModifierSelection` (`normalizeCheckModifierSelection` in `src/systems/normalize/craftingCheck.js`) and `_normalizeEssenceQuantities` (`normalizeEssenceQuantities` in `src/systems/normalize/essences.js`) as its prune sites, and `CharacterLibrariesStore.isSeeded()` as the never-written-versus-emptied predicate; `CraftingSystemManager._scopeBasis` / `_scopeEntityBasis` / `_vocabularyBasis` and `_iconAllowance` (in `src/systems/normalize/system.js`) with `_normalizeSystem`, `createItem`, `addItemFromUuid` and `replaceItemSource` (both in `src/systems/manager/itemSources.js`), `updateItem` and `applyBulkEditToComponents` (in `src/systems/manager/bulkEdits.js`) as its six derivation sites, and `ScopedDefinitionStore.isSeeded(subKey)` as the per-sub-key predicate
+Canonical mapping: `buildStartupPassList`, `WHOLE_CORPUS_ID_BASIS` and `componentIdsBySystem` (the per-system component-id map that `cleanupStalePreferences` takes as `validSalvageComponentsBySystem`) in `src/systems/startupMaintenance.js`; `cleanupStalePreferences` in `src/config/preferencesCleanup.js`; `CraftingSystemManager._characterLibraryBasis` (the sentinel shape) with `_normalizeToolPrerequisites` (`normalizeToolPrerequisites` in `src/systems/normalize/tools.js`), `_normalizeCheckModifierSelection` (`normalizeCheckModifierSelection` in `src/systems/normalize/craftingCheck.js`) and `_normalizeEssenceQuantities` (`normalizeEssenceQuantities` in `src/systems/normalize/essences.js`) as its prune sites, and `CharacterLibrariesStore.isSeeded()` as the never-written-versus-emptied predicate; `CraftingSystemManager._scopeBasis` / `_scopeEntityBasis` / `_vocabularyBasis` and `_iconAllowance` (in `src/systems/normalize/system.js`) with `_normalizeSystem`, `createItem`, `addItemFromUuid` and `replaceItemSource` (both in `src/systems/manager/itemSources.js`), `updateItem` and `applyBulkEditToComponents` (in `src/systems/manager/bulkEdits.js`) as its six derivation sites, and `ScopedDefinitionStore.isSeeded(subKey)` as the per-sub-key predicate
 
 Spec reference: openspec/specs/data-models/spec.md (### Valid Id Basis)
 
@@ -2240,6 +2838,35 @@ Canonical mapping: `gatheringHistoryEvidence()` → `gatheringYield.rollModel`; 
 
 Spec reference: openspec/specs/ui-journal-app/spec.md, openspec/specs/design-system/spec.md
 
+## No-Op Effect
+
+The proof is a synchronous `noop()` on the effect definition, evaluated when the sequence reaches the effect and never at plan time; it answers the receipt, or `undefined` when the seam must run.
+An effect whose `applying` marker already rides on the plan write runs its seam.
+
+Canonical mapping: `noop()` effect definitions in `GatheringEngine.js`, `createJournalEffectSequence().recordNoop` (`src/systems/journalEffectSequence.js`)
+
+Spec reference: openspec/specs/data-models/spec.md
+
+## Progress Acknowledgement
+
+It is sent once the GM holds the execution claim, then at a fixed interval and as the command's ledger and run writes resolve, and never after the reply or a silent end.
+
+Canonical mapping: `JOURNAL_RUN_SOCKET_KIND.PROGRESS`, `createJournalRunProgress` (`src/systems/journalRunReplyWaiter.js`)
+
+Spec reference: openspec/specs/data-models/spec.md
+
+## Liveness Wait / Maximum Wait / Late Reply
+
+Canonical mapping: `createJournalRunReplyWaiter`, `JOURNAL_RUN_COMMAND_MAX_WAIT_MS`, `JOURNAL_RUN_LATE_REPLY_WINDOW_MS`, `journalLateReplyNotifier`
+
+Spec reference: openspec/specs/data-models/spec.md, openspec/specs/ui-journal-app/spec.md
+
+## Ledger Retention
+
+Canonical mapping: `pruneJournalRunAuthorityState` (`src/systems/journalRunLedgerRetention.js`)
+
+Spec reference: openspec/specs/data-models/spec.md
+
 ## Visual Style
 
 Normative for every screen and owned by no one screen, which is why it is a domain rather than a section of one.
@@ -2274,8 +2901,20 @@ Spec reference: openspec/specs/ui-entity-editors/spec.md
 
 ## Extension Points
 
-Both are experimental-gated, and both are contribution, never consumption.
+Both are contribution, never consumption.
 
 Canonical mapping: `src/ui/managerExtensions.js`, `src/ui/playerExtensions.js`
 
 Spec reference: openspec/specs/ui-extension-points/spec.md
+
+## Macro Zone
+
+A Macro Zone is a drop zone, card or well that names a linked Macro.
+The zones are the essence property macro card and its inspector card, the DC macro zone, the additional-dice read and spend wells, the complication macro zone, the four currency macro zones (`canAfford`, `increment`, `decrement` and `balance`) and the iterative Result macros zone.
+The property, DC, read, spend, complication and currency macros are each linked by uuid.
+The uuid is the link, and the name is only displayed, read from the Macro and followed through a rename, so a rename changes no stored value.
+A deleted Macro reads missing, except on the read-only essence inspector, whose card shows the last segment of the uuid.
+
+Canonical mapping: `watchMacroName`, `watchMacroDoc` and `resolveMacroName` (`src/ui/model/macroReference.js`)
+
+Spec reference: openspec/specs/ui-system-studio/spec.md, openspec/specs/ui-world-scope/spec.md, openspec/specs/ui-entity-editors/spec.md

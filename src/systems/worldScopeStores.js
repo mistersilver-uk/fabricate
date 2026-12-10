@@ -18,7 +18,7 @@ import {
 
 /**
  * The composition root binding the three world-scope entity stores to the real `game.settings`
- * accessors and each type's normalizers (issue 1359), keeping `src/config/settings.js` out of the
+ * accessors and each type's normalizers, keeping `src/config/settings.js` out of the
  * scope modules' closure. Three instances, loaded at boot and published on `game.fabricate`, never
  * a module-level singleton, which would alias across managers and across worlds in one test run.
  */

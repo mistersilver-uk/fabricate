@@ -3,6 +3,7 @@
  */
 
 import {
+  BROWSER_PAGINATION_MATCH,
   INSPECTOR_PANEL_PATTERN,
   WORLD_SCOPE_MODEL_PATTERN,
   WORLD_TOOL_SEARCH_MISS_TERM,
@@ -21,7 +22,8 @@ const CATALOGUE_SOURCES = Object.freeze([
   /^src\/ui\/svelte\/apps\/manager\/scoped\/WorldToolCataloguePage\.svelte$/,
   /^src\/ui\/svelte\/apps\/manager\/scoped\/EntityCatalogueShell\.svelte$/,
   /^src\/ui\/svelte\/apps\/manager\/scoped\/EntityListInspectorFrame\.svelte$/,
-  // `MembershipActions` is no longer claimed here, and no case replaces it (issue 1373).
+  /^src\/ui\/svelte\/apps\/manager\/scoped\/EmptiedSelectionAnnouncer\.svelte$/,
+  // `MembershipActions` is no longer claimed here, and no case replaces it.
   /^src\/ui\/svelte\/apps\/manager\/tools\/toolStudio\.js$/,
   /^src\/ui\/svelte\/apps\/manager\/scoped\/worldToolStudio\.js$/,
 ]);
@@ -32,7 +34,7 @@ export const CASES = Object.freeze([
     label: 'Manager — World Tools Catalogue, list head',
     reaches: 'beyond',
     smokeLabels: [],
-    // The one state the resting catalogue frame cannot show (issue 1373).
+    // The one state the resting catalogue frame cannot show.
     steps: [{ selector: '#manager-world-nav-tool-catalogue' }],
     expectView: 'world-tools',
     expectSelector: '[data-item-drop-zone="tool-create"]',
@@ -54,6 +56,7 @@ export const CASES = Object.freeze([
       /^src\/ui\/svelte\/apps\/manager\/scoped\/WorldToolCataloguePage\.svelte$/,
       // The frame that owns the `listLead` slot and the list scroller the zone sits in.
       /^src\/ui\/svelte\/apps\/manager\/scoped\/EntityListInspectorFrame\.svelte$/,
+      /^src\/ui\/svelte\/apps\/manager\/scoped\/EmptiedSelectionAnnouncer\.svelte$/,
     ],
   }),
   managerCase({
@@ -65,18 +68,18 @@ export const CASES = Object.freeze([
     steps: CATALOGUE_STEPS,
     expectView: 'world-tools',
     expectSelector: '[data-scoped-page="world-tools"]',
-    // The real catalogue, not the placeholder (issue 1373).
+    // The real catalogue, not the placeholder.
     expectContained: [
       {
         container: '[data-world-tool-break-mode]',
         target: '[data-world-tool-break-segment="toolSpecific"]',
       },
-      // The fact run, where a Tool row's badges live since issue 1373: the chips render inside the identity column.
+      // The fact run, where a Tool row's badges live: the chips render inside the identity column.
       {
         container: '[data-scoped-list="world-tools"]',
         target: '[data-scoped-list-row="sm-tool-hammer"] [data-scoped-list-row-facts]',
       },
-      // And the foot pager, which eleven rows now have (issue 1373, maintainer feedback round 2).
+      // And the foot pager, which eleven rows now have.
       {
         container: '.manager-scoped-list-column',
         target: '[data-pagination-page]',
@@ -87,8 +90,8 @@ export const CASES = Object.freeze([
       },
       // The fifth inspector card is gone, and nothing replaces it here.
     ],
-    // The rail's one verb on the manager button's rung, in the success family (issue 1521), and
-    // the filter bar's box, the scope band and every row on one 12px gutter (issues 2373, 2546).
+    // The rail's one verb on the manager button's rung, in the success family, and
+    // the filter bar's box, the scope band and every row on one 12px gutter.
     expectLayout: {
       containerSelector: '.manager-scoped-list-column',
       alignedLeft:
@@ -112,7 +115,7 @@ export const CASES = Object.freeze([
     reaches: 'beyond',
     smokeLabels: [],
     // Below the list frame's 760px stack the list-over-inspector layout is the one scroller, so
-    // the rows keep their height and the row step still resolves (issue 1976). No
+    // the rows keep their height and the row step still resolves. No
     // `expectContained`: the stacked inspector sits below the list, inside the one scroller.
     // Selecting a row focuses the inspector, which scrolls the stacked layout past the list, so a
     // last step scrolls the row back into view and the frame shows the rows it pins.
@@ -132,7 +135,7 @@ export const CASES = Object.freeze([
     label: 'Manager — World Tools Catalogue, page two',
     reaches: 'beyond',
     smokeLabels: [],
-    // The pager, driven (issue 1373, maintainer feedback round 2).
+    // The pager, driven.
     steps: [
       { selector: '#manager-world-nav-tool-catalogue' },
       { selector: '[data-pagination-next]' },
@@ -151,7 +154,7 @@ export const CASES = Object.freeze([
         target: '[data-pagination-prev]',
       },
     ],
-    // The column runs edge to edge: rows and pager share its edges and the pager its foot (issue 2373); the filter bar is the box inset from them (issue 2546).
+    // The column runs edge to edge: rows and pager share its edges and the pager its foot; the filter bar is the box inset from them.
     expectLayout: {
       containerSelector: '.manager-scoped-list-layout',
       gridSelector: '.manager-scoped-list-layout',
@@ -168,8 +171,10 @@ export const CASES = Object.freeze([
       /^src\/ui\/svelte\/apps\/manager\/scoped\/WorldToolCataloguePage\.svelte$/,
       /^src\/ui\/svelte\/apps\/manager\/scoped\/EntityCatalogueShell\.svelte$/,
       /^src\/ui\/svelte\/apps\/manager\/scoped\/EntityListInspectorFrame\.svelte$/,
+      /^src\/ui\/svelte\/apps\/manager\/scoped\/EmptiedSelectionAnnouncer\.svelte$/,
       // The page window itself, restated on the lifted view-state so a change there cannot publish another screen.
       /^src\/ui\/model\/managerBrowserViewState\.js$/,
+      BROWSER_PAGINATION_MATCH,
     ],
   }),
   managerCase({
@@ -177,7 +182,7 @@ export const CASES = Object.freeze([
     label: 'Manager — World Tools Catalogue, bulk edit',
     reaches: 'beyond',
     smokeLabels: [],
-    // The state that shipped broken and that no case could see (issue 1373).
+    // The state that shipped broken and that no case could see.
     steps: [
       { selector: '#manager-world-nav-tool-catalogue' },
       { selector: 'label:has(input[data-scoped-list-select="sm-tool-anvil"])' },
@@ -215,6 +220,7 @@ export const CASES = Object.freeze([
       /^src\/ui\/svelte\/apps\/manager\/scoped\/ToolCatalogueBulkPanel\.svelte$/,
       /^src\/ui\/svelte\/apps\/manager\/scoped\/EntityCatalogueShell\.svelte$/,
       /^src\/ui\/svelte\/apps\/manager\/scoped\/EntityListInspectorFrame\.svelte$/,
+      /^src\/ui\/svelte\/apps\/manager\/scoped\/EmptiedSelectionAnnouncer\.svelte$/,
       // The shared bulk chrome the panel composes.
       /^src\/ui\/svelte\/apps\/manager\/BulkEditPanelShell\.svelte$/,
       /^src\/ui\/svelte\/apps\/manager\/BulkEditSection\.svelte$/,
@@ -227,7 +233,7 @@ export const CASES = Object.freeze([
     label: 'Manager — World Tools Catalogue, empty world',
     reaches: 'beyond',
     smokeLabels: [],
-    // The empty catalogue, which the fixture could not produce (issue 1373).
+    // The empty catalogue, which the fixture could not produce.
     query: { noTools: '1' },
     steps: [{ selector: '#manager-world-nav-tool-catalogue' }],
     expectView: 'world-tools',
@@ -259,6 +265,7 @@ export const CASES = Object.freeze([
       /^src\/ui\/svelte\/apps\/manager\/scoped\/WorldToolCataloguePage\.svelte$/,
       /^src\/ui\/svelte\/apps\/manager\/scoped\/EntityCatalogueShell\.svelte$/,
       /^src\/ui\/svelte\/apps\/manager\/scoped\/EntityListInspectorFrame\.svelte$/,
+      /^src\/ui\/svelte\/apps\/manager\/scoped\/EmptiedSelectionAnnouncer\.svelte$/,
       // `EmptyState.svelte` and `ItemDropZone.svelte` were claimed here and are not anymore.
     ],
   }),
@@ -290,6 +297,7 @@ export const CASES = Object.freeze([
     kinds: ['manager', 'world', 'scoped'],
     sourceMatches: [
       /^src\/ui\/svelte\/apps\/manager\/scoped\/EntityListInspectorFrame\.svelte$/,
+      /^src\/ui\/svelte\/apps\/manager\/scoped\/EmptiedSelectionAnnouncer\.svelte$/,
       /^src\/ui\/svelte\/apps\/manager\/scoped\/WorldToolCataloguePage\.svelte$/,
       // The model that answers the query.
       /^src\/ui\/model\/scopedEntityListModel\.js$/,
@@ -307,7 +315,7 @@ export const CASES = Object.freeze([
     ],
     expectView: 'world-tools',
     expectSelector: '[data-scoped-list-state="filtered"]',
-    // A compact panel keeps its own padding when the hero's moves (issue 2257 D9).
+    // A compact panel keeps its own padding when the hero's moves.
     expectLayout: {
       controls: [
         {
@@ -331,6 +339,7 @@ export const CASES = Object.freeze([
     kinds: ['manager', 'world', 'scoped'],
     sourceMatches: [
       /^src\/ui\/svelte\/apps\/manager\/scoped\/EntityListInspectorFrame\.svelte$/,
+      /^src\/ui\/svelte\/apps\/manager\/scoped\/EmptiedSelectionAnnouncer\.svelte$/,
       /^src\/ui\/svelte\/apps\/manager\/scoped\/WorldToolCataloguePage\.svelte$/,
     ],
   }),
@@ -361,6 +370,7 @@ export const CASES = Object.freeze([
     kinds: ['manager', 'world', 'scoped'],
     sourceMatches: [
       /^src\/ui\/svelte\/apps\/manager\/scoped\/EntityListInspectorFrame\.svelte$/,
+      /^src\/ui\/svelte\/apps\/manager\/scoped\/EmptiedSelectionAnnouncer\.svelte$/,
       /^src\/ui\/svelte\/apps\/manager\/scoped\/WorldToolCataloguePage\.svelte$/,
     ],
   }),
@@ -394,6 +404,7 @@ export const CASES = Object.freeze([
     kinds: ['manager', 'world', 'scoped'],
     sourceMatches: [
       /^src\/ui\/svelte\/apps\/manager\/scoped\/EntityListInspectorFrame\.svelte$/,
+      /^src\/ui\/svelte\/apps\/manager\/scoped\/EmptiedSelectionAnnouncer\.svelte$/,
       /^src\/ui\/svelte\/apps\/manager\/scoped\/WorldToolCataloguePage\.svelte$/,
       // The lane descriptor itself: `worldToolSorts` is the only `sorts` array here, and it is what makes the toggle inert.
       /^src\/ui\/svelte\/apps\/manager\/scoped\/worldToolStudio\.js$/,

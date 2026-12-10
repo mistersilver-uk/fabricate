@@ -24,7 +24,7 @@ class FakeActor {
     this.name = name;
     this.uuid = `Actor.${name.replace(/\s+/g, '-')}`;
     this._flags = {};
-    // A real Foundry actor always answers this (issue 970).
+    // A real Foundry actor always answers this.
     this.isOwner = isOwner;
   }
 
@@ -549,6 +549,69 @@ test('CraftingRunManager rejects a v1 update built from a stale manager cache', 
   assert.equal(secondManager.getActiveRun(actor, created.id).status, 'inProgress');
 });
 
+/** An actor whose `setFlag` calls are counted, for proving a refusal dispatched no write. */
+function countingActor(name) {
+  const actor = new FakeActor(name);
+  actor.id = name.toLowerCase().replaceAll(/\s+/g, '-');
+  actor.writes = 0;
+  const setFlag = actor.setFlag.bind(actor);
+  actor.setFlag = async (...args) => {
+    actor.writes += 1;
+    return setFlag(...args);
+  };
+  return actor;
+}
+
+test('CraftingRunManager refuses to archive a held v1 copy the stored run has advanced past', async () => {
+  setupGlobals(1000);
+  const actor = countingActor('Stale archiver');
+  const holder = new CraftingRunManager();
+  const held = await holder.createRun(actor, singleStepRecipe('held'), [actor], 'user-1', {
+    lifecycleVersion: 1,
+  });
+  await new CraftingRunManager().setCompletionMode(actor, held.id, 'worldTime', {
+    expectedRevision: 0,
+  });
+  actor.writes = 0;
+
+  await assert.rejects(
+    () => holder.completeRun(actor, held, 'succeeded'),
+    (error) => error.code === 'STALE_RUN_REVISION'
+  );
+  assert.equal(actor.writes, 0, 'the refusal dispatches no flag write');
+  const stored = new CraftingRunManager().getActiveRun(actor, held.id);
+  assert.equal(stored.completionMode, 'worldTime', 'the completion mode is preserved');
+  assert.equal(stored.runRevision, 1);
+});
+
+test('CraftingRunManager refuses to overlay a stale cached v1 run, then retries from the document', async () => {
+  setupGlobals(1000);
+  const actor = countingActor('Stale cache');
+  const stale = new CraftingRunManager();
+  const first = await stale.createRun(actor, singleStepRecipe('cached'), [actor], 'user-1', {
+    lifecycleVersion: 1,
+  });
+  await new CraftingRunManager().setCompletionMode(actor, first.id, 'worldTime', {
+    expectedRevision: 0,
+  });
+  const stored = structuredClone(actor._flags);
+  actor.writes = 0;
+
+  await assert.rejects(
+    () => stale.createRun(actor, singleStepRecipe('second'), [actor], 'user-1'),
+    (error) => error.code === 'STALE_RUN_REVISION'
+  );
+  assert.equal(actor.writes, 0, 'the refusal dispatches no flag write');
+  assert.deepEqual(actor._flags, stored, 'the flag is unchanged');
+
+  // The refusal invalidated the stale cache, so the retry reads the stored revision.
+  const second = await stale.createRun(actor, singleStepRecipe('second'), [actor], 'user-1');
+  const reread = new CraftingRunManager();
+  assert.equal(reread.getActiveRun(actor, first.id).runRevision, 1, 'no revision regressed');
+  assert.equal(reread.getActiveRun(actor, first.id).completionMode, 'worldTime');
+  assert.ok(reread.getActiveRun(actor, second.id), 'the retried run is stored');
+});
+
 test('CraftingRunManager preserves unsupported lifecycle records and refuses mutations without writes', async () => {
   setupGlobals(1000);
   const actor = new FakeActor('Future crafter');
@@ -710,7 +773,7 @@ class MergeActor {
   }
 }
 
-// The V13 write list for one create-then-complete (issue 1842 characterisation).
+// The V13 write list for one create-then-complete.
 function persistWriteGolden(run) {
   const terminal = { ...run, status: 'succeeded', finishedAt: 1000, currentStepIndex: null };
   const write = (value) => ({ scope: 'fabricate', key: 'fabricate.craftingRuns', value });
@@ -1208,7 +1271,7 @@ test('CraftingRunManager: cleanupInvalidRuns keeps a fizzle on a valid system, p
   );
 });
 
-// Issue 970: both startup cleanup passes run on EVERY client and write directly to actor documents
+// Both startup cleanup passes run on EVERY client and write directly to actor documents
 // (there is no GM relay).
 test('CraftingRunManager: the startup cleanup passes skip actors this client cannot write', async () => {
   setupGlobals();
@@ -1375,7 +1438,7 @@ test('startup phantom pruning preserves pending and paused v1 runs after authore
   assert.deepEqual(actor._flags, before, 'persisted gates, pause state and revisions remain exact');
 });
 
-test('createRun snapshots each step\'s component ingredient requirements (issue 738)', async () => {
+test('createRun snapshots each step\'s component ingredient requirements', async () => {
   setupGlobals();
   const manager = new CraftingRunManager();
   const actor = new FakeActor('Snapshotter');
@@ -1423,3 +1486,109 @@ test('createRun snapshots empty requirements for a step with no ingredient sets'
   const run = await manager.createRun(actor, recipe, [actor], 'user-1');
   assert.deepEqual(run.steps[0].requirements, []);
 });
+
+function twoStageRecipe(id = 'recipe-native') {
+  return {
+    id,
+    craftingSystemId: 'system-native',
+    getExecutionSteps: () => [
+      { id: 'stage-1', name: 'Stage One' },
+      { id: 'stage-2', name: 'Stage Two' },
+    ],
+  };
+}
+
+async function uncertainCraftingRun(manager, actor, settlement = { consumption: 'uncertain', awards: 'pending' }) {
+  const run = await manager.createRun(actor, twoStageRecipe(), [actor], 'user-1');
+  run.steps[0].status = 'succeeded';
+  run.steps[0].consumedIngredients = [{ actorUuid: actor.uuid, itemUuid: `${actor.uuid}.Item.ore`, quantity: 2, name: 'Ore', img: null }];
+  run.steps[0].historySettlement = settlement;
+  run.currentStepIndex = 1;
+  return manager.updateRun(actor, run);
+}
+
+const nativeOptions = { disposition: 'abandoned', userId: 'gm-1', userName: null };
+
+test('CraftingRunManager: Native Reconciliation closes a run whose uncertain stage is not the current one', async () => {
+  setupGlobals();
+  const actor = new FakeActor('Native Crafter');
+  actor.id = 'native-crafter';
+  const manager = new CraftingRunManager();
+  const run = await uncertainCraftingRun(manager, actor);
+  const before = JSON.parse(JSON.stringify(manager.getActiveRun(actor, run.id).steps));
+
+  const result = await manager.reconcileUncertainRun(actor, run.id, nativeOptions);
+
+  assert.equal(result.status, 'archived');
+  const [entry] = new CraftingRunManager().getRunHistory(actor);
+  assert.equal(entry.status, 'cancelled');
+  assert.equal(entry.currentStepIndex, null);
+  assert.deepEqual(entry.steps, before);
+  assert.deepEqual(entry.gmReconciliation, { disposition: 'abandoned', userId: 'gm-1', userName: null, stepIndex: 0 });
+  assert.equal(manager.findActiveRunForRecipe(actor, 'recipe-native'), null);
+  const next = await manager.createRun(actor, twoStageRecipe(), [actor], 'user-1');
+  assert.equal(manager.findActiveRunForRecipe(actor, 'recipe-native').id, next.id);
+});
+
+test('CraftingRunManager: Native Reconciliation records the uncertain stage, not the current one', async () => {
+  setupGlobals();
+  const actor = new FakeActor('Native Locator');
+  actor.id = 'native-locator';
+  const manager = new CraftingRunManager();
+  const recipe = {
+    ...twoStageRecipe('recipe-three'),
+    getExecutionSteps: () => ['one', 'two', 'three'].map((id) => ({ id, name: id })),
+  };
+  const run = await manager.createRun(actor, recipe, [actor], 'user-1');
+  run.steps[0].status = 'succeeded';
+  run.steps[0].historySettlement = { consumption: 'complete', awards: 'complete' };
+  run.steps[1].status = 'succeeded';
+  run.steps[1].historySettlement = { consumption: 'uncertain', awards: 'pending' };
+  run.currentStepIndex = 2;
+  await manager.updateRun(actor, run);
+
+  assert.equal((await manager.reconcileUncertainRun(actor, run.id, nativeOptions)).status, 'archived');
+  assert.equal(new CraftingRunManager().getRunHistory(actor)[0].gmReconciliation.stepIndex, 1);
+});
+
+test('CraftingRunManager: Native Reconciliation refuses pending-only, versioned and repeated runs', async () => {
+  setupGlobals();
+  const actor = new FakeActor('Native Crafting Refusals');
+  actor.id = 'native-crafting-refusals';
+  const manager = new CraftingRunManager();
+  const pending = await uncertainCraftingRun(manager, actor, { consumption: 'complete', awards: 'pending' });
+  assert.deepEqual(await manager.reconcileUncertainRun(actor, pending.id, nativeOptions), { status: 'certain' });
+  await manager.discardRun(actor, pending.id);
+
+  const versioned = await manager.createRun(actor, twoStageRecipe('recipe-v1'), [actor], 'user-1', { lifecycleVersion: 1 });
+  versioned.steps[0].historySettlement = { consumption: 'uncertain', awards: 'pending' };
+  await manager.updateRun(actor, versioned);
+  assert.equal(manager.getActiveRun(actor, versioned.id).steps[0].historySettlement.consumption, 'uncertain');
+  assert.deepEqual(await manager.reconcileUncertainRun(actor, versioned.id, nativeOptions), { status: 'certain' });
+
+  const uncertain = await uncertainCraftingRun(manager, actor);
+  assert.equal((await manager.reconcileUncertainRun(actor, uncertain.id, nativeOptions)).status, 'archived');
+  assert.deepEqual(await manager.reconcileUncertainRun(actor, uncertain.id, nativeOptions), { status: 'missing' });
+  assert.equal(manager.getRunHistory(actor).filter((entry) => entry.id === uncertain.id).length, 1);
+});
+
+for (const Manager of [CraftingRunManager, SalvageRunManager]) {
+  test(`${Manager.name}.nowWorldTime answers world time in seconds, 0 when Foundry holds none`, () => {
+    setupGlobals(4321);
+    const manager = new Manager();
+    assert.equal(manager.nowWorldTime(), 4321);
+    globalThis.game.time.worldTime = '75';
+    assert.equal(manager.nowWorldTime(), 75);
+    globalThis.game.time.worldTime = undefined;
+    assert.equal(manager.nowWorldTime(), 0);
+    delete globalThis.game.time;
+    assert.equal(manager.nowWorldTime(), 0);
+  });
+
+  test(`${Manager.name}.nowWorldTime reads through _nowWorldTime, so a stub of it holds`, () => {
+    setupGlobals(4321);
+    const manager = new Manager();
+    manager._nowWorldTime = () => 99;
+    assert.equal(manager.nowWorldTime(), 99);
+  });
+}

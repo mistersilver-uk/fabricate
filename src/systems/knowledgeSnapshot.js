@@ -1,9 +1,9 @@
 /**
- * One crafting system's runtime knowledge state across a roster of actors, as plain data (issue
- * 785). Foundry-free by construction: the roster, the definitions and the caps reader all arrive
+ * One crafting system's runtime knowledge state across a roster of actors, as plain data.
+ * Foundry-free by construction: the roster, the definitions and the caps reader all arrive
  * as collaborators, because resolving any of them needs `game` and this module is under an armed
  * `no-restricted-globals` root. Every derivation the surface shows — remaining/spent/inert, the
- * source-name ladder, the D8 hazard — belongs to `knowledgeStudio`, not here.
+ * source-name ladder, the hazard — belongs to `knowledgeStudio`, not here.
  */
 import { getFabricateFlag } from '../config/flags.js';
 import { matchRecipeItemDefinition } from '../utils/sourceUuid.js';
@@ -102,7 +102,7 @@ function collectKnowledgeLearnedEntries(actor, items, context) {
       sourceDefinitionName: context.definitionNameByRecipeId.get(String(recipeId)) || '',
       // Only a capped book consumes learn budget, so only a capped book can release any on erase.
       sourceCapped: sourceCaps?.learn?.limitLearning === true,
-      // The GM-grant pair (issue 1289), carried RAW and uncoerced. This literal is a hand-built
+      // The GM-grant pair, carried RAW and uncoerced. This literal is a hand-built
       // allowlist, so a field it does not name never reaches `learnedRecipeSource` at all. They are
       // deliberately not defaulted: the ladder tests `granted === true` and
       // `typeof grantedBy === 'string'` strictly, and a `String(...)`/`|| ''` here would coerce a

@@ -8,58 +8,81 @@ nav_order: 1
 # System Overview
 
 {: .gm }
-> The System Overview is GM-only.
-> The whole crafting manager is GM-scoped.
+> The System Overview is GM-only, like the rest of the crafting manager.
 
-The **Overview** is a single place to see every validation issue across a crafting system and jump straight to whatever owns each one.
-Open it from the **Overview** button in the manager rail when a system is selected.
-The button shows a count badge of the open critical and warning issues, so you can tell at a glance whether a system needs attention.
+Use the **Validation** tab of **System Overview** to find out whether players can use a crafting system and to fix what stops them.
+The **Settings** tab beside it holds the system's name and features, which are covered in [Crafting Systems]({% link crafting-systems/index.md %}).
 
-The Overview lists each issue with a severity chip (critical, warning, or note), the name of the thing it affects, and a short description of the problem.
-Issues are grouped by what they affect:
+Open **System Overview** from the navigation rail with a system selected, then choose **Validation**.
+The rail entry and the tab show how many warnings and blocking issues are open, and show nothing when there are none.
+An Iterative system's Crafting menu also has a **Validation** entry that opens the same report.
 
-- **System blockers** are problems that make the whole system unusable.
-  They have no deep-link of their own because the Overview is where you resolve them.
-- **Recipes** lists per-recipe problems, such as a recipe with no name, a result set that is not assigned to any check outcome, or a result set that no ingredient set reaches.
-- **Gathering environments**, **Gathering tasks**, and **Gathering events** list problems with your gathering setup.
-- **Component salvage** lists components whose salvage setup is invalid for the current salvage mode.
+## Read the verdict
 
-Each issue that affects an editable thing has an **Open** button (such as **Open recipe**, **Open environment**, or **Open component**) that takes you straight to that editor, with the right tab selected, so you can fix the problem without hunting for it.
+The report opens with one of three verdicts.
 
-When a system has no issues, the Overview says everything is ready to use.
+- **Ready to use** means nothing stops players.
+- **Ready, with warnings** means players can use the system, but something probably is not what you intended.
+- **Isn't ready** means at least one blocking issue.
+  The system still saves.
 
-## System Blockers
+Three tiles beside the verdict count the checks that passed, the warnings and the blocking issues.
+Notes are listed but never counted.
 
-A **system blocker** is a problem serious enough to make the entire system unusable until you fix it.
-Examples include:
+## What players can and cannot see
 
-- The system is in Routed by check mode but has no routed crafting check, so no recipe can resolve.
-- Progressive mode with no progressive crafting check, or no component with a difficulty of 1 or more.
-- Multi-step recipes are still enabled while the system is in Alchemy mode.
-- Two recipes share an ingredient signature in Alchemy mode, so attempts are ambiguous.
-
-When a system has a blocker, the System Overview shows a banner at the top.
-The **System settings** page shows a matching banner with an **Open system overview** link, so you are warned wherever you are working.
-
-While a blocker is present, players cannot see or use any of the system's recipes.
-See [How Players See a Broken System](#how-players-see-a-broken-system).
-
-Blockers are worked out live and are never stored.
-The moment you fix the underlying gap, the blocker clears and the system becomes usable again on its own.
-You never have to re-enable recipes by hand.
-
-## How Players See a Broken System
-
-Fabricate keeps players from running into broken setups, while still letting GMs see everything so they can fix them.
+Fabricate keeps players away from broken setups and still lets you see everything, so you can fix it.
+A GM is never hidden from a system or a recipe.
 
 - **A system blocker hides the whole system.**
-  While a system has a blocker, players see none of its recipes or gathering, and any attempt to craft in it is refused.
-  GMs still see the system and all of its recipes.
-- **A per-entity problem hides only that entity.**
-  When a single recipe or component is broken but the system as a whole is fine, only that one recipe or component is hidden from players.
-  The rest of the system stays visible and usable.
-- **GMs always see everything.**
-  A GM is never hidden from a broken system or a broken recipe, so you can always reach what needs fixing.
+  Players see none of its recipes or gathering, and any attempt to craft or gather in it is refused.
+- **A recipe or gathering environment with a blocking problem cannot be enabled.**
+  One that is already enabled shows the problem here until you fix it.
+- **A component whose salvage setup is invalid for the current salvage mode is hidden from players.**
+  It disappears from their **Salvage** tab.
+- **A warning never hides anything.**
 
-Because these checks run live, hidden recipes reappear for players the moment you resolve the problem.
-Nothing is permanently disabled behind the scenes.
+A blocking issue that does not hide the whole system leaves the rest of it visible.
+Routed salvage with no roll formula or no outcome tiers is one once any component can be salvaged.
+It is listed under **System blockers**, and players keep everything else.
+Salvage will not resolve until you set it up in **Checks** > **Salvage**.
+Before any component can be salvaged, the same gap is only a warning.
+The verdict then asks you to fix it so players can use what it affects.
+
+Nothing is stored.
+The moment you fix the cause, the blocker clears, and the recipes and gathering reappear for players.
+You never re-enable anything by hand.
+
+## Fix a system blocker
+
+A blocker that hides the system appears as a banner above the verdict, and as a **This system has a blocker** warning on the **Settings** tab.
+The warning's **Open system overview** button takes you here.
+Blockers have no **Open** button of their own, because you resolve them in the setting they name.
+
+These are the blockers, and where to fix each:
+
+- A system in **Routed by check** mode has no routed crafting check roll formula, so no recipe can resolve.
+  Set one up in **Checks** > **Crafting**.
+- A **Progressive** system has no progressive crafting check, or has components but none with a difficulty of 1 or more.
+  Set up the check in **Checks**, and give a component a difficulty.
+- An **Alchemy** system is set to a Simple or Tiered check but has no roll formula.
+  Set one up in **Checks**, or turn the Alchemy check off.
+- Two **Alchemy** recipes share an ingredient signature, so a brew could match either.
+  Give one recipe a different or additional required ingredient.
+
+See [Crafting Checks]({% link checks/crafting.md %}) and [Alchemy Mode]({% link crafting/recipes/alchemy.md %}).
+
+## Work through the groups
+
+Issues are grouped by what they affect, always in the same order, with blocking issues above warnings.
+A group with no issues shows as passing, so you can see what was checked.
+Every system has **System blockers** and **Recipes**.
+The rest appear when they apply.
+
+- **Counters**, **Actions**, **Sessions** and **Statuses and adjustments** appear in an Iterative system.
+- **Gathering environments**, **Gathering tasks** and **Gathering events** appear while Gathering is on.
+- **Component salvage** appears while Salvage is on.
+- **Other** collects any issue that fits no group above.
+
+An issue on something you can edit has an **Open** button, such as **Open recipe**, **Open environment** or **Open component**.
+It takes you to that editor, so you can fix the problem without hunting for it.

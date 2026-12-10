@@ -1,7 +1,7 @@
 /**
- * Unit tests for T-009: Implement Essence-Based Effect Transfer per Spec 005. Group 1: Effect
- * transfer uses essence-based pipeline (5 tests) Group 2: Old ingredient-level path removed (1
- * test) Group 3: Edge cases (2 tests)
+ * Unit tests for essence-based effect transfer. Group 1: effect transfer uses the essence-based
+ * pipeline (5 tests). Group 2: the ingredient-level extractEffects flag does not drive transfer
+ * (1 test). Group 3: edge cases (2 tests).
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -105,7 +105,7 @@ function setupGame({ essencesEnabled = true, essenceDefinitions = [], components
 
 // Group 1: Effect transfer uses essence-based pipeline
 
-test('T-009-G1-1: effects transferred from essence sourceItemUuid when essences enabled', async () => {
+test('effects transferred from essence sourceItemUuid when essences enabled', async () => {
   const effect = makeEffect('Fire Resist');
   const sourceItem = makeSourceItem('uuid-fire-essence', [effect]);
 
@@ -209,7 +209,7 @@ test('effects transfer skips stale sourceComponentId instead of falling back to 
   assert.equal(createCalled, false);
 });
 
-test('T-009-G1-2: no effects transferred when essences feature is disabled', async () => {
+test('no effects transferred when essences feature is disabled', async () => {
   setupGame({
     essencesEnabled: false,
     essenceDefinitions: [
@@ -234,7 +234,7 @@ test('T-009-G1-2: no effects transferred when essences feature is disabled', asy
   assert.equal(createCalled, false, 'createEmbeddedDocuments should not be called when essences are disabled');
 });
 
-test('T-009-G1-3: essence with no sourceItemUuid contributes no effects', async () => {
+test('essence with no sourceItemUuid contributes no effects', async () => {
   setupGame({
     essencesEnabled: true,
     essenceDefinitions: [
@@ -259,7 +259,7 @@ test('T-009-G1-3: essence with no sourceItemUuid contributes no effects', async 
   assert.equal(createCalled, false, 'no effects should be transferred when sourceItemUuid is absent');
 });
 
-test('T-009-G1-4: sourceItemUuid that resolves to null is gracefully skipped', async () => {
+test('sourceItemUuid that resolves to null is gracefully skipped', async () => {
   setupGame({
     essencesEnabled: true,
     essenceDefinitions: [
@@ -284,7 +284,7 @@ test('T-009-G1-4: sourceItemUuid that resolves to null is gracefully skipped', a
   assert.equal(createCalled, false, 'missing source item should be gracefully skipped');
 });
 
-test('T-009-G1-5: effects from multiple essence sources are all collected', async () => {
+test('effects from multiple essence sources are all collected', async () => {
   const fireEffect = makeEffect('Fire Resist');
   const iceEffect = makeEffect('Ice Resist');
 
@@ -325,9 +325,9 @@ test('T-009-G1-5: effects from multiple essence sources are all collected', asyn
   assert.deepEqual(names, ['Fire Resist', 'Ice Resist'], 'effects from both essence sources should be transferred');
 });
 
-// Group 2: Old ingredient-level path removed
+// Group 2: effect transfer is essence-driven only
 
-test('T-009-G2-1: ingredient extractEffects=true does NOT cause effect transfer (old path removed)', async () => {
+test('ingredient extractEffects=true does NOT cause effect transfer (only essences drive it)', async () => {
   setupGame({
     essencesEnabled: true,
     essenceDefinitions: [] // no essence definitions at all
@@ -373,7 +373,7 @@ test('T-009-G2-1: ingredient extractEffects=true does NOT cause effect transfer 
 
 // Group 3: Edge cases
 
-test('T-009-G3-1: source item with empty effects array transfers nothing', async () => {
+test('source item with empty effects array transfers nothing', async () => {
   setupGame({
     essencesEnabled: true,
     essenceDefinitions: [
@@ -398,7 +398,7 @@ test('T-009-G3-1: source item with empty effects array transfers nothing', async
   assert.equal(createCalled, false, 'no call when source item has no effects');
 });
 
-test('T-009-G3-2: empty consumedItems list results in no effects transferred', async () => {
+test('empty consumedItems list results in no effects transferred', async () => {
   setupGame({
     essencesEnabled: true,
     essenceDefinitions: [

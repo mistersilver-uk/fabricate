@@ -1,5 +1,5 @@
 /**
- * The Journal's award face (issue 1773): a finished craft that owes the player a pick of up to two
+ * The Journal's award face: a finished craft that owes the player a pick of up to two
  * rewards, one already known and so disabled with its reason, at both widths, at the ceiling, under
  * another palette, with nothing claimable, on the Active list, and once settled.
  */
@@ -90,6 +90,18 @@ export function journalAwardChoiceCases() {
       expectSelector:
         '[data-journal-list="active"] [data-run-id="lab-v1-award-choice"]' +
         ' [data-run-attention="reward"]',
+    }),
+    owedCase({
+      id: 'player-journal-list-award-pending-ended-early',
+      label: 'Player Journal — an archived run that failed on step two, still owing a pick',
+      // Default visibility: `reward-craft` hides the three-step pattern blade from the player.
+      query: { tab: 'journal', journalCaseState: 'award-choice-ended-early' },
+      // The rail marks the failed step the run ended on, not the first one, in its failed state.
+      // The rail sits beside the card's open button, so the match is on the whole list row.
+      expectSelector:
+        '[data-journal-list="active"] [data-list-row]' +
+        ':has([data-run-id="lab-v1-award-choice-early"]):has([data-run-attention="reward"])' +
+        ':has([data-stage-bars-stage="1"] [aria-current="step"])',
     }),
     owedCase({
       id: 'player-journal-award-choice-history',

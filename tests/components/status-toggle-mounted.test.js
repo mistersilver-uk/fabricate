@@ -1,12 +1,12 @@
 /**
- * THE SWITCH, MOUNTED — the root-emission proof on the rendered DOM, per host (issue 1508).
+ * The switch, mounted: the root-emission proof on the rendered DOM, per host.
  * `tests/components/searchable-popover-area-scope.test.js` reads this component's
  * `const classes = $derived([…])` array and its `HOST_CLASSES` map;
  * `tests/components/re-rooted-controls-host-independence.test.js` writes the class string into its
  * own fixture as a literal and measures the sheet against it. Both would go on passing on a tree
  * where the component declared the array and stopped rendering `class={classes}` — and on that
- * tree all seventeen re-rooted rules in `styles/fabricate.css` match nothing, in both
- * applications, which is the whole of what issue 1508 set out to prevent.
+ * tree the re-rooted rules in `styles/fabricate.css` match nothing, in both
+ * applications, which is the failure this suite exists to catch.
  */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -199,4 +199,59 @@ describe('the switch declares itself focused to Foundry, on the host that needs 
     assert.ok(Boolean(label), 'the label element renders when a label prop is provided');
     assert.equal(label.textContent, 'Override?', 'the label displays the provided text');
   });
+});
+
+describe('the switch reads unavailable on the button host alone', () => {
+  it('draws the disabled face and aria-disabled, never a native disabled, and swallows the press', async () => {
+    const presses = [];
+    const target = await harness.mount({
+      as: 'button',
+      on: true,
+      ariaLabel: 'Locked',
+      unavailable: true,
+      onclick: () => {
+        presses.push('press');
+      },
+    });
+    const button = target.querySelector('button');
+    assert.equal(button.getAttribute('aria-disabled'), 'true');
+    assert.equal(button.disabled, false, 'it keeps its tab stop');
+    assert.equal(emittedClasses(button), 'fabricate-toggle is-disabled is-on');
+    button.click();
+    assert.deepEqual(presses, [], 'the press is swallowed');
+  });
+
+  it('keeps the switch announcement under semantics="switch" and still swallows the press', async () => {
+    const presses = [];
+    const target = await harness.mount({
+      as: 'button',
+      semantics: 'switch',
+      on: false,
+      ariaLabel: 'Locked',
+      unavailable: true,
+      onclick: () => {
+        presses.push('press');
+      },
+    });
+    const button = target.querySelector('button');
+    assert.equal(button.getAttribute('role'), 'switch');
+    assert.equal(button.getAttribute('aria-checked'), 'false');
+    assert.equal(button.getAttribute('aria-disabled'), 'true');
+    button.click();
+    assert.deepEqual(presses, []);
+  });
+
+  for (const host of ['indicator', 'checkbox']) {
+    it(`leaves the ${host} host as it was: no disabled face and no aria-disabled`, async () => {
+      const target = await harness.mount({
+        as: host,
+        on: true,
+        ariaLabel: 'Locked',
+        unavailable: true,
+      });
+      const root = target.querySelector(host === 'indicator' ? 'span[role="img"]' : 'label');
+      assert.ok(!root.classList.contains('is-disabled'), emittedClasses(root));
+      assert.equal(target.querySelectorAll('[aria-disabled]').length, 0);
+    });
+  }
 });

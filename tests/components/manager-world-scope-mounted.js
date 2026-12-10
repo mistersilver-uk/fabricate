@@ -10,15 +10,16 @@ import { dispatchDrop } from '../helpers/dropPayloads.js';
 // than a copy of them that is free to drift from the case it claims to guard.
 import { VIEW_LAB_CASES } from '../../scripts/lib/viewLabCases.js';
 import { railCounts as sharedRailCounts } from '../helpers/validationSurfaceReadings.js';
-// The REAL manager store and its shipped service fixtures (issue 1362). The world-scope
+// The real manager store and its shipped service fixtures. The world-scope
 // propagation block at the foot of this file drives the actual publish path rather than a
 // hand-written `viewState`, because what it has to prove is that `adminStore` publishes the
 // world corpus on every trigger — which a fake store would assert about itself.
 import { createAdminStore } from '../../src/ui/svelte/stores/adminStore.js';
 import { createServices, makeSystem } from '../helpers/adminStoreServices.js';
-// Issue 1504: a converted control is a shared `<Select>`.
+// A converted control is a shared `<Select>`.
 import {
   assertSelectHasResolvedName,
+  chooseSelectOption,
   selectOptionLabels,
   selectOptionValues,
 } from '../helpers/select-control.js';
@@ -81,8 +82,8 @@ export function registerWorldScopeCases() {
     assertNoTitledIconButton(titled);
   });
 
-  // The card moved to World > Rules & Resources > Character prerequisites in issue 1311.
-  it('World prerequisites page renders an icon picker left of the name input (issue 544)', async () => {
+  // The card lives under World > Rules & Resources > Character prerequisites.
+  it('World prerequisites page renders an icon picker left of the name input', async () => {
     await mountWorldRulesDestination(
       {
         characterPrerequisites: [
@@ -119,7 +120,7 @@ export function registerWorldScopeCases() {
     );
   });
 
-  // The four World > Parties capture cases (issue 1182). Each asserts a RELATIONSHIP.
+  // The four World > Parties capture cases. Each asserts a relationship.
   const LAB_MIRROR_ACTORS = [
     {
       uuid: 'Actor.lab-actor-brenna',
@@ -183,7 +184,7 @@ export function registerWorldScopeCases() {
     return target;
   }
 
-  it('root: the World Parties capture cases satisfy their own selectors (issue 1182)', async () => {
+  it('root: the World Parties capture cases satisfy their own selectors', async () => {
     // Empty, with its negative control first.
     const empty = labCaseSelector('manager-world-parties-empty');
     await openLabMirrorParties();
@@ -319,8 +320,6 @@ export function registerWorldScopeCases() {
       props: {
         store: createStore(calls, {
           gatheringRealmsEnabled: true,
-          // The World nav's Downtime entry is experimental-gated (issue 1257).
-          experimentalFeaturesEnabled: true,
         }),
         services: { openCurrentAdmin: () => {} },
       },
@@ -333,12 +332,11 @@ export function registerWorldScopeCases() {
     assert.equal(world.querySelector('#manager-world-scope').textContent.trim(), 'every system');
     assert.deepEqual(
       Array.from(world.querySelectorAll('[data-world-nav-item]')).map((item) => item.id),
-      // Parties, Travel and Rules & Resources are all permanent World entries (issues 1182, 1278,
-      // 1282, 1311); Downtime is the experimental-gated one. Currency is no longer a top-level
-      // entry — it is the first destination inside the Rules & Resources group, beside the two
-      // character libraries.
+      // Parties, Travel, Rules & Resources and Downtime are all permanent World entries. Currency
+      // is no longer a top-level entry — it is the first destination inside the Rules & Resources
+      // group, beside the two character libraries.
       [
-        // The four scoped-entity leaves (issue 1362), above Parties in the prototype's order.
+        // The four scoped-entity leaves, above Parties in the prototype's order.
         'manager-world-nav-component-catalogue',
         'manager-world-nav-vocabulary',
         'manager-world-nav-essence-catalogue',
@@ -358,7 +356,7 @@ export function registerWorldScopeCases() {
     );
     assert.ok(!gatheringSubitem('Travel'), 'Travel is a top-level sibling, not a Gathering child');
     assert.equal(worldNavItem('parties').getAttribute('aria-label'), 'Parties');
-    // EVERY WORLD LEAF CARRIES AN EXPLICIT ACCESSIBLE NAME AND ITS OWN COUNT (issue 1362).
+    // Every world leaf carries an explicit accessible name and its own count.
     for (const [item, label] of [
       ['component-catalogue', 'Component catalogue'],
       ['vocabulary', 'Tags & Categories'],
@@ -381,7 +379,7 @@ export function registerWorldScopeCases() {
     }
     assert.equal(
       worldTravelItem('travel').querySelector('.manager-nav-label').textContent.trim(),
-      'Travel'
+      'Realms & travel'
     );
     // The realm count rides the parent.
     assert.equal(
@@ -390,7 +388,7 @@ export function registerWorldScopeCases() {
     );
     assert.equal(worldTravelItem('travel').getAttribute('aria-controls'), 'manager-travel-submenu');
     assert.equal(worldTravelItem('travel').getAttribute('aria-expanded'), 'false');
-    assert.equal(target.querySelector('[data-world-travel-submenu]'), null);
+    assert.ok(target.querySelector('[data-world-travel-submenu]') === null);
 
     target.querySelector('#manager-travel-toggle').click();
     await tick();
@@ -455,7 +453,7 @@ export function registerWorldScopeCases() {
     flushSync();
     assert.equal(worldNavItem('parties').getAttribute('aria-current'), 'page');
     assert.equal(
-      // The rail's own: the breadcrumb trail's leaf is the current page of ITS nav (issue 1777).
+      // The rail's own: the breadcrumb trail's leaf is the current page of ITS nav.
       target.querySelector('.manager-rail').querySelectorAll('[aria-current="page"]').length,
       1,
       'only the concrete destination is current'
@@ -516,7 +514,7 @@ export function registerWorldScopeCases() {
 
     assert.ok(target.querySelector('.manager-body').classList.contains('is-rail-collapsed'));
     assert.equal(worldNavItem('parties').getAttribute('aria-label'), 'Parties');
-    assert.equal(worldTravelItem('travel').getAttribute('aria-label'), 'Travel');
+    assert.equal(worldTravelItem('travel').getAttribute('aria-label'), 'Realms & travel');
     assert.equal(worldNavItem('parties').tagName, 'BUTTON');
     assert.equal(worldTravelItem('travel').tagName, 'BUTTON');
   });
@@ -546,7 +544,7 @@ export function registerWorldScopeCases() {
     assert.ok(target.querySelector('[data-travel-panel="realms"]'));
   });
 
-  // Issue 1282: the toggle states PARTICIPATION.
+  // The toggle states participation.
   it('flips Travel & Realms from the System Settings tile while World Travel stays put', async () => {
     const calls = [];
     target = document.createElement('div');
@@ -558,9 +556,8 @@ export function registerWorldScopeCases() {
     flushSync();
 
     assert.ok(worldTravelItem('travel'), 'World Travel is present before any system opts in');
-    assert.equal(
-      target.querySelector('[data-gathering-realm-toggle]'),
-      null,
+    assert.ok(
+      target.querySelector('[data-gathering-realm-toggle]') === null,
       'the toggle is not on the systems library route'
     );
 
@@ -626,9 +623,8 @@ export function registerWorldScopeCases() {
     assert.ok(target.querySelector('[data-travel-panel="realms"]'));
   });
 
-  // Realms became WORLD geography in issue 1282.
-  // The travel leaf's own two writers (issue 1707 phase 2). Both reach the store through the
-  // shell, and neither was acted on anywhere: the realms column could go inert and ship green.
+  // The travel leaf's own two writers. Both reach the store through the shell; without
+  // acting on each, the realms column could go inert and ship green.
   it('renames and deletes the selected realm from the travel inspector', async () => {
     const calls = [];
     mountManager(calls, { gatheringRealmsEnabled: true });
@@ -643,8 +639,8 @@ export function registerWorldScopeCases() {
       'Selected realm',
       'the realms route renders the realm inspector, not the map one'
     );
-    // Both of this card's own hooks, which nothing in the repository asserted before issue 1707
-    // phase 2: renaming either shipped green, and one of them names the tab it is drawing.
+    // Both of this card's own hooks are asserted: renaming either would otherwise ship green,
+    // and one of them names the tab it is drawing.
     assert.ok(
       inspector.hasAttribute('data-gathering-inspector-travel'),
       'the travel inspector marks itself as the travel branch of the inspector chain'
@@ -695,6 +691,35 @@ export function registerWorldScopeCases() {
     assert.ok(
       target.querySelector('.manager-travel-inspector').classList.contains('is-empty'),
       'the map tab with no region selected draws the empty state'
+    );
+  });
+
+  it("names the selected map region's linked realm in the map-links inspector", async () => {
+    mountManager([], {
+      gatheringRealmsEnabled: true,
+      currentSceneUuid: 'Scene.s1',
+      currentSceneRegions: [
+        {
+          sceneRegionUuid: 'Scene.s1.Region.a',
+          name: 'Northwood',
+          color: '',
+          linkedRegionId: 'realm-forest',
+          partiesInMapRegion: [],
+          partiesInFabricateRealm: [],
+        },
+      ],
+    });
+    target.querySelector('#manager-travel-toggle').click();
+    await settle();
+    worldTravelItem('map').click();
+    await settleRouteExit();
+
+    const inspector = target.querySelector('.manager-travel-inspector');
+    assert.equal(inspector.getAttribute('data-travel-inspector'), 'map');
+    assert.equal(
+      inspector.querySelector('.manager-travel-region-item-name').textContent.trim(),
+      'Green March',
+      'the linked realm resolves against the world realm library, not the Unknown-realm fallback'
     );
   });
 
@@ -779,7 +804,7 @@ export function registerWorldScopeCases() {
 
     assert.equal(target.querySelector('.fabricate-manager').dataset.managerView, 'world');
     assert.ok(target.querySelector('[data-travel-panel="parties"]'));
-    // ONE PAGE HEADER (issue 1515). This route used to render the kicker.
+    // One page header: this route draws no second header of its own.
     assert.ok(
       !target.querySelector('.manager-main .manager-section-header'),
       'World Parties renders no second page header'
@@ -806,7 +831,7 @@ export function registerWorldScopeCases() {
       target.querySelector('.manager-header-actions').getAttribute('aria-label'),
       'World party actions'
     );
-    assert.equal(target.querySelector('.manager-travel-inspector'), null, 'no Parties inspector');
+    assert.ok(target.querySelector('.manager-travel-inspector') === null, 'no Parties inspector');
     assert.equal(
       target.querySelector('.fabricate-manager').dataset.worldTravelTab,
       'parties',
@@ -817,11 +842,11 @@ export function registerWorldScopeCases() {
     );
     assert.equal(createButton.disabled, false);
     assert.ok(target.querySelector('[data-party-realm-override-unavailable]'));
-    assert.equal(target.querySelector('[data-party-realm-evidence-unavailable]'), null);
+    assert.ok(target.querySelector('[data-party-realm-evidence-unavailable]') === null);
     assert.equal(target.textContent.includes('No current realm set for this system.'), false);
 
     // Every card renders its own controls in the full-width pane.
-    assert.equal(target.querySelector('.manager-party-enable-toggle'), null);
+    assert.ok(target.querySelector('.manager-party-enable-toggle') === null);
 
     createButton.click();
     const secondCard = target.querySelector('[data-manager-travel-party-id="party-two"]');
@@ -962,9 +987,9 @@ export function registerWorldScopeCases() {
       errors[0].id,
       'the message is associated with the member list that produced it'
     );
-    assert.equal(secondCard.querySelector('.manager-party-field-error'), null);
+    assert.ok(secondCard.querySelector('.manager-party-field-error') === null);
     // A field error whose card is on the page suppresses the pane-level summary.
-    assert.equal(target.querySelector('[data-manager-party-summary-error]'), null);
+    assert.ok(target.querySelector('[data-manager-party-summary-error]') === null);
 
     unmount(mounted);
     mounted = null;
@@ -997,7 +1022,7 @@ export function registerWorldScopeCases() {
     const summaries = target.querySelectorAll('[data-manager-party-summary-error]');
     assert.equal(summaries.length, 1);
     assert.equal(summaries[0].textContent.trim(), 'Mira is already in an enabled party.');
-    assert.equal(target.querySelector('.manager-party-field-error'), null);
+    assert.ok(target.querySelector('.manager-party-field-error') === null);
 
     unmount(mounted);
     mounted = null;
@@ -1049,29 +1074,26 @@ export function registerWorldScopeCases() {
     }
   });
 
-  // ── The four rail-reachable world scoped-entity routes actually render (issue 1362) ───────
-  describe('world scoped-entity routes (issue 1362)', () => {
+  // ── The four rail-reachable world scoped-entity routes actually render ───────
+  describe('world scoped-entity routes', () => {
     /**
      * Rail leaf id -> the route token it commits, the screen title it renders.
-     * The body selector was a fixed `[data-scoped-placeholder="<token>"]` for all four, and the
-     * screen lanes of this epic make that false one route at a time and in no fixed order: issue
-     * 1372 replaced `world-essences` and issue 1373 replaced `world-tools`, and both draw the
-     * shared list shell instead. Naming the selector per route keeps the assertion LIVE in both
-     * directions rather than deleting it for a replaced route — a replaced page must still render
-     * a body of its own, and the routes that still delegate must still render the shared one.
+     * The body selector differs per route: the world Component, Essence and Tools catalogues draw
+     * the shared list shell and the vocabulary route draws its panels. Naming the selector per
+     * route keeps the assertion live in both directions rather than deleting it for a replaced
+     * route, so every page must render a body of its own.
      */
     const RAIL_REACHABLE_ROUTES = [
       [
         'component-catalogue',
         'world-components',
         'Component catalogue',
-        // Issue 1371: the real catalogue. `data-scoped-list` is the shell's own hook and the
-        // route token pins it to THIS screen rather than to any scoped list, exactly as the tool
-        // row below does - and swapping the placeholder selector for it is what makes this row
-        // fail again if the body ever reverts to delegating.
+        // `data-scoped-list` is the shell's own hook and the route token pins it to this screen
+        // rather than to any scoped list, exactly as the tool row below does - so this row fails
+        // if the body ever reverts to delegating.
         '[data-scoped-list="world-components"]',
       ],
-      // Issue 1392: the real world vocabulary screen. Its body hook is one of the three panel
+      // The world vocabulary screen. Its body hook is one of the three panel
       // wrappers rather than the page hook, for this row's stated reason — a route wired into
       // the shell with no body still carries `data-scoped-page`.
       [
@@ -1081,7 +1103,7 @@ export function registerWorldScopeCases() {
         '[data-vocabulary-panel="componentCategories"]',
       ],
       ['essence-catalogue', 'world-essences', 'Essence Catalogue', '[data-scoped-list]'],
-      // Issue 1373: the real catalogue. `data-scoped-list` is the shell's own hook.
+      // `data-scoped-list` is the shell's own hook.
       ['tool-catalogue', 'world-tools', 'Tools Catalogue', '[data-scoped-list="world-tools"]'],
     ];
 
@@ -1144,7 +1166,7 @@ export function registerWorldScopeCases() {
       );
     });
 
-    // THE WORLD BREAKAGE DEFAULT IS ON THE CATALOGUE AND NOWHERE ELSE (issue 1373).
+    // The world breakage default is on the catalogue and nowhere else.
     it('the world Tools Catalogue carries the world breakage default control', async () => {
       await mountRail();
       worldNavItem('tool-catalogue').click();
@@ -1183,7 +1205,7 @@ export function registerWorldScopeCases() {
   });
 
   // ── The world scope corpus reaches the DOM.
-  describe('world scope publication (issue 1362)', () => {
+  describe('world scope publication', () => {
     let scopeStores;
 
     /**
@@ -1199,7 +1221,7 @@ export function registerWorldScopeCases() {
       return {
         corpus: () => corpus,
         isSeeded: () => true,
-        // ── THE TWO SEAMS A WORLD-SCOPE WRITE NEEDS (issue 1373) ───────────────────────────
+        // ── The two seams a world-scope write needs ───────────────────────────
         // `worldScopeActions` reads the PERSISTED payload, edits it and saves it back, so a
         // double carrying `corpus()` alone cannot serve a write at all: it throws on the
         // missing `save`. The persisted shape is a map per sub-key and the published corpus is
@@ -1257,9 +1279,8 @@ export function registerWorldScopeCases() {
       worldEssenceMembership = [],
       enableEssences = false,
       worldTools,
-      // The world COMPONENT corpus (issue 1371). It defaulted to three generated entities and
-      // had no override, so a suite that needed a KNOWN component corpus - an empty one, or one
-      // holding a record with a specific alias - could not ask for it.
+      // The world component corpus. Passing it gives a suite a known component corpus - an empty
+      // one, or one holding a record with a specific alias.
       worldComponents,
       craftingCheck,
       resolutionMode,
@@ -1397,8 +1418,7 @@ export function registerWorldScopeCases() {
     });
 
     it('reads the WORLD VOCABULARY badge through the optional fourth store leg', async () => {
-      // THE FIELD NAME IS THE POINT. The shell reads `worldScope.vocabulary.total` and
-      // `## GM World Scoped Entity Routes` requirement 7 bars PR 7 from the shell, so a
+      // The field name is the point. The shell reads `worldScope.vocabulary.total`, so a
       // producer publishing `count`, or leaving the caller to read `entries.length`, would
       // leave this badge on 0 for good with every other assertion in this repository still
       // green. Driving the REAL store from a registered vocabulary store is what makes the
@@ -1423,13 +1443,51 @@ export function registerWorldScopeCases() {
       assert.deepEqual(railCounts(), ['3', '2', '1']);
     });
 
-    // ── THE RESOLVED TOOL-BREAKAGE AUTHORITY REACHES THE CARD (issue 1374) ──────────────
+    describe('an unadopted world Tool across a crafting-system switch', () => {
+      it('drops the selection and its Add action once the system changes', async () => {
+        const store = await mountWithRealStore();
+        navButton('Tool Rules').click();
+        await tick();
+        flushSync();
+        target.querySelector('[data-tool-membership-option="all"]').querySelector('input').click();
+        await tick();
+        flushSync();
+        target
+          .querySelector('[data-manager-tool-id="tool-1"]')
+          .querySelector('.manager-tools-select-target')
+          .click();
+        await tick();
+        flushSync();
+        assert.ok(
+          Boolean(target.querySelector('[data-tool-inspector-add="tool-1"]')),
+          'the control: the unadopted row offers its Add action in this system'
+        );
+
+        chooseSelectOption(target, '[data-manager-scope-select]', 'sys2');
+        await settle(store);
+
+        assert.ok(
+          !target.querySelector('[data-tool-inspector-add]'),
+          'the other system is on its own cohort, so the old Add action is gone'
+        );
+
+        chooseSelectOption(target, '[data-manager-scope-select]', 'sys1');
+        await settle(store);
+
+        assert.ok(
+          !target.querySelector('[data-tool-inspector-add]'),
+          'returning to the first system does not revive a selection its reset list no longer shows'
+        );
+      });
+    });
+
+    // ── The resolved tool-breakage authority reaches the card ──────────────
     // `source` IS READ OFF THE PUBLISHED PROJECTION, not off the DOM, and that is the honest
     // place for it: `ToolsBrowserView` does not declare `breakageSource` yet — the lane that
     // draws the tri-state control declares it — so the prop is inert and renders nothing. What
     // is asserted is that the value exists, is carried, and distinguishes the two states the
     // resolved token cannot tell apart.
-    describe('tool-breakage authority resolution (issue 1374)', () => {
+    describe('tool-breakage authority resolution', () => {
       async function openToolStudio() {
         navButton('Tool Rules').click();
         await tick();
@@ -1438,7 +1496,7 @@ export function registerWorldScopeCases() {
         assert.equal(segments.length, 3, 'the Tool Studio authority radiogroup is rendered');
         return [...segments].map((segment) => ({
           authority: segment.dataset.toolAuthoritySegment,
-          selected: segment.classList.contains('is-selected'),
+          selected: segment.classList.contains('is-active'),
           checked: segment.querySelector('input[type="radio"]').checked,
         }));
       }
@@ -1468,14 +1526,14 @@ export function registerWorldScopeCases() {
         const store = await mountWithRealStore({
           worldToolBreakage: { authority: 'checkDriven' },
         });
-        // AC-1. POSITIVELY, through the helper that reads the class AND the radio together:
+        // Positively, through the helper that reads the class AND the radio together:
         assert.equal(
           selectedAuthority(await openToolStudio()),
           'inherit',
           'a system that authored nothing INHERITS the world break mode, and the control says ' +
             'so on the AUTHORED layer rather than drawing the resolved token as current'
         );
-        // AC-2. The inherit segment names the WORLD's token. This fixture is the right one
+        // The inherit segment names the WORLD's token. This fixture is the right one
         // precisely because deriving the label off `breakageAuthority` would read the same
         // value here - so the disagreeing fixture below is what actually catches it.
         assert.match(
@@ -1499,7 +1557,7 @@ export function registerWorldScopeCases() {
           'toolSpecific',
           'the per-system override is the winning scope'
         );
-        // AC-2, on the fixture where the two values DISAGREE. A label derived from
+        // On the fixture where the two values disagree. A label derived from
         // `breakageAuthority` renders `Tool-specific` here and is wrong; only the world's own
         // token, carried on the `scope` leg of the bundle, answers `Check-driven`.
         assert.match(
@@ -1533,7 +1591,7 @@ export function registerWorldScopeCases() {
         );
       });
 
-      // AC-3. CHOOSING `Inherit` CLEARS RATHER THAN MINTS.
+      // Choosing `Inherit` clears rather than mints.
       it('a WORLD checkDriven reaches the Checks triggers with NOTHING on the system', async () => {
         await mountWithRealStore({
           worldToolBreakage: { authority: 'checkDriven' },
@@ -1604,8 +1662,8 @@ export function registerWorldScopeCases() {
       });
     });
 
-    // ── THE WORLD ESSENCE ENTRY HEADING NAMES THE DRAFT (issue 1372, parity round 5) ────
-    describe('world essence entry heading (issue 1372)', () => {
+    // ── The world essence entry heading names the draft ────
+    describe('world essence entry heading', () => {
       /** Two NAMED world essences: the heading is about a name, so an id-only corpus is mute. */
       const WORLD_ESSENCES = Object.freeze([
         Object.freeze({ id: 'ash', name: 'Ash', icon: 'fas fa-fire', colorToken: 'ember' }),
@@ -1710,7 +1768,7 @@ export function registerWorldScopeCases() {
         assert.equal(headingText(), 'Essence entry');
       });
 
-      // ── AND SO DOES THE REST OF THE CHROME (issue 1372, parity round 6) ──────────────
+      // ── And so does the rest of the chrome ──────────────
 
       const crumbText = () =>
         target
@@ -1840,8 +1898,8 @@ export function registerWorldScopeCases() {
       });
     });
 
-    // ── AND THE WORLD TOOL ENTRY INHERITS IT (issue 1373) ────────────────────────────
-    describe('world tool entry crumb (issue 1373)', () => {
+    // ── And the world tool entry inherits it ────────────────────────────
+    describe('world tool entry crumb', () => {
       /** One NAMED world tool: a breadcrumb is about a name, so the id-only default is mute. */
       const WORLD_TOOLS = Object.freeze([Object.freeze({ id: 'pick', name: 'Mining Pick' })]);
 
@@ -1927,9 +1985,9 @@ export function registerWorldScopeCases() {
       });
 
       it('offers the player characters in the `Preview as` picker, and nothing else', async () => {
-        // Maintainer defect report: the picker offered `No actor` alone. The root read
-        // `services.getWorldActors`, which the narrowed bag it receives never carried, so the
-        // roster was empty in every world. It now reads the store's published `actorOptions`.
+        // The picker offers the player characters and `No actor`. The root reads the store's
+        // published `actorOptions`, because the narrowed services bag it receives carries no
+        // `getWorldActors`.
         await openPickEntry({
           actorOptions: [
             { uuid: 'Actor.mira', id: 'mira', name: 'Mira', img: '', isPlayerCharacter: true },
@@ -1949,7 +2007,7 @@ export function registerWorldScopeCases() {
         );
         assert.equal(
           assertSelectHasResolvedName(target, picker),
-          'Preview as actor',
+          'No actor, Preview as actor',
           'the kicker above it is a paragraph, so the trigger keeps its own name string'
         );
         assert.deepEqual(
@@ -1967,8 +2025,8 @@ export function registerWorldScopeCases() {
       });
     });
 
-    // ── ONE GAME-WORLD ITEM IS ONE WORLD TOOL (issue 1373) ──────────────────────────────
-    describe('world Tool creation from an Item drop (issue 1373)', () => {
+    // ── One game-world item is one world Tool ──────────────────────────────
+    describe('world Tool creation from an Item drop', () => {
       const HAMMER = Object.freeze({
         uuid: 'Item.smith-hammer',
         name: 'Smith Hammer',
@@ -2185,11 +2243,11 @@ export function registerWorldScopeCases() {
           assert.ok(!entity[field], `${field} is cleared`);
         }
         assert.deepEqual(entity.aliasItemUuids ?? [], []);
-        assert.equal(target.querySelector('[data-tool-source-unlink]'), null);
+        assert.ok(target.querySelector('[data-tool-source-unlink]') === null);
       });
     });
 
-    // ── THE WORLD COMPONENT CATALOGUE'S CREATION ZONE (issue 1371) ────────────────────────
+    // ── The world Component catalogue's creation zone ────────────────────────
     describe('the world Component catalogue mints ONE record per source Item', () => {
       const RESIN = Object.freeze({
         uuid: 'Item.resin',
@@ -2421,7 +2479,7 @@ export function registerWorldScopeCases() {
           assert.ok(!entity[field], `${field} is cleared`);
         }
         assert.deepEqual(entity.aliasItemUuids ?? [], []);
-        assert.equal(target.querySelector('[data-scoped-entry-source-unlink]'), null);
+        assert.ok(target.querySelector('[data-scoped-entry-source-unlink]') === null);
       });
 
       it('and REFUSES a uuid the parser cannot read, because the gate fails CLOSED', async () => {
@@ -2452,10 +2510,10 @@ export function registerWorldScopeCases() {
       });
 
       it('and refuses EVERY drop when there is no parser to ask, rather than accepting them', async () => {
-        // THE FAIL-CLOSED DIRECTION, WHICH NOTHING ASSERTED. Round 1 wrote a gate that answered
-        // `false` — "not embedded, go ahead" — whenever `foundry.utils.parseUuid` was missing, and
-        // every test above seeds the parser, so the branch that decides what happens WITHOUT one
-        // was never executed. A gate that fails open on an absent parser is not a gate: the exact
+        // The fail-closed direction. A gate that answered `false` — "not embedded, go ahead" —
+        // whenever `foundry.utils.parseUuid` is missing would pass every test above, because they
+        // all seed the parser, so this is the one that executes the branch deciding what happens
+        // without one. A gate that fails open on an absent parser is not a gate: the exact
         // client state that removes the check is the one where the check matters, because nothing
         // else in this path distinguishes a world Item from an actor's embedded copy.
         await openComponentCatalogue([]);
@@ -2479,8 +2537,8 @@ export function registerWorldScopeCases() {
       });
     });
 
-    // ── THE WORLD COMPONENT ENTRY SAYS THERE ARE UNSAVED CHANGES (issue 1371, round 5) ──
-    describe('world component entry unsaved marker (issue 1371)', () => {
+    // ── The world component entry says there are unsaved changes ──
+    describe('world component entry unsaved marker', () => {
       // A SOURCE-LESS record, and that is load-bearing rather than incidental.
       const UNBOUND_SALT = Object.freeze({
         id: 'lab-unbound-salt',
@@ -2573,7 +2631,7 @@ export function registerWorldScopeCases() {
         );
       });
 
-      // ── AND SOMETHING PRESSES IT (issue 1371 r19-entry2) ────────────────────────────────
+      // ── And something presses it ────────────────────────────────
 
       /**
        * Give the world a vocabulary, so the category picker and the tag run have something to
@@ -2628,7 +2686,8 @@ export function registerWorldScopeCases() {
         assert.deepEqual(
           persistedSalt(),
           { name: 'Unbound Salt', category: undefined, tags: undefined },
-          'THREE EDITS, ZERO WRITES so far (M34) — which is what makes the click below the thing being measured'
+          'three edits, zero writes so far — ' +
+            'which is what makes the click below the thing being measured'
         );
         assert.equal(unsavedMarker(), 'Unsaved changes');
 
@@ -2650,7 +2709,7 @@ export function registerWorldScopeCases() {
       });
     });
 
-    describe('a dirty world entry guards the way out (issue 1705)', () => {
+    describe('a dirty world entry guards the way out', () => {
       /** Each entry route, with the corpus that reaches it and the content key its own prompt asks
        * with, which is what says the answer came from this row's helper and not another's. */
       const ENTRY_ROWS = [
@@ -2816,252 +2875,14 @@ export function registerWorldScopeCases() {
       }
     });
 
-    // ── THE WORLD ESSENCE ENTRY HEADING NAMES THE DRAFT (issue 1372, parity round 5) ────
-    describe('world essence entry heading (issue 1372)', () => {
-      /** Two NAMED world essences: the heading is about a name, so an id-only corpus is mute. */
-      const WORLD_ESSENCES = Object.freeze([
-        Object.freeze({ id: 'ash', name: 'Ash', icon: 'fas fa-fire', colorToken: 'ember' }),
-        Object.freeze({ id: 'brine', name: 'Brine' }),
-      ]);
-
-      async function settleEntryRoute() {
-        for (let i = 0; i < 24; i += 1) await Promise.resolve();
-        await tick();
-        flushSync();
-        await tick();
-        flushSync();
-      }
-
-      const headingText = () =>
-        target
-          .querySelector('[data-world-essence-entry-heading] .manager-title')
-          ?.textContent?.trim();
-
-      const subtitleText = () =>
-        target.querySelector('[data-world-essence-entry-subline]')?.textContent?.trim();
-
-      /** Open `ash`'s world entry editor the way a GM does: rail, then the row's pen. */
-      async function openAshEntry() {
-        await mountWithRealStore({ worldEssences: [...WORLD_ESSENCES] });
-        worldNavItem('essence-catalogue').click();
-        await settleEntryRoute();
-        const open = target.querySelector(
-          '[data-scoped-list-row="ash"] [data-scoped-list-action="open-entry"]'
-        );
-        assert.ok(
-          Boolean(open),
-          'the essence catalogue rendered no open-entry action for `ash`, so nothing below ' +
-            'reaches the editor this block is about'
-        );
-        open.click();
-        await settleEntryRoute();
-        assert.equal(
-          target.querySelector('.fabricate-manager').dataset.managerView,
-          'world-essence-entry',
-          'the row pen did not commit the entry route'
-        );
-      }
-
-      /** Type into the buffered name field — an `input` event, which is the only thing that
-       * moves the draft: it is seeded from the persisted record, so a click cannot dirty it. */
-      async function typeName(value) {
-        const field = target.querySelector('[data-scoped-entry-name]');
-        assert.ok(Boolean(field), 'the entry editor rendered no name field');
-        field.value = value;
-        field.dispatchEvent(new Event('input', { bubbles: true }));
-        await settleEntryRoute();
-      }
-
-      it('opens on the persisted name', async () => {
-        await openAshEntry();
-        assert.equal(
-          headingText(),
-          'Ash',
-          'an untouched editor must head the screen with the record on disk'
-        );
-      });
-
-      it('FOLLOWS the buffered name as the GM types, before any Save', async () => {
-        await openAshEntry();
-        await typeName('Aetherlight');
-        assert.equal(
-          target.querySelector('[data-scoped-entry-name]').value,
-          'Aetherlight',
-          'the keystroke never reached the draft, so the heading assertion below is vacuous'
-        );
-        assert.equal(
-          headingText(),
-          'Aetherlight',
-          'the heading still names the PERSISTED essence while the name field and the player ' +
-            'preview both show the buffered one — one screen naming one essence two ways'
-        );
-      });
-
-      it('leaves the USAGE SUBTITLE on the persisted record, which is a count of systems', async () => {
-        await openAshEntry();
-        const before = subtitleText();
-        assert.ok(
-          Boolean(before),
-          'the heading block rendered no subtitle at all, so its stability below proves nothing'
-        );
-        await typeName('Aetherlight');
-        assert.equal(
-          subtitleText(),
-          before,
-          'a rename changed the count of systems using this essence, which no keystroke can do ' +
-            'until the write lands'
-        );
-      });
-
-      it('falls back to the ROUTE TITLE when the buffered name is emptied', async () => {
-        // The same guard the missing-record path takes. A GM who clears the field is authoring
-        // an empty name, and an empty `<h1>` is not a heading — this is what the route already
-        // renders for a record whose persisted name is empty.
-        await openAshEntry();
-        await typeName('');
-        assert.equal(headingText(), 'Essence entry');
-      });
-
-      // ── AND SO DOES THE REST OF THE CHROME (issue 1372, parity round 6) ──────────────
-
-      const crumbText = () =>
-        target
-          .querySelector('[data-breadcrumb-world-scoped="world-essence-entry"]')
-          ?.textContent?.trim();
-
-      const headingMedallion = () =>
-        target.querySelector('[data-world-essence-entry-heading] .fab-medallion');
-
-      /** Pick a preset swatch in the entry editor's inline colour palette. */
-      async function pickColour(token) {
-        const swatch = target.querySelector(
-          `[data-scoped-entry-colour] [data-manager-color-token="${token}"]`
-        );
-        assert.ok(Boolean(swatch), `the entry editor rendered no \`${token}\` colour swatch`);
-        swatch.click();
-        await settleEntryRoute();
-      }
-
-      it('opens with the crumb on the persisted name', async () => {
-        await openAshEntry();
-        assert.equal(
-          crumbText(),
-          'Ash',
-          'an untouched editor must trail the record on disk, exactly as the heading does'
-        );
-      });
-
-      it('FOLLOWS the buffered name in the last crumb, before any Save', async () => {
-        await openAshEntry();
-        await typeName('Aetherlight');
-        assert.equal(
-          headingText(),
-          'Aetherlight',
-          'the heading did not move, so the crumb assertion below would be measuring the ' +
-            'wrong failure'
-        );
-        assert.equal(
-          crumbText(),
-          'Aetherlight',
-          'the trail still names the PERSISTED essence under a heading that names the draft — ' +
-            'one screen naming one essence two ways, one line apart'
-        );
-      });
-
-      it('resolves the crumb GENERICALLY, so every scoped entry route inherits it', async () => {
-        // The crumb is derived once for all three entry routes out of `SCOPED_ENTRY_ROUTES`.
-        await openAshEntry();
-        await typeName('Aetherlight');
-        const leaf = target.querySelector('[data-breadcrumb-world-scoped]');
-        assert.equal(
-          leaf?.getAttribute('data-breadcrumb-world-scoped'),
-          'world-essence-entry',
-          'the buffered name is being rendered somewhere other than the shared entry leaf'
-        );
-        assert.equal(leaf.textContent.trim(), 'Aetherlight');
-      });
-
-      it('falls back to the ROUTE TITLE in the crumb when the buffered name is emptied', async () => {
-        await openAshEntry();
-        await typeName('');
-        assert.equal(
-          crumbText(),
-          'Essence entry',
-          'an authored empty name must reach the crumb — `??` on "no editor", never `||` on ' +
-            '"nothing typed"'
-        );
-      });
-
-      it('opens the heading MEDALLION on the persisted icon and colour', async () => {
-        await openAshEntry();
-        const medallion = headingMedallion();
-        assert.ok(Boolean(medallion), 'the entry heading rendered no medallion');
-        assert.equal(medallion.getAttribute('data-medallion-tint'), 'ember');
-        assert.ok(
-          medallion.querySelector('i')?.className.includes('fa-fire'),
-          'the medallion opened on some icon other than the record on disk'
-        );
-      });
-
-      it('FOLLOWS the buffered colour in the heading medallion, before any Save', async () => {
-        await openAshEntry();
-        await pickColour('lavender');
-        assert.ok(
-          target
-            .querySelector('[data-scoped-entry-colour] [data-manager-color-token="lavender"]')
-            ?.className.includes('is-selected'),
-          'the swatch click never reached the draft, so the medallion assertion below is vacuous'
-        );
-        assert.equal(
-          headingMedallion()?.getAttribute('data-medallion-tint'),
-          'lavender',
-          'the tile at the top of the screen still wears the colour on disk while the picker, ' +
-            'the preview rail and the form tile have all moved'
-        );
-      });
-
-      it('FOLLOWS the buffered icon in the heading medallion, before any Save', async () => {
-        // The COLOUR case above and this one are not one test twice.
-        await openAshEntry();
-        const trigger = target.querySelector('.essence-icon-picker-trigger');
-        assert.ok(Boolean(trigger), 'the entry editor rendered no icon picker');
-        trigger.click();
-        await settleEntryRoute();
-        // The picker's option list is PORTALLED out of the page, so it is found on the document.
-        const option = [...document.querySelectorAll('.essence-icon-picker-option')].find(
-          (candidate) => !(candidate.querySelector('i')?.className ?? '').includes('fa-fire')
-        );
-        assert.ok(Boolean(option), 'the icon picker offered no glyph other than the persisted one');
-        // The picker's own `<i>` carries ITS component's Svelte scope hash and the medallion's
-        // carries none, so the two are compared on the glyph classes rather than verbatim.
-        const glyphClasses = (element) =>
-          (element?.className ?? '')
-            .split(/\s+/)
-            .filter((token) => token && !token.startsWith('svelte-'))
-            .join(' ');
-        const chosen = glyphClasses(option.querySelector('i'));
-        assert.ok(chosen.length > 0, 'the picker offered an option with no glyph class at all');
-        option.click();
-        await settleEntryRoute();
-        assert.equal(
-          glyphClasses(headingMedallion()?.querySelector('i')),
-          chosen,
-          'the tile at the top of the screen kept the glyph on disk while the picker trigger ' +
-            'and the player preview both moved to the buffered one'
-        );
-      });
-    });
-
-    // ── issue 1371 r17 ──────────────────────────────────────────────────────────────────
-    describe('world component entry → system rules deep link, through the root (issue 1371 r17)', () => {
-      // REVIEWER 6 (r13). `openSystemComponentRules(entityId, systemId)` seeds the id through
-      // `resetComponentSelectionFor` inside `selectSystem`'s guarded callback, and its proof was
-      // a source regex plus a VIEW-level case that mounted the rules list with the id already
-      // set. Nothing exercised the wiring — `selectSystem` resolving, the switch effect stamping
-      // its sentinel, the view receiving the seeded id — and wiring is covered only when it is
-      // exercised. This walks it through the root: the world rail, the catalogue row's open
-      // action, the entry's member-row `View system rules`, and the rules list's
-      // `aria-current` row.
+    describe('world component entry → system rules deep link, through the root', () => {
+      // `openSystemComponentRules(entityId, systemId)` seeds the id through
+      // `resetComponentSelectionFor` inside `selectSystem`'s guarded callback. A source regex or a
+      // view-level case that mounts the rules list with the id already set would not exercise the
+      // wiring — `selectSystem` resolving, the switch effect stamping its sentinel, the view
+      // receiving the seeded id — and wiring is covered only when it is exercised. This walks it
+      // through the root: the world rail, the catalogue row's open action, the entry's
+      // member-row `View system rules`, and the rules list's `aria-current` row.
       const worldRecord = (id, name) =>
         Object.freeze({
           id,
@@ -3163,14 +2984,14 @@ export function registerWorldScopeCases() {
         assert.equal(
           current[0].getAttribute('data-component-id'),
           'coal',
-          'and it is the component whose entry the GM came from — not Ash, which M14 would ' +
-            'have marked had the deep link dropped its id'
+          'and it is the component whose entry the GM came from — not Ash, which first-row ' +
+            'auto-selection would have marked had the deep link dropped its id'
         );
       });
     });
 
-    // ── THE ROOT HANDS THE WORLD-SCOPE MODEL TO THE ENTRY PAGES (issue 1721) ──────────────
-    describe('the root wires the world-scope model into the entry pages (issue 1721)', () => {
+    // ── The root hands the world-scope model to the entry pages ──────────────
+    describe('the root wires the world-scope model into the entry pages', () => {
       const ENTRY_ROWS = [
         {
           scope: 'essence',
@@ -3266,7 +3087,7 @@ export function registerWorldScopeCases() {
         assert.ok(Boolean(button()), 'the page published its Delete to the header');
         assert.ok(
           button().classList.contains('is-size-38'),
-          'on the header’s 38 rung beside Back and Save (issue 2257 D10)'
+          'on the header’s 38 rung beside Back and Save'
         );
         assert.equal(button().dataset.armed, 'false');
 
@@ -3320,7 +3141,7 @@ export function registerWorldScopeCases() {
         assert.match(summary, /Fire Essence/, 'and so does the essence offer');
       });
 
-      it('counts the world components carrying each tag in the repair tag adder (issue 2430)', async () => {
+      it('counts the world components carrying each tag in the repair tag adder', async () => {
         const store = await mountWithRealStore({
           worldTools: [{ id: 'pick', name: 'Mining Pick' }],
           worldComponents: [
@@ -3390,7 +3211,7 @@ export function registerWorldScopeCases() {
       });
     });
 
-    describe('the essence inspector reads the world entry through the model (issue 1721)', () => {
+    describe('the essence inspector reads the world entry through the model', () => {
       it('counts the members and attributes the on-craft layer to the selected system', async () => {
         const store = createStore([], { smithingFeatures: { essences: true, gathering: false } });
         store.viewState.update((state) => ({

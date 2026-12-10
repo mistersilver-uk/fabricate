@@ -1,4 +1,4 @@
-/** Issue 1782 — the library's `<LogList>`, a named list of past entries a caller may open. */
+/** The library's `<LogList>`, a named list of past entries a caller may open. */
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { after, afterEach, before, describe, it } from 'node:test';
@@ -17,7 +17,12 @@ const sheet = readStylesheet();
 const harness = createMountedComponentHarness({
   repoRoot,
   tmpPrefix: 'fabricate-log-list-',
-  compiledModules: ['src/ui/svelte/components/Medallion.svelte', LOG_LIST],
+  compiledModules: [
+    'src/ui/svelte/components/Medallion.svelte',
+    'src/ui/svelte/components/ChipFrame.svelte',
+    'src/ui/svelte/components/Chip.svelte',
+    LOG_LIST,
+  ],
   componentPath: LOG_LIST,
   rootClass: 'fabricate fabricate-app',
 });
@@ -107,24 +112,25 @@ describe('LogList', () => {
     );
   });
 
-  it('names each outcome mark by its label, so an outcome is never told by colour alone', async () => {
+  it('says each outcome as a visible word on a chip, so an outcome is never told by colour alone', async () => {
     const root = await harness.mount({ entries: ENTRIES, ariaLabel: 'History' });
-    const marks = [...root.querySelectorAll('[role="img"]')];
+    const marks = [...root.querySelectorAll('.fab-log-list-outcome')];
     assert.deepEqual(
-      marks.map((mark) => mark.getAttribute('aria-label')),
-      ['Succeeded', 'Failed']
-    );
-    assert.deepEqual(
-      marks.map((mark) => mark.getAttribute('title')),
+      marks.map((mark) => mark.textContent.trim()),
       ['Succeeded', 'Failed']
     );
     assert.ok(
-      marks[0].classList.contains('is-success') && marks[1].classList.contains('is-danger')
+      marks.every((mark) => mark.classList.contains('manager-chip')),
+      'the shared Chip'
     );
-    assert.equal(marks[1].getAttribute('data-o'), 'b', 'the outcome props land on the mark');
+    assert.ok(
+      marks.every((mark) => !mark.hasAttribute('role') && !mark.hasAttribute('aria-label')),
+      'the word is read as text, never a second name'
+    );
+    assert.equal(marks[1].getAttribute('data-o'), 'b', 'the outcome props land on the chip');
     assert.ok(
       marks.every((mark) => mark.querySelector('i')?.getAttribute('aria-hidden') === 'true'),
-      'the glyph itself is hidden, so the mark is read once by its name'
+      'the glyph itself is hidden, so the outcome is read once'
     );
   });
 
@@ -252,7 +258,7 @@ describe('LogList', () => {
     const root = await harness.mount({ entries: ENTRIES, ariaLabel: 'History' });
     const [first, second] = listIn(root).children;
     assert.equal(first.querySelector('.fab-log-list-when').textContent, 'Today');
-    assert.equal(second.querySelector('.fab-log-list-when'), null, 'an empty time draws no span');
+    assert.ok(second.querySelector('.fab-log-list-when') === null, 'an empty time draws no span');
   });
 
   it('titles each time with its whole text, so an ellipsized time can still be read', async () => {
@@ -261,17 +267,19 @@ describe('LogList', () => {
     assert.equal(time.getAttribute('title'), 'Today');
   });
 
-  it('tones an outcome mark by success, danger and warning', async () => {
+  it('tones an outcome chip positive, danger and warning, and an unmapped one secondary', async () => {
     const entries = ['success', 'danger', 'warning', 'neutral'].map((tone) => ({
       key: tone,
       text: tone,
       outcome: { icon: 'fa-circle', label: tone, tone },
     }));
     const root = await harness.mount({ entries, ariaLabel: 'History' });
-    const tones = [...root.querySelectorAll('[role="img"]')].map((mark) =>
-      ['is-success', 'is-danger', 'is-warning'].filter((name) => mark.classList.contains(name))
+    const tones = [...root.querySelectorAll('.fab-log-list-outcome')].map((mark) =>
+      ['is-positive', 'is-danger', 'is-warning', 'is-secondary', 'is-neutral'].filter((name) =>
+        mark.classList.contains(name)
+      )
     );
-    assert.deepEqual(tones, [['is-success'], ['is-danger'], ['is-warning'], []]);
+    assert.deepEqual(tones, [['is-positive'], ['is-danger'], ['is-warning'], ['is-secondary']]);
   });
 
   it('sets the time in 9.5px mono, ellipsized on one line, and secondary on a hovered entry', async () => {

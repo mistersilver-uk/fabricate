@@ -44,6 +44,38 @@ test('ActorPropertyCoinSpender.check passes when affordable and fails when short
   assert.match(poor.message, /3 gp/);
 });
 
+test('ActorPropertyCoinSpender.spend judges the actor.update answer, as refund does', async () => {
+  const profile = dnd5eProfile();
+  const spender = new ActorPropertyCoinSpender();
+  const writes = [];
+  const actor = propertyActor({ gp: 1, sp: 0 });
+  let answer = actor;
+  actor.update = async (patch) => {
+    writes.push(patch);
+    return answer;
+  };
+
+  const spent = await spender.spend(actor, { unit: { id: 'sp' }, amount: 2 }, { profile });
+  assert.equal(spent.valid, true);
+  assert.equal(writes.length, 1);
+
+  answer = undefined;
+  const vetoed = await spender.spend(actor, { unit: { id: 'sp' }, amount: 2 }, { profile });
+  assert.equal(vetoed.valid, false);
+  assert.equal(vetoed.wroteNothing, true);
+  assert.match(vetoed.message, /accepted no change when spending 2 sp/);
+
+  answer = null;
+  const nulled = await spender.spend(actor, { unit: { id: 'sp' }, amount: 2 }, { profile });
+  assert.equal(nulled.valid, false, 'a null answer wrote nothing, as an undefined one did');
+  assert.equal(nulled.wroteNothing, true);
+
+  const short = await spender.spend(actor, { unit: { id: 'gp' }, amount: 5 }, { profile });
+  assert.equal(short.valid, false);
+  assert.equal(short.wroteNothing, true, 'a refused spend never writes');
+  assert.equal(writes.length, 3);
+});
+
 test('ActorInventoryCoinSpender.check reports affordability and missing adapter', () => {
   const profile = validateCurrencyProfile(
     [{ id: 'gp', label: 'Gold', abbreviation: 'gp', denomination: 'gp' }],
@@ -64,6 +96,26 @@ test('ActorInventoryCoinSpender.check reports affordability and missing adapter'
   const missing = noAdapter.check({ name: 'A' }, { amount: 1 }, ctx);
   assert.equal(missing.valid, false);
   assert.match(missing.message, /no currency inventory adapter/i);
+});
+
+test('ActorInventoryCoinSpender.spend says it wrote nothing only when it never reached an adapter', async () => {
+  const requirement = { unit: { id: 'gp' }, amount: 1 };
+  const noAdapter = new ActorInventoryCoinSpender({ adapters: new Map(), getSystemId: () => 'pf2e' });
+  const missing = await noAdapter.spend({ name: 'A' }, requirement);
+  assert.equal(missing.valid, false);
+  assert.equal(missing.wroteNothing, true, 'no adapter, so nothing was written');
+
+  const thrower = { spend: async () => { throw new Error('socket closed'); } };
+  const throwing = new ActorInventoryCoinSpender({ adapters: new Map([['pf2e', thrower]]), getSystemId: () => 'pf2e' });
+  const original = console.error;
+  console.error = () => {};
+  try {
+    const failed = await throwing.spend({ name: 'A' }, requirement);
+    assert.equal(failed.valid, false);
+    assert.equal(failed.wroteNothing, undefined, 'a throwing adapter may have written');
+  } finally {
+    console.error = original;
+  }
 });
 
 test('interpretMacroSpendResult interprets the macro return contract', () => {
@@ -87,7 +139,7 @@ test('interpretMacroSpendResult interprets the macro return contract', () => {
 
 /**
  * A resolver answering a runnable SCRIPT macro for every uuid. Injected because `MacroCoinSpender`
- * now RESOLVES the uuid and gates on the document before it delegates (issue 1301), and this suite
+ * now resolves the uuid and gates on the document before it delegates, and this suite
  * defines no `globalThis.fromUuid`.
  */
 const resolveRunnableMacro = async () => ({ type: 'script', command: 'return true;' });
@@ -145,11 +197,11 @@ test('MacroCoinSpender surfaces failure objects and thrown errors as invalid', a
   assert.equal(noConfig.valid, false);
 });
 
-// The probe's BOOLEAN contract (issue 1493)
+// The probe's boolean contract
 
 /**
- * `buildAffordCurrencyProbe` must return `false` — the primitive — for every refusal, and this file
- * did not import it at all before issue 1493. The hazard is specific and silent.
+ * `buildAffordCurrencyProbe` must return `false` — the primitive — for every refusal.
+ * The hazard is specific and silent.
  */
 test('buildAffordCurrencyProbe returns the primitive false on every refusal branch', () => {
   globalThis.foundry = undefined;
@@ -197,7 +249,7 @@ test('buildAffordCurrencyProbe returns false — not a message object — when n
   assert.strictEqual(probe({ unit: 'gp', amount: 1 }), false);
 });
 
-// ActorInventoryCoinSpender.describeUnavailable (issue 1493)
+// ActorInventoryCoinSpender.describeUnavailable
 
 test('ActorInventoryCoinSpender.describeUnavailable names the SYSTEM, and is null when usable', () => {
   const usable = new ActorInventoryCoinSpender({
@@ -213,7 +265,7 @@ test('ActorInventoryCoinSpender.describeUnavailable names the SYSTEM, and is nul
   assert.ok(
     !/actor/i.test(reason),
     'the cause is the world + system, never an actor: `_resolveAdapter` takes no actor, so sending ' +
-      'a GM to a character sheet to fix a world setting is the conflation issue 1493 exists to end'
+      'a GM to a character sheet to fix a world setting is a conflation to avoid'
   );
 
   const nameless = new ActorInventoryCoinSpender({ adapters: new Map(), getSystemId: () => '' });

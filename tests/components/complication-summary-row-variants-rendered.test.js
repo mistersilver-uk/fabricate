@@ -1,5 +1,5 @@
 /**
- * Issue 2445 — the complication row variants, measured in Chromium. The GM read-only variant loses
+ * The complication row variants, measured in Chromium. The GM read-only variant loses
  * its shell and tile and must not regain them; `player` and `authoring` must not move, and no
  * player frame claims `ComplicationSummaryRow.svelte`, so this is the only evidence they did not.
  */
@@ -19,6 +19,7 @@ const ROW_PATH = 'src/ui/svelte/apps/manager/ComplicationSummaryRow.svelte';
 const harness = createMountedComponentHarness({
   repoRoot,
   tmpPrefix: 'fabricate-complication-row-variants-',
+  rawModules: ['src/ui/svelte/util/appLocalizer.js'],
   compiledModules: [
     'src/ui/svelte/components/Chip.svelte',
     'src/ui/svelte/components/RowDisclosure.svelte',
@@ -53,7 +54,7 @@ const VARIANTS = Object.freeze({
 });
 
 /**
- * The computed values, player and authoring frozen before issue 2445, readonly-gm at its
+ * The computed values, player and authoring frozen, readonly-gm at its
  * shell-less row.
  */
 const FROZEN = Object.freeze({
@@ -118,7 +119,36 @@ function measure(variant) {
 const markup = {};
 const measured = {};
 
-describe('2445 the complication row variants keep their frozen geometry', () => {
+/** The authoring row with a delete handler, whose remove control is the app's one ghost-danger. */
+const REMOVABLE = Object.freeze({
+  area: 'fabricate-manager',
+  props: {
+    ...VARIANTS.authoring.props,
+    onDelete() {},
+    deleteLabel: 'Remove Choking dust',
+  },
+});
+
+/** Runs IN THE PAGE: the remove control at rest, its edge, ink, fill and box, and the subtle ink. */
+function measureRemove() {
+  const button = document.querySelector('[data-probe="removable"] [data-complication-remove]');
+  const style = getComputedStyle(button);
+  const box = button.getBoundingClientRect();
+  const probe = document.createElement('i');
+  probe.style.color = 'var(--fab-text-subtle)';
+  button.append(probe);
+  const subtle = getComputedStyle(probe).color;
+  probe.remove();
+  return {
+    border: style.borderTopColor,
+    ink: style.color,
+    ground: style.backgroundColor,
+    box: [box.width, box.height],
+    subtle,
+  };
+}
+
+describe('the complication row variants keep their frozen geometry', () => {
   before(async () => {
     await harness.setup();
     try {
@@ -126,15 +156,20 @@ describe('2445 the complication row variants keep their frozen geometry', () => 
         markup[variant] = (await harness.mount(props)).innerHTML;
         harness.remount();
       }
+      markup.removable = (await harness.mount(REMOVABLE.props)).innerHTML;
     } finally {
       harness.teardown();
     }
     const scoped = scopedComponentCss(resolve(repoRoot, ROW_PATH)).css;
-    const areas = Object.entries(VARIANTS)
+    const probes = [
+      ...Object.entries(VARIANTS).map(([variant, { area }]) => [variant, area]),
+      ['removable', REMOVABLE.area],
+    ];
+    const areas = probes
       .map(
-        ([variant, { area }]) =>
+        ([probe, area]) =>
           `<div class="fabricate ${area}" data-fabricate-theme="fabricate">` +
-          `<div data-probe="${variant}" style="width:420px">${markup[variant]}</div></div>`
+          `<div data-probe="${probe}" style="width:420px">${markup[probe]}</div></div>`
       )
       .join('');
     const browser = await chromium.launch();
@@ -148,6 +183,7 @@ describe('2445 the complication row variants keep their frozen geometry', () => 
       for (const variant of Object.keys(VARIANTS)) {
         measured[variant] = await page.evaluate(measure, variant);
       }
+      measured.remove = await page.evaluate(measureRemove);
     } finally {
       await browser.close();
     }
@@ -175,4 +211,15 @@ describe('2445 the complication row variants keep their frozen geometry', () => 
       );
     });
   }
+
+  // RED: the remove control rests quiet, with no edge or fill, subtle ink, 28 square.
+  it("RED: the authoring row's remove control rests quiet, with no edge or fill", () => {
+    const { subtle, ...rest } = measured.remove;
+    assert.deepEqual(rest, {
+      border: 'rgba(0, 0, 0, 0)',
+      ink: subtle,
+      ground: 'rgba(0, 0, 0, 0)',
+      box: [28, 28],
+    });
+  });
 });

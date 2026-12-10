@@ -1,5 +1,5 @@
 /**
- * Mount the real expression field under a controlling caller, in a manager root (issue 2465).
+ * Mount the real expression field under a controlling caller, in a manager root.
  * `?value=` is the mounted expression, `?tokens=` a comma-separated row, `?shell` stands the field
  * in a field shell, `?disabled` disables it, `?resolve` passes a resolver over `ROLL_DATA`, and
  * `?parent=trim` makes the caller echo each write trimmed.

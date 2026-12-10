@@ -1,6 +1,6 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  Books & Scrolls library (issue 511).
+  Books & Scrolls library.
 
   "Books & Scrolls" is only the DISPLAY name of the surface; it manages EVERY
   recipe item in the system regardless of its Foundry item type (book, scroll,
@@ -25,14 +25,13 @@
    - onSelectRecipeItem(id): select a row (opens the inspector).
    - onOpenRecipeItem(id): open the per-item editor (Edit pencil).
    - onDropRecipeItem(uuid): create a recipe item from a dropped world/compendium
-     Item's resolved UUID (the drop-zone creation path — issue 844).
+     Item's resolved UUID (the drop-zone creation path).
    - dropEnabled: whether the creation drop-zone accepts drops (a system is selected).
    - onToggleEnabled(id, enabled): flip a recipe item's enabled flag.
 
-  Creation is a DROP-ZONE, not a modal (issue 844). The former "Create recipe item"
-  button opened a picker seeded ONLY from `game.items` (world items), which is empty
-  in a fresh world, so it rendered an unusable/blank window and a GM in a new world
-  could never make a recipe item. Dragging a world OR compendium Item onto the zone
+  Creation is a drop-zone, not a modal: a picker seeded only from `game.items` (world items)
+  is empty in a fresh world, so a GM in a new world could never make a recipe item.
+  Dragging a world or compendium Item onto the zone
   resolves its UUID (`resolveDropData`, the same helper the components view and the
   recipe-item Overview tab use) and hands it upstream to create + link the definition.
 -->
@@ -40,7 +39,7 @@
   import Chip from '../../components/Chip.svelte';
   import EmptyState from '../../components/EmptyState.svelte';
   import { localize } from '../../util/foundryBridge.js';
-  import { dragDrop } from '../../actions/dragDrop.js';
+  import DropTarget from '../../components/DropTarget.svelte';
   import { resolveDropData } from '../../util/dropUtils.js';
   import Button from '../../components/Button.svelte';
   import StatusToggle from '../../components/StatusToggle.svelte';
@@ -258,48 +257,34 @@
   data-books-scrolls
 >
   <!-- No per-view page header: the shell's `.manager-header` already renders the system
-       kicker, the "Books & Scrolls" title and a subtitle, so a second one restated the
-       title inside the panel. Removed for the same reason as the components and recipes
-       libraries (issue 676). -->
-  <section
-    class={`manager-books-scrolls-drop-zone ${dropError ? 'is-error' : ''}`}
-    data-books-scrolls-drop-zone
-    use:dragDrop={{
-      onDrop: handleRecipeItemDrop,
-      disabled: !dropEnabled,
-      activeClass: 'is-drop-active',
-    }}
-    aria-label={text(
+       kicker, the "Books & Scrolls" title and a subtitle, so a second one would restate the title
+       inside the panel, as on the components and recipes libraries. -->
+  <DropTarget
+    class="manager-books-scrolls-drop-zone"
+    data-books-scrolls-drop-zone=""
+    icon="fas fa-hand-pointer"
+    rejected={dropError}
+    disabled={!dropEnabled}
+    ariaLabel={text(
       'FABRICATE.Admin.Manager.BooksScrolls.DropZoneLabel',
       'Drop a world or compendium item to create a recipe item'
     )}
-  >
-    <i class={dropError ? 'fas fa-triangle-exclamation' : 'fas fa-hand-pointer'} aria-hidden="true"
-    ></i>
-    <span class="manager-books-scrolls-drop-copy">
-      <strong
-        >{text(
-          'FABRICATE.Admin.Manager.BooksScrolls.DropZoneTitle',
-          'Drop an item to create a recipe item'
-        )}</strong
-      >
-      {#if dropError}
-        <small class="manager-books-scrolls-drop-error" data-books-scrolls-drop-error
-          >{text(
-            'FABRICATE.Admin.Manager.BooksScrolls.DropZoneError',
-            'That drop was not a game-world or compendium item. Drag an Item (book, scroll, or any item) here.'
-          )}</small
-        >
-      {:else}
-        <small
-          >{text(
-            'FABRICATE.Admin.Manager.BooksScrolls.DropZoneHint',
-            'Drag a world or compendium item here to make it a book or scroll that teaches recipes.'
-          )}</small
-        >
-      {/if}
-    </span>
-  </section>
+    title={text(
+      'FABRICATE.Admin.Manager.BooksScrolls.DropZoneTitle',
+      'Drop an item to create a recipe item'
+    )}
+    hint={dropError
+      ? text(
+          'FABRICATE.Admin.Manager.BooksScrolls.DropZoneError',
+          'That drop was not a game-world or compendium item. Drag an Item (book, scroll, or any item) here.'
+        )
+      : text(
+          'FABRICATE.Admin.Manager.BooksScrolls.DropZoneHint',
+          'Drag a world or compendium item here to make it a book or scroll that teaches recipes.'
+        )}
+    hintProps={dropError ? { 'data-books-scrolls-drop-error': '' } : {}}
+    onDrop={handleRecipeItemDrop}
+  />
 
   <FilterBar
     ariaLabel={text('FABRICATE.Admin.Manager.BooksScrolls.Filters', 'Recipe item filters')}
@@ -317,7 +302,7 @@
     <!-- Three `<span>`s rather than the `<label>`s they were: `Select.svelte`'s host invariant.
          The first two triggers keep the `aria-label` their select carried; the limits filter is
          named by its own caption instead, because that caption reads "Uses" or "Learning" and a
-         name that did not contain it broke WCAG 2.5.3 label-in-name (issue 1510). -->
+         name that did not contain it would break WCAG 2.5.3 label-in-name. -->
     <span class="manager-filter">
       <span>{text('FABRICATE.Admin.Manager.StatusFilter', 'Status')}</span>
       <Select
@@ -485,9 +470,8 @@
             </Chip>
 
             <!-- A limited cap reads as a "waiting/attention" warning tint; an uncapped item
-                 (Unlimited / Learn freely) reads as a neutral informational blue. Those were
-                 hand-written `is-limited` / `is-unlimited` rules restating the primitive's own
-                 warning and info tokens exactly, so they are tones now (issue 883); the state
+                 (Unlimited / Learn freely) reads as a neutral informational blue. Both
+                 come from the primitive's own warning and info tones; the state
                  stays readable through `data-books-scrolls-cap-limited`. -->
             <Chip
               tone={capLimited(item) ? 'warning' : 'info'}
@@ -555,76 +539,8 @@
     min-height: 0;
   }
 
-  /* Creation drop-zone (issue 844). A dashed banner deliberately styled to MATCH the
-     component-library drop-zone (`.manager-component-drop-zone`) — same grid, margin
-     whitespace, success-soft fill, radius and icon treatment — but kept as its own
-     scoped class so the amber invalid-drop state can override without touching the
-     shared component vocabulary. Accepts a dragged world/compendium Item. */
-  .manager-books-scrolls-drop-zone {
-    display: grid;
-    grid-template-columns: 42px minmax(0, 1fr);
-    gap: var(--fab-space-2);
-    align-items: center;
-    min-width: 0;
-    /* Match the component-library drop-zone exactly (issue 844 follow-up): the
-       surrounding `margin` gives it whitespace off the panel edges, and the
-       success-soft fill + 9px radius mirror `.manager-component-drop-zone`. */
+  .manager-books-scrolls-main > :global(.manager-books-scrolls-drop-zone) {
     margin: var(--fab-space-3);
-    padding: var(--fab-space-3);
-    border: 1px dashed var(--fab-border-strong);
-    border-radius: 9px;
-    color: var(--fab-text);
-    background: var(--fab-success-soft);
-  }
-
-  .manager-books-scrolls-drop-zone.is-drop-active {
-    border-color: var(--fab-success-border);
-    background: var(--fab-success-soft);
-  }
-
-  .manager-books-scrolls-drop-zone.is-error {
-    border-color: var(--fab-warning-border);
-    background: var(--fab-warning-soft);
-  }
-
-  .manager-books-scrolls-drop-zone > i {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 34px;
-    height: 34px;
-    border: 1px solid var(--fab-border);
-    border-radius: 9px;
-    color: var(--fab-accent);
-    background: var(--fab-overlay-dark-16);
-  }
-
-  .manager-books-scrolls-drop-zone.is-error > i {
-    color: var(--fab-warning-text);
-  }
-
-  .manager-books-scrolls-drop-copy {
-    display: block;
-    min-width: 0;
-  }
-
-  .manager-books-scrolls-drop-copy strong {
-    display: block;
-    font-size: 0.86rem;
-    line-height: 1.25;
-  }
-
-  .manager-books-scrolls-drop-copy small {
-    display: block;
-    margin-top: var(--fab-space-2xs);
-    font-size: 0.76rem;
-    line-height: 1.35;
-    color: var(--fab-text-muted);
-    overflow-wrap: break-word;
-  }
-
-  .manager-books-scrolls-drop-copy small.manager-books-scrolls-drop-error {
-    color: var(--fab-warning-text);
   }
 
   .manager-books-scrolls-scroll {
@@ -724,7 +640,7 @@
     min-width: 0;
   }
 
-  /* All three are `Chip`s (issue 883), so this component's scoping hash is not on them.
+  /* All three are `Chip`s, so this component's scoping hash is not on them.
      Reach them through `:global`, nested under a selector that DOES carry the hash. */
   .manager-books-scrolls-identity :global(.manager-books-scrolls-type-pill) {
     flex: none;

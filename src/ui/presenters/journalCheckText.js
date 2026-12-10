@@ -1,6 +1,6 @@
 /**
  * The run journal's words for a crafting check: the step label, the anchor it grades against and
- * the header's mode. A success-counting check (issue 2006) names its successes needed and die,
+ * the header's mode. A success-counting check names its successes needed and die,
  * never its retained formula or a DC, and an executed count reads its net against the check's own
  * successes needed.
  */
@@ -8,8 +8,8 @@ import { resolveActiveCraftingCheckFormula } from '../../systems/checkModifierRe
 import { activeCheckEvaluation, isFixedSumOver } from '../../systems/checkTarget.js';
 import { countRequired } from '../../systems/countCheck.js';
 import {
-  normalizeList,
-  numberOrNull,
+  iterableToArray,
+  laxNumberOrNull,
   stringOrNull,
 } from '../../systems/gatheringEngineInternals.js';
 import { taskCountRequired } from '../../systems/runJournalOutcomeBands.js';
@@ -23,11 +23,12 @@ const MODE_LABEL_KEYS = Object.freeze({
   routedByCheck: 'FABRICATE.App.Journal.Mode.RoutedByCheck',
   progressive: 'FABRICATE.App.Journal.Mode.Progressive',
   alchemy: 'FABRICATE.App.Journal.Mode.Alchemy',
+  iterative: 'FABRICATE.App.Journal.Mode.Iterative',
 });
 
 /**
  * The header's mode label key, `fallback`'s for an unknown mode, else null. `simple` reads
- * "Standard (DC)" only for a check graded against a DC; `dcLess` reads "Standard" (issue 2133).
+ * "Standard (DC)" only for a check graded against a DC; `dcLess` reads "Standard".
  */
 export function journalModeLabelKey(mode, { dcLess = false, fallback = null } = {}) {
   const known = Object.hasOwn(MODE_LABEL_KEYS, mode) ? mode : fallback;
@@ -63,7 +64,7 @@ export function activeModeLabelKey({ mode, config }) {
  * `{ net, required, zeroPool }` from persisted count evidence. A pass/fail margin is taken from
  * the check's own count, so `required` is `total − margin`. A routed margin is taken from its
  * matched tier, so `required` is the current `need`'s count, as the step label states it, only
- * while the record agrees with it (issue 2133); a fixed range or a drifted record states none.
+ * while the record agrees with it; a fixed range or a drifted record states none.
  */
 export function executedCount(data, need = null) {
   const net = Number.isFinite(data?.total) ? data.total : null;
@@ -78,13 +79,13 @@ function routedRequired(data, derived, need) {
   if (data.type === 'fixed' || derived === null || !need) return null;
   const tier = need.outcomes.find((entry) => entry?.id === data.outcomeId);
   if (!tier) return null;
-  return derived - (numberOrNull(tier.dc) ?? 0) === need.required ? need.required : null;
+  return derived - (laxNumberOrNull(tier.dc) ?? 0) === need.required ? need.required : null;
 }
 
 /** A routed count's current need: its successes needed and the tiers whose offsets it records. */
 function routedCountNeed(routed, required) {
   if (!Number.isInteger(required)) return null;
-  return { required, outcomes: normalizeList(routed?.relativeOutcomes) };
+  return { required, outcomes: iterableToArray(routed?.relativeOutcomes) };
 }
 
 /** A routed gathering count's current need, from the task's override else the pool's. */
@@ -95,12 +96,12 @@ export function taskCountNeed(routed, task) {
 /** A recorded number, or null for anything else, a blank string included. */
 export function recordedNumber(value) {
   if (typeof value !== 'number' && typeof value !== 'string') return null;
-  return typeof value === 'string' && value.trim() === '' ? null : numberOrNull(value);
+  return typeof value === 'string' && value.trim() === '' ? null : laxNumberOrNull(value);
 }
 
-/** Outside sum/over/fixed a roll names its executed target and margin, never a DC (issue 2005). */
+/** Outside sum/over/fixed a roll names its executed target and margin, never a DC. */
 export function executedTargetFields(data, need = null) {
-  // A count's `target` is a per-die face: its line reads its net and required count (issue 2006).
+  // A count's `target` is a per-die face: its line reads its net and required count.
   if (data.product === 'count') {
     return { target: null, margin: null, count: executedCount(data, need) };
   }
@@ -118,13 +119,14 @@ export function journalCountNeeded(active) {
 /**
  * The number a check grades against before any macro: the recipe's selected tier, else the
  * config's static DC, or for a count the tier's successes needed, else the pool's, never a DC.
- * A dynamic-DC macro and a progressive (value-budget) check have none.
+ * A dynamic-DC macro and a progressive (value-budget) check have none, and nor does an iterative
+ * run, whose actions each resolve their own difficulty.
  */
 export function journalCheckAnchor({ config, recipe, mode }) {
-  if (mode === 'progressive') return null;
+  if (mode === 'progressive' || mode === 'iterative') return null;
   if (config?.dcMode === 'dynamic') return null;
   const tierId = stringOrNull(recipe?.checkTierId);
-  const tier = tierId && normalizeList(config?.tiers).find((entry) => entry?.id === tierId);
+  const tier = tierId && iterableToArray(config?.tiers).find((entry) => entry?.id === tierId);
   const evaluation = activeCheckEvaluation(config);
   if (evaluation.product === 'count') return countRequired(evaluation, tier?.successes);
   const tierDc = Number(tier?.dc);

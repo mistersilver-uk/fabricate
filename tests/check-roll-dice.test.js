@@ -62,7 +62,7 @@ function installRollStub() {
 }
 
 /**
- * Install the shared term-bearing double (issue 2007) for the advantage tests, which read the
+ * Install the shared term-bearing double for the advantage tests, which read the
  * EVALUATED roll's `_formula`: the keep transform will act on the constructed Roll's terms.
  */
 function installTermRollStub() {
@@ -941,7 +941,7 @@ test('evaluateCheckRoll: normal disposition leaves the formula unchanged', async
   }
 });
 
-// R1 class (a) (issue 2007): a plain first group of any die keeps, where only a `1d20` did.
+// A plain first group of any die keeps, where only a `1d20` did.
 test('evaluateCheckRoll: advantage keeps the best of a non-d20 plain first group', async () => {
   installTermRollStub();
   installChatStub();

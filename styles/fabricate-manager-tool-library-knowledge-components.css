@@ -1,6 +1,6 @@
 /* ========================================================================== Manager — Tool Studio library ========================================================================== */
 
-/* THE INSPECTOR TRACK STAYS AT 340px (issue 1373 parity round). `proto:2496` states 326, and the difference is adjudicated rather than closed: 14px is under a rung of this screen's own spacing scale, and the track is a shared grid figure the rail-collapsed variant below and the Tool EDITOR route both restate, so moving one of the three would make the inspector column change width on a trip into the editor and back — which the design does not do and which no frame would explain. */
+/* The inspector track stays at 340px. The prototype states 326, and the difference is adjudicated rather than closed: 14px is under a rung of this screen's own spacing scale, and the track is a shared grid figure the rail-collapsed variant below and the Tool editor route both restate, so moving one of the three would make the inspector column change width on a trip into the editor and back — which the design does not do and which no frame would explain. */
 .fabricate-manager[data-manager-view="tools"] .manager-body {
   grid-template-columns: 210px minmax(0, 1fr) 340px;
 }
@@ -9,7 +9,7 @@
   grid-template-columns: 56px minmax(0, 1fr) 340px;
 }
 
-/* THREE ROWS, because the title band renders here now. This route used to suppress `.manager-titlebar` and therefore declared a two-row template: the band, restored, became row 1, the tools context header inherited `minmax(0, 1fr)` with its 0 minimum, and the body fell into an implicit `auto` row that took the height - so the header COLLAPSED to nothing and the screen lost its breadcrumb, its `Tool Rules` title and its subtitle (issue 1373). */
+/* Three rows, because the title band renders here: in a two-row template the band takes row 1, the tools context header inherits `minmax(0, 1fr)` with its 0 minimum, and the body falls into an implicit `auto` row that takes the height - so the header collapses to nothing and the screen loses its breadcrumb, its `Tool Rules` title and its subtitle. */
 .fabricate-manager[data-manager-view="tools"] {
   grid-template-rows: auto auto minmax(0, 1fr);
 }
@@ -21,7 +21,7 @@
   overflow: hidden;
 }
 
-/* ── THE TOOLBAR RHYTHM ── The design does not run one uniform gap down this column (issue 1373). */
+/* ── The toolbar rhythm ── The design does not run one uniform gap down this column. */
 .fabricate-manager .manager-tools-main-content {
   display: flex;
   flex: 1 1 auto;
@@ -32,7 +32,7 @@
   overflow: hidden;
 }
 
-/* `proto:2549` insets the inspector column 17px, which has no step on the 4px scale and takes the nearest; the selected tool's panel and its sections inherit the column's 16px rhythm. */
+/* The prototype insets the inspector column 17px, which has no step on the 4px scale and takes the nearest; the selected tool's panel and its sections inherit the column's 16px rhythm. */
 .fabricate-manager[data-manager-view="tools"] .manager-inspector {
   --fab-manager-inspector-pad: var(--fab-space-4);
 
@@ -73,7 +73,7 @@
   line-height: 1.3;
 }
 
-/* ── THE BREAKAGE-MODE CARD ── Its box is the shared card's; this rule only stacks its content (issue 1373). */
+/* ── The breakage-mode card ── Its box is the shared card's; this rule only stacks its content. */
 .fabricate-manager .manager-tools-authority-card {
   flex-flow: column nowrap;
   align-items: stretch;
@@ -89,7 +89,7 @@
   font-size: 0.72rem;
 }
 
-/* `proto:2502`: `font: 600 12px var(--sans)`. The word inherited the heading row's 0.72rem (11.52px) at the UA's own `strong` weight, so it was both a shade small and a weight heavy. */
+/* Prototype: `font: 600 12px var(--sans)`. The word inherited the heading row's 0.72rem (11.52px) at the UA's own `strong` weight, so it was both a shade small and a weight heavy. */
 .fabricate-manager .manager-tools-authority-title > strong {
   font-size: 12px;
   font-weight: 600;
@@ -110,61 +110,12 @@
   font-size: 0.56rem;
 }
 
-/* `proto:2505`: `gap: 4px; padding: 3px` (the 3 snapped to 4); `background: var(--bg1); border: 1px solid var(--border); border-radius: 9px`. */
-.fabricate-manager .manager-tools-authority-segments {
-  display: flex;
-  flex: 1 1 auto;
-  gap: var(--fab-space-1);
-  max-width: none;
-  padding: var(--fab-space-1);
-  border: 1px solid var(--fab-border);
-  border-radius: 9px;
-  background: var(--fab-bg-0);
-}
-
-/* AN UNSELECTED SEGMENT RECEDES. No `color` was declared, so every segment inherited the card's `--fab-text` and the strip read as though all three were selected - the selected one is distinguished by its ACCENT FILL alone, which is a fill a GM has to look for rather than a contrast they see (issue 1373). */
-.fabricate-manager .manager-tools-authority-segments label {
-  display: flex;
-  flex: 1 1 0;
-  align-items: center;
-  justify-content: center;
-  min-width: 0;
-  height: 30px;
-  padding: 0 var(--fab-space-3);
-  border: 1px solid transparent;
-  border-radius: 6px;
-  color: var(--fab-text-muted);
-  cursor: pointer;
-}
-
-.fabricate-manager .manager-tools-authority-option {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--fab-space-1);
-  font-size: 10.5px;
-  font-weight: 600;
-  line-height: 1.2;
-}
-
-.fabricate-manager .manager-tools-authority-segments label.is-selected {
-  border-color: var(--fab-accent-border);
-  background: var(--fab-accent);
-  color: var(--fab-on-accent);
-}
-
-.fabricate-manager .manager-tools-authority-segments input {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  opacity: 0;
-}
-
 .fabricate-manager [data-tool-create-card] {
   flex: 0 0 auto;
   width: 100%;
 }
 
-/* `proto:2527` runs the row's own children at an 11px gap, which takes the scale's 12px. */
+/* The prototype runs the row's own children at an 11px gap, which takes the scale's 12px. */
 .fabricate-manager .manager-tools-library-actions {
   display: flex;
   align-items: center;
@@ -172,7 +123,7 @@
   padding-right: var(--fab-space-3);
 }
 
-/* THE ANCESTOR IS NAMED BY ITS CLASS, NOT BY ITS ATTRIBUTE (issues 1508, 1515). */
+/* The ancestor is named by its class, not by its attribute. */
 .fabricate-manager .manager-tools-library-card .fabricate-search {
   flex: 1 1 auto;
   min-width: 0;
@@ -209,7 +160,7 @@
   width: 100%;
 }
 
-/* `proto:4870`: `gap: 11px; border-radius: 9px`. The row gap takes the scale's 12px, which is the step nearest the design's 11 — it was 8, one step short, which is where a third of finding 13's 30-40% looseness reversed into tightness. */
+/* Prototype: `gap: 11px; border-radius: 9px`. The row gap takes the scale's 12px, which is the step nearest the design's 11 — it was 8, one step short, which is where a third of finding 13's 30-40% looseness reversed into tightness. */
 .fabricate-manager .manager-tools-library-list > article {
   display: grid;
   grid-template-columns: minmax(0, 1fr) max-content;
@@ -221,7 +172,7 @@
   min-height: 68px;
 }
 
-/* SELECTION IS AN ACCENT EDGE AND THE ACTIVE FILL, not a luminance nudge in the ENABLED colour (issue 1373). */
+/* Selection is an accent edge and the active fill, not a luminance nudge in the enabled colour. */
 .fabricate-manager .manager-tools-library-list > article.is-selected {
   border-color: var(--fab-accent-border);
   background: var(--fab-surface-active);
@@ -245,13 +196,13 @@
   text-align: left;
 }
 
-/* ONE LEG, NOT TWO. The row's enable switch is a `StatusToggle` now, and the primitive's family already writes this exact pair — `.fabricate-toggle.fabricate-toggle: focus-visible`, the same 2px accent outline at the same 2px offset — so a second copy under this screen's own class would out-specify the family's ring with a byte-identical one and make the switch's focus state a thing two files decide (issue 1515). */
+/* One leg, not two. The row's enable switch is a `StatusToggle` now, and the primitive's family already writes this exact pair — `.fabricate-toggle.fabricate-toggle: focus-visible`, the same 2px accent outline at the same 2px offset — so a second copy under this screen's own class would out-specify the family's ring with a byte-identical one and make the switch's focus state a thing two files decide. */
 .fabricate-manager .manager-tools-select-target:focus-visible {
   outline: 2px solid var(--fab-accent);
   outline-offset: 2px;
 }
 
-/* `proto:4763`: a tile at `border-radius: 9px` and NO border, at the art ladder's 38 where the prototype drew 40. The design draws the thumbnail as an image, not as a framed one — the 1px edge here made every row carry two concentric outlines, its own and the tile's. */
+/* Prototype: a tile at `border-radius: 9px` and no border, at the art ladder's 38 where the prototype drew 40. The design draws the thumbnail as an image, not as a framed one — the 1px edge here made every row carry two concentric outlines, its own and the tile's. */
 .fabricate-manager .manager-tools-select-target > img {
   width: 38px;
   height: 38px;
@@ -267,7 +218,7 @@
   min-width: 0;
 }
 
-/* `proto:2530`: `font: 600 13.5px var(--serif)`. 0.84rem is 13.44px — exact to within a rounding step — where 0.82rem was 13.12px. */
+/* Prototype: `font: 600 13.5px var(--serif)`. 0.84rem is 13.44px — exact to within a rounding step — where 0.82rem was 13.12px. */
 .fabricate-manager .manager-tools-library-copy > strong {
   min-width: 0;
   color: var(--fab-text);
@@ -284,7 +235,7 @@
   display: none;
 }
 
-/* `proto:2531`: `gap: 6px` between a row's pills. */
+/* Prototype: `gap: 6px` between a row's pills. */
 .fabricate-manager .manager-tools-library-chips {
   display: flex;
   flex-wrap: wrap;
@@ -300,16 +251,16 @@
   clip-path: inset(50%);
 }
 
-/* The compact chip scale used to be an OPT-IN join here, listing the Tools library rows and the two GM Knowledge row containers (issues 785, 883). */
+/* The compact chip scale used to be an opt-in join here, listing the Tools library rows and the two GM Knowledge row containers. */
 
-/* ── THE ROW'S ENABLE SWITCH IS THE SHARED ONE, AND ITS FIVE-RULE SKIN IS GONE ── The Tools list drew this switch by hand — a 36px box, a 34x20 track and a 14px knob that travelled 14px, in the accent on and the raised neutral off (issue 1515). */
+/* ── The row's enable switch is the shared one, and its five-rule skin is gone ── The Tools list drew this switch by hand — a 36px box, a 34x20 track and a 14px knob that travelled 14px, in the accent on and the raised neutral off. */
 
 .fabricate-manager .manager-tool-browser-inspector {
   font-size: 0.76rem;
   line-height: 1.35;
 }
 
-/* ── THE PANEL'S TWO BUTTONS, ON THE DESIGN'S OWN FIGURES ── Both are `Button`s, so their geometry is stated here rather than in the panel's own scoped block: the primitive writes the `<button>`, so a rule in the panel's block would need `:global()` to reach it and would then be a second implementation of a control's geometry (issue 1373). */
+/* ── The panel's two buttons, on the design's own figures ── Both are `Button`s, so their geometry is stated here rather than in the panel's own scoped block: the primitive writes the `<button>`, so a rule in the panel's block would need `:global()` to reach it and would then be a second implementation of a control's geometry. */
 .fabricate-manager[data-manager-view="tools"]
   .manager-tool-browser-inspector
   [data-tool-inspector-edit-world] {
@@ -342,7 +293,7 @@
   font-size: 12px;
 }
 
-/* ── THE FOOTER'S TWO STATES CARRY DIFFERENT WEIGHT (issue 1373 parity round) ── `proto:4897` states them apart. */
+/* ── The footer's two states carry different weight ── The prototype states them apart. */
 .fabricate-manager[data-manager-view="tools"]
   .manager-tool-inspector-foot
   [data-tool-inspector-add]:not(:disabled) {
@@ -390,7 +341,7 @@
   white-space: nowrap;
 }
 
-/* The Tool inspector hero's own copy of the compact scale is gone (issue 883): it stated exactly the values `Chip.svelte` now declares for every chip. */
+/* The Tool inspector hero's own copy of the compact scale is gone: it stated exactly the values `ChipFrame.svelte` now declares for every chip. */
 
 .fabricate-manager .manager-tool-browser-inspector > .manager-muted {
   margin: 0;
@@ -398,9 +349,9 @@
   line-height: 1.4;
 }
 
-/* The Tool inspector's section kickers state their own margin AND their own type in `ToolBrowserInspector.svelte`'s scoped block, which is unlayered and therefore beats this sheet at any specificity (issue 1373). */
+/* The Tool inspector's section kickers state their own margin and their own type in `ToolBrowserInspector.svelte`'s scoped block, which is unlayered and therefore beats this sheet at any specificity. */
 
-/* The tool inspector rule-card rules are gone: the library inspector renders the SAME `IconFactRow.svelte` the editor's behavior preview does, from the same behavior-fact projection, so the two geometries this class used to hold apart are one (issue 881). */
+/* The tool inspector rule-card rules are gone: the library inspector renders the same `IconFactRow.svelte` the editor's behavior preview does, from the same behavior-fact projection, so the two geometries this class used to hold apart are one. */
 
 @container fabricate-manager (max-width: 831px) {
   .fabricate-manager[data-manager-view="tools"] .manager-body,
@@ -429,12 +380,6 @@
     flex-direction: column;
   }
 
-  .fabricate-manager .manager-tools-authority-segments {
-    width: 100%;
-    flex-direction: column;
-    max-width: none;
-  }
-
   .fabricate-manager .manager-tools-library-list > article {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -446,7 +391,7 @@
 
 }
 
-/* ========================================================================== Manager — GM Knowledge surface (issue 785) ========================================================================== */
+/* ========================================================================== Manager — GM Knowledge surface ========================================================================== */
 
 /* The layout is FIVE pieces, not one rule, and doing only some of them fails silently: the shared `.manager-body` is `220px minmax(0, 1fr) 300px` with `overflow: hidden`, so releasing the third column here without ALSO suppressing the shared `<aside class="manager-inspector">` in `CraftingSystemManagerRoot.svelte` leaves an empty 300px strip holding the row open. */
 .fabricate-manager[data-manager-view="knowledge"] .manager-body {
@@ -740,7 +685,7 @@
   color: var(--fab-warning-text);
 }
 
-/* Both Knowledge tab hints render through the shared `Callout` primitive, which carries this taller treatment for every tone, so the per-screen band that used to re-size the shared warning band here is gone (issue 785). */
+/* Both Knowledge tab hints render through the shared `Callout` primitive, which carries this taller treatment for every tone, so the per-screen band that used to re-size the shared warning band here is gone. */
 
 .fabricate-manager .manager-knowledge-row-actions {
   display: flex;
@@ -795,20 +740,13 @@
   }
 }
 
-/* ── THE ESSENCE SCREENS' SURFACE LADDER ── THE PROTOTYPE'S CONTENT AREA IS ONE FLAT SURFACE (issue 1372). */
-.fabricate-manager[data-manager-view='world-essences'] .manager-main,
-.fabricate-manager[data-manager-view='world-essence-entry'] .manager-main,
-.fabricate-manager[data-manager-view='essences'] .manager-main {
-  background: var(--fab-bg-0);
-}
-
 /* THE ROWS LOSE THEIR FILLS. The border is what makes a row a row here, which is the prototype's own construction; a fill on top of a pane one rung darker is what made five near-identical greys on one screen. */
 .fabricate-manager[data-manager-view='world-essences'] .manager-scoped-list-row,
 .fabricate-manager[data-manager-view='essences'] .manager-essence-row {
   background: transparent;
 }
 
-/* THE HOVER AND SELECTED STATES STILL HAVE TO READ. The route's `background: transparent` stands later than the shared row states at the same specificity, so the two feedback rungs, `raised` and `active`, are restated here (issue 1373). */
+/* The hover and selected states still have to read. The route's `background: transparent` stands later than the shared row states at the same specificity, so the two feedback rungs, `raised` and `active`, are restated here. */
 .fabricate-manager[data-manager-view='world-essences']
   .manager-scoped-list-row:not(.is-selected):not(.is-bulk-selected):hover,
 .fabricate-manager[data-manager-view='essences']
@@ -821,47 +759,10 @@
   background: var(--fab-surface-active);
 }
 
-/* AND THE TICKED ROW IS RESTATED TOO, WHICH IS A SECOND DEFECT AND NOT THE HOVER ONE (issue 1373). */
+/* And the ticked row is restated too, which is a second defect and not the hover one. */
 .fabricate-manager[data-manager-view='world-essences'] .manager-scoped-list-row.is-bulk-selected,
 .fabricate-manager[data-manager-view='essences'] .manager-essence-row.is-bulk-selected {
   background: var(--fab-surface-active);
-}
-
-/* THE SYSTEM-SCOPE RULES LIST SHARES THE MANAGER'S OWN INSPECTOR ASIDE, so its surfaces have to be brought onto the same ladder here rather than in a component's scoped `<style>`. */
-.fabricate-manager[data-manager-view='essences'] .manager-inspector {
-  --fab-manager-inspector-bg: var(--fab-bg-0);
-}
-
-/* THE PAGE HEADER BAND IS PART OF THE SAME FLAT SURFACE, and it was the one region the block above could not reach. */
-.fabricate-manager[data-manager-view='world-essences'] .manager-header,
-.fabricate-manager[data-manager-view='world-essence-entry'] .manager-header,
-.fabricate-manager[data-manager-view='essences'] .manager-header {
-  background: var(--fab-bg-0);
-}
-
-/* ── THE TOOL SCREENS JOIN THE SAME SURFACE LADDER ── The blocks above are route-scoped by design, and their route lists name the ESSENCE screens (issue 1373). */
-.fabricate-manager[data-manager-view='world-tools'] .manager-main,
-.fabricate-manager[data-manager-view='world-tool-entry'] .manager-main,
-.fabricate-manager[data-manager-view='tools'] .manager-main {
-  background: var(--fab-bg-0);
-}
-
-/* `.manager-header` is a SIBLING of `.manager-main`, so the rule above cannot reach the strip carrying the breadcrumb, the title and the subtitle; see the essence block for the whole argument and for why flattening it is safe (the shared rule’s `border-bottom` still states the boundary). */
-.fabricate-manager[data-manager-view='world-tools'] .manager-header,
-.fabricate-manager[data-manager-view='world-tool-entry'] .manager-header,
-.fabricate-manager[data-manager-view='tools'] .manager-header {
-  background: var(--fab-bg-0);
-}
-
-/* ── AND THE FOURTH TOOL ROUTE, WHICH WAS MISSING FROM ITS OWN LADDER ── `tool-edit` is the same archetype as the three above — `proto:2588`'s screen draws one flat content surface with bordered cards on it, exactly as `proto:1945`'s and `proto:2485`'s do — and it was the one route the list never named (issue 1373). */
-.fabricate-manager[data-manager-view='tool-edit'] .manager-tool-editor-tabs,
-.fabricate-manager[data-manager-view='tool-edit'] .manager-tool-editor-panel {
-  background: var(--fab-bg-0);
-}
-
-/* AND THE EDITOR'S RAIL IS A RUNG ABOVE THAT PANE, exactly as the `tools` list's aside is (issue 1373). */
-.fabricate-manager[data-manager-view='tool-edit'] .manager-tool-preview {
-  background: var(--fab-bg-1);
 }
 
 /* THE ROWS LOSE THEIR FILLS, so the 1px border is what makes a row a row — the reference’s own construction on both list screens. */
@@ -870,7 +771,7 @@
   background: transparent;
 }
 
-/* HOVER AND SELECTION STILL HAVE TO READ: the route's transparent rest out-ranks the shared row states on source order, so `raised` and `active` are restated here (issue 1373). */
+/* Hover and selection still have to read: the route's transparent rest out-ranks the shared row states on source order, so `raised` and `active` are restated here. */
 .fabricate-manager[data-manager-view='world-tools']
   .manager-scoped-list-row:not(.is-selected):not(.is-bulk-selected):hover,
 .fabricate-manager[data-manager-view='tools'] .manager-tools-row:not(.is-selected):hover {
@@ -886,12 +787,7 @@
   background: var(--fab-surface-active);
 }
 
-/* THE SYSTEM RULES LIST SHARES THE MANAGER’S OWN INSPECTOR ASIDE, exactly as the system essence rules list does, so its surfaces are brought onto the ladder here rather than in a scoped block (issue 1373). */
-.fabricate-manager[data-manager-view='tools'] .manager-inspector {
-  --fab-manager-inspector-bg: var(--fab-bg-1);
-}
-
-/* ── THE TOOL RULES EDITOR'S VALIDATION SURFACE ── Scoped to this route, not applied to `EditorValidationSurface` at large: the recipe, check and essence editors each have reference frames of their own, and this is the one that was read against its own (issues 1373, 1509). */
+/* ── The tool rules editor's validation surface ── Scoped to this route, not applied to `EditorValidationSurface` at large: the recipe, check and essence editors each have reference frames of their own, and this is the one that was read against its own. */
 .fabricate-manager .manager-tool-tab-stack .manager-recipe-rail-summary-medallion {
   width: 34px;
   height: 34px;
@@ -900,7 +796,7 @@
   font-size: 0.85rem;
 }
 
-/* And the three status faces this overrides are named by the spelling the surface emits (issue 1373). */
+/* And the three status faces this overrides are named by the spelling the surface emits. */
 .fabricate-manager
   .manager-tool-tab-stack
   .manager-recipe-rail-summary.is-pass
@@ -916,7 +812,7 @@
   background: var(--fab-bg-1);
 }
 
-/* ── THE TOOL LIST SETTLES ON A ROW BOUNDARY ── The list is paginated AND internally scrolled, and at a 720px window a page of eight rows does not fit — so the scroll box came to rest through the middle of a card, cutting a Tool's name in half (issue 1373). */
+/* ── The tool list settles on a row boundary ── The list is paginated and internally scrolled, and at a 720px window a page of eight rows does not fit — so the scroll box came to rest through the middle of a card, cutting a Tool's name in half. */
 .fabricate-manager [data-tool-library-scroll] {
   scroll-snap-type: y proximity;
 }
@@ -926,7 +822,7 @@
   scroll-margin-top: var(--fab-space-1);
 }
 
-/* ── THE WORLD COMPONENT CATALOGUE'S ROW STATES ── A NEW BLOCK, APPENDED (issue 1371). */
+/* ── The world component catalogue's row states ── A new block, appended. */
 .fabricate-manager[data-manager-view='world-components']
   .manager-scoped-list-row:not(.is-selected):not(.is-bulk-selected):hover {
   background: var(--fab-surface-raised);
@@ -941,13 +837,13 @@
   background: var(--fab-surface-active);
 }
 
-/* THE WORLD COMPONENT ENTRY'S PER-SYSTEM `Open rules` EXIT (issue 1371, round 3). */
+/* The world component entry's per-system `Open rules` exit. */
 .fabricate-manager .manager-component-entry-system-rules {
   flex: 0 0 auto;
   white-space: nowrap;
 }
 
-/* THE PREVIEW RAIL'S TWO NEW REGIONS (issue 1371, round 4): the leading scope note under the head block, and a fact group's empty sentence. */
+/* The preview rail's two new regions: the leading scope note under the head block, and a fact group's empty sentence. */
 .fabricate-manager .manager-tool-preview-scope-note,
 .fabricate-manager .manager-scoped-preview-scope-note {
   margin: 0;
@@ -968,7 +864,7 @@
   text-align: center;
 }
 
-/* ── TWO SHARED LEAVES THE REFERENCE USES EVERYWHERE (issue 1371, parity round 4) ── Both are GLOBAL rather than scoped to one page, because both appear in three of the four component surfaces and a scoped copy per surface is the duplication a shared sheet exists to stop — and because the second lands on markup a child component owns in two of those places, where a scoped rule never reaches. */
+/* ── Two shared leaves the reference uses everywhere ── Both are global rather than scoped to one page, because both appear in three of the four component surfaces and a scoped copy per surface is the duplication a shared sheet exists to stop — and because the second lands on markup a child component owns in two of those places, where a scoped rule never reaches. */
 .fabricate-manager .manager-micro-label {
   margin: 0 0 var(--fab-space-1);
   color: var(--fab-text-subtle);
@@ -1004,7 +900,7 @@
   font-size: 0.44rem;
 }
 
-/* ══ PART A — THE WORLD COMPONENT CATALOGUE ENTRY (issue 1371, maintainer parity round 4) ══ `proto:805-1022`, rebuilt card by card. */
+/* ══ Part A — the world component catalogue entry ══ Built card by card from the prototype. */
 
 /* ── A0. THE PAGE FRAME ── TWO COLUMNS, AND THE RAIL IS THE SECOND ONE. */
 .fabricate-manager .manager-component-entry-page {
@@ -1026,13 +922,13 @@
   flex: 0 0 auto;
 }
 
-/* The page notice position, a row of the column above the scroller, inset as the scroller insets its cards (issue 1522). */
+/* The page notice position, a row of the column above the scroller, inset as the scroller insets its cards. */
 .fabricate-manager .manager-component-entry-notices {
   flex: none;
   padding: var(--fab-space-4) var(--fab-space-3) 0;
 }
 
-/* THE SCROLLER. `padding-bottom: 40px` is the reference's own value and is a documented literal exemption from the spacing scale (`ui-integration`: one-off fixed dimensions in the 34-42px range), because it is breathing room under the last card rather than a rhythm step (issue 1371). */
+/* The scroller. `padding-bottom: 40px` is the reference's own value and is a documented literal exemption from the spacing scale (`ui-integration`: one-off fixed dimensions in the 34-42px range), because it is breathing room under the last card rather than a rhythm step. */
 .fabricate-manager .manager-component-entry-panel {
   display: flex;
   flex-direction: column;
@@ -1048,7 +944,7 @@
   flex: 0 0 auto;
 }
 
-/* ── THE CARD, AND THE HEAD EVERY CARD SHARES ── `proto:845`, `:882` and `:921` draw one head: a 12px glyph in the card's own ink, an `h3` at 14px serif, a 10px muted subtitle, and an optional trailing action. */
+/* ── The card, and the head every card shares ── The prototype draws one head: a 12px glyph in the card's own ink, an `h3` at 14px serif, a 10px muted subtitle, and an optional trailing action. */
 .fabricate-manager .manager-component-entry-card {
   gap: var(--fab-space-3);
 }
@@ -1122,7 +1018,7 @@
   min-width: 0;
 }
 
-/* ── A3. THE IDENTITY CARD ── `proto:833-843`: a 56px chip and a copy column (issue 1371). */
+/* ── A3. The identity card ── Prototype: a 56px chip and a copy column. */
 .fabricate-manager .manager-component-entry-identity-body {
   display: flex;
   align-items: flex-start;
@@ -1197,7 +1093,7 @@
   line-height: 1.45;
 }
 
-/* ── A4. THE SOURCE IDENTITY CARD ── `proto:845-879`. */
+/* ── A4. The source identity card ── */
 .fabricate-manager .manager-component-entry-uuid-well {
   display: flex;
   align-items: center;
@@ -1226,7 +1122,7 @@
   display: block;
   min-width: 0;
 
-  /* `proto:5411` writes the uuid in `--text2` at full opacity: it is the value a GM reads character by character before copying it, so it is not held back to 74%. */
+  /* The prototype writes the uuid in `--text2` at full opacity: it is the value a GM reads character by character before copying it, so it is not held back to 74%. */
   color: var(--fab-text-secondary);
   font-family: var(--fab-font-mono);
   font-size: 10.5px;
@@ -1311,7 +1207,7 @@
   min-width: 0;
 }
 
-/* ── A5. THE WORLD CLASSIFICATION CARD ── ONE card, two columns (`proto:888`). */
+/* ── A5. The world classification card ── One card, two columns. */
 .fabricate-manager .manager-component-entry-classification-body {
   display: grid;
   grid-template-columns: minmax(0, 260px) minmax(0, 1fr);
@@ -1326,7 +1222,7 @@
   min-width: 0;
 }
 
-/* THE CATEGORY PICKER (`proto:890-893`). A picker over the world's vocabulary, not a free-text input with a datalist — and, since issue 1371 revision 8, `SearchablePopover`'s trigger rather than a native `<select>`, so the drop-down it opens is the app's own rather than the operating system's. */
+/* The category picker. A picker over the world's vocabulary, not a free-text input with a datalist — and `SearchablePopover`'s trigger rather than a native `<select>`, so the drop-down it opens is the app's own rather than the operating system's. */
 .fabricate-manager .manager-component-entry-category-picker {
   width: 100%;
 }
@@ -1363,7 +1259,7 @@
   outline: none;
 }
 
-/* ── A6. SYSTEMS USING THIS COMPONENT ── `proto:920-953`. */
+/* ── A6. Systems using this component ── */
 .fabricate-manager .manager-component-entry-systems-card {
   flex: 0 0 auto;
   gap: 0;
@@ -1406,7 +1302,7 @@
   border-bottom: 1px solid var(--fab-border);
 }
 
-/* A 150px input inside a 30px well, not a full-width search bar (`proto:928`). */
+/* A 150px input inside a 30px well, not a full-width search bar. */
 .fabricate-manager .manager-component-entry-systems-search {
   flex: 0 0 auto;
   min-width: 0;
@@ -1446,7 +1342,7 @@
   overflow: auto;
 }
 
-/* EVERY ROW SITS ON THE CARD'S OWN SURFACE, WITH A HAIRLINE BENEATH (issue 1371 r13-entry, maintainer ruling M15). */
+/* Every row sits on the card's own surface, with a hairline beneath. */
 .fabricate-manager .manager-component-entry-system {
   display: flex;
   align-items: center;
@@ -1479,9 +1375,9 @@
   white-space: nowrap;
 }
 
-/* THE NAME IS FULL INK ON EVERY ROW, member or not (`proto:932` draws `var(--text)` with no member branch). */
+/* The name is full ink on every row, member or not (the prototype draws `var(--text)` with no member branch). */
 
-/* THE MODE SUB-LINE, which round 3 replaced with a warning-toned chip stating a different fact. */
+/* The mode sub-line is a warning-toned chip stating a different fact. */
 .fabricate-manager .manager-component-entry-system-mode {
   display: block;
   color: var(--fab-text-subtle);
@@ -1528,7 +1424,7 @@
   color: var(--fab-text-secondary);
 }
 
-/* A DASHED GHOST, NOT A FILLED GREEN PRIMARY. This is the maintainer's stated example: round 3 drew a 146px `is-primary` button on the accent fill with a hint paragraph beside it, and the reference draws a 28px transparent control with a dashed `--fab-border-strong` hairline. */
+/* A dashed ghost, not a filled green primary: the reference draws a 28px transparent control with a dashed `--fab-border-strong` hairline. */
 .fabricate-button.manager-component-entry-system-add.fabricate-button.fabricate-button {
   height: 28px;
   min-height: 28px;
@@ -1546,7 +1442,7 @@
   color: var(--fab-text-secondary);
 }
 
-/* THE EXIT ICON: a 26px square in the row's own clothing (`proto:944`), not a labelled danger button. */
+/* The exit icon: a 26px square in the row's own clothing, not a labelled danger button. */
 .fabricate-manager .manager-component-entry-row-actions .fabricate-button.is-danger {
   width: 26px;
   min-width: 26px;
@@ -1574,6 +1470,12 @@
   color: var(--fab-danger-text);
 }
 
+.fabricate-manager
+  .manager-component-entry-row-actions
+  .fabricate-button.is-danger.is-armed:not(:disabled):hover {
+  color: var(--fab-on-danger);
+}
+
 .fabricate-manager .manager-component-entry-row-actions .fabricate-button.is-danger > span:empty {
   display: none;
 }
@@ -1585,7 +1487,7 @@
   line-height: 1.5;
 }
 
-/* ── A7. DELETE FROM THE WORLD ── `proto:928-936`: the danger card at the foot, in place of the header `Delete`. */
+/* ── A7. Delete from the world ── Prototype: the danger card at the foot, in place of the header `Delete`. */
 .fabricate-manager .manager-scoped-entry-danger {
   background: var(--fab-danger-soft);
   border-color: var(--fab-danger-border);
@@ -1643,7 +1545,7 @@
   color: var(--fab-danger-text);
 }
 
-/* ── A8. THE PREVIEW RAIL ── `proto:985-1020`. */
+/* ── A8. The preview rail ── */
 .fabricate-manager .manager-component-entry-page > .manager-scoped-preview {
   gap: var(--fab-space-3);
   min-width: 0;
@@ -1654,7 +1556,7 @@
   overflow: auto;
 }
 
-/* THE SHARED RAIL LEAVES AT THIS RAIL'S SCALE. `manager-scoped-preview-scope-note` and `-live` ship at the Tool rails' values; the reference draws this rail's scope note at 10px and its live strip as a `--fab-bg-1` ROW rather than a bare line (`proto:1019`). */
+/* The shared rail leaves at this rail's scale. `manager-scoped-preview-scope-note` and `-live` ship at the Tool rails' values; the reference draws this rail's scope note at 10px and its live strip as a `--fab-bg-1` row rather than a bare line. */
 .fabricate-manager .manager-component-entry-page > .manager-scoped-preview .manager-scoped-preview-scope-note {
   font-size: 10px;
 }
@@ -1687,7 +1589,7 @@
   font-weight: 600;
 }
 
-/* THE TILE ITSELF, which round 3 did not draw at all. It is the one region of this screen that shows a GM what a player meets, so it draws the art THE WAY THE PLAYER'S INVENTORY TILE DOES (issue 1371 r13-entry, maintainer ruling M16): a square that fills its 118px column (`proto:993` writes `width:100%;aspect-ratio:1`), with the art covering the whole box — `InventoryItemCard.svelte`'s `.inventory-card-thumb` and `.inventory-card-art img` are the authority and are copied declaration for declaration, which `scoped-shell-prop-contract.test.js` pins. */
+/* The tile is the one region of this screen that shows a GM what a player meets, so it draws the art the way the player's inventory tile does: a square that fills its 118px column (the prototype writes `width:100%;aspect-ratio:1`), with the art covering the whole box — `InventoryItemCard.svelte`'s `.inventory-card-thumb` and `.inventory-card-art img` are the authority and are copied declaration for declaration, which `scoped-shell-prop-contract.test.js` pins. */
 .fabricate-manager .manager-component-entry-preview-tile {
   position: relative;
   display: flex;
@@ -1779,7 +1681,7 @@
   line-height: 1.45;
 }
 
-/* THE RAIL STACKS UNDER THE PANEL below the threshold rather than compressing to a column too narrow to read, which is the ruling the shared list frame already makes about its inspector (issue 1371). */
+/* The rail stacks under the panel below the threshold rather than compressing to a column too narrow to read, which is the ruling the shared list frame already makes about its inspector. */
 @container fabricate-manager (max-width: 960px) {
   .fabricate-manager .manager-component-entry-page,
   .fabricate-manager .manager-main.manager-component-entry-page {
@@ -1796,7 +1698,7 @@
 
 /* === ISSUE 1371 · PARTS C AND D — THE SYSTEM COMPONENT RULES LIST AND ITS EDITOR === */
 
-/* ── C3. THE TOOLBAR'S SECOND ROW ── `proto:1058` puts the selection register, the two VIEW controls and the count on ONE row. */
+/* ── C3. The toolbar's second row ── The prototype puts the selection register, the two view controls and the count on one row. */
 .fabricate-manager .manager-component-filter-row.is-secondary {
   display: flex;
   flex-wrap: wrap;
@@ -1805,7 +1707,7 @@
   min-width: 0;
 }
 
-/* `proto:1069`: quiet trailing metadata at 11px/500 in the subtle ink, never a control. */
+/* Prototype: quiet trailing metadata at 11px/500 in the subtle ink, never a control. */
 .fabricate-manager .manager-component-filter-row.is-secondary .manager-component-count {
   margin-left: auto;
   color: var(--fab-text-subtle);
@@ -1814,7 +1716,7 @@
   white-space: nowrap;
 }
 
-/* The 1px x 16px hairlines between the register and each VIEW control (`proto:1060`). */
+/* The 1px x 16px hairlines between the register and each view control. */
 .fabricate-manager .manager-component-filter-row.is-secondary .manager-component-filter-divider {
   flex: 0 0 auto;
   width: 1px;
@@ -1822,7 +1724,7 @@
   background: var(--fab-border);
 }
 
-/* ── C5. THE ROW ── `proto:1078`: gap 11 (snapped to 12), padding 10/13 (snapped to 12), radius 9, the `--fab-bg-1` fill and a hairline. */
+/* ── C5. The row ── Prototype: gap 11 (snapped to 12), padding 10/13 (snapped to 12), radius 9, the `--fab-bg-1` fill and a hairline. */
 .fabricate-manager .manager-components-list .manager-component-row {
   flex-wrap: nowrap;
   gap: var(--fab-space-3);
@@ -1832,7 +1734,7 @@
   background: var(--fab-bg-1);
 }
 
-/* `proto:1078`'s selected paint: the ACTIVE surface behind an accent edge. */
+/* The prototype's selected paint: the active surface behind an accent edge. */
 .fabricate-manager .manager-components-list .manager-component-row.is-selected {
   border-color: var(--fab-accent-border);
   background: var(--fab-surface-active);
@@ -1865,7 +1767,7 @@
   min-width: 0;
 }
 
-/* The name LINE: the name, then whichever state pills this row carries (`proto:1084`). */
+/* The name line: the name, then whichever state pills this row carries. */
 .fabricate-manager .manager-component-name-line {
   display: flex;
   flex-wrap: wrap;
@@ -1874,7 +1776,7 @@
   min-width: 0;
 }
 
-/* `proto:1084`: 13.5px/600 SERIF, where the shipped row wrote 12.16px/700 sans. */
+/* Prototype: 13.5px/600 serif, where the shipped row wrote 12.16px/700 sans. */
 .fabricate-manager .manager-components-list .manager-component-row .manager-system-name {
   color: var(--fab-text);
   font-family: var(--fab-font-serif);
@@ -1882,7 +1784,7 @@
   font-size: 13.5px;
 }
 
-/* `proto:1085`: one 11px line, ellipsised, in the muted ink. */
+/* Prototype: one 11px line, ellipsised, in the muted ink. */
 .fabricate-manager .manager-components-list .manager-component-row .manager-system-description {
   overflow: hidden;
   color: var(--fab-text-muted);
@@ -1892,7 +1794,7 @@
   text-overflow: ellipsis;
 }
 
-/* `proto:1088`: the trailing cluster, 12px between its three parts, never wrapping. */
+/* Prototype: the trailing cluster, 12px between its three parts, never wrapping. */
 .fabricate-manager .manager-components-list .manager-component-row .manager-component-row-meta {
   flex: 0 0 auto;
   flex-wrap: nowrap;
@@ -1904,7 +1806,7 @@
   gap: var(--fab-space-1);
 }
 
-/* `proto:1089`: the `Recipes` stat — a right-aligned 50px-minimum column, the mono value over an uppercase micro-label. */
+/* Prototype: the `Recipes` stat — a right-aligned 50px-minimum column, the mono value over an uppercase micro-label. */
 .fabricate-manager .manager-component-recipes-stat {
   display: flex;
   flex: 0 0 auto;
@@ -1950,7 +1852,7 @@
   font-size: 0.5rem;
 }
 
-/* ── C7. THE INSPECTOR ── `proto:1247`: a scrolling body with 13px gaps (snapped to 12), over the `InspectorPanel` foot. */
+/* ── C7. The inspector ── Prototype: a scrolling body with 13px gaps (snapped to 12), over the `InspectorPanel` foot. */
 .fabricate-manager .manager-component-inspector-body {
   display: flex;
   flex: 1 1 auto;
@@ -1967,14 +1869,14 @@
   min-width: 0;
 }
 
-/* `proto:1249`: the kicker is 9.5px/700 at `.1em`. The shared `.manager-micro-label` scale it inherits resolves to 8.5px, so the reference's own value is stated here, in px — font sizes are not spacing-scale members and are written as literals (`design-system/spec.md:216-220`). */
+/* Prototype: the kicker is 9.5px/700 at `.1em`. The shared `.manager-micro-label` scale it inherits resolves to 8.5px, so the reference's own value is stated here, in px — font sizes are not spacing-scale members and are written as literals. */
 .fabricate-manager .manager-component-inspector-title-row .manager-kicker {
   margin: 0;
   font-size: 9.5px;
   letter-spacing: 0.1em;
 }
 
-/* `proto:1250`: the 40px medallion and an 11px gap (snapped to 12). */
+/* Prototype: the 40px medallion and an 11px gap (snapped to 12). */
 .fabricate-manager .manager-component-inspector-identity {
   display: flex;
   gap: var(--fab-space-3);
@@ -1986,7 +1888,7 @@
   min-width: 0;
 }
 
-/* `proto:1250`: 16px/600 SERIF. The shipped panel wrote 21.6px/700, which read as a page title inside a rail. */
+/* Prototype: 16px/600 serif. The shipped panel wrote 21.6px/700, which read as a page title inside a rail. */
 .fabricate-manager .manager-component-inspector-name {
   margin: 0;
   overflow: hidden;
@@ -2007,7 +1909,7 @@
   font-size: 10px;
 }
 
-/* `proto:1251`: the `Shared identity` card — an info-soft fill inside an info hairline, radius 9, padding 10/11 snapped to 12. */
+/* Prototype: the `Shared identity` card — an info-soft fill inside an info hairline, radius 9, padding 10/11 snapped to 12. */
 .fabricate-manager .manager-component-shared-identity {
   padding: var(--fab-space-3);
   border: 1px solid var(--fab-info-border);
@@ -2038,7 +1940,7 @@
   min-width: 0;
 }
 
-/* `proto:1256`: the block head — its micro-label, and the split counter or source line pinned opposite it at 9.5px/500. */
+/* Prototype: the block head — its micro-label, and the split counter or source line pinned opposite it at 9.5px/500. */
 .fabricate-manager .manager-component-inspector-block-head {
   display: flex;
   gap: var(--fab-space-2);
@@ -2046,7 +1948,7 @@
   min-width: 0;
 }
 
-/* `proto:1256` and `proto:1263`: the block micro-labels are 8.5px/700 at `.11em`, one step above the shared utility's 8px/`.1em`. */
+/* Prototype: the block micro-labels are 8.5px/700 at `.11em`, one step above the shared utility's 8px/`.1em`. */
 .fabricate-manager .manager-component-inspector-block-head .manager-micro-label {
   margin-bottom: 0;
 }
@@ -2079,7 +1981,7 @@
   font-size: 0.66rem;
 }
 
-/* `proto:1261` and `proto:1264`: a recessed well on `--fab-bg-1` behind a hairline at radius 9. The category value is 11.5px/600 serif; the salvage note is 11px/1.5 sans in the muted ink. */
+/* Prototype: a recessed well on `--fab-bg-1` behind a hairline at radius 9. The category value is 11.5px/600 serif; the salvage note is 11px/1.5 sans in the muted ink. */
 .fabricate-manager .manager-component-inspector-well {
   margin: 0;
   padding: var(--fab-space-2) var(--fab-space-3);
@@ -2100,16 +2002,16 @@
   line-height: 1.5;
 }
 
-/* THE DANGLING-SOURCE REMEDIATION PARAGRAPH. Not a parity rule — the reference draws no such paragraph at all (`proto:1247-1266` enumerates the inspector's five blocks and this is not one of them), and it is recorded as a retained subject-only element beside the markup that emits it. */
+/* The dangling-source remediation paragraph. Not a parity rule — the reference draws no such paragraph at all (the prototype enumerates the inspector's five blocks and this is not one of them), and it is recorded as a retained subject-only element beside the markup that emits it. */
 .fabricate-manager .manager-component-inspector-warning {
   margin: 0;
   color: var(--fab-danger-text);
   font-size: 0.74rem;
 }
 
-/* === ISSUE 1371 · PART D — THE COMPONENT RULES EDITOR === `rebuild-spec.md` Part D, `proto:1282-1501`. */
+/* === Part D — the component rules editor === */
 
-/* `proto:1316`: the callout's one exit — a 30px control on `--fab-bg-1` behind a `border-strong` hairline. */
+/* Prototype: the callout's one exit — a 30px control on `--fab-bg-1` behind a `border-strong` hairline. */
 
 /* The root is TRIPLED, and it is load-bearing rather than tidiness. */
 .fabricate-button.fabricate-button.fabricate-button.manager-component-identity-exit {
@@ -2131,9 +2033,9 @@
   font-size: 0.56rem;
 }
 
-/* THE `World catalogue` PILL'S PAINT IS NOT WRITEABLE HERE, and the six declarations that used to try are deleted rather than kept as a comment on a rule nobody could see (issue 1371, parity round 6). */
+/* The `World catalogue` pill's paint is not writeable here, and the six declarations that used to try are deleted rather than kept as a comment on a rule nobody could see. */
 
-/* ── D4. CATEGORY ALONGSIDE TAGS (`proto:1319`) ──────────────────────────────────────────── */
+/* ── D4. Category alongside tags ──────────────────────────────────────────── */
 .fabricate-manager .manager-component-rules-duo {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
@@ -2148,7 +2050,7 @@
   }
 }
 
-/* `proto:1320`: every card in this editor is `--fab-bg-2` behind a hairline at radius 12 (snapped to 11) with 15px padding (snapped to 16). */
+/* Prototype: every card in this editor is `--fab-bg-2` behind a hairline at radius 12 (snapped to 11) with 15px padding (snapped to 16). */
 .fabricate-manager .manager-component-rules-card {
   box-sizing: border-box;
   display: flex;
@@ -2161,7 +2063,7 @@
   background: var(--fab-bg-2);
 }
 
-/* `proto:1321`: the head is a glyph beside a 14px/600 SERIF title over a 10px subtitle. */
+/* Prototype: the head is a glyph beside a 14px/600 serif title over a 10px subtitle. */
 .fabricate-manager .manager-component-rules-card-head {
   display: flex;
   gap: var(--fab-space-2);
@@ -2192,7 +2094,7 @@
   line-height: 1.45;
 }
 
-/* Four glyphs, four families (`proto:1321`, `:1329`, `:1341`, `:1352`). Each is a token rather than the reference's raw value, and each names the card's subject rather than its state. */
+/* Four glyphs, four families. Each is a token rather than the reference's raw value, and each names the card's subject rather than its state. */
 .fabricate-manager .manager-component-rules-card-glyph {
   flex: 0 0 auto;
   margin-top: var(--fab-space-2xs);
@@ -2211,13 +2113,13 @@
   color: var(--fab-purple);
 }
 
-/* `proto:1324`: one full-width control, 38px, radius 9, behind a `border-strong` hairline. It is the shared `<Select>` since issue 1510, so the class rides the picker root and the `form` rung paints the 38px box, the corner, the `surface-soft` fill and the type; what is left here is the width a trigger deliberately never declares — its box belongs to the row it sits in — and the strong hairline the rung does not give. Left hugging, the one control under this card head would resize every time the GM chose a longer category name. */
+/* Prototype: one full-width control, 38px, radius 9, behind a `border-strong` hairline. It is the shared `<Select>`, so the class rides the picker root and the `form` rung paints the 38px box, the corner, the `surface-soft` fill and the type; what is left here is the width a trigger deliberately never declares — its box belongs to the row it sits in — and the strong hairline the rung does not give. Left hugging, the one control under this card head would resize every time the GM chose a longer category name. */
 .fabricate-manager .manager-component-category-select .fabricate-select-trigger {
   width: 100%;
   border-color: var(--fab-border-strong);
 }
 
-/* `proto:1327`: the note sits DIRECTLY under the select, glyph-led, at 10px/1.45 weight 500, in the ink of the state it names. */
+/* Prototype: the note sits directly under the select, glyph-led, at 10px/1.45 weight 500, in the ink of the state it names. */
 .fabricate-manager .manager-component-cat-note {
   display: flex;
   gap: var(--fab-space-1);
@@ -2245,12 +2147,12 @@
   color: var(--fab-text-subtle);
 }
 
-/* ── D4.2. THE TAG CARD'S TWO LABELLED GROUPS (`proto:1331`) ─────────────────────────────── */
+/* ── D4.2. the tag card's two labelled groups ─────────────────────────────── */
 .fabricate-manager .manager-component-tag-group {
   min-width: 0;
 }
 
-/* `proto:1338`: the merge note under BOTH groups, at 9.5px/1.45 in the subtle ink. */
+/* Prototype: the merge note under both groups, at 9.5px/1.45 in the subtle ink. */
 .fabricate-manager .manager-component-tag-merge-note {
   margin: var(--fab-space-2) 0 0;
   color: var(--fab-text-subtle);
@@ -2259,7 +2161,7 @@
   line-height: 1.45;
 }
 
-/* ── D5. THE ESSENCE GRID IS FOUR COLUMNS (`proto:1343`) ─────────────────────────────────── */
+/* ── D5. The essence grid is four columns ─────────────────────────────────── */
 .fabricate-manager .manager-component-rules-card .manager-component-essence-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -2273,7 +2175,7 @@
   }
 }
 
-/* `components/SortableList.svelte`'s family (issue 1512), in the global sheet because a Svelte-scoped rule is injected unlayered against this sheet's `layer(modules)` import and out-ranks it at any specificity. The geometry is the `<SortableList>` specimen's. */
+/* `components/SortableList.svelte`'s family, in the global sheet because a Svelte-scoped rule is injected unlayered against this sheet's `layer(modules)` import and out-ranks it at any specificity. The geometry is the `<SortableList>` specimen's. */
 .fabricate-sortable-list {
   display: flex;
   flex-direction: column;
@@ -2284,11 +2186,12 @@
   list-style: none;
 }
 
-/* The row is a column and its line carries the padding, so a body drawing an edge-to-edge strip meets the row's own border; `overflow: hidden` stops the strip squaring off outside the radius. */
+/* The row is a column and its line carries the padding, so a body drawing an edge-to-edge strip meets the row's own border; `overflow: hidden` stops the strip squaring off outside the radius. `margin: 0` resets Foundry's `ul li` margin, so the list's `gap` is the only row spacing. */
 .fabricate-sortable-list-row {
   display: flex;
   flex-direction: column;
   min-width: 0;
+  margin: 0;
   border: 1px solid var(--fab-border);
   border-radius: 9px;
   background: var(--fab-bg-1);
@@ -2407,7 +2310,7 @@
 
 /* A stage whose component authors no complication for the list's activity renders nothing into
    the band, so its body box is dropped rather than drawing 12px of dead height on every row of an
-   always-open list (issue 1512). Keyed on the two stage lists' own family classes, the manager's
+   always-open list. Keyed on the two stage lists' own family classes, the manager's
    `ProgressiveStageList` and the player's stage row: a bare `:not(.has-band)` would hide the
    editing body of every other caller, which is a body the caller always fills. */
 .fabricate-sortable-list-row.manager-progressive-stage-row:not(.has-band)
@@ -2417,7 +2320,7 @@
 }
 
 /* The player stage band is full-bleed: it carries the line's inset itself, so its top rule meets
-   the row's border and its text starts on the grip's x (issue 2381). */
+   the row's border and its text starts on the grip's x. */
 .fabricate-sortable-list-row.progressive-stage-row.has-band .fabricate-sortable-list-body {
   padding: 0;
 }
@@ -2431,7 +2334,7 @@
 
 /* ── D6. THE SALVAGE BODIES ──────────────────────────────────────────────────────────────── */
 
-/* `proto:1405`: the group's count in the mono face. Weight 500, because the face ships 400 and 500 only and the reference's 700 has nowhere to land. */
+/* Prototype: the group's count in the mono face. Weight 500, because the face ships 400 and 500 only and the reference's 700 has nowhere to land. */
 .fabricate-manager .manager-salvage-group-count {
   flex: 0 0 auto;
   color: var(--fab-text-subtle);
@@ -2441,7 +2344,7 @@
   font-size: 0.63rem;
 }
 
-/* `proto:1417`: `Outcome routing` is a `--fab-bg-1` well behind a hairline at radius 9, headed by a micro-label. */
+/* Prototype: `Outcome routing` is a `--fab-bg-1` well behind a hairline at radius 9, headed by a micro-label. */
 .fabricate-manager .manager-salvage-routing-card,
 .fabricate-manager .manager-salvage-dc-card {
   padding: var(--fab-space-3);
@@ -2450,7 +2353,7 @@
   background: var(--fab-bg-1);
 }
 
-/* Checks Studio frames 23-24 (issue 2005): a kicker over the controls, the hint beneath, then the kept-value callout and the Player sees block, stacked. The library's `.k-lbl` stacks its kicker, field and `.k-hint` the same way. */
+/* Checks Studio frames 23-24: a kicker over the controls, the hint beneath, then the kept-value callout and the Player sees block, stacked. The library's `.k-lbl` stacks its kicker, field and `.k-hint` the same way. */
 .fabricate-manager .manager-salvage-dc-card {
   display: flex;
   flex-direction: column;
@@ -2477,7 +2380,7 @@
   line-height: 1.5;
 }
 
-/* The preset control's box comes from the shared `<Select>`'s `toolbar` rung (issue 1510): 34px, radius 9, 11.5px at 600, `--fab-bg-1`. `surface-soft` is licensed per-site skin on the trigger below; the `border-strong` hairline is this rule's own. */
+/* The preset control's box comes from the shared `<Select>`'s `toolbar` rung: 34px, radius 9, 11.5px at 600, `--fab-bg-1`. `surface-soft` is licensed per-site skin on the trigger below; the `border-strong` hairline is this rule's own. */
 .fabricate-manager .manager-salvage-dc-select {
   flex: 0 0 auto;
   width: auto;
@@ -2489,21 +2392,21 @@
   background: var(--fab-surface-soft);
 }
 
-/* ══ THE WORLD COMPONENT ENTRY, SECOND PARITY PASS (issue 1371, r5a) ══ The second parity pass over Part A, measured with `scripts/visual-parity` against `artifacts/proto-markup.txt` rather than read off the frames. */
+/* ══ The world component entry, second parity pass ══ Part A, measured with `scripts/visual-parity` rather than read off the frames. */
 
-/* THE ENTRY BODY HAS NO INSET (`proto:822`). The shell's `.manager-main` pads every route by 16px, and on this page that gutter runs BETWEEN the rail and the window: the reference makes the rail the second column of a full-bleed grid, flush to the edge with only its left hairline, and gives the inset to the tab strip and the panel instead — both of which already carry their own. */
+/* The entry body has no inset. The shell's `.manager-main` pads every route by 16px, and on this page that gutter runs between the rail and the window: the reference makes the rail the second column of a full-bleed grid, flush to the edge with only its left hairline, and gives the inset to the tab strip and the panel instead — both of which already carry their own. */
 .fabricate-manager .manager-main[data-scoped-page='world-component-entry'] {
   padding: 0;
 }
 
-/* The rules editor stands on the SAME frame (issue 1371, maintainer rulings M26/M32) but its `main` carries no scoped-page hook, so the shell's 16px pad survived on that route alone and the column sat inset from the sidebar and the rail in Foundry. */
+/* The rules editor stands on the same frame but its `main` carries no scoped-page hook, so the shell's 16px pad survived on that route alone and the column sat inset from the sidebar and the rail in Foundry. */
 .fabricate-manager .manager-main.manager-component-entry-page {
   padding: 0;
 }
 
-/* ── WHY THREE OF THIS SCREEN'S CONTROLS ARE STYLED BY A PROP AND NOT BY THIS FILE ── The lock pill (`proto:834`), the world-tag run (`proto:5401`) and the systems filter (`proto:5457`) are the entry's three primitive-drawn controls, and NONE of their type or paint can be written here, at any specificity (issue 1506). */
+/* ── Why three of this screen's controls are styled by a prop and not by this file ── The lock pill, the world-tag run and the systems filter are the entry's three primitive-drawn controls, and none of their type or paint can be written here, at any specificity. */
 
-/* ── A4. `Unlink Item` IS INKED AS THE DESTRUCTIVE HALF OF THE PAIR (`proto:5417`) ── Copy and Unlink share one geometry and one surface, and the reference separates them by INK alone: Unlink carries the danger edge and the danger text while it is still linked, and falls back to the neutral pair once there is nothing left to unlink. */
+/* ── A4. `Unlink Item` is inked as the destructive half of the pair ── Copy and Unlink share one geometry and one surface, and the reference separates them by ink alone: Unlink carries the danger edge and the danger text while it is still linked, and falls back to the neutral pair once there is nothing left to unlink. */
 .fabricate-button.manager-component-entry-mini-action.fabricate-button.fabricate-button[data-scoped-entry-source-unlink]:not(
     :disabled
   ) {
@@ -2511,7 +2414,7 @@
   color: var(--fab-danger-text);
 }
 
-/* `Add alias` STATES WHETHER IT WILL DO ANYTHING (`proto:5436-5438`). With an empty field the reference draws it transparent on a plain hairline in the disabled ink; with a uuid typed it lifts onto `surface-soft` behind a strong edge in the full text ink. */
+/* `Add alias` states whether it will do anything. With an empty field the reference draws it transparent on a plain hairline in the disabled ink; with a uuid typed it lifts onto `surface-soft` behind a strong edge in the full text ink. */
 .fabricate-button.manager-component-entry-mini-action.fabricate-button.fabricate-button[data-scoped-entry-alias-add]:disabled {
   background: transparent;
   border-color: var(--fab-border);
@@ -2526,9 +2429,9 @@
   color: var(--fab-text);
 }
 
-/* A ROW WITH NO RULES SITS ON THE SAME SURFACE AS ONE WITH RULES (issue 1371 r13-entry, maintainer ruling M15). */
+/* A row with no rules sits on the same surface as one with rules. */
 
-/* ── A1. THE UNSAVED MARKER IN THE HEADER BAND (`proto:817`) ── A 7px warning dot and the words beside the action pair, shown only while the draft is dirty. */
+/* ── A1. The unsaved marker in the header band ── A 7px warning dot and the words beside the action pair, shown only while the draft is dirty. */
 .fabricate-manager .manager-header-unsaved {
   display: inline-flex;
   flex: 0 0 auto;
@@ -2549,7 +2452,7 @@
   background: var(--fab-warning);
 }
 
-/* === issue 1371 r8-prim — the shared primitives' opt-in sizes, and the two corners the M12a edit would otherwise have moved off the ladder. === */
+/* === The shared primitives' opt-in sizes, and the two corners that would otherwise move off the ladder. === */
 
 /* THE TWO CONVERTED SITES BELOW THE 34-38px BAND. `.fabricate-button.fabricate-button.fabricate-button` now declares the 34-38px rung's 9px corner, and both of these declare a height under that band and no corner of their own, so without this they would take a 34px control's corner at 30px and 28px. */
 .fabricate-button.fabricate-button.fabricate-button.manager-clear-filters,
@@ -2558,16 +2461,16 @@
 }
 
 
-/* ── issue 1371 r8-cat: THE WORLD COMPONENT CATALOGUE'S REBUILT LIST AND INSPECTOR ── An APPENDED BLOCK. */
+/* ── The world component catalogue's list and inspector ── */
 
-/* ── THE ROW IS A FILLED CARD (gap-list rows 18-20) ── `proto:598` fills every row `--bg1` on a 9px corner with an 11px column gap. */
+/* ── The row is a filled card ── The prototype fills every row `--bg1` on a 9px corner with an 11px column gap. */
 .fabricate-manager[data-manager-view='world-components'] .manager-scoped-list-row {
   gap: var(--fab-space-3);
   border-radius: 9px;
   background: var(--fab-bg-1);
 }
 
-/* ── THE ROW'S OPEN CONTROL IS A 28px PEN (gap-list row 17) ── `proto:609` draws a 28x28 square on a 7px corner, titled `Open catalogue entry`. */
+/* ── The row's open control is a 28px pen ── The prototype draws a 28x28 square on a 7px corner, titled `Open catalogue entry`. */
 .fabricate-manager[data-manager-view='world-components'] .manager-scoped-list-row .fabricate-icon-button {
   width: 28px;
   height: 28px;
@@ -2575,29 +2478,23 @@
   flex: 0 0 28px;
 }
 
-/* ── THE TOOLBAR COUNT AND THE MEMBERSHIP LABEL (gap-list rows 5 and 9) ── `proto:586` writes the count at 11px/500 and `proto:579` writes the micro-label at 8.5px on 0.09em of tracking. */
+/* ── The toolbar count ── The prototype writes the count at 11px/500. */
 .fabricate-manager[data-manager-view='world-components'] [data-scoped-list-count] {
   font-weight: 500;
 }
 
-.fabricate-manager[data-manager-view='world-components']
-  [data-scoped-list-filter-label='membership'] {
-  font-size: 0.531rem;
-  letter-spacing: 0.09em;
-}
-
-/* ── THE TOOLBAR SELECTS' INK (gap-list rows 8 and 10) ── `proto:578` and `proto:583` ink every toolbar select `--text2`; each `<Select>` rung states its own weight (issue 2257 D8). */
+/* ── The toolbar selects' ink ── The prototype inks every toolbar select `--text2`; each `<Select>` rung states its own weight. */
 .fabricate-manager[data-manager-view='world-components']
   .manager-scoped-list-toolbar
   .fabricate-select-trigger {
   color: var(--fab-text-secondary);
 }
 
-/* ── THE INSPECTOR'S IDENTITY TYPE (UX F4, gap-list rows 25-26) ── `proto:641`-`642`: a 9.5px kicker over a 16px/600 serif name. */
+/* ── The inspector's identity type ── Prototype: a 9.5px kicker over a 16px/600 serif name. */
 .fabricate-manager[data-manager-view='world-components'] [data-scoped-list-inspector-kicker] {
   font-size: 0.594rem;
 
-  /* `proto:641` tracks it 0.1em; the shared kicker tracks 0.11em, which at 9.5px is a fifth of a pixel wider per letter and is the only remaining line on this region. */
+  /* The prototype tracks it 0.1em; the shared kicker tracks 0.11em, which at 9.5px is a fifth of a pixel wider per letter and is the only remaining line on this region. */
   letter-spacing: 0.1em;
 }
 
@@ -2607,46 +2504,66 @@
   font-weight: 600;
 }
 
-/* ── THE BULK PANEL'S STAGED COUNT IS A NUMERAL (gap-list row 46) ── `proto:629` writes each group's staged count in the MONO face beside its label, which is what distinguishes it from the sentence-shaped hints the same slot carries elsewhere in the manager. */
+/* ── The bulk panel's staged count is a numeral ── The prototype writes each group's staged count in the mono face beside its label, which is what distinguishes it from the sentence-shaped hints the same slot carries elsewhere in the manager. */
 .fabricate-manager [data-world-component-bulk-panel] .fab-bulk-edit-hint {
   font-family: var(--fab-font-mono);
   font-weight: 500;
 }
 
-/* === issue 1371 r9-prim2 — the manager button's opt-in 38px rung. === */
+/* === The manager button's opt-in 38px rung. === */
 
-/* ── THE 38px BUTTON (issue 1371, gap-list rows 1 and 22) ── 38 IS A RUNG (`openspec/specs/design-system/spec.md`: 26 / 28 / 30 / 34 / 38 / 44, with 32 / 36 / 40 retired), and the reference draws the world component catalogue's `+ Register item` (`proto:570`) and the system's `+ Add from catalogue` (`proto:1046`) at 38 against the 34 this control ships at. */
+/* ── The 38px button ── 38 is a rung (`openspec/specs/design-system/spec.md`: 26 / 28 / 30 / 34 / 38 / 44, with 32 / 36 / 40 retired), and the reference draws the world component catalogue's `+ Register item` and the system's `+ Add from catalogue` at 38 against the 34 this control ships at. */
 .fabricate-button.fabricate-button.fabricate-button.is-size-38 {
   min-height: 38px;
 }
 
-/* The 28px rung (issue 2515): a choice group's `Alternative` adder, at the stepper's 28. It pins the height the `dashed` role pins, and takes the 26-32 band's corner. */
+/* The 28px rung: a choice group's `Alternative` adder, at the stepper's 28. It pins the height the `dashed` role pins, and takes the 26-32 band's corner. */
 .fabricate-button.fabricate-button.fabricate-button.is-size-28 {
   height: 28px;
   min-height: 28px;
   border-radius: 7px;
 }
 
-/* === issue 1371 r11-list — the system Component Rules list's TOOLBAR MICRO-TYPE (UX finding F-K). === */
+/* The 30px rung: a trigger sharing a row with `inline` selects, level with their 30, at the 26-32 band's corner. */
+.fabricate-button.fabricate-button.fabricate-button.is-size-30 {
+  height: 30px;
+  min-height: 30px;
+  border-radius: 7px;
+}
 
-/* `proto:1054` (the category filter), `proto:1056` (the essence filter) and `proto:1066` (the sort key) all ink their select `var(--text2)`; each `<Select>` rung states its own weight. */
+/* The 24px and 26px rungs: a dense row's adders and step buttons, each at its band's corner. Both clear the 24px pointer target (WCAG 2.2 §2.5.8) at their own box. */
+.fabricate-button.fabricate-button.fabricate-button.is-size-24 {
+  height: 24px;
+  min-height: 24px;
+  border-radius: 6px;
+}
+
+.fabricate-button.fabricate-button.fabricate-button.is-size-26 {
+  height: 26px;
+  min-height: 26px;
+  border-radius: 7px;
+}
+
+/* === The system Component Rules list's toolbar micro-type. === */
+
+/* The prototype inks the category filter, essence filter and sort key selects `var(--text2)`; each `<Select>` rung states its own weight. */
 .fabricate-manager[data-manager-view="components"] .manager-component-toolbar .fabricate-select-trigger {
   color: var(--fab-text-secondary);
 }
 
-/* `proto:1067`: the Asc/Desc toggle at `600 11px var(--sans)` in `--text2`. */
+/* Prototype: the Asc/Desc toggle at `600 11px var(--sans)` in `--text2`. */
 .fabricate-manager[data-manager-view="components"]
   .fabricate-button.fabricate-button.manager-component-sort-direction {
   color: var(--fab-text-secondary);
   font-size: 11px;
 }
 
-/* `proto:1062`: the two micro-labels on the second row at 8.5px. The shared label rule draws 8.8px, and the 0.08em tracking it already carries resolves against the element's OWN size, so the `letterSpacing` line closes with the size and needs no declaration of its own. */
+/* Prototype: the two micro-labels on the second row at 8.5px. The shared label rule draws 8.8px, and the 0.08em tracking it already carries resolves against the element's own size, so the `letterSpacing` line closes with the size and needs no declaration of its own. */
 .fabricate-manager[data-manager-view="components"] .manager-component-filter-label {
   font-size: 8.5px;
 }
 
-/* ── THE BULK DOCK'S DELETE, AT THE ENTRY'S RUNG, ON EVERY BULK PANEL (M24) ── `proto:5340` (the world panel) and `proto:5638` (the system panel) draw the dock's destructive action `height:34px; border-radius:8px; font:700 11px` on a `--danger-soft` fill inside a `--danger-border` hairline, as ONE 11px line. */
+/* ── The bulk dock's delete, at the entry's rung, on every bulk panel ── The prototype draws the dock's destructive action `height:34px; border-radius:8px; font:700 11px` on a `--danger-soft` fill inside a `--danger-border` hairline, as one 11px line. */
 .fabricate-manager .fab-bulk-edit-dock .fabricate-button.is-danger {
   display: flex;
   gap: var(--fab-space-2);
@@ -2680,7 +2597,7 @@
   background: var(--fab-danger-soft);
 }
 
-/* ══ issue 1371 r18-list — THE RULES LIST ROW'S MEDALLION SITS AT THE LEADING EDGE ══ Maintainer ruling M28: rows reading `No description` drew their medallion shunted to the middle of the row while rows with a description sat flush. */
+/* ══ The rules list row's medallion sits at the leading edge ══ Rows reading `No description` drew their medallion shunted to the middle of the row while rows with a description sat flush. */
 .fabricate-manager .manager-components-list .manager-component-row button.manager-component-identity {
   justify-content: flex-start;
 }
@@ -2689,12 +2606,12 @@
   flex: 1 1 auto;
 }
 
-/* ── issue 1371 r18-list, maintainer ruling M26 — THE CONTENT COLUMN'S PANEL TAKES THE SLACK ── The rules editor's form is the world entry's content column now (`.manager-component-entry-column`, with the entry's own panel scrolling under a flush tab strip), and the maintainer's ruling is that the form "must occupy the column's full width and height like the catalogue's list column". */
+/* ── The content column's panel takes the slack ── The rules editor's form is the world entry's content column (`.manager-component-entry-column`, with the entry's own panel scrolling under a flush tab strip), so it occupies the column's full width and height like the catalogue's list column. */
 .fabricate-manager .manager-component-entry-column > .manager-component-entry-panel {
   flex: 1 1 auto;
 }
 
-/* ══ issue 1371 r18-entry, maintainer ruling M31 — THE ENTRY'S ESSENCE GRID BREAKS AS THE EDITOR'S ══ The world Component entry's `Essence contribution` card renders the shared 4-up `.manager-component-essence-grid`, the same grid the rules editor's card renders (D5, `proto:1343`). */
+/* ══ The entry's essence grid breaks as the editor's ══ The world Component entry's `Essence contribution` card renders the shared 4-up `.manager-component-essence-grid`, the same grid the rules editor's card renders (D5). */
 @container fabricate-manager (max-width: 960px) {
   .fabricate-manager .manager-component-entry-essences .manager-component-essence-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));

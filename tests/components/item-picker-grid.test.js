@@ -1,5 +1,5 @@
 /**
- * Tests for ItemPickerGrid layout and overflow behaviour (T-095)
+ * Tests for ItemPickerGrid layout and overflow behaviour
  * DOM-based tests that mirror the component output structure.
  */
 import { describe, it, before, after } from 'node:test';
@@ -111,7 +111,7 @@ describe('ItemPickerGrid: header structure', () => {
     const scrollRegion = panel.querySelector('.picker-grid-scroll');
     assert.ok(scrollRegion, '.picker-grid-scroll should exist');
     assert.equal(scrollRegion.previousElementSibling, header);
-    assert.equal(scrollRegion.querySelector('.picker-search'), null);
+    assert.ok(scrollRegion.querySelector('.picker-search') === null);
   });
 
   it('picker-header appears before picker-grid-scroll in the DOM', () => {

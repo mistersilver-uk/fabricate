@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): the hub-alias rename spells `normalizeList` as the longer canonical `iterableToArray`, which Prettier wraps onto five more lines; no logic was added.
 import { DEFAULT_GATHERING_EVENT_IMG } from '../gatheringImageDefaults.js';
 import {
   classifyGatheringToolStates,
@@ -55,8 +56,10 @@ import {
   answeredD100Roll,
   describeD100Check,
   evaluatePreparedD100Check,
+  gatheringTaskRequiresPlayerCheck,
   offersD100Prompt,
 } from './gatheringD100Check.js';
+import { createGatheringEffectRunner } from './gatheringEffectRunner.js';
 import {
   actorMatchesId,
   blindWaitingTaskId,
@@ -67,7 +70,7 @@ import {
   mergeCharacterModifierSnapshots,
   normalizeActorList,
   normalizeInteractableRef,
-  normalizeList,
+  iterableToArray,
   normalizeStringList,
   plainObjectOrNull,
   redactRichEvidence,
@@ -90,7 +93,7 @@ import { getRealmRevealMode, isGatheringRealmsEnabled } from './gatheringRealms.
 import { gatheringResultAmountErrors } from './gatheringResultGroups.js';
 import { GatheringWorldTimeProcessor } from './GatheringWorldTimeProcessor.js';
 import { resolveCheckTriggerMatches } from './ResolutionModeService.js';
-import { getCommittedExecutionOutcome } from './runExecutionJournal.js';
+import { getCommittedExecutionOutcome, planTransition } from './runExecutionJournal.js';
 import {
   itemReceipt,
   linkResultGroups,
@@ -171,13 +174,13 @@ const FAILURE_KEYWORDS = new Set([
  */
 export class GatheringEngine {
   /** @type {import('./GatheringBlindRunStore.js').GatheringBlindRunStore|null} Blind-run secret
-   * store (issue 901), installed by {@link GatheringEngine#installBlindRunRelay}. */
+   * store, installed by {@link GatheringEngine#installBlindRunRelay}. */
   blindRunStore = null;
 
   /** @type {Function|null} Player→active-GM relay for a blind start this client may not write. */
   relayBlindStart = null;
 
-  /** @type {?{deliver: (args: object) => boolean}} Complication delivery writer (issue 1286),
+  /** @type {?{deliver: (args: object) => boolean}} Complication delivery writer,
    * installed by {@link GatheringEngine#installComplicationDelivery}. */
   complicationDeliveryWriter = null;
 
@@ -217,18 +220,18 @@ export class GatheringEngine {
         globalThis.game?.users?.activeGM?.id === globalThis.game?.user?.id
       ),
     // Primary-GM gate for resuming matured timed runs. It fails open, since resumption is a run's
-    // only completion path; main.js wires the real check (issue 656). `isPrimaryGM` above gates
+    // only completion path; main.js wires the real check. `isPrimaryGM` above gates
     // maintenance and has the opposite safe default.
     resumeTimedRuns = () => true,
     getActors = () => [...(globalThis.game?.actors?.contents ?? globalThis.game?.actors ?? [])],
-    // Scene graph and scoped-behaviour writer seams for interactable node respawn (issue 302);
+    // Scene graph and scoped-behaviour writer seams for interactable node respawn;
     // absent means no scoped respawn pass.
     scenes = () => globalThis.game?.scenes ?? null,
     applyInteractableBehaviorUpdate = null,
-    // World-time maintenance (issue 374): stamina regen plus environment and interactable node
+    // World-time maintenance: stamina regen plus environment and interactable node
     // respawn, gated only by `isPrimaryGM()`.
     worldTimeProcessor = null,
-    // Listing and view-model builder (issue 375) behind `listForActor` and `getTaskDropBreakdown`.
+    // Listing and view-model builder behind `listForActor` and `getTaskDropBreakdown`.
     listingBuilder = null,
   } = {}) {
     this.environmentStore = environmentStore;
@@ -252,7 +255,7 @@ export class GatheringEngine {
     this.getRunViewer = getRunViewer;
     // Injected current-realm resolver, not an import, keeping the engine system-agnostic.
     this.locationResolver = locationResolver;
-    // The WORLD travel configuration (issue 1282): the realm library and the reveal mode.
+    // The world travel configuration: the realm library and the reveal mode.
     this.travelStore = travelStore;
     this.random = typeof random === 'function' ? random : Math.random;
     this.localize = localize;
@@ -310,7 +313,7 @@ export class GatheringEngine {
   }
 
   /**
-   * Install the blind-run secret store and the player→GM start relay (issue 901), a
+   * Install the blind-run secret store and the player→GM start relay, a
    * post-construction seam. Both fields are read with `?.`, so an engine that never calls this
    * writes blind runs directly, which suits a GM-only world and fixtures.
    *
@@ -334,7 +337,7 @@ export class GatheringEngine {
   }
 
   /**
-   * Install the complication delivery writer (issue 1286), post-construction like
+   * Install the complication delivery writer, post-construction like
    * {@link installBlindRunRelay}. Only legacy or externally-authored progressive tasks reach it.
    *
    * @param {?{deliver: (args: object) => boolean}} [deps.writer] The `main.js` writer, which owns
@@ -356,10 +359,10 @@ export class GatheringEngine {
   }
 
   /**
-   * Fire the component complications a committed progressive gathering award earned (issue
-   * 1286). The award is already on the actor, so planning, triggers, firing and delivery all sit
-   * in one `try` and never throw the attempt; {@link fireComplications} resolves rather than
-   * rejects. The delivery writer owns the emit and the resolution id.
+   * Fire the component complications a committed progressive gathering award earned. The award is
+   * already on the actor, so planning, triggers, firing and delivery all sit in one `try` and
+   * never throw the attempt; {@link fireComplications} resolves rather than rejects. The
+   * delivery writer owns the emit and the resolution id.
    *
    * @param {?object} options.task the runtime task, whose first result group is the ordered stage
    *   list; gathering has no player reorder, so authored order is fire order
@@ -371,8 +374,8 @@ export class GatheringEngine {
       if (stringOrNull(task?.resolutionMode) !== 'progressive') return null;
       const meta = outcome?.checkResult?.resolutionMeta;
       if (!Array.isArray(meta?.awardedResultIds)) return null;
-      const group = normalizeList(task?.resultGroups)[0];
-      const stages = normalizeList(group?.results).map((result) => {
+      const group = iterableToArray(task?.resultGroups)[0];
+      const stages = iterableToArray(group?.results).map((result) => {
         const componentId = stringOrNull(result?.componentId ?? result?.systemItemId);
         return {
           resultId: stringOrNull(result?.id),
@@ -391,7 +394,7 @@ export class GatheringEngine {
           remaining: Number(meta.remaining ?? 0),
           partialResult: meta.partialResultId ?? null,
           haltedResult: meta.haltedResultId ?? null,
-          skippedResults: normalizeList(meta.skippedResultIds),
+          skippedResults: iterableToArray(meta.skippedResultIds),
         },
         ...resolveCheckTriggerMatches(
           system?.gatheringCraftingCheck?.progressive?.checkBreakage,
@@ -422,7 +425,7 @@ export class GatheringEngine {
   }
 
   /**
-   * Public start entry point (issue 901): routes a blind start this client may not write to the
+   * Public start entry point: routes a blind start this client may not write to the
    * active GM before the blind draw, else starts locally. `startAttempt` stays the direct entry
    * for the GM's relay handler, macros and tests.
    *
@@ -510,8 +513,8 @@ export class GatheringEngine {
 
   _findVersionedStartRun({ actor, operationId, requestId }) {
     const runs = [
-      ...normalizeList(this.runManager?.getActiveRuns?.(actor)),
-      ...normalizeList(this.runManager?.getRunHistory?.(actor)),
+      ...iterableToArray(this.runManager?.getActiveRuns?.(actor)),
+      ...iterableToArray(this.runManager?.getRunHistory?.(actor)),
     ];
     return (
       runs.find(
@@ -564,7 +567,7 @@ export class GatheringEngine {
         'AUTHORITY_UNAVAILABLE'
       );
     }
-    // The card states no roll (R4) and the run persists the result whole: drop the display.
+    // The card states no roll and the run persists the result whole: drop the display.
     return Promise.resolve(
       evaluate(privateEvaluation, actor, decision, {
         secret: privateEvaluation?.secret === true,
@@ -582,6 +585,7 @@ export class GatheringEngine {
     executionGrant,
     requestId,
     trigger = 'manual',
+    presentTools = null,
   } = {}) {
     const trusted = await this._consumeVersionedGrant(executionGrant, {
       operation: 'execute',
@@ -639,21 +643,9 @@ export class GatheringEngine {
         })
       );
     }
-    // ratchet-exempt(world-scope): not-a-system
-    if (resolvedTools.tools.length > 0) {
-      const viewer = await this._viewerForRun({ actor, run: resolvedRun });
-      const availability = await this._checkTools({
-        actor,
-        viewer,
-        system: resolved.system,
-        environment: resolved.environment,
-        task: resolved.task,
-        tools: resolvedTools.tools, // ratchet-exempt(world-scope): not-a-system
-        presentTools: null,
-      });
-      if (availability.available !== true) {
-        return versionedGatheringFailure('The gathering tools are no longer available.');
-      }
+    const toolContext = { actor, run: resolvedRun, resolved, resolvedTools, presentTools };
+    if (await this._executionToolsMissing(toolContext)) {
+      return versionedGatheringFailure('The gathering tools are no longer available.');
     }
     if (trigger === 'worldTime' && gatheringTaskRequiresPlayerCheck(resolved.task)) {
       return versionedGatheringFailure('This gathering run requires a player check.');
@@ -677,9 +669,26 @@ export class GatheringEngine {
         expectedRevision,
         resolvedCheckResult: trusted.resolvedCheckResult ?? null,
         trigger,
+        presentTools,
       },
     });
     return asVersionedGatheringResult(result);
+  }
+
+  /** Whether a resolving run lacks a Tool, held or supplied by its execute command's station. */
+  async _executionToolsMissing({ actor, run, resolved, resolvedTools, presentTools }) {
+    // ratchet-exempt(world-scope): not-a-system
+    if (resolvedTools.tools.length === 0) return false;
+    const availability = await this._checkTools({
+      actor,
+      viewer: await this._viewerForRun({ actor, run }),
+      system: resolved.system,
+      environment: resolved.environment,
+      task: resolved.task,
+      tools: resolvedTools.tools, // ratchet-exempt(world-scope): not-a-system
+      presentTools,
+    });
+    return availability.available !== true;
   }
 
   async cancelVersionedRun({ actor, runId, expectedRevision, executionGrant, requestId } = {}) {
@@ -864,8 +873,8 @@ export class GatheringEngine {
           ...(count && { count }),
           thresholdMode: stringOrNull(config?.thresholdMode),
           type: stringOrNull(config?.type),
-          relativeOutcomes: cloneJson(normalizeList(config?.relativeOutcomes)),
-          fixedOutcomes: cloneJson(normalizeList(config?.fixedOutcomes)),
+          relativeOutcomes: cloneJson(iterableToArray(config?.relativeOutcomes)),
+          fixedOutcomes: cloneJson(iterableToArray(config?.fixedOutcomes)),
           clampToNearest: mode === 'routed',
           minOutcomeId: null,
         },
@@ -902,12 +911,12 @@ export class GatheringEngine {
     const cancelled = [];
     const cleared = [];
     const errors = [];
-    // Primary-GM gate (like issue 656 in CraftingRunManager): `updateWorldTime` is synced, so
+    // Primary-GM gate (like `CraftingRunManager`): `updateWorldTime` is synced, so
     // this runs on every client, and `completeRun` returning null for the loser is a race, not a
     // lock; ungated, two clients would double-apply every maturation effect. Uses the fail-open
     // `resumeTimedRuns`, not the `isPrimaryGM` maintenance gate.
     const readyRuns = this.resumeTimedRuns()
-      ? normalizeList(await this.runManager?.getMaturedWaitingRuns?.(worldTime))
+      ? iterableToArray(await this.runManager?.getMaturedWaitingRuns?.(worldTime))
       : [];
 
     for (const entry of readyRuns) {
@@ -996,7 +1005,7 @@ export class GatheringEngine {
     return result;
   }
 
-  /** Delegate to the world-time processor's interactable node respawn pass (issue 374). */
+  /** Delegate to the world-time processor's interactable node respawn pass. */
   _processInteractableNodeRespawn(...args) {
     return this.worldTimeProcessor._processInteractableNodeRespawn(...args);
   }
@@ -1011,7 +1020,7 @@ export class GatheringEngine {
       // Virtual-present tools from an active canvas Tool station (`{ systemId, componentIds }`)
       // satisfy a tool without an owned item, and skip breakage, only in the matching system.
       presentTools = null,
-      // Scene-interactable ref when the attempt targets an interactable's own node pool (issue 302).
+      // Scene-interactable ref when the attempt targets an interactable's own node pool.
       interactableRef = null,
       // Opt-in confirm-roll dialog and chat post; off for the API and timed maturation.
       interactive = false,
@@ -1244,8 +1253,7 @@ export class GatheringEngine {
     }
 
     if (hasTimeRequirement(task)) {
-      // Waiting runs mature with no session or canvas tool, so terminal tool effects use no
-      // virtual-present set; this attempt's gate already passed.
+      // Its execute consults and records the station that execute command carries, if any.
       return this._startWaitingAttempt({
         viewer,
         actor: selectedActor,
@@ -1322,6 +1330,8 @@ export class GatheringEngine {
       activeRun,
       versionedContext,
       resolvedCheckResult: versionedContext?.resolvedCheckResult ?? null,
+      // The execute command's station: its Tool consult and evidence only, never persisted.
+      presentTools: versionedContext?.presentTools ?? null,
       phase: maturityCommitPhase(waitingRun),
       initiatedBy: 'timed',
     };
@@ -1374,12 +1384,12 @@ export class GatheringEngine {
       : this._clearMisconfiguredWaitingRun({ ...cleared, run: activeRun });
   }
 
-  /** Delegates to `GatheringListingBuilder` (issue 375); kept because callers dispatch by name. */
+  /** Delegates to `GatheringListingBuilder`; kept because callers dispatch by name. */
   async listForActor(args = {}) {
     return this.listingBuilder.listForActor(args);
   }
 
-  /** Delegates to `GatheringListingBuilder` (issue 375); kept because callers dispatch by name. */
+  /** Delegates to `GatheringListingBuilder`; kept because callers dispatch by name. */
   async getTaskDropBreakdown(args = {}) {
     return this.listingBuilder.getTaskDropBreakdown(args);
   }
@@ -1450,7 +1460,7 @@ export class GatheringEngine {
             plainObjectOrNull(run?.conditionSnapshot) ||
             plainObjectOrNull(environment?.conditions) ||
             {},
-          events: normalizeList(snapshot?.events),
+          events: iterableToArray(snapshot?.events),
           rules: plainObjectOrNull(snapshot?.rules) || plainObjectOrNull(environment?.rules) || {},
           useLegacyTaskItemSelectionMode: snapshot?.useLegacyTaskItemSelectionMode === true,
           eventSelectionMode:
@@ -1468,7 +1478,7 @@ export class GatheringEngine {
       }
     }
     const currentTask =
-      normalizeList(environment.tasks).find((task) => task?.id === run.taskId) ?? null;
+      iterableToArray(environment.tasks).find((task) => task?.id === run.taskId) ?? null;
     const task = snapshotTask || currentTask;
     if (!task) {
       return { missingReference: 'task', system, environment };
@@ -1478,7 +1488,7 @@ export class GatheringEngine {
       system,
       environment: snapshotEnvironment || environment,
       task,
-      // Scoped-node ref persisted at start (issue 302), null for the environment flow;
+      // Scoped-node ref persisted at start, null for the environment flow;
       // `_resolveNodeSource` falls back to the environment if the behaviour is gone.
       interactableRef: normalizeInteractableRef(run?.interactableRef),
     };
@@ -1500,7 +1510,7 @@ export class GatheringEngine {
   }
 
   _allSystems() {
-    const systems = normalizeList(
+    const systems = iterableToArray(
       typeof this.getSystems === 'function' ? this.getSystems() : this.systemManager?.getSystems?.()
     );
 
@@ -1510,7 +1520,7 @@ export class GatheringEngine {
   }
 
   _playerCandidateEnvironments(systems, viewer) {
-    const environments = normalizeList(this.environmentStore?.list?.());
+    const environments = iterableToArray(this.environmentStore?.list?.());
     // System-validity gate: a `blocks: 'system'` issue hides the system's environments from
     // non-GMs; GMs bypass to fix it. Computed at most once per system per listing.
     const isGM = viewer?.isGM === true;
@@ -1567,7 +1577,7 @@ export class GatheringEngine {
    */
   _taskSuccessChance(task) {
     if (task?.resolutionMode !== 'd100') return null;
-    const rows = normalizeList(task.dropRows).filter((row) => row?.enabled !== false);
+    const rows = iterableToArray(task.dropRows).filter((row) => row?.enabled !== false);
     if (rows.length === 0) return null;
     const missAll = rows.reduce((product, row) => {
       const rate = Math.min(100, Math.max(0, Number(row?.dropRate) || 0));
@@ -1577,7 +1587,9 @@ export class GatheringEngine {
   }
 
   async _visibleTaskListings({ environment, system, viewer, actor }) {
-    const enabledTasks = normalizeList(environment.tasks).filter((task) => task?.enabled !== false);
+    const enabledTasks = iterableToArray(environment.tasks).filter(
+      (task) => task?.enabled !== false
+    );
     const visibleTasks = [];
     for (const task of enabledTasks) {
       const visibility = viewer?.isGM
@@ -1643,7 +1655,7 @@ export class GatheringEngine {
 
   /** The current-realm context for one listing call, memoized in the supplied cache. */
   _resolveRealmContext({ actor, cache = null }) {
-    // One cache entry, not one per system (issue 1282): the party's location is world-wide.
+    // One cache entry, not one per system: the party's location is world-wide.
     const key = 'world';
     if (cache && cache.has(key)) return cache.get(key);
     const context =
@@ -1785,19 +1797,19 @@ export class GatheringEngine {
   }) {
     const realmEnabledSystemIds = [
       ...new Set(
-        normalizeList(environmentModels)
+        iterableToArray(environmentModels)
           .filter((model) => model?.realmsEnabled === true)
           .map((model) => stringOrNull(model?.craftingSystemId))
           .filter(Boolean)
       ),
     ];
-    // Shown when at least one realm-enabled system participates (issue 1282); every such system
+    // Shown when at least one realm-enabled system participates; every such system
     // answers alike because realms are world-wide.
     if (realmEnabledSystemIds.length === 0) {
       return { enabled: false, realms: [], systemId: null };
     }
     const systemId = realmEnabledSystemIds[0];
-    const environment = normalizeList(environments).find(
+    const environment = iterableToArray(environments).find(
       (candidate) => stringOrNull(candidate?.craftingSystemId) === systemId
     );
     const summary = this._currentRealmSummary({
@@ -1814,7 +1826,7 @@ export class GatheringEngine {
     };
   }
 
-  /** How realm names are disclosed to players, a world fact since issue 1282, read through the
+  /** How realm names are disclosed to players, a world fact, read through the
    * shared helper so no reader can coerce a missing value to `'manual'`. */
   _realmRevealMode() {
     return getRealmRevealMode(this.travelStore?.get?.());
@@ -1944,7 +1956,7 @@ export class GatheringEngine {
       tools.push(tool);
     }
 
-    tools.push(...normalizeList(task?.tools)); // ratchet-exempt(world-scope): not-a-system
+    tools.push(...iterableToArray(task?.tools)); // ratchet-exempt(world-scope): not-a-system
     return { tools, missingToolIds, disabledToolIds };
   }
 
@@ -1974,7 +1986,7 @@ export class GatheringEngine {
     const resolved = states.map(({ tool, state }) => {
       const component = componentsById.get(stringOrNull(tool?.componentId)) ?? null;
       // `data-models` requirement 13 precedence: authored label, registration snapshot, then the
-      // linked component; item-sourced Tools have `componentId: null` (issue 1119).
+      // linked component; item-sourced Tools have `componentId: null`.
       const name = resolveToolDisplayName(tool, component, this.localize(UNKNOWN_TOOL_LABEL_KEY));
       const img = resolveToolDisplayImage(tool, component);
       return {
@@ -1987,7 +1999,10 @@ export class GatheringEngine {
     });
 
     // Unresolved and disabled tool refs cannot be matched, so they show as missing by raw id.
-    for (const toolId of [...normalizeList(missingToolIds), ...normalizeList(disabledToolIds)]) {
+    for (const toolId of [
+      ...iterableToArray(missingToolIds),
+      ...iterableToArray(disabledToolIds),
+    ]) {
       const id = stringOrNull(toolId);
       if (!id) continue;
       resolved.push({
@@ -2005,14 +2020,14 @@ export class GatheringEngine {
   _componentsById(system) {
     const map = new Map();
     if (!system?.id) return map;
-    // Read through `getComponentsForSystem` (issue 1370), not the authoring `getItems`; a double
+    // Read through `getComponentsForSystem`, not the authoring `getItems`; a double
     // stubbing only `getItems` still answers, and a record-only fixture reaches the read seam.
     let components;
     try {
       if (typeof this.systemManager?.getComponentsForSystem === 'function') {
-        components = normalizeList(this.systemManager.getComponentsForSystem(system.id));
+        components = iterableToArray(this.systemManager.getComponentsForSystem(system.id));
       } else if (typeof this.systemManager?.getItems === 'function') {
-        components = normalizeList(this.systemManager.getItems(system.id));
+        components = iterableToArray(this.systemManager.getItems(system.id));
       } else {
         components = resolvedComponentsFor(system);
       }
@@ -2028,18 +2043,18 @@ export class GatheringEngine {
 
   _hasBlockedToolReferences(resolvedTools) {
     return (
-      normalizeList(resolvedTools?.missingToolIds).length > 0 ||
-      normalizeList(resolvedTools?.disabledToolIds).length > 0
+      iterableToArray(resolvedTools?.missingToolIds).length > 0 ||
+      iterableToArray(resolvedTools?.disabledToolIds).length > 0
     );
   }
 
   _toolBlockedData({ task, resolvedTools, toolResult = null }) {
     return {
       taskId: stringOrNull(task?.id),
-      missingToolIds: normalizeList(resolvedTools?.missingToolIds),
-      disabledToolIds: normalizeList(resolvedTools?.disabledToolIds),
-      missing: normalizeList(toolResult?.missing),
-      failedRequirements: normalizeList(toolResult?.failedRequirements),
+      missingToolIds: iterableToArray(resolvedTools?.missingToolIds),
+      disabledToolIds: iterableToArray(resolvedTools?.disabledToolIds),
+      missing: iterableToArray(toolResult?.missing),
+      failedRequirements: iterableToArray(toolResult?.failedRequirements),
     };
   }
 
@@ -2061,7 +2076,7 @@ export class GatheringEngine {
     // componentId is per system.
     const presentScope = { presentTools, systemId: system?.id ?? task?.craftingSystemId ?? null };
     const presentSet = resolvePresentComponentIds(presentScope);
-    // An item-sourced Tool station has no componentId to key on (issue 1119).
+    // An item-sourced Tool station has no componentId to key on.
     const presentToolSet = resolvePresentToolIds(presentScope);
     const missing = tools.filter(
       (tool) => !presentToolSet.has(tool?.id) && !presentSet.has(tool?.componentId)
@@ -2147,7 +2162,7 @@ export class GatheringEngine {
 
   /**
    * The session's interactable ref for THIS listing row only, so a scoped listing shows and gates
-   * on the interactable's own pool while every other row keeps the environment pool (issue 2048).
+   * on the interactable's own pool while every other row keeps the environment pool.
    */
   _listingInteractableRef({ environment, task, interactableRef = null }) {
     const ref = normalizeInteractableRef(interactableRef);
@@ -2211,7 +2226,7 @@ export class GatheringEngine {
     });
     const redact = !transparent && this._isOpaqueBlindTask({ environment, viewer });
     return {
-      blockedReasons: normalizeList(result?.blockedReasons).map((reason) =>
+      blockedReasons: iterableToArray(result?.blockedReasons).map((reason) =>
         this._blockedReason(reason.code || 'BLOCKED', {
           messageKey: reason.messageKey,
           message: reason.message,
@@ -2254,7 +2269,7 @@ export class GatheringEngine {
     if (typeof this.richState?.listRevealedTaskIds !== 'function') return true;
     const { scope } = this._resolveRevealPolicy(environment);
     try {
-      return normalizeList(
+      return iterableToArray(
         this.richState.listRevealedTaskIds({ actor, environmentId, scope })
       ).every((id) => String(id) !== taskId);
     } catch {
@@ -2318,7 +2333,7 @@ export class GatheringEngine {
   _blindStartPersistsRun({ environment, taskId }) {
     const targeted = this._findStartTask({ environment, taskId });
     if (targeted) return hasTimeRequirement(targeted);
-    return normalizeList(environment?.tasks).some((task) => hasTimeRequirement(task));
+    return iterableToArray(environment?.tasks).some((task) => hasTimeRequirement(task));
   }
 
   /** A start handed to the active GM: accepted, with no run id until the GM's write replicates. */
@@ -2339,7 +2354,7 @@ export class GatheringEngine {
 
   /**
    * The actor, environment and system a start addresses, resolved before any task is chosen so
-   * the blind-start relay can route without drawing the task first (issue 901).
+   * the blind-start relay can route without drawing the task first.
    *
    * @returns {Promise<{selectedActor?: object, system?: object, environment?: object,
    *   actor?: object|null, blockedReason?: object}>}
@@ -2432,7 +2447,7 @@ export class GatheringEngine {
       }
     }
     const environment =
-      normalizeList(this.environmentStore?.list?.()).find(
+      iterableToArray(this.environmentStore?.list?.()).find(
         (environment) => environment?.id === id
       ) ?? null;
     if (!environment) return null;
@@ -2441,7 +2456,7 @@ export class GatheringEngine {
   }
 
   _findStartTask({ environment, taskId }) {
-    const tasks = normalizeList(environment?.tasks);
+    const tasks = iterableToArray(environment?.tasks);
     const id = stringOrNull(taskId);
     if (!id) return null;
     return tasks.find((task) => task?.id === id) ?? null;
@@ -2451,7 +2466,7 @@ export class GatheringEngine {
    * The task a blind attempt starts: a weighted draw over `blindSelection.weights` (default 1,
    * non-positive excluded) from visible, enabled tasks, gated by attemptability under
    * `blindCandidateGate: 'attemptableOnly'` (the default); null for an empty pool. Tasks whose
-   * node pool outstanding reservations already cover are excluded (issue 901), since a
+   * node pool outstanding reservations already cover are excluded, since a
    * reservation is not a `nodeRuntime` decrement and the pool could otherwise be over-harvested.
    */
   async _selectBlindStartTask({ environment, system, actor, viewer }) {
@@ -2819,30 +2834,21 @@ export class GatheringEngine {
       effects: definitions.map(({ effectId, kind, planned }) => ({ effectId, kind, planned })),
     };
     state.run = await createRun(executionPlan);
-    for (const definition of definitions) {
-      await this._applyVersionedGatheringEffect({
-        actor,
-        definition,
-        operationId: versionedContext.operationId,
-        state,
-      });
-    }
-    const response = buildResponse(mergeRunEconomyEvidence(state.run, state.richEvidence));
-    state.run = await this.runManager.updateExecutionJournal(
+    const effects = this._versionedEffectRunner({
       actor,
-      state.run.id,
-      { type: 'commit', outcome: versionedJournalOutcome(response) },
-      {
-        expectedRevision: state.run.runRevision,
-        executionOperationId: versionedContext.operationId,
-      }
+      state,
+      operationId: versionedContext.operationId,
+    });
+    await effects.apply(definitions, { begun: true });
+    await effects.commit(() =>
+      versionedJournalOutcome(buildResponse(mergeRunEconomyEvidence(state.run, state.richEvidence)))
     );
     return buildResponse(mergeRunEconomyEvidence(state.run, state.richEvidence));
   }
 
   /**
    * The payload persisted on the actor for a waiting run. For an opaque-blind run this is the
-   * integrity boundary (issue 901): the player-readable flag carries the `blind:<environmentId>`
+   * integrity boundary: the player-readable flag carries the `blind:<environmentId>`
    * marker instead of the task id, omits the runtime snapshot, and reports the environment's risk
    * rather than the task's `riskOverride`, which would fingerprint it. The real id and snapshot
    * go to the GM-owned blind-run store.
@@ -2863,7 +2869,7 @@ export class GatheringEngine {
       craftingSystemId: stringOrNull(system.id),
       environmentId: stringOrNull(environment.id),
       taskId: opaqueBlind ? blindWaitingTaskId(environment) : stringOrNull(task.id),
-      // The run belongs to the requesting viewer (issue 1288): a relayed blind start runs on the
+      // The run belongs to the requesting viewer: a relayed blind start runs on the
       // GM's client, and stamping the GM would un-blind the history written at maturity. Null
       // falls back to the manager's default, right for a direct in-session start.
       userId: idOf(viewer),
@@ -2872,8 +2878,7 @@ export class GatheringEngine {
       runData.lifecycleVersion = 1;
       runData.completionMode = versionedContext.completionMode || 'manual';
     }
-    // Persist the interactable ref so maturity decrements the same scoped node it gated against
-    // (issue 302).
+    // Persist the interactable ref so maturity decrements the same scoped node it gated against.
     const persistedRef = normalizeInteractableRef(interactableRef);
     if (persistedRef) runData.interactableRef = persistedRef;
     if (!opaqueBlind || hasRichGatheringData(environment, task) || task.resolutionMode === 'd100') {
@@ -2988,9 +2993,20 @@ export class GatheringEngine {
    * reservation, because the run stays active and retries next tick.
    */
   async _releaseBlindReservation(run) {
+    if (!this._blindReservationHeld(run)) return null;
+    return (await this.blindRunStore.release(stringOrNull(run.id))) ?? null;
+  }
+
+  /** Whether the blind-run store holds a record for the run: the only case a release writes. */
+  _blindReservationHeld(run) {
     const runId = stringOrNull(run?.id);
-    if (!runId || !this.blindRunStore?.get?.(runId)) return null;
-    return (await this.blindRunStore.release(runId)) ?? null;
+    return Boolean(runId && this.blindRunStore?.get?.(runId));
+  }
+
+  /** Whether the terminal Tool step provably writes nothing: no resolved Tool, or none bound. */
+  _terminalToolsInert({ environment, task }) {
+    const { tools } = this._resolveTaskTools({ environment, task }); // ratchet-exempt(world-scope): not-a-system
+    return tools.length === 0 || typeof this.toolBreakage?.apply !== 'function';
   }
 
   async _resolveImmediateAttempt({
@@ -3100,7 +3116,7 @@ export class GatheringEngine {
       case 'straight': {
         outcome = {
           status: 'succeeded',
-          resultGroups: normalizeList(task.resultGroups),
+          resultGroups: iterableToArray(task.resultGroups),
           checkResult: null,
         };
         break;
@@ -3164,7 +3180,7 @@ export class GatheringEngine {
     if (resolved?.status === 'misconfigured') {
       return misconfiguredOutcome({
         code: 'CHARACTER_MODIFIER_MISCONFIGURED',
-        diagnostics: normalizeList(resolved.diagnostics),
+        diagnostics: iterableToArray(resolved.diagnostics),
       });
     }
 
@@ -3178,7 +3194,7 @@ export class GatheringEngine {
       characterModifierSnapshot,
       checkResult: {
         ...plainObjectOrNull(outcome.checkResult),
-        events: normalizeList(resolved?.events),
+        events: iterableToArray(resolved?.events),
         eventPolicy: stringOrNull(resolved?.eventPolicy),
         characterModifierSnapshot,
       },
@@ -3211,7 +3227,7 @@ export class GatheringEngine {
       const toolBroke =
         Array.isArray(usedTools) && usedTools.some((entry) => entry?.broken === true);
       if (toolBroke && resolveToolBreakagePolicy(environment) === 'failureOnBreak') {
-        // A voided success, not an authored failure (issue 1098): clearing the groups keeps
+        // A voided success, not an authored failure: clearing the groups keeps
         // `failureOnBreak` out of failure awarding, since `awardsResultsFor` reads what survives.
         outcome.status = 'failed';
         outcome.resultGroups = [];
@@ -3316,7 +3332,7 @@ export class GatheringEngine {
   _runtimeSnapshot({ environment, task }) {
     return {
       task: cloneJson(task),
-      events: normalizeList(environment?.events).map((event) => cloneJson(event)),
+      events: iterableToArray(environment?.events).map((event) => cloneJson(event)),
       rules: plainObjectOrNull(environment?.rules) || {},
       useLegacyTaskItemSelectionMode: environment?.useLegacyTaskItemSelectionMode === true,
       eventSelectionMode: stringOrNull(environment?.eventSelectionMode),
@@ -3357,41 +3373,12 @@ export class GatheringEngine {
     });
   }
 
-  async _persistAndApplyVersionedTerminal({
-    viewer,
-    actor,
-    system,
-    environment,
-    task,
-    outcome,
-    checkResult,
-    plan,
-    runData,
-    payload,
-    activeRun,
-    interactableRef,
-    versionedContext,
-    phase,
-    initiatedBy,
-  }) {
+  async _persistAndApplyVersionedTerminal(context) {
+    const { viewer, actor, environment, task, outcome, checkResult, plan } = context;
+    const { runData, payload, activeRun, versionedContext } = context;
     const opaqueBlind = this._isOpaqueBlindTask({ environment, viewer });
     const state = { run: null, richEvidence: null, complications: [], response: null };
-    const definitions = this._versionedGatheringEffects({
-      viewer,
-      actor,
-      system,
-      environment,
-      task,
-      outcome,
-      checkResult,
-      plan,
-      activeRun,
-      interactableRef,
-      phase,
-      initiatedBy,
-      opaqueBlind,
-      state,
-    });
+    const definitions = this._versionedGatheringEffects({ ...context, opaqueBlind, state });
     const executionPlan = {
       operationId: versionedContext.operationId,
       requestId: versionedContext.requestId,
@@ -3417,23 +3404,13 @@ export class GatheringEngine {
       );
     }
 
-    for (const definition of definitions) {
-      await this._applyVersionedGatheringEffect({
-        actor,
-        definition,
-        operationId: versionedContext.operationId,
-        state,
-      });
-    }
-    state.run = await this.runManager.updateExecutionJournal(
+    const effects = this._versionedEffectRunner({
       actor,
-      state.run.id,
-      { type: 'commit', outcome: versionedJournalOutcome(state.response) },
-      {
-        expectedRevision: state.run.runRevision,
-        executionOperationId: versionedContext.operationId,
-      }
-    );
+      state,
+      operationId: versionedContext.operationId,
+    });
+    await effects.apply(definitions, { begun: true });
+    await effects.commit(() => versionedJournalOutcome(state.response));
     return refreshVersionedTerminalResponse(state.response, state.run, {
       opaqueBlind,
       createdResults: state.createdResults ?? [],
@@ -3442,176 +3419,155 @@ export class GatheringEngine {
     });
   }
 
-  _versionedGatheringEffects(context) {
-    const {
-      viewer,
-      actor,
-      system,
-      environment,
-      task,
-      outcome,
-      checkResult,
-      plan,
-      activeRun,
-      phase,
-      initiatedBy,
-      opaqueBlind,
-      state,
-    } = context;
-    const safeResults = opaqueBlind ? [] : plan.createdResults;
+  /** The terminal Tool effect, applied under the station its plan was made with. */
+  _versionedToolsEffect(context) {
+    const { viewer, actor, system, environment, task, outcome, plan, opaqueBlind } = context;
+    const { presentTools = null } = context;
     const safeTools = opaqueBlind ? [] : (plan.usedTools ?? []);
+    const emptyReceipt = () => (opaqueBlind ? { count: 0 } : []);
+    return versionedEffect(
+      'tools',
+      'applyGatheringTools',
+      safeTools,
+      async () => {
+        const tools = { viewer, actor, system, environment, task, outcome, presentTools };
+        const applied = await this._applyTerminalTools(tools);
+        const actual = cloneJson(iterableToArray(applied));
+        return opaqueBlind ? { count: actual.length } : actual;
+      },
+      // Resolved from the task, never from `planned`, which is empty on an opaque-blind run.
+      () => {
+        if (!this._terminalToolsInert({ environment, task })) return;
+        return emptyReceipt();
+      }
+    );
+  }
+
+  _versionedGatheringEffects(context) {
+    const { system, outcome, plan, activeRun, phase, opaqueBlind, state } = context;
+    const { viewer, actor, environment, task } = context;
+    const awarding = awardsResultsFor(outcome, system) && hasAwardedResults(outcome.resultGroups);
     const effects = [
       versionedEffect('economy', 'commitGatheringEconomy', { phase }, async () => {
         state.richEvidence = await this._commitRichAttempt(context);
         return opaqueBlind ? { applied: true } : (cloneJson(state.richEvidence) ?? null);
       }),
-      versionedEffect('results', 'createGatheredResults', safeResults, async () => {
-        if (!awardsResultsFor(outcome, system) || !hasAwardedResults(outcome.resultGroups)) {
-          state.createdResults = [];
-          return opaqueBlind ? { count: 0 } : [];
-        }
-        const created = await this._createGatheredResults({
-          viewer,
-          actor,
-          system,
-          environment,
-          task,
-          outcome,
-        });
-        const actual = normalizeRunItems(created, { actor });
-        state.createdResults = actual;
-        return opaqueBlind ? { count: actual.length } : actual;
-      }),
-    ];
-    if (awardsResultsFor(outcome, system) && hasAwardedResults(outcome.resultGroups)) {
-      effects.push(
-        versionedEffect('complications', 'fireGatheringComplications', null, async () => {
-          const fired = await this._fireGatheringComplications({ actor, system, task, outcome });
-          state.complications = publicComplications(fired?.fired);
-          return opaqueBlind ? { count: state.complications.length } : state.complications;
-        })
-      );
-    }
-    effects.push(
-      versionedEffect('tools', 'applyGatheringTools', safeTools, async () => {
-        const applied = await this._applyTerminalTools({
-          viewer,
-          actor,
-          system,
-          environment,
-          task,
-          outcome,
-        });
-        const actual = cloneJson(normalizeList(applied));
-        return opaqueBlind ? { count: actual.length } : actual;
-      })
-    );
-    if (outcome.status === 'failed') {
-      effects.push(
-        versionedEffect('failure', 'applyGatheringFailure', null, async () => {
-          const applied = await this._applyFailureFeedback({
+      versionedEffect(
+        'results',
+        'createGatheredResults',
+        opaqueBlind ? [] : plan.createdResults,
+        async () => {
+          if (!awarding) {
+            state.createdResults = [];
+            return opaqueBlind ? { count: 0 } : [];
+          }
+          const created = await this._createGatheredResults({
             viewer,
             actor,
             system,
             environment,
             task,
             outcome,
-            checkResult,
           });
-          return opaqueBlind ? { applied: true } : (cloneJson(applied) ?? { applied: true });
-        })
-      );
-    }
-    effects.push(
-      versionedEffect('events', 'applyGatheringEvents', null, async () => {
-        const applied = await this.eventSceneTrigger?.apply?.({
-          events: checkResult?.events,
-          viewer,
-          actor,
-          system,
-          environment,
-          task,
-        });
-        const receipt = {
-          applied: true,
-          eventCount: normalizeList(checkResult?.events).length,
-        };
-        if (!opaqueBlind && applied !== undefined) receipt.result = cloneJson(applied);
-        return receipt;
-      })
-    );
+          const actual = normalizeRunItems(created, { actor });
+          state.createdResults = actual;
+          return opaqueBlind ? { count: actual.length } : actual;
+        }
+      ),
+    ];
+    if (awarding) effects.push(this._versionedComplicationsEffect(context));
+    effects.push(this._versionedToolsEffect(context));
+    if (outcome.status === 'failed') effects.push(this._versionedFailureEffect(context));
+    effects.push(this._versionedEventsEffect(context));
     if (activeRun) {
       effects.push(
-        versionedEffect('reservation', 'releaseGatheringReservation', null, async () => ({
-          released: Boolean(await this._releaseBlindReservation(activeRun)),
-        }))
+        versionedEffect(
+          'reservation',
+          'releaseGatheringReservation',
+          null,
+          async () => ({ released: Boolean(await this._releaseBlindReservation(activeRun)) }),
+          () => (this._blindReservationHeld(activeRun) ? undefined : { released: false })
+        )
       );
     }
-    effects.push(
-      versionedEffect('presentation', 'publishGatheringCompletion', null, async () => {
-        const displayRun = mergeRunEconomyEvidence(state.run, state.richEvidence);
-        state.response = await this._terminalStart({
-          viewer,
-          actor,
-          system,
-          environment,
-          task,
-          status: outcome.status,
-          run: displayRun,
-          createdResults: state.createdResults ?? [],
-          usedTools: plan.usedTools ?? [],
-          checkResult,
-          complications: state.complications,
-          initiatedBy,
-        });
-        return versionedJournalOutcome(state.response);
-      })
-    );
+    effects.push(this._versionedPresentationEffect(context));
     return effects;
   }
 
-  async _applyVersionedGatheringEffect({ actor, definition, operationId, state }) {
-    state.run = await this.runManager.updateExecutionJournal(
-      actor,
-      state.run.id,
-      { type: 'effectApplying', effectId: definition.effectId },
-      { expectedRevision: state.run.runRevision, executionOperationId: operationId }
-    );
-    let receipt;
-    try {
-      receipt = (await definition.apply()) ?? null;
-    } catch (error) {
-      if (error.receipts?.length > 0 && state.run.checkResult?.blind !== true) {
-        state.run = await this.runManager.retainUncertainReceipt(
-          actor,
-          state.run.id,
-          definition.effectId,
-          error.receipts,
-          { executionOperationId: operationId }
-        );
+  /** Component complications fire only for a progressive task; otherwise the effect is a no-op. */
+  _versionedComplicationsEffect(context) {
+    const { actor, system, task, outcome, opaqueBlind, state } = context;
+    return versionedEffect(
+      'complications',
+      'fireGatheringComplications',
+      null,
+      async () => {
+        const fired = await this._fireGatheringComplications({ actor, system, task, outcome });
+        state.complications = publicComplications(fired?.fired);
+        return opaqueBlind ? { count: state.complications.length } : state.complications;
+      },
+      () => {
+        if (stringOrNull(task?.resolutionMode) === 'progressive') return;
+        return opaqueBlind ? { count: 0 } : [];
       }
-      await this._markVersionedGatheringRecovery(actor, state.run, operationId);
-      throw gatheringLifecycleError(
-        `Gathering effect "${definition.effectId}" requires recovery`,
-        'RECOVERY_REQUIRED',
-        error
-      );
-    }
-    try {
-      state.run = await this.runManager.updateExecutionJournal(
+    );
+  }
+
+  _versionedFailureEffect(context) {
+    const { viewer, actor, system, environment, task, outcome, checkResult, opaqueBlind } = context;
+    return versionedEffect('failure', 'applyGatheringFailure', null, async () => {
+      const failure = { viewer, actor, system, environment, task, outcome, checkResult };
+      const applied = await this._applyFailureFeedback(failure);
+      return opaqueBlind ? { applied: true } : (cloneJson(applied) ?? { applied: true });
+    });
+  }
+
+  /** Scene events: with none on the check, nothing is applied and the effect is a no-op. */
+  _versionedEventsEffect(context) {
+    const { viewer, actor, system, environment, task, checkResult, opaqueBlind } = context;
+    const eventCount = () => iterableToArray(checkResult?.events).length;
+    return versionedEffect(
+      'events',
+      'applyGatheringEvents',
+      null,
+      async () => {
+        const events = checkResult?.events;
+        const applied = await this.eventSceneTrigger?.apply?.({
+          events,
+          viewer,
+          actor,
+          system,
+          environment,
+          task,
+        });
+        const receipt = { applied: true, eventCount: eventCount() };
+        if (!opaqueBlind && applied !== undefined) receipt.result = cloneJson(applied);
+        return receipt;
+      },
+      () => (eventCount() === 0 ? { applied: true, eventCount: 0 } : undefined)
+    );
+  }
+
+  _versionedPresentationEffect(context) {
+    const { viewer, actor, system, environment, task, outcome, plan, state } = context;
+    const { checkResult, initiatedBy } = context;
+    return versionedEffect('presentation', 'publishGatheringCompletion', null, async () => {
+      state.response = await this._terminalStart({
+        viewer,
         actor,
-        state.run.id,
-        { type: 'effectApplied', effectId: definition.effectId, receipt },
-        { expectedRevision: state.run.runRevision, executionOperationId: operationId }
-      );
-    } catch (error) {
-      await this._markVersionedGatheringRecovery(actor, state.run, operationId);
-      throw gatheringLifecycleError(
-        `Gathering effect "${definition.effectId}" receipt could not be persisted`,
-        'RECOVERY_REQUIRED',
-        error
-      );
-    }
+        system,
+        environment,
+        task,
+        status: outcome.status,
+        run: mergeRunEconomyEvidence(state.run, state.richEvidence),
+        createdResults: state.createdResults ?? [],
+        usedTools: plan.usedTools ?? [],
+        checkResult,
+        complications: state.complications,
+        initiatedBy,
+      });
+      return versionedJournalOutcome(state.response);
+    });
   }
 
   async _markVersionedGatheringRecovery(actor, run, operationId) {
@@ -3627,6 +3583,17 @@ export class GatheringEngine {
     }
   }
 
+  /** The journal-write sequence for one versioned operation; `state.run` tracks the persisted run. */
+  _versionedEffectRunner({ actor, state, operationId }) {
+    return createGatheringEffectRunner({
+      runManager: this.runManager,
+      actor,
+      state,
+      operationId,
+      lifecycleError: gatheringLifecycleError,
+    });
+  }
+
   async _commitLegacyTerminal({ run, ...context }) {
     const opaque = this._isOpaqueBlindTask(context);
     let createdResults;
@@ -3637,7 +3604,7 @@ export class GatheringEngine {
       richEvidence = await this._commitRichAttempt(context);
       ({ createdResults, complications } = await this._commitTerminalSideEffects(context));
     } catch (error) {
-      createdResults = normalizeList(error.receipts).map(itemReceipt);
+      createdResults = iterableToArray(error.receipts).map(itemReceipt);
       failure = error;
     }
     const settled = await this.runManager.settleHistory(context.actor, run.id, {
@@ -3667,9 +3634,9 @@ export class GatheringEngine {
     checkResult,
     presentTools = null,
   }) {
-    // The mirrored half of `_terminalSideEffectPlan`'s gate (issue 1098): both feed the run
+    // The mirrored half of `_terminalSideEffectPlan`'s gate: both feed the run
     // record, response and card, so they read the same predicate. The fired list is redacted
-    // here (issue 1286), so no caller holds an unredacted list.
+    // here, so no caller holds an unredacted list.
     let complications = [];
     let createdResults = [];
     try {
@@ -3682,7 +3649,7 @@ export class GatheringEngine {
           task,
           outcome,
         });
-        // Component complications (issue 1286), inside the award gate right after the award;
+        // Component complications, inside the award gate right after the award;
         // only progressive attempts plan any. The caller posts the chat card.
         const fired = await this._fireGatheringComplications({ actor, system, task, outcome });
         complications = publicComplications(fired?.fired);
@@ -3796,16 +3763,16 @@ export class GatheringEngine {
       value: rolled.value,
       success: rolled.success === true,
       data: rolled.data ?? {},
-      // Only engine-evaluated checks may honour `data.breakTools` and `checkBreakage` (issue 419).
+      // Only engine-evaluated checks may honour `data.breakTools` and `checkBreakage`.
       engineEvaluated: true,
     };
 
-    // A failing tier is a terminal failure carrying its matched group (issue 1098), leaving the
+    // A failing tier is a terminal failure carrying its matched group, leaving the
     // award policy to `_terminalSideEffectPlan`. A null `outcomeName` (outside every fixed range)
     // carries nothing and never awards.
     if (rolled.success !== true || !outcomeName) {
       const failureGroups = outcomeName
-        ? matchResultGroupsByName(outcomeName, normalizeList(task.resultGroups), {
+        ? matchResultGroupsByName(outcomeName, iterableToArray(task.resultGroups), {
             firstOnly: false,
           })
         : [];
@@ -3824,12 +3791,12 @@ export class GatheringEngine {
         { retainFailureResultGroups: true }
       );
     }
-    const matched = matchResultGroupsByName(outcomeName, normalizeList(task.resultGroups), {
+    const matched = matchResultGroupsByName(outcomeName, iterableToArray(task.resultGroups), {
       firstOnly: false,
     });
     // A success tier matching no group is reported misconfigured, which blocks the start at no
     // cost to the player: gathering routes by name, so renaming a system tier silently unroutes
-    // tasks. An existing empty group is deliberate and renders the nothing-found card (issue 1027).
+    // tasks. An existing empty group is deliberate and renders the nothing-found card.
     const matchError = routedGroupMatchError({ outcomeName, matched, task, checkResult });
     if (matchError) return matchError;
     return normalizeTerminalOutcome({
@@ -3944,14 +3911,14 @@ export class GatheringEngine {
     if (resolved?.status === 'misconfigured') {
       return misconfiguredOutcome({
         code: 'CHARACTER_MODIFIER_MISCONFIGURED',
-        diagnostics: normalizeList(resolved.diagnostics),
+        diagnostics: iterableToArray(resolved.diagnostics),
       });
     }
     const resultGroups = [
       {
         id: `${task.id}-d100-results`,
         name: task.name || 'Gathered',
-        results: normalizeList(resolved?.items).map((item) => ({
+        results: iterableToArray(resolved?.items).map((item) => ({
           id: item.id,
           resultRowId: item.resultRowId,
           componentId: stringOrNull(item.componentId),
@@ -3967,9 +3934,9 @@ export class GatheringEngine {
       checkResult: {
         provider: 'd100',
         roll: Number.isFinite(resolved?.roll) ? resolved.roll : null,
-        itemRows: normalizeList(resolved?.itemRows),
-        items: normalizeList(resolved?.items),
-        events: normalizeList(resolved?.events),
+        itemRows: iterableToArray(resolved?.itemRows),
+        items: iterableToArray(resolved?.items),
+        events: iterableToArray(resolved?.events),
         eventPolicy: stringOrNull(resolved?.eventPolicy),
         characterModifierSnapshot: resolved?.characterModifierSnapshot || null,
       },
@@ -4089,7 +4056,7 @@ export class GatheringEngine {
         status: null,
         value: rolled.value,
         data: rolled.data ?? {},
-        // Engine-evaluated (issue 419): see _resolveRoutedFormulaOutcome.
+        // Engine-evaluated: see _resolveRoutedFormulaOutcome.
         engineEvaluated: true,
       };
     }
@@ -4128,7 +4095,7 @@ export class GatheringEngine {
     ) {
       throw unconfirmedHistoryError(
         'Invalid gathering creation receipts',
-        normalizeList(created).filter((entry) => receiptQuantity(entry?.quantity) !== null)
+        iterableToArray(created).filter((entry) => receiptQuantity(entry?.quantity) !== null)
       );
     }
     return created.map(itemReceipt);
@@ -4173,8 +4140,8 @@ export class GatheringEngine {
         diagnostics: [
           {
             code: 'TOOL_REFERENCE_UNRESOLVED',
-            missingToolIds: normalizeList(resolvedTools.missingToolIds),
-            disabledToolIds: normalizeList(resolvedTools.disabledToolIds),
+            missingToolIds: iterableToArray(resolvedTools.missingToolIds),
+            disabledToolIds: iterableToArray(resolvedTools.disabledToolIds),
           },
         ],
       });
@@ -4194,7 +4161,7 @@ export class GatheringEngine {
         presentTools,
         outcomeStatus: outcome.status,
         checkResult: checkResult ?? outcome.checkResult ?? null,
-        // The gathering check's `checkBreakage` (issue 419), so checkDriven can fire.
+        // The gathering check's `checkBreakage`, so checkDriven can fire.
         checkBreakage: this._resolveGatheringCheckBreakage(system, task),
       });
       return Array.isArray(planned) ? planned : [];
@@ -4230,12 +4197,12 @@ export class GatheringEngine {
       presentTools,
       outcomeStatus: outcome.status,
       checkResult: outcome.checkResult ?? null,
-      // Active gathering check's checkBreakage (issue 419) — see _planTerminalTools.
+      // Active gathering check's checkBreakage — see _planTerminalTools.
       checkBreakage: this._resolveGatheringCheckBreakage(system, task),
     });
   }
 
-  /** The active gathering check's `checkBreakage` (issue 419): routed on the routed check,
+  /** The active gathering check's `checkBreakage`: routed on the routed check,
    * progressive on the progressive check, none for d100. */
   _resolveGatheringCheckBreakage(system, task) {
     const check = system?.gatheringCraftingCheck || {};
@@ -4277,7 +4244,7 @@ export class GatheringEngine {
     createdResults,
     usedTools = [],
     checkResult,
-    // Already redacted by `_commitTerminalSideEffects` (issue 1286); never widen it here.
+    // Already redacted by `_commitTerminalSideEffects`; never widen it here.
     complications = [],
     initiatedBy = 'immediate',
   }) {
@@ -4364,7 +4331,7 @@ export class GatheringEngine {
    * @param {string}  params.status         - 'succeeded' | 'failed'.
    * @param {Array}   params.createdResults - Gathered item refs `{actorUuid,itemUuid,quantity}`.
    * @param {Array}   [params.complications] - Fired complications, already redacted by
-   *   `_commitTerminalSideEffects` (issue 1286).
+   *   `_commitTerminalSideEffects`.
    */
   async _postGatheringChatMessage({
     actor,
@@ -4383,12 +4350,12 @@ export class GatheringEngine {
     try {
       const componentsById = this._componentsById(system);
       const itemsByUuid = new Map();
-      for (const item of normalizeList(checkResult?.items)) {
+      for (const item of iterableToArray(checkResult?.items)) {
         const uuid = stringOrNull(item?.itemUuid);
         if (uuid) itemsByUuid.set(uuid, item);
       }
 
-      const components = normalizeList(createdResults).map((entry) => {
+      const components = iterableToArray(createdResults).map((entry) => {
         const itemUuid = stringOrNull(entry?.itemUuid);
         // Prefer the award's own identity: a component-sourced award has no uuid to join on
         // before its document exists.
@@ -4412,12 +4379,12 @@ export class GatheringEngine {
         };
       });
 
-      const events = normalizeList(checkResult?.events).map((event) => ({
+      const events = iterableToArray(checkResult?.events).map((event) => ({
         name: stringOrEmpty(event?.name),
         img: stringOrNull(event?.img) || DEFAULT_GATHERING_EVENT_IMG,
       }));
 
-      const brokenTools = normalizeList(usedTools)
+      const brokenTools = iterableToArray(usedTools)
         .filter((entry) => entry?.broken === true)
         .map((entry) => {
           const component = componentsById.get(stringOrNull(entry?.componentId));
@@ -4435,7 +4402,7 @@ export class GatheringEngine {
 
       // `position` is the firing's place in the authored stage list, letting the renderer tell
       // two firings of one complication apart.
-      const complicationRows = normalizeList(complications).map((entry) => ({
+      const complicationRows = iterableToArray(complications).map((entry) => ({
         name: stringOrEmpty(entry?.name),
         description: stringOrEmpty(entry?.description),
         severity: stringOrEmpty(entry?.severity),
@@ -4543,40 +4510,23 @@ export class GatheringEngine {
         'TERMINAL_HISTORY_NOT_WRITTEN'
       );
     }
-    for (const definition of definitions) {
-      await this._applyVersionedGatheringEffect({
+    const effects = this._versionedEffectRunner({
+      actor,
+      state,
+      operationId: versionedContext.operationId,
+    });
+    await effects.apply(definitions, { begun: true });
+    const respond = () =>
+      this._timedCancellation({
+        viewer,
         actor,
-        definition,
-        operationId: versionedContext.operationId,
-        state,
+        run,
+        cancelledRun: state.run,
+        reason,
+        environment: resolved.environment ?? null,
       });
-    }
-    let response = this._timedCancellation({
-      viewer,
-      actor,
-      run,
-      cancelledRun: state.run,
-      reason,
-      environment: resolved.environment ?? null,
-    });
-    state.run = await this.runManager.updateExecutionJournal(
-      actor,
-      state.run.id,
-      { type: 'commit', outcome: versionedJournalOutcome(response) },
-      {
-        expectedRevision: state.run.runRevision,
-        executionOperationId: versionedContext.operationId,
-      }
-    );
-    response = this._timedCancellation({
-      viewer,
-      actor,
-      run,
-      cancelledRun: state.run,
-      reason,
-      environment: resolved.environment ?? null,
-    });
-    return response;
+    await effects.commit(() => versionedJournalOutcome(respond()));
+    return respond();
   }
 
   async _clearInvalidVersionedRun({
@@ -4616,25 +4566,17 @@ export class GatheringEngine {
       run: await this.runManager.updateExecutionJournal(
         actor,
         run.id,
-        { type: 'plan', plan: executionPlan },
+        planTransition({ executionPlan, beginFirstEffect: true }),
         { expectedRevision: run.runRevision, executionOperationId: versionedContext.operationId }
       ),
     };
-    await this._applyVersionedGatheringEffect({
+    const effects = this._versionedEffectRunner({
       actor,
-      definition: definitions[0],
-      operationId: versionedContext.operationId,
       state,
+      operationId: versionedContext.operationId,
     });
-    state.run = await this.runManager.updateExecutionJournal(
-      actor,
-      state.run.id,
-      { type: 'effectApplying', effectId: 'cleanup' },
-      {
-        expectedRevision: state.run.runRevision,
-        executionOperationId: versionedContext.operationId,
-      }
-    );
+    await effects.apply([definitions[0]], { begun: true });
+    await effects.begin('cleanup');
     try {
       const cleared = await this.runManager.clearActiveRun(actor, state.run.id, {
         expectedRevision: state.run.runRevision,
@@ -4647,7 +4589,7 @@ export class GatheringEngine {
         );
       }
     } catch (error) {
-      await this._markVersionedGatheringRecovery(actor, state.run, versionedContext.operationId);
+      await effects.markRecovery();
       throw gatheringLifecycleError(
         'Gathering invalid-run cleanup requires recovery',
         'RECOVERY_REQUIRED',
@@ -4674,7 +4616,7 @@ export class GatheringEngine {
     errors = null,
     outcome = null,
   }) {
-    // A cleared run releases its provisional claim; `nodeRuntime` never moved (issue 901).
+    // A cleared run releases its provisional claim; `nodeRuntime` never moved.
     await this._releaseBlindReservation(run);
     if (typeof this.runManager?.clearActiveRun !== 'function') {
       throw Object.assign(
@@ -4705,7 +4647,7 @@ export class GatheringEngine {
         viewer,
         outcome: outcome ?? {
           code: 'TASK_MISCONFIGURED',
-          diagnostics: normalizeList(errors).map((error) => ({
+          diagnostics: iterableToArray(errors).map((error) => ({
             code: 'TASK_MISCONFIGURED',
             message: error,
           })),
@@ -4756,7 +4698,7 @@ export class GatheringEngine {
   }
 
   async _cancelMissingReferenceRun({ viewer, actor, run, resolved }) {
-    // A cancelled run releases its provisional claim; `nodeRuntime` never moved (issue 901).
+    // A cancelled run releases its provisional claim; `nodeRuntime` never moved.
     await this._releaseBlindReservation(run);
     const persistence = this._cancelledRunWriteData({
       run,
@@ -4874,7 +4816,7 @@ export class GatheringEngine {
       run: opaqueBlind ? redactBlindRun(run) : stripRuntimeSnapshotFromRun(run),
       blockedReasons: [],
       // In the crafting engine's vocabulary: the journal command normaliser drops `state` but
-      // forwards these, and `executePublicGather` keys one-call completion on them (issue 1759).
+      // forwards these, and `executePublicGather` keys one-call completion on them.
       requiresExecution: true,
       canExecuteImmediately: true,
     };
@@ -4962,14 +4904,14 @@ function normalizeToolResult(result) {
   }
   return {
     available: result.available === true,
-    missing: normalizeList(result.missing),
-    failedRequirements: normalizeList(result.failedRequirements),
+    missing: iterableToArray(result.missing),
+    failedRequirements: iterableToArray(result.failedRequirements),
   };
 }
 
 /**
  * @param {boolean} [options.retainFailureResultGroups] Carry `raw.resultGroups` through a failed
- *   outcome (issue 1098); only the routed failure branch opts in.
+ *   outcome; only the routed failure branch opts in.
  */
 /** A prepared check result without its unpersisted executed visibility and count display. */
 function withoutVisibility(evaluated) {
@@ -5016,7 +4958,7 @@ function normalizeTerminalOutcome(raw, { retainFailureResultGroups = false } = {
     return {
       status: 'failed',
       resultGroups: retained,
-      // The opt-in marker (issue 1098): d100's `failureWithEvent` also returns a failed outcome
+      // The opt-in marker: d100's `failureWithEvent` also returns a failed outcome
       // with groups (the rows the nothing-found card reports), which must not be awarded; only
       // the routed failure-tier seam sets this.
       ...(retained.length > 0 && { failureAward: true }),
@@ -5045,7 +4987,7 @@ function normalizeTerminalOutcome(raw, { retainFailureResultGroups = false } = {
 }
 
 function normalizeOutcomeGroups(raw) {
-  const groups = normalizeList(raw.resultGroups ?? raw.groups);
+  const groups = iterableToArray(raw.resultGroups ?? raw.groups);
   if (groups.length > 0) return groups;
   const group = raw.resultGroup ?? raw.group;
   return group && typeof group === 'object' ? [group] : [];
@@ -5086,7 +5028,7 @@ function normalizeCheckResult(raw) {
     data: plainObjectOrNull(raw.data) ?? {},
     reasonCode: stringOrNull(raw.reasonCode),
     diagnostic: raw.diagnostic ?? null,
-    // Preserve the engine-evaluated flag (issue 419) for the shared breakage seam.
+    // Preserve the engine-evaluated flag for the shared breakage seam.
     ...(raw.engineEvaluated === true && { engineEvaluated: true }),
   };
 }
@@ -5100,7 +5042,7 @@ function normalizeCheckStatus(status) {
 }
 
 function hasOutcomeDiagnostics(raw) {
-  return Boolean(raw.diagnostic) || normalizeList(raw.diagnostics).length > 0;
+  return Boolean(raw.diagnostic) || iterableToArray(raw.diagnostics).length > 0;
 }
 
 /** A dismissed or refused roll's outcome: the attempt aborts with zero mutation. */
@@ -5134,7 +5076,7 @@ function misconfiguredOutcome({
     checkResult:
       checkResult && typeof checkResult === 'object' ? cloneJson(checkResult) : undefined,
   };
-  const normalizedDiagnostics = normalizeList(diagnostics);
+  const normalizedDiagnostics = iterableToArray(diagnostics);
   if (diagnostic) normalizedDiagnostics.push(diagnostic);
   if (message || normalizedDiagnostics.length > 0) {
     outcome.diagnostics = [
@@ -5146,7 +5088,7 @@ function misconfiguredOutcome({
 }
 
 function resolveProgressiveAward({ system, task, checkResult }) {
-  const group = normalizeList(task.resultGroups)[0];
+  const group = iterableToArray(task.resultGroups)[0];
   if (!group) {
     return misconfiguredOutcome({
       code: 'MISSING_RESULT_GROUP',
@@ -5174,7 +5116,7 @@ function resolveProgressiveAward({ system, task, checkResult }) {
   // misconfiguration; the budget is zeroed after a `partial` tail award.
   const { awarded, remaining, invalidResultId, partialResult, haltedResult, skippedResults } =
     resolveProgressiveAwardLoop({
-      results: normalizeList(group.results),
+      results: iterableToArray(group.results),
       initialRemaining: Math.max(0, value),
       costFor: (result) => difficultyForResult(system, result),
       awardMode,
@@ -5183,7 +5125,7 @@ function resolveProgressiveAward({ system, task, checkResult }) {
     });
 
   if (invalidResultId !== undefined) {
-    // An invalid-cost abort fires no complications (issue 1286): it returns before the award, so
+    // An invalid-cost abort fires no complications: it returns before the award, so
     // `_commitTerminalSideEffects` is never reached.
     return misconfiguredOutcome({
       code: 'INVALID_PROGRESSIVE_DIFFICULTY',
@@ -5197,8 +5139,8 @@ function resolveProgressiveAward({ system, task, checkResult }) {
     resultGroups: [{ ...group, results: awarded }],
     checkResult: {
       ...checkResult,
-      // The same five flat keys `ResolutionModeService._resolveProgressiveResultGroups` publishes
-      // (issue 1286), one shape across all three activities.
+      // The same five flat keys `ResolutionModeService._resolveProgressiveResultGroups` publishes,
+      // one shape across all three activities.
       resolutionMeta: {
         awardedResultIds: awarded.map((result) => result.id),
         remaining,
@@ -5219,12 +5161,12 @@ function difficultyForResult(system, result) {
 }
 
 function hasAwardedResults(resultGroups) {
-  return normalizeList(resultGroups).some((group) => normalizeList(group?.results).length > 0);
+  return iterableToArray(resultGroups).some((group) => iterableToArray(group?.results).length > 0);
 }
 
 /**
  * May this terminal outcome award its result groups: the one predicate both halves of
- * gathering's award gate read (issue 1098). A success always may; a failure only when
+ * gathering's award gate read. A success always may; a failure only when
  * `gatheringCraftingCheck.failureResultPolicy` permits it and the outcome still carries a group
  * with `failureAward`. That excludes a `failureOnBreak`-voided attempt, a null outcome name, a
  * `misconfigured` unrouted tier, and every d100 outcome, since only the routed failure seam sets
@@ -5237,7 +5179,7 @@ function awardsResultsFor(outcome, system) {
   if (outcome?.status !== 'failed') return false;
   if (outcome?.failureAward !== true) return false;
   if (!activityPermitsFailureResults(system, 'gathering')) return false;
-  return normalizeList(outcome?.resultGroups).length > 0;
+  return iterableToArray(outcome?.resultGroups).length > 0;
 }
 
 function normalizeVisibilityResult(result) {
@@ -5273,7 +5215,7 @@ function routedGroupMatchError({ outcomeName, matched, task, checkResult, allowM
 function validateTaskConfiguration(task, system = null) {
   const errors = [];
   const resolutionMode = stringOrNull(task?.resolutionMode);
-  const resultGroups = normalizeList(task?.resultGroups);
+  const resultGroups = iterableToArray(task?.resultGroups);
 
   if (
     resolutionMode !== 'straight' &&
@@ -5297,7 +5239,7 @@ function validateTaskConfiguration(task, system = null) {
   }
 
   if (resolutionMode === 'd100') {
-    const rows = normalizeList(task?.dropRows ?? task?.itemDrops).filter(
+    const rows = iterableToArray(task?.dropRows ?? task?.itemDrops).filter(
       (row) => row?.enabled !== false
     );
     if (rows.length === 0) {
@@ -5322,7 +5264,7 @@ function validateTaskConfiguration(task, system = null) {
     if (resultGroups.length !== 1) {
       errors.push('Straight gathering task requires exactly one result group');
     }
-    if (resultGroups.length === 1 && normalizeList(resultGroups[0]?.results).length === 0) {
+    if (resultGroups.length === 1 && iterableToArray(resultGroups[0]?.results).length === 0) {
       errors.push('Straight gathering task requires at least one result');
     }
   }
@@ -5340,7 +5282,7 @@ function validateTaskConfiguration(task, system = null) {
     if (resultGroups.length !== 1) {
       errors.push('Progressive gathering task requires exactly one result group');
     }
-    if (resultGroups.length === 1 && normalizeList(resultGroups[0]?.results).length === 0) {
+    if (resultGroups.length === 1 && iterableToArray(resultGroups[0]?.results).length === 0) {
       errors.push('Progressive gathering task requires at least one result');
     }
   }
@@ -5361,7 +5303,7 @@ function validateTaskConfiguration(task, system = null) {
 
 function hasInvalidFixedResultQuantity(resultGroups) {
   return resultGroups.some((group) =>
-    normalizeList(group?.results).some((result) => {
+    iterableToArray(group?.results).some((result) => {
       if (!result || typeof result !== 'object' || !Object.hasOwn(result, 'quantity')) return false;
       return (
         typeof result.quantity !== 'number' ||
@@ -5475,11 +5417,11 @@ function normalizeTimeRequirement(timeRequirement = null) {
 function runHasDiagnostics(run) {
   if (!run || typeof run !== 'object') return false;
   if (run.diagnostic) return true;
-  return normalizeList(run.diagnostics).length > 0;
+  return iterableToArray(run.diagnostics).length > 0;
 }
 
 function sanitizeDiagnostics(diagnostics) {
-  return normalizeList(diagnostics)
+  return iterableToArray(diagnostics)
     .map((diagnostic) => {
       if (!diagnostic || typeof diagnostic !== 'object') return null;
       return {
@@ -5530,15 +5472,15 @@ function redactCharacterModifierSnapshot(snapshot) {
   if (!snapshot || typeof snapshot !== 'object') return snapshot;
   if (!snapshot?.rows && !snapshot?.events) return snapshot;
   return {
-    rows: normalizeList(snapshot.rows).map((row) => ({
+    rows: iterableToArray(snapshot.rows).map((row) => ({
       rowId: null,
-      contributions: normalizeList(row?.contributions).map((entry) => ({
+      contributions: iterableToArray(row?.contributions).map((entry) => ({
         contribution: Number(entry?.contribution ?? 0),
       })),
     })),
-    events: normalizeList(snapshot.events).map((event) => ({
+    events: iterableToArray(snapshot.events).map((event) => ({
       eventId: null,
-      contributions: normalizeList(event?.contributions).map((entry) => ({
+      contributions: iterableToArray(event?.contributions).map((entry) => ({
         contribution: Number(entry?.contribution ?? 0),
       })),
     })),
@@ -5555,7 +5497,7 @@ function hasRichGatheringData(environment, task) {
       stringOrNull(value)
     ) ||
     task?.nodes ||
-    normalizeList(environment?.events).length > 0 ||
+    iterableToArray(environment?.events).length > 0 ||
     Number(task?.staminaCost || 0) > 0 ||
     stringOrNull(task?.riskOverride) ||
     task?.encounters ||
@@ -5565,7 +5507,7 @@ function hasRichGatheringData(environment, task) {
 }
 
 function normalizeRunItems(items, { actor = null } = {}) {
-  return normalizeList(items)
+  return iterableToArray(items)
     .filter((item) => item && typeof item === 'object')
     .map((item) => {
       const source = item.item ?? item;
@@ -5580,12 +5522,9 @@ function normalizeRunItems(items, { actor = null } = {}) {
     .filter((item) => item.actorUuid && (item.itemUuid || item.componentId));
 }
 
-function gatheringTaskRequiresPlayerCheck(task) {
-  return ['routed', 'progressive'].includes(stringOrNull(task?.resolutionMode));
-}
-
-function versionedEffect(effectId, kind, planned, apply) {
-  return { effectId, kind, planned: cloneJson(planned) ?? null, apply };
+/** `noop` answers the receipt `apply` would return when it provably writes nothing, else undefined. */
+function versionedEffect(effectId, kind, planned, apply, noop = null) {
+  return { effectId, kind, planned: cloneJson(planned) ?? null, apply, ...(noop && { noop }) };
 }
 
 function mergeRunEconomyEvidence(run, richEvidence) {

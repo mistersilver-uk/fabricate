@@ -1,4 +1,4 @@
-/** Scoped reload invalidation and container identity (issue 1078 part A, under #1070). */
+/** Scoped reload invalidation and container identity. */
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
@@ -14,6 +14,7 @@ import {
   SYS_A,
   SYS_B,
   twoSystemWorld,
+  withdrawableSnapshot,
   withRecipe,
   withSystem,
 } from './helpers/scopedInvalidationWorld.js';
@@ -41,21 +42,12 @@ function installPack(packId, documents) {
   globalThis.game.packs = { get: (id) => packs.get(id) ?? null };
 }
 
-/**
- * A repository seam whose replicated snapshot a test can WITHDRAW between two reloads, standing in
- * for a document-backed adapter that has none.
- */
-function withdrawableSnapshot(records) {
-  const seam = { snapshot: records, readReplicatedSnapshot: () => seam.snapshot };
-  return seam;
-}
-
 /** How many full signature audits have been compiled since the last reset. */
 const audits = () => readSignatureCounters().reportBuilds;
 
 // The repair: two shipped guards that missed on every remote client
 
-describe('issue 1078 — a no-op remote reload no longer defeats the shipped guards', () => {
+describe('a no-op remote reload leaves the shipped guards holding', () => {
   it("preserves the recipe map identity, so signatureGuardsMatch's recipeMap clause holds", () => {
     const { recipeManager } = twoSystemWorld();
     const before = recipeManager.recipes;
@@ -161,7 +153,7 @@ describe('issue 1078 — a no-op remote reload no longer defeats the shipped gua
 
 // Narrowing: an edit in one system leaves another alone
 
-describe('issue 1078 — a reload advances only the systems that actually changed', () => {
+describe('a reload advances only the systems that actually changed', () => {
   it('leaves an unrelated system token, record and index untouched by a system edit', () => {
     const { systemManager, env, write } = twoSystemWorld();
     const untouchedRecord = systemManager.getSystem(SYS_B);
@@ -231,7 +223,7 @@ describe('issue 1078 — a reload advances only the systems that actually change
 
 // The reuse licence, and the cases that must NOT reuse
 
-describe('issue 1078 — identity is preserved only where the record is structurally equal', () => {
+describe('identity is preserved only where the record is structurally equal', () => {
   it('does NOT reuse a system whose component changed under a CONSTANT-LENGTH array', () => {
     // The named case. The array keeps its object shape and its length; only a field of one element
     // moved.
@@ -390,7 +382,7 @@ describe('issue 1078 — identity is preserved only where the record is structur
 
 // consumeReloadDelta
 
-describe('issue 1078 — consumeReloadDelta is one-shot and reload keeps its boolean', () => {
+describe('consumeReloadDelta is one-shot and reload keeps its boolean', () => {
   it('returns the delta once and then nothing', () => {
     const { recipeManager, env, write } = twoSystemWorld();
     write(
@@ -461,7 +453,7 @@ describe('issue 1078 — consumeReloadDelta is one-shot and reload keeps its boo
 
 // The two narrowed bare saves
 
-describe('issue 1078 — the item-sync metadata refresh names the systems it touched', () => {
+describe('the item-sync metadata refresh names the systems it touched', () => {
   it('does not advance an unrelated system when a GM renames a source item', async () => {
     // On the `updateItem` hook this is bound to, the bare `save()` this replaces took
     // `save()`'s whole-corpus branch — so every GM item rename, image or description edit in

@@ -1,35 +1,39 @@
 /**
- * Bounds the oversized files and functions under `src/` (issue 1659) against the base commit: a
+ * Bounds the oversized files and functions under `src/` against the base commit: a
  * change may not make a unit oversized or grow an oversized one, unless a
  * `ratchet-exempt(file-size): <reason>` marker at the unit says why. Engine: `mergeBaseRatchet.js`.
  */
 import assert from 'node:assert/strict';
-import { extname, resolve } from 'node:path';
+import { resolve } from 'node:path';
 import test, { after } from 'node:test';
 
 import { byCodePoint } from './helpers/codePointOrder.js';
 import { compareToBase, reportComparison } from './helpers/mergeBaseRatchet.js';
-import { MARKER_ONLY } from './helpers/siteMarkers.js';
 import { collectSources, repoRoot } from './helpers/sourceScan.js';
+import {
+  CORPUS_ROOT,
+  FILE_ID,
+  measureUnits,
+  SCANNED_EXTENSIONS,
+  SRC_FILE_SIZE_GATE,
+} from './helpers/srcFileSizeGate.js';
 import { createTempGitRepo } from './helpers/temp-git-repo.js';
 import {
   FILE_THRESHOLDS,
   FUNCTION_THRESHOLD,
   measureComponentFunctions,
   measureModuleFunctions,
+  oversized,
   physicalLines,
 } from './helpers/unitSizes.js';
-
-const FAMILY = 'file-size';
-const CORPUS_ROOT = 'src';
-const SCANNED_EXTENSIONS = Object.freeze(['.js', '.mjs', '.svelte']);
-const FILE_ID = 'file';
 
 /** Below this the scan is truncated rather than clean; `src/` holds ~840 scanned files. */
 const SCAN_FLOOR = 501;
 
 /** Below this many oversized units the measurement has stopped seeing them. */
 const ROW_FLOOR = 150;
+
+const compareFileSizes = (options = {}) => compareToBase({ ...SRC_FILE_SIZE_GATE, ...options });
 
 const GUIDANCE =
   `A file is oversized past ${FILE_THRESHOLDS['.js']} lines (.js, .mjs) or ` +
@@ -39,155 +43,6 @@ const GUIDANCE =
   'qualified name, same-named `#N` siblings and renames by size, so a rename is not new; a piece ' +
   'split out of an oversized function that is still oversized says "split further". A line that ' +
   'is only a ratchet-exempt marker is not counted, so any family may record a reason inside a unit.';
-
-const inCorpus = (file) =>
-  file.startsWith(`${CORPUS_ROOT}/`) && SCANNED_EXTENSIONS.includes(extname(file));
-
-function thresholdOf(file) {
-  const threshold = FILE_THRESHOLDS[extname(file)];
-  if (threshold === undefined) {
-    throw new Error(
-      `"${file}" is scanned but its extension carries no size threshold. Treating it as ` +
-        'never-oversized is how a widened corpus goes half-vacuous: add the extension to ' +
-        'FILE_THRESHOLDS or drop it from SCANNED_EXTENSIONS.'
-    );
-  }
-  return threshold;
-}
-
-function functionsOf(file, text) {
-  try {
-    return extname(file) === '.svelte'
-      ? measureComponentFunctions(text)
-      : measureModuleFunctions(text);
-  } catch (error) {
-    // Neither parser knows the real path, so attribute it here rather than leave it to bisection.
-    throw new Error(`${file} failed to parse: ${error.message}`, { cause: error });
-  }
-}
-
-/** The 1-based lines of `text` that are only a marker: a recorded reason for any family, not growth. */
-function markerOnlyLines(text) {
-  return text.split('\n').flatMap((line, index) => (MARKER_ONLY.test(line) ? [index + 1] : []));
-}
-
-/** Every file and function one side lists, oversized or not, since matching sees them all. */
-function measureUnits(readFile, listFiles) {
-  return listFiles().flatMap((file) => {
-    const text = readFile(file);
-    if (text === undefined) return [];
-    const markers = markerOnlyLines(text);
-    const within = (first, count) =>
-      markers.filter((line) => line >= first && line < first + count).length;
-    const whole = {
-      file,
-      id: FILE_ID,
-      amount: physicalLines(text) - markers.length,
-      lines: [1],
-      limit: thresholdOf(file),
-    };
-    const functions = functionsOf(file, text).map((unit) => ({
-      file,
-      id: `function ${unit.symbol}`,
-      symbol: unit.symbol,
-      amount: unit.lines - within(unit.line, unit.lines),
-      lines: [unit.line],
-      limit: FUNCTION_THRESHOLD,
-    }));
-    return [whole, ...functions];
-  });
-}
-
-const oversized = (unit) => unit.amount > unit.limit;
-const largestFirst = (left, right) =>
-  right.amount - left.amount || byCodePoint(left.symbol, right.symbol);
-
-/** Largest with largest: if any pairing keeps every unit from growing, this one does. */
-function pairBySize(baseUnits, headUnits) {
-  const base = [...baseUnits].sort(largestFirst);
-  const head = [...headUnits].sort(largestFirst);
-  return {
-    pairs: head.slice(0, base.length).map((unit, index) => [base[index], unit]),
-    baseLeft: base.slice(head.length),
-    headLeft: head.slice(base.length),
-  };
-}
-
-/**
- * One file's functions, matched by qualified symbol across all of them. A `#N` ordinal is
- * positional, so same-named siblings match by size; what is left pairs by size as renames.
- */
-function matchFunctions(baseUnits, headUnits) {
-  const byName = (units) => Map.groupBy(units, (unit) => unit.symbol.replace(/#\d+$/u, ''));
-  const [baseGroups, headGroups] = [byName(baseUnits), byName(headUnits)];
-  const pairs = [];
-  const baseLeft = [];
-  const headLeft = [];
-  for (const [name, heads] of headGroups) {
-    const matched = pairBySize(baseGroups.get(name) ?? [], heads);
-    pairs.push(...matched.pairs);
-    baseLeft.push(...matched.baseLeft);
-    headLeft.push(...matched.headLeft);
-  }
-  for (const [name, bases] of baseGroups) if (!headGroups.has(name)) baseLeft.push(...bases);
-  const renamed = pairBySize(baseLeft.filter(oversized), headLeft);
-  return {
-    pairs: [...pairs, ...renamed.pairs],
-    added: renamed.headLeft,
-    removed: renamed.baseLeft,
-  };
-}
-
-/** A new oversized unit in a file whose oversized functions lost lines was split out of them. */
-function addedId(unit, shrunk) {
-  const sources = shrunk.filter((was) => was.file === unit.file).map((was) => was.symbol);
-  return sources.length === 0
-    ? unit.id
-    : `${unit.id} (split from ${sources.join(', ')}: split further)`;
-}
-
-/** Keep the oversized units of both sides, a function keyed by its match on the other side. */
-function pairUnits(baseEntries, headEntries) {
-  const isFile = (entry) => entry.id === FILE_ID;
-  const base = baseEntries.filter((entry) => isFile(entry) && oversized(entry));
-  const head = headEntries.filter((entry) => isFile(entry) && oversized(entry));
-  const files = new Set([...baseEntries, ...headEntries].map((entry) => entry.file));
-  const functionsIn = (entries, file) =>
-    entries.filter((entry) => entry.file === file && !isFile(entry));
-  const matches = [...files].map((file) =>
-    matchFunctions(functionsIn(baseEntries, file), functionsIn(headEntries, file))
-  );
-  const shrunk = matches.flatMap(({ pairs, removed }) => [
-    ...pairs.filter(([was, now]) => oversized(was) && now.amount < was.amount).map(([was]) => was),
-    ...removed,
-  ]);
-  for (const { pairs, added, removed } of matches) {
-    for (const [was, now] of pairs) {
-      if (!oversized(now)) {
-        if (oversized(was)) base.push(was);
-        continue;
-      }
-      const id = was.symbol === now.symbol ? now.id : `function ${now.symbol} (was ${was.symbol})`;
-      head.push({ ...now, id });
-      if (oversized(was)) base.push({ ...was, id });
-    }
-    base.push(...removed);
-    for (const unit of added) {
-      if (oversized(unit)) head.push({ ...unit, id: addedId(unit, shrunk) });
-    }
-  }
-  return { base, head };
-}
-
-const compareFileSizes = (options = {}) =>
-  compareToBase({
-    family: FAMILY,
-    corpusRoot: CORPUS_ROOT,
-    include: inCorpus,
-    measure: measureUnits,
-    pair: pairUnits,
-    ...options,
-  });
 
 test('no file or function under `src/` became oversized or grew against the base commit', (t) => {
   const result = reportComparison(t, compareFileSizes(), GUIDANCE);
@@ -268,6 +123,19 @@ test('a brand-new oversized unit fails, and an oversized one that grows by a lin
     'src/fresh.js: file is new (801)',
     'src/long.js: file rose from 820 to 821',
   ]);
+});
+
+test('an oversized function moved to another file is not new, but one that grew or is new is', () => {
+  const repo = srcRepo({
+    'src/a.js': moduleOf(fn('mover', 120), fn('small', 5)),
+    'src/b.js': moduleOf(fn('other', 5)),
+  });
+  repo.write({ 'src/a.js': moduleOf(fn('small', 5)), 'src/b.js': moduleOf(fn('mover', 120)) });
+  assert.deepEqual(repo.compare().failures, []);
+  repo.write({ 'src/b.js': moduleOf(fn('mover', 121)) });
+  assert.deepEqual(repo.compare().failures, ['src/b.js: function mover rose from 120 to 121']);
+  repo.write({ 'src/b.js': moduleOf(fn('mover', 120), fn('fresh', 110)) });
+  assert.deepEqual(repo.compare().failures, ['src/b.js: function fresh is new (110)']);
 });
 
 test('a shrink passes and is reported, whether the unit stays oversized or not', () => {

@@ -32,17 +32,17 @@ const MIN_TOOLBAR_HEIGHT_PX = 70;
 // Anti-vacuity for the scoped-CSS collector; the view's tree compiles to well over this.
 const MIN_SCOPED_BLOCKS = 6;
 
-/** The shipped zero, re-declared: the exact rule the maintainer's M22 screenshot was taken under. */
+/** The shipped zero, re-declared: the exact rule the toolbar's reference screenshot was taken under. */
 const FLUSH_CONTROL = `
   .fabricate-manager .manager-component-toolbar { padding-bottom: 0 !important; }
 `;
 
-/** THE CHROME STAND-IN (M28). Foundry's sheet centres a button's content. */
+/** The chrome stand-in. Foundry's sheet centres a button's content. */
 const FOUNDRY_BUTTON_CHROME = `
   button { display: inline-flex; align-items: center; justify-content: center; }
 `;
 
-/* M28's fix is TWO declarations, one per cause. */
+/* The medallion alignment fix is two declarations, one per cause. */
 
 /** Cause 1 alive: the identity's own alignment gone, so the chrome's `center` decides it again. */
 const NO_IDENTITY_ALIGNMENT_CONTROL = `
@@ -54,7 +54,7 @@ const NO_COPY_GROW_CONTROL = `
   .fabricate-manager .manager-components-list .manager-component-row .manager-component-identity .manager-system-copy { flex: 0 1 auto !important; }
 `;
 
-/** Both causes alive — the M28 fix re-declared away, so the identity floats again under the same chrome. */
+/** Both causes alive — the fix re-declared away, so the identity floats again under the same chrome. */
 const CENTRED_CONTROL = NO_IDENTITY_ALIGNMENT_CONTROL + NO_COPY_GROW_CONTROL;
 
 /** Resolved ONCE, so the skipped arm, the mirror check and the CI guard all read one fact. */
@@ -223,7 +223,7 @@ function measureRows() {
   });
 }
 
-describe('the rules list toolbar’s rendered geometry (issue 1371 r16-list, M22)', () => {
+describe('the rules list toolbar’s rendered geometry', () => {
   const rendered = { markup: '', scoped: null };
   let honest = null;
   let flush = null;
@@ -258,15 +258,15 @@ describe('the rules list toolbar’s rendered geometry (issue 1371 r16-list, M22
       rendered.scoped.blocks >= MIN_SCOPED_BLOCKS,
       `only ${rendered.scoped.blocks} scoped style blocks were collected (expected at least ${MIN_SCOPED_BLOCKS})`
     );
-    assert.equal(honest.rowCount, 2, 'the reference draws TWO toolbar rows (gap-list row 103, C3)');
+    assert.equal(honest.rowCount, 2, 'the reference draws TWO toolbar rows');
     assert.ok(
       honest.bandHeight >= MIN_TOOLBAR_HEIGHT_PX,
       `the band is ${honest.bandHeight}px tall — the stylesheets did not reach it`
     );
   });
 
-  it('gives the LAST row the same breathing room below it as the rows have between them (M22)', () => {
-    // The maintainer's photograph: the second row touching the band's bottom border. The space
+  it('gives the LAST row the same breathing room below it as the rows have between them', () => {
+    // The second row must not touch the band's bottom border. The space
     // under it must be the band's own `--fab-space-3` — the catalogue toolbar's value, and the
     // reference's 11px snapped to the 4px scale — and never less than the gap above the row.
     assert.equal(
@@ -295,7 +295,7 @@ describe('the rules list toolbar’s rendered geometry (issue 1371 r16-list, M22
   });
 });
 
-describe('every row’s medallion sits at the leading edge after the box (issue 1371 r18-list, M28)', () => {
+describe('every row’s medallion sits at the leading edge after the box', () => {
   const rendered = { markup: '', scoped: null };
   const chrome = harvestedChrome;
   let honest = null;
@@ -363,7 +363,7 @@ describe('every row’s medallion sits at the leading edge after the box (issue 
     }
   }
 
-  /** M28's two causes, each read off the shipped row: the identity states its own alignment. */
+  /** The two causes, each read off the shipped row: the identity states its own alignment. */
   function assertBothCausesClosed(rows, label) {
     for (const row of rows) {
       assert.equal(
@@ -390,7 +390,7 @@ describe('every row’s medallion sits at the leading edge after the box (issue 
   });
 
   it('THE MIRROR: the hand-written chrome stand-in centres a bare button, which is the one fact it transcribes', () => {
-    // Emptied, this line used to leave the whole suite green (Q2).
+    // Emptied, this line would leave the whole suite green.
     assert.deepEqual(
       standInBareButton,
       { display: 'inline-flex', justifyContent: 'center', alignItems: 'center' },
@@ -412,7 +412,7 @@ describe('every row’s medallion sits at the leading edge after the box (issue 
     );
   });
 
-  it('draws the medallion one row gap after the box on BOTH rows under a chrome that centres buttons (M28)', () => {
+  it('draws the medallion one row gap after the box on BOTH rows under a chrome that centres buttons', () => {
     assertFlush(honest, 'chrome stand-in');
     assertBothCausesClosed(honest, 'chrome stand-in');
   });
@@ -447,7 +447,7 @@ describe('every row’s medallion sits at the leading edge after the box (issue 
   });
 
   it('CONTROL: with the fix re-declared away, the bare row’s medallion floats into the row again', () => {
-    // The defect the maintainer photographed: the bare row's content mid-row.
+    // The defect: the bare row's content sits mid-row.
     const bare = centred.find((row) => row.id === 'bare');
     assert.ok(
       bare.leadInset > bare.gap + 40,
@@ -456,7 +456,7 @@ describe('every row’s medallion sits at the leading edge after the box (issue 
   });
 });
 
-describe('absent world components use the Essence Rules row contract (issue 2036)', () => {
+describe('absent world components use the Essence Rules row contract', () => {
   const rendered = { markup: '', scoped: null };
   const measurements = new Map();
 

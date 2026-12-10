@@ -32,22 +32,18 @@
   padding: 0 var(--fab-space-1) var(--fab-space-2);
 }
 
-.fabricate-manager .manager-world-heading-row h2,
-.fabricate-manager .manager-world-heading-row span {
-  margin: 0;
-  font-size: 0.58rem;
-  line-height: 1.2;
-}
-
+/* The heading is a `Kicker`; as a flex box the `h2` adds no line of its own around it. */
 .fabricate-manager .manager-world-heading-row h2 {
-  color: var(--fab-text-subtle);
-  font-weight: 700;
-  letter-spacing: 0.14em;
+  display: flex;
+  margin: 0;
 }
 
-.fabricate-manager .manager-world-heading-row span {
+.fabricate-manager .manager-world-heading-row > span {
+  margin: 0;
   color: var(--fab-text-muted);
+  font-size: 0.58rem;
   font-weight: 500;
+  line-height: 1.2;
 }
 
 /* The two blocks above the nav are not the scroller, so they must not absorb its shrink — a flex item defaults to `flex-shrink: 1` and would otherwise compress instead. */
@@ -56,8 +52,7 @@
   flex: 0 0 auto;
 }
 
-/* Section and card titles are SERIF (issue 643): the typographic contract sets names and headings in Spectral and every numeric in JetBrains Mono. */
-.fabricate-manager .manager-rail-title,
+/* Card titles are SERIF: the typographic contract sets names and headings in Spectral and every numeric in JetBrains Mono. */
 .fabricate-manager .manager-card-title {
   margin: 0;
   color: var(--fab-text-muted);
@@ -67,12 +62,9 @@
   text-transform: uppercase;
 }
 
-/* The rail's own section label sits tighter and tracks wider than a card title. */
+/* The rail's section label is a `Kicker`; its wrapper only insets it. */
 .fabricate-manager .manager-rail-title {
   padding: 0 var(--fab-space-1);
-  color: var(--fab-text-subtle);
-  font-size: 0.62rem;
-  letter-spacing: 0.14em;
 }
 
 .fabricate-nav .manager-nav-button {
@@ -92,6 +84,10 @@
   background: transparent;
   font-weight: 500;
   text-align: left;
+}
+
+.fabricate-nav :is(.manager-nav-button, .manager-nav-subitem) > i {
+  font-size: 12px;
 }
 
 .fabricate-nav .manager-nav-button:hover:not(:disabled) {
@@ -125,7 +121,7 @@
   min-width: 0;
 }
 
-/* An expanded group is one box, its hairline inset so the box shifts nothing (issue 2257 E3). */
+/* An expanded group is one box, its hairline inset so the box shifts nothing. */
 .fabricate-nav .manager-nav-group.is-expanded {
   gap: var(--fab-space-chip);
   padding: var(--fab-space-2xs);
@@ -172,7 +168,7 @@
   cursor: pointer;
 }
 
-/* `:not(:disabled)` is load-bearing rather than tidy: a group locked open by its own active sub-tab renders this control genuinely disabled, and a hover treatment on a control that cannot act is the same lie the silently-swallowed click used to tell (issue 1185). */
+/* `:not(:disabled)` is load-bearing rather than tidy: a group locked open by its own active sub-tab renders this control genuinely disabled, and a hover treatment on a control that cannot act is the same lie a silently-swallowed click tells. */
 .fabricate-nav .manager-nav-toggle:not(:disabled):hover {
   color: var(--fab-text);
   border-color: var(--fab-border);
@@ -210,7 +206,7 @@
   -webkit-appearance: none;
   display: grid;
 
-  /* FOUR tracks, not three (issue 1096): a Checks child can carry an unsaved marker AND an issue badge beside its label, and a three-track grid put the second one into the icon cell of the row below it. */
+  /* Four tracks, not three: a Checks child can carry an unsaved marker and an issue badge beside its label, and a three-track grid put the second one into the icon cell of the row below it. */
   grid-template-columns: 20px minmax(0, 1fr) auto auto;
   align-items: center;
   gap: var(--fab-space-2);
@@ -267,7 +263,7 @@
   opacity: 0.72;
 }
 
-/* The header's premium unlock action. It is deliberately NOT `.is-primary`: that variant is the green Save treatment, and a promotional unlock in Save-green would read as the page's commit action (issues 1185, 1118). */
+/* The header's premium unlock action. It is deliberately not `.is-primary`: that variant is the green Save treatment, and a promotional unlock in Save-green would read as the page's commit action. */
 .fabricate-button.fabricate-button.fabricate-button.manager-downtime-unlock {
   padding: 0 var(--fab-space-4);
   border-radius: 9px;
@@ -282,7 +278,7 @@
   background: var(--fab-accent);
 }
 
-/* The Downtime rail group (issue 1185). */
+/* The Downtime rail group. */
 .fabricate-manager .manager-downtime-subitem {
   /* `height: auto` releases Foundry core's `button { height: var(--button-size) }`, which is a FIXED height rather than a floor: the row stayed at core's height while a long localized label wrapped to four lines inside it and overflowed onto the three rows below. */
   height: auto;
@@ -307,7 +303,7 @@
   line-height: 1;
 }
 
-/* The premium badge on the Downtime parent row — A VEHICLE OF ITS OWN (issue 1515). */
+/* The premium badge on the Downtime parent row — a vehicle of its own. */
 .fabricate-nav .manager-nav-premium {
   min-width: 0;
 
@@ -348,33 +344,33 @@
   letter-spacing: 0.09em;
 }
 
-/* A rail label degrades by WRAPPING AT A SPACE, and then by ELLIPSIS — never by splitting a word (issue 1185). */
+/* A rail label degrades by wrapping at a space, and then by ellipsis — never by splitting a word. */
 .fabricate-nav .manager-nav-label {
   overflow: hidden;
   min-width: 0;
 
-  /* Without this the label inherited Foundry's 14px app base (bleed) — a rail label stands 1.5px over the prototype's 12.5px (issue 643). */
-  font-size: 0.78rem;
+  /* The `labelled` row's 12.5px label rung (design-system spec, NavSidebar rows), set absolutely so Foundry's 14px base cannot reach it. */
+  font-size: 12.5px;
   text-overflow: ellipsis;
   overflow-wrap: normal;
   word-break: normal;
 }
 
-/* A rail count badge is a BARE NUMERAL, not a badge (issue 643): mono, tabular, subtle, pushed to the end of the row (issues 1515, 1304). */
+/* A rail count badge is a bare numeral, not a badge: mono, tabular, subtle, pushed to the end of the row. */
 .fabricate-nav .manager-nav-count {
   flex: 0 0 auto;
   min-width: 0;
   color: var(--fab-text-secondary);
   font-family: var(--fab-font-mono);
 
-  /* Prototype scale is 10px (0.625rem); an earlier pass bumped this to 0.74rem for readability, but the font-size audit realigned it to the design (issues 643, 1304). */
+  /* Prototype scale is 10px (0.625rem). */
   font-size: 0.625rem;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
   overflow-wrap: normal;
 }
 
-/* THE PLANNED-VIEW WORD, and deliberately NOT a member of the Rail Marker Family (issue 1515). */
+/* The planned-view word, and deliberately not a member of the Rail Marker Family. */
 .fabricate-nav .manager-nav-planned {
   min-width: 0;
   color: var(--fab-text-secondary);
@@ -383,9 +379,7 @@
   font-weight: 600;
 }
 
-/* issue 1304 removed the active-row re-tone that used to sit here — `.manager-nav-button.is-active .manager-nav-count` and `.manager-nav-subitem.is-active .manager-nav-count` — because both restated this rule's `color`/`font-weight` byte-for-byte. */
-
-/* THE GOLD BADGE CHIP, stated once (issues 1185, 1304, 1515). */
+/* The gold badge chip, stated once. */
 .fabricate-manager .manager-titlebar-badge,
 .fabricate-nav .manager-nav-premium,
 .fabricate-manager .manager-premium-icons-ad-badge {
@@ -394,7 +388,7 @@
   font-weight: 700;
 }
 
-/* The Premium advert's six icon tiles (issue 2220). The images live here, beside the module's other bundled assets, so no icon is ever offered as Item art; the tile itself is `ManagerPremiumIconsAd.svelte`'s. */
+/* The Premium advert's six icon tiles. The images live here, beside the module's other bundled assets, so no icon is ever offered as Item art; the tile itself is `ManagerPremiumIconsAd.svelte`'s. */
 .fabricate-manager .manager-premium-icons-ad-icon.is-relic-stone {
   background-image: url("../assets/premium/relic-stone.webp");
 }
@@ -419,14 +413,14 @@
   background-image: url("../assets/premium/relic-formula.webp");
 }
 
-/* THE SAME CHIP, MUTED — the rail's Downtime marker once a companion holds the surface (issue 1185). */
+/* The same chip, muted — the rail's Downtime marker once a companion holds the surface. */
 .fabricate-nav .manager-nav-premium.is-installed {
   color: var(--fab-accent);
   background: var(--fab-accent-soft);
   font-weight: 600;
 }
 
-/* THREE distinguishable markers share the rail's trailing column — a record COUNT (a bare mono numeral), an ISSUE count (this filled, bordered pill, whose `aria-label` names its unit) and an UNSAVED marker (a dot, a different SHAPE with its own accessible name) — so 2 and 3 are told apart by shape and by name, never by colour alone (issues 1096, 1515). */
+/* Three distinguishable markers share the rail's trailing column — a record count (a bare mono numeral), an issue count (this filled, bordered pill, whose `aria-label` names its unit) and an unsaved marker (a dot, a different shape with its own accessible name) — so 2 and 3 are told apart by shape and by name, never by colour alone. */
 .fabricate-nav .manager-nav-issue-badge {
   flex: 0 0 auto;
   display: inline-flex;
@@ -461,7 +455,7 @@
   display: none;
 }
 
-/* An editor TAB STRIP's two non-chip markers, on the same rule as the rail's: a count is a bare mono numeral and a dot is a shape with a text accessible name (issues 1429, 1509). */
+/* An editor tab strip's two non-chip markers, on the same rule as the rail's: a count is a bare mono numeral and a dot is a shape with a text accessible name. */
 .fabricate-tabs .manager-editor-tab-count {
   flex: 0 0 auto;
   color: var(--fab-text-muted);
@@ -492,13 +486,258 @@
   padding: 0;
 }
 
+/* The card's tones: one status ramp's edge on its soft fill, a status tone and not a restatement of the box. */
+.fabricate-card.fabricate-card.is-tone-warning {
+  border-color: var(--fab-warning-border);
+  background: var(--fab-warning-soft);
+}
+
+.fabricate-card.fabricate-card.is-tone-success {
+  border-color: var(--fab-success-border);
+  background: var(--fab-success-soft);
+}
+
+.fabricate-card.fabricate-card.is-tone-accent {
+  border-color: var(--fab-accent-border);
+  background: var(--fab-accent-soft);
+}
+
+.fabricate-card.fabricate-card.is-tone-info {
+  border-color: var(--fab-info-border);
+  background: var(--fab-info-soft);
+}
+
+/* Forced colours repaint every edge alike, so a toned card keeps a second edge inset in its padding. */
+@media (forced-colors: active) {
+  .fabricate-card.fabricate-card.is-tone-warning,
+  .fabricate-card.fabricate-card.is-tone-success,
+  .fabricate-card.fabricate-card.is-tone-accent,
+  .fabricate-card.fabricate-card.is-tone-info {
+    outline: 1px solid canvastext;
+    outline-offset: -4px;
+  }
+}
+
+/* The card's head, rooted at the card: a leading element beside a serif title over a muted note, and trailing controls that wrap beneath them once the two would fall under 8rem, and wrap among themselves rather than grow past the head. */
+.fabricate-card > .fab-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--fab-space-2) var(--fab-space-3);
+  min-width: 0;
+}
+
+.fabricate-card > .fab-card-head > .fab-card-identity {
+  display: flex;
+  flex: 1 1 8rem;
+  align-items: flex-start;
+  gap: var(--fab-space-3);
+  min-width: 0;
+}
+
+.fabricate-card .fab-card-identity > .fab-card-leading {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--fab-space-2);
+}
+
+.fabricate-card > .fab-card-head > .fab-card-trailing {
+  display: flex;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--fab-space-2);
+  min-width: 0;
+  max-width: 100%;
+  margin-inline-start: auto;
+}
+
+.fabricate-card .fab-card-identity > .fab-card-heading {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.fabricate-card .fab-card-heading > .fab-card-title {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: var(--fab-text);
+  font-family: var(--fab-font-serif);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: 0;
+  text-transform: none;
+  overflow-wrap: anywhere;
+}
+
+.fabricate-card .fab-card-heading > .fab-card-note {
+  margin: var(--fab-space-2xs) 0 0;
+  color: var(--fab-text-muted);
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+/* `noteInline`: the note follows the title on its line, and the head centres the trailing controls on them. */
+.fabricate-card.is-note-inline > .fab-card-head,
+.fabricate-card.is-note-inline > .fab-card-head > .fab-card-identity {
+  align-items: center;
+}
+
+.fabricate-card.is-note-inline .fab-card-identity > .fab-card-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--fab-space-chip) var(--fab-space-3);
+}
+
+.fabricate-card.is-note-inline .fab-card-heading > .fab-card-note {
+  margin: 0;
+}
+
+/* The muted ink falls under 4.5:1 on a tone's translucent fill, so a toned card's note takes the secondary ink. */
+.fabricate-card.fabricate-card.is-tone-warning .fab-card-note,
+.fabricate-card.fabricate-card.is-tone-success .fab-card-note,
+.fabricate-card.fabricate-card.is-tone-accent .fab-card-note,
+.fabricate-card.fabricate-card.is-tone-info .fab-card-note {
+  color: var(--fab-text-secondary);
+}
+
+/* The disclosure card, rooted at the class `Disclosure.svelte` writes: the base card's box around one heading holding the head button, over a body the `hidden` attribute hides. The doubled root clears core's element rules for headings and buttons. */
+.fabricate-disclosure.fabricate-disclosure {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border: 1px solid var(--fab-border);
+  border-radius: 11px;
+  background: var(--fab-bg-2);
+  color: var(--fab-text);
+}
+
+.fabricate-disclosure.fabricate-disclosure > .fabricate-disclosure-heading {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.fabricate-disclosure.fabricate-disclosure .fabricate-disclosure-head {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--fab-space-3);
+  box-sizing: border-box;
+  width: 100%;
+  height: auto;
+  min-height: 38px;
+  margin: 0;
+  padding: var(--fab-space-2) var(--fab-space-3);
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  line-height: 1.35;
+  text-align: start;
+  cursor: pointer;
+
+  /* Core tweens every property of a button over 0.5s; the head draws its hover and ring in the frame they begin. */
+  transition: none;
+}
+
+.fabricate-disclosure.fabricate-disclosure.is-open .fabricate-disclosure-head {
+  border-radius: 9px 9px 0 0;
+}
+
+.fabricate-disclosure.fabricate-disclosure .fabricate-disclosure-head:not([aria-disabled='true']):hover {
+  background: var(--fab-surface-raised);
+}
+
+/* The keyboard ring is drawn 2px inside the card's edge, so no clipping ancestor takes its arms. */
+.fabricate-disclosure.fabricate-disclosure .fabricate-disclosure-head:focus-visible {
+  outline: 2px solid var(--fab-accent);
+  outline-offset: -2px;
+}
+
+.fabricate-disclosure.fabricate-disclosure .fabricate-disclosure-head[aria-disabled='true'] {
+  cursor: default;
+  opacity: 0.62;
+}
+
+.fabricate-disclosure.fabricate-disclosure .fabricate-disclosure-content {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--fab-space-2);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* The chevron is two borders of a turned square, not a glyph, so it needs no icon font and forced colours keep it: down while closed, up while open, turning at once, so nothing moves under either motion setting. */
+.fabricate-disclosure.fabricate-disclosure .fabricate-disclosure-chevron {
+  flex: none;
+  box-sizing: border-box;
+  width: 8px;
+  height: 8px;
+  margin: 0 var(--fab-space-1);
+  border-style: solid;
+  border-width: 0 2px 2px 0;
+
+  /* ratchet-exempt(design-system): the disclosure chevron is a direction mark drawn in muted ink, not a box edge */
+  border-color: var(--fab-text-muted);
+
+  /* Lifted or lowered by 2px, so the turned square's point sits on the head's centre line. */
+  transform: translateY(-2px) rotate(45deg);
+}
+
+.fabricate-disclosure.fabricate-disclosure.is-open .fabricate-disclosure-chevron {
+  transform: translateY(2px) rotate(225deg);
+}
+
+.fabricate-disclosure.fabricate-disclosure > .fabricate-disclosure-body {
+  min-width: 0;
+  padding: var(--fab-space-3);
+  border-top: 1px solid var(--fab-border);
+}
+
+.fabricate-disclosure.fabricate-disclosure > .fabricate-disclosure-body[hidden] {
+  display: none;
+}
+
+/* Forced colours: the chevron is inked ButtonText, as the head's text is, and GrayText while disabled at full opacity, and the ring is Highlight, so the state reads by shape and the ring stays apart from the edge. */
+@media (forced-colors: active) {
+  .fabricate-disclosure.fabricate-disclosure .fabricate-disclosure-chevron {
+    forced-color-adjust: none;
+    border-color: buttontext;
+  }
+
+  .fabricate-disclosure.fabricate-disclosure .fabricate-disclosure-head[aria-disabled='true'] > .fabricate-disclosure-chevron {
+    border-color: graytext;
+  }
+
+  .fabricate-disclosure.fabricate-disclosure .fabricate-disclosure-head[aria-disabled='true'] {
+    color: graytext;
+    opacity: 1;
+  }
+
+  .fabricate-disclosure.fabricate-disclosure .fabricate-disclosure-head:focus-visible {
+    outline-color: highlight;
+  }
+}
+
 .fabricate-manager .manager-fact-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--fab-space-2);
 }
-
-/* The evidence-list bullet rules are gone: its one consumer, the Tags & Categories contextual help, was a disc-bulleted re-derivation of the Tool Studio's explainer list at a different body scale (issue 881). */
 
 .fabricate-manager .manager-fact {
   display: block;
@@ -583,7 +822,7 @@
   width: 100%;
 }
 
-/* THE FAMILY'S BARE-ELEMENT TYPE BASELINE, and it is a FLOOR rather than an override (issue 1502). */
+/* The family's bare-element type baseline, and it is a floor rather than an override. */
 .fabricate-button,
 .fabricate-icon-button {
   font: inherit;
@@ -609,8 +848,9 @@
   cursor: pointer;
 }
 
-/* THE DISABLED INVARIANT. A switched-off manager button paints from this rule, whatever role it carries — so every rule that states a role's RESTING paint is qualified `:not(:disabled)`, here and above, and none of them relies on standing later in the sheet than this one (issues 1118, 1502). */
+/* The disabled invariant. A switched-off manager button paints from this rule, whatever role it carries, and so does `Button`'s `unavailable` (`is-unavailable`, `aria-disabled` without `disabled`) — so every rule that states a role's resting paint is qualified `:not(:disabled, .is-unavailable)`, here and above, and none of them relies on standing later in the sheet than this one. */
 .fabricate-button.fabricate-button:disabled,
+.fabricate-button.fabricate-button.is-unavailable,
 .fabricate-icon-button.fabricate-icon-button:disabled {
   border-color: var(--fab-overlay-light-12);
   color: var(--fab-text-muted);
@@ -626,24 +866,24 @@
   font-weight: 700;
 }
 
-/* THE STRIP HALF OF THE FAMILY'S FOCUS CHROME, and it is not optional (issues 1502, 1501). */
+/* The strip half of the family's focus chrome, and it is not optional. */
 .fabricate-button:focus {
   outline: none;
   box-shadow: none;
 }
 
-/* THE FAMILY'S OWN FOCUS RING. The MODULE ring above — `.fabricate <element>:focus-visible`, issue 1501 — is (0,2,1) and beats this (0,2,0) rule wherever a Fabricate root is an ancestor; the declarations are COPIED from it verbatim rather than re-chosen, so nothing moves there (issue 1502). */
+/* The family's own focus ring. The module ring above — `.fabricate <element>:focus-visible` — is (0,2,1) and beats this (0,2,0) rule wherever a Fabricate root is an ancestor; the declarations are copied from it verbatim rather than re-chosen, so nothing moves there. */
 .fabricate-button:focus-visible {
   outline: 2px solid var(--fab-accent);
   outline-offset: 2px;
 }
 
-/* Twelve manager buttons are anchors, not buttons (issue 1118): docs links, the premium unlock, the explainer card's links. */
+/* Twelve manager buttons are anchors, not buttons: docs links, the premium unlock, the explainer card's links. */
 .fabricate-button.fabricate-button:is(a) {
   text-decoration: none;
 }
 
-.fabricate-button.fabricate-button.is-primary:not(:disabled) {
+.fabricate-button.fabricate-button.is-primary:not(:disabled, .is-unavailable) {
   border-color: var(--fab-success-border);
   color: var(--fab-on-success);
   background: var(--fab-success);
@@ -654,14 +894,14 @@
   color: var(--fab-success-text);
 }
 
-.fabricate-button.fabricate-button.is-danger:not(:disabled),
+.fabricate-button.fabricate-button.is-danger:not(:disabled, .is-unavailable),
 .fabricate-icon-button.fabricate-icon-button.is-danger:not(:disabled) {
   border-color: var(--fab-danger-border);
   color: var(--fab-danger-text);
 }
 
-/* The armed half of the inline two-step row confirmation. This is the product's first SOLID `--fab-danger` surface, which is why `--fab-on-danger` exists at all: `--fab-on-accent` fails 4.5:1 against `--fab-danger` in foundry-native and is marginal in ironblood-forge, and `--fab-danger-text` fails everywhere (issue 785). */
-.fabricate-button.fabricate-button.is-danger.is-armed {
+/* The armed half of the inline two-step row confirmation. This is the product's first solid `--fab-danger` surface, which is why `--fab-on-danger` exists at all: `--fab-on-accent` fails 4.5:1 against `--fab-danger` in foundry-native and is marginal in ironblood-forge, and `--fab-danger-text` fails everywhere. */
+.fabricate-button.is-danger.is-armed:not(:disabled, .is-unavailable) {
   border-color: var(--fab-danger);
   color: var(--fab-on-danger);
   background: var(--fab-danger);
@@ -673,8 +913,8 @@
   background: var(--fab-danger);
 }
 
-/* The `warning` role's treatment. It has a call site now (issue 1118, task 9), and that call site CANNOT CURRENTLY RENDER — both halves matter, so both are written down (issues 1315, 1422). */
-.fabricate-button.fabricate-button.is-warning-action:not(:disabled) {
+/* The `warning` role's treatment. It has a call site, and that call site cannot currently render — both halves matter, so both are written down. */
+.fabricate-button.fabricate-button.is-warning-action:not(:disabled, .is-unavailable) {
   border-color: var(--fab-warning-border);
   color: var(--fab-warning-text);
   background: var(--fab-warning-soft);
@@ -711,10 +951,108 @@
   background: var(--fab-warning-soft);
 }
 
-/* THE BUSY FACE (issue 2540): an action in flight keeps its tab stop, so it is `aria-disabled` and never `:disabled`, and every role hover above refuses it. Every busy carrier draws it, `ArmedDangerButton` included; only native `disabled` draws the disabled face. */
+/* The busy face: an action in flight keeps its tab stop, so it is `aria-disabled` and never `:disabled`, and every role hover above refuses it. Every busy carrier draws it, `ArmedDangerButton` included; only native `disabled` draws the disabled face. */
 .fabricate-button.fabricate-button[aria-busy='true']:not(:disabled) {
   cursor: progress;
   opacity: 0.7;
+}
+
+/* The `info` role's treatment: a verb that reads or rolls rather than writes, in the info family. */
+.fabricate-button.fabricate-button.is-info-action:not(:disabled, .is-unavailable) {
+  border-color: var(--fab-info-border);
+  color: var(--fab-info-text);
+  background: var(--fab-info-soft);
+}
+
+.fabricate-button.fabricate-button.is-info-action:not(:disabled, [aria-disabled='true']):hover {
+  border-color: var(--fab-info);
+  color: var(--fab-info-text);
+  background: var(--fab-info-soft);
+}
+
+/* The `accent` role: the forward verb, outlined in the accent family, its edge the solid accent so it clears 3:1 on every ground. */
+.fabricate-button.fabricate-button.is-accent-action:not(:disabled, .is-unavailable) {
+  border-color: var(--fab-accent);
+  color: var(--fab-accent-text);
+  background: transparent;
+}
+
+.fabricate-button.fabricate-button.is-accent-action:not(:disabled, [aria-disabled='true']):hover {
+  border-color: var(--fab-accent);
+  color: var(--fab-accent-text);
+  background: var(--fab-accent-soft);
+}
+
+/* The `urgent` role: the one verb that is due now, a solid accent tile; it draws the pressed face's colours, so a view never holds it and a pressed toggle together. */
+.fabricate-button.fabricate-button.is-urgent-action:not(:disabled, .is-unavailable) {
+  border-color: var(--fab-accent);
+  color: var(--fab-on-accent);
+  background: var(--fab-accent);
+}
+
+.fabricate-button.fabricate-button.is-urgent-action:not(:disabled, [aria-disabled='true']):hover {
+  border-color: var(--fab-accent-hover);
+  color: var(--fab-on-accent);
+  background: var(--fab-accent-hover);
+}
+
+/* The `confirm` role: the confirming verb that is not its screen's commit, outlined in the success family; the success text and strong rungs, because `--fab-success` falls short as its label and edge in foundry-native. */
+.fabricate-button.fabricate-button.is-confirm-action:not(:disabled, .is-unavailable) {
+  border-color: var(--fab-success-strong);
+  color: var(--fab-success-text);
+  background: transparent;
+}
+
+.fabricate-button.fabricate-button.is-confirm-action:not(:disabled, [aria-disabled='true']):hover {
+  border-color: var(--fab-success-strong);
+  color: var(--fab-success-text);
+  background: var(--fab-success-soft);
+}
+
+/* The pressed face: `pressed: true` writes `is-pressed` beside `aria-pressed`, so a caller's hand-written `aria-pressed` keeps the face it drew. It is a solid accent tile in the ink drawn on the accent, so it differs from the keyboard ring, an outline 2px clear of the edge, by a fill that clears 3:1 against the unpressed face and every ground a button is mounted on. At (0,6,0) at rest and (0,7,0) under the pointer it outranks every role's face whatever the import order, so a pressed toggle loses its role's own colours. */
+.fabricate-button.fabricate-button.fabricate-button.fabricate-button.is-pressed:not(:disabled, .is-unavailable) {
+  border-color: var(--fab-accent);
+  color: var(--fab-on-accent);
+  background: var(--fab-accent);
+}
+
+.fabricate-button.fabricate-button.fabricate-button.fabricate-button.is-pressed:not(:disabled, [aria-disabled='true']):hover {
+  border-color: var(--fab-accent-hover);
+  color: var(--fab-on-accent);
+  background: var(--fab-accent-hover);
+}
+
+/* A disabled toggle keeps its tile under the disabled face's opacity, so its state still shows. */
+.fabricate-button.fabricate-button.fabricate-button.fabricate-button.is-pressed:disabled,
+.fabricate-button.fabricate-button.fabricate-button.fabricate-button.is-pressed.is-unavailable {
+  border-color: var(--fab-accent);
+  color: var(--fab-on-accent);
+  background: var(--fab-accent);
+}
+
+/* Forced colours: the reader's palette paints the pressed face, Highlight behind HighlightText, and GrayText while disabled, opting out of the browser's repaint so pressed and not pressed stay distinct, as the switch does. The opt-out reaches the keyboard ring too, so the ring is named CanvasText; an `urgent` button is repainted as a plain one and its ring is named alike. */
+@media (forced-colors: active) {
+  .fabricate-button.fabricate-button.fabricate-button.fabricate-button.is-pressed:not(:disabled, .is-unavailable),
+  .fabricate-button.fabricate-button.fabricate-button.fabricate-button.is-pressed:not(:disabled, [aria-disabled='true']):hover {
+    forced-color-adjust: none;
+    border-color: highlight;
+    color: highlighttext;
+    background: highlight;
+  }
+
+  .fabricate-button.fabricate-button.fabricate-button.fabricate-button.is-pressed:disabled,
+  .fabricate-button.fabricate-button.fabricate-button.fabricate-button.is-pressed.is-unavailable {
+    forced-color-adjust: none;
+    border-color: graytext;
+    color: canvas;
+    background: graytext;
+    opacity: 1;
+  }
+
+  .fabricate-button.fabricate-button.fabricate-button.fabricate-button.is-pressed:focus-visible,
+  .fabricate-button.fabricate-button.is-urgent-action:focus-visible {
+    outline-color: canvastext;
+  }
 }
 
 .fabricate-icon-button.fabricate-icon-button {
@@ -737,7 +1075,7 @@
   border-radius: 6px;
 }
 
-/* The banded Modal's close (maintainer ruling 2026-09-28); its paint is `Modal`'s. */
+/* The banded Modal's close; its paint is `Modal`'s. */
 .fabricate-icon-button.fabricate-icon-button.is-size-26 {
   box-sizing: border-box;
   width: 26px;
@@ -749,6 +1087,49 @@
   border-radius: 7px;
 }
 
+/* The 20px and 22px rungs: a log's dismiss and a dense grid's credit cells. Each is drawn below the 24px pointer target (WCAG 2.2 §2.5.8), so its `::before` widens the target to 24px about the same centre without moving layout. The rung outranks every role's own geometry at (0,4,0), so no import order decides it. */
+.fabricate-icon-button.fabricate-icon-button.fabricate-icon-button.is-size-20 {
+  box-sizing: border-box;
+  width: 20px;
+  height: 20px;
+  min-width: 20px;
+  min-height: 20px;
+  padding: 0;
+  flex: 0 0 20px;
+  border-radius: 6px;
+  font-size: 0.68rem;
+}
+
+.fabricate-icon-button.fabricate-icon-button.fabricate-icon-button.is-size-22 {
+  box-sizing: border-box;
+  width: 22px;
+  height: 22px;
+  min-width: 22px;
+  min-height: 22px;
+  padding: 0;
+  flex: 0 0 22px;
+  border-radius: 6px;
+  font-size: 0.68rem;
+}
+
+/* The `::before`'s containing block, at the namespace's lowest specificity, (0,1,0), so a caller's own positioning wins. */
+.fabricate-icon-button:where(.is-size-20, .is-size-22) {
+  position: relative;
+}
+
+/* Each inset is measured from the padding box, inside the 1px edge every role draws. */
+.fabricate-icon-button.fabricate-icon-button.is-size-20::before {
+  content: '';
+  position: absolute;
+  inset: -3px;
+}
+
+.fabricate-icon-button.fabricate-icon-button.is-size-22::before {
+  content: '';
+  position: absolute;
+  inset: -2px;
+}
+
 /* The strip half, for the reason spelled out on `.fabricate-button:focus` above: core's orange
    `button:focus` outline and 4px glow survive in any host carrying no Fabricate root, so the
    repaint below would sit on top of them rather than replace them. Above the repaint because the
@@ -758,7 +1139,7 @@
   box-shadow: none;
 }
 
-/* The primitive's OWN focus ring. The MODULE ring above — `.fabricate <element>:focus-visible`, issue 1501 — is (0,2,1) and reaches every Fabricate window, so it BEATS this (0,2,0) rule wherever a Fabricate root is an ancestor (issue 1502). */
+/* The primitive's own focus ring. The module ring above — `.fabricate <element>:focus-visible` — is (0,2,1) and reaches every Fabricate window, so it beats this (0,2,0) rule wherever a Fabricate root is an ancestor. */
 .fabricate-icon-button:focus-visible {
   outline: 2px solid var(--fab-accent);
   outline-offset: 2px;
@@ -770,7 +1151,7 @@
   margin: 0;
 }
 
-/* Recipe-access rows are native <button>s, so Foundry core's fixed button height would clamp them and overlap the stacked name + grant chip (issue 511). */
+/* Recipe-access rows are native <button>s, so Foundry core's fixed button height would clamp them and overlap the stacked name + grant chip. */
 .fabricate-manager .manager-access-row {
   height: auto;
   min-height: 56px;
@@ -778,7 +1159,7 @@
   align-items: center;
 }
 
-/* The shared.fabricate-search is `flex: 1 1 260px` for the horizontal filter bar; inside a vertical roster column that flex-grow stretches the search box tall (and floats its absolutely-positioned icon mid-gap) (issues 511, 785). */
+/* The shared.fabricate-search is `flex: 1 1 260px` for the horizontal filter bar; inside a vertical roster column that flex-grow stretches the search box tall (and floats its absolutely-positioned icon mid-gap). */
 .fabricate-manager .manager-access-roster .fabricate-search,
 .fabricate-manager .manager-knowledge-roster .fabricate-search {
   flex: 0 0 auto;
@@ -837,7 +1218,7 @@
   min-width: 0;
 }
 
-/* Size only; the edge, corner and fill are the one browser-row treatment (issue 883). */
+/* Size only; the edge, corner and fill are the one browser-row treatment. */
 .fabricate-manager .manager-gathering-event-row {
   width: 100%;
   min-height: 76px;
@@ -1120,7 +1501,7 @@
   text-decoration: underline;
 }
 
-/* Excludes `[type="range"]` for the reason documented on the task edit view's twin rule: the chance slider paints its fill behind a transparent input, and this blanket rule outranks the slider's own reset (issue 883). */
+/* Excludes `[type="range"]` for the reason documented on the task edit view's twin rule: the chance slider paints its fill behind a transparent input, and this blanket rule outranks the slider's own reset. */
 .fabricate-manager
   .manager-gathering-event-edit-view
   :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), textarea) {
@@ -1149,22 +1530,21 @@
 .fabricate-manager .manager-field-error {
   display: block;
   margin-top: var(--fab-space-1);
-  color: var(--fab-danger-border, var(--fab-warning-border));
+  color: var(--fab-danger-text);
   font-size: 0.78rem;
 }
 
 .fabricate-manager .manager-gathering-task-edit-view {
-  /* The recipe editor's structure (issue 1522): a fixed tab bar and page notice over the tab panel, which shrinks to the space left and is the one scroller. */
+  /* The recipe editor's structure: a fixed tab bar and page notice over the tab panel, which shrinks to the space left and is the one scroller. */
   display: flex;
   flex-direction: column;
   gap: var(--fab-space-3);
   min-height: 0;
   min-width: 0;
-  padding: var(--fab-space-4);
   overflow: hidden;
 }
 
-/* `[type="range"]` is excluded for the same reason `.manager-drop-editor-card` excludes it: a range input is drawn by the chance slider, which paints its own 6px track and a coloured fill BEHIND the input and relies on the input itself being transparent (issue 883). Both legs lost their `select` token at issue 1510, when this editor's seven selects became `<Select>` triggers: the rungs paint the box and neither element-typed leg could reach a `<button>` anyway. The requirement row states its own formula and search boxes, so both legs leave them alone (issue 1516). */
+/* `[type="range"]` is excluded for the same reason `.manager-drop-editor-card` excludes it: a range input is drawn by the chance slider, which paints its own 6px track and a coloured fill behind the input and relies on the input itself being transparent. Neither leg carries a `select` token, because this editor's seven selects are `<Select>` triggers: the rungs paint the box and neither element-typed leg could reach a `<button>` anyway. The requirement row states its own formula and search boxes, so both legs leave them alone. */
 .fabricate-manager
   .manager-gathering-task-edit-view
   :is(
@@ -1180,7 +1560,7 @@
   font: inherit;
 }
 
-/* `[type="search"]` is excluded so the compact search's own 34px inline padding, below, clears its glyph (issue 1782). */
+/* `[type="search"]` is excluded so the compact search's own 34px inline padding, below, clears its glyph. */
 .fabricate-manager
   .manager-gathering-task-edit-view
   input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="search"]):not([data-recipe-option-formula]):not([data-recipe-option-search]) {
@@ -1189,12 +1569,12 @@
   padding: var(--fab-space-1) var(--fab-space-2);
 }
 
-/* The full width the narrowed rules above can no longer supply, stated once for the four converted fields that want it: each is a stacked `.fabricate-field` column and the `form` rung deliberately leaves its trigger hugging. The respawn interval's unit picker is not one of them and refuses it in the component's own `<style>` (issue 1510). */
+/* The full width the narrowed rules above do not supply, stated once for the four converted fields that want it: each is a stacked `.fabricate-field` column and the `form` rung deliberately leaves its trigger hugging. The respawn interval's unit picker is not one of them and refuses it in the component's own `<style>`. */
 .fabricate-manager .manager-gathering-task-edit-view .manager-task-field-select .fabricate-select-trigger {
   width: 100%;
 }
 
-/* The stamina modifier row's two pickers fill their own grid cells instead: the row is a `minmax(0, 1fr) 56px` grid whose cells the native selects filled, and a hugging trigger would leave the 1fr cell part-empty and re-measure as the GM picks a longer modifier name (issue 1510). */
+/* The stamina modifier row's two pickers fill their own grid cells instead: the row is a `minmax(0, 1fr) 56px` grid whose cells the native selects filled, and a hugging trigger would leave the 1fr cell part-empty and re-measure as the GM picks a longer modifier name. */
 .fabricate-manager
   .manager-gathering-task-edit-view
   .manager-task-stamina-modifier-row
@@ -1252,28 +1632,13 @@
   color: var(--fab-text);
 }
 
-.fabricate-manager .manager-task-core-card,
-.fabricate-manager .manager-task-availability-card,
 .fabricate-manager .manager-task-component-browser-card,
-.fabricate-manager .manager-task-overview-card,
 .fabricate-manager .manager-task-drops-card,
 .fabricate-manager .manager-selected-drop-editor {
   min-width: 0;
   border: 1px solid var(--fab-border);
   border-radius: 11px;
   background: var(--fab-bg-3);
-}
-
-.fabricate-manager .manager-task-core-card {
-  display: grid;
-  gap: var(--fab-space-2);
-  padding: var(--fab-space-3) var(--fab-space-4);
-}
-
-.fabricate-manager .manager-task-availability-card {
-  display: grid;
-  gap: var(--fab-space-2);
-  padding: var(--fab-space-3) var(--fab-space-4);
 }
 
 .fabricate-manager .manager-task-component-browser-card {
@@ -1373,7 +1738,7 @@
   min-width: 0;
 }
 
-/* THE PILL SELECT'S FAMILY, ROOTED AT THE CLASS THE PRIMITIVE EMITS (issues 1515, 1480). */
+/* The pill select's family, rooted at the class the primitive emits. */
 .fabricate-pill-select.manager-availability-multi {
   min-width: 0;
 }
@@ -1442,7 +1807,7 @@
   outline: none;
 }
 
-/* The option row's glyph, which stays with the menu block above for its reason (issue 1515). */
+/* The option row's glyph, which stays with the menu block above for its reason. */
 .fabricate-manager .manager-availability-option i {
   color: var(--fab-warning-text);
   text-align: center;
@@ -1513,7 +1878,7 @@
   outline: none;
 }
 
-/* HIT AREAS (issue 1523): every pointer target offers at least 24 by 24 pixels (WCAG 2.2 section 2.5.8), the painted box unchanged. The glyph-sized removes are 14-22px, so each lets its overflow show (Foundry clips a `button`'s) and carries an invisible `::before` centred on it and never smaller than 24px; it belongs to the button, so a click on it is the button's, and no gap beside these controls is under the 1px the 22px ones reach into. The rules above carry `position` and `overflow` themselves; `.fabricate .fab-hit-area` is the same pair for a component's own button (`Chip`'s remove, the bulk inset's pager and unstage buttons, the essence filter clear), which sit in a `button` Foundry sizes and clips. */
+/* Hit areas: every pointer target offers at least 24 by 24 pixels (WCAG 2.2 section 2.5.8), the painted box unchanged. The glyph-sized removes are 14-22px, so each lets its overflow show (Foundry clips a `button`'s) and carries an invisible `::before` centred on it and never smaller than 24px; it belongs to the button, so a click on it is the button's, and no gap beside these controls is under the 1px the 22px ones reach into. The rules above carry `position` and `overflow` themselves; `.fabricate .fab-hit-area` is the same pair for a component's own button (`Chip`'s remove, the bulk inset's pager and unstage buttons, the essence filter clear), which sit in a `button` Foundry sizes and clips. */
 .fabricate .fab-hit-area {
   position: relative;
   overflow: visible;
@@ -1524,7 +1889,6 @@
 .fabricate-manager .manager-recipe-chip-clear::before,
 .fabricate-manager .manager-component-chip-clear::before,
 .fabricate-manager .manager-scope-collapse::before,
-.fabricate-manager .manager-recipe-tool-remove::before,
 .fabricate-manager .manager-recipe-option-clear::before,
 .fabricate-manager .manager-recipe-option-remove::before,
 .fabricate-pill-select .manager-availability-remove::before,
@@ -1546,7 +1910,7 @@
   align-items: center;
 }
 
-/* The drops summary card is the shared card with no rule of its own (issue 883). */
+/* The drops summary card is the shared card with no rule of its own. */
 
 .fabricate-manager .manager-task-drops-summary-list {
   display: flex;
@@ -1632,7 +1996,6 @@
   text-align: center;
 }
 
-.fabricate-manager .manager-task-overview-card h3,
 .fabricate-manager .manager-task-card-header h3,
 .fabricate-manager .manager-selected-drop-editor h3,
 .fabricate-manager .manager-drop-modifier-panel h4 {
@@ -1844,24 +2207,22 @@
   display: none;
 }
 
+/* The card draws its box; this holds it at the browser's height and lets the list scroll. */
 .fabricate-manager .manager-task-required-tools-card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--fab-space-2);
-  padding: var(--fab-space-4);
   height: 340px;
   min-height: 340px;
   max-height: 340px;
-  border: 1px solid var(--fab-border);
-  border-radius: 11px;
-  background: var(--fab-bg-3);
   overflow: hidden;
 }
 
-.fabricate-manager .manager-task-required-tools-card > .manager-task-card-heading,
-.fabricate-manager .manager-task-required-tools-card > .manager-task-required-tools-attached,
-.fabricate-manager .manager-task-required-tools-card > .manager-task-required-tools-search,
-.fabricate-manager .manager-task-required-tools-card > .manager-task-required-tools-footer {
+.fabricate-manager .manager-task-required-tools-card > .manager-task-card-body {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.fabricate-manager .manager-task-card-body > .manager-task-required-tools-attached,
+.fabricate-manager .manager-task-card-body > .manager-task-required-tools-search,
+.fabricate-manager .manager-task-card-body > .manager-task-required-tools-footer {
   flex: 0 0 auto;
 }
 
@@ -2106,7 +2467,7 @@
   text-align: center;
 }
 
-/* NO native spinner on the ChanceSlider's number half (issue 1050, register entry R1) (issue 1036). */
+/* No native spinner on the ChanceSlider's number half. */
 .fabricate-slider .manager-drop-rate-percent input[type="number"]::-webkit-outer-spin-button,
 .fabricate-slider .manager-drop-rate-percent input[type="number"]::-webkit-inner-spin-button {
   appearance: none;
@@ -2225,6 +2586,8 @@
   width: 14px;
   height: 14px;
   margin-top: calc(-1 * var(--fab-space-1));
+
+  /* ratchet-exempt(design-system): the ground-coloured ring knocks a gap between the thumb and the track; it is a cut, not a border */
   border: 2px solid var(--fab-bg-1);
   border-radius: 999px;
   background: var(--fab-drop-rate-color);
@@ -2246,18 +2609,20 @@
 .fabricate-slider .manager-drop-rate-control input[type="range"]::-moz-range-thumb {
   width: 14px;
   height: 14px;
+
+  /* ratchet-exempt(design-system): the ground-coloured ring knocks a gap between the thumb and the track; it is a cut, not a border */
   border: 2px solid var(--fab-bg-1);
   border-radius: 999px;
   background: var(--fab-drop-rate-color);
 }
 
-/* THE SLIDER FAMILY'S STRIP HALF, for the reason spelled out on `.fabricate-search input:focus`: core's `input:focus` paints an orange outline and a 4px glow that the module reset removes inside every Fabricate window, and this family now renders in hosts that have no Fabricate root at all (issue 1508). */
+/* The slider family's strip half, for the reason spelled out on `.fabricate-search input:focus`: core's `input:focus` paints an orange outline and a 4px glow that the module reset removes inside every Fabricate window, and this family now renders in hosts that have no Fabricate root at all. */
 .fabricate-slider input:focus {
   outline: none;
   box-shadow: none;
 }
 
-/* THE SLIDER FAMILY'S OWN KEYBOARD RING, on the range half alone. Declarations copied verbatim from the module ring (`.fabricate <element>:focus-visible`), so this changes nothing wherever a Fabricate root is an ancestor; what it is FOR is the bare host, where a primitive leaning on the module ring would render none (issue 1508). */
+/* The slider family's own keyboard ring, on the range half alone. Declarations copied verbatim from the module ring (`.fabricate <element>:focus-visible`), so this changes nothing wherever a Fabricate root is an ancestor; what it is for is the bare host, where a primitive leaning on the module ring would render none. */
 .fabricate-slider input[type='range']:focus-visible {
   outline: 2px solid var(--fab-accent);
   outline-offset: 2px;
@@ -2425,7 +2790,7 @@
   min-width: 0;
 }
 
-/* The inspector's controls run at 28px, a notch under the standard 34px control, because they sit in a 300px column beside a rate slider (issue 1118). */
+/* The inspector's controls run at 28px, a notch under the standard 34px control, because they sit in a 300px column beside a rate slider. */
 .fabricate-manager .manager-drop-inspector-stack .fabricate-button.fabricate-button {
   min-height: 28px;
   border-radius: 7px;
@@ -2472,7 +2837,7 @@
   width: 100%;
 }
 
-/* `[type="number"]`, not `[type="text"]`: the inspector's rate field is rendered by `ChanceSlider` now, and the shared control uses a real number input (issue 883). */
+/* `[type="number"]`, not `[type="text"]`: the inspector's rate field is rendered by `ChanceSlider`, and the shared control uses a real number input. */
 .fabricate-manager .manager-drop-editor-card .manager-drop-rate-percent input[type="number"] {
   height: 28px;
   min-height: 28px;
@@ -2646,7 +3011,7 @@
   line-height: 1.35;
 }
 
-/* The trailing track holds the Add button and is `max-content`, not a number (issue 1118). */
+/* The trailing track holds the Add button and is `max-content`, not a number. */
 .fabricate-manager .manager-condition-add {
   display: grid;
   grid-template-columns: 38px minmax(0, 1fr) max-content;
@@ -2659,7 +3024,7 @@
   grid-template-columns: 38px 38px minmax(0, 1fr) max-content;
 }
 
-/* The time-of-day add form keeps the weather form's row; its captioned start-hour stepper takes a second row under the name, so the name never narrows (issue 2431). */
+/* The time-of-day add form keeps the weather form's row; its captioned start-hour stepper takes a second row under the name, so the name never narrows. */
 .fabricate-manager .manager-time-of-day-add-start {
   grid-column: 2 / -1;
   grid-row: 2;
@@ -2675,7 +3040,7 @@
   min-height: 85px; /* 13px dot lane + 46px track + 2px rail gap + 24px rail */
 }
 
-/* What is left of `.manager-add-button` after issue 1118: its HEIGHT, which matches the sibling input at `.manager-condition-add input` below and is the only reason the row's controls line up. */
+/* What is left of `.manager-add-button` once the primitive owns the rest: its height, which matches the sibling input at `.manager-condition-add input` below and is the only reason the row's controls line up. */
 .fabricate-manager .manager-add-button {
   height: 38px;
 }
@@ -2684,7 +3049,7 @@
   height: 38px;
 }
 
-/* The current-value picker fills its card, as the native select did from `.fabricate-field.fabricate-field select`, which is element-typed and reaches no `<button>` (issue 1510). Its height is the `form` rung's 38, the add row's height too. */
+/* The current-value picker fills its card, as the native select did from `.fabricate-field.fabricate-field select`, which is element-typed and reaches no `<button>`. Its height is the `form` rung's 38, the add row's height too. */
 .fabricate-manager .manager-condition-current .fabricate-select-trigger {
   width: 100%;
 }
@@ -2712,7 +3077,7 @@
   overflow: hidden;
 }
 
-/* The full-width panel packs pills 280px or wider, so each fits its start-hour stepper (issue 2431). */
+/* The full-width panel packs pills 280px or wider, so each fits its start-hour stepper. */
 .fabricate-manager .manager-condition-pill-list.is-time-of-day {
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
 }
@@ -2730,7 +3095,7 @@
   overflow: visible;
 }
 
-/* === THE COLOUR PICKER'S OWN ROOTS (issue 1470) === `fabricate-color-picker` is written by `components/TintPickerButton.svelte` and `fabricate-color-picker-popover` by `components/TintPicker.svelte`. */
+/* === the colour picker's own roots === `fabricate-color-picker` is written by `components/TintPickerButton.svelte` and `fabricate-color-picker-popover` by `components/TintPicker.svelte`. */
 .fabricate-color-picker .manager-color-swatch,
 .fabricate-color-picker-popover .manager-color-swatch {
   display: inline-flex;
@@ -2739,7 +3104,7 @@
   width: 100%;
   height: 100%;
   border-radius: 6px;
-  color: var(--fab-bg-0);
+  color: var(--fab-biome-icon-foreground);
   background: var(--manager-color-swatch, var(--fab-tag-sage));
 }
 
@@ -2782,9 +3147,8 @@
   font-size: 0.8rem;
 }
 
-/* `transition: none` because Foundry core sets `transition: 0.5s` on every `button`, which would tween the hover and focus outline in and out over half a second; a highlight appears in the frame the state changes, on the trigger, the popover and the inline strip alike. */
-.fabricate-color-picker .manager-color-picker-trigger,
-.fabricate-color-picker-popover .manager-color-preset {
+/* `transition: none` because Foundry core sets `transition: 0.5s` on every `button`, which would tween the hover and focus outline in and out over half a second; a highlight appears in the frame the state changes. */
+.fabricate-color-picker .manager-color-picker-trigger {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -2807,37 +3171,12 @@
 }
 
 .fabricate-color-picker .manager-color-picker-trigger:hover,
-.fabricate-color-picker .manager-color-picker-trigger:focus-visible,
-.fabricate-color-picker-popover .manager-color-preset:hover {
+.fabricate-color-picker .manager-color-picker-trigger:focus-visible {
   outline: 2px solid var(--fab-accent);
   outline-offset: 1px;
 }
 
-/* A swatch's keyboard cursor is the picker's inset outline, and follows the hover rule so a focused swatch under the pointer keeps it (issue 2416). */
-.fabricate-color-picker-popover .manager-color-preset:focus-visible {
-  outline: 2px solid var(--fab-accent);
-  outline-offset: -2px;
-}
-
-.fabricate-color-picker-popover .manager-color-preset-grid {
-  display: grid;
-  gap: var(--fab-space-chip);
-}
-
-.fabricate-color-picker-popover .manager-color-preset {
-  border: 1px solid var(--fab-border);
-}
-
-/* A selected swatch is an inset ring at 3:1 on its fill, apart from the hover and cursor outlines (issue 2257); `tint-picker-ring-contrast.test.js` measures both inks. */
-.fabricate-color-picker-popover .manager-color-preset.is-selected .manager-color-swatch {
-  box-shadow: inset 0 0 0 2px var(--fab-biome-icon-foreground);
-}
-
-.fabricate-color-picker-popover .manager-color-preset-none.is-selected .manager-color-swatch {
-  box-shadow: inset 0 0 0 2px var(--fab-text);
-}
-
-/* In the popover the swatch is a square tile's content (issue 2459): the selected tile keeps the soft ground, outranking the primitive's active ground, so the inset ring is the mark. */
+/* In the popover the swatch is a square tile's content: the selected tile keeps the soft ground, outranking the primitive's active ground, so its inset ring at 3:1 on the fill is the mark (`tint-picker-ring-contrast.test.js`). */
 .fabricate-color-picker-popover.fabricate-picker-popover .manager-travel-option[aria-selected='true'] .manager-color-swatch {
   box-shadow: inset 0 0 0 2px var(--fab-biome-icon-foreground);
 }
@@ -2854,7 +3193,7 @@
   font-weight: 600;
 }
 
-/* The hex field paints its OWN chrome, which is the one place this family needed a declaration rather than a new root (issue 1470). */
+/* The hex field paints its own chrome, which is the one place this family needed a declaration rather than a new root. */
 
 .fabricate-color-picker-popover .manager-color-custom input {
   appearance: none;

@@ -1,5 +1,5 @@
 /**
- * The identity-PROVENANCE oracle for a crafting-definition corpus (issues 1080, 1233, 1261). The
+ * The identity-provenance oracle for a crafting-definition corpus. The
  * distinction that has to be made is **authored identity versus hydrate-minted identity**, and
  * since the two share a shape it cannot be made by shape.
  */
@@ -20,8 +20,8 @@ export const CORE_ID_PATTERN = /^[a-zA-Z0-9]{16}$/;
 export const MINTING_KEYS = new Set(['id']);
 
 /**
- * `crypto.randomUUID()` output: RFC 4122 version 4, variant 1. The two load-path migrations
- * mint with it.
+ * RFC 4122 version 4, variant 1: the ids earlier runs of the two load-path migrations persisted.
+ * A fresh migration id is 16 alphanumerics, which a stored-mode {@link CORE_ID_PATTERN} match covers.
  */
 export const UUID_V4_ID_PATTERN =
   /^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/i;
@@ -303,7 +303,7 @@ export function canonicalizeDefinitionCorpus(records, options = {}) {
 }
 
 /**
- * The comparison the acceptance criterion is stated in: the canonical form as JSON.
+ * The comparison the corpus is held to: the canonical form as JSON.
  *
  * @param {object} [options] See {@link canonicalizeDefinitionCorpus}.
  */

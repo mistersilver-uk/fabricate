@@ -1,4 +1,4 @@
-/** THE TINTED ESSENCE CHIP STAYS READABLE ON EVERY THEME (issue 1371 r18-colour, M29). */
+/** THE TINTED ESSENCE CHIP STAYS READABLE ON EVERY THEME. */
 
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -10,6 +10,7 @@ import { compile } from 'svelte/compiler';
 
 import { readStylesheet } from '../../scripts/lib/stylesheetSource.js';
 import { MANAGER_COLOR_TOKEN_KEYS } from '../../src/ui/svelte/util/managerColorTokens.js';
+import { styleSourcesOf } from '../helpers/splitComponentStyles.js';
 import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
@@ -34,20 +35,12 @@ const MARK_MIN_RATIO = 3;
 
 /**
  * The pairs measured below a floor, each pinned at its measured ratio rounded down so none may
- * get worse. The `verdant` and `azure` pairs are owned by issue 2604, which lifts them.
+ * get worse.
  */
-const KNOWN_BELOW_LABEL_FLOOR = new Map([
-  ['foundry-native/mauve', 3.36],
-  ['foundry-native/azure', 4.15],
-]);
-const KNOWN_BELOW_MARK_FLOOR = new Map([
-  ['foundry-native/mauve', 2.72],
-  ['ironblood-forge/verdant', 2.85],
-  ['hearth-herb/verdant', 2.66],
-  ['hearth-herb/azure', 2.44],
-]);
+const KNOWN_BELOW_LABEL_FLOOR = new Map([['foundry-native/mauve', 3.36]]);
+const KNOWN_BELOW_MARK_FLOOR = new Map([['foundry-native/mauve', 2.72]]);
 
-/** THE SELECTED ROW'S OWN RATCHET (issue 1371 r19-gates2, UX review round 5 F-P5). */
+/** THE SELECTED ROW'S OWN RATCHET. */
 const KNOWN_BELOW_SELECTED_LABEL_FLOOR = new Map([
   ['foundry-native/mauve', 1.83],
   ['foundry-native/aqua', 2.99],
@@ -58,16 +51,6 @@ const KNOWN_BELOW_SELECTED_LABEL_FLOOR = new Map([
   ['ironblood-forge/rose', 4.19],
   ['hearth-herb/aqua', 4.35],
   ['starglass-arcana/aqua', 4.44],
-  ['fabricate/azure', 3.98],
-  ['ironblood-forge/verdant', 3.28],
-  ['ironblood-forge/azure', 3.5],
-  ['hearth-herb/verdant', 3.49],
-  ['hearth-herb/azure', 3.2],
-  ['starglass-arcana/verdant', 4.04],
-  ['starglass-arcana/azure', 4.14],
-  ['foundry-native/verdant', 2.68],
-  ['foundry-native/azure', 2.27],
-  ['sovereign/azure', 3.66],
 ]);
 
 /**
@@ -119,10 +102,12 @@ const medallion = createMountedComponentHarness({
 
 /** The scoped CSS of the rendered primitives, compiled `external` so it can be injected beside the sheet. */
 function scopedCss() {
-  return COMPILED.map((modulePath) => {
-    const filename = resolve(repoRoot, modulePath);
-    return compile(readFileSync(filename, 'utf8'), { filename, css: 'external' }).css?.code ?? '';
-  }).join('\n');
+  return COMPILED.flatMap(styleSourcesOf)
+    .map((modulePath) => {
+      const filename = resolve(repoRoot, modulePath);
+      return compile(readFileSync(filename, 'utf8'), { filename, css: 'external' }).css?.code ?? '';
+    })
+    .join('\n');
 }
 
 /* THE TWO SURFACES A ROW CHIP STANDS ON. */
@@ -142,8 +127,18 @@ function page(theme, tint, chipMarkup, tileMarkup, scoped) {
 /** Runs IN THE PAGE: the chip's ink and fill, and the surface behind it, as raw rgba tuples. */
 function readColours() {
   const parse = (value) => {
+    // A `color-mix()` computes to `color(srgb r g b / a)` with channels in 0..1; a plain colour to `rgb()`.
+    const mixed = value.match(/^color\(srgb ([^)]+)\)$/);
+    if (mixed) {
+      const [colour, alpha] = mixed[1].split('/');
+      const [r, g, b] = colour
+        .trim()
+        .split(/\s+/)
+        .map((part) => parseFloat(part) * 255);
+      return [r, g, b, alpha === undefined ? 1 : parseFloat(alpha)];
+    }
     const match = value.match(/rgba?\(([^)]+)\)/);
-    if (!match) return [0, 0, 0, 0];
+    if (!match) throw new Error(`unreadable colour ${JSON.stringify(value)}`);
     const parts = match[1].split(',').map((part) => parseFloat(part.trim()));
     return [parts[0], parts[1], parts[2], parts.length > 3 ? parts[3] : 1];
   };
@@ -206,7 +201,7 @@ function labelRatioOnSelectedRow(sample) {
 /** @type {Map<string, object>} keyed `${theme}/${tint}`; `${theme}/` is the untinted control. */
 const measured = new Map();
 
-describe('the tinted essence chip and tile, rendered on every theme (issue 1371 r18-colour, M29)', () => {
+describe('the tinted essence chip and tile, rendered on every theme', () => {
   const markup = { chip: '', tile: '' };
 
   before(async () => {
@@ -248,10 +243,10 @@ describe('the tinted essence chip and tile, rendered on every theme (issue 1371 
               /class="([^"]*manager-chip[^"]*)"/,
               `class="$1 has-tint" style="--fab-chip-color:var(--fab-tag-${tint})" data-chip-tint="${tint}"`
             ),
-            // No `has-tint` on the tile: issue 1506 deleted the surface wash and its gating class,
+            // No `has-tint` on the tile: the primitive emits no surface wash or gating class,
             // so the tinted tile is the untinted one plus the data hook and the custom property
-            // the base rule inks the GLYPH from. Re-stamping a class the primitive no longer
-            // emits would measure an element the app does not ship.
+            // the base rule inks the GLYPH from. Re-stamping a class the primitive does not
+            // emit would measure an element the app does not ship.
             tile: markup.tile
               .replace(
                 /class="([^"]*fab-medallion[^"]*)" /,

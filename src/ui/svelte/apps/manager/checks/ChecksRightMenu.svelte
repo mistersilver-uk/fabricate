@@ -22,12 +22,15 @@
   import { localize } from '../../../util/foundryBridge.js';
   import CheckOddsPanel from './CheckOddsPanel.svelte';
   import CheckOutcomePreview from './CheckOutcomePreview.svelte';
+  import CheckLandingField from './iterative/CheckLandingField.svelte';
   import PreviewAsPicker from './PreviewAsPicker.svelte';
   import Select from '../../../components/Select.svelte';
   import StatusToggle from '../../../components/StatusToggle.svelte';
   import InspectorCard from '../../../components/InspectorCard.svelte';
   import { NO_ACTOR_ID } from './checkPreview.js';
   import { countDigestFormula } from './countPreviewModel.js';
+  import { digestCountRows } from './checksDigestCountRows.js';
+  import { QUICKSTART_HREF, docsHrefFor } from './checksDocsLinks.js';
   import { normalizeCheckEvaluation } from '../../../../../systems/normalize/checkEvaluation.js';
   import { previewRecordSelectOptions } from './checksSelectOptions.js';
   import {
@@ -65,6 +68,14 @@
     onToggleActive = () => {},
     onOpen = () => {},
   } = $props();
+
+  const recordCaptionId = $props.id();
+  const rowClass = (row) => [
+    'manager-checks-rail-row',
+    row.tone === 'set' && 'is-set',
+    row.detail && 'is-detailed',
+    row.wrap && 'is-wrapping',
+  ];
 
   function text(key, fallback) {
     const translated = localize(key);
@@ -109,18 +120,7 @@
 
   const previewRecordOptions = $derived(previewRecordSelectOptions(previewRecords));
 
-  const DOCS_BASE = 'https://mistersilver-uk.github.io/fabricate';
-
-  // A documentation / quickstart PAIR rather than an explainer card, which pushed every panel
-  // with a subject below the fold.
-  const DOCS_LINKS = {
-    crafting: `${DOCS_BASE}/checks/crafting`,
-    salvage: `${DOCS_BASE}/checks/salvage`,
-    gathering: `${DOCS_BASE}/checks/gathering`,
-    // Validation has no page of its own; the Checks root documents it.
-    validation: `${DOCS_BASE}/checks/`,
-  };
-  const docsHref = $derived(DOCS_LINKS[activeTab] || DOCS_LINKS.crafting);
+  const docsHref = $derived(docsHrefFor(activeTab));
   const docsLabel = text('FABRICATE.Admin.Manager.Checks.Documentation', 'Documentation');
   const quickstartLabel = text('FABRICATE.Admin.Manager.Checks.Quickstart', 'Quickstart');
 
@@ -210,6 +210,7 @@
           ),
           target: null,
           tone: 'absent',
+          wrap: true,
         },
       ];
     }
@@ -222,44 +223,16 @@
         tone: hasFormula ? 'set' : 'absent',
       },
     ];
-    if (typeof outcomeCount === 'number') {
-      rows.push({
-        id: 'outcomes',
-        icon: 'fas fa-code-branch',
-        title: text(
-          'FABRICATE.Admin.Manager.Checks.Digest.Outcomes',
-          '{count} outcome tiers, {success} count as success'
-        )
-          .replace('{count}', String(outcomeCount))
-          .replace('{success}', String(successCount)),
-        target: [activeTab, 'outcomes'],
-        tone: 'set',
-      });
-    }
-    if (typeof triggerCount === 'number') {
-      rows.push({
-        id: 'triggers',
-        icon: 'fas fa-bolt',
-        title: text(
-          'FABRICATE.Admin.Manager.Checks.Digest.Triggers',
-          '{count} triggers active'
-        ).replace('{count}', String(triggerCount)),
-        target: [activeTab, 'triggers'],
-        tone: 'set',
-      });
-    }
-    if (typeof modifierCount === 'number') {
-      rows.push({
-        id: 'modifiers',
-        icon: 'fas fa-user-group',
-        title: text(
-          'FABRICATE.Admin.Manager.Checks.Digest.Modifiers',
-          '{count} check modifiers apply'
-        ).replace('{count}', String(modifierCount)),
-        target: [activeTab, 'modifiers'],
-        tone: 'set',
-      });
-    }
+    rows.push(
+      ...digestCountRows({
+        activeTab,
+        outcomeCount,
+        successCount,
+        triggerCount,
+        modifierCount,
+        text,
+      })
+    );
     return rows;
   });
 
@@ -312,7 +285,7 @@
   {#if row.target}
     <button
       type="button"
-      class={`manager-checks-rail-row ${row.tone === 'set' ? 'is-set' : ''} ${row.detail ? 'is-detailed' : ''}`}
+      class={rowClass(row)}
       {...{ [hook]: row.id }}
       onclick={() => onOpen(row.target[0], row.target[1])}
     >
@@ -320,10 +293,7 @@
       <i class="fas fa-chevron-right manager-checks-rail-row-chevron" aria-hidden="true"></i>
     </button>
   {:else}
-    <div
-      class={`manager-checks-rail-row ${row.tone === 'set' ? 'is-set' : ''} ${row.detail ? 'is-detailed' : ''}`}
-      {...{ [hook]: row.id }}
-    >
+    <div class={rowClass(row)} {...{ [hook]: row.id }}>
       {@render railRowBody(row)}
     </div>
   {/if}
@@ -357,7 +327,7 @@
     </a>
     <a
       class="manager-checks-rail-link"
-      href={`${DOCS_BASE}/help/quickstart`}
+      href={QUICKSTART_HREF}
       target="_blank"
       rel="noreferrer"
       data-checks-quickstart-link
@@ -395,7 +365,14 @@
             data-checks-active-toggle=""
             onclick={() => onToggleActive(!activeOn)}
           />
-          <p class="manager-muted">{optionalHint}</p>
+          <p class="manager-muted">{activation.hint ?? optionalHint}</p>
+          {#if activation.landing}
+            <CheckLandingField
+              {...activation.landing}
+              disabled={activeOn}
+              onChange={(landingOutcomeId) => onToggleActive(activeOn, { landingOutcomeId })}
+            />
+          {/if}
         {:else}
           <!-- A LOCKED toggle, not a bare sentence: removing the control removes the STATE with it,
                          and "the mode requires this check" does not say which way the switch is set. An
@@ -417,17 +394,9 @@
     {/if}
 
     {#if !checkOff}
-      <!-- THE ACTOR LIST IS FILTERED to player characters and is SEARCHABLE. Authority is not the
-           question a preview picker answers — the question is who a check is previewed AGAINST, and
-           a crafting check is rolled by a character, where a real world's actor directory is mostly
-           bestiary. Membership is `listPreviewActors`'s shared, GM-configurable player-character
-           predicate, so this screen gets no narrower answer of its own.
-
-           The control is `PreviewAsPicker`, shared with the salvage and task check overrides; its
-           default `data-checks-preview-actor` trigger hook is the one suites and cases address.
-
-           "No actor" is an explicit option rather than an absence: under it every `@` key resolves to
-           0 and the readout renders its unresolved warning instead of a plausible wrong total. -->
+      <!-- THE ACTOR LIST IS FILTERED to player characters and SEARCHABLE: the question is who a
+           check is previewed AGAINST. The control is `PreviewAsPicker`, shared with the salvage and
+           task overrides; "No actor" is explicit, so every `@` key resolves to 0 and warns. -->
       <div class="manager-checks-rail-head">
         {@render railHead(
           'fas fa-user',
@@ -444,11 +413,8 @@
           <p class="manager-muted" data-checks-preview-actor-summary>{previewActorSummary}</p>
         {/if}
         {#if previewIsProgressive}
-          <!-- THE SANDBOX ORDER, in the slot the record selector cannot fill: a progressive check has
-                         no DC, so a record has nothing to offer it, and its histogram needs an ORDERED list
-                         of result difficulties. Scratch state for one experiment — persisted so it survives
-                         a reload, read by no engine path, validated by no rule and stripped by export — and
-                         a nonsensical order is allowed on purpose. -->
+          <!-- THE SANDBOX ORDER, in the slot the record selector cannot fill: a progressive check
+               has no DC, so its histogram needs an ORDERED list of result difficulties. -->
           <Field as="label">
             <span
               >{text(
@@ -475,19 +441,24 @@
             )}
           </p>
         {:else}
-          <!-- The shared picker since issue 1510. Its screen-reader-only caption is the trigger's own `ariaLabel` now, one naming route rather than a hidden element inside a `<label>`; `class` rides the picker root, where the sheet hangs the rail column's width. -->
-          <Select
-            size="toolbar"
-            class="manager-checks-preview-record-select"
-            value={previewRecordId}
-            options={previewRecordOptions}
-            ariaLabel={text(
-              'FABRICATE.Admin.Manager.Checks.PreviewAs.Record',
-              'Preview against record'
-            )}
-            triggerProps={{ 'data-checks-preview-record': '' }}
-            onChange={onSelectPreviewRecord}
-          />
+          <!-- `class` rides the picker root, where the sheet hangs the rail's width. -->
+          <Field as="div">
+            <span id={recordCaptionId} data-checks-preview-record-caption=""
+              >{text(
+                'FABRICATE.Admin.Manager.Checks.Crafting.PreviewAgainst',
+                'Preview against'
+              )}</span
+            >
+            <Select
+              size="toolbar"
+              class="manager-checks-preview-record-select"
+              value={previewRecordId}
+              options={previewRecordOptions}
+              ariaLabelledBy={recordCaptionId}
+              triggerProps={{ 'data-checks-preview-record': '' }}
+              onChange={onSelectPreviewRecord}
+            />
+          </Field>
         {/if}
       </InspectorCard>
 

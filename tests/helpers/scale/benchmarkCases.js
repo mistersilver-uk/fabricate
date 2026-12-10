@@ -1,6 +1,6 @@
 /**
- * The benchmark case registry (issue 1071). `setup(context)` builds whatever the case needs and is
- * NEVER timed.
+ * The benchmark case registry. `setup(context)` builds whatever the case needs and is
+ * never timed.
  */
 import { countingEnumerations } from './scaleCounters.js';
 import { INVENTORY_SERIES } from './scaleInventory.js';
@@ -22,7 +22,7 @@ const BULK_ROWS = 5;
  */
 const CORPUS_ROW_SERIES = Object.freeze([25, 50, 100]);
 
-/** How many world-scope entities each issue-1359 case seeds (issue 1359, epic 1357). */
+/** How many world-scope entities each world-scope case seeds. */
 const WORLD_SCOPE_ENTITIES = 2500;
 
 /**
@@ -73,7 +73,7 @@ function scopedManager(world) {
   return { manager, store };
 }
 
-/** How many times the world-scope publish is measured (issue 1392, epic 1357, PR 7a). */
+/** How many times the world-scope publish is measured. */
 const WORLD_SCOPE_PUBLISHES = 5;
 
 /** The world vocabulary payload for one bench world, derived from the fixture's OWN vocabulary. */
@@ -90,7 +90,7 @@ function worldVocabularyPayload(world) {
 /** Rows the alchemy workbench listing is bounded to. */
 const ALCHEMY_ROWS = 100;
 
-/** Rows the GM recipe-browser case is bounded to (issue 1074). */
+/** Rows the GM recipe-browser case is bounded to. */
 const GM_ROWS = 200;
 
 /** The recipe library's default page size (`RECIPE_DEFAULT_PAGE_SIZE`). */
@@ -269,7 +269,7 @@ function simpleCorpusCases() {
       id: 'craftingSystemManager.normalizeImport',
       profile: 'simple-corpus',
       description:
-        'The normalization/import path #1076 targets: initialize() reads the persisted setting ' +
+        'The normalization/import path: initialize() reads the persisted setting ' +
         'and runs _normalizeSystem over the whole 5,000-component library.',
       setup: async (context) => {
         const world = worldFor(context);
@@ -293,7 +293,7 @@ function simpleCorpusCases() {
       id: 'craftingSystemManager.scopedUnionRead',
       profile: 'simple-corpus',
       description:
-        'The world-scope READ UNION (issue 1359) over a 2,500-entity world component corpus ' +
+        'The world-scope read union over a 2,500-entity world component corpus ' +
         'unioned with the 5,000-component in-system library, read ' +
         `${SCOPED_UNION_READS} times through the REAL CraftingSystemManager. ` +
         'identityIndexBuilds must stay at 1: it is the committed proof that the memo is HIT ' +
@@ -332,11 +332,11 @@ function simpleCorpusCases() {
       id: 'craftingSystemManager.normalizeImport.worldScoped',
       profile: 'simple-corpus',
       description:
-        'The other half of issue 1359: initialize() runs _normalizeSystem over the whole ' +
-        '5,000-component library while the world component scope is SEEDED with a roster of ' +
-        '2,500 ids the in-system array does NOT carry, so scopedBasisComponentIds is 7,500 — ' +
-        'the committed proof that the Valid Id Basis really does union the world roster with ' +
-        'the in-system array instead of taking its degenerate branch.',
+        'The normalization half of the same corpus: initialize() runs _normalizeSystem over the ' +
+        'whole 5,000-component library while the world component scope is SEEDED with a ' +
+        'roster of 2,500 ids the in-system array does NOT carry, so scopedBasisComponentIds is ' +
+        '7,500 — the committed proof that the Valid Id Basis really does union the world ' +
+        'roster with the in-system array instead of taking its degenerate branch.',
       setup: (context) => {
         const world = worldFor(context);
         // DISJOINT, unlike the read-union case above.
@@ -374,7 +374,7 @@ function simpleCorpusCases() {
       profile: 'simple-corpus',
       description:
         `The player crafting SUMMARY phase over ${rows} rows against a token 20-stack ` +
-        'inventory — the corpus-wide browse half only (issue 1075). The CORPUS axis of the ' +
+        'inventory — the corpus-wide browse half only. The corpus axis of the ' +
         'same path the held-inventory profile varies by held stacks. Per-recipe detail ' +
         'hydration is bounded by page size rather than by this axis and is not measured here.',
       setup: (context) => {
@@ -397,8 +397,8 @@ function simpleCorpusCases() {
       id: 'craftingSystemManager.getComponentsForSystem.worldScoped',
       profile: 'simple-corpus',
       description:
-        'THE REPOINTED READ ACCESSOR (issue 1370). `getComponentsForSystem` is the door every ' +
-        'manager-holding reader now enters through, and this reads it ' +
+        'The read accessor. `getComponentsForSystem` is the door every ' +
+        'manager-holding reader enters through, and this reads it ' +
         `${SCOPED_UNION_READS} times against a SEEDED 2,500-entity world corpus unioned with ` +
         'the 5,000-component in-system library. identityIndexBuilds must stay at 1: the ' +
         'accessor is called once per read and a memo rebuilt per call would be 25 builds, each ' +
@@ -417,9 +417,8 @@ function simpleCorpusCases() {
       counts: ({ world }, components) => ({
         scopedUnionReads: SCOPED_UNION_READS,
         scopedUnionRows: components.length,
-        // THE ROW COUNT ALONE IS BLIND, exactly as in `scopedUnionRead`: this roster overlaps the
-        // in-system array, so the row count is 5,000 whether or not the world half participated
-        // (issue 1370).
+        // The row count alone is blind, exactly as in `scopedUnionRead`: this roster overlaps the
+        // in-system array, so the row count is 5,000 whether or not the world half participated.
         scopedUnionMergedRows: components.filter((entry) => entry.member === true).length,
         worldScopeEntities: WORLD_SCOPE_ENTITIES,
         worldScopeBytes: settingBytes(world.settings, 'componentScope'),
@@ -434,7 +433,7 @@ function simpleCorpusCases() {
       id: 'scopedEntityReads.resolvedComponentsFor.worldScoped',
       profile: 'simple-corpus',
       description:
-        'THE OTHER SPELLING of the same door (issue 1370): the shared read seam, taken by the ' +
+        'The other spelling of the same door: the shared read seam, taken by the ' +
         'readers that hold a system RECORD and no manager. Same corpus, same read count, and ' +
         'the same committed identityIndexBuilds of 1 — the two spellings share ONE body, so a ' +
         'change that memoized only the manager path would move this number and not the other.',
@@ -464,13 +463,13 @@ function simpleCorpusCases() {
         world.settings.delete('componentScope');
       },
     },
-    // APPENDED, never inserted ahead of the cases above — see the append rule stated on the
-    // issue-1370 case earlier in this profile.
+    // Appended, never inserted ahead of the cases above — see the append rule stated on the
+    // read-accessor case earlier in this profile.
     {
       id: 'worldScopeProjection.buildWorldScopeState',
       profile: 'simple-corpus',
       description:
-        'THE MANAGER WORLD PUBLISH (issue 1392). `buildWorldScopeState` runs on every ' +
+        'The manager world publish. `buildWorldScopeState` runs on every ' +
         'settings-bridge reload and every crafting data change, and the World Vocabulary leg ' +
         `added a reference count over the whole world to it. Measured ${WORLD_SCOPE_PUBLISHES} ` +
         'times against a SEEDED 2,500-entity world component corpus, the 5,000-component ' +
@@ -542,8 +541,8 @@ function richCorpusCases() {
       description:
         `The bounded backtracking ingredient solver over ${SOLVER_RECIPES} adversarial ` +
         'multi-option recipes (3 sets x 3 groups x 3 options each). Hydrated, because the ' +
-        'solver is a model method; the matcher-invocation count is the per-node work term ' +
-        '#1083 targets, and the candidate-examination count is what each node actually costs.',
+        'solver is a model method; the matcher-invocation count is the per-node work term, ' +
+        'and the candidate-examination count is what each node actually costs.',
       setup: (context) => {
         const world = worldFor(context);
         const recipes = hydrateRecipes(
@@ -570,8 +569,8 @@ function richCorpusCases() {
         }
         return selections;
       },
-      // `searchNodes` is the acceptance number for #1083 and is read straight off the seam #1072
-      // exposed (`searchStats`), never re-derived here.
+      // `searchNodes` is the headline number and is read straight off the seam's
+      // `searchStats`, never re-derived here.
       counts: (_state, selections) => ({
         selectionsResolved: selections.length,
         selectionsSatisfied: selections.filter((selection) => selection.success).length,
@@ -622,8 +621,8 @@ function knowledgeCorpusCases() {
       id: 'inventoryListing.buildListing.corpusAxis',
       profile: 'knowledge-corpus',
       description:
-        'The Inventory tab open. Runs the corpus-wide visibility pass a SECOND time via ' +
-        '_resolveAllowedRecipeIds, which is the double pass #1077 targets.',
+        'The Inventory tab open. Runs the corpus-wide visibility pass a second time via ' +
+        '_resolveAllowedRecipeIds, which is the double pass.',
       setup: (context) => worldFor(context),
       run: (world) =>
         world.inventoryListing.buildListing({
@@ -648,7 +647,7 @@ function alchemyCases() {
       profile: 'alchemy-signatures',
       description:
         'The pairwise enabled-signature audit over 2,000 signatures. The comparison counter is ' +
-        'the number #1074 must move; the wall clock at full 5,000 scale is unobtainable.',
+        'the number to move; the wall clock at full 5,000 scale is unobtainable.',
       setup: (context) => {
         const world = worldFor(context);
         const validator = world.signatureValidator;
@@ -668,8 +667,8 @@ function alchemyCases() {
       description:
         'The GM recipe browser COHORT projection over the signature corpus, bounded to ' +
         `${GM_ROWS} rows. This is the tier the browser model filters, sorts, counts and ` +
-        'paginates, so it runs for every matching definition and must stay cheap: since ' +
-        'issue 1081 it derives no recipe body, no requirements preview and no activation ' +
+        'paginates, so it runs for every matching definition and must stay cheap: it ' +
+        'derives no recipe body, no requirements preview and no activation ' +
         'verdict. The `blockedRows` count below is taken OUTSIDE the timed region, which ' +
         'is the whole point — reading it is what materialises the tier this case proves ' +
         'the cohort no longer pays for.',
@@ -706,9 +705,9 @@ function alchemyCases() {
       description:
         'What a GM actually does: project the cohort, then filter, sort, count, paginate ' +
         `and RENDER page 1 of it — ${GM_BROWSER_PAGE_SIZE} rows out of ${GM_ROWS}. This is ` +
-        'the case issue 1081 exists to move, and the criteria are the two page-scope ' +
-        'counters: one report build for the whole open, and per-row detail work bounded by ' +
-        'the page rather than by the cohort.',
+        'the case that bounds per-row detail work by the page, and the figures are the two ' +
+        'page-scope counters: one report build for the whole open, and per-row detail work ' +
+        'bounded by the page rather than by the cohort.',
       setup: (context) => {
         const recipes = hydrateRecipes(context.modules, context.fixture.recipes.slice(0, GM_ROWS));
         const world = worldFor(context, { recipes });
@@ -761,7 +760,7 @@ function alchemyCases() {
         'The WORST case for the activation gate: the `attention` sort key reads ' +
         '`enableBlocked` for every row in the filtered cohort before pagination, so it ' +
         'cannot be page-scoped and must instead be amortised. `reportBuilds` is the ' +
-        `criterion — ${GM_ROWS} rows must still cost ONE full-system audit, not ` +
+        `figure that matters — ${GM_ROWS} rows must still cost one full-system audit, not ` +
         `${GM_ROWS} of them.`,
       setup: (context) => {
         const recipes = hydrateRecipes(context.modules, context.fixture.recipes.slice(0, GM_ROWS));
@@ -841,7 +840,7 @@ function journalRuns(recipes, systemId, phase) {
   }));
 }
 
-/** THE ALCHEMY REVEAL PATH (issue 1228). */
+/** The alchemy reveal path. */
 function alchemyKnowledgeCases() {
   return [
     {
@@ -849,12 +848,12 @@ function alchemyKnowledgeCases() {
       profile: 'alchemy-knowledge',
       description:
         'The alchemy workbench open on an `item`-visibility-mode discipline: 500 book-gated ' +
-        'signatures, 4 of 8 books held, 200 held stacks. Reveal is evaluated TWICE per recipe ' +
-        '(the chooser summary and the active panel), and before issue 1228 each of those ' +
-        're-enumerated every source actor\'s whole inventory. `candidateItemOffers` is the ' +
-        'committed criterion; `knownRecipes` is the non-vacuity guard beside it, because a ' +
+        'signatures, 4 of 8 books held, 200 held stacks. Reveal is evaluated twice per recipe ' +
+        '(the chooser summary and the active panel), and each evaluation must not ' +
+        're-enumerate every source actor\'s whole inventory. `candidateItemOffers` is the ' +
+        'committed figure; `knownRecipes` is the non-vacuity guard beside it, because a ' +
         'workbench that revealed nothing would report a fast number for a listing that ' +
-        'answered nothing (issue 1217 records exactly that state on `alchemy-signatures`).',
+        'answered nothing.',
       setup: (context) => {
         const world = worldFor(context);
         world.modules.visibilityCounters.reset();
@@ -882,8 +881,8 @@ function alchemyKnowledgeCases() {
         `The player Journal open with ${JOURNAL_ACTIVE_RUNS} active and ` +
         `${JOURNAL_HISTORY_RUNS} historical crafting runs of book-gated alchemy recipes. ` +
         'Redaction asks the visibility service whether the viewer may see each run\'s recipe, ' +
-        'which is the same per-recipe candidate walk the workbench makes — one whole inventory ' +
-        'enumeration per run before issue 1228.',
+        'which is the same per-recipe candidate walk the workbench makes, so each redaction must ' +
+        'not re-enumerate the whole inventory.',
       setup: (context) => {
         const world = worldFor(context);
         const systemId = world.system.id;
@@ -967,7 +966,7 @@ function alchemyKnowledgeCases() {
   ];
 }
 
-/** The dependency-graph cases (issue 1082). */
+/** The dependency-graph cases. */
 function graphCases() {
   const shapes = ['sparse', 'dense', 'deep'];
   return shapes.flatMap((shape) => [
@@ -990,7 +989,7 @@ function graphCases() {
       setup: (context) => ({
         world: worldFor(context),
         recipes: context.fixture.graphs[shape],
-        // The adjacency-lookup seam (issue 1082).
+        // The adjacency-lookup seam.
         counters: context.counters,
       }),
       // The graph is rebuilt inside the timed region on purpose: `layoutGraph` MUTATES the
@@ -1140,12 +1139,12 @@ function heldInventoryCases() {
         hydratedWorld: (context) =>
           worldAt(context, { recipes: hydrateRecipes(context.modules, context.fixture.recipes) }),
         craftingDescription:
-          'The player crafting SUMMARY phase at this inventory size — the corpus-wide browse ' +
-          'half only (issue 1075). Corpus pinned at 20 recipes so the ONLY thing varying ' +
+          'The player crafting summary phase at this inventory size — the corpus-wide browse ' +
+          'half only. Corpus pinned at 6 recipes so the only thing varying ' +
           'across the series is held-stack count. The detail phase a real app open also runs ' +
-          'is measured on the component-library axis instead (issue 1204).',
+          'is measured on the component-library axis instead.',
         inventoryDescription:
-          'The Inventory tab open at this inventory size, same pinned 20-row corpus.',
+          'The Inventory tab open at this inventory size, same pinned 6-recipe corpus.',
       }),
     ];
   });
@@ -1153,7 +1152,7 @@ function heldInventoryCases() {
 
 /**
  * The two whole-app listing cases every inventory-bearing axis reports, parameterised by the axis
- * rather than restated per profile (issue 1204).
+ * rather than restated per profile.
  *
  * @param {string} options.suffix The series-point suffix, e.g. `@1000` or `.library@5000`.
  */
@@ -1196,7 +1195,7 @@ function playerAppListingCases({
 }
 
 /**
- * The COMPONENT-LIBRARY axis cases (issue 1204) — the other half of the same series.
+ * The component-library axis cases — the other half of the same series.
  * `heldInventoryCases` above varies items against a pinned library; these vary the library against
  * a pinned 1,000-stack inventory and a pinned 6-recipe corpus.
  */
@@ -1223,8 +1222,8 @@ function componentLibraryCases() {
         suffix,
         hydratedWorld: hydratedWorldAt,
         craftingDescription:
-          'The player crafting SUMMARY phase against this library size — the corpus-wide ' +
-          'browse half (issue 1075) with inventory and corpus pinned, so the ONLY thing ' +
+          'The player crafting summary phase against this library size — the corpus-wide ' +
+          'browse half with inventory and corpus pinned, so the only thing ' +
           'varying across the series is component count.',
         inventoryDescription:
           'The Inventory tab open against this library size, same pinned inventory.',
@@ -1276,7 +1275,7 @@ function componentLibraryCases() {
         description:
           `A real ${BULK_ROWS}-row BulkDestroyService.run() against this library size — the ` +
           'per-row `system.components` lookup plus the per-row matcher pass, which together ' +
-          'were an additive `rows x components` term (issue 1202). Recorded on this axis ' +
+          'form an additive `rows x components` term. Recorded on this axis ' +
           'because the term is invisible on any axis that pins the library.',
         setup: (context) => {
           const world = hydratedWorldAt(context);

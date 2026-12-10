@@ -1,5 +1,5 @@
 /**
- * The vocabulary of the RAW SPACING LITERALS gate (issue 1448): what it scans and what it exempts.
+ * The vocabulary of the raw spacing literals gate: what it scans and what it exempts.
  * `openspec/specs/ui-visual-style/spec.md` has made the 4px spacing scale normative under its
  * "Spacing scale" section since the design system landed: padding, margin and gap "must derive
  * from a shared 4px-based spacing scale ... rather than from raw pixel literals". Nothing checked
@@ -75,8 +75,7 @@ export const SCANNED_SPACING_PROPERTIES = Object.freeze([
 
 /**
  * The prefix every published spacing token carries — `--fab-space-1` through `--fab-space-6`,
- * `--fab-space-2xs` and `--fab-space-chip`. Five semantic aliases stood beside them and were
- * deleted for having no readers anywhere in `styles/` or `src/` (issue 1499).
+ * `--fab-space-2xs` and `--fab-space-chip`.
  */
 export const SPACING_SCALE_PREFIX = '--fab-space';
 

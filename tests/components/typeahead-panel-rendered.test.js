@@ -1,5 +1,5 @@
 /*
- * Where a typeahead combobox's suggestion list lands, measured in a real browser (issue 2157).
+ * Where a typeahead combobox's suggestion list lands, measured in a real browser.
  * `tests/fixtures/typeahead-panel/` mounts each real component under an ancestor carrying the
  * product class that clips it, with the field on that ancestor's bottom edge. A list positioned
  * inside its own row is cut off there and lengthens the ancestor's scroll area; a list portalled to
@@ -432,8 +432,8 @@ describe('typeahead suggestion list: the root’s clamp', () => {
 });
 
 /**
- * Each `Typeahead` family's own `listMaxHeight` and `optionHeight`, as its call site passes them
- * (issue 1782). The primitive hands the panel a `pitch` of the row plus its 2px gap and 10px of
+ * Each `Typeahead` family's own `listMaxHeight` and `optionHeight`, as its call site passes them.
+ * The primitive hands the panel a `pitch` of the row plus its 2px gap and 10px of
  * chrome, so the panel is the cap floored to whole rows.
  */
 const LONG_LISTS = Object.freeze([

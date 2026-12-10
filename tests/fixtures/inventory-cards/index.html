@@ -5,7 +5,7 @@
     <title>Inventory cards — live keyboard proof</title>
     <!--
       Served by `tests/components/inventory-card-rendered.test.js` from a Vite dev server, so
-      `mount.js` mounts the real cards and a real key reaches their buttons (issue 1778).
+      `mount.js` mounts the real cards and a real key reaches their buttons.
     -->
     <link rel="stylesheet" href="/@inventory-cards-styles/fabricate.css" />
     <style>
@@ -17,7 +17,8 @@
 
       body {
         margin: 0;
-        font-family: Arial, sans-serif;
+        --font-body: Arial, sans-serif;
+        font-family: var(--font-body);
       }
     </style>
   </head>

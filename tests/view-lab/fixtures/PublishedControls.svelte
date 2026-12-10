@@ -1,5 +1,5 @@
 <!--
-  A View Lab specimen, not a Fabricate surface (issue 2452). It mounts five `Notice`s through the
+  A View Lab specimen, not a Fabricate surface. It mounts five `Notice`s through the
   page-session seam `game.fabricate.api.ui` binds, as a companion does, each with an `action` and
   an `onAction` callback, thirteen `Button`s beneath them, each with an `onclick`, and eight
   `StatusToggle`s beneath those, so a case's steps press what the fixture mounts. Every word is a companion's final text, so none is

@@ -1,5 +1,5 @@
 /**
- * The ONE localized trigger sentence for a component complication (issue 1286), built here because
+ * The one localized trigger sentence for a component complication, built here because
  * three surfaces render it. The translator is INJECTED and returns a TEMPLATE, so the module stays
  * loadable outside a live world and a missing key degrades to the English fallback instead of
  * `game.i18n.format`'s garbage. The operator glyph comes from `PREREQUISITE_OPERATORS`, never a
@@ -7,6 +7,7 @@
  */
 
 import { operatorMeta } from '../../systems/characterPrerequisites.js';
+import { fill } from '../../utils/fillPlaceholders.js';
 
 /** Every string this builder reads, as `[key, fallback]` pairs. */
 export const COMPLICATION_SUMMARY_STRINGS = Object.freeze({
@@ -65,13 +66,6 @@ function englishTemplate(_key, fallback) {
   return fallback;
 }
 
-/** Substitute `{name}` placeholders, in ONE pass over the TEMPLATE. */
-function fill(template, data = {}) {
-  return String(template ?? '').replaceAll(/\{(\w+)\}/g, (placeholder, name) =>
-    Object.hasOwn(data, name) ? String(data[name] ?? '') : placeholder
-  );
-}
-
 /** The comparator's rendered glyph. */
 function comparatorSymbol(cmp) {
   const id = String(cmp ?? '').trim();
@@ -98,9 +92,9 @@ export function complicationSummary(complication, options = {}) {
   if (rollCondition.enabled === true) {
     clauses.push(
       fill(key('RollCondition'), {
-        expr: rollCondition.expr,
+        expr: rollCondition.expr ?? '',
         operator: comparatorSymbol(rollCondition.cmp),
-        value: rollCondition.value,
+        value: rollCondition.value ?? '',
       })
     );
   }
@@ -111,7 +105,7 @@ export function complicationSummary(complication, options = {}) {
   const effects = [];
   const effectRoll = complication?.effectRoll || {};
   if (effectRoll.enabled === true) {
-    effects.push(fill(key('EffectRoll'), { expr: effectRoll.expr }));
+    effects.push(fill(key('EffectRoll'), { expr: effectRoll.expr ?? '' }));
   }
   if (complication?.macroUuid) {
     effects.push(

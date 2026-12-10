@@ -1,13 +1,14 @@
 <!--
-  A View Lab specimen, not a Fabricate surface (issue 2448). It mounts the seven data-only leaves,
-  then `Kicker`, `Chip`, `Rail`, `InspectorCard`, `EmptyState` and `Notice` (issue 2451), and a
-  `Button` in each empty panel (issue 2452), through the page-session seam
+  A View Lab specimen, not a Fabricate surface. It mounts the seven data-only leaves,
+  then `Kicker`, `Chip`, `Rail`, `InspectorCard`, `EmptyState` and `Notice`, a
+  `Button` in each empty panel, a read-only and a selected `ListRow`, and
+  a truncated `Chip` in a one-track cell, through the page-session seam
   `game.fabricate.api.ui` binds, as a companion does: one mount per section, each into an element
   it owns. A mount's third member lists the mounts made inside its `children`
   content slot, each into a `div` the fixture appends there. The effect's teardown destroys the
   outer handles only, so the seam ends the nested ones. It keeps the Promise `load(['Rail'])`
-  returned and mounts once that has settled, as a companion does, because `Rail` is lazy (issue
-  2455); `tests/view-lab/mount.js` awaits the same `loaded` before the frame is measured. Every
+  returned and mounts once that has settled, as a companion does, because `Rail` is lazy;
+  `tests/view-lab/mount.js` awaits the same `loaded` before the frame is measured. Every
   word is a companion's final text, so none is localized, and the art is the lab world's own, so
   `tests/view-lab-fixture-assets.test.js` resolves it. `tests/view-lab/mount.js` mounts it for
   `?specimen=published-leaves` only.
@@ -29,6 +30,7 @@
 </script>
 
 <script>
+  import { TAG_TONES as TAGS } from '../../fixtures/published-components/fillBarTones.js';
   import { LAB_SYSTEM_IDS, buildLabContent } from '../world/labContent.js';
 
   const smithing = buildLabContent().systems.find(({ id }) => id === LAB_SYSTEM_IDS.SMITHING);
@@ -50,10 +52,22 @@
     ['Medallion', { size: 26, glyph: 11, icon: 'fas fa-hammer' }],
     ['Medallion', { size: 22, glyph: 10, icon: 'fas fa-gem', tint: 'rose' }],
     ['Medallion', { size: 30, glyph: 12, icon: 'fas fa-skull', tone: 'danger' }],
+    ['Medallion', { size: 22, glyph: 10, icon: 'fas fa-coins', tone: 'warning' }],
+    ['Medallion', { size: 22, glyph: 10, icon: 'fas fa-scroll', ink: 'info' }],
     ['FillBar', { value: 0 }],
     ['FillBar', { value: 64 }],
     ['FillBar', { value: 100, density: 'compact' }],
+    ['FillBar', { value: 100, shares: TAGS.map((tone) => ({ weight: 1, tone })) }],
     ['Meter', { value: 3, max: 11, label: 'Labourers', valueText: '3 of 11 labourers' }],
+    [
+      'Meter',
+      {
+        value: 10,
+        max: 10,
+        label: 'Contributors',
+        segments: TAGS.map((tone) => ({ value: 1, tone })),
+      },
+    ],
     ['BandedBar', { rows: [{ name: 'Event chance', percent: 62 }] }],
     [
       'BandedBar',
@@ -68,6 +82,12 @@
     ['StatBox', { value: '12', label: 'Runs', icon: 'fas fa-hourglass-half' }],
     ['StatBox', { value: '3', label: 'Failed', tone: 'danger' }],
     ['StatBox', { value: '48', label: 'Hours remaining' }],
+    [
+      'StatBox',
+      { value: '3 of 5', label: 'Stages done', layout: 'start', note: 'Two to go to finish' },
+    ],
+    ['StatBox', { value: '12 days', label: 'Duration', layout: 'start', tone: 'info' }],
+    ['StatBox', { value: '5 of 5', label: 'Stages done', tone: 'success' }],
     [
       'InfoStrip',
       {
@@ -87,6 +107,8 @@
     ['Kicker', { children: 'Standing with the Ironvale Caravan and every guild it supplies' }],
     ['Kicker', { as: 'h3', tone: 'accent', children: 'Guild standing' }],
     ['Kicker', { as: 'span', children: 'Renown' }],
+    ['Kicker', { size: '8', children: 'Stage' }],
+    ['Kicker', { size: '9', children: 'Objectives' }],
     ['Chip', { tone: 'warning', density: 'list', children: 'Preview' }],
     ['Chip', { tone: 'neutral', density: 'list', children: 'Locked' }],
     ['Chip', { children: 'Awaiting the guild master' }],
@@ -128,6 +150,18 @@
       'EmptyState',
       { filtered: true, hint: 'No projects match these filters.', children: true },
       [['Button', { children: 'Clear filters', onclick: ignore }]],
+    ],
+    ['ListRow', { name: 'Iron ingot', detail: 'Metal', quantity: 3, art: artOf('sm-iron-ingot') }],
+    ['ListRow', { name: 'Silver ore', detail: 'Ore', quantity: 1, selected: true, onOpen: ignore }],
+    [
+      'Chip',
+      {
+        tone: 'info',
+        density: 'list',
+        icon: 'fas fa-lock',
+        truncate: true,
+        children: 'Awaiting the guild master and the whole caravan',
+      },
     ],
   ]);
 

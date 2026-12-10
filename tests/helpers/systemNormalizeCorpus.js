@@ -1,5 +1,5 @@
 /**
- * The system-normalizer corpus (issue 1713): the per-member ARGUMENT TUPLES the equivalence pin and
+ * The system-normalizer corpus: the per-member ARGUMENT TUPLES the equivalence pin and
  * the delegate-forwarding proof both run over, so the two suites share one source of truth. Every
  * export is a function returning fresh values, because several members are handed a `Set` or an
  * options bag a caller may mutate. A row carrying `alternatives` is the forwarding row for its
@@ -207,6 +207,27 @@ function systemFieldScenarios() {
       alternatives: [{ features: { salvage: true } }],
     },
     { member: '_normalizeFeatures', name: 'featuresEssencesFromSystemFlag', args: [{ enableEssences: true }] },
+    // Alchemy clamps Multi-step off, a legacy `complexRecipes` seed included; no other mode does.
+    {
+      member: '_normalizeFeatures',
+      name: 'alchemyMultiStepClamped',
+      args: [{ resolutionMode: 'alchemy', features: { multiStepRecipes: true } }],
+    },
+    {
+      member: '_normalizeFeatures',
+      name: 'alchemyLegacyComplexClamped',
+      args: [{ resolutionMode: 'alchemy', features: { complexRecipes: true } }],
+    },
+    {
+      member: '_normalizeFeatures',
+      name: 'simpleMultiStepKept',
+      args: [{ resolutionMode: 'simple', features: { multiStepRecipes: true } }],
+    },
+    {
+      member: '_normalizeFeatures',
+      name: 'iterativeMultiStepKept',
+      args: [{ resolutionMode: 'iterative', features: { multiStepRecipes: true } }],
+    },
 
     { member: '_normalizeVisibilityMode', name: 'visibilityModeGlobal', args: ['global'] },
     {
@@ -293,11 +314,11 @@ function systemFieldScenarios() {
       args: [{ currency: { enabled: true } }],
     },
 
-    // The pre-1278 sibling keys the allowlist rebuild sheds; a spread of `currency` before
+    // The legacy sibling keys the allowlist rebuild sheds; a spread of `currency` before
     // `{ enabled }` would carry them through.
     {
       member: '_normalizeCurrencyConfig',
-      name: 'currencyConfigPre1278Siblings',
+      name: 'currencyConfigLegacySiblings',
       args: [{ enabled: true, unit: 'gp', abbreviation: 'gp', denominations: [{ id: 'gp', rate: 1 }] }],
       alternatives: [{ enabled: false, unit: 'gp' }],
     },
@@ -399,6 +420,13 @@ function essenceScenarios() {
       args: [{ id: 'e7', associatedSystemItemId: 'comp-7', sourceItemUuid: 'Item.seven' }, new Set()],
     },
     { member: '_normalizeEssenceDefinition', name: 'essenceDefinitionNonObject', args: [7, new Set()] },
+    // An id that slugs to nothing falls back to 'essence', and to 'essence-2' once that is taken.
+    { member: '_normalizeEssenceDefinition', name: 'essenceDefinitionUnsluggableId', args: [{ id: '---' }, new Set()] },
+    {
+      member: '_normalizeEssenceDefinition',
+      name: 'essenceDefinitionUnsluggableIdCollides',
+      args: [{ id: '---' }, new Set(['essence'])],
+    },
 
     { member: '_looksLikeDocumentUuid', name: 'looksLikeDocumentUuidItem', args: ['Item.abc'], alternatives: ['nope'] },
     { member: '_looksLikeDocumentUuid', name: 'looksLikeDocumentUuidCompendium', args: ['Compendium.mod.pack.abc'] },
@@ -695,6 +723,7 @@ function componentScenarios() {
       args: [{ id: 'res-1', componentId: 'c1', systemItemId: 'c-other', quantity: '3', quantityFormula: ' 1d4 ', propertyMacroUuid: 'Macro.abc' }],
       alternatives: [{ componentId: 'c2' }],
     },
+    { member: '_normalizeSalvageResult', name: 'salvageResultPaddedMacroUuid', args: [{ id: 'res-2', componentId: 'c1', propertyMacroUuid: '  Macro.abc  ' }] },
     { member: '_normalizeSalvageResult', name: 'salvageResultSystemItemIdOnly', args: [{ systemItemId: 'c9' }] },
     { member: '_normalizeSalvageResult', name: 'salvageResultBlankFormula', args: [{ componentId: 'c1', quantityFormula: '   ' }] },
     { member: '_normalizeSalvageResult', name: 'salvageResultNonObject', args: [null] },

@@ -4,11 +4,13 @@ import { persistAwardChoiceSettlement } from './awardChoiceSettle.js';
 import { forfeitOwedChoices, groupEvidenceFields, trimRunHistory } from './choiceGroupAward.js';
 import { craftingStepHistoryEvidence } from './craftingStepHistoryEvidence.js';
 import { stringOrNull } from './gatheringEngineInternals.js';
-import { RunContainerManagerBase } from './runContainerStore.js';
+import { archiveRunTerms } from './iterative/iterativeStepState.js';
+import { supplyDeletionPatch } from './iterative/sessionSupply.js';
+import { findRunLocation, RunContainerManagerBase } from './runContainerStore.js';
 import {
   observeExecutionJournal,
   persistExecutionJournalTransition,
-  transitionExecutionJournal,
+  planExecutionJournal,
 } from './runExecutionJournal.js';
 import {
   historyEvidenceFields,
@@ -26,7 +28,7 @@ import {
   persistResumedRun,
   RunLifecycleError,
 } from './runLifecycleState.js';
-import { worldTimeDueStep } from './worldTimeDueStep.js';
+import { maturedWaitingStep, worldTimeDueStep } from './worldTimeDueStep.js';
 import { selectWritableActors } from './writableActors.js';
 
 export { craftingStepHistoryEvidence } from './craftingStepHistoryEvidence.js';
@@ -40,14 +42,14 @@ const HISTORY_LIMIT = 50;
  */
 export class CraftingRunManager extends RunContainerManagerBase {
   /**
-   * `isPrimaryGM` gates the timed world-time resume (issue 656): `processWorldTime` runs on every
-   * client off `updateWorldTime` and persists through `actor.setFlag`, a broadcast write. The
-   * default `() => true` fails OPEN for fixtures, so `src/bootstrap/composeServices.js` wires the
-   * real `activeGM` check (load-bearing).
+   * `isPrimaryGM` gates the timed world-time resume, a broadcast `actor.setFlag` write each client
+   * makes off `updateWorldTime`; it fails open for fixtures, so `composeServices.js` wires the real
+   * `activeGM` check (load-bearing). `randomID` mints every run, step, history and fizzle id.
    */
-  constructor({ isPrimaryGM = () => true } = {}) {
-    super({ flagKey: 'craftingRuns' });
+  constructor({ isPrimaryGM = () => true, randomID = () => foundry.utils.randomID() } = {}) {
+    super({ flagKey: 'craftingRuns', settlementOwners: (run) => run.steps ?? [] });
     this._isPrimaryGM = typeof isPrimaryGM === 'function' ? isPrimaryGM : () => true;
+    this.randomID = randomID;
   }
 
   /** A step's `timeRequirement` in seconds (0 when instant), so the engine can consume at START. */
@@ -57,7 +59,7 @@ export class CraftingRunManager extends RunContainerManagerBase {
 
   /**
    * A step's authored component requirements `{ componentId, quantity }` from its first ingredient
-   * set, snapshotted at run creation (issue 738) so a history entry survives a later edit or
+   * set, snapshotted at run creation so a history entry survives a later edit or
    * deletion of the recipe; tag and essence requirements carry no component id. Names and images
    * resolve at projection time.
    */
@@ -76,7 +78,7 @@ export class CraftingRunManager extends RunContainerManagerBase {
   _buildStepStates(recipe) {
     const steps = recipe.getExecutionSteps();
     return steps.map((step, index) => ({
-      stepId: step.id || foundry.utils.randomID(),
+      stepId: step.id || this.randomID(),
       stepName: step.name || `Step ${index + 1}`,
       index,
       requirements: this._buildStepRequirements(step),
@@ -86,10 +88,9 @@ export class CraftingRunManager extends RunContainerManagerBase {
       completedAt: undefined,
       timeGate: undefined,
       // The START-phase snapshot of a time-gated step, whose components and currency are consumed
-      // when its gate arms; `markStepPrepared` writes it and the engine reads it at FINISH, the
-      // source items being gone. `currencySpends` holds only SETTLED deductions (issue 902), the
-      // cancel reversal's refund input; `essenceEnabled` is the behaviour-gate snapshot
-      // (issue 1036).
+      // when its gate arms; `markStepPrepared` writes it and the engine reads it at finish, the
+      // source items being gone. `currencySpends` holds only settled deductions, the
+      // cancel reversal's refund input; `essenceEnabled` is the behaviour-gate snapshot.
       preparedConsumption: undefined,
       selectedIngredientSetId: undefined,
       lastCheckResult: undefined,
@@ -107,7 +108,7 @@ export class CraftingRunManager extends RunContainerManagerBase {
 
   async createRun(actor, recipe, componentSourceActors = [], userId = null, lifecycle = {}) {
     const container = this._getContainer(actor);
-    const runId = foundry.utils.randomID();
+    const runId = this.randomID();
     const stepStates = this._buildStepStates(recipe);
     const lifecycleFields = buildNewRunLifecycleFields(lifecycle);
     const run = {
@@ -133,7 +134,7 @@ export class CraftingRunManager extends RunContainerManagerBase {
     return run;
   }
 
-  async updateRun(actor, run, { expectedRevision, executionOperationId = null } = {}) {
+  async updateRun(actor, run, { expectedRevision, executionOperationId = null, flagPatch } = {}) {
     const isCurrentLifecycle = getRunLifecycleContract(run) === 'current';
     if (isCurrentLifecycle) this.invalidateCache(actor.id);
     const container = this._getContainer(actor);
@@ -152,7 +153,7 @@ export class CraftingRunManager extends RunContainerManagerBase {
     incrementRunRevision(run);
     run.updatedAt = this._nowWorldTime();
     container.active[run.id] = run;
-    await this._persist(actor, container);
+    await this._persist(actor, container, { flagPatch });
     return run;
   }
 
@@ -189,11 +190,11 @@ export class CraftingRunManager extends RunContainerManagerBase {
   /**
    * Persist the START-phase consumption snapshot of a time-gated step, which consumed its
    * components and currency when its gate armed and resumes at maturity without the deleted
-   * source items. `currencySpends` records only what ACTUALLY SETTLED (issue 902), since the cancel
+   * source items. `currencySpends` records only what actually settled, since the cancel
    * reversal refunds exactly that; `[]` records a deduction that settled nothing. `essenceEnabled`
-   * (issue 1036) is a COMPLETE `{ [essenceId]: boolean }` map over `resolvedEssences`, `{}` when
+   * is a complete `{ [essenceId]: boolean }` map over `resolvedEssences`, `{}` when
    * nothing contributed, so a mid-run toggle cannot change a consumed craft; the engine reads an
-   * ABSENT map as all-enabled. `buildPreparedConsumption` is a whitelist REBUILD: a new snapshot
+   * absent map as all-enabled. `buildPreparedConsumption` is a whitelist rebuild: a new snapshot
    * field must be added there too, or the finish path silently falls back to live values. Answers
    * the run, or `null` for an invalid step index.
    */
@@ -209,7 +210,7 @@ export class CraftingRunManager extends RunContainerManagerBase {
   }
 
   /**
-   * Arm the ONE summed gate of a COLLAPSED multi-step chain (issue 710) on step 0, with
+   * Arm the one summed gate of a collapsed multi-step chain on step 0, with
    * `currentStepIndex` pinned to 0, so `processWorldTime` matures it like any timed run. Nothing is
    * consumed at arm: each step consumes when the chain executes at maturity. Re-arming is
    * idempotent on the gate and only re-marks the waiting status.
@@ -344,7 +345,7 @@ export class CraftingRunManager extends RunContainerManagerBase {
     incrementRunRevision(run);
 
     delete container.active[run.id];
-    delete run.termsSnapshot;
+    archiveRunTerms(run);
     // A duplicate history id would crash the Journal's keyed each, so a run lingering in `active`
     // after its twin was recorded is never archived again.
     const alreadyArchived =
@@ -384,7 +385,7 @@ export class CraftingRunManager extends RunContainerManagerBase {
   /**
    * Discard a run whose start left NO EVIDENCE (no applied effect, no retained receipt): its
    * `recoveryRequired` would refuse every control, cancel included, so the player could never
-   * clear it (issue 1648, F1). Separate from `discardRun`, which refuses a run under
+   * clear it. Separate from `discardRun`, which refuses a run under
    * reconciliation. `null` when absent or when it HAS evidence.
    */
   async discardUnappliedRun(actor, runId) {
@@ -413,7 +414,7 @@ export class CraftingRunManager extends RunContainerManagerBase {
     const container = this._getContainer(actor);
     const now = this._nowWorldTime();
     const entry = {
-      id: foundry.utils.randomID(),
+      id: this.randomID(),
       actorUuid: actor.uuid,
       userId: userId || game.user?.id || null,
       craftingSystemId: craftingSystemId ?? null,
@@ -447,6 +448,7 @@ export class CraftingRunManager extends RunContainerManagerBase {
       componentSourceActorUuids = [],
       operationId,
       requestId,
+      beginFirstEffect = false,
       effects = [],
     } = {}
   ) {
@@ -461,7 +463,7 @@ export class CraftingRunManager extends RunContainerManagerBase {
     if (duplicate) return duplicate;
     const now = this._nowWorldTime();
     const entry = {
-      id: foundry.utils.randomID(),
+      id: this.randomID(),
       actorUuid: actor.uuid,
       userId: userId || game.user?.id || null,
       craftingSystemId: craftingSystemId ?? null,
@@ -478,9 +480,9 @@ export class CraftingRunManager extends RunContainerManagerBase {
       componentSourceActorUuids: [...componentSourceActorUuids],
       ...buildNewRunLifecycleFields({ lifecycleVersion: 1, completionMode: 'manual' }),
     };
-    entry.executionJournal = transitionExecutionJournal(undefined, {
-      type: 'plan',
-      plan: {
+    entry.executionJournal = planExecutionJournal({
+      beginFirstEffect,
+      executionPlan: {
         operationId,
         requestId,
         baseRunRevision: entry.runRevision,
@@ -488,14 +490,13 @@ export class CraftingRunManager extends RunContainerManagerBase {
         effects,
       },
     });
-    container.history.unshift(entry);
-    container.history = trimRunHistory(container.history, HISTORY_LIMIT);
+    container.history = trimRunHistory([entry, ...container.history], HISTORY_LIMIT);
     await this._persist(actor, container);
     return entry;
   }
 
   async processWorldTime(worldTime = this._nowWorldTime()) {
-    // Timed resume only (issue 656): flipping `waitingTime` to `inProgress` persists through a
+    // Timed resume only: flipping `waitingTime` to `inProgress` persists through a
     // broadcast `actor.setFlag`, so only the primary GM writes, and players emit no swallowed
     // permission errors per actor per tick.
     if (this._isPrimaryGM() !== true) return;
@@ -504,7 +505,7 @@ export class CraftingRunManager extends RunContainerManagerBase {
       let dirty = false;
 
       for (const run of Object.values(container.active || {})) {
-        const step = this._maturedWaitingStep(run, worldTime);
+        const step = maturedWaitingStep(run, worldTime);
         if (!step) continue;
 
         run.status = 'inProgress';
@@ -521,20 +522,7 @@ export class CraftingRunManager extends RunContainerManagerBase {
     }
   }
 
-  _maturedWaitingStep(run, worldTime) {
-    if (run.status !== 'waitingTime') return null;
-    if (getRunLifecycleContract(run) !== 'legacy') return null;
-    if (run.pauseState) return null;
-    if (run.executionJournal && run.executionJournal.status !== 'committed') return null;
-    const index = Number(run.currentStepIndex);
-    if (!Number.isFinite(index)) return null;
-    const step = run.steps?.[index];
-    if (!step?.timeGate) return null;
-    if (Number(worldTime) < Number(step.timeGate.availableAt || 0)) return null;
-    return step;
-  }
-
-  /** `awardChoiceBlocks(run, actor)` is the stage start's own owed-choice predicate (issue 1773). */
+  /** `awardChoiceBlocks(run, actor)` is the stage start's own owed-choice predicate. */
   listDueVersionedRuns(worldTime = this._nowWorldTime(), awardChoiceBlocks = () => false) {
     const due = [];
     for (const actor of game.actors || []) {
@@ -596,7 +584,7 @@ export class CraftingRunManager extends RunContainerManagerBase {
   }
 
   /**
-   * Commit a versioned stage START in ONE write (D-026/D-028): lock the selection (as
+   * Commit a versioned stage start in one write: lock the selection (as
    * `setStepSelectionPlan`), record what the stage consumed (as `markStepPrepared`) and arm its
    * time gate. The persisted plan is then authoritative and the inputs are spent. `null` for an
    * invalid step index.
@@ -632,7 +620,7 @@ export class CraftingRunManager extends RunContainerManagerBase {
     );
   }
 
-  /** Settle a step's pending award choice, active or terminal run alike (issue 1773). */
+  /** Settle a step's pending award choice, active or terminal run alike. */
   async settleAwardChoice(actor, runId, settlement, options) {
     const location = this._locateRunPersistence(actor, runId, { activeOnly: false });
     return persistAwardChoiceSettlement(location, settlement, options);
@@ -760,32 +748,32 @@ export class CraftingRunManager extends RunContainerManagerBase {
     }
   }
 
+  /** Also deletes each actor's Session Supply key for the system, alone when no run is dropped. */
   async removeRunsForSystem(systemId) {
     if (!systemId) return;
     const target = String(systemId);
     const named = (run) => run?.craftingSystemId === target;
     const prune = { dropActiveRun: named, keepHistoryEntry: (run) => !named(run) };
-    for (const actor of game.actors || []) {
-      const container = this._getContainer(actor);
-      if (pruneContainer(container, prune, this._nowWorldTime())) {
-        await this._persist(actor, container);
-      }
-    }
+    const flagPatch = supplyDeletionPatch((id) => id === target);
+    for (const actor of game.actors || []) await this._pruneActor(actor, prune, flagPatch);
   }
 
   /**
    * The shared walk of the two prunes below: drop what `dropActiveRun` rejects and keep the history
    * `keepHistoryEntry` accepts, persisting only a dirty container. Scoped to the actors THIS client
-   * may write (issue 970): `cleanupInvalidRuns` runs on every client at `initialize()`, and one
+   * may write: `cleanupInvalidRuns` runs on every client at `initialize()`, and one
    * stale entry on another player's character would otherwise reject the whole startup.
    */
-  async _pruneRunsAcrossWritableActors(prune) {
+  async _pruneRunsAcrossWritableActors(prune, flagPatch) {
     for (const actor of selectWritableActors(game.actors)) {
-      const container = this._getContainer(actor);
-      if (pruneContainer(container, prune, this._nowWorldTime())) {
-        await this._persist(actor, container);
-      }
+      await this._pruneActor(actor, prune, flagPatch);
     }
+  }
+
+  async _pruneActor(actor, prune, flagPatch) {
+    const container = this._getContainer(actor);
+    const dirty = pruneContainer(container, prune, this._nowWorldTime());
+    await this._persistPruned(actor, container, { dirty, flagPatch });
   }
 
   /**
@@ -795,23 +783,27 @@ export class CraftingRunManager extends RunContainerManagerBase {
    * It infers a deletion from an ABSENCE, so it is only safe against a known-complete
    * **Valid Id Basis** (`data-models/spec.md` § Valid Id Basis). Both of its callers gate
    * it — `startupPassComposition.js` at boot and `mutationCleanupComposition.js` after a
-   * GM's delete — and neither should be bypassed by calling this directly.
+   * GM's delete — and neither should be bypassed by calling this directly. It also deletes Session
+   * Supply keys naming a system outside the basis, which a spend racing a delete can re-create.
    */
   async cleanupInvalidRuns(validRecipeIds = new Set(), validSystemIds = new Set()) {
     const systemValid = (run) =>
       Boolean(run?.craftingSystemId) && validSystemIds.has(run.craftingSystemId);
     const recipeValid = (run) => Boolean(run?.recipeId) && validRecipeIds.has(run.recipeId);
-    await this._pruneRunsAcrossWritableActors({
-      dropActiveRun: (run) => !(recipeValid(run) && systemValid(run)),
-      // A no-signature fizzle is recipe-less by design; keep it while its system
-      // is valid rather than pruning it as an unknown-recipe run.
-      keepHistoryEntry: (run) =>
-        run?.isFizzle ? systemValid(run) : recipeValid(run) && systemValid(run),
-    });
+    await this._pruneRunsAcrossWritableActors(
+      {
+        dropActiveRun: (run) => !(recipeValid(run) && systemValid(run)),
+        // A no-signature fizzle is recipe-less by design; keep it while its system
+        // is valid rather than pruning it as an unknown-recipe run.
+        keepHistoryEntry: (run) =>
+          run?.isFizzle ? systemValid(run) : recipeValid(run) && systemValid(run),
+      },
+      supplyDeletionPatch((systemId) => !validSystemIds.has(systemId))
+    );
   }
 
   /**
-   * The SUBJECT-TARGETED prune (issue 1226): drop runs and history naming a recipe the caller just
+   * The subject-targeted prune: drop runs and history naming a recipe the caller just
    * deleted, the mutation-time gate's fallback for `cleanupInvalidRuns`. The ids are positively
    * gone, so no Valid Id Basis is needed, and a record never read is never named. A recipe-less
    * fizzle names nothing, so it is never matched.
@@ -833,7 +825,7 @@ export class CraftingRunManager extends RunContainerManagerBase {
    * no time requirement can never legitimately stay active, so it was stranded by an old early
    * return. Multi-step and time-gated recipes, and current-version runs (which may await manual
    * completion), are never pruned; an unknown recipe is left to `cleanupInvalidRuns`. Scoped to the
-   * actors this client may write (issue 970). Answers the number pruned.
+   * actors this client may write. Answers the number pruned.
    */
   async pruneInstantaneousActiveRuns(resolveRecipe) {
     if (typeof resolveRecipe !== 'function') return 0;
@@ -946,7 +938,7 @@ function applyStepHistoryEvidence(step, payload, run) {
 
 /**
  * What a prune does to a run it may reject: an unsupported run is never touched, and a rejected
- * run still owing an award choice is kept once more, that choice settled `forfeited` (issue 1773).
+ * run still owing an award choice is kept once more, that choice settled `forfeited`.
  */
 function pruneAction(run, rejected, now) {
   if (!rejected || getRunLifecycleContract(run) === 'unsupported') return 'keep';
@@ -974,12 +966,4 @@ function pruneContainer(container, { dropActiveRun, keepHistoryEntry }, now) {
 
 function cloneObject(value) {
   return value && typeof value === 'object' && !Array.isArray(value) ? cloneJson(value) : {};
-}
-
-function findRunLocation(container, runId) {
-  const id = String(runId ?? '').trim();
-  if (!id) return null;
-  if (container.active?.[id]) return { run: container.active[id], terminal: false };
-  const run = (container.history || []).find((entry) => entry?.id === id);
-  return run ? { run, terminal: true } : null;
 }

@@ -1,14 +1,15 @@
 <!-- Svelte 5 runes mode -->
 <!--
   RecipeListRow is one selectable recipe in the left-column browser list, drawn as ListRow's
-  selectable form (issue 1778): the 38px thumbnail leads, the system, status chip and category are
-  its meta, and the favourite and add-to-shopping-list buttons are its trailing controls, beside
+  selectable form: the 38px thumbnail leads, the system, status chip and category are its
+  meta, and the favourite and add-to-shopping-list buttons are its trailing controls, beside
   the row's button rather than inside it. Opening the row selects the recipe.
 
   An uncraftable recipe (the danger tone — missing materials, or a check that refuses this
   character) is called out more emphatically: the row takes ListRow's danger tone, and the status
   icon moves onto the (dimmed) thumbnail as a pip, rather than sitting as a small meta chip.
-  Warning/neutral/info blockers keep the compact meta chip.
+  Warning/neutral/info blockers keep the compact meta chip. A recipe whose workpiece is in progress
+  (`recipe.inProgress`) is mid-work, so the row states no status for it, as its detail does.
 -->
 <script>
   import ListRow from '../../components/ListRow.svelte';
@@ -31,7 +32,7 @@
   const id = $derived(String(recipe?.id ?? ''));
   const name = $derived(String(recipe?.name ?? ''));
   const systemName = $derived(String(recipe?.systemName ?? ''));
-  // GM-authored category (issue 514). The badge is neutral grouping metadata, shown
+  // GM-authored category. The badge is neutral grouping metadata, shown
   // only for a real (non-`general`) category so the default bucket is not tagged
   // with a redundant "General" chip. categoryLabel arrives pre-localized on the model.
   const category = $derived(String(recipe?.category ?? ''));
@@ -43,8 +44,11 @@
   // Danger tone === the player cannot craft this (missing materials, or a check that refuses
   // this character). Gate the emphatic error treatment on the tone so the presentation map
   // stays the single source of truth for which statuses read as an error.
-  const uncraftable = $derived(descriptor.tone === 'danger');
-  const statusLabel = $derived(localize(descriptor.labelKey));
+  const working = $derived(recipe?.inProgress === true);
+  const uncraftable = $derived(descriptor.tone === 'danger' && !working);
+  const statusLabel = $derived(
+    localize(working ? 'FABRICATE.App.Crafting.Iterative.InProgressBare' : descriptor.labelKey)
+  );
   const favouriteLabel = $derived(
     localize(
       favourite
@@ -78,7 +82,7 @@
 {#snippet meta()}
   <span class="crafting-recipe-row-meta">
     <span class="crafting-recipe-row-system" title={systemName}>{systemName}</span>
-    {#if !uncraftable}
+    {#if !uncraftable && !working}
       <!-- The row has already said the status in words on the recipe beside it, so this is
            the chip's icon-only face: a square with the label as its accessible NAME rather
            than as a tooltip, which is all the retired badge ever gave it. -->
@@ -88,7 +92,7 @@
         tone={statusChipTone(descriptor.tone)}
         icon={descriptor.icon}
         data-crafting-status={status}
-        aria-label={statusLabel}
+        ariaLabel={statusLabel}
         title={statusLabel}
       />
     {/if}
@@ -168,8 +172,7 @@
     opacity: 0.4;
   }
 
-  /* Flat error wash over the dimmed thumbnail (matches the shared tile's radius, which
-     issue 1506 moved from the retired thumb's 6px to the medallion's 9px). */
+  /* Flat error wash over the dimmed thumbnail (matches the shared tile's 9px radius). */
   .crafting-recipe-row-thumb-scrim {
     position: absolute;
     inset: 0;
@@ -212,8 +215,8 @@
   }
 
   .crafting-recipe-row-system {
-    /* The lower-value meta token: it gives up width FIRST so the category badge
-       (issue 514) keeps its floor before the system name truncates. It does not
+    /* The lower-value meta token: it gives up width first so the category badge
+       keeps its floor before the system name truncates. It does not
        grow, so the chip and the category follow it on a wide row. */
     flex: 0 1 auto;
     min-width: 0;
@@ -224,7 +227,7 @@
     color: var(--fab-text-muted);
   }
 
-  /* Neutral category badge (issue 514): grouping metadata, explicitly NOT a status
+  /* Neutral category badge: grouping metadata, explicitly not a status
      tone. Neutral theme tokens only. It does not shrink and holds at least 6ch, and
      truncates with an ellipsis + hover title at half the meta line so a long custom category name
      cannot blow out the row. */

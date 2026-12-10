@@ -43,7 +43,7 @@ export const CASES = Object.freeze([
     sourceMatches: [
       /^src\/ui\/svelte\/apps\/manager\/scoped\/WorldToolEntryPage\.svelte$/,
       /^src\/ui\/svelte\/apps\/manager\/scoped\/worldToolStudio\.js$/,
-      // The buffered-save seam (issue 1373), claimed by the second screen that renders it.
+      // The buffered-save seam, claimed by the second screen that renders it.
       /^src\/ui\/svelte\/apps\/manager\/scoped\/ScopedEntryHeaderActions\.svelte$/,
       /^src\/ui\/svelte\/apps\/manager\/scoped\/scopedEntryDraft\.js$/,
       WORLD_SCOPE_MODEL_PATTERN,
@@ -54,7 +54,7 @@ export const CASES = Object.freeze([
     label: 'Manager — World Tool entry, unsaved',
     reaches: 'beyond',
     smokeLabels: [],
-    // The state the explicit save exists for (issue 1373), and the twin of `world-essence-entry-dirty` beside it.
+    // The state the explicit save exists for, and the twin of `world-essence-entry-dirty` beside it.
     steps: [
       { selector: '#manager-world-nav-tool-catalogue' },
       {
@@ -104,7 +104,7 @@ export const CASES = Object.freeze([
         container: '[data-world-tool-entry-card="enabled"]',
         target: '[data-world-tool-entry-enabled]',
       },
-      // And the optional display label's helper (issue 1373).
+      // And the optional display label's helper.
       {
         container: '[data-world-tool-entry-card="display-label"]',
         target: '[data-world-tool-entry-name-hint]',
@@ -127,7 +127,7 @@ export const CASES = Object.freeze([
     label: 'Manager — World Tool entry, no linked Item',
     reaches: 'beyond',
     smokeLabels: [],
-    // The other face of the source tile, which no case reached (issue 1373, maintainer round 2).
+    // The other face of the source tile, which no case reached.
     steps: [
       { selector: '#manager-world-nav-tool-catalogue' },
       { selector: '[data-pagination-next]' },
@@ -148,7 +148,7 @@ export const CASES = Object.freeze([
         container: '[data-world-tool-entry-card="linked-item"]',
         target: '[data-world-tool-entry-unlinked]',
       },
-      // And the world master switch, off (issue 1373).
+      // And the world master switch, off.
       {
         container: '[data-world-tool-entry-card="enabled"]',
         target: '[data-world-tool-entry-enabled="off"]',
@@ -166,7 +166,7 @@ export const CASES = Object.freeze([
     label: 'Manager — World Tool entry, linked Item deleted',
     reaches: 'beyond',
     smokeLabels: [],
-    // The third face of the source tile, and the one no corpus state could reach (issue 1373).
+    // The third face of the source tile, and the one no corpus state could reach.
     steps: [
       { selector: '#manager-world-nav-tool-catalogue' },
       { selector: '[data-pagination-next]' },
@@ -203,7 +203,7 @@ export const CASES = Object.freeze([
     label: 'Manager — World Tool entry, display label left blank',
     reaches: 'beyond',
     smokeLabels: [],
-    // The optional field, actually left blank (issue 1373).
+    // The optional field, actually left blank.
     steps: [
       { selector: '#manager-world-nav-tool-catalogue' },
       {
@@ -236,7 +236,7 @@ export const CASES = Object.freeze([
     label: 'Manager — World Tool entry, Requirements',
     reaches: 'beyond',
     smokeLabels: [],
-    // The fourth tab, which the screen did not have (issue 1373).
+    // The fourth tab, which the screen did not have.
     steps: [
       { selector: '#manager-world-nav-tool-catalogue' },
       {
@@ -252,12 +252,12 @@ export const CASES = Object.freeze([
         container: '[data-world-tool-entry-card="requirements"]',
         target: '[data-tool-prerequisites-enabled]',
       },
-      // The reach line moved inside the section it counts (issue 1373, maintainer round 2).
+      // The reach line moved inside the section it counts.
       {
         container: '[data-world-tool-entry-card="requirements"]',
         target: '[data-tool-section-note="prerequisites"]',
       },
-      // And the bonus is A pick from the world modifier library (issue 1373, maintainer round 3).
+      // And the bonus is a pick from the world modifier library.
       {
         container: '[data-world-tool-entry-card="requirements"]',
         target: '[data-tool-bonus-modifier]',
@@ -272,9 +272,9 @@ export const CASES = Object.freeze([
     sourceMatches: [
       /^src\/ui\/svelte\/apps\/manager\/scoped\/WorldToolEntryPage\.svelte$/,
       /^src\/ui\/svelte\/apps\/manager\/tools\/ToolRequirementsTab\.svelte$/,
-      // Both of this tab's lists' rows (issue 1373): the bonus list shared with the Checks Studio, and the prerequisite list.
+      // Both of this tab's lists' rows: the bonus list shared with the Checks Studio, and the prerequisite list.
       /^src\/ui\/svelte\/apps\/manager\/ModifierLibraryRow\.svelte$/,
-      // The card the tab draws each of its two sections as (issue 1373).
+      // The card the tab draws each of its two sections as.
       /^src\/ui\/svelte\/apps\/manager\/tools\/ToolInheritCard\.svelte$/,
     ],
   }),
@@ -283,7 +283,7 @@ export const CASES = Object.freeze([
     label: 'Manager — World Tool entry, bonus with no world modifiers',
     reaches: 'beyond',
     smokeLabels: [],
-    // The state the maintainer's own world is in (issue 1373): the bonus section selects over an unauthored library.
+    // The state the maintainer's own world is in: the bonus section selects over an unauthored library.
     query: { clearSystem: '1' },
     steps: [
       { selector: '#manager-world-nav-tool-catalogue' },
@@ -309,7 +309,7 @@ export const CASES = Object.freeze([
     kinds: ['manager', 'world', 'scoped'],
     sourceMatches: [
       /^src\/ui\/svelte\/apps\/manager\/tools\/ToolRequirementsTab\.svelte$/,
-      // The bonus list's row, shared with the Checks Studio catalogue (issue 1373, round 4).
+      // The bonus list's row, shared with the Checks Studio catalogue.
       /^src\/ui\/svelte\/apps\/manager\/ModifierLibraryRow\.svelte$/,
       /^src\/ui\/svelte\/apps\/manager\/scoped\/WorldToolEntryPage\.svelte$/,
     ],
@@ -319,7 +319,7 @@ export const CASES = Object.freeze([
     label: 'Manager — World Tool entry, an unlimited-uses world default',
     reaches: 'beyond',
     smokeLabels: [],
-    // The first-run breakage state, which no frame reached (issue 1373).
+    // The first-run breakage state, which no frame reached.
     steps: [
       { selector: '#manager-world-nav-tool-catalogue' },
       {
@@ -356,7 +356,7 @@ export const CASES = Object.freeze([
     label: 'Manager — World Tool entry, Validation',
     reaches: 'beyond',
     smokeLabels: [],
-    // The fourth tab, which had no frame at all (issue 1373).
+    // The fourth tab, which had no frame at all.
     steps: [
       { selector: '#manager-world-nav-tool-catalogue' },
       { selector: '[data-pagination-next]' },
@@ -396,7 +396,7 @@ export const CASES = Object.freeze([
     label: 'Manager — World Tool entry, an empty repair set',
     reaches: 'beyond',
     smokeLabels: [],
-    // The state a GM is in the instant they pick `Mark as broken`, and it was drawn by nothing (issue 1373).
+    // The state a GM is in the instant they pick `Mark as broken`, and it was drawn by nothing.
     steps: [
       { selector: '#manager-world-nav-tool-catalogue' },
       {
@@ -433,7 +433,7 @@ export const CASES = Object.freeze([
     label: 'Manager — World Tool entry, a replacement with no target chosen',
     reaches: 'beyond',
     smokeLabels: [],
-    // `ToolReplacementTarget`'s empty face, which has sixty lines of CSS and no frame at either scope (issue 1373).
+    // `ToolReplacementTarget`'s empty face, which has sixty lines of CSS and no frame at either scope.
     steps: [
       { selector: '#manager-world-nav-tool-catalogue' },
       {
@@ -441,6 +441,8 @@ export const CASES = Object.freeze([
       },
       { selector: '[data-world-tool-entry-tab="breakage"]' },
       { selector: '[data-world-tool-entry-onbreak-mode="replaceWith"]' },
+      // The control sits under the 900px fold at the foot of the on-break card.
+      { selector: '[data-tool-replacement-target]', scroll: true },
     ],
     expectView: 'world-tool-entry',
     // The drop face, by its own idle value.
@@ -463,11 +465,33 @@ export const CASES = Object.freeze([
     ],
   }),
   managerCase({
+    id: 'world-tool-entry-on-break-replace-drag-over',
+    label: 'Manager — World Tool entry, a drag held over the replacement drop surface',
+    reaches: 'beyond',
+    smokeLabels: [],
+    // The drop surface's over face, held because no dragleave follows the dispatched dragover.
+    steps: [
+      { selector: '#manager-world-nav-tool-catalogue' },
+      {
+        selector: '[data-scoped-list-row="sm-tool-hammer"] [data-scoped-list-action="open-entry"]',
+      },
+      { selector: '[data-world-tool-entry-tab="breakage"]' },
+      { selector: '[data-world-tool-entry-onbreak-mode="replaceWith"]' },
+      { selector: '[data-tool-replacement-target]', scroll: true },
+      { selector: '[data-tool-replacement-drop]', dragover: true },
+    ],
+    expectView: 'world-tool-entry',
+    expectSelector: '[data-tool-replacement-drop="over"][data-drop-target="over"]',
+    position: { width: 1280, height: 900 },
+    kinds: ['manager', 'world', 'scoped'],
+    sourceMatches: [/^src\/ui\/svelte\/apps\/manager\/tools\/ToolReplacementTarget\.svelte$/],
+  }),
+  managerCase({
     id: 'world-tool-entry-on-break-repair',
     label: 'Manager — World Tool entry, repair route',
     reaches: 'beyond',
     smokeLabels: [],
-    // A state no case could reach, which is why the screen shipped without the control (issue 1373).
+    // A state no case could reach, which is why the screen shipped without the control.
     steps: [
       { selector: '#manager-world-nav-tool-catalogue' },
       {
@@ -511,7 +535,7 @@ export const CASES = Object.freeze([
     label: 'Manager — World Tool entry, repair route with no catalogue',
     reaches: 'beyond',
     smokeLabels: [],
-    // The state the maintainer's own world is in (issue 1373, maintainer round 5).
+    // The state the maintainer's own world is in.
     query: { clearSystem: '1', noAuthoredWorldComponents: '1' },
     steps: [
       { selector: '#manager-world-nav-tool-catalogue' },
@@ -546,7 +570,7 @@ export const CASES = Object.freeze([
     label: 'Manager — World Tool entry, repair route with an empty tag row',
     reaches: 'beyond',
     smokeLabels: [],
-    // The row the maintainer authored, which no fixture could seed (issue 1373).
+    // The row the maintainer authored, which no fixture could seed.
     steps: [
       { selector: '#manager-world-nav-tool-catalogue' },
       {
@@ -622,7 +646,7 @@ export const CASES = Object.freeze([
     label: 'Manager — World Tool entry, repair route with a suggestion list open',
     reaches: 'beyond',
     smokeLabels: [],
-    // No case opened a suggestion list (issue 1373), which is why the completion row shipped centred and unphotographed.
+    // No case opened a suggestion list, which is why the completion row shipped centred and unphotographed.
     steps: [
       { selector: '#manager-world-nav-tool-catalogue' },
       {

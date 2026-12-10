@@ -9,11 +9,11 @@
   with `BASE DC` and `COMPARISON` alone rather than a chooser that cannot choose. The record noun
   is a PROP, hard-coding one activity's word being how a gathering screen talks about recipes.
 
-  The target source (issue 2005) is a fixed DC or a character value that difficulty adjusts. Every
+  The target source is a fixed DC or a character value that difficulty adjusts. Every
   switch writes only its own field, so the inactive source's DC, expression and adjustments survive
   a round trip. `character` is the Preview-as actor, `{ name, rollData }`.
 
-  A counting check (issue 2006) measures against `Successes needed`, its `pool.required`, with no
+  A counting check measures against `Successes needed`, its `pool.required`, with no
   target source and no Comparison; `countTiers` are the recipe tiers its readiness grades, or null
   where no required count is graded, and its callouts are Validation's own rows.
 -->
@@ -28,22 +28,28 @@
   import CheckCharacterValueField from './CheckCharacterValueField.svelte';
   import { interpolate, underComparisonPhrase } from './checksCopy.js';
   import { countDifficultyCallouts } from './countDifficultyModel.js';
+  import { SOURCE_OPTIONS, UNTIERED_SOURCE_OPTIONS } from './checkDifficultySourceOptions.js';
   import Callout from '../../../components/Callout.svelte';
   import RadioCardGroup from '../../../components/RadioCardGroup.svelte';
   import SegmentedControl from '../../../components/SegmentedControl.svelte';
   import Stepper from '../../../components/Stepper.svelte';
   import InspectorCard from '../../../components/InspectorCard.svelte';
   import { stepperLabels } from '../../../components/stepperLabels.js';
+  import { localizeOptions, localizeOr } from '../../../util/localizeOr.js';
 
   let {
     dc = 15,
     thresholdMode = 'meet',
     dcMode = 'static',
     showDcSource = false,
-    recordNoun = 'recipe',
+    recordNoun = text('FABRICATE.Admin.Manager.Checks.RecordNoun.Crafting', 'recipe'),
     evaluation = null,
     character = null,
     countTiers = null,
+    // Whether the screen offers a tier table; without one, a record overrides the number itself.
+    offersTiers = true,
+    // A caller's own lead, which replaces the evaluation's.
+    description = '',
     onChange = () => {},
   } = $props();
 
@@ -61,6 +67,10 @@
   function sentence(key, fallback) {
     return interpolate(text(key, fallback), { record: recordNoun });
   }
+
+  // The activity's check slot holds the tiers, and each record picks one or overrides the number;
+  // the descriptions name that record with the same noun the record copy does.
+  const owner = (key, fallback) => interpolate(text(key, fallback), { owner: recordNoun });
 
   const comparison = $derived(thresholdMode === 'exceed' ? 'exceed' : 'meet');
   const resolvedDcMode = $derived(dcMode === 'dynamic' ? 'dynamic' : 'static');
@@ -85,26 +95,6 @@
   function emitTarget(patch) {
     emitEvaluation({ target: { ...normalized.target, ...patch } });
   }
-
-  const SOURCE_OPTIONS = [
-    {
-      value: 'fixed',
-      icon: 'fas fa-hashtag',
-      labelKey: 'FABRICATE.Admin.Manager.Checks.Evaluation.SourceFixed',
-      fallback: 'Fixed difficulty',
-      descKey: 'FABRICATE.Admin.Manager.Checks.Evaluation.SourceFixedDesc',
-      descFallback: 'The same number for every character, set here and per recipe tier.',
-    },
-    {
-      value: 'attribute',
-      icon: 'fas fa-user',
-      labelKey: 'FABRICATE.Admin.Manager.Checks.Evaluation.SourceAttribute',
-      fallback: 'Character value',
-      descKey: 'FABRICATE.Admin.Manager.Checks.Evaluation.SourceAttributeDesc',
-      descFallback:
-        'Read from the crafting character. Difficulty adjusts it rather than replacing it.',
-    },
-  ];
 
   const KIND_OPTIONS = [
     {
@@ -171,15 +161,15 @@
 
   function staticDescription() {
     if (count) {
-      return text(
+      return owner(
         'FABRICATE.Admin.Manager.Checks.Count.Difficulty.StaticDesc',
-        'Successes needed, set here and per recipe tier. The intended route for counting checks.'
+        'Successes needed, set here and per tier; each {owner} picks a tier. The intended route for counting checks.'
       );
     }
     return attribute
-      ? text(
+      ? owner(
           'FABRICATE.Admin.Manager.Checks.Evaluation.AdjustmentStaticDesc',
-          'A base adjustment here, with one per recipe tier.'
+          'A base adjustment here, with one per tier; each {owner} picks a tier.'
         )
       : sentence(
           'FABRICATE.Admin.Manager.Checks.Crafting.DcStaticDesc',
@@ -277,17 +267,24 @@
         {text('FABRICATE.Admin.Manager.Checks.Crafting.DifficultyTitle', 'Difficulty')}
       </h3>
       <p class="manager-checks-card-description">
-        {lead}
+        {description || lead}
       </p>
     </div>
   </div>
   <div class="manager-checks-card-body">
     {#if !count}
       <RadioCardGroup
-        legendKey="FABRICATE.Admin.Manager.Checks.Evaluation.SourceTitle"
-        legend="What the roll is measured against"
+        legend={localizeOr(
+          'FABRICATE.Admin.Manager.Checks.Evaluation.SourceTitle',
+          'What the roll is measured against'
+        )}
         legendVisible
-        options={SOURCE_OPTIONS}
+        options={localizeOptions(offersTiers ? SOURCE_OPTIONS : UNTIERED_SOURCE_OPTIONS).map(
+          (option) => ({
+            ...option,
+            description: interpolate(option.description, { owner: recordNoun, record: recordNoun }),
+          })
+        )}
         value={normalized.target.source}
         groupName="check-target-source"
         columns={2}
@@ -302,10 +299,9 @@
       <!-- The target source leads the card, ruled off from the choice it governs. -->
       {#if !count}<div class="manager-checks-difficulty-rule" aria-hidden="true"></div>{/if}
       <RadioCardGroup
-        legendKey={dcSourceLegend[0]}
-        legend={dcSourceLegend[1]}
+        legend={localizeOr(...dcSourceLegend)}
         legendVisible
-        options={DC_MODE_OPTIONS}
+        options={localizeOptions(DC_MODE_OPTIONS)}
         value={resolvedDcMode}
         groupName="check-dc-mode"
         columns={2}

@@ -1,10 +1,9 @@
 <!--
-  Recipe editor shell: a tab strip (Overview / Ingredients / Results / Tools / Access* / Books &
-  Scrolls* / Validation) with the card contents in the relevant tab; the two starred tabs are
-  mode-conditional and `RecipeEditorTabs` owns the gate (issue 676).
+  Recipe editor shell: a tab strip with the card contents in the relevant tab; `RecipeEditorTabs`
+  owns the mode and iterative gates.
 
   Invariants:
-  - The editor has NO right rail (issue 676): `recipe-edit` is in the two-column override list in
+  - The editor has no right rail: `recipe-edit` is in the two-column override list in
     `styles/fabricate.css`, so the tab panel takes the 300px back.
   - The shell is fully CONTROLLED: the root holds the draft and passes it as `recipe`, inputs emit
     `onUpdateRecipe({ … })`, `onToggleEnabled()` persists immediately, and the header Save lives in
@@ -12,6 +11,7 @@
   - EVERY TAB PROP MUST ALSO BE FORWARDED HERE, or the control silently takes its default.
 -->
 <script>
+  import { onDestroy } from 'svelte';
   import EmptyState from '../../components/EmptyState.svelte';
   import Notice from '../../components/Notice.svelte';
   import { localize } from '../../util/foundryBridge.js';
@@ -25,8 +25,14 @@
   import RecipeAccessTab from './recipe/RecipeAccessTab.svelte';
   import RecipeBooksScrollsTab from './recipe/RecipeBooksScrollsTab.svelte';
   import RecipeValidationTab from './recipe/RecipeValidationTab.svelte';
+  import IterativeMidRunBanner from './recipe/iterative/IterativeMidRunBanner.svelte';
+  import IterativePreviewTab from './recipe/iterative/preview/IterativePreviewTab.svelte';
+  import IterativeRequirementsTab from './recipe/iterative/IterativeRequirementsTab.svelte';
+  import { createPreviewController } from './recipe/iterative/preview/previewController.svelte.js';
+  import { RECIPE_ISSUE_TABS, recipeTabIds, statesRunCount } from './recipe/recipeEditTabs.js';
   import { resultsProjection, scopeWrites } from './recipe/recipeRoutingEdits.js';
   import { routedMinimum } from './recipe/recipeRoutingModel.js';
+  import { recipeTabCounts } from './recipe/recipeTabCounts.js';
   import {
     blocksEnable,
     countRecipeReadiness,
@@ -38,9 +44,9 @@
 
   let {
     recipe = null,
-    // Whether the mode allows more than one ingredient set: the single-set view's promotion (643).
+    // Whether the mode allows more than one ingredient set: the single-set view's promotion.
     canAddSet = false,
-    // The two-slot result editor: alchemy Simple (issue 554), and simple with the check on (643).
+    // The two-slot result editor: alchemy Simple, and simple with the check on.
     alchemySimple = false,
     simpleFailureSlot = false,
     saving = false,
@@ -52,7 +58,7 @@
     // The system's unfiltered recipes, which a knowledge result teaches and readiness resolves.
     recipeOptions = [],
     knowledgeObservable = false,
-    // Whether time requirements are ENABLED (issue 714); true keeps an omitting caller authoring.
+    // Whether time requirements are enabled; true keeps an omitting caller authoring.
     timeRequirementsEnabled = true,
     toolsLibrary = [],
     componentOptions = [],
@@ -64,13 +70,12 @@
     checkTierOptions = [],
     checkEvaluation = null,
     minSuccessTierOptions = [],
-    // Per-recipe crafting-check modifier selection (issue 770, reshaped by issue 1055).
+    // Per-recipe crafting-check modifier selection.
     craftingModifierOptions = [],
-    // The SYSTEM's combination rule. Not a "default": a recipe cannot override it, and only
-    // `bySubject` gives the recipe anything to author at all.
+    // The SYSTEM's combination rule, never a recipe's; only `bySubject` lets the recipe author.
     craftingModifierPolicy = 'addAll',
     craftingModifierDefaultIds = [],
-    // The system's pick cap (issue 1055): `null` is "unlimited", so no numeric default caps one.
+    // The system's pick cap: `null` is "unlimited", so no numeric default caps one.
     craftingModifierMaxPicks = null,
     craftingModifierInertCause = '',
     onOpenChecks = () => {},
@@ -82,10 +87,10 @@
     routingProvider = null,
     routedOutcomeTierOptions = [],
     routedCheck = {},
-    // The failure-result policy permits results on a failed check (issue 1098): the tiers above are
+    // The failure-result policy permits results on a failed check: the tiers above are
     // then UNFILTERED, and the policy is named as a remedy.
     routedFailureResultsAllowed = false,
-    // Alchemy enable-blocker inputs (issue 549), for the Validation tab and the toggle gate.
+    // Alchemy enable-blocker inputs, for the Validation tab and the toggle gate.
     alchemy = null,
     signatureConflicts = [],
     // Progressive systems award results in order, so only there the result rows reorder.
@@ -93,10 +98,12 @@
     // `component.difficulty` is consumed by recipes, salvage, gathering AND system validation, so
     // a progressive result row deep-links to the component editor rather than stepping it here.
     onOpenComponent = () => {},
+    macroOptions = [],
+    complicationTriggerOptions = [],
     // The system's resolution mode. Never per-recipe: the mode callout reports it on the tabs it
     // shapes and routes to Crafting Settings, which is the only place it can change.
     resolutionMode = 'simple',
-    // The craftingEffect matrix row gating the Access and Books & Scrolls tabs (676); not `effect`.
+    // The craftingEffect matrix row gating the Access and Books & Scrolls tabs; not `effect`.
     visibilityEffect = { showAccess: false, showBooksScrolls: true },
     // Access tab inputs: rows the store RESOLVED over EVERY world actor, never ids.
     accessPlayers = [],
@@ -107,7 +114,7 @@
     onOpenItem = () => {},
     onOpenAccess = () => {},
     onOpenBooksScrolls = () => {},
-    // Step mode, rehomed to the Overview tab from the deleted context rail (issue 676).
+    // Step mode, which the Overview tab hosts.
     multiStepEnabled = false,
     onEnterMultiStep = () => {},
     onRevertToSingleStep = () => {},
@@ -119,15 +126,18 @@
     onReorderSteps = () => {},
     onUpdateStep = () => {},
     onDeleteStep = () => {},
+    // The iterative route model in an iterative system, else `null`: Overview reads its library.
+    iterative = null,
+    // One Preview controller per editor, so a dry run survives tab switches.
+    previewController = createPreviewController(),
   } = $props();
+  onDestroy(() => previewController.dispose());
 
-  // Current single-step requirement scopes default to empty arrays so an unconfigured recipe still
-  // renders the empty-state sections.
   const ingredientSets = $derived(arrayOrEmpty(recipe?.ingredientSets));
   const toolIds = $derived(Array.isArray(recipe?.toolIds) ? recipe.toolIds : []);
+  const toolAlternatives = $derived(arrayOrEmpty(recipe?.toolAlternatives));
   const steps = $derived(Array.isArray(recipe?.steps) ? recipe.steps : []);
 
-  // Identity reads straight from the controlled draft.
   const name = $derived(recipe?.name || '');
   const description = $derived(recipe?.description || '');
   const img = $derived(recipe?.img || '');
@@ -138,10 +148,11 @@
   // recipe-level sections in that mode.
   const isMultiStep = $derived(steps.length >= 1);
 
-  // COLLAPSED chain (issue 710): a recipe still carrying authored steps while multi-step is OFF.
+  // Collapsed chain: a recipe still carrying authored steps while multi-step is off.
   // They are preserved and restored on re-enable, and meanwhile the editor presents the recipe as
-  // single-step over the FINAL step's results.
-  const collapsed = $derived(!multiStepEnabled && steps.length > 1);
+  // single-step over the FINAL step's results. Never under `iterative`, which keeps its steps.
+  const collapsed = $derived(!multiStepEnabled && steps.length > 1 && !iterative);
+  const soleStepLocked = $derived(Boolean(iterative));
   const finalStep = $derived(collapsed ? steps[steps.length - 1] : null);
 
   // The recipe view the Results tab edits while collapsed. Writes route back to the final step.
@@ -150,12 +161,9 @@
   function stepById(stepId) {
     return steps.find((step) => step.id === stepId) || null;
   }
-  function stepToolIds(step) {
-    return Array.isArray(step?.toolIds) ? step.toolIds : [];
-  }
 
   // The scope writers every tab shares: a null stepId patches the recipe, and a collapsed chain's
-  // groups and set routing write through to its final step (issue 710).
+  // groups and set routing write through to its final step.
   const writes = $derived(
     scopeWrites({ ingredientSets, steps, finalStep, onUpdateRecipe, onUpdateStep })
   );
@@ -179,51 +187,23 @@
     writes,
   });
 
-  // GM policy toggle (issue 651). Stages through the draft like every other authoring edit rather
+  // GM policy toggle. Stages through the draft like every other authoring edit rather
   // than persisting immediately the way `onToggleEnabled` does.
   function toggleAllowPlayerResultReorder(next) {
     onUpdateRecipe({ allowPlayerResultReorder: next === true });
   }
-  function addTool(toolId) {
-    if (!toolId || toolIds.includes(toolId)) return;
-    onUpdateRecipe({ toolIds: [...toolIds, toolId] });
-  }
-  function removeTool(toolId) {
-    onUpdateRecipe({ toolIds: toolIds.filter((id) => id !== toolId) });
-  }
-  function addStepTool(stepId, toolId) {
-    const step = stepById(stepId);
-    if (!step || !toolId || stepToolIds(step).includes(toolId)) return;
-    onUpdateStep(stepId, { toolIds: [...stepToolIds(step), toolId] });
-  }
-  function removeStepTool(stepId, toolId) {
-    const step = stepById(stepId);
-    if (!step) return;
-    onUpdateStep(stepId, { toolIds: stepToolIds(step).filter((id) => id !== toolId) });
-  }
-
-  function updateIngredientSetTools(stepId, setId, update) {
+  // Each scope takes its next `{ toolIds, toolAlternatives }` whole.
+  const changeTools = (patch) => onUpdateRecipe(patch);
+  const changeStepTools = (stepId, patch) => {
+    if (stepById(stepId)) onUpdateStep(stepId, patch);
+  };
+  function changeIngredientSetTools(stepId, setId, patch) {
     const scope = stepId == null ? recipe : stepById(stepId);
-    const sets = Array.isArray(scope?.ingredientSets) ? scope.ingredientSets : [];
+    const sets = arrayOrEmpty(scope?.ingredientSets);
     if (!sets.some((set) => set.id === setId)) return;
-    const ingredientSets = sets.map((set) => {
-      if (set.id !== setId) return set;
-      const ids = Array.isArray(set.toolIds) ? set.toolIds : [];
-      return { ...set, toolIds: update(ids) };
-    });
-    if (stepId == null) onUpdateRecipe({ ingredientSets });
-    else onUpdateStep(stepId, { ingredientSets });
-  }
-
-  function addIngredientSetTool(stepId, setId, toolId) {
-    if (!toolId) return;
-    updateIngredientSetTools(stepId, setId, (ids) =>
-      ids.includes(toolId) ? ids : [...ids, toolId]
-    );
-  }
-
-  function removeIngredientSetTool(stepId, setId, toolId) {
-    updateIngredientSetTools(stepId, setId, (ids) => ids.filter((id) => id !== toolId));
+    const next = sets.map((set) => (set.id === setId ? { ...set, ...patch } : set));
+    if (stepId == null) onUpdateRecipe({ ingredientSets: next });
+    else onUpdateStep(stepId, { ingredientSets: next });
   }
 
   // Deleting a step removes its ingredients, results and tools; the root words the confirm.
@@ -233,8 +213,13 @@
 
   let activeTab = $state('overview');
   let lastRecipeId = $state(null);
+  // The recipe's workpieces in progress, stated on every tab but Preview and Validation.
+  const runCount = $derived(
+    iterative && statesRunCount(activeTab) ? iterative.activeRunCount(recipe?.id) : 0
+  );
 
   // Validation badges, read straight off the draft, which is the single source of truth.
+  const iterativeReadiness = $derived(iterative ? iterative.recipeReadinessInput(recipe) : null);
   const readiness = $derived(
     evaluateRecipeReadiness(
       { ...(recipe || {}) },
@@ -246,51 +231,25 @@
         alchemy,
         signatureConflicts,
         progressive,
+        iterative: iterativeReadiness,
       }
     )
   );
-  // The badge is the Validation tab's own counts through the shared tally (issue 1517).
+  // The badge is the Validation tab's own counts through the shared tally.
   const validationCounts = $derived(countRecipeReadiness(readiness));
   const errorCount = $derived(validationCounts.blocking);
   const warningCount = $derived(validationCounts.warnings);
 
-  // Tab record counts (issue 643 §F1). Multi-step recipes sum each tab's count across every step;
-  // single-step recipes read the recipe-scope arrays.
-  function countIngredients(scope) {
-    const sets = Array.isArray(scope?.ingredientSets) ? scope.ingredientSets : [];
-    return sets.reduce((total, set) => {
-      const groups = Array.isArray(set?.ingredientGroups) ? set.ingredientGroups.length : 0;
-      const essences =
-        set?.essences && typeof set.essences === 'object' ? Object.keys(set.essences).length : 0;
-      return total + groups + essences;
-    }, 0);
-  }
-  function countResults(scope) {
-    const groups = Array.isArray(scope?.resultGroups) ? scope.resultGroups : [];
-    return groups.reduce((total, group) => total + arrayOrEmpty(group?.results).length, 0);
-  }
-  function countTools(scope) {
-    return Array.isArray(scope?.toolIds) ? scope.toolIds.length : 0;
-  }
-  function sumOverScopes(counter) {
-    if (isMultiStep) return steps.reduce((total, step) => total + counter(step), 0);
-    return counter(recipe || {});
-  }
-  const ingredientsCount = $derived(sumOverScopes(countIngredients));
-  const resultsCount = $derived(sumOverScopes(countResults));
-  // Tools also carries the recipe-level (global) tools in multi-step mode.
-  const toolsCount = $derived(
-    sumOverScopes(countTools) + (isMultiStep ? countTools(recipe || {}) : 0)
-  );
+  const tabCounts = $derived(recipeTabCounts(recipe, steps));
   // While the recipe is OFF, an enable-blocking issue disables the toggle so the GM cannot trigger
-  // the hard activation failure (issue 549); disabling stays free. NOT the activation gate
-  // `canActivateRecipe` (issue 1018): the two are INCOMPARABLE in both directions, and DOMAIN.md
+  // the hard activation failure; disabling stays free. Not the activation gate
+  // `canActivateRecipe`: the two are incomparable in both directions, and DOMAIN.md
   // carries the ledger row.
   const enableToggleBlocked = $derived(!enabled && blocksEnable(readiness.issues));
   const badges = $derived({
-    ingredients: { vehicle: 'count', label: ingredientsCount },
-    results: { vehicle: 'count', label: resultsCount },
-    tools: { vehicle: 'count', label: toolsCount },
+    ingredients: { vehicle: 'count', label: tabCounts.ingredients },
+    results: { vehicle: 'count', label: tabCounts.results },
+    tools: { vehicle: 'count', label: tabCounts.tools },
     validation: [
       ...(errorCount > 0 ? [{ label: String(errorCount), tone: 'danger' }] : []),
       ...(warningCount > 0 ? [{ label: String(warningCount), tone: 'warning' }] : []),
@@ -317,35 +276,14 @@
     if (value) onUpdateRecipe({ img: value });
   }
 
-  // Derived from the SAME `visibilityEffect` the tab strip builds its buttons from, so a deep-link
-  // can never select a tab that does not exist in this system's mode.
-  const TAB_IDS = $derived([
-    'overview',
-    'ingredients',
-    'results',
-    'tools',
-    ...(visibilityEffect?.showAccess ? ['access'] : []),
-    ...(visibilityEffect?.showBooksScrolls ? ['books-scrolls'] : []),
-    'validation',
-  ]);
+  // The ids the tab strip draws, so a deep-link can never select a tab this system lacks.
+  const TAB_IDS = $derived(recipeTabIds(visibilityEffect, { preview: Boolean(iterative) }));
 
   // A mode change can retire the tab the GM is standing on, leaving a tabpanel whose
   // `aria-labelledby` points at a button that no longer exists.
   $effect(() => {
     if (!TAB_IDS.includes(activeTab)) activeTab = 'overview';
   });
-
-  // The four routes a validation row may address. Written once so the guard below and the
-  // announcement's own label lookup cannot disagree about which tabs are reachable.
-  const ISSUE_TABS = {
-    overview: { key: 'FABRICATE.Admin.Manager.Recipe.Tabs.Overview', fallback: 'Overview' },
-    ingredients: {
-      key: 'FABRICATE.Admin.Manager.Recipe.Tabs.Ingredients',
-      fallback: 'Ingredients',
-    },
-    results: { key: 'FABRICATE.Admin.Manager.Recipe.Tabs.Results', fallback: 'Results' },
-    tools: { key: 'FABRICATE.Admin.Manager.Recipe.Tabs.Tools', fallback: 'Tools' },
-  };
 
   // The editor's own root, so `focusValidationTarget` resolves a `data-validation-target`
   // inside THIS editor rather than anywhere in the manager window.
@@ -355,7 +293,7 @@
   // not move.
   let issueAnnouncement = $state('');
 
-  // The destination TAB PANEL and the focus fallback for a route-only row (issue 1517), outside
+  // The destination tab panel and the focus fallback for a route-only row, outside
   // the tab chain so the reference survives the route change.
   let tabPanel = $state(null);
 
@@ -363,11 +301,13 @@
   // the route is set synchronously and FIRST, so the destination panel exists by the time the focus
   // helper's `queueMicrotask` runs, and everything after that is `validationAnnouncement.js`'s.
   function selectIssue(targetTab, focusTarget) {
-    const route = Object.hasOwn(ISSUE_TABS, targetTab) ? targetTab : null;
+    const route = Object.hasOwn(RECIPE_ISSUE_TABS, targetTab) ? targetTab : null;
     if (route) activeTab = route;
     announceValidationOutcome({
       root: editorRoot,
-      routeLabel: route ? text(ISSUE_TABS[route].key, ISSUE_TABS[route].fallback) : '',
+      routeLabel: route
+        ? text(RECIPE_ISSUE_TABS[route].key, RECIPE_ISSUE_TABS[route].fallback)
+        : '',
       focus: () => focusValidationTarget(editorRoot, focusTarget),
       fallbackPanel: tabPanel,
       announce: (sentence) => {
@@ -387,7 +327,7 @@
   bind:this={editorRoot}
 >
   <!--
-    THE ROW ACTION'S LIVE REGION, hosted here rather than in the validation surface (issue 1517):
+    The row action's live region, hosted here rather than in the validation surface:
     activating a row action unmounts that whole panel in the same update that was supposed to
     announce, so the element carrying `aria-live` is ALWAYS in the DOM, outside both guards, with
     its own `{#if}` inside it. It carries NO `manager-recipe-*` class on purpose: that is a pinned
@@ -402,6 +342,7 @@
         {activeTab}
         {badges}
         {visibilityEffect}
+        preview={Boolean(iterative)}
         onSelect={(tab) => {
           activeTab = tab;
         }}
@@ -409,22 +350,27 @@
 
       <!-- The blocking notice's page position, outside the scroller so a failed save stays in view
            on every tab, inset as the panel insets its cards. -->
-      {#if saveFailed}
-        <div class="manager-editor-notice-position" data-notice-position="page">
-          <Notice
-            blocking
-            tone="danger"
-            title={text('FABRICATE.Admin.Manager.Recipe.SaveFailed', 'Save failed')}
-            detail={text(
-              'FABRICATE.Admin.Manager.Recipe.SaveFailedDetail',
-              'Nothing was saved. Try again, or refresh the manager if it keeps failing.'
-            )}
-          />
+      {#if saveFailed || runCount > 0}
+        <div class="manager-editor-notice-position fab-stack" data-notice-position="page">
+          {#if saveFailed}
+            <Notice
+              blocking
+              tone="danger"
+              title={text('FABRICATE.Admin.Manager.Recipe.SaveFailed', 'Save failed')}
+              detail={text(
+                'FABRICATE.Admin.Manager.Recipe.SaveFailedDetail',
+                'Nothing was saved. Try again, or refresh the manager if it keeps failing.'
+              )}
+            />
+          {/if}
+          {#if runCount > 0}
+            <IterativeMidRunBanner count={runCount} recipeName={name} {text} />
+          {/if}
         </div>
       {/if}
 
       <!-- `tabindex="-1"` and `data-keyboard-focus="true"` are the ROUTE-ONLY row's focus
-           destination (issue 1517), since `<body>` is where every Foundry keybinding is live. `-1`,
+           destination, since `<body>` is where every Foundry keybinding is live. `-1`,
            not `0`: a programmatic destination, not a tab stop. -->
       <div
         class="manager-editor-tab-panel"
@@ -439,6 +385,7 @@
           <RecipeOverviewTab
             {modeCallout}
             {recipe}
+            {iterative}
             {name}
             {description}
             {img}
@@ -475,6 +422,8 @@
             {onReorderSteps}
             {onUpdateStep}
             onDeleteStep={deleteStepFrom('overview')}
+            {soleStepLocked}
+            {onOpenCraftingSettings}
           />
         {:else if activeTab === 'ingredients'}
           <RecipeIngredientsTab
@@ -493,11 +442,14 @@
             {routingProvider}
             onUpdateIngredientSets={writes.sets}
             onDeleteStep={deleteStepFrom('ingredients')}
+            {soleStepLocked}
+            {iterative}
           />
         {:else if activeTab === 'results'}
           <RecipeResultsTab
             {modeCallout}
             recipe={resultsRecipe}
+            {iterative}
             {alchemySimple}
             {simpleFailureSlot}
             isMultiStep={collapsed ? false : isMultiStep}
@@ -511,6 +463,8 @@
             {progressive}
             {onOpenComponent}
             {onOpenChecks}
+            {macroOptions}
+            {complicationTriggerOptions}
             outcomeTierOptions={routedOutcomeTierOptions}
             {routedOutcomeTiers}
             routedMinimum={minimum}
@@ -519,6 +473,7 @@
             onAssignIngredientSet={writes.assignSet}
             onUpdateResultGroups={writes.groups}
             onDeleteStep={deleteStepFrom('results')}
+            {soleStepLocked}
             onToggleAllowPlayerResultReorder={toggleAllowPlayerResultReorder}
           />
         {:else if activeTab === 'tools'}
@@ -528,17 +483,18 @@
             {isMultiStep}
             {collapsed}
             {toolIds}
+            {toolAlternatives}
             {toolsLibrary}
             {routingProvider}
             onUpdateIngredientSets={writes.sets}
-            onAddTool={addTool}
-            onRemoveTool={removeTool}
-            onAddStepTool={addStepTool}
-            onRemoveStepTool={removeStepTool}
-            onAddIngredientSetTool={addIngredientSetTool}
-            onRemoveIngredientSetTool={removeIngredientSetTool}
+            onChangeTools={changeTools}
+            onChangeStepTools={changeStepTools}
+            onChangeIngredientSetTools={changeIngredientSetTools}
             onDeleteStep={deleteStepFrom('tools')}
+            {soleStepLocked}
           />
+        {:else if activeTab === 'requirements'}
+          <IterativeRequirementsTab {recipe} {iterative} {text} {onUpdateRecipe} />
         {:else if activeTab === 'access'}
           <RecipeAccessTab {accessPlayers} {accessCharacters} {onOpenAccess} />
         {:else if activeTab === 'books-scrolls'}
@@ -549,6 +505,16 @@
             {onOpenItem}
             {onOpenBooksScrolls}
           />
+        {:else if activeTab === 'preview'}
+          <IterativePreviewTab
+            {recipe}
+            {iterative}
+            controller={previewController}
+            {componentOptions}
+            {currencyUnits}
+            {recipeOptions}
+            {text}
+          />
         {:else if activeTab === 'validation'}
           <RecipeValidationTab
             {recipe}
@@ -558,6 +524,7 @@
             {alchemy}
             {signatureConflicts}
             {progressive}
+            {iterativeReadiness}
             systemRecipes={recipeOptions}
             onSelectIssue={selectIssue}
           />

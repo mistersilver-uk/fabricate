@@ -1,7 +1,7 @@
 <!-- Svelte 5 runes mode -->
 <!--
   The page header's trailing action group: the visibility gate, the world routes' own actions, and
-  the two family units the crafting and gathering routes dispatch into (issue 1720).
+  the two family units the crafting and gathering routes dispatch into.
 
   Props:
   | prop | values | default | contract |
@@ -64,6 +64,7 @@
     exportSelectedSystem = () => {},
     createSystem = () => {},
     isChecksRoute = false,
+    iterativeRoute = null,
     createRecipe = () => {},
     recipeEditDirty = false,
     recipeEditSaving = false,
@@ -126,7 +127,7 @@
 
 <!--
   World > Currency and the world scoped-entity routes draw no page-header actions; the four
-  world routes the gate names next are back in as a seam (issues 1278, 1362, 1372), and the world
+  world routes the gate names next are back in as a seam, and the world
   Component catalogue only while it carries the Premium advert.
 -->
 {#if (currentView !== 'tools' && currentView !== 'tool-edit' && !isWorldRulesRoute && !isWorldScopedRoute) || currentView === 'world-essences' || currentView === 'world-essence-entry' || currentView === 'world-tool-entry' || currentView === 'world-component-entry' || (currentView === 'world-components' && header.premiumIconsAdVisible)}
@@ -135,7 +136,7 @@
       <ManagerPremiumIconsAd {text} onDismiss={header.dismissPremiumIconsAd} />
     {/if}
     {#if currentView === 'world-essence-entry'}
-      <!-- The editor action pair, through the shared component (issue 1372). -->
+      <!-- The editor action pair, through the shared component. -->
       <ScopedEntryHeaderActions
         backAttribute="data-world-essence-back"
         saveAttribute="data-world-essence-save"
@@ -147,7 +148,7 @@
         onSave={saveWorldEssenceEntry}
       />
     {:else if currentView === 'world-tool-entry'}
-      <!-- The same pair, through the same component (issue 1373). -->
+      <!-- The same pair, through the same component. -->
       <ScopedEntryHeaderActions
         backAttribute="data-world-tool-back"
         saveAttribute="data-world-tool-save"
@@ -161,7 +162,7 @@
       />
     {:else if currentView === 'world-component-entry'}
       <!-- The third caller of the same pair, led by the unsaved marker the band had nowhere
-           else to draw (`proto:817`, gap-list row 53; issue 1371). -->
+           else to draw. -->
       {#if worldComponentEntryDirty}
         <span class="manager-header-unsaved" data-world-component-entry-unsaved>
           <span class="manager-header-unsaved-dot" aria-hidden="true"></span>
@@ -245,6 +246,7 @@
         {text}
         {currentView}
         {isChecksRoute}
+        {iterativeRoute}
         {createRecipe}
         {selectedSystemId}
         {recipeEditDirty}

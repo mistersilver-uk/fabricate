@@ -1,13 +1,14 @@
 /**
- * CHARACTERIZATION suite for `SimpleCraftingCheckEditor`'s dynamic-DC macro drop zone
- * (issue 1036, criterion 14).
+ * Characterization suite for `SimpleCraftingCheckEditor`'s dynamic-DC macro drop zone.
  */
 
-import { after, before, describe, it } from 'node:test';
+import { after, afterEach, before, beforeEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 
 import { CHECKS_TREE_RAW_MODULES } from '../helpers/checksHarnessModules.js';
+import { installKeyedI18n, mentions, rendered } from '../helpers/localizedCopy.js';
+import { installMacroHooks } from '../helpers/macroHooksFake.js';
 import {
   createMountedComponentHarness,
   SEARCHABLE_POPOVER_RAW_MODULES,
@@ -20,35 +21,32 @@ const harness = createMountedComponentHarness({
   repoRoot,
   tmpPrefix: 'fabricate-simple-check-characterization-',
   rawModules: [
-    // The popover closure the shared picker composes (issue 1510), which spreads the Foundry
-    // bridge. Manifest only: no assertion below moved.
+    // The popover closure the shared picker composes, which spreads the Foundry bridge.
     ...SEARCHABLE_POPOVER_RAW_MODULES,
     'src/ui/svelte/apps/manager/checks/checksSelectOptions.js',
     'src/ui/svelte/util/listReorderAnnouncement.js',
     'src/ui/svelte/components/stepperLabels.js',
     'src/utils/craftingCheckExpression.js',
-    // Added by the conversion, and ONLY the dependency manifest: no assertion below moved.
+    // The macro reference and drop helpers.
     'src/ui/model/macroReference.js',
     'src/ui/svelte/util/dropUtils.js',
     'src/ui/svelte/actions/dragDrop.js',
-    // The formula field's quick-add chips are DERIVED from the active world rather than
-    // hard-coded (issue 1096), so the tree now imports the derivation and its preset
-    // bundles. Manifest only: no assertion below moved.
+    // The formula field's quick-add chips are derived from the active world rather than
+    // hard-coded, so the tree imports the derivation and its preset bundles.
     'src/config/modifierExpressionSuggestions.js',
     'src/config/gatheringCharacterModifierPresets.js',
     // The shared copy helpers. `CheckDifficultyCard` interpolates the activity's record
-    // noun into its two DC-source sentences through `interpolate` (issue 1096). Manifest
-    // only: no assertion below moved.
+    // noun into its two DC-source sentences through `interpolate`.
     'src/ui/svelte/apps/manager/checks/checksCopy.js',
     // The deterministic roll-expression reducer. The formula card reads the `avg` of the
-    // authored formula from it (issue 1096). Manifest only.
+    // authored formula from it.
     'src/utils/rollExpressionAverage.js',
     'src/utils/rollFormulaRollability.js',
-    // A trigger's own summary and the common-trigger presets (issue 1096).
+    // A trigger's own summary and the common-trigger presets.
     'src/ui/svelte/apps/manager/checks/checkTriggerSummary.js',
     'src/ui/svelte/apps/manager/checks/checkTriggerPresets.js',
-    // The evaluation controls and read-only band model (issue 2005), whose closure reaches the
-    // engine's routing. Manifest only: no assertion below moved.
+    // The evaluation controls and read-only band model, whose closure reaches the
+    // engine's routing.
     ...CHECKS_TREE_RAW_MODULES,
   ],
   compiledModules: [
@@ -58,17 +56,14 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/components/RadioCardGroup.svelte',
     // The shared numeric stepper the DC.
     'src/ui/svelte/components/Stepper.svelte',
-    // The shared icon fact row, which joined this tree when issue 1096 gave the simple
-    // check its Outcomes section (the two-outcome pass/fail statement). ONLY the dependency
-    // manifest changed for it: no assertion below was added, edited, weakened, skipped or
-    // deleted — this suite's whole value is that it did not move while the tree around it
-    // did. `tests/components/mounted-harness-primitive-allowlist.test.js` is what turned
-    // the omission into a failure here rather than a hung suite.
+    // The shared icon fact row, used by the simple check's Outcomes section (the two-outcome
+    // pass/fail statement). `tests/components/mounted-harness-primitive-allowlist.test.js` turns
+    // the omission of a dependency here into a failure rather than a hung suite.
     'src/ui/svelte/apps/manager/IconFactRow.svelte',
     'src/ui/svelte/components/Chip.svelte',
     'src/ui/svelte/components/Field.svelte',
     // The shared button primitive: the recipe-tier list and the trigger list are both
-    // extended by its `dashed` role now (issue 1096). Manifest only.
+    // extended by its `dashed` role.
     'src/ui/svelte/components/Button.svelte',
     'src/ui/svelte/components/IconButton.svelte',
     'src/ui/svelte/components/StatusToggle.svelte',
@@ -77,14 +72,14 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/components/RollDataExpressionInput.svelte',
     'src/ui/svelte/apps/manager/checks/CheckPromptOptions.svelte',
     'src/ui/svelte/apps/manager/checks/CheckDifficultyCard.svelte',
-    // The Difficulty card's count callouts (issue 2006). Manifest only.
+    // The Difficulty card's count callouts.
     'src/ui/svelte/components/Callout.svelte',
-    // An issue 1097 addition, and ONLY the dependency manifest.
+    // The threshold band strip.
     'src/ui/svelte/components/ThresholdBandStrip.svelte',
-    // The range bar's marker (issue 2431). Manifest only.
+    // The range bar's marker.
     'src/ui/svelte/components/RangeBarMarker.svelte',
     'src/ui/svelte/apps/manager/checks/CheckFormulaFields.svelte',
-    // The counting pool and the shared character-value field (issue 2006). Manifest only.
+    // The counting pool and the shared character-value field.
     'src/ui/svelte/components/Select.svelte',
     'src/ui/svelte/components/SearchablePopover.svelte',
     'src/ui/svelte/components/SearchablePopoverPanel.svelte',
@@ -93,25 +88,24 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/apps/manager/checks/CheckCountInputField.svelte',
     'src/ui/svelte/apps/manager/checks/CheckCountInset.svelte',
     'src/ui/svelte/apps/manager/checks/CheckCountPoolFields.svelte',
-    // The additional-dice group and its option well (issue 2008). Manifest only.
+    // The additional-dice group and its option well.
     'src/ui/svelte/apps/manager/checks/CheckAdditionalDiceFields.svelte',
     'src/ui/svelte/apps/manager/checks/CheckOptionGroup.svelte',
     'src/ui/svelte/components/Well.svelte',
     'src/ui/svelte/components/Kicker.svelte',
-    // The tier card renders the product's ONE ordered list (issue 1512), which draws its controls
+    // The tier card renders the product's one ordered list, which draws its controls
     // through the icon button and its opener through the row disclosure.
     'src/ui/svelte/components/SortableList.svelte',
     'src/ui/svelte/components/RowDisclosure.svelte',
     'src/ui/svelte/components/IconButton.svelte',
     'src/ui/svelte/apps/manager/checks/CheckRecipeTiers.svelte',
-    // The shared status card: a trigger's break-tools effect is its own bordered card now
-    // (issue 1096). Manifest only.
+    // The shared status card: a trigger's break-tools effect is its own bordered card.
     'src/ui/svelte/components/ToggleCard.svelte',
     'src/ui/svelte/components/RuleSentence.svelte',
     'src/ui/svelte/components/RuleRow.svelte',
     'src/ui/svelte/apps/manager/checks/CheckTriggers.svelte',
-    // THE SHARED ONE-OF-N PICKER and its compiled graph (issue 1510), rendered by this editor's
-    // Preview-against control and by the trigger editor's five. Manifest only.
+    // The shared one-of-n picker and its compiled graph, rendered by this editor's
+    // Preview-against control and by the trigger editor's five.
     ...SELECT_COMPILED_MODULES,
     'src/ui/svelte/apps/manager/checks/SimpleCraftingCheckEditor.svelte',
   ],
@@ -145,7 +139,7 @@ function dropPayload(node, payload) {
   node.dispatchEvent(event);
 }
 
-describe('1036/14 SimpleCraftingCheckEditor macro drop — characterization', () => {
+describe('SimpleCraftingCheckEditor macro drop — characterization', () => {
   before(async () => {
     await harness.setup();
   });
@@ -304,5 +298,138 @@ describe('1036/14 SimpleCraftingCheckEditor macro drop — characterization', ()
       'the empty state is a drop prompt, not an unlink affordance'
     );
     harness.remount();
+  });
+});
+
+describe('SimpleCraftingCheckEditor DC macro zone follows a renamed macro', () => {
+  const UUID = 'Macro.world-dc';
+  let hooks;
+  let docs;
+
+  const settle = async () => {
+    for (let i = 0; i < 6; i += 1) await Promise.resolve();
+    await new Promise((done) => setTimeout(done, 0));
+  };
+  const zoneOf = (target) => target.querySelector('[data-check-macro-dropzone]');
+  const fire = async (name, doc, changes = null) => {
+    globalThis.Hooks.callAll(name, doc, changes);
+    await settle();
+  };
+  async function mountLinked(macroUuid = UUID) {
+    const emitted = [];
+    const target = await harness.mount({
+      value: dynamicValue({ macroUuid }),
+      onChange: (next) => {
+        emitted.push(next);
+      },
+    });
+    await settle();
+    return { target, emitted };
+  }
+
+  before(async () => {
+    await harness.setup();
+  });
+  after(() => {
+    harness.teardown();
+    delete globalThis.fromUuid;
+  });
+  beforeEach(() => {
+    hooks = installMacroHooks();
+    docs = new Map([[UUID, { uuid: UUID, name: 'Scaling DC', type: 'script' }]]);
+    Object.assign(globalThis, { fromUuid: async (uuid) => docs.get(uuid) ?? null });
+  });
+  afterEach(() => {
+    hooks.restore();
+    harness.remount();
+  });
+
+  it('shows the renamed macro and writes nothing', async () => {
+    const { target, emitted } = await mountLinked();
+    assert.match(zoneOf(target).textContent, /Scaling DC/);
+    docs.set(UUID, { uuid: UUID, name: 'Scaling DC 2', type: 'script' });
+    await fire('updateMacro', docs.get(UUID), { name: 'Scaling DC 2' });
+    assert.match(zoneOf(target).textContent, /Scaling DC 2/);
+    assert.deepEqual(emitted, []);
+  });
+
+  it('reads a deleted macro as not found, and a late rename does not revive it', async () => {
+    const { target, emitted } = await mountLinked();
+    const gone = docs.get(UUID);
+    docs.delete(UUID);
+    await fire('deleteMacro', gone);
+    assert.match(zoneOf(target).textContent, /Linked macro not found/);
+    await fire('updateMacro', { ...gone, name: 'Late' }, { name: 'Late' });
+    const text = zoneOf(target).textContent;
+    assert.match(text, /Linked macro not found/);
+    assert.ok(!text.includes('Late') && !text.includes('Scaling DC'));
+    assert.deepEqual(emitted, []);
+  });
+
+  it('drops its subscriptions on unmount, so a later rename changes nothing', async () => {
+    const { target, emitted } = await mountLinked();
+    assert.equal(hooks.live(), 2);
+    harness.remount();
+    assert.equal(hooks.live(), 0);
+    await fire('updateMacro', docs.get(UUID), { name: 'Gone' });
+    assert.ok(!target.textContent.includes('Gone'));
+    assert.deepEqual(emitted, []);
+  });
+
+  it('ignores the old uuid answer when the link changes mid-read', async () => {
+    const held = new Map();
+    Object.assign(globalThis, { fromUuid: (uuid) => new Promise((done) => held.set(uuid, done)) });
+    const { target } = await mountLinked();
+    await harness.setProps({ value: dynamicValue({ macroUuid: 'Macro.other' }) });
+    held.get('Macro.other')({ uuid: 'Macro.other', name: 'Fresh', type: 'script' });
+    await settle();
+    held.get(UUID)({ uuid: UUID, name: 'Stale', type: 'script' });
+    await settle();
+    assert.match(zoneOf(target).textContent, /Fresh/);
+    assert.ok(!zoneOf(target).textContent.includes('Stale'));
+  });
+});
+
+describe('SimpleCraftingCheckEditor names its record by the localized crafting noun', () => {
+  let restore;
+  before(async () => {
+    await harness.setup();
+    restore = installKeyedI18n({ fillSlots: true });
+  });
+  afterEach(() => harness.remount());
+  after(() => {
+    restore();
+    harness.teardown();
+  });
+
+  it('fills the difficulty copy with the crafting noun when none is passed', async () => {
+    const target = await harness.mount({
+      value: dynamicValue({ dcMode: 'static' }),
+      onChange: () => {},
+    });
+    const record = rendered('FABRICATE.Admin.Manager.Checks.RecordNoun.Crafting');
+    assert.ok(
+      target.textContent.includes(
+        rendered('FABRICATE.Admin.Manager.Checks.Crafting.DcStaticDesc', { record })
+      )
+    );
+    assert.ok(
+      target.textContent.includes(
+        rendered('FABRICATE.Admin.Manager.Checks.Evaluation.SourceFixedDesc', { owner: record })
+      )
+    );
+  });
+
+  it('names the record, not a tier, in the fixed source of a screen with no tier table', async () => {
+    const record = rendered('FABRICATE.Admin.Manager.Checks.RecordNoun.Salvage');
+    const target = await harness.mount({
+      value: dynamicValue({ dcMode: 'static' }),
+      showDcSource: false,
+      recordNoun: record,
+      onChange: () => {},
+    });
+    const key = 'FABRICATE.Admin.Manager.Checks.Evaluation';
+    assert.ok(target.textContent.includes(rendered(`${key}.SourceFixedDescOverride`, { record })));
+    assert.ok(!mentions(target.textContent, `${key}.SourceFixedDesc`));
   });
 });

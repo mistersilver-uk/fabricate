@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { composeStartupPassList } from '../src/systems/startupPassComposition.js';
 import { STARTUP_PASS_ENTITY_KINDS } from '../src/systems/startupMaintenance.js';
 
-/** The boot-time destructive door (issues 1196, 1224, 1261). */
+/** The boot-time destructive door. */
 
 /** A crafting system whose components are the salvage ids for that system. */
 function system(id, componentIds) {
@@ -70,9 +70,9 @@ describe('composeStartupPassList', () => {
     );
   });
 
-  /** Issue 1196's failure mode, at the composition site rather than at the function. */
-  test('stale preferences prunes against the flat union, keeping other systems salvage keys', async () => {
-    // A `salvage:` key belonging to the SECOND system (issue 1196).
+  /** The incomplete-corpus failure mode, at the composition site rather than at the function. */
+  test('stale preferences keeps legacy bare salvage keys live in any system', async () => {
+    // The legacy component-id-only form, held by either system.
     const stored = {
       'salvage:c-1': ['a'],
       'salvage:c-3': ['b'],
@@ -101,17 +101,68 @@ describe('composeStartupPassList', () => {
     );
   });
 
+  test('stale preferences keeps a system-qualified salvage key only while that system holds the component', async () => {
+    const stored = {
+      'salvage:s-1:c-1': ['a'],
+      'salvage:s-2:c-3': ['b'],
+      'salvage:s-2:c-1': ['c'],
+      'salvage:s-gone:c-1': ['d'],
+      'salvage:s-1:c-gone': ['e'],
+    };
+    const writes = [];
+    const { options } = harness({
+      systems: [system('s-1', ['c-1', 'c-2']), system('s-2', ['c-3'])],
+    });
+    const stale = composeStartupPassList({
+      ...options,
+      getSetting: (key) => (key === 'progressiveResultOrder' ? stored : null),
+      setSetting: (key, value) => {
+        writes.push([key, value]);
+        return Promise.resolve();
+      },
+    }).find(([label]) => label === 'stale preferences');
+    await stale[1]();
+
+    const write = writes.find(([key]) => key === 'progressiveResultOrder');
+    assert.ok(write, 'the stale keys were not pruned');
+    assert.deepEqual(Object.keys(write[1]), ['salvage:s-1:c-1', 'salvage:s-2:c-3']);
+  });
+
   /**
-   * The required-parameter guard `preferencesCleanup` gained in issue 1261 throws when
-   * `validComponentIds` is missing.
+   * The required-parameter guard in `preferencesCleanup` throws when
+   * `validSalvageComponentsBySystem` is missing.
    */
-  test('the stale-preferences thunk supplies validComponentIds, so it does not refuse', async () => {
+  test('the stale-preferences thunk supplies validSalvageComponentsBySystem, so it does not refuse', async () => {
     const { options } = harness({ systems: [system('s-1', ['c-1'])] });
     const stale = composeStartupPassList(options).find(([label]) => label === 'stale preferences');
     await assert.doesNotReject(
       stale[1](),
-      'the composition dropped validComponentIds and the pass now refuses on every boot'
+      'the composition dropped validSalvageComponentsBySystem and the pass now refuses on every boot'
     );
+  });
+
+  test('a system with no components, or an empty list, prunes its keys without failing', async () => {
+    const stored = {
+      'salvage:s-bare:c-1': ['a'],
+      'salvage:s-empty:c-1': ['b'],
+      'salvage:s-1:c-1': ['c'],
+    };
+    const writes = [];
+    const { options } = harness({
+      systems: [{ id: 's-bare' }, { id: 's-empty', components: [] }, system('s-1', ['c-1'])],
+    });
+    const stale = composeStartupPassList({
+      ...options,
+      getSetting: (key) => (key === 'progressiveResultOrder' ? stored : null),
+      setSetting: (key, value) => {
+        writes.push([key, value]);
+        return Promise.resolve();
+      },
+    }).find(([label]) => label === 'stale preferences');
+    await stale[1]();
+    assert.deepEqual(Object.keys(writes.find(([key]) => key === 'progressiveResultOrder')[1]), [
+      'salvage:s-1:c-1',
+    ]);
   });
 
   test('each pass calls its own collaborator, with the corpus-derived id sets', async () => {

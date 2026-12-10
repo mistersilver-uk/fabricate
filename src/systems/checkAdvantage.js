@@ -1,5 +1,5 @@
 /**
- * The advantage offer (issue 2007): which of Advantage and Disadvantage a check offers, derived
+ * The advantage offer: which of Advantage and Disadvantage a check offers, derived
  * once from its advantage rule, its evaluation and its post-shim authored formula. Every prompt
  * producer, every descriptor transport and the engine read this one derivation.
  */
@@ -144,7 +144,7 @@ export function advantageOfferFields(config, evaluation, formula, Roll = diceEng
 /**
  * The roll options a check sub-object's own offers contribute at every check site: its
  * situational-bonus offer and its normalized advantage rule, which the engine enforces, and its
- * per-die test, which a counting runner reads when its caller passes none (issue 2067).
+ * per-die test, which a counting runner reads when its caller passes none.
  */
 export function authoredOfferOptions(config) {
   return {

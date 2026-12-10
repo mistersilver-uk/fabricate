@@ -1,4 +1,4 @@
-/** Localize recipe ACTIVATION (enable) validation errors for the UI (issue 550). */
+/** Localize recipe activation (enable) validation errors for the UI. */
 
 const LANG_PREFIX = 'FABRICATE.Admin.Manager.RecipeActivation';
 
@@ -8,7 +8,7 @@ export const RECIPE_ACTIVATION_ISSUE_LABELS = Object.freeze({
     'IssueSignatureCollision',
     'Recipe "{recipeA}" (ingredient set {setA}) and recipe "{recipeB}" (ingredient set {setB}) can both be crafted from the same components ({components}), so alchemy cannot tell which one you are making.',
   ],
-  // Structural / resolution-mode validation issues (issue 595).
+  // Structural / resolution-mode validation issues.
   stepIngredientSetCountExact: [
     'IssueStepIngredientSetCountExact',
     'Step "{step}" must have exactly 1 ingredient set in {mode} mode',
@@ -45,7 +45,7 @@ export const RECIPE_ACTIVATION_ISSUE_LABELS = Object.freeze({
     'IssueRoutedGroupNameDuplicate',
     'Duplicate result set name "{groupName}" (case-insensitive) in step "{step}" — routed mode requires unique names',
   ],
-  // Base structural-integrity issues from the recipe MODEL (issue 595).
+  // Base structural-integrity issues from the recipe model.
   stepMissingIngredientSet: [
     'IssueStepMissingIngredientSet',
     'Step "{step}" must include at least one ingredient set',
@@ -77,7 +77,7 @@ export const RECIPE_ACTIVATION_ISSUE_LABELS = Object.freeze({
   ],
   resultDuplicate: ['IssueResultDuplicate', '{location} has a duplicate result "{result}"'],
   resultInvalid: ['IssueResultInvalid', '{location} result "{result}": {detail}'],
-  // Essence-reference issues from RecipeManager (issue 595).
+  // Essence-reference issues from RecipeManager.
   ingredientSetUnknownEssence: [
     'IssueIngredientSetUnknownEssence',
     'Ingredient set "{set}" references an essence that is not defined in this system',
@@ -90,17 +90,36 @@ export const RECIPE_ACTIVATION_ISSUE_LABELS = Object.freeze({
     'IssueIngredientSetEssenceQuantity',
     'Ingredient set "{set}" has an invalid essence quantity',
   ],
-  // ACTIVATION-only essence blocker (issue 1036).
+  // Activation-only essence blocker.
   ingredientSetDisabledEssence: [
     'IssueIngredientSetDisabledEssence',
     'Ingredient set "{set}" requires essence "{essence}", which is disabled in this system',
   ],
-  // Tag-placeholder issue from RecipeManager (issue 595).
+  // Tag-placeholder issue from RecipeManager.
   ingredientGroupUnknownTag: [
     'IssueIngredientGroupUnknownTag',
     'Ingredient group "{group}" references unknown tag "{tag}"',
   ],
+  // Activation-only iterative blocker, counting the recipe's own critical readiness issues.
+  iterativeNotReady: [
+    'IssueIterativeNotReadyOther',
+    'Its iterative setup has {count} issues to fix before it can be enabled. The recipe’s Validation tab lists them.',
+  ],
 });
+
+/** The label a code reads when its `count` is exactly 1, where the table's entry is the plural. */
+const SINGULAR_ISSUE_LABELS = Object.freeze({
+  iterativeNotReady: [
+    'IssueIterativeNotReadyOne',
+    'Its iterative setup has 1 issue to fix before it can be enabled. The recipe’s Validation tab lists it.',
+  ],
+});
+
+/** `[langKeySuffix, defaultEnglishTemplate]` for `code`, singular when `params.count === 1`. */
+function labelOf(code, params) {
+  const singular = params?.count === 1 ? SINGULAR_ISSUE_LABELS[code] : null;
+  return singular ?? RECIPE_ACTIVATION_ISSUE_LABELS[code] ?? null;
+}
 
 /**
  * Substitute `{placeholder}` tokens in a template from `params`, leaving unknown tokens untouched.
@@ -112,23 +131,22 @@ function interpolate(template, params = {}) {
 }
 
 /**
- * Build a coded, id-free structured issue for a registered activation/persistence `code` (issue
- * 595).
+ * Build a coded, id-free structured issue for a registered activation/persistence `code`.
  */
 export function buildRecipeActivationIssue(code, params = {}) {
-  const meta = RECIPE_ACTIVATION_ISSUE_LABELS[code];
+  const meta = labelOf(code, params);
   const template = meta ? meta[1] : '';
   return { code, params, message: interpolate(template, params) };
 }
 
 /** Localize a single activation issue. */
 export function localizeActivationIssue(issue, localizeFn) {
-  const meta = issue?.code ? RECIPE_ACTIVATION_ISSUE_LABELS[issue.code] : null;
+  const params = issue?.params || {};
+  const meta = issue?.code ? labelOf(issue.code, params) : null;
   if (!meta) return issue?.message || '';
 
   const [suffix, fallbackTemplate] = meta;
   const key = `${LANG_PREFIX}.${suffix}`;
-  const params = issue?.params || {};
   const localized = localizeFn?.(key, params);
   if (localized && localized !== key) return localized;
   return interpolate(fallbackTemplate, params);
@@ -153,7 +171,7 @@ export function localizeRecipeActivationError(error, localizeFn) {
   return interpolate('Cannot enable recipe "{name}": {errors}', params);
 }
 
-/** The SAME refusal, as the two parts a `<Notice>` draws (issue 1515). */
+/** The same refusal, as the two parts a `<Notice>` draws. */
 export function localizeRecipeActivationParts(error, localizeFn) {
   const issues = Array.isArray(error?.activationIssues) ? error.activationIssues : null;
   if (!issues) return null;
@@ -174,8 +192,8 @@ export function localizeRecipeActivationParts(error, localizeFn) {
 
 /**
  * Build the localized, id-free toast string for a {@link
- * module:systems/RecipePersistenceError.RecipePersistenceError} — a recipe SAVE (create/update)
- * that failed structural/reference validation (issue 595).
+ * module:systems/RecipePersistenceError.RecipePersistenceError} — a recipe save (create/update)
+ * that failed structural/reference validation.
  */
 export function localizeRecipePersistenceError(error, localizeFn) {
   const issues = Array.isArray(error?.persistenceIssues) ? error.persistenceIssues : null;

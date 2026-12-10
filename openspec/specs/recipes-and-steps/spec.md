@@ -7,7 +7,7 @@ An ingredient set contributes its own Tool ids only when the Crafting System use
 Recipe-wide Tools apply to every step, active step Tools apply to that step, and active ingredient-set Tools apply only when that set is selected.
 Legacy recipe `toolBonusModes` data is ignored and omitted from canonical Recipe writes; Recipe data never owns Tool behavior.
 
-An enabled Tool shared-prerequisite gate resolves every selected id against the WORLD character-prerequisite library (issue 1308) and evaluates the resolved definitions with AND semantics.
+An enabled Tool shared-prerequisite gate resolves every selected id against the WORLD character-prerequisite library and evaluates the resolved definitions with AND semantics.
 Unlike the learning gate, it fails CLOSED: an id that resolves to nothing leaves the gate unpassed, so under `gateMode: "usability"` the tool is unusable and the attempt is blocked.
 An unresolved selected id fails closed.
 For an owned Tool, presence matching, prerequisite evaluation, and bonus-expression evaluation bind to the same matched Item's owning actor, so multiple actors cannot collectively satisfy one Tool.
@@ -65,9 +65,11 @@ Validation rules differ between single-step and explicit multi-step recipes:
 
 - `steps` array MUST have at least one entry.
 - Each step MUST have at least one `ingredientSet` with at least one `ingredientGroup`.
-- Each step MUST have at least one `resultGroup`.
+- Each step MUST have at least one `resultGroup`, except a step before the last of a recipe in an `iterative` system, which MAY have none and produces nothing when it ends.
+  It MAY still author groups, which are selected by `producedWhen`.
+`Recipe.validate({ iterative: true })`, the Manager's `hasResultGroup` check and its `noResultGroup` issue, and the system validation report apply this rule through one predicate, `resultGroupRequired` (`src/models/iterativeStepConfig.js`), so the editor, the report and the start gate agree.
 Every non-`failure` result group on the **terminal** step MUST contain at least one result.
-A result group on any earlier step MAY be empty, so an intermediate step can cost time, materials and a check while producing nothing (issue 1907); the run advances through it and awards nothing.
+A result group on any earlier step MAY be empty, so an intermediate step can cost time, materials and a check while producing nothing; the run advances through it and awards nothing.
 Progressive mode is the exception: every step's single ordered result group MUST be non-empty (`resolution-modes/spec.md`, `stepRequiresOrderedResults`), because a stage is defined by what it awards.
 - Recipe-level `ingredientSets` and `resultGroups` are NOT validated and MAY be empty or absent.
 - Recipe-level `resultGroups` requirement is waived when explicit steps are present.
@@ -75,12 +77,12 @@ Progressive mode is the exception: every step's single ordered result group MUST
 **Authoring incomplete-shell contract** (GM authoring path):
 
 - The single-step and multi-step completeness rules above (at least one ingredient set / result group / ordered result) are the *craftability* contract enforced by `Recipe.validate()`.
-- The GM authoring path MAY persist a structurally consistent recipe that does not yet satisfy completeness — an *incomplete shell* (e.g. created by "+ Create recipe" then edited for identity only).
+- The GM authoring path MAY persist a structurally consistent recipe that does not yet satisfy completeness — an *incomplete shell* (e.g. created by "+ New recipe" then edited for identity only).
 Persistence gates on structural validity (`Recipe.validateStructure()`) only; structural-integrity errors still block persistence.
 - A shell is NOT craftable: `CraftingEngine.craft()` rejects it with the completeness error from `Recipe.validate()` — the load-bearing gate for every incomplete shape, including a shell that has ingredient sets but no result groups. `RecipeManager.evaluateCraftability` additionally returns `canCraft: false` for shells with no ingredient sets (its empty-ingredient-set guard), but that guard alone does not catch a shell whose only gap is missing result groups; `craft()`'s `Recipe.validate()` does.
 Completing the recipe (adding the missing ingredient sets/result groups) is what makes it craftable.
-- Incompleteness is *derived* from the recipe's structure, not stored: an implicit recipe is incomplete when it has no ingredient sets or no result groups; an explicit multi-step recipe is incomplete when any step is missing an ingredient set or result group.
-A step whose result group is EMPTY is not an incomplete shell — it HAS a result group — so `validateStructure()` never reports it, and `validate()` reports `resultGroupEmpty` for it only on the terminal step (issue 1907).
+- Incompleteness is *derived* from the recipe's structure, not stored: an implicit recipe is incomplete when it has no ingredient sets or no result groups; an explicit multi-step recipe is incomplete when any step is missing an ingredient set or a result group it requires.
+A step whose result group is EMPTY is not an incomplete shell — it HAS a result group — so `validateStructure()` never reports it, and `validate()` reports `resultGroupEmpty` for it only on the terminal step.
 
 ## Step Structure
 
@@ -101,8 +103,8 @@ The resolver finds such an assignment whenever one exists — including reassign
 This guarantee is **preserved** under essence-block resolution and is restated here because block resolution puts it squarely in play: moving every essence option out of its group's in-place branches into a single last-placed node moves it after the other item branches, never after currency.
 A group authored `[essence, currency]` therefore still tries the block branch before any currency option, and a block that cannot fund must backtrack into that group's currency option rather than stranding the group.
 - **Deterministic pick:** the greedy author-order assignment whenever one satisfies, otherwise the first satisfying assignment found by an item-level search under a fixed traversal: the set's non-essence groups in author order, followed by the set's essence options as a single last-placed backtrackable **essence block** (per non-essence group, non-currency options in author order then currency; per option, the greedy item subset first then alternatives).
-The search is bounded by a generous node/subset safeguard; on the rare bound-hit it degrades to the greedy author-order pass (never worse than the pre-663 behaviour, never a double-count) — an implementation safeguard, not user-facing behaviour.
-The byte-for-byte pre-663 equivalence (zero churn) now claims only sets with **no** essence group; a set carrying one resolves its essence options last by design, which is a strict relaxation and can never make a previously satisfiable set unsatisfiable.
+The search is bounded by a generous node/subset safeguard; on the rare bound-hit it degrades to the greedy author-order pass (never worse than the greedy pass, never a double-count) — an implementation safeguard, not user-facing behaviour.
+The byte-for-byte equivalence with the greedy pass (zero churn) claims only sets with **no** essence group; a set carrying one resolves its essence options last by design, which is a strict relaxation and can never make a previously satisfiable set unsatisfiable.
 Resolution order is not emission order: `selectedIngredients` is still emitted one entry per non-missing group in **author-group order**, so a caller reading it back by running index (`RecipeManager._chosenOptionByGroup`) stays aligned with the authored groups even when an essence group is authored ahead of a component/tag group.
 - **Contention scoping (an implementation freedom, never an outcome change):** the resolver MAY partition a set's groups into independent **contention components** — maximal sets of groups whose candidate held stacks can overlap, with the essence block treated as one further member that contends both by membership (every group carrying a still-satisfiable essence option) and by draw (every group whose candidates include a block carrier) — resolve each component separately, and skip the search entirely for a component of one group that does not carry the block.
 It MAY likewise skip an essence option whose requirement exceeds what the whole untouched ledger could deliver for that essence.
@@ -142,9 +144,9 @@ When the same managed component can serve both roles, the attempt requires a dis
 Virtual-present Tools are unaffected because no owned Item document backs them.
 - `CraftingEngine` validates Tools (`_validateTools`) and, on a committed craft, applies tool usage/breakage through the shared breakage runtime (`src/toolBreakageRuntime.js`), recording `usedTools` evidence.
 Tool usage/breakage is tracked on owned item instances.
-- A `toolIds` entry resolves to a first-class per-system library Tool that carries its OWN source references and durable `flags.fabricate.roles[systemId].toolId` identity (issue 561); tool presence and breakage selection match the owned item against the Tool's own identity, not through a managed component.
+- A `toolIds` entry resolves to a first-class per-system library Tool that carries its OWN source references and durable `flags.fabricate.roles[systemId].toolId` identity; tool presence and breakage selection match the owned item against the Tool's own identity, not through a managed component.
 - The shared **missing-tool diagnostic** (`CraftingEngine._validateTools` / `_formatMissingItems`, used by both `craft()` and `salvageComponent`) names the tool by its human-readable `label`/`name`, then its resolved managed-component name, falling back to the component id (or tool id) only when no name is resolvable.
-This supersedes the issue-561 behaviour that preferred the raw `componentId: X` form for component-linked tools: a Tool's registration `name`/`img` snapshot is null by default, so the raw-id form leaked whenever a component-linked tool carried no snapshot.
+The raw `componentId: X` form is not preferred for component-linked tools: a Tool's registration `name`/`img` snapshot is null by default, so the raw-id form leaked whenever a component-linked tool carried no snapshot.
 A wired `RecipeManager` resolves an orphaned component-linked tool to the localized "Unknown Component" rather than the raw id; the bare id/tool-id tail is reached only for a manager that cannot resolve component names.
 - Tool **presence** validation matches via the wide shared tool matcher (durable `roles[systemId].toolId`, the Tool's own source references, then the Tool's snapshot-name fallback), but the item **selected for usage or breakage** must additionally match the tool by **durable-identity matching** per `data-models` (the Tool's own `roles[systemId].toolId`, or the item's own uuid/compendium source — never a transitive `_stats.duplicateSource` reference and never name alone).
 A presence-only match is spared from usage/breakage and recorded as skipped, and where an actor owns both, the durable-identity item is the one used or broken.
@@ -177,6 +179,9 @@ Every reader of "has this stage started" — the begin operation, the roll-readi
 - Once a stage has started its selection is authoritative: a caller-supplied selection plan is IGNORED rather than refused, so a redundant resend can never fail a craft the player already committed to.
 A started stage's check, resolution and awards read the start snapshot rather than re-resolving inventory the consumption has emptied.
 - A stage check MUST NOT be describable or rollable until every other stage requirement is met, elapsed time included; the projected actions withhold the roll and the engine refuses it.
+- An iterative stage always has a separate start, timed or not, so neither the one-act rule below nor an automatic world-time start applies to it.
+`Fabricate.craft` and `/craft` start an iterative run and return it, and each Iterative Attempt is a separate `takeCraftingAction`.
+A manual or world-time execute of an iterative step is refused with nothing spent.
 - A stage with no honoured time requirement has no waiting window, so beginning and resolving it remain one act that still consumes as part of that act.
 This governs a LATER stage of a multi-step run, which is reached only by resolving the stage before it.
 Run start is different: it CREATES a run, so the first stage commits at run start whether or not it has an honoured time requirement.
@@ -209,7 +214,11 @@ Paused runs cannot advance manually or through world-time processing, but may be
 - Versioned cancellation forfeits elapsed time and preserves completed-stage spending and awards.
 It reverses a started-but-unresolved stage's consumption through the same shared reversal the legacy cancel uses, honouring the system's `features.refundOnPlayerCancel` flag and reporting the ACTUAL outcome rather than the policy intent.
 A stage START is not an attempt, so a cancelled run's started-but-unresolved stage records no attempted stage.
-Legacy consumption and refund behavior and salvage remain unchanged.
+An Iterative Attempt is neither a stage start nor a stage resolution.
+Versioned cancellation of an iterative run reverses only the current step's started inputs, per `features.refundOnPlayerCancel`, and never refunds counter state.
+Legacy consumption and refund behaviour and salvage remain unchanged, except that the active GM executes a legacy crafting cancel under the command authority.
+A legacy cancel therefore requires an active GM, honours `features.refundOnPlayerCancel` with no caller override, and restores only onto the crafting actor or the run's recorded component sources.
+Two cancels of one legacy crafting run restore its consumption at most once, because the authority refuses a cancel whose run is already archived.
 - A recipe-less alchemy fizzle persists its versioned terminal-history execution journal before recording a dead end or consuming submitted items.
 It honors the existing consume-on-failure policy and history visibility rules without revealing a recipe or replaying uncertain effects.
 - A matched version-1 alchemy start MUST carry a complete selection plan derived by the authority from the canonical submission: for every multi-option group, an option under which the submitted units fund the matched set when one exists, and an essence allocation scoped to the matched set's stage over the submitted carriers.
@@ -234,6 +243,129 @@ Roll data — ability scores, proficiency and any other actor-derived value the 
 3. A run begun before this field existed persists no `termsSnapshot`.
    Resolution for such a run MUST fall back to resolving the live recipe by id, exactly as it did before this requirement, so a run already active when this feature ships is unaffected.
 4. The snapshot MUST be removed from the run record when the run completes, before the record is archived to history, so a completed run's history entry never carries `termsSnapshot` and the accepted-terms exception applies only to a run that is still active.
+5. An Iterative Attempt resolves its actions, Counter Instances and step configuration from the terms snapshot, and reads actor roll data live.
+   An action's and recipe's prerequisite ids, and the resolved definitions of the actions' prerequisites, are part of the terms, as are the Action Adjustments that can match a reachable action.
+6. A macro uuid is an exception to requirement 1, because the terms live on actor flags the owning player can write and their awards run on the elected GM's client.
+   A result macro read from the accepted terms, or from a pending award choice's member snapshot, MUST run only when the live recipe (looked up by the recipe's own `id`) links that same uuid on one of its results; a deleted recipe links none.
+   A dynamic-DC or additional-dice macro uuid in the accepted crafting check MUST be dropped unless the live system's crafting check links that same uuid.
+   The live recipe's `craftingSystemId`, not the terms' own, selects the system whose `propertyMacros` feature gate, essence property macros and crafting check apply; a deleted recipe runs no result or essence macro and links no check macro.
+   A dropped check macro is linked only by the same macro field of the live check, so a forged read macro cannot name the live dynamic-DC macro.
+   A skipped or dropped macro is never executed: it logs a console warning, once per operation (each begin, start, execute or attempt that reads the run), and notifies a GM client once per operation.
+   The console line may name what the run record claims; the notification names only live data, the recipe's live name (else its id) and the result's id, never the macro's content.
+   So a GM who relinks or removes a result's macro while a run of the recipe is active makes that run skip the old macro.
+7. A run record's crafting system is the other exception to requirement 1: it is the live recipe's, because the terms' own `craftingSystemId` is as player-writable as the rest of the terms.
+   Resolving a begun run's recipe MUST set its `craftingSystemId` to that of the live recipe (looked up by the recipe's own `id`), and keep the terms' own only when the live recipe is gone, so a deleted recipe still resolves its component ids against the system the run began under.
+   Every system gate the award or an iterative take reads therefore answers to the live system: the effect-transfer feature, the currency credit toggle, the knowledge reward's same-system check, the resolution mode, the session supply policy and its bank, and the player-cancel refund setting.
+   The player-cancel refund setting and the session-supply bank read the run's own top-level `craftingSystemId` only when the live recipe is gone.
+   The run record's top-level `craftingSystemId` selects no gate while the live recipe exists.
+   It is read directly only to restore consumed ingredients to the system they were consumed under, as the session-supply accrual anchor, and to count a system's active runs for a resolution-mode change; a forged value shifts only that anchor or count.
+   A GM who moves a recipe to another crafting system while a run is active moves that run's gates with it, so an award naming component ids the new system lacks requires recovery rather than awarding under the system the terms name, and like any recovery-required run it refuses execution and cancellation (`data-models/spec.md` § Versioned Run Lifecycle requirement 4) until a GM deletes the recipe.
+   `preparedConsumption.essenceEnabled` stays the START snapshot (`data-models/spec.md` § CraftingRunStepState requirement 8) and is not re-read from the live definition: an honest mid-run essence toggle and a forged snapshot are indistinguishable, and a forged one reaches only the GM-linked behaviour of an essence the run consumed.
+
+### Iterative Step Lifecycle
+
+- Every iterative step has an explicit start.
+  An iterative step has no leading time requirement: its only wait is the Post-goal Rest after its goal is met, and an authored `timeRequirement` on an iterative recipe or step is ignored by the engine and never drawn.
+  Run start starts the first step, and the begin operation starts each later step.
+- Starting an iterative step consumes its inputs once through the shared stage-start commit, arms no gate, and writes its Iterative Step State in that commit.
+- Counter Instance start formulas, and every step's starting-counter contributions, resolve against live actor roll data after the stage's consumption is prepared and before anything is consumed, and one that cannot resolve refuses the start with nothing spent; a preparation refusal comes first.
+- A step start writes the circumstance its first Crafting Session is worked in, carried from the previous step when the step allows it (`resolution-modes` § Iterative Circumstances), and the circumstance a session advances to is written in the same run write as the attempt.
+- A new iterative run is refused, with nothing spent, while its recipe has a critical iterative readiness issue, while a critical library issue names a counter or action in the subset its terms snapshot would carry, while its system's iterative library version is unsupported, or while its system's Session Supply policy is kept as authored.
+- A started iterative step is `inProgress` and takes Iterative Attempts at once, and world-time processing never executes an iterative step.
+- An Iterative Attempt is the `takeAction` journal command, executed by the active-GM command authority, and the public `Fabricate#takeCraftingAction` uses the same authority.
+- The authority answers a replayed Attempt id from the run's attempt log, active or archived, once none of the run's execution journals is uncommitted.
+  It then refuses a stale revision before any roll, re-reads the run under its claim, asserts the revision, checks Tool presence, whether the step has ended, the action's Character Prerequisites against the character's live roll data, the character's Session Supply, the rest of preflight and the action's materials, prepares and rolls the routed check only for an action with `check: 'roll'`, resolves the Iterative Attempt, and persists.
+- A prepared check is keyed to its action, so a roll leg for another action refuses `check-mismatch`.
+- The check described for a `takeAction` is pinned to the command's expected revision: the describe re-reads the live run and refuses `stale-run` before any roll when it has moved past that revision, so the circumstance and its check bonus come from the revision the attempt executes under.
+- A landed attempt, taken while the check in the run's accepted terms is off, prepares and posts no roll; an unresolvable landing refuses `roll-unavailable` with nothing spent.
+- A non-terminal Iterative Attempt whose action uses no material is one run write that advances `runRevision` by one.
+- A refused Iterative Attempt changes no counter, count, Tool, item, currency or Session Supply.
+  An attempt whose material consumption or spend leaves the run requiring recovery is not a refusal, and what its receipts confirm stands.
+  A refusal found after the check is evaluated returns no `check` and no `rollHandoff`, so the player posts no roll, and a secret check's GM-only roll, which the authority posts at evaluation, still stands as the record of a roll that changed nothing.
+- A committed checked Iterative Attempt whose visible roll does not ride the craft card answers a `rollHandoff`, which the requesting client posts once, and `takeCraftingAction` with `interactive: false` posts it itself.
+  Effect dice post no roll.
+- Tools are checked for presence when the step starts and at every Iterative Attempt's preflight, and their check bonuses apply to every checked Iterative Attempt.
+- A terminal Iterative Attempt records the attempt, uses Tools, awards the selected result group at most once, whose property macros receive the step's final counters, end and terminal check (`data-models` § Property Macro Contract), completes the step, and advances or ends the run, all through one execution journal.
+- After a terminal success, the run advances to its next step, unstarted, or completes `succeeded`.
+- After a terminal failure, the step and run end `failed`, the step's inputs stay consumed, only a matching failure group is awarded, and the run never advances.
+- Tools are used and broken once per step, at its end, whether it succeeded or failed.
+- Under `checkDriven`, a `checkBreakage` trigger on any checked Iterative Attempt latches `toolBreakOwed`, which breaks the Tools at the step's end.
+- Every step end posts a craft card, and completing a step records its `toolsUsed`: each Tool it used with an Item, once, as its card names it.
+- The card of a step end that does not end the run lists only that step's start inputs and Tools.
+- The card of the step end that ends the run, a success on the last step or a failure on any step, lists every step's start inputs, summed by Item, and every Tool any step used, once.
+  Inputs of one Item, or failing that of one name and image, share a row, rows keep their first appearance's order, and Tools are one row per component, else per Item.
+  The lists are read from the steps' history and carried on the `finalize-iterative-step` receipt, so a re-applied `post-chat` posts the same card.
+  A step recorded without `toolsUsed` contributes no Tool.
+
+### Starting-counter Contributions
+
+1. A step's contributions come only from the component options that step's own start consumes, each adding, per its rules or the recipe's override, to the starting value of each counter the recipe tracks.
+   Step 1 adds to the resolved start, a later step to the carried value.
+   Contributions from earlier steps persist only through the carried counter values and are never re-applied.
+   An option that consumed no units contributes nothing, once rules included.
+2. An option's `startingCounterRules`, even an empty list, replaces its component's rules for this recipe (`source: 'recipe'`); otherwise the component's rules in the terms snapshot apply (`source: 'component'`).
+   Tag, essence and currency options contribute nothing.
+3. A per-unit rule's amount is evaluated once, under the `start` profile with live roll data, then multiplied by the units consumed and capped in magnitude; a once rule adds its amount a single time.
+   `op: 'subtract'` gives the delta its sign, and an amount that evaluates negative is signed through it like any other, so adding it lowers the counter and subtracting it raises the counter.
+   A rule with `floorAtZero` holds the evaluated amount at 0 first, before the units multiply it, so a subtract of -2 subtracts nothing.
+4. Each Counter Instance, in authored order, takes its contributions in consumption order and then rule order, and its value is then held to bounds once more.
+   A rule on a counter the recipe has no instance of contributes nothing and draws no die; a locked counter still receives contributions.
+5. Dice roll once, at the start: every start formula's dice in instance order, then each instance's contributions' dice.
+   A replayed start rolls nothing again.
+6. A contribution that does not evaluate refuses the step start `expression-invalid`, and one that comes to an infinite amount refuses it with `expressionReason: 'non-finite'`; a negative amount is no fault; a rule list or rule kept as authored refuses `invalid-entry`.
+   Each refusal comes before anything is consumed.
+7. The Recipe Preview passes no consumption, so its dry run shows no contributions.
+
+### Recipe Requirements
+
+1. A new workpiece of a recipe with Character Prerequisites (`Recipe.iterative.prerequisiteIds`) starts only when the character meets them all, judged against live roll data and the live Character Prerequisite library.
+2. Otherwise the start is refused `recipe-prerequisite-unmet` with `detail.prerequisiteIds` naming each failing id and each id the library does not resolve, after the readiness refusals; no run is created and nothing is spent.
+3. Later steps do not re-check them.
+
+### Action Materials on Iterative Attempts
+
+- An Iterative Attempt of an action with materials uses up one option of each material from the run's component sources and the crafting actor's currency.
+- The option is the attempt's `materialChoices` entry for that material, else the first option, in authored order and whatever its kind, that the sources and the purse cover once the action's earlier materials have taken their picks.
+- A material never uses up an Item that serves as one of the step's Tools.
+- Preflight refuses with nothing spent, before any check is prepared, the first of these, material by material in authored order: a choice naming no material or option of the action (`material-choice-invalid`); the chosen option, or with no choice every option, names a component the system lacks, an unconfigured currency unit, or currency while it is off (`material-unavailable`); no option the sources and the purse cover (`material-short`); a chosen option the sources and the purse do not cover while another does (`material-choice-invalid`).
+- Such an attempt runs through the run's execution journal, planned at the revision the command asserted.
+  It uses up the items, then spends the currency, then records the attempt, and each consumption and spend counts only once its receipt confirms all of it: an item consumption is confirmed from each Item's persisted state, and a currency spend whose settlement is not valid or falls short is refused, definitely when nothing was written.
+  A terminal attempt then settles in the same journal as any terminal attempt.
+- Such an attempt advances `runRevision` once per journal write, not by one.
+- A stale revision refuses the attempt with nothing written.
+  A consumption or spend that changed nothing, with nothing applied before it, refuses the attempt and discards the plan.
+  Any other failed, partial or unconfirmed consumption or spend leaves the run requiring recovery.
+- A replayed Attempt id uses up nothing.
+- Materials an Iterative Attempt used up are never returned: not by a later refusal, a terminal failure, a cancel or `refundOnPlayerCancel`.
+  The step's history lists only the inputs it consumed at its start, and no craft card lists a used-up material.
+
+### Session Supply on Crafting Sessions
+
+- A Crafting Session spends one of the crafting actor's sessions for the run's system unless the system's supply mode is `none`; a free action spends none.
+- The system's supply policy is read live at every Crafting Session and is not part of a run's accepted terms.
+- An empty supply refuses `session-supply-empty` after `version-unsupported` and `step-ended` and before every other preflight refusal, before any check is prepared.
+- An unreadable policy, a library above this build's version or an unsafe system id refuses `session-supply-unavailable`.
+- The inspection under the claim reads the world time once, and the spend uses that time.
+- The spend and the attempt's run write succeed or fail together; a replayed Attempt id spends nothing; sessions are never refunded.
+  Inside an execution journal the spend the inspection authorized floors at zero instead of refusing.
+- `Fabricate#adjustCraftingSessions({ systemId, requestId?, adjustments: [{ actorId, delta }] })` adds each delta under the active-GM authority, per actor, and answers each row's outcome; a non-GM caller is refused `gm-required`, another GM's request is relayed to the active GM, a repeated `requestId` applies once, and it refuses `session-grants-off` unless the mode is `gm` or `both`.
+
+### Post-goal Rest
+
+- A step whose configuration has a `rest` and that ends in success rests: its state records `rest.readyAt`, the inspection's world time plus the rest's duration, converted as a timed step's.
+  A success that selects no group still rests and gates the next step; a failure never rests, and its `rest` stays `null`.
+- `readyAt` is a commitment deadline: a world-time rewind never moves it.
+- A rest's duration, a supply period and the journal's time left all count a day as a fixed 24 hours, because Foundry's time components carry no day length.
+- The attempt that met the goal is recorded with its session spent, then uses the step's Tools, then `hold-rest` records the Tools it used on the step; the result group is not awarded and the step does not complete until the rest has passed, so the run and step stay in progress.
+- The run's accepted terms carry the rest, so a begun workpiece keeps the rest it started with.
+- When world time reaches `readyAt`, the active GM sends `settleRest`, which awards the selected group, if any, once, completes the step, records recipe use and posts the craft card, as a terminal success does.
+  Its card shows no roll, and a result macro's `checkResult` carries no roll; the macro reads the terminal attempt's check through `iterative.check`.
+  The active GM requests it at startup, as world time passes, when it becomes the active GM, and when a run flag changes, once per due rest; a paused run, or one with an uncommitted journal, is not requested.
+  Only the active GM's client scans.
+  A refusal that says nothing about the run, such as `rest-not-due` or an authority recovery refusal, is requested again at the next trigger; a run-level refusal holds the run until its revision moves.
+- `settleRest` is a GM sender's command only; it refuses `gm-required` for any other sender, `rest-not-due` before `readyAt` and `rest-not-pending` when nothing rests.
+- Sessions cannot shorten a rest; attempts on a resting step refuse `step-ended`.
+- Cancelling a resting workpiece forfeits its held result and follows `refundOnPlayerCancel` for the step's started inputs; sessions and materials stay spent.
 
 ### Captured Execution Evidence
 
@@ -253,6 +385,9 @@ A fizzle record MAY carry permitted `consumedIngredients` and `createdResults` a
 A genuinely unattempted fact — a consume-on-failure policy that consumes nothing, a stage armed and waiting — is `notApplicable`, which is neither unknown nor zero.
 A confirmed prefix is retained separately from an uncertain remainder; `pending` and `uncertain` prove no award and authorize no replay, rollback or automatic compensation.
 A further invocation on the same native run MUST refuse while an invoked effect is pending or uncertain or a settlement has failed, through the existing lifecycle and signatures; ordinary timed waiting is not an invoked pending effect.
+A settlement holding `uncertain` qualifies for Native Reconciliation even if its other field is `pending`, because uncertainty is recorded only after the operation has ended.
+The active GM MAY close such a legacy run by recording a `reconciled` or `abandoned` disposition.
+It archives the run `cancelled` with `gmReconciliation`, its settlement and receipts unchanged, and replays, refunds or rolls back nothing.
 - **Five distinct states.** Unknown, withheld, not applicable, complete-empty and uncertain are five separate states, decided per row and per field.
 Missing evidence MUST NOT be rendered as a confirmed no-check resolution, as zero, or as an award.
 Withheld evidence MUST NOT be encoded as a complete empty receipt.
@@ -422,11 +557,11 @@ A progressive craft fires the component complications its committed award earned
 - When the last step succeeds, mark run complete and clean up run state.
 - On step failure, mark run failed and clean up run state.
 
-#### Player-Initiated Advance ("Trigger Next Step")
+#### Player-Initiated Advance
 
 This subsection describes legacy crafting advance; version-1 crafting and gathering use the authoritative execution contract above and in `gathering-and-harvesting/spec.md`.
 A matured legacy crafting step — one whose `timeGate.availableAt` has been reached, or that never carried a time gate — does NOT auto-advance: it requires a manual player trigger.
-The player-facing Journal screen exposes this as a "Trigger Next Step" action (see `ui-journal-app/spec.md` *Journal App*).
+The player-facing Journal exposes this as its primary advance button (Complete stage, Complete on the final stage, Roll check for a disclosed check, Brew for alchemy), which routes a legacy run to `advanceCraftingRun` (see `ui-journal-app/spec.md` *Journal App (Player)*).
 
 - Triggering re-invokes the crafting flow for the run's id (`advanceCraftingRun({ actorId, runId, recipeId, presentTools })` re-enters `craft(actor, recipe, { runId, componentSourceActors })`), so the same engine path that started the run advances it.
 - On step success the engine advances `currentStepIndex` to the next step, or marks the run `succeeded` and cleans up run state when the last step succeeds.
@@ -559,8 +694,8 @@ The codebase's convention is that a macro contract lives with the surface that o
 
 ### Extend, never constitute
 
-A macro may EXTEND a Fabricate capability; it may never CONSTITUTE one (issue 912).
-A complication satisfies that rule and adopts every condition issue 912 attached to a future macro seam:
+A macro may EXTEND a Fabricate capability; it may never CONSTITUTE one.
+A complication satisfies that rule and adopts every condition a future macro seam attaches:
 
 1. The complication is a complete, authorable Fabricate capability WITHOUT a macro.
    Its name, description, severity, audience, conditions and effect roll all work with no macro attached, and the macro is a strictly optional second effect.
@@ -735,8 +870,8 @@ If it is present, the run must resume automatically when world time reaches the 
 Additional groups are invalid and are dropped by normalization (see `data-models/spec.md` Component Requirement 5).
 Optional pass/fail check.
 On SUCCESS the engine awards `slice(0, 1)` — the first success result group, by index and with no role filter.
-**The claim that salvage does not route to a failure group is RETRACTED (issue 1098).**
-`_resolveSalvageResultGroups` now takes an explicit `disposition` argument.
+**Salvage routes to a failure group.**
+`_resolveSalvageResultGroups` takes an explicit `disposition` argument.
 Under `disposition: 'failure'` — reached only when `salvageCraftingCheck.failureResultPolicy` permits results on failure — `simple` selects the single reserved `role: 'failure'` group **BY ROLE, never by index** (the retain-one clamp guarantees index 0 is the SUCCESS group, so an index-based selection would award the full success salvage output on a failed check) and returns nothing when none is authored; `routed` selects by `component.salvage.outcomeRouting[outcome]` for the failing tier's name; `progressive` returns nothing, having one success group against a budget and no tier to mark.
 Under `disposition: 'success'` — the default — every branch is unchanged.
 **The failure award is REPORTED on every seam the success award is**: the created records are threaded into `completeRun`'s `createdResults` in the success branch's shape (that record persists into the actor's run-container flag, so an empty list beside real items leaves a durable contradiction), passed to the salvage chat card — whose failure branch gained a results section of its own, having previously read neither `model.results` nor rendered one — and returned as `results` rather than `null`, which is what the bulk-salvage surfaces read.
@@ -758,7 +893,7 @@ The failure branch builds the salvage recipe view the success branch builds.
   The permission is gated at read time, so a GM toggling it off mid-run takes effect on that run.
   The Inventory tab's salvage panel (`InventorySalvagePanel.svelte`) is the first UI caller of
   `CraftingEngine.salvage`: players reorder Progressive stages via the store's reorder/reset
-  actions persisted under the `salvage:<componentId>` scope, honouring
+  actions persisted under the `salvage:<systemId>:<componentId>` scope, honouring
   `Component.salvage.allowPlayerResultReorder` (cross-reference `ui-crafting-app` §Player Salvage Surface).
   The GM toggle is authored policy, exported and honoured.
 
@@ -792,7 +927,7 @@ Two ORTHOGONAL axes, and a system may author any combination of them: what a fai
 
 **The produce axis** is `salvageCraftingCheck.failureResultPolicy` (`'never' | 'perRecord' | 'always'`, see `data-models` requirement 35 and `resolution-modes` §Check Source).
 
-**The consume axis** is the pair below, both GM-authorable on the Salvage route's On-failure section since issue 1098 — persisted since 1.7.0 and reachable from no editor before it.
+**The consume axis** is the pair below, both GM-authorable on the Salvage route's On-failure section, persisted since 1.7.0.
 **Both defaults are traps, and BOTH must be mirrored by any projection of them.**
 `consumeComponentOnFail` defaults **TRUE** via `!== false`, so a projection that drops it INVERTS a system authored `false` rather than merely losing it.
 `breakToolsOnFail` is read as `(consumption?.breakToolsOnFail ?? consumption?.consumeCatalystsOnFail) === true` — a **legacy alias**, default FALSE — so a projection reading the new key alone silently flips a pre-1.7.0 system's break-tools setting from ON to OFF the first time a GM opens the section and saves.
@@ -884,6 +1019,14 @@ SalvageRun = {
     name?: string | null, // captured at award time; absent on pre-capture historical records
     img?: string | null,  // captured at award time; absent on pre-capture historical records
   }>,
+
+  // Native Reconciliation's record, present only on history; a malformed value is dropped on read.
+  gmReconciliation?: {
+    disposition: "reconciled" | "abandoned",
+    userId: string,
+    userName: string | null,
+    note?: string, // trimmed, at most 500 characters, omitted when blank
+  },
 }
 ```
 

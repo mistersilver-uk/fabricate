@@ -124,8 +124,8 @@ export const JOURNAL_PROTOTYPE_RECIPES = Object.freeze({
       ),
     ],
   },
-  // CANONICAL EXTENSION, not a prototype account: a currency-only ingredient set, which D-031 rules
-  // is valid and authorable.
+  // Canonical extension, not a prototype account: a currency-only ingredient set, which is valid
+  // and authorable.
   permit: {
     name: 'File a Guild Permit',
     mode: 'simple',
@@ -215,8 +215,8 @@ export const JOURNAL_PROTOTYPE_RECIPES = Object.freeze({
     left: 0,
     steps: [stage('Forge and quench the plate', 4, [], ['breastplate', 1])],
   },
-  // CANONICAL EXTENSION, not a prototype account: a no-input, tool-free stage in a workshop with no
-  // check, the one stage the world clock finishes unattended (issue 1644).
+  // Canonical extension, not a prototype account: a no-input, tool-free stage in a workshop with no
+  // check, the one stage the world clock finishes unattended.
   hide: {
     name: 'Cure a Salted Hide',
     mode: 'simple',
@@ -300,6 +300,9 @@ export const JOURNAL_PROTOTYPE_BINDINGS = Object.freeze({
   'waiting-open-choice': 'rivets',
   'stage-not-started': 'rivets',
   'awaiting-choice': 'buckler',
+  // The same two stages, their recipe hidden from the lab player.
+  'redacted-stage-start': 'rivets',
+  'redacted-stage-pick': 'buckler',
   'stage-consumed': 'rivets',
   'stage-paid': 'canonical/currency-only-requirement',
   'current-choice-closed': 'rivets',
@@ -335,7 +338,7 @@ export const JOURNAL_PROTOTYPE_BINDINGS = Object.freeze({
   'history-d100-all-miss': 'stone/roll-all-miss',
   'history-gathering-check-failure': 'balehound/fail',
   'history-just-resolved': 'cord/execute',
-  // Issue 1773: the same execute, its stage also paying a labelled credit.
+  // The same execute, its stage also paying a labelled credit.
   'history-just-resolved-rewards': 'cord/execute',
   'history-redacted': 'canonical/disclosure',
   'history-missing-material': 'canonical/missing-evidence',
@@ -355,6 +358,9 @@ export const JOURNAL_PROTOTYPE_BINDINGS = Object.freeze({
   wide: 'rivets',
   narrow: 'rivets',
 });
+
+/** The states whose bound recipe is restricted and granted to nobody, so a player sees it redacted. */
+export const REDACTED_STAGE_STATES = Object.freeze(['redacted-stage-start', 'redacted-stage-pick']);
 
 function requirements(id, entries) {
   return {
@@ -457,6 +463,8 @@ export function seedJournalPrototype(content, state, { component, recipe }) {
   const template = content.systems[0];
   for (const [key, spec] of Object.entries(JOURNAL_PROTOTYPE_RECIPES)) {
     const formula = spec.dc ? `1d20 + ${spec.mod}` : '';
+    const hidden =
+      REDACTED_STAGE_STATES.includes(state) && JOURNAL_PROTOTYPE_BINDINGS[state] === key;
     content.systems.push({
       ...structuredClone(template),
       id: systemId(key),
@@ -465,8 +473,8 @@ export function seedJournalPrototype(content, state, { component, recipe }) {
       components: recipeComponents(key, components),
       tools: [],
       essenceDefinitions: definitions,
-      visibilityMode: spec.mode === 'alchemy' ? 'restricted' : 'global',
-      features: { ...template.features, multiStepRecipes: true },
+      visibilityMode: hidden || spec.mode === 'alchemy' ? 'restricted' : 'global',
+      features: { ...template.features, multiStepRecipes: spec.mode !== 'alchemy' },
       alchemy: { ...template.alchemy, enabled: true, checkMode: 'simple' },
       craftingCheck: {
         enabled: Boolean(formula),
@@ -487,7 +495,7 @@ export function seedJournalPrototype(content, state, { component, recipe }) {
     content.recipes.push(
       recipe(journalPrototypeRecipeId(key), spec.name, systemId(key), raster, {
         description: spec.description ?? '',
-        access: { playerIds: ['user-lab-player'], characterIds: [] },
+        access: { playerIds: hidden ? [] : ['user-lab-player'], characterIds: [] },
         steps: steps.length > 1 ? steps : [],
         ...(steps.length === 1 ? steps[0] : {}),
         id: journalPrototypeRecipeId(key),

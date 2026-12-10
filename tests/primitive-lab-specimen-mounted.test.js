@@ -1,5 +1,5 @@
 /**
- * `standUpSpecimen`, mounted (issue 2339): the one step a specimen iframe takes to stand its row up.
+ * `standUpSpecimen`, mounted: the one step a specimen iframe takes to stand its row up.
  * A fixture's `act` runs in a granted turn under a time limit, and the specimen fails, naming the
  * fixture, when the act throws or hangs, when `reached` denies its state, or when nothing rendered.
  */

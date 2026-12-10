@@ -1,5 +1,5 @@
 /**
- * The Component Award: `game.fabricate.awardComponents` (issue 1301), the write half of the
+ * The Component Award: `game.fabricate.awardComponents`, the write half of the
  * published `getCraftingEngine().findComponentItems` resolver.
  * A write is judged by its return value, never by whether it threw and never by re-reading the
  * stored quantity (concurrent moves and derived paths make that lie, and `awardFailed` is
@@ -10,7 +10,7 @@
  * has item-reading callers, so this module stacks itself with the same target predicate and
  * passes `matchingItems: []` to create; the matcher stays `findComponentItems`.
  * A Foundry-free leaf with exactly four imports; everything else arrives as a seam.
- * `placeComponentAward` is the effect-path primitive (issue 1954): it may stamp a companion effect
+ * `placeComponentAward` is the effect-path primitive: it may stamp a companion effect
  * marker and judges the write by the returned document's `_source`.
  */
 
@@ -38,7 +38,7 @@ import {
 
 /**
  * The closed key set of one entry: an entry-level `systemId` is refused, since component ids are
- * per system (D11). Tested over `Object.keys`, so `{ componentId, quantity: undefined }` is
+ * per system. Tested over `Object.keys`, so `{ componentId, quantity: undefined }` is
  * well-formed with a refused quantity, while `{ componentId }` refuses the whole call.
  */
 const AWARD_ENTRY_KEYS = Object.freeze(['componentId', 'quantity']);
@@ -270,7 +270,7 @@ function judgePlacement(placed, { marker, quantityPath }) {
 }
 
 /**
- * Place one award entry on the effect path (issue 1954), answering `{ status, intent, receipt,
+ * Place one award entry on the effect path, answering `{ status, intent, receipt,
  * failure }` with status `applied`, `knownFailure`, `uncertain`, or `notAttempted` when
  * `beforeWrite(intent)` does not answer `true`. A pre-write throw is `knownFailure`, a throw from
  * `beforeWrite` propagates, and a throw during the write is `uncertain`. `carried` maps
@@ -328,7 +328,7 @@ export async function placeComponentAward(
 }
 
 /**
- * Recovery probe (issue 1954): `applied` with a receipt only when a candidate document carries
+ * Recovery probe: `applied` with a receipt only when a candidate document carries
  * `marker` AND the intended post-value on `_source`; otherwise `uncertain`, never unapplied.
  */
 export function probeComponentAward({

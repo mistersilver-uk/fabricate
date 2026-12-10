@@ -1,4 +1,4 @@
-/** The progressive check's PREVIEW SANDBOX (issue 1097). */
+/** The progressive check's preview sandbox. */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { get } from 'svelte/store';

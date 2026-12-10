@@ -1,5 +1,5 @@
 /**
- * Pure presentation helper for the salvage result chat card (issue 675).
+ * Pure presentation helper for the salvage result chat card.
  *
  * `buildSalvageChatContent` takes an already-resolved, plain data model (no
  * Foundry documents, no globals) and returns the HTML string posted via
@@ -34,7 +34,7 @@ export const SALVAGE_CHAT_KEYS = Object.freeze({
   consumedOnFailure: 'FABRICATE.Chat.ConsumedOnFailure',
   producedOnFailure: 'FABRICATE.Chat.ProducedOnFailure',
   // The shared complications heading, read from the crafting map rather than re-spelled,
-  // for the reason this whole module exists: a salvage card is the SAME card (issue 1286).
+  // for the reason this whole module exists: a salvage card is the same card.
   complications: CRAFTING_CHAT_KEYS.complications,
 });
 
@@ -51,11 +51,11 @@ export const SALVAGE_CHAT_KEYS = Object.freeze({
  * @param {number}  [model.rollValue] - Rendered only when finite and `model.check` is public.
  * @param {{mode:'target'|'up'|'down',steps:number}} [model.tierStep] - Realized routed
  *   tier-step evidence (`data.tierStepApplied`), present only on an actual tier change.
- * @param {object|null} [model.check] - The executed check's display projection (issue 2005).
+ * @param {object|null} [model.check] - The executed check's display projection.
  * @param {string}  [model.failureReason]
  * @param {Array<{name:string,description:string,severity:string,componentName:string}>}
  *   [model.complications] - Fired component complications, already redacted to the
- *   player-visible set by the caller (issue 1286).
+ *   player-visible set by the caller.
  * @param {(key:string)=>string} [localize] - Localization lookup; defaults to identity.
  * @returns {string} HTML string suitable for ChatMessage content.
  */

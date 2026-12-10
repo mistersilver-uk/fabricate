@@ -7,88 +7,120 @@ nav_order: 4
 
 # Gathering Settings
 
-The system's gathering **Settings** page carries the rules that apply to every environment, task, and event in the system.
+Gathering **Settings** holds the rules that apply to every environment, task and event in one crafting system.
+Open it from the Crafting Admin panel by selecting the system and choosing **Gathering** > **Settings**.
+Only a GM can change these settings.
+Each change applies at once, except edits in the **Actor stamina pools** table, which need **Save**.
 
-## Gathering Resolution Mode
+The tab has the **Limitation mode** card, panels for the system's times of day, weather and biomes, and a **Rules** panel in the inspector beside it.
+The times of day, weather and biomes are covered in [Current weather and time of day]({% link gathering/environments.md %}#current-weather-and-time-of-day).
 
-The system's gathering **Settings** tab has a **Gathering resolution mode** card above the Limitation card.
-It chooses how a gathering attempt decides its outcome.
+{% include screenshot.html case="manager-gathering-settings-normal" caption="The gathering Settings tab, with the Limitation mode card, the times of day panel and the rules in the inspector beside them." %}
 
-The only mode available today is **d100**, which is selected by default.
-**Progressive** and **Routed by check** are shown but disabled with a "Coming soon" label, because they are planned and not yet available.
+## Gathering Resolution
+
+Gathering **Settings** has no resolution control.
+Each task chooses how its attempts resolve on the **Gathering resolution** card of its **Overview** tab, from **Direct**, **d100** or **Check**.
+See [Choose how a task resolves]({% link gathering/tasks.md %}#choose-how-a-task-resolves).
 
 ## Gathering Limitations
 
-Each crafting system decides how often its gathering tasks can be attempted through **two independent limitations**, set on the system's gathering **Settings** tab under **Limitation**:
+Two limits can slow gathering down, and you turn each one on or off on its own in the **Limitation mode** card.
 
-<!-- markdownlint-disable markdownlint-sentences-per-line -->
+- **Stamina** gives each character a pool that every attempt spends from, and the pool refills over time.
+- **Resource nodes** give each task a finite number of uses in each environment, and attempts use them up, either when they start or when they succeed, as each task chooses.
 
-| Limitation         | Toggle                  | What it caps                                                                                                                                                                |
-| :----------------- | :---------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Stamina**        | **Stamina** pill        | A per-character stamina pool. Each attempt spends the task's stamina cost. A character can keep going only while they have stamina, which regenerates as world time passes. |
-| **Resource nodes** | **Resource nodes** pill | A finite per-task node pool in each environment. Each accepted attempt depletes one node. Once a pool is empty the task is blocked until its nodes respawn over world time. |
+With neither on, characters can gather freely.
+Tools, conditions and any time requirements still apply.
+With both on, one attempt uses up a node, either when it starts or when it succeeds as the task chooses, and spends the character's stamina.
+That stops a large party from stripping a place in one visit, because the nodes run out however much stamina the party has between them.
 
-<!-- markdownlint-enable markdownlint-sentences-per-line -->
+GMs are held to the same limits as players.
 
-The two toggles are **independent, not a single choice**.
-Each can be on or off on its own:
+### Set up stamina
 
-- **Neither on** means no limit.
-  Tasks can be attempted freely (subject only to tools, conditions, and any [time requirements]({% link gathering/tasks.md %}#time-requirements), which are always orthogonal to the limitation toggles).
-- **One on** means only that limitation applies.
-- **Both on** means both limits apply at once.
-  A single accepted attempt both depletes the node pool **and** spends the character's stamina.
-  This is the **anti-dogpiling** combination.
-  Finite resource nodes cap the _total_ pulls until they respawn, so a large, high-stamina party cannot strip a task in a single visit no matter how much collective stamina it has.
+1. In the **Limitation mode** card, turn on **Stamina**.
+2. Under **Stamina regeneration**, enter **Maximum stamina** as a number or a formula, such as `4 * @abilities.con.mod`.
+Leave it blank and no one has a stamina pool, so stamina never blocks an attempt.
+See [Expressions]({% link expressions.md %}).
+3. Optionally enter **Starting stamina**, which is the value a pool begins at.
+Blank means full.
+4. Choose how stamina comes back under **Regeneration**.
+**Manual only** leaves refilling to you.
+**Over world time** adds the **Amount per interval** to each character every **Per** interval of world time.
+The interval is a **Minute**, **Hour**, **Day** or **Week**, and the amount is a number or a formula.
+5. Give each task a cost on its **Requirements** tab.
+See [Set stamina and nodes]({% link gathering/tasks.md %}#set-stamina-and-nodes).
 
-Stamina enforcement only kicks in once a character actually has a pool (a non-blank **Maximum stamina** rolled for them).
-A task with no stamina cost is never gated by stamina.
-An attempt spends its stamina cost once, when it starts: a timed or ready attempt is not charged again when it finishes.
-Resource-node enforcement applies per task only where you author a node pool on that task.
-Per-task node counts/respawn and per-character stamina pools/regen are unchanged by the toggles.
-The toggles only decide whether each limitation is _active_ for the system.
+A task with no stamina cost never needs stamina.
+An attempt spends its cost once, when it starts, so a timed attempt is not charged again when it finishes.
+A character who does not have enough stamina cannot start the attempt.
 
-{% include screenshot.html case="manager-gathering-settings-normal" caption="The Limitation card, with neither limitation turned on." %}
+Under **Actor stamina pools** you can see and adjust each player character's pool.
+A pool is rolled from your Maximum and Starting stamina the first time a player opens gathering for that character in a system with stamina on, or when you select the **Roll** icon on their row.
+A character whose Maximum stamina was blank at that point has no pool until the next time they open gathering.
+Edit **Current** or **Max (override)** for a character and select **Save** to keep the change.
+Changing **Maximum stamina** later does not change pools that are already rolled.
+To roll a character again, select the **Reset** icon on their row.
+Reset also refills **Current** to **Starting stamina** and removes any **Max (override)** you set.
 
-{: .note }
+### Set up resource nodes
 
-> Older worlds used a single limitation choice that could only be none, stamina, or resource nodes at a time.
-> When you upgrade, Fabricate converts that choice into the two independent toggles automatically (stamina becomes Stamina on, nodes becomes Resource nodes on, otherwise both off).
-> To run both limits at once, turn on both toggles.
+1. In the **Limitation mode** card, turn on **Resource nodes**.
+2. Open each task that should run out and set up its **Resource node** card.
+See [Set stamina and nodes]({% link gathering/tasks.md %}#set-stamina-and-nodes).
+
+Only a task with a node count is limited.
+Once its nodes are used up, the task is blocked in that environment until they come back.
+How they come back is set on the task's **Respawn** field, and you can also restock them by hand for one environment from its **Available nodes** field.
+See [Adjust a record for one environment]({% link gathering/environments.md %}#adjust-a-record-for-one-environment).
 
 ## Gathering Rules
 
-Gathering rules are set per crafting system on the Gathering **Settings** tab.
-Once authored, they apply to every gathering environment in that system.
+The **Rules** panel beside the Settings tab decides how attempts turn out for every environment in the system.
+**Rewards** and **Reward limit** apply to **d100** tasks, which are the tasks with drop rules.
+**Events**, **Event limit** and **Event outcome** apply to **Direct**, **d100** and **Check** tasks.
 
-{% include screenshot.html case="manager-gathering-settings-normal" caption="The gathering rules for a system, in the inspector beside the Settings tab." %}
+<!-- markdownlint-disable markdownlint-sentences-per-line -->
 
-| Rule                     | Values                                                                                                                                       |
-| :----------------------- | :------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Rewards**              | Highest ranked successful drop, all drops, or a limited number of drops                                                                      |
-| **Reward limit**         | A positive number used when Rewards is set to a limited number of drops                                                                      |
-| **Events**               | Highest ranked successful event, all events, or a limited number of events                                                                   |
-| **Event limit**          | A positive number used when Events is set to a limited number of events                                                                      |
-| **Event outcome**        | Whether a triggered event still lets the attempt succeed, or makes it fail                                                                   |
-| **Blind candidate gate** | Whether a blind action only draws from tasks the character can attempt right now (the default), or from every matching task (see Blind Mode) |
-| **Blind reveal**         | When a blind task is revealed to the player: never (the default), on success, or on any attempt                                              |
-| **Reveal scope**         | Who learns a revealed task: the character, the player, the party, or everyone                                                                |
+| Rule | What it decides | Default |
+| :--- | :--- | :--- |
+| **Rewards** | Which successful drop rules are awarded: **Highest ranked successful drop**, **All successful drops** or **Limit successful drops**. | **Highest ranked successful drop** |
+| **Reward limit** | How many drops are awarded when **Rewards** is **Limit successful drops**. It appears only then. | 1 |
+| **Events** | Which triggered events count: **Highest ranked triggered event**, **All triggered events** or **Limit triggered events**. | **All triggered events** |
+| **Event limit** | How many events count when **Events** is **Limit triggered events**. It appears only then. | 1 |
+| **Event outcome** | Whether an attempt still succeeds when an event triggers (**Gathering succeeds**), or fails and awards nothing (**Gathering fails**). | **Gathering succeeds** |
+| **Event visibility** | How much players see of an environment's events: **Danger level only**, **Encounter chance** or **Full details**. GMs always see full details. | **Encounter chance** |
+| **Tool breakage outcome** | Whether an attempt whose required tool breaks fails (**Attempt fails on break**) or keeps its success (**Attempt succeeds despite break**). | **Attempt fails on break** |
+| **Modifier mode** | Whether every drop and event modifier adds percentage points (**Additive**) or scales the chance (**Multiplicative**). It cannot be overridden per modifier. | **Additive** |
+| **Biome modifiers** | How several matching biome modifiers combine. **Strongest of each** applies the largest boost and the largest penalty. **Cumulative** adds them all. **Dominant biome** applies only the one with the largest effect. | **Strongest of each** |
+| **Blind candidate gate** | Which tasks a blind gather can pick from, either **Only attemptable tasks** or **Any matching task**. | **Only attemptable tasks** |
+| **Blind reveal** | When a blind task is revealed to players: **Never reveal**, **Reveal on success** or **Reveal on any attempt**. | **Never reveal** |
+| **Reveal scope** | Who learns a revealed task: **Actor**, **User**, **Party** or **Everyone**. | **Actor** |
+
+<!-- markdownlint-enable markdownlint-sentences-per-line -->
+
+The rank of a drop is the order of the drop rules on its task, and the rank of an event is its order on the environment's **Events** tab.
+See [Set what a d100 task drops]({% link gathering/tasks.md %}#set-what-a-d100-task-drops) and [Rank events]({% link gathering/environments.md %}#rank-events).
+
+All of a task's drop rules share one d100 roll, while each event rolls on its own.
+A d100 attempt where no drop rule rolls still succeeds, with nothing found.
+It only fails when an event triggers and **Event outcome** is **Gathering fails**, or when a required tool breaks and **Tool breakage outcome** is **Attempt fails on break**.
 
 ## Blind Mode
 
-A blind environment hides its tasks from players and presents a single generic gather action.
-On each attempt Fabricate picks one concrete task for the character:
+A blind environment hides its tasks from players and shows them one generic gather action instead.
+Each attempt picks one task for the character in two steps.
 
-1. **Candidate pool** starts from the environment's visible, enabled tasks.
-   The system **Blind candidate gate** then decides which are eligible.
-   By default the pool only includes tasks the character can attempt right now (so it never resolves to a task that would immediately fail for missing or broken tools, depleted nodes, exhausted attempts, or unmet gates).
-   You can instead keep every matching task in the pool.
-   If the pool is empty, the player gets an opaque "nothing you can gather here" response.
-2. **Selection** is a weighted random draw over the pool, using the per-task **Weight** values set on the Tasks tab rows (the default is 1, and a weight of 0 excludes a task).
-   Blind selection is always weighted random.
-3. **Reveal** happens after the attempt resolves, when the task may be revealed to the player so it can be recognised later.
-   The **Blind reveal** and **Reveal scope** rules are set at the system level only.
-   Environments cannot override them.
-   Reveal can be set to never, only after a successful gather, or after any attempt (success or failure).
+1. Fabricate builds a pool from the environment's visible, enabled tasks.
+**Blind candidate gate** decides which of them stay in it.
+By default only tasks the character can attempt right now stay, so the gather never lands on one that would fail at once for a missing tool, empty nodes or an unmet requirement.
+Choose **Any matching task** to keep every task.
+If the pool is empty, the player is told there is nothing to gather here and learns nothing about the tasks.
+2. Fabricate draws one task from the pool at random, weighted by each task's **Weight** on the environment's **Tasks** tab.
+The weight is 1 unless you change it, and a task with weight 0 is never drawn.
+See [Adjust a record for one environment]({% link gathering/environments.md %}#adjust-a-record-for-one-environment).
 
-The per-task **Weight** column only appears while the environment is in blind mode.
+After the attempt, **Blind reveal** decides whether the task is revealed, and **Reveal scope** decides who then sees it by name.
+Both are set per system, and an environment cannot override them.
+GMs always see the real task.

@@ -1,6 +1,6 @@
 /**
  * Mount one real typeahead combobox inside a `.fabricate-manager` frame, under an ancestor carrying
- * the product class that clips it, with the field at that ancestor's bottom edge (issue 2157).
+ * the product class that clips it, with the field at that ancestor's bottom edge.
  * Only components are imported, so the page runs unchanged on a commit that predates the seam.
  */
 import { mount } from 'svelte';
@@ -119,7 +119,7 @@ const FAMILIES = {
     input: '[data-gathering-component-tag-search] input',
     ownsScroller: true,
     mount: (target) => {
-      // The component browser is a Results card (issue 1522), so the page above it is drawn here.
+      // The component browser is a Results card, so the page above it is drawn here.
       target.append(element('div', 'fixture-above'));
       return mount(GatheringTaskEditView, {
         target,

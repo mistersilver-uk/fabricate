@@ -1,0 +1,605 @@
+/**
+ * The iterative library: its rail entries, the Counters and Actions screens and the Crafting Action
+ * editor, on the lab's `lab-ironworks` system.
+ */
+
+import { chooseSelectOption, managerCase } from './caseFactories.js';
+
+/** The one claim every case in this file makes: the whole `iterative/` directory. */
+export const ITERATIVE_SOURCES =
+  /^src\/ui\/(?:svelte\/apps\/manager\/iterative\/|model\/iterative(?:LibraryNames|RecipeIssues)\.js$)/;
+
+const COUNTERS_STEPS = ['Crafting', { selector: '#manager-crafting-nav-counters' }];
+const ACTIONS_STEPS = ['Crafting', { selector: '#manager-crafting-nav-actions' }];
+const FILTER = (key) => ({ selector: `[data-iterative-filter="${key}"]` });
+
+/** One iterative frame: `Ironworks` in `state`, reached through the rail, claimed by the directory. */
+export function iterativeCase({ state = 'populated', width = 1280, ...entry }) {
+  return managerCase({
+    // `beyond`: a state the smoke's iterative section never walks.
+    reaches: 'beyond',
+    smokeLabels: [],
+    position: { width, height: 900 },
+    kinds: ['manager', 'iterative'],
+    sourceMatches: [ITERATIVE_SOURCES],
+    ...entry,
+    query: { system: 'lab-ironworks', iterative: state, ...entry.query },
+  });
+}
+
+const openCounter = (id) => ({
+  selector: `[data-iterative-counter="${id}"] [data-sortable-disclosure]`,
+});
+const openBody = (id) =>
+  `[data-iterative-counter="${id}"] .fabricate-sortable-list-body:not([hidden])`;
+
+const openAction = (id) => [
+  ...ACTIONS_STEPS,
+  { selector: `[data-iterative-action="${id}"] .fabricate-list-row-open` },
+];
+const openEffect = (id) => ({
+  selector: `[data-iterative-effect="${id}"] [data-sortable-disclosure]`,
+});
+
+/** One Crafting Action editor frame: `Ironworks` in `state`, with action `id` open from the browser. */
+export const editorCase = ({ state, open = 'strike', steps = [], ...entry }) =>
+  iterativeCase({
+    ...(state && { state }),
+    steps: [...openAction(open), ...steps],
+    expectView: 'iterative-action-edit',
+    ...entry,
+  });
+
+const MATERIAL = (id) => `[data-iterative-section="costs"] [data-iterative-material="${id}"]`;
+const toMaterial = (id) => ({ selector: MATERIAL(id), scroll: true });
+
+const KINDLE = '[data-iterative-effect="kindle"]';
+
+/** The action editor's status effects, Active status rule and free-action note. */
+function statusEffectCases() {
+  const status = ({ suffix, label, steps, expectSelector, ...entry }) =>
+    editorCase({
+      id: `manager-iterative-action-edit-${suffix}`,
+      label: `Manager — Iterative action editor, ${label}`,
+      state: 'sessionRules',
+      open: 'stoke',
+      steps,
+      expectSelector,
+      ...entry,
+    });
+  return [
+    status({
+      suffix: 'status-apply',
+      label: 'a status effect applying',
+      steps: [
+        openEffect('kindle'),
+        { selector: `${KINDLE} [data-iterative-effect-status-op]`, scroll: true },
+      ],
+      expectSelector: `${KINDLE} [data-iterative-effect-status-op="apply"].is-active`,
+    }),
+    status({
+      suffix: 'status-remove',
+      label: 'a status effect removing',
+      steps: [
+        openEffect('kindle'),
+        { selector: `${KINDLE} [data-iterative-effect-status-op="remove"]`, scroll: true },
+        { selector: `${KINDLE} [data-iterative-effect-status-op="remove"]` },
+      ],
+      expectSelector: `${KINDLE} [data-iterative-effect-status-op="remove"].is-active`,
+    }),
+    status({
+      suffix: 'status-missing',
+      label: 'a status effect naming a deleted status',
+      state: 'sessionRulesInvalid',
+      steps: [
+        openEffect('kindle'),
+        { selector: `${KINDLE} [data-iterative-effect-status]`, scroll: true },
+      ],
+      expectSelector: `${KINDLE} [data-iterative-effect-status][aria-invalid="true"]`,
+    }),
+    status({
+      suffix: 'status-rule',
+      label: 'an Active status availability rule',
+      open: 'hammer',
+      steps: [{ selector: '[data-counter-rule-statuses]', scroll: true }],
+      expectSelector: '[data-counter-rule-statuses]',
+    }),
+    status({
+      suffix: 'free-note',
+      label: 'the free-action note',
+      open: 'fitHilt',
+      steps: [{ selector: '[data-iterative-session-note="off"]', scroll: true }],
+      expectSelector: '[data-iterative-session-note="off"]',
+    }),
+  ];
+}
+
+/** The Costs card's Materials in the editor, and their chips and faults in the Actions browser. */
+function materialCases() {
+  const editor = (suffix, label, entry) =>
+    editorCase({
+      id: `manager-iterative-action-edit-materials${suffix}`,
+      label: `Manager — Iterative action editor, ${label}`,
+      ...entry,
+    });
+  return [
+    editor('', 'materials, a choice group', {
+      state: 'materials',
+      open: 'stoke',
+      steps: [toMaterial('fuel')],
+      expectSelector: `${MATERIAL('fuel')} [data-recipe-any-one-of]`,
+      expectCenterHit: `${MATERIAL('fuel')} [data-recipe-add="alternative"]`,
+    }),
+    editor('-single', 'materials, one option', {
+      state: 'materials',
+      open: 'normalise',
+      steps: [toMaterial('bed')],
+      expectSelector: `${MATERIAL('bed')}:not(:has([data-recipe-any-one-of]))`,
+      expectCenterHit: `${MATERIAL('bed')} .manager-recipe-or-trigger`,
+    }),
+    editor('-none', 'no materials', {
+      state: 'materials',
+      open: 'hammer',
+      steps: [{ selector: '[data-iterative-materials-empty]', scroll: true }],
+      expectSelector: '[data-iterative-section="costs"] [data-iterative-materials-empty]',
+    }),
+    editor('-kinds', 'material adder offering component and currency', {
+      state: 'materialsCurrency',
+      open: 'stoke',
+      steps: [
+        { selector: '[data-recipe-add="material"]', scroll: true },
+        { selector: '[data-recipe-add="material"]' },
+      ],
+      expectSelector:
+        '[data-iterative-section="costs"] [data-recipe-add="material"][aria-expanded="true"]',
+      expectCenterHit: ['[data-recipe-add="material"]', '[data-recipe-add="material-currency"]'],
+    }),
+    editor('-currency', 'material with a currency option', {
+      state: 'materialsCurrency',
+      open: 'normalise',
+      steps: [toMaterial('bed')],
+      expectSelector: '[data-iterative-material="bed"] [data-recipe-option-currency]',
+    }),
+    editor('-fault', 'material naming a missing component', {
+      state: 'materialsFault',
+      open: 'normalise',
+      steps: [toMaterial('bed')],
+      expectSelector: `[data-iterative-blocking-notice] ~ ${MATERIAL('bed')}:has([data-recipe-option-missing="iw-gone"]) [data-issue-code="iterativeUnknownMaterial"]`,
+    }),
+    editor('-currency-off', 'material paid in currency while it is off', {
+      state: 'materialsCurrencyOff',
+      open: 'normalise',
+      steps: [toMaterial('bed')],
+      expectSelector:
+        '[data-iterative-material="bed"] [data-issue-code="iterativeMaterialCurrencyOff"]',
+    }),
+    iterativeCase({
+      id: 'manager-iterative-actions-materials',
+      label: 'Manager — Iterative Actions, material chips',
+      state: 'materials',
+      steps: ACTIONS_STEPS,
+      expectView: 'iterative-actions',
+      expectSelector: '[data-iterative-action="stoke"] [data-iterative-action-materials]',
+    }),
+    iterativeCase({
+      id: 'manager-iterative-actions-materials-fault',
+      label: 'Manager — Iterative Actions, a material fault blocks the row',
+      state: 'materialsFault',
+      steps: ACTIONS_STEPS,
+      expectView: 'iterative-actions',
+      expectSelector: '[data-iterative-action="normalise"][data-iterative-action-blocking]',
+    }),
+    // The bulk remove note counting the actions whose materials name Charcoal: stoke and normalise.
+    iterativeCase({
+      id: 'manager-iterative-components-bulk-delete-materials',
+      label: 'Manager — Components bulk delete, actions keeping a material',
+      state: 'materials',
+      steps: [
+        { selector: '#manager-nav-component-rules' },
+        { selector: 'label:has(input[data-component-select="iw-charcoal"])' },
+        { selector: '[data-component-bulk-remove]', scroll: true },
+      ],
+      expectView: 'components',
+      expectSelector:
+        '.fabricate-manager [data-component-bulk-remove-note="proceed"][data-component-bulk-remove-actions="2"]',
+      sourceMatches: [
+        ITERATIVE_SOURCES,
+        /^src\/ui\/svelte\/apps\/manager\/components\/(ComponentBulkEditPanel\.svelte|componentDeleteImpactCopy\.js)$/,
+      ],
+    }),
+  ];
+}
+
+export const CASES = Object.freeze([
+  managerCase({
+    id: 'manager-iterative-rail',
+    label: 'Manager — Iterative Crafting rail',
+    // `beyond`: a state the smoke's iterative section never walks.
+    reaches: 'beyond',
+    smokeLabels: [],
+    query: { system: 'lab-ironworks', iterative: 'populated' },
+    steps: ['Crafting', { selector: '#manager-crafting-nav-counters' }],
+    expectView: 'iterative-counters',
+    // The route root wearing its own view token, which no other iterative case satisfies.
+    expectSelector: '[data-iterative-route][data-iterative-view="iterative-counters"]',
+    position: { width: 1280, height: 900 },
+    kinds: ['manager', 'iterative'],
+    sourceMatches: [
+      ITERATIVE_SOURCES,
+      /^src\/ui\/svelte\/apps\/manager\/crafting\/craftingNav\.js$/,
+    ],
+  }),
+  iterativeCase({
+    id: 'manager-iterative-counters',
+    label: 'Manager — Iterative Counters',
+    reaches: 'window',
+    smokeLabels: ['manager-iterative-counters'],
+    steps: COUNTERS_STEPS,
+    expectView: 'iterative-counters',
+    expectSelector: '[data-iterative-counters] [data-iterative-counter-list]',
+    expectCenterHit: '[data-iterative-counter="heat"] [data-sortable-move="down"]',
+  }),
+  iterativeCase({
+    id: 'manager-iterative-counters-searched',
+    label: 'Manager — Iterative Counters searched',
+    steps: [
+      ...COUNTERS_STEPS,
+      { selector: '[data-iterative-counters] .fabricate-search input', fill: 'he' },
+    ],
+    expectView: 'iterative-counters',
+    // The one row left, with neither a grip nor a rocker to reorder it by.
+    expectSelector:
+      '[data-iterative-counter-list]:not(:has([data-sortable-grip])) [data-iterative-counter="heat"]',
+    expectCenterHit: '[data-iterative-counter="heat"] [data-iterative-counter-delete]',
+  }),
+  iterativeCase({
+    id: 'manager-iterative-counter-limit-none',
+    label: 'Manager — Iterative Counter, No limit',
+    steps: [...COUNTERS_STEPS, openCounter('slag')],
+    expectView: 'iterative-counters',
+    expectSelector: openBody('slag'),
+  }),
+  iterativeCase({
+    id: 'manager-iterative-counter-limit-per-recipe',
+    label: 'Manager — Iterative Counter, Per recipe',
+    steps: [...COUNTERS_STEPS, openCounter('heat')],
+    expectView: 'iterative-counters',
+    expectSelector: `${openBody('heat')} [data-iterative-counter-clear="min"]`,
+    expectCenterHit: '[data-iterative-counter="heat"] [data-sortable-disclosure]',
+  }),
+  iterativeCase({
+    id: 'manager-iterative-counter-limit-global',
+    label: 'Manager — Iterative Counter, Global',
+    steps: [...COUNTERS_STEPS, openCounter('temper')],
+    expectView: 'iterative-counters',
+    expectSelector: openBody('temper'),
+  }),
+  iterativeCase({
+    id: 'manager-iterative-counters-empty',
+    label: 'Manager — Iterative Counters empty',
+    state: 'empty',
+    steps: COUNTERS_STEPS,
+    expectView: 'iterative-counters',
+    expectSelector: '[data-iterative-counters-state="empty"] [data-iterative-add-counter]',
+  }),
+  iterativeCase({
+    id: 'manager-iterative-counter-duplicate-name',
+    label: 'Manager — Iterative Counter duplicate name',
+    state: 'duplicate',
+    steps: COUNTERS_STEPS,
+    expectView: 'iterative-counters',
+    expectSelector: '[data-iterative-counter] [data-iterative-duplicate-chip]',
+  }),
+  iterativeCase({
+    id: 'manager-iterative-counter-bounds-inverted',
+    label: 'Manager — Iterative Counter min above max',
+    state: 'inverted',
+    steps: [...COUNTERS_STEPS, openCounter('temper')],
+    expectView: 'iterative-counters',
+    expectSelector: '[data-iterative-bounds-error]',
+  }),
+  iterativeCase({
+    id: 'manager-iterative-counter-delete-in-use',
+    label: 'Manager — Iterative Counter delete in use',
+    steps: [
+      ...COUNTERS_STEPS,
+      { selector: '[data-iterative-counter="heat"] [data-iterative-counter-delete]' },
+    ],
+    // `dialog: 'open'` leaves the confirmation standing: the dialog is the state.
+    query: { dialog: 'open' },
+    expectView: 'iterative-counters',
+    expectSelector: '.application.dialog:has(ul li)',
+  }),
+  iterativeCase({
+    id: 'manager-iterative-counters-filtered-empty',
+    label: 'Manager — Iterative Counters filtered to nothing',
+    steps: [
+      ...COUNTERS_STEPS,
+      { selector: '[data-iterative-counters] .fabricate-search input', fill: 'zzz' },
+    ],
+    expectView: 'iterative-counters',
+    expectSelector: '[data-clear-filters="counters"]',
+  }),
+  iterativeCase({
+    id: 'manager-iterative-counters-narrow',
+    label: 'Manager — Iterative Counters at 880px',
+    width: 880,
+    steps: [...COUNTERS_STEPS, openCounter('heat')],
+    expectView: 'iterative-counters',
+    expectSelector: `[data-iterative-counter-list] ${openBody('heat')}`,
+  }),
+  iterativeCase({
+    id: 'manager-iterative-library-unsupported',
+    label: 'Manager — Iterative library newer than this build',
+    state: 'newer',
+    steps: COUNTERS_STEPS,
+    expectView: 'iterative-counters',
+    expectSelector: '[data-iterative-unsupported-notice]',
+  }),
+  iterativeCase({
+    id: 'manager-iterative-actions',
+    label: 'Manager — Iterative Actions list',
+    reaches: 'window',
+    smokeLabels: ['manager-iterative-actions'],
+    steps: ACTIONS_STEPS,
+    expectView: 'iterative-actions',
+    expectSelector: '[data-iterative-arrangement="list"] [data-iterative-action="stoke"]',
+    expectCenterHit: [
+      '[data-iterative-action="strike"] .fabricate-list-row-open',
+      '[data-iterative-action="strike"] [data-list-row-chevron]',
+    ],
+  }),
+  iterativeCase({
+    id: 'manager-iterative-actions-grid',
+    label: 'Manager — Iterative Actions grid',
+    steps: [...ACTIONS_STEPS, { selector: '[data-iterative-view-option="grid"]' }],
+    expectView: 'iterative-actions',
+    expectSelector: '[data-iterative-arrangement="grid"] [data-iterative-action="stoke"]',
+    expectCenterHit: '[data-iterative-action="strike"] .fabricate-list-row-open',
+  }),
+  iterativeCase({
+    id: 'manager-iterative-actions-empty',
+    label: 'Manager — Iterative Actions empty, no counters',
+    state: 'empty',
+    steps: ACTIONS_STEPS,
+    expectView: 'iterative-actions',
+    expectSelector: '[data-iterative-actions-empty="no-counters"]',
+  }),
+  iterativeCase({
+    id: 'manager-iterative-actions-empty-with-counters',
+    label: 'Manager — Iterative Actions empty, with counters',
+    state: 'noActions',
+    steps: ACTIONS_STEPS,
+    expectView: 'iterative-actions',
+    expectSelector:
+      '[data-iterative-actions-empty="no-actions"] [data-iterative-empty-new-action]:enabled',
+  }),
+  iterativeCase({
+    id: 'manager-iterative-actions-filtered',
+    label: 'Manager — Iterative Actions filtered by check and category',
+    steps: [
+      ...ACTIONS_STEPS,
+      FILTER('rollsCheck'),
+      ...chooseSelectOption('[data-iterative-category]', 'Forging'),
+    ],
+    expectView: 'iterative-actions',
+    expectSelector: '[data-iterative-action-list] > [data-iterative-action="strike"]:only-child',
+  }),
+  iterativeCase({
+    id: 'manager-iterative-actions-filtered-empty',
+    label: 'Manager — Iterative Actions filtered to nothing',
+    // Rolls the check and does not: no action is both, so the filters leave nothing.
+    steps: [...ACTIONS_STEPS, FILTER('rollsCheck'), FILTER('noCheck')],
+    expectView: 'iterative-actions',
+    expectSelector: '[data-clear-filters="actions"]',
+  }),
+  iterativeCase({
+    id: 'manager-iterative-actions-has-issues',
+    label: 'Manager — Iterative Actions with a blocking issue',
+    state: 'invalid',
+    steps: ACTIONS_STEPS,
+    expectView: 'iterative-actions',
+    expectSelector: '[data-iterative-action="smelt"] [data-iterative-blocking-chip]',
+  }),
+  iterativeCase({
+    id: 'manager-iterative-actions-paged',
+    label: 'Manager — Iterative Actions, second page',
+    state: 'paged',
+    steps: [...ACTIONS_STEPS, { selector: '[data-iterative-actions] [data-pagination-next]' }],
+    expectView: 'iterative-actions',
+    expectSelector: '[data-iterative-action-list] > [data-iterative-action="drill10"]',
+  }),
+  iterativeCase({
+    id: 'manager-iterative-actions-narrow',
+    label: 'Manager — Iterative Actions at 880px',
+    width: 880,
+    steps: ACTIONS_STEPS,
+    expectView: 'iterative-actions',
+    expectSelector: '[data-iterative-action-list] > [data-iterative-action="quench"]',
+  }),
+  editorCase({
+    id: 'manager-iterative-action-edit',
+    label: 'Manager — Iterative action editor, valid and ready',
+    reaches: 'window',
+    smokeLabels: ['manager-iterative-action-edit'],
+    steps: [{ selector: '[data-iterative-open-checks]', scroll: true }],
+    expectSelector: '[data-iterative-check-facts][data-iterative-check-direction="over"]',
+    expectCenterHit: '[data-iterative-open-checks]',
+  }),
+  iterativeCase({
+    id: 'manager-iterative-action-new',
+    label: 'Manager — Iterative action editor, new draft',
+    steps: [...ACTIONS_STEPS, { selector: '[data-iterative-new-action]' }],
+    expectView: 'iterative-action-edit',
+    expectSelector: '[data-iterative-action-dirty]',
+  }),
+  // The row's chevron is a mark inside its one button, so a press on it opens the action.
+  iterativeCase({
+    id: 'manager-iterative-actions-row-chevron',
+    label: 'Manager — Iterative Actions list, a press on a row’s chevron opens it',
+    steps: [
+      ...ACTIONS_STEPS,
+      { selector: '[data-iterative-action="strike"] [data-list-row-chevron]' },
+    ],
+    expectView: 'iterative-action-edit',
+    expectSelector: '[data-iterative-check-facts]',
+  }),
+  editorCase({
+    id: 'manager-iterative-action-edit-unknown-counter',
+    label: 'Manager — Iterative action editor, unknown counter',
+    state: 'invalid',
+    open: 'smelt',
+    steps: [{ selector: '[data-iterative-cost] [data-issue-code]', scroll: true }],
+    expectSelector: '[data-iterative-cost] [data-issue-code="iterativeUnknownCounter"]',
+  }),
+  editorCase({
+    id: 'manager-iterative-action-edit-malformed-expression',
+    label: 'Manager — Iterative action editor, malformed expression',
+    state: 'invalid',
+    open: 'refine',
+    steps: [{ selector: '[data-iterative-cost] [data-issue-code]', scroll: true }],
+    expectSelector: '[data-iterative-cost] [data-issue-code="iterativeInvalidExpression"]',
+  }),
+  editorCase({
+    id: 'manager-iterative-action-edit-check-missing',
+    label: 'Manager — Iterative action editor, check not set up',
+    state: 'noCheck',
+    steps: [{ selector: '[data-iterative-check-missing] [data-notice-action]', scroll: true }],
+    expectSelector: '[data-iterative-check-missing] [data-notice-action]',
+    expectCenterHit: '[data-iterative-check-missing] [data-notice-action]',
+  }),
+  editorCase({
+    id: 'manager-iterative-action-edit-no-check',
+    label: 'Manager — Iterative action editor, no check, check fact warned',
+    state: 'noCheck',
+    open: 'stoke',
+    steps: [openEffect('warm'), { selector: '[data-iterative-effect-no-check]', scroll: true }],
+    expectSelector: '[data-iterative-effect-no-check]',
+  }),
+  editorCase({
+    id: 'manager-iterative-action-edit-check-pass-fail',
+    label: 'Manager — Iterative action editor, check strip, pass or fail',
+    state: 'checkPassFail',
+    steps: [{ selector: '[data-iterative-check-facts]', scroll: true }],
+    expectSelector: '[data-iterative-check-fact="outcomes"][data-iterative-check-pass-fail]',
+  }),
+  editorCase({
+    id: 'manager-iterative-action-edit-check-attribute',
+    label: 'Manager — Iterative action editor, check strip, measured against a character value',
+    state: 'checkAdjust',
+    steps: [{ selector: '[data-iterative-check-facts]', scroll: true }],
+    expectSelector: '[data-iterative-check-fact="against"]',
+  }),
+  editorCase({
+    id: 'manager-iterative-action-edit-check-named',
+    label: 'Manager — Iterative action editor, check note naming the check',
+    state: 'checkNamed',
+    steps: [{ selector: '[data-iterative-check-note]', scroll: true }],
+    expectSelector: '[data-iterative-check-note]:has-text("Rolls the Smithing check")',
+  }),
+  editorCase({
+    id: 'manager-iterative-action-edit-check-count-under',
+    label: 'Manager — Iterative action editor, check counts, under',
+    state: 'countUnder',
+    steps: [{ selector: '[data-iterative-check-facts]', scroll: true }],
+    expectSelector:
+      '[data-iterative-check-facts][data-iterative-check-product="count"][data-iterative-check-direction="under"]',
+  }),
+  ...statusEffectCases(),
+  editorCase({
+    id: 'manager-iterative-action-edit-no-effects',
+    label: 'Manager — Iterative action editor, no effects',
+    open: 'quench',
+    steps: [{ selector: '[data-iterative-add-effect]', scroll: true }],
+    expectSelector: '[data-iterative-effects-empty]',
+    expectCenterHit: '[data-iterative-add-effect]',
+  }),
+  editorCase({
+    id: 'manager-iterative-action-edit-effect-expanded',
+    label: 'Manager — Iterative action editor, effect with a workpiece rule',
+    steps: [
+      openEffect('shape'),
+      { selector: '[data-iterative-effect="shape"] [data-iterative-effect-rules]', scroll: true },
+    ],
+    expectSelector:
+      '[data-iterative-effect="shape"] .fabricate-sortable-list-body:not([hidden]) [data-iterative-effect-rules] [data-counter-rule]',
+    expectCenterHit:
+      '[data-iterative-effect="shape"] [data-iterative-effect-rules] [data-rule-row-remove]',
+  }),
+  editorCase({
+    id: 'manager-iterative-action-edit-effect-fault',
+    label: 'Manager — Iterative action editor, collapsed effect with a fault',
+    state: 'invalid',
+    open: 'refine',
+    steps: [{ selector: '[data-iterative-effect="burn"] [data-issue-code]', scroll: true }],
+    expectSelector: '[data-iterative-effect="burn"] [data-issue-code="iterativeUnknownCounter"]',
+  }),
+  editorCase({
+    id: 'manager-iterative-action-edit-free',
+    label: 'Manager — Iterative action editor, free action',
+    open: 'quench',
+    expectSelector: '[data-iterative-uses-session][aria-pressed="false"]',
+  }),
+  editorCase({
+    id: 'manager-iterative-action-edit-icon-picker',
+    label: 'Manager — Iterative action editor, icon picker open',
+    steps: [{ selector: '[data-iterative-action-icon] .essence-icon-picker-trigger' }],
+    expectSelector: '.fabricate-icon-picker-popover .essence-icon-picker-option',
+    expectCenterHit: '.fabricate-icon-picker-popover .essence-icon-picker-option',
+  }),
+  editorCase({
+    id: 'manager-iterative-action-edit-category-create',
+    label: 'Manager — Iterative action editor, category typed near an existing one',
+    steps: [{ selector: '#iterative-action-new-category', fill: 'Forgin' }],
+    expectSelector: '[data-iterative-action-categories] .manager-vocabulary-hint.is-warning',
+  }),
+  editorCase({
+    id: 'manager-iterative-action-edit-every-category',
+    label: 'Manager — Iterative action editor, every category chosen',
+    state: 'everyCategory',
+    expectSelector: '[data-iterative-categories-all]',
+    expectCenterHit: '[data-iterative-category-add]:not([disabled])',
+  }),
+  // A category token's cross removes that one at once and says so; the panel is not opened.
+  editorCase({
+    id: 'manager-iterative-action-edit-category-token-remove',
+    label: 'Manager — Iterative action editor, a category removed by its token’s cross',
+    state: 'everyCategory',
+    steps: [{ selector: '[data-set-picker-token="Fire"] [data-chip-remove]' }],
+    expectSelector:
+      '.fabricate-set-picker:not(:has([data-set-picker-token="Fire"])) [data-set-picker-status]',
+    expectCenterHit: '[data-set-picker-token="Forging"] [data-chip-remove]',
+  }),
+  editorCase({
+    id: 'manager-iterative-action-edit-discard-confirm',
+    label: 'Manager — Iterative action editor, discard prompt',
+    steps: [
+      { selector: '[data-iterative-action-label]', fill: 'Strike hard' },
+      { selector: '[data-iterative-action-back]' },
+    ],
+    query: { dialog: 'open' },
+    expectSelector: '.application.dialog',
+  }),
+  editorCase({
+    id: 'manager-iterative-action-delete-in-use',
+    label: 'Manager — Iterative action editor, delete an action in use',
+    steps: [{ selector: '[data-iterative-action-delete]' }],
+    query: { dialog: 'open' },
+    expectSelector: '.application.dialog [data-iterative-delete-uses="action"]',
+  }),
+  // The in-progress note, over two Tempered Blade workpieces that can take Strike.
+  editorCase({
+    id: 'manager-iterative-action-edit-in-progress',
+    label: 'Manager — Iterative action editor, workpieces in progress',
+    query: { iterativeRecipes: 'midRun' },
+    expectSelector: '[data-iterative-editor] > [data-iterative-in-progress="2"]:first-child',
+  }),
+  editorCase({
+    id: 'manager-iterative-action-edit-narrow',
+    label: 'Manager — Iterative action editor, at 880px',
+    width: 880,
+    expectSelector: '[data-iterative-editor] [data-iterative-section="identity"]',
+  }),
+  // Action Materials over the workpiece library (`labIterativeMaterials.js`).
+  ...materialCases(),
+]);

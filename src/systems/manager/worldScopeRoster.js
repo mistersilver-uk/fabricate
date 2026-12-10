@@ -1,4 +1,4 @@
-/** The source-keyed world entity roster both registration planners read (issues 2218, 2554). A
+/** The source-keyed world entity roster both registration planners read. A
  * record's references default to `getItemMatchUuids`; a caller narrowing them passes its own
  * `referencesOf`, and every key is a `sourceReferenceKey`. */
 import { arrayOrEmpty } from '../../utils/scalars.js';

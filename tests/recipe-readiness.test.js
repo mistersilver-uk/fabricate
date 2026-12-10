@@ -675,7 +675,7 @@ describe('recipeValidationRowStates', () => {
   });
 });
 
-// Issue 1773: a knowledge result naming a recipe its system does not hold is refused by every
+// A knowledge result naming a recipe its system does not hold is refused by every
 // craft's pre-flight, so the Validation tab flags its set rather than leaving the GM to find out.
 describe('evaluateRecipeReadiness: taught recipes', () => {
   const ROSTER = [{ id: 'r-self' }, { id: 'r-sword' }];
@@ -722,7 +722,7 @@ describe('evaluateRecipeReadiness: taught recipes', () => {
   });
 });
 
-// Issue 1773: a choice group the save would refuse is flagged on its set, and a taught recipe is
+// A choice group the save would refuse is flagged on its set, and a taught recipe is
 // read inside a group's alternatives as well as on a flat row.
 describe('evaluateRecipeReadiness: result choice groups', () => {
   const withResults = (...results) => ({
@@ -786,7 +786,7 @@ describe('evaluateRecipeReadiness: result choice groups', () => {
           ingredientSets: [{ id: 'i2' }],
           resultGroups: [
             { id: 'g2', results: [clean] },
-            { id: 'f2', role: 'failure', results: [clean, { ...clean, id: 'bad', awardStrategy: 'upTo' }] },
+            { id: 'f2', role: 'failure', results: [{ ...clean, id: 'ok-failure' }, { ...clean, id: 'bad', awardStrategy: 'upTo' }] },
           ],
         },
       ],
@@ -821,7 +821,7 @@ describe('evaluateRecipeReadiness: result choice groups', () => {
   });
 });
 
-// Issue 2511: the routed warnings read the routing model; these pin the edges it had to keep.
+// The routed warnings read the routing model; these pin its edges.
 describe('evaluateRecipeReadiness routed check-mode warnings over the routing model', () => {
   const tiers = [
     { id: 't-good', name: 'Good', success: true },
@@ -918,7 +918,7 @@ describe('evaluateRecipeReadiness routed check-mode warnings over the routing mo
   });
 });
 
-// Issue 2513: a result set no ingredient set reaches, and the single result set that lists a tier.
+// Readiness flags a result set that no ingredient set reaches under ingredient routing.
 describe('evaluateRecipeReadiness: unreachable result sets under ingredient routing', () => {
   const ingredientRouted = (recipe) =>
     evaluateRecipeReadiness(
@@ -961,6 +961,16 @@ describe('evaluateRecipeReadiness: unreachable result sets under ingredient rout
     const readiness = ingredientRouted({
       ingredientSets: [{ id: 's1', resultGroupId: 'g1' }],
       resultGroups: [{ id: 'g1' }, { id: 'gf', role: 'failure' }]
+    });
+    assert.deepEqual(unreachable(readiness), [
+      { id: 'unreachableResultGroup', severity: 'warning', target: 'results', focusTarget: 'result-group-gf' }
+    ]);
+  });
+
+  it('focuses the first unreachable set, a failure-role one ahead of a non-failure one', () => {
+    const readiness = ingredientRouted({
+      ingredientSets: [{ id: 's1', resultGroupId: 'gone' }],
+      resultGroups: [{ id: 'gf', role: 'failure' }, { id: 'g2' }]
     });
     assert.deepEqual(unreachable(readiness), [
       { id: 'unreachableResultGroup', severity: 'warning', target: 'results', focusTarget: 'result-group-gf' }
@@ -1069,5 +1079,229 @@ describe('evaluateRecipeReadiness: a single result set that lists a tier', () =>
       { routingProvider: 'check', routedOutcomeTierOptions: fixed }
     );
     assert.deepEqual(readiness.issues, []);
+  });
+});
+
+describe('a result id repeated within one scope', () => {
+  const results = (...ids) => ids.map(id => ({ id }));
+  const duplicates = (recipe) => evaluateRecipeReadiness({
+    name: 'Dupes',
+    enabled: true,
+    ingredientSets: [{ id: 's1' }],
+    ...recipe
+  });
+
+  it('blocks enable on the later duplicate, addressed to its set and labelled by its position', () => {
+    const { checks, issues } = duplicates({
+      resultGroups: [
+        { id: 'g1', results: results('dup', 'solo') },
+        { id: 'g2', results: results('other', 'dup') }
+      ]
+    });
+    const found = issues.filter(i => i.id === 'resultDuplicate');
+    assert.equal(found.length, 1, 'one issue for the one repeat');
+    assert.equal(found[0].severity, 'critical');
+    assert.equal(found[0].blocks, 'enable');
+    assert.equal(found[0].target, 'results');
+    assert.equal(found[0].focusTarget, 'result-group-g2', 'the set holding the LATER duplicate');
+    assert.equal(found[0].code, 'resultDuplicate', 'worded by the save path`s own message');
+    assert.deepEqual(found[0].params, { location: 'Recipe', result: '2' });
+    assert.equal(check(checks, 'noDuplicateResults').satisfied, false);
+    assert.equal(blocksEnable(issues), true);
+  });
+
+  it('puts the failing check and its issue on one blocking row', () => {
+    const readiness = duplicates({ resultGroups: [{ id: 'g1', results: results('dup', 'dup') }] });
+    const row = recipeValidationRowStates(readiness).find(r => r.checkId === 'noDuplicateResults');
+    assert.equal(row.status, 'block');
+    assert.equal(row.issue.id, 'resultDuplicate');
+  });
+
+  it('scopes the repeat to a step, naming the step that holds it', () => {
+    const { issues } = duplicates({
+      ingredientSets: undefined,
+      steps: [
+        { id: 'sa', name: 'Forge', ingredientSets: [{ id: 'i1' }], resultGroups: [{ id: 'ga', results: results('a', 'a') }] },
+        { id: 'sb', name: '', ingredientSets: [{ id: 'i2' }], resultGroups: [{ id: 'gb', results: results('a', 'b', 'b') }] }
+      ]
+    });
+    const found = issues.filter(i => i.id === 'resultDuplicate');
+    assert.deepEqual(found.map(i => i.params), [
+      { location: 'Step "Forge"', result: '2' },
+      { location: 'Step "2"', result: '3' }
+    ], 'an id repeated across steps is not a repeat');
+    assert.deepEqual(found.map(i => i.stepId), ['sa', 'sb']);
+  });
+
+  it('reads a success group and a failure group of one step as one scope', () => {
+    const { issues } = duplicates({
+      resultGroups: [
+        { id: 's1', results: results('dup') },
+        { id: 'f1', role: 'failure', results: results('dup') }
+      ]
+    });
+    const found = issues.filter(i => i.id === 'resultDuplicate');
+    assert.equal(found.length, 1);
+    assert.equal(found[0].focusTarget, 'result-group-f1');
+  });
+
+  it('is satisfied for distinct ids, and ignores results that have no id yet', () => {
+    const { checks, issues } = duplicates({
+      resultGroups: [{ id: 'g1', results: [{ id: 'a' }, { id: 'b' }, {}, {}] }]
+    });
+    assert.equal(check(checks, 'noDuplicateResults').satisfied, true);
+    assert.equal(issues.some(i => i.id === 'resultDuplicate'), false);
+  });
+});
+
+
+describe('iterative recipe readiness', () => {
+  const RECIPE = { name: 'Etched Sword', enabled: false, ingredientSets: [{ id: 's1' }], resultGroups: [{ id: 'g1' }] };
+  const STEPS = [
+    { index: 0, id: 'heat', name: 'Heat the blank' },
+    { index: 1, id: 'etch', name: 'Etch the fuller' },
+  ];
+  const recipeIssue = (code, stepIndex, severity = 'critical') => ({
+    kind: 'recipe', entityKind: 'recipe', entityId: 'r', entityName: 'Etched Sword', code, stepIndex, severity,
+  });
+  const libraryIssue = (code, entityKind, entityId, entityName) => ({
+    kind: 'system', entityKind, entityId, entityName, code, severity: 'critical',
+  });
+  const iterativeOf = (issues, steps = STEPS) => ({ issues, steps });
+
+  it('adds nothing without the input, so every other mode is unchanged', () => {
+    const recipes = [
+      RECIPE,
+      { name: '', enabled: true, ingredientSets: [], resultGroups: [] },
+      { name: 'Two', steps: [{ id: 'a', name: '', ingredientSets: [], resultGroups: [] }] },
+    ];
+    for (const recipe of recipes) {
+      const base = evaluateRecipeReadiness(recipe, { progressive: false });
+      assert.deepEqual(evaluateRecipeReadiness(recipe, { progressive: false, iterative: null }), base);
+      assert.ok(base.checks.every((entry) => !('owners' in entry)));
+      assert.ok(base.issues.every((entry) => !('iterativeCode' in entry)));
+    }
+  });
+
+  it('appends Counters are set up and one check per step after every base check', () => {
+    const base = evaluateRecipeReadiness(RECIPE);
+    const multi = evaluateRecipeReadiness(RECIPE, { iterative: iterativeOf([]) });
+    assert.deepEqual(multi.checks.slice(0, base.checks.length), base.checks);
+    assert.deepEqual(multi.issues, base.issues);
+    assert.deepEqual(multi.checks.slice(base.checks.length), [
+      { id: 'iterativeCounters', satisfied: true, owners: [] },
+      { id: 'iterativeStep:0', satisfied: true, owners: [], stepIndex: 0, stepName: 'Heat the blank' },
+      { id: 'iterativeStep:1', satisfied: true, owners: [], stepIndex: 1, stepName: 'Etch the fuller' },
+    ]);
+    const single = evaluateRecipeReadiness(RECIPE, { iterative: iterativeOf([], []) });
+    assert.deepEqual(single.checks.slice(base.checks.length).map((entry) => entry.id), [
+      'iterativeCounters',
+      'iterativeStep:single',
+    ]);
+  });
+
+  it('maps each issue to its row: id, blocks, route, control and step', () => {
+    const { issues } = evaluateRecipeReadiness(RECIPE, {
+      iterative: iterativeOf([
+        recipeIssue('iterativeNoCounters', null),
+        recipeIssue('iterativeBoundsInverted', null),
+        recipeIssue('iterativeNoSuccessRule', 1),
+        recipeIssue('iterativeUnknownAction', 0),
+        recipeIssue('iterativeSuccessLineOnFailureGroup', 0, 'warning'),
+        recipeIssue('iterativeMultiStepOff', null),
+        libraryIssue('iterativeBoundsInverted', 'counter', 'temper', 'Temper'),
+      ]),
+    });
+    assert.deepEqual(issues.filter((entry) => entry.iterativeCode), [
+      { id: 'iterativeNoCounters:recipe', iterativeCode: 'iterativeNoCounters', severity: 'critical', blocks: 'enable', target: 'overview', focusTarget: 'iterative-counters-add' },
+      { id: 'iterativeBoundsInverted:recipe', iterativeCode: 'iterativeBoundsInverted', severity: 'critical', blocks: 'enable', target: 'overview', focusTarget: 'iterative-counters' },
+      { id: 'iterativeNoSuccessRule:1', iterativeCode: 'iterativeNoSuccessRule', severity: 'critical', blocks: 'enable', target: 'overview', focusTarget: 'iterative-step-1-success', stepId: 'etch', stepName: 'Etch the fuller' },
+      { id: 'iterativeUnknownAction:0', iterativeCode: 'iterativeUnknownAction', severity: 'critical', blocks: 'enable', target: 'overview', focusTarget: 'iterative-step-0-actions', stepId: 'heat', stepName: 'Heat the blank' },
+      { id: 'iterativeSuccessLineOnFailureGroup:0', iterativeCode: 'iterativeSuccessLineOnFailureGroup', severity: 'warning', target: 'results', stepId: 'heat', stepName: 'Heat the blank' },
+      { id: 'iterativeMultiStepOff:recipe', iterativeCode: 'iterativeMultiStepOff', severity: 'critical', blocks: 'enable', target: 'overview' },
+      { id: 'iterativeBoundsInverted:counter:temper', iterativeCode: 'iterativeBoundsInverted', severity: 'critical', target: 'overview', entityName: 'Temper' },
+    ]);
+  });
+
+  it('gives a single step its step codes, and Counters an unknown counter it cannot tell apart', () => {
+    const { checks, issues } = evaluateRecipeReadiness(RECIPE, {
+      iterative: iterativeOf(
+        [
+          recipeIssue('iterativeUnknownCounter', null),
+          recipeIssue('iterativeNoSuccessRule', null),
+          recipeIssue('iterativeFinalStepProducesNothing', null, 'warning'),
+        ],
+        []
+      ),
+    });
+    const owners = (id) => check(checks, id).owners;
+    assert.deepEqual(owners('iterativeCounters'), ['iterativeUnknownCounter:recipe']);
+    assert.deepEqual(owners('iterativeStep:single'), [
+      'iterativeNoSuccessRule:recipe',
+      'iterativeFinalStepProducesNothing:recipe',
+    ]);
+    assert.equal(
+      issues.find((entry) => entry.iterativeCode === 'iterativeNoSuccessRule').focusTarget,
+      'iterative-step-single-success'
+    );
+    assert.ok(issues.every((entry) => !('stepName' in entry)), 'no step is addressed');
+  });
+
+  it('lands an empty Only list on its step’s actions picker, on a multi-step or a single step', () => {
+    const issueOf = (readiness) =>
+      readiness.issues.find((entry) => entry.iterativeCode === 'iterativeNoAllowedActions');
+    const multi = evaluateRecipeReadiness(RECIPE, {
+      iterative: iterativeOf([recipeIssue('iterativeNoAllowedActions', 1)]),
+    });
+    assert.deepEqual(check(multi.checks, 'iterativeStep:1').owners, ['iterativeNoAllowedActions:1']);
+    assert.equal(issueOf(multi).focusTarget, 'iterative-step-1-actions');
+    assert.equal(issueOf(multi).blocks, 'enable');
+    const single = evaluateRecipeReadiness(RECIPE, {
+      iterative: iterativeOf([recipeIssue('iterativeNoAllowedActions', null)], []),
+    });
+    assert.deepEqual(check(single.checks, 'iterativeStep:single').owners, [
+      'iterativeNoAllowedActions:recipe',
+    ]);
+    assert.equal(issueOf(single).focusTarget, 'iterative-step-single-actions');
+  });
+
+  it('lets a step check claim its first issue, leaving the rest as their own rows', () => {
+    const readiness = evaluateRecipeReadiness(RECIPE, {
+      iterative: iterativeOf([
+        recipeIssue('iterativeUnknownAction', 1),
+        recipeIssue('iterativeNoSuccessRule', 1),
+      ]),
+    });
+    const rows = recipeValidationRowStates(readiness).filter(
+      (row) => row.checkId.startsWith('iterative') || row.issue?.iterativeCode
+    );
+    assert.deepEqual(
+      rows.map((row) => [row.checkId, row.issue?.id ?? null, row.status]),
+      [
+        ['iterativeCounters', null, 'pass'],
+        ['iterativeStep:0', null, 'pass'],
+        ['iterativeStep:1', 'iterativeUnknownAction:1', 'block'],
+        ['', 'iterativeNoSuccessRule:1', 'block'],
+      ]
+    );
+  });
+
+  describe('the Enable gate, by issue class', () => {
+    const gate = (issues) => {
+      const readiness = evaluateRecipeReadiness({ ...RECIPE, incomplete: false }, { iterative: iterativeOf(issues) });
+      const blockRows = recipeValidationRowStates(readiness).filter(
+        (row) => row.status === 'block' && row.issue?.iterativeCode
+      ).length;
+      return { blocks: blocksEnable(readiness.issues), blockRows };
+    };
+    const ROWS = [
+      ['a recipe-scoped critical issue blocks Enable', [recipeIssue('iterativeNoCounters', null)], { blocks: true, blockRows: 1 }],
+      ['a library start blocker raises a block row and leaves Enable free', [libraryIssue('iterativeInvalidNumber', 'counter', 'heat', 'Heat')], { blocks: false, blockRows: 1 }],
+      ['a warning neither blocks nor raises a block row', [recipeIssue('iterativeFinalStepProducesNothing', 1, 'warning')], { blocks: false, blockRows: 0 }],
+      ['no issue leaves Enable free', [], { blocks: false, blockRows: 0 }],
+    ];
+    for (const [title, issues, expected] of ROWS) {
+      it(title, () => assert.deepEqual(gate(issues), expected));
+    }
   });
 });

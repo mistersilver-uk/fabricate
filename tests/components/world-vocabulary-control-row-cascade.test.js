@@ -1,5 +1,5 @@
-/* THE VOCABULARY SHELL'S CONTROL ROW AND ITS COLLAPSE, ARBITRATED IN A REAL BROWSER (issue 1392).
-   Parametrised over BOTH routes since issue 1915: one shell draws the world screen and the system
+/* The vocabulary shell's control row and its collapse, arbitrated in a real browser.
+   Parametrised over BOTH routes: one shell draws the world screen and the system
    screen, so a repair measured on one route and lost on the other is the failure this file exists
    to name. */
 import assert from 'node:assert/strict';
@@ -230,7 +230,7 @@ function perRoute(title, body) {
 }
 
 test('both components emit scoped CSS, so every clause below has something to measure', { skip }, () => {
-  // THE NON-VACUITY ANCHOR FOR THE WHOLE FILE, and it is TWO components since issue 1915. A
+  // The non-vacuity anchor for the whole file, and it is TWO components. A
   // fixture stamped with an empty hash still renders; it simply stops matching the scoped rules,
   // and every width, height and fill assertion below would then measure an unstyled box.
   assert.ok(shell.hashClass.length > 0, `${SHELL_PATH} emitted no scoping hash`);

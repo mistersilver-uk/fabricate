@@ -1,6 +1,6 @@
 /**
- * Internals shared by `GatheringRichStateService`, `GatheringStaminaService` and
- * `GatheringNodeService`, defined once so the three cannot drift.
+ * Internals shared by `GatheringRichStateService`, `GatheringStaminaService`,
+ * `GatheringNodeService` and the Journal's d100 preview, defined once so they cannot drift.
  */
 
 import { cloneJson } from '../utils/scalars.js';
@@ -27,6 +27,11 @@ export function nonNegativeInteger(value, fallback = 0) {
   return Number.isInteger(number) && number >= 0 ? number : Number(fallback || 0);
 }
 
+/** The least effective d100 roll a row with this final chance drops on; the preview states it too. */
+export function dropThreshold(finalDropRate) {
+  return 101 - finalDropRate;
+}
+
 /** A deep clone of the actor's gathering state, or `{}`; never throws. */
 export function readState(actor) {
   try {
@@ -48,8 +53,4 @@ export function durationToSeconds(secondsPerUnit, count, unit) {
   return Math.max(0, Number(count || 0) * safe);
 }
 
-export {
-  arrayOrEmpty as normalizeList,
-  cloneJson,
-  numberOrNull as numberOrNullStrict,
-} from '../utils/scalars.js';
+export { arrayOrEmpty, cloneJson, numberOrNull } from '../utils/scalars.js';

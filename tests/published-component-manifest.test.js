@@ -1,17 +1,17 @@
 /**
- * The published component manifest (issue 2426) against each component's parsed declaration: its
+ * The published component manifest against each component's parsed declaration: its
  * props, rest, root and each key's kind, then its import closure of `.svelte` and `.js` files: a
  * stylesheet and template that need no ancestor above the entry's root, no read of a Foundry
  * global, no class the module sheet names under an `any` root, focusable elements marked as
  * admission rule 9 asks, and `overlays` stated exactly where an overlay action is reached, as rule
- * 10 asks (issue 2454); then the selectors that name the published `Chip`'s root class in the
+ * 10 asks; then the selectors that name the published `Chip`'s root class in the
  * module sheet, and the published `InspectorCard`'s, `EmptyState`'s and `Notice`'s in the sheet
- * and every component `<style>` (issue 2451); then the published `Button`'s, with every selector
+ * and every component `<style>`; then the published `Button`'s, with every selector
  * that names a bare `button`, every selector that reads a shipped `aria` key off any element, and
- * every script under `src/` that reads one (issue 2452). The test-only probe runs beside the
+ * every script under `src/` that reads one. The test-only probe runs beside the
  * shipped entries;
  * the adapter's bindings are the mounted suite's, and what a published control must also do is
- * `published-component-controls.test.js`'s (issue 2452).
+ * `published-component-controls.test.js`'s.
  * Limit: the gate does not see what a component passes a callback, so an entry that states `args`
  * adds a mounted clause on each argument's type.
  * Limit: it reads scoped `<style>` declarations, not inline `style=` values.
@@ -33,17 +33,19 @@
  * Limit: the DOM-read census sees only the read forms `attributeReads` names, and the aria-key
  * clause does not see which element a read is of, nor whether an inner function holding it runs.
  * Limit: sheet reach does not see a class composed across an interpolation, a class a published
- * `data` value writes (`icon` on `Medallion`, `StatBox`, `InfoStrip`, `EmptyState` and `Notice`),
- * or an unprefixed state class.
+ * `data` value writes (`icon` on `Medallion`, `StatBox`, `InfoStrip`, `EmptyState`, `Notice`,
+ * `Callout` and `IconButton`, `Callout`'s `items[].icon`, `EditorTabs`' `tabs[].icon` and
+ * `RadioCardGroup`'s and `SegmentedControl`'s `options[].icon`), or an
+ * unprefixed state class.
  * Limit: sheet reach reads the module sheet, not a component's `:global()` rule.
  * Limit: a census's `manager-*` clause shares sheet reach's limits.
  * Limit: `readsGlobal` sees a free reference or a member of a free host, not a destructure of one.
- * Limit: `renderedLocals` sees `{@render local()}` and `{@render local?.()}` on the prop's own
- * local, not a snippet forwarded to a child or read through an alias; a forwarded `text` or `slot`
+ * Limit: for a `text` key `renderedLocals` sees `{@render local()}` and `{@render local?.()}` on the
+ * prop's own local, not a snippet forwarded to a child or read through an alias; a forwarded `text`
  * key fails closed and a forwarded `data` key is not seen. It matches by name, so it does not see
- * a `{@const}` or an `{#await … then}` binding that shadows the local, nor a local tested in an
- * `{#if}` other than its own guard. Nor does it see a foreign `{#if}` around a render tag, `?.()`
- * or guarded, so a slot another prop hides is not refused.
+ * a `{@const}` or an `{#await … then}` binding that shadows the local. Nor does it see a foreign
+ * `{#if}` around a render tag, `?.()` or guarded. A `slot` key is judged by `slotSiteFaults` in
+ * `helpers/publishedSlotSites.js`, which states its own limit.
  * Limit: the chip census reads the module sheet, not a component's `:global()` rule, and each
  * census takes on trust that no extension target sits under one of its pinned ancestor classes.
  * Limit: a companion that writes one of the card's two pinned `data-*` attributes through `rest`
@@ -57,11 +59,18 @@
  * alone, so the reaching set's first clause is what holds each visual role under either window.
  */
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { basename, resolve } from 'node:path';
 import { describe, it } from 'node:test';
 
+import DESIGN_SYSTEM from '../scripts/lib/designSystemPrimitives.json' with { type: 'json' };
 import { stylesheetSources } from '../scripts/lib/stylesheetSource.js';
 import { PUBLISHED_COMPONENT_MANIFEST } from '../src/ui/publishedComponentManifest.js';
-import { RESERVED_ON_A_CONTROL, STRIPPED_ITEM_MEMBERS } from '../src/ui/publishedComponentProps.js';
+import {
+  RESERVED_ON_A_CONTROL,
+  RESERVED_ON_A_TOOLTIP,
+  STRIPPED_ITEM_MEMBERS,
+} from '../src/ui/publishedComponentProps.js';
 import { valueEntryFault } from '../src/ui/publishedComponentValues.js';
 
 import { PROBE_ENTRY, PROBE_OVERLAY_ENTRY } from './fixtures/published-components/probeEntry.js';
@@ -86,6 +95,7 @@ import {
   compoundsOf,
   dataHooksOf,
   entryNamed,
+  isSystemRing,
   ownFilesOf,
   placementFaults,
   publishedManagerClasses,
@@ -108,6 +118,8 @@ import {
   branchTwinFaults,
   byName,
   closureDependencies,
+  closureFocusables,
+  componentTags,
   controlRestFaults,
   declarationsOf,
   dynamicElementFaults,
@@ -115,6 +127,7 @@ import {
   everyStylesheet,
   focusableElements,
   followedProps,
+  gatedRoot,
   importClosure,
   isComponent,
   moduleRing,
@@ -130,6 +143,7 @@ import {
   unheldClauses,
 } from './helpers/publishedComponentGate.js';
 import { OVERLAY_ACTIONS, hostResolverImports } from './helpers/publishedComponentPublishable.js';
+import { conjuncts, slotSiteFaults } from './helpers/publishedSlotSites.js';
 
 /**
  * Every render tag beneath an `{#each}`, a `{#key}`, a `{#snippet}` or a child component's content,
@@ -156,17 +170,18 @@ const renderCall = (tag) =>
   tag.expression.type === 'ChainExpression' ? tag.expression.expression : tag.expression;
 
 /**
- * Every render tag in the consequent of an `{#if}` whose whole test is the local the tag calls.
- * An `{:else if}` is no guard: its consequent is drawn only while every earlier test is false.
+ * Every render tag in the consequent of an `{#if}` or `{:else if}` whose test is the local the tag
+ * calls, or an `&&` chain with that local as a conjunct. A later branch is guarded only by its own test.
  */
 function guardedRenderTags(ast) {
   const guarded = new Set();
   for (const block of walkNodes(ast.fragment)) {
-    if (block.type !== 'IfBlock' || block.elseif || block.test.type !== 'Identifier') continue;
+    if (block.type !== 'IfBlock') continue;
+    const tested = conjuncts(block.test);
     for (const node of walkNodes(block.consequent)) {
       if (node.type !== 'RenderTag') continue;
       const { callee } = renderCall(node);
-      if (callee?.type === 'Identifier' && callee.name === block.test.name) guarded.add(node);
+      if (callee?.type === 'Identifier' && tested.includes(callee.name)) guarded.add(node);
     }
   }
   return guarded;
@@ -221,28 +236,17 @@ function textRenderFaults(key, spec, calls) {
 }
 
 /**
- * What a `slot` key's spec and render calls break: `{ kind, element? }` with a `<div>` or
- * `<span>` element, drawn by exactly one bare render tag, `?.()` or guarded, that no `{#each}`,
- * `{#key}`, `{#snippet}` or component holds, so the one slot element is drawn once and never taken
- * in turn.
+ * What a `slot` key's spec and render sites break: `{ kind, element? }` with a `<div>` or `<span>`
+ * element, drawn at render sites that can never be live together, each `?.()` or guarded, in no
+ * `{#each}`, `{#key}`, `{#snippet}` that is not a qualifying one, or component (`slotSiteFaults`).
  */
-function slotFaults(key, spec, calls) {
+function slotFaults(key, spec, ast, local) {
   const faults = [];
   if (spec.required !== undefined) faults.push(`${key} is a slot key that states required`);
   if (spec.element !== undefined && !SLOT_ELEMENTS.has(spec.element)) {
     faults.push(`${key} is a slot key whose element is ${spec.element}`);
   }
-  if (calls.length === 0) faults.push(`${key} is a slot key no render tag draws`);
-  if (calls.length > 1) faults.push(`${key} is a slot key more than one render tag draws`);
-  if (calls.some((call) => call.args > 0)) {
-    faults.push(`${key} is a slot key rendered with an argument`);
-  }
-  if (!calls.every(toleratesAbsence)) {
-    faults.push(`${key} is a slot key rendered without ?. or an {#if} guard`);
-  }
-  if (calls.some((call) => call.repeated)) {
-    faults.push(`${key} is a slot key rendered inside {#each}, {#key}, {#snippet} or a component`);
-  }
+  faults.push(...slotSiteFaults(ast, key, spec, local));
   return faults;
 }
 
@@ -257,7 +261,7 @@ function argsFaults(key, spec) {
 /**
  * What a key's `requiredWhen` breaks: the name of another `data` key of the entry that is neither
  * `required` nor `requiredWhen` itself, on a key that is no `slot`, `aria` or `value` key and states no
- * `required` (issue 2452).
+ * `required`.
  */
 function requiredWhenFaults(key, spec, entry) {
   const name = spec.requiredWhen;
@@ -319,7 +323,8 @@ function declarationFaults(entry, ast) {
       ? []
       : [`${key} has the unshipped kind ${spec.kind}`];
     if (spec.kind === 'aria') {
-      const own = ariaFaults(key, spec, entry, Boolean(prop));
+      const composed = COMPOSED_ARIA[entry.path]?.key === key;
+      const own = ariaFaults(key, spec, entry, Boolean(prop) && !composed);
       return [
         ...unshipped,
         ...own,
@@ -343,7 +348,7 @@ function declarationFaults(entry, ast) {
     faults.push(...valueFaults(key, spec, entry, declared));
     const calls = rendered.get(prop.local) ?? [];
     if (spec.kind === 'text') faults.push(...textRenderFaults(key, spec, calls));
-    if (spec.kind === 'slot') faults.push(...slotFaults(key, spec, calls));
+    if (spec.kind === 'slot') faults.push(...slotFaults(key, spec, ast, prop.local));
     faults.push(...elementFaults(key, spec));
     if ((spec.kind === 'data' || spec.kind === 'value') && calls.length > 0) {
       faults.push(`${key} is a ${spec.kind} key rendered as a snippet`);
@@ -369,22 +374,63 @@ const shippedAriaKeys = () =>
 const ARIA_KEY_SUITES = Object.freeze({
   Button: 'tests/components/published-button-mounted.test.js',
   StatusToggle: 'tests/components/published-toggle-mounted.test.js',
+  IconButton: 'tests/components/published-icon-button-mounted.test.js',
+  SelectionCheckbox: 'tests/components/published-selection-checkbox-mounted.test.js',
 });
 
 /**
- * Every DOM read under `src/` of a shipped `aria` key or of `aria-pressed`, which a published
- * `data` key drives, beside why no published control is the element it reads.
+ * The ARIA attributes a published `data` key writes beside the `aria` keys: `aria-pressed` by
+ * `StatusToggle`'s `on`, `aria-checked` by its `on` under `semantics` `switch`, `aria-busy` and
+ * `aria-disabled` by `Button`'s `busy`, and `aria-modal` by `Modal`'s `trapFocus`.
+ */
+const DRIVEN_ARIA = Object.freeze([
+  'aria-pressed',
+  'aria-checked',
+  'aria-busy',
+  'aria-disabled',
+  'aria-modal',
+]);
+
+/**
+ * Every DOM read under `src/` of a shipped `aria` key or of a `DRIVEN_ARIA` attribute, beside why
+ * no published control is the element it reads.
  */
 const JS_ARIA_READERS = Object.freeze({
   'src/ui/svelte/apps/journal/RunAwardChoice.svelte: querySelector([data-award-choice-id] button[aria-pressed]:not([disabled]))':
     'under a Fabricate hook',
   'src/ui/svelte/apps/manager/validationAnnouncement.js: getAttribute(aria-labelledby)':
     "on Fabricate's own validation targets",
+  'src/ui/svelte/apps/manager/validationFocus.js: getAttribute(aria-disabled)':
+    "on Fabricate's own validation targets",
   'src/ui/svelte/components/Modal.svelte: closest([aria-expanded="true"])':
-    'no extension target sits in a Fabricate modal',
+    "a control a companion draws in a published Modal's slot keeps Escape while it is expanded, as Modal's group states",
+  'src/ui/svelte/actions/popoverFocus.js: closest([aria-expanded="true"])':
+    "a control a companion draws in a published Popover's slot keeps Escape while it is expanded, as Popover's group states",
+  'src/ui/svelte/util/foundryTooltip.js: getAttribute(aria-describedby)':
+    "a published control drawing a description compares the ids it wrote itself, to write them back after Foundry's tooltip, as Button's group states",
 });
 
-/** The classes `tone` and `density` can write beside the root class, private values included. */
+/**
+ * The entries whose component declares and writes one `aria` key itself, by path: the key, written
+ * as the caller's ids followed by the component's own, and in `heldBy` the mounted clause that
+ * holds that order.
+ */
+const COMPOSED_ARIA = Object.freeze({
+  'src/ui/svelte/components/Button.svelte': {
+    key: 'aria-describedby',
+    heldBy:
+      'tests/components/published-button-description-mounted.test.js: the published Button, description beside aria-describedby and busy',
+  },
+});
+
+/** `entry`'s `aria` keys less the one its component composes. */
+const uncomposedAriaKeys = (entry) =>
+  ariaKeysOf(entry).filter((key) => key !== COMPOSED_ARIA[entry.path]?.key);
+
+/**
+ * The classes `tone`, `density`, `emphasis`, `mono`, `struck`, `truncate` and the icon-only form
+ * `ariaLabel` draws can write beside the root class, private values included.
+ */
 const PUBLISHED_CHIP_CLASSES = new Set([
   'is-positive',
   'is-warning',
@@ -405,6 +451,15 @@ const PUBLISHED_CHIP_CLASSES = new Set([
   'is-tag-run',
   'is-inspector',
   'is-header',
+  'is-outlined',
+  'is-lit',
+  'is-bare',
+  'is-solid',
+  'is-dashed',
+  'is-mono',
+  'is-struck',
+  'is-truncated',
+  'is-icon-only',
 ]);
 /** The manager layout classes a sheet rule reaches a chip under; no extension target sits in one. */
 const CHIP_LAYOUT_ANCESTORS = new Set([
@@ -424,36 +479,38 @@ const CHIP = Object.freeze({
   root: 'manager-chip',
   writable: PUBLISHED_CHIP_CLASSES,
   ancestors: CHIP_LAYOUT_ANCESTORS,
-  drawsChildren: false,
+  drawsChildren: 'caller',
 });
+/** The tone classes `tone` writes beside the card's root. */
+const CARD_TONES = Object.freeze(['warning', 'success', 'accent', 'info']);
 const CARD = Object.freeze({
   root: 'fabricate-card',
-  writable: new Set(),
+  writable: new Set(CARD_TONES.map((tone) => `is-tone-${tone}`)),
   ancestors: new Set(['manager-checks-rail', 'manager-inspector']),
   drawsChildren: true,
 });
 const EMPTY = Object.freeze({
   root: 'manager-empty',
-  writable: new Set(['is-filtered']),
+  writable: new Set(['is-filtered', 'is-compact', 'is-inline', 'is-note']),
   ancestors: new Set([
     'manager-task-required-tools-scroll',
     'journal-detail-pane',
     'manager-scoped-list-inspector-scroll',
   ]),
-  drawsChildren: true,
+  drawsChildren: 'caller',
 });
 /** `is-accent` is writable because a private `tone` value still writes it. */
 const NOTICE = Object.freeze({
   root: 'fab-notice',
   writable: new Set(['is-danger', 'is-warning', 'is-info', 'is-success', 'is-accent']),
   ancestors: new Set(),
-  drawsChildren: true,
+  drawsChildren: 'caller',
 });
 
 /**
- * The published `Button`: the classes `role` and `fullWidth` write beside its root, which
- * `Button.svelte` is held to, and the classes under which a sheet rule redraws a button, no
- * extension target sitting in one. `disables` says a published key writes `disabled`, so
+ * The published `Button`: the classes `role`, `fullWidth`, `size` and `pressed` write beside its
+ * root, which `Button.svelte` is held to, and the classes under which a sheet rule redraws a button,
+ * no extension target sitting in one. `disables` says a published key writes `disabled`, so
  * `:disabled` keeps no selector off the button.
  */
 const BUTTON = Object.freeze({
@@ -464,7 +521,18 @@ const BUTTON = Object.freeze({
     'is-danger',
     'is-dashed',
     'is-warning-action',
+    'is-info-action',
+    'is-accent-action',
+    'is-urgent-action',
+    'is-confirm-action',
+    'is-pressed',
+    'is-unavailable',
     'is-full-width',
+    'is-size-24',
+    'is-size-26',
+    'is-size-28',
+    'is-size-30',
+    'is-size-38',
   ]),
   ancestors: new Set([
     'manager-tool-inspector-foot',
@@ -495,12 +563,14 @@ const BUTTON = Object.freeze({
     'manager-scoped-shared-head',
     'manager-scoped-roster-system',
   ]),
-  drawsChildren: false,
+  drawsChildren: 'caller',
   disables: true,
+  // The pressed face opts out of forced colours, so its ring names CanvasText there.
+  forcedRings: Object.freeze([
+    'styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.fabricate-button.fabricate-button.is-pressed:focus-visible',
+    'styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.is-urgent-action:focus-visible',
+  ]),
 });
-
-/** The classes `Button.svelte` spells that no published key writes. */
-const UNPUBLISHED_BUTTON_CLASSES = Object.freeze(['is-size-28', 'is-size-38']);
 
 /** Every selector in one sheet that names the chip root, as `{ selector, safe }`. */
 function chipSelectors(file, css) {
@@ -516,49 +586,98 @@ const unsafeChipSelectors = (file, css) =>
     .filter(({ safe }) => !safe)
     .map(({ selector }) => selector);
 
-/** The 21 sheet rules that draw a published button, each one compound with nothing above it. */
+/** The 47 sheet rules that draw a published button, none with a compound above its root. */
 const BUTTON_FAMILY_RULES = Object.freeze([
   'styles/fabricate-manager-shell.css: .fabricate-button.fabricate-button.fabricate-button',
   'styles/fabricate-manager-shell.css: .fabricate-button.fabricate-button.fabricate-button.is-primary',
-  'styles/fabricate-manager-shell.css: .fabricate-button.fabricate-button.fabricate-button.is-ghost:not(:disabled)',
+  'styles/fabricate-manager-shell.css: .fabricate-button.fabricate-button.fabricate-button.is-ghost:not(:disabled, .is-unavailable)',
   "styles/fabricate-manager-shell.css: .fabricate-button.fabricate-button.fabricate-button.is-ghost:not(:disabled, [aria-disabled='true']):hover",
   'styles/fabricate-manager-shell.css: .fabricate-button.fabricate-button.fabricate-button.is-dashed',
-  'styles/fabricate-manager-shell.css: .fabricate-button.fabricate-button.fabricate-button.is-dashed:not(:disabled)',
+  'styles/fabricate-manager-shell.css: .fabricate-button.fabricate-button.fabricate-button.is-dashed:not(:disabled, .is-unavailable)',
   "styles/fabricate-manager-shell.css: .fabricate-button.fabricate-button.fabricate-button.is-dashed:not(:disabled, [aria-disabled='true']):hover",
   'styles/fabricate-manager-shell.css: .fabricate-button.fabricate-button.fabricate-button.is-full-width',
+  'styles/fabricate-manager-tool-library-knowledge-components.css: .fabricate-button.fabricate-button.fabricate-button.is-size-38',
+  'styles/fabricate-manager-tool-library-knowledge-components.css: .fabricate-button.fabricate-button.fabricate-button.is-size-28',
+  'styles/fabricate-manager-tool-library-knowledge-components.css: .fabricate-button.fabricate-button.fabricate-button.is-size-30',
+  'styles/fabricate-manager-tool-library-knowledge-components.css: .fabricate-button.fabricate-button.fabricate-button.is-size-24',
+  'styles/fabricate-manager-tool-library-knowledge-components.css: .fabricate-button.fabricate-button.fabricate-button.is-size-26',
   'styles/fabricate-manager-rail-gathering.css: .fabricate-button',
   'styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button',
   'styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button:disabled',
+  'styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.is-unavailable',
   'styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button',
   'styles/fabricate-manager-rail-gathering.css: .fabricate-button:focus',
   'styles/fabricate-manager-rail-gathering.css: .fabricate-button:focus-visible',
-  'styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.is-primary:not(:disabled)',
-  'styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.is-danger:not(:disabled)',
-  'styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.is-warning-action:not(:disabled)',
+  'styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.is-primary:not(:disabled, .is-unavailable)',
+  'styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.is-danger:not(:disabled, .is-unavailable)',
+  'styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.is-warning-action:not(:disabled, .is-unavailable)',
   "styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button:not(:disabled, [aria-disabled='true']):hover",
   "styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.is-primary:not(:disabled, [aria-disabled='true']):hover",
   "styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.is-danger:not(:disabled, [aria-disabled='true']):hover",
   "styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.is-warning-action:not(:disabled, [aria-disabled='true']):hover",
-]);
-/**
- * The three rules no published button can match, which fail closed: an anchor's, a glyph child's,
- * and the busy face, whose `aria-busy` the seam refuses (issue 2540).
- */
-const BUTTON_UNMATCHED_RULES = Object.freeze([
-  'styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button:is(a)',
   'styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button i',
   "styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button[aria-busy='true']:not(:disabled)",
+  'styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.is-info-action:not(:disabled, .is-unavailable)',
+  "styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.is-info-action:not(:disabled, [aria-disabled='true']):hover",
+  'styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.is-accent-action:not(:disabled, .is-unavailable)',
+  "styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.is-accent-action:not(:disabled, [aria-disabled='true']):hover",
+  'styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.is-urgent-action:not(:disabled, .is-unavailable)',
+  "styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.is-urgent-action:not(:disabled, [aria-disabled='true']):hover",
+  'styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.is-confirm-action:not(:disabled, .is-unavailable)',
+  "styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.is-confirm-action:not(:disabled, [aria-disabled='true']):hover",
+  'styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.fabricate-button.fabricate-button.is-pressed:not(:disabled, .is-unavailable)',
+  "styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.fabricate-button.fabricate-button.is-pressed:not(:disabled, [aria-disabled='true']):hover",
+  'styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.fabricate-button.fabricate-button.is-pressed:disabled',
+  'styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.fabricate-button.fabricate-button.is-pressed.is-unavailable',
+  // The forced-colours block repaints the same three in the reader's palette, and names the ring
+  // of a pressed or urgent button CanvasText.
+  'styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.fabricate-button.fabricate-button.is-pressed:not(:disabled, .is-unavailable)',
+  "styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.fabricate-button.fabricate-button.is-pressed:not(:disabled, [aria-disabled='true']):hover",
+  'styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.fabricate-button.fabricate-button.is-pressed:disabled',
+  'styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.fabricate-button.fabricate-button.is-pressed.is-unavailable',
+  'styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.fabricate-button.fabricate-button.is-pressed:focus-visible',
+  'styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.is-urgent-action:focus-visible',
+]);
+/** The rule no published button can match, which fails closed: an anchor's, since `tag` is unpublished. */
+const BUTTON_UNMATCHED_RULES = Object.freeze([
+  'styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button:is(a)',
 ]);
 /** The sheet rule a button matches only through a `data-*` hook Fabricate writes. */
 const BUTTON_DATA_HOOK_RULES = Object.freeze([
   'styles/fabricate-manager-library.css: .fabricate-button.fabricate-button.fabricate-button[data-essence-sort-direction]',
 ]);
 
+/** The marker of a rule that draws a published `Button`'s own face, which `BUTTON_FAMILY_RULES` pins. */
+const BUTTON_FACE = 'button-face';
+/** Why a rule on a `Select` trigger or option reads no attribute a companion sets. */
+const SELECT_TRIGGER_REASON = Object.freeze({
+  reason:
+    'the published Select publishes no disabled or readonly, so its trigger takes no aria-disabled',
+});
 /**
- * Every selector that reads a shipped `aria` key, or `aria-pressed`, which a published `data` key
- * drives, as written, beside the class that keeps it off a published control: a pinned ancestor
- * above it, which no extension target sits under, or a class the element holding the attribute
- * needs, which no published closure spells.
+ * Why a rule on a `ListRow` row reads the `aria-pressed` and `aria-disabled` its `selected` and
+ * `busy` write.
+ */
+const LIST_ROW_FACE_REASON = Object.freeze({
+  reason:
+    "the rule draws the published ListRow's own selected or hover face, which `selected` and `busy` drive as its group states",
+});
+/** Why a rule on a `Disclosure` head reads the `aria-disabled` its `disabled` key writes. */
+const DISCLOSURE_HEAD_REASON = Object.freeze({
+  reason:
+    "the rule draws the published Disclosure's own disabled face, which `disabled` writes as its group states, and the entry takes no aria key",
+});
+const SELECT_OPTION_REASON = Object.freeze({
+  reason:
+    "the published Select's options are { value, label } by contract, so no in-contract row takes aria-disabled",
+});
+
+/**
+ * Every selector that reads a shipped `aria` key or a `DRIVEN_ARIA` attribute, as written, beside
+ * what keeps it off a published control: a pinned ancestor above it, which no extension target
+ * sits under; a class the element holding the attribute needs, which no published closure
+ * spells; `BUTTON_FACE`, for a rule `BUTTON_FAMILY_RULES` pins as drawing the button; or a stated
+ * `{ reason }` where a published closure spells the class.
  */
 const ARIA_KEY_SELECTORS = Object.freeze([
   [
@@ -567,19 +686,19 @@ const ARIA_KEY_SELECTORS = Object.freeze([
   ],
   [
     "styles/fabricate-list-primitives.css: .fabricate-list-row:has(> .fabricate-list-row-open[aria-pressed='true'])",
-    'fabricate-list-row-open',
+    LIST_ROW_FACE_REASON,
   ],
   [
     "styles/fabricate-list-primitives.css: .fabricate-list-row.is-danger:has(> .fabricate-list-row-open[aria-pressed='true'])",
-    'fabricate-list-row-open',
+    LIST_ROW_FACE_REASON,
   ],
   [
     "styles/fabricate-list-primitives.css: .fabricate-list-row:not(.is-danger):has(> .fabricate-list-row-open[aria-pressed='true'])",
-    'fabricate-list-row-open',
+    LIST_ROW_FACE_REASON,
   ],
   [
-    "styles/fabricate-list-primitives.css: .fabricate-list-row:not(.is-danger):has(> .fabricate-list-row-open:enabled:hover:not([aria-pressed='true']))",
-    'fabricate-list-row-open',
+    "styles/fabricate-list-primitives.css: .fabricate-list-row:not(.is-danger):has(> .fabricate-list-row-open:enabled:hover:not([aria-pressed='true'], [aria-disabled='true']))",
+    LIST_ROW_FACE_REASON,
   ],
   [
     "src/ui/svelte/apps/InteractableConfigRoot.svelte: .fab-ic-actions :global(.fabricate-button[aria-pressed='true'])",
@@ -593,20 +712,149 @@ const ARIA_KEY_SELECTORS = Object.freeze([
     "src/ui/svelte/apps/manager/BulkStagingInset.svelte: :global(.fab-bulk-inset button.fab-bulk-inset-row:not([aria-pressed='true']):enabled:hover)",
     'fab-bulk-inset-row',
   ],
+  [
+    "styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button[aria-busy='true']:not(:disabled)",
+    BUTTON_FACE,
+  ],
+  [
+    "styles/fabricate-manager-shell.css: .fabricate-button.fabricate-button.fabricate-button.is-ghost:not(:disabled, [aria-disabled='true']):hover",
+    BUTTON_FACE,
+  ],
+  [
+    "styles/fabricate-manager-shell.css: .fabricate-button.fabricate-button.fabricate-button.is-dashed:not(:disabled, [aria-disabled='true']):hover",
+    BUTTON_FACE,
+  ],
+  [
+    "styles/fabricate-list-primitives.css: .fabricate-list-row:not(.is-danger):has(> .fabricate-list-row-open:enabled:hover:not([aria-pressed='true'], [aria-disabled='true']))",
+    LIST_ROW_FACE_REASON,
+  ],
+  [
+    "styles/fabricate-manager-recipe-editor.css: .fabricate-select .fabricate-select-trigger[data-routing-overview-tone='success']:not([aria-disabled='true']):not(:disabled)",
+    SELECT_TRIGGER_REASON,
+  ],
+  [
+    "styles/fabricate-manager-recipe-editor.css: .fabricate-select .fabricate-select-trigger[data-routing-overview-tone='warning']:not([aria-disabled='true']):not(:disabled)",
+    SELECT_TRIGGER_REASON,
+  ],
+  [
+    "styles/fabricate-manager-recipe-editor.css: .fabricate-select .fabricate-select-trigger[data-routing-overview-tone]:not([aria-disabled='true']):not(:disabled):focus-visible",
+    SELECT_TRIGGER_REASON,
+  ],
+  [
+    "styles/fabricate-manager-rail-gathering.css: .fabricate-disclosure.fabricate-disclosure .fabricate-disclosure-head:not([aria-disabled='true']):hover",
+    DISCLOSURE_HEAD_REASON,
+  ],
+  [
+    "styles/fabricate-manager-rail-gathering.css: .fabricate-disclosure.fabricate-disclosure .fabricate-disclosure-head[aria-disabled='true']",
+    DISCLOSURE_HEAD_REASON,
+  ],
+  [
+    "styles/fabricate-manager-rail-gathering.css: .fabricate-disclosure.fabricate-disclosure .fabricate-disclosure-head[aria-disabled='true'] > .fabricate-disclosure-chevron",
+    DISCLOSURE_HEAD_REASON,
+  ],
+  [
+    "styles/fabricate-manager-rail-gathering.css: .fabricate-disclosure.fabricate-disclosure .fabricate-disclosure-head[aria-disabled='true']",
+    DISCLOSURE_HEAD_REASON,
+  ],
+  [
+    "styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button:not(:disabled, [aria-disabled='true']):hover",
+    BUTTON_FACE,
+  ],
+  [
+    "styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.is-primary:not(:disabled, [aria-disabled='true']):hover",
+    BUTTON_FACE,
+  ],
+  [
+    "styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.is-danger:not(:disabled, [aria-disabled='true']):hover",
+    BUTTON_FACE,
+  ],
+  [
+    "styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.is-warning-action:not(:disabled, [aria-disabled='true']):hover",
+    BUTTON_FACE,
+  ],
+  [
+    "styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.is-info-action:not(:disabled, [aria-disabled='true']):hover",
+    BUTTON_FACE,
+  ],
+  [
+    "styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.is-accent-action:not(:disabled, [aria-disabled='true']):hover",
+    BUTTON_FACE,
+  ],
+  [
+    "styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.is-urgent-action:not(:disabled, [aria-disabled='true']):hover",
+    BUTTON_FACE,
+  ],
+  [
+    "styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.is-confirm-action:not(:disabled, [aria-disabled='true']):hover",
+    BUTTON_FACE,
+  ],
+  [
+    "styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.fabricate-button.fabricate-button.is-pressed:not(:disabled, [aria-disabled='true']):hover",
+    BUTTON_FACE,
+  ],
+  [
+    "styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.fabricate-button.fabricate-button.is-pressed:not(:disabled, [aria-disabled='true']):hover",
+    BUTTON_FACE,
+  ],
+  [
+    "styles/fabricate-select.css: .fabricate-select-trigger[aria-disabled='true']",
+    SELECT_TRIGGER_REASON,
+  ],
+  [
+    "styles/fabricate-select.css: .fabricate-select-option[aria-disabled='true']",
+    SELECT_OPTION_REASON,
+  ],
+  [
+    "src/ui/svelte/components/ModifierPillSelect.svelte: :global(.manager-availability-multi .manager-availability-menu-button[aria-disabled='true'])",
+    'manager-availability-menu-button',
+  ],
+  [
+    "src/ui/svelte/components/ModifierPillSelect.svelte: :global(\n    .manager-availability-multi .manager-availability-menu-button[aria-disabled='true']:hover\n  )",
+    'manager-availability-menu-button',
+  ],
+  [
+    "src/ui/svelte/components/RangeBarMarker.svelte: .fab-band-strip-marker[aria-disabled='true']",
+    'fab-band-strip-marker',
+  ],
 ]);
 
 /**
  * Whether `kept` keeps one `attributeSelectors` reading off a published control: as a `pinned`
- * ancestor above the attribute, or as a class its own element requires that `spelled` lacks.
+ * ancestor above the attribute, as a class its own element requires that `spelled` lacks, as a
+ * button-drawing rule, or as a stated `{ reason }`.
  */
-const keptOff = ({ above, bearers }, kept, pinned, spelled) =>
-  (pinned.has(kept) && above.includes(kept)) || (bearers.includes(kept) && !spelled.has(kept));
+const keptOff = ({ written, above, bearers }, kept, pinned, spelled) => {
+  if (kept === BUTTON_FACE) return BUTTON_FAMILY_RULES.includes(written);
+  if (typeof kept === 'object') return kept.reason.length > 0;
+  return (
+    (pinned.has(kept) && above.includes(kept)) || (bearers.includes(kept) && !spelled.has(kept))
+  );
+};
 
-/** The card's own two family rules, which draw all of it under a Fabricate window. */
-const CARD_FAMILY_RULES = Object.freeze([
-  'styles/fabricate-manager-rail-gathering.css: .fabricate-card.fabricate-card',
-  'styles/fabricate-manager-rail-gathering.css: .fabricate-card.fabricate-card',
-]);
+/** The card sheet's own rules, as the census writes them. */
+const CARD_SHEET = (selector) => `styles/fabricate-manager-rail-gathering.css: ${selector}`;
+const CARD_TONED = (tone) => `.fabricate-card.fabricate-card.is-tone-${tone}`;
+/**
+ * The card's own family rules, which draw all of it under a Fabricate window: its two base rules,
+ * then each tone's edge and fill and its forced-colours edge, the head's seven rules and each
+ * tone's note ink.
+ */
+const CARD_FAMILY_RULES = Object.freeze(
+  [
+    '.fabricate-card.fabricate-card',
+    '.fabricate-card.fabricate-card',
+    ...CARD_TONES.map(CARD_TONED),
+    ...CARD_TONES.map(CARD_TONED),
+    '.fabricate-card > .fab-card-head',
+    '.fabricate-card > .fab-card-head > .fab-card-identity',
+    '.fabricate-card .fab-card-identity > .fab-card-leading',
+    '.fabricate-card > .fab-card-head > .fab-card-trailing',
+    '.fabricate-card .fab-card-identity > .fab-card-heading',
+    '.fabricate-card .fab-card-heading > .fab-card-title',
+    '.fabricate-card .fab-card-heading > .fab-card-note',
+    ...CARD_TONES.map((tone) => `${CARD_TONED(tone)} .fab-card-note`),
+  ].map(CARD_SHEET)
+);
 /** The component rules a card matches only through a `data-*` hook Fabricate writes. */
 const CARD_DATA_HOOK_RULES = Object.freeze([
   'src/ui/svelte/apps/manager/checks/CraftingModifierCatalogueCard.svelte: .fabricate-card[data-crafting-modifier-catalogue]',
@@ -634,10 +882,11 @@ function sheetClassNames() {
 
 /**
  * Sheet reach: each `fab-`, `fabricate-` or `manager-` class token an `any` entry's closure
- * spells that a selector in `sheet` names, as `<file>: <token>`. Another root is not judged.
+ * spells that a selector in `sheet` names, as `<file>: <token>`. Another root is not judged, nor is
+ * an entry drawn under the standalone style root, which its rendered admission test judges.
  */
-function sheetReach({ path, root }, sheet, reader = SHIPPED) {
-  if (root !== 'any') return [];
+function sheetReach({ path, root, standaloneRoot }, sheet, reader = SHIPPED) {
+  if (root !== 'any' || standaloneRoot === true) return [];
   return [...importClosure(path, reader)].flatMap((file) => {
     const tokens = spelledStrings(file, reader).flatMap((text) => text.split(/\s+/));
     return [...new Set(tokens)]
@@ -650,6 +899,8 @@ function sheetReach({ path, root }, sheet, reader = SHIPPED) {
 
 /** The sheet-named tokens the shipped `any` closures spell, each kept off a published mount. */
 const SHEET_REACH_PINS = Object.freeze([
+  // The note's root class, which the 2-selector census of `published-callout-census.test.js` holds.
+  'src/ui/svelte/components/Callout.svelte: manager-callout',
   // On the remove control, which no published key draws.
   'src/ui/svelte/components/Chip.svelte: fab-hit-area',
   // The chip's root class, which the 16-selector census below holds.
@@ -660,15 +911,17 @@ const SHEET_REACH_PINS = Object.freeze([
   'src/ui/svelte/components/Notice.svelte: fab-notice',
 ]);
 
-/** Rule 9 over an entry's whole closure: every element judged, and every fault. */
-function closureFocusables(path, reader = SHIPPED, dynamic = undefined) {
-  const scans = [...importClosure(path, reader)]
-    .filter(isComponent)
-    .map((file) => focusableElements(file, reader.component(file), dynamic));
-  return {
-    judged: scans.flatMap((scan) => scan.judged),
-    faults: scans.flatMap((scan) => scan.faults),
-  };
+/**
+ * Rule 9 over an entry's whole closure, as `closureFocusables` judges it under the shipped
+ * manifest: a form control's `name` in the entry's own file judged against `entry`'s published
+ * locals, and in another published entry's own file against that entry's.
+ */
+function closureFocusablesOf(path, reader = SHIPPED, dynamic = undefined, entry = null) {
+  const rootPublished = entry
+    ? new Set(publishedLocals(entry, reader.component(path)).keys())
+    : null;
+  const manifest = PUBLISHED_COMPONENT_MANIFEST;
+  return closureFocusables(path, reader, { manifest, rootPublished, dynamic });
 }
 
 const NO_REST_ELEMENT = 'rest lands on no element the gate can see';
@@ -676,6 +929,18 @@ const MIXED_REST = 'rest lands on a control and on an element that is none';
 const UNSTATED_REST = "rest lands on a control and restOn is not 'control'";
 const OVERSTATED_REST = 'restOn is stated and rest lands on no control';
 const UNFOLLOWED_REST = 'rest is read where the gate cannot follow';
+const UNSTATED_TOOLTIP =
+  'rest lands on a control that carries a Foundry tooltip and tooltip is not true';
+const OVERSTATED_TOOLTIP =
+  'tooltip is stated and no control rest lands on carries a Foundry tooltip';
+/** The attributes Foundry's hover listener reads a tooltip from. */
+const FOUNDRY_TOOLTIP = /^data-tooltip(?:-text|-html)?$/;
+/**
+ * The entries whose control carries a Foundry tooltip only when a published key asks for one, by
+ * path, and that key: such an entry states no `tooltip`, because reserving `data-locked` would
+ * narrow it, and its component draws no tooltip beside a `data-locked` rest key.
+ */
+const KEYED_TOOLTIPS = Object.freeze({ 'src/ui/svelte/components/Button.svelte': 'tooltip' });
 
 /**
  * The entries whose rest lands on more than one element, by path, each drawn while every prop of
@@ -738,37 +1003,67 @@ function landingPinFaults(entry, ast, landed, { drawn, undrawn, defaults, heldBy
 }
 
 /**
+ * Where a rest handed whole to one closure child lands: on the one element that child spreads its
+ * own rest on and reads it nowhere else, judged in the child's file, as `{ file, ast, landings }`.
+ * A rest on anything else, or handed to a child that spreads it on no element, on more than one,
+ * or on a component, is answered where the entry's own file spreads it.
+ */
+function followedRest(entry, ast, reader) {
+  const own = { file: entry.path, ast, landings: restElements(ast) };
+  const [only, ...others] = own.landings;
+  if (only?.node.type !== 'Component' || others.length > 0) return own;
+  const child = componentTags(entry.path, ast).find(([, node]) => node === only.node)?.[0];
+  if (!child) return own;
+  const childAst = reader.component(child);
+  const inner = restElements(childAst);
+  const followable =
+    inner.length === 1 && inner[0].node.type !== 'Component' && restReads(childAst) === 1;
+  return followable ? { file: child, ast: childAst, landings: inner } : own;
+}
+
+/**
  * What an entry's `restOn` breaks against where its component spreads rest: `'control'` exactly
  * when every element the rest local is spread on is one rule 9 judges, absent exactly when none
  * is, and a rest the gate sees on no element, reads anywhere but in those spreads, or hands to a
- * child component its pin does not name undrawn, fails closed.
+ * child component its pin does not name undrawn, fails closed; a rest `followedRest` follows into
+ * a child is judged on the child's element.
  * An entry `landings` pins is judged by its drawn landing alone, and every entry by the twin rule.
  * Where rest lands on a control, `controlRestFaults` judges what the component writes beside it,
- * the entry's `aria` keys among it.
+ * the entry's `aria` keys among it, and `tooltip` is stated exactly when that control writes an
+ * attribute Foundry's hover listener reads a tooltip from.
  */
-function restOnFaults(entry, ast, dynamic = undefined, landings = REST_LANDINGS) {
+function restOnFaults(entry, ast, dynamic = undefined, landings = REST_LANDINGS, reader = SHIPPED) {
   if (!entry.rest) return entry.restOn === undefined ? [] : [OVERSTATED_REST];
-  const every = restElements(ast);
+  const followed = followedRest(entry, ast, reader);
+  const every = followed.landings;
   if (every.every(({ node }) => node.type === 'Component')) return [NO_REST_ELEMENT];
   const pin = landings[entry.path];
   const pinned = pin ? landingPinFaults(entry, ast, every, pin) : [];
   const landed = pin ? every.filter(({ node }) => node.name === pin.drawn) : every;
-  const shape = [...pinned, ...branchTwinFaults(ast)];
+  const twins = followed.ast === ast ? [] : branchTwinFaults(followed.ast);
+  const shape = [...pinned, ...branchTwinFaults(ast), ...twins];
   const handed = every.filter(
     ({ node }) => node.type === 'Component' && !pin?.undrawn.includes(node.name)
   );
-  const judged = focusableElements(entry.path, ast, dynamic).elements.map(({ node }) => node);
+  const judged = focusableElements(followed.file, followed.ast, dynamic).elements.map(
+    ({ node }) => node
+  );
   const controls = landed.filter(({ node }) => judged.includes(node));
   if (controls.length > 0 && controls.length < landed.length) return [...shape, MIXED_REST];
   const lands = controls.length > 0;
   const stated = entry.restOn === 'control';
+  const keyed = Object.hasOwn(entry.props ?? {}, KEYED_TOOLTIPS[entry.path] ?? '');
+  const tipped =
+    !keyed && controls.some(({ written }) => written.some((name) => FOUNDRY_TOOLTIP.test(name)));
   return [
     ...shape,
     ...(restReads(ast) > every.length || handed.length > 0 ? [UNFOLLOWED_REST] : []),
     ...(lands && !stated ? [UNSTATED_REST] : []),
     ...(!lands && entry.restOn !== undefined ? [OVERSTATED_REST] : []),
+    ...(tipped && entry.tooltip !== true ? [UNSTATED_TOOLTIP] : []),
+    ...(!tipped && entry.tooltip !== undefined ? [OVERSTATED_TOOLTIP] : []),
     ...controls.flatMap((control) =>
-      controlRestFaults(control, RESERVED_ON_A_CONTROL, ariaKeysOf(entry))
+      controlRestFaults(control, RESERVED_ON_A_CONTROL, uncomposedAriaKeys(entry))
     ),
   ];
 }
@@ -794,6 +1089,7 @@ describe('the manifest', () => {
       '/^data-(?:keyboard-focus|action|cursor|validation-focused|essence-sort-direction|tooltip(?:-[a-z0-9-]*)?)$/',
       'reserving another name narrows every restOn entry and bumps its version'
     );
+    assert.equal(String(RESERVED_ON_A_TOOLTIP), '/^data-locked$/', 'and every tooltip entry');
   });
 
   it('holds a primitive initial and no colliding change key on every value key, the probe’s among them', () => {
@@ -810,12 +1106,39 @@ describe('the manifest', () => {
       assert.ok(Object.isFrozen(entry) && Object.isFrozen(entry.props), entry.name);
     }
   });
+
+  it('publishes no manager-only design-system row, and the spec names every one', () => {
+    const rows = DESIGN_SYSTEM.designSystemPrimitives.filter(
+      ({ scope }) => scope === 'manager-only'
+    );
+    const names = rows.map(({ path }) => basename(path, '.svelte'));
+    assert.ok(names.length > 20, `the manager-only rows were read: ${names.length}`);
+    const published = new Set(PUBLISHED_COMPONENT_MANIFEST.map(({ path }) => path));
+    assert.deepEqual(
+      rows.filter(({ path }) => published.has(path)),
+      [],
+      'none is published'
+    );
+    const spec = readFileSync(
+      resolve(import.meta.dirname, '../openspec/specs/ui-extension-points/spec.md'),
+      'utf8'
+    ).split('\n');
+    const ruling = spec.findIndex((line) =>
+      line.includes('row scoped `manager-only` is not published')
+    );
+    assert.ok(ruling !== -1, 'the ruling is in the spec');
+    const listed = [...spec[ruling + 1].matchAll(/`(\w+)`/g)].map(([, name]) => name);
+    assert.deepEqual(listed.sort(byName), names.sort(byName), 'the ruling names each row');
+  });
 });
 
-describe('the per-item members the seam strips (issue 2455)', () => {
-  it('are InfoStrip facts props alone, each a member of a published data key', () => {
+describe('the per-item members the seam strips', () => {
+  it('are InfoStrip facts props and ActionMenu items data, each a member of a published data key', () => {
     assert.ok(Object.isFrozen(STRIPPED_ITEM_MEMBERS));
-    assert.deepEqual([...STRIPPED_ITEM_MEMBERS], ['InfoStrip.facts.props']);
+    assert.deepEqual(
+      [...STRIPPED_ITEM_MEMBERS],
+      ['InfoStrip.facts.props', 'ActionMenu.items.data']
+    );
     for (const spec of STRIPPED_ITEM_MEMBERS) {
       const [name, key] = spec.split('.');
       const entry = PUBLISHED_COMPONENT_MANIFEST.find((published) => published.name === name);
@@ -825,8 +1148,8 @@ describe('the per-item members the seam strips (issue 2455)', () => {
 });
 
 /**
- * Rule 10 (issue 2454): `overlays: true` exactly when the closure reaches an overlay action, and
- * an `overlays: true` closure reaches no `resolveOverlayHost` except through `anchoredPopover.js`.
+ * Rule 10: `overlays: true` exactly when the closure reaches an overlay action, and
+ * an `overlays: true` closure imports or re-exports no `resolveOverlayHost`.
  */
 function overlayFaults(entry, reader = SHIPPED) {
   const reached = [...importClosure(entry.path, reader)]
@@ -898,14 +1221,47 @@ describe('admission rule 10: an entry that opens an overlay states overlays', ()
         'export const anchoredPopover = (node) => resolveOverlayHost(node);',
       'src/ui/svelte/util/overlayHost.js': 'export function resolveOverlayHost() {}',
     });
-    assert.deepEqual(overlayFaults(entry, through), [], 'through anchoredPopover.js is allowed');
+    assert.deepEqual(overlayFaults(entry, through), [
+      'is overlays: true and src/ui/svelte/actions/anchoredPopover.js imports resolveOverlayHost, which ignores the chain',
+    ]);
   });
 
-  it('names Modal as unpublishable until it acquires through the chain', () => {
+  it('refuses an overlays: true closure that re-exports or reaches resolveOverlayHost, and leaves the declaration alone', () => {
+    const entry = { name: 'E', path: 'src/ui/svelte/components/E.svelte', overlays: true };
+    const closure = (reexport) =>
+      syntheticReader({
+        'src/ui/svelte/components/E.svelte':
+          "<script>import { portal } from '../actions/portal.js';" +
+          "import { reach } from '../util/reach.js';</script>",
+        'src/ui/svelte/actions/portal.js': 'export function portal() {}',
+        'src/ui/svelte/util/reach.js': reexport,
+        'src/ui/svelte/util/overlayHost.js': 'export function resolveOverlayHost() {}',
+      });
+    for (const reexport of [
+      "export { resolveOverlayHost } from './overlayHost.js';",
+      "export { resolveOverlayHost as reach } from './overlayHost.js';",
+      "export * from './overlayHost.js';",
+      "import * as host from './overlayHost.js'; export const reach = (n) => host.resolveOverlayHost(n);",
+      "import * as host from './overlayHost.js'; export const reach = host['resolveOverlayHost'];",
+      "export const reach = async (n) => (await import('./overlayHost.js')).resolveOverlayHost(n);",
+      "export const reach = async () => { const { resolveOverlayHost } = await import('./overlayHost.js'); return resolveOverlayHost; };",
+    ]) {
+      assert.deepEqual(
+        overlayFaults(entry, closure(reexport)),
+        [
+          'is overlays: true and src/ui/svelte/util/reach.js imports resolveOverlayHost, which ignores the chain',
+        ],
+        reexport
+      );
+    }
+    assert.deepEqual(overlayFaults(entry, closure('export const reach = () => null;')), []);
+  });
+
+  it("acquires Modal's host through the chain", () => {
     const modal = { name: 'Modal', path: 'src/ui/svelte/components/Modal.svelte', overlays: true };
     assert.ok(
-      hostResolverImports(modal.path, SHIPPED).includes('src/ui/svelte/components/Modal.svelte'),
-      'Modal still portals through resolveOverlayHost'
+      !hostResolverImports(modal.path, SHIPPED).includes('src/ui/svelte/components/Modal.svelte'),
+      'Modal acquires its host through acquireOverlayHost, not resolveOverlayHost'
     );
   });
 
@@ -926,9 +1282,15 @@ const UNPUBLISHED_REST = Object.freeze({
     landsOn: 'Field',
     heldBy: 'tests/components/published-select-mounted.test.js: the published Select refuses',
   },
+  // The source form's field, under `source`, which the entry does not publish.
+  'src/ui/svelte/components/Typeahead.svelte': {
+    landsOn: 'SearchField',
+    heldBy:
+      'tests/components/published-typeahead-mounted.test.js: the published Typeahead describes and refuses',
+  },
 });
 
-/** Whether a drawn closure of one of `entries` draws `node` of `file` (issue 2454). */
+/** Whether a drawn closure of one of `entries` draws `node` of `file`. */
 function drawnByAny(entries, reader = SHIPPED) {
   const closures = entries.map((entry) => drawnClosure(entry, reader));
   return (file, node) => closures.some((closure) => drawsNode(closure, file, node));
@@ -970,7 +1332,7 @@ function resolvesDefault(loader) {
   );
 }
 
-describe('a lazy entry, whose code load fetches (issue 2455)', () => {
+describe('a lazy entry, whose code load fetches', () => {
   it('is stated by no entry before Kicker, the first published with load', () => {
     const first = PUBLISHED_COMPONENT_MANIFEST.findIndex((entry) => entry.name === 'Kicker');
     assert.ok(first > 0, 'Kicker is published after TierTrack');
@@ -1031,8 +1393,22 @@ describe('a lazy entry, whose code load fetches (issue 2455)', () => {
 });
 
 describe('each entry matches its component declaration', () => {
+  it('lets a component declare and write an aria key only where it composes it, pinned and held', () => {
+    assert.deepEqual(Object.keys(COMPOSED_ARIA), ['src/ui/svelte/components/Button.svelte']);
+    for (const [path, { key, heldBy }] of Object.entries(COMPOSED_ARIA)) {
+      const entry = PUBLISHED_COMPONENT_MANIFEST.find((candidate) => candidate.path === path);
+      assert.equal(entry.props[key]?.kind, 'aria', `${key} is ${entry.name}'s aria key`);
+      const declared = propLocals(componentAstOf(path)).map((prop) => prop.key);
+      assert.ok(declared.includes(key), `${entry.name} declares ${key}`);
+      assert.deepEqual(unheldClauses([heldBy]), [], 'its heldBy names a describe block');
+    }
+  });
+
   it('keeps a declared rest unpublished only where it lands on a tag no published key draws', () => {
-    assert.deepEqual(Object.keys(UNPUBLISHED_REST), ['src/ui/svelte/components/Select.svelte']);
+    assert.deepEqual(Object.keys(UNPUBLISHED_REST), [
+      'src/ui/svelte/components/Select.svelte',
+      'src/ui/svelte/components/Typeahead.svelte',
+    ]);
     for (const [path, { landsOn, heldBy }] of Object.entries(UNPUBLISHED_REST)) {
       const entry = PUBLISHED_COMPONENT_MANIFEST.find((candidate) => candidate.path === path);
       assert.equal(entry.rest, false, `${entry.name} publishes no rest`);
@@ -1050,7 +1426,7 @@ describe('each entry matches its component declaration', () => {
   for (const entry of [...PUBLISHED_COMPONENT_MANIFEST, PROBE_ENTRY, PROBE_OVERLAY_ENTRY]) {
     it(`${entry.name} publishes only declared props at a shipped kind, rest exactly when declared, and a root`, () => {
       const declaration = readDeclaration({ file: entry.path, ast: componentAstOf(entry.path) });
-      const optional = new Set(['restOn', 'overlays', 'lazy']);
+      const optional = new Set(['restOn', 'tooltip', 'overlays', 'lazy', 'standaloneRoot']);
       const keys = Object.keys(entry).filter((key) => !optional.has(key));
       assert.deepEqual(keys.sort(byName), ['name', 'path', 'props', 'rest', 'root', 'version']);
       assert.ok(
@@ -1058,10 +1434,19 @@ describe('each entry matches its component declaration', () => {
         "restOn is 'control' or absent"
       );
       assert.ok(
+        !Object.hasOwn(entry, 'tooltip') || (entry.tooltip === true && entry.restOn === 'control'),
+        "tooltip is true on an entry whose restOn is 'control', or absent"
+      );
+      assert.ok(
         !Object.hasOwn(entry, 'overlays') || entry.overlays === true,
         'overlays is true or absent'
       );
       assert.ok(!Object.hasOwn(entry, 'lazy') || entry.lazy === true, 'lazy is true or absent');
+      assert.ok(
+        !Object.hasOwn(entry, 'standaloneRoot') ||
+          (entry.standaloneRoot === true && entry.root === 'any'),
+        "standaloneRoot is true on an entry whose root is 'any', or absent"
+      );
       assert.ok(['any', 'fabricate', 'manager'].includes(entry.root), 'a shipped root');
       assert.ok(Number.isInteger(entry.version) && entry.version > 0, 'a positive version');
       assert.equal(entry.name, declaration.component);
@@ -1071,20 +1456,20 @@ describe('each entry matches its component declaration', () => {
       assert.deepEqual(declarationFaults(entry, declaration.ast), []);
     });
 
-    it(`${entry.name} states restOn exactly when its rest keys land on a control it draws`, () => {
+    it(`${entry.name} states restOn exactly when its rest keys land on a control it draws, and tooltip when that control carries Foundry’s`, () => {
       assert.deepEqual(restOnFaults(entry, componentAstOf(entry.path)), []);
     });
 
     it(`${entry.name} needs no ancestor above its root and reads no Foundry global, closure included`, () => {
-      assert.deepEqual(closureDependencies(entry.path, SHIPPED, entry.root), []);
+      assert.deepEqual(closureDependencies(entry.path, SHIPPED, gatedRoot(entry)), []);
     });
 
     it(`${entry.name} marks every focusable element it draws, and names no form control`, () => {
-      assert.deepEqual(closureFocusables(entry.path).faults, []);
+      assert.deepEqual(closureFocusablesOf(entry.path, SHIPPED, undefined, entry).faults, []);
     });
   }
 
-  it('judges twenty focusable elements across the shipped closures, each file read once: the Button, the Chip remove button, the Notice action and dismiss buttons, the picker trigger, inline query and its close button, the panel, its option and its query field, the search input, the StatusToggle button and checkbox, the Stepper buttons and its number and formatted inputs, and the probe button and two inputs', () => {
+  it('judges thirty-eight focusable elements across the shipped closures, each file read once: the ActionMenu item, its panel and its headed list, the Button, the Chip remove button, the Disclosure head, the EditorTabs tab button, the IconButton, the IconPicker trigger, the ListRow button, the Modal dialog, the Popover panel and its body, the Notice action and dismiss buttons, the RadioCardGroup radio, the picker trigger, inline query and its close button, the panel, its list, its option and its query field, the search input, the SegmentedControl radio, the SelectionCheckbox input, the StatusToggle button and checkbox, the Stepper buttons and its number and formatted inputs, the TintSwatches radio and its No-colour radio, the Typeahead row, and the probe button and two inputs', () => {
     const files = new Set(
       [...PUBLISHED_COMPONENT_MANIFEST, PROBE_ENTRY].flatMap((entry) => [
         ...importClosure(entry.path, SHIPPED),
@@ -1094,23 +1479,41 @@ describe('each entry matches its component declaration', () => {
       .filter(isComponent)
       .flatMap((file) => focusableElements(file, componentAstOf(file)).judged);
     assert.deepEqual(judged.sort(byName), [
+      'src/ui/svelte/components/ActionMenu.svelte: button',
+      'src/ui/svelte/components/ActionMenu.svelte: div',
+      'src/ui/svelte/components/ActionMenu.svelte: div',
       'src/ui/svelte/components/Button.svelte: svelte:element',
       'src/ui/svelte/components/Chip.svelte: button',
+      'src/ui/svelte/components/Disclosure.svelte: button',
+      'src/ui/svelte/components/EditorTabs.svelte: button',
+      'src/ui/svelte/components/IconButton.svelte: button',
+      'src/ui/svelte/components/IconPicker.svelte: button',
+      'src/ui/svelte/components/ListRow.svelte: button',
+      'src/ui/svelte/components/Modal.svelte: div',
       'src/ui/svelte/components/Notice.svelte: button',
       'src/ui/svelte/components/Notice.svelte: button',
+      'src/ui/svelte/components/Popover.svelte: div',
+      'src/ui/svelte/components/Popover.svelte: div',
+      'src/ui/svelte/components/RadioCardGroup.svelte: input',
       'src/ui/svelte/components/SearchablePopover.svelte: button',
       'src/ui/svelte/components/SearchablePopover.svelte: button',
       'src/ui/svelte/components/SearchablePopover.svelte: input',
       'src/ui/svelte/components/SearchablePopoverPanel.svelte: button',
       'src/ui/svelte/components/SearchablePopoverPanel.svelte: div',
+      'src/ui/svelte/components/SearchablePopoverPanel.svelte: div',
       'src/ui/svelte/components/SearchablePopoverPanel.svelte: input',
       'src/ui/svelte/components/SearchField.svelte: input',
+      'src/ui/svelte/components/SegmentedControl.svelte: input',
+      'src/ui/svelte/components/SelectionCheckbox.svelte: input',
       'src/ui/svelte/components/StatusToggle.svelte: button',
       'src/ui/svelte/components/StatusToggle.svelte: input',
       'src/ui/svelte/components/Stepper.svelte: button',
       'src/ui/svelte/components/Stepper.svelte: button',
       'src/ui/svelte/components/Stepper.svelte: input',
       'src/ui/svelte/components/Stepper.svelte: input',
+      'src/ui/svelte/components/TintSwatches.svelte: button',
+      'src/ui/svelte/components/TintSwatches.svelte: button',
+      'src/ui/svelte/components/Typeahead.svelte: button',
       'tests/fixtures/published-components/PublishedProbe.svelte: button',
       'tests/fixtures/published-components/PublishedProbe.svelte: input',
       'tests/fixtures/published-components/PublishedProbe.svelte: input',
@@ -1155,6 +1558,23 @@ describe('each entry matches its component declaration', () => {
         'StatusToggle.onclick: 0',
         'Stepper.onChange: 1',
         'Select.onChange: 1',
+        'IconButton.onclick: 0',
+        'EditorTabs.onSelect: 1',
+        'RadioCardGroup.onChange: 1',
+        'SegmentedControl.onChange: 1',
+        'Pagination.onPageChange: 1',
+        'Pagination.onPageSizeChange: 1',
+        'IconPicker.onChange: 1',
+        'ActionMenu.onSelect: 1',
+        'Modal.onClose: 0',
+        'ListRow.onOpen: 0',
+        'ToggleCard.onToggle: 0',
+        'SelectionCheckbox.onChange: 1',
+        'Disclosure.onToggle: 1',
+        'Typeahead.onChange: 1',
+        'Typeahead.onFreeText: 1',
+        'Popover.onClose: 0',
+        'TintSwatches.onChange: 1',
       ],
       'a forwarded argument needs a mounted clause on its type'
     );
@@ -1168,6 +1588,8 @@ describe('each entry matches its component declaration', () => {
         'Button.aria-describedby',
         'StatusToggle.aria-labelledby',
         'StatusToggle.aria-describedby',
+        'IconButton.aria-expanded',
+        'SelectionCheckbox.aria-describedby',
       ],
       'an aria key needs a mounted clause that reads the attribute off the control, and a group line that states its values'
     );
@@ -1190,18 +1612,18 @@ describe('each entry matches its component declaration', () => {
     }
   });
 
-  it('pins every DOM read under src/ of a shipped aria key or aria-pressed, with why it reads no published control', () => {
+  it('pins every DOM read under src/ of a shipped aria key or a driven ARIA attribute, with why it reads no published control', () => {
     const names = [...new Set(PUBLISHED_COMPONENT_MANIFEST.flatMap((entry) => ariaKeysOf(entry)))];
     const files = sourceAstEntriesUnder('src');
     assert.ok(files.length > 900, `src/ was read: ${files.length} files`);
     assert.deepEqual(
-      attributeReads(files, [...names, 'aria-pressed']).sort(byName),
+      attributeReads(files, [...names, ...DRIVEN_ARIA]).sort(byName),
       Object.keys(JS_ARIA_READERS).sort(byName),
       'a script that reads a published ARIA attribute off a control a companion mounted acts on it'
     );
   });
 
-  it('spells no sheet-named class in an any closure but the four pinned: the Chip pair, and the EmptyState and Notice roots', () => {
+  it('spells no sheet-named class in an any closure but the five pinned: the Chip pair, and the EmptyState, Notice and Callout roots', () => {
     const sheet = sheetClassNames();
     assert.ok(sheet.has('fabricate-card') && sheet.size > 500, 'the module sheet was read');
     const reach = [...PUBLISHED_COMPONENT_MANIFEST, PROBE_ENTRY].flatMap((entry) =>
@@ -1209,10 +1631,20 @@ describe('each entry matches its component declaration', () => {
     );
     assert.deepEqual([...new Set(reach)].sort(byName), [...SHEET_REACH_PINS]);
     const card = PUBLISHED_COMPONENT_MANIFEST.find(({ name }) => name === 'InspectorCard');
+    assert.equal(card.standaloneRoot, true, 'the card is drawn under the standalone style root');
     assert.deepEqual(
-      sheetReach({ ...card, root: 'any' }, sheet),
-      ['src/ui/svelte/components/InspectorCard.svelte: fabricate-card'],
-      'the class the sheet draws the card by is what refuses it the any root'
+      sheetReach({ ...card, standaloneRoot: undefined }, sheet),
+      [
+        'fab-card-head',
+        'fab-card-heading',
+        'fab-card-identity',
+        'fab-card-leading',
+        'fab-card-note',
+        'fab-card-title',
+        'fab-card-trailing',
+        'fabricate-card',
+      ].map((name) => `src/ui/svelte/components/InspectorCard.svelte: ${name}`),
+      'the classes the sheet draws the card and its head by are what refuse it the any root without that root'
     );
   });
 
@@ -1426,9 +1858,9 @@ describe('each entry matches its component declaration', () => {
       '</script>',
       '<div>{@render clean?.()}{@render twice?.()}{@render twice?.()}{@render bare()}</div>',
       '{@render given?.(1)}',
-      '{#each [1] as item (item)}<p>{@render listed?.()}</p>{/each}',
-      '{#key clean}<p>{@render keyed?.()}</p>{/key}',
-      '{#snippet row()}<p>{@render snipped?.()}</p>{/snippet}',
+      '{#each [1] as item (item)}<div>{@render listed?.()}</div>{/each}',
+      '{#key 1}<div>{@render keyed?.()}</div>{/key}',
+      '{#snippet row()}<div>{@render snipped?.()}</div>{/snippet}',
       '<Wrapper>{@render wrapped?.()}</Wrapper>',
     ].join('\n')
   ).ast;
@@ -1505,7 +1937,7 @@ describe('each entry matches its component declaration', () => {
     [
       '<script>',
       '  let { plain, boxed, note, a: first, b: second, other, alt, chained, negated, joined,',
-      '    foreign, twice, given, listed, nested } = $props();',
+      '    foreign, twice, given, listed, nested, either, grouped, coalesced, later, deep } = $props();',
       '</script>',
       '{#if plain}{@render plain()}{/if}',
       '{#if boxed}<span>{@render boxed()}</span>{/if}',
@@ -1521,6 +1953,11 @@ describe('each entry matches its component declaration', () => {
       '{#if given}{@render given(1)}{/if}',
       '{#if listed}{#each [1] as item (item)}{@render listed()}{/each}{/if}',
       '{#if nested}{#if other}{@render nested()}{/if}{/if}',
+      '{#if either || other}{@render either()}{/if}',
+      '{#if other && (grouped || negated)}{@render grouped()}{/if}',
+      '{#if coalesced ?? other}{@render coalesced()}{/if}',
+      '{#if other}<p></p>{:else if negated}{@render later()}{/if}',
+      '{#if other && joined && deep}{@render deep()}{/if}',
     ].join('\n')
   ).ast;
   const guardFaultsOf = (props) => declarationFaults({ props }, GUARDED);
@@ -1529,7 +1966,14 @@ describe('each entry matches its component declaration', () => {
 
   it('passes a slot key and an optional text key whose bare render tag its own {#if} guards', () => {
     assert.deepEqual(guardFaultsOf({ plain: slot }), [], 'directly in the consequent');
-    assert.deepEqual(guardFaultsOf({ boxed: slot }), [], 'inside an element in the consequent');
+    assert.deepEqual(
+      guardFaultsOf({ boxed: { kind: 'slot', element: 'span' } }),
+      [],
+      'inside an element in the consequent'
+    );
+    assert.deepEqual(guardFaultsOf({ chained: slot }), [], 'under {:else if} that tests it');
+    assert.deepEqual(guardFaultsOf({ joined: slot }), [], 'as a conjunct of an && chain');
+    assert.deepEqual(guardFaultsOf({ deep: slot }), [], 'as the last of three conjuncts');
     assert.deepEqual(guardFaultsOf({ note: { kind: 'text' } }), [], 'an optional text key');
     assert.deepEqual(guardFaultsOf({ a: slot }), [], 'a renamed local, guarded by its local name');
     assert.deepEqual(
@@ -1541,9 +1985,11 @@ describe('each entry matches its component declaration', () => {
 
   for (const [claim, key, fault] of [
     ['in the alternate of its own {#if}', 'alt', UNGUARDED],
-    ['under {:else if}, which an earlier test can hide', 'chained', UNGUARDED],
+    ['under {:else if} that tests another local', 'later', UNGUARDED],
+    ['under a test that ors it with another expression', 'either', UNGUARDED],
+    ['under a test that nests it in an or inside an and', 'grouped', UNGUARDED],
+    ['under a test that coalesces it', 'coalesced', UNGUARDED],
     ['under a test that negates it', 'negated', UNGUARDED],
-    ['under a test that joins it with another expression', 'joined', UNGUARDED],
     ['under a test that names another local', 'foreign', UNGUARDED],
     ['under a test that names the key and not its renamed local', 'b', UNGUARDED],
     ['twice in one guard', 'twice', 'is a slot key more than one render tag draws'],
@@ -1552,6 +1998,210 @@ describe('each entry matches its component declaration', () => {
   ]) {
     it(`names a slot key rendered ${claim} as a fault`, () => {
       assert.deepEqual(guardFaultsOf({ [key]: slot }), [`${key} ${fault}`]);
+    });
+  }
+
+  const SITE_HEAD = '<script>\n  let { s, a, c } = $props();\n</script>\n';
+  const sitesOf = (markup, spec = slot, head = SITE_HEAD) =>
+    declarationFaults({ props: { s: spec } }, templateOf('Sites.svelte', head + markup).ast);
+  const MORE_THAN_ONE = 's is a slot key more than one render tag draws';
+  const SNIPPET = 's is a slot key whose snippet fails: ';
+
+  for (const [claim, markup] of [
+    [
+      'in the branches of one {#if} chain, {:else if} and {:else} included',
+      '{#if a}<b>{@render s?.()}</b>{:else if c}<i>{@render s?.()}</i>{:else}{@render s?.()}{/if}',
+    ],
+    [
+      'through a snippet rendered in exclusive branches',
+      '{#snippet row()}{@render s?.()}{/snippet}{#if a}{@render row()}{:else}{@render row()}{/if}',
+    ],
+    [
+      'through one call of a snippet that branches inside',
+      '{#snippet row(x)}{#if x}{@render s?.()}{:else}{@render s?.()}{/if}{/snippet}{@render row(a)}',
+    ],
+    [
+      'under an && chain and an {:else if} that each test it',
+      '{#if a && s}{@render s()}{:else if s}{@render s()}{/if}',
+    ],
+  ]) {
+    it(`passes a slot key drawn ${claim}`, () => {
+      assert.deepEqual(sitesOf(markup), []);
+    });
+  }
+
+  for (const [claim, markup, faults, head] of [
+    ['twice in one branch', '{#if a}{@render s?.()}{@render s?.()}{/if}', [MORE_THAN_ONE]],
+    [
+      'once in a chain and once beside it',
+      '{#if a}{@render s?.()}{/if}{@render s?.()}',
+      [MORE_THAN_ONE],
+    ],
+    [
+      'twice in one {:else if} branch',
+      '{#if a}<b></b>{:else if c}{@render s?.()}{@render s?.()}{/if}',
+      [MORE_THAN_ONE],
+    ],
+    [
+      'by two instances of a snippet that branches inside',
+      '{#snippet row(x)}{#if x}{@render s?.()}{:else}{@render s?.()}{/if}{/snippet}{@render row(a)}{@render row(c)}',
+      [MORE_THAN_ONE],
+    ],
+    [
+      'by two calls of a snippet in one branch',
+      '{#snippet row()}{@render s?.()}{/snippet}{#if a}{@render row()}{@render row()}{/if}',
+      [MORE_THAN_ONE],
+    ],
+    [
+      'by a snippet one call renders inside {#each}',
+      '{#snippet row()}{@render s?.()}{/snippet}{#each [1] as i (i)}{@render row()}{/each}',
+      [`s ${REPEATED}`, `${SNIPPET}row is rendered inside EachBlock`],
+    ],
+    [
+      'by a snippet one call renders inside a component',
+      '{#snippet row()}{@render s?.()}{/snippet}<Box>{@render row()}</Box>',
+      [`s ${REPEATED}`, `${SNIPPET}row is rendered inside Component`],
+    ],
+    [
+      'by a snippet that renders itself',
+      '{#snippet row()}{@render s?.()}{@render row()}{/snippet}{@render row()}',
+      [`s ${REPEATED}`, `${SNIPPET}row is rendered inside SnippetBlock`],
+    ],
+    [
+      'by a snippet passed to a component',
+      '{#snippet row()}{@render s?.()}{/snippet}<Box {row} />{@render row()}',
+      [`s ${REPEATED}`, `${SNIPPET}row is referenced other than by a render call`],
+    ],
+    [
+      'by a snippet a script aliases',
+      '{#snippet row()}{@render s?.()}{/snippet}{@render row()}',
+      [`s ${REPEATED}`, `${SNIPPET}row is referenced other than by a render call`],
+      '<script>\n  let { s } = $props();\n  const alias = row;\n</script>\n',
+    ],
+    [
+      'by a snippet the module exports',
+      '{#snippet row()}{@render s?.()}{/snippet}{@render row()}',
+      [`s ${REPEATED}`, `${SNIPPET}row is referenced other than by a render call`],
+      '<script module>\n  export { row };\n</script>\n<script>\n  let { s } = $props();\n</script>\n',
+    ],
+    [
+      'by a snippet declared inside a component',
+      '<Box>{#snippet row()}{@render s?.()}{/snippet}</Box>',
+      [`s ${REPEATED}`, `${SNIPPET}row is declared inside another block`],
+    ],
+    [
+      'by a snippet declared inside a boundary',
+      '<svelte:boundary>{#snippet failed()}{@render s?.()}{/snippet}</svelte:boundary>',
+      [`s ${REPEATED}`, `${SNIPPET}failed is declared inside another block`],
+    ],
+    [
+      'by a snippet declared twice',
+      '{#snippet row()}{@render s?.()}{/snippet}{#snippet row()}{/snippet}{@render row()}',
+      [`s ${REPEATED}`, `${SNIPPET}row is declared more than once`],
+    ],
+    [
+      'by a callee a snippet parameter binds again',
+      '{#snippet row(s)}{@render s?.()}{/snippet}{@render row(a)}',
+      [
+        's is a slot key whose local is bound again in the template',
+        's is a slot key whose local is read other than as a render callee or a test',
+      ],
+      '<script>\n  let { s, a } = $props();\n</script>\n',
+    ],
+    [
+      'through a callee that is no identifier',
+      '{@render (a ? s : c)?.()}',
+      ['s is a slot key no render tag draws'],
+    ],
+    [
+      'with its local stored for a render the gate does not see',
+      '{#if a}{@render s?.()}{:else}{@render s?.()}{/if}',
+      ['s is a slot key whose local is read other than as a render callee or a test'],
+      '<script>\n  let { s, a } = $props();\n  const kept = s || a;\n</script>\n',
+    ],
+    [
+      'in exclusive branches of a file with a transition',
+      '{#if a}<div transition:fade>{@render s?.()}</div>{:else}{@render s?.()}{/if}',
+      ['s is a slot key in a file with a transition or animation'],
+    ],
+    [
+      'inside a <button> without stating element span',
+      '<button>{@render s?.()}</button>',
+      ['s is a slot key inside phrasing content that does not state element span'],
+    ],
+  ]) {
+    it(`names a slot key drawn ${claim} as a fault`, () => {
+      assert.deepEqual(sitesOf(markup, slot, head), faults);
+    });
+  }
+
+  it('passes a slot key inside a <button> that states element span', () => {
+    assert.deepEqual(
+      sitesOf('<button>{@render s?.()}</button>', { kind: 'slot', element: 'span' }),
+      []
+    );
+  });
+
+  const LIST_ROW = 'src/ui/svelte/components/ListRow.svelte';
+  const LIST_ROW_KEYS = {
+    leading: { kind: 'slot', element: 'span' },
+    badges: { kind: 'slot', element: 'span' },
+    meta: { kind: 'slot', element: 'span' },
+    trailing: { kind: 'slot', element: 'span' },
+  };
+  const listRowFaults = (source) =>
+    declarationFaults({ props: LIST_ROW_KEYS }, templateOf(LIST_ROW, source).ast);
+  // ratchet-exempt(source-pin): the real ListRow is the gate's input, and the test judges the gate's verdict
+  const LIST_ROW_SOURCE = readFileSync(resolve(import.meta.dirname, '..', LIST_ROW), 'utf8');
+
+  it('passes ListRow as it is, for the four keys the issue publishes', () => {
+    // ratchet-exempt(source-pin): the unmutated source is the baseline the mutations are judged against
+    assert.deepEqual(listRowFaults(LIST_ROW_SOURCE), []);
+  });
+
+  for (const [claim, from, to, fault] of [
+    [
+      'a fourth call of its content snippet in the button branch',
+      '      >{@render content(true)}{#if chevron',
+      '      >{@render content(true)}{@render content(true)}{#if chevron',
+      'leading is a slot key more than one render tag draws',
+    ],
+    [
+      'one call of its content snippet inside {#each}',
+      '  {:else}\n    {@render content(form)}\n  {/if}',
+      '  {:else}\n    {#each [1] as i (i)}{@render content(form)}{/each}\n  {/if}',
+      `leading ${REPEATED}`,
+    ],
+    [
+      'its trailing guard narrowed to a test that no longer names it',
+      '{#if trailing && form}',
+      '{#if form}',
+      `trailing ${UNGUARDED}`,
+    ],
+    [
+      'its leading guard dropped',
+      '{#if leading && !busy}<span class="fabricate-list-row-leading">{@render leading()}</span>',
+      '{#if mark && !busy}<span class="fabricate-list-row-leading">{@render leading()}</span>',
+      `leading ${UNGUARDED}`,
+    ],
+    [
+      'a script alias of its content snippet',
+      '  const uid = $props.id();',
+      '  const uid = $props.id();\n  const alias = content;',
+      'leading is a slot key whose snippet fails: content is referenced other than by a render call',
+    ],
+    [
+      'its leading slot stored for a later render',
+      '  const uid = $props.id();',
+      '  const uid = $props.id();\n  const kept = leading || badges;',
+      'leading is a slot key whose local is read other than as a render callee or a test',
+    ],
+  ]) {
+    it(`names ListRow with ${claim} as a fault`, () => {
+      assert.equal(LIST_ROW_SOURCE.split(from).length, 2, 'the mutation applies once');
+      const faults = listRowFaults(LIST_ROW_SOURCE.replace(from, to));
+      // ratchet-exempt(source-pin): a mutation of the gate's input; the assertion is the verdict
+      assert.ok(faults.includes(fault), `${fault} in ${JSON.stringify(faults)}`);
     });
   }
 
@@ -1676,7 +2326,7 @@ describe('each entry matches its component declaration', () => {
   });
 
   const focusOf = (markup) =>
-    closureFocusables('src/E.svelte', syntheticReader({ 'src/E.svelte': markup }));
+    closureFocusablesOf('src/E.svelte', syntheticReader({ 'src/E.svelte': markup }));
 
   it('passes a marked button and an unnamed input, and reports both as judged', () => {
     assert.deepEqual(
@@ -1712,6 +2362,49 @@ describe('each entry matches its component declaration', () => {
   ]) {
     it(`names ${claim} as a rule 9 fault`, () => {
       assert.deepEqual(focusOf(markup).faults, [`src/E.svelte: ${fault}`]);
+    });
+  }
+
+  const NESTED = 'src/C.svelte';
+  const CHILD_ENTRY = { name: 'C', path: NESTED, props: { options: { kind: 'data' } } };
+  const DRAWER_ENTRY = { name: 'E', path: 'src/E.svelte', props: { size: { kind: 'data' } } };
+  /** Rule 9 over a drawer that draws `tag`, beside a published child naming its radio through a blank `group`. */
+  const nestedFocusOf = (tag, manifest = [DRAWER_ENTRY, CHILD_ENTRY]) =>
+    closureFocusables(
+      'src/E.svelte',
+      syntheticReader({
+        'src/E.svelte': `<script>import C from './C.svelte'; let { size = 1, ...rest } = $props(); const id = $props.id();</script>${tag}`,
+        [NESTED]:
+          '<script>let { group = \'\', options = [] } = $props(); const uid = $props.id();</script><input type="radio" name={group || `c-${uid}`} />',
+      }),
+      { manifest, rootPublished: new Set(['size']) }
+    ).faults;
+
+  it("judges a published child's form control under its own entry, the drawer passing nothing or a mount-unique name", () => {
+    assert.deepEqual(nestedFocusOf('<C />'), []);
+    assert.deepEqual(nestedFocusOf('<C group={`${id}-size`} />'), []);
+    assert.deepEqual(nestedFocusOf('<C />', [DRAWER_ENTRY]), ['src/C.svelte: input states name']);
+  });
+
+  for (const [claim, tag, fault] of [
+    [
+      'a literal',
+      '<C group="sizes" />',
+      'src/E.svelte passes group to src/C.svelte at a value not unique to the mount',
+    ],
+    [
+      'its own published data key',
+      '<C group={size} />',
+      'src/E.svelte passes group to src/C.svelte at a value not unique to the mount',
+    ],
+    [
+      'a spread',
+      '<C {...rest} />',
+      "src/E.svelte spreads onto src/C.svelte, whose form control's name rests on [group]",
+    ],
+  ]) {
+    it(`names a drawer that passes a published child's blank name ${claim} as a rule 9 fault`, () => {
+      assert.deepEqual(nestedFocusOf(tag), [fault]);
     });
   }
 
@@ -1751,7 +2444,7 @@ describe('each entry matches its component declaration', () => {
   const UNMARKED = `${DYNAMIC} does not state data-keyboard-focus="true"`;
   /** Rule 9 over one `svelte:element` that states `attributes`, pinned to `tags` or unpinned. */
   const dynamicFocusOf = (attributes, tags) =>
-    closureFocusables(
+    closureFocusablesOf(
       'src/E.svelte',
       syntheticReader({
         'src/E.svelte': ['<svelte:element this={tag}', attributes, '>x</svelte:element>'].join(''),
@@ -1963,6 +2656,32 @@ describe('each entry matches its component declaration', () => {
     assert.deepEqual(passedFaultsOf('<Child {...rest} />', UNKEYED, 'tag', entry), []);
   });
 
+  it('passes an entry that hands the child one of its own props the seam does not publish', () => {
+    const entry = new Map([['label', 'label']]);
+    const withTag = '<Child tag={tag} {...rest} />';
+    const sources = (parent, tagProp) => ({
+      [CHILD]:
+        "<script>let { tag = 'span', ...rest } = $props();</script>" +
+        '<svelte:element this={tag}></svelte:element>',
+      'src/Parent.svelte': `<script>import Child from './E.svelte'; let { label, ${tagProp}, ...rest } = $props();</script>${parent}`,
+    });
+    const faultsOf = (parent, published, tagProp = "tag = 'span'") => {
+      const files = Object.entries(sources(parent, tagProp)).map(([file, source]) => ({
+        file,
+        ast: templateOf(file, source).ast,
+        published: file === 'src/Parent.svelte' ? published : new Map(),
+      }));
+      return dynamicElementFaults(files, UNKEYED);
+    };
+    assert.deepEqual(faultsOf(withTag, entry), []);
+    assert.deepEqual(faultsOf(withTag, entry, 'tag'), []);
+    assert.deepEqual(faultsOf(withTag, new Map([...entry, ['tag', 'tag']])), [PASSED('tag')]);
+    assert.deepEqual(faultsOf('<Child tag={label} />', entry), [PASSED('tag')]);
+    // Its own default must be one of the child's pinned tags, or the entry draws a tag none pinned.
+    assert.deepEqual(faultsOf(withTag, entry, "tag = 'button'"), [PASSED('tag')]);
+    assert.deepEqual(faultsOf(withTag, entry, 'tag = label'), [PASSED('tag')]);
+  });
+
   for (const [claim, drawn, faults] of [
     ['the prop by name', '<Child tag="button" />', [PASSED('tag')]],
     ['its rest, from a file that is no entry', '<Child {...rest} />', [PASSED('a spread')]],
@@ -2055,6 +2774,25 @@ describe('each entry matches its component declaration', () => {
     });
   }
 
+  it('names a control-landing rest beside a Foundry tooltip as a fault unless tooltip is stated, and tooltip stated beside none', () => {
+    const faultsOf = (attributes, stated = {}) => {
+      const entry = { path: 'src/E.svelte', rest: true, restOn: 'control', ...stated };
+      return restOnFaults(entry, templateOf(entry.path, REST + pressed(attributes)).ast);
+    };
+    const TIPPED = { tooltip: true };
+    for (const name of ['data-tooltip', 'data-tooltip-text', 'data-tooltip-html']) {
+      const attributes = ' {...rest} ' + name + '="Why"';
+      assert.deepEqual(faultsOf(attributes), [UNSTATED_TOOLTIP], name);
+      assert.deepEqual(faultsOf(attributes, TIPPED), [], name);
+    }
+    assert.deepEqual(faultsOf(' {...rest}', TIPPED), [OVERSTATED_TOOLTIP]);
+    assert.deepEqual(
+      faultsOf(' {...rest} data-tooltip-direction="UP"'),
+      [],
+      'a name Foundry reads no tooltip text from'
+    );
+  });
+
   it('fails closed on rest that reaches a control through a $derived copy, and admits a data attribute written after the spread', () => {
     const copied =
       '<script>let { label, ...rest } = $props(); const attrs = $derived({ ...rest });</script>';
@@ -2089,6 +2827,35 @@ describe('each entry matches its component declaration', () => {
     assert.deepEqual(restOnFaults(entry, ast, pinned(['button'])), [UNSTATED_REST]);
     assert.deepEqual(restOnFaults({ ...entry, restOn: 'control' }, ast, pinned(['button'])), []);
     assert.deepEqual(restOnFaults(entry, ast, pinned(['span'])), []);
+  });
+
+  it('follows a rest handed whole to a closure child onto the one element the child spreads its own rest on, and refuses one that drops it', () => {
+    const parent =
+      "<script>import Child from './Child.svelte'; let { label, ...rest } = $props();</script>" +
+      '<Child {...rest} />';
+    const faultsOver = (template, restOn = null) => {
+      const reader = syntheticReader({
+        'src/E.svelte': parent,
+        'src/Child.svelte': `<script>let { ...rest } = $props();</script>${template}`,
+      });
+      const entry = { path: 'src/E.svelte', rest: true };
+      if (restOn) entry.restOn = restOn;
+      return restOnFaults(entry, reader.component(entry.path), undefined, REST_LANDINGS, reader);
+    };
+    assert.deepEqual(faultsOver('<fieldset {...rest}></fieldset>'), [], 'an element that is none');
+    assert.deepEqual(faultsOver(pressed(' {...rest}')), [UNSTATED_REST], 'judged in the child');
+    assert.deepEqual(faultsOver(pressed(' {...rest}'), 'control'), []);
+    assert.deepEqual(faultsOver('<div></div>'), [NO_REST_ELEMENT], 'a child that drops it');
+    assert.deepEqual(
+      faultsOver('<div {...rest}></div><p {...rest}></p>'),
+      [NO_REST_ELEMENT],
+      'a child that spreads it on two elements is not followed'
+    );
+    assert.deepEqual(
+      faultsOver("<fieldset {...rest}>{rest['data-x']}</fieldset>"),
+      [NO_REST_ELEMENT],
+      'a child that reads its rest beside the spread is not followed'
+    );
   });
 
   it('refuses restOn on an entry that takes no rest', () => {
@@ -2559,14 +3326,15 @@ describe('each entry matches its component declaration', () => {
     'var(--font-primary)',
     'var(--font-primary, )',
     'var(--font-primary, var(--x))',
+    'var(--font-primary, sans-serif)',
     'var(--font-body, var(--font-primary))',
   ]) {
-    it(`refuses ${value}, which can go invalid with no Foundry variable`, () => {
+    it(`refuses ${value}, which is not the literal-ended fallback of a --font-body read`, () => {
       assert.deepEqual(faceRule(value), ['unguarded var(--font-primary)']);
     });
   }
 
-  it('admits a --font-primary read whose fallback ends in a literal', () => {
+  it('admits a --font-primary read only as the literal-ended fallback of a --font-body read', () => {
     assert.deepEqual(faceRule('var(--font-body, var(--font-primary, sans-serif))'), []);
   });
 
@@ -2633,8 +3401,11 @@ describe('each entry matches its component declaration', () => {
 
 const unsafeOf = (census) => census.filter(({ safe }) => !safe).map(({ selector }) => selector);
 
-/** An entry's published keys and root, which a census of its root class pins. */
-const publishedShapeOf = (name) => [Object.keys(entryNamed(name).props), entryNamed(name).root];
+/** An entry's published keys and the root its gates judge, which a census of its root class pins. */
+const publishedShapeOf = (name) => [
+  Object.keys(entryNamed(name).props),
+  gatedRoot(entryNamed(name)),
+];
 
 describe('the module sheet against the published Chip', () => {
   it('names the chip root in 15 selectors, none of which a published chip can match', () => {
@@ -2645,12 +3416,21 @@ describe('the module sheet against the published Chip', () => {
       selectors.filter(({ safe }) => !safe).map(({ selector }) => selector),
       []
     );
-    // 16 at publication; issue 2512 deleted the routing chip's rule with its component.
     assert.equal(selectors.length, 15, 'the census the static Chip was published on');
     assert.deepEqual(
       Object.keys(PUBLISHED_COMPONENT_MANIFEST.find(({ name }) => name === 'Chip').props),
-      ['tone', 'density', 'children'],
-      'a published key that draws a classed child reopens cannotMatchPublished and fab-hit-area'
+      [
+        'tone',
+        'density',
+        'emphasis',
+        'icon',
+        'mono',
+        'struck',
+        'truncate',
+        'children',
+        'ariaLabel',
+      ],
+      'a published key that draws a classed child reopens cannotMatchPublished'
     );
   });
 
@@ -2659,7 +3439,6 @@ describe('the module sheet against the published Chip', () => {
     ['a class the published keys cannot write', `${MANAGER} .manager-chip.manager-tag-pill`],
     ['a published class beside an unwritable one', `${MANAGER} .manager-chip.is-list.is-empty`],
     ['the :disabled state', `${MANAGER} .manager-chip:disabled`],
-    ['a classed glyph child', `${MANAGER} .manager-chip .fa-circle`],
     ['a pinned layout ancestor', `${MANAGER} .manager-vocabulary-row > .manager-chip`],
     ['another class that only starts with the root', `${MANAGER} .manager-chip-row`],
   ]) {
@@ -2675,6 +3454,10 @@ describe('the module sheet against the published Chip', () => {
     `${MANAGER} .manager-chip > span`,
     `${MANAGER} .manager-chip ~ div > .manager-chip`,
     `${MANAGER} .manager-chip.is-row`,
+    `${MANAGER} .manager-chip.is-lit.is-struck`,
+    `${MANAGER} .manager-chip.is-truncated`,
+    `${MANAGER} .manager-chip .manager-chip-label`,
+    `${MANAGER} .manager-chip .fa-circle`,
     `${MANAGER} :is(.manager-chip.manager-tag-pill, .manager-pill)`,
   ]) {
     it(`refuses ${selector}, which nothing keeps off a published chip`, () => {
@@ -2685,22 +3468,49 @@ describe('the module sheet against the published Chip', () => {
 });
 
 describe('the module sheet and every component style against the published InspectorCard', () => {
-  // Issue 2315 retired seven caller rules that restated or wrapped the card and added its `flush`
-  // rule, so the census InspectorCard was published on, 23, became 17; issue 2467 deleted the
-  // modifier card's two option-gap selectors, so it is 15.
-  it('names the card root in 15 selectors: its two family rules, two data-hook rules, and eleven no published card can match', () => {
+  it('names the card root in 37 selectors: its 21 family rules, two data-hook rules, and fourteen no published card can match', () => {
     assert.ok(publishedManagerClasses().has('manager-chip'), 'the published closures were read');
     const selectors = shippedCensus(CARD, 'InspectorCard');
     assert.deepEqual(unsafeOf(selectors), [...CARD_FAMILY_RULES, ...CARD_DATA_HOOK_RULES]);
-    assert.equal(selectors.length, 15, 'the census at issue 2467');
+    assert.equal(
+      selectors.length,
+      37,
+      'the census of the card family, its tones and head, less the essences inspector’s four shared-definition rules, which a `Well` draws'
+    );
     assert.deepEqual(
-      PUBLISHED_COMPONENT_MANIFEST.filter(({ root }) => root !== 'any').map(({ name }) => name),
-      ['InspectorCard', 'Button', 'StatusToggle', 'Stepper', 'SearchField', 'Select'],
-      'an entry with a required root needs a census of its own'
+      PUBLISHED_COMPONENT_MANIFEST.filter(
+        ({ root, standaloneRoot }) => root !== 'any' || standaloneRoot === true
+      ).map(({ name }) => name),
+      [
+        'InspectorCard',
+        'Button',
+        'StatusToggle',
+        'Stepper',
+        'SearchField',
+        'Select',
+        'Field',
+        'Well',
+        'IconButton',
+        'EditorTabs',
+        'RadioCardGroup',
+        'SegmentedControl',
+        'Pagination',
+        'IconPicker',
+        'ActionMenu',
+        'Modal',
+        'ListRow',
+        'ToggleCard',
+        'SelectionCheckbox',
+        'Disclosure',
+        'Typeahead',
+        'Popover',
+        'TintSwatches',
+      ],
+      'an entry with a required root, or drawn under the standalone style root, needs a census of its own'
     );
     assert.deepEqual(
       publishedShapeOf('InspectorCard'),
-      [['children'], 'fabricate'],
+      [['children', 'tone', 'title', 'note', 'leading', 'trailing'], 'fabricate'],
       'a published key that writes a class, or a wider root, reopens cannotMatchPublished'
     );
   });
@@ -2768,15 +3578,21 @@ describe('the module sheet and every component style against the published Empty
     assert.equal(selectors.length, 3, 'the census EmptyState was published on');
     assert.deepEqual(
       publishedShapeOf('EmptyState'),
-      [['icon', 'title', 'hint', 'filtered', 'children'], 'any'],
+      [['icon', 'title', 'hint', 'compact', 'inline', 'note', 'filtered', 'children'], 'any'],
       'a published key that writes a class reopens cannotMatchPublished'
     );
   });
 
   const unsafe = (css) => unsafeOf(syntheticCensus(EMPTY, css));
 
+  it('counts a rule on the glyph a companion classes as matchable, since icon writes those classes', () => {
+    assert.deepEqual(unsafe('.manager-empty .manager-foo { gap: 0 }'), [
+      'sheet.css: .manager-empty .manager-foo',
+    ]);
+  });
+
   for (const [claim, selector] of [
-    ['a state class no published key writes', '.manager-empty.is-compact'],
+    ['a state class no published key writes', '.manager-empty.is-field'],
     [
       'the required-tools scroll above it',
       '.fabricate-manager .manager-task-required-tools-scroll > .manager-empty',
@@ -2796,6 +3612,10 @@ describe('the module sheet and every component style against the published Empty
   for (const selector of [
     '.manager-empty',
     '.manager-empty.is-filtered',
+    '.manager-empty.is-compact',
+    '.manager-empty.is-inline',
+    '.manager-empty.is-note',
+    '.manager-empty.is-note > div > i',
     '.manager-empty > div > p',
     '.manager-empty .companion-way-out',
   ]) {
@@ -2868,6 +3688,7 @@ describe('the module sheet and every component style against the published Notic
           'dismissable',
           'dismissLabel',
           'onDismiss',
+          'assertive',
         ],
         'any',
       ],
@@ -2876,6 +3697,12 @@ describe('the module sheet and every component style against the published Notic
   });
 
   const unsafe = (css) => unsafeOf(syntheticCensus(NOTICE, css));
+
+  it('counts a rule on the glyph a companion classes as matchable, since icon writes those classes', () => {
+    assert.deepEqual(unsafe('.fab-notice .manager-foo { gap: 0 }'), [
+      'sheet.css: .fab-notice .manager-foo',
+    ]);
+  });
 
   it('admits a selector that needs a state class no published key writes', () => {
     assert.equal(syntheticCensus(NOTICE, '.fab-notice.is-compact { gap: 0 }').length, 1);
@@ -2928,7 +3755,7 @@ const writtenOf = (census) => census.map(({ written }) => written).sort(byName);
 const reachingOf = (census) => census.filter(({ safe }) => !safe);
 
 describe('the module sheet and every component style against the published Button', () => {
-  it('reaches a published button through 25 selectors: 21 that draw it, three it cannot match and one data-hook rule', () => {
+  it('reaches a published button through 49 selectors: 47 that draw it, one it cannot match and one data-hook rule', () => {
     const census = shippedCensus(BUTTON, 'Button');
     assert.deepEqual(
       writtenOf(reachingOf(census)),
@@ -2952,10 +3779,18 @@ describe('the module sheet and every component style against the published Butto
           'role',
           'fullWidth',
           'disabled',
+          'size',
+          'icon',
+          'busy',
+          'type',
           'children',
           'onclick',
           'aria-expanded',
           'aria-describedby',
+          'ariaLabel',
+          'tooltip',
+          'pressed',
+          'description',
         ],
         'fabricate',
       ],
@@ -2963,7 +3798,7 @@ describe('the module sheet and every component style against the published Butto
     );
   });
 
-  it('reads a shipped aria key or aria-pressed in eight selectors of any stylesheet, each kept off a published control', () => {
+  it('reads a shipped aria key, aria-pressed, aria-checked, aria-busy, aria-disabled or aria-modal in 36 readings of any stylesheet, each kept off a published control', () => {
     const keys = PUBLISHED_COMPONENT_MANIFEST.flatMap((entry) => ariaKeysOf(entry));
     const names = [...new Set(keys)];
     assert.deepEqual(
@@ -2971,7 +3806,7 @@ describe('the module sheet and every component style against the published Butto
       ['aria-expanded', 'aria-describedby', 'aria-labelledby'],
       'the aria keys the census reads'
     );
-    const reading = [...names, 'aria-pressed'].flatMap((name) =>
+    const reading = [...names, ...DRIVEN_ARIA].flatMap((name) =>
       attributeSelectors(everyStylesheet(), name)
     );
     assert.deepEqual(
@@ -2988,7 +3823,7 @@ describe('the module sheet and every component style against the published Butto
     for (const [index, [written, kept]] of ARIA_KEY_SELECTORS.entries()) {
       assert.ok(
         keptOff(reading[index], kept, pinned, spelled),
-        `${written} is kept off by ${kept}`
+        `${written} is kept off by ${JSON.stringify(kept)}`
       );
     }
   });
@@ -3067,6 +3902,12 @@ describe('the module sheet and every component style against the published Butto
     const reaching = reachingOf(shippedCensus(BUTTON, 'Button'));
     assert.deepEqual(placementFaults(reaching, BUTTON, BUTTON_DATA_HOOK_RULES), []);
     assert.deepEqual(ringFaults(reaching, BUTTON), []);
+    const written = reaching.filter(isSystemRing).map((row) => row.written);
+    assert.deepEqual(
+      [...BUTTON.forcedRings],
+      written,
+      'each pinned forced-colours ring is written, naming one system colour, and no other is'
+    );
   });
 
   it('holds the classes the census calls writable to the classes Button.svelte spells and a sheet rule names on the button', () => {
@@ -3083,8 +3924,8 @@ describe('the module sheet and every component style against the published Butto
     );
     assert.deepEqual(
       [...new Set(tokens)].filter((token) => onRoot.has(token)).sort(byName),
-      [BUTTON.root, ...BUTTON.writable, ...UNPUBLISHED_BUTTON_CLASSES].sort(byName),
-      'a class the file spells that a rule names on the button is writable, or pinned unpublished'
+      [BUTTON.root, ...BUTTON.writable].sort(byName),
+      'a class the file spells that a rule names on the button is writable'
     );
   });
 
@@ -3132,11 +3973,10 @@ describe('the module sheet and every component style against the published Butto
   const reachingIn = (css) => writtenOf(reachingOf(buttonCensus(css)));
 
   for (const [claim, selector] of [
-    ['a class no published key writes', '.fabricate-button.is-size-38'],
+    ['a class no published key writes', '.fabricate-button.is-size-44'],
     ['the armed state, which no published key writes', '.fabricate-button.is-danger.is-armed'],
     ['a per-site class', '.fabricate-button.fabricate-button.manager-recipe-sort-direction'],
     ['a pinned ancestor', '.fabricate-manager .manager-knowledge-reset-actions .fabricate-button'],
-    ['a classed child', '.fabricate-button .fa-plus'],
   ]) {
     it(`admits a selector that needs ${claim}`, () => {
       assert.equal(buttonCensus(`${selector} { gap: 0 }`).length, 1);
@@ -3151,6 +3991,9 @@ describe('the module sheet and every component style against the published Butto
     '.fabricate-manager .fabricate-button',
     '.fabricate-button > span',
     '.fabricate-button[data-x]',
+    '.fabricate-button.is-size-38',
+    '.fabricate-button .fa-plus',
+    '.fabricate-button .manager-x',
     '.manager-tools-authority-heading .fabricate-button',
   ]) {
     it(`refuses ${selector}, which nothing keeps off a published button`, () => {
@@ -3166,9 +4009,9 @@ describe('the module sheet and every component style against the published Butto
   });
 
   it('reaches through a class once a published key writes it', () => {
-    const sized = { ...BUTTON, writable: new Set([...BUTTON.writable, 'is-size-38']) };
-    const census = syntheticCensus(sized, '.fabricate-button.is-size-38 { gap: 0 }');
-    assert.deepEqual(writtenOf(reachingOf(census)), ['sheet.css: .fabricate-button.is-size-38']);
+    const armed = { ...BUTTON, writable: new Set([...BUTTON.writable, 'is-armed']) };
+    const census = syntheticCensus(armed, '.fabricate-button.is-armed { gap: 0 }');
+    assert.deepEqual(writtenOf(reachingOf(census)), ['sheet.css: .fabricate-button.is-armed']);
   });
 
   it('names a pinned ancestor that keeps no selector off the button as stale', () => {
@@ -3194,6 +4037,26 @@ describe('the module sheet and every component style against the published Butto
     const reaching = reachingOf(buttonCensus(`${family} ${css}`));
     return [...placementFaults(reaching, BUTTON, [HOOK]), ...ringFaults(reaching, BUTTON)];
   };
+
+  it('admits a pinned forced-colours ring naming one system colour, and no other', () => {
+    const PINNED = 'sheet.css: .fabricate-button.is-pressed:focus-visible';
+    const forced = { ...BUTTON, forcedRings: [PINNED] };
+    const ringOf = (css, shape = forced) =>
+      ringFaults(reachingOf(buttonCensus(`${FAMILY} ${css}`)), shape);
+    const at = (declaration) =>
+      `@media (forced-colors: active) { .fabricate-button.is-pressed:focus-visible { ${declaration} } }`;
+    const SECOND = [
+      '2 reaching selectors carry :focus-visible',
+      `${PINNED} does not declare exactly the module ring`,
+    ];
+    assert.deepEqual(ringOf(at('outline-color: canvastext;')), []);
+    assert.deepEqual(ringOf(at('outline-color: CanvasText;')), []);
+    assert.deepEqual(ringOf(at('outline-color: var(--fab-accent);')), SECOND, 'a theme colour');
+    assert.deepEqual(ringOf(at('outline-color: canvastext; outline-width: 0;')), SECOND, 'more');
+    const bare = '.fabricate-button.is-pressed:focus-visible { outline-color: canvastext }';
+    assert.deepEqual(ringOf(bare), SECOND, 'outside an at-rule');
+    assert.deepEqual(ringOf(at('outline-color: canvastext;'), BUTTON), SECOND, 'unpinned');
+  });
 
   it('admits beside the module ring exactly the ring extras a shape names, and no other declaration', () => {
     const extras = { ...BUTTON, ringExtras: [['box-shadow', 'none']] };

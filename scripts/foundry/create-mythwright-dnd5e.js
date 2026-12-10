@@ -438,7 +438,7 @@ const MythwrightDnd5eBootstrap = (() => {
     delete payload.registeredItemUuid;
     delete payload.originItemUuid;
     delete payload.aliasItemUuids;
-    // Also strip the pre-#560 field names in case a source Item carries the legacy shape.
+    // Also strip the legacy `sourceUuid`/`sourceItemUuid` names a source Item may still carry.
     delete payload.sourceUuid;
     delete payload.sourceItemUuid;
     delete payload.fallbackItemIds;

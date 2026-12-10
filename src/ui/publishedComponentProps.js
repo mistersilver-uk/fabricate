@@ -1,10 +1,11 @@
 /**
- * The published component seam's prop kinds (issue 2451): each shipped kind's copier, the
- * `callback` and `aria` kinds' among them (issue 2452) and the `value` kind's (issue 2453), and the
+ * The published component seam's prop kinds: each shipped kind's copier, the
+ * `callback` and `aria` kinds' among them and the `value` kind's, and the
  * validated copy of the props one mount or update renders. Plain JS with no Svelte import, so the
  * seam and its tests read it without Svelte.
  * The contract is `openspec/specs/ui-extension-points/spec.md` § Published UI Components.
  */
+import { containsLabel } from './labelInName.js';
 import { changeKeys, isValuePrimitive } from './publishedComponentValues.js';
 
 export const PREFIX = 'Fabricate | published components: ';
@@ -21,6 +22,12 @@ const ATTRIBUTE_TYPES = new Set(['string', 'number', 'boolean']);
  */
 export const RESERVED_ON_A_CONTROL =
   /^data-(?:keyboard-focus|action|cursor|validation-focused|essence-sort-direction|tooltip(?:-[a-z0-9-]*)?)$/;
+
+/**
+ * The rest name an entry stating `tooltip: true` also refuses: Foundry pins a copy of a tooltip it
+ * opens on a `data-locked` element, and the control's own closes never reach that copy.
+ */
+export const RESERVED_ON_A_TOOLTIP = /^data-locked$/;
 
 export const refuse = (message) => new TypeError(PREFIX + message);
 
@@ -112,7 +119,10 @@ function copyValue(value, key) {
  * `tests/published-component-ratchet.test.js` holds this list against the spreads the published
  * closures draw.
  */
-export const STRIPPED_ITEM_MEMBERS = Object.freeze(['InfoStrip.facts.props']);
+export const STRIPPED_ITEM_MEMBERS = Object.freeze([
+  'InfoStrip.facts.props',
+  'ActionMenu.items.data',
+]);
 
 const STRIPPED_PATHS = Map.groupBy(
   STRIPPED_ITEM_MEMBERS.map((spec) => {
@@ -140,10 +150,91 @@ export function withoutMember(value, path) {
   return copy;
 }
 
-/** The validated copy of one `data` value, less the per-item members `STRIPPED_ITEM_MEMBERS` names. */
+/**
+ * The only per-item members the seam passes from a published `data` value, each as `<Entry>.<key>`,
+ * or as `<Entry>.<key>.<member>` for the items a member of each item holds. It names a
+ * key whose component draws a member the published form does not state, such as a `FillBar` share's
+ * inline `color`, which no attribute spread carries and so no stripped row can name.
+ */
+export const ALLOWED_ITEM_MEMBERS = Object.freeze({
+  'FillBar.shares': Object.freeze(['weight', 'tone']),
+  'StageBars.stages.shares': Object.freeze(['weight', 'tone']),
+});
+
+const ALLOWED_PATHS = Map.groupBy(
+  Object.entries(ALLOWED_ITEM_MEMBERS).map(([spec, allowed]) => {
+    const [entry, key, ...path] = spec.split('.');
+    return { id: `${entry}.${key}`, path, allowed };
+  }),
+  ({ id }) => id
+);
+
+/**
+ * `value` with each item reduced to the members `allowed` names, as a new tree. An array is read item
+ * by item and an object as one item; a value that is not an array or a plain object is returned as it is.
+ */
+export function onlyMembers(value, allowed) {
+  if (Array.isArray(value)) return value.map((item) => onlyMembers(item, allowed));
+  if (!hasPlainPrototype(value)) return value;
+  const copy = {};
+  for (const name of allowed) {
+    if (!Object.hasOwn(value, name)) continue;
+    Object.defineProperty(copy, name, {
+      value: value[name],
+      enumerable: true,
+      writable: true,
+    });
+  }
+  return copy;
+}
+
+/**
+ * `value` with the items below the member `path` names reduced by `onlyMembers` to `allowed`, as a
+ * new tree, read as `withoutMember` reads its path; an empty `path` reduces `value`'s own items.
+ */
+export function onlyMembersAt(value, path, allowed) {
+  if (path.length === 0) return onlyMembers(value, allowed);
+  if (Array.isArray(value)) return value.map((item) => onlyMembersAt(item, path, allowed));
+  if (!hasPlainPrototype(value)) return value;
+  const [head, ...below] = path;
+  const copy = {};
+  for (const [name, field] of Object.entries(value)) {
+    const kept = name === head ? onlyMembersAt(field, below, allowed) : field;
+    Object.defineProperty(copy, name, { value: kept, enumerable: true, writable: true });
+  }
+  return copy;
+}
+
+/**
+ * The values the seam withholds from a published `data` key, each as `<Entry>.<key>.<value>`: the
+ * component draws them for Fabricate's own callers alone, so the seam passes `undefined` in their
+ * place and the key draws its default; `Chip`'s unpublished tones too,
+ * and `Typeahead`'s compact density.
+ */
+export const WITHHELD_VALUES = Object.freeze([
+  'SearchField.density.compact',
+  'Typeahead.density.compact',
+  ...['active', 'disabled', 'negative', 'muted', 'tag', 'secondary', 'subtle'].map(
+    (tone) => `Chip.tone.${tone}`
+  ),
+]);
+const WITHHELD = new Set(WITHHELD_VALUES);
+
+/**
+ * The validated copy of one `data` value, less the per-item members `STRIPPED_ITEM_MEMBERS` names
+ * and holding only those `ALLOWED_ITEM_MEMBERS` names, or `undefined` for a withheld value.
+ */
 function strippedCopy(entry, key, value) {
-  const stripped = STRIPPED_PATHS.get(`${entry.name}.${key}`) ?? [];
-  return stripped.reduce((kept, { path }) => withoutMember(kept, path), value);
+  const id = `${entry.name}.${key}`;
+  if (typeof value === 'string' && WITHHELD.has(`${id}.${value}`)) return;
+  const kept = (STRIPPED_PATHS.get(id) ?? []).reduce(
+    (copy, { path }) => withoutMember(copy, path),
+    value
+  );
+  return (ALLOWED_PATHS.get(id) ?? []).reduce(
+    (copy, { path, allowed }) => onlyMembersAt(copy, path, allowed),
+    kept
+  );
 }
 
 /** Each shipped prop kind's copier; registration refuses a kind this table does not hold. */
@@ -161,7 +252,9 @@ function assertRestKey(entry, key, value) {
   if (!(DATA_ATTRIBUTE.test(key) && ATTRIBUTE_TYPES.has(typeof value))) {
     throw refuse(`"${key}" is not a data attribute`);
   }
-  if (entry.restOn === 'control' && RESERVED_ON_A_CONTROL.test(key)) {
+  const reserved =
+    RESERVED_ON_A_CONTROL.test(key) || (entry.tooltip === true && RESERVED_ON_A_TOOLTIP.test(key));
+  if (entry.restOn === 'control' && reserved) {
     throw refuse(`"${key}" is reserved on ${entry.name}`);
   }
 }
@@ -172,14 +265,77 @@ function kindOf(entry, key) {
   return Object.hasOwn(changeKeys(entry), key) ? 'callback' : null;
 }
 
+const isNonBlank = (value) => typeof value === 'string' && value.trim() !== '';
+
 /**
- * M9 over a validated copy, in manifest order: a `required` key absent or `''`, or a `requiredWhen`
- * one so while the data key it names is truthy (issue 2452).
+ * M9 for an empty `required` key, waived where it states `waivedBy` and each key that names holds
+ * a non-blank string; where only some do, the fault names the first that does not.
+ */
+function assertRequiredKey(entry, key, waivedBy, copy) {
+  const missing = (waivedBy ?? []).filter((name) => !isNonBlank(copy[name]));
+  if (waivedBy !== undefined && missing.length === 0) return;
+  if (waivedBy === undefined || missing.length === waivedBy.length) {
+    throw refuse(`${entry.name} requires a non-empty "${key}"`);
+  }
+  throw refuse(`${entry.name} requires a non-blank "${missing[0]}" when "${key}" is empty`);
+}
+
+/** Whether a `waivedBy` key holds a blank string beside every key it lists non-blank. */
+const isBlankWaived = ({ waivedBy }, value, copy) =>
+  waivedBy !== undefined &&
+  typeof value === 'string' &&
+  !isNonBlank(value) &&
+  waivedBy.every((name) => isNonBlank(copy[name]));
+
+/** The `text` keys of `entry` that a `contains` key names: the visible words a name must hold. */
+const namedTextKeys = (entry) =>
+  new Set(
+    Object.values(entry.props)
+      .map(({ contains }) => contains)
+      .filter((key) => key !== undefined)
+  );
+
+/** The keys that name or label a control, which M9 holds to a non-blank string when `required`. */
+const NAME_KEYS = new Set(['ariaLabel', 'label', 'title', 'legend']);
+
+/**
+ * Whether `key` is a `required` name key with no partner that states its own rule: not one a
+ * `contains` key names, which M22 holds to the words, nor one a `waivedBy` or `waivedWhen` lets
+ * go, which M9 already judges blank beside its waivers.
+ */
+const isBareNameKey = (key, spec, named) =>
+  NAME_KEYS.has(key) &&
+  spec.required === true &&
+  !named.has(key) &&
+  spec.waivedBy === undefined &&
+  spec.waivedWhen === undefined;
+
+/** M9's refusal of a bare name key holding a blank string or a non-string. */
+function assertBareName(entry, key, spec, named, value) {
+  if (value === undefined || value === '' || !isBareNameKey(key, spec, named)) return;
+  if (!isNonBlank(value)) throw refuse(`${entry.name} requires a non-blank string "${key}"`);
+}
+
+/**
+ * M9 over a validated copy, in manifest order: a `required` key absent, `''` or, where a `contains`
+ * key names it, whitespace alone, unless waived, or a `requiredWhen` one so while the data key it
+ * names is truthy. A bare `required` name key (`ariaLabel`, `label`, `title`,
+ * `legend`) also refuses a blank string and any non-string. A waived key holding a
+ * blank string is dropped from the copy, so the component draws its waived form. A
+ * key whose `waivedWhen` names a key holding `true` is never refused as empty.
  */
 function assertRequired(entry, copy) {
+  const named = namedTextKeys(entry);
   for (const [key, spec] of Object.entries(entry.props)) {
-    if (copy[key] !== undefined && copy[key] !== '') continue;
-    if (spec.required === true) throw refuse(`${entry.name} requires a non-empty "${key}"`);
+    if (isBlankWaived(spec, copy[key], copy)) copy[key] = undefined;
+    assertBareName(entry, key, spec, named, copy[key]);
+    const blank = named.has(key) && typeof copy[key] === 'string' && !isNonBlank(copy[key]);
+    if (!blank && copy[key] !== undefined && copy[key] !== '') continue;
+    if (spec.waivedWhen !== undefined && copy[spec.waivedWhen] === true) continue;
+    if (spec.required === true) {
+      assertRequiredKey(entry, key, spec.waivedBy, copy);
+      continue;
+    }
     const guard = spec.requiredWhen;
     if (guard !== undefined && copy[guard]) {
       throw refuse(`${entry.name} requires a non-empty "${key}" when "${guard}" is truthy`);
@@ -187,10 +343,51 @@ function assertRequired(entry, copy) {
   }
 }
 
+/** A value M22 compares a name with: a number by its digits, anything else as it is. */
+const asLabel = (value) => (typeof value === 'number' ? String(value) : value);
+
+/** M22's refusal of a non-blank string `name` that does not hold the string `text`. */
+function assertHolds(name, text, key, other) {
+  if (typeof name !== 'string' || typeof text !== 'string' || !name.trim()) return;
+  if (containsLabel(name, text)) return;
+  const tail = `(${JSON.stringify(text)} is not in ${JSON.stringify(name)})`;
+  throw refuse(`"${key}" must contain the text of "${other}" ${tail}`);
+}
+
+/** M22 over each item of `items`, an array: each member `pairs` names against its paired member. */
+function assertItemsHold(key, items, pairs) {
+  for (const [index, item] of items.entries()) {
+    for (const [member, other] of Object.entries(pairs)) {
+      const [name, shown] = [item?.[member], asLabel(item?.[other])];
+      assertHolds(name, shown, `${key}[${index}].${member}`, `${key}[${index}].${other}`);
+    }
+  }
+}
+
 /**
- * The validated copy one mount or update renders: M7, M8, M10-M15, M17 and M20, then M9. A `data`
- * value in it lacks the members `STRIPPED_ITEM_MEMBERS` names, and the caller's own object is never
- * changed. Each key is configurable, so the seam can drop an absent callback key from it.
+ * M22 over a validated copy, after M9: a key stating `contains` whose non-blank string does not
+ * hold the text of the key it names, a number by its digits, as a name must hold its visible label
+ * (WCAG 2.5.3), and an array item's member an `itemContains` pairs with another of that item.
+ * A `contains` key holding a blank string or any other kind of value is dropped from the copy first,
+ * so it writes no name and the label stays the name; the drop runs after M9, so a
+ * `contains` key is never `required`.
+ */
+function assertContains(entry, copy) {
+  for (const [key, { contains, itemContains }] of Object.entries(entry.props)) {
+    if (contains !== undefined && Object.hasOwn(copy, key) && !isNonBlank(copy[key])) {
+      copy[key] = undefined;
+    }
+    if (contains !== undefined) assertHolds(copy[key], asLabel(copy[contains]), key, contains);
+    if (itemContains !== undefined && Array.isArray(copy[key])) {
+      assertItemsHold(key, copy[key], itemContains);
+    }
+  }
+}
+
+/**
+ * The validated copy one mount or update renders: M7, M8, M10-M15, M17 and M20, then M9 and M22.
+ * A `data` value in it lacks the members `STRIPPED_ITEM_MEMBERS` names, and the caller's own object
+ * is never changed. Each key is configurable, so the seam can drop an absent callback key from it.
  */
 export function copyProps(entry, props) {
   if (!hasPlainPrototype(props)) throw refuse('props must be a plain object');
@@ -205,5 +402,6 @@ export function copyProps(entry, props) {
     Object.defineProperty(copy, key, own);
   }
   assertRequired(entry, copy);
+  assertContains(entry, copy);
   return copy;
 }

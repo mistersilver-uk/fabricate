@@ -154,9 +154,9 @@ Each accent and semantic ships a base plus `-soft` (14–16% fill) plus `-border
 plus `-text` (readable on the soft fill); accent additionally ships `--fab-on-accent`, the
 ink for the SOLID accent fill, which `--fab-accent-text` does not replace.
 
-**Surfaces (background ramp, darkest → tiles):**
-`--fab-bg-0` app base / GM rail · `--fab-bg-1` panel / window · `--fab-bg-2` raised / cards ·
-`--fab-bg-3` tiles / wells.
+**Surfaces (background ramp, darkest → icon chips):**
+`--fab-bg-0` page ground · `--fab-bg-1` rails, rows and wells · `--fab-bg-2` cards and panels ·
+`--fab-bg-3` icon chips.
 
 **Overlays (tint fills over the theme's light channel):**
 `--fab-surface-soft` ~5% · `--fab-surface-raised` ~8% · `--fab-surface-active` ~12% ·
@@ -183,11 +183,10 @@ ink for the SOLID accent fill, which `--fab-accent-text` does not replace.
 
 **Entity tints** (`--fab-tag-*`, per-theme tinted dots):
 Thirteen are declared in every theme.
-Eight are offered in the picker — `sage` `mist` `lavender` `rose` `peach` `butter` `aqua`
-`mauve` — and five are declared but not offered: `ember` `verdant` `azure` `bone` `slate`.
+Ten are offered in the picker (`sage` `mist` `lavender` `rose` `peach` `butter` `aqua` `mauve` `verdant` `azure`), and three are declared but withheld: `bone` and `slate` as neutrals, `ember` as bound to the Downtime companion tint.
 The tint colours a glyph, a badge ink or a bar fill, never a chip background, which would
 double-code kind against state.
-The `design-system` capability owns that rule and records which of the eight break the hue
+The `design-system` capability owns that rule and records which of the original eight break the hue
 promise across themes; do not restate the measurements here.
 
 ## 3. Typography
@@ -197,7 +196,7 @@ promise across themes; do not restate the measurements here.
 > (JetBrains Mono) in its `:root` block, with real `@font-face` rules for both, so use the
 > tokens rather than a font stack.
 > There is no `--fab-font-sans` and there is not meant to be: sans is Foundry core's Signika
-> through `--font-primary`, which every surface already inherits.
+> through `var(--font-body, var(--font-primary, sans-serif))`, which every surface already inherits.
 > A serif heading must name the element it renders on — bare headings take core's colour and
 > margins — and the `design-system` capability states that rule and the shipped ramp's sizes.
 > The table below is the ROLE map, not a second copy of those sizes.
@@ -207,7 +206,7 @@ promise across themes; do not restate the measurements here.
 | Role | Face |
 |---|---|
 | Page title, section heading, panel or entity title, card and row names, stat values | `--fab-font-serif` |
-| Body copy, control and button labels, section kickers | `--font-primary`, Foundry's Signika |
+| Body copy, control and button labels, section kickers | `var(--font-body, var(--font-primary, sans-serif))`, Foundry's Signika |
 | Dice formulas, run ids, token names, counts | `--fab-font-mono` |
 
 <!-- markdownlint-enable markdownlint-sentences-per-line -->
@@ -244,6 +243,8 @@ sans; mono is only for dice formulas and run IDs.
 
 ## 5. Shipped primitive inventory
 
+The library's primitives are routed by the [primitive index](primitive-index.md), which names each one's path, token roles and governing requirement.
+This section keeps only the contracts the library does not list: feature-local primitives and the manager shell selectors.
 Reuse shipped primitives before adapting the illustrative shapes below.
 The component and its live CSS are authoritative; examples in this document explain intent and are not copy-paste implementation templates.
 
@@ -281,12 +282,7 @@ Use the expression `{' '}`, which survives the trim.
 
 | Primitive or contract | Shipped source | Reuse for |
 |---|---|---|
-| `EmptyState` | `src/ui/svelte/components/EmptyState.svelte` | EVERY manager no-state message — a central panel, or `compact` for a sidebar/inline one. Never hand-roll a dashed panel, an icon tile, or a bare "nothing here" sentence |
-| `Callout` | `src/ui/svelte/components/Callout.svelte` | EVERY manager standing statement — a permanent `info` hint or a conditional `warning` hazard, and every "how this surface works" note, whose glyph-led points (a bold lead and a muted line) are its `items`. One shape; tone changes colour only, never geometry or type |
 | `IconFactRow` | `src/ui/svelte/apps/manager/IconFactRow.svelte` | EVERY side-panel derived-fact row — leading accent glyph, bold statement, muted qualifying line. The stacking container owns the list gap; the row owns the well |
-| `Medallion` | `src/ui/svelte/components/Medallion.svelte` | THE art tile, manager and player alike — a record's linked image with a glyph fallback, the canonical surface, radius and sizing, and a `tint` that recolours the glyph only. Player item/recipe imagery and its missing-art fallback resolve through `src/ui/svelte/util/craftingArtResolution.js` and pass the result to this tile; never hand-roll a second thumbnail |
-| `Avatar` | `src/ui/svelte/components/Avatar.svelte` | THE actor portrait — a person, a party, a vehicle or a place — with an INITIALS fallback where the art tile has a glyph one. `shape` is caller-supplied (round for people, rounded-square for the rest) because actor type is system-defined and eligibility comes from a world setting, not a type map; never hand-roll a second portrait tile |
-| `Chip` | `src/ui/svelte/components/Chip.svelte` | EVERY chip and state badge — the pill, its thirteen tones, its six densities and its three emphases. Semantic icon-plus-label state badges are `tone` plus `density`; never hand-roll a local status ramp and never mint a second pill |
 | `ChanceSlider` | `src/ui/svelte/components/ChanceSlider.svelte` | Synchronized number/range input, normalized value, semantic thumb, value fill, or full-track semantic scale |
 | `CraftButton` | `src/ui/svelte/apps/crafting/CraftButton.svelte` | Player craft-action treatment and disabled/action state |
 | `RollResultBox` | `src/ui/svelte/apps/crafting/detail/RollResultBox.svelte` | Post-roll result hierarchy, total, message, and awarded-item presentation |
@@ -294,6 +290,9 @@ Use the expression `{' '}`, which survives the trim.
 | Manager form/control shell | `.fabricate-manager` rules in `styles/fabricate.css` | Foundry-safe input, button, focus, range, and responsive behavior |
 
 <!-- markdownlint-enable markdownlint-sentences-per-line -->
+
+Player item and recipe imagery resolves its art and missing-art fallback through `src/ui/svelte/util/craftingArtResolution.js` before it reaches the art tile.
+A bespoke payload drop uses the `dragDrop` action from `actions/dragDrop.js`, and a raw `ondrop` or `ondragover` is never written outside `SortableList` (`tests/design-system-drop-targets.test.js`).
 
 The reuse inventory is not limited to globally shared components.
 A feature-local primitive is the correct source when the new control belongs to that feature's vocabulary, such as `CraftButton` or `RollResultBox`.
@@ -496,15 +495,15 @@ It adds a denser manager shell plus authoring primitives that repeat across the 
 Header (breadcrumb · title/subtitle · primary action) → **220px labelled rail** · flexing main
 · fixed **300px inspector**.
 Grid `220px · minmax(0,1fr) · 300px`, container-query responsive, min-window **1024×640**.
-Panels darker left → right: bg-0 rail · bg-1 main · **bg-2** inspector.
+Grounds: bg-1 rail · bg-0 main · bg-2 inspector.
 The rail collapses to 56px.
 Five archetypes ride this shell: browse · tabbed editor · long-form editor · rules/config ·
 vocabulary.
 
 ```html
 <div style="display:grid;grid-template-columns:220px minmax(0,1fr) 300px;min-height:100vh">
-  <nav style="background:var(--fab-bg-0);border-right:1px solid var(--fab-border)">…rail + counts…</nav>
-  <main style="background:var(--fab-bg-1)">…browse or editor…</main>
+  <nav style="background:var(--fab-bg-1);border-right:1px solid var(--fab-border)">…rail + counts…</nav>
+  <main style="background:var(--fab-bg-0)">…browse or editor…</main>
   <aside style="background:var(--fab-bg-2)">…inspector / context…</aside>
 </div>
 ```
@@ -593,8 +592,8 @@ Critical/Warning count pills + a green-check / red-x checklist.
 ## 8. Working rules (checklist before shipping)
 
 1. **Serif names, sans explains.**
-   Serif for the names of things, sans for UI and prose, mono only for dice and IDs — subject to
-   the typography adoption in §3; until then everything uses the inherited `--font-primary`.
+   Serif for the names of things, sans for UI and prose, mono only for dice and IDs, as the §3 role
+   table maps them.
 2. **Colour carries meaning, not decoration.**
    Reserve semantic hues for status; keep surfaces neutral.
 3. **Tint, don't fill.**

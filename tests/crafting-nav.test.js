@@ -2,7 +2,7 @@
  * Tests for the Crafting sub-tab navigation model
  * (src/ui/svelte/apps/manager/crafting/craftingNav.js): the conditional sub-tab set derived from
  * `visibilityMode`, the active-view → sub-tab mapping, the crafting-route membership test, and the
- * availability/redirect pair the manager router reconciles the active view with (issue 1151).
+ * availability/redirect pair the manager router reconciles the active view with.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -16,9 +16,11 @@ import {
   activeCraftingTab,
   isCraftingRoute,
   isCraftingViewAvailable,
+  isIterativeView,
   resolveCraftingRedirect,
 } from '../src/ui/svelte/apps/manager/crafting/craftingNav.js';
 import { craftingEffect } from '../src/ui/svelte/apps/manager/crafting/craftingVisibility.js';
+import { sessionsCount } from '../src/ui/svelte/apps/manager/iterative/sessionsRailCount.js';
 
 const repoRoot = resolve(import.meta.dirname, '..');
 
@@ -33,26 +35,47 @@ test('CRAFTING_VIEWS lists every crafting-group view', () => {
     'recipe-item-edit',
     'knowledge',
     'crafting-settings',
+    'iterative-counters',
+    'iterative-actions',
+    'iterative-action-edit',
+    'iterative-sessions',
+    'iterative-validation',
   ]);
 });
 
 test('global mode shows only Recipes and Settings', () => {
-  const items = buildCraftingNavItems({ visibilityMode: 'global', recipeCount: 3, recipeItemCount: 5 });
+  const items = buildCraftingNavItems({
+    visibilityMode: 'global',
+    recipeCount: 3,
+    recipeItemCount: 5,
+  });
   assert.deepEqual(ids(items), ['recipes', 'settings']);
 });
 
 test('restricted mode inserts Access after Recipes, no Books & Scrolls', () => {
-  const items = buildCraftingNavItems({ visibilityMode: 'restricted', recipeCount: 3, recipeItemCount: 5 });
+  const items = buildCraftingNavItems({
+    visibilityMode: 'restricted',
+    recipeCount: 3,
+    recipeItemCount: 5,
+  });
   assert.deepEqual(ids(items), ['recipes', 'access', 'settings']);
 });
 
 test('item mode shows Books & Scrolls but not Access', () => {
-  const items = buildCraftingNavItems({ visibilityMode: 'item', recipeCount: 3, recipeItemCount: 5 });
+  const items = buildCraftingNavItems({
+    visibilityMode: 'item',
+    recipeCount: 3,
+    recipeItemCount: 5,
+  });
   assert.deepEqual(ids(items), ['recipes', 'books-scrolls', 'knowledge', 'settings']);
 });
 
 test('knowledge mode shows Books & Scrolls but not Access', () => {
-  const items = buildCraftingNavItems({ visibilityMode: 'knowledge', recipeCount: 3, recipeItemCount: 5 });
+  const items = buildCraftingNavItems({
+    visibilityMode: 'knowledge',
+    recipeCount: 3,
+    recipeItemCount: 5,
+  });
   assert.deepEqual(ids(items), ['recipes', 'books-scrolls', 'knowledge', 'settings']);
 });
 
@@ -71,7 +94,7 @@ test('an unknown/absent visibility mode falls back to knowledge (Books & Scrolls
   ]);
 });
 
-// The Knowledge surface (issue 785) is gated on `effect.showBooksScrolls || resolutionMode ===
+// The Knowledge surface is gated on `effect.showBooksScrolls || resolutionMode ===
 // 'alchemy'`, which is strictly WIDER than the Books & Scrolls gate.
 const CRAFTING_MODE_CASES = [
   {
@@ -220,7 +243,11 @@ test('the Knowledge entry carries no count badge and the brain icon', () => {
 });
 
 test('Recipes and Books & Scrolls carry counts; Access and Settings do not', () => {
-  const items = buildCraftingNavItems({ visibilityMode: 'knowledge', recipeCount: 12, recipeItemCount: 4 });
+  const items = buildCraftingNavItems({
+    visibilityMode: 'knowledge',
+    recipeCount: 12,
+    recipeItemCount: 4,
+  });
   const recipes = items.find((item) => item.id === 'recipes');
   const books = items.find((item) => item.id === 'books-scrolls');
   const settings = items.find((item) => item.id === 'settings');
@@ -238,7 +265,11 @@ test('Access has no count and defaults counts to 0 when omitted', () => {
 });
 
 test('every nav item carries id, view, icon, labelKey and labelFallback', () => {
-  const items = buildCraftingNavItems({ visibilityMode: 'restricted', recipeCount: 1, recipeItemCount: 1 });
+  const items = buildCraftingNavItems({
+    visibilityMode: 'restricted',
+    recipeCount: 1,
+    recipeItemCount: 1,
+  });
   for (const item of items) {
     assert.equal(typeof item.id, 'string');
     assert.equal(typeof item.view, 'string');
@@ -254,7 +285,10 @@ test('the icons match the design brief', () => {
   assert.equal(byId.recipes, 'fas fa-scroll');
   assert.equal(byId.access, 'fas fa-user-lock');
   assert.equal(byId.settings, 'fas fa-sliders');
-  assert.equal(buildCraftingNavItems({ visibilityMode: 'item' }).find((i) => i.id === 'books-scrolls').icon, 'fas fa-book');
+  assert.equal(
+    buildCraftingNavItems({ visibilityMode: 'item' }).find((i) => i.id === 'books-scrolls').icon,
+    'fas fa-book'
+  );
 });
 
 test('activeCraftingTab collapses editor views onto their parent tab', () => {
@@ -282,7 +316,7 @@ test('isCraftingRoute is true for every crafting view and false otherwise', () =
   }
 });
 
-// Root-source pin, mirroring the one in `tests/checks-nav.test.js` (issue 1151).
+// Root-source pin, mirroring the one in `tests/checks-nav.test.js`.
 test('the manager root reads one craftingNavArgs for both the rail and the router', () => {
   const rootSource = readFileSync(
     resolve(repoRoot, 'src/ui/svelte/apps/manager/CraftingSystemManagerRoot.svelte'),
@@ -313,4 +347,185 @@ test('the manager root reads one craftingNavArgs for both the rail and the route
     rootSource,
     /isCraftingView\(view\) && !isCraftingViewAvailable\(view, craftingNavArgs\)\s*\)?\s*return resolveCraftingRedirect\(craftingNavArgs\);/
   );
+});
+
+const ITERATIVE_ARGS = Object.freeze({
+  visibilityMode: 'global',
+  resolutionMode: 'iterative',
+  recipeCount: 4,
+  counterCount: 3,
+  actionCount: 5,
+  sessionsCount: 4,
+});
+
+test('an iterative system lists Counters, Actions and Sessions directly after Recipes', () => {
+  assert.deepEqual(ids(buildCraftingNavItems(ITERATIVE_ARGS)), [
+    'recipes',
+    'counters',
+    'actions',
+    'sessions',
+    'settings',
+    'validation',
+  ]);
+  assert.deepEqual(ids(buildCraftingNavItems({ ...ITERATIVE_ARGS, visibilityMode: 'knowledge' })), [
+    'recipes',
+    'counters',
+    'actions',
+    'sessions',
+    'books-scrolls',
+    'knowledge',
+    'settings',
+    'validation',
+  ]);
+});
+
+test('Validation ends the iterative submenu, badged with blocking issues alone', () => {
+  const at = (validationBlockingCount) =>
+    buildCraftingNavItems({ ...ITERATIVE_ARGS, validationBlockingCount }).at(-1);
+  const validation = at(2);
+  assert.deepEqual(
+    [validation.id, validation.view, validation.icon, validation.labelKey],
+    [
+      'validation',
+      'iterative-validation',
+      'fas fa-list-check',
+      'FABRICATE.Admin.Manager.Nav.Validation',
+    ]
+  );
+  assert.equal(validation.issueCount, 2);
+  assert.equal(validation.count, undefined, 'its badge is an issue marker, not a record count');
+  assert.equal(validation.parentBadge, false);
+  assert.equal(at(undefined).issueCount, 0, 'an unset blocking count reads 0');
+});
+
+test('Counters, Actions and Sessions carry their own counts and stay out of the parent badge', () => {
+  const items = buildCraftingNavItems(ITERATIVE_ARGS);
+  const [counters, actions] = ['counters', 'actions'].map((id) => items.find((i) => i.id === id));
+  assert.deepEqual(
+    [counters.view, counters.count, counters.icon],
+    ['iterative-counters', 3, 'fas fa-gauge-simple-high']
+  );
+  assert.deepEqual(
+    [actions.view, actions.count, actions.icon],
+    ['iterative-actions', 5, 'fas fa-hand-back-fist']
+  );
+  assert.equal(counters.parentBadge, false);
+  assert.equal(actions.parentBadge, false);
+  const sessions = items.find((item) => item.id === 'sessions');
+  assert.deepEqual(
+    [sessions.view, sessions.count, sessions.icon, sessions.parentBadge],
+    ['iterative-sessions', 4, 'fas fa-hourglass-half', false],
+    'Sessions counts what sessionsCount sums'
+  );
+  // The root's `craftingNavCount` skips `parentBadge === false`, so only Recipes counts here.
+  const parentBadge = items.reduce(
+    (sum, item) => sum + (item.parentBadge === false ? 0 : item.count || 0),
+    0
+  );
+  assert.equal(parentBadge, 4);
+});
+
+test('a library newer than this build draws Counters, Actions and Sessions with no count', () => {
+  const items = buildCraftingNavItems({
+    ...ITERATIVE_ARGS,
+    counterCount: null,
+    actionCount: null,
+    sessionsCount: null,
+  });
+  for (const id of ['counters', 'actions', 'sessions']) {
+    assert.equal(items.find((item) => item.id === id).count, undefined, id);
+  }
+  const unset = buildCraftingNavItems({ ...ITERATIVE_ARGS, counterCount: undefined });
+  assert.equal(unset.find((item) => item.id === 'counters').count, 0, 'an unset count reads 0');
+});
+
+test('a system that is not iterative offers neither entry, with its redirect unchanged', () => {
+  for (const resolutionMode of ['simple', 'alchemy', 'progressive', 'routedByCheck']) {
+    const args = { ...ITERATIVE_ARGS, resolutionMode };
+    assert.ok(
+      ids(buildCraftingNavItems(args)).every(
+        (id) => !['counters', 'actions', 'sessions', 'validation'].includes(id)
+      )
+    );
+    for (const view of [
+      'iterative-counters',
+      'iterative-actions',
+      'iterative-action-edit',
+      'iterative-sessions',
+      'iterative-validation',
+    ]) {
+      assert.equal(isCraftingViewAvailable(view, args), false, `${view} in ${resolutionMode}`);
+    }
+  }
+  // The redirect precedence is the visibility trio and then Recipes, whatever the mode.
+  assert.equal(resolveCraftingRedirect(ITERATIVE_ARGS), 'recipes');
+  assert.equal(
+    resolveCraftingRedirect({ ...ITERATIVE_ARGS, visibilityMode: 'restricted' }),
+    'access'
+  );
+  assert.equal(
+    resolveCraftingRedirect({ visibilityMode: 'item', resolutionMode: 'simple' }),
+    'books-scrolls'
+  );
+});
+
+test('every iterative route is a crafting route and the action editor highlights Actions', () => {
+  for (const view of [
+    'iterative-counters',
+    'iterative-actions',
+    'iterative-action-edit',
+    'iterative-sessions',
+    'iterative-validation',
+  ]) {
+    assert.equal(isCraftingRoute(view), true, view);
+    assert.equal(isIterativeView(view), true, view);
+    assert.equal(isCraftingViewAvailable(view, ITERATIVE_ARGS), true, view);
+  }
+  assert.equal(activeCraftingTab('iterative-counters'), 'counters');
+  assert.equal(activeCraftingTab('iterative-actions'), 'actions');
+  assert.equal(activeCraftingTab('iterative-action-edit'), 'actions');
+  assert.equal(activeCraftingTab('iterative-sessions'), 'sessions');
+  assert.equal(activeCraftingTab('iterative-validation'), 'validation');
+  for (const view of ['recipes', 'checks-crafting', 'system-edit', '', undefined, null]) {
+    assert.equal(isIterativeView(view), false, String(view));
+  }
+});
+
+test('sessionsCount sums the every-session effects and the statuses', () => {
+  assert.equal(sessionsCount({ everySession: [{}, {}], statuses: [{}, {}, {}] }), 5);
+  assert.equal(sessionsCount({ statuses: [{}] }), 1, 'statuses alone count');
+  assert.equal(sessionsCount({ everySession: [{}] }), 1, 'every-session effects alone count');
+  assert.equal(sessionsCount({ everySession: 'kept as authored', statuses: null }), 0);
+  assert.equal(sessionsCount(null), 0);
+});
+
+test('sessionsCount adds the circumstances only while they are on', () => {
+  const list = [{ id: 'normal' }, { id: 'good' }];
+  const on = { enabled: true, startId: 'normal', roll: '1d100', list };
+  assert.equal(sessionsCount({ circumstances: on }), 2);
+  assert.equal(sessionsCount({ statuses: [{}], circumstances: on }), 3, 'beside the statuses');
+  assert.equal(sessionsCount({ circumstances: { ...on, enabled: false } }), 0, 'off counts none');
+  assert.equal(sessionsCount({ circumstances: { enabled: true, list: 'kept' } }), 0);
+});
+
+test('sessionsCount adds the Modifiers a status owns', () => {
+  const statuses = [{ id: 'roaring' }];
+  const owned = {
+    id: 'halve',
+    when: { rules: [{ source: 'status', op: 'in', statusIds: ['roaring'] }] },
+  };
+  const modifiers = [owned, { id: 'orphan' }];
+  assert.equal(sessionsCount({ actionAdjustments: modifiers }), 0, 'with no status, none is owned');
+  assert.equal(sessionsCount({ actionAdjustments: [] }), 0, 'no Modifier counts nothing');
+  assert.equal(
+    sessionsCount({ statuses, actionAdjustments: modifiers }),
+    2,
+    'the status and the one Modifier it owns'
+  );
+  assert.equal(sessionsCount({ actionAdjustments: 'kept as authored' }), 0);
+  const sessions = buildCraftingNavItems({
+    ...ITERATIVE_ARGS,
+    sessionsCount: sessionsCount({ statuses, actionAdjustments: modifiers }),
+  }).find((item) => item.id === 'sessions');
+  assert.deepEqual([sessions.count, sessions.parentBadge], [2, false]);
 });

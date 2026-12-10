@@ -1,8 +1,8 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  The world Tool entry editor (issue 1373, epic 1357). THE SCREEN IS FOUR TABS — `Overview`,
-  `Breakage`, `Requirements`, `Validation` — where it was six: one tab per persisted key rather
-  than one per decision a GM makes. OVERVIEW is where the LINK ITSELF is authored, and the only
+  The world Tool entry editor. The screen is four tabs — `Overview`,
+  `Breakage`, `Requirements`, `Validation` — one tab per decision a GM makes rather than one per
+  persisted key. Overview is where the link itself is authored, and the only
   scope that may be, since identity is world-scoped.
 -->
 <script>
@@ -11,11 +11,14 @@
   import { TOOL_BREAKAGE_TRACK, toolBreakageChanceColor } from '../../../util/chanceColorScale.js';
   import ChanceSlider from '../../../components/ChanceSlider.svelte';
   import Field from '../../../components/Field.svelte';
+  import InspectorCard from '../../../components/InspectorCard.svelte';
+  import Well from '../../../components/Well.svelte';
   import StatusToggle from '../../../components/StatusToggle.svelte';
   import Stepper from '../../../components/Stepper.svelte';
   import { stepperLabels } from '../../../components/stepperLabels.js';
   import Chip from '../../../components/Chip.svelte';
   import EditorTabs from '../../../components/EditorTabs.svelte';
+  import { localizeOr, localizeTabs } from '../../../util/localizeOr.js';
   import ItemDropZone from '../../../components/ItemDropZone.svelte';
   import RadioCardGroup from '../../../components/RadioCardGroup.svelte';
   import ToolBehaviorPreview from '../tools/ToolBehaviorPreview.svelte';
@@ -50,13 +53,13 @@
     // THE GAME-WORLD ITEM ROSTER, for the linked-item card's LIVE name, art and description; the
     // projected entity carries only a SNAPSHOT taken when the link was made.
     worldItems = [],
-    // THE WORLD CHARACTER-PREREQUISITE LIBRARY: world scope itself (issue 1308), which is what
+    // The world character-prerequisite library: world scope itself, which is what
     // makes a world-default `prerequisites.ids` addressable from here at all.
     prerequisiteOptions = [],
     // THE WORLD MODIFIER LIBRARY, world scope for the same reason: a system-local expression
     // would name a modifier the next system to inherit it has never heard of.
     modifierOptions = [],
-    // THE THREE WORLD ROSTERS THE BREAKAGE TAB NAMES (issue 1373).
+    // The three world rosters the Breakage tab names.
     componentOptions = [],
     essenceOptions = [],
     itemTags = [],
@@ -768,17 +771,16 @@
 </script>
 
 <!--
-  THE RAIL IS A SIBLING OF THE TAB COLUMN, NOT OF THE TAB PANEL (issue 1373).
+  The rail is a sibling of the tab column, not of the tab panel.
 -->
 <main class="manager-main" data-scoped-page="world-tool-entry" aria-label={pageTitle}>
   <div class="manager-world-tool-entry-columns">
     <div class="manager-world-tool-entry-body">
       <EditorTabs
-        {tabs}
+        tabs={localizeTabs(tabs)}
         {activeTab}
         onSelect={(tab) => (activeTab = tab)}
-        ariaLabelKey="FABRICATE.Admin.Manager.Scoped.Entry.Tabs"
-        ariaLabel="Tool entry sections"
+        ariaLabel={localizeOr('FABRICATE.Admin.Manager.Scoped.Entry.Tabs', 'Tool entry sections')}
         idStem="world-tool-entry"
         tabDataAttr="data-world-tool-entry-tab"
         badges={tabBadges}
@@ -809,7 +811,10 @@
           <!-- THE LINKED-ITEM CARD IS A DROP TARGET, AND THIS IS THE ONLY SCOPE THAT MAY OWN
                ONE, since identity is world-scoped. It is IMMEDIATE, NOT BUFFERED: a drop
                rewrites the source-link fields `IDENTITY_FIELDS` deliberately does not buffer. -->
-          <section class="manager-world-tool-entry-card" data-world-tool-entry-card="linked-item">
+          <InspectorCard
+            class="manager-world-tool-entry-card"
+            data-world-tool-entry-card="linked-item"
+          >
             <!--
               THE CHIP STATES THE EXCEPTION, NOT THE RULE: a `Linked` pill on a record whose.
             -->
@@ -825,7 +830,7 @@
             </div>
             <!-- Two lines and one button when linked, as the design's tile draws: no `showUuid`,
                  since a uuid on a third line displaced the hint saying what a drop does. -->
-            <!-- THE ONE SITE NAMING ALL FOUR HOOK REGIONS (issue 1509).
+            <!-- The one site naming all four hook regions.
                  `data-tool-source-layout` carries the STRING `'compact'` rather than `true`,
                  because it is a layout id and not a presence flag, and
                  `data-tool-source-copy-uuid` is stated although this site renders no copy
@@ -850,16 +855,15 @@
             <!-- READ-ONLY, and it is the linked Item's OWN description rather than this record's.
                  The world record's own description is authored on the card below. -->
             {#if sourceLinked}
-              <div
-                class="manager-world-tool-entry-source-description"
-                data-world-tool-entry-source-description
-              >
-                {source.description ||
-                  text(
-                    'FABRICATE.Admin.Manager.NoDescriptionAdded',
-                    'No description has been added.'
-                  )}
-              </div>
+              <Well data-world-tool-entry-source-description="">
+                <p class="manager-world-tool-entry-source-description">
+                  {source.description ||
+                    text(
+                      'FABRICATE.Admin.Manager.NoDescriptionAdded',
+                      'No description has been added.'
+                    )}
+                </p>
+              </Well>
             {:else}
               <p class="manager-muted manager-world-tool-entry-hint" data-world-tool-entry-unlinked>
                 {text(
@@ -868,7 +872,7 @@
                 )}
               </p>
             {/if}
-          </section>
+          </InspectorCard>
 
           <!-- ONE FIELD, WHICH IS WHAT THE DESIGN'S SECOND CARD HOLDS. It held two: a textarea
                whose content was ALREADY on the tab, so `description` leaves `IDENTITY_FIELDS`
@@ -876,7 +880,10 @@
           <!-- AND THE FIELD IS OPTIONAL, WHICH IS THE AFFORDANCE IT LOST: the design draws it
                EMPTY with the linked Item's name as the placeholder, and `entryName` below is
                the ONE resolution of the blank that every surface on this screen reads. -->
-          <section class="manager-world-tool-entry-card" data-world-tool-entry-card="display-label">
+          <InspectorCard
+            class="manager-world-tool-entry-card"
+            data-world-tool-entry-card="display-label"
+          >
             <p class="manager-kicker">
               {text('FABRICATE.Admin.Manager.Scoped.Entry.DisplayLabel', 'Display label')}
             </p>
@@ -906,13 +913,13 @@
                     'No Item is linked, so this record has no name to fall back on.'
                   )}
             </p>
-          </section>
+          </InspectorCard>
 
           <!--
             THE WORLD MASTER SWITCH, the design's third Overview card, and NOT the per-system.
           -->
           {#if scope?.worldEnableable}
-            <section
+            <InspectorCard
               class="manager-world-tool-entry-card manager-world-tool-entry-switch"
               data-world-tool-entry-card="enabled"
             >
@@ -943,7 +950,7 @@
                 data-world-tool-entry-enabled={worldEnabled ? 'on' : 'off'}
                 onclick={() => actions?.setWorldEnabled?.(entityId, !worldEnabled)}
               />
-            </section>
+            </InspectorCard>
           {/if}
 
           <!--
@@ -953,11 +960,11 @@
           <!-- ONE TAB FOR THE WHOLE BREAKAGE STORY, where three split one decision across three
                panels. THE WORLD BREAK MODE LEADS, READ-ONLY, because it decides whether the
                control under it is consulted at all. -->
-          <!-- IT IS THE DESIGN'S TINTED INFO BAND (`proto:2114`), by a maintainer ruling that
-               took the design over the earlier reduction. -->
-          <div
+          <!-- It is the design's tinted info band. -->
+          <InspectorCard
+            tone="info"
             class="manager-world-tool-entry-card manager-world-tool-entry-mode"
-            data-world-tool-entry-break-mode
+            data-world-tool-entry-break-mode=""
           >
             <i class="fas fa-sliders" aria-hidden="true"></i>
             <div class="manager-world-tool-entry-mode-copy">
@@ -977,9 +984,12 @@
                 'World default, set once for every Tool on the Tools Catalogue. Systems may override it.'
               )}
             </p>
-          </div>
+          </InspectorCard>
 
-          <section class="manager-world-tool-entry-card" data-world-tool-entry-card="breakage">
+          <InspectorCard
+            class="manager-world-tool-entry-card"
+            data-world-tool-entry-card="breakage"
+          >
             <p class="manager-kicker">
               {text('FABRICATE.Admin.Manager.Tools.Editor.HowItBreaks', 'How this Tool breaks')}
             </p>
@@ -1000,15 +1010,15 @@
                  so switching modes never erases the other's value. -->
             <!-- `unlimited` CONFIGURES NOTHING, so the inset is absent rather than empty. -->
             {#if breakageChoice !== 'unlimited'}
-              <div
+              <Well
                 class="manager-world-tool-entry-break-value"
-                data-world-tool-entry-breakage-value
+                data-world-tool-entry-breakage-value=""
               >
                 {#if breakageChoice === 'limitedUses'}
                   <div class="manager-world-tool-entry-field-row">
                     <div class="manager-world-tool-entry-field-copy">
                       <!--
-                        NOT AN EYEBROW: `proto:2134` states this label as a sentence-case title
+                        Not an eyebrow: the prototype states this label as a sentence-case title
                         where every actual eyebrow on this screen is tracked micro-copy.
                       -->
                       <span class="manager-world-tool-entry-field-title"
@@ -1040,7 +1050,7 @@
                 {:else if breakageChoice === 'breakageChance'}
                   <div class="manager-world-tool-entry-chance-head">
                     <div class="manager-world-tool-entry-field-copy">
-                      <!-- NOT AN EYEBROW: `proto:2145` states the same `600 11.5px` /
+                      <!-- Not an eyebrow: the prototype states the same `600 11.5px` /
                            `--text` title the uses label above takes, for the same reason. -->
                       <span class="manager-world-tool-entry-field-title"
                         >{text(
@@ -1056,14 +1066,14 @@
                       >
                     </div>
                     <!-- THE PLAIN-LANGUAGE BAND: `5%` is a quantity, `Rarely breaks` is the
-                       decision. Its five cuts are `proto:4618`'s. -->
+                       decision. Its five cuts are the prototype's. -->
                     <Chip tone={chanceBand.tone} data-world-tool-entry-chance-band={chanceBand.tone}
                       >{chanceBand.label}</Chip
                     >
                   </div>
                   <!--
-                    THE TRACK RUNS THE RAMP, AND AN EARLIER ROUND WAS WRONG TO REMOVE IT: the
-                    design's own markup styles this control with a four-stop ramp (`proto:491`).
+                    The track runs the ramp: the
+                    design's own markup styles this control with a four-stop ramp.
                   -->
                   <ChanceSlider
                     value={defaults.breakage?.breakageChance ?? 0}
@@ -1128,7 +1138,7 @@
                     </p>
                   {/if}
                 {/if}
-              </div>
+              </Well>
             {/if}
             <!-- THE VALUE, not the mode: the card above already names the mode. The on-break
                  section has no counterpart line, because its mode IS its whole answer. -->
@@ -1138,9 +1148,12 @@
             <p class="manager-muted" data-world-tool-entry-inherit-count="breakage">
               {inheritCountLine('breakage')}
             </p>
-          </section>
+          </InspectorCard>
 
-          <section class="manager-world-tool-entry-card" data-world-tool-entry-card="on-break">
+          <InspectorCard
+            class="manager-world-tool-entry-card"
+            data-world-tool-entry-card="on-break"
+          >
             <p class="manager-kicker">
               {text('FABRICATE.Admin.Manager.Tools.Editor.WhenItBreaks', 'When it breaks')}
             </p>
@@ -1197,7 +1210,7 @@
             <p class="manager-muted" data-world-tool-entry-inherit-count="onBreak">
               {inheritCountLine('onBreak')}
             </p>
-          </section>
+          </InspectorCard>
 
           <!-- THERE IS STILL NO STANDALONE `REPAIR MATERIALS` CARD HERE: the repair route belongs
                INSIDE the on-break card, under the one mode it configures. -->
@@ -1225,7 +1238,7 @@
           </div>
         {:else}
           <!--
-            NO HEADING AND NO INTRO (`proto:2372`): passing both drew a heading the design does.
+            No heading and no intro: passing both would draw a heading the design does not.
           -->
           <ScopedValidationTab
             summary={validationSummary}
@@ -1276,21 +1289,14 @@
     grid-template-rows: minmax(0, 1fr);
   }
 
-  /* THE TAB BODY'S CARDS: one bordered panel per decision, where the segmented control alone left
-     two thirds of the pane empty. */
-  .manager-world-tool-entry-card {
-    display: flex;
+  /* The tab body's cards: one card per decision, where the segmented control alone left two
+     thirds of the pane empty. `InspectorCard` writes the element, so the rule is `:global()`. */
+  .manager-world-tool-entry-panel > :global(.manager-world-tool-entry-card) {
     flex: 0 0 auto;
-    flex-direction: column;
     gap: var(--fab-space-3);
-    padding: var(--fab-space-4);
-    border: 1px solid var(--fab-border);
-    border-radius: 11px;
-    background: var(--fab-bg-1);
-    min-width: 0;
   }
 
-  /* The break-chance card's label line and the band that reads it, on one row — `proto:2144`
+  /* The break-chance card's label line and the band that reads it, on one row — the prototype
      (`display: flex; align-items: center; gap: 12px`), where 12 is `--fab-space-3` exactly. */
   .manager-world-tool-entry-chance-head {
     display: flex;
@@ -1328,13 +1334,10 @@
     min-width: 0;
   }
 
-  /* THE LINKED ITEM'S OWN DESCRIPTION, in a bordered read-only box: a surface rather than a
-     paragraph, because it states another document's text, and the edge says it is read-only. */
+  /* The linked Item's own description, in a well: a surface rather than a paragraph, because it
+     states another document's text, and the edge says it is read-only. */
   .manager-world-tool-entry-source-description {
-    padding: var(--fab-space-3);
-    border: 1px solid var(--fab-border);
-    border-radius: 9px;
-    background: var(--fab-bg-0);
+    margin: 0;
     color: var(--fab-text-muted);
     font-size: 0.68rem;
     line-height: 1.55;
@@ -1344,7 +1347,7 @@
 
   /* THE MASTER-SWITCH CARD IS A ROW, not the column its siblings are, which is what stops a
      two-line explanation pushing a 20px toggle onto a line of its own. */
-  .manager-world-tool-entry-switch {
+  .manager-world-tool-entry-panel > :global(.manager-world-tool-entry-switch) {
     flex-direction: row;
     flex-wrap: wrap;
     align-items: center;
@@ -1370,15 +1373,12 @@
     font-size: 0.62rem;
   }
 
-  /* THE BREAKAGE VALUE EDITORS. One column, because only ONE of the three ever renders. */
-  .manager-world-tool-entry-break-value {
+  /* The breakage value editors, in a well: one column, because only one of the three ever
+     renders. `Well` writes the element, so the rule is `:global()`. */
+  .manager-world-tool-entry-panel :global(.manager-world-tool-entry-break-value) {
     display: flex;
     flex-direction: column;
     gap: var(--fab-space-2);
-    padding: var(--fab-space-3);
-    border: 1px solid var(--fab-border);
-    border-radius: 9px;
-    background: var(--fab-bg-0);
     min-width: 0;
   }
 
@@ -1410,7 +1410,7 @@
     font-size: 0.6rem;
   }
 
-  /* THE VALUE EDITOR'S OWN TITLE, WHICH IS NOT AN EYEBROW: `proto:2134` and `proto:2145` state a
+  /* The value editor's own title, which is not an eyebrow: the prototype states a
      sentence-case title against the tracked uppercase micro-label every real eyebrow wears. */
   .manager-world-tool-entry-field-title {
     color: var(--fab-text);
@@ -1432,22 +1432,16 @@
     border-color: var(--fab-danger-border);
   }
 
-  /* THE WORLD BREAKAGE DEFAULT BAND, FULLY TINTED. MAINTAINER RULING (issue 1373, round 2): the
-     design wins over the earlier reduction, which kept the INFO colour as a leading EDGE, and the
-     ruling is recorded here rather than the reasoning it replaced. */
-  .manager-world-tool-entry-mode {
+  /* The world breakage default band, the card's `info` tone as the design tints it, rather than
+     the `info` colour on a leading edge. */
+  .manager-world-tool-entry-panel > :global(.manager-world-tool-entry-mode) {
     flex-direction: row;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--fab-space-3);
-    padding: var(--fab-space-3);
-    border-color: var(--fab-info-border);
-    border-radius: 11px;
-    background: var(--fab-info-soft);
   }
 
-  /* `font-size: 12px` at `proto:2115`, which is 0.75rem against the 16px root. */
-  .manager-world-tool-entry-mode i {
+  /* `font-size: 12px` as the prototype sets it, which is 0.75rem against the 16px root. */
+  .manager-world-tool-entry-panel > :global(.manager-world-tool-entry-mode > i) {
     color: var(--fab-info);
     font-size: 0.75rem;
   }
@@ -1459,14 +1453,14 @@
     min-width: 0;
   }
 
-  /* The mode label at `proto:2116`, the same size the master switch's title takes two cards down. */
+  /* The mode label, the same size the master switch's title takes two cards down. */
   .manager-world-tool-entry-mode-copy strong {
     color: var(--fab-text);
     font-size: 0.78rem;
     font-weight: 600;
   }
 
-  /* `proto:2117`'s cap, where 18rem was half again as wide and let the note take the room the
+  /* The prototype's cap, where 18rem would be half again as wide and let the note take the room the
      mode label is meant to have. */
   .manager-world-tool-entry-mode-note {
     margin: 0 0 0 auto;
@@ -1475,7 +1469,7 @@
     text-align: right;
   }
 
-  /* THE TWO-TRACK WORKSPACE: `minmax(0, 1fr) 326px` is `proto:2073` verbatim, and NO GAP between
+  /* The two-track workspace: `minmax(0, 1fr) 326px` is the prototype's verbatim, and no gap between
      the tracks, because the rail draws its own `border-left` and a gap would open a strip of page
      background between the divider and the panel it divides. */
   .manager-world-tool-entry-columns {
@@ -1501,8 +1495,9 @@
     padding: 0 var(--fab-space-6);
   }
 
-  /* `proto:2079`'s box. The 40px bottom clearance is a literal deliberately: a one-off scroll
-     clearance inside the spec's documented exempt band, not a spacing-scale step. */
+  /* The tab panel's box, as the prototype draws it. The 40px bottom clearance is a literal
+     deliberately: a one-off scroll clearance inside the spec's documented exempt band, not a
+     spacing-scale step. */
   .manager-world-tool-entry-panel {
     display: flex;
     flex-direction: column;
@@ -1513,7 +1508,7 @@
     overflow-y: auto;
   }
 
-  /* THE RAIL'S OWN SURFACE (`proto:2395`), on the exact two values the SYSTEM Tool Studio's rail
+  /* The rail's own surface, on the exact two values the system Tool Studio's rail
      already uses, so the two editors' rails are the same object. */
   .manager-world-tool-entry-columns > :global(.manager-scoped-preview) {
     padding: var(--fab-space-4);

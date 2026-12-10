@@ -22,7 +22,7 @@ export const MacroExecutor = {
     }
 
     const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
-    // WHY THE canUserExecute GATE IS BYPASSED (issue 1286 rewrote this justification).
+    // Why the canUserExecute gate is bypassed.
     //
     // Foundry V13.351 client/documents/macro.mjs gates Macro#execute(scope) through the
     // current user's canUserExecute check, which requires LIMITED permission on the Macro

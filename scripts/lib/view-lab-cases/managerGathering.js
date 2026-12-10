@@ -4,18 +4,25 @@
 
 import {
   ANCHORED_POPOVER_SOURCES,
+  BROWSER_LIST_STATE_MATCH,
+  ENVIRONMENT_BROWSE_FILES,
   ENVIRONMENT_DIR_EXCEPT_VALIDATION_TAB,
+  ENVIRONMENT_EDITOR_STATE_MATCHES,
   GATHERING_ROUTE_MODEL_PATTERN,
   GATHERING_TASK_EDITOR_PATTERN,
   TYPEAHEAD_COMBOBOX_SOURCE,
 } from './caseConstants.js';
 import { chooseSelectOption, managerCase, previewAsActor } from './caseFactories.js';
 
+/** The store module whose errors the task editor's blocking Validation rows read. */
+const TASK_RESULT_VALIDATION_PATTERN =
+  /^src\/ui\/svelte\/stores\/adminGatheringResultValidation\.js$/;
+
 /**
- * The gathering task check override (issue 2005, R3), one per state of the approved prototype's
- * frames 23 and 24, on Smithing's Prospect task under `checkOverride`. `sees` is the Player sees
+ * The gathering task check override, one per state of the approved prototype,
+ * on Smithing's Prospect task under `checkOverride`. `sees` is the Player sees
  * state; a `resolved` case chooses a character in the task's own Preview-as picker, and `claim`
- * adds the field's own state. `count` is issue 2006's: one successes needed Stepper, no presets.
+ * adds the field's own state. `count` is one successes needed Stepper, no presets.
  */
 const OPEN_PROSPECT_TASK = Object.freeze([
   { selector: '#manager-gathering-nav-tasks' },
@@ -25,7 +32,7 @@ const OPEN_PROSPECT_TASK = Object.freeze([
   },
 ]);
 const TASK_PREVIEW = '[data-gathering-task-dc] [data-override-preview-actor]';
-/** A click on one of the task editor's tabs (issue 1522); Overview is where it opens. */
+/** A click on one of the task editor's tabs; Overview is where it opens. */
 const taskTab = (tab) => ({ selector: `[data-gathering-task-tab="${tab}"]` });
 const OPEN_SLOWBLOOM_TASK = Object.freeze([
   { selector: '#manager-gathering-nav-tasks' },
@@ -87,11 +94,12 @@ export const CASES = Object.freeze([
       GATHERING_ROUTE_MODEL_PATTERN,
       /^src\/ui\/svelte\/apps\/manager\/Environment/,
       /^src\/ui\/svelte\/apps\/manager\/Gathering(Economy|EventEditView|EventsBrowserView|MapLinksTab|PartiesTab|RealmsTab|TaskEditView|TasksBrowserView)/,
-      ENVIRONMENT_DIR_EXCEPT_VALIDATION_TAB,
+      ENVIRONMENT_BROWSE_FILES,
+      BROWSER_LIST_STATE_MATCH,
     ],
   }),
   managerCase({
-    // The load-failure form: the environment store's read throws (issue 2548).
+    // The load-failure form: the environment store's read throws.
     id: 'manager-environments-load-error',
     label: 'Manager — Environments load error',
     // `beyond`: the smoke's environment store never fails.
@@ -145,14 +153,17 @@ export const CASES = Object.freeze([
     sourceMatches: [
       GATHERING_ROUTE_MODEL_PATTERN,
       /^src\/ui\/svelte\/apps\/manager\/(?:(CraftingSystemManagerRoot|ManagerHeaderActions|ManagerHeaderCraftingActions|ManagerHeaderGatheringActions|ManagerPageHeader|GatheringTasksBrowserView)\.svelte|headerBreadcrumbs\.js)$/,
-      // This frame's `expectSelector` is a fact of the task inspector, which issue 1707 phase 2
-      // moved out of the root: without this the leaf publishes environment-editor frames instead.
+      // This frame's `expectSelector` is a fact of the task inspector, which lives in the `environment/`
+      // leaf, not the root: without this the leaf publishes environment-editor frames instead.
       /^src\/ui\/svelte\/apps\/manager\/environment\/GatheringTaskInspector\.svelte$/,
+      // The "Used in environments" card the task inspector mounts.
+      /^src\/ui\/svelte\/apps\/manager\/environment\/EnvironmentUsageCard\.svelte$/,
       // And the rail that renders that leaf, since phase 3 moved it out of the root too.
       /^src\/ui\/svelte\/apps\/manager\/environment\/GatheringInspectorRail\.svelte$/,
+      BROWSER_LIST_STATE_MATCH,
     ],
   }),
-  // The gathering toolbars' open-panel frame (issue 1510), on the tightest of their six lists:
+  // The gathering toolbars' open-panel frame, on the tightest of their six lists:
   // `Any time/weather` is 93px of the 108 a ticked row leaves at the `toolbar` band's 160px floor.
   // No filter in these two bars carries an `aria-label`, so the trigger is addressed by the caption
   // id that names it.
@@ -198,7 +209,7 @@ export const CASES = Object.freeze([
           '[data-gathering-task-id="hb-task-slowbloom"] .fabricate-icon-button[aria-label^="Edit"]',
       },
     ],
-    // Hearth & Herb, the palette where the control outline is weakest (issue 2151).
+    // Hearth & Herb, the palette where the control outline is weakest.
     themeVariants: ['hearth-herb'],
     expectView: 'gathering-task-edit',
     kinds: ['manager', 'environments'],
@@ -209,7 +220,7 @@ export const CASES = Object.freeze([
       GATHERING_TASK_EDITOR_PATTERN,
     ],
   }),
-  // The editor's other two tabs (issue 1522): Requirements full width, and a d100 task's Results,
+  // The editor's other two tabs: Requirements full width, and a d100 task's Results,
   // the one tab whose rail holds the selected-drop editor.
   ...[
     [
@@ -235,7 +246,7 @@ export const CASES = Object.freeze([
       sourceMatches: [GATHERING_ROUTE_MODEL_PATTERN, GATHERING_TASK_EDITOR_PATTERN],
     })
   ),
-  // Each standing statement and warning the editor routes to a Callout or a Notice (issue 1522),
+  // Each standing statement and warning the editor routes to a Callout or a Notice,
   // on the tab that draws it, and the empty Results tab of a legacy Progressive task.
   ...[
     [
@@ -277,12 +288,13 @@ export const CASES = Object.freeze([
       sourceMatches: [GATHERING_ROUTE_MODEL_PATTERN, GATHERING_TASK_EDITOR_PATTERN],
     })
   ),
-  // The Validation tab's three verdicts (issue 1522), full width on a d100 and a routed task: a
+  // The Validation tab's three verdicts, full width on a d100 and a routed task: a
   // clean d100 task, a d100 task warned of a repeated component, and a routed task whose blank
   // name and unmatched tier block Save, at the normal and the narrow width.
   ...[
     ['validation', {}, [], 'pass', null],
     ['validation-warnings', { gatheringTaskMode: 'reward-rule' }, [], 'warn', null],
+    ['validation-duplicate-result', { gatheringTaskMode: 'straight-duplicate' }, [], 'block', null],
     ['validation-blocking', { gatheringTaskMode: 'routed-unmatched' }, BLANK_NAME, 'block', null],
     [
       'validation-narrow',
@@ -304,7 +316,11 @@ export const CASES = Object.freeze([
       expectSelector: `.fabricate-manager[data-gathering-task-layout="full"] [data-gathering-task-panel="validation"] [data-editor-validation-summary="${verdict}"]`,
       expectCenterHit: '[data-gathering-task-tab="validation"]',
       kinds: ['manager', 'environments'],
-      sourceMatches: [GATHERING_ROUTE_MODEL_PATTERN, GATHERING_TASK_EDITOR_PATTERN],
+      sourceMatches: [
+        GATHERING_ROUTE_MODEL_PATTERN,
+        GATHERING_TASK_EDITOR_PATTERN,
+        TASK_RESULT_VALIDATION_PATTERN,
+      ],
     })
   ),
   ...[
@@ -318,7 +334,7 @@ export const CASES = Object.freeze([
       smokeLabels: [],
       query: { system: 'lab-smithing' },
       position: { width, height },
-      // Herbalism disables nodes. Prospecting reaches the actual paired-control layout (#1649).
+      // Herbalism disables nodes. Prospecting reaches the actual paired-control layout.
       steps: [
         'Gathering',
         { selector: '#manager-gathering-nav-tasks' },
@@ -332,7 +348,7 @@ export const CASES = Object.freeze([
       ],
       expectView: 'gathering-task-edit',
       // A trigger has no `:checked` and the row click shuts the panel, so the claim rides what the
-      // choice unlocks: the interval row renders only under `overTime` (issue 1510).
+      // choice unlocks: the interval row renders only under `overTime`.
       expectSelector:
         '.manager-task-node-interval-row .fabricate-select-trigger[data-gathering-task-node-interval-unit]',
       expectVisible: '[data-gathering-task-node-interval]',
@@ -348,7 +364,7 @@ export const CASES = Object.freeze([
       sourceMatches: [GATHERING_ROUTE_MODEL_PATTERN, GATHERING_TASK_EDITOR_PATTERN],
     })
   ),
-  // The depleted-marker art picker (issue 1522): the art and its pencil, and the empty slot.
+  // The depleted-marker art picker: the art and its pencil, and the empty slot.
   ...[
     ['filled', { depletedImage: '1' }, '[data-gathering-task-depleted-image]'],
     ['empty', {}, '[data-gathering-task-depleted-image]'],
@@ -371,7 +387,7 @@ export const CASES = Object.freeze([
       sourceMatches: [GATHERING_ROUTE_MODEL_PATTERN, GATHERING_TASK_EDITOR_PATTERN],
     })
   ),
-  // The gathering studio's first open-panel frame (issue 1510), and the only way to photograph a
+  // The gathering studio's first open-panel frame, and the only way to photograph a
   // converted control's list: it exists only while the panel is open, and an open panel cannot
   // double as the route's closed-state frame. This one is unticked, unlike the checks studio's.
   managerCase({
@@ -401,7 +417,7 @@ export const CASES = Object.freeze([
     kinds: ['manager', 'environments'],
     sourceMatches: [GATHERING_TASK_EDITOR_PATTERN, ...ANCHORED_POPOVER_SOURCES],
   }),
-  // The stamina row's two pickers reached no frame at all until this case (issue 1510), and they
+  // The stamina row's two pickers reached no frame at all until this case, and they
   // are the only converted controls in this editor whose panel is TICKED. The row exists only under
   // the stamina economy, so the state is driven: enable the mode in Settings, then author a row.
   managerCase({
@@ -423,7 +439,7 @@ export const CASES = Object.freeze([
       },
       taskTab('requirements'),
       { selector: '[data-gathering-add-stamina-modifier]' },
-      // The row renders no caption, so its own accessible name is the address (issue 1510).
+      // The row renders no caption, so its own accessible name is the address.
       { selector: '.fabricate-select-trigger[aria-label="Per-actor cost modifiers"]' },
     ],
     expectView: 'gathering-task-edit',
@@ -503,7 +519,7 @@ export const CASES = Object.freeze([
         kinds: ['manager', 'environments', 'responsive'],
         sourceMatches: [
           // One dirty-draft frame per editor stands for the route model, and the Required Tools
-          // frame for the task's tool-reference handlers (issue 1721).
+          // frame for the task's tool-reference handlers.
           ...(suffix === 'normal' ? [GATHERING_ROUTE_MODEL_PATTERN] : []),
           /^src\/ui\/svelte\/apps\/manager\/Gathering(TaskEditView|EventEditView)\.svelte$/,
           ...(kind === 'task' ? [GATHERING_TASK_EDITOR_PATTERN] : []),
@@ -537,7 +553,7 @@ export const CASES = Object.freeze([
       /^src\/ui\/svelte\/apps\/manager\/recipe\/Recipe(ResultGroupCard|ResultsSection)\.svelte$/,
     ],
   }),
-  // A Direct task's result on Rolled beside a second on Fixed (issue 1516): the gathering surface of
+  // A Direct task's result on Rolled beside a second on Fixed: the gathering surface of
   // the result row.
   managerCase({
     id: 'manager-gathering-task-editor-straight-rolled',
@@ -608,7 +624,7 @@ export const CASES = Object.freeze([
         mode === 'selector'
           ? '[data-gathering-task-resolution-mode]'
           : `[data-gathering-task-results="${mode}"]`,
-      // The editor's tab panel, not the body, scrolls below the 1120px rung (issues 1976, 1522).
+      // The editor's tab panel, not the body, scrolls below the 1120px rung.
       // Overview overflows it; a Results tab holding one result card does not.
       expectScrollable: mode === 'selector' ? '[data-gathering-task-panel="overview"]' : undefined,
       kinds: ['manager', 'environments', 'responsive'],
@@ -695,7 +711,7 @@ export const CASES = Object.freeze([
     // The portaled panel and an option inside it: either alone is satisfied by a state this case is not about.
     expectSelector:
       '.fabricate-manager .manager-travel-popover [data-gathering-task-availability-option="biomes"]',
-    // A field-sized panel keeps its own padding when the hero's moves (issue 2257 D9).
+    // A field-sized panel keeps its own padding when the hero's moves.
     expectLayout: {
       controls: [
         {
@@ -706,14 +722,14 @@ export const CASES = Object.freeze([
     },
     kinds: ['manager', 'environments'],
     sourceMatches: [
-      // The biome options are the modifier handlers' vocabulary read (issue 1721).
+      // The biome options are the modifier handlers' vocabulary read.
       GATHERING_ROUTE_MODEL_PATTERN,
       /^src\/ui\/svelte\/apps\/manager\/Gathering(EventEditView|TaskEditView)\.svelte$/,
       GATHERING_TASK_EDITOR_PATTERN,
       ...ANCHORED_POPOVER_SOURCES,
     ],
   }),
-  // A d100 task's Results tab at the stacking width (issue 1522): the side rail stays, and the drop
+  // A d100 task's Results tab at the stacking width: the side rail stays, and the drop
   // rail stacks beneath the editor, so the tab bar sits where Overview left it.
   managerCase({
     id: 'manager-gathering-task-editor-stacked',
@@ -736,7 +752,7 @@ export const CASES = Object.freeze([
       GATHERING_TASK_EDITOR_PATTERN,
     ],
   }),
-  // The ranked drop table at the intermediate width (issue 1782), where the retired column grid took
+  // The ranked drop table at the intermediate width, where the retired column grid took
   // its narrow track set: the `DataTable` that replaced it, its rank column and rockers over two rows.
   managerCase({
     id: 'manager-gathering-task-drops-ranked-narrow',
@@ -775,13 +791,14 @@ export const CASES = Object.freeze([
       },
     ],
     expectView: 'environment-edit',
-    // The unchecked composition segment owns its pointer target (issue 2257).
+    // The unchecked composition segment owns its pointer target.
     expectCenterHit: '[data-composition-mode-option="manual"]',
     kinds: ['manager', 'environments'],
     sourceMatches: [
       /^src\/ui\/svelte\/apps\/manager\/EnvironmentEditView\.svelte$/,
       /^src\/ui\/svelte\/apps\/manager\/environment\/(?:EnvironmentOverviewTab|CompositionModeControl)\.svelte$/,
       GATHERING_ROUTE_MODEL_PATTERN,
+      ...ENVIRONMENT_EDITOR_STATE_MATCHES,
     ],
   }),
   ...[
@@ -793,7 +810,7 @@ export const CASES = Object.freeze([
       '.manager-environment-context-biomes',
     ];
     const emptyFields = fields.map((field) => `${field} .manager-empty.is-field`);
-    // Both add controls are `<Select>` triggers since issue 1510, and neither carries a hook of its
+    // Both add controls are `<Select>` triggers, and neither carries a hook of its
     // own, so each is addressed by the trigger class inside its own field.
     const addTriggers = fields.map((field) => `${field} .fabricate-select-trigger`);
     const context = '[data-overview-section="context"]';
@@ -842,7 +859,7 @@ export const CASES = Object.freeze([
       ],
     });
   }),
-  // The environment editor's first open-panel frame (issue 1510), and its ticked list, so the tick
+  // The environment editor's first open-panel frame, and its ticked list, so the tick
   // gutter's bite out of the panel width is read against a six-level vocabulary.
   managerCase({
     id: 'manager-environment-danger-level-list',
@@ -869,7 +886,7 @@ export const CASES = Object.freeze([
     expectContained: [{ container: '.fabricate-manager', target: '.fabricate-select-popover' }],
     kinds: ['manager', 'environments'],
     sourceMatches: [
-      // The danger levels are the modifier handlers' vocabulary read (issue 1721).
+      // The danger levels are the modifier handlers' vocabulary read.
       GATHERING_ROUTE_MODEL_PATTERN,
       /^src\/ui\/svelte\/apps\/manager\/environment\/EnvironmentOverviewTab\.svelte$/,
       ...ANCHORED_POPOVER_SOURCES,
@@ -901,9 +918,10 @@ export const CASES = Object.freeze([
       GATHERING_ROUTE_MODEL_PATTERN,
       ENVIRONMENT_DIR_EXCEPT_VALIDATION_TAB,
       /^src\/ui\/svelte\/apps\/manager\/EnvironmentEditView\.svelte$/,
+      ...ENVIRONMENT_EDITOR_STATE_MATCHES,
     ],
   }),
-  // Issue 1522: a composition row's overrides open in place in that row, and the scene link is
+  // A composition row's overrides open in place in that row, and the scene link is
   // authored on the Overview tab's own card, so the rail beside both is read-only.
   ...[
     { suffix: 'normal', width: 1280, height: 820 },
@@ -1050,7 +1068,7 @@ export const CASES = Object.freeze([
     steps: ['Gathering', { selector: '#manager-gathering-nav-encounters' }],
     // The events library is a section of the environments route, so the second step moves the section.
     expectView: 'environments',
-    // The inspector fact is the only evidence that the event browser calls `activeEnvironmentsForRecord` correctly (issue 1321).
+    // The inspector fact is the only evidence that the event browser calls `activeEnvironmentsForRecord` correctly.
     expectSelector: '.fabricate-manager [data-gathering-event-fact="environments"]',
     kinds: ['manager', 'environments'],
     sourceMatches: [
@@ -1059,10 +1077,13 @@ export const CASES = Object.freeze([
       /^src\/ui\/svelte\/apps\/manager\/Gathering(Economy|EventEditView|EventsBrowserView|MapLinksTab|PartiesTab|RealmsTab|TaskEditView|TasksBrowserView)/,
       // The facts this case exists to show are computed and rendered here.
       /^src\/ui\/svelte\/apps\/manager\/(?:(CraftingSystemManagerRoot|ManagerHeaderActions|ManagerHeaderCraftingActions|ManagerHeaderGatheringActions|ManagerPageHeader)\.svelte|headerBreadcrumbs\.js)$/,
-      // And drawn by the leaf they moved into (issue 1707 phase 2).
+      // And drawn by the leaf they moved into.
       /^src\/ui\/svelte\/apps\/manager\/environment\/GatheringEventInspector\.svelte$/,
+      // The "Used in environments" card the event inspector mounts.
+      /^src\/ui\/svelte\/apps\/manager\/environment\/EnvironmentUsageCard\.svelte$/,
       // And the rail that renders that leaf, since phase 3 moved it out of the root too.
       /^src\/ui\/svelte\/apps\/manager\/environment\/GatheringInspectorRail\.svelte$/,
+      BROWSER_LIST_STATE_MATCH,
     ],
   }),
   managerCase({
@@ -1078,7 +1099,7 @@ export const CASES = Object.freeze([
         selector:
           '[data-gathering-event-id="hb-event-wolves"] .fabricate-icon-button[aria-label^="Edit"]',
       },
-      // The danger pills into frame (issue 1515).
+      // The danger pills into frame.
       { selector: '[data-gathering-event-danger-pills]', scroll: true },
     ],
     expectView: 'gathering-event-edit',
@@ -1088,7 +1109,7 @@ export const CASES = Object.freeze([
       /^src\/ui\/svelte\/apps\/manager\/Environment/,
       /^src\/ui\/svelte\/apps\/manager\/Gathering(Economy|EventEditView|EventsBrowserView|MapLinksTab|PartiesTab|RealmsTab|TaskEditView|TasksBrowserView)/,
       // This is the only frame that draws the event half of the shared modifier panel, and neither
-      // pattern above reaches `environment/` (issue 1707).
+      // pattern above reaches `environment/`.
       /^src\/ui\/svelte\/apps\/manager\/environment\/GatheringModifierEditor\.svelte$/,
       /^src\/ui\/svelte\/apps\/manager\/environment\/GatheringEventInspector\.svelte$/,
       // And the rail that renders that leaf, since phase 3 moved it out of the root too.
@@ -1127,11 +1148,11 @@ export const CASES = Object.freeze([
       /^src\/ui\/svelte\/apps\/manager\/environment\/GatheringTaskInspector\.svelte$/,
       // And the rail that renders that leaf, since phase 3 moved it out of the root too.
       /^src\/ui\/svelte\/apps\/manager\/environment\/GatheringInspectorRail\.svelte$/,
-      // Its drop row sits on the Results tab (issue 1522).
+      // Its drop row sits on the Results tab.
       GATHERING_TASK_EDITOR_PATTERN,
     ],
   }),
-  // The two compact typeaheads' lists open (issue 1782), which no case drew: the component browser's
+  // The two compact typeaheads' lists open, which no case drew: the component browser's
   // tag filter and the drop's character-modifier search, each a `Typeahead` over the search field.
   managerCase({
     id: 'manager-gathering-task-component-tag-suggestions',
@@ -1186,7 +1207,7 @@ export const CASES = Object.freeze([
     id: 'manager-gathering-task-drop-condition-modifier-attached',
     label: 'Manager — Gathering task drop with an attached condition modifier',
     // Beyond the smoke: it attaches a biome modifier, so a condition modifier's one-line rule row
-    // is on screen, which the empty card above never draws (issue 1782).
+    // is on screen, which the empty card above never draws.
     reaches: 'beyond',
     smokeLabels: [],
     query: { system: 'lab-herbalism' },
@@ -1219,7 +1240,7 @@ export const CASES = Object.freeze([
     id: 'manager-gathering-task-drop-character-modifier-attached',
     label: 'Manager — Gathering task drop with an attached character modifier',
     // Beyond the smoke: it attaches a library modifier, so the reference row's operator select
-    // and its sign tone are on screen, which no other frame draws (issue 1777).
+    // and its sign tone are on screen, which no other frame draws.
     reaches: 'beyond',
     smokeLabels: [],
     query: { system: 'lab-herbalism' },
@@ -1285,7 +1306,7 @@ export const CASES = Object.freeze([
     frame: 24,
     sees: 'no-character',
   }),
-  // A kind switch left this kept override invalid (issue 2078); the field itself names it.
+  // A kind switch left this kept override invalid; the field itself names it.
   taskOverrideCase({
     id: 'manager-gathering-task-editor-check-invalid',
     label: 'character value, a kept override invalid for its kind',

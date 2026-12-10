@@ -1,0 +1,10 @@
+{
+  "gathering": ["Wilds", "FABRICATE.App.Journal.Mode.straight"],
+  "crafting": ["Alchemy", "Check"],
+  "finished": [
+    "Alchemy",
+    "Check",
+    "FABRICATE.App.Journal.Time.DayWithClock:{\"day\":4,\"time\":\"09:05\"}"
+  ],
+  "noSubtitle": []
+}

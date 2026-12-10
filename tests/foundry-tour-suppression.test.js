@@ -138,34 +138,35 @@ test('the inlined page copy stays consistent with the tested module', () => {
 });
 
 test('overlay detection is diagnostic only — it can never fail a healthy run', async () => {
-  // Issue #996: the first attempt asserted "is the Items tab selected" with a selector that does
-  // not match on Foundry 14, and failed a run whose sidebar was open, populated and healthy.
+  // Asserting "is the Items tab selected" with a selector that does not match on Foundry 14
+  // fails a run whose sidebar is open, populated and healthy.
   const harness = SMOKE_SOURCE;
 
   assert.ok(
     !harness.includes('Items sidebar tab did not activate after clicking it'),
-    'the retired tab-activation assertion must not come back — it produced false failures'
+    'the tab-activation assertion must not be present — it produces false failures'
   );
 
-  const phaseE = harness.slice(harness.indexOf('Opening shared Fabricate app via "Craft Item"'));
+  const craftStart = harness.indexOf("const craftButton = await showItemsDirectoryAction(page, 'craft')");
+  assert.notEqual(craftStart, -1, 'the craft readiness step exists');
+  assert.equal(
+    harness.indexOf("const craftButton = await showItemsDirectoryAction(page, 'craft')", craftStart + 1),
+    -1,
+    'the craft readiness step is unique'
+  );
+  const phaseE = harness.slice(craftStart);
   const block = phaseE.slice(0, phaseE.indexOf('const appShell'));
   assert.ok(
-    block.includes('await craftButton.waitFor'),
+    block.includes("await showItemsDirectoryAction(page, 'craft')"),
     'the craft button must remain the readiness signal'
   );
-  assert.ok(
-    block.includes('describeBlockingOverlay'),
-    'a timeout must be diagnosed for a blocking overlay before it is rethrown'
-  );
-  assert.ok(
-    block.includes('throw waitError'),
-    'with no overlay found, the original Playwright error must be rethrown unchanged'
-  );
+  // tests/foundry-smoke-sidebar-tabs.test.js proves the reveal's timeout names any blocker and
+  // keeps the original Playwright error as its cause.
 });
 
 test('describeBlockingOverlay is only ever called on a failure path', async () => {
   // If it were awaited unconditionally it would become a de facto assertion, which is the
-  // exact mistake issue #996 records.
+  // mistake of turning the overlay check into an assertion.
   const harness = SMOKE_SOURCE;
   // `await …` distinguishes a call from the `async function describeBlockingOverlay(page)`
   // declaration, which contains the same substring.

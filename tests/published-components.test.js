@@ -1,15 +1,22 @@
 /**
- * The published component seam (issue 2426), driven through its factory with a fake runtime: the
- * frozen descriptor, every fixed refusal, the `text` kind, replace-not-merge and atomic updates,
- * destroy, the claim on a target, `load`, and the fault path with its `onFault` notice. Content
- * slots and the required root are `published-component-slots.test.js`'s, callbacks
- * `published-component-callbacks.test.js`'s, and the real Svelte runtime the mounted suites'.
+ * The published component seam, driven through its factory with a fake runtime: the frozen
+ * descriptor, every fixed refusal, the `text` kind, replace-not-merge and atomic updates, destroy,
+ * the claim on a target, `load`, the fault path with its `onFault` notice, and the standalone style
+ * root's registration, description and element. Content slots and the required root are
+ * `published-component-slots.test.js`'s, callbacks `published-component-callbacks.test.js`'s, and
+ * the real Svelte runtime the mounted suites'.
  */
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { describe, it } from 'node:test';
 
 import { PUBLISHED_COMPONENT_MANIFEST } from '../src/ui/publishedComponentManifest.js';
-import { withoutMember } from '../src/ui/publishedComponentProps.js';
+import {
+  ALLOWED_ITEM_MEMBERS,
+  onlyMembers,
+  onlyMembersAt,
+  withoutMember,
+} from '../src/ui/publishedComponentProps.js';
 import { createPublishedComponents } from '../src/ui/publishedComponentSeam.js';
 
 import {
@@ -95,6 +102,113 @@ describe('the published-components descriptor', () => {
     seam.bindPublicApi(api);
     assert.equal(api.ui, ui, 'a rebind publishes the same object');
     assert.equal('liveMountCount' in ui, false);
+  });
+});
+
+describe('an entry drawn under the standalone style root', () => {
+  const STANDALONE = Object.freeze({ ...ZETA, name: 'Standalone', standaloneRoot: true });
+  const WIDENED = [
+    'InspectorCard',
+    'Button',
+    'StatusToggle',
+    'Stepper',
+    'SearchField',
+    'Select',
+    'Field',
+    'Well',
+    'IconButton',
+    'EditorTabs',
+    'RadioCardGroup',
+    'SegmentedControl',
+    'Pagination',
+    'IconPicker',
+    'ActionMenu',
+    'Modal',
+    'ToggleCard',
+    'SelectionCheckbox',
+    'Disclosure',
+    'Typeahead',
+    'Popover',
+    'TintSwatches',
+  ];
+
+  it('describes the entry without standaloneRoot, which only its group states', () => {
+    const { ui } = seamWith({ table: [ZETA, STANDALONE] });
+    assert.deepEqual(ui.describe('Standalone'), ui.describe('Zeta'));
+  });
+
+  it('describes each widened shipped entry at the any root, without standaloneRoot', () => {
+    const { publicApi: ui } = createPublishedComponents({ isReady: () => true });
+    const stated = PUBLISHED_COMPONENT_MANIFEST.filter((entry) => entry.standaloneRoot === true);
+    assert.deepEqual(
+      stated.map(({ name }) => name),
+      WIDENED
+    );
+    for (const name of WIDENED) {
+      assert.equal(ui.describe(name).root, 'any', name);
+      assert.ok(!Object.hasOwn(ui.describe(name), 'standaloneRoot'), `${name} leaves it out`);
+    }
+  });
+
+  for (const root of ['fabricate', 'manager']) {
+    it(`refuses at registration standaloneRoot on the ${root} root, naming the entry`, () => {
+      const table = [{ ...STANDALONE, root }];
+      const seam = createPublishedComponents({ table, isReady: () => true });
+      assert.throws(
+        () => seam.register({ ...fakeRuntime().runtime, components: {} }),
+        (error) => {
+          assert.equal(error.constructor, Error);
+          const tail = `Standalone states standaloneRoot on the root "${root}"`;
+          assert.match(error.message, exactly(PREFIX + tail));
+          return true;
+        }
+      );
+    });
+  }
+
+  for (const value of [false, 'true', 1]) {
+    it(`refuses at registration a standaloneRoot of ${JSON.stringify(value)}, naming the entry`, () => {
+      const table = [{ ...STANDALONE, standaloneRoot: value }];
+      const seam = createPublishedComponents({ table, isReady: () => true });
+      assert.throws(
+        () => seam.register({ ...fakeRuntime().runtime, components: {} }),
+        (error) => {
+          assert.equal(error.constructor, Error);
+          const tail = `Standalone has an unknown standaloneRoot "${String(value)}"`;
+          assert.match(error.message, exactly(PREFIX + tail));
+          return true;
+        }
+      );
+    });
+  }
+
+  it('writes one display: contents root in a bare target, draws in it, and removes it by reference', () => {
+    const { ui, mounts } = seamWith({ table: [STANDALONE], hasAncestor: () => false });
+    const target = new FakeTarget();
+    const handle = ui.mount('Standalone', { target, props: zetaProps() });
+    const [root] = target.childNodes;
+    assert.equal(target.childNodes.length, 1, 'one element in the target');
+    assert.equal(root.className, 'fabricate fabricate-standalone-root');
+    assert.equal(root.style.display, 'contents');
+    assert.equal(mounts[0].target, root, 'the host is drawn inside it');
+    const elsewhere = new FakeTarget();
+    elsewhere.append(root);
+    handle.destroy();
+    assert.equal(root.removals, 1, 'removed wherever it now is');
+    assert.equal(elsewhere.childNodes.length, 0);
+  });
+
+  it('writes none under any .fabricate, which is the one question it asks', () => {
+    const asked = [];
+    const hasAncestor = (_target, selector) => {
+      asked.push(selector);
+      return true;
+    };
+    const { ui, mounts } = seamWith({ table: [STANDALONE], hasAncestor });
+    const target = new FakeTarget();
+    ui.mount('Standalone', { target, props: zetaProps() });
+    assert.equal(mounts[0].target, target, 'the host is drawn in the target');
+    assert.deepEqual(asked, ['.fabricate']);
   });
 });
 
@@ -390,6 +504,8 @@ const PRESS_SHAPE = Object.freeze({
 // One entry whose rest lands on the control, and one whose rest lands on a root that is none.
 const PRESSED = Object.freeze({ ...PRESS_SHAPE, name: 'Pressed', restOn: 'control' });
 const ROOTED = Object.freeze({ ...PRESS_SHAPE, name: 'Rooted' });
+// One whose control also carries Foundry's tooltip.
+const TIPPED = Object.freeze({ ...PRESSED, name: 'Tipped', tooltip: true });
 
 const UNRESERVED_NAMES = [
   'data-tooltips',
@@ -433,6 +549,20 @@ describe('a rest key on an entry whose rest lands on a control', () => {
       assert.equal(mounts[0].props.initial[key], value, 'passed through, as before');
     });
   }
+
+  it('M13: refuses data-locked where the control carries Foundry’s tooltip, and accepts it on any other control', () => {
+    const { ui, mounts } = seamWith({ table: [PRESSED, TIPPED] });
+    for (const value of ['', 'true', true]) {
+      assert.throws(
+        () => mountOf(ui, 'Tipped', pressedProps({ 'data-locked': value })),
+        refusal('"data-locked" is reserved on Tipped')
+      );
+    }
+    assert.equal(mounts.length, 0);
+    mountOf(ui, 'Pressed', pressedProps({ 'data-locked': '' }));
+    assert.equal(mounts[0].props.initial['data-locked'], '', 'passed through, as before');
+    assert.ok(!Object.hasOwn(ui.describe('Tipped'), 'tooltip'), 'and describe leaves it out');
+  });
 
   it('accepts a name that only starts like a reserved one, and passes it through', () => {
     const { ui, mounts } = pressed();
@@ -852,6 +982,508 @@ describe('a requiredWhen key', () => {
   }
 });
 
+const LABELLED = Object.freeze({
+  name: 'Labelled',
+  path: 'src/ui/svelte/components/Labelled.svelte',
+  version: 1,
+  props: {
+    children: { kind: 'text', required: true },
+    ariaLabel: { kind: 'data', contains: 'children' },
+  },
+  rest: true,
+  root: 'any',
+  component: Object.freeze({ role: 'Labelled' }),
+});
+
+describe('a contains key', () => {
+  const mountOf = (ui, props) => ui.mount('Labelled', { target: new FakeTarget(), props });
+
+  const holds = (label, name) =>
+    `${PREFIX}"ariaLabel" must contain the text of "children" (${JSON.stringify(label)} is not in ${JSON.stringify(name)})`;
+
+  it('M22: refuses a non-blank string that does not hold the named text, naming both, on mount and update', () => {
+    const { ui } = seamWith({ table: [LABELLED] });
+    const name = 'Credit seven days to Mira';
+    assert.throws(() => mountOf(ui, { children: '+7', ariaLabel: name }), {
+      name: 'TypeError',
+      message: holds('+7', name),
+    });
+    const handle = mountOf(ui, { children: '+7', ariaLabel: 'Credit +7 days to Mira' });
+    assert.throws(() => handle.update({ children: '+8', ariaLabel: 'Credit +7 days to Mira' }), {
+      message: holds('+8', 'Credit +7 days to Mira'),
+    });
+  });
+
+  // Whole words and symbols, in order, NFKC-folded; punctuation is never a word.
+  for (const [label, name] of [
+    ['Roll Wits', 'roll  WITS for Mira'],
+    ['Save…', 'Save the recipe'],
+    ['Craft (3)', 'Craft 3 recipes'],
+    ['r\u{E9}sum\u{E9}', 'Open the re\u{301}sume\u{301}'],
+    ['保存', 'レシピを保存'],
+    ['+7', 'Credit +7 days to Mira'],
+  ]) {
+    it(`takes ${JSON.stringify(label)} inside ${JSON.stringify(name)}`, () => {
+      const { ui } = seamWith({ table: [LABELLED] });
+      assert.doesNotThrow(() => mountOf(ui, { children: label, ariaLabel: name }));
+    });
+  }
+
+  for (const [label, name] of [
+    ['+7', 'Credit seven days to Mira'],
+    ['+7', 'Credit +70 days to Mira'],
+    ['+7', 'Credit 7 days to Mira'],
+    ['Edit', 'Credit the tier'],
+    ['Add', 'Address book'],
+    ['Roll Wits', 'Wits roll'],
+  ]) {
+    it(`refuses ${JSON.stringify(label)} against ${JSON.stringify(name)}, which holds no whole run of it (M22)`, () => {
+      const { ui } = seamWith({ table: [LABELLED] });
+      assert.throws(() => mountOf(ui, { children: label, ariaLabel: name }), {
+        message: holds(label, name),
+      });
+    });
+  }
+
+  it('passes a name that is absent, blank or no string, which writes no name', () => {
+    const { ui } = seamWith({ table: [LABELLED] });
+    for (const ariaLabel of [undefined, '', '  ', 7, ['Roll Wits']]) {
+      assert.doesNotThrow(
+        () => mountOf(ui, { children: 'Roll Wits', ariaLabel }),
+        String(ariaLabel)
+      );
+    }
+  });
+
+  it('splits on spacing alone where the runtime has no Intl.Segmenter, refusing a label inside unspaced text', () => {
+    const url = new URL('../src/ui/labelInName.js', import.meta.url).href;
+    const script =
+      'delete Intl.Segmenter;' +
+      `const { containsLabel } = await import(${JSON.stringify(url)});` +
+      "process.stdout.write(JSON.stringify([containsLabel('レシピを保存', '保存'), containsLabel('Credit +7 days', '+7')]));";
+    const run = spawnSync(process.execPath, ['--input-type=module', '-e', script], {
+      encoding: 'utf8',
+    });
+    assert.equal(run.status, 0, run.stderr);
+    assert.deepEqual(JSON.parse(run.stdout), [false, true]);
+  });
+
+  it('refuses a missing text key (M9) before it compares a name', () => {
+    const { ui } = seamWith({ table: [LABELLED] });
+    assert.throws(
+      () => mountOf(ui, { ariaLabel: 'Credit +7 days' }),
+      refusal('Labelled requires a non-empty "children"')
+    );
+  });
+
+  const containing = (spec, extra = {}) => ({
+    ...LABELLED,
+    props: { ...LABELLED.props, ...extra, ariaLabel: spec },
+  });
+  for (const [claim, entry, other] of [
+    ['a key the entry does not publish', containing({ kind: 'data', contains: 'nope' }), 'nope'],
+    ['an inherited name', containing({ kind: 'data', contains: 'toString' }), 'toString'],
+    ['a value that is no string', containing({ kind: 'data', contains: 1 }), '1'],
+    [
+      'an optional data key',
+      containing({ kind: 'data', contains: 'hint' }, { hint: { kind: 'data' } }),
+      'hint',
+    ],
+    ['a key that is no data key', containing({ kind: 'aria', contains: 'children' }), 'children'],
+    [
+      'a data key from a key that is no data key',
+      containing({ kind: 'aria', contains: 'hint' }, { hint: { kind: 'data', required: true } }),
+      'hint',
+    ],
+  ]) {
+    it(`refuses at registration a contains naming ${claim}`, () => {
+      const seam = createPublishedComponents({ table: [entry], isReady: () => true });
+      assert.throws(
+        () => seam.register({ ...fakeRuntime().runtime, components: {} }),
+        (error) => {
+          assert.equal(error.constructor, Error);
+          assert.match(
+            error.message,
+            exactly(`${PREFIX}Labelled "ariaLabel" has an unknown contains "${other}"`)
+          );
+          return true;
+        }
+      );
+    });
+  }
+
+  it('takes a contains naming a required data key, and holds a name to its words', () => {
+    const captioned = {
+      ...LABELLED,
+      props: {
+        caption: { kind: 'data', required: true },
+        ariaLabel: { kind: 'data', contains: 'caption' },
+      },
+    };
+    const { ui } = seamWith({ table: [captioned] });
+    assert.throws(() => mountOf(ui, { caption: 'Per page', ariaLabel: 'Recipes shown' }), {
+      name: 'TypeError',
+      message: `${PREFIX}"ariaLabel" must contain the text of "caption" ("Per page" is not in "Recipes shown")`,
+    });
+    assert.ok(mountOf(ui, { caption: 'Per page', ariaLabel: 'Recipes per page' }));
+  });
+
+  it('compares a number in the named data key by its digits', () => {
+    const captioned = {
+      ...LABELLED,
+      props: {
+        caption: { kind: 'data', required: true },
+        ariaLabel: { kind: 'data', contains: 'caption' },
+      },
+    };
+    const { ui } = seamWith({ table: [captioned] });
+    assert.throws(() => mountOf(ui, { caption: 7, ariaLabel: 'Recipes shown' }), {
+      name: 'TypeError',
+      message: `${PREFIX}"ariaLabel" must contain the text of "caption" ("7" is not in "Recipes shown")`,
+    });
+    assert.ok(mountOf(ui, { caption: 7, ariaLabel: 'Recipes, 7 per page' }));
+  });
+
+  it('leaves contains out of describe', () => {
+    const { ui } = seamWith({ table: [LABELLED] });
+    assert.deepEqual(ui.describe('Labelled').props.ariaLabel, { kind: 'data', required: false });
+  });
+});
+
+const ITEMIZED = Object.freeze({
+  name: 'Itemized',
+  path: 'src/ui/svelte/components/Itemized.svelte',
+  version: 1,
+  props: {
+    options: { kind: 'data', required: true, itemContains: { ariaLabel: 'label' } },
+  },
+  rest: true,
+  root: 'any',
+  component: Object.freeze({ role: 'Itemized' }),
+});
+
+describe('an itemContains key', () => {
+  const mountOf = (ui, options) =>
+    ui.mount('Itemized', { target: new FakeTarget(), props: { options } });
+  const holds = (index, label, name) =>
+    `${PREFIX}"options[${index}].ariaLabel" must contain the text of "options[${index}].label" (${JSON.stringify(label)} is not in ${JSON.stringify(name)})`;
+
+  it('M22: refuses the first item whose non-blank name does not hold its label, naming it, on mount and update', () => {
+    const { ui } = seamWith({ table: [ITEMIZED] });
+    const options = [
+      { label: 'Oak', ariaLabel: 'Oak, chosen by Mira' },
+      { label: 'Ash', ariaLabel: 'Ashen' },
+      { label: 'Yew', ariaLabel: 'Elm' },
+    ];
+    assert.throws(() => mountOf(ui, options), {
+      name: 'TypeError',
+      message: holds(1, 'Ash', 'Ashen'),
+    });
+    const handle = mountOf(ui, options.slice(0, 1));
+    assert.throws(() => handle.update({ options: [{ label: 'Oak tree', ariaLabel: 'Oak' }] }), {
+      message: holds(0, 'Oak tree', 'Oak'),
+    });
+  });
+
+  it('holds a numeric label as its digits', () => {
+    const { ui } = seamWith({ table: [ITEMIZED] });
+    assert.doesNotThrow(() => mountOf(ui, [{ label: 25, ariaLabel: '25 per page' }]));
+    assert.throws(() => mountOf(ui, [{ label: 25, ariaLabel: 'Twenty-five' }]), {
+      message: holds(0, '25', 'Twenty-five'),
+    });
+  });
+
+  it('passes a name that is absent, blank or no string, an item that is no object, and a value that is no array', () => {
+    const { ui } = seamWith({ table: [ITEMIZED] });
+    for (const ariaLabel of [undefined, '', '  ', 7, ['Elm']]) {
+      assert.doesNotThrow(() => mountOf(ui, [{ label: 'Oak', ariaLabel }]), String(ariaLabel));
+    }
+    assert.doesNotThrow(() => mountOf(ui, [null, 'Oak', 3]));
+    assert.doesNotThrow(() => mountOf(ui, { label: 'Oak', ariaLabel: 'Elm' }));
+  });
+
+  const itemizing = (spec) => ({ ...ITEMIZED, props: { options: spec } });
+  for (const [claim, spec, other] of [
+    ['a text key', { kind: 'text', itemContains: { ariaLabel: 'label' } }, '{"ariaLabel":"label"}'],
+    ['an empty object', { kind: 'data', itemContains: {} }, '{}'],
+    [
+      'a member paired with itself',
+      { kind: 'data', itemContains: { label: 'label' } },
+      '{"label":"label"}',
+    ],
+    [
+      'a partner that is no string',
+      { kind: 'data', itemContains: { ariaLabel: 1 } },
+      '{"ariaLabel":1}',
+    ],
+    ['a string', { kind: 'data', itemContains: 'label' }, 'label'],
+    ['null', { kind: 'data', itemContains: null }, 'null'],
+    ['an array', { kind: 'data', itemContains: ['label'] }, '["label"]'],
+  ]) {
+    it(`refuses at registration an itemContains of ${claim}`, () => {
+      const seam = createPublishedComponents({ table: [itemizing(spec)], isReady: () => true });
+      assert.throws(
+        () => seam.register({ ...fakeRuntime().runtime, components: {} }),
+        (error) => {
+          assert.equal(error.constructor, Error);
+          assert.match(
+            error.message,
+            exactly(`${PREFIX}Itemized "options" has an unknown itemContains "${other}"`)
+          );
+          return true;
+        }
+      );
+    });
+  }
+
+  it('leaves itemContains out of describe', () => {
+    const { ui } = seamWith({ table: [ITEMIZED] });
+    assert.deepEqual(ui.describe('Itemized').props.options, { kind: 'data', required: true });
+  });
+});
+
+const WAIVED = Object.freeze({
+  name: 'Waived',
+  path: 'src/ui/svelte/components/Waived.svelte',
+  version: 1,
+  props: {
+    children: { kind: 'text', required: true, waivedBy: ['icon', 'ariaLabel'] },
+    icon: { kind: 'data' },
+    ariaLabel: { kind: 'data' },
+    note: { kind: 'data' },
+  },
+  rest: true,
+  root: 'any',
+  component: Object.freeze({ role: 'Waived' }),
+});
+
+describe('a waivedBy key', () => {
+  const mountOf = (ui, props) => ui.mount('Waived', { target: new FakeTarget(), props });
+  const GLYPH = { icon: 'fas fa-lock', ariaLabel: 'Locked' };
+
+  it('takes an absent or empty key while every key its waivedBy lists holds a non-blank string', () => {
+    const { ui } = seamWith({ table: [WAIVED] });
+    for (const children of [undefined, '']) {
+      assert.doesNotThrow(() => mountOf(ui, { ...GLYPH, children }), String(children));
+    }
+  });
+
+  for (const [claim, props, message] of [
+    ['none of them', {}, 'Waived requires a non-empty "children"'],
+    [
+      'one of them',
+      { icon: 'fas fa-lock' },
+      'Waived requires a non-blank "ariaLabel" when "children" is empty',
+    ],
+    [
+      'the other',
+      { ariaLabel: 'Locked' },
+      'Waived requires a non-blank "icon" when "children" is empty',
+    ],
+    [
+      'a blank one',
+      { icon: '\t', ariaLabel: 'Locked' },
+      'Waived requires a non-blank "icon" when "children" is empty',
+    ],
+    [
+      'one that is no string',
+      { icon: 'fas fa-lock', ariaLabel: ['Locked'] },
+      'Waived requires a non-blank "ariaLabel" when "children" is empty',
+    ],
+  ]) {
+    it(`M9: refuses the empty key beside ${claim}, naming the first missing one, on mount and update`, () => {
+      const { ui } = seamWith({ table: [WAIVED] });
+      assert.throws(() => mountOf(ui, props), refusal(message));
+      const handle = mountOf(ui, { children: 'Locked' });
+      assert.throws(() => handle.update(props), refusal(message));
+    });
+  }
+
+  it('still reports the key required and states no waivedBy in describe', () => {
+    const { ui } = seamWith({ table: [WAIVED] });
+    assert.deepEqual(ui.describe('Waived').props.children, { kind: 'text', required: true });
+  });
+
+  const waiving = (spec, extra = {}) => ({
+    ...WAIVED,
+    props: { ...WAIVED.props, ...extra, children: spec },
+  });
+  for (const [claim, entry, other] of [
+    ['a key that is not required', waiving({ kind: 'text', waivedBy: ['icon'] }), '["icon"]'],
+    [
+      'a callback key',
+      waiving({ kind: 'callback', required: true, waivedBy: ['icon'] }),
+      '["icon"]',
+    ],
+    ['an empty list', waiving({ kind: 'text', required: true, waivedBy: [] }), '[]'],
+    [
+      'a name twice',
+      waiving({ kind: 'text', required: true, waivedBy: ['icon', 'icon'] }),
+      '["icon","icon"]',
+    ],
+    [
+      'an unpublished key',
+      waiving({ kind: 'text', required: true, waivedBy: ['nope'] }),
+      '["nope"]',
+    ],
+    ['itself', waiving({ kind: 'text', required: true, waivedBy: ['children'] }), '["children"]'],
+    [
+      'a text key',
+      waiving({ kind: 'text', required: true, waivedBy: ['label'] }, { label: { kind: 'text' } }),
+      '["label"]',
+    ],
+    [
+      'a required key',
+      waiving(
+        { kind: 'text', required: true, waivedBy: ['note'] },
+        { note: { kind: 'data', required: true } }
+      ),
+      '["note"]',
+    ],
+    ['a string', waiving({ kind: 'text', required: true, waivedBy: 'icon' }), 'icon'],
+  ]) {
+    it(`refuses at registration a waivedBy on ${claim}`, () => {
+      const seam = createPublishedComponents({ table: [entry], isReady: () => true });
+      assert.throws(
+        () => seam.register({ ...fakeRuntime().runtime, components: {} }),
+        (error) => {
+          assert.equal(error.constructor, Error);
+          assert.match(
+            error.message,
+            exactly(`${PREFIX}Waived "children" has an unknown waivedBy "${other}"`)
+          );
+          return true;
+        }
+      );
+    });
+  }
+});
+
+const BOXED = Object.freeze({
+  name: 'Boxed',
+  path: 'src/ui/svelte/components/Boxed.svelte',
+  version: 1,
+  props: {
+    checked: { kind: 'data', required: true },
+    decorative: { kind: 'data' },
+    label: { kind: 'text', required: true, waivedWhen: 'decorative' },
+    onChange: { kind: 'callback', required: true, args: 1, waivedWhen: 'decorative' },
+    note: { kind: 'data' },
+  },
+  rest: true,
+  root: 'any',
+  component: Object.freeze({ role: 'Boxed' }),
+});
+
+describe('a waivedWhen key', () => {
+  const mountOf = (ui, props) => ui.mount('Boxed', { target: new FakeTarget(), props });
+
+  it('takes an absent or empty key while the key its waivedWhen names is true', () => {
+    const { ui } = seamWith({ table: [BOXED] });
+    for (const label of [undefined, '']) {
+      assert.doesNotThrow(
+        () => mountOf(ui, { checked: true, decorative: true, label }),
+        String(label)
+      );
+    }
+  });
+
+  for (const decorative of [undefined, false, 'true', 1]) {
+    it(`M9: refuses the empty key while the waiving key is ${String(decorative)}, on mount and update`, () => {
+      const { ui } = seamWith({ table: [BOXED] });
+      const message = 'Boxed requires a non-empty "label"';
+      assert.throws(() => mountOf(ui, { checked: true, decorative }), refusal(message));
+      const handle = mountOf(ui, { checked: true, decorative: true });
+      assert.throws(() => handle.update({ checked: true, decorative }), refusal(message));
+    });
+  }
+
+  it('waives a required callback too, and still refuses one that is not a function', () => {
+    const { ui } = seamWith({ table: [BOXED] });
+    assert.throws(
+      () => mountOf(ui, { checked: true, label: 'Done' }),
+      refusal('Boxed requires a non-empty "onChange"')
+    );
+    assert.throws(
+      () => mountOf(ui, { checked: true, decorative: true, onChange: 'x' }),
+      refusal('"onChange" must be a function')
+    );
+  });
+
+  it('never waives the key the entry requires without one', () => {
+    const { ui } = seamWith({ table: [BOXED] });
+    assert.throws(
+      () => mountOf(ui, { decorative: true }),
+      refusal('Boxed requires a non-empty "checked"')
+    );
+  });
+
+  it('still reports the key required and states no waivedWhen in describe', () => {
+    const { ui } = seamWith({ table: [BOXED] });
+    const { label, onChange } = ui.describe('Boxed').props;
+    assert.deepEqual(
+      [label, onChange],
+      [
+        { kind: 'text', required: true },
+        { kind: 'callback', required: true },
+      ]
+    );
+  });
+
+  const waiving = (spec, extra = {}) => ({
+    ...BOXED,
+    props: { ...BOXED.props, ...extra, label: spec },
+  });
+  for (const [claim, entry, other] of [
+    [
+      'a key that is not required',
+      waiving({ kind: 'text', waivedWhen: 'decorative' }),
+      'decorative',
+    ],
+    [
+      'a slot key',
+      waiving({ kind: 'slot', required: true, waivedWhen: 'decorative' }),
+      'decorative',
+    ],
+    ['an unpublished key', waiving({ kind: 'text', required: true, waivedWhen: 'nope' }), 'nope'],
+    ['itself', waiving({ kind: 'text', required: true, waivedWhen: 'label' }), 'label'],
+    [
+      'a text key',
+      waiving({ kind: 'text', required: true, waivedWhen: 'hint' }, { hint: { kind: 'text' } }),
+      'hint',
+    ],
+    ['a required key', waiving({ kind: 'text', required: true, waivedWhen: 'checked' }), 'checked'],
+    [
+      'a requiredWhen key',
+      waiving(
+        { kind: 'text', required: true, waivedWhen: 'hint' },
+        { hint: { kind: 'data', requiredWhen: 'note' } }
+      ),
+      'hint',
+    ],
+    [
+      'a list',
+      waiving({ kind: 'text', required: true, waivedWhen: ['decorative'] }),
+      '["decorative"]',
+    ],
+  ]) {
+    it(`refuses at registration a waivedWhen on ${claim}`, () => {
+      const seam = createPublishedComponents({ table: [entry], isReady: () => true });
+      assert.throws(
+        () => seam.register({ ...fakeRuntime().runtime, components: {} }),
+        (error) => {
+          assert.equal(error.constructor, Error);
+          assert.match(
+            error.message,
+            exactly(`${PREFIX}Boxed "label" has an unknown waivedWhen "${other}"`)
+          );
+          return true;
+        }
+      );
+    });
+  }
+});
+
 describe('a live mount', () => {
   it('hands the runtime the host, the entry component and a copy of the props', () => {
     const { ui, mounts } = seamWith();
@@ -1071,7 +1703,7 @@ describe('load', () => {
   });
 });
 
-// An entry stating `lazy: true` is bound to a loader and no component (issue 2455).
+// An entry stating `lazy: true` is bound to a loader and no component.
 const LAZY_COMPONENT = Object.freeze({ role: 'Lazy' });
 const LAZY = Object.freeze({
   name: 'Lazy',
@@ -1574,6 +2206,15 @@ const STRIP_TABLE = Object.freeze([
     component: Object.freeze({ role: 'Meter' }),
   },
   {
+    name: 'StageBars',
+    path: 'src/ui/svelte/components/StageBars.svelte',
+    version: 1,
+    props: { stages: { kind: 'data' }, ariaLabel: { kind: 'data' } },
+    rest: false,
+    root: 'any',
+    component: Object.freeze({ role: 'StageBars' }),
+  },
+  {
     name: 'Ticker',
     path: 'src/ui/svelte/components/Ticker.svelte',
     version: 1,
@@ -1663,5 +2304,73 @@ describe('a per-item member the seam strips', () => {
       { yields: [{ name: 'x' }, { name: 'y' }], props: { b: 2 } },
     ]);
     assert.deepEqual(tiers[0].yields[0].props, { a: 1 }, 'the value it was given is unchanged');
+  });
+
+  it('keeps only the allowed members of each item, and leaves a primitive or null entry as it is', () => {
+    const shares = [{ weight: 1, tone: 'ember', color: 'red', label: 'x' }, null, 3, { weight: 2 }];
+    assert.deepEqual(onlyMembers(shares, ['weight', 'tone']), [
+      { weight: 1, tone: 'ember' },
+      null,
+      3,
+      { weight: 2 },
+    ]);
+    assert.deepEqual(shares[0].color, 'red', 'the value it was given is unchanged');
+    assert.deepEqual(onlyMembers({ weight: 1, color: 'red' }, ['weight']), { weight: 1 });
+    assert.equal(onlyMembers('not data', ['weight']), 'not data');
+  });
+
+  it('reads an allowed member of the item itself, never one inherited from its prototype', () => {
+    const item = Object.create({ tone: 'ember' });
+    item.weight = 1;
+    assert.deepEqual(onlyMembers([item], ['weight', 'tone']), [{ weight: 1 }]);
+  });
+
+  it('keeps only the allowed members of the items a nested member holds, and every other member whole', () => {
+    const stages = [
+      { name: 'A', value: 1, id: 'a', shares: [{ weight: 1, tone: 'ember', color: 'red' }, null] },
+      { name: 'B', shares: { weight: 2, color: 'blue' } },
+      { name: 'C', shares: 'ember' },
+      null,
+      7,
+    ];
+    assert.deepEqual(onlyMembersAt(stages, ['shares'], ['weight', 'tone']), [
+      { name: 'A', value: 1, id: 'a', shares: [{ weight: 1, tone: 'ember' }, null] },
+      { name: 'B', shares: { weight: 2 } },
+      { name: 'C', shares: 'ember' },
+      null,
+      7,
+    ]);
+    assert.equal(stages[0].shares[0].color, 'red', 'the value it was given is unchanged');
+    assert.deepEqual(onlyMembersAt([{ weight: 1, color: 'red' }], [], ['weight']), [{ weight: 1 }]);
+  });
+
+  it('keeps only weight and tone in each share of a StageBars stage, on mount and on update', () => {
+    const { ui, mounts } = stripping();
+    const stages = (color) => [
+      {
+        name: 'A',
+        value: 50,
+        label: 'L',
+        shares: [{ weight: 1, tone: 'ember', color }, { weight: 2 }],
+      },
+    ];
+    const handle = ui.mount('StageBars', {
+      target: target(),
+      props: { ariaLabel: 'Run', stages: stages('red') },
+    });
+    const kept = [
+      { name: 'A', value: 50, label: 'L', shares: [{ weight: 1, tone: 'ember' }, { weight: 2 }] },
+    ];
+    assert.deepEqual(mounts[0].props.initial.stages, kept);
+    assert.equal(handle.update({ ariaLabel: 'Run', stages: stages('blue') }), true);
+    assert.deepEqual(mounts[0].instance.updates[0].stages, kept);
+  });
+
+  it('names, in every ALLOWED_ITEM_MEMBERS row, a published data key of a published entry', () => {
+    for (const row of Object.keys(ALLOWED_ITEM_MEMBERS)) {
+      const [name, key] = row.split('.');
+      const entry = PUBLISHED_COMPONENT_MANIFEST.find((candidate) => candidate.name === name);
+      assert.equal(entry?.props[key]?.kind, 'data', `${row} names a published data key`);
+    }
   });
 });

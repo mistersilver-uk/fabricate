@@ -18,6 +18,7 @@ import {
   waitForPrompt,
 } from '../../src/ui/svelte/apps/crafting/rollPrompt.js';
 import { openRollPromptModal } from '../../src/ui/svelte/apps/crafting/rollPromptHost.js';
+import { pressPointer } from '../helpers/pointerPress.js';
 import { stubI18n } from '../helpers/rollPromptDialogStub.js';
 import {
   ROLL_PROMPT_COMPILED_MODULES,
@@ -275,19 +276,22 @@ describe('mounted roll prompt', () => {
   it('moves focus in, traps Tab, and returns focus to the opener on close', async () => {
     const { root, opener, dialog, pending } = await openThroughHost(base, true);
     const bonus = dialog.querySelector('input[name="situationalBonus"]');
-    assert.equal(document.activeElement, bonus, 'focus enters on the bonus field');
+    assert.ok(document.activeElement === bonus, 'focus enters on the bonus field');
     const close = dialog.querySelector('[data-manager-modal-close]');
     const advantage = dialog.querySelector('button[data-action="advantage"]');
     advantage.focus();
     advantage.dispatchEvent(new document.defaultView.KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true }));
-    assert.equal(document.activeElement, close, 'Tab from the last control wraps to the first');
+    assert.ok(document.activeElement === close, 'Tab from the last control wraps to the first');
     close.dispatchEvent(new document.defaultView.KeyboardEvent('keydown', { key: 'Tab', shiftKey: true, bubbles: true, cancelable: true }));
-    assert.equal(document.activeElement, advantage, 'Shift+Tab from the first control wraps to the last');
+    assert.ok(
+      document.activeElement === advantage,
+      'Shift+Tab from the first control wraps to the last'
+    );
     close.click();
     assert.deepEqual(await pending, { confirmed: false });
     assert.ok(!dialogOf(root), 'the prompt unmounted');
     await nextFrame();
-    assert.equal(document.activeElement, opener, 'focus returned to the opener');
+    assert.ok(document.activeElement === opener, 'focus returned to the opener');
   });
 
   it('dismisses on Escape without letting Foundry see the key, and ignores an outside click', async () => {
@@ -296,7 +300,7 @@ describe('mounted roll prompt', () => {
     const onWindowKey = (event) => seen.push(event.key);
     document.defaultView.addEventListener('keydown', onWindowKey);
     try {
-      root.dispatchEvent(new document.defaultView.MouseEvent('mousedown', { bubbles: true }));
+      pressPointer(root);
       assert.ok(dialog.isConnected, 'a stray click does not cancel a roll');
       dialog.querySelector('input[name="situationalBonus"]')
         .dispatchEvent(new document.defaultView.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
@@ -501,7 +505,7 @@ describe('mounted roll prompt', () => {
     const row = frame.dialog.querySelector('.formula-content .target-row');
     assert.deepEqual([...row.children].map((child) => child.textContent.trim()), [
       'Target 11 · stay at or under', 'Sera Vane @skills.smith.level 12 · Hard Work −2 · modifiers +1',
-    ], 'frame 29: the chip, then its explanation naming the character, on the same row');
+    ], 'the chip, then its explanation naming the character, on the same row');
     assert.equal(row.querySelector('.manager-chip').dataset.rollPromptTarget, 'under');
     frame.dialog.querySelector('[data-manager-modal-close]').click();
     await frame.pending;
@@ -518,7 +522,7 @@ describe('mounted roll prompt', () => {
     assert.equal(
       dialog.querySelector('.modifier-group .help').textContent.trim(),
       'Each raises the target.',
-      'a roll-under pick says what it does, as an applied modifier does (F14)'
+      'a roll-under pick says what it does, as an applied modifier does'
     );
     assert.deepEqual(shown(), ['Target 11 · stay at or under', 'Sera Vane @skills.smith.level 12 · Hard Work −2 · modifiers +1']);
     dialog.querySelector('input[type="radio"][value="c"]').click();
@@ -529,7 +533,7 @@ describe('mounted roll prompt', () => {
     assert.deepEqual(
       shown(),
       ['Target 10 + 1d4 · stay at or under', 'Sera Vane @skills.smith.level 12 · Hard Work −2'],
-      'a rolled pick is pending, never averaged into the target (issue 2005)'
+      'a rolled pick is pending, never averaged into the target'
     );
     dialog.querySelector('input[name="situationalBonus"]').value = '4';
     dialog.querySelector('input[name="situationalBonus"]').dispatchEvent(new document.defaultView.Event('input', { bubbles: true }));
@@ -543,7 +547,7 @@ describe('mounted roll prompt', () => {
     await pending;
   });
 
-  it('names a typed rolled bonus as pending, in a live region, and draws no number for it (Q8)', async () => {
+  it('names a typed rolled bonus as pending, in a live region, and draws no number for it', async () => {
     const view = buildSinglePromptData({ displayFormula: '1d20', dc: 12, target: 12, direction: 'under' });
     const { dialog, pending } = await openThroughHost(view, false, noChoice);
     const chip = () => dialog.querySelector('.formula-content .manager-chip');
@@ -570,14 +574,14 @@ describe('mounted roll prompt', () => {
     assert.ok(dialog.querySelector('.target-row'), 'a raised one gains its line');
     assert.ok(
       dialog.querySelector('.formula-content [aria-live]') === region,
-      'the live region is the same node before and after typing, so it announces the change (R2)'
+      'the live region is the same node before and after typing, so it announces the change'
     );
     assert.equal(dialog.querySelectorAll('[aria-live]').length, 1, 'and it is the only one');
     dialog.querySelector('[data-manager-modal-close]').click();
     await pending;
   });
 
-  it('shows no bonus field, caption or help when the check offers none, and focus lands on Roll (Q6)', async () => {
+  it('shows no bonus field, caption or help when the check offers none, and focus lands on Roll', async () => {
     for (const offer of [undefined, false]) {
       document.body.replaceChildren();
       const view = buildSinglePromptData({ displayFormula: '1d20', dc: 12, offerSituationalBonus: offer });
@@ -587,9 +591,15 @@ describe('mounted roll prompt', () => {
         assert.ok(!input, 'no bonus input');
         assert.ok(!dialog.querySelector('.bonus-group'), 'and no group around one');
         assert.doesNotMatch(dialog.textContent, /Situational bonus|A bonus adds/, 'no caption or help');
-        assert.equal(document.activeElement, dialog.querySelector('button[type="submit"]'));
+        assert.ok(
+          document.activeElement === dialog.querySelector('button[type="submit"]'),
+          'focus is on the submit button'
+        );
       } else {
-        assert.equal(document.activeElement, input, 'positive control: the offer focuses the field');
+        assert.ok(
+          document.activeElement === input,
+          'positive control: the offer focuses the field'
+        );
       }
       dialog.querySelector('form').requestSubmit();
       const answer = await pending;
@@ -598,7 +608,7 @@ describe('mounted roll prompt', () => {
     }
   });
 
-  it('shows a d100 gather its 1d100, a blind one no formula, neither a target, both the bonus (issue 2398)', async () => {
+  it('shows a d100 gather its 1d100, a blind one no formula, neither a target, both the bonus', async () => {
     const publicPrompt = (taskId) =>
       describeD100Check({
         actor: { name: 'Brenna' },
@@ -632,7 +642,7 @@ describe('mounted roll prompt', () => {
     }
   });
 
-  it('hides a bulk bonus only when every row with a check declines the offer (Q6)', async () => {
+  it('hides a bulk bonus only when every row with a check declines the offer', async () => {
     const rows = (offers) =>
       offers.map((offerSituationalBonus, index) => ({
         name: `Row ${index}`,
@@ -651,13 +661,17 @@ describe('mounted roll prompt', () => {
       });
       const { dialog, pending } = await openThroughHost(view, false, noChoice);
       assert.equal(Boolean(dialog.querySelector('input[name="situationalBonus"]')), shown, JSON.stringify(offers));
-      if (!shown) assert.equal(document.activeElement, dialog.querySelector('button[type="submit"]'));
+      if (!shown)
+        assert.ok(
+          document.activeElement === dialog.querySelector('button[type="submit"]'),
+          'focus is on the submit button'
+        );
       dialog.querySelector('[data-manager-modal-close]').click();
       await pending;
     }
   });
 
-  it('gives a roll-over pick no help line (F14 leaves roll-high unchanged)', async () => {
+  it('gives a roll-over pick no help line', async () => {
     const picks = { options: [{ id: 'a', label: 'A', value: 1, display: '+1' }], maxPicks: 1, defaultSelectedIds: ['a'] };
     const view = buildSinglePromptData({ displayFormula: '1d20', dc: 12, target: 12, direction: 'over' });
     const { dialog, pending } = await openThroughHost(view, false, picks);
@@ -677,8 +691,11 @@ describe('mounted roll prompt', () => {
       const chip = dialog.querySelector('.formula-content .manager-chip');
       assert.equal(chip.textContent.trim(), 'DC 12 · meet or beat');
       assert.ok(!chip.hasAttribute('data-roll-prompt-target'), 'no target hook on a roll-over chip');
-      assert.equal(dialog.querySelector('.target-row, .target-source'), null, 'no target explanation over');
-      assert.equal(dialog.querySelector('.formula-note'), null, 'no compared-as-rolled note over');
+      assert.ok(
+        dialog.querySelector('.target-row, .target-source') === null,
+        'no target explanation over'
+      );
+      assert.ok(dialog.querySelector('.formula-note') === null, 'no compared-as-rolled note over');
       assert.ok(!chip.hasAttribute('data-roll-prompt-required'), 'no successes hook on a DC chip');
       assert.ok(!dialog.querySelector('[data-roll-prompt-count]'), 'no count hook on a summed formula');
       assert.equal(dialog.querySelector('.static-modifiers .help').textContent, 'Each adds to the total.');
@@ -725,7 +742,7 @@ describe('mounted roll prompt', () => {
       assert.equal(line.textContent, formula, 'the pool line settled by Focus +2, never the retained 1d20 + 3');
       assert.equal(line.dataset.rollPromptCount, input.direction);
       const ruleLine = line.nextElementSibling;
-      assert.ok(ruleLine.matches('p.help.formula-note'), 'frames 30 and 35: the rule sits under the pool line');
+      assert.ok(ruleLine.matches('p.help.formula-note'), 'the rule sits under the pool line');
       assert.equal(ruleLine.textContent.trim(), rules);
       assert.ok(ruleLine.nextElementSibling.matches('.manager-chip'), 'and above the successes chip');
       const chips = [...dialog.querySelectorAll('.formula-content .manager-chip')];
@@ -734,7 +751,10 @@ describe('mounted roll prompt', () => {
       assert.equal(chips[0].dataset.rollPromptRequired, String(input.required));
       assert.ok(chips[0].classList.contains('is-info'), 'the DC chip primitive, retoned nowhere');
       assert.ok(!chips[0].hasAttribute('data-roll-prompt-target'));
-      assert.equal(dialog.querySelector('.target-row, .target-source'), null, 'a count explains no target');
+      assert.ok(
+        dialog.querySelector('.target-row, .target-source') === null,
+        'a count explains no target'
+      );
       assert.ok(!/DC|meet or beat|beat/.test(dialog.querySelector('.formula-row').textContent), 'no DC');
       assert.equal(dialog.querySelector('.static-modifiers .help').textContent, note);
       assert.equal(dialog.querySelector('.bonus-group .help').textContent, help);
@@ -749,7 +769,7 @@ describe('mounted roll prompt', () => {
       displayFormula: '1d20 + 3', dc: 12,
     });
     const { dialog, pending } = await openThroughHost(view, false, noChoice);
-    assert.equal(dialog.querySelector('.formula-row'), null, 'no pool, threshold or count to show');
+    assert.ok(dialog.querySelector('.formula-row') === null, 'no pool, threshold or count to show');
     assert.ok(!/\d/.test(dialog.querySelector('.fabricate-roll-prompt').textContent.replace('1d4', '')), 'no number');
     assert.equal(
       dialog.querySelector('.bonus-group .help').textContent,
@@ -771,7 +791,7 @@ describe('mounted roll prompt', () => {
     await pending;
   });
 
-  it('settles the count line and its note as the player picks and types, never naming a default face (N30)', async () => {
+  it('settles the count line and its note as the player picks and types, never naming a default face', async () => {
     const picks = {
       options: [
         { id: 'a', label: 'Steady', value: 1, display: '+1' },
@@ -809,7 +829,7 @@ describe('mounted roll prompt', () => {
     await pending;
   });
 
-  it('warns that a pool reduced to zero fails, and still rolls (issue 2006)', async () => {
+  it('warns that a pool reduced to zero fails, and still rolls', async () => {
     const view = buildSinglePromptData({
       product: 'count', direction: 'over', comparison: 'meet', pool: 1, die: 6, threshold: 5, thresholdAnchor: 5,
       thresholdSource: 'fixed', required: null, modifierDestination: 'pool', zeroPoolFails: true,
@@ -838,7 +858,7 @@ describe('mounted roll prompt', () => {
     assert.deepEqual([answer.confirmed, answer.bonus], [true, '-3'], 'the player can still roll it');
   });
 
-  it('names a rolled pool Tool on the pool line and claims no zero pool it could lift (issue 2008)', async () => {
+  it('names a rolled pool Tool on the pool line and claims no zero pool it could lift', async () => {
     const view = buildSinglePromptData({
       product: 'count', direction: 'over', comparison: 'meet', pool: 0, die: 10, threshold: 8, thresholdAnchor: 8,
       thresholdSource: 'fixed', required: 1, modifierDestination: 'pool', zeroPoolFails: true, pendingTools: ['1d4'],
@@ -864,7 +884,7 @@ describe('mounted roll prompt', () => {
     dialog.querySelector('[data-manager-modal-close]').click();
     await pending;
   });
-  it('offers each check its own buttons and notes, and every button answers its own choice (issue 2007)', async () => {
+  it('offers each check its own buttons and notes, and every button answers its own choice', async () => {
     const keep = [['disadvantage', 'keep the worse'], ['normal', ''], ['advantage', 'keep the better']];
     const cases = [
       ['keep over', offerFor({ mode: 'keep' }), keep],
@@ -898,7 +918,7 @@ describe('mounted roll prompt', () => {
           promptCheckRoll({ displayFormula: '1d20 + 3', dc: 12, allowAdvantage: advantageOffer.advantage, advantageOffer })
         );
         // `title` stays empty here: happy-dom's zeroed scrollWidth/clientWidth never overflow, so
-        // none of these untruncated notes duplicate onto `title` (UX-L1; the truncated case is
+        // none of these untruncated notes duplicate onto `title` (the truncated case is
         // proven below with an overridden layout).
         assert.deepEqual(
           footerOf(dialog),
@@ -917,7 +937,7 @@ describe('mounted roll prompt', () => {
     }
   });
 
-  it('adds a title only once the footer note actually clips (issue 2007 UX-L1)', async () => {
+  it('adds a title only once the footer note actually clips', async () => {
     const keep = { advantage: true, disadvantage: true, kind: 'keep', detail: null };
     const scrollWidthDescriptor = Object.getOwnPropertyDescriptor(globalThis.Element.prototype, 'scrollWidth');
     const clientWidthDescriptor = Object.getOwnPropertyDescriptor(globalThis.HTMLElement.prototype, 'clientWidth');
@@ -950,7 +970,7 @@ describe('mounted roll prompt', () => {
     }
   });
 
-  it('offers a batch only what every roll in it offers, and a note only when every roll agrees (issue 2007)', async () => {
+  it('offers a batch only what every roll in it offers, and a note only when every roll agrees', async () => {
     const keepOver = offerFor({ mode: 'keep' });
     const keepUnder = offerFor({ mode: 'keep' }, sumUnder, '1d20');
     const count = offerFor({}, { product: 'count' });
@@ -980,7 +1000,7 @@ describe('mounted roll prompt', () => {
     }
   });
 
-  describe('additional dice (issue 2008)', () => {
+  describe('additional dice', () => {
     const countCheck = {
       product: 'count',
       direction: 'under',
@@ -1022,7 +1042,7 @@ describe('mounted roll prompt', () => {
       return state;
     };
 
-    it('opens at 0 between the bonus and roll mode, and an immediate Enter buys nothing (AD37)', async () => {
+    it('opens at 0 between the bonus and roll mode, and an immediate Enter buys nothing', async () => {
       const { dialog, pending } = await openCount({ additionalDiceOffer: diceOffer(3) });
       const control = controlOf(dialog);
       assert.ok(
@@ -1040,7 +1060,7 @@ describe('mounted roll prompt', () => {
       );
     });
 
-    it('draws the whole control in the shared well rather than a hand-rolled frame (frames 30-34)', async () => {
+    it('draws the whole control in the shared well rather than a hand-rolled frame', async () => {
       const { dialog, pending } = await openCount({ additionalDiceOffer: diceOffer(3) });
       const well = stepperInput(dialog).closest('.fab-well');
       assert.ok(Boolean(well), 'the stepper sits inside the shared `<Well>`');
@@ -1053,7 +1073,7 @@ describe('mounted roll prompt', () => {
       await pending;
     });
 
-    it('steps within the limit, settles the pool line and answers the chosen dice (frames 30-31, AD36)', async () => {
+    it('steps within the limit, settles the pool line and answers the chosen dice', async () => {
       const { dialog, pending } = await openCount({ additionalDiceOffer: diceOffer(3) });
       const control = controlOf(dialog);
       const line = control.querySelector('[data-roll-prompt-additional-dice-line]');
@@ -1094,7 +1114,7 @@ describe('mounted roll prompt', () => {
       assert.equal((await pending).additionalDice, 1);
     });
 
-    it('disables a single Roll that cannot reach and refuses Enter and clicks until a bonus reaches (AD38, AD65)', async () => {
+    it('disables a single Roll that cannot reach and refuses Enter and clicks until a bonus reaches', async () => {
       const { dialog, pending } = await openCount({ additionalDiceOffer: diceOffer(4) });
       const roll = actionOf(dialog, 'roll');
       assert.equal(roll.getAttribute('aria-disabled'), 'true');
@@ -1107,7 +1127,10 @@ describe('mounted roll prompt', () => {
         [blockNote(dialog).getAttribute('role'), roll.getAttribute('aria-describedby')],
         ['status', blockNote(dialog).id]
       );
-      assert.equal(document.activeElement, dialog.querySelector('input[name="situationalBonus"]'));
+      assert.ok(
+        document.activeElement === dialog.querySelector('input[name="situationalBonus"]'),
+        'focus is on the situational bonus input'
+      );
       const state = answered(pending);
       dialog.querySelector('form').requestSubmit();
       roll.click();
@@ -1124,7 +1147,7 @@ describe('mounted roll prompt', () => {
     });
 
     // A zero pool with nothing to spend that a rolled Tool bonus may still lift.
-    it('keeps Roll enabled while a rolled Tool bonus could still lift a zero pool (R1)', async () => {
+    it('keeps Roll enabled while a rolled Tool bonus could still lift a zero pool', async () => {
       const zero = { pool: 0, additionalDiceOffer: diceOffer(1, { available: 0, limit: 0 }) };
       const blocked = await openCount(zero);
       assert.equal(actionOf(blocked.dialog, 'roll').getAttribute('aria-disabled'), 'true', 'control');
@@ -1138,7 +1161,7 @@ describe('mounted roll prompt', () => {
       assert.equal((await pending).confirmed, true);
     });
 
-    it('keeps Advantage rollable when only it reaches, and focuses it with no bonus field (R1, AD34, AD64)', async () => {
+    it('keeps Advantage rollable when only it reaches, and focuses it with no bonus field', async () => {
       const advantageOffer = offerFor({}, { product: 'count' });
       const { dialog, pending } = await openCount({
         additionalDiceOffer: diceOffer(3, { available: 0, limit: 0 }),
@@ -1160,9 +1183,8 @@ describe('mounted roll prompt', () => {
         'never "Cannot reach" beside an Advantage that can'
       );
       assert.equal(stepperInput(dialog).disabled, true, 'nothing to buy');
-      assert.equal(
-        document.activeElement,
-        actionOf(dialog, 'advantage'),
+      assert.ok(
+        document.activeElement === actionOf(dialog, 'advantage'),
         'never the close control or a blocked action'
       );
       const state = answered(pending);
@@ -1174,7 +1196,7 @@ describe('mounted roll prompt', () => {
       assert.deepEqual([answer.advantage, answer.additionalDice], ['advantage', 0]);
     });
 
-    it('shows an unavailable control disabled with its reason and no path (frame 34)', async () => {
+    it('shows an unavailable control disabled with its reason and no path', async () => {
       const { dialog, pending } = await openCount({
         additionalDiceOffer: diceOffer(2, {
           available: 0,
@@ -1204,7 +1226,7 @@ describe('mounted roll prompt', () => {
       assert.ok(!('additionalDice' in (await pending)));
     });
 
-    describe('in a batch (frame 36)', () => {
+    describe('in a batch', () => {
       const batchRow = (name, needed) => ({
         name,
         need: { kind: 'successes', count: needed, destination: 'pool' },

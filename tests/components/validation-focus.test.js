@@ -427,7 +427,7 @@ describe('validationFocus: the pointer path is painted, measured in Chromium', (
     });
   }
 
-  /* ── AND THE RING HAS TO FIT (issue 1517, review r1) ────────────────────────────────────── */
+  /* ── AND THE RING HAS TO FIT ────────────────────────────────────── */
   it('paints the mark INSIDE a flush-left destination, where an overflow clip cannot reach it', async () => {
     const context = await browser.newContext();
     const page = await context.newPage();

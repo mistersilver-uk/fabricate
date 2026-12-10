@@ -1,8 +1,8 @@
 /**
  * @module craftingBrowseStatus
  *
- * The browse-status vocabulary a crafting row is labelled with, and the ONE precedence
- * rule that derives it (issue 1091, under the performance programme issue 1070).
+ * The browse-status vocabulary a crafting row is labelled with, and the one precedence
+ * rule that derives it.
  *
  * ## Why this is a leaf module of its own
  *
@@ -10,7 +10,7 @@
  * transitive imports), so every consumer that wanted the token set but not the builder
  * kept a private copy instead — `craftingStore.svelte.js` says so in as many words:
  * "a local copy keeps the store free of the builder import". A vocabulary with copies is
- * a vocabulary that drifts, and issue 1091 exists precisely to stop the player and GM surfaces
+ * a vocabulary that drifts, and one shared vocabulary stops the player and GM surfaces
  * evolving separate answers to the same question.
  *
  * So the vocabulary and its precedence rule live here, in an import-free leaf any surface
@@ -33,6 +33,7 @@ export const CRAFTING_BROWSE_STATUS = Object.freeze({
   MISSING_MATERIALS: 'missingMaterials',
   DISCOVERY: 'discovery',
   CHECK_UNROLLABLE: 'checkUnrollable',
+  PREREQUISITES_UNMET: 'requirementsUnmet',
 });
 
 /** Localization keys for a recipe's primary blocking reason; `available` has none. */
@@ -43,6 +44,7 @@ export const BROWSE_BLOCKING_REASON_KEYS = Object.freeze({
   [CRAFTING_BROWSE_STATUS.DISCOVERY]: 'FABRICATE.App.Crafting.Blocking.Discovery',
   [CRAFTING_BROWSE_STATUS.MISSING_MATERIALS]: 'FABRICATE.App.Crafting.Blocking.MissingMaterials',
   [CRAFTING_BROWSE_STATUS.CHECK_UNROLLABLE]: 'FABRICATE.App.Crafting.Blocking.CheckUnrollable',
+  [CRAFTING_BROWSE_STATUS.PREREQUISITES_UNMET]: 'FABRICATE.App.Crafting.Blocking.RequirementsUnmet',
 });
 
 /**
@@ -50,8 +52,9 @@ export const BROWSE_BLOCKING_REASON_KEYS = Object.freeze({
  *
  *   teaser → discovery, locked → locked, knowledge → unknown,
  *   recipe-item exhausted → exhausted, a check that refuses this character → checkUnrollable
- *   (issue 2139, which gathering cannot clear), materials missing → missingMaterials,
- *   otherwise available.
+ *   (which gathering cannot clear), materials missing → missingMaterials, an
+ *   iterative recipe Character Prerequisite the character fails → requirementsUnmet (after
+ *   materials, as the start refuses them), otherwise available.
  *
  * `materialsAvailable` is deliberately a TRISTATE read: `false` means a material check ran
  * and came back short, while `null`/`undefined` means no check ran at all. Only the first
@@ -72,6 +75,7 @@ export const BROWSE_BLOCKING_REASON_KEYS = Object.freeze({
  *   `exhausted` as `false` because the knowledge gate that produces exhaustion is bypassed
  *   for a GM upstream, not because this function treats a GM caller differently.
  * @param {boolean} [input.checkRefused] Whether the recipe's check refuses the character.
+ * @param {boolean} [input.prerequisitesUnmet] Whether the character fails a recipe prerequisite.
  * @returns {string} A {@link CRAFTING_BROWSE_STATUS} value.
  */
 export function deriveBrowseStatus({
@@ -79,6 +83,7 @@ export function deriveBrowseStatus({
   materialsAvailable = null,
   exhausted = false,
   checkRefused = false,
+  prerequisitesUnmet = false,
 } = {}) {
   if (reason === 'teaser') return CRAFTING_BROWSE_STATUS.DISCOVERY;
   if (reason === 'locked') return CRAFTING_BROWSE_STATUS.LOCKED;
@@ -86,5 +91,6 @@ export function deriveBrowseStatus({
   if (exhausted === true) return CRAFTING_BROWSE_STATUS.EXHAUSTED;
   if (checkRefused === true) return CRAFTING_BROWSE_STATUS.CHECK_UNROLLABLE;
   if (materialsAvailable === false) return CRAFTING_BROWSE_STATUS.MISSING_MATERIALS;
+  if (prerequisitesUnmet === true) return CRAFTING_BROWSE_STATUS.PREREQUISITES_UNMET;
   return CRAFTING_BROWSE_STATUS.AVAILABLE;
 }

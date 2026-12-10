@@ -34,7 +34,7 @@ export function createGatheringSceneAccess({ getCurrentScene } = {}) {
       const sceneUuid = environment?.sceneUuid;
       if (!sceneUuid) return { allowed: true };
 
-      // The requesting viewer's scene (issue 1912): the active GM evaluates a player's start.
+      // The requesting viewer's scene: the active GM evaluates a player's start.
       const currentScene = getCurrentScene?.(viewer) ?? null;
       if (!currentScene || currentScene.uuid !== sceneUuid) {
         return { allowed: false, code: 'SCENE_TOKEN_BLOCKED', messageKey: 'FABRICATE.Gathering.Blocked.SceneMissing' };
@@ -64,7 +64,7 @@ export function resolveViewerScene({ viewer, currentUser, scenes, currentScene }
 
 /**
  * An actor's concrete token documents on `scenes`, or on EVERY scene when none are named, whatever
- * scene this client views (issue 1912). `Actor#getActiveTokens` is scoped to `canvas.scene`, so it
+ * scene this client views. `Actor#getActiveTokens` is scoped to `canvas.scene`, so it
  * is only the fallback for adapters that lack `getDependentTokens`; production prefers the latter,
  * unlinked tokens included. `concreteOnly` (14.365+, ignored on V13) drops synthetic tokens as
  * `getActiveTokens(false, true)` does.
@@ -85,7 +85,7 @@ export function getActorTokensOnScenes(actor, scenes = null) {
 /**
  * The Scene Region UUIDs a party's travel marker sits inside, over the travel actor's tokens on
  * every scene — never the canvas alone, since the active GM evaluates a player's start while
- * viewing whatever scene it likes (issue 1912). Foundry's AUTHORITATIVE `TokenDocument#regions`
+ * viewing whatever scene it likes. Foundry's authoritative `TokenDocument#regions`
  * membership is preferred, free of the move-animation lag that makes position hit-testing report
  * the region just left; the hit-test runs only for a token whose membership is unavailable.
  */

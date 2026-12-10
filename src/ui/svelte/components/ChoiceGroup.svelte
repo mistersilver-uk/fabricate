@@ -11,7 +11,7 @@
   to name. Their wording is `openspec/specs/ui-entity-editors/spec.md` → "Adding a requirement, and
   adding an alternative".
 
-  `side="result"` draws the result-side form (issue 1773): `group` is one result entry and `offer`
+  `side="result"` draws the result-side form: `group` is one result entry and `offer`
   its set's `{ kinds, readonlyKinds, catalogue }`. A flat result is a bare row, whose `or…` converts
   it on a `reward` set; a choice group is the box under `ChoiceGroupAwardHeader`, its rolled members
   carrying `PickerRowRangeCell`, and a member removed down to one unwraps it (`resultGroupEdits.js`).
@@ -20,7 +20,8 @@
   // The add-new essence offer reaches a row as its catalogue's `offered` flag. `essenceOptions`
   // itself stays unfiltered, because `hasEssences` gates the whole essence match type on it.
   import { visibleEssenceOptions } from '../../model/essenceValidation.js';
-  import { currencyUnitIcon, currencyUnitLabel } from '../util/recipeCurrency.js';
+  import { normalizeEssenceIcon } from '../util/essenceIcons.js';
+  import { currencyUnitIcon, currencyUnitLabel } from '../../presenters/recipeCurrency.js';
   import PickerRow from './PickerRow.svelte';
   import KindAdder from './KindAdder.svelte';
   import {
@@ -43,7 +44,7 @@
     withRange,
     withoutAlternative,
   } from './resultGroupEdits.js';
-  import { resultAmountInvalid } from './resultRows.js';
+  import { resultAmountInvalid, uniqueRowKeys } from './resultRows.js';
 
   let {
     group = {},
@@ -63,11 +64,19 @@
     // the same shape, and this note is the only place the two differ. Empty falls through to the
     // recipe editor's own copy, so every other call site is byte-identical.
     anyOneOfHint = '',
+    // An allow-list intersected with the kinds the ingredient form offers, and the bare row's `or…`
+    // tooltip; `null` and `''` keep what every other caller offers and says.
+    kindsAllowed = null,
+    // The system's library Tools ({ id, name, img }); non-empty or not, it unlocks the `tool` kind.
+    toolOptions = null,
+    orHint = '',
     // The result-side form: its set's `{ kinds, readonlyKinds, catalogue }`, and whether its rows
     // are a recipe's rewards, which open their bodies and convert into a choice group.
     side = 'ingredient',
     offer = { kinds: ['component'], readonlyKinds: [], catalogue: {} },
     reward = false,
+    // A snippet `(option, index)` drawn beneath each ingredient-side row; absent, nothing is drawn.
+    optionDetail = null,
     onChange = () => {},
     onRemove = () => {},
   } = $props();
@@ -90,7 +99,10 @@
   // What every row of this requirement may offer and name: the kinds the kind menu offers, the
   // currency read-only face once its feature is off, and one catalogue per kind.
   const kinds = $derived(
-    offeredIngredientKinds({ essenceOptions, currencyUnits, currencyEnabled })
+    [
+      ...offeredIngredientKinds({ essenceOptions, currencyUnits, currencyEnabled }),
+      ...(toolOptions ? ['tool'] : []),
+    ].filter((kind) => !kindsAllowed || kindsAllowed.includes(kind))
   );
   const readonlyKinds = $derived(currencyEnabled ? [] : ['currency']);
   const catalogue = $derived.by(() => {
@@ -113,8 +125,15 @@
       essence: (essenceOptions || []).map((essence) => ({
         id: essence.id,
         label: essence.name,
-        icon: essence.icon || 'fas fa-flask-vial',
+        icon: normalizeEssenceIcon(essence.icon || 'fas fa-flask-vial'),
         offered: offered.has(essence.id),
+      })),
+      tool: (toolOptions || []).map((tool) => ({
+        id: tool.id,
+        label: tool.name,
+        img: tool.img,
+        icon: 'fas fa-screwdriver-wrench',
+        offered: tool.offered !== false,
       })),
       currency: (currencyUnits || []).map((unit) => ({
         id: unit.id,
@@ -175,6 +194,7 @@
   }
 
   const members = $derived(isChoiceGroup(group) ? group.alternatives : []);
+  const memberKeys = $derived(uniqueRowKeys(members));
 
   // Runs once per group the caller hands back.
   $effect(() => {
@@ -322,7 +342,7 @@
   >
     <ChoiceGroupAwardHeader {group} {onChange} />
     <div class="manager-recipe-ingredient-requirement-options manager-recipe-result-group-members">
-      {#each members as entry, index (entry?.id || index)}
+      {#each members as entry, index (memberKeys[index])}
         {@render resultRow(entry, index)}
       {/each}
     </div>
@@ -356,7 +376,9 @@
       </div>
       <div class="manager-recipe-ingredient-requirement-options">
         {#each options as option, index (index)}
+          {#snippet detailOf()}{@render optionDetail(option, index)}{/snippet}
           <PickerRow
+            detail={optionDetail ? detailOf : null}
             value={toValue(option)}
             {kinds}
             {catalogue}
@@ -372,7 +394,9 @@
       <!-- Bare requirement: a single row with the "or…" menu inline at its right end. -->
       <div class="manager-recipe-ingredient-requirement-options">
         {#each options as option, index (index)}
+          {#snippet detailOf()}{@render optionDetail(option, index)}{/snippet}
           <PickerRow
+            detail={optionDetail ? detailOf : null}
             value={toValue(option)}
             {kinds}
             {catalogue}
@@ -380,6 +404,7 @@
             {onCreateTag}
             allowAny
             {menuHeading}
+            menuHint={orHint}
             onSelect={selectKind}
             onChange={(value) => updateOption(index, fromValue(option, value))}
             onRemove={() => removeOption(index)}

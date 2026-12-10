@@ -30,8 +30,8 @@ test('resolveSmokeProfile lowercases', () => {
   assert.equal(resolveSmokeProfile('RC'), 'rc');
 });
 
-// The `rc` budget must clear a MEASURED walk, not an estimate. Beta run #144 walked 1344.3s on a
-// hosted runner and was SIGTERM-killed after printing "Smoke test PASSED." (issue #987).
+// The `rc` budget must clear a measured walk, not an estimate: a beta run walked 1344.3s on a
+// hosted runner and was SIGTERM-killed after printing "Smoke test PASSED.".
 const MEASURED_RC_WALK_MS = 1_344_300;
 
 test('defaultRunTimeoutMs(rc) clears the measured 1344.3s CI walk plus finalization', () => {
@@ -53,8 +53,15 @@ test('defaultRunTimeoutMs(screenshots) also clears the long-walk workaround', ()
   assert.ok(defaultRunTimeoutMs('screenshots') >= 1_500_000);
 });
 
+test('the long walks carry the iterative section, which rc never runs', () => {
+  // D0 and the workpiece frames run only under the screenshot phases.
+  assert.equal(EXPECTED_WALK_MS_BY_PROFILE.full, 34 * 60_000);
+  assert.equal(EXPECTED_WALK_MS_BY_PROFILE.screenshots, EXPECTED_WALK_MS_BY_PROFILE.full);
+  assert.equal(EXPECTED_WALK_MS_BY_PROFILE.rc, 24 * 60_000);
+});
+
 test('defaultRunTimeoutMs(full) exceeds defaultRunTimeoutMs(rc)', () => {
-  // The long walk is the rc walk PLUS phases D0 and F, so it can never be shorter (issue 973).
+  // The long walk is the rc walk PLUS phases D0 and F, so it can never be shorter.
   assert.ok(defaultRunTimeoutMs('full') > defaultRunTimeoutMs('rc'));
 });
 

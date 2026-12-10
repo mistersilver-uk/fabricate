@@ -1,7 +1,7 @@
 /**
- * The recipe browser row's check pill, projected from the system's active crafting check
- * (issue 643 §9), a pure leaf beside `adminRecipeRowProjection.js`. A counting check (issue 2006)
- * rolls with no retained formula and names each recipe's successes needed, never its DC.
+ * The recipe browser row's check pill, projected from the system's active crafting check, a pure
+ * leaf beside `adminRecipeRowProjection.js`. A counting check rolls with no retained formula and
+ * names each recipe's successes needed, never its DC.
  */
 import { activeCheckEvaluation } from '../../../systems/checkTarget.js';
 import { isCountCheck } from '../../../systems/salvageCheckUsability.js';
@@ -10,7 +10,7 @@ import { checkTierUnit } from '../apps/manager/recipe/recipeOverviewSelectOption
 /**
  * The crafting check a recipe row's check pill resolves against, keyed off the
  * SYSTEM's resolution mode. `routedByCheck` and a `tiered` alchemy check author on the
- * `routed` slot (issue 2891), as `resolveActiveCraftingCheckFormula` rolls them; `simple`,
+ * `routed` slot, as `resolveActiveCraftingCheckFormula` rolls them; `simple`,
  * a `simple` alchemy check and `routedByIngredients` share the `simple` pass/fail slot;
  * `progressive` has its own.
  * @private
@@ -26,7 +26,7 @@ function _recipeCheckConfig(system) {
 }
 
 /**
- * The check pill the recipe row renders (issue 643 §9). The row cannot derive
+ * The check pill the recipe row renders. The row cannot derive
  * this — the DC lives on the SYSTEM's check, keyed by the recipe's `checkTierId`
  * — so it is projected here.
  *
@@ -35,18 +35,21 @@ function _recipeCheckConfig(system) {
  * `CraftingEngine._resolveSimpleCheckDc`: the recipe's selected tier wins, then
  * the check's static default.
  *
- * The two check-less kinds are NOT the same fact, and the row must not tell the GM
+ * The check-less kinds are NOT the same fact, and the row must not tell the GM
  * they are:
  *
  *  - `ingredients` — a `routedByIngredients` system with no usable check. Results
  *    route off the ingredient set that was used, so the recipe resolves perfectly
  *    well with no roll. This is a working configuration, reported neutrally.
- *  - `none` — every other mode with no usable check. The system cannot roll for this
- *    recipe, which is a state the GM should be able to SCAN a library for, so it
- *    carries a warning rather than an em dash that says nothing.
+ *  - `perAction` — an `iterative` system, whatever its routed check holds: each
+ *    Crafting Action rolls the system's check or doesn't, and a recipe carries none.
+ *    Reported neutrally.
+ *  - `none` — every other non-iterative mode with no usable check. The system cannot
+ *    roll for this recipe, which is a state the GM should be able to SCAN a library
+ *    for, so it carries a warning rather than an em dash that says nothing.
  *
  * Everything that depends on the SYSTEM alone is resolved ONCE per cohort here rather than
- * once per row (issue 1081).
+ * once per row.
  *
  * Three of the six branches in the original per-row derivation could not vary by recipe at
  * all — they read the system's mode, its check config and that config's `dcMode` — so each
@@ -75,6 +78,9 @@ export function recipeCheckContext(system) {
     return constantOf('checkOff');
   }
 
+  // An iterative recipe carries no check: each Crafting Action rolls the system's own, or doesn't.
+  if (mode === 'iterative') return constantOf('perAction');
+
   const config = _recipeCheckConfig(system);
   const rolls = isCountCheck(config) || Boolean(String(config?.rollFormula ?? '').trim());
   if (!config || !rolls) {
@@ -82,7 +88,7 @@ export function recipeCheckContext(system) {
   }
   if (mode === 'progressive') return constantOf('progressive');
   // A character value resolves per actor, so its pill names the source and sorts with the
-  // number-less rows (issue 2005); a roll-under fixed number is a `target`, never a DC.
+  // number-less rows; a roll-under fixed number is a `target`, never a DC.
   const unit = checkTierUnit(config.evaluation);
   if (unit === 'add' || unit === 'multiply') return constantOf('attribute');
   // A dynamic DC is macro-resolved at craft time; there is no static number to show.

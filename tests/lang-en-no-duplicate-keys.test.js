@@ -1,4 +1,4 @@
-/** Guard: `lang/en.json` must have no duplicate sibling keys (issue 651). */
+/** Guard: `lang/en.json` must have no duplicate sibling keys. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

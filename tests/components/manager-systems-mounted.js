@@ -6,7 +6,7 @@ import { resolve } from 'node:path';
 import { flushSync, mount, tick, unmount } from 'svelte';
 import { assertNoElement } from '../helpers/svelte-dom.js';
 import { CURRENCY_MACRO_KEYS } from '../../src/systems/currencyProfile.js';
-// Issue 1504: a converted control is a shared `<Select>`.
+// A converted control is a shared `<Select>`.
 import {
   assertSelectHasResolvedName,
   assertSelectPanelNamedByTrigger,
@@ -42,13 +42,8 @@ let target;
 
 // The locators read `target` through a getter rather than a captured element.
 const queries = createManagerQueries(() => target);
-const {
-  assertHeaderBackIsGhost,
-  craftingParent,
-  gatheringSubitem,
-  navButton,
-  runRowMenuCommand,
-} = queries;
+const { assertHeaderBackIsGhost, craftingParent, gatheringSubitem, navButton, runRowMenuCommand } =
+  queries;
 const { mountCurrencyEditor, mountSystemOverviewPage, mountSystemSettings } = createManagerMounts({
   queries,
   component: () => Component,
@@ -62,11 +57,8 @@ const { mountCurrencyEditor, mountSystemOverviewPage, mountSystemSettings } = cr
 /** Register this route’s cases in `manager-mounted.test.js`’s one describe. */
 export function registerSystemsCases() {
   before(async () => {
-    ({
-      Component,
-      SystemEditViewComponent,
-      CraftingSettingsViewComponent,
-    } = await managerComponents());
+    ({ Component, SystemEditViewComponent, CraftingSettingsViewComponent } =
+      await managerComponents());
   });
 
   afterEach(async () => {
@@ -81,7 +73,6 @@ export function registerSystemsCases() {
     assertNoTitledIconButton(titled);
   });
 
-
   function mountSystemEditView(props) {
     target = document.createElement('div');
     document.body.appendChild(target);
@@ -90,17 +81,36 @@ export function registerSystemsCases() {
     return target;
   }
 
-  function mountCraftingSettingsView(props) {
+  /** The view over a still route-model double: `settings` overrides what a case is about. */
+  function mountCraftingSettingsView({ selectedSystem, settings = {} }) {
     target = document.createElement('div');
     document.body.appendChild(target);
-    mounted = mount(CraftingSettingsViewComponent, { target, props });
+    const saved = selectedSystem.resolutionMode || 'simple';
+    const model = {
+      saved,
+      mode: saved,
+      isDirty: false,
+      saving: false,
+      runCount: 0,
+      warning: null,
+      stage: () => {},
+      discard: () => {},
+      save: async () => true,
+      setVisibilityMode: () => {},
+      setSalvageResolutionMode: () => {},
+      ...settings,
+    };
+    mounted = mount(CraftingSettingsViewComponent, {
+      target,
+      props: { selectedSystem, settings: model },
+    });
     flushSync();
     return target;
   }
 
   it('CraftingSettingsView renders the recipe resolution and flat visibility-mode cards', () => {
     // The recipe resolution + flat visibility-mode controls live on the gated
-    // Crafting > Settings page (issue 511, PR-B). Visibility is now a single flat
+    // Crafting > Settings page. Visibility is a single flat
     // enum (global/restricted/item/knowledge), not the old listMode card.
     const baseSystem = {
       id: 'sys1',
@@ -108,13 +118,6 @@ export function registerSystemsCases() {
       resolutionMode: 'simple',
       visibilityMode: 'knowledge',
       features: {},
-      craftingEffect: {
-        showAccess: false,
-        showBooksScrolls: true,
-        showLimitedUse: false,
-        showLearningLimits: true,
-        summaryKey: 'FABRICATE.Admin.Manager.Crafting.Effect.SummaryKnowledge',
-      },
     };
     mountCraftingSettingsView({ selectedSystem: baseSystem });
     assert.ok(
@@ -132,14 +135,14 @@ export function registerSystemsCases() {
     for (const mode of ['global', 'restricted', 'item', 'knowledge']) {
       assert.ok(visibilityOptions.includes(mode), `visibility option "${mode}" is offered`);
     }
-    // The effect panel reflects the active mode's conditional surface.
+    // One column: the Effect on this system aside is gone.
     assert.ok(
-      target.querySelector('[data-crafting-settings-context] [data-crafting-effect]'),
-      'the effect panel renders alongside the cards'
+      !target.querySelector('[data-crafting-settings-context], [data-crafting-effect]'),
+      'no effect panel renders beside the cards'
     );
   });
 
-  it('CraftingSettingsView no longer renders the alchemy check-mode sub-section — it moved to the Checks tab (issue 554)', () => {
+  it('CraftingSettingsView does not render the alchemy check-mode sub-section, which lives on the Checks tab', () => {
     // The alchemy check-mode selector relocated to the top of the Checks tab's
     // Crafting sub-tab, so the Crafting Settings page must not render it even for
     // an alchemy system.
@@ -151,17 +154,14 @@ export function registerSystemsCases() {
         visibilityMode: 'knowledge',
         alchemy: { checkMode: 'none' },
         features: {},
-        craftingEffect: { summaryKey: 'FABRICATE.Admin.Manager.Crafting.Effect.SummaryKnowledge' },
       },
     });
-    assert.equal(
-      target.querySelector('[data-crafting-alchemy-checkmode-section]'),
-      null,
+    assert.ok(
+      target.querySelector('[data-crafting-alchemy-checkmode-section]') === null,
       'the settings page does not render the alchemy check-mode sub-section'
     );
-    assert.equal(
-      target.querySelector('[data-crafting-alchemy-checkmode]'),
-      null,
+    assert.ok(
+      target.querySelector('[data-crafting-alchemy-checkmode]') === null,
       'the settings page does not render the alchemy check-mode selector'
     );
     // The Recipe resolution card itself still renders on the settings page.
@@ -171,7 +171,7 @@ export function registerSystemsCases() {
     );
   });
 
-  it('SystemEditView: refund-on-player-cancel renders after Time requirements and is disabled while it is off (issue 848)', () => {
+  it('SystemEditView: refund-on-player-cancel renders after Time requirements and is disabled while it is off', () => {
     // A player can only cancel a TIMED craft.
     mountSystemEditView({
       selectedSystem: {
@@ -194,7 +194,91 @@ export function registerSystemsCases() {
     );
   });
 
-  it('SystemEditView: refund-on-player-cancel is interactive when Time requirements is on (issue 848)', () => {
+  it('SystemEditView: Multi-step is Locked off under saved alchemy, and a press forwards nothing', async () => {
+    const toggles = [];
+    const mountIn = (resolutionMode) =>
+      mountSystemEditView({
+        selectedSystem: {
+          id: 'sys1',
+          name: 'System One',
+          resolutionMode,
+          // A flag the clamp would have turned off still reads off while locked.
+          features: { multiStepRecipes: resolutionMode === 'alchemy' },
+        },
+        onToggleFeature: async (...args) => {
+          toggles.push(args);
+          return true;
+        },
+      });
+    mountIn('alchemy');
+    const tile = target.querySelector('[data-feature-key="multiStepRecipes"]');
+    const toggle = tile.querySelector('.fabricate-toggle');
+    assert.ok(tile.classList.contains('is-feature-disabled'), 'the tile is greyed');
+    assert.equal(toggle.disabled, false, 'never natively disabled, so it keeps focus');
+    assert.equal(toggle.getAttribute('aria-disabled'), 'true');
+    assert.equal(toggle.getAttribute('aria-pressed'), 'false');
+    assert.equal(toggle.textContent.trim(), 'Off', 'the capped reading stays On or Off');
+    const reason = target.querySelector(`[id="${toggle.getAttribute('aria-describedby')}"]`);
+    assert.equal(
+      reason?.textContent.trim(),
+      'Locked off. Alchemy matches the ingredients of a single attempt to its outcome, so its recipes can’t have steps.'
+    );
+    toggle.click();
+    await tick();
+    assert.deepEqual(toggles, [], 'the locked switch forwards nothing');
+    unmount(mounted);
+    target.remove();
+
+    mountIn('simple');
+    const live = target.querySelector('[data-feature-key="multiStepRecipes"]');
+    assert.ok(!live.classList.contains('is-feature-disabled'));
+    live.querySelector('.fabricate-toggle').click();
+    await tick();
+    assert.deepEqual(toggles, [['multiStepRecipes', true]], 'outside alchemy the press writes');
+  });
+
+  it('SystemEditView: only Multi-step is Locked off under saved alchemy, by its legacy token too', async () => {
+    const toggles = [];
+    const mountIn = (resolutionMode) =>
+      mountSystemEditView({
+        selectedSystem: {
+          id: 'sys1',
+          name: 'System One',
+          resolutionMode,
+          features: { gathering: true, salvage: false, multiStepRecipes: false },
+        },
+        onToggleFeature: async (...args) => {
+          toggles.push(args);
+          return true;
+        },
+      });
+    const tile = (key) => target.querySelector(`[data-feature-key="${key}"]`);
+    mountIn('alchemy');
+    for (const key of ['gathering', 'salvage']) {
+      const toggle = tile(key).querySelector('.fabricate-toggle');
+      assert.ok(!tile(key).classList.contains('is-feature-disabled'), `${key} tile is not greyed`);
+      assert.ok(!toggle.hasAttribute('aria-disabled'), `${key} switch stays operable`);
+      assert.ok(!toggle.hasAttribute('aria-describedby'), `${key} switch carries no lock reason`);
+      toggle.click();
+    }
+    await tick();
+    assert.deepEqual(toggles, [
+      ['gathering', false],
+      ['salvage', true],
+    ]);
+    unmount(mounted);
+    target.remove();
+
+    mountIn('cauldron');
+    assert.ok(tile('multiStepRecipes').classList.contains('is-feature-disabled'));
+    const locked = tile('multiStepRecipes').querySelector('.fabricate-toggle');
+    assert.equal(locked.getAttribute('aria-disabled'), 'true');
+    locked.click();
+    await tick();
+    assert.equal(toggles.length, 2, 'the locked switch forwarded nothing more');
+  });
+
+  it('SystemEditView: refund-on-player-cancel is interactive when Time requirements is on', () => {
     mountSystemEditView({
       selectedSystem: {
         id: 'sys1',
@@ -230,7 +314,7 @@ export function registerSystemsCases() {
     assert.ok(card.textContent.includes('Global conditions'));
     assert.ok(card.textContent.includes('Current time of day'));
     assert.ok(card.textContent.includes('Current weather'));
-    // Each shortcut is a `<Select>` named by its caption's stable id (issue 1777).
+    // Each shortcut is a `<Select>` named by its caption's stable id.
     const weather = '[data-systems-gathering-condition="weather"] .fabricate-select-trigger';
     assert.equal(card.querySelectorAll('select').length, 0, 'no native select is left');
     assert.deepEqual(selectOptionLabels(target, weather), ['Clear Sky', 'Storm Rain']);
@@ -310,7 +394,7 @@ export function registerSystemsCases() {
       },
     });
     flushSync();
-    assert.equal(target.querySelector('[data-systems-gathering-conditions]'), null);
+    assert.ok(target.querySelector('[data-systems-gathering-conditions]') === null);
 
     unmount(mounted);
     mounted = null;
@@ -344,7 +428,7 @@ export function registerSystemsCases() {
       },
     });
     flushSync();
-    assert.equal(target.querySelector('[data-systems-gathering-conditions]'), null);
+    assert.ok(target.querySelector('[data-systems-gathering-conditions]') === null);
   });
 
   it('shows only the enabled Systems Library condition shortcut dimension', () => {
@@ -385,7 +469,7 @@ export function registerSystemsCases() {
     assert.ok(card);
     assert.equal(card.querySelectorAll('[data-systems-gathering-condition]').length, 1);
     assert.ok(card.querySelector('[data-systems-gathering-condition="weather"]'));
-    assert.equal(card.querySelector('[data-systems-gathering-condition="timeOfDay"]'), null);
+    assert.ok(card.querySelector('[data-systems-gathering-condition="timeOfDay"]') === null);
   });
 
   it('shows the unselected systems library only when no crafting systems exist', () => {
@@ -403,15 +487,16 @@ export function registerSystemsCases() {
     const navLabels = Array.from(target.querySelectorAll('.manager-nav-label')).map((label) =>
       label.textContent.trim()
     );
-    // 'Parties', 'Travel' and 'Rules & Resources': all three World entries are ungated.
+    // 'Parties', 'Travel', 'Rules & Resources' and 'Downtime': all four World entries are ungated.
     assert.deepEqual(navLabels, [
       'Component catalogue',
       'Tags & Categories',
       'Essence Catalogue',
       'Tools Catalogue',
       'Parties',
-      'Travel',
+      'Realms & travel',
       'Rules & Resources',
+      'Downtime',
     ]);
     assert.ok(target.textContent.includes('Crafting Systems'));
     assert.ok(target.textContent.includes('No crafting systems yet'));
@@ -436,7 +521,7 @@ export function registerSystemsCases() {
     });
     flushSync();
 
-    // The list's loading form (issue 2548): the hook names the busy region, whose status line
+    // The list's loading form: the hook names the busy region, whose status line
     // states the load; the `{shown} of {total}` chip would claim a false 0 of 0.
     const region = target.querySelector(':scope .manager-table-scroll [data-systems-loading]');
     assert.ok(region, 'the loading region keeps its hook');
@@ -480,7 +565,7 @@ export function registerSystemsCases() {
     flushSync();
 
     assert.deepEqual(calls.slice(-1), [['toggleSystemEnabled', 'smithing', true]]);
-    // Selection reads as `aria-current` on the `listitem` (issue 1515). `aria-selected` is not
+    // Selection reads as `aria-current` on the `listitem`. `aria-selected` is not
     // valid outside a listbox, and the unselected row carries the attribute at all rather than
     // announcing itself as "not selected".
     assert.equal(
@@ -509,7 +594,7 @@ export function registerSystemsCases() {
     );
   });
 
-  // The library toolbar's status filter (issue 1510). It carries no `data-*` hook of its own — its
+  // The library toolbar's status filter. It carries no `data-*` hook of its own — its
   // toolbar holds one filter — so it is addressed by the `aria-label` its `<select>` carried and
   // which the trigger keeps, the demoted caption never having been its accessible name.
   it('narrows the systems library by status through the converted toolbar filter', async () => {
@@ -572,18 +657,19 @@ export function registerSystemsCases() {
         'Tags & Categories',
         'Tool Rules',
         'Checks',
-        // The four world scoped-entity leaves (issue 1362).
+        // The four world scoped-entity leaves.
         'Component catalogue',
         'Tags & Categories',
         'Essence Catalogue',
         'Tools Catalogue',
-        // No 'Downtime' (issue 1257): the World > Downtime group is gated behind
+        // No 'Downtime' here: the World > Downtime group is gated behind
         // `fabricate.experimentalFeatures`, which this store fixture leaves at its default off.
         'Parties',
-        // World > Travel (issue 1282) and World > Currency (issue 1278) sit under Parties and
-        // are UNGATED, unlike Downtime.
-        'Travel',
+        // World > Travel and World > Currency sit under Parties and
+        // are ungated, like Downtime.
+        'Realms & travel',
         'Rules & Resources',
+        'Downtime',
       ]
     );
 
@@ -614,13 +700,13 @@ export function registerSystemsCases() {
 
     const recipesNav = craftingParent();
     assert.equal(recipesNav.disabled, false);
-    // Parent total = 2 recipes + 2 books & scrolls items in the default fixture (issue 643).
+    // Parent total = 2 recipes + 2 books & scrolls items in the default fixture.
     assert.equal(recipesNav.querySelector('.manager-nav-count')?.textContent.trim(), '4');
     for (const label of ['Graph']) {
       const plannedNav = navButton(label);
       assert.equal(plannedNav.disabled, true);
       assert.equal(plannedNav.querySelector('.manager-nav-planned')?.textContent.trim(), 'Soon');
-      // The planned-view word is NOT the record-count vehicle (issue 1515).
+      // The planned-view word is not the record-count vehicle.
       assert.ok(
         !plannedNav.querySelector('.manager-nav-count'),
         'a placeholder row draws no record count'
@@ -645,12 +731,12 @@ export function registerSystemsCases() {
     // The lone header action on this route.
     assertHeaderBackIsGhost('[data-system-edit-back]', 'system-edit');
 
-    // The rail's crafting-system card SELECTS (issue 643).
+    // The rail's crafting-system card selects.
     const scopeCard = target.querySelector('.manager-scope-card');
     assert.ok(scopeCard, 'selected system scope card should render');
     const scopeSelect = scopeCard.querySelector('[data-manager-scope-select]');
     assert.ok(scopeSelect, 'the rail card should expose a system select');
-    assert.equal(scopeSelect.getAttribute('role'), 'combobox', 'it is the shared Select (issue 1777)');
+    assert.equal(scopeSelect.getAttribute('role'), 'combobox', 'it is the shared Select');
     assert.equal(
       assertSelectHasResolvedName(target, '[data-manager-scope-select]'),
       'Select a system',
@@ -667,9 +753,8 @@ export function registerSystemsCases() {
       'the select names the selected system'
     );
     closeSelectPanel(target, '[data-manager-scope-select]');
-    assert.equal(
-      scopeCard.querySelector('.manager-scope-name'),
-      null,
+    assert.ok(
+      scopeCard.querySelector('.manager-scope-name') === null,
       'the static name span is retired, not merely hidden'
     );
 
@@ -699,7 +784,7 @@ export function registerSystemsCases() {
       target.querySelector('[data-system-id="alchemy"]').getAttribute('aria-current'),
       'true'
     );
-    // The Crafting group is still open, and that is the fix rather than a leak (issue 1185):
+    // The Crafting group is still open, so its sub-tabs are listed.
     assert.deepEqual(
       Array.from(target.querySelectorAll('.manager-nav-label')).map((label) =>
         label.textContent.trim()
@@ -718,13 +803,13 @@ export function registerSystemsCases() {
         'Checks',
         'Gathering',
         'Graph',
-        // The four world scoped-entity leaves (issue 1362).
+        // The four world scoped-entity leaves.
         'Component catalogue',
         'Tags & Categories',
         'Essence Catalogue',
         'Tools Catalogue',
         'Parties',
-        'Travel',
+        'Realms & travel',
         'Rules & Resources',
         'Downtime',
       ]
@@ -933,13 +1018,13 @@ export function registerSystemsCases() {
     assert.equal(recipesNav.disabled, false);
     // No recipes, but the fixture's 2 books & scrolls items still count toward the
     // Crafting parent total; the setup guidance below is keyed on empty recipes, not
-    // this badge (issue 643).
+    // this badge.
     assert.equal(recipesNav.querySelector('.manager-nav-count')?.textContent.trim(), '2');
     for (const label of ['Graph']) {
       const plannedNav = navButton(label);
       assert.equal(plannedNav.disabled, true);
       assert.equal(plannedNav.querySelector('.manager-nav-planned')?.textContent.trim(), 'Soon');
-      // The planned-view word is NOT the record-count vehicle (issue 1515).
+      // The planned-view word is not the record-count vehicle.
       assert.ok(
         !plannedNav.querySelector('.manager-nav-count'),
         'a placeholder row draws no record count'
@@ -961,9 +1046,8 @@ export function registerSystemsCases() {
 
     // The Recipe Editor was removed, so the empty state no longer offers a
     // Create Recipe button.
-    assert.equal(
-      target.querySelector('.manager-table-scroll .fabricate-button.is-primary'),
-      null,
+    assert.ok(
+      target.querySelector('.manager-table-scroll .fabricate-button.is-primary') === null,
       'empty recipe state should not offer a create button'
     );
     assert.ok(
@@ -1076,7 +1160,7 @@ export function registerSystemsCases() {
     assert.ok(target.textContent.includes('Essence docs'));
     assert.equal(target.textContent.includes('Select an essence'), false);
 
-    // AND STILL NO CREATE, EVEN HERE (issue 1372, maintainer parity round 8). An empty system is
+    // And still no create, even here. An empty system is
     // the one state where a create button on this header is most tempting, and it is still the
     // wrong layer: an essence is a world record, and the route out is the setup card's own copy
     // plus the rail's Essence Catalogue entry.
@@ -1094,7 +1178,7 @@ export function registerSystemsCases() {
   it('drops the library to page one when a search narrows the corpus under the page', async () => {
     // The clamp effect is the only thing that can move the page here: this toolbar's search box
     // writes the term and no page reset, so an unclamped page two over a one-row result renders
-    // nothing at all (issue 1716).
+    // nothing at all.
     const store = createStore([]);
     target = document.createElement('div');
     document.body.appendChild(target);
@@ -1177,11 +1261,10 @@ export function registerSystemsCases() {
     await tick();
     flushSync();
 
-    // THE ROW ITSELF IS INERT (issue 1515). It was a `role="row"` `<div>` with a click handler and
-    // `tabindex="0"`, so clicking any cell selected the system and Enter on the row did too. It is
-    // a `listitem` now: the selecting control is the identity `<button>` inside it, and a click on
-    // a plain cell selects nothing. Both halves are exercised, because a check that only presses
-    // the new control cannot see the old whole-row handler surviving beside it.
+    // The row itself is inert. It is a `listitem`, not a clickable `role="row"` `<div>`: the
+    // selecting control is the identity `<button>` inside it, and a click on a plain cell
+    // selects nothing. Both halves are exercised, because a check that only presses the button
+    // cannot see a whole-row handler surviving beside it.
     target.querySelector('[data-system-id="smithing"] .manager-labeled-cell').click();
     await tick();
     flushSync();
@@ -1269,10 +1352,9 @@ export function registerSystemsCases() {
       .dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
     flushSync();
 
-    // Resolution mode moved to the gated Crafting > Settings page (issue 511).
-    assert.equal(
-      target.querySelector('#manager-system-resolution-mode'),
-      null,
+    // Resolution mode lives on the gated Crafting > Settings page.
+    assert.ok(
+      target.querySelector('#manager-system-resolution-mode') === null,
       'the resolution-mode card is no longer on System Overview'
     );
 
@@ -1287,9 +1369,8 @@ export function registerSystemsCases() {
       )
     );
     // Save re-publishes the projection, so the chip clears naturally (no reseed).
-    assert.equal(
-      target.querySelector('[data-system-details-dirty]'),
-      null,
+    assert.ok(
+      target.querySelector('[data-system-details-dirty]') === null,
       'the Unsaved chip clears after Save persists'
     );
     assert.ok(
@@ -1325,7 +1406,6 @@ export function registerSystemsCases() {
     flushSync();
     return name;
   }
-
 
   it('keeps the dirty system details chip lit when the same system re-publishes', async () => {
     const { store } = await mountSystemEditForDirtyGuard();
@@ -1374,9 +1454,8 @@ export function registerSystemsCases() {
       'Smithing',
       'the inputs reseed to the new system'
     );
-    assert.equal(
-      target.querySelector('[data-system-details-dirty]'),
-      null,
+    assert.ok(
+      target.querySelector('[data-system-details-dirty]') === null,
       'the chip clears on the identity change'
     );
   });
@@ -1389,9 +1468,8 @@ export function registerSystemsCases() {
       !calls.some((call) => call[0] === 'confirmDiscardDirtySystemDetailsDraft'),
       'a clean form does not raise the discard prompt'
     );
-    assert.equal(
-      target.querySelector('.manager-system-edit-form'),
-      null,
+    assert.ok(
+      target.querySelector('.manager-system-edit-form') === null,
       'navigation proceeds off the settings form'
     );
   });
@@ -1430,9 +1508,8 @@ export function registerSystemsCases() {
       ),
       'Save persists the typed name/description from the lifted draft'
     );
-    assert.equal(
-      target.querySelector('.manager-system-edit-form'),
-      null,
+    assert.ok(
+      target.querySelector('.manager-system-edit-form') === null,
       'navigation proceeds after a successful save'
     );
   });
@@ -1467,9 +1544,8 @@ export function registerSystemsCases() {
       'discard prompts'
     );
     assert.ok(!calls.some((call) => call[0] === 'saveSystemDetails'), 'discard does not save');
-    assert.equal(
-      target.querySelector('.manager-system-edit-form'),
-      null,
+    assert.ok(
+      target.querySelector('.manager-system-edit-form') === null,
       'navigation proceeds after discard'
     );
 
@@ -1482,9 +1558,8 @@ export function registerSystemsCases() {
       'Alchemy',
       'the inputs revert to the persisted value'
     );
-    assert.equal(
-      target.querySelector('[data-system-details-dirty]'),
-      null,
+    assert.ok(
+      target.querySelector('[data-system-details-dirty]') === null,
       'the chip is clear on re-entry'
     );
   });
@@ -1595,9 +1670,8 @@ export function registerSystemsCases() {
       target.querySelector('[data-system-edit-blocker]'),
       'the system-blocker banner stays on the Settings tab'
     );
-    assert.equal(
-      target.querySelector('[data-system-overview]'),
-      null,
+    assert.ok(
+      target.querySelector('[data-system-overview]') === null,
       'the validation list is not rendered while Settings is active'
     );
     // The renamed nav item carries the open-issue count (critical + warning = 2), its unit read.
@@ -1612,12 +1686,11 @@ export function registerSystemsCases() {
       validationTab.querySelector('.manager-environment-tab-badge.is-warning')?.textContent.trim(),
       '1'
     );
-    // AND IN THE ORDER THE SURFACE BENEATH THE TAB READS THEM (issue 1515). The counts row on the
-    // validation surface was reconciled to the design system's closed, ordered vocabulary - pass,
+    // And in the order the surface beneath the tab reads them. The counts row on the
+    // validation surface follows the design system's closed, ordered vocabulary - pass,
     // then warning, then blocking - so a tab strip badging blocking-then-warning above it would
-    // state one screen's two figures in two orders. Read as a SEQUENCE of tones rather than by
-    // querying each tone in turn, which is what the two clauses above do and is exactly why the
-    // wrong order passed them.
+    // state one screen's two figures in two orders. Read as a sequence of tones rather than by
+    // querying each tone in turn, as the two clauses above do, which cannot see a wrong order.
     assert.deepEqual(
       [...validationTab.querySelectorAll('.manager-environment-tab-badge')].map((badge) =>
         badge.classList.contains('is-warning') ? 'warning' : 'blocking'
@@ -1650,27 +1723,25 @@ export function registerSystemsCases() {
       target.querySelector('[data-system-overview-blocker]'),
       'the validation list keeps its blocker note'
     );
-    // THE COUNTS STAY ON THE VALIDATION SURFACE.
+    // THE COUNTS ARE THE SHARED SURFACE'S, INSIDE THE VALIDATION CONTAINER.
     const overviewCounts = target.querySelector('[data-system-overview-counts]');
-    assert.ok(overviewCounts, 'the warning/blocking summary badges render');
-    assert.ok(
-      overviewCounts.parentElement?.hasAttribute('data-system-overview'),
-      'the counts row is a direct child of the validation surface, not of a page header'
-    );
-    // THE VOCABULARY IS CLOSED AND THIS SURFACE RENDERS THE SUBSET IT CAN SUPPLY.
+    assert.ok(overviewCounts, 'the passing/warning/blocking tiles render');
+    const countsHost = overviewCounts.closest('[data-editor-validation-surface]')?.parentElement;
+    assert.ok(countsHost?.hasAttribute('data-system-overview'), 'counts sit in the hosted surface');
+    // THE VOCABULARY IS CLOSED: pass, then warning, then blocking.
     assert.deepEqual(
       [...overviewCounts.querySelectorAll('[data-overview-count]')].map((chip) =>
         chip.getAttribute('data-overview-count')
       ),
-      ['warning', 'blocking'],
-      'the counts render the spec vocabulary it can supply, in the spec order'
+      ['passing', 'warning', 'blocking'],
+      'the counts render the spec vocabulary, in the spec order'
     );
     assert.deepEqual(
       [...target.querySelectorAll('[data-overview-issue]')].map((row) =>
-        row.querySelector('[data-overview-severity]')?.getAttribute('data-overview-severity')
+        row.getAttribute('data-overview-severity')
       ),
       ['critical', 'warning'],
-      'every issue stays listed under its group with its own severity chip, counted or not'
+      'every issue stays listed under its group with its own severity, counted or not'
     );
 
     const recipeLink = target.querySelector(
@@ -1692,7 +1763,7 @@ export function registerSystemsCases() {
   it("switches to the Validation tab when the Settings tab's blocker link is clicked", async () => {
     await mountSystemOverviewPage(overviewReport);
 
-    // The blocker is a non-blocking warning Notice in the stacking region (issue 1522), and its
+    // The blocker is a non-blocking warning Notice in the stacking region, and its
     // open-overview link is the Notice's own action.
     const blocker = target.querySelector('[data-system-edit-blocker]');
     assert.ok(blocker?.matches('.fab-notice.is-warning[data-notice-position="stack"]'));
@@ -1723,7 +1794,7 @@ export function registerSystemsCases() {
   });
 
   it('renders the salvage resolution-mode card (simple/progressive/routed) and routes its change', async () => {
-    // The resolution cards live on the gated Crafting > Settings page now (issue 511).
+    // The resolution cards live on the gated Crafting > Settings page.
     const calls = [];
     mountCraftingSettingsView({
       selectedSystem: {
@@ -1734,9 +1805,11 @@ export function registerSystemsCases() {
         recipeVisibility: { listMode: 'global' },
         showRecipeVisibilityKnowledgeOptions: false,
       },
-      onSetSalvageResolutionMode: (mode) => {
-        calls.push(['setSalvageResolutionMode', mode]);
-        return true;
+      settings: {
+        setSalvageResolutionMode: (mode) => {
+          calls.push(['setSalvageResolutionMode', mode]);
+          return true;
+        },
       },
     });
 
@@ -1799,9 +1872,8 @@ export function registerSystemsCases() {
         salvage: false,
       },
     });
-    assert.equal(
-      target.querySelector('[data-system-salvage-resolution-mode]'),
-      null,
+    assert.ok(
+      target.querySelector('[data-system-salvage-resolution-mode]') === null,
       'the salvage resolution card is hidden when salvage is off'
     );
     const tile = target.querySelector('[data-feature-key="salvage"]');
@@ -1943,12 +2015,14 @@ export function registerSystemsCases() {
       'every drop zone lives inside the single-row container'
     );
     assert.deepEqual(
-      [...dropzones].map((zone) => zone.getAttribute('data-world-currency-macro-dropzone')).sort(compareStrings),
+      [...dropzones]
+        .map((zone) => zone.getAttribute('data-world-currency-macro-dropzone'))
+        .sort(compareStrings),
       [...CURRENCY_MACRO_KEYS].sort(compareStrings),
       'and each zone is bound to a declared slot'
     );
     // The removed nested inventory-mode select must not render.
-    assert.equal(target.querySelector('[data-world-currency-inventory-mode-select]'), null);
+    assert.ok(target.querySelector('[data-world-currency-inventory-mode-select]') === null);
   });
 
   it('gives each empty macro drop zone a field-specific accessible name', async () => {
@@ -2001,9 +2075,8 @@ export function registerSystemsCases() {
     });
 
     // No provider select is offered; the no-provider callout renders instead.
-    assert.equal(
-      target.querySelector('[data-world-currency-provider-select]'),
-      null,
+    assert.ok(
+      target.querySelector('[data-world-currency-provider-select]') === null,
       'no provider select should render for a no-provider system'
     );
     assert.ok(
@@ -2011,9 +2084,8 @@ export function registerSystemsCases() {
       'the no-provider callout should appear, steering the GM to the macro strategy'
     );
     // The removed inventory-mode select must not render.
-    assert.equal(
-      target.querySelector('[data-world-currency-inventory-mode-select]'),
-      null,
+    assert.ok(
+      target.querySelector('[data-world-currency-inventory-mode-select]') === null,
       'the nested inventory-mode select should be gone'
     );
     // Units stay GM-editable (not read-only) on a no-provider system.
@@ -2059,14 +2131,12 @@ export function registerSystemsCases() {
 
     // No sub-unit section renders (no heading, builder, chips, or warnings) and the macro-conversion
     // hint is shown instead.
-    assert.equal(
-      card.querySelector('.manager-currency-subunit-section'),
-      null,
+    assert.ok(
+      card.querySelector('.manager-currency-subunit-section') === null,
       'no sub-unit section in macro mode'
     );
-    assert.equal(
-      card.querySelector('.manager-currency-subunit-builder'),
-      null,
+    assert.ok(
+      card.querySelector('.manager-currency-subunit-builder') === null,
       'no add-sub-unit builder in macro mode'
     );
     assert.equal(
@@ -2116,11 +2186,11 @@ export function registerSystemsCases() {
       `expanding ${expandUnitId} rendered no add-sub-unit builder, so every clause reading this ` +
         'helper would pass on an empty list rather than on the option set it is about'
     );
-    // THE ROWS OF THE OPEN PANEL, not `<option>` children (issue 1510). This control is the
-    // shared `<Select>` now and `SearchablePopover` PORTALS its list onto the application root,
-    // so the rows are not descendants of the builder at all. The old query returned an EMPTY
-    // array after the conversion, and the three "must not be offered" clauses below passed
-    // vacuously on it — the one positive clause is what caught it.
+    // The rows of the open panel, not `<option>` children. This control is the shared
+    // `<Select>` and `SearchablePopover` portals its list onto the application root,
+    // so the rows are not descendants of the builder at all. An `<option>` query would return an
+    // empty array, and the three "must not be offered" clauses below would pass
+    // vacuously on it; the one positive clause is what rules that out.
     const trigger = `[data-world-currency-unit="${expandUnitId}"] .manager-currency-subunit-builder .fabricate-select-trigger`;
     assert.ok(
       target.querySelector(trigger),
@@ -2290,11 +2360,10 @@ export function registerSystemsCases() {
       target.querySelector('[data-world-currency-provider-managed]'),
       'provider-managed callout should render'
     );
-    assert.equal(
+    assert.ok(
       target.querySelector(
         '.manager-currency-unit-card .manager-character-modifier-card-header-actions'
-      ),
-      null,
+      ) === null,
       'Add and Seed header actions should be hidden in provider mode'
     );
     // Units render read-only: no pen/edit, delete, or remove controls, no editable amount inputs.
@@ -2367,7 +2436,7 @@ export function registerSystemsCases() {
     );
   });
 
-  it('renders the time-requirements feature toggle in Optional features and routes its change (issue 714)', async () => {
+  it('renders the time-requirements feature toggle in Optional features and routes its change', async () => {
     const { calls } = await mountSystemSettings({
       selectedCurrency: {
         enabled: false,
@@ -2401,7 +2470,7 @@ export function registerSystemsCases() {
     );
   });
 
-  it('counts PARTICIPATING systems in the World Currency subtitle (issue 1278)', async () => {
+  it('counts PARTICIPATING systems in the World Currency subtitle', async () => {
     // The affordance exists to stop a GM misdiagnosing an unadopted ladder as a broken one.
     await mountCurrencyEditor({
       selectedCurrency: {
@@ -2425,7 +2494,7 @@ export function registerSystemsCases() {
     assert.match(subtitle, /No coins yet/, subtitle);
   });
 
-  it('offers NO crafting-system actions on the World Currency page (issue 1278)', async () => {
+  it('offers NO crafting-system actions on the World Currency page', async () => {
     // The page-header actions fall through to Import / Export / Create for any route without a
     // branch of its own. Those act on CRAFTING SYSTEMS, so on a route that has no selected system
     // "Create" would create one and "Export" would sit permanently disabled. The route's own two
@@ -2445,7 +2514,7 @@ export function registerSystemsCases() {
     );
   });
 
-  it('renders World Currency full width, with no inspector aside (issue 1278)', async () => {
+  it('renders World Currency full width, with no inspector aside', async () => {
     // The shell's shared `.manager-inspector` falls through to a generic "Select a system" panel
     // for any route it is not explicitly excluded from. Omitting this route from that exclusion
     // list gave the currency editor a permanent 300px column of unrelated content beside it — on
@@ -2460,7 +2529,7 @@ export function registerSystemsCases() {
     );
   });
 
-  it('keeps the World Currency ladder ungated by any system\u2019s participation toggle (issue 1278)', async () => {
+  it('keeps the World Currency ladder ungated by any system\u2019s participation toggle', async () => {
     // Currency is WORLD scope now. The ladder is authored once, for the whole world.
     for (const enabled of [false, true]) {
       await mountCurrencyEditor({
@@ -2513,11 +2582,11 @@ export function registerSystemsCases() {
     await tick();
     flushSync();
 
-    assert.equal(target.querySelector('[data-feature-key="complexRecipes"]'), null);
-    assert.equal(target.querySelector('[data-feature-key="craftingChecks"]'), null);
-    assert.equal(target.querySelector('[data-feature-key="outcomeRouting"]'), null);
+    assert.ok(target.querySelector('[data-feature-key="complexRecipes"]') === null);
+    assert.ok(target.querySelector('[data-feature-key="craftingChecks"]') === null);
+    assert.ok(target.querySelector('[data-feature-key="outcomeRouting"]') === null);
 
-    // Resolution-mode rollback moved to the Crafting Settings page (issue 511).
+    // Resolution-mode rollback lives on the Crafting Settings page.
     const gathering = target.querySelector('[data-feature-key="gathering"] .fabricate-toggle');
     assert.equal(gathering.getAttribute('aria-pressed'), 'true');
     gathering.click();
@@ -2533,27 +2602,24 @@ export function registerSystemsCases() {
     );
   });
 
-  it('CraftingSettingsView rolls back the resolution radio when the store rejects the change', async () => {
-    // The resolution-mode confirm-then-migrate flow can be cancelled (store returns
-    // false); the card must revert to the system's mode (issue 511).
+  it('CraftingSettingsView stages a pressed resolution mode and writes nothing', async () => {
+    const staged = [];
     mountCraftingSettingsView({
       selectedSystem: {
         id: 'sys1',
         name: 'Alchemy',
         resolutionMode: 'alchemy',
         features: {},
-        recipeVisibility: { listMode: 'global' },
-        showRecipeVisibilityKnowledgeOptions: false,
       },
-      onSetResolutionMode: async () => false,
+      settings: {
+        stage: (mode) => {
+          staged.push(mode);
+        },
+        save: async () => assert.fail('a press never saves'),
+      },
     });
 
     const modeCard = target.querySelector('#manager-crafting-resolution-mode');
-    const activeMode = () =>
-      modeCard.querySelector('.manager-resolution-option.is-active')?.dataset
-        .craftingResolutionModeOption;
-    assert.equal(activeMode(), 'alchemy');
-
     const progressiveRadio = modeCard.querySelector(
       '[data-crafting-resolution-mode-option="progressive"] input[type="radio"]'
     );
@@ -2563,12 +2629,12 @@ export function registerSystemsCases() {
     await tick();
     flushSync();
 
-    assert.equal(activeMode(), 'alchemy', 'a rejected change reverts to the system mode');
+    assert.deepEqual(staged, ['progressive'], 'the press stages the mode on the route model');
     assert.equal(
       modeCard.querySelector('input[type="radio"][name="manager-crafting-resolution-mode"]:checked')
         ?.value,
       'alchemy',
-      'the rejected change re-checks the previously-selected radio'
+      'a still model keeps the saved radio checked'
     );
   });
 }

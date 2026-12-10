@@ -1,4 +1,4 @@
-/* Issue 772 — the manager's ONE selection control. */
+/* The manager's one selection control. */
 import { after, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -80,7 +80,7 @@ describe('SelectionCheckbox', () => {
     });
 
     assert.equal(input(target), null, 'no real control');
-    assert.equal(target.querySelector('label'), null, 'no label wrapper');
+    assert.ok(target.querySelector('label') === null, 'no label wrapper');
     assert.equal(box(target).getAttribute('aria-hidden'), 'true');
     assert.equal(box(target).classList.contains('is-checked'), true);
     box(target).click();
@@ -114,7 +114,7 @@ describe('SelectionCheckbox', () => {
 
   it('wrapper="contents" renders bare siblings, so a label host does not nest labels', async () => {
     const target = await harness.mount({ wrapper: 'contents', checked: true });
-    assert.equal(target.querySelector('label'), null, 'no label of its own');
+    assert.ok(target.querySelector('label') === null, 'no label of its own');
     // Both land directly in the host's own element.
     assert.equal(input(target).parentElement, target);
     assert.equal(box(target).parentElement, target);
@@ -160,24 +160,22 @@ describe('SelectionCheckbox — the two invariants a mounted test cannot see', (
     // custom property, declared inside `.fabricate-manager`, so outside the manager such a
     // declaration is invalid at computed-value time and the value silently falls back to
     // inheritance — nothing fails, it just looks wrong, and the trigger is exactly the
-    // reuse the extraction exists to enable. Issue 1399 retargeted this needle from the
-    // retired manager alias generation; `token-generation-gate.test.js` now owns THAT ban,
-    // and this one owns the area boundary, which the collapse narrowed but did not remove.
+    // reuse the extraction exists to enable. `token-generation-gate.test.js` owns the ban on the
+    // manager alias generation, and this one owns the area boundary.
     assert.equal(
       /--fab-manager-/.test(styles),
       false,
       'an area-agnostic primitive cannot reach an area-scoped manager property'
     );
-    // ── THE CHECKED INK IS PER SIZE.
-    assert.match(styles, /\.fab-selection-check\.is-checked \{[^}]*color: var\(--fab-bg-1\);/);
+    // ── THE CHECKED INK IS THE ON-ACCENT ROLE AT EVERY SIZE.
+    assert.match(styles, /\.fab-selection-check\.is-checked \{[^}]*color: var\(--fab-on-accent\);/);
     const onAccentRules = [...styles.matchAll(/([^\n{}]+)\{[^}]*--fab-on-accent[^}]*\}/g)].map(
       (match) => match[1].trim()
     );
     assert.deepEqual(
       onAccentRules,
-      ['.fab-selection-check.is-sm.is-checked'],
-      'only the small size may re-ink its tick; widening it re-colours two screens this ' +
-        'change did not measure'
+      ['.fab-selection-check.is-checked', '.fab-selection-check.is-sm.is-checked'],
+      'the tick on the accent fill reads the on-accent ink, and no other rule does'
     );
   });
 

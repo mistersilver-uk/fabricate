@@ -5,8 +5,9 @@ import { dirname, resolve } from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
+import { measureImporters } from '../../scripts/lib/componentImporters.js';
 import { readStylesheet } from '../../scripts/lib/stylesheetSource.js';
-import { JOURNAL_RUN_REASON_KEYS } from '../../src/ui/svelte/util/journalRunReasons.js';
+import { JOURNAL_RUN_REASON_KEYS } from '../../src/ui/presenters/journalRunReasons.js';
 import { calledName, parseModule, walkNodes } from '../helpers/moduleAst.js';
 import { importsModule, parseComponent } from '../helpers/svelteStructureContract.js';
 
@@ -17,6 +18,7 @@ function read(relPath) {
 }
 
 const rootSource = read('../../src/ui/svelte/apps/FabricateAppRoot.svelte');
+const topBarSource = read('../../src/ui/svelte/apps/journal/JournalTopBarChips.svelte');
 const viewSource = read('../../src/ui/svelte/apps/journal/JournalView.svelte');
 const detailSource = read('../../src/ui/svelte/apps/journal/RunDetail.svelte');
 const statusSource = read('../../src/ui/svelte/apps/journal/journalRunStatus.js');
@@ -32,12 +34,12 @@ function resolveLangKey(key) {
 
 describe('FabricateAppRoot Journal wiring', () => {
   it('renders JournalView on the journal tab (every tab now routes to a real view)', () => {
-    // Structural rather than textual, so an import reorder cannot red it (issue 1658).
+    // Structural rather than textual, so an import reorder cannot red it.
     assert.ok(
       importsModule(parseComponent(rootSource), './journal/JournalView.svelte'),
       'imports JournalView'
     );
-    // `tab.tabId`, not `tab.id`: a rail entry is addressed by its ROUTE KEY since issue 1198
+    // `tab.tabId`, not `tab.id`: a rail entry is addressed by its route key
     // and carries the bare tab id separately, so a Core branch reads the bare id.
     assert.ok(rootSource.includes("tab.tabId === 'journal'"), 'branches on the journal tab');
     assert.ok(rootSource.includes('<JournalView {services} />'), 'renders JournalView with services');
@@ -56,11 +58,11 @@ describe('FabricateAppRoot Journal wiring', () => {
     assert.ok(rootSource.includes('!store.loadedOnce'), 'shell guards its one-time initial load via loadedOnce');
   });
 
-  it('places the read-only shared world clock in the Journal top bar', () => {
-    assert.ok(rootSource.includes("import WorldClockChip from '../components/WorldClockChip.svelte'"));
-    assert.ok(rootSource.includes("activeTab === 'journal' && journalWorldClock"));
-    assert.ok(rootSource.includes('<WorldClockChip'));
-    assert.ok(rootSource.includes('worldTimeLabel('), 'uses the existing calendar formatter');
+  it('places the read-only shared world clock and the sessions chips in the Journal top bar', () => {
+    assert.ok(importsModule(parseComponent(rootSource), './journal/JournalTopBarChips.svelte'));
+    const topBar = parseComponent(topBarSource);
+    assert.ok(importsModule(topBar, '../../components/WorldClockChip.svelte'));
+    assert.ok(importsModule(topBar, '../../../presenters/worldTimeLabel.js'), 'the clock formatter');
   });
 });
 
@@ -101,7 +103,7 @@ describe('JournalView layout + effects', () => {
     );
     assert.ok(/<SearchField[\s/>]/.test(viewSource));
     assert.ok(viewSource.includes('class="journal-search-control"'));
-    // The journal search is the 38px shell like every non-compact search (issue 1782, D3): the
+    // The journal search is the 38px shell like every non-compact search: the
     // `size="30"` it passed named no rung and is gone.
     assert.ok(
       !/<SearchField\b(?:(?!\/>)[\s\S])*?\bsize=/.test(viewSource),
@@ -141,11 +143,14 @@ describe('JournalView layout + effects', () => {
 describe('Journal status vocabulary + actions', () => {
   it('mirrors the RuntimeStatePill vocabulary (ready=green play, in progress=info gear)', () => {
     assert.ok(statusSource.includes('fa-circle-play'), 'ready uses the play icon');
-    // Issue 1648, D-029: `waiting` no longer has a look of its own. It shares the `inProgress`
-    // descriptor object outright, so the warning hourglass it used to wear is gone from the map
-    // rather than merely unreferenced.
+    // `waiting` has no look of its own. It shares the `inProgress`
+    // descriptor object outright, so the map holds no warning hourglass for it, not merely an
+    // unreferenced one.
     assert.ok(statusSource.includes('fa-gear'), 'the merged active badge uses the gear icon');
-    assert.equal(statusSource.includes('fa-hourglass-half'), false, 'the retired waiting icon is gone');
+    // The hourglass appears only on the two attention members a resting step and an empty supply
+    // wear; the status map itself does not hold it.
+    const attentionStart = statusSource.indexOf('RESTING_ATTENTION');
+    assert.equal(statusSource.slice(0, attentionStart).includes('fa-hourglass-half'), false, 'the waiting icon is absent from the status map');
     assert.ok(statusSource.includes('waiting: IN_PROGRESS_PRESENTATION'), 'and it is the SAME object, not a copy');
     assert.ok(statusSource.includes('fa-circle-check'), 'succeeded uses the check icon');
     assert.ok(statusSource.includes('fa-circle-xmark'), 'failed uses the xmark icon');
@@ -165,7 +170,7 @@ describe('Journal label mirrors resolve in lang/en.json (drift guard)', () => {
   it('resolves literal UI copy and every dynamic authority and progressive-mode label', () => {
     const sources = [viewSource, detailSource, actionsSource, stepSource];
     const literals = sources.flatMap((source) => [...source.matchAll(/'(FABRICATE\.App\.Journal\.[A-Za-z.]+)'/g)].map((match) => match[1]));
-    // Issue 1648 moved the authority vocabulary out of ActionsPanel into the UI-free
+    // The authority vocabulary lives in the UI-free
     // `journalRunReasons.js` the player stores share. Imported rather than read as source
     // text: the map is exported, so a pin would be strictly weaker and costs a ledger entry.
     const reasons = Object.values(JOURNAL_RUN_REASON_KEYS);
@@ -285,6 +290,11 @@ describe('Journal label mirrors resolve in lang/en.json (drift guard)', () => {
 describe('Journal global CSS treatments', () => {
   it('delegates primary controls to RunActionBar and retires the unused Journal button skin', () => {
     assert.ok(actionsSource.includes('<RunActionBar'), 'the shared primitive owns action chrome');
+    // The Workpiece view's begin and cancel are the same bar, so it keeps one caller.
+    const graph = measureImporters(resolve(__dirname, '../..'));
+    assert.deepEqual(graph.importersOf('src/ui/svelte/components/RunActionBar.svelte'), [
+      'src/ui/svelte/apps/journal/ActionsPanel.svelte',
+    ]);
     assert.ok(!cssSource.includes('.fabricate-app-primary-button'), 'no dead primary skin remains');
   });
 

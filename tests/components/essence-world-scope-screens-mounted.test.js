@@ -1,4 +1,4 @@
-/** The two WORLD essence screens, mounted (issue 1372, epic 1357). */
+/** The two WORLD essence screens, mounted. */
 import assert from 'node:assert/strict';
 import { after, afterEach, before, describe, it } from 'node:test';
 import { resolve } from 'node:path';
@@ -16,8 +16,13 @@ import {
   ESSENCE_WORLD_SHELL_MODULES,
 } from '../helpers/essenceWorldScopeModules.js';
 import { assertInspectorVerbs } from '../helpers/inspectorVerbRoles.js';
+import { assertButtonsHoldTheirLabels } from '../helpers/labelInNameRatchet.js';
+import { installKeyedI18n, localized, mentions, rendered } from '../helpers/localizedCopy.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
+const SCOPED = 'FABRICATE.Admin.Manager.Scoped';
+let restoreI18n;
+const REFUSAL = 'a Setting update was refused';
 
 const pageHarness = createMountedComponentHarness({
   repoRoot,
@@ -32,7 +37,7 @@ const pageHarness = createMountedComponentHarness({
   componentPath: 'src/ui/svelte/apps/manager/scoped/WorldEssenceCataloguePage.svelte',
 });
 
-/** The ENTRY editor's own harness (issue 1372, maintainer parity round 4). */
+/** The ENTRY editor's own harness. */
 const entryHarness = createMountedComponentHarness({
   repoRoot,
   tmpPrefix: 'fabricate-world-essence-entry-',
@@ -41,6 +46,7 @@ const entryHarness = createMountedComponentHarness({
     'src/ui/svelte/apps/manager/scoped/scopedEntryDraft.js',
     'src/ui/svelte/apps/manager/essences/essenceStudio.js',
     'src/ui/svelte/util/essenceIcons.js',
+    'src/ui/labelInName.js',
     'src/ui/svelte/util/essenceTint.js',
     'src/ui/svelte/util/dropUtils.js',
     'src/ui/svelte/util/essencePreviewRow.js',
@@ -68,11 +74,13 @@ const entryHarness = createMountedComponentHarness({
     'src/ui/svelte/components/InspectorCard.svelte',
     'src/ui/svelte/components/ItemDropZone.svelte',
     'src/ui/svelte/components/EditorValidationSurface.svelte',
+    'src/ui/svelte/components/Kicker.svelte',
     'src/ui/svelte/apps/manager/essences/EssenceBehaviorPreview.svelte',
-    // The preview's player tile is a ListRow card (issue 1778).
+    // The preview's player tile is a ListRow card.
     'src/ui/svelte/components/ListRow.svelte',
     'src/ui/svelte/apps/inventory/InventoryItemCard.svelte',
     'src/ui/svelte/components/IconPicker.svelte',
+    'src/ui/svelte/components/TintSwatches.svelte',
     'src/ui/svelte/components/TintPicker.svelte',
     'src/ui/svelte/apps/manager/scoped/ScopedValidationTab.svelte',
     'src/ui/svelte/apps/manager/scoped/ScopedEntrySystemsCard.svelte',
@@ -174,9 +182,11 @@ before(async () => {
   await pageHarness.setup();
   await shellHarness.setup();
   await entryHarness.setup();
+  restoreI18n = installKeyedI18n({ fillSlots: true });
 });
 
 after(() => {
+  restoreI18n();
   pageHarness.teardown();
   shellHarness.teardown();
   entryHarness.teardown();
@@ -231,13 +241,19 @@ describe('the essence catalogue opens with its first shown row inspected', () =>
     assert.ok(Boolean(card?.closest('[data-scoped-list-defaults]')), 'a member draws the card');
     assert.equal(card.getAttribute('data-scoped-list-extra-card'), 'enabled');
     assert.ok(card.matches('.manager-icon-fact-row.is-tiled.is-rule'), 'as a rule-density tile');
-    assert.equal(card.querySelector('strong').textContent.trim(), '1 of 2 systems have it enabled');
-    assert.match(card.querySelector('small').textContent, /run nothing on craft/);
+    assert.equal(
+      card.querySelector('strong').textContent.trim(),
+      rendered(`${SCOPED}.Essence.CardEnabled`, { on: 1, members: 2 })
+    );
+    assert.equal(
+      card.querySelector('small').textContent.trim(),
+      localized(`${SCOPED}.Essence.CardEnabledHint`)
+    );
     pageHarness.remount();
   });
 });
 
-describe('criterion 4— the essence catalogue renders NO source-item affordance', () => {
+describe('the essence catalogue renders NO source-item affordance', () => {
   it('renders the identity as a GLYPH, with no image and no source badge anywhere', async () => {
     const root = await pageHarness.mount(pageProps());
 
@@ -278,13 +294,12 @@ describe('criterion 4— the essence catalogue renders NO source-item affordance
   });
 });
 
-describe('criterion 5 — the per-system indicator has three distinct states', () => {
+describe('the per-system indicator has three distinct states', () => {
   it('renders exactly {absent, disabled, enabled} across three fixture systems', async () => {
-    // ── THE INDICATOR MOVED FROM THE ROW TO THE INSPECTOR (issue 1372) ────────────────────────
-    // It used to be a strip of one coloured dot per crafting system in the LIST ROW. The
-    // prototype's row draws none (`essences.png`), and the strip was about 90px of a 1280px row
-    // spent on six identical circles whose system and state were reachable only by hovering one
-    // of them. The three states are now stated on the inspector's system rows, each of which links
+    // ── THE INDICATOR LIVES ON THE INSPECTOR, NOT THE ROW ─────────────────────────────────────
+    // The prototype's row draws no per-system dot strip (`essences.png`): about 90px of a 1280px
+    // row spent on six identical circles whose system and state were reachable only by hovering
+    // one of them. The three states are stated on the inspector's system rows, each of which links
     // to that system's own Essence Rules screen, where the controls that change them live.
     const root = await pageHarness.mount(pageProps());
     root.querySelector('[data-scoped-list-inspect="ash"]').click();
@@ -358,7 +373,17 @@ describe('criterion 5 — the per-system indicator has three distinct states', (
     const root = await pageHarness.mount(pageProps());
     const count = root.querySelector('[data-scoped-essence-membership-count="ash"]');
     assert.ok(count, 'the row carries its own membership count');
-    assert.match(count.textContent, /2/, 'two systems hold it, and it says so');
+    assert.equal(count.textContent, `2/${ROSTER.length}`, 'two systems hold it, and it says so');
+    assert.equal(
+      count.getAttribute('title'),
+      rendered(`${SCOPED}.Essence.MemberCount`, { count: 2, total: ROSTER.length })
+    );
+    for (const stat of ['components', 'recipes', 'systems']) {
+      assert.ok(
+        Boolean(root.querySelector(`:scope [data-scoped-essence-stat="${stat}"] .fab-kicker`)),
+        `the ${stat} caption is a kicker`
+      );
+    }
     pageHarness.remount();
   });
 });
@@ -389,7 +414,7 @@ describe('the catalogue owns no create affordance; the page header does', () => 
     pageHarness.remount();
   });
 
-  it('pins Open definition as the rail’s one full-width primary (issue 1521)', async () => {
+  it('pins Open definition as the rail’s one full-width primary', async () => {
     const root = await pageHarness.mount(pageProps());
     assertInspectorVerbs(root.querySelector('[data-scoped-list-inspector]'), [
       ['[data-scoped-essence-open-entry]', 'primary'],
@@ -398,7 +423,7 @@ describe('the catalogue owns no create affordance; the page header does', () => 
   });
 });
 
-// ── THE ENTRY EDITOR BUFFERS ITS EDIT (issue 1372, maintainer parity round 4) ────────────────
+// ── THE ENTRY EDITOR BUFFERS ITS EDIT ─────────────────────────────────────────────────────
 
 describe('the world essence entry editor buffers its edit until Save', () => {
   /** A recording world-scope essence action family. */
@@ -443,6 +468,25 @@ describe('the world essence entry editor buffers its edit until Save', () => {
       ?.getAttribute('data-scoped-world-default-state');
 
   afterEach(() => entryHarness.remount());
+
+  it('heads its sections and fields with kickers and states the delete as a danger callout', async () => {
+    const { root } = await mountEntry();
+    const banners = root.querySelectorAll(':scope [data-tab-heading] > h3.fab-kicker.is-size-9');
+    assert.equal(banners.length, 1, 'the scope banner heading is a kicker');
+    assert.equal(
+      root.querySelectorAll(':scope .manager-scoped-entry-kicker > h3.fab-kicker').length,
+      3,
+      'every section heading is a level-3 kicker'
+    );
+    assert.ok(
+      root.querySelectorAll(':scope [data-scoped-entry-identity] .fab-kicker').length >= 4,
+      'each identity field is captioned by a kicker'
+    );
+    const danger = root.querySelector('[data-scoped-entry-delete]');
+    assert.ok(danger?.classList.contains('manager-callout'), 'the danger zone is a callout');
+    assert.equal(danger.getAttribute('data-callout-tone'), 'danger');
+    assert.ok(Boolean(danger.querySelector('[data-arm-token]')), 'its armed delete stays inside');
+  });
 
   it('names a bare-uuid default by its uuid line, and a named one by its name over it', async () => {
     const { root } = await mountEntry(
@@ -577,7 +621,7 @@ describe('the world essence entry editor buffers its edit until Save', () => {
         actions: {
           updateEntity: () => true,
           updateWorldDefaultSection: async () => {
-            throw new Error('The requested Setting update was refused');
+            throw new Error(REFUSAL);
           },
         },
         entityId: 'ash',
@@ -605,7 +649,11 @@ describe('the world essence entry editor buffers its edit until Save', () => {
       assert.deepEqual(
         notified,
         [
-          'Saving the active effect source did not complete; the shared identity fields had already been saved. The requested Setting update was refused',
+          rendered(`${SCOPED}.Save.FailedAfter`, {
+            section: localized(`${SCOPED}.Save.StepEffectSource`),
+            landed: localized(`${SCOPED}.Save.StepEssenceIdentity`),
+            error: REFUSAL,
+          }),
         ],
         'ONE sentence, naming the step that stopped and the one that had landed durably before it — and the identity fragment is THIS editor’s field set, which carries its colour token'
       );
@@ -627,14 +675,15 @@ describe('the world essence entry editor buffers its edit until Save', () => {
   });
 });
 
-// ── AN ESSENCE ROW MAY NOT BORROW THE COMPONENT'S CASCADE (issue 1371 r10, r9-cat finding 5b) ──
+// ── AN ESSENCE ROW MAY NOT BORROW THE COMPONENT'S CASCADE ────────────────────────────────────────
 
 describe('the essence entry row states what an essence removal actually does', () => {
   afterEach(() => entryHarness.remount());
 
   it('names the overrides and promises NO recipe repair', async () => {
+    const scope = essenceScope();
     const root = await entryHarness.mount({
-      scope: essenceScope(),
+      scope,
       actions: {},
       entityId: 'ash',
       onBackToCatalogue: () => {},
@@ -645,16 +694,40 @@ describe('the essence entry row states what an essence removal actually does', (
       ?.querySelector('[data-arm-token]');
     assert.ok(Boolean(remove), 'the member row rendered its armed Remove');
     const note = remove.getAttribute('aria-label');
-    assert.match(note, /Remove Ash from Mythwright Forge/, 'the sentence names this pair');
-    assert.match(
-      note,
-      /Its overrides go with it; the world record and every other system are untouched\./
+    assert.ok(
+      note.includes(
+        rendered(`${SCOPED}.Membership.RemoveConsequence`, {
+          entity: scope.entries.find((entry) => entry.id === 'ash').entity.name,
+          system: ROSTER[0].name,
+        })
+      ),
+      'the sentence names this pair'
     );
-    assert.equal(
-      /recipe/.test(note),
-      false,
-      'an essence removal repairs no recipe, so no essence control may say it does'
+    assert.ok(
+      !mentions(note, `${SCOPED}.Component.RemoveConsequence`),
+      'an essence removal repairs no recipe, so it never takes the component sentence that says so'
     );
+  });
+
+  it('holds each visible button label inside its accessible name', async () => {
+    // Label-in-name compares wording, which a key token cannot carry: the keyed copy is stepped
+    // aside before the mount so the shipped fallback wording is what renders, then put back.
+    restoreI18n();
+    try {
+      const root = await entryHarness.mount({
+        scope: essenceScope(),
+        actions: {},
+        entityId: 'ash',
+        onBackToCatalogue: () => {},
+        onOpenSystemRules: () => {},
+      });
+      assertButtonsHoldTheirLabels(assert, root);
+      root.querySelector(':scope [data-scoped-entry-system-filter="without"] input').click();
+      await entryHarness.setProps({});
+      assertButtonsHoldTheirLabels(assert, root);
+    } finally {
+      restoreI18n = installKeyedI18n({ fillSlots: true });
+    }
   });
 
   it('shares the component table controls while treating disabled rules as membership', async () => {
@@ -670,9 +743,11 @@ describe('the essence entry row states what an essence removal actually does', (
       onOpenSystemRules: (...args) => calls.push(['rules', ...args]),
     });
 
-    assert.match(
-      root.querySelector('[data-scoped-entry-systems-card]').textContent,
-      /Systems using this essence/
+    assert.ok(
+      mentions(
+        root.querySelector('[data-scoped-entry-systems-card]').textContent,
+        `${SCOPED}.Essence.SystemsHead`
+      )
     );
     root.querySelector('[data-scoped-entry-system-filter="with"] input').click();
     await entryHarness.setProps({});
@@ -683,9 +758,11 @@ describe('the essence entry row states what an essence removal actually does', (
       ['sys-a', 'sys-b'],
       'disabled rules remain in With rules because membership is independent of enabled state'
     );
-    assert.match(
-      root.querySelector('[data-scoped-entry-system="sys-b"]').textContent,
-      /Disabled here/
+    const disabledRow = root.querySelector('[data-scoped-entry-system="sys-b"]').textContent;
+    assert.ok(mentions(disabledRow, `${SCOPED}.Essence.StateDisabled`));
+    assert.ok(
+      !mentions(disabledRow, `${SCOPED}.Essence.StateEnabled`),
+      'and not the enabled state'
     );
 
     root.querySelector('[data-scoped-entry-system-rules="sys-b"]').click();

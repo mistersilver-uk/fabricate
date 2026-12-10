@@ -1,6 +1,6 @@
 /**
  * Draws a button-family rule on the markup its own selector builds, in Chromium, and reads which
- * rule the cascade gives each longhand it declares (issue 2540). Shared by the reviewed-override
+ * rule the cascade gives each longhand it declares. Shared by the reviewed-override
  * and cascade-inventory suites, which ask two questions of one measurement.
  */
 import { readFileSync } from 'node:fs';

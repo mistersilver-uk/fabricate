@@ -1,5 +1,5 @@
 /**
- * The Pooled Holdings Read: `game.fabricate.readPooledHoldings` (issue 1342), what a set of
+ * The Pooled Holdings Read: `game.fabricate.readPooledHoldings`, what a set of
  * characters holds between them, so a companion never composes a sum Fabricate cannot promise.
  * Writes nothing and is not a reservation: a caller that must not overdraw reads the consume's
  * refusal. `null` means Fabricate cannot see and `0` that it can prove none, so a `macro` world
@@ -7,8 +7,8 @@
  * Components are counted through the published `findComponentItems` and `readStackQuantity`,
  * the matcher and reader the consume drains through; that matcher is case-sensitive and tiered
  * all-or-nothing. Cost names resolve through `definitionIndex`'s silent `findByName`, so they never
- * feed the issue 540 telemetry; `findComponentItems`' item-name fallback still reports, deduped
- * per session.
+ * feed the name-matching deprecation telemetry; `findComponentItems`' item-name fallback still
+ * reports, deduped per session.
  * The facade owns GM, readiness, UUID resolution and the `noActor`/`invalidActorUuids` split;
  * this keeps a fail-closed floor. A Foundry-free leaf: everything arrives as a seam.
  */

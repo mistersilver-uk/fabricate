@@ -1,4 +1,4 @@
-/** Issue 2005 (#2088 r1, M1) — the result card's dice line, read from the display projection. */
+/** The result card's dice line, read from the display projection. */
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
@@ -19,14 +19,14 @@ const summed = (direction, formula, diceGroups, total) => ({
   diceGroups,
 });
 
-test('a roll-under line names each die and that the dice were compared as rolled (frame 38)', () => {
+test('a roll-under line names each die and that the dice were compared as rolled', () => {
   assert.equal(
     line(summed('under', '3d6', [{ group: '3d6', results: [2, 4, 3] }], 9)),
     '3d6 (2 + 4 + 3) = 9, compared as rolled'
   );
 });
 
-test('a roll-high line names each die in formula order, then the total (frame 37)', () => {
+test('a roll-high line names each die in formula order, then the total', () => {
   assert.equal(
     line(summed('over', '1d20 + 3 + 7', [{ group: '1d20', results: [14] }], 24)),
     '1d20 (14) + 3 + 7 = 24'
@@ -56,7 +56,7 @@ test('a die the record cannot match, and a record without a formula, invent noth
   assert.equal(line({ ...summed('over', '', [], 9), resolvedFormula: undefined }), '');
 });
 
-test('a flavor tag never splits a term, and a compound bracketed or clamped term is never annotated (G4)', () => {
+test('a flavor tag never splits a term, and a compound bracketed or clamped term is never annotated', () => {
   assert.equal(
     line(
       summed(
@@ -94,7 +94,7 @@ test('a flavor tag never splits a term, and a compound bracketed or clamped term
   );
 });
 
-test('a bracketed term that is the lone content of its brackets is annotated like a bare term, the advantage bonus die shape (issue 2141)', () => {
+test('a bracketed term that is the lone content of its brackets is annotated like a bare term, the advantage bonus die shape', () => {
   assert.equal(
     line(
       summed(
@@ -141,7 +141,7 @@ test('a bracketed term that is the lone content of its brackets is annotated lik
   );
 });
 
-test('a flavoured term is named in words, never as its raw roll flavour (frame 37, #2088 r2)', () => {
+test('a flavoured term is named in words, never as its raw roll flavour', () => {
   assert.equal(
     line(summed('over', '1d20 + 3 + 7[Modifiers]', [{ group: '1d20', results: [14] }], 24)),
     '1d20 (14) + 3 + 7 modifiers = 24'
@@ -159,11 +159,11 @@ test('a flavoured term is named in words, never as its raw roll flavour (frame 3
       )
     ),
     '1d20 (11) + 2 Smith’s Hammer + 1 modifiers + (1d4) (3) modifiers = 17',
-    'a bracketed term that is the lone content of its brackets is annotated like a bare term (issue 2141)'
+    'a bracketed term that is the lone content of its brackets is annotated like a bare term'
   );
 });
 
-test('a character value is labelled with its typed path, matched by position (G7)', () => {
+test('a character value is labelled with its typed path, matched by position', () => {
   const typed = (formula, rollFormula) => ({
     ...summed('over', formula, [{ group: '1d20', results: [14] }], 24),
     rollFormula,
@@ -171,7 +171,7 @@ test('a character value is labelled with its typed path, matched by position (G7
   assert.equal(
     line(typed('1d20 + 3 + 7[Modifiers]', '1d20 + @abilities.int.mod')),
     '1d20 (14) + 3 @abilities.int.mod + 7 modifiers = 24',
-    'frame 37 with the typed formula in place of "prof"'
+    'the typed formula in place of "prof"'
   );
   assert.equal(
     line(typed('1d20 + 3 - 2 + 1', '1d20 + @abilities.int.mod - @skills.smith.penalty + 1')),
@@ -192,7 +192,7 @@ test('a character value is labelled with its typed path, matched by position (G7
   assert.equal(line(legacy), '1d20 (14) + 3 = 24', 'a record without its typed formula stays bare');
 });
 
-test('a path whose operand resolved to a flavoured total gets no path label (QE r3 4)', () => {
+test('a path whose operand resolved to a flavoured total gets no path label', () => {
   assert.equal(
     line({
       ...summed('over', '1d20 + 7[Modifiers]', [{ group: '1d20', results: [14] }], 20),
@@ -202,7 +202,7 @@ test('a path whose operand resolved to a flavoured total gets no path label (QE 
   );
 });
 
-test('a die named inside a flavour does not take the next term`s faces (QE r3 5)', () => {
+test('a die named inside a flavour does not take the next term`s faces', () => {
   assert.equal(
     line(
       summed(
@@ -219,7 +219,7 @@ test('a die named inside a flavour does not take the next term`s faces (QE r3 5)
   );
 });
 
-test('an operand-count drift between the typed and resolved formulas labels nothing (issue 2098 F2)', () => {
+test('an operand-count drift between the typed and resolved formulas labels nothing', () => {
   const typed = (formula, rollFormula) => ({
     ...summed('over', formula, [{ group: '1d20', results: [14] }], 24),
     rollFormula,

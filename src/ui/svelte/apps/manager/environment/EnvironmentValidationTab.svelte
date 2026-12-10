@@ -1,14 +1,10 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  The environment editor's Validation tab, on the shared `EditorValidationSurface` (issue 1517).
+  The environment editor's Validation tab, on the shared `EditorValidationSurface`.
 
-  It was the last hand-rolled validation screen in the manager: two bordered cards, a tick/cross
-  check list and a severity-chipped issue list, with no verdict and no counts. That arrangement was
-  ADJUDICATED at issue 1444 as a different surface rather than an unconverted one, and issue 1517
-  overturns that ruling deliberately — `spec.md`'s "Validation is one screen everywhere" now asks
-  for the same verdict, the same counts rail and the same grouped rows on every editor, so a second
-  arrangement here is the thing the requirement forbids rather than an exemption from it. The
-  overturn is recorded where the old ruling lived, in `scripts/lib/designSystemPrimitives.js`.
+  `spec.md`'s "Validation is one screen everywhere" asks for the same verdict, the same counts
+  rail and the same grouped rows on every editor, so a second arrangement here would be the thing
+  the requirement forbids rather than an exemption from it.
 
   ── THREE THINGS THE ADOPTION HAD TO ANSWER ──────────────────────────────────────────────────
 

@@ -2,20 +2,32 @@
  * View Lab mount entry. The page signals completion with `data-view-lab-ready` /
  * `data-view-lab-error` on `<body>`; the driver waits on those and never on a timer.
  */
-import { flushSync, mount } from 'svelte';
+import { flushSync, mount as svelteMount } from 'svelte';
 
 import { APP_CHROME } from '../../scripts/lib/foundryChromeSpec.js';
+import { mountWithLocalizer } from '../../src/ui/svelte/util/appLocalizer.js';
+import { foundryTooltips, localize } from '../../src/ui/svelte/util/foundryBridge.js';
+import { holdLabRollEvaluation } from './foundry/labRoll.js';
 import { assertWindowGeometry, buildAppWindow, configureLabPage } from './foundryFrame.js';
 import { DEFAULT_LAB_DIALOG_ANSWER } from './foundryDialog.js';
+import { labCanvasStation } from './labCanvasStation.js';
 import {
   findLabInjectedContentWidthLosses,
   measureWithoutLabStyles,
 } from './labInjectedLayoutGuard.js';
 import { installLabTheme, readLabTheme } from './labTheme.js';
 import { LAB_INTERACTABLE_REFS } from './world/labInteractables.js';
+import { seedIterativeRequirements } from './world/labIterativeRequirements.js';
+import { installSessionSupplySeam } from './world/labIterativeSupply.js';
 import { buildLabWorld } from './world/labWorld.js';
 import { installLabChatLog } from './labChatLog.js';
 import { seedRollPromptFixture } from './rollPromptFixtures.js';
+
+/**
+ * Svelte's `mount` as a Fabricate root calls it: each tree takes the bridge's `localize`, which
+ * reads the shim's `game.i18n`, and its tooltip facade, which drives the shim's `game.tooltip`.
+ */
+const mount = mountWithLocalizer(svelteMount, localize, foundryTooltips);
 
 const READY_ATTRIBUTE = 'data-view-lab-ready';
 const ERROR_ATTRIBUTE = 'data-view-lab-error';
@@ -26,26 +38,22 @@ const VIEWER_ROLES = new Set(['gm', 'player']);
 const LONG_DOWNTIME_LOCALIZATION = Object.freeze({
   'FABRICATE.Admin.Manager.World.Downtime.Tabs.Tracking.Label':
     'Campaign-wide tracking and pending decisions',
-  'FABRICATE.Admin.Manager.World.Downtime.Tabs.Tracking.AccessibleName':
-    'Open campaign-wide tracking and pending decisions',
+  'FABRICATE.Admin.Manager.World.Downtime.Tabs.Tracking.AccessibleName': 'Open {label}',
   'FABRICATE.Admin.Manager.World.Downtime.Tabs.Tracking.Tooltip':
     'Preview campaign-wide tracking and pending decisions in Fabricate Premium',
   'FABRICATE.Admin.Manager.World.Downtime.Tabs.Activities.Label':
     'Reusable individual and collaborative activities',
-  'FABRICATE.Admin.Manager.World.Downtime.Tabs.Activities.AccessibleName':
-    'Open reusable individual and collaborative activities',
+  'FABRICATE.Admin.Manager.World.Downtime.Tabs.Activities.AccessibleName': 'Open {label}',
   'FABRICATE.Admin.Manager.World.Downtime.Tabs.Activities.Tooltip':
     'Preview reusable individual and collaborative activities in Fabricate Premium',
   'FABRICATE.Admin.Manager.World.Downtime.Tabs.Factions.Label':
     'Faction relationships, obligations and consequences',
-  'FABRICATE.Admin.Manager.World.Downtime.Tabs.Factions.AccessibleName':
-    'Open faction relationships, obligations and consequences',
+  'FABRICATE.Admin.Manager.World.Downtime.Tabs.Factions.AccessibleName': 'Open {label}',
   'FABRICATE.Admin.Manager.World.Downtime.Tabs.Factions.Tooltip':
     'Preview faction relationships, obligations and consequences in Fabricate Premium',
   'FABRICATE.Admin.Manager.World.Downtime.Tabs.Settings.Label':
     'Campaign calendar, permissions and resolution settings',
-  'FABRICATE.Admin.Manager.World.Downtime.Tabs.Settings.AccessibleName':
-    'Open campaign calendar, permissions and resolution settings',
+  'FABRICATE.Admin.Manager.World.Downtime.Tabs.Settings.AccessibleName': 'Open {label}',
   'FABRICATE.Admin.Manager.World.Downtime.Tabs.Settings.Tooltip':
     'Preview campaign calendar, permissions and resolution settings in Fabricate Premium',
 });
@@ -76,15 +84,15 @@ function installDeterminismStyles() {
       scroll-behavior: auto !important;
     }
     /*
-      NO scrollbar-gutter. There used to be
-      \`.window-content, .window-content * { scrollbar-gutter: stable; }\` here, for capture
-      determinism, and it was the single worst thing in the page.
+      No scrollbar-gutter: a rule like
+      \`.window-content, .window-content * { scrollbar-gutter: stable; }\` would distort the page,
+      so there is none.
 
       \`scrollbar-gutter: stable\` reserves gutter space on any element that is a SCROLL CONTAINER,
-      and \`overflow: hidden\` makes one. The \`*\` therefore carved ~10px out of the content box of
-      every clipping element under the window — the crafting recipe row's 44px art tile measured a 34px
-      content box, so every item image in every published frame was drawn narrow, left-aligned and
-      needlessly cropped by its own \`object-fit: cover\`.
+      and \`overflow: hidden\` makes one. That \`*\` rule would carve ~10px out of the content
+      box of every clipping element under the window — the crafting recipe row's 44px art tile
+      would measure a 34px content box, so every item image would be drawn narrow, left-aligned
+      and needlessly cropped by its own \`object-fit: cover\`.
 
       Narrowing it to \`.window-content\` alone is not enough either: when the content does not
       overflow, production draws no scrollbar and uses the full width, while a reserved gutter
@@ -109,19 +117,25 @@ function readParams() {
     // DARK by default, because that is what the smoke renders and the smoke is the fidelity
     // authority.
     colorScheme: params.get('colorScheme') === 'light' ? 'light' : 'dark',
-    // The Fabricate palette, which an unknown id refuses rather than letting it fall back (issue 2151).
+    // The Fabricate palette, which an unknown id refuses rather than letting it fall back.
     theme: readLabTheme(params),
     // Which crafting system the manager opens on.
     system: params.get('system') ?? null,
     gatheringTaskMode: params.get('gatheringTaskMode') ?? null,
-    // A recipe result naming no component, for the result row's suggestion list (issue 1516).
+    // A recipe result naming no component, for the result row's suggestion list.
     resultRowState: params.get('resultRowState') ?? null,
-    // Ashfall Runework's routed crafting check graded roll-under (issue 2005).
+    // A custom check-modifier pick authored on the herbalism salvage component and gathering task.
+    subjectModifierPicks: params.get('subjectModifierPicks') ?? null,
+    // Ashfall Runework's routed crafting check graded roll-under.
     runeworkCheckMode: params.get('runeworkCheckMode') ?? null,
     checkOverride: params.get('checkOverride') ?? null,
     rollPromptState: params.get('rollPromptState') ?? null,
-    // A success-counting Checks Studio state seeded onto Karrun Forgecraft (issue 2004).
+    // A success-counting Checks Studio state seeded onto Karrun Forgecraft.
     checkPreviewState: params.get('checkPreviewState') ?? null,
+    // Adds the `iterative` Ironworks system to the lab world in this state.
+    iterative: params.get('iterative') ?? null,
+    // Authors the Ironworks recipes in this state; it needs `iterative` too.
+    iterativeRecipes: params.get('iterativeRecipes') ?? null,
     // Brenna holds a knowledge book she can learn whole, for the Read & learn header action.
     learnableBook: params.get('learnableBook') === '1',
     journalCaseState: params.get('journalCaseState') ?? null,
@@ -131,25 +145,29 @@ function readParams() {
     // Seed an EMPTY party list, for the World > Parties empty state.
     noParties: params.get('noParties') === '1',
     // Hold the Knowledge snapshot read in flight, or make it reject, for the surface's loading and
-    // error frames (issue 1969).
+    // error frames.
     knowledgeLoading: params.get('knowledgeLoading') === '1',
+    // Hold every Roll's evaluation in flight, for the recipe Preview's pending press.
+    labRollPending: params.get('labRollPending') === '1',
     knowledgeError: params.get('knowledgeError') === '1',
     // Hold the manager's readiness gate shut through the first settle, for the crafting system
     // library's startup form; and make the environment store's read throw, for the gathering
-    // browser's load-failure form (issue 2548).
+    // browser's load-failure form.
     systemsLoading: params.get('systemsLoading') === '1',
     environmentsError: params.get('environmentsError') === '1',
-    // Refuse every editor save the save-failed frames photograph (issue 1522).
+    // Refuse every editor save the save-failed frames photograph.
     saveFails: params.get('saveFails') === '1',
-    // Strip Herbalism's progressive formula, for the System Overview's blocker (issue 1522).
+    // Strip Herbalism's progressive formula, for the System Overview's blocker.
     systemBlocked: params.get('systemBlocked') === '1',
-    // Give Prospect the Seam a depleted-marker image, for the art picker's filled frame (issue 1522).
+    // Give Prospect the Seam a depleted-marker image, for the art picker's filled frame.
     depletedImage: params.get('depletedImage') === '1',
-    // List the lab's script macro in `game.macros`, for a macro picker's option (issue 2466).
+    // List the lab's script macro in `game.macros`, for a macro picker's option.
     scriptMacros: params.get('scriptMacros') === '1',
-    // Point Choking dust's macro at a uuid nothing answers, for the macro zone's missing face (issue 2466).
+    // Point Choking dust's macro at a uuid nothing answers, for the macro zone's missing face.
     missingComplicationMacro: params.get('missingComplicationMacro') === '1',
-    // Bend Horseshoe asks for any ingot, for the held-stack picker's frame (issue 1644).
+    // Point Choking dust's macro at the lab's script macro, for a named stage sentence.
+    namedComplicationMacro: params.get('namedComplicationMacro') === '1',
+    // Bend Horseshoe asks for any ingot, for the held-stack picker's frame.
     tagStacks: params.get('tagStacks') === '1',
     // Build a world with NO Tools at all, for the world Tools Catalogue's empty state.
     noTools: params.get('noTools') === '1',
@@ -157,16 +175,16 @@ function readParams() {
     // with the On craft primer the rules screen drops.
     noEssenceScope: params.get('noEssenceScope') === '1',
     // Seed NO world component records of the lab's own, so the world's tag vocabulary is empty and
-    // — with `clearSystem` beside it — its component catalogue is too (issue 1540).
+    // — with `clearSystem` beside it — its component catalogue is too.
     noAuthoredWorldComponents: params.get('noAuthoredWorldComponents') === '1',
     // Grow the world's non-GM roster to eight, for the two Access frames whose subject is the
-    // Players roster's own pager and its no-match line (issue 1515).
+    // Players roster's own pager and its no-match line.
     manyPlayers: params.get('manyPlayers') === '1',
     // Evidence-only localization stress. It changes no shipped string and exists solely so the
     // named long-label frame cannot collapse to the ordinary stacked Map frame.
     longTravelLabels: params.get('longTravelLabels') === '1',
     // Give herbalism the four default periods and the clock 14:34 for the time-of-day bar's
-    // frames: `1` tiles the day, `fallback` does not (issue 2431).
+    // frames: `1` tiles the day, `fallback` does not.
     timeOfDayBar: params.get('timeOfDayBar') ?? '',
     longDowntimeLabels: params.get('longDowntimeLabels') === '1',
     // An active scene with no regions, for the Map Region Links no-regions empty state.
@@ -178,7 +196,7 @@ function readParams() {
     // view-lab-region:player-extension-params
     // Register a stand-in companion PLAYER navigation provider before the player app mounts, so
     // the frames can photograph a companion tab in the nav rail and its panel beneath the Actor
-    // selection top bar (issue 1198). Nothing shipped changes: the provider lives in this file
+    // selection top bar. Nothing shipped changes: the provider lives in this file
     // and registers with the production page-session registry the player app itself reads.
     //
     // These params are their own attributed REGION. Only the player window can render what
@@ -190,13 +208,17 @@ function readParams() {
     // Evidence-only label stress for the rail's truncation rule.
     longPlayerLabels: params.get('longPlayerLabels') === '1',
     // A stand-in companion's interactive count roll, prompting on the standalone overlay; the
-    // `count-additional` request also offers additional dice (issue 2008).
+    // `count-additional` request also offers additional dice.
     companionRoll: ['count', 'count-additional'].includes(params.get('companionRoll'))
       ? params.get('companionRoll')
       : null,
     // view-lab-region:end
+    // view-lab-region:player-canvas-station
+    // The canvas station the window opens with: `named` or `unnamed`, else none.
+    canvasStation: params.get('canvasStation'),
+    // view-lab-region:end
     // view-lab-region:canvas-mount-params
-    // The two params only the three CANVAS windows read (issue 1520).
+    // The two params only the three canvas windows read.
     //
     // `interactable` names WHICH seeded behaviour the config panel opens against, by the key
     // `LAB_INTERACTABLE_REFS` declares rather than by a three-part ref: the panel is opened
@@ -223,11 +245,10 @@ function readParams() {
         : null,
     chromeOnly: params.get('chromeOnly') === '1',
     // Mount a fixture-only SPECIMEN in the window instead of the window's own root, by the key
-    // `LAB_SPECIMENS` declares (issue 1782).
+    // `LAB_SPECIMENS` declares.
     specimen: params.get('specimen') ?? null,
     // Who is looking. Defaults below to the viewer each window is normally used by — player for the
-    // player app, GM for the manager — because that is what every existing case assumes (issue
-    // 901).
+    // player app, GM for the manager — because that is what every existing case assumes.
     viewer: VIEWER_ROLES.has(params.get('viewer')) ? params.get('viewer') : null,
     // How the lab answers a Foundry DialogV2: `open` to leave it standing for the screenshot,
     // `enter` (the default) to press whichever button Foundry marks default, or a button action by
@@ -236,7 +257,7 @@ function readParams() {
     // Dock a chat log in the window, so a case can photograph the result card it posts: `1` on
     // the right, `left` over the recipe list when the right column is what the case names.
     chatLog: ['1', 'left'].includes(params.get('chatLog')) ? params.get('chatLog') : null,
-    // The hero-demo world in place of the lab's (issue 2571); the lab's world flags do not apply.
+    // The hero-demo world in place of the lab's; the lab's world flags do not apply.
     demoWorld: params.get('world') === 'demo',
     // The demo world's roll seed, for re-tuning its scripted journey.
     demoSeed: readDemoSeed(params),
@@ -354,10 +375,11 @@ async function mountPlayerApp(content, params) {
   }
 
   const activeTab = params.tab ?? 'crafting';
+  const activeCanvasTool = labCanvasStation(params.canvasStation);
   const app = borrowInstance(SvelteFabricateApp, {
     _activeTab: activeTab,
     _services: null,
-    _activeCanvasTool: null,
+    _activeCanvasTool: activeCanvasTool,
     _scopedInteractableRef: null,
     _scopedEnvironmentId: null,
     _scopedTaskId: null,
@@ -374,14 +396,12 @@ async function mountPlayerApp(content, params) {
     showAlchemy: isAlchemyTabAvailable(services),
     onSelectTab: () => {},
     services,
-    activeCanvasTool: null,
+    activeCanvasTool,
     scopedEnvironmentId: null,
     scopedTaskId: null,
     scopedActorId: null,
     // DERIVED, and not `playerExtensions` alone.
-    extensionSurfaces: deriveExtensionSurfaces(playerExtensions, {
-      experimentalFeaturesEnabled: params.experimental,
-    }),
+    extensionSurfaces: deriveExtensionSurfaces(playerExtensions),
     // The registry itself, carried only so the mount host emits its surface hooks through the
     // same injectable edge the registry's own hooks travel on.
     playerExtensions,
@@ -450,13 +470,13 @@ function installJournalCaseServiceSeam(services, state) {
  */
 function labDowntimeProvider() {
   // NAMED ONCE, then used twice: as the provider's tab set, and as the source the cross-navigation
-  // control below reads its destination's real label out of (issue 1332).
+  // control below reads its destination's real label out of.
   const tabs = [
     {
       id: 'ledger',
       label: 'Test Companion — Ledger',
       accessibleName: 'Open the downtime ledger',
-      // The widest sub-item case (AC-16/AC-18) needs a four-digit `.manager-nav-count` beside
+      // The widest sub-item case needs a four-digit `.manager-nav-count` beside
       // a long multi-word label, on the same tab, or the widest case is one the layout
       // assertions do not look at.
       badge: { count: 1284, accessibleName: '1,284 downtime claims waiting for review' },
@@ -489,8 +509,7 @@ function labDowntimeProvider() {
     apiVersion: 1,
     id: 'downtime',
     tabs,
-    // A companion that OWNS ITS LAYOUT, because that is the state issue 1213's contract is about
-    // and the frame has to be able to show it.
+    // A companion that owns its layout, because the frame has to be able to show that state.
     mount({ target: mountTarget, tabId, context }) {
       const doc = mountTarget.ownerDocument;
       const element = (tag, cssText, textContent) => {
@@ -556,8 +575,8 @@ function labDowntimeProvider() {
         context?.onRouteReselect?.(closeEditor);
       });
 
-      // Item 2 (issue 1332): A COMPANION SENDING THE GM TO ANOTHER OF ITS OWN TABS, which is the
-      // control the seam was widened for — a setting shown where the GM feels its effect, with a
+      // A companion sending the GM to another of its own tabs, which is the
+      // control the seam provides — a setting shown where the GM feels its effect, with a
       // way to reach the screen where it is changed.
       const destination = nextTab(tabId);
       const crossLink = element(
@@ -579,7 +598,7 @@ function labDowntimeProvider() {
           'padding:16px;border:2px dashed var(--fab-accent);border-radius:12px;' +
           'background:var(--fab-bg-2)'
       );
-      // THE BANNER, AND IT IS FOR THE PHOTOGRAPH RATHER THAN FOR THE TEST (issue 1324).
+      // The banner, and it is for the photograph rather than for the test.
       const banner = element(
         'div',
         'flex:0 0 auto;padding:8px 12px;border:1px solid var(--fab-warning);border-radius:8px;' +
@@ -725,6 +744,8 @@ async function mountManagerApp(content, params) {
   }
   const props = app._prepareSvelteProps();
   const services = props.services;
+  // On the shell's whole bag, the one the admin store calls; `props.services` is a subset of it.
+  installSessionSupplySeam(app._services, params.iterative);
   if (params.downtimeProvider) {
     props.managerExtensions.publicApi.registerWorldNavProvider(labDowntimeProvider());
   }
@@ -743,35 +764,119 @@ async function mountManagerApp(content, params) {
 }
 
 // view-lab-region:lab-specimens
-/** A specimen's module once the `loaded` Promise it exports, if any, has settled (issue 2455). */
+/** A specimen's module once the `loaded` Promise it exports, if any, has settled. */
 async function afterLoaded(module) {
   await module.loaded;
   return module;
 }
 
 /**
- * Fixture-only SPECIMENS (issue 1782): wrappers under `tests/view-lab/fixtures/` that mount one
- * shipped component, directly or through the published seam a companion calls (issue 2424), in a
+ * Fixture-only specimens: wrappers under `tests/view-lab/fixtures/` that mount one
+ * shipped component, directly or through the published seam a companion calls, in a
  * state no shipped caller draws. Nothing in `src/` imports them, so a specimen frame depicts a
  * state no GM can reach, and its case label says so.
  */
 const LAB_SPECIMENS = Object.freeze({
   'bulk-edit-panel-shell': () => import('./fixtures/BulkEditPanelShellStates.svelte'),
-  // Issue 2424: the published tier track, mounted through the seam a companion calls.
+  // The published tier track, mounted through the seam a companion calls.
   'published-tier-track': () => import('./fixtures/PublishedTierTrack.svelte'),
-  // Issue 2448's seven data-only leaves, then issue 2451's `Kicker` and `Chip`, by the same seam.
-  // `Rail` is lazy (issue 2455), so the frame is measured only once its chunk has loaded.
+  // The seven data-only leaves, then `Kicker` and `Chip`, by the same seam.
+  // `Rail` is lazy, so the frame is measured only once its chunk has loaded.
   'published-leaves': () => import('./fixtures/PublishedLeaves.svelte').then(afterLoaded),
-  // Issue 2452: notices whose action reports each press through a callback, by the same seam.
+  // Notices whose action reports each press through a callback, by the same seam.
   'published-controls': () => import('./fixtures/PublishedControls.svelte'),
-  // Issue 2452: steppers whose edits report each number through a callback, by the same seam.
+  // Steppers whose edits report each number through a callback, by the same seam.
   'published-values': () => import('./fixtures/PublishedValues.svelte'),
-  // Issue 2453: search fields whose bound value reports each query, by the same seam.
+  // Search fields whose bound value reports each query, by the same seam.
   'published-search': () => import('./fixtures/PublishedSearch.svelte'),
-  // Issue 2454: selects whose lists open in an overlay host and on the standalone layer, by the same seam.
+  // Search fields at each published size, each holding a trailing count, by the same seam.
+  'published-search-forms': () => import('./fixtures/PublishedSearchForms.svelte'),
+  // Selects whose lists open in an overlay host and on the standalone layer, by the same seam.
   'published-select': () => import('./fixtures/PublishedSelect.svelte'),
-  // Issue 2455: stage groups named by their stages' labels and names, by the same seam.
+  // A select in a dialog opened with showModal(), whose list opens inside that dialog.
+  'published-select-fill': () => import('./fixtures/PublishedSelectFill.svelte'),
+  'published-select-modal': () => import('./fixtures/PublishedSelectModal.svelte'),
+  // Stage groups named by their stages' labels and names, by the same seam.
   'published-stage-bars': () => import('./fixtures/PublishedStageBars.svelte'),
+  // A stage's shares and the thin track, beside the default track.
+  'published-stage-bars-forms': () => import('./fixtures/PublishedStageBarsForms.svelte'),
+  // A centred fill bar's neutral band, beside a bar with none.
+  'published-fill-bar-bands': () => import('./fixtures/PublishedFillBarBands.svelte'),
+  // A field whose content slot holds a companion's caption, input and hint, by the same seam.
+  'published-field': () => import('./fixtures/PublishedField.svelte'),
+  // Fields at the published rungs, faces, number type and error state, by the same seam.
+  'published-field-forms': () => import('./fixtures/PublishedFieldForms.svelte'),
+  // A well in a card, its content slot holding one element of a companion's, by the same seam.
+  'published-well': () => import('./fixtures/PublishedWell.svelte'),
+  // Cards at each published tone under the head they publish, and an accent well, by the same seam.
+  'published-card-tones': () => import('./fixtures/PublishedCardTones.svelte'),
+  // Notes whose actions stack beneath the body, and a notice mounted assertive, by the same seam.
+  'published-callout-actions': () => import('./fixtures/PublishedCalloutActions.svelte'),
+  // Six standing notes, one per tone, one holding a published button in its actions.
+  'published-callout': () => import('./fixtures/PublishedCallout.svelte'),
+  // A button row and a read-only row, each aside holding a companion's element.
+  'published-list-rows': () => import('./fixtures/PublishedListRows.svelte'),
+  // A button row, a badged read-only row and a bare-trailing row, filled with
+  // published components through `leading`, `badges`, `meta` and `trailing`.
+  'published-list-row-slots': () => import('./fixtures/PublishedListRowSlots.svelte'),
+  // Rows at the published mark rungs, density and layout, and a truncated board.
+  'published-list-row-forms': () => import('./fixtures/PublishedListRowForms.svelte'),
+  // Several published controls in a row's trailing slot, and the tinted rows with their state words.
+  'published-list-row-tones': () => import('./fixtures/PublishedListRowTones.svelte'),
+  // Icon buttons at each role and rung, and a disclosure that reports its press.
+  'published-icon-buttons': () => import('./fixtures/PublishedIconButtons.svelte'),
+  // Buttons at the 24px and 26px rungs and icon buttons at the 20px and 22px rungs.
+  'published-button-forms': () => import('./fixtures/PublishedButtonForms.svelte'),
+  // A three-tab strip whose selection the companion's own update draws.
+  'published-tabs': () => import('./fixtures/PublishedTabs.svelte'),
+  // A breakage choice of three cards whose choice the companion's own update draws.
+  'published-option-cards': () => import('./fixtures/PublishedOptionCards.svelte'),
+  // An ingredient filter and a page size whose choice the companion's own update draws.
+  'published-segmented': () => import('./fixtures/PublishedSegmented.svelte'),
+  // The panel surface, the 34px rung and option names.
+  'published-segmented-forms': () => import('./fixtures/PublishedSegmentedForms.svelte'),
+  // The icon-only chip under each published tone, a named chip and the dashed emphasis.
+  'published-chip-forms': () => import('./fixtures/PublishedChipForms.svelte'),
+  // The selection checkbox's states, densities, a wrapping label and a keyboard press.
+  'published-selection-checkbox': () => import('./fixtures/PublishedSelectionCheckbox.svelte'),
+  // Decorative boxes in a companion's own objective rows, in the success tone.
+  'published-checkbox-rows': () => import('./fixtures/PublishedCheckboxRows.svelte'),
+  // The published toggle card's closed tones while on, an off card and a press that turns one on.
+  'published-toggle-card-tones': () => import('./fixtures/PublishedToggleCardTones.svelte'),
+  // The published medallion's text on four rungs and three tones, and its accent ink on a glyph.
+  'published-medallion-text': () => import('./fixtures/PublishedMedallionText.svelte'),
+  // The switch's label inside its button, a press on its words and a wrapping label.
+  'published-toggle-labels': () => import('./fixtures/PublishedToggleLabels.svelte'),
+  // Disclosure cards at rest, open, pressed open, focused and disabled, and a faction
+  // card whose head holds a published chip and bar.
+  'published-disclosure': () => import('./fixtures/PublishedDisclosure.svelte'),
+  // A progress tile whose stat box holds a thin fill bar in its content slot.
+  'published-companion-forms': () => import('./fixtures/PublishedCompanionForms.svelte'),
+  // The confirm role beside the commit, and the roles on each tinted fill.
+  'published-button-roles': () => import('./fixtures/PublishedButtonRoles.svelte'),
+  // A browse pager and a compact rail whose page and size the companion's update draws.
+  'published-pagination': () => import('./fixtures/PublishedPagination.svelte'),
+  // A reagent's icon whose choice the companion's own update draws.
+  'published-icon-picker': () => import('./fixtures/PublishedIconPicker.svelte'),
+  // An icon-only picker beside a companion's art, and the captioned trigger's name.
+  'published-icon-picker-forms': () => import('./fixtures/PublishedIconPickerForms.svelte'),
+  // A reagent's action menu whose choice the ground records.
+  'published-action-menu': () => import('./fixtures/PublishedActionMenu.svelte'),
+  // A reagent's rename dialog, opened and closed by the companion's own updates.
+  'published-modal': () => import('./fixtures/PublishedModal.svelte'),
+  // Five typeaheads, the rest forms beside the one a case opens.
+  'published-typeahead': () => import('./fixtures/PublishedTypeahead.svelte'),
+  // Two nudges on a companion's ability grid, one below its cell and one flipped above.
+  'published-popover': () => import('./fixtures/PublishedPopover.svelte'),
+  // Four swatch strips, one a case drives by the keyboard.
+  'published-tint-swatches': () => import('./fixtures/PublishedTintSwatches.svelte'),
+  // Two open dialogs over busy panes, without a scrim and with the dim one.
+  'published-modal-scrim': () => import('./fixtures/PublishedModalScrim.svelte'),
+  // Three open dialogs, one per width rung, each with its icon and a subtitle.
+  'published-modal-sizes': () => import('./fixtures/PublishedModalSizes.svelte'),
+  // The twenty-two entries that state a standalone style root, in targets with no Fabricate root
+  // and under one.
+  'published-standalone': () => import('./fixtures/PublishedStandalone.svelte'),
 });
 // view-lab-region:end
 
@@ -797,7 +902,7 @@ async function mountSpecimen(content, params) {
 }
 
 /**
- * The mount path for the window a case names (issue 1520).
+ * The mount path for the window a case names.
  *
  * @param {HTMLElement} content The frame's `.window-content`.
  * @param {object} params The parsed query params.
@@ -831,12 +936,12 @@ async function settle(roots, services = null) {
   // journal capture "No active runs" while three were on their way in. Each player store exposes
   // `loading`, and most also `loadedOnce`; a store that has neither is skipped rather than waited on.
   //
-  // RE-DERIVED against a companion-surface frame (issue 1198) and it verifiably needs no new
-  // entry. A companion panel is mounted SYNCHRONOUSLY from `PlayerExtensionHost`'s mount effect —
-  // an asynchronous `mount` is rejected at registration — so it is fully drawn before this pass
-  // begins, and it introduces no store of its own: the seam creates, reads and writes no record,
-  // setting or flag. The six names below still matter on such a frame because `ActorSelectTopBar`
-  // renders above EVERY tab and the shell keeps the Journal badge fresh while its tab is closed.
+  // A companion-surface frame needs no extra entry. A companion panel is mounted synchronously
+  // from `PlayerExtensionHost`'s mount effect — an asynchronous `mount` is rejected at
+  // registration — so it is fully drawn before this pass begins, and it introduces no store of
+  // its own: the seam creates, reads and writes no record, setting or flag. The six names below
+  // still matter on such a frame because `ActorSelectTopBar` renders above every tab and the
+  // shell keeps the Journal badge fresh while its tab is closed.
   //
   // This block is also its own attributed REGION, and player-only readership is a fact rather
   // than an assumption: it waits on six names (`journal`, `crafting`, `inventory`, `alchemy`,
@@ -1037,18 +1142,24 @@ async function boot() {
         noSceneRegions: params.noSceneRegions,
         gatheringTaskMode: params.gatheringTaskMode,
         resultRowState: params.resultRowState,
+        subjectModifierPicks: params.subjectModifierPicks,
         runeworkCheckMode: params.runeworkCheckMode,
         checkOverride: params.checkOverride,
         journalCaseState: params.journalCaseState,
         checkPreviewState: params.checkPreviewState,
+        iterative: params.iterative,
+        iterativeRecipes: params.iterativeRecipes,
         learnableBook: params.learnableBook,
         systemBlocked: params.systemBlocked,
         depletedImage: params.depletedImage,
         scriptMacros: params.scriptMacros,
         missingComplicationMacro: params.missingComplicationMacro,
+        namedComplicationMacro: params.namedComplicationMacro,
         tagStacks: params.tagStacks,
       });
   await seedRollPromptFixture(world, params.rollPromptState);
+  await seedIterativeRequirements(world, params);
+  if (world && params.labRollPending) holdLabRollEvaluation(globalThis.Roll);
   if (params.longDowntimeLabels) applyLongDowntimeLocalization(world);
   const localize = world ? world.localize : (key) => key;
   configureLabPage({ colorScheme: params.colorScheme });

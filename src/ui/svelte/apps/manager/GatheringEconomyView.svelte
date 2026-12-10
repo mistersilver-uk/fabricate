@@ -12,6 +12,9 @@
 -->
 <script>
   import Field from '../../components/Field.svelte';
+  import InspectorCard from '../../components/InspectorCard.svelte';
+  import SearchField from '../../components/SearchField.svelte';
+  import Well from '../../components/Well.svelte';
   import { localize } from '../../util/foundryBridge.js';
   import Pagination from '../../components/Pagination.svelte';
   import Button from '../../components/Button.svelte';
@@ -29,7 +32,7 @@
 
   const UNITS = ['minutes', 'hours', 'days', 'weeks'];
 
-  // THE TWO REGENERATION OPTION LISTS, in the shared `<Select>`'s shape (issue 1510). Both are the
+  // The two regeneration option lists, in the shared `<Select>`'s shape. Both are the
   // `<option>` sets they replaced: same order, same values, same rendered text. The unit labels
   // stay `Economy.Unit.*`'s singular capitalised forms, so the row still reads "Every [3] Minute";
   // `DurationUnitPlural` exists and is deliberately NOT adopted here.
@@ -204,8 +207,8 @@
     refreshStaminaActors();
   }
 
-  function onActorSearchInput(event) {
-    actorSearch = event.currentTarget.value;
+  function onActorSearchInput(next) {
+    actorSearch = next;
     actorPageIndex = 0;
   }
 
@@ -236,20 +239,18 @@
 </script>
 
 <div class="manager-gathering-economy" data-gathering-economy-view>
-  <section class="manager-economy-card" data-economy-mode-card>
-    <header class="manager-economy-card-head">
-      <h3 class="manager-economy-card-title">
-        <i class="fas fa-scale-balanced" aria-hidden="true"></i><span
-          >{text('FABRICATE.Admin.Manager.Economy.ModeTitle', 'Limitation mode')}</span
-        >
-      </h3>
-      <p class="manager-economy-card-hint">
-        {text(
-          'FABRICATE.Admin.Manager.Economy.ModeHint',
-          'How this system limits how often tasks can be attempted.'
-        )}
-      </p>
-    </header>
+  <InspectorCard class="manager-economy-card" data-economy-mode-card="">
+    {#snippet title()}
+      <i class="fas fa-scale-balanced manager-economy-title-icon" aria-hidden="true"></i><span
+        >{text('FABRICATE.Admin.Manager.Economy.ModeTitle', 'Limitation mode')}</span
+      >
+    {/snippet}
+    {#snippet note()}
+      {text(
+        'FABRICATE.Admin.Manager.Economy.ModeHint',
+        'How this system limits how often tasks can be attempted.'
+      )}
+    {/snippet}
 
     <div
       class="manager-economy-mode-options"
@@ -337,9 +338,9 @@
           class="manager-economy-regen-grid"
           class:is-single={economy.stamina.regen.policy !== 'overTime'}
         >
-          <!-- THE TWO WRAPPERS ARE GONE, not demoted (issue 1510). Each existed only to caption its
-               select, and the shared `<Select>`'s own labelled form renders exactly that column, so
-               the captions ride `label=`. The option labels are carried verbatim. -->
+          <!-- The shared `<Select>`'s own labelled form renders each caption and its select as
+               one column, so the captions ride `label=` and no wrapper is needed. The option
+               labels are carried verbatim. -->
           <Select
             value={economy.stamina.regen.policy}
             options={regenPolicyOptions}
@@ -394,13 +395,12 @@
           {text('FABRICATE.Admin.Manager.Economy.ActorsHint', 'Set each gatherer’s stamina pool.')}
         </p>
 
-        <input
-          type="search"
-          class="manager-economy-actor-search"
-          placeholder={text('FABRICATE.Admin.Manager.Economy.SearchActors', 'Search characters…')}
+        <SearchField
           value={actorSearch}
-          oninput={onActorSearchInput}
-          data-economy-actor-search
+          onChange={onActorSearchInput}
+          placeholder={text('FABRICATE.Admin.Manager.Economy.SearchActors', 'Search characters…')}
+          ariaLabel={text('FABRICATE.Admin.Manager.Economy.SearchActors', 'Search characters…')}
+          inputProps={{ 'data-economy-actor-search': '' }}
         />
 
         {#if filteredActors.length === 0}
@@ -409,7 +409,7 @@
           </p>
         {:else}
           <ul class="manager-economy-actor-list" data-economy-actor-list>
-            <li class="manager-economy-actor-row is-head">
+            <li class="manager-economy-actor-head">
               <span class="manager-economy-actor-identity"></span>
               <span class="manager-economy-actor-col-label"
                 >{text('FABRICATE.Admin.Manager.Economy.Current', 'Current')}</span
@@ -426,79 +426,81 @@
               >
             </li>
             {#each pagedActors as actor (actor.actorId)}
-              <li
-                class="manager-economy-actor-row"
-                data-economy-actor-id={actor.actorId}
-                data-economy-actor-rolled={actor.rolled ? 'true' : 'false'}
-              >
-                <span class="manager-economy-actor-identity">
-                  <img
-                    class="manager-economy-actor-thumb"
-                    src={actor.img || 'icons/svg/mystery-man.svg'}
-                    alt=""
-                  />
-                  <span class="manager-economy-actor-name" title={actor.name}>{actor.name}</span>
-                </span>
-                <!-- Current is COSMETIC-ZERO: `saveAll` writes `Number(draftCurrent) || 0`, so
+              <li class="manager-economy-actor-item">
+                <Well
+                  class="manager-economy-actor-row"
+                  data-economy-actor-id={actor.actorId}
+                  data-economy-actor-rolled={actor.rolled ? 'true' : 'false'}
+                >
+                  <span class="manager-economy-actor-identity">
+                    <img
+                      class="manager-economy-actor-thumb"
+                      src={actor.img || 'icons/svg/mystery-man.svg'}
+                      alt=""
+                    />
+                    <span class="manager-economy-actor-name" title={actor.name}>{actor.name}</span>
+                  </span>
+                  <!-- Current is COSMETIC-ZERO: `saveAll` writes `Number(draftCurrent) || 0`, so
                      absence is not a value this field can persist. No `allowUnset`, and an
                      un-rolled row therefore reads `0` rather than blank. `Stepper` exposes no
                      bindable prop, so the explicit assignment mutates the `$state` actor proxy. -->
-                <Stepper
-                  value={actor.draftCurrent}
-                  min={0}
-                  step={1}
-                  fill
-                  density="comfortable"
-                  disabled={!actor.rolled}
-                  {...stepperLabels(
-                    `${text('FABRICATE.Admin.Manager.Economy.Current', 'Current')} — ${actor.name}`
-                  )}
-                  inputProps={{ 'data-economy-actor-current': '' }}
-                  onChange={(next) => (actor.draftCurrent = next)}
-                />
-                <!-- Max IS genuine absence: `saveAll` maps `'' | null` to a null override, meaning
+                  <Stepper
+                    value={actor.draftCurrent}
+                    min={0}
+                    step={1}
+                    fill
+                    density="comfortable"
+                    disabled={!actor.rolled}
+                    {...stepperLabels(
+                      `${text('FABRICATE.Admin.Manager.Economy.Current', 'Current')} — ${actor.name}`
+                    )}
+                    inputProps={{ 'data-economy-actor-current': '' }}
+                    onChange={(next) => (actor.draftCurrent = next)}
+                  />
+                  <!-- Max IS genuine absence: `saveAll` maps `'' | null` to a null override, meaning
                      "no override, use the rolled max" — which is why the placeholder shows that
                      rolled max per row. -->
-                <Stepper
-                  value={actor.draftMaxOverride}
-                  min={0}
-                  step={1}
-                  allowUnset
-                  fill
-                  density="comfortable"
-                  disabled={!actor.rolled || actor.maxReadOnly === true}
-                  placeholder={actor.rolledMax != null ? String(actor.rolledMax) : '—'}
-                  {...stepperLabels(
-                    `${text('FABRICATE.Admin.Manager.Economy.Max', 'Max (override)')} — ${actor.name}`
-                  )}
-                  inputProps={{ 'data-economy-actor-max': '' }}
-                  onChange={(next) => (actor.draftMaxOverride = next)}
-                />
-                {#if actor.rolled}
-                  <IconButton
-                    class="manager-economy-actor-roll"
-                    tooltip={text(
-                      'FABRICATE.Admin.Manager.Economy.ResetHint',
-                      'Re-roll this character’s pool from the max/start expressions'
+                  <Stepper
+                    value={actor.draftMaxOverride}
+                    min={0}
+                    step={1}
+                    allowUnset
+                    fill
+                    density="comfortable"
+                    disabled={!actor.rolled || actor.maxReadOnly === true}
+                    placeholder={actor.rolledMax != null ? String(actor.rolledMax) : '—'}
+                    {...stepperLabels(
+                      `${text('FABRICATE.Admin.Manager.Economy.Max', 'Max (override)')} — ${actor.name}`
                     )}
-                    ariaLabel={`${text('FABRICATE.Admin.Manager.Economy.Reset', 'Reset')} — ${actor.name}`}
-                    onclick={() => rollActor(actor)}
-                    data-economy-actor-roll=""
-                    icon="fas fa-arrows-rotate"
+                    inputProps={{ 'data-economy-actor-max': '' }}
+                    onChange={(next) => (actor.draftMaxOverride = next)}
                   />
-                {:else}
-                  <IconButton
-                    class="manager-economy-actor-roll is-roll-needed"
-                    tooltip={text(
-                      'FABRICATE.Admin.Manager.Economy.RollHint',
-                      'Roll this character’s pool from the max/start expressions'
-                    )}
-                    ariaLabel={`${text('FABRICATE.Admin.Manager.Economy.Roll', 'Roll')} — ${actor.name}`}
-                    onclick={() => rollActor(actor)}
-                    data-economy-actor-roll=""
-                    icon="fas fa-dice-d20"
-                  />
-                {/if}
+                  {#if actor.rolled}
+                    <IconButton
+                      class="manager-economy-actor-roll"
+                      tooltip={text(
+                        'FABRICATE.Admin.Manager.Economy.ResetHint',
+                        'Re-roll this character’s pool from the max/start expressions'
+                      )}
+                      ariaLabel={`${text('FABRICATE.Admin.Manager.Economy.Reset', 'Reset')} — ${actor.name}`}
+                      onclick={() => rollActor(actor)}
+                      data-economy-actor-roll=""
+                      icon="fas fa-arrows-rotate"
+                    />
+                  {:else}
+                    <IconButton
+                      class="manager-economy-actor-roll is-roll-needed"
+                      tooltip={text(
+                        'FABRICATE.Admin.Manager.Economy.RollHint',
+                        'Roll this character’s pool from the max/start expressions'
+                      )}
+                      ariaLabel={`${text('FABRICATE.Admin.Manager.Economy.Roll', 'Roll')} — ${actor.name}`}
+                      onclick={() => rollActor(actor)}
+                      data-economy-actor-roll=""
+                      icon="fas fa-dice-d20"
+                    />
+                  {/if}
+                </Well>
               </li>
             {/each}
           </ul>
@@ -533,14 +535,14 @@
         </p>
       </div>
     {/if}
-  </section>
+  </InspectorCard>
 </div>
 
 <style>
-  /* THE WIDTH THE ELEMENT-TYPED SHEET RULE NO LONGER SUPPLIES (issue 1510).
-     `.fabricate-field.fabricate-field select { width: 100% }` painted the two regeneration controls
-     until they became `<button>`s, and `.fabricate-select-trigger` declares no width at all.
-     Without this rule the two cells of a two-column grid rendered at different widths and the unit
+  /* The width of the two regeneration controls. `.fabricate-select-trigger` declares no width
+     at all, and the element-typed `.fabricate-field.fabricate-field select` rule does not reach a
+     `<button>`. Without this rule the two cells of a two-column grid rendered at different widths and
+     the unit
      cell re-sized as the GM changed it.
 
      Both are the primitive's own labelled form, whose `<Field>` emits `.fabricate-select-field`, so
@@ -552,8 +554,7 @@
   }
 
   /* Span the full settings grid so the economy reads as one card above the Times-of-day, Weather
-     and Regions panels, with the resolution-mode card and the limitation card stacked at the same
-     gap the cards use internally. */
+     and Regions panels. */
   .manager-gathering-economy {
     grid-column: 1 / -1;
     display: flex;
@@ -561,35 +562,15 @@
     gap: var(--fab-space-4);
   }
 
-  /* Card chrome mirrors the sibling .manager-condition-panel. */
-  .manager-economy-card {
+  /* The card draws its own box and head; this places its body as one column. The class sits on a
+     component, so the selector is anchored on this component's own root. */
+  .manager-gathering-economy > :global(.manager-economy-card) {
     display: flex;
     flex-direction: column;
     gap: var(--fab-space-4);
-    padding: var(--fab-space-4);
-    border: 1px solid var(--fab-border);
-    border-radius: 11px;
-    background: var(--fab-overlay-light-035);
   }
 
-  .manager-economy-card-head {
-    display: flex;
-    flex-direction: column;
-    gap: var(--fab-space-2xs);
-  }
-
-  .manager-economy-card-title {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--fab-space-2);
-    margin: 0;
-    color: var(--fab-text);
-    font-size: 0.95rem;
-    font-weight: 700;
-    line-height: 1.2;
-  }
-
-  .manager-economy-card-title i,
+  .manager-economy-title-icon,
   .manager-economy-subtitle i {
     color: var(--fab-accent);
   }
@@ -621,7 +602,7 @@
   }
 
   /* The chosen mode is the selected face: the active surface behind the accent edge, neutral
-     rather than an accent tint (issue 1399). */
+     rather than an accent tint. */
   .manager-economy-mode-option.is-active {
     border-color: var(--fab-accent);
     background: var(--fab-surface-active);
@@ -645,6 +626,12 @@
     max-width: 480px;
   }
 
+  /* The search field's shell carries a 260px flex basis for the horizontal filter bar; in this
+     column that basis would become its height, so it keeps its own natural height. */
+  .manager-economy-subsection > :global(.fabricate-search) {
+    flex: none;
+  }
+
   .manager-economy-subtitle {
     display: inline-flex;
     align-items: center;
@@ -666,18 +653,6 @@
     grid-template-columns: 1fr;
   }
 
-  /* Search box themed to match the manager's other text inputs. */
-  .manager-economy-actor-search {
-    width: 100%;
-    box-sizing: border-box;
-    height: 34px;
-    padding: 0 var(--fab-space-3);
-    border: 1px solid var(--fab-border);
-    border-radius: 9px;
-    color: var(--fab-text);
-    background: var(--fab-bg-1);
-  }
-
   /* Scrollable character list (paginated above 6). Right padding insets the rows and the sticky
      header from the right edge so the overlay scrollbar never sits over the row content; both
      share the inset, so columns stay aligned. */
@@ -688,17 +663,19 @@
     display: flex;
     flex-direction: column;
     gap: var(--fab-space-chip);
-    /* 380px, not 320px: a 30px bare cell became a 36px filled stepper, so six rows plus the sticky
-       header no longer fit the old height and the list would scroll before pagination kicked in. */
-    max-height: 380px;
+    /* 496px, measured: a 44px sticky head, six 63px well rows and six 11px gaps come to 488px, and
+       the last 8px keep the sixth row clear of the edge, so a full page fits before the list
+       scrolls and pagination takes over. */
+    max-height: 496px;
     overflow-y: auto;
   }
 
   /* One grid per row, shared by the header, so Current / Max (override) labels
-     and the trailing action (save / roll) line up in the same columns.
+     and the trailing action (save / roll) line up in the same columns. Each row is a `Well`, so
+     the list has room for six of them above the scroll.
 
      106px, not 102px. 102px is the stepper's natural width at the DEFAULT density —
-     54px of chrome around a 48px input — but D13 REQUIRES `comfortable` on both of
+     54px of chrome around a 48px input — but the density rule requires `comfortable` on both of
      these cells (they are the point of a bulk-entry panel), and comfortable raises
      the fixed chrome to 58px. At 102px the typeable field was therefore 44px, 4px
      under the 48px the number the track was derived from assumes; 106px restores it.
@@ -709,25 +686,22 @@
      would have absorbed the widened cells by crushing the actor name to the point
      where the table stopped identifying anybody while still technically not
      scrolling. */
-  .manager-economy-actor-row {
+  .manager-economy-actor-head,
+  .manager-economy-actor-item > :global(.manager-economy-actor-row) {
     display: grid;
     grid-template-columns: minmax(140px, 1fr) 106px 106px 64px;
     align-items: center;
     gap: var(--fab-space-2);
-    padding: var(--fab-space-chip) var(--fab-space-2);
-    border: 1px solid var(--fab-border);
-    border-radius: 9px;
-    background: var(--fab-overlay-light-035);
   }
 
-  /* Sticky, opaque header so scrolled rows never show through it. */
-  .manager-economy-actor-row.is-head {
+  /* Sticky, opaque header so scrolled rows never show through it. Its inset is the well's padding
+     and edge, so its columns sit over the rows' columns. */
+  .manager-economy-actor-head {
     position: sticky;
     top: 0;
     z-index: 1;
-    padding: var(--fab-space-1) var(--fab-space-2);
-    border: 0;
-    border-radius: 0;
+    padding: var(--fab-space-1) var(--fab-space-3);
+    border: 1px solid transparent;
     background: var(--fab-bg-3);
     color: var(--fab-text-muted);
     font-size: 0.7rem;
@@ -770,7 +744,7 @@
 
   /* The trailing action column (bulk Save in the header, roll/reset per row).
 
-     `:global()` AND CHAINED (issue 1118), both load-bearing. A SCOPED rule cannot reach this button
+     `:global()` and chained, both load-bearing. A scoped rule cannot reach this button
      at all: Svelte stamps `svelte-<hash>` onto the elements THIS component writes and forwards a
      `class` prop to a child verbatim, and the compiler emits no unused-selector warning for a class
      literal sitting on a component tag.
@@ -792,7 +766,7 @@
   }
 
   /* `:global`, and CHAINED with `.fabricate-icon-button`, because the roll button is an
-     `<IconButton>` (issue 1422): the scoped spelling emits `.manager-economy-actor-roll.svelte-<hash>`
+     `<IconButton>`: the scoped spelling emits `.manager-economy-actor-roll.svelte-<hash>`
      and matches NOTHING.
 
      It is the SILENT half of that failure, not the loud one, and the pair below is the worked

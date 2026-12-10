@@ -1,10 +1,10 @@
-// A typeahead combobox's suggestion list as a floating surface (issue 2157): portalled to the
+// A typeahead combobox's suggestion list as a floating surface: portalled to the
 // nearest application root and placed directly beneath its field, sharing the field's left edge,
 // at least as wide as the field, and flipped above it only where the root has no room below.
 // `trigger` is the visual field box. `maxHeightCap` bounds the panel, and `rows` (`pitch`, `gap`,
 // `chrome`) floors that bound to whole rows. `onOutsidePress` reports a press on neither the field
 // nor the panel, which the caller owns because an open list is its state and not this action's.
-// The press is heard on the panel's own document, and a node is told by `nodeType` (issue 2454).
+// The press is heard on the panel's own document, and a node is told by `nodeType`.
 import { computeIconPickerPopoverLayout } from '../util/iconPickerPopover.js';
 
 import { anchoredPopover, hostRelativePopoverLayout } from './anchoredPopover.js';

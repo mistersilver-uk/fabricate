@@ -1,5 +1,5 @@
 /**
- * The module sheet and every component style against the published `StatusToggle` (issue 2452):
+ * The module sheet and every component style against the published `StatusToggle`:
  * the selectors that name its root class, which of them a published switch can match, where those
  * sit and what they draw, the bare `button` rules it also takes, the `data-*` names they read, the
  * classes its file spells on the root, and every selector that names its track or knob.
@@ -22,6 +22,7 @@ import {
   compoundsOf,
   dataHooksOf,
   entryNamed,
+  partFaults,
   placementFaults,
   publishedManagerClasses,
   ringFaults,
@@ -35,6 +36,7 @@ import {
   byName,
   declarationsOf,
   everyStylesheet,
+  gatedRoot,
   selectorsNaming,
   writtenSelector,
 } from './helpers/publishedComponentGate.js';
@@ -43,7 +45,10 @@ import {
 const DISABLED_CHECKBOX_HOST =
   '.fabricate-toggle.fabricate-toggle:has(> .manager-tool-setting-toggle-input:disabled)';
 
-/** The selectors the forced-colours block restates, which name the same compounds as the rules they repaint (issue 2492). */
+/**
+ * The selectors the forced-colours block restates, which name the same compounds as the rules
+ * they repaint.
+ */
 const FORCED_COLOURS_RULES = Object.freeze([
   'styles/fabricate-manager-library.css: .fabricate-toggle .manager-status-toggle-track',
   'styles/fabricate-manager-library.css: .fabricate-toggle .manager-status-toggle-knob',
@@ -54,7 +59,7 @@ const FORCED_COLOURS_RULES = Object.freeze([
   'styles/fabricate-manager-library.css: .fabricate-toggle.fabricate-toggle.is-on:has(> .manager-tool-setting-toggle-input:disabled)',
 ]);
 
-/** The nineteen sheet rules that draw a published switch, each with nothing above its root's compound. */
+/** The twenty-one sheet rules that draw a published switch, each with nothing above its root's compound. */
 const TOGGLE_FAMILY_RULES = Object.freeze([
   'styles/fabricate-manager-library.css: .fabricate-toggle',
   'styles/fabricate-manager-library.css: .fabricate-toggle.fabricate-toggle',
@@ -68,33 +73,27 @@ const TOGGLE_FAMILY_RULES = Object.freeze([
   'styles/fabricate-manager-library.css: .fabricate-toggle .manager-status-toggle-knob',
   'styles/fabricate-manager-library.css: .fabricate-toggle.fabricate-toggle.is-on .manager-status-toggle-knob',
   `styles/fabricate-manager-library.css: ${DISABLED_CHECKBOX_HOST}`,
+  'styles/fabricate-manager-library.css: .fabricate-toggle.fabricate-toggle.has-name',
+  'styles/fabricate-manager-library.css: .fabricate-toggle .manager-status-toggle-name',
   ...FORCED_COLOURS_RULES,
 ]);
 
-/** The classes `StatusToggle.svelte` writes on its root that no published key draws: the indicator's and the checkbox's. */
-const UNPUBLISHED_TOGGLE_CLASSES = Object.freeze(['is-locked', 'manager-tool-setting-toggle']);
+/** The classes `StatusToggle.svelte` writes on its root that no published key draws: the indicator's, the checkbox's and `unavailable`'s. */
+const UNPUBLISHED_TOGGLE_CLASSES = Object.freeze([
+  'is-disabled',
+  'is-locked',
+  'manager-tool-setting-toggle',
+]);
 
-/** The switch's two drawn parts, which only a selector through its root or a pinned ancestor may name. */
-const TOGGLE_PARTS = Object.freeze(['manager-status-toggle-track', 'manager-status-toggle-knob']);
+/** The switch's three drawn parts, which only a selector through its root or a pinned ancestor may name. */
+const TOGGLE_PARTS = Object.freeze([
+  'manager-status-toggle-track',
+  'manager-status-toggle-knob',
+  'manager-status-toggle-name',
+]);
 
 const writtenOf = (census) => census.map(({ written }) => written).sort(byName);
 const reachingOf = (census) => census.filter(({ safe }) => !safe);
-
-/** Every selector of `sheets` that names a part of `parts` with neither `shape.root` nor a pinned ancestor above it. */
-function partFaults(sheets, parts, shape) {
-  return sheets.flatMap(([file, css]) =>
-    parts.flatMap((part) =>
-      selectorsNaming(css, part).flatMap((complex) => {
-        const compounds = compoundsOf(complex);
-        const at = compounds.findLastIndex((compound) => classesOf(compound).includes(part));
-        const above =
-          at === -1 ? [] : compounds.slice(0, at).flatMap((compound) => classesOf(compound));
-        const held = above.includes(shape.root) || above.some((name) => shape.ancestors.has(name));
-        return held ? [] : [`${file}: ${writtenSelector(css, complex)}`];
-      })
-    )
-  );
-}
 
 /** Every selector with a bare `button` compound, over every stylesheet, judged against the switch. */
 const shippedBareButtons = () =>
@@ -103,24 +102,28 @@ const shippedBareButtons = () =>
   );
 
 describe('the module sheet and every component style against the published StatusToggle', () => {
-  // The 46: the nineteen family rules; ten on a root state or host class no published key writes;
-  // seven on a child no published switch draws, its reading or the checkbox's input; and ten caller
-  // rules under a pinned ancestor or a caller's own class, four of them in components.
-  it('reaches a published switch through its nineteen family rules, of 46 that name its root', () => {
+  // The 48: the twenty-one family rules, the named form's two among them; ten on a
+  // root state or host class no published key writes; seven on a child no published switch draws,
+  // its reading or the checkbox's input; and ten caller rules under a pinned ancestor or a caller's
+  // own class, four of them in components.
+  it('reaches a published switch through its twenty-one family rules, of 48 that name its root', () => {
     const census = shippedCensus(TOGGLE, 'StatusToggle');
     assert.deepEqual(writtenOf(reachingOf(census)), [...TOGGLE_FAMILY_RULES].sort(byName));
-    assert.equal(census.length, 46, 'the census of every selector naming the root');
+    assert.equal(census.length, 48, 'the census of every selector naming the root');
     const inPartials = census.filter(({ written }) => written.startsWith('styles/')).length;
-    assert.equal(inPartials, 42, 'the partials were read');
+    assert.equal(inPartials, 44, 'the partials were read');
     assert.deepEqual(
       staleAncestors(TOGGLE, census, publishedManagerClasses()),
       [],
       'each pinned ancestor keeps at least one selector off a published switch'
     );
     assert.deepEqual(
-      [Object.keys(entryNamed('StatusToggle').props), entryNamed('StatusToggle').root],
-      [['on', 'ariaLabel', 'onclick', 'aria-labelledby', 'aria-describedby'], 'fabricate'],
-      'a published host, label, disabled state, class or wider root reopens the census'
+      [Object.keys(entryNamed('StatusToggle').props), gatedRoot(entryNamed('StatusToggle'))],
+      [
+        ['on', 'ariaLabel', 'semantics', 'onclick', 'aria-labelledby', 'aria-describedby', 'label'],
+        'fabricate',
+      ],
+      'a published host, disabled state, class or wider root reopens the census'
     );
   });
 
@@ -189,14 +192,14 @@ describe('the module sheet and every component style against the published Statu
     );
   });
 
-  // Seven: the track, the knob, the on knob, the two hover faces and the forced-colours pair.
-  it('names its track and knob only through its root, in the seven family rules that do', () => {
+  // Eight: the track, the knob, the on knob, the two hover faces, the forced-colours pair and the name.
+  it('names its track, knob and name only through its root, in the eight family rules that do', () => {
     const named = everyStylesheet().flatMap(([file, css]) =>
       TOGGLE_PARTS.flatMap((part) =>
         selectorsNaming(css, part).map((complex) => `${file}: ${writtenSelector(css, complex)}`)
       )
     );
-    assert.equal(named.length, 7, 'the parts were read');
+    assert.equal(named.length, 8, 'the parts were read');
     assert.ok(named.every((written) => TOGGLE_FAMILY_RULES.includes(written)));
     assert.deepEqual(partFaults(everyStylesheet(), TOGGLE_PARTS, TOGGLE), []);
   });

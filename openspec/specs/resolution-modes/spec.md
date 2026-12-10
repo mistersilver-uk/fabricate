@@ -13,14 +13,14 @@ A crafting system has exactly one mode, and every recipe/step in that system mus
   `destructive-changes-and-migrations/spec.md`:
   recipes are migrated to fit the new mode wherever possible and a recipe is
   deleted only when a per-recipe *structural* constraint of the target mode cannot
-  be satisfied by clearing the result selection, collapsing a multi-set recipe, or dropping its reserved failure result group.
+  be satisfied by clearing the result selection, collapsing a multi-set recipe or step, seeding a failure line, or dropping its reserved failure result group.
   System-level gaps (a target mode that needs a check the system has not
   configured, an alchemy signature collision, ...) never delete a recipe; they are
   surfaced as system-validation issues that gate visibility, not deletion.
 - **Migratability matrix (normative).**
   The columns are the *target* mode and the rows the *source* mode.
   RI = `routedByIngredients`, RC = `routedByCheck`.
-  Migrating *into* alchemy no longer seeds a per-recipe provider (retired, issue 554):
+  Migrating *into* alchemy no longer seeds a per-recipe provider (retired):
   it clears any stale `resultSelection` and collapses a multi-INGREDIENT-SET recipe
   to its first set (best-effort, single `console.warn`); the system-level
   `alchemy.checkMode` is seeded separately (defaults to `none`, or via the
@@ -29,20 +29,29 @@ A crafting system has exactly one mode, and every recipe/step in that system mus
   "carry" keeps the recipe verbatim;
   "reconcile" means the recipe survives but its stale routing is surfaced as a
   re-authoring validation issue, never silently mis-routed;
-  "1×1" means the recipe has exactly one ingredient set and one success result group; a reserved `role: 'failure'` group is not counted.
+  "1×1" means the recipe has no explicit steps, exactly one ingredient set and one success result group; a reserved `role: 'failure'` group is not counted;
+  "collapse each step" keeps only the first ingredient set of each step, or of a single-step recipe;
+  "seed failure line" gives each reserved `role: 'failure'` group with no `producedWhen` the line `{ end: 'failure', rules: [] }`.
 
-  | From \ To             | `simple`                     | `routedByIngredients`        | `routedByCheck`                          | `progressive`                | `alchemy`                                                           |
-  |-----------------------|------------------------------|------------------------------|------------------------------------------|------------------------------|--------------------------------------------------------------------|
-  | `simple`              | —                            | clear                        | clear; reconcile                         | clear                        | clear; collapse multi-set                                          |
-  | `routedByIngredients` | clear if 1×1 else **delete** | —                            | carry; reconcile                         | clear if 1×1 else **delete** | clear; collapse multi-set; single-step else **delete**            |
-  | `routedByCheck`       | clear if 1×1 else **delete** | carry; reconcile             | —                                        | clear if 1×1 else **delete** | clear; collapse multi-set; single-step else **delete**            |
-  | `progressive`         | clear                        | clear                        | clear; reconcile                         | —                            | clear; collapse multi-set                                          |
-  | `alchemy`             | clear if 1×1 else **delete** | carry                        | carry; reconcile                         | clear if 1×1 else **delete** | —                                                                  |
+  | From \ To             | `simple`                     | `routedByIngredients`        | `routedByCheck`  | `progressive`                | `alchemy`                                              | `iterative`                                       |
+  |-----------------------|------------------------------|------------------------------|------------------|------------------------------|--------------------------------------------------------|---------------------------------------------------|
+  | `simple`              | —                            | clear                        | clear; reconcile | clear                        | clear; collapse multi-set                              | clear; collapse each step; seed failure line      |
+  | `routedByIngredients` | clear if 1×1 else **delete** | —                            | carry; reconcile | clear if 1×1 else **delete** | clear; collapse multi-set; single-step else **delete** | clear; collapse each step; seed failure line      |
+  | `routedByCheck`       | clear if 1×1 else **delete** | carry; reconcile             | —                | clear if 1×1 else **delete** | clear; collapse multi-set; single-step else **delete** | clear; collapse each step; seed failure line      |
+  | `progressive`         | clear                        | clear                        | clear; reconcile | —                            | clear; collapse multi-set                              | clear; collapse each step; seed failure line      |
+  | `alchemy`             | clear if 1×1 else **delete** | carry                        | carry; reconcile | clear if 1×1 else **delete** | —                                                      | clear; collapse each step; seed failure line      |
+  | `iterative`           | clear if 1×1 else **delete** | carry; reconcile             | carry; reconcile | clear if 1×1 else **delete** | clear; collapse multi-set; single-step else **delete** | —                                                 |
+
+  Migrating into `iterative` deletes no recipe: it clears each scope's `resultSelection`, collapses each step, keeps `checkOutcomeIds`, `outcomeRouting` and `IngredientSet.resultGroupId` unread, and seeds the failure line.
+  Migrating out of `iterative` follows the `routedByCheck` row.
+  `CraftingSystem.iterative` is kept unread on the system, and `Recipe.iterative`, `Step.iterative` and `producedWhen` on every surviving recipe, step and result group, so switching back restores them.
+  Two exceptions: `progressive` has dropped the reserved failure group, and a failure group that had no `producedWhen` gains the seeded line.
+  A change into or out of `iterative` is refused while the system has an active crafting run (`destructive-changes-and-migrations` § Change Crafting System Resolution Mode).
 
   The only structural delete causes are: narrowing into `simple`/`progressive`
-  (which require 1×1) from a recipe with more than one ingredient set or success
-  result group, and moving a multi-STEP recipe into `alchemy` (which has no multi-step
-  support).
+  (which require 1×1) from a recipe with explicit steps, or with more than one
+  ingredient set or success result group, and moving a multi-STEP recipe into
+  `alchemy` (which has no multi-step support).
 Moving a multi-INGREDIENT-SET recipe into `alchemy` is a best-effort
   collapse to the first set, NOT a delete.
   `RI↔RC` never deletes (`carry`); it reconciles stale routing.
@@ -59,6 +68,7 @@ Moving a multi-INGREDIENT-SET recipe into `alchemy` is a best-effort
 | `routedByCheck`       | one or more     | one or more                 | required           | system routed-check outcome         |
 | `progressive`         | exactly 1       | exactly 1 (ordered results) | required           | numeric value spending              |
 | `alchemy`             | exactly 1       | per `checkMode` (see below) | none / required-when-simple / required-when-tiered | system `alchemy.checkMode`          |
+| `iterative`           | exactly 1 per step | zero or more on a step before the last, one or more on the last, each selected by `producedWhen` | required when an allowed action has `check: 'roll'` | `ResultGroup.producedWhen` at the step's end |
 
 ## Result-Side Choice Groups
 
@@ -100,7 +110,7 @@ This built-in dice-expression check is the low-complexity path for GMs who do no
 It has no subject and no crafting system to draw them from, so it is the check-roll mechanics **without** the system-derived terms.
 A companion that wants a system's modifiers applied routes a real craft or salvage instead.
 - The published member applies the **post-shim** usability test below **before** dispatching to a runner, so a formula the retirement shim empties is refused as `noFormula` rather than reaching `runFormulaPassFail`'s non-blocking `engine: false` branch and passing with the DC ignored.
-The same branch remains reachable from a **direct** runner caller and is tracked as `fabricate#1296`; the published member refuses in front of it rather than repairing it.
+The same branch remains reachable from a **direct** runner caller and is a known gap; the published member refuses in front of it rather than repairing it.
 - A check is **usable** IFF its mode's `rollFormula` is authored.
 The historical macro-as-check-source and the `checkSource: "builtIn"` game-system adapter (`builtIn: { ability, skill, dc, advantage }`) were removed in 1.8.0 and are not part of the model; see `data-models` requirement 30 and its *Crafting Check Macro Contract* section.
 - Each of the three activity checks carries a **failure-result policy**, `failureResultPolicy` (`'never' | 'perRecord' | 'always'`), answering whether a FAILED check may produce a result at all.
@@ -109,11 +119,11 @@ A newly-created system defaults to `perRecord`; an absent or unrecognized value 
 Its reach is bounded by what each mode's model can express: real on crafting `simple` and alchemy `simple` and on salvage `simple` (the reserved `role: 'failure'` group, selected BY ROLE and never by index); real on crafting `routedByCheck` and salvage `routed`, where — and only where — the policy permits, failure-marked outcome tiers become assignable in the recipe result-authoring UI, route with a `disposition: 'failure'`, and are PRODUCED by the crafting failure branch (see `recipes-and-steps` §Check and Resolution item 3, including the disposition allowlist that stops a single-group routed recipe awarding its SUCCESS output on a failed check); inert on `routedByIngredients` and `progressive`, which have no tier to mark; and on gathering routed tasks use the same policy through their named result-group failure path.
 **The policy therefore gates AUTHORING as well as resolution** — the tier picker, the readiness validator and the routing all read the same policy-conditional set, so the editor can never offer a tier the validator calls unroutable or the engine refuses to resolve.
 - The legacy `craftingCheck.mode` discriminator has the single valid value `passFail` and drives nothing; the active check sub-object is selected by `resolutionMode` (see `data-models` requirement 29).
-- A world carries **ONE named modifier library, at WORLD level**, in the `characterLibraries` setting, of `{id, label, expression, isRollExpression, icon?, min?, max?}` (issue 1117 absorbed the gathering character-modifier library into a single system-level list; issue 1308 lifted that list off the crafting system, so a WORLD authors modifiers in exactly one place and three crafting systems no longer mean three copies of the same expression).
+- A world carries **ONE named modifier library, at WORLD level**, in the `characterLibraries` setting, of `{id, label, expression, isRollExpression, icon?, min?, max?}` (the gathering character-modifier library is a single world-level list rather than a per-system one, so a WORLD authors modifiers in exactly one place and three crafting systems no longer mean three copies of the same expression).
   A crafting system carries no `modifiers` key and no participation flag over the library; what it still owns is the SELECTION, below.
-- **A roll-shaped expression is legal EVERYWHERE, a check included** (issue 1118).
+- **A roll-shaped expression is legal EVERYWHERE, a check included**.
   `isRollExpression` is derived and is a DISPLAY classification only: under active sum/over a check appends a rolling entry to its formula AS DICE, so the authored variance survives to the roll, appears in `roll.dice`, animates and shows on the chat card.
-  This reverses the rule issue 1117 shipped, which modelled a check modifier on a tool bonus (a scalar) and raised a blocking `modifierRollExpression`; that issue id is RETIRED, not reworded, because there is nothing left to report about an entry that rolls.
+  A check modifier is not modelled on a tool bonus (a scalar), and no blocking `modifierRollExpression` issue id exists, because there is nothing left to report about an entry that rolls.
 Each of the three activity checks — `craftingCheck`, `salvageCraftingCheck` and `gatheringCraftingCheck` — still carries its OWN selection over that one library, on the crafting system: a **COMBINATION RULE** (`defaultModifierPolicy`), a default eligible id set (`defaultModifierIds`) and an optional pick cap (`maxModifierPicks`).
 The catalogue is defined once; each activity decides which entries apply and how they combine.
 A check roll formula ALWAYS carries the resulting **check-modifier contribution**; the GM authors no placeholder and cannot forget one, so a catalogue that reaches a rolled check always contributes.
@@ -126,18 +136,19 @@ A selected rolling entry retains its dice expression after ranking; active sum/o
 The average RANKS and never PAYS: it decides which entries apply and nothing about what they contribute.
 It is exact for arithmetic, plain dice and keep/drop dice (order statistics — `2d20kh1` averages 13.825, where its plain sum of 21 would win `highest` against anything), and an explicit approximation for a `min`/`max` around a die (Jensen's inequality), for a pool's non-identically-distributed members, and for magnitude-preserving die modifiers such as `x`, `r` and `min`.
 Selected output always returns in eligible-set order, including a mixed capped selection that uses transformed entries only after every finite magnitude.
-`bySubject` replaces the pre-1095 `byRecipe` because the rule's MEANING is activity-independent while its LABEL is not — it renders "By recipe", "By component" or "By gathering task" from the activity.
+`bySubject` replaces the legacy `byRecipe` because the rule's MEANING is activity-independent while its LABEL is not — it renders "By recipe", "By component" or "By gathering task" from the activity.
 `byRecipe` is accepted as a **legacy read alias and is never re-emitted**, exactly as `breakToolsOnFail` reads `consumeCatalystsOnFail`; the `1.22.0` migration rewrites it at the system level.
 The **SYSTEM owns both axes outright**: a subject never overrides the rule, and never substitutes its own eligible set except where the rule itself says so.
 `bySubject` is therefore a first-class rule, not a delegation of authority — a subject chooses WHICH modifiers apply, never HOW they combine.
 - Under `bySubject` the pick lives on the SUBJECT, and there are three of them: **`Recipe.craftingModifier.modifierIds`** (crafting), **`Component.salvage.checkModifierIds`** (salvage) and **`GatheringTask.checkModifierIds`** (gathering).
 Each is consulted **only** under `bySubject`.
 Under `addAll`, `highest` and `playerPicks` a stored pick is ignored outright and the activity's `defaultModifierIds` is the source.
-Under `bySubject` that same `defaultModifierIds` **BOUNDS** the pick rather than merely defaulting it (issue 1608): it is the set the check MARKS selectable — the Checks studio's per-row pill reads "Selectable" / "Not selectable" over exactly this list — so a subject may pick only from it, and `resolveEligibleModifierIds` drops a stored pick the check does not mark before the cap counts it, exactly as it drops an id the catalogue does not know.
+Under `bySubject` that same `defaultModifierIds` **BOUNDS** the pick rather than merely defaulting it: it is the set the check MARKS selectable — the Checks studio's per-row pill reads "Selectable" / "Not selectable" over exactly this list — so a subject may pick only from it, and `resolveEligibleModifierIds` drops a stored pick the check does not mark before the cap counts it, exactly as it drops an id the catalogue does not know.
 The bound is applied ON READ and PRUNES nothing: the subject's stored ids survive un-marking untouched, no authoring surface narrows them, and re-marking the entry restores its contribution with no re-authoring — the same posture the cap's read-time truncation takes, for the same reason.
 An EMPTY mark therefore means no eligible modifier at all under `bySubject`, which is the reading an empty default set already has under every other rule; a NON-ARRAY mark is the unknown-basis sentinel and bounds nothing, so only a mark the check actually authored can suppress a pick.
+A stored pick is therefore one of three things: eligible (in the Modifiers library and marked), un-marked (in the library but not marked, restored by re-marking), or missing (naming no library entry, restored by nothing).
 Every check persisted before this rule carries an empty mark rather than an absent one — `_normalizeCheckModifierSelection` emits the key unconditionally — so the `1.33.0` migration seeds each such `bySubject` mark from the union of what its own subjects already pick and pins that activity's inheriting subjects to an authored pick of nothing, and NO ROLL CHANGES at upgrade (`destructive-changes-and-migrations/spec.md` § Subject Modifier Mark Seed).
-This is a **behaviour change** from the pre-1055 resolver, which preferred a recipe's stored set under every rule; a system on a non-selecting rule now rolls its own default set for every recipe, whatever any recipe stored.
+This is a **behaviour change** from the earlier resolver, which preferred a recipe's stored set under every rule; a system on a non-selecting rule now rolls its own default set for every recipe, whatever any recipe stored.
 An older recipe may still carry a `craftingModifier.policy` key: it is never consulted (`resolveModifierPolicy` reads only `craftingCheck.defaultModifierPolicy`), it stays on disk until the recipe is re-saved through `Recipe._normalizeCraftingModifier`, which drops it, and the invariant lives at the resolver rather than at the authoring control so no hand-built context can smuggle a rule override back in.
 An **authored empty** pick (`[]`) is a real pick under `bySubject` — zero eligible modifiers, so the contribution is nothing and no term is appended for that record — distinct from an absent value, which inherits the activity's default set; the two are told apart by `Array.isArray` at the point the pick is authored, not by the filtered array's length, so a malformed entry (e.g. a stray non-string id) does not silently flip an authored empty set back to inherit.
 This rule is identical on all three subjects and is enforced by one shared attach (`src/utils/checkModifierPicks.js`), because `GatheringTask` alone is rebuilt THREE times — the two mirrored LIBRARY normalizers plus the engine-facing `_libraryTaskToRuntimeTask` — and a hand-written copy in any of them would drift (`data-models` requirement 34 names each and its distinct failure mode).
@@ -164,7 +175,7 @@ It applies to `bySubject` and `playerPicks` only (`policyDefersSelection` is the
 Under `bySubject` the cap TRUNCATES the resolved eligible list, keeping the first N in authored order — enforced at `resolveEligibleModifierIds`, not only at the picker, so a GM who lowers the cap below what a subject already picked does not leave that record rolling more modifiers than the system now permits, and its stored picks are not destroyed either.
 Under `playerPicks` the eligible list is the full set of OPTIONS OFFERED and is deliberately not truncated; the cap bounds the player's selection from it.
 - Each eligible entry's `expression` is a roll-data fragment (e.g. `@abilities.med.mod`) resolved against the crafter's roll data (a missing/failed expression contributes nothing, never NaN).
-**The reduction is STRICTER than it was before issue 1118, and that is a live behaviour change for existing worlds**: the retired evaluator returned its partial parse with no end-of-input assertion, so `3 nonsense` contributed **3** and `1d4` contributed **1**; the walk now refuses anything it cannot read whole, so both contribute nothing and readiness reports them.
+**The reduction is strict, and that is a behaviour change for existing worlds**: the retired evaluator returned its partial parse with no end-of-input assertion, so `3 nonsense` contributed **3** and `1d4` contributed **1**; the walk now refuses anything it cannot read whole, so both contribute nothing and readiness reports them.
 Safer in both cases, and not silent: `modifierExpressionInvalid` names the entry.
 Resolution is **deterministic** for `addAll`, `highest` and `bySubject` (by the time the engine rolls, a `bySubject` selection is already made and stored, so the contribution is simply that already-narrowed, already-capped, already-clamped list), and for `playerPicks` whenever the deferred control below is not offered.
 - **Under active sum/over, the resolved contribution is APPENDED, not substituted**, by the same placement operation that applies tool bonuses, **before** the string reaches Foundry's `Roll` and feeding **both** evaluation (`checkRoll.js` `evaluateCheckRoll`) and display (`resolveCheckFormulaDisplay`) so the shown formula equals what evaluates.
@@ -185,7 +196,7 @@ A trigger whose `groupId` already DANGLED — authored against a formula that ha
 That is accepted rather than guarded: the only available guard is a group count re-parsed from the authored formula, and `parseDiceGroups` does not agree term-for-term with `roll.dice` on every formula, so a slice would sometimes drop an AUTHORED group from trigger matching, which is a worse failure than the one it fixes.
 The trigger editor offers only the authored formula's groups, so the state is reachable only by editing a formula after authoring a trigger against it.
 - **Advantage is a question about the AUTHORED check, never about what its modifiers appended.**
-Whether keep is offered, and which group it rewrites, is decided by `findKeepGroup` on the post-shim authored formula alone (issue 2007).
+Whether keep is offered, and which group it rewrites, is decided by `findKeepGroup` on the post-shim authored formula alone.
 Tool terms, library terms, the deferred `playerPicks` slot, the situational bonus, a bonus-die expression and `@` substitutions can never supply or become the kept group.
 A dice-free authored formula offers no keep, even when a rolling modifier follows it.
 The `[Modifiers]` label is a **fixed ASCII literal and deliberately not localized**, because `parsePlainDiceGroups` still backs crit-eligible group parsing and a localized label containing a `\d*d\d+` token would be read as a phantom crit-eligible die group by the same tokenizer.
@@ -228,9 +239,9 @@ It is no longer a separate LIBRARY.
 **The partition is stated in both directions, and it partitions APPLICATIONS rather than entries:** the character-modifier application does not participate in `progressive` or `routed`, exactly as the check-modifier application does not participate in `d100`.
 One entry may be reached by both, and it is the SELECTION or the REFERENCE that decides which arithmetic applies, never the entry itself.
 Gathering composition preserves task-owned modes, so routed and legacy progressive tasks reach the formula-check seam.
-Task authoring controls are delivered separately by #1648; progressive remains unavailable as a new authoring option.
+Task authoring controls are delivered separately; progressive remains unavailable as a new authoring option.
 - **`playerPicks` is the one rule deferred to ROLL time.** CRAFTING and SALVAGE supply a `modifierChoice`, built through one shared derivation (`CraftingEngine._buildInteractiveModifierChoice`), and their dialogs render the modifier fieldset on the same terms.
-GATHERING does NOT, and the gap is deliberate rather than an omission: it threads the modifier CONTEXT through both formula-rolled runners and resolves a `playerPicks` selection through the deterministic best-legal-selection, but builds no roll-time prompt, and that prompt is deferred to issue 683 with the rest of the seam.
+GATHERING does NOT, and the gap is deliberate rather than an omission: it threads the modifier CONTEXT through both formula-rolled runners and resolves a `playerPicks` selection through the deterministic best-legal-selection, but builds no roll-time prompt, and that prompt is deferred with the rest of the seam.
 That is not the dormancy the seam claims elsewhere: dormancy means unreachable-but-complete, and a prompt for a path no GM-selectable configuration can reach would be speculative rather than dormant.
 The contribution is still always resolved, so a gathering `playerPicks` roll appends the best legal selection rather than nothing.
 It is the one rule where the eligible set becomes a selection control inside the interactive roll prompt, and the modifier term is appended only once the player has answered.
@@ -263,8 +274,8 @@ It is ONE bullet-joined segment however many were picked, so the flavor does not
 - A **pre-resolved roll decision** is a **transport** for the player's confirm / bonus / roll-mode / advantage answer and changes nothing about how any mode resolves.
 Each item in a batch still evaluates its **own** formula, its own DC or tiers or stages, and its own triggers, in its own crafting system, so a bulk decision never shares a rolled **total** across items.
 That is also why a batch spanning crafting systems needs no single check: nothing is shared but the answer to the prompt.
-The modifier choice a batch may carry is decided per ACTIVITY, in three readings (issue 1095): CRAFTING and SALVAGE each build one, through the one shared `CraftingEngine._buildInteractiveModifierChoice`, so a salvage batch under `playerPicks` carries a modifier choice exactly as a crafting batch does; GATHERING builds none, its roll-time prompt being deferred to issue 683 with the rest of its seam.
-The pre-1095 reading — "`playerPicks` remains crafting-only, so a salvage batch never carries a modifier choice" — retired with the crafting-only catalogue and is contradicted by `CraftingEngine._salvageRollOptions`, which builds one.
+The modifier choice a batch may carry is decided per ACTIVITY, in three readings: CRAFTING and SALVAGE each build one, through the one shared `CraftingEngine._buildInteractiveModifierChoice`, so a salvage batch under `playerPicks` carries a modifier choice exactly as a crafting batch does; GATHERING builds none, its roll-time prompt being deferred with the rest of its seam.
+A "`playerPicks` is crafting-only, so a salvage batch never carries a modifier choice" reading does not hold: it is contradicted by `CraftingEngine._salvageRollOptions`, which builds one.
 - **For salvage**, a check is usable IFF its mode's roll formula is authored **and non-blank**.
 A whitespace-only formula is not a check: handing it to `Roll` throws inside the runner and surfaces as a rolled — and therefore consuming — failure, which is the opposite of the "no formula, no check" answer every reader intends.
 Trimming brings salvage **into line with** the alchemy check-mode guards and the player salvage projection, which already test the formula trimmed; it is not a new global constraint.
@@ -290,6 +301,7 @@ The player-facing Journal screen (see `ui-journal-app/spec.md` *Journal App*) ma
 | `routedByCheck`       | `FABRICATE.App.Journal.Mode.RoutedByCheck`       | Routed by Check       |
 | `progressive`         | `FABRICATE.App.Journal.Mode.Progressive`         | Progressive           |
 | `alchemy`             | `FABRICATE.App.Journal.Mode.Alchemy`             | Alchemy               |
+| `iterative`           | `FABRICATE.App.Journal.Mode.Iterative`           | Iterative             |
 | `straight` (gathering) | `FABRICATE.App.Journal.Mode.straight` | Direct |
 | `d100` (gathering) | `FABRICATE.App.Journal.Mode.d100` | d100 |
 | `routed` (gathering) | `FABRICATE.App.Journal.Mode.routed` | Check |
@@ -312,6 +324,8 @@ An executed, permitted versioned crafting check additionally records the product
 Legacy and version-1 immediate and timed crafting, recipe-less alchemy fizzle, native salvage, and Direct, d100, routed and legacy progressive gathering are all in scope.
 2. On crafting and salvage, `kind` is `check` when the canonical active-check derivation reported the check required or usable at execution, `ingredients` for `routedByIngredients` routing, and `none` only for a confirmed no-check resolution.
 A `simple` stage on a system with crafting checks disabled resolves to `none`, as do a no-check salvage and an alchemy fizzle.
+An iterative step records `{ kind, mode: 'iterative' }` derived from its Iterative Attempts, not from the active-check derivation.
+It is `none` at start and becomes `check` at its first checked Iterative Attempt, and finalization keeps the step's own snapshot, never retaining `product` or `direction`, because the step carries no `lastCheckResult`.
 Native gathering derives `kind` from the task's own mode instead: Direct records `none`, and every rolled mode — d100, routed and legacy progressive — records `check`.
 Reading gathering history back therefore uses `mode`, not `kind`, to choose the terminal composition.
 A recorded `d100` check-result provider, or a recorded outcome tier, overrides the captured mode, because the stored result shape is the stronger evidence of what actually resolved.
@@ -349,7 +363,7 @@ Under sum/under the settled `targetDelta` raises or lowers the effective target 
 
 ### Advantage and Disadvantage
 
-A check's advantage rule (issue 2007; shape in `data-models/spec.md` § Check advantage record) acts only on the button the player chose, and only when its offer includes that button; any other decision rolls normally, whatever its transport — prompt, bulk `rollDecision`, companion forward or a prepared snapshot.
+A check's advantage rule (shape in `data-models/spec.md` § Check advantage record) acts only on the button the player chose, and only when its offer includes that button; any other decision rolls normally, whatever its transport — prompt, bulk `rollDecision`, companion forward or a prepared snapshot.
 
 <!-- markdownlint-disable markdownlint-sentences-per-line -->
 | Evaluation | `keep` | `bonus` | counting |
@@ -379,7 +393,8 @@ A deterministic expression accepts finite numbers, roll-data paths, arithmetic, 
 A roll-data path reads only the roll data's own keys and resolves a finite number or a decimal numeric string; a missing, null or blank value is an unresolved path, and a boolean, array, object or non-decimal string is refused as non-finite rather than coerced.
 A path token is never read as dice, so `@dc` and `@d20` resolve as paths while `1d%` is refused as dice.
 It reports unresolved paths, dice syntax, invalid syntax and non-finite results distinctly and never substitutes zero for a missing path.
-That strict own-key reader stays the default for every caller that grades a check; `checkTarget.js` and `countEvaluation.js` are the two runtime resolvers that pass the Foundry path mode instead, matched by their own preview and readiness counterparts in the Studio so a previewed reading agrees with a rolled one.
+That strict own-key reader stays the default for every caller that grades a check; `checkTarget.js`, `countEvaluation.js` and the iterative expression evaluator are the three runtime readers that pass the Foundry path mode instead, matched by their own preview and readiness counterparts in the Studio so a previewed reading agrees with a rolled one, and the iterative evaluator grades no check.
+The deterministic expression is read by the shared expression reader, which grows only through function and token tables a caller injects into its own reader instance, so the deterministic grammar accepts and refuses exactly what it does today.
 
 ### Structured Count Evaluation
 
@@ -396,9 +411,9 @@ A malformed `die`, `explode`, `cancel` or the settled pool itself refuses before
 The registered count Roll (`FabricateCountRoll`) captures a versioned, reconstructable, rerollable numeric policy on its options, and it refuses `evaluateSync()` and `evaluate({minimize|maximize})` before any RNG, because Foundry skips every Die modifier under those modes.
 
 Routing, ranking, clamping, forcing, stepping and the minimum gate treat a higher net as better whatever the check's per-die direction; the per-die direction never reaches them.
-A routed count check's relative threshold is `required + outcome.dc`, has no Otherwise tier and applies no D3 `total − targetDelta` shift.
+A routed count check's relative threshold is `required + outcome.dc`, has no Otherwise tier and applies no `total − targetDelta` shift.
 A progressive count check spends `max(0, net)` as its budget; `progressiveValue` reads that clamped budget while `rollTotal` reads the raw net, so the two can resolve a trigger differently on the same roll, and a count/under progressive slot is valid.
-A progressive count check qualifies each die by its own slot's `thresholdMode`, `meet` by default, and can qualify by `exceed` exactly as a simple or routed count check can; each slot keeps its own `thresholdMode`, and a summed progressive check reads no comparison (#2067).
+A progressive count check qualifies each die by its own slot's `thresholdMode`, `meet` by default, and can qualify by `exceed` exactly as a simple or routed count check can; each slot keeps its own `thresholdMode`, and a summed progressive check reads no comparison.
 Gathering's legacy progressive mode executes a `product: 'count'` evaluation through the same progressive runner as every other activity; its d100 drop roll is untouched.
 Every usability gate and the one active-check predicate, `hasActiveCheck` (a count evaluation, or the trimmed post-shim formula each resolver already computes), recognize a structured count as active with no retained formula, and a count check never enters the formula path.
 A versioned crafting or gathering descriptor privately captures `decisionPolicy.count = { thresholdSource, die, direction, base, threshold, required, comparison, explode, cancel, zeroPoolFails, modifierDestination }`, plus `additionalDice` (`enabled`, `source`, `path`, `readMacroUuid`, `spendMacroUuid`, `max`, `label`) only while additional dice are enabled, resolved before Tool preparation, with `decisionPolicy.dc` staying null; the prepared evaluator grades from that policy and the settled placement alone, replays its additional-dice policy without re-reading the live configuration and never re-resolves the pool or threshold from the live actor, and the secret projection keeps the count projection and settled placement inside the authority only.
@@ -406,7 +421,7 @@ A versioned crafting or gathering descriptor privately captures `decisionPolicy.
 
 ### Additional Dice
 
-A count check whose `pool.additionalDice.enabled` is true lets the roller buy up to `limit = min(max, floor(available / rolls))` dice per roll, where `max` is an integer from 1 to 20 and each die costs one unit of the resource (issue 2008).
+A count check whose `pool.additionalDice.enabled` is true lets the roller buy up to `limit = min(max, floor(available / rolls))` dice per roll, where `max` is an integer from 1 to 20 and each die costs one unit of the resource.
 While it is off, no nested field is validated or read at roll time.
 On a `sum` check the policy is inert.
 The resource is either a finite, non-negative number stored at a document path in the acting actor's `_source`, never prepared data, written with `Actor#update`, or a read/spend macro pair (`data-models/spec.md` § Additional Dice Macro Contract).
@@ -475,7 +490,7 @@ The reason names therefore differ by mode for a boolean or plain object, which t
 A target that cannot resolve is a **target refusal**, one of `expression-missing`, `unresolved-path`, `non-finite`, `dice`, `invalid`, `adjustment-invalid`, `progressive-under` and `formula-empty`.
 The refusal is answered before any Fabricate-controlled roll, Tool roll, spend or award, through the misconfigured channel (`success: false, misconfigured: true`) with `data.targetRefusal` set to the reason.
 Its message is a localized sentence naming the activity, such as "Crafting check cannot roll: the character value its target reads was not found.", and never the raw reason code.
-A versioned crafting or gathering descriptor refuses by throwing its lifecycle error with code `CHECK_TARGET_INVALID` and mutates nothing, and the run authority answers it as `roll-unavailable` with the refusal sentence as its message (#2139).
+A versioned crafting or gathering descriptor refuses by throwing its lifecycle error with code `CHECK_TARGET_INVALID` and mutates nothing, and the run authority answers it as `roll-unavailable` with the refusal sentence as its message.
 Only a check that reads a target validates one: a progressive check and a fixed-range routed check read no target, so their target source is inert and never refuses.
 An empty formula under sum/under refuses `formula-empty` rather than grading a total of 0 as a pass.
 
@@ -519,7 +534,7 @@ Initial secret prompts MUST omit protected subject, artwork, formula, DC and mod
 A secret check classifies inside the authority with its full settled modifier placement, so a sum/under `targetDelta` still moves its target, while the answer returned to the requester carries no placement, pre-roll evidence, formula or roll handoff.
 Secret checks use GM private posting without serialized roll-data handoff; non-secret roll handoff additionally requires a fresh post-commit entitlement check and never rolls a second time.
 Roll delivery and chat posting are separate from run settlement; missing chat delivery MUST NOT authorize replay of spending or awards.
-A prepared count check snapshots its additional-dice policy at prepare time (issue 2008).
+A prepared count check snapshots its additional-dice policy at prepare time.
 The authority reads the budget for the attested sender and publishes only an allowlisted offer of numbers, a reason and the resource name, never a path or macro UUID; an unentitled or secret offer carries no reachability, and only an entitled simple check's offer carries the needed count.
 It validates the player's choice against that offer and a fresh read, and spends on its own client after the active-authority check, inside request replay deduplication, so a replayed settled request never spends again.
 Releasing a prepared check spends nothing.
@@ -596,7 +611,7 @@ The clamp is relative-only; **fixed** tiers keep the "outside every range → no
 Fixed outcome tiers own explicit, non-overlapping `[start, end]` value ranges and the roll total is matched by range, so the check DC and the meet/exceed `thresholdMode` comparison are unused in fixed mode — DC and the comparison are relative-only.
 A fixed-range check therefore reads no target, and its target source is inert: runtime never resolves or refuses it.
 Under sum/under the matched value is `total − targetDelta` against the inclusive ranges, so a benefit shifts the match toward the better, lower end; `data.total` stays raw and no threshold or margin is invented, and sum/over fixed ranges still match the raw total.
-The matched value floors before matching, in both directions, so a whole-number range `start`–`end` covers `[start, end + 1)`: a fractional appended scalar over, or a fractional `targetDelta` under, routes to the range its whole part lands in, as targets floor (#2059).
+The matched value floors before matching, in both directions, so a whole-number range `start`–`end` covers `[start, end + 1)`: a fractional appended scalar over, or a fractional `targetDelta` under, routes to the range its whole part lands in, as targets floor.
 A sum/over total of 10.5 therefore routes to 1–10, and under a `targetDelta` of 1.5 a total of 12 matches 10.5, which floors to 10 and routes to 1–10.
 Adjacent whole-number ranges therefore leave no fractional hole, so every value inside the span of a set readiness reports gap-free routes to a tier.
 **A fixed tier set MUST leave no GAP inside its own span**, and a set that does is the BLOCKING readiness issue `rangeGap` (`critical`), alongside the `rangeInvalid` and `rangeOverlap` its two siblings raise.
@@ -604,6 +619,8 @@ A gap is a value BETWEEN two authored tiers that no tier claims — Slag 1–9, 
 It is `critical` rather than a warning because fixed mode has no `clampToNearest` rescue: a roll landing in the hole matches no tier at all, so the attempt is rolled but UNROUTED, which fails it rather than degrading it.
 The measurement is SPAN-INTERIOR ONLY: a set that simply does not cover every value the die can roll is not a gap, because `2d20` rolls 2–40 and a GM who authors 7–34 has authored a deliberate window.
 Invalid and overlapping ranges are excluded from the measurement first, since both already raise their own `critical` and a `start > end` range would otherwise manufacture a phantom gap.
+A fixed tier's bounds are read as authored and never coerced, so a tier with no finite `start` is not placed: it ranks nowhere, no total matches it, and no forced outcome or tier step lands on it, as a tier with no finite `end` (a null one included) holds nothing.
+A saved tier always has a finite `start`, since the normalizer stores a missing one as 0, so this reaches only unnormalized or draft input.
 The DC still governs `routedByIngredients` (whose pass/fail gate compares the roll against it — that DC now lives on its simple check, `craftingCheck.simple.dc`) and relative-type routed checks (which read `craftingCheck.routed.dc`); only `routedByCheck` with `type: "fixed"` drops it.
 - **Per-recipe minimum success tier (fixed only).**
 A `routedByCheck` recipe MAY carry an optional `minSuccessOutcomeId` referencing a fixed success outcome tier id; fixed tiers rank by their `start` value in the check's direction, so a lower `start` ranks higher under.
@@ -613,6 +630,7 @@ Because no tier routes on this failure, the blocked tier's own `breakTools` flag
 The default (null/unset) imposes no override, so the outcome is the final tier.
 A forced-outcome trigger (a natural crit) bypasses the gate — a natural crit is never downgraded by a recipe minimum.
 A stale or unknown `minSuccessOutcomeId` no-ops.
+So does one naming a fixed tier with no finite `start`.
 The gate is fixed-type only; relative-type routed checks ignore it.
 It is enforced in the shared routed-check runner (`runFormulaRouted`) through an optional minimum-tier parameter that is no-op by default, so salvage and gathering routed checks are unaffected.
 Runtime scope: the minimum-success-tier gate is `routedByCheck`-only.
@@ -895,7 +913,10 @@ It was previously modelled, normalized, GM-authorable, captured onto every salva
 #### Player Result Order (per-user runtime state)
 
 - The order is stored as a list of **result ids**, not indices, so it survives a GM editing the recipe.
-- Keys are namespaced by scope: `recipe:<recipeId>` and `salvage:<componentId>`.
+- Keys are namespaced by scope: `recipe:<recipeId>` and `salvage:<systemId>:<componentId>`.
+- The salvage key is system-qualified because component ids are not globally unique (copy-mode import preserves them), so a component-id-only key would let two systems' components share one order.
+- The stale-preference sweep removes a `salvage:<systemId>:<componentId>` key only when that system no longer holds that component.
+- It also keeps the legacy component-id-only `salvage:<componentId>` key while any system holds that component, and nothing reads or writes that form now.
 - One key per recipe, not per step.
 - The order is a **standing preference**: it applies to every craft of that recipe until the player changes it, and is NOT a per-attempt gesture.
 - It is stored per-user **within a world**, not per-account globally: the same player in a second world starts from the authored order.
@@ -908,13 +929,14 @@ Reconciling a stored order against the authored list MUST satisfy all of the fol
 - Ids in the stored order that match no authored result are skipped.
 - Authored results the stored order does not name are **tail-appended in authored order**, so an unranked stage can never displace a ranked one: a GM adding a stage cannot silently demote a player's ranked stage, and the new stage is awarded only if budget remains.
 - A result with **no id** is never reorderable and always retains its authored position (it matches nothing and tail-appends).
-- **Duplicate ids: first match wins.** The second copy tail-appends rather than vanishing or doubling.
+- **Duplicate ids: first match wins.** The editor and `Recipe.validateStructure()` refuse a result id repeated within one recipe or step, so this applies only to stored data that predates the refusal.
+  The second copy tail-appends rather than vanishing or doubling.
 - An absent or empty stored order yields the authored list unchanged.
 
 #### Cross-step id uniqueness (assumption)
 
 - One flat id list reconciles every step of a multi-step progressive recipe.
-- This is correct only while result ids are **unique across a recipe's steps**, which nothing enforces — copy-mode import preserves result ids by design.
+- This is correct only while result ids are **unique across a recipe's steps**, which nothing enforces: uniqueness is required within one recipe or step (`data-models/spec.md`, `Recipe._validateResultGroups`), not across steps, and copy-mode import preserves result ids by design.
 - A result id colliding across two steps therefore ranks independently in each.
 - This is a recorded assumption, not a guarantee.
 
@@ -930,7 +952,7 @@ Capturing the order at start makes the executing user irrelevant, which makes th
 - A salvage with **no run record uses the authored order**, and there is deliberately **no settings fallback**; adding one would reintroduce the executing-user read the capture exists to prevent.
 - Salvage gates on the permission at **read time, not capture time**, so a GM toggling the permission off mid-run takes effect on that run's award.
 The captured order is retained but ignored.
-- The player-facing salvage surface writes only the **standing preference** under `salvage:<componentId>` and relies on the existing run-record capture; it MUST NOT thread an order into the salvage call.
+- The player-facing salvage surface writes only the **standing preference** under `salvage:<systemId>:<componentId>` and relies on the existing run-record capture; it MUST NOT thread an order into the salvage call.
 The "no settings fallback" rule above is unaffected by that surface existing and MUST NOT be relaxed.
 - A pending debounced order write MUST be **flushed before a salvage run starts**: the capture happens once, at start, so a run begun inside the debounce window captures the **stale** order.
 
@@ -950,10 +972,12 @@ The "no settings fallback" rule above is unaffected by that surface existing and
 - Player submits ingredient combinations directly instead of selecting a visible recipe.
 - Recipe visibility is **reveal-not-gate** (see `recipe-visibility/spec.md`): the system's `visibilityMode` selects which source REVEALS a recipe in a non-GM's Known list (`item` = a held book/scroll, `knowledge` = learned, Manual/`restricted` = a per-recipe access grant, `global` = brew-discovery), with brew-discovery unioned across all modes; brewing is NEVER gated by visibility (a matched ingredient signature is the sole brew gate, so a non-GM alchemy recipe is always `craftable`). `learnOnCraft` governs only whether a matched brew records the brew-discovery reveal, never craftability.
 - An alchemy recipe always has EXACTLY ONE ingredient set and is never routed by ingredients.
-- Result-group selection and check-ness are driven by the SYSTEM-level `alchemy.checkMode` (`none` | `simple` | `tiered`), NOT a per-recipe `resultSelection.provider` (retired, issue 554; this supersedes the earlier "alchemy check optional" behaviour):
+- Result-group selection and check-ness are driven by the SYSTEM-level `alchemy.checkMode` (`none` | `simple` | `tiered`), NOT a per-recipe `resultSelection.provider` (retired; this supersedes the earlier "alchemy check optional" behaviour):
   - **None** — one ingredient set + one result group, no check; a matched brew always succeeds and produces that group.
   - **Simple** — the mandatory shared `craftingCheck.simple` pass/fail check (cannot be disabled).
 Pass → the success result group; fail → the reserved `role: 'failure'` result group (produced only when non-empty; a matched fail is a genuine outcome, not a fizzle).
+In the engine's immediate and timed alchemy reply (the legacy reply), a matched fail that awarded at least one result replies `disposition: 'produced-on-failure'`; one that awarded nothing — the failure group absent, empty, or not permitted by the failure-result policy — replies `disposition: 'failed'`, which `classifyBrewReply` reads as `check-failed`.
+A version-1 reply is always `failed` and reads its awards from its created results.
 The failure group's absence is tolerated (a settings-only None→Simple flip runs no recipe migration).
 This reserved failure-group mechanism is **shared** with plain `simple` resolution mode (see §Simple Mode), which mirrors the same none/simple path; `role: 'failure'` is not alchemy-only.
   - **Tiered** — behaves EXACTLY like `routedByCheck`: the mandatory `craftingCheck.routed` check (cannot be disabled) routes each success outcome to its assigned `ResultGroup` via `checkOutcomeIds`; a failed routed check fizzles before result creation.
@@ -961,7 +985,7 @@ Tiered has NO `role: 'failure'` group.
 - Multi-step recipes are not supported.
 - `consumeOnFail` defaults to true; a matched Simple fail consumes via `alchemy.consumeOnFail`, consistent with a no-match fizzle (NOT the crafting-check consumption policy).
 - An alchemy recipe MAY carry a time requirement, in which case the brew is TWO-PHASE: START consumes the submission and arms the world-time gate; FINISH runs the check and produces.
-A matured FINISH resolves through the SAME alchemy tail as an immediate brew — brew-discovery (`learnRecipeOnCraft`) and the reserved `role: 'failure'` group on a matched Simple failure — and both are keyed on the RECIPE'S OWN SYSTEM, never on a per-call submission flag (issue 966).
+A matured FINISH resolves through the SAME alchemy tail as an immediate brew — brew-discovery (`learnRecipeOnCraft`) and the reserved `role: 'failure'` group on a matched Simple failure — and both are keyed on the RECIPE'S OWN SYSTEM, never on a per-call submission flag.
 The brew resumes through `advanceCraftingRun`, which knows only the run, so an `isAlchemyAttempt`-style option cannot reach it; gating on one silently dropped every matured brew's discovery and degraded its Simple failure to a generic fizzle.
 
 ### Signature Resolution
@@ -1024,7 +1048,7 @@ The reserved-keyword "nothing" rule must not collide with Simple's producing fai
 #### Workbench Status Model (five modes)
 
 - The bench drives a five-mode status model that governs the status pill, the Produces panel, and the Brew affordance: `empty`; `assembling` (the bench is a strict subset of a selected known recipe's signature); `ready` (the bench matches a known signature — superset-tolerant and resolved to the same MOST-SPECIFIC pick as the engine, so a bench that CONTAINS one known concrete while being a superset of another does not read a false `ready` for the smaller, and a non-unique maximum reads no confident `ready`); `untried` (the bench matches no known recipe AND is not a remembered fizzle); `no-reaction` (the bench matches no known recipe AND IS a remembered fizzle).
-- The projected revealed-recipe **signature summary** must be rich enough to display alternatives, per-option quantities, and set-level essence requirements (an alchemy recipe now carries exactly one ingredient set, so multi-set richness no longer applies — issue 554).
+- The projected revealed-recipe **signature summary** must be rich enough to display alternatives, per-option quantities, and set-level essence requirements (an alchemy recipe now carries exactly one ingredient set, so multi-set richness no longer applies).
 - **Client mode is advisory; the engine is authoritative on brew.** The client resolves TWO signature shapes: a concrete plain-component multiset AND an essence-only requirement (via a projected `essenceRequirement`, using `>=` matching that mirrors the engine's `_matchAlchemySignature`).
 It fails safe to `untried` for everything else — alternatives (multi-option groups), tag-based requirements, and mixed group+essence sets (`AlchemyListingBuilder._essenceRequirement` deliberately returns null for those) — and NEVER emits a false `ready`/`assembling`.
 - **Brew-result banner status enum.** A brew reports one of nine banner states, styled distinctly: `success` (a passed brew produced its success result set); `tiered-tier` (a passed Tiered brew produced its outcome-tier result set); `produced-on-failure` (a matched brew FAILED its check and produced results — styled with the warning tone, NEVER success-green, and composing with a discovery); `check-failed` (the check ran and failed with nothing produced, styled with the warning tone); `brewing` (a time-gated brew that STARTED and waits on world time; styled informationally, never as a failure, and composing with a discovery); `started` (a brew that started and that the call did not resolve, waiting in the Journal for its check or choices; styled informationally); `interrupted` (a brew whose execute was cancelled or refused after its start; styled with the warning tone); `no-match-fizzle` (a reply with `disposition: 'no-match'`, and nothing else); `refused` (anything else, its localized reason both banner and toast).
@@ -1070,16 +1094,331 @@ Its only local memory is the internal fizzle dead-end set (which is not run hist
 
 ### Validation
 
-- `features.multiStepRecipes` must be false; an alchemy recipe must have no explicit steps.
+- `features.multiStepRecipes` is always `false` in `alchemy`: the system normalizer clamps it, a legacy alias included.
+  Leaving `alchemy` leaves it off.
+  Crafting Settings and System Overview show the Multi-step switch as Locked off while the saved mode is `alchemy`.
+  An alchemy recipe must have no explicit steps.
 - Exactly one `IngredientSet` (alchemy is never routed by ingredients).
 - Result-group cardinality is per `alchemy.checkMode`:
   - **None / Simple** — exactly one SUCCESS group (`role !== 'failure'`).
 Simple additionally tolerates the reserved `role: 'failure'` group, whose ABSENCE is permitted (a settings-only None→Simple flip runs no recipe migration).
   - **Tiered** — at least one result group; reserved/duplicate `ResultGroup.name` integrity is enforced at the service level (`ResolutionModeService._validateRoutedGroupNames`, Tiered only), exactly like `routedByCheck`.
 - A Simple- or Tiered-check-mode system requires an authored crafting-check roll formula (`craftingCheck.simple` for Simple, `craftingCheck.routed` for Tiered): a missing formula is an unconditional system-level blocker (`alchemyCheckNoFormula`) surfaced by `systemValidation`, not a per-recipe error.
-The retired provider required/enum rules no longer apply (issue 554).
+The retired provider required/enum rules no longer apply.
 - All recipes must satisfy alchemy-wide signature separability invariants; a signature collision — now narrowed to an INSEPARABLE (symmetric-transversal) pair, no longer a mere subset/superset — blocks save/import operations system-wide until resolved.
 The gate evaluates a candidate as though its activation had already landed, whether or not the recipe is stored yet, so a create or an import that would introduce a collision is refused at that moment rather than at the next reconciliation (see `data-models/spec.md` §Alchemy Signature Uniqueness).
+
+## Iterative Mode
+
+### Iterative Mode Availability
+
+- `RESOLUTION_MODES` (`src/systems/resolutionModeAvailability.js`) lists the six modes the normalizer accepts, and the admin store, `createSystem` and `updateSystem` accept any of them.
+- Crafting Settings offers all six (`resolutionModeOptions.js`, `iterative` last), so a GM may select any.
+- The admin store refuses, writing nothing, a token that is neither a mode nor a legacy alias (`modeChangeRefusal`); a legacy alias keeps today's path, and re-selecting the saved mode is a no-op that succeeds.
+- `updateSystem` refuses a change into or out of `iterative` while the system has an active crafting run.
+- The versioned run start and the step start run for a recipe in an `iterative` system.
+- The legacy `craft`, the versioned execute, the stage check description and the immediate-execute probe still refuse it before any run, consumption, spend, roll or award, each with `Iterative recipes are worked one action at a time from the Journal.`
+  A versioned start therefore never answers `canExecuteImmediately: true` for an iterative recipe, and each Iterative Attempt is its own `takeAction` command.
+- `craftAlchemy` and the versioned alchemy start already refuse a system that is not in `alchemy` mode, and salvage keeps its own `salvageResolutionMode`.
+
+### Iterative Expression Grammar and Field Profiles
+
+- An iterative expression accepts the deterministic grammar plus `abs` of one argument, `min` and `max` of one or more, and `NdF` dice with an optional `x` and then an optional `kh` or `kl`.
+  The shared deterministic expression never accepts them, and a default reader still refuses `abs(1)` and `2d6`.
+- A dice count and a face count are integers of at least 1, and a count defaults to 1.
+- `x` explodes on the maximum face unless a comparison is given.
+  `xK` explodes on `K`, and `x>=K`, `x>K`, `x<=K` and `x<K` explode on that comparison.
+  Each new die is checked in turn, and a term whose base dice come first draws its explosions in the order they are appended.
+- `kh` and `kl` keep the highest or lowest results, a count defaults to 1, and a count above the results keeps them all.
+  `x` placed after `kh` or `kl`, and every other dice form (`d%`, `dF`, `r`, `xo`, `cs`), is invalid.
+- A dice term whose count exceeds 1000 refuses as `explode-limit` before any draw, as does a term whose results would pass 1000.
+- A die source returns an integer from 1 to the face count, and any other value or a throw refuses as `roll-unavailable`.
+- The reserved roots `@counter.<id>`, `@min.<id>`, `@max.<id>`, `@target.<id>`, `@status.<id>`, `@circumstance.<id>`, `@sessionCount` and `@check.value` resolve before actor roll data and are never shadowed by it.
+  A reserved root ends at the first character that cannot continue it, so `@counter.heat-1` is the counter minus one.
+  A reserved root in braces or with extra segments, and an unknown id under one, is an unresolved path.
+- An unbounded side of `@min` or `@max`, and an absent `@target`, is an unresolved path.
+- `@status.<id>` reads a Workpiece Status's stacks while it is active and 0 otherwise; an id the terms do not define is an unresolved path.
+- `@circumstance.<id>` is 1 while that circumstance is in force and 0 otherwise, read from the circumstance list whether circumstances are on or off; an id the list does not hold is an unresolved path.
+  Every field profile but the start formula reads it, so `@circumstance` in a start formula is `forbidden-root`.
+  `@check.value` is the only check fact an expression reads, and any other check form is `forbidden-root`.
+- Every other root reads actor roll data in the Foundry path mode, so a roll-data string such as "2d6" refuses as dice.
+- Each expression field has a profile.
+  A cost reads no dice and no `@check`.
+  A start formula rolls its dice once, reads no `@counter`, `@sessionCount`, `@status` or `@check`, and reads `@min`, `@max` and `@target`.
+  An effect reads everything, and an Action Adjustment reads no dice.
+  A Status Duration (`duration`) reads dice and everything an effect reads, and an Every-session Effect amount (`everySession`) reads dice and every root but `@check`, so a check total never reaches an effect applied between sessions.
+  The system's circumstance roll and a follower's roll (`circumstanceRoll`) roll their dice and read `@counter`, `@min`, `@max`, `@target`, `@status`, `@sessionCount` and `@circumstance` (the circumstance in force before the advance), against the state after the session and the status countdown, and never `@check`, because the roll happens between sessions.
+- An evaluation returns the value with each dice term's faces, results and value, or one reason: `invalid`, `dice`, `forbidden-root`, `unresolved-path`, `non-finite`, `explode-limit` or `roll-unavailable`.
+- An analysis needs no roll data and no dice.
+  It reports the same syntax, profile and limit faults, the reserved roots and ids an expression reads, and whether an explosion could never stop.
+- A counter's effective bounds are its own under `global`, the Counter Instance's over the counter's under `perRecipe`, and none under `none`.
+
+### Iterative Attempt Resolution
+
+- An Iterative Attempt is resolved by a pure, synchronous function of the step state, the action, the Step Terms, the actor roll data, the check summary and an injected die source.
+  It never rolls the check, and it never mutates an input.
+- Its phases run in a fixed order: preflight, check, costs, effects, clamp, terminal, every-session effects, reclamp, countdown and routing.
+  Every extension phase exists as a no-op until its extension defines it.
+- Preflight, costs and effects read the step state, including `sessionCount`, as it stood when the attempt began.
+  The terminal check and later phases read the post-clamp draft, whose `sessionCount` already counts this Crafting Session.
+- A `previousAction` rule reads the newest log entry before the attempt in preflight, costs and effects, and the current action from the terminal check on.
+  An empty log matches no `previousAction` rule.
+- Preflight refuses, with nothing spent and in this order, an unsupported version, an ended step, an invalid entry, a disallowed action, an unknown counter, an unmet character prerequisite, an unavailable action, an invalid cost amount and an unaffordable cost.
+  An entry is invalid when `counterRuleFault`, `iterativeEntryFault`, `producedWhenLineFault` or `stepIdListFault` faults it, when an action, the step or a counter it uses holds a value outside its enum or a list kept as authored, or when a bound, target, start or state value is `null` or missing.
+  An action whose `prerequisiteIds` is present and not a list is invalid, and an Action Adjustment the terms keep as authored refuses as an invalid entry with `{ entryId, kind: 'actionAdjustment' }`.
+  An Action Adjustment with a `when` rule `counterRuleFault` faults refuses the same way, whether or not it would match the action, as an Every-session Effect's does.
+  A state `statuses` that is not a list is invalid, as is a status row without an id `statusId`, with a `remaining` that is neither `null` nor a positive integer, or with `stacks` that is not a positive integer.
+  A status the action's effects, rules or amounts, the step's rules, `producedWhen` lines or a state row names, and that the terms lack or keep as authored, refuses as an invalid entry with `{ entryId, kind: 'status' }`, and a terms `statuses` that is not a list holds no status.
+  On a Crafting Session an Every-session Effect kept as authored, a `when` rule of one that does not parse, an `everySession` that is not a list, and a status an Every-session Effect tests or reads that the terms lack also refuse as an invalid entry, before any draw; a free action runs no Every-session Effect, so none of these refuse it.
+- Preflight evaluates every cost amount before any check is prepared, and a negative amount refuses as an invalid expression, judged on the authored amount before any Action Adjustment.
+  Each `needsEnough` cost refuses on its own when its counter holds less than its amount, so two costs on one counter are each checked alone.
+  The refusal names the cost entry, its counter, the amount and the value the counter held, as `{ entryId, counterId, amount, value }`.
+  A locked counter ignores every cost and effect aimed at it.
+- The check summary is `null` exactly when the action has no check, and otherwise holds a success flag, an outcome id or `null`, and a finite value, or `null` with `landed: true` while the check in the run's accepted terms is off.
+  Any other pairing refuses as a mismatched check, so a landed summary refuses while that check is on.
+- Effects apply in authored order, `add` and `subtract` accumulate, and `set` replaces.
+  An effect is skipped when its `when` fails, and on an attempt with no check summary it is also skipped when its `when` names a check fact or its amount reads `@check`.
+  On a landed attempt, a `when.value` condition never holds, and an effect whose amount reads `@check` is skipped, drawing nothing; outcome-id and `success` conditions read the Landing Outcome, so a `combine: 'any'` effect whose other condition holds still applies.
+- Every counter is then held to its effective bounds.
+- A failed check is not terminal.
+  The step ends in success only when it has at least one success rule and every success rule holds, and otherwise in failure when any failure rule holds.
+- At a terminal the attempt records the outcome, its attempt number and the selected result group, with an explicit `null` when none matches.
+- Dice are drawn in a fixed order: start formulas in Counter Instance order, then each instance's starting-counter contributions from the components that step's start consumes, then effects in authored order (counter amounts and Status Durations alike), then Every-session Effects in authored order, each amount's dice terms left to right, and each term's base dice before its explosions, then a rolled follower's roll and each circumstance roll.
+  A skipped effect or Every-session Effect draws nothing, and a cost draws nothing.
+- A refused attempt changes no counter, no attempt count and no session count.
+  Its reasons are an unsupported version, an ended step, an invalid entry, a disallowed or unavailable action, an unknown counter, an unmet character prerequisite, an invalid expression, an unaffordable cost, a mismatched check and an unavailable die.
+- An expression failure refuses as an invalid expression naming the entry and the failing reason, and an unavailable die refuses on its own naming the entry.
+- A resolved attempt returns the next state, a log entry and the terminal.
+  The next state holds exactly the persisted step-state keys, with its counters, statuses, attempt count, session count and terminal updated and every other key carried unchanged.
+  The entry holds the attempt number, the session number (`null` for a free action), the action, the check summary, one total per effect that drew dice (a Status Duration's included), the paid and changed deltas, one `everySession` row per Every-session Effect that ran, one `statusChanges` row per status change, the circumstance record (§ Iterative Circumstances), and, only when an Action Adjustment applied, one `adjustments` row per adjusted cost or effect (§ Action Adjustments).
+  Paid deltas are negative, a `set` delta is taken against the draft at that point, and both are recorded before the clamp, per counter in first-touch order with zeros omitted.
+  The returned terminal also holds the rules that decided the end, as resolution judged them on the draft before the countdown phase: on a success, every success rule; on a failure, the first failure rule that holds.
+  They are cloned from the step's rules.
+  The next state's terminal never holds them.
+- Start values resolve once per step start, in Counter Instance order, each clamped to its effective bounds, and again after its starting-counter contributions (`recipes-and-steps` § Starting-counter Contributions).
+  Each is recorded with its formula value, one dice total per term and whether it was clamped, and a plain start records no formula value and no dice.
+- The die source is injected, so the recipe editor's Preview resolves its step starts and Iterative Attempts through this resolution with a die drawn from its own seeded Mersenne Twister, mapped as the runtime source is.
+  It never reads, replaces or reseeds `CONFIG.Dice.randomUniform` for those dice.
+- The same seed, presses and check outcomes draw the same dice and reach the same states.
+
+### Action Adjustments
+
+- An Action Adjustment (GM label "Adjustment") applies to a cost or to a counter effect's amount when all hold: its `target` is the amount's kind (`cost`, an `add` effect's `increase` or a `subtract` effect's `reduction`); its `counterId` is `null` or the amount's counter; its `from` is `all`, a category the action holds (matched as below), or the action's id; and its `when` rules hold against the step state as it stood when the attempt began.
+- A category `from` matches an action category that is the same name ignoring letter case and surrounding space, as the Crafting Action editor groups categories.
+  So `Fire` matches `fire` and ` Fire `, but not `Fireball`.
+  The match folds only when comparing, and never rewrites the stored `from` or the action's `categories`.
+- Validation, the terms snapshot, Preflight, the recipe editor's Preview and the attempt all judge a category `from` by this one match.
+- A workpiece already begun judges the adjustments its terms snapshot carries by this same match.
+  The snapshot's membership is fixed when the workpiece begins and is never rewritten.
+- A `set` effect, a Status Duration and an Every-session Effect are never adjusted, and a locked counter's costs and effects are skipped before any adjustment.
+- Every matching `add` and `subtract` applies in authored order, then every matching `multiply` in authored order.
+  When at least one adjustment applied the result is floored at 0; an amount no adjustment matches is unchanged, so a negative unadjusted effect amount keeps its sign.
+- A cost is judged `negative-cost` on its authored amount before any adjustment, so a negative authored cost refuses whatever adjustment matches, and a positive cost an adjustment takes below 0 pays 0.
+- A cost adjustment is evaluated under the `cost` profile, reading no dice and no `@check`, because costs are priced before the check.
+  An increase or reduction adjustment is evaluated under the `actionAdjustment` profile with the attempt's check value; on an attempt with no check summary, or a landed one, an adjustment whose amount reads `@check` is skipped and draws nothing.
+  Any other evaluation failure refuses as an invalid expression naming the adjustment.
+- Preflight prices costs with their adjustments, so a card's cost reads what the attempt pays.
+- The entry records `adjustments: [{ kind: 'cost' | 'effect', entryId, adjustmentIds }]`, one row per adjusted cost or effect in pricing order, with the applied ids in application order, and only when one applied; `kind` tells a cost id from an effect id, and compaction folds the rows away.
+
+### Character Prerequisites on Actions
+
+- An Iterative Attempt whose action names a Character Prerequisite the character fails, or one the terms snapshot does not resolve, refuses `prerequisite-unmet` with nothing spent, after `unknown-counter` and before `action-unavailable` and any Session Supply refusal; it is judged against live roll data.
+- The refusal's detail is `{ actionId, prerequisiteIds }`: each failing id, then each id the terms do not resolve.
+- The definitions are the terms snapshot's `prerequisites`, so a world edit or delete after the workpiece began changes nothing, and a snapshot with none fails every named id closed while an action naming none is unaffected.
+- Live roll data is the actor's own `getRollData()` output, never a clone, so a pf2e-shaped `actor.`-rooted path resolves; the recipe editor's Preview passes it beside the copy its expressions read.
+- Judging a prerequisite warns nothing, so drawing a card logs nothing; a gated card keeps its cost chips.
+
+### Workpiece Statuses and Every-session Effects
+
+- Phase 4 applies and removes statuses in authored order with counter effects, judging each status effect's `when` against the state before the attempt, as any effect's is.
+  A locked counter never affects a status effect, and an Action Adjustment never applies to a Status Duration.
+- An apply evaluates its Status Duration under the `duration` profile and rounds it to the nearest integer, a half rounding up; a blank duration lasts until removed, and a duration below 1 applies nothing and adds no stack.
+  An inactive status starts with one stack.
+  An active one gains a stack up to its `maxStacks`, and keeps the longer of its remaining and the new duration, with until removed the longest.
+- A remove deletes an active status, clearing every stack, and does nothing to an inactive one.
+- Each apply, a re-apply at the stack cap included, and each remove or end appends a `statusChanges` row: an `applied` row carries the remaining and stacks after the change, and `removed` and `ended` rows the values the status held before it.
+  The state's `statuses` keep their first-application order, and a re-apply keeps its position.
+- Phase 7 runs only on a Crafting Session that did not end the step.
+  It takes one snapshot of the post-effect, post-clamp draft as it begins, in which `@sessionCount` counts this session, the previous action is this action and statuses applied in this attempt are active, and every entry reads that snapshot, never a value an earlier entry wrote.
+  Each entry in authored order is skipped, drawing nothing, when the step locks its counter or the recipe does not track it; otherwise its `when` rules are judged, its amount is evaluated under the `everySession` profile, and it is applied, `add` and `subtract` accumulating and `set` replacing.
+  Each entry that runs appends `{ everySessionId, counterId, delta, rolled }`, with `rolled` the dice total or `null`, even when its delta is 0.
+  An amount that fails at evaluation refuses the attempt as an effect's does, naming the Every-session Effect, with nothing spent.
+- Phase 8 reclamps and judges the end again after the Every-session Effects.
+- Phase 9 counts statuses down, by one, on every Crafting Session including the one that ends the step: each status with a numeric remaining that was not applied in this attempt loses one, and ends at 0.
+  A free action counts nothing down.
+- Routing reads the statuses the end was judged on, before the countdown.
+- A later step starts with the statuses the previous step ended with, as its counters carry, and a first step starts with none.
+
+### Iterative Check Slot
+
+- An iterative system rolls `craftingCheck.routed`, and its `checkBreakage` is the routed slot's.
+- `success` and `outcomeId` come from the matched Outcome Tier.
+  Routing first clamps a relative miss to the least demanding Outcome Tier, as `routedByCheck` does, and a total that still matches no Outcome Tier gives `success: false` and `outcomeId: null`.
+- `minSuccessOutcomeId`, `failureResultPolicy` and `breakToolsOnFail` are never read.
+- An action's check is measured against its Action Difficulty: the recipe's override for that action, else the action's own pick of a difficulty tier or a custom value, else the recipe's Check tier, else the check's default.
+  A difficulty tier is one of `craftingCheck.routed.tiers`, and a custom value is read from the field the check's evaluation reads: `successes` under a count, `adjustment` for a character-value target, else `dc`.
+  A custom value for another field is a Dormant Override, ignored and never cleared, and an override whose `difficulty` is empty, or names no tier and holds no value for that field, forces the check's default.
+  A `fixed`-type routed check reads no difficulty.
+  The prepared check captures the difficulty when the attempt is described, so the take never re-resolves it; a custom value is described as the difficulty tier `iterative-action-difficulty`, named after the action.
+- The Landing Outcome is the success Outcome Tier `iterative.check.landingOutcomeId` names, else, when it is unset, the least demanding success Outcome Tier by the check's worst-first ranking (the first authored success Outcome Tier when none can be ranked).
+  An id naming no success Outcome Tier of the active outcome list, or a check with no success Outcome Tier, resolves no Landing Outcome.
+- While the iterative check in the run's accepted terms is off, an action that rolls the check is not rolled: it lands on the Landing Outcome with `success: true` and no value, and an action with no check is unchanged.
+  The switch is read from the accepted terms, never the live system, so a run begun with the check on keeps rolling after it is turned off.
+- A landed attempt is not a checked attempt: it latches no `toolBreakOwed` and never promotes the step's evidence to `check`.
+
+### Iterative Terminal Routing
+
+- At a terminal outcome, the step's result groups are read in order, and the first with a `producedWhen` line for that outcome whose counter comparison holds, or that has none (any value), is selected.
+- An empty rule list always holds, and nothing is selected when no line matches.
+- A step with no result group selects nothing, and a recipe with explicit steps never reads its recipe-level `resultGroups` in its place; a non-final step so ended advances the run and awards nothing.
+- A group with no `producedWhen` is never selected, and the failure group is selected only by its `producedWhen`, never by its role.
+- A counter rule reads a counter value, the session count, the previous action or the current circumstance, and a rule that does not parse, or names a counter with no value, holds nothing.
+  A circumstance rule holds when the current circumstance is (`in`) or is not (`notIn`) listed, so while there is none only `notIn` holds.
+- The selected group settles exactly once, through one execution journal whose effects run in this order: `record-attempt`, `apply-tools` when the step has Tools, the versioned award effects (`award-results`, `award-rewards`) over the selected group only, `finalize-iterative-step`, `record-recipe-use` on a success, and `post-chat`.
+  A success on a step with a Post-goal Rest instead ends its journal with `hold-rest` after `apply-tools`, and the effects from the award on settle when the rest has passed (`recipes-and-steps` § Post-goal Rest).
+- No complication fires, because component complications are progressive-only.
+- A terminal success advances the run to its next step, unstarted, or completes it `succeeded`, and records recipe use.
+- A terminal failure ends the step and the run `failed`, keeps their inputs consumed, awards only a matching failure group, and never advances.
+- A checked terminal attempt rolled in the public roll mode carries its check roll on the craft card.
+  A visible roll in any other roll mode cannot ride the public card, so the requester posts it as its own message in that roll mode, and `takeCraftingAction`'s non-interactive default rolls `selfroll`.
+  Either way the roll posts once.
+
+### Iterative Circumstances
+
+- While circumstances are on, every Iterative Step State holds the circumstance its next Crafting Session is worked in, and `null` when the step allows none.
+- A step allows every listed circumstance under `mode: 'all'`, else the ones its `circumstanceIds` names, and step 1 always allows the start circumstance.
+- Step 1 starts in the start circumstance.
+  A later step keeps the circumstance the previous step ended in when it allows it, else takes the first allowed one in list order.
+  No die is drawn at a step start.
+- After a Crafting Session that does not end the step, the countdown phase advances the circumstance once the statuses have counted down:
+  - When the current circumstance's follower is allowed, an always-follower is taken; otherwise the follower's roll is drawn and the follower taken when its total lies in the follower's range.
+  - Otherwise the circumstance roll is drawn, and the first circumstance of the whole list whose range holds the total is taken when the step allows it.
+    A hit the step disallows rolls again, up to 20 rolls, after which the current circumstance is kept.
+    A total in no range keeps the current circumstance.
+  - A range is inclusive at both ends, a `null` end is open, and a circumstance with no range is never rolled.
+- A free action, a resting step and an attempt that ends its step keep the circumstance, and draw no circumstance die.
+  The recipe editor's Preview cards resolve with the advance off, so building a card draws no circumstance die.
+- Every follow and circumstance roll total is recorded on the attempt, in draw order, after the effect dice.
+  A die that cannot answer refuses the attempt `roll-unavailable` with nothing spent; a roll that fails to evaluate refuses `expression-invalid`, naming `circumstanceRoll` for the circumstance roll and the circumstance's id for a follower's roll.
+- The attempt's `circumstance` record is `{ id, checkBonus, rolls, nextId }`: the circumstance the session was worked in, the bonus its check applied, the totals, and the circumstance in force after the advance (equal to `id` when it kept the current), `null` only when no advance ran.
+  It is `null` while circumstances are off or none is in force, and the next state's `circumstanceId` is `nextId`, else the current one.
+- A checked attempt's crafting check takes the current circumstance's check bonus as a `circumstance` contribution placed as a Tool bonus is: appended to a sum/over formula as one term labelled `Circumstance`, never the authored label, on the target under sum/under, and in the pool or threshold of a count check.
+  A bonus of 0 contributes nothing, and `@check.value` includes the bonus as it includes Tool bonuses.
+  The bonus is captured when the check is described, and the recorded `checkBonus` is the one the prepared check applied; an action with no check, or one landed while the check is off, records 0.
+- A circumstance rule holds when the current circumstance is (`in`) or is not (`notIn`) listed, wherever rules are read: availability, effect rules, success and failure.
+
+### Iterative Validation
+
+- Each iterative step has exactly one ingredient set (`stepIngredientSetCountExact`, raised with mode `iterative`), and the check is waived under `requireComplete: false`.
+- The structural readiness codes are the recipe-scoped and library codes of `src/systems/iterative/iterativeReadiness.js`, evaluated only for an `iterative` system and added to the system-validation report.
+- Recipe-scoped codes are `kind: 'recipe'` and `entityKind: 'recipe'`, `severity: 'critical'` and `blocks: 'enable'`:
+  - `iterativeNoCounters`: the recipe has no Counter Instance.
+  - `iterativeNoSuccessRule`: a step has no success rule, so it never succeeds vacuously.
+  - `iterativeUnknownCounter`: a Counter Instance names no library counter, or a hidden or locked id or a rule names no Counter Instance.
+  - `iterativeUnknownAction`: an allowed or `previousAction` id names no library action.
+  - `iterativeNoAllowedActions`: a step's `actions.mode` is `only` and its `actionIds` is empty, so the step can't be worked.
+  - `iterativeInvalidNumber`: a `null` start, `startFormula`, bound or target.
+  - `iterativeBoundsInverted`: a `perRecipe` Counter Instance's effective `min` is above its effective `max`.
+  - `iterativeStartOutOfBounds`: a Counter Instance's fixed `start` lies outside its effective minimum or maximum, as Effective Bounds defines them: the instance's bound over the counter's under `perRecipe`, the counter's bound only under `global`, and never under `none`.
+    Only a present bound is judged, and it is not raised for a start formula, a `null` start or inverted bounds.
+  - `iterativeInvalidRule`: a `CounterRule` kept as authored.
+  - `iterativeInvalidEntry`: a `producedWhen` line kept as authored, or an `actions.mode` outside its enum.
+  - `iterativeCheckUnavailable`: an allowed action has `check: 'roll'` and the routed crafting check has no active roll, while the live `iterative.check` is on.
+  - `iterativeUnknownAction` also fires for an `actionDifficulty` override naming no library action, and `iterativeInvalidEntry` for a non-array `actionDifficulty` or an override `difficulty` kept as authored.
+  - `iterativeUnknownDifficultyTier`: an override's `difficulty.tierId` names no difficulty tier of `craftingCheck.routed.tiers`, never an Outcome Tier.
+  - `iterativeDifficultyInvalidForKind`: an override's custom `adjustment`, read while the check's evaluation reads an adjustment, is one the live `adjustmentKind` rejects, a multiplier at or below zero.
+  - Neither difficulty code is raised under a `fixed`-type routed check, which reads no difficulty.
+  - `iterativeMultiStepOff`: the recipe has explicit steps while `features.multiStepRecipes` is off.
+  - `iterativeUnknownStatus`: a status rule in a step's success or failure rules names no library status.
+  - `iterativeUnknownCounter` and `iterativeExpressionBoundUnset` also judge the amount of each Every-session Effect that parses and whose target the recipe tracks: a reserved root naming no Counter Instance, or a bound or target left unset, raises them as recipe issues.
+  - `iterativeUnknownCircumstance`: a step's `circumstances` list or a circumstance rule names an id the circumstance list does not hold, on or off; an Action Adjustment's While rule raises it on the Action Adjustment (`entityKind: 'actionAdjustment'`).
+  - `iterativeStepNoCircumstance`: while circumstances are on, a step after the first has an `only` list naming no listed circumstance.
+  - `iterativeInvalidEntry` also fires for a step `circumstances` kept as authored, or whose `mode` is outside its enum.
+- Two recipe-scoped codes are warnings with no `blocks`:
+  - `iterativeSuccessLineOnFailureGroup`: an `end: 'success'` line on the `role: 'failure'` group.
+  - `iterativeFinalStepProducesNothing`: no final-step group has an `end: 'success'` line.
+  - `iterativeCircumstanceRuleWhileOff`: a step, Action Adjustment While or action rule reads circumstances while they are off; it is raised on the action for an availability or effect rule, and on the Action Adjustment for a While rule.
+- Each recipe-scoped issue carries `stepId` and `stepIndex`: the id and zero-based position in `recipe.steps` of the explicit step whose configuration or result groups raise it.
+  Both are `null` on a recipe with no explicit steps and on a recipe-wide issue.
+  - The step-scoped codes are `iterativeNoSuccessRule`, `iterativeSuccessLineOnFailureGroup`, and a step's `iterativeInvalidEntry`, `iterativeUnknownAction`, `iterativeNoAllowedActions`, `iterativeUnknownCounter`, `iterativeInvalidRule`, `iterativeUnknownCircumstance` (from a step list or rule), `iterativeStepNoCircumstance` and `iterativeCircumstanceRuleWhileOff`.
+    `iterativeFinalStepProducesNothing` is addressed to the final step.
+  - `iterativeNoCounters`, `iterativeMultiStepOff`, `iterativeCheckUnavailable`, a Counter Instance's codes and the expression codes are recipe-wide.
+  - A recipe raises one issue per code and step address, in first-raised order, with every step's configuration codes before any `producedWhen` code.
+    A fault repeated in two steps is two issues, and the recipe-wide issues of one code are one.
+  - A recipe-scoped issue whose fault is one Counter Instance or counter reference also carries `counterId` and `counterName`, and one whose fault is one action reference carries `actionId` and `actionName`.
+    `counterId` belongs to `iterativeUnknownCounter`, `iterativeInvalidNumber`, `iterativeBoundsInverted`, `iterativeStartOutOfBounds` and `iterativeExpressionBoundUnset`, and `actionId` to `iterativeUnknownAction`, `iterativeCheckUnavailable`, `iterativeUnknownDifficultyTier` and `iterativeDifficultyInvalidForKind`; no other code carries an address, `iterativeNoAllowedActions` included.
+    The name is the library label, else the stored id, and the address is the first-raised offender of that code and step address, so an issue names one offender at a time.
+    Expression roots are read in counter, min, max, target order, and an offender with no readable id leaves the issue unaddressed.
+  - Library issues carry neither `stepId`/`stepIndex` nor an address, and no severity, `blocks`, message, `nav` or issue count depends on an address.
+- Library codes are `kind: 'system'` with no `blocks`, and `severity: 'critical'` unless their bullet says otherwise, named by the counter's or action's label, else its id.
+  Each carries `entityKind: 'counter'`, `'action'`, `'status'` or `'everySession'` for the record it names:
+  - `iterativeUnknownCounter`, `iterativeUnknownAction` and `iterativeInvalidRule` over availability rules, effect `when` rules, cost counters and effect targets.
+  - `iterativeInvalidNumber`: a counter's `null` `min` or `max`.
+  - `iterativeBoundsInverted`: a counter whose `min` is above its `max`, except under `limit: 'none'`, whose bounds are unread.
+  - `iterativeInvalidEntry`: a cost, effect, material, material option, `availability`, `availability.rules`, `costs`, `effects`, `materials` or `difficulty` kept as authored, or a `check`, `limit` or `combine` outside its enum.
+  - `iterativeUnknownDifficultyTier` and `iterativeDifficultyInvalidForKind`: an action's own `difficulty`, judged as a recipe override's is, but only while the action rolls, because a non-rolling action's difficulty is inert and a recipe override is judged whatever the action does.
+  - `iterativeUnknownMaterial`: a material option that parses names a component outside the system's components, or a currency unit outside the world currency ladder.
+    A component list or ladder that nothing supplies judges nothing.
+  - `iterativeMaterialCurrencyOff`: a material has a currency option while the system's `requirements.currency.enabled` is off.
+    It is critical when every option of one of the action's materials is currency, else a warning, and a currency option never covers while currency is off.
+  - `iterativeActionCheckUnavailable`: a library action has `check: 'roll'` and the routed crafting check has no active roll, while the live `iterative.check` is on.
+    It is raised on the action whether or not a recipe allows it.
+  - `iterativeUnknownCheckOutcome`: an effect's `checkOutcomeIds` names an Outcome Tier the routed crafting check does not define.
+  - `iterativeUnknownStatus`: a status effect's `statusId`, a status rule's `statusIds` in availability, effect `when` or every-session `when` rules, or an `@status.<id>` read in a cost, effect, Status Duration or Every-session Effect amount, names no library status.
+  - `iterativeStatusNameInvalid`, a warning: a status has a blank label, or shares its trimmed, case-insensitive label with another status.
+  - `iterativeInvalidEntry` also fires for a status or Every-session Effect kept as authored, and for a `statuses` or `everySession` that is not a list (`entityId: null`).
+  - An Every-session Effect raises `iterativeUnknownCounter` when its target or a reserved root of its amount names no library counter, `iterativeInvalidRule`, `iterativeUnknownCounter`, `iterativeUnknownAction`, `iterativeUnknownStatus` and `iterativeUnknownCircumstance` over its `when` rules, and `iterativeCircumstanceRuleWhileOff` as a warning when a circumstance rule there reads circumstances while they are off, and `iterativeInvalidExpression` or `iterativeExplodeUnbounded` for its amount under the `everySession` profile, `@check` included.
+    A Status Duration is judged under the `duration` profile as an effect amount is, and a blank one, which lasts until removed, is not judged.
+  - `iterativeVersionUnsupported`: the library's `version` is above the build's, reported alone because the block cannot be read, with `entityKind: 'system'` and `entityId: null`.
+  - `iterativeSessionSupplyInvalid`: a `sessionSupply` kept as authored (`data-models` CraftingSystem 37), with `entityKind: 'system'` and `entityId: null`.
+    It refuses every new start of the system's recipes.
+  - `iterativeCheckLandingUnknown`: the live `iterative.check` is off, a library action has `check: 'roll'`, and no Landing Outcome resolves, with `entityKind: 'system'` and `entityId: null`.
+    It is not raised while the check is on or when no action rolls, and it refuses every new start of the system's recipes.
+  - The circumstance codes carry `entityKind: 'circumstance'` and the circumstance's id, or `entityId: null` for the block, and are listed under the Sessions group.
+    They are raised only while circumstances are on, except `iterativeCircumstancesInvalid`:
+    - `iterativeCircumstancesInvalid`: the block or an entry kept as authored (`data-models` CraftingSystem 37); a warning while `enabled` is exactly `false`.
+    - `iterativeCircumstancesEmpty`: the list is empty, raised alone.
+    - `iterativeCircumstanceStartMissing`: `startId` names no listed circumstance.
+    - `iterativeCircumstanceUnnamed`: a blank label; `iterativeCircumstanceNameRepeated`: a later label equal to an earlier one, case-insensitively.
+    - `iterativeCircumstanceRollInvalid`: the roll, or a rolled follower's roll, fails the `circumstanceRoll` profile, explodes a die it can never leave, or reads a library counter, circumstance or Workpiece Status the library lacks.
+    - `iterativeCircumstanceRangeInverted`: a range, or a rolled follower's range, whose `min` is above its `max`; `iterativeCircumstanceRangesOverlap`: a later range sharing a total with an earlier one.
+    - `iterativeCircumstanceFollowerMissing`: a `next` names no listed circumstance.
+    - Warnings: `iterativeCircumstanceRollGaps` when an exact `NdF ± k` roll can total a whole number no range holds; `iterativeCircumstanceUnreachable` for a range that holds no whole total of an exact roll; and `iterativeCircumstanceNeverChanges` when no circumstance has a range or a follower.
+    An always-follower's roll and range are never judged, because they are never rolled.
+- `counterRuleFault`, `iterativeEntryFault` and `producedWhenLineFault` judge every rule and entry, for the normalizers and the readiness codes alike.
+- Expression codes judge every cost and effect amount, every start formula, every Action Adjustment amount and every Starting Counter Rule amount by the analysis the resolver's evaluator shares, so readiness and resolution agree on what parses.
+  - `iterativeInvalidExpression`: a library cost or effect amount fails its profile, as a syntax fault, a die or `@check` in a cost, an unknown function, a forbidden root, a dice count past 1000, or a reserved root in braces or with extra segments.
+    A recipe start formula that fails the start profile raises it as a recipe issue.
+  - `iterativeExplodeUnbounded`: an amount or start formula explodes a die on a face it can never leave, which is `x` on a die of fewer than two faces or a comparison every face meets.
+  - `iterativeUnknownCounter` also fires when a reserved root id names no library counter, and on a recipe when it names no Counter Instance on a step that allows the action or in a start formula.
+  - `iterativeExpressionBoundUnset`: a recipe expression reads `@min`, `@max` or `@target` of a Counter Instance that leaves that side unbounded or unset.
+  - `iterativeCheckFactWithoutCheck`: a `check: 'none'` action has an effect that reads `@check.value` or whose `when` names `checkOutcomeIds`, `success` or `value`.
+  - `iterativeUnknownCircumstance`: an action's cost or effect amount, an Every-session Effect's amount, or an Action Adjustment's amount, reads `@circumstance.<id>` of an id the circumstance list does not hold, on the action, the effect or the adjustment; and `iterativeCircumstanceRuleWhileOff`, a warning, when such an amount reads `@circumstance` while circumstances are off.
+  - While circumstances are on, the circumstance roll and each rolled follower's roll are judged on every recipe as its expressions are: a reserved root naming no Counter Instance raises `iterativeUnknownCounter`, and a bound or target left unset `iterativeExpressionBoundUnset`.
+    The run's terms snapshot carries the library counters those rolls read.
+- Action Adjustments (GM label "Adjustments"), Character Prerequisites and Starting Counter Rules (`data-models` CraftingSystem 37) raise:
+  - `iterativeUnknownPrerequisite`: an action's or a recipe's `prerequisiteIds` names an id the live Character Prerequisite union (`resolveCharacterPrerequisiteLibrary`) lacks, on the action or the recipe.
+    It is judged only when a character library store resolves; a recipe whose `prerequisiteIds` is present and not a list raises `iterativeInvalidEntry`.
+  - `iterativeInvalidAdjustment`: an adjustment, or a rule of its `when`, kept as authored, with `entityKind: 'actionAdjustment'`.
+  - `iterativeAdjustmentMatchesNothing`, a warning: no library action matches the adjustment's `from` (§ Action Adjustments) and holds a cost (`cost`), an `add` effect (`increase`) or a `subtract` effect (`reduction`) on its counter, any counter when `counterId` is `null`, or a `when` rule names a counter, action or status the library lacks.
+  - `iterativeInvalidStartRule`: on each recipe a component option of which uses them, its override or its component's rules are not a list or hold a rule kept as authored, and on the library row (`entityKind: 'componentRule'`, named by the component's name where known, else its id) for the component's own.
+    An alternative uses its component's rules, an override replaces them, and an empty override uses none.
+  - A rule a recipe uses that names no library counter raises `iterativeUnknownCounter` on the recipe as a warning, because the rule contributes nothing at runtime and refuses no start, and a rule on a counter the recipe tracks has its amount judged as a start formula; a rule on a counter it does not track contributes nothing and is not judged.
+  - An adjustment's amount is judged under the `cost` profile for a `cost` target, so a `@check` read is `iterativeInvalidExpression`, and under `actionAdjustment` otherwise; a reserved root naming no library counter raises `iterativeUnknownCounter` on it.
+- A library warning has no `blocks`, and the other new codes follow their kind's severity and blocking above.
+- `iterativeNoCounters` and `iterativeNoSuccessRule` form the derived "Needs iterative setup" tier (`needsIterativeSetup`), and no setup marker is persisted.
+- Each code carries headless English from `ITERATIVE_READINESS_MESSAGES`, so no `message` equals its code.
+- A new iterative run is refused, with nothing spent, while its recipe has a critical iterative readiness issue, while a critical library issue names a counter or action in the subset its terms snapshot would carry, while its system's iterative library version is unsupported, while its system's Session Supply policy is kept as authored, while its check is off with no Landing Outcome, while an Action Adjustment is kept as authored, or one whose `from` matches an action its steps allow has a critical issue, or while any critical circumstance issue stands, because one table serves every recipe.
+  A critical Starting Counter Rule library row refuses no start by itself; each recipe using the rules raises its own.
+  An active workpiece reads its terms snapshot, so no circumstance issue reaches it.
+  An active workpiece keeps its free actions while the policy is unreadable.
+  A critical Every-session Effect issue refuses every new start of the system's recipes when it is `iterativeInvalidEntry`, `iterativeInvalidRule`, `iterativeInvalidExpression`, `iterativeExplodeUnbounded`, `iterativeUnknownStatus` or `iterativeUnknownCircumstance`; its `iterativeUnknownCounter` stays critical but refuses no start, because the effect is skipped for a counter the recipe does not track.
+  A critical status issue refuses a start only when an action the recipe's steps allow, a rule of its steps, a While rule of an Action Adjustment it carries, or an Every-session Effect applies, removes, tests or reads that status, and any status at all for a `statuses` kept as authored.
+  `iterativeStatusNameInvalid` refuses nothing.
+  `iterativeStartBlockers(issues, recipe, system)` answers exactly those issues, where a step allows every action unless its `actions.mode` is `'only'`.
+  The refusal is `{ success: false, reason: 'iterative-not-ready', detail: { code, message } }` from the first blocker, with no top-level `message`, so the localized reason sentence shows.
+- Recipe activation (enabling, bulk enabling and a strict create through `validateRecipeForActivation`) refuses an `iterative` recipe while it has a recipe-scoped issue with `blocks: 'enable'`, adding one `iterativeNotReady` activation issue whose `count` is their number; a library issue never blocks activation.
+- An import never refuses a recipe for `iterativeNotReady` alone: `RecipeManager.importRecipes` and `CompendiumImporter.importFromPackData`, creating or overwriting, store it with `enabled: false`.
 
 ## Testing Requirements
 

@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): the lab world's one assembly point; this round added the any-one-of tools and long-goal fixtures it wires
 /** Assemble the View Lab's world and boot the REAL Fabricate runtime against it. */
 import { installFoundryShim, settingsKey } from '../foundry/installFoundryShim.js';
 import { createLocalizer, toI18nStub } from '../labI18n.js';
@@ -14,7 +15,13 @@ import {
 } from './labContent.js';
 import { seedCheckPreviewState } from './labCheckPreviews.js';
 import { seedLabInteractables } from './labInteractables.js';
-import { journalPrototypeRecipeId, stockJournalPrototype } from './labJournalPrototype.js';
+import { seedIterativeRecipes, seedIterativeState } from './labIterative.js';
+import { seedWorkpieceJourney } from './labIterativeRuns.js';
+import {
+  REDACTED_STAGE_STATES,
+  journalPrototypeRecipeId,
+  stockJournalPrototype,
+} from './labJournalPrototype.js';
 import { LAB_MACRO_UUIDS, registerLabMacros } from './labMacros.js';
 import { installUpdateSemantics, makeGetFlag, seedFabricateFlag } from './labFlags.js';
 import {
@@ -38,7 +45,7 @@ function recipeAndSystem(content, id, state) {
   return { recipe, system };
 }
 
-/** `reward-kinds` (issue 1773): Bend Horseshoe also pays a labelled, rolled bounty and teaches
+/** `reward-kinds`: Bend Horseshoe also pays a labelled, rolled bounty and teaches
  *  Forge Longsword, under a Smithing that takes part in currency. */
 function seedRewardKinds(content) {
   const { recipe, system } = recipeAndSystem(content, 'sm-r-horseshoe', 'reward-kinds');
@@ -57,6 +64,47 @@ function seedRewardKinds(content) {
   );
 }
 
+/** `currency-generated-id`: Bend Horseshoe also costs 8 of a unit whose id is a
+ *  generated string and whose label is "Handfuls", so the Requires row must read the label. */
+function seedCurrencyGeneratedId(content) {
+  const { recipe, system } = recipeAndSystem(content, 'sm-r-horseshoe', 'currency-generated-id');
+  const unitId = 'kB45g8G7uUeiLATc';
+  system.requirements = { ...system.requirements, currency: { enabled: true } };
+  content.currencyConfig.units = [
+    ...content.currencyConfig.units,
+    { id: unitId, label: 'Handfuls', actorPath: 'system.currency.handfuls', contains: [] },
+  ];
+  recipe.ingredientSets[0].ingredientGroups.push({
+    id: 's1-currency',
+    options: [{ match: { type: 'currency', unit: unitId, amount: 8 } }],
+  });
+}
+
+/**
+ * The three player-side currency states: Bend Horseshoe costs `amount` gp, under a
+ * Smithing that takes part in currency. Every lab actor holds 45 gp, so 10 is affordable and 500
+ * is not. `unresolvable` blanks the gold unit's `actorPath`, which is a world currency profile the
+ * spend strategy cannot read a balance off, so the cost carries no verdict at all.
+ */
+function seedCurrencyCost(state, { amount, unresolvable = false }) {
+  return (content) => {
+    const { recipe, system } = recipeAndSystem(content, 'sm-r-horseshoe', state);
+    system.requirements = { ...system.requirements, currency: { enabled: true } };
+    if (unresolvable) {
+      content.currencyConfig.units = content.currencyConfig.units.map((unit) => {
+        if (unit.id !== 'gp') return unit;
+        const unreadable = { ...unit };
+        delete unreadable.actorPath;
+        return unreadable;
+      });
+    }
+    recipe.ingredientSets[0].ingredientGroups.push({
+      id: 's1-currency',
+      options: [{ match: { type: 'currency', unit: 'gp', amount } }],
+    });
+  };
+}
+
 /** `reward-craft`: the `reward-kinds` horseshoe under a knowledge-visibility Smithing, so the craft
  *  clears the pre-flight, also re-teaching itself, which Brenna knows (`seedRewardCraftLearned`). */
 function seedRewardCraft(content) {
@@ -71,7 +119,15 @@ function seedRewardCraft(content) {
   });
 }
 
-/** `reward-missing`: the `reward-craft` horseshoe also teaching a recipe Smithing no longer holds. */
+/** `reward-duplicate`: Bend Horseshoe's first result listed twice under one id, a repeat save refuses. */
+function seedRewardDuplicate(content) {
+  const { recipe } = recipeAndSystem(content, 'sm-r-horseshoe', 'reward-duplicate');
+  const [first] = recipe.resultGroups[0].results;
+  first.id ||= 'sm-r-horseshoe-shoe';
+  recipe.resultGroups[0].results.push({ ...first });
+}
+
+/** `reward-missing`: the `reward-craft` horseshoe also teaching a recipe Smithing does not hold. */
 function seedRewardMissing(content) {
   seedRewardCraft(content);
   const { recipe } = recipeAndSystem(content, 'sm-r-horseshoe', 'reward-missing');
@@ -92,7 +148,7 @@ function seedRewardCraftLearned(actors) {
   });
 }
 
-/** `reward-group` (issue 1773): Bend Horseshoe also leaves the player a pick of up to two — an
+/** `reward-group`: Bend Horseshoe also leaves the player a pick of up to two — an
  *  ingot, a guild bounty or the longsword's recipe — under a knowledge-visibility Smithing that
  *  takes part in currency, so the craft clears the pre-flight and its outputs preview the group. */
 function seedRewardGroup(content) {
@@ -119,7 +175,7 @@ const drawn = (id, componentId, quantity, from, to) => ({
   selectionRange: { from, to },
 });
 
-/** `reward-group-rolled` (issue 1773): Bend Horseshoe's outputs also draw by roll — one of two on
+/** `reward-group-rolled`: Bend Horseshoe's outputs also draw by roll — one of two on
  *  a d6 ladder, and up to two of three — so its preview states both rolled captions. */
 function seedRewardGroupRolled(content) {
   const { recipe } = recipeAndSystem(content, 'sm-r-horseshoe', 'reward-group-rolled');
@@ -161,7 +217,7 @@ function seedRewardTiers(content) {
   });
 }
 
-/** `unnamed`: the horseshoe recipe's result names no component, as an item-only one does (1516). */
+/** `unnamed`: the horseshoe recipe's result names no component, as an item-only one does. */
 function seedUnnamedResult(content) {
   const recipe = content.recipes.find((entry) => entry.id === 'sm-r-horseshoe');
   const [result] = recipe?.resultGroups?.[0]?.results ?? [];
@@ -185,7 +241,7 @@ function seedJustResolvedRewards(content) {
   });
 }
 
-/** `routed-shared` (issue 2512): the gold route also routes to the Ring, so two sets share it and
+/** `routed-shared`: the gold route also routes to the Ring, so two sets share it and
  *  nothing reaches the Amulet. */
 function seedRoutedShared(content) {
   const { recipe } = recipeAndSystem(content, 'jw-r-cast', 'routed-shared');
@@ -221,7 +277,7 @@ function seedRoutedDefault(content) {
 }
 
 /** `routed-check-stale`: Runework stops offering a failed tier, and the Standard Blade still lists
- *  it beside a tier id the check no longer defines. */
+ *  it beside a tier id the check does not define. */
 function seedRoutedCheckStale(content) {
   const { recipe, system } = recipeAndSystem(content, 'rw-r-blade', 'routed-check-stale');
   system.craftingCheck = { ...system.craftingCheck, failureResultPolicy: 'never' };
@@ -262,7 +318,7 @@ function seedCheckTwoSets(content) {
   ];
 }
 
-/** `routing-fixed` (issue 2513): Runework rolls fixed tiers with a gap at 15 under `policy`; the
+/** `routing-fixed`: Runework rolls fixed tiers with a gap at 15 under `policy`; the
  *  Runeblade's minimum is Standard, and its Standard Blade lists Fine and Standard. */
 function seedRoutingFixed(content, state = 'routing-fixed', policy = 'never') {
   const { recipe, system } = recipeAndSystem(content, 'rw-r-blade', state);
@@ -358,7 +414,44 @@ function seedRoutingMultistep(content) {
   ];
 }
 
-/** `failure-policy-never` (issue 2514): Verrin Alchemy produces nothing on a failed check, and the
+/** `routed-failure-set`: Runework's Runeblade gains a failure result set with no line, beside its
+ *  two tier-linked sets, for a switch into Iterative from Routed by check. */
+function seedRoutedFailureSet(content) {
+  const { recipe } = recipeAndSystem(content, 'rw-r-blade', 'routed-failure-set');
+  recipe.resultGroups = [
+    ...recipe.resultGroups,
+    {
+      id: 'rw-grp-failure',
+      name: 'Cracked Blank',
+      role: 'failure',
+      results: [{ componentId: 'rw-bar', quantity: 1 }],
+    },
+  ];
+}
+
+/** `tools-any-one-of`: Fold Steel Ingot needs the Hammer and any one of the Forge Tongs or a Swage
+ *  Block, which Smithing gains and Brenna does not carry, so its Tools read one Have and one Missing. */
+function seedToolsAnyOneOf(content) {
+  const { recipe, system } = recipeAndSystem(content, 'sm-r-steel-ingot', 'tools-any-one-of');
+  system.tools = [
+    ...(system.tools ?? []),
+    {
+      id: 'sm-tool-swage',
+      name: 'Swage Block',
+      registeredItemUuid: 'Item.sm-tool-swage',
+      originItemUuid: 'Item.sm-tool-swage',
+      img: `${ICON_BASE}/tools/smithing/anvil.webp`,
+      aliasItemUuids: [],
+      breakage: { mode: 'limitedUses', maxUses: null },
+    },
+  ];
+  recipe.toolIds = ['sm-tool-hammer'];
+  recipe.toolAlternatives = [
+    { id: 'sm-r-steel-ingot-grip', toolIds: ['sm-tool-tongs', 'sm-tool-swage'] },
+  ];
+}
+
+/** `failure-policy-never`: Verrin Alchemy produces nothing on a failed check, and the
  *  Elixir of Vigour keeps its failure set, which the editor then draws with the policy note. */
 function seedFailurePolicyNever(content) {
   const { system } = recipeAndSystem(content, 'al-r-elixir', 'failure-policy-never');
@@ -368,8 +461,16 @@ function seedFailurePolicyNever(content) {
 const RESULT_ROW_STATES = Object.freeze({
   unnamed: seedUnnamedResult,
   'reward-kinds': seedRewardKinds,
+  'currency-generated-id': seedCurrencyGeneratedId,
+  'currency-affordable': seedCurrencyCost('currency-affordable', { amount: 10 }),
+  'currency-unaffordable': seedCurrencyCost('currency-unaffordable', { amount: 500 }),
+  'currency-unresolvable': seedCurrencyCost('currency-unresolvable', {
+    amount: 10,
+    unresolvable: true,
+  }),
   'reward-craft': seedRewardCraft,
   'reward-missing': seedRewardMissing,
+  'reward-duplicate': seedRewardDuplicate,
   'reward-group': seedRewardGroup,
   'reward-group-rolled': seedRewardGroupRolled,
   'reward-tiers': seedRewardTiers,
@@ -379,12 +480,14 @@ const RESULT_ROW_STATES = Object.freeze({
   'routed-default': seedRoutedDefault,
   'routed-check-stale': seedRoutedCheckStale,
   'routed-check-no-success': seedRoutedCheckNoSuccess,
+  'routed-failure-set': seedRoutedFailureSet,
   'check-two-sets': seedCheckTwoSets,
   'routing-fixed': seedRoutingFixed,
   'routing-fixed-permitted': seedRoutingFixedPermitted,
   'routing-distinct': seedRoutingDistinct,
   'routing-multistep': seedRoutingMultistep,
   'failure-policy-never': seedFailurePolicyNever,
+  'tools-any-one-of': seedToolsAnyOneOf,
 });
 
 function seedResultRowState(content, state) {
@@ -392,9 +495,9 @@ function seedResultRowState(content, state) {
 }
 
 function seedGatheringTaskMode(content, mode) {
-  // Roll-under evaluations: `routed-under` reads Brenna's Intelligence (issue 2073), and
-  // `routed-under-fixed` is the fixed ladder whose Journal bands read `≤` (issue 2005); and
-  // `routed-count` counts five d10s at 7 or more, exploding once from 9 (issue 2006). Declared
+  // Roll-under evaluations: `routed-under` reads Brenna's Intelligence, and
+  // `routed-under-fixed` is the fixed ladder whose Journal bands read `≤`; and
+  // `routed-count` counts five d10s at 7 or more, exploding once from 9. Declared
   // here because a fixture test evaluates this function's text on its own.
   const underEvaluations = {
     'routed-under': {
@@ -415,7 +518,7 @@ function seedGatheringTaskMode(content, mode) {
       },
     },
   };
-  // Issue 1522's three Results strips: a legacy Progressive task, a Check task under a check with no
+  // Three Results strips: a legacy Progressive task, a Check task under a check with no
   // tiers, and a d100 task whose two drop rows share a component under a one-drop reward rule.
   const keepsDrops = { progressive: 'progressive', 'reward-rule': 'd100' };
   const modes = [
@@ -423,6 +526,7 @@ function seedGatheringTaskMode(content, mode) {
     'routed',
     'routed-unmatched',
     'routed-no-tiers',
+    'straight-duplicate',
     ...Object.keys(keepsDrops),
     ...Object.keys(underEvaluations),
   ];
@@ -440,7 +544,7 @@ function seedGatheringTaskMode(content, mode) {
     content.gatheringConfig.tasks = content.gatheringConfig.tasks.map(replaceTask);
     return;
   }
-  task.resolutionMode = mode === 'straight' ? 'straight' : 'routed';
+  task.resolutionMode = mode.startsWith('straight') ? 'straight' : 'routed';
   task.resultGroups = [
     {
       id: 'lab-gathering-yield',
@@ -448,9 +552,14 @@ function seedGatheringTaskMode(content, mode) {
       results: [{ id: 'lab-gathering-emberbloom', componentId: 'hb-emberbloom', quantity: 2 }],
     },
   ];
-  // `routed-under`: issue 2073, a roll-under target read from Brenna's Intelligence, difficulty -1.
+  // `straight-duplicate`: the same result listed twice under one id, which Save refuses.
+  if (mode === 'straight-duplicate') {
+    const [first] = task.resultGroups[0].results;
+    task.resultGroups[0].results.push({ ...first });
+  }
+  // `routed-under`: a roll-under target read from Brenna's Intelligence, difficulty -1.
   if (mode === 'routed-under') task.adjustmentOverride = -1;
-  if (mode !== 'straight') {
+  if (!mode.startsWith('straight')) {
     const evaluation = underEvaluations[mode];
     system.gatheringCraftingCheck = {
       ...system.gatheringCraftingCheck,
@@ -475,15 +584,57 @@ function seedGatheringTaskMode(content, mode) {
 }
 
 /**
- * Ashfall Runework's routed crafting check graded roll-under (issue 2005): `routed-under` against
+ * An authored custom check-modifier pick on the herbalism salvage component and gathering task,
+ * each inside that host's own default set so a case can un-mark one on the Checks
+ * tab and leave the other eligible. Every copy is written: the world list and each system's own.
+ */
+function seedSubjectModifierPicks(content, state) {
+  if (state !== 'suppressed' && state !== 'missing') return;
+  // `missing` swaps the second pick for an id the catalogue never held, as after a deletion.
+  const second = state === 'missing' ? 'hb-mod-deleted' : 'hb-mod-tools';
+  const component = { id: 'hb-cracked-alembic', ids: ['hb-mod-medicine', second] };
+  const task = { id: 'hb-task-slowbloom', ids: ['hb-mod-nature', second] };
+  const pickSalvage = (entry) =>
+    entry.id === component.id
+      ? { ...entry, salvage: { ...entry.salvage, checkModifierIds: [...component.ids] } }
+      : entry;
+  const pickTask = (entry) =>
+    entry.id === task.id ? { ...entry, checkModifierIds: [...task.ids] } : entry;
+  content.components = content.components.map(pickSalvage);
+  for (const system of content.systems) {
+    if (system.components) system.components = system.components.map(pickSalvage);
+  }
+  const slice = content.gatheringConfig.systems[LAB_SYSTEM_IDS.HERBALISM];
+  slice.tasks = slice.tasks.map(pickTask);
+  content.gatheringConfig.tasks = content.gatheringConfig.tasks.map(pickTask);
+}
+
+/**
+ * Ashfall Runework's routed crafting check graded roll-under: `routed-under` against
  * its fixed DC 12, and `routed-under-multiply` against a character value whose Ruined tier is
  * Otherwise, so the Journal ladder states `≤` bands or labelled multipliers. `routed-count` counts
- * five d10s at 7 or more against two needed, cancelling on the worst face (issue 2006), and
- * `routed-count-unordered` needs three from tiers authored out of order (issue 2135).
+ * five d10s at 7 or more against two needed, cancelling on the worst face, and
+ * `routed-count-unordered` needs three from tiers authored out of order.
  */
-function seedRuneworkCheckMode(content, mode) {
+export function seedRuneworkCheckMode(content, mode) {
   const system = content.systems.find((entry) => entry.id === LAB_SYSTEM_IDS.RUNEWORK);
   const routed = system?.craftingCheck?.routed;
+  if (system && routed && mode === 'salvage-triggers') {
+    // The component editor lists complication triggers from a PROGRESSIVE check block,
+    // and draws its complications section only when some activity is progressive. Runework
+    // authors its triggers on the ROUTED block, so neither holds until salvage is progressive.
+    system.salvageResolutionMode = 'progressive';
+    system.salvageCraftingCheck = {
+      ...system.salvageCraftingCheck,
+      progressive: {
+        rollFormula: '1d20 + @abilities.int.mod',
+        thresholds: { success: 10 },
+        awardMode: 'equal',
+        checkBreakage: structuredClone(routed.checkBreakage),
+      },
+    };
+    return;
+  }
   if (routed && mode?.startsWith('routed-count')) {
     const unordered = mode === 'routed-count-unordered';
     const extra = unordered
@@ -535,7 +686,7 @@ function seedRuneworkCheckMode(content, mode) {
 }
 
 /**
- * The salvage and gathering-task check override states (issue 2005, prototype frames 23-24):
+ * The salvage and gathering-task check override states:
  * Smithing's salvage and routed gathering checks read `evaluation`, and the Longsword and the
  * Prospect task carry the overrides each state shows, with the other field kept dormant.
  */
@@ -554,10 +705,10 @@ const CHECK_OVERRIDE_STATES = Object.freeze({
   custom: { source: 'attribute', kind: 'multiply', salvage: [15, 0.7], task: [15, 0.7] },
   // Routed salvage whose `routed` check alone reads a character value: the override must follow it.
   routed: { source: 'attribute', kind: 'add', salvage: [15, -2], task: [15, -2], routed: true },
-  // A kept override authored under `add`, invalidated by a switch to `multiply` (issue 2078): the
+  // A kept override authored under `add`, invalidated by a switch to `multiply`: the
   // field itself, not just readiness, must name it.
   invalid: { source: 'attribute', kind: 'multiply', salvage: [15, -2], task: [15, -2] },
-  // Counting checks (issue 2006, frame 25): the successes needed override, a Standard preset, a
+  // Counting checks: the successes needed override, a Standard preset, a
   // custom count, and the system default, each beside a kept DC override the count never reads.
   'count-preset': { count: true, salvage: [15, null, 3], task: [12, null, null] },
   'count-custom': { count: true, salvage: [15, null, 6], task: [12, null, null] },
@@ -585,7 +736,7 @@ const routedCheck = (evaluation) => ({
   evaluation,
 });
 
-/** Herbalism's progressive check without its formula: a system blocker (issue 1522). */
+/** Herbalism's progressive check without its formula: a system blocker. */
 function blockHerbalism(content) {
   const system = content.systems.find((entry) => entry.id === LAB_SYSTEM_IDS.HERBALISM);
   const check = system.craftingCheck;
@@ -593,7 +744,7 @@ function blockHerbalism(content) {
 }
 
 /** Bend Horseshoe asks for five of any ingot, which Brenna alone holds as two stacks — five iron,
- *  four steel — so its slot opens the held-stack picker with one stack short (issue 1644). Not ore:
+ *  four steel — so its slot opens the held-stack picker with one stack short. Not ore:
  *  Vosk's iron ore shares Brenna's lab item uuid, and a stack's id must be unique. */
 function seedTagStacks(content) {
   const { recipe } = recipeAndSystem(content, 'sm-r-horseshoe', 'tagStacks');
@@ -603,7 +754,7 @@ function seedTagStacks(content) {
   ];
 }
 
-/** Prospect the Seam's depleted-marker art, for the art picker's filled frame (issue 1522). */
+/** Prospect the Seam's depleted-marker art, for the art picker's filled frame. */
 function seedDepletedImage(content) {
   const slice = content.gatheringConfig.systems[LAB_SYSTEM_IDS.SMITHING];
   const withImage = (entry) =>
@@ -622,19 +773,28 @@ function seedDepletedImage(content) {
   content.gatheringConfig.tasks = content.gatheringConfig.tasks.map(withImage);
 }
 
-/** Choking dust's macro names `Macro.lab-retired`, which no lab document answers, so the macro
- *  zone draws its missing face with Relink (issue 2466). */
-function seedMissingComplicationMacro(content) {
-  const retire = (entry) =>
-    entry.id === 'hb-comp-dust-cloud' ? { ...entry, macroUuid: 'Macro.lab-retired' } : entry;
-  const withRetired = (components) =>
+/** Choking dust's macro names `macroUuid`: `Macro.lab-retired`, which no lab document answers, so
+ *  the macro zone draws its missing face with Relink, or the lab's script macro, so a
+ *  stage complication sentence names it. */
+function seedComplicationMacro(content, macroUuid) {
+  const relink = (entry) => (entry.id === 'hb-comp-dust-cloud' ? { ...entry, macroUuid } : entry);
+  const withRelinked = (components) =>
     components.map((entry) =>
       entry.id === 'hb-mortar-dust'
-        ? { ...entry, complications: entry.complications.map(retire) }
+        ? { ...entry, complications: entry.complications.map(relink) }
         : entry
     );
-  for (const system of content.systems) system.components = withRetired(system.components ?? []);
-  content.components = withRetired(content.components);
+  for (const system of content.systems) system.components = withRelinked(system.components ?? []);
+  content.components = withRelinked(content.components);
+}
+
+/** Each Choking dust macro seed behind its own flag; with neither, the macro stays unlinked. */
+export function seedComplicationMacros(
+  content,
+  { missingComplicationMacro, namedComplicationMacro }
+) {
+  if (missingComplicationMacro) seedComplicationMacro(content, 'Macro.lab-retired');
+  if (namedComplicationMacro) seedComplicationMacro(content, LAB_MACRO_UUIDS.readMomentum);
 }
 
 function seedCheckOverride(content, state) {
@@ -700,8 +860,8 @@ function seedCheckOverride(content, state) {
 }
 
 /**
- * The Smithing crafting check graded roll-under against its fixed target (issue 2103), so the
- * stage browser's future step label reads a Target rather than a DC.
+ * The Smithing crafting check graded roll-under against its fixed target, so the stage
+ * browser's future step label reads a Target rather than a DC.
  */
 function seedJournalUnderCheck(content) {
   const system = content.systems.find((entry) => entry.id === LAB_SYSTEM_IDS.SMITHING);
@@ -717,7 +877,7 @@ function seedJournalUnderCheck(content) {
 /** 14 days into the world's calendar, so relative timestamps render as something. */
 export const LAB_WORLD_TIME = 1_209_600;
 
-function seedSettings(content, actors, managedSystemId, experimentalFeatures, noParties) {
+export function seedSettings(content, actors, managedSystemId, experimentalFeatures, noParties) {
   const settings = new Map();
   const put = (key, value) => settings.set(settingsKey(FABRICATE_NAMESPACE, key), value);
   // Membership, component sources and the remembered crafting actor are all PLAYER-CHARACTER
@@ -732,13 +892,13 @@ function seedSettings(content, actors, managedSystemId, experimentalFeatures, no
   put('recipes', content.recipes);
   put('gatheringEnvironments', content.environments);
   put('gatheringConfig', content.gatheringConfig);
-  // The world currency ladder (issue 1278).
+  // The world currency ladder.
   put('currencyConfig', content.currencyConfig);
-  // The world travel config (issue 1282).
+  // The world travel config.
   put('travelConfig', content.travelConfig);
-  // The WORLD TOOL corpus (issue 1373, epic 1357).
+  // The WORLD TOOL corpus.
   put('toolScope', content.toolScope);
-  // The WORLD COMPONENT scope and the WORLD VOCABULARY (issue 1392, epic 1357, PR 7a). POSITION
+  // The WORLD COMPONENT scope and the WORLD VOCABULARY. POSITION
   // AMONG THE PUTS IS COSMETIC.
   put('componentScope', content.componentScope);
   put('worldVocabulary', content.worldVocabulary);
@@ -758,7 +918,7 @@ function seedSettings(content, actors, managedSystemId, experimentalFeatures, no
             // has no such key — so authoring one asserts a scoping that does not exist and is
             // dropped on read.
             enabled: true,
-            memberActorUuids: characterActors.map((actor) => actor.uuid),
+            memberActorUuids: characterActors.slice(0, 3).map((actor) => actor.uuid),
             // A party cannot enable without one. The mule carries the load, which is also why he holds
             // the multi-source stock the crafting frames draw from.
             travelActorUuid: characterActors[2]?.uuid ?? characterActors[0].uuid,
@@ -767,7 +927,7 @@ function seedSettings(content, actors, managedSystemId, experimentalFeatures, no
             id: 'lab-party-long-haul',
             name: 'The Long Haul',
             enabled: true,
-            memberActorUuids: [],
+            memberActorUuids: characterActors.slice(5).map((actor) => actor.uuid),
             travelActorUuid: uuidOf('lab-actor-wagon'),
           },
           {
@@ -788,12 +948,12 @@ function seedSettings(content, actors, managedSystemId, experimentalFeatures, no
             id: 'lab-party-wagonwright',
             name: 'The Wagonwright Circle',
             enabled: false,
-            memberActorUuids: characterActors.slice(2).map((actor) => actor.uuid),
+            memberActorUuids: characterActors.slice(2, 3).map((actor) => actor.uuid),
             travelActorUuid: null,
           },
         ]
   );
-  // ONE INHERITING SECTION, seeded so the state can be PHOTOGRAPHED (issue 1372). The lab runs
+  // ONE INHERITING SECTION, seeded so the state can be PHOTOGRAPHED. The lab runs
   // every migration, and `buildMembershipRecord` writes every section OVERRIDING for every
   // `(entity, system)` pair it creates.
   put('essenceScope', {
@@ -829,13 +989,13 @@ function seedSettings(content, actors, managedSystemId, experimentalFeatures, no
 }
 
 /**
- * Empty the world of Tools ENTIRELY, so the world Tools Catalogue renders its no-state (issue 1373,
- * maintainer feedback round 2). So all three sources go: the world corpus, every system's library,
- * and the flat roster beside them.
+ * Empty the world of Tools ENTIRELY, so the world Tools Catalogue renders its no-state.
+ * So all three sources go: the world corpus, every system's library, and the flat roster
+ * beside them.
  *
  * @param {object} content the built lab content, mutated in place.
  */
-function stripTools(content) {
+export function stripTools(content) {
   content.tools = [];
   for (const system of content.systems ?? []) {
     if (system && typeof system === 'object') system.tools = [];
@@ -864,13 +1024,32 @@ function stripTools(content) {
 }
 
 /**
- * Remove the world's OWN authored component records, leaving the migration's lifted ones (issue
- * 1540).
+ * Remove the world's OWN authored component records and component tags, leaving the migration's
+ * lifted component records.
  *
  * @param {object} content the built lab content, mutated in place.
  */
-function stripAuthoredWorldComponents(content) {
+export function stripAuthoredWorldComponents(content) {
   content.componentScope = { entities: [], defaults: {} };
+  // The world vocabulary's component tags too: the Tool repair tag picker lists them whenever the
+  // vocabulary store is available, so a world "with no tags" has none there either.
+  content.worldVocabulary = { ...content.worldVocabulary, componentTags: [] };
+}
+
+/** The shipped travel tab label the `longTravelLabels` flag swaps for a long one. */
+export const LONG_TRAVEL_LABEL_KEY = 'FABRICATE.Admin.Manager.Travel.Tabs.MapLinks';
+export const LONG_TRAVEL_LABEL = 'Map Region Links Across the Active Scene';
+
+/**
+ * The lab's localizer: the shipped strings, except that `longTravelLabels` lengthens one tab label.
+ *
+ * @param {(key: string) => string} shippedLocalize The shipped-string resolver.
+ * @param {boolean} longTravelLabels Whether to lengthen the Map Region Links tab label.
+ * @returns {(key: string) => string} The lab's resolver.
+ */
+export function labLocalizer(shippedLocalize, longTravelLabels) {
+  return (key) =>
+    longTravelLabels && key === LONG_TRAVEL_LABEL_KEY ? LONG_TRAVEL_LABEL : shippedLocalize(key);
 }
 
 /**
@@ -897,19 +1076,30 @@ function stripAuthoredWorldComponents(content) {
  *   Links no-regions empty state. It also skips the interactable seed, which needs a region.
  * @param {string|null} [options.journalCaseState] Focused persisted Journal state for View Lab.
  * @param {string|null} [options.resultRowState] `unnamed` for a recipe result naming no component,
- *   `reward-kinds` for Bend Horseshoe awarding a currency and a knowledge result, `reward-craft`
- *   for that award crafted, `reward-missing` for it also teaching a recipe its system no longer
- *   holds, `reward-group` for it leaving a pick of up to two (issue 1773), `reward-group-rolled`
- *   for two groups drawn by roll, `reward-tiers` for a Runeblade tier paying a commission, or one
- *   of issue 2512's routing states: `routed-shared`, `routed-shared-long`, `routed-unreachable`,
- *   `routed-default`, `routed-check-stale`, `routed-check-no-success` or `check-two-sets`; or
- *   issue 2514's `failure-policy-never`.
+ *   `reward-kinds` for Bend Horseshoe awarding a currency and a knowledge result,
+ *   `currency-generated-id` for it costing a unit labelled Handfuls under a generated id,
+ *   `currency-affordable`, `currency-unaffordable` or `currency-unresolvable` for it costing gold
+ *   the crafter can pay, cannot pay, or that the world's currency profile cannot read,
+ *   `reward-craft` for that award crafted, `reward-missing` for it also teaching a recipe its
+ *   system does not hold, `reward-duplicate` for its first result listed twice, `reward-group`
+ *   for it leaving a pick of up to two, `reward-group-rolled` for two groups drawn by roll,
+ *   `reward-tiers` for a Runeblade tier paying a commission, one of the routing states
+ *   `routed-shared`, `routed-shared-long`, `routed-unreachable`, `routed-default`,
+ *   `routed-check-stale`, `routed-check-no-success`, `routed-failure-set` or `check-two-sets`,
+ *   or `failure-policy-never`.
+ * @param {string|null} [options.subjectModifierPicks] `suppressed` authors a custom pick on the
+ *   herbalism salvage component and gathering task, `missing` one naming a deleted modifier. See {@link seedSubjectModifierPicks}.
+ * @param {string|null} [options.iterative] Adds the Ironworks system in this state. See
+ *   {@link seedIterativeState}.
+ * @param {string|null} [options.iterativeRecipes] Authors the Ironworks recipes in this state, on
+ *   top of `iterative`. See {@link seedIterativeRecipes}.
  * @param {boolean} [options.learnableBook] Hand Brenna a book she can learn whole. See
  *   {@link seedLearnableBook}.
  * @param {boolean} [options.depletedImage] See {@link seedDepletedImage}.
  * @param {boolean} [options.scriptMacros] List the lab's script macro in `game.macros`, so a macro
- *   picker offers an option (issue 2466).
- * @param {boolean} [options.missingComplicationMacro] See {@link seedMissingComplicationMacro}.
+ *   picker offers an option.
+ * @param {boolean} [options.missingComplicationMacro] See {@link seedComplicationMacro}.
+ * @param {boolean} [options.namedComplicationMacro] Link Choking dust to the lab's script macro.
  * @param {string} [options.timeOfDayBar] `'1'` or `'fallback'`: the time-of-day bar's periods,
  *   and the world clock at 14:34. See {@link seedTimeOfDayBar}.
  * @returns {Promise<object>} The world, with `fabricate`, `shim`, and `content` attached.
@@ -930,12 +1120,16 @@ export async function buildLabWorld({
   checkOverride = null,
   journalCaseState = null,
   checkPreviewState = null,
+  iterative = null,
+  iterativeRecipes = null,
   resultRowState = null,
+  subjectModifierPicks = null,
   learnableBook = false,
   systemBlocked = false,
   depletedImage = false,
   scriptMacros = false,
   missingComplicationMacro = false,
+  namedComplicationMacro = false,
   tagStacks = false,
   timeOfDayBar = '',
 } = {}) {
@@ -946,14 +1140,16 @@ export async function buildLabWorld({
     seedJournalNoCheckFixture(content);
   }
   if (journalCaseState === 'future-stage-under') seedJournalUnderCheck(content);
+  seedIterativeState(content, iterative);
   seedGatheringTaskMode(content, gatheringTaskMode);
   seedResultRowState(content, resultRowState);
+  seedSubjectModifierPicks(content, subjectModifierPicks);
   if (journalCaseState === 'history-just-resolved-rewards') seedJustResolvedRewards(content);
   seedRuneworkCheckMode(content, runeworkCheckMode);
   seedCheckOverride(content, checkOverride);
   if (systemBlocked) blockHerbalism(content);
   if (depletedImage) seedDepletedImage(content);
-  if (missingComplicationMacro) seedMissingComplicationMacro(content);
+  seedComplicationMacros(content, { missingComplicationMacro, namedComplicationMacro });
   if (tagStacks) seedTagStacks(content);
   seedTimeOfDayBar(content, timeOfDayBar);
   if (noTools) stripTools(content);
@@ -961,16 +1157,15 @@ export async function buildLabWorld({
   // A real Manager refresh resolves an empty selection to the first available crafting system.
   if (clearSystem) content.systems = [];
   const actors = buildLabActors(content);
+  seedIterativeRecipes(content, actors, iterativeRecipes, iterative);
+  seedWorkpieceJourney(content, actors, iterative, journalCaseState);
   if (['reward-craft', 'reward-group'].includes(resultRowState)) seedRewardCraftLearned(actors);
   seedCheckPreviewState(content, actors, checkPreviewState);
   if (learnableBook) seedLearnableBook(content, actors);
   const documents = buildDocumentIndex(content, actors);
   registerLabMacros(documents);
   const shippedLocalize = await createLocalizer();
-  const localize = (key) =>
-    longTravelLabels && key === 'FABRICATE.Admin.Manager.Travel.Tabs.MapLinks'
-      ? 'Map Region Links Across the Active Scene'
-      : shippedLocalize(key);
+  const localize = labLocalizer(shippedLocalize, longTravelLabels);
 
   const world = {
     seed,
@@ -999,7 +1194,7 @@ export async function buildLabWorld({
             ],
       },
     ],
-    // 14:34 on the same day, for the time-of-day bar's clock line alone (issue 2431).
+    // 14:34 on the same day, for the time-of-day bar's clock line alone.
     worldTime: timeOfDayBar ? LAB_WORLD_TIME + 52_440 : LAB_WORLD_TIME,
     i18n: toI18nStub(localize),
     localize,
@@ -1046,7 +1241,11 @@ export async function buildLabWorld({
   await stockJournalPrototype(journalActor, content, journalCaseState);
   // If the viewer can see none of them, fall back to the full set: a journal of redacted rows still
   // shows how each STATUS renders, where an empty journal shows nothing at all.
-  const runRecipes = journalRecipes.length > 0 ? journalRecipes : allRecipes;
+  // A redacted-stage state's own recipe is the one the player cannot see, so it resolves against all.
+  const runRecipes =
+    journalRecipes.length > 0 && !REDACTED_STAGE_STATES.includes(journalCaseState)
+      ? journalRecipes
+      : allRecipes;
   if (runRecipes.length > 0) {
     const runContainers = buildLabRunStates({
       actor: journalActor,
@@ -1055,6 +1254,7 @@ export async function buildLabWorld({
       environments: content.environments,
       tasks: content.gatheringConfig.tasks,
       journalCaseState,
+      systems: content.systems,
     });
     installLabRunStates(journalActor, runContainers);
     if (journalCaseState) {
@@ -1069,7 +1269,7 @@ export async function buildLabWorld({
       fabricate.executeJournalCaseFixtureCommand = controller.execute;
       fabricate.journalCaseFixtureEvents = controller.events;
     }
-    // The in-flight blind run's secret half (issue 901).
+    // The in-flight blind run's secret half.
     const blindRunSecret = buildLabBlindRunSecret({
       actor: journalActor,
       environments: content.environments,
@@ -1090,7 +1290,7 @@ export async function buildLabWorld({
 
 /**
  * Install the Foundry shim over an assembled world, then boot the real Fabricate runtime and its
- * ready steps against it. Shared by the lab world and the demo world (issue 2571).
+ * ready steps against it. Shared by the lab world and the demo world.
  *
  * @param {object} world The assembled world; gains `shim` and `fabricate`.
  * @param {string|null} [journalCaseState] Withholds the run ledger or seeds a retained claim.
@@ -1100,15 +1300,17 @@ export async function bootLabRuntime(world, journalCaseState = null) {
   const shim = installFoundryShim(world);
   world.shim = shim;
   // The authority-unavailable case starts without a ledger, which is what blocks its actions.
-  if (journalCaseState !== 'authority-unavailable') {
-    const ledger = createLabRunAuthorityLedger(journalCaseState === 'claim-retained');
+  if (!['authority-unavailable', 'iterative-authority'].includes(journalCaseState)) {
+    const ledger = createLabRunAuthorityLedger(
+      ['claim-retained', 'native-recovery-claim'].includes(journalCaseState)
+    );
     const journal = globalThis.game.journal;
     const get = journal.get;
     journal.contents.push(ledger);
     journal.get = (id) => (id === ledger.id ? ledger : get(id));
   }
 
-  // Dynamic, and only now: `src/main.js` registers hooks at module scope.
+  // Dynamic, and only here: `src/main.js` registers hooks at module scope.
   const runtime = await import('../../../src/main.js');
   const fabricate = runtime.default;
   await fabricate.initialize();
@@ -1149,8 +1351,8 @@ function invalidateJournalFixtureCaches(fabricate) {
 /**
  * @param {boolean} [retainedClaim] Seed a RETAINED execution claim — the state a refused
  *   command leaves behind when the authority cannot prove the refusal happened before any
- *   write. Only `reconcileJournalRunAuthority` clears it, which is the affordance issue 1648
- *   put in the app, so the lab has to be able to reach the state to photograph it.
+ *   write. Only `reconcileJournalRunAuthority` clears it, which is the affordance
+ *   the app offers, so the lab has to be able to reach the state to photograph it.
  */
 function createLabRunAuthorityLedger(retainedClaim = false) {
   const ledger = installUpdateSemantics({
@@ -1186,7 +1388,7 @@ function createLabRunAuthorityLedger(retainedClaim = false) {
 }
 
 /**
- * The maintainer's own stuck world, in fixture form: a `pause` the lifecycle refused before it
+ * A stuck world, in fixture form: a `pause` the lifecycle refused before it
  * wrote anything, recorded `recoveryRequired` with its refusal message, whose claim the authority
  * KEPT.
  */

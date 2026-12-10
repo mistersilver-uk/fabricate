@@ -1,5 +1,5 @@
 /**
- * A CSS declaration scanner over BOTH stylesheets the product ships (issue 1391). WHY THE RESULT IS
+ * A CSS declaration scanner over both stylesheets the product ships. WHY THE RESULT IS
  * A UNION, NOT A SUBSTITUTION ─────────────────────────────────────── Substitution is not monotone:
  * it REMOVES text as well as adding it.
  */
@@ -237,7 +237,7 @@ function topLevelCommas(text) {
 }
 
 /** The first top-level comma, or -1 — the single cut cutting `var(--a, F)` into name and fallback. */
-function topLevelComma(text) {
+export function topLevelComma(text) {
   const [first] = topLevelCommas(text);
   return first ?? -1;
 }
@@ -259,8 +259,8 @@ export function splitSelectorList(selector) {
 }
 
 /**
- * Every RULE in one comment-stripped stylesheet, as `{ selector, context, body, line, bodyLine }`
- * (issue 1497). `context` is the enclosing at-rules, e.g. `@media (width < 600px)`, or `''`; `line`
+ * Every rule in one comment-stripped stylesheet, as `{ selector, context, body, line, bodyLine }`.
+ * `context` is the enclosing at-rules, e.g. `@media (width < 600px)`, or `''`; `line`
  * is where the selector begins and `bodyLine` holds the `{`, the first line of `body`.
  *
  * @param {string} css Comment-stripped CSS, offsets intact — from {@link styleTextFor}.
@@ -320,7 +320,7 @@ export function rulesIn(css) {
 }
 
 /** The index just past the `)` that closes the `(` at or after `from`, or -1 when nothing does. */
-function closingParenthesis(text, from) {
+export function closingParenthesis(text, from) {
   let depth = 0;
   for (let scan = from; scan < text.length; scan += 1) {
     if (text[scan] === '(') depth += 1;

@@ -11,7 +11,7 @@
 <script>
   import Callout from '../../components/Callout.svelte';
   import { localize } from '../../util/foundryBridge.js';
-  import { worldTimeLabel } from '../../util/worldTimeLabel.js';
+  import { worldTimeLabel } from '../../../presenters/worldTimeLabel.js';
 
   // hintKey overrides the "ready once time passes" line; the default suits an
   // auto-resolving run, while a final crafting step passes a "ready to finish" key.
@@ -32,20 +32,16 @@
 </script>
 
 <!--
-  THE WHOLE BOX IS THE PRIMITIVE'S (issue 1514). Everything this file's scoped block
-  declared, `Callout tone="warning"` already draws: the amber edge, fill and glyph, the
-  600-weight warning-toned lead line and the muted sentence under it, the flex-start
-  alignment and the 2px between the two lines. The rule carried no `margin`, no
-  `max-width` and no padding its parent depended on, so the sweep this change applies to
-  every converted banner found nothing that had to move to a caller-owned wrapper.
+  The whole box is the primitive's: `Callout tone="warning"` draws the amber edge, fill and
+  glyph, the 600-weight warning-toned lead line and the muted sentence under it, the
+  flex-start alignment and the 2px between the two lines. This file declares no `margin`,
+  `max-width` or padding of its own.
 
-  The gate's ABSOLUTE moment is the `title` and the "ready once time passes" line is the
-  `text`, which is the same split the hand-rolled markup drew with a 600-weight span over
-  a muted one. When `whenLabel` resolves to '' there is no title, so `Callout` renders its
-  unstructured `<p>` form and the hint stands alone — which is what the `{#if}` did.
+  The gate's absolute moment is the `title` and the "ready once time passes" line is the
+  `text`. When `whenLabel` resolves to '' there is no title, so `Callout` renders its
+  unstructured `<p>` form and the hint stands alone — which is what the `{#if}` does.
 
-  The one ADDITION is `role="note"`, which `Callout` emits whenever a title is set
-  (`Callout.svelte:122,131`). This box carried no role before.
+  `Callout` emits `role="note"` whenever it draws the structured form, so a title sets it.
 -->
 {#if waiting}
   <Callout

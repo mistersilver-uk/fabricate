@@ -19,6 +19,7 @@
   import EmptyState from '../../../components/EmptyState.svelte';
   import Button from '../../../components/Button.svelte';
   import { localize } from '../../../util/foundryBridge.js';
+  import { controllerSubline, sublineCopyOf } from './controllerSubline.js';
 
   let {
     // Resolved, never id-only, access rows. An unresolvable id is dropped from display and never
@@ -33,24 +34,7 @@
     return translated && translated !== key ? translated : fallback;
   }
 
-  // The sub-line rule: empty means NO sub-line rather than an invented attribution, and
-  // `sharedWithAllPlayers` wins over any names, because naming one would say the opposite.
-  function controllerSubline(character) {
-    if (character?.sharedWithAllPlayers === true) {
-      return text(
-        'FABRICATE.Admin.Manager.Recipe.AccessTab.SharedWithAllPlayers',
-        'Shared with all players'
-      );
-    }
-    const controllers = Array.isArray(character?.controlledBy) ? character.controlledBy : [];
-    if (controllers.length === 0) return '';
-    // `prefix`, never a singular controller field: that is the lossy model this function exists
-    // to avoid, and the contract test greps for the field name.
-    const prefix = text('FABRICATE.Admin.Manager.Recipe.AccessTab.PlayedBy', 'Played by');
-    if (controllers.length === 1) return `${prefix} ${controllers[0].name}`;
-    if (controllers.length === 2) return `${prefix} ${controllers[0].name}, ${controllers[1].name}`;
-    return `${prefix} ${controllers[0].name} +${controllers.length - 1}`;
-  }
+  const sublineCopy = $derived(sublineCopyOf(text));
 
   // The full list always goes in `title`, so the "+N" collapse never hides a name.
   function controllerTitle(character) {
@@ -123,7 +107,7 @@
           aria-labelledby="manager-recipe-access-characters"
         >
           {#each accessCharacters as character (character.id)}
-            {@const subline = controllerSubline(character)}
+            {@const subline = controllerSubline(character, sublineCopy)}
             <li class="manager-recipe-access-row" data-recipe-access-character={character.id}>
               {#if character.img}
                 <img class="manager-recipe-access-avatar" src={character.img} alt="" />

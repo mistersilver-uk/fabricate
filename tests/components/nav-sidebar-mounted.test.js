@@ -1,4 +1,4 @@
-/** Issue 1777 — `<NavSidebar>`'s two variants, the ARIA each owes, and the group box (issue 2257). */
+/** `<NavSidebar>`'s two variants, the ARIA each owes, and the group box. */
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { after, afterEach, before, describe, it } from 'node:test';
@@ -295,7 +295,7 @@ describe('NavSidebar, labelled variant', () => {
         list.getAttribute('aria-label'),
       ]),
       [['group', 'Crafting sections']],
-      'an open sub-list is a group, which is what lets its name be announced (issue 2257 D12)'
+      'an open sub-list is a group, which is what lets its name be announced'
     );
   });
 
@@ -489,23 +489,67 @@ describe('NavSidebar, labelled variant, a tier-gated group', () => {
     assert.ok(!root.querySelector('.manager-nav-callout'), 'no note once nothing is gated');
   });
 
-  it('scrolls a revealed row into view once, and again only when the reveal moves', async () => {
-    const scrolled = [];
+  /**
+   * happy-dom has no layout, so the nav shows 0..100 of 500 and every row sits 150..180, below the
+   * fold, unless `hidden` names it: a row with no box, as a collapsed rail leaves its sub-items.
+   */
+  function stubLayout(hidden = []) {
     const proto = globalThis.Element.prototype;
-    const original = proto.scrollIntoView;
-    proto.scrollIntoView = function record(options) {
-      scrolled.push([this.id, options]);
+    const original = {
+      rect: Object.getOwnPropertyDescriptor(proto, 'getBoundingClientRect'),
+      rects: Object.getOwnPropertyDescriptor(proto, 'getClientRects'),
     };
+    proto.getBoundingClientRect = function box() {
+      const [top, bottom] = this.matches?.('.manager-nav') ? [0, 100] : [150, 180];
+      return { top, bottom, left: 0, right: 0, width: 0, height: bottom - top, x: 0, y: top };
+    };
+    proto.getClientRects = function boxes() {
+      return hidden.includes(this.id) ? [] : [this.getBoundingClientRect()];
+    };
+    const nav = () => document.querySelector('.manager-nav');
+    const scrollable = () => {
+      nav().style.overflowY = 'auto';
+      Object.defineProperty(nav(), 'clientHeight', { value: 100, configurable: true });
+      Object.defineProperty(nav(), 'scrollHeight', { value: 500, configurable: true });
+      nav().scrollTop = 0;
+    };
+    const restore = () => {
+      Object.defineProperties(proto, {
+        getBoundingClientRect: original.rect,
+        getClientRects: original.rects,
+      });
+    };
+    return { nav, scrollable, restore };
+  }
+
+  it('scrolls a revealed row into view once, and again only when the reveal moves', async () => {
+    const layout = stubLayout();
     try {
       await mountGated({ reveal: 'ledger' });
-      assert.deepEqual(scrolled, [['probe-ledger', { block: 'nearest' }]]);
+      layout.scrollable();
       await labelledHarness.setProps({ sections: [gatedSection({ reveal: 'ledger' })] });
-      assert.equal(scrolled.length, 1, 'a re-render of the same reveal does not scroll again');
+      assert.equal(
+        layout.nav().scrollTop,
+        0,
+        'a re-render of the same reveal does not scroll again'
+      );
       await labelledHarness.setProps({ sections: [gatedSection({ reveal: 'crew' })] });
-      assert.deepEqual(scrolled.at(-1), ['probe-crew', { block: 'nearest' }]);
-      assert.equal(scrolled.length, 2);
+      assert.equal(layout.nav().scrollTop, 80, 'the row scrolls to the nav’s bottom edge, nearest');
     } finally {
-      proto.scrollIntoView = original;
+      layout.restore();
+    }
+  });
+
+  it('leaves the scroll alone for a row that has no box', async () => {
+    const layout = stubLayout(['probe-crew']);
+    try {
+      await mountGated({ reveal: 'ledger' });
+      layout.scrollable();
+      layout.nav().scrollTop = 30;
+      await labelledHarness.setProps({ sections: [gatedSection({ reveal: 'crew' })] });
+      assert.equal(layout.nav().scrollTop, 30, 'a hidden row is not a reveal target');
+    } finally {
+      layout.restore();
     }
   });
 });
@@ -675,5 +719,38 @@ describe('NavSidebar, labelled variant, the expanded group box in Chromium', () 
       [0, 0],
       'a hidden count takes its unit with it, so a row is never named by its count'
     );
+  });
+});
+
+// A guard, not a mutation-sensitive test: the `icon` variant's rail ground is
+// component-scoped, so the manager's `labelled` rail keeps its own paint and renders no pip.
+describe('NavSidebar, labelled variant, is untouched by the icon rail ground', () => {
+  before(() => labelledHarness.setup());
+  after(() => labelledHarness.teardown());
+  afterEach(() => labelledHarness.remount());
+
+  it('writes no icon-rail class or pip and keeps its computed ground', async () => {
+    const entries = [leaf('journal', 'Journal', { markers: [{ kind: 'count', value: 3 }] })];
+    const root = await labelledHarness.mount({ sections: [{ entries }] });
+    const nav = root.querySelector('nav');
+    assert.ok(
+      !nav.classList.contains('fabricate-app-nav'),
+      'the labelled root is not the icon rail'
+    );
+    assert.ok(!root.querySelector('.fabricate-app-nav-count'), 'no icon-variant pip renders');
+    const view = await renderWithCascade(
+      `<div class="fabricate fabricate-manager"><div class="manager-body">` +
+        `<aside class="manager-rail">${root.innerHTML}</aside></div></div>`,
+      [readStylesheet()],
+      { viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 }
+    );
+    try {
+      const ground = await view.page.evaluate(
+        () => getComputedStyle(document.querySelector('nav.fabricate-nav')).backgroundColor
+      );
+      assert.equal(ground, 'rgba(0, 0, 0, 0)', 'the labelled nav paints no ground of its own');
+    } finally {
+      await view.close();
+    }
   });
 });

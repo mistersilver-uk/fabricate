@@ -1,5 +1,5 @@
 /**
- * The system-import service's two failure boundaries (issue 1674), driven through
+ * The system-import service's two failure boundaries, driven through
  * `createManagerServices` directly because both need an `io` the shell never passes: a report
  * builder that throws, and an admin store that is null.
  */
@@ -116,6 +116,17 @@ describe('the system import service', () => {
         CompendiumImporter.prototype.importFromPackData = importFromPackData;
       }
       assert.deepEqual(held, ['held-recipe']);
+    });
+  });
+
+  it('answers no active iterative runs while the run manager is absent', async () => {
+    const io = { ...KNOWLEDGE_IO, adminStore: () => null };
+    await withWorld({}, async () => {
+      globalThis.game.fabricate.getCraftingRunManager = undefined;
+      assert.deepEqual(createManagerServices(io).getActiveIterativeRuns(), []);
+    });
+    await withWorld({ fabricate: false }, async () => {
+      assert.deepEqual(createManagerServices(io).getActiveIterativeRuns(), []);
     });
   });
 

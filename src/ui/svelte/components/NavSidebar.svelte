@@ -1,6 +1,6 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  The app navigation (`<NavSidebar>`, `library.html`) in two variants named by shape (issue 1777):
+  The app navigation (`<NavSidebar>`, `library.html`) in two variants named by shape:
   `icon`, the player's 72px icon-well column, and `labelled`, the manager's 220/56 sidebar.
 
   Props:
@@ -119,7 +119,7 @@
     flex: 0 0 72px;
     padding: var(--fab-space-chip);
     border-right: 1px solid var(--fab-border);
-    background: var(--fab-surface-soft);
+    background: var(--fab-bg-1);
     overflow-y: auto;
     scrollbar-gutter: stable;
   }

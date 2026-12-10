@@ -1,6 +1,6 @@
 /**
  * The world vocabulary screen's PER-KIND copy, which is otherwise an unguarded mirror that fails to
- * an empty string (issue 1392, epic 1357).
+ * an empty string.
  */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

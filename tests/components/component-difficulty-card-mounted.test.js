@@ -1,4 +1,4 @@
-/** The rules editor's Progressive DC card stages its value through its host (issue 1522). */
+/** The rules editor's Progressive DC card stages its value through its host. */
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
 

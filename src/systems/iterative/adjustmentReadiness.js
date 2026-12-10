@@ -1,0 +1,148 @@
+/**
+ * Readiness of the library's Action Adjustments, and of the Character Prerequisite references
+ * actions and recipes make (`resolution-modes` § Iterative Validation). Producers return codes,
+ * `{ code }` entries or library rows; `iterativeReadiness.js` turns them into issues.
+ */
+import { arrayOrEmpty } from '../../utils/scalars.js';
+import {
+  resolveCharacterLibrariesStore,
+  resolveCharacterPrerequisiteLibrary,
+} from '../characterLibraries.js';
+import {
+  actionAdjustmentEntryFault,
+  fromMatchesAction,
+  ownedActionAdjustments,
+} from '../normalize/iterativeAdjustments.js';
+
+import { circumstanceRuleCodes } from './circumstanceReadiness.js';
+import { analyzeIterativeExpression } from './expression.js';
+import { amountCodes, bareEntries, circumstanceRootCodes } from './expressionReadiness.js';
+
+/** Headless English per code; the manager localizes by `code`. */
+export const ADJUSTMENT_READINESS_MESSAGES = Object.freeze({
+  iterativeUnknownPrerequisite:
+    'An action or recipe needs a character prerequisite that no longer exists.',
+  iterativeInvalidAdjustment: 'An adjustment can’t be read, so no new workpiece can start.',
+  iterativeAdjustmentMatchesNothing:
+    'An adjustment names a counter, action or category that no action has.',
+});
+
+export const ADJUSTMENT_WARNING_CODES = Object.freeze(['iterativeAdjustmentMatchesNothing']);
+
+/** The codes here that refuse every new start, whatever the recipe. */
+export const ADJUSTMENT_START_BLOCKERS = Object.freeze(['iterativeInvalidAdjustment']);
+
+const holdsIds = (holder) =>
+  Array.isArray(holder?.prerequisiteIds) && holder.prerequisiteIds.length > 0;
+
+/**
+ * The ids of the live Character Prerequisite union the terms snapshot and the start refusal read,
+ * or `null`, so nothing is judged, when no action or recipe names one or no library store
+ * resolves. `references.characterLibraries` may seam the store, as the resolver takes it, and
+ * `references.characterPrerequisites` may give the union itself, for a caller holding a projected
+ * system that lacks the legacy copy the resolver would add.
+ */
+export function prerequisiteBasis(system, recipes, references = {}) {
+  const holders = [
+    ...arrayOrEmpty(system?.iterative?.actions),
+    ...arrayOrEmpty(recipes).map((recipe) => recipe?.iterative),
+  ];
+  if (!holders.some(holdsIds)) return null;
+  if (Array.isArray(references.characterPrerequisites)) {
+    return new Set(references.characterPrerequisites.map((entry) => entry?.id));
+  }
+  const store = resolveCharacterLibrariesStore(references.characterLibraries);
+  if (!store) return null;
+  return new Set(resolveCharacterPrerequisiteLibrary(system, store).map((entry) => entry?.id));
+}
+
+/**
+ * The codes a Character Prerequisite id list raises: `iterativeInvalidEntry` when it is present
+ * and not a list, and `iterativeUnknownPrerequisite` when it names an id `basis` lacks.
+ */
+export function prerequisiteCodes(ids, { characterPrerequisiteIds: basis }) {
+  if (ids != null && !Array.isArray(ids)) return ['iterativeInvalidEntry'];
+  const unknown = basis !== null && arrayOrEmpty(ids).some((id) => !basis.has(id));
+  return unknown ? ['iterativeUnknownPrerequisite'] : [];
+}
+
+/** The ids of the library's adjustments whose `from` matches one of `actions`. */
+export const carriedAdjustmentIds = (library, actions) =>
+  new Set(
+    ownedActionAdjustments(library)
+      .filter((entry) => actions.some((action) => fromMatchesAction(entry?.from, action)))
+      .map((entry) => entry?.id)
+  );
+
+const EFFECT_OPS = Object.freeze({ increase: 'add', reduction: 'subtract' });
+
+/** The counters `action` prices (`cost`), or moves with the op an increase or reduction adjusts. */
+function targetedCounters(action, target) {
+  if (target === 'cost') return arrayOrEmpty(action?.costs).map((cost) => cost?.counterId);
+  return arrayOrEmpty(action?.effects)
+    .filter((effect) => effect?.op === EFFECT_OPS[target])
+    .map((effect) => effect?.target?.counterId);
+}
+
+/** Whether a While rule names a counter, action or status the library lacks. */
+const ruleNamesUnknown = (rule, { libraryCounterIds, libraryActionIds, libraryStatusIds }) => {
+  if (rule.source === 'counter') return !libraryCounterIds.has(rule.counterId);
+  if (rule.source === 'status') return rule.statusIds.some((id) => !libraryStatusIds.has(id));
+  return (
+    rule.source === 'previousAction' &&
+    arrayOrEmpty(rule.actionIds).some((id) => !libraryActionIds.has(id))
+  );
+};
+
+/**
+ * Whether its counter is gone, no library action can meet the adjustment, or its While names what
+ * the library lacks.
+ */
+function matchesNothing({ target, counterId, from, when }, context) {
+  const reaches = arrayOrEmpty(context.library.actions).some(
+    (action) =>
+      fromMatchesAction(from, action) &&
+      targetedCounters(action, target).some((id) => counterId == null || id === counterId)
+  );
+  return (
+    (counterId != null && !context.libraryCounterIds.has(counterId)) ||
+    !reaches ||
+    arrayOrEmpty(when?.rules).some((rule) => ruleNamesUnknown(rule, context))
+  );
+}
+
+/**
+ * One adjustment's codes: `iterativeInvalidAdjustment` alone when it or a While rule does not
+ * parse, else its amount judged under `cost` or `actionAdjustment` (counters, statuses and
+ * circumstances it reads), whether it matches nothing, and the codes its circumstance While rules
+ * raise.
+ */
+function adjustmentCodes(adjustment, context) {
+  if (actionAdjustmentEntryFault(adjustment)) return ['iterativeInvalidAdjustment'];
+  const rules = arrayOrEmpty(adjustment.when?.rules);
+  const profile = adjustment.target === 'cost' ? 'cost' : 'actionAdjustment';
+  const analysis = analyzeIterativeExpression(adjustment.amount, profile);
+  return [
+    ...amountCodes([analysis], context),
+    ...(matchesNothing(adjustment, context) ? ['iterativeAdjustmentMatchesNothing'] : []),
+    ...circumstanceRootCodes([analysis], context),
+    ...circumstanceRuleCodes(rules, context),
+  ];
+}
+
+/** The library rows, `{ record, code, entityKind }`: each Status-owned Action Adjustment's codes. */
+export function adjustmentLibraryRows(context) {
+  return ownedActionAdjustments(context.library).flatMap((entry) =>
+    [...new Set(adjustmentCodes(entry, context))].map((code) => ({
+      record: { id: entry?.id, label: entry?.name },
+      code,
+      entityKind: 'actionAdjustment',
+    }))
+  );
+}
+
+/** A recipe's reference entries: its Character Prerequisite codes, addressed to no step. */
+export function recipeReferenceEntries({ recipe }, context) {
+  const prerequisites = prerequisiteCodes(recipe?.iterative?.prerequisiteIds, context);
+  return bareEntries(prerequisites).map((entry) => ({ ...entry, stepIndex: null }));
+}

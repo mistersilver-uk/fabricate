@@ -1,12 +1,11 @@
 /**
  * The environment editor's pure validation layer: the empty projection, the save-rejection report
- * the editor renders inline, and the per-field draft normalizers (issue 1708).
+ * the editor renders inline, and the per-field draft normalizers.
  */
 
 export function emptyEnvironmentState(canShowEnvironmentsTab = false, error = null) {
   return {
     canShowEnvironmentsTab,
-    environmentsLoading: false,
     environmentsError: error,
     environments: [],
     selectedEnvironmentId: '',

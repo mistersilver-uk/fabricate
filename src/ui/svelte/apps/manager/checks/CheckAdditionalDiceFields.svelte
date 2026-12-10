@@ -1,6 +1,6 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  A counting pool's `Allow players to roll additional dice` group (issue 2008): the toggle at the
+  A counting pool's `Allow players to roll additional dice` group: the toggle at the
   group's head, then what pays for the dice — a stored path on the crafting character or a
   read/spend macro pair — the Resource name and the most dice per roll.
 
@@ -12,7 +12,7 @@
   import {
     MACRO_DROP_REJECTED_NOT_SCRIPT,
     evaluateMacroDrop,
-    resolveMacroName,
+    watchMacroName,
   } from '../../../../model/macroReference.js';
   import Field from '../../../components/Field.svelte';
   import ItemDropZone from '../../../components/ItemDropZone.svelte';
@@ -135,7 +135,7 @@
 
   let macroStates = $state({ readMacroUuid: null, spendMacroUuid: null });
   const trackMacro = (key) =>
-    resolveMacroName(rule[key], (resolved) => {
+    watchMacroName(rule[key], (resolved) => {
       macroStates[key] = resolved;
     });
   $effect(() => trackMacro('readMacroUuid'));

@@ -2,7 +2,7 @@
 <!--
   Tab strip for the recipe-item editor (Overview / Contents / Limits / Validation).
 
-  A thin caller of the promoted `EditorTabs` primitive (issue 1362): this file owns the tab
+  A thin caller of the shared `EditorTabs` primitive: this file owns the tab
   list and this site's DOM contract — the `data-recipe-item-tab-button` hook, the
   `data-recipe-item-tab-badge` badge hook with its `data-badge-tone` and
   `data-recipe-item-tab-count` on the Contents count, the `recipe-item-tab-*`
@@ -22,8 +22,12 @@
 -->
 <script>
   import EditorTabs from '../../../components/EditorTabs.svelte';
+  import { localizeOr, localizeTabs } from '../../../util/localizeOr.js';
+  import { TAB_COUNT_UNITS, nameTabCounts } from '../../../util/tabCountMark.js';
 
   let { activeTab = 'overview', badges = {}, onSelect = () => {} } = $props();
+
+  const COUNT_UNITS = { contents: TAB_COUNT_UNITS.linkedRecipes };
 
   const TABS = [
     {
@@ -54,12 +58,14 @@
 </script>
 
 <EditorTabs
-  tabs={TABS}
+  tabs={localizeTabs(TABS)}
   {activeTab}
-  {badges}
+  badges={nameTabCounts(badges, COUNT_UNITS)}
   {onSelect}
-  ariaLabelKey="FABRICATE.Admin.Manager.RecipeItem.Tabs.Label"
-  ariaLabel="Recipe item editor sections"
+  ariaLabel={localizeOr(
+    'FABRICATE.Admin.Manager.RecipeItem.Tabs.Label',
+    'Recipe item editor sections'
+  )}
   idStem="recipe-item"
   tabDataAttr="data-recipe-item-tab-button"
   badgeDataAttr="data-recipe-item-tab-badge"

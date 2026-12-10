@@ -1,11 +1,13 @@
 /**
  * Mount the real journal view in the shared player-window host, `?width=` by `?height=`, with
  * `?active=` and `?finished=` runs (six each by default) paged four at a time, Active showing
- * page `?activePage=` (the first by default).
+ * page `?activePage=` (the first by default). `?supply=1` gives each active run the banked-limit
+ * session supply, which the Active list does not draw.
  */
 import { mount } from 'svelte';
 
 import en from '../../../lang/en.json';
+import { supplyPolicyOf } from '../../../src/systems/iterative/sessionSupply.js';
 import JournalView from '../../../src/ui/svelte/apps/journal/JournalView.svelte';
 import { makeCraftingRun, makeSucceededRun } from '../../helpers/journal-fixtures.js';
 import { playerViewHost } from '../player-view-host.js';
@@ -19,7 +21,15 @@ const runs = (count, make, prefix) =>
     const id = `${prefix}-${index}`;
     return make({ id, key: id, names: { title: `Run ${prefix} ${index}`, subtitle: 'Alchemy' } });
   });
+const BANKED = { mode: 'both', start: 3, every: 8, unit: 'hours', bankLimited: true, bankLimit: 5 };
+const supply = {
+  systemId: 'forge',
+  systemName: 'Forge',
+  entry: { available: 3, accruedThrough: 0 },
+  policy: { ...supplyPolicyOf({ sessionSupply: BANKED }), period: 8 * 3600 },
+};
 const active = runs(Number(params.get('active') ?? 6), makeCraftingRun, 'active');
+if (params.get('supply')) for (const run of active) run.iterative = { supply };
 const finished = runs(Number(params.get('finished') ?? 6), makeSucceededRun, 'finished');
 const PAGE = 4;
 const activePage = Number(params.get('activePage') ?? 0);

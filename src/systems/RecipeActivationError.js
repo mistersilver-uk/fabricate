@@ -1,5 +1,5 @@
 /**
- * Thrown when a recipe cannot be enabled because it fails activation validation (issue 550).
+ * Thrown when a recipe cannot be enabled because it fails activation validation.
  * `.message` stays headless English for non-UI callers; the UI localizes the coded
  * `activationIssues` through `localizeRecipeActivationError`, so no internal id reaches a toast.
  *

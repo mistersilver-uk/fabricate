@@ -1,8 +1,8 @@
 /**
- * The time-of-day bar's band fills, rasterised in Chromium in every shipped theme (issue 2431):
+ * The time-of-day bar's band fills, rasterised in Chromium in every shipped theme:
  * each of the eight positions' name and range sublabel reach 4.5:1 on its fill, and the world-clock
  * line and the current-time dot reach 3:1 against it. The handle's grip, at rest and lit on hover or
- * drag, reaches 3:1 on those fills and on every Checks band fill too (issue 2435).
+ * drag, reaches 3:1 on those fills and on every Checks band fill too.
  */
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';

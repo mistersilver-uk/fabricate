@@ -3,24 +3,31 @@ import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
 import { FOUNDRY_BRIDGE_RAW_MODULES, LOCALIZE_OR_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
+import { managerText, withKeyedI18n } from '../helpers/recipeEditCopy.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
 
 const harness = createMountedComponentHarness({
   repoRoot,
   tmpPrefix: 'fabricate-recipe-item-tabs-',
-  rawModules: [...FOUNDRY_BRIDGE_RAW_MODULES, ...LOCALIZE_OR_RAW_MODULES],
+  rawModules: [
+    ...FOUNDRY_BRIDGE_RAW_MODULES,
+    ...LOCALIZE_OR_RAW_MODULES,
+    // The strip's severity names localize through the app root's context.
+    'src/ui/svelte/util/appLocalizer.js',
+  ],
   compiledModules: [
-    // The manager's ONE chip (issue 883). A `.svelte` the tree renders but the harness
+    // The manager's one chip. A `.svelte` the tree renders but the harness
     // omits HANGS the suite (# cancelled) rather than failing it.
     'src/ui/svelte/components/Chip.svelte',
-    // The promoted tab-strip primitive (issue 1362). This is a DEPENDENCY DECLARATION.
+    // The promoted tab-strip primitive. This is a dependency declaration.
     'src/ui/svelte/components/EditorTabs.svelte',
     'src/ui/svelte/apps/manager/recipe-item/RecipeItemEditorTabs.svelte',
   ],
   componentPath: 'src/ui/svelte/apps/manager/recipe-item/RecipeItemEditorTabs.svelte'
 });
 
+withKeyedI18n(harness);
 before(() => harness.setup());
 after(() => harness.teardown());
 afterEach(() => harness.remount());
@@ -58,6 +65,10 @@ describe('RecipeItemEditorTabs (mounted)', () => {
     assert.ok(!count.classList.contains('manager-chip'), 'a record count is never a chip');
     const contents = root.querySelector('[data-recipe-item-tab-button="contents"]');
     assert.ok(!contents.querySelector('.manager-chip'));
+    assert.equal(
+      contents.getAttribute('aria-label'),
+      `${managerText('RecipeItem.Tabs.Contents')}, ${managerText('TabCounts.LinkedRecipesOther', { count: 3 })}`
+    );
   });
 
   it('omits the contents count when the count is zero or empty', async () => {

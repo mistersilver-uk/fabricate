@@ -1,5 +1,5 @@
 /**
- * The module entry's boot contract (issue 1715), observed from a real boot: the facade's
+ * The module entry's boot contract, observed from a real boot: the facade's
  * descriptors and key sets, the ordered hook registrations, the composition phase order, the socket
  * router, the deprecation log and the keybinding registrations. It reads no `src/` text and is
  * frozen once regenerated.
@@ -19,6 +19,7 @@ import {
   probeGmGates,
   probeImporterSeams,
   probeJournalAuthorityHooks,
+  probeRestScanGate,
   probeSettingBridge,
   probeSocketRoutes,
   probeWorldTimeDispatch,
@@ -70,7 +71,7 @@ const COMPOSED_FIELDS = Object.freeze([
 /** Prototype members whose call position orders the composition root. */
 const COMPOSED_CALLS = Object.freeze(['registerSettings', '_runMigrations']);
 
-/** The world stores both managers derive their basis from, and the drift audit reads (1359). */
+/** The world stores both managers derive their basis from, and the drift audit reads. */
 const ORDERED_STORES = Object.freeze([
   'componentScopeStore',
   'essenceScopeStore',
@@ -341,11 +342,44 @@ async function probeBinding(facade) {
   return rows;
 }
 
+/**
+ * Whether the release `src/main.js` registered selects the committed catalogue under a client on
+ * generation 14 and measures under 13. A missing registration measures under both, and a reader
+ * that snapshots `game.release` at evaluation keeps the release it saw then.
+ */
+async function probeRegisteredRelease(loadModule) {
+  const { getFoundryCuratedIconDefinitionsForMajor } = await loadModule(
+    '/src/ui/svelte/util/essenceIcons.js'
+  );
+  const { FOUNDRY_CURATED_ICON_DEFINITIONS } = await loadModule(
+    '/src/ui/svelte/util/foundryIconVocabulary.js'
+  );
+  const measurement = { glyphsByName: new Map([['gear', 'u+f013']]) };
+  const gameGlobal = globalThis.game;
+  const hadRelease = Object.hasOwn(gameGlobal, 'release');
+  const originalRelease = gameGlobal.release;
+  const committedUnder = (generation) => {
+    gameGlobal.release = { generation };
+    const curated = getFoundryCuratedIconDefinitionsForMajor(undefined, measurement);
+    return curated === FOUNDRY_CURATED_ICON_DEFINITIONS;
+  };
+  try {
+    return {
+      registeredReleaseSelectsCommittedUnder14: committedUnder(14),
+      registeredReleaseMeasuresUnder13: !committedUnder(13),
+    };
+  } finally {
+    if (hadRelease) gameGlobal.release = originalRelease;
+    else delete gameGlobal.release;
+  }
+}
+
 /** Everything the boot contract compares, measured from one real boot. */
 async function measureBootContract({ init, ready, loadModule }) {
   const hooks = globalThis.Hooks;
   const hookEventsAtYield = [...hooks.registrations.values()].map((entry) => entry.event);
   const instance = (await loadModule('/src/main.js')).default;
+  const registeredRelease = await probeRegisteredRelease(loadModule);
   // Before every recorder below, so `init`'s `game.fabricate` bind leaves the composition log alone.
   const keybindingRecorder = installKeybindingRecorder();
   await init();
@@ -444,7 +478,7 @@ async function measureBootContract({ init, ready, loadModule }) {
   ]);
   const runtime = await loadModule('/src/bootstrap/gatheringRuntime.js');
   const [socketListener] = socketListeners.get('module.fabricate') ?? [];
-  // M3, not M1's `not registered`: `main.js` imported the adapter, which registered the runtime.
+  // Not a `not registered` refusal: `main.js` imported the adapter, which registered the runtime.
   const uiRefusal = thrownMessage(() => facade.api.ui.mount('\u{0}', {}));
 
   return {
@@ -488,6 +522,7 @@ async function measureBootContract({ init, ready, loadModule }) {
       readyFlag: facade.ready === true,
       whenReadyResolution: whenReady,
       ...wiringReferences(facade, runtime),
+      ...registeredRelease,
     },
     compositionLog: composition.log,
     worldStoreOrder: composition.storeOrder,
@@ -503,7 +538,8 @@ async function measureBootContract({ init, ready, loadModule }) {
     settingBridge: probeSettingBridge(facade),
     worldTimeDispatch: await probeWorldTimeDispatch(facade, runtime),
     craftCommand: probeCraftCommand(facade),
-    journalAuthorityHooks: probeJournalAuthorityHooks(facade),
+    journalAuthorityHooks: await probeJournalAuthorityHooks(facade),
+    restScanGate: await probeRestScanGate(facade),
     environmentRunCleanup: probeEnvironmentRunCleanup(facade),
     socketRoutes: probeSocketRoutes(facade, socketListener),
     complicationWriter: probeComplicationWriter(facade),
@@ -603,14 +639,14 @@ test('the boot contract golden is not vacuous', () => {
   assert.equal(golden.hookEventsAtYield.length, 12);
   assert.equal(golden.hookEventsAfterReady.length, 29);
   assert.equal(golden.socketListenerCount, 1);
-  assert.equal(golden.instanceProperties.length, 46);
-  assert.equal(golden.prototypeProperties.length, 139);
+  assert.equal(golden.instanceProperties.length, 48);
+  assert.equal(golden.prototypeProperties.length, 142);
   assert.equal(golden.gatheringKeys.length, 17);
   assert.equal(golden.deprecationWarnings.length, 10);
   assert.equal(new Set(golden.deprecationWarnings).size, 10);
   assert.equal(
     golden.instanceProperties.filter((row) => row.enumerable).length,
-    46,
+    48,
     'every own property is a plain assignment'
   );
   assert.equal(
@@ -645,7 +681,16 @@ test('the boot contract golden is not vacuous', () => {
     'every single-writer gate admits the active GM and refuses an assistant GM and a player'
   );
   assert.equal(golden.settingBridge.length, 3);
-  assert.equal(golden.journalAuthorityHooks.length, 4);
+  assert.deepEqual(
+    golden.journalAuthorityHooks.slice(2),
+    ['bootstrap', 'rest-scan', 'bootstrap', 'rest-scan', 'bootstrap'],
+    'a user hook bootstraps, then scans for due rests; a rejected bootstrap does not scan'
+  );
+  assert.deepEqual(
+    golden.restScanGate,
+    { activeGm: 1, assistantGm: 0, player: 0 },
+    'only the active GM scans for due rests'
+  );
   assert.equal(golden.environmentRunCleanup.length, 3);
   assert.equal(golden.complicationWriter.resolutionId, 'minted-probe');
   assert.deepEqual(
@@ -660,7 +705,12 @@ test('the boot contract golden is not vacuous', () => {
     golden.gatheringResultCreatorReadsLiveSystemManager.includes('probe'),
     'the result creator resolves a component through the live crafting system manager'
   );
-  assert.equal(Object.keys(golden.worldTimeDispatch).length, 4);
+  assert.equal(Object.keys(golden.worldTimeDispatch).length, 5);
+  assert.deepEqual(
+    golden.worldTimeDispatch.iterativeRests,
+    ['probe-actor', 'probe-actor'],
+    'the rest scan runs on each tick, also when a crafting processor threw'
+  );
   const stores = ['componentScopeStore', 'essenceScopeStore', 'toolScopeStore'];
   assert.deepEqual(
     golden.worldStoreOrder,

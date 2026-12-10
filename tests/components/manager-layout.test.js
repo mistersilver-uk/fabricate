@@ -1,5 +1,5 @@
 /**
- * The manager's computed-style and geometry parity guards, in ONE process (issue 1670).
+ * The manager's computed-style and geometry parity guards, in one process.
  * A surface module also runs on its own — `node --conditions=browser --test
  * tests/components/manager-layout-select.js` — because it registers at module scope rather than
  * behind an exported entry point.

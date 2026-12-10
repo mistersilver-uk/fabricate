@@ -1,6 +1,5 @@
 /**
- * Shared workflow-source primitives for the source-contract tests over `.github/workflows/**`
- * (issue 1660).
+ * Shared workflow-source primitives for the source-contract tests over `.github/workflows/**`.
  */
 
 import assert from 'node:assert/strict';

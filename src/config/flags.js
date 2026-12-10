@@ -1,7 +1,7 @@
 export const FABRICATE_FLAG_NAMESPACE = 'fabricate';
 
 /**
- * `flags.fabricate.fabricate.learnedRecipes`, spelled once for its several writers (issue 1289),
+ * `flags.fabricate.fabricate.learnedRecipes`, spelled once for its several writers,
  * since a typo at one writes a second flag that reads back empty forever. Never rename it: it
  * names data persisted in every world.
  */
@@ -70,6 +70,11 @@ export async function setFabricateFlag(document, key, value) {
 /** V14 `setProperty` skips these segments, so a dotted V14 deletion at one silently no-ops; both helpers refuse them. */
 const PROTOTYPE_SEGMENTS = new Set(['__proto__', 'constructor', 'prototype']);
 
+/** A key a V14 `setProperty` can write: one safe segment that is not a prototype segment. */
+export function isWritableFlagKeySegment(segment) {
+  return isSafeFlagKeySegment(segment) && !PROTOTYPE_SEGMENTS.has(segment);
+}
+
 function forcedDeletionOperator() {
   const operator = globalThis.foundry?.data?.operators?.ForcedDeletion;
   return typeof operator === 'function' ? operator : null;
@@ -126,7 +131,7 @@ export function markForcedDeletion(node, key) {
 }
 
 /**
- * The single-slot companion effect marker, `flags.fabricate.companionEffect` (issue 1954): the
+ * The single-slot companion effect marker, `flags.fabricate.companionEffect`: the
  * effect identity a companion reward write carries in the same update as its value.
  */
 export const COMPANION_EFFECT_MARKER_PARENT = `flags.${FABRICATE_FLAG_NAMESPACE}`;

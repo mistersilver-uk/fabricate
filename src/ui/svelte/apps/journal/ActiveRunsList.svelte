@@ -12,6 +12,7 @@
     selectedRunKey = '',
     onSelect = null,
     now = 0,
+    services = null,
     sort = 'soonestReady',
     onSortChange = null,
     pageIndex = 0,
@@ -50,7 +51,7 @@
   <div class="journal-run-list" role="list">
     {#each runs as run (keyOf(run))}
       <div role="listitem">
-        <RunCard {run} {now} selected={keyOf(run) === selectedRunKey} {onSelect} />
+        <RunCard {run} {now} {services} selected={keyOf(run) === selectedRunKey} {onSelect} />
       </div>
     {/each}
   </div>

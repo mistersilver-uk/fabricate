@@ -1,5 +1,5 @@
 /**
- * The gathering environment editor's draft (issue 1708): its eleven closure variables, the
+ * The gathering environment editor's draft: its eleven closure variables, the
  * out-of-band publish, the `refresh()` projection and the guard four navigation paths call into.
  * It composes `adminEnvironmentWriteActions.js`, so the store sees one section and one API.
  */
@@ -362,7 +362,6 @@ export function createEnvironmentDraftSection({
 
       return {
         canShowEnvironmentsTab: true,
-        environmentsLoading: false,
         environmentsError: null,
         environments,
         environmentTaskCounts,
@@ -570,7 +569,7 @@ export function createEnvironmentDraftSection({
   // A deleted realm id is definitionally invalid rather than a GM edit, so it leaves an open
   // draft too — dirty drafts survive the post-delete re-read, and a clean one is re-seeded from
   // a record the cascade may have failed to rewrite. Stripping both the draft and its persisted
-  // baseline is what stops a later save re-introducing the id (issue 1848).
+  // baseline is what stops a later save re-introducing the id.
   function stripRealmFromDraft(realmId) {
     const realm = String(realmId ?? '');
     if (!realm) return;

@@ -1,9 +1,12 @@
 /**
- * Whether the world clock may finish a crafting stage with no player act (D-010). The engine refuses
+ * Whether the world clock may finish a crafting stage with no player act. The engine refuses
  * an automatic execute on this answer and the Journal draws its bolt on it, so the two cannot drift.
  */
+import { allToolIdsOf } from '../models/toolAlternatives.js';
+
 import { resolveActiveCraftingCheckFormula } from './checkModifierResolver.js';
 import { owesClaimablePick } from './choiceGroupAward.js';
+import { ingredientSetToolsAreActive } from './toolCheckBonus.js';
 import { worldTimeDueStep } from './worldTimeDueStep.js';
 
 /** The stage's chosen ingredient set, or its first authored one when none is chosen. */
@@ -21,10 +24,12 @@ export function automaticStageBlocker({ run, recipe, step, selectedSet, system }
   if (Array.isArray(selectedSet?.ingredients) && selectedSet.ingredients.length > 0) {
     return { code: 'materials', message: 'Automatic completion requires a no-input stage.' };
   }
-  if (
-    (Array.isArray(step?.toolIds) && step.toolIds.length > 0) ||
-    (Array.isArray(recipe?.toolIds) && recipe.toolIds.length > 0)
-  ) {
+  if (Object.keys(selectedSet?.essences ?? {}).length > 0) {
+    return { code: 'essences', message: 'Automatic completion cannot spend essences.' };
+  }
+  const setHasTools =
+    ingredientSetToolsAreActive(system, selectedSet) && allToolIdsOf(selectedSet).length > 0;
+  if (allToolIdsOf(step).length > 0 || allToolIdsOf(recipe).length > 0 || setHasTools) {
     return { code: 'tools', message: 'Automatic completion cannot use crafting tools.' };
   }
   const activeCheck = resolveActiveCraftingCheckFormula(system);

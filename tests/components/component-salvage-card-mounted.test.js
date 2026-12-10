@@ -1,4 +1,4 @@
-/** The rules editor's Salvage card forwards every salvage edit to the view that owns it (issue 1522). */
+/** The rules editor's Salvage card forwards every salvage edit to the view that owns it. */
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
 
@@ -10,10 +10,13 @@ import {
   cardText,
   componentCardHarness,
 } from '../helpers/componentEditViewModules.js';
+import { installKeyedI18n, rendered } from '../helpers/localizedCopy.js';
 import { chooseSelectOption, selectTriggerText } from '../helpers/select-control.js';
 import { chooseSetCardAction } from '../helpers/setCardActions.js';
 
 const harness = componentCardHarness('ComponentSalvageCard');
+const UNROUTED = 'Unrouted';
+let restoreI18n;
 
 const COMPONENTS = Object.freeze([
   { id: 'cmp-scrap', name: 'Scrap Metal' },
@@ -43,7 +46,7 @@ async function mountWith(overrides = {}) {
     salvageShowChrome: true,
     salvageOutcomeNames: ['Success'],
     salvageRouteOptions: [
-      { value: '', label: 'Unrouted' },
+      { value: '', label: UNROUTED },
       { value: 'grp-1', label: 'Scraps' },
     ],
     salvageAdderOptions: COMPONENTS.map((option) => ({ id: option.id, label: option.name })),
@@ -62,8 +65,37 @@ async function mountWith(overrides = {}) {
 }
 
 describe('ComponentSalvageCard', () => {
-  before(() => harness.setup());
-  after(() => harness.teardown());
+  before(async () => {
+    await harness.setup();
+    restoreI18n = installKeyedI18n({ fillSlots: true });
+  });
+  after(() => {
+    restoreI18n();
+    harness.teardown();
+  });
+
+  it('draws every result set and result when two of them share an id', async () => {
+    const twins = [
+      { id: 'dup', name: 'One', results: [{ id: 'res', componentId: 'cmp-scrap', quantity: 1 }] },
+      {
+        id: 'dup',
+        name: 'Two',
+        results: [
+          { id: 'res', componentId: 'cmp-dust', quantity: 1 },
+          { id: 'res', componentId: 'cmp-scrap', quantity: 1 },
+        ],
+      },
+    ];
+    const { target } = await mountWith({
+      salvageDraft: { enabled: true, outcomeRouting: {}, resultGroups: twins },
+    });
+    assert.equal(target.querySelectorAll(':scope [data-salvage-group="dup"]').length, 2);
+    assert.equal(
+      target.querySelectorAll(':scope [data-salvage-group] [data-recipe-option-chosen]').length,
+      3
+    );
+    harness.remount();
+  });
 
   it('forwards the switch, every result-set edit and an outcome route', async () => {
     const { calls, target } = await mountWith();
@@ -108,7 +140,7 @@ describe('ComponentSalvageCard', () => {
     harness.remount();
   });
 
-  // Issue 2513: the well is a routing overview, one neutral row per outcome.
+  // The well is a routing overview, one neutral row per outcome.
   it('marks outcomes routed to one set "shared · 2", and gives unrouted ones no shared marker', async () => {
     const markers = (target, name) =>
       [
@@ -125,11 +157,12 @@ describe('ComponentSalvageCard', () => {
         resultGroups: GROUPS,
       },
     });
-    assert.deepEqual(markers(target, 'Fine'), ['shared · 2']);
-    assert.deepEqual(markers(target, 'Masterwork'), ['shared · 2']);
+    const shared = rendered('FABRICATE.Common.RoutingOverview.Shared', { count: 2 });
+    assert.deepEqual(markers(target, 'Fine'), [shared]);
+    assert.deepEqual(markers(target, 'Masterwork'), [shared]);
     assert.deepEqual(markers(target, 'Ruined'), [], 'two unrouted outcomes share nothing');
     assert.deepEqual(markers(target, 'Botched'), []);
-    assert.equal(selectTriggerText(target, '[data-salvage-route="Ruined"]'), 'Unrouted');
+    assert.equal(selectTriggerText(target, '[data-salvage-route="Ruined"]'), UNROUTED);
     assert.equal(
       target.querySelector('[data-validation-target="component-salvage-routing"]').dataset
         .salvageRoute,

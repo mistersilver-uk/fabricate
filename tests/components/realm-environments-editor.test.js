@@ -69,14 +69,14 @@ describe('RealmEnvironmentsEditor mounted behavior', () => {
 
     for (const modulePath of FOUNDRY_BRIDGE_RAW_MODULES) writeRawModule(modulePath);
     for (const modulePath of LOCALIZE_OR_RAW_MODULES) writeRawModule(modulePath);
-    // The editor's lifted picker view-state (issue 1438).
+    // The editor's lifted picker view-state.
     writeRawModule('src/ui/model/managerBrowserViewState.js');
-    // Issue 1504: the raw closure the shared `<Select>` reaches through `SearchablePopover`.
+    // The raw closure the shared `<Select>` reaches through `SearchablePopover`.
     for (const modulePath of SEARCHABLE_POPOVER_RAW_MODULES) writeRawModule(modulePath);
     for (const paginationModule of PAGINATION_COMPILED_MODULES) {
       writeCompiledSvelte(paginationModule);
     }
-    // Issue 1504: the shared `<Select>`'s whole compiled closure.
+    // The shared `<Select>`'s whole compiled closure.
     for (const selectModule of SELECT_COMPILED_MODULES) {
       writeCompiledSvelte(selectModule);
     }

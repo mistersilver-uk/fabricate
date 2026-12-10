@@ -1,5 +1,5 @@
 /**
- * Issue 2371 — the design library's palette declares every `--fab-*` token its drawings read, at the
+ * The design library's palette declares every `--fab-*` token its drawings read, at the
  * shipped `fabricate` theme's value, so the raw page paints what the product paints. Only the page's
  * CSS is read: its `<style>` blocks and `style` attributes, never the prose that names a token.
  */

@@ -14,13 +14,13 @@ import {
  * { profile, unit, units })` -> `{ valid, copperValue?, message? }`, `check` for the up-front gate,
  * and `spend`/`refund` -> `Promise<{ valid, message? }>`, `spend` being the authoritative
  * insufficient-funds signal. Spend math lives in `currencyProfile.js`; spenders own actor I/O.
- * `MacroCoinSpender#readCoins` is asynchronous where the other two are synchronous (issue 1342):
+ * `MacroCoinSpender#readCoins` is asynchronous where the other two are synchronous:
  * a caller that cannot await must never see a macro spender, since `Promise.valid` is `undefined`
  * and would read as a zero balance. `checkAffordabilityViaReadCoins` and `buildAffordCurrencyProbe`
  * are safe only because neither is reached with one.
  * A refusal `{ valid: false, message }` may carry `thrown: true` (the mechanism delivered no
  * answer; read as `checkUnavailable`, never as poor) and `wroteNothing: true` (provably nothing
- * written; read as `creditNotConfigured`) (issue 1301). Both are additive for the craft paths.
+ * written; read as `creditNotConfigured`). Both are additive for the craft paths.
  */
 
 /** The shared read-then-compare affordability check for the property and inventory spenders. */
@@ -72,7 +72,7 @@ export function buildAffordCurrencyProbe({ actor, profile, spendStrategy, spende
 
 /**
  * A requirement's unit id from either shape; `formatCurrencyRequirement` given the unit object
- * rendered "[object Object]" into a message a companion receives (issue 1289).
+ * rendered "[object Object]" into a message a companion receives.
  */
 function requirementUnitId(requirement) {
   const unit = requirement?.unit;
@@ -95,7 +95,7 @@ export function interpretMacroSpendResult(result, { fallbackMessage } = {}) {
 }
 
 /**
- * A `balance` macro's return as `readCoins` (issue 1342); separate, since a bare number is a
+ * A `balance` macro's return as `readCoins`; separate, since a bare number is a
  * refusal to `interpretMacroSpendResult`. Only a finite number, `0` included, is an answer;
  * anything else, a numeric string too, is `{ valid: false }` ("cannot see"), never a zero.
  */
@@ -125,25 +125,37 @@ export class ActorPropertyCoinSpender {
     return checkAffordabilityViaReadCoins(this, actor, requirement, ctx);
   }
 
+  /** Spend in one `actor.update`, judged by its return as `refund` is: `undefined` wrote nothing. */
   async spend(actor, { unit, amount } = {}, { profile } = {}) {
     const spend = buildCurrencySpendUpdates(
       actor,
       { unit: unit?.id, amount },
       profile?.units || []
     );
-    if (!spend.valid) return { valid: false, message: spend.message };
+    if (!spend.valid) return { valid: false, wroteNothing: true, message: spend.message };
     if (Object.keys(spend.updates || {}).length > 0) {
-      await actor.update(spend.updates);
+      const written = await actor.update(spend.updates);
+      if (written === undefined || written === null) {
+        const described = formatCurrencyRequirement(
+          { unit: unit?.id, amount },
+          profile?.units || []
+        );
+        return {
+          valid: false,
+          wroteNothing: true,
+          message: `Foundry accepted no change when spending ${described}.`,
+        };
+      }
     }
     return { valid: true, formatted: spend.formatted };
   }
 
   /**
-   * Refund by adding the unit's own denomination back in one `actor.update` (issue 848). The
-   * write is judged by its return (issue 1301): `Document#update` resolves `undefined` for an empty
+   * Refund by adding the unit's own denomination back in one `actor.update`. The
+   * write is judged by its return: `Document#update` resolves `undefined` for an empty
    * diff, which an off-schema `actorPath` produces, so that answers `wroteNothing` and a cancel
    * reports `partialRefund`. The test sits inside the zero-updates guard, as a non-positive amount
-   * legitimately writes nothing. `ctx.markerUpdate` (issue 1954) rides in the same update only
+   * legitimately writes nothing. `ctx.markerUpdate` rides in the same update only
    * when there is a value to write, so a marker never makes an empty refund look written; that
    * path also answers the `updates` and the returned `document` for a `_source` check.
    */
@@ -186,7 +198,7 @@ export class ActorPropertyCoinSpender {
   }
 }
 
-/** How a strategy's credit can be proven after the fact (issue 1954), or `null` when unknown. */
+/** How a strategy's credit can be proven after the fact, or `null` when unknown. */
 const CURRENCY_REPLAY_CLASSES = Object.freeze({
   actorProperty: 'structuredMarker',
   actorInventory: 'structuredObserved',
@@ -255,6 +267,7 @@ export class ActorInventoryCoinSpender {
     if (!adapter?.spend) {
       return {
         valid: false,
+        wroteNothing: true,
         message: `No currency inventory adapter is registered for system "${systemId || 'unknown'}".`,
       };
     }
@@ -269,7 +282,7 @@ export class ActorInventoryCoinSpender {
     }
   }
 
-  /** Refund through the adapter's `refund` or `addCoins` (issue 848); none fails loudly. */
+  /** Refund through the adapter's `refund` or `addCoins`; none fails loudly. */
   async refund(actor, requirement, { profile } = {}) {
     const { systemId, adapter } = this._resolveAdapter();
     const refund = adapter?.refund ?? adapter?.addCoins;
@@ -295,13 +308,13 @@ export class ActorInventoryCoinSpender {
 
 /**
  * The `macro` spender: `canAfford` gates, `decrement` spends, `increment` refunds a player-cancel
- * (issue 848) and `balance` reports holdings (issue 1342). Acting macros go through
+ * and `balance` reports holdings. Acting macros go through
  * `interpretMacroSpendResult`, so a `false`, `null` or throw aborts loudly; `balance` goes through
  * `interpretMacroBalanceResult`. The context's `caller` is built by `CURRENCY_SPEND_CALLERS`.
  */
 export class MacroCoinSpender {
   /**
-   * Slots are copied by iterating `CURRENCY_MACRO_KEYS` (issue 1342), so a new key is never
+   * Slots are copied by iterating `CURRENCY_MACRO_KEYS`, so a new key is never
    * silently dropped. `resolveMacro` defaults to a guarded `fromUuid`, so no Foundry global is
    * needed.
    */
@@ -342,7 +355,7 @@ export class MacroCoinSpender {
   }
 
   /**
-   * Run an acting macro key. A throw is marked `thrown: true` (issue 1289), so the world-scoped
+   * Run an acting macro key. A throw is marked `thrown: true`, so the world-scoped
    * answer never reports a broken macro as a poor actor; the craft paths read only `valid`.
    */
   async _runMacroKey(key, actor, requirement, ctx) {
@@ -389,7 +402,7 @@ export class MacroCoinSpender {
   }
 
   /**
-   * Holdings through the `balance` macro (issue 1342), asynchronously (see the module header).
+   * Holdings through the `balance` macro, asynchronously (see the module header).
    * `copperValue` is in the terminal base unit, as on the other spenders; the macro gets the unit
    * in `macroContext.requirement.unit` and a zero-amount `cost`. A refusal never becomes a zero.
    */
@@ -409,7 +422,7 @@ export class MacroCoinSpender {
     return this._runMacroKey('decrement', actor, requirement, ctx);
   }
 
-  /** Runs `increment`; a missing macro fails loudly (issue 848). */
+  /** Runs `increment`; a missing macro fails loudly. */
   async refund(actor, requirement, ctx = {}) {
     return this._runMacroKey('increment', actor, requirement, ctx);
   }

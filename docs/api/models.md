@@ -211,7 +211,7 @@ Its gate mode either controls whether the character can use the Tool or suppress
 `checkBreakable: false` excludes the Tool from check-driven breakage only.
 It does not replace the retained tool-specific breakage mechanic.
 For `replaceWith`, `replacementTarget` is exactly one managed Component or direct Item UUID.
-The current Tool Studio authors managed Component targets only.
+The Tools Catalogue authors managed Component targets only.
 Direct Item targets remain readable and executable for backward compatibility with existing data.
 `repairRequirements` holds the optional ingredient groups used to repair a Tool marked as broken.
 
@@ -237,7 +237,7 @@ A tool's durable identity is stamped on its source Item as `Item.flags.fabricate
     recipeId, // string | null -- a knowledge result's taught recipe id
     label, // string | null -- a currency result's optional note
     reason, // string | null -- a currency result's optional reason
-    propertyMacroUuid); // string | null
+    propertyMacroUuid); // string | null -- stored trimmed, a blank value is null
 }
 ```
 
@@ -249,7 +249,7 @@ A tool's durable identity is stamped on its source Item as `Item.flags.fabricate
 > A `knowledge` result names a `recipeId` and teaches that recipe's knowledge to the crafting character, so it takes no amount.
 > Only a `currency` result carries `label` or `reason`, and only a `component` result runs a `propertyMacroUuid`.
 > `Result.validate()` reports a result whose fields do not fit its kind.
-> A GM authors these kinds on a recipe's Results tab with the **+ Result** menu; see [Result Kinds]({% link crafting/recipes/index.md %}#result-kinds-items-currency-and-recipe-knowledge).
+> A GM authors these kinds on a recipe's Results tab with the **Result** adder; see [Result Kinds]({% link crafting/recipes/index.md %}#result-kinds-items-currency-and-recipe-knowledge).
 > A recipe's progressive stages and the gathering task editor can only author components.
 > Gathering and salvage results stay components: gathering refuses another kind, and salvage drops it.
 

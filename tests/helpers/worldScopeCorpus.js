@@ -1,6 +1,7 @@
+// ratchet-exempt(file-size): one `toolAlternatives` line sits beside each of the four `toolIds` sites `rawRecipe` builds, so every scope the migration walks carries a group
 /**
- * THE ONE SHARED FIXTURE BUILDER for the `1.30.0` world-scope entity migration (issue 1363). THE
- * GENERATOR IS SEEDED, never `Math.random`, which SonarCloud reports as S2245 (insecure randomness)
+ * The one shared fixture builder for the `1.30.0` world-scope entity migration. The
+ * generator is seeded, never `Math.random`, which SonarCloud reports as S2245 (insecure randomness)
  * and which FAILS the quality gate.
  */
 
@@ -248,10 +249,9 @@ function rawEssence({ id, name, sourceComponentId = null, macro = null, omitMacr
     colorToken: 'rose',
     description: `${name} essence`,
     enabled: true,
-    // `omitMacroKey` models a record that PREDATES the field (issue 1036).
+    // `omitMacroKey` models a record that predates the field.
     ...(omitMacroKey ? {} : { propertyMacroUuid: macro }),
-    // ALL THREE SPELLINGS, because the walk rewrites all three and two of them were the gaps `####
-    // D9` closed.
+    // All three spellings, because the walk rewrites all three.
     sourceComponentId,
     ...(sourceComponentId
       ? { associatedSystemItemId: sourceComponentId, sourceItemUuid: sourceComponentId }
@@ -266,10 +266,12 @@ function rawRecipe({ id, systemId, componentIds, toolIds }) {
     craftingSystemId: systemId,
     name: `Recipe ${id}`,
     toolIds: [...toolIds],
+    toolAlternatives: [{ id: `ta-${id}`, toolIds: [...toolIds] }],
     ingredientSets: [
       {
         id: `is-${id}`,
         toolIds: [...toolIds],
+        toolAlternatives: [{ id: `tas-${id}`, toolIds: [...toolIds] }],
         ingredientGroups: [
           {
             id: `ig-${id}`,
@@ -293,10 +295,12 @@ function rawRecipe({ id, systemId, componentIds, toolIds }) {
         id: `st-${id}`,
         name: 'Step',
         toolIds: [...toolIds],
+        toolAlternatives: [{ id: `tast-${id}`, toolIds: [...toolIds] }],
         ingredientSets: [
           {
             id: `sis-${id}`,
             toolIds: [...toolIds],
+            toolAlternatives: [{ id: `tasi-${id}`, toolIds: [...toolIds] }],
             ingredientGroups: [
               {
                 id: `sig-${id}`,
@@ -315,6 +319,30 @@ function rawRecipe({ id, systemId, componentIds, toolIds }) {
             results: componentIds.map((componentId) => ({ componentId, quantity: 1 })),
           },
         ],
+      },
+    ],
+  };
+}
+
+/**
+ * An iterative library whose one Crafting Action uses up a material with a component option per
+ * component and a currency option, so every world-scope rekey must move its `componentId`s.
+ */
+function rawIterativeLibrary(componentIds) {
+  const componentOptions = componentIds.map((componentId, index) => ({
+    id: `part${index}`,
+    quantity: 1,
+    match: { type: 'component', componentId },
+  }));
+  const coin = { id: 'coin', quantity: 1, match: { type: 'currency', unit: 'gp', amount: 2 } };
+  return {
+    version: 2,
+    counters: [],
+    actions: [
+      {
+        id: 'stoke',
+        label: 'Stoke',
+        materials: [{ id: 'fuel', options: [...componentOptions, coin] }],
       },
     ],
   };
@@ -393,9 +421,9 @@ export function buildRawCorpus({ seed = 1, systems: specs, legacyGatheringTools 
         refs: tool.refs ?? [],
         componentId: tool.componentId ?? null,
         replacementComponentId: tool.replacementComponentId ?? null,
-        // A REPAIR RECIPE BY DEFAULT, naming the system's first component, so the
-        // `repairRequirements[].options[]` site — one of `#### D9`'s three newly-closed gaps —
-        // is exercised by projection (b) rather than by the marker fixture alone.
+        // A repair recipe by default, naming the system's first component, so the
+        // `repairRequirements[].options[]` site is exercised by projection (b) rather than by
+        // the marker fixture alone.
         repairComponentId: tool.repairComponentId ?? (spec.components ?? [])[0]?.id ?? null,
       })
     );
@@ -410,6 +438,7 @@ export function buildRawCorpus({ seed = 1, systems: specs, legacyGatheringTools 
       essenceDefinitions: essences,
       tools,
       ...(spec.toolBreakage ? { toolBreakage: spec.toolBreakage } : {}),
+      ...(componentIds.length > 0 && { iterative: rawIterativeLibrary(componentIds) }),
     });
     recipes.push(
       rawRecipe({
@@ -685,7 +714,7 @@ export function malformedCorpus() {
   };
 }
 
-// The post-migration merge corpus (issue 1654)
+// The post-migration merge corpus.
 
 /**
  * The `effectSource` block a membership record or world default carries, read off a raw essence row
@@ -993,9 +1022,9 @@ export function projectReferenceClosure(CraftingSystemManager, corpus, throughSc
         record(childPath, systemId, 'components', value);
         continue;
       }
-      // THE ESSENCE SOURCE SPELLINGS. Without these, `#### D9`'s newly-closed essence gaps are
-      // green in the differential and RED only in the walk, so criterion 3's claim that projection
-      // (b) covers every reference site was false for three of them.
+      // The essence source spellings. Without these, the essence reference sites would be
+      // green in the differential and red only in the walk, so projection (b) would not cover
+      // every reference site.
       if (key === 'sourceComponentId' || key === 'associatedSystemItemId') {
         record(childPath, systemId, 'components', value);
         continue;
@@ -1018,6 +1047,7 @@ export function projectReferenceClosure(CraftingSystemManager, corpus, throughSc
     walk(system.components, `systems.${system.id}.components`, system.id);
     walk(system.essenceDefinitions, `systems.${system.id}.essenceDefinitions`, system.id);
     walk(system.tools, `systems.${system.id}.tools`, system.id);
+    walk(system.iterative, `systems.${system.id}.iterative`, system.id);
     closure[`systems.${system.id}.toolBreakage`] = effectiveToolBreakageAuthority(
       system,
       worldToolBreakage
@@ -1032,7 +1062,7 @@ export function projectReferenceClosure(CraftingSystemManager, corpus, throughSc
   return closure;
 }
 
-// The THIRD projection, and the id-canonicalising key rewriter (issue 1364)
+// The third projection, and the id-canonicalising key rewriter.
 
 /**
  * PROJECTION (c) — the three WORLD-SCOPE SLICES, per layer. The two projections above answer what a
@@ -1084,7 +1114,11 @@ export function canonicaliseProjection(projection, { ids, systemIds }) {
 
 /** Rewrite the ids a projection KEY embeds — both the pipe form and the dotted path form. */
 function canonicaliseKey(key, mapId) {
-  if (key.includes('|')) return key.split('|').map((segment) => mapId(segment)).join('|');
+  if (key.includes('|'))
+    return key
+      .split('|')
+      .map((segment) => mapId(segment))
+      .join('|');
   const dotted = /^(systems|recipes|gatheringConfig)\.([^.[]+)(.*)$/.exec(key);
   return dotted ? `${dotted[1]}.${mapId(dotted[2])}${dotted[3]}` : key;
 }

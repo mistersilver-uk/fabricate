@@ -1,5 +1,5 @@
 /**
- * The demo capture's output directory (issue 2571): which directories it may write into, and the
+ * The demo capture's output directory: which directories it may write into, and the
  * only files it ever replaces there.
  */
 import { existsSync, readdirSync, renameSync, rmSync } from 'node:fs';

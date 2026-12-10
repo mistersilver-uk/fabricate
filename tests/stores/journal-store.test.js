@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): the step-start refusal case drives the store through this file's `makeServices`, `loadedStore` and `run` fakes, beside the other command refusals
 /**
  * Coverage for the player-facing journalStore runes factory
  * (`src/ui/svelte/stores/journalStore.svelte.js`). Compiled like the actor-bar store so the
@@ -10,6 +11,8 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { flushSync } from '../../node_modules/svelte/src/index-client.js';
 import { createSvelteModuleCompiler } from '../helpers/compile-svelte-module.js';
+import { WORKPIECE_NOW as NOW, installWorkpieceEnv } from '../helpers/iterativeJournalListing.js';
+import { workpieceSupply } from '../helpers/iterativeSupplyFixture.js';
 import { expectedMemberKinds, storeMemberKinds } from '../helpers/storeMemberKinds.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
@@ -142,12 +145,14 @@ const JOURNAL_STORE_SHAPE = {
     'setHistoryPageSize', 'setHistorySort', 'setSearch', 'setSelection', 'tickWorldTime',
     'toggleKind', 'viewStage',
   ],
+  // The iterative workbench's own store, one member the view reaches as `journal.iterative`.
+  stores: ['iterative'],
 };
 
 describe('journalStore', () => {
   before(async () => {
     compiler = createSvelteModuleCompiler('fabricate-journal-');
-    // The store's real import graph, walked rather than restated (issue 1286).
+    // The store's real import graph, walked rather than restated.
     ({ createJournalStore } = await compiler.loadWithClosure(
       'src/ui/svelte/stores/journalStore.svelte.js'
     ));
@@ -157,7 +162,7 @@ describe('journalStore', () => {
     compiler.cleanup();
   });
 
-  it('returns exactly the 59 public members the journal view reads, each still a getter', () => {
+  it('returns exactly the 60 public members the journal view reads, each still a getter', () => {
     const store = createJournalStore({ services: makeServices().services });
     const shape = expectedMemberKinds(JOURNAL_STORE_SHAPE);
 
@@ -165,7 +170,7 @@ describe('journalStore', () => {
     assert.deepEqual(storeMemberKinds(store), shape);
   });
 
-  it('1773: chooseAward sends the picks as one chooseAward command and remembers the settled run', async () => {
+  it('chooseAward sends the picks as one chooseAward command and remembers the settled run', async () => {
     const owed = run({ id: 'owed', lifecycleContract: 'current', actions: { chooseAward: true } });
     const setup = makeServices({ listing: baseListing({ activeRuns: [owed], history: [] }) });
     const store = await loadedStore(setup);
@@ -179,7 +184,7 @@ describe('journalStore', () => {
     assert.equal(store.awardChoiceSettled('owed'), true, 'the crafting outcome stops naming it');
   });
 
-  it('1773: a run owing a reward is counted and filtered under Ready, whatever its own status', async () => {
+  it('a run owing a reward is counted and filtered under Ready, whatever its own status', async () => {
     const activeRuns = [
       run({ id: 'owed-closed', derivedStatus: 'succeeded', awardChoicePending: true }),
       run({ id: 'owed-live', derivedStatus: 'inProgress', awardChoicePending: true }),
@@ -566,7 +571,7 @@ describe('journalStore', () => {
         terminal.lifecycleContract = lifecycleContract;
         const setup = makeServices({ listing: baseListing({ activeRuns: [], history: [terminal] }) });
         const store = await loadedStore(setup);
-        const expected = lifecycleContract === 'current' ? 2 : 1;
+        const expected = 1;
         assert.equal(store.viewedStageIndex, expected);
         assert.equal(store.viewedStage.status, terminal.steps[expected].status);
         store.viewStage(terminal, 0);
@@ -580,6 +585,21 @@ describe('journalStore', () => {
       });
     }
   }
+
+  it('opens a versioned run archived at Step 1 on Step 1', async () => {
+    const terminal = run({ id: 'failed-at-one', stepIndex: null, derivedStatus: 'failed',
+      steps: [{ index: 0, status: 'failed' }, { index: 1, status: 'pending' }] });
+    terminal.lifecycleContract = 'current';
+    const store = await loadedStore(makeServices({ listing: baseListing({ activeRuns: [], history: [terminal] }) }));
+    assert.equal(store.viewedStageIndex, 0);
+    assert.equal(store.viewedStage.status, 'failed');
+    store.viewStage(terminal, 1);
+    flushSync();
+    assert.equal(store.viewedStageIndex, 1);
+    store.returnToCurrentStage();
+    flushSync();
+    assert.equal(store.viewedStageIndex, 0);
+  });
 
   for (const staleOutcome of ['success', 'failure', 'empty']) {
     for (const latestFirst of [false, true]) {
@@ -770,6 +790,72 @@ describe('journalStore', () => {
     assert.deepEqual(setup.calls.notify, [expected], 'a refused command is never silent');
   });
 
+  // A starting amount that fails is refused with the attempt's code; no action was taken.
+  it("words a step that cannot start on an authored amount as the step's, not an action's", async () => {
+    const refusal = {
+      success: false,
+      reason: 'expression-invalid',
+      detail: { entryId: 'gripIntegrity', expressionReason: 'negative-amount' },
+    };
+    const begin = { atStageStart: true, beginStep: true, cancel: true };
+    const current = run({ ...ACTIVE[0], lifecycleContract: 'current', lifecycleVersion: 1,
+      actions: begin });
+    const setup = makeServices({ listing: baseListing({ activeRuns: [current], history: [] }),
+      commandResult: refusal });
+    const store = await loadedStore(setup);
+    await store.beginStep(current);
+    flushSync();
+    const expected = langLeaf('FABRICATE.App.Journal.Reason.IterativeStartExpressionInvalid');
+    assert.ok(expected, 'the wording is a shipped string');
+    assert.equal(store.commandError.message, expected);
+    const action = langLeaf('FABRICATE.App.Journal.Reason.IterativeExpressionInvalid');
+    assert.notEqual(store.commandError.message, action, 'and blames no action');
+  });
+
+  // The engine's sentence can name a tool or ingredient the recipe hides.
+  it("words a redacted run's refusal by its code, never by the engine's sentence", async () => {
+    const refusal = { success: false, message: 'Missing required tool (Qzx-Tool)', blocker: 'toolRequired' };
+    const begin = { atStageStart: true, beginStep: true, cancel: true };
+    const refused = async (redacted) => {
+      const current = run({ ...ACTIVE[0], lifecycleContract: 'current', lifecycleVersion: 1,
+        redacted, actions: begin });
+      const setup = makeServices({ listing: baseListing({ activeRuns: [current], history: [] }),
+        commandResult: refusal });
+      const store = await loadedStore(setup);
+      await store.beginStep(current);
+      flushSync();
+      return { setup, store };
+    };
+    const hidden = await refused(true);
+    const expected = langLeaf('FABRICATE.App.Journal.Actions.Redacted.ToolRequired');
+    assert.ok(expected, 'the redacted wording is a shipped string');
+    assert.deepEqual(hidden.setup.calls.notify, [expected]);
+    assert.equal(hidden.store.commandError.message, expected);
+    assert.doesNotMatch(JSON.stringify(hidden.setup.calls.notify), /Qzx-Tool/);
+    assert.deepEqual(hidden.setup.calls.command.at(-1).payload, {}, 'begin sends no plan it cannot see');
+    const visible = await refused(false);
+    assert.deepEqual(visible.setup.calls.notify, [refusal.message], 'a visible run is unchanged');
+  });
+
+  it("keeps a redacted run's refused additional-dice notice ahead of the code wording", async () => {
+    const refusal = {
+      success: false,
+      message: 'Missing Qzx Ore',
+      reason: 'additional-dice-refused',
+      additionalDiceRefusal: 'spendRefused',
+      additionalDiceNotice: { dice: 1, limit: 3, available: 3, label: 'Focus', actorName: 'Hero' },
+    };
+    const current = run({ ...ACTIVE[0], lifecycleContract: 'current', lifecycleVersion: 1,
+      redacted: true, actions: { execute: true, cancel: true } });
+    const setup = makeServices({ listing: baseListing({ activeRuns: [current], history: [] }),
+      commandResult: refusal });
+    const store = await loadedStore(setup);
+    await store.execute(current);
+    flushSync();
+    assert.match(setup.calls.notify[0], /Focus/, 'the resource notice leads');
+    assert.doesNotMatch(JSON.stringify(setup.calls.notify), /Qzx/, 'message is never read');
+  });
+
   it('falls back to the generic error, and never notifies undefined, for any failure shape', async () => {
     const shapes = [
       { success: false },
@@ -797,7 +883,7 @@ describe('journalStore', () => {
     }
   });
 
-  // Issue 2008: the authority refused the bought dice, so nothing was spent or rolled.
+  // The authority refused the bought dice, so nothing was spent or rolled.
   it('words an additional-dice refusal by its reason, never the generic error', async () => {
     const current = run({ ...ACTIVE[0], lifecycleContract: 'current', lifecycleVersion: 1 });
     const setup = makeServices({
@@ -820,7 +906,7 @@ describe('journalStore', () => {
     assert.equal(store.commandError.message, expected);
   });
 
-  // Issue 2008: dice spent before the stage refused are never refunded, so the player is told.
+  // Dice spent before the stage refused are never refunded, so the player is told.
   it('warns of bought dice a roll spent before its stage could not complete', async () => {
     const current = run({ ...ACTIVE[0], lifecycleContract: 'current', lifecycleVersion: 1 });
     const setup = makeServices({
@@ -1066,6 +1152,48 @@ describe('journalStore', () => {
     assert.equal(store.busyRunId, '', 'busy flag cleared');
   });
 
+  // The active GM executes a legacy cancel, so it can be refused with only a `reason`.
+  it('words a legacy cancel refusal as one localized toast with no command error or Retry', async () => {
+    const setup = makeServices({ cancelResult: { success: false, reason: 'active-gm-missing' } });
+    const store = await loadedStore(setup);
+
+    await store.cancel({ id: 'b' });
+    flushSync();
+
+    const expected = langLeaf('FABRICATE.App.Journal.Actions.AuthorityUnavailable');
+    assert.ok(expected, 'the refusal has a shipped string');
+    assert.deepEqual(setup.calls.notify, [expected], 'a refused cancel is never silent');
+    assert.equal(store.commandError, null, 'no persistent command error');
+    await store.retryCommandError();
+    assert.equal(setup.calls.cancel.length, 1, 'no Retry re-sends the cancel');
+    assert.deepEqual(setup.calls.command, []);
+    assert.equal(setup.calls.list, 2, 'the Journal re-reads after a settled reply');
+    assert.equal(store.busyRunId, '', 'busy flag cleared');
+  });
+
+  it("shows a legacy cancel refusal's engine sentence ahead of its localized reason", async () => {
+    const message = 'This craft has invoked effects and cannot be cancelled.';
+    const setup = makeServices({ cancelResult: { success: false, reason: 'run-not-found', message } });
+    const store = await loadedStore(setup);
+
+    await store.cancel({ id: 'b' });
+    flushSync();
+
+    assert.deepEqual(setup.calls.notify, [message]);
+    assert.equal(store.commandError, null);
+  });
+
+  it('falls back to the generic error for an unmapped legacy cancel refusal', async () => {
+    const setup = makeServices({ cancelResult: { success: false, reason: 'a-reason-nobody-mapped' } });
+    const store = await loadedStore(setup);
+
+    await store.cancel({ id: 'b' });
+    flushSync();
+
+    assert.deepEqual(setup.calls.notify, ['Crafting failed.']);
+    assert.equal(store.commandError, null);
+  });
+
   // A throw from the Foundry edge is caught, so the click handler cannot reject silently.
   it('advance surfaces a thrown error and clears busy instead of rejecting', async () => {
     const setup = makeServices({ advanceThrows: true });
@@ -1076,6 +1204,23 @@ describe('journalStore', () => {
 
     assert.deepEqual(setup.calls.notify, ['Crafting failed.']);
     assert.equal(store.busyRunId, '', 'busy flag cleared so the run is not wedged');
+    assert.equal(setup.calls.list, 1, 'a thrown advance reloads nothing');
+  });
+
+  it('dismiss surfaces a thrown error, reloads once and clears busy', async () => {
+    const done = history(2);
+    const setup = makeServices({
+      dismissThrows: true,
+      listing: baseListing({ activeRuns: [], history: done }),
+    });
+    const store = await loadedStore(setup);
+
+    await assert.doesNotReject(() => store.dismiss(done[0]));
+    flushSync();
+
+    assert.deepEqual(setup.calls.notify, ['Crafting failed.']);
+    assert.equal(setup.calls.list, 2, 'a thrown dismissal reloads the listing once');
+    assert.equal(store.busyRunKey, '');
   });
 
   it('cancel surfaces a thrown error and clears busy instead of rejecting', async () => {
@@ -1144,5 +1289,73 @@ describe('journalStore', () => {
       'the worldTimeTick nudge re-ran the active-runs derived'
     );
     assert.equal(calls.list, 1, 'a tick does not refetch');
+  });
+
+  describe('an iterative run’s status as world time passes', () => {
+    before(installWorkpieceEnv);
+
+    const paidCard = { actionId: 'stoke', enabled: true, free: false, note: 'rolls' };
+    const iterativeRun = (id, { supply, takeAction = true, derivedStatus = 'inProgress' }) =>
+      run({
+        id,
+        derivedStatus,
+        lifecycleContract: 'current',
+        actions: { takeAction },
+        iterative: { cards: [paidCard], supply },
+      });
+
+    async function ticking() {
+      const emptied = workpieceSupply('supplyUncapped', { available: 0, accruedThrough: NOW });
+      const activeRuns = [
+        iterativeRun('supplied', { supply: emptied, derivedStatus: 'ready' }),
+        iterativeRun('stopped', { supply: emptied, takeAction: false }),
+      ];
+      let clock = NOW;
+      const services = makeServices({ listing: baseListing({ activeRuns, history: [] }) });
+      services.services.getWorldTime = () => clock;
+      const store = createJournalStore({ services: services.services });
+      await store.load();
+      flushSync();
+      return {
+        store,
+        calls: services.calls,
+        at: (now) => {
+          clock = now;
+          store.tickWorldTime();
+          flushSync();
+        },
+      };
+    }
+
+    const idsOf = (store, status) => {
+      store.setActiveStatusFilter(status);
+      flushSync();
+      return store.activeRuns.map((entry) => entry.id);
+    };
+
+    it('leaves a run with no takeable card out of Ready until a tick refills the supply', async () => {
+      const { store, calls, at } = await ticking();
+      assert.deepEqual(idsOf(store, 'ready'), []);
+      assert.equal(store.activeCounts.ready, 0);
+      assert.equal(store.activeCounts.inProgress, 2);
+      assert.equal(store.activeRuns.length, 0);
+      store.setActiveStatusFilter('all');
+      flushSync();
+      assert.equal(
+        store.activeRuns.find((entry) => entry.id === 'supplied').derivedStatus,
+        'inProgress'
+      );
+
+      at(NOW + 8 * 3600);
+      assert.deepEqual(idsOf(store, 'ready'), ['supplied']);
+      assert.deepEqual([store.activeCounts.ready, store.activeCounts.inProgress], [1, 1]);
+      assert.equal(calls.list, 1, 'no reload and no re-fetch');
+    });
+
+    it('keeps a run that is In progress for another reason In progress after the tick', async () => {
+      const { store, at } = await ticking();
+      at(NOW + 8 * 3600);
+      assert.deepEqual(idsOf(store, 'inProgress'), ['stopped']);
+    });
   });
 });

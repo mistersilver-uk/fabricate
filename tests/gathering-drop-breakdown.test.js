@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 
 import { GatheringRichStateService } from '../src/systems/GatheringRichStateService.js';
 import { SETTING_KEYS } from '../src/config/settings.js';
+import { d100PreviewEntries } from '../src/ui/presenters/runJournalD100Preview.js';
+import { applyPersonalizedDrops } from '../src/ui/svelte/apps/journal/runDetailPresentation.js';
 import {
   GatheringDocumentActor,
   compendiumSourceItem,
@@ -130,7 +132,7 @@ test('previewDropBreakdown returns no drops for a non-d100 task', async () => {
   assert.deepEqual(result.drops, []);
 });
 
-test('issue 299: previewDropBreakdown final chance matches resolveD100Attempt for a multiplicative row', async () => {
+test('previewDropBreakdown final chance matches resolveD100Attempt for a multiplicative row', async () => {
   const settings = new Map([[SETTING_KEYS.GATHERING_CONFIG, {}]]);
   const service = new GatheringRichStateService({
     getSetting: key => settings.get(key),
@@ -174,7 +176,7 @@ test('issue 299: previewDropBreakdown final chance matches resolveD100Attempt fo
   );
 });
 
-/** Issue 2257 D20: each preview drop states the effective roll it needs, as the roll reads it. */
+/** Each preview drop states the effective roll it needs, as the roll reads it. */
 function thresholdService({ roll = 50, evaluateExpression = async () => 10 } = {}) {
   const settings = new Map([[SETTING_KEYS.GATHERING_CONFIG, {}]]);
   return new GatheringRichStateService({
@@ -205,7 +207,7 @@ const thresholdRow = (id, dropRate, extra = {}) => ({
   id, name: id, componentId: id, quantity: 1, dropRate, ...extra
 });
 
-test('issue 2257: a preview drop states the effective roll its final chance needs, as an integer', async () => {
+test('a preview drop states the effective roll its final chance needs, as an integer', async () => {
   const service = thresholdService();
   const rates = [0, 1, 29, 57, 99, 100];
   const task = {
@@ -249,7 +251,7 @@ test('issue 2257: a preview drop states the effective roll its final chance need
   );
 });
 
-test('issue 2257: the preview threshold cannot drift from the one the roll evaluates against', async () => {
+test('the preview threshold cannot drift from the one the roll evaluates against', async () => {
   const service = thresholdService({ roll: 40 });
   const task = {
     id: 't',
@@ -283,8 +285,44 @@ test('issue 2257: the preview threshold cannot drift from the one the roll evalu
   assert.notDeepEqual(byMode.additive, byMode.multiplicative, 'the two modes mix the modifiers differently');
 });
 
+test('the Journal states the threshold the roll evaluates against, with a modifier', async () => {
+  const service = thresholdService({ roll: 40 });
+  const task = {
+    id: 't',
+    resolutionMode: 'd100',
+    gatheringModifier: 7,
+    dropRows: [
+      thresholdRow('plain', 64),
+      thresholdRow('weather', 40, { conditionModifiers: { weather: [{ conditionId: 'rain', value: 10 }] } }),
+      thresholdRow('character', 25, { characterModifiers: [{ id: 'r', modifierId: 'mod', operator: '-' }] }),
+      thresholdRow('never', 0)
+    ]
+  };
+  const authored = d100PreviewEntries({
+    task,
+    run: {},
+    entryFor: (row, _index, chance) => ({ id: row.id, chance })
+  });
+  for (const dropModifierMode of ['additive', 'multiplicative']) {
+    const environment = thresholdEnvironment({ dropModifierMode });
+    const resolved = await service.resolveD100Attempt({ task, environment, actor: { uuid: 'Actor.x' } });
+    const rolled = new Map(resolved.itemRows.map((row) => [row.id, row]));
+    const preview = await service.previewDropBreakdown({ environment, task, actor: {} });
+    for (const entry of applyPersonalizedDrops(authored, preview)) {
+      assert.equal(entry.threshold, rolled.get(entry.id).threshold, `${dropModifierMode}: ${entry.id}`);
+    }
+  }
+  const unmodified = new Map(authored.map((entry) => [entry.id, entry.threshold]));
+  const environment = thresholdEnvironment();
+  const resolved = await service.resolveD100Attempt({ task, environment, actor: { uuid: 'Actor.x' } });
+  const rolledUnmodified = new Map(resolved.itemRows.map((row) => [row.id, row.threshold]));
+  for (const id of ['plain', 'never']) {
+    assert.equal(unmodified.get(id), rolledUnmodified.get(id), `${id}: the authored preview row`);
+  }
+});
+
 /**
- * The RECORDED breakdown (issue 1648, TP14-B). Everything above is the live preview — odds computed
+ * The recorded breakdown. Everything above is the live preview — odds computed
  * from current configuration.
  */
 
@@ -328,7 +366,7 @@ test('the evaluated rows, the selected subset and their row/source linkage survi
   assert.deepEqual(attempt.record.createdResults, [
     {
       actorUuid: attempt.actor.uuid,
-      itemUuid: `${attempt.actor.uuid}.Item.item-0`,
+      itemUuid: `${attempt.actor.uuid}.Item.${attempt.actor.items[0].id}`,
       name: 'Iron Ore',
       img: ORE_SOURCE.img,
       quantity: 2,
@@ -369,8 +407,12 @@ test('a recorded quantity is the ACKNOWLEDGED delta, never the authored row quan
   const create = actor.createEmbeddedDocuments.bind(actor);
   // A document layer that accepts the create but stores less than was asked for. Until
   // the two disagree, "the receipt" and "the authored default" produce the same number.
-  actor.createEmbeddedDocuments = async (type, data) =>
-    create(type, data.map((entry) => ({ ...entry, system: { ...entry.system, quantity: 1 } })));
+  actor.createEmbeddedDocuments = async (type, data, options) =>
+    create(
+      type,
+      data.map((entry) => ({ ...entry, system: { ...entry.system, quantity: 1 } })),
+      options
+    );
 
   const attempt = await runRealGatheringAttempt({
     ...recordedFixture([{ id: 'row-ore', componentId: 'ore', quantity: 3, dropRate: 90, enabled: true }]),

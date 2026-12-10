@@ -1,11 +1,14 @@
-/** `SetPicker`: a bounded, staged set-membership picker over the searchable popover (issue 1782). */
+/** `SetPicker`: a bounded, staged set-membership picker over the searchable popover. */
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { after, afterEach, before, describe, it } from 'node:test';
 
+import { Window } from 'happy-dom';
 import { flushSync, tick } from 'svelte';
 
 import { LOCALIZE_OR_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
+import { rendered } from '../helpers/localizedCopy.js';
+import { withKeyedI18n } from '../helpers/recipeEditCopy.js';
 import {
   SEARCHABLE_POPOVER_COMPILED_MODULES,
   SEARCHABLE_POPOVER_RAW_MODULES,
@@ -13,6 +16,8 @@ import {
 } from '../helpers/svelte-component-harness.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
+
+const copy = (name, data = {}) => rendered(`FABRICATE.Common.SetPicker.${name}`, data);
 
 const harness = createMountedComponentHarness({
   repoRoot,
@@ -32,6 +37,7 @@ const TAGS = ['Refined', 'Metal', 'Smithing', 'Raw', 'Smithy', 'Blacksmith'].map
   label,
 }));
 
+withKeyedI18n(harness);
 before(() => harness.setup());
 after(() => harness.teardown());
 afterEach(() => harness.remount());
@@ -44,16 +50,19 @@ async function settle() {
 }
 
 /** A mounted picker with every `onChange` call recorded. */
-async function mountPicker(props = {}) {
+async function mountPicker(props = {}, { ownerDocument } = {}) {
   const calls = [];
-  const root = await harness.mount({
-    options: TAGS,
-    ariaLabel: 'Tags',
-    onChange: (next, change) => {
-      calls.push({ next, change });
+  const root = await harness.mount(
+    {
+      options: TAGS,
+      ariaLabel: 'Tags',
+      onChange: (next, change) => {
+        calls.push({ next, change });
+      },
+      ...props,
     },
-    ...props,
-  });
+    { ownerDocument }
+  );
   const q = (selector) => root.querySelector(selector);
   const panel = () => q('.fabricate-set-picker-popover');
   return {
@@ -137,8 +146,8 @@ describe('SetPicker (mounted)', () => {
       assert.equal(more.getAttribute('type'), 'button');
       assert.ok(more.classList.contains('manager-chip'), 'it is the shared Chip');
       assert.ok(more.classList.contains('is-row'), 'at the token run’s own row density');
-      assert.equal(more.textContent.trim(), '+2 more');
-      assert.equal(more.getAttribute('aria-label'), 'and 2 more');
+      assert.equal(more.textContent.trim(), copy('More', { count: 2 }));
+      assert.equal(more.getAttribute('aria-label'), copy('MoreName', { count: 2 }));
       assert.equal(more.getAttribute('data-keyboard-focus'), 'true');
       assert.equal(more.getAttribute('aria-haspopup'), 'dialog');
       assert.equal(more.getAttribute('aria-expanded'), 'false');
@@ -149,15 +158,40 @@ describe('SetPicker (mounted)', () => {
       assert.equal(more.getAttribute('aria-expanded'), 'true');
     });
 
+    it('draws read-only row tokens and no status line unless removable tokens are asked for', async () => {
+      const picker = await mountPicker({ value: ['refined', 'metal'] });
+      const token = picker.root.querySelector('[data-set-picker-token="refined"]');
+      assert.ok(token.classList.contains('is-row'));
+      assert.ok(!token.querySelector('[data-chip-remove]'), 'the panel is the one way to remove');
+      assert.ok(!picker.root.querySelector('[data-set-picker-status]'));
+    });
+
+    it('draws each opted-in token as a blue tag-run chip whose cross removes it at once', async () => {
+      const picker = await mountPicker({ value: ['refined', 'metal'], removableTokens: true });
+      const token = picker.root.querySelector('[data-set-picker-token="refined"]');
+      assert.ok(token.classList.contains('is-info'));
+      assert.ok(token.classList.contains('is-tag-run'), 'the published token-run density');
+      const cross = token.querySelector('[data-chip-remove]');
+      assert.equal(cross.getAttribute('aria-label'), copy('Remove', { name: 'Refined' }));
+      cross.click();
+      await settle();
+      assert.deepEqual(picker.calls.at(-1).next, ['metal']);
+      assert.deepEqual(picker.calls.at(-1).change.removed, ['refined']);
+      assert.equal(
+        picker.root.querySelector('[data-set-picker-status]').textContent.trim(),
+        copy('Removed', { name: 'Refined' })
+      );
+    });
+
     it('takes its own token bound, zero included, and draws no overflow while the set fits', async () => {
       const bounded = await mountPicker({ value: ['refined', 'metal'], maxTokens: 1 });
       assert.equal(bounded.tokens().length, 1);
-      assert.equal(bounded.more().getAttribute('aria-label'), 'and 1 more');
+      assert.equal(bounded.more().getAttribute('aria-label'), copy('MoreName', { count: 1 }));
       harness.remount();
 
       const none = await mountPicker({ value: ['refined', 'metal'], maxTokens: 0 });
       assert.deepEqual(none.tokens(), [], 'a bound of zero draws no token');
-      assert.equal(none.more().getAttribute('aria-label'), 'and 2 more');
+      assert.equal(none.more().getAttribute('aria-label'), copy('MoreName', { count: 2 }));
       harness.remount();
 
       const fits = await mountPicker({ value: ['refined'] });
@@ -183,7 +217,7 @@ describe('SetPicker (mounted)', () => {
 
     it('names the dashed Add by `addLabel` and stamps `addProps` on that button', async () => {
       const plain = await mountPicker();
-      assert.equal(plain.trigger().textContent.trim(), 'Add');
+      assert.equal(plain.trigger().textContent.trim(), copy('Add'));
       harness.remount();
 
       const picker = await mountPicker({ addLabel: 'Edit tags', addProps: { 'data-tag-add': '' } });
@@ -213,6 +247,28 @@ describe('SetPicker (mounted)', () => {
       assert.ok(document.activeElement === picker.trigger(), 'focus returns to the Add');
     });
 
+    it('takes focus back in a second window, read from its own document', async () => {
+      const second = new Window({ url: 'http://localhost/detached' });
+      try {
+        const picker = await mountPicker(overflowing, { ownerDocument: second.document });
+        picker.more().click();
+        await settle();
+        assert.ok(second.document.activeElement === picker.field(), 'the field holds focus there');
+        second.document.activeElement.dispatchEvent(
+          new second.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
+        );
+        await settle();
+        assert.ok(!picker.panel());
+        assert.ok(
+          second.document.activeElement === picker.more(),
+          'focus returns to "+N more" in that document'
+        );
+      } finally {
+        harness.remount();
+        await second.happyDOM.close();
+      }
+    });
+
     it('is a no-op while the panel is open, so the staged choices survive the press', async () => {
       const picker = await mountPicker(overflowing);
       await picker.open();
@@ -221,6 +277,48 @@ describe('SetPicker (mounted)', () => {
       assert.ok(Boolean(picker.panel()), 'the panel stays open');
       assert.ok(picker.selected().includes('Blacksmith'), 'and keeps the staged choice');
       assert.ok(document.activeElement === picker.field(), 'and focus stays in the query field');
+    });
+
+    /** Tab or Shift+Tab on the focused element, settled; the event, to read its default. */
+    async function pressTab(shiftKey = false) {
+      const event = new globalThis.KeyboardEvent('keydown', {
+        key: 'Tab',
+        shiftKey,
+        bubbles: true,
+        cancelable: true,
+      });
+      document.activeElement.dispatchEvent(event);
+      await settle();
+      return event;
+    }
+
+    it('closes on Tab from Apply, the last stop, discarding the buffer and moving on from the Add', async () => {
+      const picker = await mountPicker(overflowing);
+      picker.more().click();
+      await settle();
+      await picker.choose('Blacksmith');
+      picker.apply().focus();
+      const event = await pressTab();
+      assert.equal(event.defaultPrevented, false, 'the browser moves Tab on');
+      assert.ok(!picker.panel(), 'the panel is closed');
+      assert.ok(document.activeElement === picker.trigger(), 'focus is on the Add, not "+N more"');
+      assert.deepEqual(picker.calls, [], 'nothing was applied');
+      await picker.open();
+      assert.ok(!picker.selected().includes('Blacksmith'), 'the staged choice was discarded');
+    });
+
+    it('closes on Shift+Tab from the query field, discarding the buffer and focusing "+N more"', async () => {
+      const picker = await mountPicker(overflowing);
+      picker.more().click();
+      await settle();
+      await picker.choose('Blacksmith');
+      const event = await pressTab(true);
+      assert.equal(event.defaultPrevented, true);
+      assert.ok(!picker.panel(), 'the panel is closed');
+      assert.ok(document.activeElement === picker.more(), 'focus returns to "+N more"');
+      assert.deepEqual(picker.calls, []);
+      await picker.open();
+      assert.ok(!picker.selected().includes('Blacksmith'), 'the staged choice was discarded');
     });
   });
 
@@ -280,13 +378,14 @@ describe('SetPicker (mounted)', () => {
       const picker = await mountPicker({ value: ['metal'] });
       await picker.open();
       const clean = picker.footerStatus().textContent.trim();
-      assert.equal(clean, '1 selected');
+      assert.equal(clean, copy('Selected', { count: 1 }));
       assert.ok(!picker.footerStatus().hasAttribute('data-set-picker-pending'));
       await picker.choose('Raw');
+      await picker.choose('Smithing');
       await picker.choose('Metal');
       const staged = picker.footerStatus().textContent.trim();
-      assert.equal(staged, '1 to add · 1 to remove');
-      assert.notEqual(staged, clean, 'one add and one remove keep the size and change the line');
+      assert.equal(staged, copy('Pending', { added: 2, removed: 1 }));
+      assert.notEqual(staged, clean, 'the staged line replaces the size line');
       assert.ok(picker.footerStatus().hasAttribute('data-set-picker-pending'));
     });
 
@@ -341,7 +440,7 @@ describe('SetPicker (mounted)', () => {
       const empty = await mountPicker({ value: [] });
       await empty.open();
       assert.ok(Boolean(empty.clear()), 'Clear is in the footer at zero members');
-      assert.equal(empty.clear().textContent.trim(), 'Clear all');
+      assert.equal(empty.clear().textContent.trim(), copy('Clear'));
       assert.equal(empty.clear().disabled, false);
       assert.equal(empty.clear().getAttribute('data-keyboard-focus'), 'true');
       await empty.choose('Raw');
@@ -371,7 +470,10 @@ describe('SetPicker (mounted)', () => {
       const picker = await mountPicker({ value: ['metal'] });
       await picker.open();
       await picker.choose('Raw');
-      assert.equal(picker.panel().querySelector('[role="status"]').textContent.trim(), '6 of 6');
+      assert.equal(
+        picker.panel().querySelector('[role="status"]').textContent.trim(),
+        copy('Count', { matched: 6, total: 6 })
+      );
     });
   });
 
@@ -436,7 +538,7 @@ describe('SetPicker (mounted)', () => {
       assert.equal(picker.panel().querySelector('[data-popover-live]').textContent, '');
       assert.equal(
         picker.panel().querySelector('[data-popover-filtered-count]').textContent,
-        '6 of 412'
+        copy('Count', { matched: 6, total: 412 })
       );
 
       pending.get('sm').resolveAnswer([TAGS[2], TAGS[4]]);
@@ -464,7 +566,7 @@ describe('SetPicker (mounted)', () => {
       );
       assert.equal(
         picker.panel().querySelector('[data-popover-filtered-count]').textContent,
-        '2 of 412'
+        copy('Count', { matched: 2, total: 412 })
       );
     });
 

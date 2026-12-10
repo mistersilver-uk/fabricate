@@ -1,5 +1,5 @@
 /**
- * Issue 917 — `essenceAllocation.js`: the shared essence allocator. The oracle.** Greedy must fund
+ * `essenceAllocation.js`: the shared essence allocator. The oracle. Greedy must fund
  * the block whenever the whole ledger could, or a player is told a craftable recipe is impossible.
  */
 import assert from 'node:assert/strict';

@@ -16,6 +16,7 @@
     rendersBare,
     withSoleEntry,
   } from './setDrafts.js';
+  import { uniqueRowKeys } from '../../../components/resultRows.js';
   import { addIngredientSet } from './recipeRoutingEdits.js';
 
   let {
@@ -33,6 +34,8 @@
     // which are structurally 1×1, and not alchemy, which forces one. It gates the "Add ingredient
     // set" affordance, the ONLY promotion path to a multi-set recipe.
     canAddSet = false,
+    // Forwarded to every set card: a snippet `(option, onChange)` beneath each ingredient row.
+    optionDetail = null,
     onChange = () => {},
     idPrefix = '',
   } = $props();
@@ -43,6 +46,7 @@
   }
 
   const sets = $derived(Array.isArray(ingredientSets) ? ingredientSets : []);
+  const setKeys = $derived(uniqueRowKeys(sets));
 
   // Rendering complexity is EMERGENT from structure, with no stored Simple/Complex flag: a
   // single set (or none yet) renders CHROMELESS, its requirements on the tab background.
@@ -92,6 +96,7 @@
         {tagComponentCounts}
         {currencyUnits}
         {currencyEnabled}
+        {optionDetail}
         onChange={(nextSet) => onChange(withSoleEntry(sets, nextSet))}
       />
     </div>
@@ -109,7 +114,7 @@
     {/if}
   {:else}
     <ul class="manager-recipe-ingredient-sets">
-      {#each sets as set, index (set?.id || index)}
+      {#each sets as set, index (setKeys[index])}
         <li class="manager-recipe-ingredient-set-item">
           {#if index > 0}
             <div class="manager-recipe-ingredient-set-or" aria-hidden="true">
@@ -125,6 +130,7 @@
             {tagComponentCounts}
             {currencyUnits}
             {currencyEnabled}
+            {optionDetail}
             defaultName={defaultSetName(index)}
             onChange={(nextSet) => updateSet(index, nextSet)}
             onRemove={() => removeSet(index)}

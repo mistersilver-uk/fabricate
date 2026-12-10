@@ -1,6 +1,6 @@
 /**
- * A popover trigger reaches the button cascade through the primitive, not a class string (issue
- * 2540). The nine `triggerClass` sites that wrote `fabricate-button` moved onto `triggerButton`,
+ * A popover trigger reaches the button cascade through the primitive, not a class string. The
+ * nine `triggerClass` sites that wrote `fabricate-button` moved onto `triggerButton`,
  * so the root and role come from `Button` and the caller's classes are forwarded as its `class`.
  */
 import assert from 'node:assert/strict';
@@ -8,6 +8,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 
+import { assertClassSet } from '../helpers/classSet.js';
 import {
   SEARCHABLE_POPOVER_COMPILED_MODULES,
   SEARCHABLE_POPOVER_RAW_MODULES,
@@ -36,7 +37,7 @@ function svelteSources(directory = 'src') {
   });
 }
 
-describe('2540 a popover trigger forwards its class onto the button primitive', () => {
+describe('a popover trigger forwards its class onto the button primitive', () => {
   before(harness.setup);
   after(harness.teardown);
 
@@ -52,7 +53,7 @@ describe('2540 a popover trigger forwards its class onto the button primitive', 
     });
     const trigger = harness.target.querySelector('button');
     assert.ok(Boolean(trigger), 'the picker renders its trigger');
-    assert.equal(trigger.className, `${ROOT} is-dashed manager-recipe-tools-trigger`);
+    assertClassSet(trigger, `${ROOT} is-dashed manager-recipe-tools-trigger`);
     assert.equal(trigger.dataset.keyboardFocus, 'true', 'the primitive’s own Foundry focus flag');
   });
 

@@ -6,8 +6,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
+import { setGatheringEngine } from '../../src/bootstrap/gatheringRuntime.js';
+import { isActiveJournalGM, journalFacade } from '../../src/bootstrap/journalFacade.js';
 import { CraftingRunManager } from '../../src/systems/CraftingRunManager.js';
+import { gatheringRunNeedsPlayerCheck } from '../../src/systems/gatheringD100Check.js';
+import { ITERATIVE_STEP_STATE_VERSION } from '../../src/systems/iterative/preflightAttempt.js';
+import { ITERATIVE_LIBRARY_VERSION } from '../../src/systems/normalize/iterativeLibrary.js';
 import { ResolutionModeService } from '../../src/systems/ResolutionModeService.js';
+import { journalModeLabelKey } from '../../src/ui/presenters/journalCheckText.js';
 import { RunJournalBuilder } from '../../src/ui/presenters/RunJournalBuilder.js';
 import {
   craftingOutcomeBand,
@@ -22,6 +28,13 @@ import {
 } from '../../src/ui/svelte/apps/journal/journalRunStatus.js';
 import { runStateNotice } from '../../src/ui/svelte/apps/journal/runStateNotice.js';
 import { formatRoll } from '../../src/ui/svelte/apps/journal/runDetailPresentation.js';
+import {
+  WORKPIECE_ACTOR,
+  installWorkpieceEnv,
+  workpieceListing,
+  workpieceModel,
+  workpieceRuns,
+} from '../helpers/iterativeJournalListing.js';
 
 const ACTOR = { id: 'actor-1', uuid: 'Actor.actor-1', name: 'Akra', img: 'icons/a.webp' };
 const PLAYER = { id: 'user-1', isGM: false };
@@ -112,7 +125,7 @@ const SYSTEM = {
   id: 'sys-1',
   name: 'Blacksmithing',
   resolutionMode: 'simple',
-  // Multi-step feature ON: a multi-step recipe projects as a multi-step run (issue 710).
+  // Multi-step feature ON: a multi-step recipe projects as a multi-step run.
   features: { multiStepRecipes: true },
   craftingCheck: { simple: { rollFormula: '1d20', dc: 15, tiers: [] } },
   tools: [{ id: 't1', label: 'Hammer', componentId: 'c1' }],
@@ -167,7 +180,7 @@ function activeCraftingRun(overrides = {}) {
     startedAt: 100,
     updatedAt: 150,
     currentStepIndex: 1,
-    // The crafting actor's OWN uuid (issue 1648).
+    // The crafting actor's own uuid.
     componentSourceActorUuids: [ACTOR.uuid],
     steps: [
       {
@@ -237,6 +250,8 @@ function makeBuilder({
   getJournalActionAvailability = null,
   resolutionModeService = null,
   getTool = null,
+  isActiveGM = null,
+  recipeTools = null,
 } = {}) {
   return new RunJournalBuilder({
     craftingRunManager: {
@@ -254,6 +269,7 @@ function makeBuilder({
     recipeManager: {
       getRecipe: (id) => (id === recipe.id ? recipe : null),
       ingredientMatchesItem,
+      ...recipeTools,
     },
     resolutionModeService: resolutionModeService ?? { getMode: () => mode },
     recipeVisibility,
@@ -274,6 +290,7 @@ function makeBuilder({
     getJournalActionAvailability,
     localize,
     nowWorldTime: () => worldTime,
+    isActiveGM,
   });
 }
 
@@ -346,7 +363,7 @@ test('projects a crafting RunModel with stepLabel, per-step timeGate, and stepNa
   assert.deepEqual(run.steps[1].timeGate, run.timeGate);
 });
 
-test('canCancel is true only for an owned, live, discovered crafting run (issue 848)', () => {
+test('canCancel is true only for an owned, live, discovered crafting run', () => {
   const ownedActor = { ...ACTOR, isOwner: true };
   const owned = makeBuilder({ active: [activeCraftingRun()] }).buildListing({
     actor: ownedActor,
@@ -423,7 +440,7 @@ test('resolves tool, check (formula + DC), and required time on the step detail'
   }).activeRuns[0];
   const detail = run.steps[1].detail;
 
-  // Issue 1648: every REQUIRED tool, with the artwork the four-column card draws. There is no
+  // Every required tool, with the artwork the four-column card draws. There is no
   // "primary tool" in the domain, so the projection elects none.
   assert.deepEqual(
     detail.tools.map((tool) => tool.name),
@@ -448,7 +465,7 @@ test('isFinalStep is false on a non-final step of a multi-step recipe', () => {
   assert.equal(run.isFinalStep, false);
 });
 
-test('collapses a multi-step run to a single-step projection when the feature is off (issue 710)', () => {
+test('collapses a multi-step run to a single-step projection when the feature is off', () => {
   // The run record still carries per-step detail, but with the system's multi-step feature OFF the
   // recipe ran as one atomic chain, so the Journal presents it as a single-step run: multiStep
   // false, a Single-Step structure label, and a blank "Step X of Y" label.
@@ -497,6 +514,41 @@ test('terminal multi-stage projection preserves the absent execution index for f
   assert.equal(model.stepIndex, null, 'null must not be numerically coerced to the first stage');
   assert.equal(model.currentStep, null);
   assert.equal(model.steps.length, 2);
+});
+
+const stepsOf = (statuses, extra = {}) =>
+  statuses.map((status, index) => ({
+    stepId: `s${index}`, stepName: `Name${index + 1}`, index, status, ...(index === 0 && extra),
+  }));
+
+function labelOf(statuses) {
+  return makeBuilder({ history: [terminalCraftingRun({ steps: stepsOf(statuses) })] })
+    .buildListing({ actor: ACTOR, viewer: GM }).history[0].stepLabel;
+}
+
+test('a terminal run is labelled with the step it ended on', () => {
+  const label = (index, name) =>
+    `FABRICATE.App.Journal.Step.LabelNamed|{"index":${index},"count":3,"name":"${name}"}`;
+  assert.equal(labelOf(['succeeded', 'failed', 'pending']), label(2, 'Name2'));
+  assert.equal(labelOf(['succeeded', 'succeeded', 'succeeded']), label(3, 'Name3'));
+});
+
+test('a run that failed on its first of two steps has one attempted step, so no step line', () => {
+  const run = terminalCraftingRun({ steps: stepsOf(['failed', 'pending']) });
+  const model = makeBuilder({ history: [run] }).buildListing({ actor: ACTOR, viewer: GM }).history[0];
+  assert.equal(model.stepLabel, '');
+});
+
+test('a terminal run that ended early and owes a pick stays Active, labelled and anchored on the step it ended on', () => {
+  const pick = { pendingAwardChoices: [{ choiceId: 'pick', alternatives: [{ kind: 'item' }] }] };
+  const run = terminalCraftingRun({ status: 'failed',
+    steps: stepsOf(['succeeded', 'failed', 'pending'], pick) });
+  const listing = makeBuilder({ history: [run] }).buildListing({ actor: ACTOR, viewer: GM });
+  assert.equal(listing.history.length, 0);
+  const [model] = listing.activeRuns;
+  assert.equal(model.awardChoicePending, true);
+  assert.equal(model.stepIndex, null);
+  assert.match(model.stepLabel, /"index":2,"count":3,"name":"Name2"/);
 });
 
 test('check DC comes from the recipe tier, not a hardcoded default', () => {
@@ -948,9 +1000,9 @@ test('redacts an undiscovered recipe for a non-GM viewer but not for a GM', () =
   // The step label is blanked so a hidden multi-step recipe never leaks its
   // step count / active step name through the run journal.
   assert.equal(redacted.stepLabel, '');
-  // Redaction hides IDENTITY ONLY (issue 966).
+  // Redaction hides identity only.
   assert.equal(redacted.manualAdvance, true);
-  // ...and an owner may still abandon it (issue 848 + 966).
+  // ...and an owner may still abandon it.
   const redactedOwned = makeBuilder({ active: [activeCraftingRun()], recipeVisibility })
     .buildListing({ actor: { ...ACTOR, isOwner: true }, viewer: PLAYER })
     .activeRuns[0];
@@ -1167,7 +1219,64 @@ test('gathering yield projects straight and d100 authored previews without repla
   ]);
 });
 
-test('1645: a rolled amount is stated beside the number every yield projection carries', () => {
+test('an active d100 gathering run projects no roll, so its preview draws no cut', () => {
+  const task = {
+    id: 'd100-task',
+    resolutionMode: 'd100',
+    dropRows: [
+      { id: 'moss-row', componentId: 'moss', quantity: 2, dropRate: 65, enabled: true },
+      { id: 'reed-row', componentId: 'reed', quantity: 1, dropRate: 40, enabled: true },
+    ],
+  };
+  const listing = makeBuilder({
+    gatheringActive: [
+      {
+        id: 'd100-active',
+        craftingSystemId: 'sys-1',
+        environmentId: 'env-1',
+        taskId: 'd100-task',
+        status: 'inProgress',
+      },
+    ],
+    getGatheringTask: () => task,
+    getComponent: (_systemId, componentId) => ({ id: componentId, name: componentId }),
+  }).buildListing({ actor: ACTOR, viewer: PLAYER });
+
+  const preview = listing.activeRuns[0].gatheringYield;
+  assert.equal(preview.mode, 'd100');
+  assert.equal(preview.roll, null, 'a run that has not settled has rolled nothing');
+  assert.ok(
+    preview.entries.every((entry) => !Object.hasOwn(entry, 'cleared')),
+    'and carries no per-row verdict for the scale to read in either direction'
+  );
+});
+
+test('an active d100 preview row carries the engine threshold for its chance', () => {
+  const task = {
+    id: 'd100-task',
+    resolutionMode: 'd100',
+    dropRows: [
+      { id: 'moss-row', componentId: 'moss', quantity: 2, dropRate: 65, enabled: true },
+      { id: 'sure-row', componentId: 'reed', quantity: 1, dropRate: 140, enabled: true },
+      { id: 'never-row', componentId: 'fern', quantity: 1, dropRate: 0, enabled: true },
+    ],
+  };
+  const listing = makeBuilder({
+    gatheringActive: [
+      { id: 'd100-active', craftingSystemId: 'sys-1', environmentId: 'env-1', taskId: 'd100-task', status: 'inProgress' },
+    ],
+    getGatheringTask: () => task,
+    getComponent: (_systemId, componentId) => ({ id: componentId, name: componentId }),
+  }).buildListing({ actor: ACTOR, viewer: PLAYER });
+
+  assert.deepEqual(
+    listing.activeRuns[0].gatheringYield.entries.map((entry) => [entry.chance, entry.threshold]),
+    [[65, 36], [100, 1], [0, 101]],
+    'the clamped chance, then the roll it drops on'
+  );
+});
+
+test('a rolled amount is stated beside the number every yield projection carries', () => {
   const rolled = { id: 'ore-result', componentId: 'ore', quantity: 3, quantityFormula: '1d4+1' };
   const fixed = { id: 'clay-result', componentId: 'clay', quantity: 2 };
   const getComponent = (_systemId, componentId) => ({ id: componentId, name: componentId });
@@ -1418,7 +1527,7 @@ test('gathering run with a blind/null taskId does not consult the task resolver'
   }).activeRuns[0];
 
   assert.equal(consulted, false, 'resolver not called for a blind task');
-  // Issue 901: the title is now the generic localization KEY, not the raw marker.
+  // The title is the generic localization key, not the raw marker.
   assert.equal(run.names.title, 'FABRICATE.Gathering.BlindTaskLabel');
   assert.equal(run.img, 'icons/containers/bags/pouch-leather-brown-green.webp');
 });
@@ -1466,7 +1575,7 @@ const getSystemComponent = (systemId, componentId) => {
   return SYSTEM.components.find((c) => c.id === componentId) ?? null;
 };
 
-test('projects a step\'s consumed ingredients with the captured name/img (issue 738)', () => {
+test('projects a step\'s consumed ingredients with the captured name/img', () => {
   const run = terminalCraftingRun({
     status: 'failed',
     steps: [
@@ -1491,7 +1600,7 @@ test('projects a step\'s consumed ingredients with the captured name/img (issue 
   assert.equal(step.consumedIngredients[0].quantity, 2);
 });
 
-test('resolves a legacy consumed ref (no name/img) from its componentId (issue 738)', () => {
+test('resolves a legacy consumed ref (no name/img) from its componentId', () => {
   const run = terminalCraftingRun({
     status: 'failed',
     steps: [
@@ -1514,7 +1623,7 @@ test('resolves a legacy consumed ref (no name/img) from its componentId (issue 7
   assert.equal(step.consumedIngredients[0].img, 'icons/hammer.webp');
 });
 
-test('projects a step\'s requirements snapshot, resolving name/img via getComponent (issue 738)', () => {
+test('projects a step\'s requirements snapshot, resolving name/img via getComponent', () => {
   const run = terminalCraftingRun({
     status: 'failed',
     steps: [
@@ -1539,7 +1648,7 @@ test('projects a step\'s requirements snapshot, resolving name/img via getCompon
   assert.equal(step.requirements[0].quantity, 3);
 });
 
-test('a GM sees a deleted-recipe run un-redacted, keeping its persisted step snapshots (issue 738)', () => {
+test('a GM sees a deleted-recipe run un-redacted, keeping its persisted step snapshots', () => {
   const run = terminalCraftingRun({
     recipeId: 'recipe-gone',
     status: 'failed',
@@ -1568,7 +1677,7 @@ test('a GM sees a deleted-recipe run un-redacted, keeping its persisted step sna
   assert.equal(model.steps[0].lastCheckResult.total, 11);
 });
 
-test('a non-GM still sees a deleted-recipe run redacted (issue 738)', () => {
+test('a non-GM still sees a deleted-recipe run redacted', () => {
   const run = terminalCraftingRun({ recipeId: 'recipe-gone', status: 'failed' });
   const model = makeBuilder({ history: [run] })
     .buildListing({ actor: ACTOR, viewer: PLAYER })
@@ -1911,8 +2020,7 @@ test('a dynamic-DC check surfaces the formula without a DC number', () => {
 const BLUEPRINT_IMG = 'icons/sundries/documents/blueprint-recipe-alchemical.webp';
 const ITEM_BAG = 'icons/svg/item-bag.svg';
 
-// Inverted with issue 887. This case previously asserted the BORROW — that a linked recipe-item
-// definition's image outranked the recipe's own.
+// A linked recipe-item definition's image never outranks the recipe's own.
 test('a crafting run resolves the recipe OWN image, never a containing book/scroll', () => {
   const AUTHORED = 'icons/consumables/potions/bottle-round-corked-red.webp';
 
@@ -2129,7 +2237,7 @@ test('unsupported lifecycle versions remain readable and expose no mutation acti
   assert.equal(run.actions.disabledReason, 'unsupportedLifecycle');
 });
 
-test('redaction preserves owner execution/cancel availability without leaking selection plans', () => {
+test("redaction preserves owner actions to match the visible run's, without leaking selection plans", () => {
   const hiddenStep = {
     ...activeCraftingRun().steps[1],
     selectionPlan: {
@@ -2143,23 +2251,28 @@ test('redaction preserves owner execution/cancel availability without leaking se
     },
     selectedRequirementSnapshot: { id: 'set-secret', hiddenRoute: 'critical-secret' },
   };
-  const listing = makeBuilder({
-    active: [
-      activeCraftingRun({
-        lifecycleVersion: 1,
-        runRevision: 1,
-        steps: [activeCraftingRun().steps[0], hiddenStep],
-      }),
-    ],
-    recipeVisibility: { evaluateRecipeAccess: () => ({ visible: false }) },
-    worldTime: 5000,
-  }).buildListing({ actor: { ...ACTOR, isOwner: true }, viewer: PLAYER });
-  const run = listing.activeRuns[0];
+  const project = (recipeVisibility) =>
+    makeBuilder({
+      active: [
+        activeCraftingRun({
+          lifecycleVersion: 1,
+          runRevision: 1,
+          steps: [activeCraftingRun().steps[0], hiddenStep],
+        }),
+      ],
+      recipeVisibility,
+      worldTime: 5000,
+    }).buildListing({ actor: { ...ACTOR, isOwner: true }, viewer: PLAYER }).activeRuns[0];
+  const run = project({ evaluateRecipeAccess: () => ({ visible: false }) });
 
   assert.equal(run.redacted, true);
   assert.deepEqual(run.steps, []);
-  assert.equal(run.actions.execute, true);
+  // The owner's actions are the visible run's, judged on the same stage, less the pick.
+  const visible = project(undefined);
+  assert.equal(visible.redacted, false);
+  assert.deepEqual(run.actions, { ...visible.actions, setSelection: false });
   assert.equal(run.actions.cancel, true);
+  assert.equal(run.actions.pause, true);
   assert.equal(JSON.stringify(run).includes('critical-secret'), false);
   assert.equal(JSON.stringify(run).includes('secret-item'), false);
 });
@@ -2284,7 +2397,7 @@ test('incomplete essence allocation is not physical scarcity even with finite mi
   assert.equal(model.currentStep.selectionAvailability.success, false);
   assert.deepEqual(model.currentStep.selectionAvailability.missingGroups.map(({ have, need }) => ({ have, need })), [{ have: 1, need: 2 }]);
   assert.equal(model.currentStep.selectionAvailability.knownMaterialShortfall, false, 'the carrier ledger can cover it; only the allocation is unmade');
-  // Issue 1648, M15 (defect 2): this is an untimed stage with a coverable-but-unmade choice,
+  // This is an untimed stage with a coverable-but-unmade choice,
   // so it must not offer a manual attempt that reaches `beginVersionedStage`'s own
   // "requirements are unavailable" refusal. The choice is refused here, before that.
   assert.equal(model.actions.execute, false, 'the allocation is a choice, not a proven shortfall, but it is still unmade');
@@ -2305,7 +2418,7 @@ test('absent or uncertain resolver evidence never proves a physical shortfall', 
 
   // A PROVEN `have < need` refuses the stage whatever ingredient kind the miss carries or
   // fails to carry — `_prepareVersionedStage` refuses all three — so the control is withheld
-  // and reasoned by cause rather than offered and then refused (issue 1648).
+  // and reasoned by cause rather than offered and then refused.
   const proven = [
     [{ missingGroups: [missing] }, 'selectionRequired'],
     [{ success: false, missingGroups: [{ ...missing, ingredient: undefined }] }, 'selectionRequired'],
@@ -2324,7 +2437,7 @@ test('absent or uncertain resolver evidence never proves a physical shortfall', 
 
   // Every one of these is uncertain only about WHETHER anything is short — have/need absent,
   // non-finite, or already satisfied — never a PROVEN shortfall, so it reads as waiting on a choice
-  // rather than as materials (issue 1648).
+  // rather than as materials.
   const uncertainAsChoice = [
     null, undefined, {}, { success: false },
     ...[
@@ -2354,7 +2467,7 @@ test('absent or uncertain resolver evidence never proves a physical shortfall', 
   assert.equal(absentResolver.actions.disabledReason, null);
 
   // A stale route IS an open choice (a route to re-pick), so it is refused the same way — and
-  // issue 1648's F5 gives that one cause its own code, because "choose this stage's route" is
+  // that one cause has its own code, because "choose this stage's route" is
   // the sentence it is the only cause that deserves.
   const stale = materialShortfallFixture([{ id: 'removed' }]);
   stale.plan.selectedIngredientSetId = 'gone';
@@ -2364,7 +2477,7 @@ test('absent or uncertain resolver evidence never proves a physical shortfall', 
   assert.equal(stale.project().awaitingChoice, true, 'a route decision is still a decision');
 });
 
-// Waiting on the PLAYER's choice (issue 1648, M10). Post-D-026/D-028 a stage locks its choice and
+// Waiting on the player's choice. A stage locks its choice and
 // spends its materials when it STARTS, so the only state that can wait on a choice is an UNSTARTED
 // stage whose plan does not resolve.
 const CHOICE_ITEMS = [
@@ -2381,19 +2494,20 @@ const essenceSet = () => new IngredientSet({ id: 'ess', ingredientGroups: [{ id:
   options: [{ match: { type: 'essence', essenceId: 'fire', amount: 2 } }] }] });
 
 function projectChoiceRun({ executionSteps, runSteps, currentStepIndex = 0, actor = CHOICE_OWNER,
-  run = {}, dependencies = {} }) {
+  run = {}, dependencies = {}, viewer = PLAYER }) {
   const recipe = { ...RECIPE, steps: executionSteps.map((entry) => ({ id: entry.id })),
     getExecutionSteps: () => executionSteps };
   const raw = { ...activeCraftingRun(), lifecycleVersion: 1, status: 'inProgress',
     currentStepIndex, steps: runSteps, ...run };
   return makeBuilder({ active: [raw], recipe,
     ingredientMatchesItem: (_recipe, ingredient, item) => ingredient.match?.componentId === item.id,
-    ...dependencies }).buildListing({ actor, viewer: PLAYER }).activeRuns[0];
+    ...dependencies }).buildListing({ actor, viewer }).activeRuns[0];
 }
 
 /** Stage 2 of a multi-step craft, advanced into by `completeStepSuccess` and never begun. */
-function unbegunSecondStage(sets, stepOverrides = {}) {
+function unbegunSecondStage(sets, stepOverrides = {}, rest = {}) {
   return projectChoiceRun({
+    ...rest,
     executionSteps: [
       { id: 's0', toolIds: [], timeRequirement: { hours: 1 }, ingredientSets: [ironRoute()] },
       { id: 's1', toolIds: [], timeRequirement: { hours: 1 }, ingredientSets: sets },
@@ -2427,13 +2541,13 @@ test('an unbegun stage with no route chosen waits on the player rather than on t
   // The clock says nothing about it: an unstarted stage has no gate, so the status chip alone
   // reads exactly as a run that needs nothing from anybody.
   assert.equal(run.derivedStatus, 'inProgress');
-  // Issue 1648, M15: the begin control stays ON SCREEN — `atStageStart` is what decides that,
+  // The begin control stays on screen — `atStageStart` is what decides that,
   // never `beginStep` — but is refused and reasoned as a CHOICE cause, distinct from a
   // materials cause, because pressing it would try to lock a choice nobody has made yet.
   assert.equal(run.actions.atStageStart, true, 'the begin control still renders instead of the primary');
   assert.equal(run.actions.beginStep, false, 'pressing it would refuse: "requirements are unavailable"');
   assert.equal(run.actions.execute, false);
-  // Issue 1648, F5: the ROUTE decision in its own words.
+  // The route decision in its own words.
   assert.equal(run.actions.disabledReason, 'routeRequired');
   assert.equal(runAttentionPresentation(run).kind, 'choice');
   assert.equal(runAttentionPresentation(run).labelKey, 'FABRICATE.App.Journal.Status.awaitingChoice');
@@ -2448,9 +2562,9 @@ test('an unbegun stage owes the player nothing only once its own pick is persist
   const only = unbegunSecondStage([ironRoute()]);
   assert.equal(only.currentStep.selectionAvailability.success, true);
   assert.equal(only.awaitingChoice, false);
-  // Issue 1648, U2. It owes no CHOICE, but it is not owed nothing: this stage is waiting for an
-  // irreversible click and nothing else, and before this it carried no Active-row signal at all
-  // — one badge and nothing beside it, indistinguishable from a run counting the clock down.
+  // It owes no choice, but it is not owed nothing: this stage is waiting for an
+  // irreversible click and nothing else, so it carries an Active-row signal that tells it apart
+  // from a run counting the clock down.
   assert.equal(runAttentionPresentation(only).kind, 'start');
   assert.equal(runAttentionPresentation(only).tone, 'accent');
   assert.equal(runAttentionPresentation(only).labelKey, 'FABRICATE.App.Journal.Status.readyToBegin');
@@ -2460,7 +2574,7 @@ test('an unbegun stage owes the player nothing only once its own pick is persist
   assert.equal(only.actions.atStageStart, true);
   assert.equal(only.actions.beginStep, true);
   assert.equal(only.actions.disabledReason, 'stageNotStarted');
-  // A multi-OPTION group IS an open choice (issue 1648).
+  // A multi-option group is an open choice.
   const multiOption = unbegunSecondStage([new IngredientSet({ id: 'only',
     ingredientGroups: [{ id: 'metal', name: 'Metal',
       options: [componentOption('iron'), componentOption('silver')] }] })]);
@@ -2470,7 +2584,7 @@ test('an unbegun stage owes the player nothing only once its own pick is persist
   assert.equal(multiOption.actions.beginStep, false, 'and is refused until the pick is persisted');
   assert.equal(multiOption.actions.disabledReason, 'choiceRequired');
   assert.equal(multiOption.actions.setSelection, true, 'the control that makes the pick is offered');
-  // Issue 1648, U2: the unmade pick outranks the start, because a stage that cannot be begun
+  // The unmade pick outranks the start, because a stage that cannot be begun
   // must not advertise that it can be.
   assert.equal(runAttentionPresentation(multiOption).kind, 'choice');
 
@@ -2486,6 +2600,151 @@ test('an unbegun stage owes the player nothing only once its own pick is persist
   assert.equal(runAttentionPresentation(picked).kind, 'start', 'and now it says so on the row');
 });
 
+// A redacted run is judged as a visible one is, and only the blocker code crosses.
+const HIDDEN = { evaluateRecipeAccess: () => ({ visible: false }) };
+const heldTongs = (available) => ({
+  getToolsForSet: () => [{ id: 'qzx-tongs', name: 'Qzx Tongs' }],
+  resolveToolStates: () => [{ name: 'Qzx Tongs', img: null, available }],
+});
+const hidden = (rest = {}) => ({ ...rest, dependencies: { recipeVisibility: HIDDEN, ...rest.dependencies } });
+const redactedStage = (sets, stepOverrides = {}, rest = {}) =>
+  unbegunSecondStage(sets, stepOverrides, hidden(rest));
+/** A visible, held, unbegun second stage's actions. */
+const VISIBLE_HELD_ACTIONS = Object.freeze({
+  execute: false, pause: false, resume: false, setCompletionMode: false, atStageStart: true,
+  beginStep: true, setSelection: true, cancel: true, dismiss: false,
+  disabledReason: 'stageNotStarted', reconcileUncertain: false,
+});
+const multiOptionSet = () => new IngredientSet({ id: 'only', ingredientGroups: [{ id: 'metal',
+  name: 'Metal', options: [componentOption('iron'), componentOption('silver')] }] });
+
+test('a redacted single-route stage that holds everything offers its begin control', () => {
+  const run = redactedStage([ironRoute()]);
+  assert.equal(run.redacted, true);
+  assert.equal(run.names.title, 'FABRICATE.App.Journal.Redacted.Title');
+  assert.deepEqual(run.steps, []);
+  assert.equal(run.currentStep, null);
+  assert.equal(run.actions.atStageStart, true, 'redaction hides identity, never the owner action');
+  assert.equal(run.actions.beginStep, true);
+  assert.equal(run.actions.disabledReason, 'stageNotStarted');
+  assert.equal(run.actions.setSelection, false, 'a pick reads the routes, which are identity');
+  assert.equal(run.awaitingChoice, false);
+  assert.equal(runAttentionPresentation(run).kind, 'start');
+});
+
+test('a redacted stage is refused for every cause a visible one is, by code alone', () => {
+  const cases = [
+    ['a material shortfall', redactedStage([routeSet('route-gold', 'gold')]), 'selectionRequired'],
+    ['a required tool not held',
+      redactedStage([ironRoute()], {}, { dependencies: { recipeTools: heldTongs(false) } }), 'toolRequired'],
+    ['a recorded source the world lost',
+      redactedStage([ironRoute()], {}, { run: { componentSourceActorUuids: [ACTOR.uuid, 'Actor.gone'] } }),
+      'sourcesUnavailable'],
+    ['an unchosen route', redactedStage([ironRoute(), silverRoute()]), 'routeRequired'],
+    ['an unrecorded option', redactedStage([multiOptionSet()]), 'choiceRequired'],
+  ];
+  const attention = { routeRequired: null, choiceRequired: null, selectionRequired: 'materials',
+    toolRequired: 'tools' };
+  for (const [label, run, code] of cases) {
+    if (code in attention)
+      assert.equal(runAttentionPresentation(run)?.kind ?? null, attention[code], `${label}: its row chip`);
+    assert.equal(run.actions.atStageStart, true, `${label}: the begin control renders`);
+    assert.equal(run.actions.beginStep, false, `${label}: and is refused`);
+    assert.equal(run.actions.disabledReason, code, label);
+    assert.equal(run.actions.setSelection, false, `${label}: no pick is offered`);
+    assert.equal(run.awaitingChoice, false, `${label}: nor asked for`);
+    assert.equal(run.currentStep, null, label);
+  }
+});
+
+test('an award an earlier stage owes still holds a redacted stage', () => {
+  const run = projectChoiceRun(hidden({
+    executionSteps: [
+      { id: 's0', toolIds: [], timeRequirement: { hours: 1 }, ingredientSets: [ironRoute()] },
+      { id: 's1', toolIds: [], timeRequirement: { hours: 1 }, ingredientSets: [ironRoute()] },
+    ],
+    currentStepIndex: 1,
+    runSteps: [
+      { stepId: 's0', stepName: 'Forge', index: 0, status: 'succeeded', createdResults: [],
+        preparedConsumption: { consumedSummary: [] },
+        pendingAwardChoices: [{ choiceId: 'pick', alternatives: [{ kind: 'item' }] }] },
+      { stepId: 's1', stepName: 'Temper', index: 1, status: 'inProgress' },
+    ],
+  }));
+  assert.equal(run.actions.atStageStart, true);
+  assert.equal(run.actions.beginStep, false);
+  assert.equal(run.actions.disabledReason, 'awardChoicePending');
+});
+
+test('an untimed redacted stage withholds execute for the same causes', () => {
+  const unchosen = untimedStage([ironRoute(), silverRoute()], {}, hidden());
+  assert.equal(unchosen.actions.execute, false, 'a stage owing a pick is not resolvable');
+  assert.equal(unchosen.actions.disabledReason, 'routeRequired');
+  const short = untimedStage([routeSet('route-gold', 'gold')], {}, hidden());
+  assert.equal(short.actions.execute, false);
+  assert.equal(short.actions.disabledReason, 'selectionRequired');
+  const ready = untimedStage([ironRoute()], {}, hidden());
+  assert.equal(ready.actions.execute, true, 'and one owing nothing still resolves');
+});
+
+test('a run whose recipe no longer resolves offers no begin, and a GM keeps its availability', () => {
+  const seen = [];
+  const recipeTools = { getToolsForSet: () => [{ id: 'qzx-tongs' }],
+    resolveToolStates: (_view, tools, sources) => {
+      seen.push(sources.map((source) => source.uuid));
+      return tools.map(() => ({ available: true }));
+    } };
+  const orphan = (viewer) => unbegunSecondStage([ironRoute()], {},
+    { viewer, run: { recipeId: 'recipe-gone' }, dependencies: { recipeTools } });
+  const player = orphan(PLAYER);
+  assert.equal(player.redacted, true);
+  assert.equal(player.actions.atStageStart, false, 'no recipe step, so no start to take');
+  assert.equal(player.actions.beginStep, false);
+  assert.deepEqual(seen, [], 'nothing is judged against a recipe that is not there');
+  const gm = orphan(GM);
+  assert.equal(gm.redacted, false);
+  assert.deepEqual(seen, [[ACTOR.uuid]], 'the GM stage is still judged against its sources');
+  assert.ok(gm.currentStep.selectionAvailability, 'and still projects its availability');
+});
+
+test('a visible run projects the actions it did before redaction was judged', () => {
+  const run = unbegunSecondStage([ironRoute()]);
+  assert.equal(run.redacted, false);
+  assert.deepEqual(run.actions, VISIBLE_HELD_ACTIONS);
+  assert.equal(run.currentStep.stepName, 'Temper');
+});
+
+test('a redacted run carries no recipe, step, route, ingredient or tool name', () => {
+  const names = /Iron|Silver|Forge|Temper|route-iron|route-silver|Metal|Qzx/;
+  const fixture = (viewer, sets, rest = {}) => unbegunSecondStage(sets, {}, hidden({ viewer,
+    ...rest, dependencies: { recipeTools: heldTongs(true), ...rest.dependencies } }));
+  const variants = [[ironRoute()], [ironRoute(), silverRoute()], [multiOptionSet()]];
+  for (const sets of variants) {
+    const redacted = fixture(PLAYER, sets);
+    assert.equal(redacted.redacted, true);
+    assert.doesNotMatch(JSON.stringify(redacted), names);
+    assert.equal(redacted.resolutionModeLabel, '', 'the per-recipe mode label is withheld too');
+  }
+  const control = variants.map((sets) => JSON.stringify(fixture(GM, sets))).join(' ');
+  for (const name of ['Iron Sword', 'Forge', 'Temper', 'route-iron', 'route-silver', 'Metal', 'Qzx Tongs'])
+    assert.ok(control.includes(name), `the GM control carries ${name}`);
+  for (const sets of variants)
+    assert.ok(fixture(GM, sets).resolutionModeLabel, 'the GM control still carries its label');
+  assert.ok(unbegunSecondStage([ironRoute()]).resolutionModeLabel, 'and so does a visible run');
+});
+
+test('a stored Sharp essence icon reaches the journal on a face Foundry 14 draws', () => {
+  const carrier = { id: 'coal', uuid: 'Actor.actor-1.Item.coal', name: 'Coal', system: { quantity: 3 } };
+  const system = { ...SYSTEM, essenceDefinitions: [{ id: 'fire', name: 'Fire', icon: 'fass fa-fire' }] };
+  const run = untimedStage([essenceSet()], { selectionPlan: { selectedIngredientSetId: 'ess' } },
+    { actor: { ...ACTOR, isOwner: true, items: [carrier] },
+      dependencies: { system, resolveItemEssences: () => ({ fire: 1 }) } });
+  const availability = run.currentStep.selectionAvailability;
+  assert.equal(availability.choices[0].options[0].icon, 'fas fa-fire', 'the ingredient option');
+  assert.equal(availability.requirements[0].option.icon, 'fas fa-fire', 'the requirement option');
+  assert.equal(availability.essencePool.requirements[0].icon, 'fas fa-fire', 'the pool requirement');
+});
+
 test('an untimed stage keeps its choices open for its whole life and says so', () => {
   const carrier = { id: 'coal', uuid: 'Actor.actor-1.Item.coal', name: 'Coal', system: { quantity: 3 } };
   const run = untimedStage([essenceSet()], { selectionPlan: { selectedIngredientSetId: 'ess',
@@ -2495,7 +2754,7 @@ test('an untimed stage keeps its choices open for its whole life and says so', (
     dependencies: { resolveItemEssences: () => ({ fire: 1 }) } });
   assert.equal(run.actions.beginStep, false, 'an untimed stage has no separate start to take');
   assert.equal(run.actions.atStageStart, false, 'no start boundary exists to hold a begin control at');
-  // Issue 1648, M15 (defect 2): an untimed stage has no separate begin control to withhold
+  // An untimed stage has no separate begin control to withhold
   // instead, so the resolve action itself must stay refused rather than reach the engine and
   // be told "The selected crafting requirements are unavailable."
   assert.equal(run.actions.execute, false, 'the primary must not be offered while unchosen');
@@ -2507,7 +2766,7 @@ test('an untimed stage keeps its choices open for its whole life and says so', (
 
   // The ABSENT allocation, which is what the engine actually refuses: the resolver SUGGESTS
   // one and reports success, so only the persisted-plan question separates it from a ready
-  // stage. Projecting the partial case alone left this one unguarded (issue 1648).
+  // stage.
   const unallocated = untimedStage([essenceSet()], { selectionPlan: { selectedIngredientSetId: 'ess' } },
   { actor: { ...ACTOR, isOwner: true, items: [carrier] },
     dependencies: { resolveItemEssences: () => ({ fire: 1 }) } });
@@ -2558,7 +2817,7 @@ test('a shortfall choosing cannot repair is never reported as a choice', () => {
   assert.equal(shortEssence.currentStep.selectionAvailability.essencePool.requirements[0].owned, 1);
   assert.equal(shortEssence.awaitingChoice, false, 'the carrier ledger cannot cover the requirement');
   // Its own word and its own refusal: an essence gap is neither a choice nor a box of
-  // components, and the primary must not reach the engine's refusal (issue 1648).
+  // components, and the primary must not reach the engine's refusal.
   assert.equal(shortEssence.actions.execute, false);
   assert.equal(shortEssence.actions.disabledReason, 'essenceRequired');
   assert.equal(runAttentionPresentation(shortEssence).kind, 'essences');
@@ -2598,8 +2857,8 @@ test('a started stage and a paused run hold the choices they already made', () =
   assert.deepEqual(notice(paused).hooks, { 'data-journal-paused': 'true' });
 });
 
-// Issue 1648, M21. A started stage's materials are gone, so the held/needed probe that describes an
-// open stage describes nothing about a started one — the maintainer read `0/0 Drop essence` against
+// A started stage's materials are gone, so the held/needed probe that describes an
+// open stage describes nothing about a started one, such as `0/0 Drop essence` against
 // an essence the stage had already spent.
 test('a started stage projects what it consumed, never the requirement it was measured against', () => {
   const recorded = {
@@ -2648,7 +2907,7 @@ test('a started stage projects what it consumed, never the requirement it was me
 });
 
 /**
- * D-031: a currency-only ingredient set is authorable, so the live receipt's THIRD field is the
+ * A currency-only ingredient set is authorable, so the live receipt's third field is the
  * payment — projected beside the materials and the essence recap, and read by the same helper the
  * terminal screen reads.
  */
@@ -2720,7 +2979,7 @@ test('a started stage whose locked route is deleted reports the edit, not an imp
   });
   assert.equal(orphaned.currentStep.selectionAvailability.staleRoute, true);
   // The choice locked when the stage started, so `setSelection` is false: telling the player
-  // to choose would name a control they do not have (issue 1648, QE-5).
+  // to choose would name a control they do not have.
   assert.equal(orphaned.actions.setSelection, false);
   assert.equal(orphaned.awaitingChoice, false, 'there is no pick left to make');
   assert.equal(orphaned.actions.execute, false, 'and the engine refuses the stage either way');
@@ -2731,7 +2990,7 @@ test('a started stage whose locked route is deleted reports the edit, not an imp
 
 test('the projection reads a stage duration exactly as the run manager arms it', () => {
   // `RunJournalBuilder`'s `durationToSeconds` is a hand-maintained copy of
-  // `CraftingRunManager._durationToSeconds`, and since issue 1648 that copy also decides whether
+  // `CraftingRunManager._durationToSeconds`, and that copy also decides whether
   // the begin control renders at all.
   const manager = new CraftingRunManager();
   const durations = [
@@ -2999,8 +3258,8 @@ test('authority availability gates current actions with its safe reason', () => 
   assert.equal(reads, 1, 'authority is read once for the listing pass');
 });
 
-// Issue 1648: the retained claim's token is what `reconcileJournalRunAuthority` needs, and it was
-// reachable only from a console macro that read the ledger's flags by hand.
+// The retained claim's token is what `reconcileJournalRunAuthority` needs, so the claim
+// reaches the blocked run rather than only a console macro reading the ledger's flags.
 test('a retained authority claim reaches the blocked run, for a GM viewer only', () => {
   const availability = {
     available: false,
@@ -3037,7 +3296,7 @@ test('a retained authority claim reaches the blocked run, for a GM viewer only',
 });
 
 test('a LIVE claim offers no release, because there is nothing a GM could clear', () => {
-  // The control for the test above, in the shape the authority actually produces (issue 1648).
+  // The control for the test above, in the shape the authority actually produces.
   const run = makeBuilder({
     active: [activeCraftingRun({ lifecycleVersion: 1, runRevision: 2 })],
     getJournalActionAvailability: () => ({ available: false, reason: 'claim-held' }),
@@ -3047,8 +3306,6 @@ test('a LIVE claim offers no release, because there is nothing a GM could clear'
 });
 
 test('a retained claim reaches the run whose OWN evidence is uncertain, which a GM opens first', () => {
-  // M27: the maintainer was told to use `Release claim…` and answered "there is no release claim
-  // button in the UI".
   const retained = {
     claimId: 'claim-9',
     requestKind: 'command',
@@ -3095,23 +3352,71 @@ test('completion-mode switching is limited to an active countdown without a play
     runRevision: 0,
     timeGate,
   });
+  const modes = { 'straight-task': 'straight', 'timed-d100': 'd100', routed: 'routed', progressive: 'progressive' };
   const listing = makeBuilder({
     worldTime: 200,
     gatheringActive: [
       gatheringRun('straight', 'straight-task'),
-      gatheringRun('rolled', 'rolled-task'),
+      gatheringRun('d100', 'timed-d100'),
+      gatheringRun('routed', 'routed'),
+      gatheringRun('progressive', 'progressive'),
       gatheringRun('ready', 'straight-task', { requiredSeconds: 600, availableAt: 100 }),
     ],
-    getGatheringTask: (_environmentId, taskId) => ({
-      name: taskId,
-      resolutionMode: taskId === 'straight-task' ? 'straight' : 'd100',
-    }),
+    getGatheringTask: (_environmentId, taskId) => ({ name: taskId, resolutionMode: modes[taskId] }),
   }).buildListing({ actor: { ...ACTOR, isOwner: true }, viewer: PLAYER });
   const byId = Object.fromEntries(listing.activeRuns.map((run) => [run.id, run]));
 
   assert.equal(byId.straight.actions.setCompletionMode, true);
-  assert.equal(byId.rolled.actions.setCompletionMode, false, 'player rolls stay manual');
+  assert.equal(byId.d100.actions.setCompletionMode, true, 'a timed d100 run completes without a player check');
+  assert.equal(byId.routed.actions.setCompletionMode, false, 'a routed run prompts for a check');
+  assert.equal(byId.progressive.actions.setCompletionMode, false, 'a progressive run prompts for a check');
   assert.equal(byId.ready.actions.setCompletionMode, false, 'a matured gate is no longer counting down');
+});
+
+test('the engine predicate prompts for routed, progressive and untimed d100 runs only', () => {
+  const timed = { requiredSeconds: 600, availableAt: 800 };
+  const needs = (resolutionMode, timeGate = null) =>
+    gatheringRunNeedsPlayerCheck({ task: { resolutionMode }, run: timeGate ? { timeGate } : {} });
+  assert.deepEqual(
+    ['straight', 'd100', 'routed', 'progressive'].map((mode) => [needs(mode), needs(mode, timed)]),
+    [[false, false], [true, false], [true, true], [true, true]]
+  );
+});
+
+test('a gathering task without a resolution mode is a d100 task, as the spec defaults it', () => {
+  const hasCheck = (run) => makeBuilder()._gatheringRunHasPlayerCheck({ task: { name: 'Plain' } }, run);
+  assert.equal(hasCheck({}), true, 'an untimed run prompts a d100 check');
+  assert.equal(hasCheck({ timeGate: { requiredSeconds: 600, availableAt: 800 } }), false, 'a timed run needs none');
+  assert.equal(makeBuilder()._gatheringRunHasPlayerCheck({ task: null }, {}), true, 'an unseen task counts as prompting');
+});
+
+test('every Journal builder, station views included, gets the award-choice claimability from one factory', () => {
+  const seen = [];
+  const facade = Object.assign(Object.create(journalFacade), {
+    recipeManager: {},
+    craftingEngine: { awardChoiceClaimability: (run, actor) => {
+        seen.push([run, actor]);
+        return () => 'claim';
+      },
+    },
+  });
+  const builder = facade._getRunJournalBuilder();
+  assert.equal(builder._awardChoiceClaimability({ run: 'r', actor: 'a' })(), 'claim');
+  assert.deepEqual(seen, [['r', 'a']]);
+  assert.equal(facade._getRunJournalBuilder(), builder, 'the no-station builder is cached');
+});
+
+test('the Journal task fallback carries the resolution mode the selector decides on', () => {
+  setGatheringEngine({
+    _findEnvironment: () => ({ tasks: [{ id: 't1', name: 'Hunt', img: 'a.webp', resolutionMode: 'routed' }] }),
+  });
+  try {
+    assert.deepEqual(journalFacade._resolveJournalGatheringTask('env-1', 't1'), {
+      name: 'Hunt', img: 'a.webp', resolutionMode: 'routed',
+    });
+  } finally {
+    setGatheringEngine(null);
+  }
 });
 
 test('salvage remains outside versioned completion-mode controls', () => {
@@ -3248,7 +3553,7 @@ test('current-step availability delegates material choices and shared essence al
   const expectedAvailability = {
     success: false,
     // The fake resolver reports a group short of stock, so the plan waits on acquiring rather than
-    // on a pick (issue 1648).
+    // on a pick.
     blocker: 'selectionRequired',
     awaitingChoice: false,
     knownMaterialShortfall: true,
@@ -3473,7 +3778,7 @@ test('the lowest crafting tier reads as an upper bound, exactly as its gathering
   assert.equal(routedOutcomeBand(only.relativeOutcomes[0], only, null), '−∞–∞');
 });
 
-// ── Issue 2005: the ladder, the step label and the roll line follow the evaluation ─────────
+// ── The ladder, the step label and the roll line follow the evaluation ─────────────────────
 const UNDER_FIXED = { product: 'sum', direction: 'under', target: { source: 'fixed' } };
 const attributeEvaluation = (direction, adjustmentKind) => ({
   product: 'sum',
@@ -3504,7 +3809,7 @@ test('a roll-under ladder ranks its thresholds by better(), with ≤ and < bands
   assert.deepEqual(bands(routedOutcomeBand, over, task), ['<10', '≥10, <14', '≥14']);
 });
 
-test('an attribute ladder states each tier adjustment and Otherwise, never an invented number (Q20)', () => {
+test('an attribute ladder states each tier adjustment and Otherwise, never an invented number', () => {
   const task = { dcOverride: 12, adjustmentOverride: -2 };
   for (const direction of ['under', 'over']) {
     const add = {
@@ -3518,7 +3823,7 @@ test('an attribute ladder states each tier adjustment and Otherwise, never an in
     assert.equal(
       routedOutcomeBand({ name: ' Failed ', dc: -15 }, add, task),
       'Failed · −15',
-      'maintainer ruling M3: a named tier labels its adjustment'
+      'a named tier labels its adjustment'
     );
     assert.deepEqual(bands(craftingOutcomeBand, add, 12), ['−15', '0', '+4'], direction);
     const multiply = {
@@ -3636,7 +3941,7 @@ test('the step label names a roll-under Target, and a character value no number'
     label({ rollFormula: '1d20', dc: 15, tiers: [] }),
     'FABRICATE.App.Journal.StepDetails.CheckWithDc|{"formula":"1d20","dc":15}'
   );
-  // A count names its successes needed and die, never its retained formula or DC (issue 2006).
+  // A count names its successes needed and die, never its retained formula or DC.
   for (const direction of ['over', 'under']) {
     const evaluation = { product: 'count', direction, pool: { die: 6, required: 3 } };
     assert.equal(
@@ -3692,7 +3997,7 @@ test('the roll line reads the executed target and margin outside sum/over/fixed'
   assert.equal(formatRoll({ ...count, formula: '' }, localize), 'FABRICATE.App.Journal.StepDetails.Count.RollResult|{"net":"3","required":2}');
 });
 
-// ── Issue 2006: a counting check's ladder, step label and roll line read in net successes ─────
+// ── A counting check's ladder, step label and roll line read in net successes ──────────────
 const COUNT_LADDER = [
   { id: 'ruined', name: 'Ruined', success: false, dc: -2 },
   { id: 'success', name: 'Success', success: true, dc: 0 },
@@ -3707,7 +4012,7 @@ const countRouted = (direction, cancel = false) => ({
   evaluation: { product: 'count', direction, pool: { die: 6, required: 2, cancel: { enabled: cancel } } },
 });
 
-test('a count ladder states net successes ranked by net whatever the per-die direction (N37)', () => {
+test('a count ladder states net successes ranked by net whatever the per-die direction', () => {
   for (const direction of ['over', 'under']) {
     const routed = countRouted(direction);
     // Required 2: thresholds 0, 2, 3 and 5, the best met winning, never the tier DC read as a total.
@@ -3721,7 +4026,7 @@ test('a count ladder states net successes ranked by net whatever the per-die dir
   }
   const fixed = { ...countRouted('under'), type: 'fixed', fixedOutcomes: [{ start: 0, end: 2 }] };
   assert.equal(craftingOutcomeBand(fixed.fixedOutcomes[0], fixed, 2), '0–2', 'fixed ranges are nets');
-  // Issue 2135: a fixed range with a negative end spaces its dash, as a count band does.
+  // A fixed range with a negative end spaces its dash, as a count band does.
   const range = (start, end) => routedOutcomeBand({ start, end }, { type: 'fixed' }, null);
   assert.deepEqual(
     [range(-2, 1), range(-3, -1), range(-2, -2), range(1, 9), range(4, 4)],
@@ -3804,7 +4109,7 @@ test('the Botch row sits beside the least demanding tier, whichever way the ladd
   );
 });
 
-test('a crafting ladder places its Botch floor from the recipe tier successes needed (issue 2135)', () => {
+test('a crafting ladder places its Botch floor from the recipe tier successes needed', () => {
   const recipe = { ...SINGLE_STEP_RECIPE, checkTierId: 'easy', getExecutionSteps: () => [{ id: 's0', resultGroups: [] }] };
   const routed = { ...countRouted('over', true), tiers: [{ id: 'easy', dc: 5, successes: 1 }] };
   const system = { ...SYSTEM, resolutionMode: 'routedByCheck', craftingCheck: { routed } };
@@ -3821,7 +4126,7 @@ test('a crafting ladder places its Botch floor from the recipe tier successes ne
   );
 });
 
-// Issue 2135: the Botch row covers only the nets no tier meets, beside the least demanding tier.
+// The Botch row covers only the nets no tier meets, beside the least demanding tier.
 const offsetLadder = (...offsets) =>
   offsets.map((dc, index) => ({ id: String.fromCodePoint(65 + index), name: '', success: dc >= 0, dc }));
 const countLadder = (required, offsets, cancel = true) => {
@@ -3830,7 +4135,7 @@ const countLadder = (required, offsets, cancel = true) => {
   return withCountBotch(tiers, routed, 'Botch', required).map((tier) => `${tier.id} ${tier.band}`);
 };
 
-test('a non-positive tier keeps its own band and the Botch row starts below it (issue 2135)', () => {
+test('a non-positive tier keeps its own band and the Botch row starts below it', () => {
   // Required 0 at offsets −2/0/+1: a net of −2 or −1 meets A, so only a net below −2 is a Botch.
   assert.deepEqual(countLadder(0, offsetLadder(-2, 0, 1)), ['count-botch <−2', 'A −2 – −1', 'B 0', 'C 1+']);
   // Two negative tiers: a net of −1 meets B, the higher of them, never the least demanding one.
@@ -3848,7 +4153,7 @@ test('a non-positive tier keeps its own band and the Botch row starts below it (
   }
 });
 
-test('the Botch row sits beside the least demanding tier of an unordered ladder (issue 2135)', () => {
+test('the Botch row sits beside the least demanding tier of an unordered ladder', () => {
   // Offsets 0/−2/+1 from 3: A needs 3, B 1 and C 4, so the Botch row precedes B, not A.
   assert.deepEqual(countLadder(3, offsetLadder(0, -2, 1)), ['A 3', 'count-botch <0', 'B 0–2', 'C 4+']);
   // Read best-first at its ends, the row follows the least demanding tier instead.
@@ -3859,7 +4164,7 @@ test('the Botch row sits beside the least demanding tier of an unordered ladder 
   assert.deepEqual(macro.map((tier) => [tier.id, tier.band]), [['count-botch', '<0'], ['A', undefined], ['B', undefined]]);
 });
 
-// Issue 2133: the header's mode pill says DC only for a check graded against one.
+// The header's mode pill says DC only for a check graded against one.
 test('the Standard mode label names a DC only for a summed roll-high check against a fixed DC', () => {
   const label = (simple, run = activeCraftingRun()) =>
     makeBuilder({ active: [run], system: { ...SYSTEM, craftingCheck: { simple } } })
@@ -3889,7 +4194,7 @@ test('a closed Standard run names a DC only when its recorded check graded again
     return makeBuilder({ history: [run] }).buildListing({ actor: ACTOR, viewer: GM }).history[0].resolutionModeLabel;
   };
   assert.equal(label({ product: 'sum', direction: 'over' }, { dc: 12 }), 'FABRICATE.App.Journal.Mode.Standard');
-  assert.equal(label({}, { dc: 12 }), 'FABRICATE.App.Journal.Mode.Standard', 'a record before #2005');
+  assert.equal(label({}, { dc: 12 }), 'FABRICATE.App.Journal.Mode.Standard', 'a record with no evaluation');
   const count = { product: 'count', direction: 'over' };
   assert.equal(label(count, { ...count, dc: null, margin: 1 }), 'FABRICATE.App.Journal.Mode.StandardCheck');
   const under = { product: 'sum', direction: 'under' };
@@ -3963,7 +4268,7 @@ test('a count roll line reads its net against the required count, or its net, ne
   assert.doesNotMatch(line({ total: 4, margin: 2, dc: 15 }), /DC|target/);
 });
 
-// Issue 2133: a routed count's line states the check's own successes needed, as its step label does.
+// A routed count's line states the check's own successes needed, as its step label does.
 test('a routed count roll line states the check own successes needed, never total less margin', () => {
   const routed = countRouted('over', true);
   const system = { ...SYSTEM, resolutionMode: 'routedByCheck', craftingCheck: { routed } };
@@ -3982,7 +4287,7 @@ test('a routed count roll line states the check own successes needed, never tota
   assert.equal(countLine(record('masterwork', 6, 1), summed), '6 net successes');
 });
 
-// Issue 2133 review: history is never chosen by a later-edited configuration.
+// History is never chosen by a later-edited configuration.
 test('a closed routed count states its needed count only while the record agrees with the check', () => {
   const routed = countRouted('over', true);
   const system = (edited) => ({ ...SYSTEM, resolutionMode: 'routedByCheck', craftingCheck: { routed: edited } });
@@ -4014,4 +4319,271 @@ test('a routed gathering count roll line states the task successes needed', () =
     }],
   }).buildListing({ actor: ACTOR, viewer: GM }).history[0].gatheringYield?.check;
   assert.equal(formatRoll({ ...check(countRouted('over')), formula: '' }, countLineEnglish), '4 successes, 1 needed');
+});
+
+const NATIVE_RECEIPT = { actorUuid: ACTOR.uuid, itemUuid: `${ACTOR.uuid}.Item.hide`, quantity: 1, name: 'Hide', img: null };
+const CLOSED = { disposition: 'reconciled', userId: 'gm-1', userName: 'Morgan', note: 'Counted the hides' };
+
+function uncertainSalvageRun(overrides = {}) {
+  return {
+    id: 'salvage-native',
+    craftingSystemId: 'sys-1',
+    componentId: 'ore',
+    status: 'waitingTime',
+    timeGate: { requiredSeconds: 60, availableAt: 300 },
+    consumedComponents: [NATIVE_RECEIPT],
+    historySettlement: { consumption: 'complete', awards: 'uncertain' },
+    ...overrides,
+  };
+}
+
+function uncertainCraftingRun(overrides = {}) {
+  const run = activeCraftingRun(overrides);
+  run.steps[0].consumedIngredients = [NATIVE_RECEIPT];
+  run.steps[0].historySettlement = { consumption: 'uncertain', awards: 'pending' };
+  return run;
+}
+
+const nativeActor = { ...ACTOR, isOwner: true };
+
+test('Native Reconciliation: the default builder seam fails closed', () => {
+  const run = makeBuilder({ salvageActive: [uncertainSalvageRun()] })
+    .buildListing({ actor: nativeActor, viewer: GM }).activeRuns[0];
+  assert.equal(run.recoveryEvidence.required, true);
+  assert.equal(run.actions.reconcileUncertain, false);
+});
+
+test('Native Reconciliation: only the active GM is offered the outcome on a live legacy run', () => {
+  const previousGame = globalThis.game;
+  const facade = Object.assign(Object.create(journalFacade), {
+    recipeManager: { getRecipe: () => null },
+    salvageRunManager: { getActiveRuns: () => [uncertainSalvageRun()], getRunHistory: () => [] },
+    craftingRunManager: { getActiveRuns: () => [uncertainCraftingRun()], getRunHistory: () => [] },
+    getWorldTime: () => 200,
+    getDismissedJournalRunKeys: () => new Set(),
+    getJournalRunAuthorityAvailability: () => ({ available: true }),
+  });
+  try {
+    Reflect.set(globalThis, 'game', { user: GM, users: { activeGM: { id: GM.id } } });
+    const offered = facade._getRunJournalBuilder().buildListing({ actor: nativeActor, viewer: GM }).activeRuns;
+    assert.deepEqual(offered.map((run) => [run.runType, run.actions.reconcileUncertain]), [['crafting', true], ['salvage', true]]);
+    Reflect.set(globalThis, 'game', { user: GM, users: { activeGM: { id: 'gm-2' } } });
+    const other = facade._getRunJournalBuilder().buildListing({ actor: nativeActor, viewer: GM }).activeRuns;
+    assert.ok(other.every((run) => run.actions.reconcileUncertain === false), 'a GM who is not the active GM');
+    Reflect.set(globalThis, 'game', { user: PLAYER, users: { activeGM: { id: GM.id } } });
+    const player = facade._getRunJournalBuilder().buildListing({ actor: nativeActor, viewer: PLAYER }).activeRuns;
+    assert.ok(player.every((run) => run.actions.reconcileUncertain === false), 'a player');
+  } finally {
+    Reflect.set(globalThis, 'game', previousGame);
+  }
+});
+
+test('Native Reconciliation: a crafting run is offered for an uncertain stage that is not the current one', () => {
+  const run = makeBuilder({ active: [uncertainCraftingRun()], isActiveGM: () => true })
+    .buildListing({ actor: nativeActor, viewer: GM }).activeRuns[0];
+  assert.equal(run.actions.reconcileUncertain, true);
+  assert.equal(run.recoveryEvidence.status, 'recoveryRequired');
+  assert.equal(run.recoveryEvidence.effects[0].receipt.items[0].name, 'Hide');
+});
+
+test('Native Reconciliation: neither a live legacy gathering run nor a current-contract run is offered', () => {
+  const gathering = { id: 'gather-native', craftingSystemId: 'sys-1', taskId: 'task', status: 'inProgress',
+    historySettlement: { consumption: 'complete', awards: 'uncertain' } };
+  const listing = makeBuilder({
+    gatheringActive: [gathering],
+    salvageActive: [uncertainSalvageRun({ lifecycleVersion: 1 })],
+    isActiveGM: () => true,
+  }).buildListing({ actor: nativeActor, viewer: GM });
+  assert.equal(listing.activeRuns.length, 2);
+  assert.ok(listing.activeRuns.every((run) => run.actions.reconcileUncertain === false));
+});
+
+test('Native Reconciliation: closed crafting and salvage records project gmClosed with their uncertain receipts', () => {
+  const crafting = uncertainCraftingRun({ id: 'craft-closed', status: 'cancelled', finishedAt: 190, currentStepIndex: null,
+    gmReconciliation: { ...CLOSED, stepIndex: 0 } });
+  const salvage = uncertainSalvageRun({ status: 'cancelled', finishedAt: 195, gmReconciliation: CLOSED });
+  const listing = makeBuilder({ history: [crafting], salvageHistory: [salvage], isActiveGM: () => true })
+    .buildListing({ actor: nativeActor, viewer: GM });
+  for (const run of listing.history) {
+    assert.equal(run.recoveryEvidence.status, 'gmClosed', run.runType);
+    assert.equal(run.recoveryEvidence.required, false, run.runType);
+    assert.ok(run.recoveryEvidence.effects.some((effect) => effect.phase === 'applying'), run.runType);
+    assert.ok(run.recoveryEvidence.effects.some((effect) => effect.receipt?.items[0]?.name === 'Hide'), run.runType);
+    assert.deepEqual(run.gmReconciliation, { disposition: 'reconciled', userName: 'Morgan', note: 'Counted the hides' });
+    assert.equal(run.actions.reconcileUncertain, false);
+  }
+});
+
+test('Native Reconciliation: a malformed crafting record projects as absent', () => {
+  for (const gmReconciliation of [CLOSED, { ...CLOSED, stepIndex: -1 }, { ...CLOSED, disposition: 'refunded', stepIndex: 0 }]) {
+    const run = uncertainCraftingRun({ id: 'craft-malformed', status: 'cancelled', finishedAt: 190, currentStepIndex: null, gmReconciliation });
+    const model = makeBuilder({ history: [run] }).buildListing({ actor: nativeActor, viewer: GM }).history[0];
+    assert.equal(model.gmReconciliation, null, JSON.stringify(gmReconciliation));
+    assert.equal(model.recoveryEvidence, null, JSON.stringify(gmReconciliation));
+  }
+});
+
+test('Native Reconciliation: a closed crafting record takes its receipts from the recorded stage', () => {
+  const run = uncertainCraftingRun({ id: 'craft-stage', status: 'cancelled', finishedAt: 190, currentStepIndex: null,
+    gmReconciliation: { ...CLOSED, stepIndex: 1 } });
+  run.steps[1].consumedIngredients = [{ ...NATIVE_RECEIPT, name: 'Tempered Ore' }];
+  run.steps[1].historySettlement = { consumption: 'uncertain', awards: 'pending' };
+  const model = makeBuilder({ history: [run] }).buildListing({ actor: nativeActor, viewer: GM }).history[0];
+  assert.equal(model.recoveryEvidence.status, 'gmClosed');
+  assert.equal(model.recoveryEvidence.effects[0].receipt.items[0].name, 'Tempered Ore');
+});
+
+test('Native Reconciliation: a viewer without history entitlement sees no closer and no receipts', () => {
+  const salvage = uncertainSalvageRun({ status: 'cancelled', finishedAt: 195, gmReconciliation: CLOSED });
+  const actor = { ...nativeActor, testUserPermission: () => false };
+  const model = makeBuilder({ salvageHistory: [salvage] }).buildListing({ actor, viewer: PLAYER }).history[0];
+  assert.equal(model.gmReconciliation, null);
+  assert.ok(model.recoveryEvidence.effects.every((effect) => effect.receipt === null));
+});
+
+test('Native Reconciliation: no user id and no active GM is not the active GM', () => {
+  const previousGame = globalThis.game;
+  try {
+    Reflect.set(globalThis, 'game', { user: {}, users: {} });
+    assert.equal(isActiveJournalGM(), false);
+    const run = makeBuilder({ salvageActive: [uncertainSalvageRun()], isActiveGM: isActiveJournalGM })
+      .buildListing({ actor: nativeActor, viewer: GM }).activeRuns[0];
+    assert.equal(run.actions.reconcileUncertain, false);
+  } finally {
+    Reflect.set(globalThis, 'game', previousGame);
+  }
+});
+
+// ---------------------------------------------------------------------------
+// Iterative runs: a workpiece is worked one Iterative Attempt at a time
+// ---------------------------------------------------------------------------
+
+const iterativeModel = (state, options = {}) => {
+  installWorkpieceEnv();
+  return workpieceModel(state, options);
+};
+const ITERATIVE_ONLY = ['execute', 'pause', 'resume', 'setCompletionMode'];
+
+test('an iterative run offers no execute, pause, resume or completion switch', () => {
+  for (const state of ['iterative-list', 'iterative-waiting', 'iterative-starting', 'iterative-single']) {
+    const { actions } = iterativeModel(state);
+    for (const key of ITERATIVE_ONLY) assert.equal(actions[key], false, `${state} ${key}`);
+    assert.equal(typeof actions.takeAction, 'boolean', state);
+  }
+  assert.equal(iterativeModel('iterative-list').actions.takeAction, true);
+});
+
+test('takeAction holds only on a mutable, current, unpaused, matured and supported step', () => {
+  const cases = {
+    paused: { mutate: (run) => (run.pauseState = { pausedAt: 1, remainingSeconds: 60 }) },
+    immature: { state: 'iterative-waiting' },
+    'unsupported lifecycle': { state: 'iterative-unsupported' },
+    'unsupported state': { mutate: (run) => (run.steps[0].iterative.version = ITERATIVE_STEP_STATE_VERSION + 1) },
+    'unsupported library': { mutate: (run) => (run.termsSnapshot.iterative.version = ITERATIVE_LIBRARY_VERSION + 1) },
+    ended: { mutate: (run) => (run.steps[0].iterative.terminal = { kind: 'failure', attempt: 3, resultGroupId: null }) },
+    'not owned': { actor: { ...WORKPIECE_ACTOR, isOwner: false } },
+    'authority unavailable': { authority: { available: false, reason: 'authorityUnavailable' } },
+    'recovery required': {
+      mutate: (run) => (run.executionJournal = { status: 'recoveryRequired', effects: [] }),
+    },
+  };
+  for (const [label, { state = 'iterative-list', ...options }] of Object.entries(cases)) {
+    assert.equal(iterativeModel(state, options).actions.takeAction, false, label);
+  }
+  assert.equal(iterativeModel('iterative-history').actions.takeAction, false, 'a closed run');
+  const redacted = iterativeModel('iterative-redacted', { hidden: ['iw-r-veiled'] });
+  assert.equal(redacted.redacted, true);
+  assert.equal(redacted.actions.takeAction, true, 'redaction hides identity, never the attempt');
+});
+
+test('a later step is at its own start, offered to begin when nothing blocks it', () => {
+  const boundary = iterativeModel('iterative-starting');
+  assert.deepEqual(
+    [boundary.actions.atStageStart, boundary.actions.beginStep, boundary.actions.takeAction],
+    [true, true, false]
+  );
+  assert.equal(boundary.actions.disabledReason, 'stageNotStarted');
+  assert.deepEqual(boundary.stageStart, { required: true, started: false });
+  const started = iterativeModel('iterative-list');
+  assert.equal(started.actions.atStageStart, false);
+  assert.equal(started.actions.disabledReason, null);
+});
+
+test('a redacted boundary begins judged on its blocker, iterative or not', () => {
+  const boundary = (actor) => iterativeModel('iterative-starting', { hidden: ['iw-r-longsword'], actor }).actions;
+  const begin = ({ atStageStart, beginStep, disabledReason }) => [atStageStart, beginStep, disabledReason];
+  assert.equal(iterativeModel('iterative-starting', { hidden: ['iw-r-longsword'] }).redacted, true);
+  assert.deepEqual(begin(boundary(WORKPIECE_ACTOR)), [true, true, 'stageNotStarted'], 'a stocked boundary');
+  assert.deepEqual(begin(boundary({ ...WORKPIECE_ACTOR, items: [] })), [true, false, 'selectionRequired'], 'a shortfall');
+  const shipped = redactedStage([ironRoute()]).actions;
+  assert.deepEqual(begin(shipped), [true, true, 'stageNotStarted'], 'a non-iterative boundary');
+  const short = redactedStage([routeSet('route-gold', 'gold')]).actions;
+  assert.deepEqual(begin(short), [true, false, 'selectionRequired'], 'a non-iterative shortfall');
+  assert.equal(Object.hasOwn(shipped, 'takeAction'), false, 'a non-iterative run gains no key');
+});
+
+test('a begun step reports no stage blocker, while a boundary reports the one that blocks it', () => {
+  const shortfall = iterativeModel('iterative-starting', {
+    actor: { ...WORKPIECE_ACTOR, items: [] },
+  });
+  assert.equal(shortfall.actions.beginStep, false);
+  assert.equal(shortfall.actions.disabledReason, 'selectionRequired');
+  const toolless = iterativeModel('iterative-starting', { toolMissing: true });
+  assert.deepEqual([toolless.actions.beginStep, toolless.actions.disabledReason], [false, 'toolRequired']);
+  const begun = iterativeModel('iterative-list', { toolMissing: true });
+  assert.equal(begun.actions.takeAction, true, 'the authority, not the projection, refuses a lost Tool');
+  assert.equal(begun.actions.disabledReason, null, 'a started step reports no stage blocker');
+  const unsupported = iterativeModel('iterative-starting', {
+    mutate: (run) => (run.steps[0].iterative.version = ITERATIVE_STEP_STATE_VERSION + 1),
+  });
+  assert.deepEqual(
+    [unsupported.actions.beginStep, unsupported.actions.disabledReason],
+    [false, 'version-unsupported']
+  );
+  const locked = iterativeModel('iterative-list', { authority: { available: false, reason: 'authorityUnavailable' } });
+  assert.equal(locked.actions.disabledReason, 'authorityUnavailable');
+});
+
+test('an iterative blocker shows only as the blocker notice', () => {
+  assert.equal(notice(iterativeModel('iterative-list')), null);
+  assert.equal(notice(iterativeModel('iterative-starting')), null, 'an unbegun step raises no banner');
+  const locked = iterativeModel('iterative-list', { authority: { available: false, reason: 'authorityUnavailable' } });
+  assert.equal(notice(locked).hooks['data-journal-action-blocker'], 'authorityUnavailable');
+});
+
+test('status counts include iterative rows, and the mode label reads Iterative', () => {
+  installWorkpieceEnv();
+  const { active, history } = workpieceRuns('iterative-list');
+  const listing = workpieceListing({ active: Object.values(active), history });
+  assert.deepEqual(listing.counts, { active: 3, history: 2 });
+  assert.deepEqual(
+    listing.activeRuns.map((run) => [run.id, run.derivedStatus, run.resolutionModeLabel]),
+    [
+      ['iw-run-longsword', 'ready', 'Iterative'],
+      ['iw-run-boundary', 'inProgress', 'Iterative'],
+      ['iw-run-spear', 'ready', 'Iterative'],
+    ]
+  );
+  assert.equal(journalModeLabelKey('iterative'), 'FABRICATE.App.Journal.Mode.Iterative');
+});
+
+test('an active iterative run keeps its authored steps with Multi-step off', () => {
+  const off = { edit: (system) => (system.features = { ...system.features, multiStepRecipes: false }) };
+  assert.equal(iterativeModel('iterative-starting').multiStep, true);
+  assert.equal(iterativeModel('iterative-starting', off).multiStep, true, 'the workpiece keeps working');
+  const collapsed = makeBuilder({
+    active: [activeCraftingRun()],
+    system: { ...SYSTEM, features: { multiStepRecipes: false } },
+  }).buildListing({ actor: ACTOR, viewer: PLAYER }).activeRuns[0];
+  assert.equal(collapsed.multiStep, false, 'outside iterative the run still collapses');
+});
+
+test('only an iterative system keeps a live run authored steps with Multi-step off', () => {
+  for (const resolutionMode of ['simple', 'routedByIngredients', 'routedByCheck', 'alchemy']) {
+    const model = makeBuilder({
+      active: [activeCraftingRun()],
+      system: { ...SYSTEM, resolutionMode, features: { multiStepRecipes: false } },
+    }).buildListing({ actor: ACTOR, viewer: PLAYER }).activeRuns[0];
+    assert.equal(model.multiStep, false, resolutionMode);
+  }
 });

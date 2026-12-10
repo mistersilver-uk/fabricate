@@ -80,15 +80,21 @@ function createCorpus({ viewState, selectedSystemId, selectedEssenceForInspector
       enabled: entry.worldEnabled !== false,
     }))
   );
-  const worldComponentTags = $derived(
-    [
-      ...new Set(
-        (worldScopeState.component?.entries ?? []).flatMap((entry) =>
-          Array.isArray(entry.defaults?.tags) ? entry.defaults.tags : []
-        )
-      ),
-    ].sort((left, right) => String(left).localeCompare(String(right)))
-  );
+  // The repair route's tag list is the world's authored tag vocabulary. Component defaults stand in
+  // only when no vocabulary store is registered, so the world has no vocabulary to read.
+  const worldComponentTags = $derived.by(() => {
+    const vocabulary = worldScopeState.vocabulary;
+    const vocabularyTags = Array.isArray(vocabulary?.componentTags) ? vocabulary.componentTags : [];
+    const names =
+      vocabulary?.available === true
+        ? vocabularyTags.map((entry) => entry?.name ?? entry?.id)
+        : (worldScopeState.component?.entries ?? []).flatMap((entry) =>
+            Array.isArray(entry.defaults?.tags) ? entry.defaults.tags : []
+          );
+    return [...new Set(names.filter((name) => String(name ?? '').trim() !== ''))].sort(
+      (left, right) => String(left).localeCompare(String(right))
+    );
+  });
   // The world Tool repair adder's count: world catalogue components authoring each tag as a default.
   const worldComponentTagCounts = $derived(
     countComponentsByTag(
@@ -441,7 +447,7 @@ export function createWorldScopeModel(inputs) {
   async function createWorldEssence() {
     const { worldScopeState } = corpus;
     const name = text('FABRICATE.Admin.Manager.Scoped.Essence.NewName', 'New essence');
-    // The retired leg is required here (issue 1654): this mints from a fixed placeholder name.
+    // The `retiredIds` list is required here: this mints from a fixed placeholder name.
     const id = mintEssenceId(
       name,
       worldScopeState.essence?.entities ?? [],

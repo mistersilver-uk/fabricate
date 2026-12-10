@@ -1,4 +1,4 @@
-/** `Stepper`'s opt-in formatted mode and its keyboard/ARIA contract (issue 2005). */
+/** `Stepper`'s opt-in formatted mode and its keyboard/ARIA contract. */
 import { describe, it, before, after, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
@@ -97,7 +97,7 @@ describe('Stepper formatted mode: identity and ARIA', () => {
     assert.equal(input.getAttribute('aria-valuetext'), 'Otherwise');
     assert.ok(!input.hasAttribute('aria-valuenow'), 'the endpoint is not a number');
     assert.equal(
-      input.style.getPropertyValue('--fab-stepper-endpoint-ch'),
+      input.closest('.fab-stepper').style.getPropertyValue('--fab-stepper-endpoint-ch'),
       String('Otherwise'.length),
       'the label length the unfilled endpoint width reads'
     );
@@ -106,7 +106,10 @@ describe('Stepper formatted mode: identity and ARIA', () => {
   it('marks only a named null endpoint, in the fill form as well', async () => {
     const unset = await mountStepper({ ...FORMATTED, value: null, allowUnset: true });
     assert.ok(!unset.input.hasAttribute('data-stepper-endpoint'), 'an unset value is unmarked');
-    assert.equal(unset.input.style.getPropertyValue('--fab-stepper-endpoint-ch'), '');
+    assert.equal(
+      unset.input.closest('.fab-stepper').style.getPropertyValue('--fab-stepper-endpoint-ch'),
+      ''
+    );
     harness.remount();
     const filled = await mountStepper({ ...OTHERWISE, value: null, fill: true });
     assert.ok(filled.input.hasAttribute('data-stepper-endpoint'), 'the fill form marks it');
@@ -329,7 +332,7 @@ describe('Stepper formatted mode: the keyboard', () => {
       assert.ok(event.defaultPrevented);
       assert.deepEqual(reachedWindow, [], 'core.dismiss never sees an Escape that undid an edit');
       assert.equal(input.value, '×½', 'the committed display is back');
-      assert.equal(globalThis.document.activeElement, input, 'focus stays in the field');
+      assert.ok(globalThis.document.activeElement === input, 'focus stays in the field');
       blur(input);
       assert.deepEqual(calls, [], 'so a later blur has nothing to commit');
       key(input, 'Escape');

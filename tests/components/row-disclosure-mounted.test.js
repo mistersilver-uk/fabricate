@@ -1,5 +1,5 @@
 /**
- * `RowDisclosure`, the product's ONE row disclosure (issue 1096).
+ * `RowDisclosure`, the product's one row disclosure.
  * The name is the sharpest of the three requirements and the easiest to lose: this control
  * renders an icon and no text, so without `aria-label` it has NO accessible name at all and a
  * screen reader announces "button, collapsed" for every row on the screen. The name is

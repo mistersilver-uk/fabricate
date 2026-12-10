@@ -1,19 +1,21 @@
 <!--
   A fieldset of radio cards for one choice among a few options, drawn as the library's
-  `<OptionCards>`: one card per option with an optional chip, a title, a description line and an
-  optional `optionBody` beneath them.
+  `<OptionCards>`: one card per option with an optional chip, a title and badge, a description
+  line, an example line and an optional `optionBody` beneath them.
 
   Props:
   | prop | values | default | contract |
   | --- | --- | --- | --- |
   | `value` | string | `''` | The chosen option's `value`. Not bindable: the caller owns it and moves it in `onChange`. |
-  | `groupName` | string | `''` | The radios' shared `name`, unique per rendered group; required by contract. |
-  | `legend` / `legendKey` | string | `''` | The fieldset's name, visually hidden unless `legendVisible`; one is required by contract. |
-  | `options` | `{ value, label \| labelKey + fallback, description \| descKey + descFallback, icon }[]` | `[]` | One card per entry, keyed by a unique `value`. a label is required by contract, the description and `icon` are optional, and an option carries no disabled flag, reason or badge: `disabledOptions` owns those. |
+  | `groupName` | string | `''` | The radios' shared `name`, unique per rendered group; empty falls back to a name unique to the mount. |
+  | `legend` | string | `''` | The fieldset's name, final display text, visually hidden unless `legendVisible`; required by contract. |
+  | `hint` | string | `''` | Final display text drawn as a warning note under the legend; none when empty. |
+  | `options` | `{ value, label, description?, example?, badge?, icon? }[]` | `[]` | One card per entry, keyed by a unique `value`; `label`, `description`, `example` and `badge.label` are final display text (`localizeOptions` resolves a keyed list). A label is required by contract, the rest are optional, and an option carries no disabled flag or reason: `disabledOptions` owns those. `example` is a third text line under the description. `badge` is `{ label, tone? }`, a chip beside the title whose `tone` is one of `BADGE_TONES` (any other draws `secondary`), and an empty or non-string `label` draws none. |
   | `disabled` | boolean | `false` | Disables the whole group, which dims every card and fires no `onChange`. |
   | `disabledOptions` | `{ value, reason }[]` | `[]` | Each entry disables the option it names and draws its already-localized `reason` beneath the description; `reason` is required by contract and an empty one draws nothing. An entry naming no option is ignored. One entry per value: the first non-empty reason wins, and a later empty one does not erase an earlier one. |
   | `layout` | `'row'` \| `'stacked'` | `'row'` | Chip beside the text, or chip over it. The caller states it (`stacked` on three or more tracks); it is never derived from `columns`, and a reflowed card keeps it. |
-  | `columns` | number | `2` | Tracks per row. The group reflows to one track when its `fabricate-option-host` (a card or panel that names itself, else the manager) is 620px wide or narrower. |
+  | `columns` | positive integer | `2` | Tracks per row; any other value draws `2`, so no string reaches the `style` attribute. The group reflows to one track when its `fabricate-option-host` (a card or panel that names itself, else the manager) is 620px wide or narrower. |
+  | `activation` | `'automatic'` \| `'manual'` | `'automatic'` | `'automatic'` leaves every key to the platform, whose arrow keys check the radio they reach. `'manual'` holds the arrow keys, Home and End from the platform and moves focus among the enabled radios alone (left and right swapped under `direction: rtl`), and Enter clicks the focused radio once per press, never on a held key's repeat, so only Space, Enter or a press chooses. Any other value draws `'automatic'`. |
 
   Snippets:
   - `optionBody(option)` — read-only content beneath the card's head: at the text column in a row
@@ -21,15 +23,17 @@
 
   Callbacks:
   - `onChange(value)` — the chosen input's value string; required by contract, and never fired for
-    a disabled option or group.
+    a disabled option or group. When it returns, or throws, every radio of this group is checked
+    as `value` then says, so a change the caller declines leaves the previous radio checked.
 
   Rest spread:
   - `{...rest}` lands on the `<Field>` fieldset root, written after `class`, and carries the
     group's hooks, `data-radio-card-group` among them; `class` is appended to the root's own.
 
   Invariants:
-  - Each radio is named by its option's title and described by its description, its reason and
-    its option body, whichever render (`field-mounted.test.js`).
+  - Each radio is named by its option's title and described by its badge, description, example,
+    reason and option body, whichever render, so the badge is announced once and never joins the
+    name (`field-mounted.test.js`).
   - The face is the primitive's alone; the one caller rule naming its family is a margin, pinned
     by `searchable-popover-area-scope.test.js` and `option-cards-specimen-geometry.test.js`.
   - The chip is `Medallion` inside a wrapper that owns the disabled dim, because `Medallion`
@@ -41,17 +45,18 @@
     every radio (`searchable-popover-area-scope.test.js`).
 -->
 <script>
+  import Chip from './Chip.svelte';
   import Field from './Field.svelte';
   import Medallion from './Medallion.svelte';
-  import { localizeOr } from '../util/localizeOr.js';
+
+  // The Chip tones that clear 4.5:1 on the card's rest and chosen grounds in every palette.
+  const BADGE_TONES = new Set(['positive', 'warning', 'info', 'danger', 'accent', 'secondary']);
 
   let {
     cardId = undefined,
     legend = '',
-    legendKey = '',
     legendVisible = false,
     hint = '',
-    hintKey = '',
     options = [],
     value = '',
     groupName = '',
@@ -59,6 +64,7 @@
     layout = 'row',
     disabled = false,
     disabledOptions = [],
+    activation = 'automatic',
     optionDataAttr = '',
     optionBody = null,
     onChange = () => {},
@@ -67,6 +73,8 @@
   } = $props();
 
   const uid = $props.id();
+  const name = $derived(groupName || `fabricate-option-cards-${uid}`);
+  const trackCount = $derived(Number.isInteger(columns) && columns > 0 ? columns : 2);
   const extraClasses = $derived(extraClass ? ` ${extraClass}` : '');
   const reasons = $derived(
     new Map([
@@ -79,15 +87,57 @@
   );
 
   const isOff = (option) => disabled || reasons.has(option.value);
+  const badgeOf = (option) =>
+    typeof option.badge?.label === 'string' && option.badge.label.trim()
+      ? {
+          label: option.badge.label,
+          tone: BADGE_TONES.has(option.badge.tone) ? option.badge.tone : 'secondary',
+        }
+      : null;
   const describedBy = (index, parts) =>
     parts
       .filter(([, renders]) => renders)
       .map(([part]) => `${uid}-${index}-${part}`)
       .join(' ') || undefined;
 
+  // Steps through the enabled radios a manual group's keys take, by key; `dir` swaps left and right.
+  const STEPS = Object.freeze({
+    ArrowDown: () => 1,
+    ArrowUp: () => -1,
+    ArrowRight: (dir) => (dir === 'rtl' ? -1 : 1),
+    ArrowLeft: (dir) => (dir === 'rtl' ? 1 : -1),
+  });
+
+  /** A manual group's keys: focus moves and nothing is checked, and Enter clicks the focused radio once per press. */
+  function roam(event) {
+    if (activation !== 'manual' || event.altKey || event.ctrlKey || event.metaKey) return;
+    const radio = event.currentTarget;
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      if (!event.repeat) radio.click();
+      return;
+    }
+    const step = Object.hasOwn(STEPS, event.key) ? STEPS[event.key] : null;
+    if (!step && event.key !== 'Home' && event.key !== 'End') return;
+    event.preventDefault();
+    const radios = [...radio.closest('fieldset').querySelectorAll('input[type="radio"]')].filter(
+      (node) => !node.matches(':disabled')
+    );
+    const at = radios.indexOf(radio);
+    const count = radios.length;
+    const next = step
+      ? radios[(at + step(getComputedStyle(radio).direction) + count) % count]
+      : radios.at(event.key === 'Home' ? 0 : -1);
+    next?.focus();
+  }
+
   function choose(option, event) {
-    if (isOff(option)) return;
-    onChange(event.currentTarget.value);
+    const radios = event.currentTarget.closest('fieldset').querySelectorAll('input[type="radio"]');
+    try {
+      if (!isOff(option)) onChange(event.currentTarget.value);
+    } finally {
+      for (const radio of radios) radio.checked = radio.value === value;
+    }
   }
 </script>
 
@@ -98,17 +148,22 @@
   {disabled}
   {...rest}
 >
-  <legend class="manager-resolution-mode-legend">{localizeOr(legendKey, legend)}</legend>
-  {#if hintKey || hint}
+  <legend class="manager-resolution-mode-legend">{legend}</legend>
+  {#if hint}
     <p class="manager-resolution-mode-note" role="note">
       <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
-      <span>{localizeOr(hintKey, hint)}</span>
+      <span>{hint}</span>
     </p>
   {/if}
-  <div class="manager-resolution-mode-options" style={`--manager-radio-card-columns: ${columns}`}>
+  <div
+    class="manager-resolution-mode-options"
+    style={`--manager-radio-card-columns: ${trackCount}`}
+  >
     {#each options as option, index (option.value)}
       {@const chosen = option.value === value}
-      {@const hasDesc = Boolean(option.description || option.descFallback)}
+      {@const hasDesc = Boolean(option.description)}
+      {@const hasExample = Boolean(option.example)}
+      {@const badge = badgeOf(option)}
       {@const reason = reasons.get(option.value) || ''}
       <label
         class="manager-resolution-option"
@@ -131,18 +186,39 @@
             >
           {/if}
           <span class="manager-resolution-option-text">
-            <span
-              class="manager-resolution-option-name"
-              id={`${uid}-${index}-title`}
-              data-tool-choice-title
-              >{localizeOr(option.labelKey, option.label || option.fallback)}</span
-            >
+            {#snippet title()}
+              <span
+                class="manager-resolution-option-name"
+                id={`${uid}-${index}-title`}
+                data-tool-choice-title>{option.label}</span
+              >
+            {/snippet}
+            {#if badge}
+              <span class="manager-resolution-option-line">
+                {@render title()}
+                <Chip
+                  tone={badge.tone}
+                  density="inspector"
+                  class="manager-resolution-option-badge"
+                  id={`${uid}-${index}-badge`}
+                  data-radio-card-badge>{badge.label}</Chip
+                >
+              </span>
+            {:else}
+              {@render title()}
+            {/if}
             {#if hasDesc}
               <span
                 class="manager-resolution-option-desc"
                 id={`${uid}-${index}-desc`}
-                data-tool-choice-description
-                >{localizeOr(option.descKey, option.description || option.descFallback)}</span
+                data-tool-choice-description>{option.description}</span
+              >
+            {/if}
+            {#if hasExample}
+              <span
+                class="manager-resolution-option-example"
+                id={`${uid}-${index}-example`}
+                data-radio-card-example>{option.example}</span
               >
             {/if}
             {#if reason}
@@ -155,17 +231,20 @@
           </span>
           <input
             type="radio"
-            name={groupName}
+            {name}
             value={option.value}
             checked={chosen}
             disabled={isOff(option)}
             aria-labelledby={`${uid}-${index}-title`}
             aria-describedby={describedBy(index, [
+              ['badge', Boolean(badge)],
               ['desc', hasDesc],
+              ['example', hasExample],
               ['reason', Boolean(reason)],
               ['body', Boolean(optionBody)],
             ])}
             onchange={(event) => choose(option, event)}
+            onkeydown={roam}
           />
         </span>
         {#if optionBody}

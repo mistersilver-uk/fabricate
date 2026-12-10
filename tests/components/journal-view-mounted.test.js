@@ -7,6 +7,13 @@ import { flushSync } from '../../node_modules/svelte/src/index-client.js';
 import { RunJournalBuilder } from '../../src/ui/presenters/RunJournalBuilder.js';
 import { byCodePoint } from '../helpers/codePointOrder.js';
 import { LOCALIZE_OR_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
+import {
+  WORKPIECE_NOW,
+  installWorkpieceEnv,
+  supplyListing,
+  workpieceListing,
+  workpieceRuns,
+} from '../helpers/iterativeJournalListing.js';
 import { makeCraftingRun, makeGatheringRun, makeSucceededRun } from '../helpers/journal-fixtures.js';
 import { choosePageSize } from '../helpers/page-size-control.js';
 import { chooseSelectOption } from '../helpers/select-control.js';
@@ -16,7 +23,10 @@ import {
   PAGINATION_COMPILED_MODULES,
   SELECT_COMPILED_MODULES,
   STATUS_TONE_RAW_MODULES,
+  ITERATIVE_ATTEMPT_RAW_MODULES,
   OUTCOME_LADDER_RAW_MODULES,
+  WORKPIECE_VIEW_COMPILED_MODULES,
+  WORKPIECE_VIEW_RAW_MODULES,
   createMountedComponentHarness,
 } from '../helpers/svelte-component-harness.js';
 
@@ -27,35 +37,39 @@ const harness = createMountedComponentHarness({
   repoRoot,
   tmpPrefix: 'fabricate-journal-view-',
   rawModules: [
+    // The Workpiece view an active iterative run draws.
+    ...WORKPIECE_VIEW_RAW_MODULES,
     'src/ui/svelte/util/rollPromptOrigin.js',
-    // Issue 1644: a candidate and its slot tile keep focus across a pending command.
+    // A candidate and its slot tile keep focus across a pending command.
     'src/ui/svelte/util/focusWhenEnabled.js',
     ...SEARCHABLE_POPOVER_RAW_MODULES,
+    ...ITERATIVE_ATTEMPT_RAW_MODULES,
     ...LOCALIZE_OR_RAW_MODULES,
     ...STATUS_TONE_RAW_MODULES,
     ...OUTCOME_LADDER_RAW_MODULES,
     'src/ui/svelte/util/listReorderAnnouncement.js',
     'src/ui/svelte/util/formatDuration.js',
-    'src/ui/svelte/util/worldTimeLabel.js',
-    // Issue 1648: the shared authority-refusal wording the Journal panels and stores read.
-    'src/ui/svelte/util/journalRunReasons.js',
+    'src/ui/presenters/worldTimeLabel.js',
+    // The shared authority-refusal wording the Journal panels and stores read.
+    'src/ui/presenters/journalRunReasons.js',
     'src/systems/foundryCalendar.js',
+    'src/ui/presenters/runStageAnchor.js',
     'src/ui/svelte/apps/journal/journalRunStatus.js',
     'src/ui/svelte/apps/journal/historyPresentation.js',
-    // Issue 1773: a reward row's glyph.
+    // A reward row's glyph.
     'src/ui/presenters/resultKindGlyphs.js',
     'src/ui/svelte/apps/journal/runStateNotice.js',
-    // Issue 1773: the award face's rows.
+    // The award face's rows.
     'src/ui/presenters/awardChoiceRows.js',
     'src/ui/svelte/apps/journal/runDetailPresentation.js',
-    // The roll line signs an executed margin with the shared formatter (issue 2005).
+    // The roll line signs an executed margin with the shared formatter.
     'src/utils/checkAdjustmentFormat.js',
     'src/utils/scalars.js',
     'src/ui/svelte/apps/journal/stageHeading.js',
     'src/ui/svelte/apps/journal/runRecovery.js',
-    // The run kinds the store filters by and the kind filter draws and counts (issue 1644).
+    // The run kinds the store filters by and the kind filter draws and counts.
     'src/ui/svelte/util/journalRunKinds.js',
-    // The real store the kind filter drives (issue 1518), and its raw closure.
+    // The real store the kind filter drives, and its raw closure.
     'src/ui/presenters/additionalDicePrompt.js',
     'src/systems/additionalDiceReach.js',
     'src/utils/fillPlaceholders.js',
@@ -64,13 +78,18 @@ const harness = createMountedComponentHarness({
     'src/systems/countTriggerReach.js',
     'src/systems/normalize/checkEvaluation.js',
     'src/systems/checkEvaluation.js',
+    'src/systems/expressionReader.js',
     'src/systems/checkTarget.js',
   ],
   runeModules: [
     'src/ui/svelte/stores/browseListing.svelte.js',
+    'src/ui/svelte/stores/iterativeAttempt.svelte.js',
+    'src/ui/svelte/stores/iterativeAttemptMemory.svelte.js',
+    'src/ui/svelte/stores/iterativeMaterialPicks.svelte.js',
     'src/ui/svelte/stores/journalStore.svelte.js',
   ],
   compiledModules: [
+    ...WORKPIECE_VIEW_COMPILED_MODULES,
     ...SELECT_COMPILED_MODULES,
     ...PLAYER_APP_COMPILED_MODULES,
     'src/ui/svelte/components/SearchField.svelte',
@@ -99,13 +118,14 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/components/LogList.svelte',
     'src/ui/svelte/apps/journal/HistoryList.svelte',
     'src/ui/svelte/apps/journal/StepDetails.svelte',
+    'src/ui/svelte/components/Chip.svelte',
     'src/ui/svelte/components/RadioCardGroup.svelte',
     'src/ui/svelte/apps/journal/TimeRemainingBox.svelte',
     'src/ui/svelte/apps/journal/ActionsPanel.svelte',
-    'src/ui/svelte/apps/journal/RunDetail.svelte',
+    'src/ui/svelte/apps/journal/RunDetail.svelte', 'src/ui/svelte/apps/journal/GatheringYieldPreview.svelte', 'src/ui/svelte/apps/journal/RunSummary.svelte', 'src/ui/svelte/apps/journal/StageFutureInputs.svelte',
     'src/ui/svelte/apps/journal/RunAwardChoice.svelte',
-    'src/ui/svelte/apps/journal/HistoricalRunDetail.svelte', 'src/ui/svelte/apps/journal/ThisRun.svelte',
-    // The run-type multi-select and the box its rows draw (issue 1644).
+    'src/ui/svelte/apps/journal/HistoricalRunDetail.svelte', 'src/ui/svelte/apps/journal/RecoveryEvidence.svelte', 'src/ui/svelte/apps/journal/ThisRun.svelte',
+    // The run-type multi-select and the box its rows draw.
     'src/ui/svelte/components/SelectionCheckbox.svelte',
     'src/ui/svelte/apps/journal/JournalKindFilter.svelte',
     'src/ui/svelte/apps/journal/JournalView.svelte',
@@ -347,16 +367,16 @@ describe('JournalView mounted behavior', () => {
     const target = await harness.mount({ services: makeServices(store) });
     await settle();
     const rows = [...target.querySelectorAll('[data-history-run-id]')];
-    assert.equal(rows.length, 4);
     const finished = target.querySelector('.journal-history-list');
     assert.equal(finished.getAttribute('aria-label'), 'FABRICATE.App.Journal.History.Title', 'the Finished list is named');
     assert.ok(rows.every((row) => row.getAttribute('role') === 'button'), 'each Finished entry opens through a button');
     assert.equal(finished.querySelectorAll(':scope > [role="listitem"]').length, 4, 'one listitem per entry');
     assert.equal(target.querySelectorAll('[data-pagination-compact]').length, 2);
     assert.ok(!target.querySelector('[data-history-quantity], .fab-log-list-meta .manager-chip'));
-    assert.deepEqual(rows.map((row) => row.querySelector('[data-history-outcome]')?.getAttribute('data-history-outcome')),
-      ['succeeded', 'failed', 'cancelled', 'unknown']);
-    assert.ok(rows.every((row) => row.querySelector('[data-history-outcome]')?.getAttribute('aria-label')));
+    assert.deepEqual(rows.map((row) => row.querySelector('[data-history-outcome]')?.getAttribute('data-history-outcome')), ['succeeded', 'failed', 'cancelled', 'unknown']);
+    assert.deepEqual(rows.map((row) => row.querySelector('.manager-chip[data-history-outcome]')?.textContent.trim()),
+      ['History.Made', 'Status.failed', 'Status.cancelled', 'Status.unknown'].map((key) => `FABRICATE.App.Journal.${key}`));
+    assert.deepEqual(rows.map((row) => ['is-positive', 'is-danger'].filter((tone) => row.querySelector('[data-history-outcome]').classList.contains(tone))), [['is-positive'], ['is-danger'], [], []], 'a success reads positive and a failure danger');
     rows[3].dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
     assert.equal(calls.select[0].id, 'outcome-3');
     target.querySelector('[data-journal-dismiss="outcome-3"]').click();
@@ -406,10 +426,230 @@ describe('JournalView mounted behavior', () => {
     await settle();
     const outcomes = [...target.querySelectorAll('[data-history-outcome]')];
     assert.deepEqual(outcomes.map((node) => node.dataset.historyOutcome), ['unknown', 'recovery', 'inProgress']);
-    assert.ok(outcomes.every((node) => !node.classList.contains('is-success')));
-    assert.match(outcomes[0].getAttribute('aria-label'), /unknown/i);
-    assert.match(outcomes[1].getAttribute('aria-label'), /Recovery/i);
-    assert.match(outcomes[2].getAttribute('aria-label'), /progress/i);
+    assert.deepEqual(outcomes.map((node) => ['is-positive', 'is-warning', 'is-info'].filter((tone) => node.classList.contains(tone))), [[], ['is-warning'], ['is-info']], 'recovery reads warning and unsettled info, never positive');
+    assert.match(outcomes[0].textContent, /unknown/i);
+    assert.match(outcomes[1].textContent, /Recovery/i);
+    assert.match(outcomes[2].textContent, /progress/i);
+  });
+
+  // The lab's iterative workpieces as the real builder lists them.
+  it('lists a workpiece boundary as Step done and an iterative record with its session count', async () => {
+    installWorkpieceEnv();
+    const { active, history } = workpieceRuns('iterative-list');
+    const listing = workpieceListing({ active: Object.values(active), history });
+    const plain = makeSucceededRun();
+    const finished = [...listing.history, plain];
+    const { store } = makeJournal({
+      activePageItems: listing.activeRuns, activeRuns: listing.activeRuns, activeCount: listing.activeRuns.length,
+      historyPageItems: finished, historyCount: finished.length,
+    });
+    const target = await harness.mount({ services: makeServices(store) });
+    await settle();
+    const boundary = target.querySelector('[data-run-id="iw-run-boundary"]');
+    assert.equal(boundary.querySelector('[data-run-attention]').dataset.runAttention, 'stepDone');
+    assert.equal(boundary.querySelector('.journal-run-status').dataset.runStatus, 'inProgress');
+    const when = (id) => target.querySelector(`[data-history-run-id="${id}"] .fab-log-list-when`).textContent;
+    assert.match(when('iw-run-failed'), /History\.WhenSessions.*"sessions":"2 sessions"/);
+    assert.match(when('iw-run-made'), /"sessions":"1 session"/);
+    assert.doesNotMatch(when(plain.id), /WhenSessions/, 'a run that is not iterative keeps its time alone');
+    const outcomes = finished.map(
+      (run) => target.querySelector(`[data-history-run-id="${run.id}"] [data-history-outcome]`).dataset.historyOutcome
+    );
+    assert.deepEqual(outcomes, ['failed', 'succeeded', 'succeeded'], 'the shipped outcome glyphs');
+  });
+
+  it('reads a record session count alone when its finish time is not known', async () => {
+    installWorkpieceEnv();
+    const { active, history } = workpieceRuns('iterative-list');
+    const listing = workpieceListing({ active: Object.values(active), history });
+    const undated = listing.history.map((run) => ({ ...run, finishedAt: undefined }));
+    const { store } = makeJournal({
+      activePageItems: listing.activeRuns, activeRuns: listing.activeRuns, activeCount: listing.activeRuns.length,
+      historyPageItems: undated, historyCount: undated.length,
+    });
+    const target = await harness.mount({ services: makeServices(store) });
+    await settle();
+    const when = (id) => target.querySelector(`[data-history-run-id="${id}"] .fab-log-list-when`).textContent.trim();
+    assert.equal(when('iw-run-failed'), '2 sessions');
+    assert.equal(when('iw-run-made'), '1 session');
+  });
+
+  describe('the Active list of runs that are not iterative', () => {
+    const KEY = 'FABRICATE.App.Journal.';
+    const runs = [makeCraftingRun(), makeGatheringRun()];
+    const states = {
+      populated: { activePageItems: runs, activeRuns: runs, activeCount: 2 },
+      selected: {
+        activePageItems: runs,
+        activeRuns: runs,
+        activeCount: 2,
+        selectedRunKey: runs[0].key,
+      },
+      paged: { activePageItems: runs, activeRuns: runs, activeCount: 9 },
+      empty: {},
+      filtered: { search: 'nothing', kindFilter: ['salvage'] },
+    };
+    const text = (node) => node.textContent.trim();
+    const mountList = async (state) => {
+      const { store } = makeJournal(states[state]);
+      const target = await harness.mount({ services: makeServices(store) });
+      return target.querySelector('[data-journal-list="active"]');
+    };
+    const labelledBy = (list, element) =>
+      list.querySelector(`[id="${element.getAttribute('aria-labelledby')}"]`);
+    const assertBars = (bars) => {
+      for (const bar of bars)
+        for (const name of ['aria-valuemin', 'aria-valuemax', 'aria-valuenow'])
+          assert.ok(bar.hasAttribute(name), name);
+    };
+
+    /** The frame every state draws: title, sort, scroll body, pagination, and no iterative hook. */
+    const assertFrame = (list, { count, summary, page, next }) => {
+      const title = list.querySelector('h3#journal-active-runs-title');
+      assert.equal(text(title), `${KEY}ActiveRuns.Title${KEY}ActiveRuns.Count:{"count":${count}}`);
+      const sort = list.querySelector('[data-journal-sort="active"]');
+      assert.equal(sort.getAttribute('role'), 'combobox');
+      assert.equal(sort.getAttribute('aria-haspopup'), 'listbox');
+      assert.equal(sort.getAttribute('aria-expanded'), 'false');
+      assert.equal(text(labelledBy(list, sort)), `${KEY}ActiveRuns.Sort.Label`);
+      assert.equal(text(sort), `${KEY}ActiveRuns.Sort.SoonestReady`);
+      assert.ok(list.querySelector('[data-journal-list-scroll]'));
+
+      const compact = list.querySelector('[data-pagination-compact]');
+      assert.equal(compact.getAttribute('aria-label'), `${KEY}ActiveRuns.Title`);
+      assert.equal(
+        compact.querySelector('nav').getAttribute('aria-label'),
+        `${KEY}ActiveRuns.Title`
+      );
+      assert.equal(text(compact.querySelector('[data-pagination-summary]')), summary);
+      assert.equal(text(compact.querySelector('[data-pagination-page]')), page);
+      const previous = compact.querySelector('[data-pagination-prev]');
+      const following = compact.querySelector('[data-pagination-next]');
+      assert.equal(previous.getAttribute('aria-label'), 'Previous page');
+      assert.equal(following.getAttribute('aria-label'), 'Next page');
+      assert.equal(previous.disabled, true);
+      assert.equal(following.disabled, !next);
+      const group = compact.querySelector('[role="radiogroup"]');
+      assert.equal(text(labelledBy(list, group)), 'Per page');
+      const radios = [...group.querySelectorAll('input[type="radio"]')];
+      assert.deepEqual(
+        radios.map((radio) => [radio.value, radio.checked]),
+        [
+          ['4', true],
+          ['6', false],
+          ['12', false],
+          ['25', false],
+        ]
+      );
+
+      for (const element of list.querySelectorAll('*'))
+        for (const attribute of element.getAttributeNames())
+          assert.ok(!attribute.startsWith('data-iterative-'), attribute);
+      assert.ok(!list.querySelector('[data-iterative-supply]'), 'no pool chip');
+    };
+
+    const assertCards = (list, selectedIndex = -1) => {
+      const items = [...list.querySelectorAll(':scope [role="list"] > [role="listitem"]')];
+      assert.equal(items.length, 2);
+      const expected = [
+        {
+          id: 'run-craft-1',
+          type: 'crafting',
+          name: 'Healing Potion',
+          subtitle: 'Alchemy',
+          step: true,
+          left: '16m 40s',
+        },
+        {
+          id: 'run-gather-1',
+          type: 'gathering',
+          name: 'Forage Herbs',
+          subtitle: 'Wilds',
+          step: false,
+          left: '1h 23m 20s',
+        },
+      ];
+      for (const [index, want] of expected.entries()) {
+        const item = items[index];
+        const card = item.querySelector('button.journal-run-card');
+        assert.equal(card.getAttribute('data-run-id'), want.id);
+        assert.equal(card.getAttribute('data-run-type'), want.type);
+        assert.equal(card.getAttribute('data-run-status'), 'waiting');
+        const selected = index === selectedIndex ? 'true' : 'false';
+        assert.equal(card.getAttribute('data-selected'), selected);
+        assert.equal(card.getAttribute('aria-pressed'), selected);
+        assert.equal(card.getAttribute('aria-label'), `${want.name}, ${KEY}Status.inProgress`);
+        const described = card.getAttribute('aria-describedby').split(' ');
+        assert.ok(described.length > 0);
+        for (const id of described) assert.ok(item.querySelector(`[id="${id}"]`), id);
+        const chip = card.querySelector('.journal-run-status');
+        if (index === 0) assert.ok(chip.classList.contains('is-info'), 'the status chip is info');
+        assert.equal(chip.querySelector('i').getAttribute('aria-hidden'), 'true');
+        assert.equal(text(chip), `${KEY}Status.inProgress`);
+        assert.equal(card.querySelector('.fab-medallion-img').getAttribute('alt'), '');
+        assert.equal(text(card.querySelector('.fabricate-list-row-name')), want.name);
+        assert.equal(text(card.querySelector('.journal-run-card-subtitle')), want.subtitle);
+        const step = card.querySelector('.journal-run-card-step');
+        assert.equal(step ? text(step) : null, want.step ? 'Step 1 of 2' : null);
+
+        const progress = item.querySelector('[data-run-progress="0"]');
+        const group = progress.querySelector('[role="group"]');
+        const bars = [...group.querySelectorAll('[role="progressbar"]')];
+        assertBars(bars);
+        if (want.type === 'crafting') {
+          assert.deepEqual(
+            bars.map((bar) => bar.getAttribute('aria-label')),
+            ['Brew', 'Bottle']
+          );
+          for (const bar of bars) assert.ok(bar.hasAttribute('aria-valuetext'));
+        } else {
+          assert.equal(bars.length, 1);
+          assert.equal(bars[0].getAttribute('aria-label'), `${KEY}Progress.Label`);
+        }
+        assert.equal(
+          text(item.querySelector('[data-run-countdown]')),
+          `${KEY}Countdown.Remaining:{"time":"${want.left}"}`
+        );
+      }
+    };
+
+    const POPULATED = { count: 2, summary: 'Showing 1–2 of 2', page: 'Page 1 of 1', next: false };
+
+    it('draws the populated list with its two run cards', async () => {
+      const list = await mountList('populated');
+      assertFrame(list, POPULATED);
+      assertCards(list);
+    });
+
+    it('marks only the first card selected when its run is selected', async () => {
+      const list = await mountList('selected');
+      assertFrame(list, POPULATED);
+      assertCards(list, 0);
+    });
+
+    it('counts and pages a longer list', async () => {
+      const list = await mountList('paged');
+      assertFrame(list, { count: 9, summary: 'Showing 1–4 of 9', page: 'Page 1 of 3', next: true });
+    });
+
+    for (const [state, copy] of [
+      ['empty', 'Empty.Active'],
+      ['filtered', 'Empty.MatchingActive'],
+    ]) {
+      it(`says ${copy} when the ${state} list has no run`, async () => {
+        const list = await mountList(state);
+        assertFrame(list, {
+          count: 0,
+          summary: 'Showing 0–0 of 0',
+          page: 'Page 1 of 1',
+          next: false,
+        });
+        const empty = list.querySelector('[data-journal-empty="active"]');
+        assert.equal(text(empty), `${KEY}${copy}`);
+        assert.equal(empty.querySelector('i').getAttribute('aria-hidden'), 'true');
+        assert.ok(!list.querySelector('[role="list"]'));
+      });
+    }
   });
 
   it('gives each list its own page-size radio group, checked at the list\'s current size', async () => {
@@ -465,7 +705,7 @@ describe('JournalView mounted behavior', () => {
     assert.equal(target.querySelector('[data-segment-badge="4"]').textContent, '4');
   });
 
-  // Issue 1648, D-029/M19. The filter vocabulary must not diverge from the badge vocabulary.
+  // The filter vocabulary must not diverge from the badge vocabulary.
   it('offers All / Ready / In progress / Paused, with the merged count on the merged tab', async () => {
     const run = makeCraftingRun();
     const { store, calls } = makeJournal({
@@ -764,7 +1004,7 @@ describe('JournalView mounted behavior', () => {
       assert.ok(
         row.querySelector(':scope .fabricate-list-row-meta > [data-yield-reading]') &&
           !row.querySelector('.fabricate-list-row-detail'),
-        'outside perRow the evidence is a sentence under the name (issue 2257 D15)'
+        'outside perRow the evidence is a sentence under the name'
       );
       assert.equal(row.className.includes('is-cleared'), false, 'an unknown outcome is not a hit');
       assert.equal(row.className.includes('is-missed'), false, 'nor a miss');
@@ -801,7 +1041,7 @@ describe('JournalView mounted behavior', () => {
     assert.equal(run.gatheringYield.rollModel, 'perRow');
     assert.equal(run.gatheringYield.roll, null, 'the record has no root roll to share');
     const target = await mountHistory(run);
-    // #1648 A8: two INDEPENDENT rolls.
+    // Two independent rolls.
     assert.equal(
       target.querySelector('[data-yield-scale] .fab-yield-heading > .fab-kicker').textContent,
       `${HISTORY}ScalePerRow`
@@ -817,7 +1057,7 @@ describe('JournalView mounted behavior', () => {
         (row) =>
           row.querySelector('.fabricate-list-row-detail') && !row.querySelector('[data-yield-reading]')
       ),
-      'a perRow row keeps its dense inline reading (issue 2257 D15)'
+      'a perRow row keeps its dense inline reading'
     );
     const evidence = 'exactly three fields: an effective roll equal to the raw roll adds nothing';
     assert.deepEqual(
@@ -907,7 +1147,7 @@ describe('JournalView mounted behavior', () => {
     const ruleHint = (root) => root.querySelector('[data-outcome-ladder] .fab-outcome-hint').textContent;
     assert.match(ruleHint(routedTarget), /Yields\.RoutedRule$/u);
 
-    // Issue 2005: a roll-under or character-value ladder states its own selection rule.
+    // A roll-under or character-value ladder states its own selection rule.
     for (const [ladderRule, key] of [
       ['under', /Yields\.RoutedRuleUnder$/u],
       ['underStrict', /Yields\.RoutedRuleUnderStrict$/u],
@@ -933,7 +1173,7 @@ describe('JournalView mounted behavior', () => {
     });
     const straightTarget = await harness.mount({ services: makeServices(straightStore) });
     assert.ok(straightTarget.querySelector('[data-yield-entry="ore"]'));
-    assert.equal(straightTarget.querySelector('[data-yield-cut]'), null);
+    assert.ok(straightTarget.querySelector('[data-yield-cut]') === null);
     assert.match(straightTarget.querySelector('.player-detail-header-meta').textContent, /Mode\.straight/u);
   });
 
@@ -998,6 +1238,35 @@ describe('JournalView mounted behavior', () => {
     await settle();
     assert.equal(calls.length, 1, 'redacted runs never request personalized evidence');
     assert.ok(!redactedTarget.querySelector('[data-journal-yield-loading]'));
+  });
+
+  it("labels a d100 preview row with the threshold the engine states, never one derived from its chance", async () => {
+    const run = makeGatheringRun({
+      environmentId: 'env-1',
+      gatheringYield: {
+        mode: 'd100',
+        entries: [{ id: 'herb', name: 'Moon herb', qty: 2, chance: 30, threshold: 71 }],
+        roll: null,
+        tiers: [],
+      },
+    });
+    const { store } = makeJournal({ selectedRun: run, selectedRunKey: run.key });
+    const reading = (target) => target.querySelector('[data-yield-entry="herb"]').textContent;
+    const authored = await harness.mount({ services: makeServices(store) });
+    assert.match(reading(authored), /Yields\.HighRollThreshold:\{"chance":30,"threshold":71\}/u);
+
+    harness.remount();
+    const personalized = await harness.mount({
+      services: {
+        ...makeServices(store),
+        // 61 is not 101 - 72: the label may only be the engine's own number.
+        getGatheringDropBreakdown: async () => ({
+          drops: [{ id: 'herb', finalChance: 0.72, threshold: 61 }],
+        }),
+      },
+    });
+    await settle();
+    assert.match(reading(personalized), /"chance":72,"threshold":61\}/u);
   });
 
   it('reports a personalized gathering preview failure and keeps the authored scale visible', async () => {
@@ -1095,7 +1364,7 @@ describe('JournalView mounted behavior', () => {
     store.viewedStageIndex = 1;
     const futureTarget = await harness.mount({ services: makeServices(store) });
     assert.ok(!futureTarget.querySelector('[data-journal-summary]'));
-    // D-025: a future stage states the time it NEEDS in words; only a live countdown is H:M:S.
+    // A future stage states the time it needs in words; only a live countdown is H:M:S.
     assert.match(
       futureTarget.querySelector('[data-stage-card]').textContent,
       /Duration\.HourMany:\{"count":2\}/u
@@ -1130,7 +1399,7 @@ describe('JournalView mounted behavior', () => {
     assert.ok(!cleared.querySelector('[data-journal-command-error]'));
   });
 
-  it('records the window a retry came from as the host of the roll it starts (issue 2053)', async () => {
+  it('records the window a retry came from as the host of the roll it starts', async () => {
     const { activeRollPromptOrigin } = await harness.loadRawModule(
       'src/ui/svelte/util/rollPromptOrigin.js'
     );
@@ -1155,8 +1424,8 @@ describe('JournalView mounted behavior', () => {
   });
 
   it('offers the GM the release on the very run whose own evidence is uncertain', async () => {
-    // M27: the run holding the uncertain effect reports `recoveryRequired` from its OWN
-    // evidence, so the notice that describes it used to answer `claim: null` and withhold the
+    // The run holding the uncertain effect reports `recoveryRequired` from its own
+    // evidence, so the notice that describes it must not answer `claim: null` and withhold the
     // one control that can clear the claim blocking the world. It is the run a GM opens first.
     const run = makeCraftingRun({
       lifecycleContract: 'current', lifecycleVersion: 1,
@@ -1446,6 +1715,51 @@ describe('JournalView mounted behavior', () => {
       assert.ok(document.activeElement === kindTrigger(target), 'focus is back on the trigger');
     });
 
+    it('reaches "Show all run types" by Tab from the open trigger, and moves on from it', async () => {
+      const { target } = await mountStore();
+      await showOnly(target, ['salvage']);
+      const showAll = openKinds(target).querySelector('[data-journal-kind-show-all]');
+      kindTrigger(target).focus();
+      const tab = () => {
+        const event = new globalThis.KeyboardEvent('keydown', {
+          key: 'Tab',
+          bubbles: true,
+          cancelable: true,
+        });
+        document.activeElement.dispatchEvent(event);
+        flushSync();
+        return event;
+      };
+      assert.equal(tab().defaultPrevented, true, 'the trigger moves focus itself');
+      assert.ok(document.activeElement === showAll, 'focus enters the footer');
+      assert.equal(kindTrigger(target).getAttribute('aria-expanded'), 'true', 'the panel stays');
+      assert.equal(tab().defaultPrevented, false, 'Tab from the footer is the browser’s');
+      assert.ok(!target.querySelector(':scope .journal-kind-popover'), 'the panel closed');
+      assert.ok(document.activeElement === kindTrigger(target), 'focus moves on from the trigger');
+    });
+
+    it('closes the panel onto its trigger once "Show all run types" is pressed from the keyboard', async () => {
+      const { store, target } = await mountStore();
+      await showOnly(target, ['salvage']);
+      openKinds(target);
+      kindTrigger(target).focus();
+      kindTrigger(target).dispatchEvent(
+        new globalThis.KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true })
+      );
+      flushSync();
+      const showAll = document.activeElement;
+      assert.ok(showAll.matches('[data-journal-kind-show-all]'), 'focus is on the footer action');
+      showAll.click();
+      flushSync();
+      await settle();
+      assert.deepEqual([...store.kindFilter], RUN_KINDS, 'every kind shows again');
+      assert.ok(!target.querySelector(':scope .journal-kind-popover'), 'the panel closed');
+      assert.ok(
+        document.activeElement === kindTrigger(target),
+        'focus is back on the trigger, not on the disabled action or the page'
+      );
+    });
+
     it('draws the empty state for both lists when no kind is shown', async () => {
       const { target } = await mountStore();
       await showOnly(target, []);
@@ -1458,5 +1772,117 @@ describe('JournalView mounted behavior', () => {
       assert.equal(target.querySelectorAll('[data-run-id], [data-history-run-id]').length, 0);
       assert.equal(target.querySelectorAll('.journal-run-list, .journal-history-list').length, 0);
     });
+  });
+});
+
+describe('JournalView under a Session Supply and a Post-goal Rest', () => {
+  before(async () => {
+    await harness.setup();
+  });
+  afterEach(() => harness.remount());
+  after(() => harness.teardown());
+
+  const HOUR = 3600;
+
+  /** The Active list of a lab `scenario` over an `iterative` state, the character holding `entry`. */
+  const listedRuns = (scenario, iterative, options = {}) => {
+    installWorkpieceEnv();
+    return supplyListing(scenario, iterative, options).listing.activeRuns;
+  };
+
+  /** Mounts the journal over `runs` read at world time `now`; `at(now)` ticks it. */
+  async function mountRuns(runs, now = WORKPIECE_NOW) {
+    const build = (worldTime) =>
+      makeServices(
+        makeJournal({
+          worldTime,
+          listing: { selectedActorId: 'Actor.actor-1', activeRuns: runs },
+          activePageItems: runs, activeRuns: runs, activeCount: runs.length,
+        }).store
+      );
+    const target = await harness.mount({ services: build(now) });
+    await settle();
+    return { target, at: async (worldTime) => { await harness.setProps({ services: build(worldTime) }); await settle(); } };
+  }
+  const rowOf = (target, id) => target.querySelector(`[data-run-id="${id}"]`);
+
+  it('moves a run into Ready, its chip and the tab count together, as a tick refills the supply', async () => {
+    const spendsSessions = (active) => {
+      for (const run of active) {
+        for (const entry of run.termsSnapshot.iterative.actions) entry.usesSession = true;
+      }
+    };
+    const runs = listedRuns('iterative-list', 'supplyUncapped', {
+      entry: { available: 0, accruedThrough: WORKPIECE_NOW },
+      edit: spendsSessions,
+    });
+    const { createJournalStore } = await harness.loadRuneModule(
+      'src/ui/svelte/stores/journalStore.svelte.js'
+    );
+    let clock = WORKPIECE_NOW;
+    const store = createJournalStore({
+      services: {
+        listJournalForActor: async () => ({ selectedActorId: 'Actor.actor-1', activeRuns: runs }),
+        getSelectedActorId: () => 'Actor.actor-1',
+        getWorldTime: () => clock,
+      },
+    });
+    await store.load();
+    const target = await harness.mount({ services: makeServices(store) });
+    await settle();
+    const chipsOf = () =>
+      [...target.querySelectorAll('[data-run-id]')].map((row) => row.dataset.runStatus);
+    const tabReady = () =>
+      Number(
+        target
+          .querySelector('[data-journal-status-filter]')
+          .querySelector(':scope label:has(input[value="ready"]) [data-segment-badge]')?.textContent ?? -1
+      );
+    const readyChips = () => chipsOf().filter((status) => status === 'ready').length;
+
+    assert.equal(readyChips(), 0, 'no card is takeable at none left');
+    assert.equal(store.activeCounts.ready, 0);
+    assert.ok(chipsOf().every((status) => status === 'inProgress'));
+    assert.equal(tabReady(), 0, 'the Ready tab agrees with the chips');
+
+    clock = WORKPIECE_NOW + 8 * HOUR;
+    store.tickWorldTime();
+    await settle();
+    assert.ok(readyChips() > 0, 'a refill returns a run to Ready with no reload');
+    assert.equal(tabReady(), readyChips(), 'the Ready tab still agrees with the chips');
+  });
+
+  it('badges a worked run with no session left, and not on an unlimited system', async () => {
+    const empty = await mountRuns(listedRuns('iterative-cards', 'supplyEmpty'));
+    assert.equal(rowOf(empty.target, 'iw-run-longsword').querySelector('[data-run-attention]').dataset.runAttention, 'noSessions');
+    harness.remount();
+    const unlimited = await mountRuns(listedRuns('iterative-cards', 'supplyUnlimited'));
+    assert.ok(!rowOf(unlimited.target, 'iw-run-longsword').querySelector('[data-run-attention]'));
+  });
+
+  it('badges a resting run with its rest as authored, "is over" once due, and its Ready meta', async () => {
+    const runs = listedRuns('iterative-resting', 'resting');
+    const { target, at } = await mountRuns(runs, WORKPIECE_NOW);
+    const badge = () => rowOf(target, 'iw-run-temper').querySelector('[data-run-attention="resting"]');
+    assert.match(badge().textContent, /Status\.restLabel:.*"label":"Tempering"/);
+    assert.match(rowOf(target, 'iw-run-temper').textContent, /StepLabel\.Ready:\{"index":1,"count":2/);
+    await at(WORKPIECE_NOW + 18 * HOUR);
+    assert.match(badge().textContent, /Status\.restOver:.*"label":"Tempering"/);
+  });
+
+  it('draws a resting badge exactly as authored, never lowercased', async () => {
+    const runs = listedRuns('iterative-resting', 'resting');
+    runs[0].iterative.rest = { ...runs[0].iterative.rest, label: 'Slow TEMPERING' };
+    const { target } = await mountRuns(runs);
+    const badge = rowOf(target, 'iw-run-temper').querySelector('[data-run-attention="resting"]');
+    assert.match(badge.textContent, /"label":"Slow TEMPERING"/);
+    assert.doesNotMatch(badge.textContent, /slow tempering/);
+  });
+
+  it('ranks the badges under an award or a choice and above the start', async () => {
+    const runs = listedRuns('iterative-resting', 'resting');
+    runs[0].awaitingChoice = true;
+    const { target } = await mountRuns(runs);
+    assert.equal(rowOf(target, 'iw-run-temper').querySelector('[data-run-attention]').dataset.runAttention, 'choice');
   });
 });

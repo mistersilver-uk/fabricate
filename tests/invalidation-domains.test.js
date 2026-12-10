@@ -1,4 +1,4 @@
-/** The invalidation-domain taxonomy (issue 1078 part B1, under #1070). */
+/** The invalidation-domain taxonomy. */
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
@@ -108,6 +108,7 @@ const APPROVED_SYSTEM_FIELD_DOMAINS = {
   components: ['labelling', 'narrative', 'component-definitions'],
   tools: ['labelling', 'narrative', 'component-definitions', 'resolution-config'],
   gatheringRealmSettings: ['labelling', 'component-definitions', 'access-and-knowledge'],
+  iterative: ['labelling', 'narrative', 'resolution-config'],
 };
 const APPROVED_RECIPE_FIELD_DOMAINS = {
   id: [...ALL_INVALIDATION_DOMAINS],
@@ -129,6 +130,7 @@ const APPROVED_RECIPE_FIELD_DOMAINS = {
   isVariable: ['materials-and-yield'],
   outcomeRouting: ['materials-and-yield', 'resolution-config'],
   toolIds: ['resolution-config'],
+  toolAlternatives: ['resolution-config'],
   timeRequirement: ['resolution-config'],
   transferEffects: ['resolution-config'],
   checkTierId: ['resolution-config'],
@@ -141,12 +143,16 @@ const APPROVED_RECIPE_FIELD_DOMAINS = {
   recipeItemId: ['access-and-knowledge'],
   linkedRecipeItemUuid: ['access-and-knowledge'],
   teaser: ['access-and-knowledge'],
+  iterative: ['resolution-config'],
 };
 
-/** Every top-level key `_normalizeSystem` actually emits (issue 1363). */
+/** Every top-level key `_normalizeSystem` actually emits. */
 function producedSystemKeys() {
   const manager = new CraftingSystemManager(new RecipeManager({}));
-  return new Set(Object.keys(manager._normalizeSystem({ toolBreakage: { authority: 'checkDriven' } })));
+  return new Set([
+    ...Object.keys(manager._normalizeSystem({ toolBreakage: { authority: 'checkDriven' } })),
+    ...Object.keys(manager._normalizeSystem({ iterative: { counters: [], actions: [] } })),
+  ]);
 }
 
 /**
@@ -156,6 +162,7 @@ function producedSystemKeys() {
 function producedRecipeKeys() {
   return new Set([
     ...Object.keys(new Recipe({}).toJSON()),
+    ...Object.keys(new Recipe({ iterative: { counters: [{ counterId: 'heat' }] } }).toJSON()),
     ...Object.keys(RECIPE_OMITTED_WHEN_DEFAULT),
   ]);
 }
@@ -191,7 +198,7 @@ describe('the invalidation-domain taxonomy is frozen and exhaustive', () => {
     );
   });
 
-  it('excludes the JOURNAL from narrative, which is acceptance criterion 3 itself', () => {
+  it('excludes the JOURNAL from narrative', () => {
     assert.ok(
       !DOMAIN_CONSUMERS[INVALIDATION_DOMAINS.NARRATIVE].includes(INVALIDATION_STORES.JOURNAL),
       'RunJournalBuilder reads no description anywhere and its three flavor fields are ' +
@@ -222,7 +229,7 @@ describe('the field -> domain completeness gate, in both directions', () => {
       unclassified,
       [],
       'an unclassified key falls to the every-domain fail-safe, which is safe and is also the ' +
-        'over-broad invalidation issue 1078 exists to remove'
+        'over-broad invalidation the domain taxonomy exists to remove'
     );
   });
 
@@ -351,7 +358,7 @@ describe('field attribution fails SAFE', () => {
     // consume `narrative` — so filing it there would leave realm prose unable to reach the only
     // store that renders it.
     const gatheringDomains = new Set(STORE_DOMAINS[INVALIDATION_STORES.GATHERING]);
-    // `gatheringRealms` left the crafting system in issue 1282 — the realm library is a
+    // `gatheringRealms` is not a crafting system field — the realm library is a
     // world setting, so it has no row here and `settingChangeBridge`'s travel leg announces
     // realm edits instead. `gatheringRealmSettings` stays: `{ enabled }` still lives here.
     for (const field of ['gatheringRealmSettings']) {

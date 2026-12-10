@@ -1,4 +1,4 @@
-/** What a `<Select>` CALL SITE may and may not do (issue 1510). */
+/** What a `<Select>` call site may and may not do. */
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { join } from 'node:path';

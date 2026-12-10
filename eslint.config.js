@@ -478,6 +478,22 @@ export default [
     },
   },
 
+  // 5f. The secure-context-only id API (issue 3032): a remote `http://<ip>` client lacks it, so
+  //     module code mints through `src/utils/randomId.js`. `no-restricted-properties` leaves 5e's
+  //     `no-restricted-syntax` untouched; `tests/random-uuid-lint.test.js` pins both.
+  {
+    files: ['src/**/*.js', 'src/**/*.svelte'],
+    rules: {
+      'no-restricted-properties': [
+        'error',
+        {
+          property: 'randomUUID',
+          message: 'randomUUID needs a secure context; use src/utils/randomId.js',
+        },
+      ],
+    },
+  },
+
   // 6. Node tooling (build/release scripts and root config files). These are
   //    CLI entry points, so process control and console output are expected.
   //
@@ -555,6 +571,8 @@ export default [
       // registry, the loop and the cleanup — is deliberately excluded: it holds no in-page body.
       'scripts/foundry-smoke/pageOps/*.mjs',
       'scripts/foundry-smoke/scenarios/*.mjs',
+      // The parity capture (issue 3187): its seed and row drivers are `page.evaluate` bodies.
+      'scripts/foundry-smoke/parity/*.mjs',
       // Not a `page.evaluate` user: a GM world script, pasted into Foundry and run there, so the
       // whole file is in-page code rather than a body inside it. Same globals, same reason.
       'scripts/foundry/create-mythwright-dnd5e.js',
@@ -605,6 +623,34 @@ export default [
       // expects a constructor (`typeof X === 'function'`); converting them to
       // plain objects breaks those `typeof`/`new` call sites.
       'unicorn/no-static-only-class': 'off',
+      // `node:assert` serialises a failing DOM node to build its diff, and a mounted element's
+      // circular tree exhausts the heap. Compare focus by identity: `assert.ok(a === b, why)`.
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector:
+            "CallExpression[callee.object.name='assert']" +
+            '[callee.property.name=/^(equal|strictEqual|deepEqual|deepStrictEqual|notEqual|notStrictEqual)$/]' +
+            " > MemberExpression.arguments[property.name='activeElement']",
+          message:
+            'Do not hand a DOM node to an equality assertion: a failure walks the element tree ' +
+            'until the heap dies. Use `assert.ok(document.activeElement === node, why)`.',
+        },
+        // happy-dom: a failing `assert.equal(el, null)` never returns (the diff walks a ~117k
+        // character inspect string), so a regression surfaces as `# cancelled`, not `# fail`.
+        // No sites remain; the base-count lint gate keeps the count at zero.
+        {
+          selector:
+            "CallExpression[callee.object.name='assert']" +
+            '[callee.property.name=/^(equal|strictEqual|notEqual|notStrictEqual)$/]' +
+            ":has(> Literal.arguments[raw='null'])" +
+            ':has(> :matches(CallExpression[callee.property.name=/^(querySelector|getElementById|closest)$/],' +
+            ' ChainExpression[expression.callee.property.name=/^(querySelector|getElementById|closest)$/]).arguments)',
+          message:
+            'Do not compare a DOM query result to null with `assert.equal`: a failure hangs ' +
+            'instead of failing. Use `assert.ok(el === null, why)` or `assert.ok(el !== null, why)`.',
+        },
+      ],
     },
   },
 

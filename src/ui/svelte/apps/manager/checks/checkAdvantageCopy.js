@@ -1,5 +1,5 @@
 /**
- * The copy the Formula card's advantage block reads (issue 2007): the mode note, the disadvantage
+ * The copy the Formula card's advantage block reads: the mode note, the disadvantage
  * hint, the bonus expression's help line and the counting hint, each from the normalized
  * `advantage` record, the check's direction and the authored formula. `text(key, fallback)` is the
  * caller's localizer.

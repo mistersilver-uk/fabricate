@@ -1,38 +1,51 @@
 import { forcedDeletionEntry, isSafeFlagKeySegment } from '../config/flags.js';
 
-import { createFoundryLedgerReads, createHeldClaimContext } from './journalRunHeldClaim.js';
+import { createFoundryClaimRelease } from './journalRunClaimRelease.js';
+import {
+  JOURNAL_RUN_CLAIM_PAGE_ID,
+  createFoundryLedgerReads,
+  createHeldClaimContext,
+} from './journalRunHeldClaim.js';
 import {
   createJournalRunLedgerProvisioner,
   createLedgerRetry,
   retainedClaimIdentity,
 } from './journalRunLedger.js';
 import {
+  applyJournalRunRetention,
+  pruneJournalRunAuthorityState,
+  retainedStatePayload,
+} from './journalRunLedgerRetention.js';
+import {
   createJournalRunPrivatePreparation,
   legacyPrivatePaths,
   normalizeJournalRunAuthorityState,
-  safeJournalRunResponse,
 } from './journalRunPrivatePreparation.js';
+import {
+  commandProgress,
+  failedHandlerResponse,
+  persistConfirmingClaim,
+  recordSettlement,
+  unavailable,
+} from './journalRunSettlement.js';
+
+export { JOURNAL_RUN_CLAIM_PAGE_ID } from './journalRunHeldClaim.js';
 
 const AUTHORITY_VERSION = 1;
 const AUTHORITY_FLAG = 'journalRunAuthorityLedger';
 const AUTHORITY_STATE_FLAG = 'journalRunAuthorityState';
 const AUTHORITY_STATE_PATH = `flags.fabricate.${AUTHORITY_STATE_FLAG}`;
-const NON_MUTATING_GRANTS = new Set(['describeCheck', 'prepareAlchemyStart']);
-
-/** Fixed embedded-page ID used for arbitration, distinct from the claim's random `claimId`. */
-export const JOURNAL_RUN_CLAIM_PAGE_ID = 'FabRunAuthority1';
 
 /**
- * How long a claim may be held before the command it guards is judged no longer running: four
- * times the requester's `JOURNAL_RUN_COMMAND_TIMEOUT_MS` (15s), the only declared bound on a
- * command's life, so a slow command is never misjudged and an honest `claim-held` stays brief.
- * `tests/journal-run-authority.test.js` pins it against that timeout.
+ * How long a claim may be held before the command it guards is judged no longer running: longer
+ * than the most a requester waits before treating its reply as unknown, so a slow command is never
+ * misjudged and an honest `claim-held` stays brief. `tests/journal-run-authority.test.js` pins it.
  */
 export const JOURNAL_RUN_CLAIM_LIVE_WINDOW_MS = 60_000;
 
 /**
  * How long a task may WAIT FOR ITS TURN in the local queue before it refuses, so one task that
- * never settles cannot silently stop every later command on the client (issue 1759). The same 15s
+ * never settles cannot silently stop every later command on the client. The same 15s
  * as `JOURNAL_RUN_COMMAND_TIMEOUT_MS`, not the 60s claim window: a remote caller has already been
  * told `timeout`, and the GM's own command has no other bound. Restated rather than imported so
  * the ledger layer does not pull in the socket layer; `tests/journal-run-authority.test.js` pins
@@ -104,13 +117,9 @@ function newLedgerSource() {
   };
 }
 
-function unavailable(reason, extras = {}) {
-  return { success: false, reason, ...extras };
-}
-
 function createSecureRandomId(webCrypto) {
   return () => {
-    if (typeof webCrypto?.randomUUID === 'function') return webCrypto.randomUUID();
+    if (typeof webCrypto?.randomUUID === 'function') return webCrypto.randomUUID(); // eslint-disable-line no-restricted-properties -- the secure-token mint; see createSecureRandomId
     if (typeof webCrypto?.getRandomValues !== 'function') {
       throw new TypeError('Secure random ID API unavailable');
     }
@@ -141,13 +150,25 @@ function claimedLedgerWriter({ ledger, claimId, requestId, writeLedgerState, cla
     get lockLost() {
       return lost;
     },
-    async persist(state) {
-      const next = await writeLedgerState(current, state);
+    async persist(state, retention) {
+      const next = await writeLedgerState(current, state, retention);
       if (next === current) return;
       current = next;
       held = (await claimOn(next, claimId, requestId)) !== null;
       if (!held) lost = true;
     },
+  };
+}
+
+function tokenHelpers({ privatePreparation, state, request, persist }) {
+  return {
+    issuePrepareToken: (binding, { expiresAt } = {}) =>
+      privatePreparation.issue(state, request, binding, expiresAt),
+    consumePrepareToken: (token, binding) =>
+      privatePreparation.consume(state, request, token, binding),
+    releasePrepareToken: (token, binding) =>
+      privatePreparation.release(state, request, token, binding),
+    persist,
   };
 }
 
@@ -166,7 +187,8 @@ function claimedLedgerWriter({ ledger, claimId, requestId, writeLedgerState, cla
  * @param {Function} [deps.listLedgerRecords] `async () => [{id, createdTime}]|null`, authoritative.
  * @param {Function} [deps.canCreateLedger] `() => boolean`; `JOURNAL_CREATE` is revocable.
  * @param {Function} deps.readState `async (ledger) => state`.
- * @param {Function} deps.writeState `async (ledger, state) => void`.
+ * @param {Function} deps.writeState `async (ledger, state, retention?) => void`; `retention` is a
+ *   `pruneJournalRunAuthorityState` plan whose keys the write deletes from the stored flag.
  * @param {Function} deps.createClaim `async (ledger, source) => claim|null` with exclusive creation.
  * @param {Function} deps.readClaim `async (ledger) => {claimId, requestId, acquiredAt}|null`.
  * @param {Function} [deps.readAuthoritativeLedger] `async (ledgerId) => {status: 'available',
@@ -174,7 +196,11 @@ function claimedLedgerWriter({ ledger, claimId, requestId, writeLedgerState, cla
  *   claim can be verified, so every held-claim check fails closed.
  * @param {Function} [deps.hasLedgerEvidence] `async (ledger) => boolean|null`, whether a ledger
  *   holds any embedded page, for pristine arbitration; `null` when unanswered.
- * @param {Function} deps.deleteClaim `async (ledger, claimId) => boolean`, matching the exact claim.
+ * @param {Function} deps.deleteClaim `async (ledger, claimId, confirmed?) => boolean`, matching the
+ *   exact claim; `confirmed` is a `readServerClaim` answer for that ledger, else it confirms afresh.
+ * @param {Function} [deps.readServerClaim] `async (ledger) => {present, claimId}|null`, the server
+ *   claim confirmation, read while the settled-state write is in flight.
+ * @param {Function} [deps.onProgress] `(request) => void` after a command's claim and ledger writes.
  * @param {Function} deps.reconstructExecutions `async ({operationId, orphaned}) => {success}`.
  * @param {Function} deps.randomId Secure nonempty ID supplier.
  * @param {Function} [deps.now] Wall-clock milliseconds for request/token records, not run timing.
@@ -195,6 +221,8 @@ export function createJournalRunAuthority({
   createClaim,
   readClaim,
   deleteClaim,
+  readServerClaim = null,
+  onProgress = () => {},
   readAuthoritativeLedger = null,
   hasLedgerEvidence = null,
   reconstructExecutions,
@@ -212,7 +240,7 @@ export function createJournalRunAuthority({
   /**
    * The ONE writer of the cached answer. A refusal is published freely, and its LIFTING is
    * announced, because that is the moment every reading of it became false; otherwise a surface
-   * keeps refusing against a claim that is gone (issue 1648, M25). Event-driven: nothing
+   * keeps refusing against a claim that is gone. Event-driven: nothing
    * re-derives on a timer or per read.
    */
   function publishAvailability(next) {
@@ -366,8 +394,8 @@ export function createJournalRunAuthority({
   /**
    * Serialise a task on this client's one authority chain, bounding the WAIT for a turn, never the
    * task: a started command runs to its own settlement, since abandoning it mid-write is the
-   * uncertainty the claim records, while one that never starts refuses with a named reason (issue
-   * 1759). One timer both answers the caller and forfeits the turn, so a write can never follow a
+   * uncertainty the claim records, while one that never starts refuses with a named reason.
+   * One timer both answers the caller and forfeits the turn, so a write can never follow a
    * "nothing was changed" answer. The refusal reads the holder's name when it REFUSES, set as each
    * task STARTS: a task reaching a free line starts on the next microtask, long before any timer
    * fires, so the name is right by construction, where one captured at enqueue could blame a
@@ -559,16 +587,54 @@ export function createJournalRunAuthority({
     });
   }
 
-  function tokenHelpers({ state, request, persist }) {
-    return {
-      issuePrepareToken: (binding, { expiresAt } = {}) =>
-        privatePreparation.issue(state, request, binding, expiresAt),
-      consumePrepareToken: (token, binding) =>
-        privatePreparation.consume(state, request, token, binding),
-      releasePrepareToken: (token, binding) =>
-        privatePreparation.release(state, request, token, binding),
-      persist,
-    };
+  /** The reply a request already recorded as finished, after releasing the claim it re-took. */
+  async function answerFinished(prior, request, releaseClaim) {
+    if (!(await releaseClaim())) {
+      publishAvailability({ available: false, reason: 'claim-release-failed' });
+      return unavailable('claim-release-failed');
+    }
+    if (prior.senderId !== request.senderId || prior.sessionId !== request.sessionId) {
+      return unavailable('request-id-collision');
+    }
+    publishAvailability({ available: true, reason: null });
+    const privateReply = privatePreparation.reply(request.requestId);
+    if (privateReply) return privateReply;
+    if (prior.response?.checkRequired) return unavailable('prepare-token-invalid');
+    return structuredClone(prior.response ?? unavailable('request-not-replayable'));
+  }
+
+  /**
+   * Settle a command whose handler answered `response`, then release its claim: the server claim
+   * confirmation is read while the settled-state write, which carries the ledger's retention
+   * deletions, is in flight, and the delete is dispatched only after both.
+   */
+  async function settleAndRelease({ request, response, writer, claimId, state }) {
+    const settled = recordSettlement(state, request.requestId, response, {
+      claimId,
+      lockLost: writer.lockLost,
+      settledAt: now(),
+    });
+    if (settled.mustRecover) {
+      await writer.persist(state);
+      publishAvailability({ available: false, reason: 'recovery-required' });
+      return settled.response;
+    }
+    const retention = pruneJournalRunAuthorityState(state, now(), {
+      keepRequestId: request.requestId,
+    });
+    applyJournalRunRetention(state, retention);
+    const confirmed = await persistConfirmingClaim(writer, state, { retention, readServerClaim });
+    privatePreparation.rememberReply(request.requestId, settled.response, state);
+    for (const record of createdGrantRecords) {
+      if (record.requestId === request.requestId) createdGrantRecords.delete(record);
+    }
+    const released = writer.held ? await deleteClaim(writer.ledger, claimId, confirmed) : true;
+    publishAvailability(
+      released
+        ? { available: true, reason: null }
+        : { available: false, reason: 'claim-release-failed' }
+    );
+    return settled.response;
   }
 
   function run(request, handler) {
@@ -590,6 +656,8 @@ export function createJournalRunAuthority({
         cacheAvailability(false, acquired.reason, acquired);
         return unavailable(acquired.reason);
       }
+      const progress = commandProgress(onProgress, request);
+      progress.report();
       const { claimId } = acquired;
       const writer = claimedLedgerWriter({
         ledger: acquired.ledger,
@@ -611,27 +679,10 @@ export function createJournalRunAuthority({
       }
       const state = normalizedState(await readState(writer.ledger));
       const prior = state.requests[request.requestId];
-      if (prior && (prior.senderId !== request.senderId || prior.sessionId !== request.sessionId)) {
-        if (!(await releaseClaim())) {
-          publishAvailability({ available: false, reason: 'claim-release-failed' });
-          return unavailable('claim-release-failed');
-        }
-        return unavailable('request-id-collision');
-      }
-      if (
-        prior?.status === 'settled' ||
-        prior?.status === 'abandoned' ||
-        prior?.status === 'reconciled'
-      ) {
-        if (!(await releaseClaim())) {
-          publishAvailability({ available: false, reason: 'claim-release-failed' });
-          return unavailable('claim-release-failed');
-        }
-        publishAvailability({ available: true, reason: null });
-        const privateReply = privatePreparation.reply(request.requestId);
-        if (privateReply) return privateReply;
-        if (prior.response?.checkRequired) return unavailable('prepare-token-invalid');
-        return structuredClone(prior.response ?? unavailable('request-not-replayable'));
+      const collides =
+        prior && (prior.senderId !== request.senderId || prior.sessionId !== request.sessionId);
+      if (collides || FINISHED_REQUEST_STATUSES.has(prior?.status)) {
+        return answerFinished(prior, request, releaseClaim);
       }
 
       state.requests[request.requestId] = {
@@ -644,7 +695,10 @@ export function createJournalRunAuthority({
         issuerInstanceId: privatePreparation.instanceId(),
         startedAt: now(),
       };
-      const persist = () => writer.persist(state);
+      const persist = async () => {
+        await writer.persist(state);
+        progress.report();
+      };
       await persist();
       if (writer.lockLost) {
         // The swap happened before the handler ran, so nothing has been applied and refusing is
@@ -652,60 +706,19 @@ export function createJournalRunAuthority({
         publishAvailability({ available: false, reason: 'claim-held' });
         return unavailable('claim-held');
       }
-      const helpers = tokenHelpers({ state, request, persist });
       let response;
       try {
         response = await handler({
-          ...helpers,
+          ...tokenHelpers({ privatePreparation, state, request, persist }),
           heldClaim: heldClaimFor(writer, claimId, request.requestId),
           createExecutionGrant: (binding) =>
             createGrant({ ...binding, requestId: request.requestId, senderId: request.senderId }),
         });
       } catch (error) {
-        response = unavailable('operation-failed', { message: error?.message ?? String(error) });
-        const requestGrantConsumed = [...createdGrantRecords].some(
-          (record) =>
-            record.requestId === request.requestId &&
-            !NON_MUTATING_GRANTS.has(record.binding.operation) &&
-            record.consumed
-        );
-        if (requestGrantConsumed) response.recoveryRequired = true;
+        response = failedHandlerResponse(error, request.requestId, createdGrantRecords);
       }
-
-      const recoveryRequired = response?.recoveryRequired === true;
-      let durableResponse;
-      try {
-        durableResponse = safeJournalRunResponse(structuredClone(response));
-      } catch {
-        response = unavailable('response-not-serializable', { recoveryRequired: true });
-        durableResponse = structuredClone(response);
-      }
-      // A lost lock is genuinely uncertain: the handler ran on to completion against a ledger
-      // this command no longer held, so its effect is exactly what reconciliation is for.
-      const mustRecover = recoveryRequired || response.recoveryRequired === true || writer.lockLost;
-      state.requests[request.requestId] = {
-        ...state.requests[request.requestId],
-        status: mustRecover ? 'recoveryRequired' : 'settled',
-        settledAt: now(),
-        response: durableResponse,
-        claimId: mustRecover ? claimId : null,
-      };
-      await persist();
-      if (mustRecover) {
-        publishAvailability({ available: false, reason: 'recovery-required' });
-        return response;
-      }
-      privatePreparation.rememberReply(request.requestId, response, state);
-      for (const record of createdGrantRecords) {
-        if (record.requestId === request.requestId) createdGrantRecords.delete(record);
-      }
-      const released = await releaseClaim();
-      publishAvailability(
-        released
-          ? { available: true, reason: null }
-          : { available: false, reason: 'claim-release-failed' }
-      );
-      return response;
+      progress.close();
+      return settleAndRelease({ request, response, writer, claimId, state });
     });
   }
 
@@ -800,8 +813,8 @@ function legacyPrivateDeletions(rawState) {
  * Create the Foundry V13/V14 JournalEntry-backed authority adapter.
  * Ledger ownership defaults to NONE and claims use `JournalEntryPage` creation with `keepId`.
  * The elected GM provisions the ledger automatically on boot and on its first command.
- * @param {object} [options] Foundry globals, secure randomness, clock, reconstruction and
- *   availability-restored seams.
+ * @param {object} [options] Foundry globals, secure randomness, clock, reconstruction,
+ *   availability-restored and command-progress seams.
  * @returns {object} The authority API from {@link createJournalRunAuthority}.
  */
 export function createFoundryJournalRunAuthority({
@@ -813,6 +826,7 @@ export function createFoundryJournalRunAuthority({
   now = () => Date.now(),
   reconstructExecutions = null,
   onAvailabilityRestored = null,
+  onProgress,
 } = {}) {
   const isLedger = (entry) => entry?.getFlag?.('fabricate', AUTHORITY_FLAG) === true;
   const listLedgers = async () => [...(game?.journal ?? [])].filter(isLedger);
@@ -846,24 +860,8 @@ export function createFoundryJournalRunAuthority({
       createdTime: Number(entry._stats?.createdTime) || 0,
     }));
   };
-  const { readAuthoritativeLedger, hasLedgerEvidence } =
+  const { readAuthoritativeLedger, hasLedgerEvidence, readServerClaim } =
     createFoundryLedgerReads(authoritativeEntries);
-  /**
-   * Read ONE ledger's claim page from the SERVER, not from the broadcast-fed local copy. Scoped
-   * by `_id` so an ordinary release ships one entry rather than the whole journal, and re-checked
-   * below, so the narrowing stays an optimisation rather than a correctness assumption.
-   * @returns {Promise<{present: boolean, claimId: ?string}|null>} `null` when unreadable.
-   */
-  const readServerClaim = async (ledgerId) => {
-    if (!ledgerId) return null;
-    const entries = await authoritativeEntries({ _id: ledgerId });
-    if (entries === null) return null;
-    const entry = entries.find((candidate) => (candidate?._id ?? candidate?.id) === ledgerId);
-    // A ledger the server no longer has holds no claim either: absent, not unreadable.
-    const page = entry?.pages?.get?.(JOURNAL_RUN_CLAIM_PAGE_ID) ?? null;
-    if (!page) return { present: false, claimId: null };
-    return { present: true, claimId: page.getFlag?.('fabricate', 'journalRunClaimId') ?? null };
-  };
   return createJournalRunAuthority({
     currentUser: () => game?.user ?? null,
     activeGM: () => game?.users?.activeGM ?? null,
@@ -886,18 +884,22 @@ export function createFoundryJournalRunAuthority({
       });
     },
     readState: async (entry) => entry?.getFlag?.('fabricate', AUTHORITY_STATE_FLAG),
-    // Two sequential awaited updates, never one payload mixing the deletions with the write.
-    writeState: async (entry, state) => {
-      const deletions = legacyPrivateDeletions(entry?.getFlag?.('fabricate', AUTHORITY_STATE_FLAG));
+    // Two sequential awaited updates, never one payload mixing the dotted legacy deletions with
+    // the write; retention deletions ride inside the write's own value tree.
+    writeState: async (entry, state, retention) => {
+      const stored = entry?.getFlag?.('fabricate', AUTHORITY_STATE_FLAG);
+      const deletions = legacyPrivateDeletions(stored);
       if (Object.keys(deletions).length > 0) await entry.update(deletions);
-      return entry.update({ [AUTHORITY_STATE_PATH]: state });
+      return entry.update({
+        [AUTHORITY_STATE_PATH]: retainedStatePayload(state, stored, retention),
+      });
     },
     // This create KEEPS its duplicate-`_id` rejection: it is the lock's compare-and-set
     // (`_createDocuments` runs inside the database semaphore), which asking first could not
     // replace. `ledgerResult` refuses a LIVE claim locally, so only two realms that BOTH saw the
     // claim free collide here, as two tabs of the same elected GM can inside the broadcast window;
     // the loser is handled correctly, but `SocketInterface` toasts the server's throw first (a
-    // per-session election would remove it; issue 1648, FI2).
+    // per-session election would remove it).
     createClaim: async (entry, source) => {
       const created = await entry.createEmbeddedDocuments(
         'JournalEntryPage',
@@ -931,42 +933,14 @@ export function createFoundryJournalRunAuthority({
         acquiredAt: page.getFlag?.('fabricate', 'journalRunClaimedAt') ?? null,
       };
     },
-    // `deleteEmbeddedDocuments` resolves the DELETED DOCUMENTS, so document identity is the whole
-    // answer. ASK THE SERVER FIRST: `pages` is the broadcast-fed local copy and can show a page the
-    // server already removed, whose delete throws `JournalEntryPage "FabRunAuthority1" does not
-    // exist!`. `SocketInterface.#handleError` toasts UNCONDITIONALLY before rejecting, so a `catch`
-    // hides the exception but never the toast; confirming beforehand removes it.
-    deleteClaim: async (entry, claimId) => {
-      const local = entry?.pages?.get?.(JOURNAL_RUN_CLAIM_PAGE_ID) ?? null;
-      // A page some OTHER claim holds is never this caller's to delete, whoever asks.
-      if (local && local.getFlag?.('fabricate', 'journalRunClaimId') !== claimId) return false;
-      const server = await readServerClaim(entry?.id ?? entry?._id);
-      if (server) {
-        // Absence is the goal state this release exists to reach, so reaching it already is a
-        // success — the same answer `reconcile` gives the identical state.
-        if (!server.present) return true;
-        if (server.claimId !== claimId) return false;
-      }
-      // Core resolves each id through `collection.get(id, {strict: true})` BEFORE dispatching,
-      // so a page this realm has not got cannot be deleted from here at all.
-      if (!local) return false;
-      try {
-        const deleted = await entry.deleteEmbeddedDocuments('JournalEntryPage', [local.id]);
-        return Array.isArray(deleted) && deleted.some((document) => document?.id === local.id);
-      } catch {
-        // Confirmation narrows the window to one round trip; it cannot close it. This catch
-        // keeps a residual rejection from escaping the release, and does NOT hide its toast. A
-        // rejected delete never prunes the local collection — the client removes documents only
-        // on a SUCCESSFUL response — so ask the server again rather than reading `entry.pages`.
-        const after = await readServerClaim(entry?.id ?? entry?._id);
-        return after !== null && !after.present;
-      }
-    },
+    deleteClaim: createFoundryClaimRelease(readServerClaim),
+    readServerClaim: (entry) => readServerClaim(entry?.id ?? entry?._id),
     readAuthoritativeLedger,
     hasLedgerEvidence,
     reconstructExecutions,
     randomId,
     now,
     onAvailabilityRestored,
+    onProgress,
   });
 }

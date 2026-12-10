@@ -1,5 +1,5 @@
 /**
- * The published component seam's `value` kind on Fabricate's real Svelte runtime (issue 2453),
+ * The published component seam's `value` kind on Fabricate's real Svelte runtime,
  * drawing the test-only probe into bare companion-owned targets with a `flush` that counts each
  * call: the one `on<Key>Change` call per change, the resync flushes around it, a transform or a
  * revert made inside the callback, `update`'s silence and its keep-current rule, two independent
@@ -217,9 +217,10 @@ describe('a value key the companion sets', () => {
     const { handle, query, target } = mountProbe({ text: 'One', onQueryChange: change.record });
     await settle();
     type(query(), 'typed');
-    assert.equal(handle.update({ text: 'Two', onQueryChange: change.record }), true);
+    const text = 'Two';
+    assert.equal(handle.update({ text, onQueryChange: change.record }), true);
     await settle();
-    assert.equal(target.querySelector('.probe-text').textContent, 'Two');
+    assert.equal(target.querySelector('.probe-text').textContent, text);
     assert.equal(query().value, 'typed', 'an omitted value key keeps its value');
     assert.equal(handle.update({ query: undefined, onQueryChange: change.record }), true);
     await settle();

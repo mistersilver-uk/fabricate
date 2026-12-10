@@ -1,5 +1,5 @@
 /**
- * Copy mode's one Tool re-key (issue 2554): an incoming Tool whose source references intersect
+ * Copy mode's one Tool re-key: an incoming Tool whose source references intersect
  * exactly one destination world Tool under another id takes that id, injectively in incoming
  * order, and every in-payload reference follows it key-aware; its incoming roster record is
  * dropped. A match against several world Tools keeps the id and is reported. Contract:

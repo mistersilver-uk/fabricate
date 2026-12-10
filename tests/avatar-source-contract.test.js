@@ -1,4 +1,4 @@
-/** Source contract: an actor's portrait says what its artwork is for (issue 1506). */
+/** Source contract: an actor's portrait says what its artwork is for. */
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
@@ -35,17 +35,17 @@ const contract = defineClosedTokenContract({
 
   // Two tokens, asserted separately so a failure names the one that went missing. The class is what
   // the restatement clause polices.
-  emits: Object.freeze([`class="${CONTRACT_CLASS}"`, "data-avatar={art ? 'image' : 'initials'}"]),
+  emits: Object.freeze([`class="${CONTRACT_CLASS}"`, 'data-avatar={mode}']),
 
   primitiveWrites: {
-    count: 5,
+    count: 6,
     why:
       'the primitive itself, which writes the class so that no call site has to remember it. ' +
-      'The count is 5 rather than 1 because the token is the STEM of two element classes ' +
-      'beneath it — `fab-avatar-img` and `fab-avatar-initials` — and of the two custom ' +
-      'properties the box style interpolates, `--fab-avatar-initials` and `--fab-avatar-tint`, ' +
-      'and the shared clause matches by SUBSTRING. That is the shape a caller writing any of ' +
-      'the five would be caught by, so the count is pinned rather than the match narrowed',
+      'The count is 6 rather than 1 because the token is the STEM of two element classes ' +
+      'beneath it — `fab-avatar-img` and `fab-avatar-initials` — and of the three custom ' +
+      'properties the box style interpolates, `--fab-avatar-initials`, `--fab-avatar-glyph` and ' +
+      '`--fab-avatar-tint`, and the shared clause matches by SUBSTRING. That is the shape a ' +
+      'caller writing any of the six would be caught by, so the count is pinned rather than the match narrowed',
   },
 
   classOnlyRemedy:
@@ -66,20 +66,20 @@ const contract = defineClosedTokenContract({
  */
 const TAGS = contract.callSiteTags.map(([file, tag]) => ({ file, tag }));
 
-test('the avatar census is the four shipped call sites, so no clause below is vacuous', () => {
+test('the avatar census is the five shipped call sites, so no clause below is vacuous', () => {
   contract.assertCallSitesAlive();
   assert.equal(
     TAGS.length,
-    4,
+    5,
     'the avatar render-site census moved. That is not itself wrong — the GM Knowledge roster ' +
-      'row and detail header, and the Crafting tab`s source bar and the picker option beneath ' +
-      'it; the inventory source row left at issue 2321 for the cross-reference row`s 22px ' +
-      'record tile — but the count is what keeps the clauses below honest, so it is re-measured ' +
-      'deliberately.'
+      'row and detail header, the Crafting tab`s source bar and the picker option beneath it, ' +
+      'and the Sessions table`s character cell; the inventory source row left for ' +
+      'the cross-reference row`s 22px record tile — but the count is what keeps ' +
+      'the clauses below honest, so it is re-measured deliberately.'
   );
   assert.equal(
     TAGS.filter(({ tag }) => names(tag, 'art')).length,
-    4,
+    5,
     'every site passes an actor image, and the INITIALS FALLBACK IS REACHABLE at two of them: ' +
       'the two GM Knowledge sites pass an image the projection always resolves, while both ' +
       'crafting source sites pass the empty string for an actor with no portrait, which is the ' +
@@ -143,7 +143,7 @@ test('the avatar renders one of two published, non-interactive shapes, and nothi
   assert.deepEqual(
     shapes,
     ['round', 'square'],
-    'the shape union is what `library.html:1431` publishes: round for people, rounded-square ' +
+    'the shape union is what the `<Avatar>` entry of `library.html` publishes: round for people, rounded-square ' +
       'for parties, vehicles and places. A third member is a ruling about what an actor mark may be'
   );
 

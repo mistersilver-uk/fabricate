@@ -1,5 +1,5 @@
 /**
- * A result-side choice group's award (issue 1773): N resolves once, a rolled group's selection is
+ * A result-side choice group's award: N resolves once, a rolled group's selection is
  * rolled once per award against the crafting character and read off an ordered ladder, and a
  * player-chooser group becomes a pending choice. Pure but for the injected `Roll`.
  */
@@ -251,7 +251,7 @@ export const pickedGroupAward = (choice, picks) => ({
 
 /**
  * Settle every choice `run` still owes as `forfeited` at `now`, picking nothing, as a prune does
- * before it would drop the run (issue 1773). Answers whether any choice was owed.
+ * before it would drop the run. Answers whether any choice was owed.
  */
 export function forfeitOwedChoices(run, now) {
   const owed = list(run?.steps).flatMap((step) =>

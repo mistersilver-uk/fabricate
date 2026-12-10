@@ -1,5 +1,5 @@
 /**
- * Issue 1778 — `<ListRow>`. The dense read-only form is pinned first, as markup over a fixture
+ * `<ListRow>`. The dense read-only form is pinned first, as markup over a fixture
  * matrix and as the sheet's dense rules, so the selectable form provably leaves it unchanged.
  */
 import assert from 'node:assert/strict';
@@ -116,7 +116,7 @@ const DENSE_MATRIX = Object.freeze([
   ],
 ]);
 
-/** The sheet's dense rules exactly as issue 1648 shipped them, before the selectable form. */
+/** The sheet's dense rules as shipped before the selectable form existed. */
 const DENSE_CSS = [
   '.fabricate-list-row {',
   '  display: flex;',
@@ -127,7 +127,7 @@ const DENSE_CSS = [
   '  border: 1px solid var(--fab-border);',
   '  border-radius: 9px;',
   '  background: var(--fab-bg-1);',
-  '  color: var(--fab-text-subtle);',
+  '  color: var(--fab-text-muted);',
   '  font-size: 10.5px;',
   '}',
   '',
@@ -135,7 +135,7 @@ const DENSE_CSS = [
   '  min-width: 0;',
   '  flex: 1 1 auto;',
   '  color: var(--fab-text);',
-  '  font-family: var(--font-primary, sans-serif);',
+  '  font-family: var(--font-body, var(--font-primary, sans-serif));',
   '  font-size: 12px;',
   '  font-weight: 600;',
   '  overflow-wrap: anywhere;',
@@ -167,6 +167,7 @@ const DENSE_CSS = [
   '.fabricate-list-row.is-positive {',
   '  border-color: var(--fab-success-border);',
   '  background: var(--fab-success-soft);',
+  '  color: var(--fab-text-secondary);',
   '}',
   '',
   '.fabricate-list-row.is-muted {',
@@ -174,7 +175,7 @@ const DENSE_CSS = [
   '}',
   '',
   '.fabricate-list-row.is-muted .fabricate-list-row-name {',
-  '  color: var(--fab-text-subtle);',
+  '  color: var(--fab-text-muted);',
   '}',
 ].join('\n');
 
@@ -196,7 +197,7 @@ function familySelectors(sheet) {
   return found;
 }
 
-/** One rule per shape a class-only reading of the sheet let through (issue 1778, review round 1). */
+/** One rule per shape a class-only reading of the sheet lets through. */
 const BYPASSES = Object.freeze([
   '.fabricate-list-row:not(.is-form) { padding: 0; }',
   "[data-list-row='dense'] { padding: 0; }",
@@ -206,7 +207,7 @@ const BYPASSES = Object.freeze([
   '.fabricate-list-row:has(> .fabricate-list-row-name) { gap: 0; }',
 ]);
 
-describe('ListRow dense form is unchanged (issue 1778)', () => {
+describe('ListRow dense form is unchanged', () => {
   before(() => harness.setup());
   afterEach(() => harness.remount());
   after(() => harness.teardown());
@@ -287,7 +288,7 @@ function declarationsFor(selector) {
   return declarations;
 }
 
-describe('ListRow selectable form, as the sheet declares it (issue 1778)', () => {
+describe('ListRow selectable form, as the sheet declares it', () => {
   it('stacks the overlay above the aside and below the content and trailing controls', () => {
     const overlay = declarationsFor('.fabricate-list-row > button.fabricate-list-row-open::after');
     const content = declarationsFor('.fabricate-list-row > .fabricate-list-row-open > *');
@@ -346,7 +347,7 @@ describe('ListRow selectable form, as the sheet declares it (issue 1778)', () =>
   });
 });
 
-describe('ListRow selectable form (issue 1778)', () => {
+describe('ListRow selectable form', () => {
   before(() => harness.setup());
   afterEach(() => harness.remount());
   after(() => harness.teardown());
@@ -450,6 +451,15 @@ describe('ListRow selectable form (issue 1778)', () => {
     assert.deepEqual([opened, siteClicks], [1, 0], 'activation is onOpen alone');
   });
 
+  it("keeps a caller's own data-tooltip-text when the row is given no tooltip", async () => {
+    const target = await harness.mount({
+      name: 'Card',
+      onOpen: () => {},
+      openProps: { 'data-tooltip-text': 'From the caller' },
+    });
+    assert.equal(controlOf(target).getAttribute('data-tooltip-text'), 'From the caller');
+  });
+
   it('hands onOpen the activating event, so a modifier reaches the caller', async () => {
     let received = null;
     const target = await harness.mount({
@@ -544,6 +554,30 @@ describe('ListRow selectable form (issue 1778)', () => {
     assert.ok(bare.querySelector('.fabricate-list-row-body'), 'the regions still render');
   });
 
+  // An inventory card's `interactive` toggle: one root throughout.
+  it('swaps the button for the inert div in the same root when onOpen goes, and back', async () => {
+    const props = {
+      name: 'Iron Ingot',
+      layout: 'card',
+      openProps: { class: 'site-card' },
+      leading: snippet('<span class="probe-leading"></span>'),
+    };
+    const target = await harness.mount({ ...props, onOpen: () => {} });
+    const row = target.querySelector('[data-list-row]');
+    const classes = [...row.classList].join(' ');
+    for (const [onOpen, tag] of [
+      [null, 'DIV'],
+      [() => {}, 'BUTTON'],
+    ]) {
+      await harness.setProps({ ...props, onOpen });
+      assert.ok(target.querySelector('[data-list-row]') === row, 'the same root');
+      assert.equal([...row.classList].join(' '), classes, 'with the same classes');
+      const wrapper = controlOf(target);
+      assert.equal(wrapper.tagName, tag);
+      assert.ok(wrapper.querySelector(':scope > .fabricate-list-row-leading > .probe-leading'));
+    }
+  });
+
   it('draws each mark rung literally, and takes 22 for any other value', async () => {
     const widths = [];
     const warned = [];
@@ -552,7 +586,7 @@ describe('ListRow selectable form (issue 1778)', () => {
       warned.push(String(message));
     };
     try {
-      for (const markSize of [22, 26, 30, 38, 34]) {
+      for (const markSize of [22, 26, 28, 30, 34, 38, 36]) {
         const target = await harness.mount({ name: 'Mark', onOpen: () => {}, markSize });
         widths.push(target.querySelector('.fab-medallion').style.width);
         harness.remount();
@@ -560,7 +594,7 @@ describe('ListRow selectable form (issue 1778)', () => {
     } finally {
       console.warn = warn;
     }
-    assert.deepEqual(widths, ['22px', '26px', '30px', '38px', '22px']);
+    assert.deepEqual(widths, ['22px', '26px', '28px', '30px', '34px', '38px', '22px']);
     assert.equal(warned.length, 1, warned.join(' | '));
     assert.match(warned[0], /markSize/);
   });
@@ -588,7 +622,7 @@ describe('ListRow selectable form (issue 1778)', () => {
   });
 });
 
-describe('ListRow inset and detailAlign (issue 2321)', () => {
+describe('ListRow inset and detailAlign', () => {
   before(() => harness.setup());
   afterEach(() => harness.remount());
   after(() => harness.teardown());
@@ -635,7 +669,7 @@ describe('ListRow inset and detailAlign (issue 2321)', () => {
     assert.ok(!end.attributes.includes('detailalign'), 'the prop never reaches the root');
   });
 
-  it('writes is-body-fill only on a form row given `bodyBasis="fill"` (issue 2257 D15)', async () => {
+  it('writes is-body-fill only on a form row given `bodyBasis="fill"`', async () => {
     const open = () => {};
     const cases = [
       ['the default form', { name: 'Idol', onOpen: open }, false],
@@ -658,5 +692,51 @@ describe('ListRow inset and detailAlign (issue 2321)', () => {
     for (const [label, props] of DENSE_MATRIX) {
       assert.ok(!('inset' in props) && !('detailAlign' in props), label);
     }
+  });
+});
+
+describe('ListRow asideControls', () => {
+  before(harness.setup);
+  after(harness.teardown);
+  afterEach(harness.remount);
+
+  const ASIDE = '.fabricate-list-row.is-aside-controls > .fabricate-list-row-aside';
+  const layer = (rule) => Number(rule.get('z-index'));
+
+  it('lifts the aside’s controls and a radiogroup’s whole box above the overlay, and leaves the rest beneath', () => {
+    const overlay = declarationsFor('.fabricate-list-row > button.fabricate-list-row-open::after');
+    const aside = declarationsFor(ASIDE);
+    const controls = declarationsFor(`${ASIDE} button`);
+    assert.equal(aside.get('z-index'), 'auto', 'the aside is no stacking context of its own');
+    assert.equal(controls.get('position'), 'relative');
+    assert.ok(layer(controls) > layer(overlay), 'a radio in the aside takes its own click');
+    for (const control of ['input', 'a[href]', "[role='radiogroup']"]) {
+      assert.deepEqual(declarationsFor(`${ASIDE} ${control}`), controls, control);
+    }
+    assert.equal(controls.get('pointer-events'), 'auto');
+    const chips = declarationsFor('.fabricate-list-row > .fabricate-list-row-aside');
+    assert.ok(layer(chips) < layer(overlay), 'without the prop the aside lies beneath the overlay');
+  });
+
+  it('writes is-aside-controls only when asked and an aside is drawn', async () => {
+    const lifted = await harness.mount(fullRow({ onOpen: () => {}, asideControls: true }));
+    assert.ok(lifted.querySelector('.fabricate-list-row').classList.contains('is-aside-controls'));
+    harness.remount();
+    const bare = await harness.mount(
+      fullRow({ onOpen: () => {}, asideControls: true, aside: null })
+    );
+    assert.ok(!bare.querySelector('.fabricate-list-row').classList.contains('is-aside-controls'));
+  });
+
+  it('draws the same markup with the prop absent as with it false', async () => {
+    const absent = await harness.mount(fullRow({ onOpen: () => {} }));
+    const html = absent.querySelector('.fabricate-list-row').outerHTML.replaceAll(/\bc\d+-/g, '');
+    harness.remount();
+    const off = await harness.mount(fullRow({ onOpen: () => {}, asideControls: false }));
+    assert.equal(
+      off.querySelector('.fabricate-list-row').outerHTML.replaceAll(/\bc\d+-/g, ''),
+      html
+    );
+    assert.ok(!html.includes('is-aside-controls'));
   });
 });

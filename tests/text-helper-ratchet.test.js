@@ -1,5 +1,5 @@
 /**
- * Local `text` helpers (issue 1521): `src/ui/svelte/util/localizeOr.js` is the one implementation, so
+ * Local `text` helpers: `src/ui/svelte/util/localizeOr.js` is the one implementation, so
  * no design-system member defines its own and no changed `src/` file newly defines one. A merge-base
  * gate (engine: `mergeBaseRatchet.js`): a file may keep the helper it already has, and may not add one.
  */

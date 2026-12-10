@@ -1,5 +1,5 @@
 /**
- * The recipe editor's set and group drafts (issue 2511): default names, the bare-render decision,
+ * The recipe editor's set and group drafts: default names, the bare-render decision,
  * the duplicate edit and the sole-entry write, plus the one draft-id mint every editor shares.
  */
 import assert from 'node:assert/strict';
@@ -13,6 +13,8 @@ import {
   withSoleEntry,
 } from '../src/ui/svelte/apps/manager/recipe/setDrafts.js';
 import { newDraftId } from '../src/ui/svelte/util/draftId.js';
+
+import { withInsecureOriginCrypto } from './helpers/insecureOriginCrypto.js';
 
 const sequence = (...ids) => {
   const queue = [...ids];
@@ -30,11 +32,13 @@ describe('newDraftId', () => {
     assert.equal(newDraftId(), 'foundry-id');
   });
 
-  it('falls back to a 16-character slice of a UUID off Foundry', () => {
+  it('falls back to 16 base-36 characters off Foundry, also on an insecure origin', async () => {
     Object.assign(globalThis, { foundry: undefined });
-    const id = newDraftId();
-    assert.match(id, /^[0-9a-f]{16}$/);
-    assert.notEqual(newDraftId(), id);
+    await withInsecureOriginCrypto(() => {
+      const id = newDraftId();
+      assert.match(id, /^[a-z0-9]{16}$/);
+      assert.notEqual(newDraftId(), id);
+    });
   });
 });
 

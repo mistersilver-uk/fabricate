@@ -1,7 +1,7 @@
 <!-- Svelte 5 runes mode -->
 <!--
   The page header's action group for the crafting family of routes: the recipe, component, essence
-  and checks studios, in the order the shell's own ladder tested them (issue 1720).
+  and checks studios, in the order the shell's own ladder tested them.
 
   Props:
   | prop | values | default | contract |
@@ -18,11 +18,13 @@
   import Chip from '../../components/Chip.svelte';
   import Button from '../../components/Button.svelte';
   import ComponentEditorHeader from './component/ComponentEditorHeader.svelte';
+  import IterativeHeaderActions from './iterative/IterativeHeaderActions.svelte';
 
   let {
     text = () => '',
     currentView = '',
     isChecksRoute = false,
+    iterativeRoute = null,
     createRecipe = () => {},
     selectedSystemId = '',
     recipeEditDirty = false,
@@ -60,7 +62,7 @@
 {#if currentView === 'recipes'}
   <Button role="primary" size="38" onclick={createRecipe} disabled={!selectedSystemId}>
     <i class="fas fa-plus" aria-hidden="true"></i>
-    <span>{text('FABRICATE.Admin.Manager.Recipe.Create', 'Create recipe')}</span>
+    <span>{text('FABRICATE.Admin.Manager.Recipe.Create', 'New recipe')}</span>
   </Button>
 {:else if currentView === 'recipe-edit'}
   {#if recipeEditDirty}
@@ -135,12 +137,11 @@
     <span>{text('FABRICATE.Admin.Manager.RecipeItem.Save', 'Save recipe item')}</span>
   </Button>
 {:else if currentView === 'components'}
-  <!-- `+ Add from catalogue` (gap-list row 99, `proto:1046`). The control opens a picker and
-       navigates nowhere — `proto:1046` binds `onAddFrom`, which at `proto:5545` sets
-       `modal: 'addFrom'` — so the dead route token it once passed `openWorldScopedEntry` is
-       absent from this file, comments included, which is what
-       `component-world-scope-screens.test.js` asserts. `size="38"` is the rung the reference
-       draws (`proto:1046`), taken as the shared opt-in rather than a local height. -->
+  <!-- `+ Add from catalogue`. The control opens a picker and navigates nowhere — the prototype
+       binds it to `onAddFrom`, which opens the add-from modal — so it passes no route token to
+       `openWorldScopedEntry`, and this file spells none, comments included, which
+       `component-world-scope-screens.test.js` asserts. `size="38"` is the rung the prototype
+       draws, taken as the shared opt-in rather than a local height. -->
   <Button
     role="primary"
     size="38"
@@ -184,12 +185,12 @@
   </Button>
 {:else if currentView === 'essences'}
   <!-- No header action: the reference's Essence Rules header carries nothing on the right
-       (`tmp/proto/essence-rules.png`, markup `proto:1523`-`1540`), because an essence is a
+       (`tmp/proto/essence-rules.png`), because an essence is a
        world record and its only create is the Essence Catalogue's. A GM joins one to this
        system from that catalogue's inspector rows or from this list's own `All world essences`
-       segment (issue 1372). -->
+       segment. -->
 {:else if currentView === 'essence-edit'}
-  <!-- The shared editor header (issue 1036), wearing this studio's own three data hooks. Its
+  <!-- The shared editor header, wearing this studio's own three data hooks. Its
        control inventory follows the shipped sibling rather than the prototype, because seven
        editors share it. -->
   <ComponentEditorHeader
@@ -205,4 +206,6 @@
     saveLabel={essenceEditSaveLabel()}
     onBack={cancelEssenceEdit}
   />
+{:else if currentView === 'iterative-counters' || currentView === 'iterative-actions' || currentView === 'iterative-action-edit'}
+  <IterativeHeaderActions route={iterativeRoute} {currentView} {text} />
 {/if}

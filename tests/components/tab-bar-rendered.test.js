@@ -1,5 +1,5 @@
 /**
- * Issue 2464: one family rule draws every tab strip. The real `EditorTabs` is mounted under each
+ * One family rule draws every tab strip. The real `EditorTabs` is mounted under each
  * caller's class vocabulary and host, laid under the sheet in Chromium, and measured.
  */
 import assert from 'node:assert/strict';
@@ -11,10 +11,7 @@ import { chromium } from 'playwright';
 
 import { readStylesheet } from '../../scripts/lib/stylesheetSource.js';
 import { readDesignLibrary } from '../helpers/designLibrary.js';
-import {
-  FOUNDRY_BRIDGE_RAW_MODULES,
-  LOCALIZE_OR_RAW_MODULES,
-} from '../helpers/foundryBridgeModules.js';
+import { APP_LOCALIZER_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
 import { scopedComponentCss } from '../helpers/scoped-component-css.js';
 import { rulesIn, styleTextFor } from '../helpers/styleBlockScan.js';
 import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
@@ -30,7 +27,7 @@ const CORE_BUTTON = '@layer blocks{button{height:28px;overflow:hidden}}';
 
 const TABS = Object.freeze(
   [['tiers'], ['outcomes'], ['validation'], ['settings', { tierGated: true }]].map(
-    ([id, extra]) => ({ id, labelKey: `x.${id}`, label: `Section ${id}`, ...extra })
+    ([id, extra]) => ({ id, label: `Section ${id}`, ...extra })
   )
 );
 const count = { vehicle: 'count', label: 3 };
@@ -250,7 +247,7 @@ async function mountedMarkup() {
   const harness = createMountedComponentHarness({
     repoRoot,
     tmpPrefix: 'fabricate-tab-bar-rendered-',
-    rawModules: [...FOUNDRY_BRIDGE_RAW_MODULES, ...LOCALIZE_OR_RAW_MODULES],
+    rawModules: APP_LOCALIZER_RAW_MODULES,
     compiledModules: [component('Chip'), component('EditorTabs')],
     componentPath: component('EditorTabs'),
   });
@@ -258,7 +255,13 @@ async function mountedMarkup() {
   const markup = {};
   try {
     for (const [key, { props, badges = BADGED }] of Object.entries(MOUNTS)) {
-      const root = await harness.mount({ tabs: TABS, activeTab: currentOf(key), badges, ...props });
+      const root = await harness.mount({
+        tabs: TABS,
+        activeTab: currentOf(key),
+        annotated: true,
+        badges,
+        ...props,
+      });
       markup[key] = root.innerHTML;
       harness.remount();
     }
@@ -479,10 +482,10 @@ function readThemed(theme) {
 }
 
 /**
- * A reading under 4.5:1 is recorded here by palette and part, never loosened: it is issue 2368's
- * ink debt, not this change's. Empty while every reading holds.
+ * A reading under 4.5:1 is recorded here by palette and part, never loosened. Empty while every
+ * reading holds.
  */
-const ISSUE_2368_EXCEPTIONS = new Set();
+const KNOWN_LOW_CONTRAST_READINGS = new Set();
 
 it('reads the tab inks at 4.5:1 or over on bg-2 and on the soft well over surface, in every palette', async (t) => {
   const themes = [...themePalettes(rulesIn(styleTextFor('styles/fabricate.css', sheet))).keys()];
@@ -505,7 +508,7 @@ it('reads the tab inks at 4.5:1 or over on bg-2 and on the soft well over surfac
       const ratio = contrast(paletteForm(themed[key]), ground);
       const reading = `${theme} ${part} on ${name}`;
       t.diagnostic(`${reading}: ${ratio.toFixed(2)}:1`);
-      if (ratio < 4.5 && !ISSUE_2368_EXCEPTIONS.has(reading)) {
+      if (ratio < 4.5 && !KNOWN_LOW_CONTRAST_READINGS.has(reading)) {
         under.push(`${reading} ${ratio.toFixed(2)}:1`);
       }
     }

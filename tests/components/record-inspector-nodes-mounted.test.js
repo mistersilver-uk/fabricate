@@ -1,5 +1,5 @@
 /**
- * The available-node Stepper in a composition row's `CompositionOverrideBody`, mounted (issue 1522);
+ * The available-node Stepper in a composition row's `CompositionOverrideBody`, mounted;
  * the rail's read-only count is pinned by `record-inspector-node-max.test.js`.
  */
 import { describe, it, before, after, afterEach } from 'node:test';
@@ -23,6 +23,7 @@ const harness = createMountedComponentHarness({
     'src/gatheringImageDefaults.js',
     'src/ui/svelte/components/stepperLabels.js',
     'src/ui/svelte/apps/manager/environment/recordNodePool.js',
+    'src/ui/svelte/util/appLocalizer.js',
   ],
   compiledModules: [
     'src/ui/svelte/components/IconButton.svelte',
@@ -142,7 +143,7 @@ describe('CompositionOverrideBody available-node Stepper', () => {
     assert.ok(!nodeSection(root), 'an event has no nodes');
   });
 
-  // issue 301: a nonRegenerating pool can never be restocked.
+  // A nonRegenerating pool can never be restocked.
   it('keeps a nonRegenerating pool read-only, with the no-restock hint', async () => {
     const nodes = { enabled: true, max: 5, current: 2, respawn: { policy: 'nonRegenerating' } };
     const { root } = await render({

@@ -412,6 +412,66 @@
       "chatOutput": true,
       "refundOnPlayerCancel": true
     },
+    "alchemyMultiStepClamped": {
+      "recipeCategories": true,
+      "categories": true,
+      "itemTags": true,
+      "essences": false,
+      "multiStepRecipes": false,
+      "propertyMacros": false,
+      "craftingChecks": false,
+      "outcomeRouting": false,
+      "effectTransfer": false,
+      "gathering": false,
+      "salvage": true,
+      "chatOutput": true,
+      "refundOnPlayerCancel": true
+    },
+    "alchemyLegacyComplexClamped": {
+      "recipeCategories": true,
+      "categories": true,
+      "itemTags": true,
+      "essences": false,
+      "multiStepRecipes": false,
+      "propertyMacros": false,
+      "craftingChecks": false,
+      "outcomeRouting": false,
+      "effectTransfer": false,
+      "gathering": false,
+      "salvage": true,
+      "chatOutput": true,
+      "refundOnPlayerCancel": true
+    },
+    "simpleMultiStepKept": {
+      "recipeCategories": true,
+      "categories": true,
+      "itemTags": true,
+      "essences": false,
+      "multiStepRecipes": true,
+      "propertyMacros": false,
+      "craftingChecks": false,
+      "outcomeRouting": false,
+      "effectTransfer": false,
+      "gathering": false,
+      "salvage": true,
+      "chatOutput": true,
+      "refundOnPlayerCancel": true
+    },
+    "iterativeMultiStepKept": {
+      "recipeCategories": true,
+      "categories": true,
+      "itemTags": true,
+      "essences": false,
+      "multiStepRecipes": true,
+      "propertyMacros": false,
+      "craftingChecks": false,
+      "outcomeRouting": false,
+      "effectTransfer": false,
+      "gathering": false,
+      "salvage": true,
+      "chatOutput": true,
+      "refundOnPlayerCancel": true
+    },
     "visibilityModeGlobal": "global",
     "visibilityModeRestricted": "restricted",
     "visibilityModeItem": "item",
@@ -534,7 +594,7 @@
         "enabled": true
       }
     },
-    "currencyConfigPre1278Siblings": {
+    "currencyConfigLegacySiblings": {
       "enabled": true
     },
     "currencyConfigAbsent": {
@@ -796,6 +856,30 @@
       "associatedSystemItemId": "comp-7"
     },
     "essenceDefinitionNonObject": null,
+    "essenceDefinitionUnsluggableId": {
+      "id": "essence",
+      "name": "essence",
+      "description": "",
+      "icon": "fas fa-mortar-pestle",
+      "colorToken": null,
+      "enabled": true,
+      "propertyMacroUuid": null,
+      "sourceComponentId": null,
+      "sourceItemUuid": null,
+      "associatedSystemItemId": null
+    },
+    "essenceDefinitionUnsluggableIdCollides": {
+      "id": "essence-2",
+      "name": "essence-2",
+      "description": "",
+      "icon": "fas fa-mortar-pestle",
+      "colorToken": null,
+      "enabled": true,
+      "propertyMacroUuid": null,
+      "sourceComponentId": null,
+      "sourceItemUuid": null,
+      "associatedSystemItemId": null
+    },
     "looksLikeDocumentUuidItem": true,
     "looksLikeDocumentUuidCompendium": true,
     "looksLikeDocumentUuidBareWord": false,
@@ -1981,6 +2065,13 @@
       "systemItemId": "c1",
       "quantity": 3,
       "quantityFormula": "1d4",
+      "propertyMacroUuid": "Macro.abc"
+    },
+    "salvageResultPaddedMacroUuid": {
+      "id": "res-2",
+      "componentId": "c1",
+      "systemItemId": "c1",
+      "quantity": 1,
       "propertyMacroUuid": "Macro.abc"
     },
     "salvageResultSystemItemIdOnly": {
@@ -3613,7 +3704,7 @@
         "categories": true,
         "itemTags": true,
         "essences": true,
-        "multiStepRecipes": true,
+        "multiStepRecipes": false,
         "propertyMacros": false,
         "craftingChecks": false,
         "outcomeRouting": false,
@@ -4261,7 +4352,7 @@
       "enableTags": true,
       "enableEssences": true,
       "enableCategories": true,
-      "enableMultiStepRecipes": true,
+      "enableMultiStepRecipes": false,
       "components": [
         {
           "id": "comp-legacy",

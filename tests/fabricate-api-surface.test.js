@@ -1,5 +1,5 @@
 /**
- * The published `game.fabricate` surface (issues 1922, 1933). Names are matched against the
+ * The published `game.fabricate` surface. Names are matched against the
  * boot-contract golden, which `tests/bootstrap/fabricate-boot-contract.test.js` holds equal to a real
  * boot; behaviour is driven through the real facade class and the published-surface builders.
  */
@@ -15,6 +15,7 @@ import { MANAGER_HOOKS, PLAYER_HOOKS } from '../src/config/hooks.js';
 import { GatheringLocationService } from '../src/systems/GatheringLocationService.js';
 import { GatheringPartyStore } from '../src/systems/GatheringPartyStore.js';
 import { GatheringRealmStore } from '../src/systems/GatheringRealmStore.js';
+import { setJournalWriteProgressSink } from '../src/systems/journalEffectSequence.js';
 import { JOURNAL_RUN_SOCKET_KIND } from '../src/systems/journalRunCommands.js';
 import { managerExtensions } from '../src/ui/managerExtensions.js';
 import { playerExtensions } from '../src/ui/playerExtensions.js';
@@ -67,12 +68,15 @@ const PUBLIC_MEMBERS = Object.freeze([
   member('getJournalRunAuthorityAvailability', 0),
   member('setupJournalRunAuthority', 0),
   member('reconcileJournalRunAuthority', 1),
+  member('reconcileUncertainJournalRun', 1),
   member('getGatheringEnvironmentStore', 0),
   member('getGatheringRunManager', 0),
   member('getGatheringGateAndCheckEvaluator', 0),
   member('listGatheringForActor', 0),
   member('startGatheringAttempt', 0),
   member('getGatheringDropBreakdown', 0),
+  member('takeCraftingAction', 0),
+  member('adjustCraftingSessions', 0),
   ...published('macroApiKeys', 'deleteRecipe', 'craft'),
   ...published(
     'apiKeys',
@@ -192,14 +196,34 @@ function documentedComponentSections() {
 }
 
 /**
- * Each top-level bullet one component names under the spec's issue 2448, 2451, 2452, 2453, 2454
- * and 2455 headings, by name and in the order the spec states them.
+ * Each top-level bullet one component names under the spec's component-group headings, by name and in
+ * the order the spec states them.
  */
 function specifiedComponentGroups() {
-  const groups = ['2448', '2451', '2452', '2453', '2454', '2455'].flatMap((issue) => {
-    const start = SPECIFIED.indexOf(`\n### The issue ${issue} components\n`);
+  const groups = [
+    'Avatar, Medallion, FillBar, Meter, BandedBar, StatBox and InfoStrip',
+    'Kicker, Chip, Rail, InspectorCard, EmptyState and Notice',
+    'Button, StatusToggle and Stepper',
+    'SearchField',
+    'Select',
+    'StageBars',
+    'Field, Well, Callout, IconButton, EditorTabs and RadioCardGroup',
+    'SegmentedControl',
+    'Pagination',
+    'IconPicker',
+    'ActionMenu',
+    'Modal',
+    'ListRow',
+    'ToggleCard',
+    'SelectionCheckbox',
+    'Disclosure',
+    'Typeahead',
+    'Popover',
+    'TintSwatches',
+  ].flatMap((heading) => {
+    const start = SPECIFIED.indexOf(`\n### ${heading}\n`);
     const end = SPECIFIED.indexOf('\n### ', start + 1);
-    assert.ok(start !== -1 && end !== -1, `the issue ${issue} components, then another heading`);
+    assert.ok(start !== -1 && end !== -1, `the ${heading} heading, then another heading`);
     return SPECIFIED.slice(start, end)
       .split(/^- \*\*/mu)
       .flatMap((group) => {
@@ -282,6 +306,24 @@ describe('bindFabricateGlobal publishes the stable namespaces', () => {
       'SearchField',
       'Select',
       'StageBars',
+      'Field',
+      'Well',
+      'Callout',
+      'IconButton',
+      'EditorTabs',
+      'RadioCardGroup',
+      'SegmentedControl',
+      'Pagination',
+      'IconPicker',
+      'ActionMenu',
+      'Modal',
+      'ListRow',
+      'ToggleCard',
+      'SelectionCheckbox',
+      'Disclosure',
+      'Typeahead',
+      'Popover',
+      'TintSwatches',
     ]);
     const optional = { kind: 'data', required: false };
     const required = { kind: 'data', required: true };
@@ -314,6 +356,7 @@ describe('bindFabricateGlobal publishes the stable namespaces', () => {
           size: optional,
           shape: optional,
           tint: optional,
+          icon: optional,
         },
         rest: false,
         root: 'any',
@@ -331,6 +374,7 @@ describe('bindFabricateGlobal publishes the stable namespaces', () => {
           variant: optional,
           tone: optional,
           ink: optional,
+          text: optional,
         },
         rest: false,
         root: 'any',
@@ -338,7 +382,15 @@ describe('bindFabricateGlobal publishes the stable namespaces', () => {
       },
       FillBar: {
         version: 1,
-        props: { value: optional, tone: optional, color: optional, density: optional },
+        props: {
+          value: optional,
+          tone: optional,
+          color: optional,
+          shares: optional,
+          origin: optional,
+          neutralBand: optional,
+          density: optional,
+        },
         rest: true,
         root: 'any',
         overlays: false,
@@ -365,7 +417,15 @@ describe('bindFabricateGlobal publishes the stable namespaces', () => {
       },
       StatBox: {
         version: 1,
-        props: { value: required, label: required, icon: optional, tone: optional },
+        props: {
+          value: required,
+          label: required,
+          icon: optional,
+          tone: optional,
+          layout: optional,
+          note: optional,
+          children: slot,
+        },
         rest: true,
         root: 'any',
         overlays: false,
@@ -379,14 +439,30 @@ describe('bindFabricateGlobal publishes the stable namespaces', () => {
       },
       Kicker: {
         version: 1,
-        props: { as: optional, tone: optional, children: requiredText },
+        props: {
+          as: optional,
+          tone: optional,
+          size: optional,
+          for: optional,
+          children: requiredText,
+        },
         rest: true,
         root: 'any',
         overlays: false,
       },
       Chip: {
         version: 1,
-        props: { tone: optional, density: optional, children: requiredText },
+        props: {
+          tone: optional,
+          density: optional,
+          emphasis: optional,
+          icon: optional,
+          mono: optional,
+          struck: optional,
+          truncate: optional,
+          children: requiredText,
+          ariaLabel: optional,
+        },
         rest: true,
         root: 'any',
         overlays: false,
@@ -400,14 +476,30 @@ describe('bindFabricateGlobal publishes the stable namespaces', () => {
       },
       InspectorCard: {
         version: 1,
-        props: { children: slot },
+        props: {
+          children: slot,
+          tone: optional,
+          title: { kind: 'text', required: false },
+          note: { kind: 'text', required: false },
+          leading: slot,
+          trailing: slot,
+        },
         rest: true,
-        root: 'fabricate',
+        root: 'any',
         overlays: false,
       },
       EmptyState: {
         version: 1,
-        props: { icon: optional, title: optional, hint: optional, filtered: optional, children: slot },
+        props: {
+          icon: optional,
+          title: optional,
+          hint: optional,
+          compact: optional,
+          inline: optional,
+          note: optional,
+          filtered: optional,
+          children: slot,
+        },
         rest: true,
         root: 'any',
         overlays: false,
@@ -424,6 +516,7 @@ describe('bindFabricateGlobal publishes the stable namespaces', () => {
           dismissable: optional,
           dismissLabel: { kind: 'data', required: false, requiredWhen: 'dismissable' },
           onDismiss: { kind: 'callback', required: false, requiredWhen: 'dismissable' },
+          assertive: optional,
         },
         rest: true,
         root: 'any',
@@ -435,26 +528,36 @@ describe('bindFabricateGlobal publishes the stable namespaces', () => {
           role: optional,
           fullWidth: optional,
           disabled: optional,
+          size: optional,
+          icon: optional,
+          busy: optional,
+          type: optional,
           children: requiredText,
           onclick: { kind: 'callback', required: true },
           'aria-expanded': { kind: 'aria', required: false },
           'aria-describedby': { kind: 'aria', required: false },
+          ariaLabel: optional,
+          tooltip: optional,
+          pressed: optional,
+          description: optional,
         },
         rest: true,
-        root: 'fabricate',
+        root: 'any',
         overlays: false,
       },
       StatusToggle: {
         version: 1,
         props: {
           on: required,
-          ariaLabel: required,
+          ariaLabel: optional,
+          semantics: optional,
           onclick: { kind: 'callback', required: true },
           'aria-labelledby': { kind: 'aria', required: false },
           'aria-describedby': { kind: 'aria', required: false },
+          label: { kind: 'text', required: true },
         },
         rest: true,
-        root: 'fabricate',
+        root: 'any',
         overlays: false,
       },
       Stepper: {
@@ -464,13 +567,24 @@ describe('bindFabricateGlobal publishes the stable namespaces', () => {
           min: optional,
           max: optional,
           step: optional,
+          disabled: optional,
+          allowUnset: optional,
+          fill: optional,
+          density: optional,
+          placeholder: optional,
+          format: optional,
+          stops: optional,
+          nullLabel: optional,
           ariaLabel: required,
           decrementLabel: required,
           incrementLabel: required,
           onChange: { kind: 'callback', required: true },
+          decrementTooltip: optional,
+          incrementTooltip: optional,
+          size: optional,
         },
         rest: false,
-        root: 'fabricate',
+        root: 'any',
         overlays: false,
       },
       SearchField: {
@@ -480,9 +594,11 @@ describe('bindFabricateGlobal publishes the stable namespaces', () => {
           onValueChange: { kind: 'callback', required: false },
           placeholder: optional,
           ariaLabel: required,
+          density: optional,
+          countLabel: { kind: 'text', required: false },
         },
         rest: true,
-        root: 'fabricate',
+        root: 'any',
         overlays: false,
       },
       Select: {
@@ -494,15 +610,331 @@ describe('bindFabricateGlobal publishes the stable namespaces', () => {
           ariaLabel: required,
           placeholder: optional,
           size: optional,
+          fill: optional,
         },
         rest: false,
-        root: 'fabricate',
+        root: 'any',
         overlays: true,
       },
       StageBars: {
         version: 1,
-        props: { stages: required, currentIndex: optional, numbered: optional, ariaLabel: required },
+        props: {
+          stages: required,
+          currentIndex: optional,
+          numbered: optional,
+          gap: optional,
+          track: optional,
+          ariaLabel: required,
+        },
         rest: true,
+        root: 'any',
+        overlays: false,
+      },
+      Field: {
+        version: 1,
+        props: {
+          as: required,
+          children: slot,
+          size: optional,
+          face: optional,
+          type: optional,
+          invalid: optional,
+          align: optional,
+          readOnly: optional,
+        },
+        rest: true,
+        root: 'any',
+        overlays: false,
+      },
+      Well: {
+        version: 1,
+        props: { label: optional, children: slot, tone: optional, title: optional },
+        rest: true,
+        root: 'any',
+        overlays: false,
+      },
+      Callout: {
+        version: 1,
+        props: {
+          tone: optional,
+          title: optional,
+          text: optional,
+          icon: optional,
+          items: optional,
+          actions: slot,
+          actionsPlacement: optional,
+        },
+        rest: true,
+        root: 'any',
+        overlays: false,
+      },
+      IconButton: {
+        version: 1,
+        props: {
+          icon: required,
+          ariaLabel: required,
+          role: optional,
+          size: optional,
+          disabled: optional,
+          onclick: { kind: 'callback', required: true },
+          'aria-expanded': { kind: 'aria', required: false },
+          description: optional,
+        },
+        rest: true,
+        root: 'any',
+        overlays: false,
+      },
+      EditorTabs: {
+        version: 1,
+        props: {
+          tabs: required,
+          activeTab: optional,
+          onSelect: { kind: 'callback', required: true },
+          ariaLabel: required,
+          idStem: required,
+          activePanelOnly: optional,
+        },
+        rest: true,
+        root: 'any',
+        overlays: false,
+      },
+      RadioCardGroup: {
+        version: 1,
+        props: {
+          options: required,
+          value: optional,
+          onChange: { kind: 'callback', required: true },
+          legend: required,
+          layout: optional,
+          columns: optional,
+          disabled: optional,
+          disabledOptions: optional,
+          activation: optional,
+        },
+        rest: true,
+        root: 'any',
+        overlays: false,
+      },
+      SegmentedControl: {
+        version: 1,
+        props: {
+          options: required,
+          value: optional,
+          onChange: { kind: 'callback', required: true },
+          ariaLabel: required,
+          fill: optional,
+          density: optional,
+          tone: optional,
+          shape: optional,
+          surface: optional,
+          size: optional,
+        },
+        rest: true,
+        root: 'any',
+        overlays: false,
+      },
+      Pagination: {
+        version: 1,
+        props: {
+          totalCount: required,
+          pageSize: required,
+          pageIndex: optional,
+          pageSizeOptions: required,
+          onPageChange: { kind: 'callback', required: true },
+          onPageSizeChange: { kind: 'callback', required: true },
+          persistent: optional,
+          ariaLabel: required,
+          navLabel: required,
+          previousLabel: required,
+          nextLabel: required,
+          perPageLabel: required,
+          rangeTemplate: required,
+          pageTemplate: required,
+          density: optional,
+          landmarks: optional,
+          perPageAriaLabel: optional,
+        },
+        rest: false,
+        root: 'any',
+        overlays: false,
+      },
+      IconPicker: {
+        version: 1,
+        props: {
+          value: optional,
+          onChange: { kind: 'callback', required: true },
+          ariaLabel: required,
+          listLabel: required,
+          searchLabel: required,
+          searchPlaceholder: optional,
+          noMatchesText: required,
+          tint: optional,
+          iconOnly: optional,
+        },
+        rest: false,
+        root: 'any',
+        overlays: true,
+      },
+      ActionMenu: {
+        version: 1,
+        props: {
+          items: required,
+          ariaLabel: required,
+          align: optional,
+          onSelect: { kind: 'callback', required: true },
+        },
+        rest: false,
+        root: 'any',
+        overlays: true,
+      },
+      Modal: {
+        version: 1,
+        props: {
+          open: optional,
+          title: required,
+          subtitle: optional,
+          icon: optional,
+          size: optional,
+          closeLabel: required,
+          closeOnOutsideClick: optional,
+          trapFocus: optional,
+          initialFocus: optional,
+          footerLayout: optional,
+          scrim: optional,
+          onClose: { kind: 'callback', required: true },
+          body: slot,
+          footer: slot,
+        },
+        rest: false,
+        root: 'any',
+        overlays: true,
+      },
+      ListRow: {
+        version: 1,
+        props: {
+          name: required,
+          detail: optional,
+          quantity: optional,
+          art: optional,
+          icon: optional,
+          tint: optional,
+          tone: optional,
+          muted: optional,
+          selected: optional,
+          disabled: optional,
+          onOpen: { kind: 'callback', required: false },
+          aside: slot,
+          leading: slot,
+          badges: slot,
+          meta: slot,
+          trailing: slot,
+          markSize: optional,
+          density: optional,
+          layout: optional,
+          truncateName: optional,
+          detailAlign: optional,
+          current: optional,
+          busy: optional,
+        },
+        rest: true,
+        root: 'fabricate',
+        overlays: false,
+      },
+      ToggleCard: {
+        version: 1,
+        props: {
+          title: required,
+          sub: optional,
+          icon: optional,
+          on: required,
+          semantics: optional,
+          onToggle: { kind: 'callback', required: true },
+          tone: optional,
+        },
+        rest: false,
+        root: 'any',
+        overlays: false,
+      },
+      SelectionCheckbox: {
+        version: 1,
+        props: {
+          checked: required,
+          indeterminate: optional,
+          disabled: optional,
+          density: optional,
+          label: { kind: 'text', required: true },
+          ariaLabel: optional,
+          onChange: { kind: 'callback', required: true },
+          'aria-describedby': { kind: 'aria', required: false },
+          decorative: optional,
+          tone: optional,
+        },
+        rest: true,
+        root: 'any',
+        overlays: false,
+      },
+      Disclosure: {
+        version: 1,
+        props: {
+          open: optional,
+          onToggle: { kind: 'callback', required: true },
+          level: optional,
+          disabled: optional,
+          head: slot,
+          body: slot,
+        },
+        rest: true,
+        root: 'any',
+        overlays: false,
+      },
+      Typeahead: {
+        version: 1,
+        props: {
+          options: required,
+          query: { kind: 'value', required: false },
+          onQueryChange: { kind: 'callback', required: false },
+          value: optional,
+          onChange: { kind: 'callback', required: true },
+          ariaLabel: required,
+          placeholder: optional,
+          emptyLabel: optional,
+          allowFree: optional,
+          onFreeText: { kind: 'callback', required: false, requiredWhen: 'allowFree' },
+          density: optional,
+          error: optional,
+          countLabel: { kind: 'text', required: false },
+          openOnEmpty: optional,
+        },
+        rest: false,
+        root: 'any',
+        overlays: true,
+      },
+      Popover: {
+        version: 1,
+        props: {
+          open: optional,
+          anchorId: required,
+          placement: optional,
+          title: requiredText,
+          ariaLabel: optional,
+          closeOnOutsideClick: optional,
+          onClose: { kind: 'callback', required: true },
+          body: slot,
+        },
+        rest: false,
+        root: 'any',
+        overlays: true,
+      },
+      TintSwatches: {
+        version: 1,
+        props: {
+          value: optional,
+          onChange: { kind: 'callback', required: true },
+          ariaLabel: required,
+          tints: optional,
+          labels: optional,
+        },
+        rest: false,
         root: 'any',
         overlays: false,
       },
@@ -515,7 +947,10 @@ describe('bindFabricateGlobal publishes the stable namespaces', () => {
     const start = DOCUMENTED.indexOf(COMPONENTS_TABLE_HEADER);
     assert.ok(start !== -1, 'docs/api/index.md carries the published-components table');
     const end = DOCUMENTED.indexOf('\n\n', start);
-    const rows = DOCUMENTED.slice(start, end === -1 ? undefined : end).trimEnd().split('\n').slice(2);
+    const rows = DOCUMENTED.slice(start, end === -1 ? undefined : end)
+      .trimEnd()
+      .split('\n')
+      .slice(2);
     assert.deepEqual(
       rows,
       ui.components.map((name) => documentedComponentRow(name, ui.describe(name))),
@@ -575,6 +1010,41 @@ describe('bindFabricateGlobal publishes the stable namespaces', () => {
     }
   });
 
+  it('states the exception to a content slot’s gap, the normal flow the Well and ListRow groups and docs sections state', () => {
+    const exception = (text) =>
+      text
+        .split('\n')
+        .filter((line) => line.startsWith("A host spaces a content slot's children by `gap`"));
+    for (const [where, text, whole] of [
+      [
+        'the spec',
+        SPECIFIED,
+        "A host spaces a content slot's children by `gap`, except where its group states it draws them in normal flow, as `Well` and `ListRow`'s `aside` do; the companion then fills that slot with one element of its own that lays out its content.",
+      ],
+      [
+        'the docs',
+        DOCUMENTED,
+        "A host spaces a content slot's children by `gap`, except where its section states it draws them in normal flow, as [`Well`](#well) and [`ListRow`](#listrow)'s `aside` do; you then fill that slot with one element of your own that lays out its content.",
+      ],
+    ]) {
+      assert.deepEqual(exception(text), [whole], `${where} states it once, tail and all`);
+    }
+    const flowed = (entries) =>
+      entries
+        .filter(([, prose]) => /\bin (?:the )?normal flow\b/u.test(prose))
+        .map(([name]) => name);
+    assert.deepEqual(
+      flowed([...specifiedComponentGroups()]),
+      ['Well', 'ListRow'],
+      'two spec groups, ListRow for its aside'
+    );
+    const sections = documentedComponentSections().map((section) => [
+      section.slice(0, section.indexOf('\n')),
+      section,
+    ]);
+    assert.deepEqual(flowed(sections), ['Well', 'ListRow'], 'and two docs sections');
+  });
+
   it('states every value the spec names for an interactive component under Ownership and theme', () => {
     const between = (text, from, to) => {
       const start = text.indexOf(from);
@@ -583,7 +1053,11 @@ describe('bindFabricateGlobal publishes the stable namespaces', () => {
       return text.slice(start, end);
     };
     const specified = between(SPECIFIED, '\n### Interactive components\n', '\n### ');
-    const documented = between(DOCUMENTED, '\n### Ownership and theme\n', '\n## Data Persistence\n');
+    const documented = between(
+      DOCUMENTED,
+      '\n### Ownership and theme\n',
+      '\n## Data Persistence\n'
+    );
     const tokens = [...new Set(specified.match(/`[^`]+`/gu))];
     assert.ok(tokens.length > 15, 'the spec states its interactive rule in backticked values');
     // The docs write a root bare, as their components table does, where the spec quotes it.
@@ -638,6 +1112,7 @@ describe('bindFabricateGlobal publishes the stable namespaces', () => {
       'must be a string, number or boolean',
       ...RESERVED_REST_FAMILIES,
       '`data-tooltip-`',
+      '`data-locked`',
     ];
     for (const [where, prose] of [
       ['the spec’s M13 row', row[0]],
@@ -686,14 +1161,16 @@ describe('bindFabricateGlobal publishes the stable namespaces', () => {
     }
   });
 
-  it('names every reserved family in the spec group and the docs section of each entry whose rest lands on a control', () => {
-    const names = PUBLISHED_COMPONENT_MANIFEST.filter((entry) => entry.restOn === 'control').map(
-      (entry) => entry.name
+  it('names every reserved family in the spec group and the docs section of each entry whose rest lands on a control, and data-locked exactly where its control carries a tooltip', () => {
+    const entries = PUBLISHED_COMPONENT_MANIFEST.filter((entry) => entry.restOn === 'control');
+    assert.ok(entries.length > 0, 'an entry states restOn');
+    assert.ok(
+      entries.some((entry) => entry.tooltip === true),
+      'and one states tooltip'
     );
-    assert.ok(names.length > 0, 'an entry states restOn');
     const groups = specifiedComponentGroups();
     const sections = documentedComponentSections();
-    for (const name of names) {
+    for (const { name, tooltip } of entries) {
       const section = sections.find((candidate) => candidate.startsWith(`${name}\n`));
       for (const [where, prose] of [
         [`the ${name} group`, groups.get(name) ?? ''],
@@ -704,6 +1181,18 @@ describe('bindFabricateGlobal publishes the stable namespaces', () => {
           [],
           `${where} is where a companion learns the names it reserves`
         );
+        // A group may name `data-locked` beside a key's own tooltip; it states the
+        // refusal exactly where the entry reserves the name.
+        const refused = prose.includes('`data-locked` is refused');
+        assert.equal(refused, tooltip === true, `${where}: data-locked`);
+        if (tooltip !== true) {
+          const reserved = prose.split('\n').filter((line) => line.includes('`data-locked`'));
+          assert.deepEqual(
+            reserved.filter((line) => /is reserved on/u.test(line)),
+            [],
+            `${where} names data-locked beside no M13 tail`
+          );
+        }
       }
     }
   });
@@ -810,7 +1299,7 @@ describe('the real facade routes each public member to its collaborator', () => 
     assert.equal(details[0].viewer, globalThis.game.user);
   });
 
-  // Issue 2265: a station is per call, so it gets its own builder over a presence view and the
+  // A station is per call, so it gets its own builder over a presence view and the
   // cached builder never sees it; a recording manager answers the station its Tool consult saw.
   it('builds station detail and Journal listings over a per-call presence view', () => {
     const actor = { id: 'actor-1' };
@@ -847,7 +1336,11 @@ describe('the real facade routes each public member to its collaborator', () => 
       (builder.recipeManager ?? builder._recipeManager).resolveToolStates(null, [], []);
     assert.deepEqual(built.slice(0, 2).map(consulted), [station, station]);
     assert.deepEqual(built.slice(2).map(consulted), [null, null]);
-    assert.equal(built[2], facade._getCraftingListingBuilder(), 'no station keeps the cached builder');
+    assert.equal(
+      built[2],
+      facade._getCraftingListingBuilder(),
+      'no station keeps the cached builder'
+    );
     assert.equal(built[3], facade._getRunJournalBuilder());
     assert.notEqual(built[0], built[2]);
     assert.equal(facade.recipeManager, recipeManager);
@@ -996,7 +1489,8 @@ describe('the location API no-ops when realms are disabled for the system', () =
   });
 });
 
-test('the Journal composition emitter survives socket serialization with its options bag', async () => {
+test('the Journal composition emitter survives socket serialization with its options bag', async (t) => {
+  t.after(() => setJournalWriteProgressSink(null));
   const emitted = installPublicGame({ user: { id: 'player', isGM: false } });
   const service = createJournalCommandsForFabricate({
     craftingEngine: { installVersionedRunAuthority: () => {} },
@@ -1035,7 +1529,11 @@ test('the Journal composition emitter survives socket serialization with its opt
 // The GM's reply emits `{ recipients }` behind the authority's claim, which no ledger-free test reaches.
 defineStructureContract(
   'the composition emitter forwards its options bag',
-  { file: 'src/bootstrap/journalOperations.js', fn: 'createJournalCommandsForFabricate', property: 'emit' },
+  {
+    file: 'src/bootstrap/journalOperations.js',
+    fn: 'createJournalCommandsForFabricate',
+    property: 'emit',
+  },
   { callsWith: [['emit', 'options']] }
 );
 

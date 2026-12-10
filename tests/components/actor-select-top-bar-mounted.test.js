@@ -1,5 +1,5 @@
 /**
- * The shared player top bar, mounted (issue 1475 converted its picker onto `SearchablePopover`).
+ * The shared player top bar, mounted, its picker built on `SearchablePopover`.
  */
 import { describe, it, before, after, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
@@ -19,12 +19,12 @@ const harness = createMountedComponentHarness({
   tmpPrefix: 'fabricate-actorbar-bar-',
   rawModules: [
     ...SEARCHABLE_POPOVER_RAW_MODULES,
-    // `SetPicker` localizes through `localizeOr` (issue 1782).
+    // `SetPicker` localizes through `localizeOr`.
     ...LOCALIZE_OR_RAW_MODULES,
     'src/ui/svelte/util/gatheringConditionIcons.js'
   ],
   compiledModules: [
-    // `SearchablePopover` and the two leaves it renders (issue 1475). The Crafting tab renders
+    // `SearchablePopover` and the two leaves it renders. The Crafting tab renders
     // `ComponentSourcesBar` in the bar's right slot, so that is in the static graph too — on
     // every tab, not just Crafting.
     'src/ui/svelte/components/Chip.svelte',
@@ -32,23 +32,23 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/components/Button.svelte',
     'src/ui/svelte/components/SearchablePopover.svelte',
     'src/ui/svelte/components/SearchablePopoverPanel.svelte',
-    // The two the bar reaches as of issue 1514's crafting phase. `FillBar` is the stamina
-    // track the bar draws directly; `Avatar` arrives through `ComponentSourcesBar` below, whose
-    // two actor portraits are the shared tile now — so the bar pulls a portrait in without
-    // naming one. AN OMISSION IS NAMED BY `SHARED_PRIMITIVES`, and the sentence here used to
-    // deny it on two counts, both false. The naming guard in
+    // `FillBar` and `Avatar` are the two shared primitives the bar reaches in the crafting phase.
+    // `FillBar` is the stamina track the bar draws directly; `Avatar` arrives through
+    // `ComponentSourcesBar` below, whose two actor portraits are the shared tile, so the bar
+    // pulls a portrait in without naming one. `SHARED_PRIMITIVES` names that omission. The
+    // naming guard in
     // `mounted-harness-primitive-allowlist.test.js` exempts nothing: its
-    // `createMountedComponentHarness` skip sits on the VACUITY RATCHET beside it, never on the
+    // `createMountedComponentHarness` skip sits on the vacuity ratchet beside it, never on the
     // guard itself. And this roster is a readable literal array, so that guard's region matcher
     // reads it and the guard is not blind to it. Measured by dropping `Avatar` below: it reds
-    // BY NAME, `not ok 2 - every hand-rolled mount harness names the shared primitives its tree
+    // by name, `not ok 2 - every hand-rolled mount harness names the shared primitives its tree
     // renders`, citing this file, that module and the tree that renders it.
     'src/ui/svelte/components/Avatar.svelte',
     'src/ui/svelte/components/FillBar.svelte',
-    // The stamina strip's `Meter` (issue 1782), which draws the fill leaf above.
+    // The stamina strip's `Meter`, which draws the fill leaf above.
     'src/ui/svelte/components/Meter.svelte',
     'src/ui/svelte/apps/crafting/ComponentSourcesBar.svelte',
-    // Its sources picker (issue 1782), and the kicker that picker draws a label through.
+    // Its sources picker, and the kicker that picker draws a label through.
     'src/ui/svelte/components/Kicker.svelte',
     'src/ui/svelte/components/SetPicker.svelte',
     'src/ui/svelte/apps/ActorSelectTopBar.svelte'
@@ -136,7 +136,7 @@ describe('ActorSelectTopBar mounted behavior', () => {
     const bar = target.querySelector('[data-actor-bar-stamina]');
     assert.ok(bar, 'stamina bar renders on the gathering tab');
     assert.ok(bar.textContent.includes('4/10'), 'shows current/max');
-    // The track is `FillBar` since issue 1514.
+    // The track is `FillBar`.
     const fill = bar.querySelector('.fab-fill-bar-fill');
     assert.ok(Boolean(fill), 'the shared fill bar renders inside the caller-owned width pin');
     assert.ok(/width:\s*40%/.test(fill.getAttribute('style') || ''), 'fill width reflects 4/10');
@@ -145,7 +145,7 @@ describe('ActorSelectTopBar mounted behavior', () => {
       '',
       'the 72px pin is a scoped rule on the wrapper, not an inline width'
     );
-    // Issue 1782: no frame can show this strip, so its role is held here. It is a `meter`
+    // No frame can show this strip, so its role is held here. It is a `meter`
     // named by a visually hidden label, reading the pool as its value text.
     const meter = bar.querySelector(':scope .actor-bar-stamina-track [role="meter"]');
     assert.ok(Boolean(meter), 'the stamina strip is a meter inside its width pin');
@@ -223,7 +223,7 @@ describe('ActorSelectTopBar mounted behavior', () => {
     assert.equal(barTrigger().getAttribute('aria-expanded'), 'true', 'trigger reports expanded');
   });
 
-  // THE PANEL IS PORTALED NOW (issue 1475).
+  // The panel is portaled.
   it('portals the panel onto the player window frame, out of the bar', async () => {
     const { store } = fakeStore({ selectableActors: ACTORS, selectedActorId: 'a1' });
     await mountBar({ store, activeTab: 'crafting' });
@@ -560,11 +560,11 @@ describe('ActorSelectTopBar mounted behavior', () => {
 
     const realm = target.querySelector('.actor-bar-realm');
     assert.ok(realm, 'realm chip still renders with no resolved realm');
-    // #357: the no-current-realm placeholder reuses the Realm.None key.
+    // The no-current-realm placeholder reuses the Realm.None key.
     assert.ok(realm.textContent.includes('FABRICATE.App.ActorBar.Realm.None'), 'shows the no-current-realm label');
   });
 
-  // #357: the realm chip is the player's primary diagnostic signal in the all-
+  // The realm chip is the player's primary diagnostic signal in the all-
   // locked / no-current-realm state, so it carries an accessible name and sits in
   // a polite live region that announces its appearance and value changes.
   it('gives the realm chip an accessible name and a polite live region', async () => {

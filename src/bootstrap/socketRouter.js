@@ -8,7 +8,6 @@ import { handleInteractableSocketMessage } from '../canvas/interactableSocketBri
 import { applyBulkChatVisibility } from '../systems/bulkChatVisibility.js';
 import { COMPANION_OPERATION_SOCKET_KIND } from '../systems/companionOperationAuthority.js';
 import {
-  buildGmComplicationCardContent,
   gmComplicationCardEntries,
   rollGmComplicationEffect,
 } from '../systems/complicationRuntime.js';
@@ -33,13 +32,15 @@ import {
   routeGatheringNodeDepleteMessage,
 } from '../systems/gatheringNodeSocket.js';
 import { JOURNAL_RUN_SOCKET_KIND } from '../systems/journalRunCommands.js';
+import { SESSION_ADJUST_SOCKET_KIND } from '../systems/sessionAdjustAuthority.js';
+import { buildGmComplicationCardContent } from '../ui/presenters/ComplicationChatCard.js';
 import { renderDialog, viewScene } from '../ui/svelte/util/foundryBridge.js';
 import { MacroExecutor } from '../utils/MacroExecutor.js';
 
 import { getGatheringEngine } from './gatheringRuntime.js';
 
 // Per-sender budgets at module scope, so a window survives across messages; only the active GM
-// consults them. Separate budgets, so bursts of one relay cannot starve another (issues 901, 1286).
+// consults them. Separate budgets, so bursts of one relay cannot starve another.
 const gatheringDepletionRateLimiter = createDepletionRateLimiter();
 const gatheringBlindStartRateLimiter = createBlindStartRateLimiter();
 // Charged per message; one resolution, a whole bulk salvage included, emits exactly one.
@@ -49,7 +50,7 @@ const complicationDeliveryRateLimiter = createComplicationRateLimiter();
 const complicationDeliveryDedupe = createComplicationDeliveryDedupe();
 
 /**
- * The active-GM edge for a relayed blind start (issue 901): the GM re-runs the whole attempt with
+ * The active-GM edge for a relayed blind start: the GM re-runs the whole attempt with
  * the attested sender as the viewer, so every gate is re-evaluated against the player who asked and
  * `_isOpaqueBlindTask` stays true.
  */
@@ -96,7 +97,7 @@ function craftingSystemManager() {
   return game.fabricate?.craftingSystemManager ?? null;
 }
 
-/** The GM-side re-read resolves against this client's own components (issue 1286). */
+/** The GM-side re-read resolves against this client's own components. */
 function complicationComponentsFor(craftingSystemId) {
   return craftingSystemManager()?.getComponentsForSystem?.(craftingSystemId) ?? [];
 }
@@ -191,8 +192,8 @@ async function runComplicationDelivery({
 }
 
 /**
- * Gates neither the macro nor the effect roll, and selects rows rather than vetoing the card
- * (issue 1286). Read from this client's copy, defaulting closed.
+ * Gates neither the macro nor the effect roll, and selects rows rather than vetoing the card.
+ * Read from this client's copy, defaulting closed.
  */
 function complicationChatOutputEnabled(craftingSystemId) {
   return craftingSystemManager()?.getSystem?.(craftingSystemId)?.features?.chatOutput === true;
@@ -205,7 +206,7 @@ function hasComplicationMacroFault(row) {
 }
 
 /**
- * The GM-only card for one delivered resolution (issue 1286). The order is load-bearing: the
+ * The GM-only card for one delivered resolution. The order is load-bearing: the
  * `chatOutput` gate over the row set first; speaker before visibility, a caller contract of
  * `applyBulkChatVisibility`; an explicit `gmroll` before `create`; and `create` inside the same
  * guard, so a card that could not be made GM-only is never posted.
@@ -241,7 +242,7 @@ async function postGmComplicationCard({
 }
 
 /**
- * The elected-GM edge for a relayed complication delivery (issue 1286); the pure half is
+ * The elected-GM edge for a relayed complication delivery; the pure half is
  * `complicationSocket.js`, the rules `recipes-and-steps/spec.md` § Complication Macros.
  */
 export async function applyComplicationDelivery({
@@ -266,7 +267,7 @@ export async function applyComplicationDelivery({
     );
     return null;
   }
-  // No GM-side apply path may read `isOwner` (issue 1288): it tests the ambient `game.user`, who
+  // No GM-side apply path may read `isOwner`: it tests the ambient `game.user`, who
   // owns every actor on the GM's client. Ask the attested sender's permission instead.
   if (actor.testUserPermission(senderUser, 'OWNER') !== true) {
     console.warn(
@@ -387,16 +388,14 @@ export async function showEventScenePrompt({ sceneUuid, eventName } = {}) {
 /**
  * The one `module.fabricate` listener. `senderId`, the second callback argument, is set by the
  * server from the authenticated session (`dist/server/sockets.mjs` `handleCustomSocket`); every
- * privileged leg authenticates against it, never a spoofable payload `userId` (issue 593). The
+ * privileged leg authenticates against it, never a spoofable payload `userId`. The
  * `try`-guarded legs share the channel with, and so must never block, the Interactable payload.
  */
 export function installSocketRouter(io) {
   const { fabricate } = io;
   game.socket?.on(EVENT_SCENE_SOCKET, (payload, senderId) => {
-    if (
-      payload?.kind === JOURNAL_RUN_SOCKET_KIND.REQUEST ||
-      payload?.kind === JOURNAL_RUN_SOCKET_KIND.REPLY
-    ) {
+    // Every Journal run kind, so a kind added to the vocabulary is routed without editing this gate.
+    if (Object.values(JOURNAL_RUN_SOCKET_KIND).includes(payload?.kind)) {
       Promise.resolve(fabricate.journalRunCommands?.handleSocketMessage(payload, senderId)).catch(
         (error) => console.error('Fabricate | Journal run socket command failed', error)
       );
@@ -408,6 +407,12 @@ export function installSocketRouter(io) {
     ) {
       Promise.resolve(fabricate.companionOperations?.handleSocketMessage(payload, senderId)).catch(
         (error) => console.error('Fabricate | Companion operation socket message failed', error)
+      );
+    }
+    // GM-only, as above: only the elected GM applies, and only to a server-attested GM sender.
+    if (Object.values(SESSION_ADJUST_SOCKET_KIND).includes(payload?.kind)) {
+      Promise.resolve(fabricate.sessionAdjustments?.handleSocketMessage(payload, senderId)).catch(
+        (error) => console.error('Fabricate | Session adjustment socket message failed', error)
       );
     }
     try {
@@ -439,7 +444,7 @@ export function installSocketRouter(io) {
       // Never block the Interactable payload below.
     }
     // Only the active GM may write `gatheringBlindRuns`, and only a client the player does not
-    // control may draw the task (issue 901).
+    // control may draw the task.
     try {
       routeGatheringBlindStartMessage(payload, {
         isActiveGM: () => game.user?.id === game.users?.activeGM?.id,
@@ -454,7 +459,7 @@ export function installSocketRouter(io) {
     } catch {
       // Never block the Interactable payload below.
     }
-    // Addressing only (issue 1286): the wire names no macro or content, which the GM re-reads.
+    // Addressing only: the wire names no macro or content, which the GM re-reads.
     try {
       routeComplicationDeliveryMessage(payload, {
         isActiveGM: () => game.user?.id === game.users?.activeGM?.id,

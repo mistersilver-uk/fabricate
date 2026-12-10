@@ -27,6 +27,7 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/components/Button.svelte',
     'src/ui/svelte/components/IconButton.svelte',
     'src/ui/svelte/apps/manager/checks/CheckDcMacroCard.svelte',
+    'src/ui/svelte/apps/manager/checks/CheckNameCard.svelte',
     'src/ui/svelte/apps/manager/checks/CheckDifficultyCard.svelte',
     'src/ui/svelte/apps/manager/checks/CheckFormulaFields.svelte',
     'src/ui/svelte/apps/manager/checks/CheckRecipeTiers.svelte',
@@ -50,8 +51,8 @@ const CATALOGUE = [
   { id: 'huge', label: 'Huge', expression: '@abilities.her.mod', min: 1e21 },
 ];
 
-// The four activities became rail ROUTES and the five sections became the strip
-// (issue 1096), so `activity` is a prop and the catalogue card lives on the Modifiers
+// The four activities are rail routes and the five sections are the strip,
+// so `activity` is a prop and the catalogue card lives on the Modifiers
 // section. Every mount here is about the catalogue, so the default lands on it.
 async function mountChecks(props = {}) {
   const target = await harness.mount({
@@ -88,7 +89,7 @@ describe('the check-modifier catalogue card (mounted)', () => {
   before(() => harness.setup());
   after(() => harness.teardown());
 
-  // ISSUE 1117 — NO ACTIVITY AUTHORS AN ENTRY.
+  // No activity authors an entry.
   for (const activity of ['crafting', 'salvage', 'gathering']) {
     it(`renders the library READ-ONLY on ${activity}, with no entry editor at all`, async () => {
       const target = await mountChecks({ activity });
@@ -101,7 +102,7 @@ describe('the check-modifier catalogue card (mounted)', () => {
       assert.equal(
         rows[0].getAttribute('title'),
         'Medicine',
-        'the name carries its full text, since a long one ellipsises (issue 2044)'
+        'the name carries its full text, since a long one ellipsises'
       );
       assert.equal(
         card.querySelector('[data-crafting-modifier-readonly="expression"]').textContent.trim(),
@@ -131,6 +132,14 @@ describe('the check-modifier catalogue card (mounted)', () => {
     });
   }
 
+  it('draws the live gathering note as info and the inert warning note apart from it', async () => {
+    const target = await mountChecks({ activity: 'gathering' });
+    const tone = (hook) => target.querySelector(`.fabricate-card ${hook}.fab-well`)?.className;
+    assert.match(tone('[data-check-modifier-dormant]'), /is-tone-info/, 'a live note: info well');
+    assert.match(tone('[data-crafting-modifier-inert]'), /is-tone-warning/, 'inert: warning well');
+    harness.remount();
+  });
+
   it('says at the ROW which entries are blocked, and names the right fault for each', async () => {
     const target = await mountChecks();
     const card = target.querySelector('[data-crafting-modifier-catalogue="crafting"]');
@@ -154,9 +163,7 @@ describe('the check-modifier catalogue card (mounted)', () => {
     harness.remount();
   });
 
-  // ONE empty state, on every activity (issue 1117). It branched while crafting owned the
-  // entries — "Add one" was true there and false on the other two, directly above a button
-  // offering the crafting tab instead. Nothing on this screen adds one now, so the sentence
+  // One empty state, on every activity. Nothing on this screen adds an entry, so the sentence
   // is the same everywhere and it names the surface that does.
   it('gives every activity the same empty state, naming the one authoring surface', async () => {
     for (const activity of ['crafting', 'salvage', 'gathering']) {
@@ -191,7 +198,7 @@ describe('the check-modifier catalogue card (mounted)', () => {
     harness.remount();
   });
 
-  // THREE WORDS, one per KIND of rule (issue 1096). It was four.
+  // Three words, one per kind of rule.
   it('gives the not-selected state one word per KIND of rule, and the two deferring rules share', async () => {
     const seen = new Map();
     for (const [policy, on, off] of [
@@ -226,7 +233,7 @@ describe('the check-modifier catalogue card (mounted)', () => {
     harness.remount();
   });
 
-  // THE PILL IS THE CONTROL (issue 1096). It was presentational.
+  // The pill is the control.
   it('makes the pill the real control: a toggle button, named, pressed and described', async () => {
     const target = await mountChecks();
     const card = target.querySelector('[data-crafting-modifier-catalogue="crafting"]');
@@ -304,7 +311,7 @@ describe('the check-modifier catalogue card (mounted)', () => {
     harness.remount();
   });
 
-  // -- THE VARIANTS ADDED FOR THE TOOL TAB DO NOT REACH THIS SCREEN (issue 1373, round 6) ----
+  // -- The variants added for the Tool tab do not reach this screen ----
   it('keeps the shipped row anatomy: trailing control, inline text, no variant class', async () => {
     const target = await mountChecks();
     const card = target.querySelector('[data-crafting-modifier-catalogue="crafting"]');
@@ -372,7 +379,7 @@ describe('the check-modifier catalogue card (mounted)', () => {
     harness.remount();
   });
 
-  it('describes each combination rule as reaching the check, never as summed into the roll (issue 2005)', async () => {
+  it('describes each combination rule as reaching the check, never as summed into the roll', async () => {
     const patches = [];
     const target = await mountChecks({
       onUpdateCraftingCheckModifiers: (patch) => patches.push(patch),
@@ -414,8 +421,130 @@ describe('the check-modifier catalogue card (mounted)', () => {
   });
 });
 
+// ── A pressed radio card stays drawn chosen while its async save is in flight ──
+describe('the checks route’s radio cards hold a pressed choice while its save is pending', () => {
+  before(() => harness.setup());
+  after(() => harness.teardown());
+
+  const settle = () => new Promise((done) => setTimeout(done, 0));
+  /** Each save the card starts, with the hooks that settle it. */
+  function pendingSaves() {
+    const saves = [];
+    const save = () =>
+      new Promise((resolveSave, rejectSave) => {
+        saves.push({ resolveSave, rejectSave });
+      });
+    return { saves, save };
+  }
+  /** The value of every card drawn checked and of every card drawn active, in DOM order. */
+  function drawn(target, groupHook, optionHook) {
+    const cards = [...target.querySelectorAll(`[${groupHook}] [${optionHook}]`)];
+    return {
+      checked: cards
+        .filter((card) => card.querySelector('input[type="radio"]').checked)
+        .map((card) => card.getAttribute(optionHook)),
+      active: cards
+        .filter((card) => card.classList.contains('is-active'))
+        .map((card) => card.getAttribute(optionHook)),
+    };
+  }
+  const press = async (target, optionHook, value) => {
+    target.querySelector(`[${optionHook}="${value}"] input[type="radio"]`).click();
+    await settle();
+  };
+
+  const SURFACES = [
+    {
+      name: 'the combination rule',
+      group: 'data-crafting-modifier-policy',
+      option: 'data-crafting-modifier-policy-option',
+      saved: 'addAll',
+      values: ['highest', 'playerPicks'],
+      mountWith: (save) => mountChecks({ onUpdateCraftingCheckModifiers: save }),
+    },
+    {
+      name: 'the failure-result policy',
+      group: 'data-failure-result-policy-group',
+      option: 'data-failure-result-policy-option',
+      saved: 'perRecord',
+      values: ['always', 'never'],
+      mountWith: async (save) =>
+        openSection(
+          await mountChecks({
+            craftingFailureResultPolicy: 'perRecord',
+            onUpdateCraftingFailureResultPolicy: save,
+          }),
+          'on-failure'
+        ),
+    },
+  ];
+
+  for (const { name, group, option, saved, values, mountWith } of SURFACES) {
+    const [first, second] = values;
+    const only = (value) => ({ checked: [value], active: [value] });
+
+    it(`draws ${name} pressed while its save is pending, then the saved value`, async () => {
+      const { saves, save } = pendingSaves();
+      const target = await mountWith(save);
+      assert.deepEqual(drawn(target, group, option), only(saved), 'the saved value at rest');
+      await press(target, option, first);
+      assert.equal(saves.length, 1, 'the press started one save');
+      assert.deepEqual(drawn(target, group, option), only(first), 'held while the save runs');
+      saves[0].resolveSave();
+      await settle();
+      assert.deepEqual(
+        drawn(target, group, option),
+        only(saved),
+        'once the save settles with the prop unchanged, the saved value is drawn again'
+      );
+      harness.remount();
+    });
+
+    it(`releases ${name}'s hold when its save is rejected, and reports the refusal`, async () => {
+      const { saves, save } = pendingSaves();
+      const target = await mountWith(save);
+      await press(target, option, first);
+      assert.deepEqual(drawn(target, group, option), only(first));
+      const refusal = new Error('the save was refused');
+      const reported = [];
+      const { error } = console;
+      console.error = (...args) => {
+        reported.push(args);
+      };
+      try {
+        saves[0].rejectSave(refusal);
+        await settle();
+      } finally {
+        console.error = error;
+      }
+      assert.deepEqual(drawn(target, group, option), only(saved), 'the saved value is drawn again');
+      assert.deepEqual(reported, [[refusal]], 'the refusal is reported once');
+      harness.remount();
+    });
+
+    it(`keeps ${name}'s later press drawn when an earlier save settles first`, async () => {
+      const { saves, save } = pendingSaves();
+      const target = await mountWith(save);
+      await press(target, option, first);
+      await press(target, option, second);
+      assert.equal(saves.length, 2, 'each press started its own save');
+      saves[0].resolveSave();
+      await settle();
+      assert.deepEqual(
+        drawn(target, group, option),
+        only(second),
+        'the earlier save settling does not release the later press'
+      );
+      saves[1].resolveSave();
+      await settle();
+      assert.deepEqual(drawn(target, group, option), only(saved), 'then the saved value');
+      harness.remount();
+    });
+  }
+});
+
 // ── The `WHAT ACTUALLY GETS ROLLED` chips NAME their modifiers ────────────────────────
-describe('the formula inset names each applied modifier (issue 1097 follow-up)', () => {
+describe('the formula inset names each applied modifier', () => {
   before(() => harness.setup());
   after(() => harness.teardown());
 

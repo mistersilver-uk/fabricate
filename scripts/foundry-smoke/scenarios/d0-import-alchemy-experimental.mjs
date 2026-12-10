@@ -1,4 +1,4 @@
-/** Phase D0's import-report, alchemy and experimental-features section; it publishes `d0RequiredCapturesComplete`, the milestone the phase's tolerate-or-fail `catch` reads. */
+/** Phase D0's import-report, alchemy and experimental-features section. */
 
 import { railSelector } from '../../lib/managerRailEntries.js';
 import {
@@ -22,7 +22,7 @@ export default {
   id: 'import-alchemy-experimental',
   phase: 'phase-D0',
   section: 'import-alchemy-experimental',
-  publishes: ['d0RequiredCapturesComplete'],
+  publishes: [],
   consumes: ['craftingSetup', 'alchemyFixtures'],
   async run(ctx) {
     const { page, results, screenshot } = ctx;
@@ -31,9 +31,8 @@ export default {
     // only surfaces its "needs attention" list when the imported system carries references that
     // cannot resolve in the target world.
     try {
-      // Build the import file from the live smoke system so createSystem accepts it (this is
-      // the same round-trip the #492 unit tests cover), appending one deliberately-unresolvable
-      // component.
+      // Build the import file from the live smoke system so createSystem accepts it, appending
+      // one deliberately-unresolvable component.
       const importReportJson = await page.evaluate((sysId) => {
         const csm = game.fabricate.getCraftingSystemManager();
         const source = csm.getSystem(sysId);
@@ -129,7 +128,7 @@ export default {
         .first()
         .click();
 
-      // Since issue 877 the report is a Svelte modal portaled INTO the manager window
+      // The report is a Svelte modal portaled into the manager window
       // (the shared `Modal` chrome the folder-mapping step below also uses), not
       // a separate DialogV2 application.
       const outcome = await page.evaluate(async (ceiling) => {
@@ -319,7 +318,7 @@ export default {
       await closeOpenApplications(page).catch(() => {});
     }
 
-    // Manager alchemy-settings capture (issue #752 — evidence for #736's #713 half): the
+    // Manager alchemy-settings capture: the
     // Crafting → Settings surface of an ALCHEMY-mode system (the minimal "Smoke Alchemy Bench"
     // seeded in Phase C).
     const alchemyBenchSystemId = alchemyFixtures?.benchSystemId;
@@ -357,7 +356,7 @@ export default {
             'Crafting settings did not render with alchemy as the selected resolution mode.'
           );
         }
-        // Issue 713's behaviour flags render in the Checks view for an alchemy-mode system —
+        // The alchemy behaviour flags render in the Checks view for an alchemy-mode system —
         // capture there when the card exists so the frame demonstrates the flags; fall back to
         // the settings surface on builds that predate the card.
         await openChecksActivity(page, 'crafting', 'on-failure');
@@ -393,7 +392,7 @@ export default {
       );
     }
 
-    // Manager experimental-off capture (issue #752 — evidence for #746): the selected-system
+    // Manager experimental-off capture: the selected-system
     // rail with fabricate.experimentalFeatures disabled.
     try {
       await closeOpenApplications(page);
@@ -430,10 +429,6 @@ export default {
       await assertManagerLayoutStable(page, 'experimental off');
       await assertNoScreenshotOverlays(page);
       await screenshot(page, 'manager-experimental-off');
-      // Milestone (issue #807): the last load-bearing D0 capture has landed. A renderer
-      // teardown AFTER this point is tolerable infra flake; before it is not (later frames
-      // would be genuinely missing).
-      ctx.shared.d0RequiredCapturesComplete = true;
       process.stdout.write('  D0: experimental-off rail screenshotted\n');
       await closeOpenApplications(page);
       results.steps.push({ step: 'manager-experimental-off', passed: true });

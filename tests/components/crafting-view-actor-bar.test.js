@@ -26,7 +26,7 @@ const RUNE_MODULES = [
 const harness = createMountedComponentHarness({
   repoRoot,
   tmpPrefix: 'fabricate-crafting-actor-bar-',
-  rawModules: [...CRAFTING_APP_RAW_MODULES, 'src/ui/svelte/util/shoppingListAggregator.js'],
+  rawModules: [...CRAFTING_APP_RAW_MODULES, 'src/ui/svelte/util/shoppingListAggregator.js', 'src/ui/svelte/stores/craftingPaging.js'],
   compiledModules: CRAFTING_APP_COMPILED_MODULES,
   runeModules: RUNE_MODULES,
   componentPath: 'src/ui/svelte/apps/crafting/CraftingView.svelte'
@@ -73,7 +73,7 @@ function makeServices() {
           }
         : { selectedActorId: null, actor: null, componentSourceIds: [], worldTime: 0, summaries: [], total: 0, counts: { available: 0, total: 0 } };
     },
-    // The DETAIL phase seam (issue 1075).
+    // The DETAIL phase seam.
     hydrateCraftingRecipe: ({ recipeId } = {}) => (recipeId === recipe().id ? recipe() : null)
   };
   return { services, calls, settings };
@@ -120,7 +120,10 @@ describe('CraftingView ↔ actor bar wiring', () => {
     const lastCall = calls.list.at(-1);
     assert.equal(lastCall.rememberedActorId, 'actor-x', 'the listing loads for the selected actor');
     assert.equal(settings.crafting, 'actor-x', 'the crafting view persisted LAST_CRAFTING_ACTOR');
-    assert.equal(target.querySelector('[data-crafting-state="no-actor"]'), null, 'leaves the no-actor state');
+    assert.ok(
+      target.querySelector('[data-crafting-state="no-actor"]') === null,
+      'leaves the no-actor state'
+    );
     assert.ok(target.querySelector('[data-crafting-state="populated"]'), 'renders the populated layout for the selected actor');
   });
 

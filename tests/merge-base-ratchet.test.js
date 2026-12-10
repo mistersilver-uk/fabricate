@@ -355,6 +355,32 @@ test('a vanished entry nets an appeared one with the same file and value, and on
   assert.deepEqual(result.shrank, ['corpus/b.js: gamma y is gone (was 1)']);
 });
 
+test('a listed value also nets across files, so a split count is not new, and only that', () => {
+  const repo = repoWith({
+    'corpus/a.js': lines('alpha x 5', 'beta y'),
+    'corpus/b.js': lines('k z'),
+  });
+  repo.write({
+    'corpus/a.js': lines('alpha x 2', 'beta y'),
+    'corpus/b.js': lines('alpha x 3'),
+    'corpus/c.js': lines('fresh y'),
+  });
+  assert.deepEqual(compareToy(repo).failures, [
+    'corpus/b.js: alpha x is new (3)',
+    'corpus/c.js: fresh y is new (1)',
+  ]);
+  const result = compareToy(repo, { moveAcrossFiles: ['x'] });
+  assert.deepEqual(result.failures, ['corpus/c.js: fresh y is new (1)']);
+  assert.deepEqual(result.netted, [
+    'corpus/b.js: alpha x is new (3), offset by a fall of x in another file',
+  ]);
+  repo.write({ 'corpus/b.js': lines('alpha x 4') });
+  assert.deepEqual(compareToy(repo, { moveAcrossFiles: ['x'] }).failures, [
+    'corpus/b.js: alpha x is new (4)',
+    'corpus/c.js: fresh y is new (1)',
+  ]);
+});
+
 test('an entry in a renamed file is compared with its base path, not reported as new', () => {
   const repo = repoWith({ 'corpus/a.js': lines(...TEN, 'alpha x 5') });
   repo.git('mv', 'corpus/a.js', 'corpus/moved.js');
@@ -424,6 +450,33 @@ test('a site marker excuses only a finding new to base, so marking an old one bu
     ['corpus/a.js: alpha x is new (1)'],
     'a marker already excusing a base finding keeps excusing it, and no other'
   );
+});
+
+test('newFileMarkers false refuses a marker in a file new to base, and only there', () => {
+  const marker = '// ratchet-exempt(toy): the reason';
+  const marked = lines(marker, 'alpha x');
+  const sites = { siteMarkers: true, headMarkers: false };
+  const repo = repoWith({ 'corpus/old.js': lines(...TEN), 'corpus/moved.js': lines(...TEN, 'k') });
+  repo.git('mv', 'corpus/moved.js', 'corpus/renamed.js');
+  repo.write({
+    'corpus/old.js': lines(...TEN, marker, 'alpha x'),
+    'corpus/added.js': marked,
+    'corpus/renamed.js': lines(...TEN, marker, 'alpha x'),
+  });
+  const strict = compareToy(repo, { ...sites, newFileMarkers: false });
+  assert.deepEqual(strict.failures, ['corpus/added.js: alpha x is new (1)']);
+  assert.deepEqual(
+    strict.exempted.map((text) => text.split(':', 1)[0]).sort(byCodePoint),
+    ['corpus/old.js', 'corpus/renamed.js'],
+    'a base file and a renamed one keep their marker'
+  );
+  for (const overrides of [sites, { ...sites, newFileMarkers: true }]) {
+    assert.deepEqual(
+      compareToy(repo, overrides).failures,
+      [],
+      'the default accepts a new file marker'
+    );
+  }
 });
 
 test('lines align past their markers, and files too far apart do not align at all', () => {

@@ -1,14 +1,15 @@
 /**
- * The published seam's overlay host chain on Fabricate's real Svelte runtime (issue 2454), drawn
+ * The published seam's overlay host chain on Fabricate's real Svelte runtime, drawn
  * through the test-only overlay probe: the `overlayHost` option, a disconnected option falling
  * through, the nearest overlay root, the seam's standalone layer with its theme and its count, a
  * press inside the container reaching `onChoose`, and `destroy` and a fault leaving no panel,
- * container, layer or listener; then a second happy-dom `Window`, where the panel's handlers run
- * only because its container is a Svelte mount target. M18 is `published-components.test.js`'s.
+ * held overlay, container, layer or listener; then a second happy-dom `Window`, where the panel's
+ * handlers run only because its container is a Svelte mount target. M18 is
+ * `published-components.test.js`'s.
  */
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
-import { after, afterEach, before, beforeEach, describe, it } from 'node:test';
+import { after, afterEach, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { Window } from 'happy-dom';
 
@@ -26,10 +27,13 @@ import {
   fabricateTarget,
   recordEscapes,
   settle,
+  shippedSeam,
 } from '../helpers/publishedComponentModules.js';
 import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
 
 const PROBE = PROBE_OVERLAY_ENTRY.path;
+const OVERLAY_HOST = 'src/ui/svelte/util/overlayHost.js';
+const OVERLAYS = 'src/ui/publishedComponentOverlays.js';
 const LAYER = '.fabricate.fabricate-standalone-overlay';
 const THEME = 'data-fabricate-theme';
 
@@ -43,6 +47,9 @@ const harness = createMountedComponentHarness({
 });
 
 let runtime;
+let components;
+let overlaysOpenedFrom;
+let openOverlayChain;
 let createPublishedComponents;
 let probe;
 let reports;
@@ -53,7 +60,10 @@ let stopRecording;
 
 before(async () => {
   await harness.setup();
-  ({ publishedComponentRuntime: runtime } = await harness.loadRuneModule(ADAPTER));
+  ({ publishedComponentRuntime: runtime, COMPONENTS: components } =
+    await harness.loadRuneModule(ADAPTER));
+  ({ overlaysOpenedFrom } = await harness.loadRawModule(OVERLAY_HOST));
+  ({ openOverlayChain } = await harness.loadRawModule(OVERLAYS));
   ({ createPublishedComponents } = await harness.loadRawModule(SEAM));
   probe = await harness.loadRuneModule(PROBE);
   stopRecording = recordEscapes((error) => {
@@ -127,13 +137,13 @@ function companionHost() {
 }
 
 /**
- * Records every listener added from now on to any node, and to this window, which holds its own
- * pair, and answers those still bound as `<type>` strings; `stop()` restores both.
+ * Records every listener added from now on to any node, and to this window and each of `windows`,
+ * which hold their own pair, and answers those still bound as `<type>` strings; `stop()` restores both.
  */
-function trackListeners() {
+function trackListeners(windows = []) {
   let nodes = document.createElement('div');
   while (!Object.hasOwn(nodes, 'addEventListener')) nodes = Object.getPrototypeOf(nodes);
-  const owners = [nodes, document.defaultView];
+  const owners = [nodes, document.defaultView, ...windows];
   const originals = owners.map((owner) => [owner.addEventListener, owner.removeEventListener]);
   const bound = [];
   const captureOf = (options) =>
@@ -156,7 +166,11 @@ function trackListeners() {
     };
   }
   return {
-    still: () => bound.map(({ type }) => type).sort((a, b) => a.localeCompare(b)),
+    still: (owner) =>
+      bound
+        .filter((entry) => owner === undefined || entry.on === owner)
+        .map(({ type }) => type)
+        .sort((a, b) => a.localeCompare(b)),
     stop() {
       for (const [index, owner] of owners.entries()) {
         const [add, remove] = originals[index];
@@ -318,6 +332,70 @@ describe('the host chain an overlay resolves when it opens', () => {
   });
 });
 
+describe('an acquire that throws holds nothing', () => {
+  const opened = [];
+  afterEach(() => {
+    for (const chain of opened) chain.close();
+    opened.length = 0;
+  });
+
+  /** A chain over `target` on the real runtime less `withRuntime`; it is closed after each clause. */
+  function chainOver(target, { option, withRuntime = {} } = {}) {
+    const chain = openOverlayChain({
+      target,
+      option,
+      runtime: () => ({ ...runtime, ...withRuntime }),
+      report: (...args) => {
+        reports.push(args);
+      },
+    });
+    opened.push(chain);
+    return chain;
+  }
+
+  it('releases the standalone layer when the container cannot be made, and takes the next acquire', () => {
+    const chain = chainOver(companionTarget(shells));
+    const make = document.createElement.bind(document);
+    let divs = 0;
+    const stub = mock.method(document, 'createElement', (name, ...rest) => {
+      // The layer is the first div, the container the second.
+      if (name === 'div' && (divs += 1) === 2) throw new Error('container refused');
+      return make(name, ...rest);
+    });
+    try {
+      assert.throws(() => chain.acquire({}), { message: 'container refused' });
+    } finally {
+      stub.mock.restore();
+    }
+    assert.equal(divs, 2, 'the layer was made and the container was refused');
+    assert.ok(!document.querySelector(LAYER), 'no layer is left');
+    const overlay = {};
+    const container = chain.acquire(overlay);
+    assert.ok(document.querySelector(LAYER)?.contains(container), 'the next acquire is hosted');
+    chain.release(overlay);
+    assert.ok(!document.querySelector(LAYER), 'and releases its layer');
+  });
+
+  it('removes the container from an overlayHost when the mount throws, and takes the next acquire', () => {
+    const option = companionHost();
+    const failing = chainOver(companionTarget(shells), {
+      option,
+      withRuntime: {
+        mount: () => {
+          throw new Error('mount refused');
+        },
+      },
+    });
+    assert.throws(() => failing.acquire({}), { message: 'mount refused' });
+    assert.equal(option.children.length, 0, 'no container is left in the option');
+    const chain = chainOver(companionTarget(shells), { option });
+    const overlay = {};
+    assert.ok(chain.acquire(overlay).parentElement === option, 'the next acquire is hosted');
+    chain.release(overlay);
+    assert.equal(option.children.length, 0);
+  });
+});
+
 describe('a press inside the container', () => {
   it('reaches onChoose once, with the number the probe states', () => {
     const choose = recorder();
@@ -335,8 +413,19 @@ describe('destroy and a fault close every open overlay', () => {
       const { handle, panel } = openProbe(companionTarget(shells));
       const container = containerOf(panel);
       // Svelte binds every event a loaded component delegates to each mount root, as many times
-      // as it has roots, and the published `Select`'s picker delegates `keydown` and `mousedown`.
-      const bound = ['click', 'keydown', 'mousedown', 'resize', 'scroll'];
+      // as it has roots, the published `Select`'s picker delegates `keydown` and `mousedown`, the
+      // published `RadioCardGroup`'s radio delegates `change`, and the published `Pagination`'s
+      // region delegates `focusin` and `focusout`.
+      const bound = [
+        'change',
+        'click',
+        'focusin',
+        'focusout',
+        'keydown',
+        'mousedown',
+        'resize',
+        'scroll',
+      ];
       assert.deepEqual(
         [...new Set(listeners.still())].sort((a, b) => a.localeCompare(b)),
         bound,
@@ -383,12 +472,15 @@ describe('destroy and a fault close every open overlay', () => {
       };
       const { handle, panel, props } = openProbe(target, { onFault });
       const container = containerOf(panel);
+      const trigger = target.querySelector('[data-overlay-probe-trigger]');
+      assert.equal(overlaysOpenedFrom(trigger).length, 1, 'the panel is held, opened from it');
       handle.update({ ...props, open: true, explode: true });
       await settle();
       assert.deepEqual(faults, ['overlay probe fault']);
       assert.ok(!panel.isConnected && !container.isConnected, 'no panel and no container');
       assert.equal(target.childNodes.length, 0, 'the target is empty');
       assert.deepEqual(listeners.still(), [], 'no listener');
+      assert.equal(overlaysOpenedFrom(trigger).length, 0, 'nor held');
       assert.equal(handle.update(props), false, 'the handle is inert');
     } finally {
       listeners.stop();
@@ -398,6 +490,51 @@ describe('destroy and a fault close every open overlay', () => {
       [[FAULT_REPORT, 'PublishedOverlayProbe']]
     );
   });
+});
+
+describe('the overlays a published mount opened', () => {
+  const shipped = () =>
+    shippedSeam({
+      createPublishedComponents,
+      runtime,
+      components,
+      report: (...args) => {
+        reports.push(args);
+      },
+    });
+
+  /** Mounts the published `name` into a new Fabricate target and opens it from its trigger. */
+  async function openShipped(name, props) {
+    const target = fabricateTarget(shells, 'fabricate fabricate-app');
+    const handle = shipped().mount(name, { target, props });
+    handles.push(handle);
+    flushSync();
+    const trigger = target.querySelector('button');
+    trigger.click();
+    flushSync();
+    await settle();
+    return { handle, trigger };
+  }
+
+  for (const [name, props] of [
+    [
+      'Select',
+      { options: [{ value: 'flask', label: 'Flask' }], ariaLabel: 'Vessel', onChange() {} },
+    ],
+    [
+      'ActionMenu',
+      { items: [{ id: 'rename', label: 'Rename' }], ariaLabel: 'Actions', onSelect() {} },
+    ],
+  ]) {
+    it(`holds none once an open published ${name} is destroyed`, async () => {
+      const { handle, trigger } = await openShipped(name, props);
+      assert.equal(overlaysOpenedFrom(trigger).length, 1, 'its panel, opened from the trigger');
+      handle.destroy();
+      await settle();
+      assert.ok(!trigger.isConnected, 'the trigger is gone');
+      assert.equal(overlaysOpenedFrom(trigger).length, 0, 'and the entry with it');
+    });
+  }
 });
 
 describe('in a second window', () => {
@@ -443,6 +580,23 @@ describe('in a second window', () => {
     assert.ok(!layer.isConnected, 'its layer goes with its last overlay');
   });
 
+  it('binds its listeners to that window and leaves none in it once destroyed', async () => {
+    const listeners = trackListeners([second]);
+    try {
+      const { handle, panel } = openProbe(detachedTarget());
+      const container = containerOf(panel);
+      assert.ok(listeners.still(second).includes('resize'), 'its window hears the resize');
+      assert.ok(listeners.still(second.document).includes('scroll'), 'its document the scroll');
+      assert.ok(!listeners.still(document.defaultView).includes('resize'), 'this window none');
+      handle.destroy();
+      await settle();
+      assert.ok(!panel.isConnected && !container.isConnected, 'no panel and no container');
+      assert.deepEqual(listeners.still(), [], 'no listener in any window or document');
+    } finally {
+      listeners.stop();
+    }
+  });
+
   it('hosts a same-document overlayHost moved into another document in the target’s own layer', () => {
     const target = companionTarget(shells);
     const overlayHost = companionHost();
@@ -459,6 +613,23 @@ describe('in a second window', () => {
     assert.ok(layer.querySelector('[data-overlay-probe-panel]'), 'the panel is in it');
     assert.equal(overlayHost.children.length, 0, 'the moved host holds none');
     handle.destroy();
+  });
+
+  it('keeps an open overlay in its overlayHost when that host is moved to another document', () => {
+    const overlayHost = companionHost();
+    const { handle, panel, props } = openProbe(companionTarget(shells), { overlayHost });
+    const container = containerOf(panel);
+    second.document.body.append(overlayHost);
+    handle.update({ ...props, open: true, cap: 10 });
+    flushSync();
+    assert.ok(containerOf(panel) === container, 'the same container');
+    assert.ok(
+      container.parentElement === overlayHost && container.isConnected,
+      'in the moved host'
+    );
+    assert.ok(!document.querySelector(LAYER), 'no layer is made for it');
+    handle.destroy();
+    assert.equal(overlayHost.children.length, 0, 'destroy leaves none');
   });
 
   it('reaches no handler when the container is not a mount target', () => {

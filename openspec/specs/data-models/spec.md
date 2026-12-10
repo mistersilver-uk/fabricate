@@ -24,7 +24,7 @@ CraftingSystem = {
 
   // System-level invariant for all recipes in this crafting system.
   // Mode semantics and validation are defined in resolution-modes/spec.md.
-  resolutionMode: "simple" | "routedByIngredients" | "routedByCheck" | "progressive" | "alchemy",
+  resolutionMode: "simple" | "routedByIngredients" | "routedByCheck" | "progressive" | "alchemy" | "iterative",
 
   // Tool-breakage authority for the whole system.
   // "toolSpecific" (default): each Tool's own breakage.mode decides whether it
@@ -76,9 +76,9 @@ CraftingSystem = {
   // section — requirement 36.
   components: Component[],
   recipeItemDefinitions: RecipeItemDefinition[],
-  membershipResolvesByRecipeIds?: boolean, // default absent (falsy = legacy basis). Monotonic per-system marker (issue 1010/1011) recording that recipe↔book membership resolves through RecipeItemDefinition.recipeIds rather than the legacy recipe.recipeItemId scalar. Set by the first write to any definition's recipeIds, backfilled on load as a monotone OR over the persisted value, and NEVER cleared — see recipe-visibility/spec.md and ui-system-studio/spec.md.
+  membershipResolvesByRecipeIds?: boolean, // default absent (falsy = legacy basis). Monotonic per-system marker recording that recipe↔book membership resolves through RecipeItemDefinition.recipeIds rather than the legacy recipe.recipeItemId scalar. Set by the first write to any definition's recipeIds, backfilled on load as a monotone OR over the persisted value, and NEVER cleared — see recipe-visibility/spec.md and ui-system-studio/spec.md.
 
-  // NO `characterPrerequisites` KEY, and no `modifiers` key (issue 1308). Both libraries
+  // NO `characterPrerequisites` KEY, and no `modifiers` key. Both libraries
   // moved to the `characterLibraries` WORLD setting, so `_normalizeSystem` emits neither
   // and its allowlist rebuild sheds any surviving legacy copy on the next save. See
   // ## CharacterLibraries, ## CharacterPrerequisite and ## ModifierLibrary below; unlike
@@ -99,7 +99,7 @@ CraftingSystem = {
     // simple/routed default DC is the sub-object's `dc`; a per-component override
     // lives on Component.salvage.dcOverride. Salvage has no recipes, so salvage DC
     // RESOLUTION reads no `tiers`, `dcMode` or `macroUuid` on either slot (the routed
-    // slot gained its own `dcMode`/`macroUuid` in issue 1096): `_resolveSalvageDc` is
+    // slot gained its own `dcMode`/`macroUuid`): `_resolveSalvageDc` is
     // arithmetic over the per-component override and the slot's own `dc`. That is a
     // statement about DC resolution ALONE and not a licence to drop the fields:
     // `simple.tiers` is the preset source for the per-component salvage DC control, in
@@ -118,7 +118,7 @@ CraftingSystem = {
       checkBreakage: CheckBreakage,    // unified per-check trigger list (force award-all/none and/or break tools)
     },
 
-    // The SELECTION TRIPLE over the WORLD modifier library (issues 1095, 1117, 1308), the SAME
+    // The SELECTION TRIPLE over the WORLD modifier library, the SAME
     // three keys `craftingCheck` carries below and emitted by the SAME shared derivation
     // (`CraftingSystemManager._normalizeCheckModifierSelection`). It is spelled out on
     // every activity rather than left implicit: the library is shared, the SELECTION is
@@ -146,7 +146,7 @@ CraftingSystem = {
     },
     routed: RoutedCheck,
 
-    // The SELECTION TRIPLE over the WORLD modifier library (issues 1095, 1117, 1308), the SAME
+    // The SELECTION TRIPLE over the WORLD modifier library, the SAME
     // three keys `craftingCheck` carries below and emitted by the SAME shared derivation
     // (`CraftingSystemManager._normalizeCheckModifierSelection`). It is spelled out on
     // every activity rather than left implicit: the library is shared, the SELECTION is
@@ -195,7 +195,7 @@ CraftingSystem = {
     // `progressive`. (The 1.10.0 migration moved routedByIngredients' pass/fail config
     // from `routed` to `simple`; see the migration requirement below.)
     simple: SimpleCheck,
-    routed: RoutedCheck,
+    routed: RoutedCheck,               // plus the optional crafting-only Check Name `name`
     progressive: {
       awardMode: "partial" | "equal" | "exceed",
       thresholdMode: "meet" | "exceed", // default "meet"; read only as a count evaluation's per-die test
@@ -205,7 +205,7 @@ CraftingSystem = {
       checkBreakage: CheckBreakage,
     },
 
-    // THE SELECTION TRIPLE, and only it (issues 1095, 1117, 1308). The LIBRARY moved UP to
+    // THE SELECTION TRIPLE, and only it. The LIBRARY moved UP to
     // `CraftingSystem.modifiers` in `1.22.0` — because salvage and gathering select over the
     // same entries, so it can belong to no one activity — and then OUT of the crafting system
     // altogether in `1.28.0`, to the `characterLibraries` world setting (## ModifierLibrary).
@@ -215,7 +215,7 @@ CraftingSystem = {
     // `salvageCraftingCheck` and `gatheringCraftingCheck`, emitted by ONE shared
     // derivation so the three whitelist rebuilds cannot drift.
     //
-    // The COMBINATION RULE, owned by the SYSTEM alone (issue 1055). It states BOTH how
+    // The COMBINATION RULE, owned by the SYSTEM alone. It states BOTH how
     // the eligible values reduce to one number AND who selects them:
     //   addAll      — sum this activity's own default set. Nobody selects.
     //   highest     — max(...) of this activity's own default set. Nobody selects.
@@ -226,7 +226,7 @@ CraftingSystem = {
     // `bySubject` is a first-class rule, NOT a delegation of authority: a subject chooses
     // WHICH modifiers apply, never HOW they combine. Both selecting rules SUM what was
     // picked and are bounded by `maxModifierPicks` below. An unrecognized value falls
-    // back to "addAll"; a subject never overrides this field. The pre-1095 `byRecipe` is a
+    // back to "addAll"; a subject never overrides this field. The `byRecipe` value is a
     // legacy READ alias for `bySubject` and is never re-emitted. `playerPicks` resolves
     // deterministically to the best legal selection whenever the roll-time prompt is not
     // offered (resolution-modes/spec.md), and is available on all three activities.
@@ -293,7 +293,7 @@ CraftingSystem = {
   //     offerDisadvantage: boolean, countEnabled: boolean, countDice: number,
   //   }
   //
-  //   // Unified per-check trigger list (issue 419 recombine). Each trigger pairs an
+  //   // Unified per-check trigger list. Each trigger pairs an
   //   // expressive dice-matching condition with three effects: force an outcome,
   //   // step the routed outcome tier, and/or break tools. It is the single mechanism
   //   // that subsumes the former per-die `DiceCrit` table, the separate tool-breakage
@@ -309,7 +309,7 @@ CraftingSystem = {
   //                                                // Pinned to "none" for an outcomeTier
   //                                                // condition (the routed tier is resolved
   //                                                // AFTER the forced outcome — circular).
-  //     tierStep: TierStep,                        // issue 975; ALWAYS present, defaulting
+  //     tierStep: TierStep,                        // ALWAYS present, defaulting
   //                                                // to the inert record. Routed-only in
   //                                                // effect (simple/progressive have no
   //                                                // tiers) but persisted uniformly, and
@@ -320,7 +320,7 @@ CraftingSystem = {
   //                                                // tool. Authored + applied ONLY under
   //                                                // checkDriven authority.
   //   }
-  //   // The third trigger effect (issue 975): move the ROLLED outcome tier to the
+  //   // The third trigger effect: move the ROLLED outcome tier to the
   //   // FINAL tier. Flat rather than a discriminated union, so switching mode in the
   //   // editor never destroys the other mode's operand — the retention precedent
   //   // `_normalizeRoutedOutcome` sets by keeping both `dc` and `start`/`end` across a
@@ -346,7 +346,7 @@ CraftingSystem = {
   //     // dropped. A routed outcome's `breakTools` remains the only `data.breakTools`
   //     // source (the routed per-tier legacy bridge), honoured by the shared evaluator
   //     // as an implicit always-on trigger under checkDriven only.
-  //     // Also on read (issue 975): a routed check's legacy `natStepping: true` becomes
+  //     // Also on read: a routed check's legacy `natStepping: true` becomes
   //     // the trigger PAIR that reproduced it — `natstep-up` (allDice == 20, tierStep
   //     // up 1) and `natstep-down` (allDice == 1, tierStep down 1) — both conditioned on
   //     // the FIRST d20 group in the formula. Emitted only when the boolean is true, the
@@ -381,7 +381,7 @@ CraftingSystem = {
   //     // duplicate `NdS` groups (1d20 + 1d20) are disambiguated 0/1. Per-die aggregates
   //     // read the active-only raw faces; with no per-die data they fail open (no break).
 
-  // Canonical, flat recipe-visibility strategy (issue 511, PR-B). One enum that
+  // Canonical, flat recipe-visibility strategy. One enum that
   // supersedes the compound recipeVisibility.listMode + knowledge.mode pair and is
   // the single knob gating the whole Crafting authoring surface and the player book
   // affordances. Seeded from the legacy recipeVisibility block by the 1.12.0
@@ -414,7 +414,7 @@ CraftingSystem = {
 
   // Present only when resolutionMode === "alchemy".
   alchemy?: {
-    checkMode: "none" | "simple" | "tiered", // default "none" (issue 554)
+    checkMode: "none" | "simple" | "tiered", // default "none"
     learnOnCraft: boolean, // default false
     consumeOnFail: boolean, // default true
     showAttemptHistoryToPlayers: boolean, // default true
@@ -440,23 +440,80 @@ CraftingSystem = {
   // Foundry Scene Region (RegionDocument / Region Behaviour), which a realm maps to
   // many-to-one through sceneMappings[].sceneRegionUuid.
   gatheringRealmSettings?: GatheringRealmSettings, // { enabled } only; default false. The realm library, reveal mode and modifier visibility are world scope — see TravelConfig
+
+  // The iterative library (requirement 37). Absent unless authored, and kept, inert, under
+  // every other mode.
+  iterative?: {
+    version: 4,
+    counters: [{ id, label, description?, limit: "none" | "perRecipe" | "global", min?, max? }],
+    actions: [{
+      id, label, description?, icon?, categories: string[], usesSession: boolean,
+      availability: { combine: "all" | "any", rules: CounterRule[] },
+      costs: [{ id, counterId, amount: string, needsEnough: boolean }],
+      check: "roll" | "none",
+      effects: [{ id, name?, description?, when: EffectWhen,
+                  target: { kind: "counter", counterId }, op: "add" | "subtract" | "set", amount: string }
+              | { id, name?, description?, when: EffectWhen, // a status effect; amount is the Status Duration
+                  target: { kind: "status", statusId }, op: "apply" | "remove", amount: string }],
+      materials?: [{ id, options: [{ id, quantity,
+                     match: { type: "component", componentId } | { type: "currency", unit, amount } }] }],
+      prerequisiteIds?: string[], // world Character Prerequisite ids
+    }],
+    // The Session Supply policy, emitted only when authored; absent reads as mode "none".
+    sessionSupply?: { mode: "none" | "time" | "gm" | "both", start: number, every: number,
+                      unit: "hours" | "days", bankLimited: boolean, bankLimit: number },
+    // Action Adjustments (GM label "Adjustments"), emitted only when non-empty.
+    actionAdjustments?: [{ id, name, op: "add" | "subtract" | "multiply",
+      target: "cost" | "increase" | "reduction", counterId: string | null, // null: every counter
+      from: { kind: "all" } | { kind: "category", category } | { kind: "action", actionId },
+      amount: string, when: { combine: "all" | "any", rules: CounterRule[] } }],
+    // Each component's Starting Counter Rules, emitted only when non-empty.
+    componentRules?: [{ componentId, rules: StartRule[] }],
+    // Workpiece Statuses (GM label "Statuses"), emitted only when non-empty.
+    statuses?: [{ id, label, description?, maxStacks: number }],
+    // Every-session Effects, emitted only when non-empty.
+    everySession?: [{ id, description?, when: { combine: "all" | "any", rules?: CounterRule[] },
+                      target: { kind: "counter", counterId }, op: "add" | "subtract" | "set", amount: string }],
+    // The Circumstances, emitted only when authored; absent reads as off.
+    circumstances?: { enabled: boolean, startId: string | null, roll: string,
+      list: [{ id, label, description?, tint: string | null,
+               range: null | { min: number | null, max: number | null }, // null: only followed
+               next: null | { circumstanceId, always: boolean, roll: string,
+                              range: { min: number | null, max: number | null } },
+               checkBonus: number }] },
+  },
 }
+
+StartRule = { id, counterId, op: "add" | "subtract", amount: string, per: "unit" | "once", cap?: number }
+
+CounterRule =
+  | { source: "counter", counterId, op: ">=" | "<=" | ">" | "<" | "=", value: number }
+  | { source: "sessionCount", op, value: number }
+  | { source: "previousAction", actionIds: string[] }
+  | { source: "status", op: "in" | "notIn", statusIds: string[] }
+  | { source: "circumstance", op: "in" | "notIn", circumstanceIds: string[] }
+
+EffectWhen = { combine: "all" | "any", checkOutcomeIds?: string[], success?: boolean,
+               value?: { op, value: number }, rules?: CounterRule[] }
 ```
 
 ### Check evaluation record
 
 Each of the eight normalized check subobjects — crafting and salvage `simple`, `routed` and `progressive`, and gathering `routed` and `progressive` — MUST carry `evaluation` with `product: "sum" | "count"` and `direction: "over" | "under"`, defaulting to `sum/over`.
-Every `progressive` subobject also carries `thresholdMode: "meet" | "exceed"`, defaulting to `meet` and read only as a `count` evaluation's per-die test (#2067); the Checks Studio draft and schema-6 export/import preserve it.
+Every `progressive` subobject also carries `thresholdMode: "meet" | "exceed"`, defaulting to `meet` and read only as a `count` evaluation's per-die test; the Checks Studio draft and schema-6 export/import preserve it.
 Its `target` contains `source: "fixed" | "attribute"`, `expression`, `adjustmentKind: "add" | "multiply"` and nullable `baseAdjustment`.
 Its `pool` contains integer `die` (at least 2), string `base` and `threshold` expressions, integer `required` (0–20), `modifierDestination: "pool" | "threshold"`, `zeroPoolFails`, `explode` and `cancel` face configurations, and `additionalDice` enabled/source/path/read-macro/spend-macro/max/label fields.
 The normalized defaults are an empty fixed target expression, additive adjustment, d10, base `"2"`, threshold `"8"`, required 1, pool destination, zero-pool failure on, and explode, cancel and additional dice off with additional maximum 1 and an empty resource name.
-The additional-dice `label` is a string, trimmed, default `''`, and retained whatever `enabled` or `source` is; it is the resource's name on player surfaces (issue 2008 ruling R2, amending decision 22's key set by one optional key).
+The additional-dice `label` is a string, trimmed, default `''`, and retained whatever `enabled` or `source` is; it is the resource's name on player surfaces.
 Normalization MUST retain inactive mode fields and finite/null sibling adjustments; unknown enum tokens take their defaults, an invalid die reads d10, a finite numeric expression is kept as its string, integer counts clamp to 0–20 and additional maximum clamps to 1–20, and a non-integer count takes its default (1 for `required`, null for a sibling).
 An explode or cancel face `value` is a positive integer or null and is not clamped to `die`, so changing the die loses no authored face; a face the die cannot roll is left for readiness to flag rather than repaired by normalization.
 Checks studio drafts carry the normalized record and the tier and outcome siblings, so a studio save preserves them, and schema-6 export/import MUST preserve the normalized record without a migration.
 Each of the eight subobjects also carries `offerSituationalBonus`, `true` unless explicitly `false`, which survives drafts, draft clones, the mode-change copy across the `routedByIngredients` boundary, save, schema-6 export/import and the prepared `checkConfig`.
 It decides only whether the roll prompt shows the situational-bonus field; `allowsSituationalModifier` stays the authority gate, so a programmatic, companion or prepared bonus still applies when it is `false`.
 Recipe difficulty tiers retain finite nullable `adjustment` and integer nullable `successes` beside their existing DC fields; relative outcome rows retain their finite nullable `adjustment` sibling.
+The crafting check's `routed` object MAY carry `name`, a trimmed non-blank string of at most 60 characters, omitted when not authored; it never routes, and it is kept whatever the system's resolution mode.
+Format characters (`\p{Cf}`) are removed and each whitespace run becomes one space; a longer name is cut to 60 code points after trimming, never refused, and one with no visible character or not a string emits no key; the salvage and gathering `routed` objects never carry it.
+The Checks studio's crafting draft copies a non-blank `name` and drops a blank one, and schema-6 export/import preserves it without a migration; an older version drops it on its next save.
 Component salvage and gathering task overrides retain `adjustmentOverride` and `successesOverride` beside `dcOverride`, including through their save projections.
 Under an attribute target source the runtime reads these sibling adjustments: the selected recipe tier's `adjustment`, the component's `salvage.adjustmentOverride` or the task's `adjustmentOverride` applies when non-null, and a null one inherits `target.baseAdjustment` (see `resolution-modes/spec.md` § Check Target Resolution).
 An added adjustment is any finite number and a multiplier is a finite number above zero; a relative outcome tier's `adjustment` is its multiplier under an attribute/multiply check, where a null one marks the Otherwise tier and a non-finite imported multiplier normalizes to null and so becomes Otherwise.
@@ -498,7 +555,8 @@ Checks Studio drafts carry the normalized record, a pass/fail slot move carries 
    6d.
    Deleting a referenced recipe or component category reassigns the affected records' `category` to `general` rather than leaving the value lingering.
    Deleting a referenced item tag strips it from the `tags` of every component carrying it.
-7. `resolutionMode` must be one of `"simple"`, `"routedByIngredients"`, `"routedByCheck"`, `"progressive"`, or `"alchemy"`.
+7. `resolutionMode` must be one of `"simple"`, `"routedByIngredients"`, `"routedByCheck"`, `"progressive"`, `"alchemy"`, or `"iterative"`.
+   `"iterative"` is accepted on read and write, and every mode write path accepts it (`resolution-modes` § Iterative Mode Availability).
 8. If `resolutionMode === "alchemy"`:
    - `features.multiStepRecipes` must be `false`.
    - `alchemy` config must be present; missing values use defaults (`checkMode: "none"`, `learnOnCraft: false`, `consumeOnFail: true`, `showAttemptHistoryToPlayers: true`).
@@ -520,6 +578,7 @@ Checks Studio drafts carry the normalized record, a pass/fail slot move carries 
     It defaults to `false` (tools are not broken on failure unless enabled).
     It was renamed from the legacy catalyst-era key `consumeCatalystsOnFail` (retained by name only to defer a persisted-key migration) by the 1.7.0 migration, which rewrites persisted worlds to the new key.
     Normalization reads `breakToolsOnFail` then falls back to the legacy `consumeCatalystsOnFail`, so a pre-migration import/export still loads correctly.
+    `breakToolsOnFail` is inert in `iterative` mode, where Tools are used at every iterative step end, success or failure.
     Before 1.35.0 a failed alchemy check ignored this field and always broke tools; the 1.35.0 migration stamps `true` onto every existing alchemy system with no explicit value so that behaviour does not change (`destructive-changes-and-migrations/spec.md` § Alchemy Break-Tools-on-Fail Default), and `ui-system-studio/spec.md` § The On-failure section documents the Checks Studio switch that now reads and writes it for alchemy.
 14. When `features.gathering` is true, a crafting system may carry `gatheringRealmSettings`, which holds the participation flag `enabled` (default `false`) and nothing else.
     A system does NOT own a realm library: realms, the reveal mode and the modifier visibility are world scope (see _TravelConfig_).
@@ -598,18 +657,18 @@ Checks Studio drafts carry the normalized record, a pass/fail slot move carries 
     The governing rule is that authority decides WHETHER a Tool breaks, `checkBreakage` triggers decide WHEN under `checkDriven`, and the Tool's `onBreak` decides what happens.
     `checkBreakable: false` opts a Tool out of check-driven breakage without replacing or erasing its retained tool-specific mode.
     21a.
-    **LIVE as of `1.30.0`** (issue 1358, made live by the epic 1357 world-scope migration): the switch has a WORLD half carrying the SAME two tokens, and the per-system value is an OVERRIDE of it rather than the only place it is authored.
+    **LIVE as of `1.30.0`**, made live by the world-scope migration: the switch has a WORLD half carrying the SAME two tokens, and the per-system value is an OVERRIDE of it rather than the only place it is authored.
     Resolution is `system.toolBreakage.authority ?? worldToolBreakage.authority`, and it is ABSENT-PRESERVING on the system side: a system that authored nothing INHERITS the world value rather than re-defaulting to `toolSpecific`, and an unrecognized system token is treated as absent for the same reason.
     Only when neither scope authors a recognized token does the answer fall to `toolSpecific`, so a world that has authored no world value reads exactly as this requirement already shipped.
     This is a MODIFICATION of this requirement and not a new field: recording the world break mode as new is how a FOURTH breakage control gets built beside `toolBreakage.authority`, `checkBreakable` and the gathering realm's `toolBreakagePolicy`, with no precedence rule between them.
     The governing rule above is unchanged and gains exactly one clause: SCOPE decides where authority is authored; AUTHORITY still decides WHETHER.
     The per-tool control stays `checkBreakable`; the prototype's `tool` / `check` / `immune` spellings are not introduced.
-    The world half is PERSISTED on `fabricate.toolScope` (issue 1359) and became REACHABLE at `1.30.0`, when this requirement's own normalizer became absence-preserving.
+    The world half is PERSISTED on `fabricate.toolScope` and became REACHABLE at `1.30.0`, when this requirement's own normalizer became absence-preserving.
     A reader that re-defaults to `"toolSpecific"` locally re-creates the unreachability at its own call site, so the FOUR non-Svelte effective-authority readers — the shared breakage evaluator, both crafting-engine breakage decisions and the inventory listing builder's exhaustion projection — are routed through the resolver, via the one shared seam `effectiveToolBreakageAuthority` (`src/systems/toolBreakageAuthority.js`).
     The UI readers are routed at ONE point rather than five: the manager's selected-system projection publishes the RESOLVED authority, and every manager surface that draws or gates on it reads that published value.
     It publishes the AUTHORING SCOPE beside it — one value per branch of the resolver — because a screen that offers "inherit" as a third choice cannot recover that from the resolved token.
     Routing them at the projection rather than at each reader is what keeps the count from growing with the screens, and it is why a screen that re-defaults locally is a defect rather than a duplicate.
-22. Authority is strictly either-or (issue 419 recombine): a check can break tools ONLY under `"checkDriven"`.
+22. Authority is strictly either-or: a check can break tools ONLY under `"checkDriven"`.
     Under `"toolSpecific"` authority, each Tool's own `breakage.mode` decides whether it breaks, and a check NEVER breaks tools — the shared `evaluateCheckBreakage` decision (including the routed per-tier `data.breakTools` legacy bridge) is not consulted.
     A trigger's forced `outcome` (success/failure/award) still applies under both authorities; only its `breakTools` effect is gated to `checkDriven`.
 23. Under `"checkDriven"` authority, the active check's `checkBreakage` triggers decide whether **all required tools** break for the attempt; each Tool's own `breakage.mode` is **not** evaluated, its tool-specific usage state (including retained `limitedUses.timesUsed` counters) is not mutated, and Tools with `checkBreakable: false` are filtered out of the force-break set as immune evidence.
@@ -619,12 +678,12 @@ Checks Studio drafts carry the normalized record, a pass/fail slot move carries 
 24. `checkBreakage` triggers always target **all required tools** for the attempt (never a single check-selected tool in v1).
     The `rollTotal` condition targets the raw roll total (`data.total`); `progressiveValue` targets the awarding `value` and is meaningful only on progressive checks (absent → never matches); these are distinct sources because a forced-outcome trigger can overwrite `value` while `data.total` keeps the raw roll.
     The `diceGroup` `groupId` is the index into the evaluated `roll.dice` term order (not re-parsed from the formula string), so duplicate `NdS` groups are disambiguated deterministically; per-die aggregates read active-only raw faces and fail open (no break) when no per-die data is available.
-    The `outcomeTier` condition matches when the resolved tier/outcome is in `tierIds[]` or `outcomeKeys[]`; both are honoured by the engine and the normalizer, but the editor UI authors only `tierIds[]` in v1 (`outcomeKeys[]` is an engine-level capability with no editor surface) — **acknowledged limit (issue 419)**.
+    The `outcomeTier` condition matches when the resolved tier/outcome is in `tierIds[]` or `outcomeKeys[]`; both are honoured by the engine and the normalizer, but the editor UI authors only `tierIds[]` in v1 (`outcomeKeys[]` is an engine-level capability with no editor surface) — **acknowledged limit**.
     An `outcomeTier` condition is evaluated at **three** seams by the one shared evaluator, each seeing progressively more of the result: it is IGNORED at the forcing seam (the routed tier is resolved after forcing, so matching on it would be circular, which is why the normalizer pins such a trigger's `outcome` to `"none"`), it IS evaluated in the tier-step pass against the **rolled** tier, and it IS evaluated for breakage at the engine seam against the **final** tier.
-    So an `outcomeTier` trigger can drive a step even though it can never force an outcome (issue 975), and `tierStep` is deliberately NOT pinned the way `outcome` is.
-    **Acknowledged limit (issue 975):** the two later seams read different tiers — stepping reads the rolled tier and breakage reads the final one — so a single trigger carrying an `outcomeTier` condition, a `tierStep` and `breakTools: true` may step without breaking, because the step moved the tier out from under its own breakage condition.
+    So an `outcomeTier` trigger can drive a step even though it can never force an outcome, and `tierStep` is deliberately NOT pinned the way `outcome` is.
+    **Acknowledged limit:** the two later seams read different tiers — stepping reads the rolled tier and breakage reads the final one — so a single trigger carrying an `outcomeTier` condition, a `tierStep` and `breakTools: true` may step without breaking, because the step moved the tier out from under its own breakage condition.
     There is no second breakage pass; the asymmetry is pinned by a characterization test rather than "fixed".
-25. **`consumeCatalystsOnFail` interaction on the failure path** (issue 419): breakage on a FAILED attempt runs only when `consumption.consumeCatalystsOnFail === true` — identical to how the legacy `breakTools` force-break is gated today.
+25. **`consumeCatalystsOnFail` interaction on the failure path**: breakage on a FAILED attempt runs only when `consumption.consumeCatalystsOnFail === true` — identical to how the legacy `breakTools` force-break is gated today.
     A matched `checkDriven` trigger on a failed attempt therefore breaks tools only when `consumeCatalystsOnFail === true`.
     On the SUCCESS path breakage always applies (no such gate exists there).
 
@@ -646,18 +705,18 @@ Checks Studio drafts carry the normalized record, a pass/fail slot move carries 
     The former `tiered` / `namedOutcomes` branch — which defaulted `outcomes` to `["low", "high"]` — was dead code and has been removed.
     This is distinct from `CraftingSystem.alchemy.checkMode` (`none` | `simple` | `tiered`, requirement 8), whose `tiered` value IS a live check-slot selector and is unaffected.
     `craftingCheck.outcomes` is a legacy free-text outcome-name list normalized to trimmed, lowercased, unique strings and defaulting to `["fail", "pass"]` when absent; it too has no runtime consumer (routed outcome tiers live on `routed.relativeOutcomes` / `routed.fixedOutcomes`).
-    **`craftingCheck.checkModifiers` no longer exists at this level either** (issues 1095, 1117, 1308): the library is the world `characterLibraries.modifiers`, and `_normalizeCraftingCheck` — an allowlist rebuild — does not emit the old key at all, which is why the before-any-load ordering of the `1.22.0`, `1.23.0` and `1.28.0` migrations is load-bearing rather than incidental.
+    **`craftingCheck.checkModifiers` no longer exists at this level either**: the library is the world `characterLibraries.modifiers`, and `_normalizeCraftingCheck` — an allowlist rebuild — does not emit the old key at all, which is why the before-any-load ordering of the `1.22.0`, `1.23.0` and `1.28.0` migrations is load-bearing rather than incidental.
 
 30. **Built-in check contract — the authored roll formula IS the built-in check.** Fabricate's supported "built-in" check lets a GM author a plain dice expression (`craftingCheck.simple` / `routed` / `progressive.rollFormula`) that the engine rolls and evaluates natively, with no macro and no game-system adapter — the low-complexity path for GMs who do not need dnd5e/pf2e-specific stat integration (the "built-in check source" desired in the domain audit).
     A check is **usable** IFF its resolution mode carries an authored `rollFormula` that SURVIVES the retired-placeholder shim (see the _Crafting Check Macro Contract_ section); `enabled` is only the optional-check on/off toggle and is never a proxy for "the check works".
-    The post-shim reading is the whole rule and not a refinement of it (issue 1094): a stored `@craftingmod` IS authored and is NOT usable, because `stripRetiredModifierPlaceholder` reduces it to `''`, and so is any formula whose placement of that placeholder the shim refuses (`1d20 * @craftingmod`, `max(@craftingmod, 2)`, `(2 + @craftingmod + 4) * 3`).
+    The post-shim reading is the whole rule and not a refinement of it: a stored `@craftingmod` IS authored and is NOT usable, because `stripRetiredModifierPlaceholder` reduces it to `''`, and so is any formula whose placement of that placeholder the shim refuses (`1d20 * @craftingmod`, `max(@craftingmod, 2)`, `(2 + @craftingmod + 4) * 3`).
     `resolveActiveCraftingCheckFormula` and `resolveSalvageCheck` apply the shim BEFORE their emptiness test, `checksReadiness` derives `hasRollFormula` from the same post-shim value, and `CraftingEngine._runCraftingCheck` gates every runner on `checkUsable` rather than on a raw `rollFormula` — so readiness, the inert-cause projection, the recipe editor and the engine cannot disagree about whether a check works.
     Check-modifier CONTRIBUTION is independent of the formula's text: the resolved contribution is APPENDED as flavoured `[Modifiers]` terms — one `+ N` term carrying the flat sum, plus one `+ (…)` dice term per rolling entry — so a usable formula always carries it and no placeholder is authored, spent or forgotten.
     The historical `checkSource` discriminator (with its `"builtIn"` value) and the `builtIn: { ability, skill, dc, advantage }` game-system adapter sub-object are **NOT** part of the model: that adapter, together with the macro-as-check-source fields (`macroUuid`, `successMacroUuid`, `failureMacroUuid`), was removed in the 1.8.0 migration (`migrateRemoveLegacyCheckSources`).
     Normalization never emits `checkSource` or `builtIn`, and any persisted values are stripped on migration.
     The distinct `craftingCheck.simple.macroUuid` (the optional dynamic-DC macro) is a separate, retained feature and is not a check source.
 
-31. **Tier stepping is the third trigger effect (issue 975).**
+31. **Tier stepping is the third trigger effect.**
     A trigger's `tierStep` moves the routed check's **rolled** tier to its **final** tier, on every routed check (crafting, salvage AND gathering) in both the `relative` and `fixed` tier types; it is inert on `simple` and `progressive` checks, which have no tiers, and it is not gated on the tool-breakage authority.
     The effect is applied after any forced reroute and before the fixed-only `minOutcomeId` gate, so the gate judges the final tier.
     Composition over the matching triggers: relative steps sum as signed integers (`Σ up.steps − Σ down.steps`); a `target` is eligible only when its `tierId` names a tier in the array in play and the eligible target naming the LOWEST-ranked tier wins; the winning target sets the base index and the net offset applies from there; and the result clamps to the extremes of the array in play rather than no-opping.
@@ -676,9 +735,9 @@ Checks Studio drafts carry the normalized record, a pass/fail slot move carries 
     Evidence is present ONLY on a real tier change, so a fully clamped move and a cancelling `up 1` + `down 1` emit nothing and a relative mode can never report `steps: 0`.
     Gathering emits it from the shared runner but threads it to no chat surface.
     Separately, `data.blockedOutcomeId` (additive alongside `data.minTierFailed`, on a minimum-success-tier failure only) is the tier the recipe minimum BLOCKED — post-step and pre-gate.
-    It is named for what the gate did to it rather than "rolled", because issue 975 mints **rolled tier** as a term of art for the PRE-step tier; the former `data.rolledOutcomeId` name would overload that word in the same change that defines it.
+    It is named for what the gate did to it rather than "rolled", because this requirement defines **rolled tier** as a term of art for the PRE-step tier; the former `data.rolledOutcomeId` name would overload that word in the same change that defines it.
 
-33. **World modifier library.** The ONE named modifier library is a WORLD record since issue 1308 and is defined in full under ## ModifierLibrary; `CraftingSystem` carries no `modifiers` key at all, and this requirement states only what the crafting system's own checks do with it.
+33. **World modifier library.** The ONE named modifier library is a WORLD record and is defined in full under ## ModifierLibrary; `CraftingSystem` carries no `modifiers` key at all, and this requirement states only what the crafting system's own checks do with it.
     It is referenced by all three activity checks AND by every gathering drop row, event and stamina cost, and it is authored on exactly ONE surface (System settings › Modifiers, relocating to a World route in the follow-up change).
     It replaces `craftingCheck.checkModifiers` (moved up and deleted by `1.22.0`), `CraftingSystem.checkModifiers` and `gatheringConfig.systems[systemId].characterModifiers` (merged and deleted by `1.23.0`), and `CraftingSystem.modifiers` itself (lifted to world scope and deleted by `1.28.0`).
     An entry with an empty expression is kept, not dropped, because the authoring surface can create one.
@@ -692,7 +751,7 @@ Checks Studio drafts carry the normalized record, a pass/fail slot move carries 
     The expressibility test is the same `isDecimalSafeTermValue` the term emit asks, so the clamp and the emit cannot disagree about which numbers a formula can carry.
 
 34. **Subject-level modifier picks.** Under the `bySubject` combination rule the pick lives on the record being resolved: `Recipe.craftingModifier.modifierIds`, `Component.salvage.checkModifierIds`, `GatheringTask.checkModifierIds`.
-    All three name entries in the WORLD modifier library (issue 1308), so the pick outlives any one crafting system's authoring and a system copied between worlds keeps resolving whatever ids the destination library carries.
+    All three name entries in the WORLD modifier library, so the pick outlives any one crafting system's authoring and a system copied between worlds keeps resolving whatever ids the destination library carries.
     None of the three is pruned against the library at all: `normalizeCheckModifierIds` filters SHAPE and not catalogue membership, so a subject pick is never a Valid Id Basis consumer and the move changed nothing about it.
     All three preserve an AUTHORED EMPTY array as a real pick of zero, distinct from absent, keyed on `Array.isArray` at entry so a malformed member cannot flip an authored empty set back to inherit.
     All three are truncated to `maxModifierPicks` at the resolver rather than only at the picker, so lowering the cap never leaves a record rolling more modifiers than the system permits and never destroys its stored picks.
@@ -711,10 +770,10 @@ Checks Studio drafts carry the normalized record, a pass/fail slot move carries 
     A newly-created system defaults to `perRecord`, and an absent or unrecognized value normalizes to `perRecord` on read (the `toolBreakage.authority` precedent, requirement 21).
     An UPGRADED world never reaches that default: the `1.25.0` migration seeds `never` onto every check block already on disk (`destructive-changes-and-migrations`), so no existing world changes behaviour.
 
-36. **EIGHT in-system keys are SHADOWED by a world scope setting and remain LIVE AND AUTHORITATIVE FOR EVERY KEY THEY DECIDE** (issue 1359, epic 1357; the blanket form RETIRED at issue 1372).
+36. **EIGHT in-system keys are SHADOWED by a world scope setting and remain LIVE AND AUTHORITATIVE FOR EVERY KEY THEY DECIDE** (the blanket form is RETIRED).
     They are `components`, `essenceDefinitions`, `tools`, `componentCategories`, `itemTags`, `categories`, `componentCategoryIcons` and `categoryIcons`.
     Each is marked `SHADOWED` in the shape above; `tools` is declared under `## Tool` requirement 2 rather than in that shape and carries the same note.
-    Since `1.30.0` the three ENTITY keys are shadowed by a corpus that is actually WRITTEN, and since issue 1392 THREE OF THE FIVE vocabulary keys are too — **the correction is per key, not blanket**.
+    Since `1.30.0` the three ENTITY keys are shadowed by a corpus that is actually WRITTEN, and THREE OF THE FIVE vocabulary keys are too — **the correction is per key, not blanket**.
     `fabricate.worldVocabulary` exists and carries three lists, so `componentCategories`, `itemTags` and `categories` now have a destination; `componentCategoryIcons` and `categoryIcons` still have NONE, and for those two the original reason survives unchanged.
     All eight stay LIVE AND AUTHORITATIVE either way: nothing reads the world half of the three lists until the consumer sweep, so what has changed for them is the REASON they are unshadowed — a destination now exists and no consumer resolves it — and not the fact.
     This requirement's retirement remains bound to that sweep.
@@ -732,11 +791,11 @@ Checks Studio drafts carry the normalized record, a pass/fail slot move carries 
     What makes essences different is that the destinations EXHAUST the shipped record: `## EssenceDefinition` carries only identity, `enabled`, and the two fields `### Essence scope` requirement 1 maps onto `effectSource` and `macro` by name.
     Nothing is left without a home, while `## Component` and `## Tool` each retain fields with no destination at all — and THAT RESIDUE is the asymmetry.
 
-    **WHAT THE IN-SYSTEM ARRAYS NO LONGER DECIDE, AND WHY THE BLANKET FORM WAS RETIRED** (issue 1372).
+    **WHAT THE IN-SYSTEM ARRAYS NO LONGER DECIDE, AND WHY THE BLANKET FORM WAS RETIRED**.
     This requirement used to say the in-system record decides EVERY key it carries, without exception.
     That made every world-scope screen a false statement: the system rules editor renders `Inheriting` beside a `World default: …` line and the rules list renders an `Inherits world defaults` pill, and under the blanket form a GM who edited a world default changed nothing in a system marked inheriting.
     The claim was true at the instant the switch was flipped and false the moment the world default moved.
-    **The maintainer ruling is that an inheriting system FOLLOWS its world default**, so the blanket form is retired and replaced by a rule the switch decides:
+    **An inheriting system FOLLOWS its world default**, so the blanket form is retired and replaced by a rule the switch decides:
 
     - a section a membership record marks **OVERRIDING** is answered by the SYSTEM'S OWN value, which is the in-system record for as long as the lifted fields have not been shed;
     - a section it marks **INHERITING** — including one its `inherit` map omits, which `isSectionInherited` reads as inheriting — is answered by the **WORLD DEFAULT**, applied onto the shipped field names that section is spelled over;
@@ -757,6 +816,88 @@ Checks Studio drafts carry the normalized record, a pass/fail slot move carries 
     That snapshot is now READ — every non-UI reader enters through `## Scoped Entity Definitions` requirement 15's read union — but it never WINS an ORDER or a ROW the in-system record decides, it never wins an IDENTITY field, and the union re-derives identity from the in-system record on every read.
     Reading it is not authority, and neither is a shed: nothing is removed from any of the eight keys while this requirement holds.
     The world corpus is nevertheless part of each key's VALID ID BASIS — see `## Scoped Entity Definitions` requirement 16 — so a reference is pruned only when BOTH halves can vouch for the id set, and a world setting that has never been written vouches for nothing.
+
+37. `CraftingSystem.iterative`, when present, is `{ version, counters, actions, sessionSupply?, actionAdjustments?, componentRules?, check?, statuses?, everySession?, circumstances? }`, rebuilt with a fixed key set at every level, and any key the normalizer does not know is dropped.
+    - A counter is `{ id, label, description?, limit, min?, max? }`.
+    - An action is `{ id, label, description?, icon?, categories, usesSession, availability, costs, check, effects, materials?, prerequisiteIds?, difficulty? }`.
+    - `prerequisiteIds` names world Character Prerequisites, never Required Knowledge recipe ids: trimmed, non-empty, de-duplicated strings, emitted only when non-empty.
+      A present `prerequisiteIds` that is not an array is kept as authored and raises `iterativeInvalidEntry`.
+    - A cost is `{ id, counterId, amount, needsEnough }`.
+    - An effect is `{ id, name?, description?, when, target, op, amount }`.
+      Its `target` is `{ kind: 'counter', counterId }` with `op` `add`, `subtract` or `set`, or `{ kind: 'status', statusId }` with `op` `apply` or `remove`; a status effect's `amount` is its Status Duration in Crafting Sessions, blank for until removed, and always blank on `remove`.
+    - A material is `{ id, options }`, used up once per Iterative Attempt by any one of its options, and `materials` is emitted only when non-empty.
+      An action holds at most 32 materials, and more raises `iterativeInvalidEntry`.
+    - A material option is `{ id, quantity, match: { type: 'component', componentId } }`, whose `quantity` is a positive integer defaulting to `1`, or `{ id, quantity: 1, match: { type: 'currency', unit, amount } }`, whose `amount` is a positive finite number and whose `quantity` is written as `1`.
+    - `label` is a trimmed string (default `''`).
+    - `description`, `icon` and `name` are trimmed strings emitted only when non-empty, and `categories` holds unique trimmed strings.
+    - `amount` is a trimmed string, and a finite number becomes its string.
+    - An absent, `null` or non-object `iterative` normalizes to absent, so a system that never authored it persists no `iterative` key.
+    - `version` is written as the build's `ITERATIVE_LIBRARY_VERSION` (`4`), and an absent `version` reads as `1`; a version-1 block needs no migration, because no version-1 build wrote `materials`, so it reads as a version-2 block whose actions have none.
+      A version-2 block needs none either: it reads as version 3 with no `sessionSupply`, which means no limit.
+      A version-3 block reads as version 4 with no `prerequisiteIds`, `actionAdjustments` or `componentRules`, each of which means unused.
+      A version-3 block likewise reads as version 4 with no `check` and no `difficulty`, which means the check is on and every action rolls at its default difficulty.
+      A version-3 block likewise reads as version 4 with no `statuses` and no `everySession`, which means none.
+      A version-3 block also reads as version 4 with no `circumstances`, which means they are off.
+    - A block whose `version` is above the build's is kept verbatim and reported `iterativeVersionUnsupported`.
+    - Every counter, action, cost, effect, material and material-option id matches `^[a-z][A-Za-z0-9]*$`, is unique within its list (a material-option id within its material), and is never minted or rewritten by a normalizer.
+    - `usesSession` defaults to `true`, `check` (`'roll' | 'none'`) to `'none'`, `availability` to `{ combine: 'all', rules: [] }`, and a cost's `needsEnough` to `true`.
+    - `limit` (`'none' | 'perRecipe' | 'global'`) defaults to `'none'`.
+    - A counter's `min` and `max` are absent unless authored, and are kept under every limit.
+      They are read only under `perRecipe`, as defaults a Counter Instance overrides, and under `global`, as fixed bounds.
+    - A counter or action with a missing, malformed or repeated id is dropped (the first wins), because every reference to it then reports as unknown.
+    - A cost, effect, material, material option or `CounterRule` that does not parse is kept as authored, with only its record's known keys, and is never dropped.
+      Not parsing means a missing, malformed or repeated id, a missing or malformed reference id, an unknown `source`, `op` or `target.kind`, an empty or malformed `previousAction.actionIds` or `circumstance.circumstanceIds`, a non-finite `value`, or an `amount` that is neither a string nor a finite number.
+      For a material, not parsing also means an `options` that is empty or not an array, or a place past the 32nd; for a material option, a `match.type` other than `component` or `currency`, a missing `componentId` or `unit`, a component `quantity` that is not a positive integer, or an `amount` that is not a positive finite number.
+      A material keeps its parsing options normalized beside one kept as authored.
+    - A `CounterRule` that does not parse raises `iterativeInvalidRule`, and any other entry that does not parse raises `iterativeInvalidEntry`.
+      Both are blocking.
+    - An absent or `null` enum value takes its default.
+      A present value outside the enum (`check`, `limit`, `combine`) is kept as authored and raises `iterativeInvalidEntry`, never falling back to the default.
+    - A `CounterRule` is `{ source: 'counter', counterId, op, value }`, `{ source: 'sessionCount', op, value }`, `{ source: 'previousAction', actionIds }` or `{ source: 'circumstance', op, circumstanceIds }`, where a comparison `op` is one of `>=`, `<=`, `>`, `<`, `=` and `value` is finite.
+      It may also be `{ source: 'status', op: 'in' | 'notIn', statusIds }`, which holds with `in` when any named status is active, and with `notIn` when none is; `statusIds` is a non-empty, de-duplicated id list, an absent `op` reads `in`, and the normalizer always emits it.
+      A status rule with an empty or malformed `statusIds`, or an `op` outside `in` and `notIn`, does not parse.
+      A circumstance rule's `op` is `in` or `notIn`, an absent one reads `in`, and any other `op` makes it not parse.
+    - `EffectWhen` is `{ combine, checkOutcomeIds?, success?, value?: { op, value }, rules? }`, with `combine` (`'all' | 'any'`) defaulting to `'all'`.
+      `checkOutcomeIds` and `rules` are emitted only when non-empty, `success` only as a boolean, and `value` only as `{ op, value }`.
+      A present `success` that is not a boolean, a present `checkOutcomeIds` or `rules` that is not an array, or a `checkOutcomeIds` entry that is not a non-empty string makes the `when` not parse, so its effect is kept as authored and never narrowed.
+    - A present `availability` that is not an object, or a present `availability.rules`, `costs`, `effects` or `materials` that is not an array, is kept as authored and raises `iterativeInvalidEntry`, so a malformed restriction never widens to none.
+    - Inside an iterative record every non-optional key is emitted at its default, as a deliberate exception to Recipe requirement 18, because the record is absent unless authored and its readers are new.
+      Optional keys are omitted when absent.
+    - No normalizer prunes a cross-record reference, so a dangling id survives and is a readiness issue.
+    - `sessionSupply` is `{ mode, start, every, unit, bankLimited, bankLimit }`, emitted only when authored; an absent one reads as `mode: 'none'`, and an absent field takes its default.
+      The defaults are `mode: 'none'`, `start: 3`, `every: 8`, `unit: 'hours'`, `bankLimited: true` and `bankLimit: 5`.
+      A non-object `sessionSupply`, or one with a present field outside its range (`mode` not `none`, `time`, `gm` or `both`; `start` not a non-negative integer; `every` or `bankLimit` not a positive integer; `unit` not `hours` or `days`; `bankLimited` not a boolean), is kept whole as authored and raises `iterativeSessionSupplyInvalid`.
+    - `check` is `{ enabled, landingOutcomeId }`, the iterative crafting check's switch, emitted only when authored.
+      An absent, `null` or non-object `check` reads `{ enabled: true, landingOutcomeId: null }`; `enabled` is off only when it is exactly `false`, and `landingOutcomeId` is a trimmed non-empty string or `null`.
+      A malformed `check` is coerced rather than kept, because it can only make the check roll.
+    - An action's `difficulty`, its Action Difficulty, is `{ tierId?, dc?, adjustment?, successes? }`, emitted only when non-empty.
+      `tierId` names one of `craftingCheck.routed.tiers`; `dc` is a safe integer, `adjustment` a finite number and `successes` an integer from 0 to 20.
+      A non-object `difficulty`, or one with a present field of another type or out of range, is kept as authored with its known keys and raises `iterativeInvalidEntry`, because coercing it would move the difficulty silently.
+      A well-typed custom `adjustment` that the check's `adjustmentKind` rejects (a multiplier at or below zero) is kept as authored and raises `iterativeDifficultyInvalidForKind`, judged against the live kind.
+    - Iterative data is kept, inert, in a system of any other mode.
+    - An Action Adjustment is `{ id, name, op, target, counterId, from, amount, when }`: `name` is a trimmed string, `counterId` `null` (every counter) or a counter id, `from` defaults to `{ kind: 'all' }`, and `when` to `{ combine: 'all', rules: [] }`.
+      A category `from` is stored trimmed, with its letter case as authored.
+      Action `categories` are stored trimmed and de-duplicated, as before, and never case-folded.
+      Matching it against an action's `categories` ignores case and surrounding space (`resolution-modes` § Action Adjustments).
+      An adjustment with a missing, malformed or repeated id is dropped (the first wins).
+      An adjustment or start rule that does not parse is kept with only its known keys and blocks: an unknown `op`, `target` or `from.kind`, a malformed `counterId`, `category` or `actionId`, an `amount` that is neither a string nor a finite number, or a `when` whose `combine` is unknown or whose present `rules` is not an array.
+    - A `componentRules` entry is `{ componentId, rules }`, one per component (the first holding a rule wins), an entry with no rule is dropped, and one whose `rules` is present and not a list is kept as authored and blocks.
+      A Starting Counter Rule is `{ id, counterId, op: 'add' | 'subtract', amount, per, cap?, floorAtZero? }`, unique by id within its list.
+      `cap`, `per` and `floorAtZero` are coerced, because they can only narrow a contribution: `per` defaults to `'unit'`, `cap` is dropped unless `per` is `unit` and it is a positive number, and `floorAtZero` is written only when it is `true`, holding the evaluated amount at 0 rather than letting a negative one flip the op's sign.
+    - A Workpiece Status is `{ id, label, description?, maxStacks }`, and `statuses` is emitted only when non-empty; an absent, `null` or empty list emits no key, and a present non-array is kept as authored and raises `iterativeInvalidEntry`.
+      A status with a missing, malformed or repeated id is dropped (the first wins), `label` is trimmed, and an absent `maxStacks` reads `1`.
+      A present `maxStacks` that is not a positive integer keeps the whole status as authored, with its known keys, and raises `iterativeInvalidEntry`, because coercing it would change what `@status` reads.
+    - An Every-session Effect is `{ id, description?, when: { combine, rules? }, target: { kind: 'counter', counterId }, op: 'add' | 'subtract' | 'set', amount }`, and `everySession` is emitted only when non-empty; a present non-array is kept as authored and raises `iterativeInvalidEntry`.
+      Its `when` keeps only `combine` and `rules`, so any check key is dropped, and an entry that does not parse is kept with only its known keys and raises `iterativeInvalidEntry`.
+    - `circumstances` is `{ enabled, startId, roll, list }`, emitted only when authored; absent reads as off, the same as `enabled: false`.
+      A non-object block, a non-boolean `enabled` or a non-array `list` is kept whole as authored, and so is an entry whose `range`, `next` or `checkBonus` does not parse; each raises `iterativeCircumstancesInvalid`, because coercing it could hand a session a bonus nobody authored.
+      `enabled` defaults to `false`, `startId` is an id or `null`, and `roll` is a trimmed expression with an absent or empty one read as `'1d100'` and a present non-expression written `null`.
+      An entry is `{ id, label, description?, tint, range, next, checkBonus }`, and one with a missing, malformed or repeated id is dropped (the first wins).
+      `range` is `null` or `{ min, max }` with open `null` ends, both ends `null` normalizing to `null`, which means the circumstance is only ever followed; an end that is not a finite number does not parse.
+      `next` is `null` or `{ circumstanceId, always, roll, range }`, every key written, with `always` defaulting to `true`, `roll` to `'1d100'` and `range` to `{ min: 1, max: 100 }`, so turning Always back off restores the authored roll; a malformed `circumstanceId`, a non-boolean `always` or an unreadable `range` does not parse.
+      `tint` is coerced, because it can only lose a colour: a bare palette key with any `--fab-tag-` prefix stripped, else `null`.
+      `checkBonus` is a safe integer defaulting to `0`; any other value, a numeric string included, does not parse.
+      Ids are never rewritten, so a rename edits no reference.
 
 **Disambiguation:** `checkBreakage` (per-check, decides WHEN tools break under `checkDriven`) is distinct from the gathering realm rule `toolBreakagePolicy` (`failureOnBreak | successDespiteBreak`, defined in `gathering-and-harvesting`, which governs what a broken tool does to the gather outcome).
 The two are unrelated and independently applied.
@@ -825,6 +966,9 @@ Requirements:
 4. The report computation is pure — no Foundry runtime globals, store reads, or
    I/O — so it is unit-testable and reusable from both the synchronous visibility
    hot-path and the GM overview view.
+5. An `iterative` system adds the iterative readiness codes (`resolution-modes` § Iterative Validation), as `kind: 'recipe'` or `kind: 'system'`, none carrying `blocks: 'system'` or `blocks: 'visibility'`.
+   Each iterative issue also carries `entityKind: 'recipe' | 'counter' | 'action' | 'system'`, naming the record its `entityId` identifies, because counter ids and action ids are unique only within their own list.
+   A recipe-scoped iterative issue also carries `stepId` and `stepIndex` (`resolution-modes` § Iterative Validation), and no other issue carries either key.
 
 ## CurrencyConfig
 
@@ -959,7 +1103,7 @@ type TravelConfig = {
 
 ### Purpose
 
-Define the WORLD character libraries: the character-prerequisite library and the modifier library, which issue 1308 lifted off every crafting system.
+Define the WORLD character libraries: the character-prerequisite library and the modifier library, which were lifted off every crafting system.
 
 Both are world scope because both resolve against the acting CHARACTER rather than against any one crafting system.
 "Smith's Tools proficiency at least 1" is a fact about a character and `@abilities.med.mod` is a number read off a character sheet; neither becomes a different rule because the GM switched from the blacksmithing system to the alchemy system, yet the per-system model made a world running three systems maintain three copies of each and let the copies drift apart.
@@ -994,7 +1138,7 @@ type CharacterLibraries = {
    `{}` means never written, so the Valid Id Basis is UNKNOWN and nothing may be pruned; `{ characterPrerequisites: [], modifiers: [] }` means the GM emptied it, so the basis is real, empty and prunable.
    A write seeds the setting from that point on, so a GM's deliberate deletion starts pruning immediately rather than waiting for a reload.
 5. `load()` is GUARDED and never throws, unlike `CurrencyConfigStore.load()`.
-   A throw would propagate through `CraftingSystemManager._normalizeSystem` into `hydrate` and out of `initialize()`, which is the issue-970 failure mode where the manager never initializes at all.
+   A throw would propagate through `CraftingSystemManager._normalizeSystem` into `hydrate` and out of `initialize()`, which is the failure mode where the manager never initializes at all.
    An unreadable setting degrades to an UNKNOWN basis; it never takes the module down.
 6. **Persistence is NOT gated on validity**, exactly as `CurrencyConfig` requirement 4 states and for the same reason: a GM authors a library incrementally, so an entry is transiently incomplete between being added and being filled in, and refusing those writes would make the editor unusable.
 7. **Entry `id`s are stable and are never rewritten**, because books and scrolls (`caps.learn.characterPrerequisiteIds`), tool requirement gates (`Tool.prerequisites.ids`), the three activity checks' `defaultModifierIds`, every subject pick, and every gathering drop row, event and stamina cost all store ids.
@@ -1037,11 +1181,11 @@ ModifierLibraryEntry = {
 ### Requirements
 
 1. **ABSENT IS NOT AN EMPTY LIBRARY**, and this inverts the rule that stood while the library lived on the crafting system.
-   The pre-1308 shape read an absent `modifiers` key as an empty library, so every activity's contribution was nothing and no term was appended; that reading is exactly the Valid Id Basis anti-pattern, and once the library moved to a world setting whose unwritten form reads back as the registered default it would have made every unmigrated client prune every authored default id.
+   The earlier per-system shape read an absent `modifiers` key as an empty library, so every activity's contribution was nothing and no term was appended; that reading is exactly the Valid Id Basis anti-pattern, and once the library moved to a world setting whose unwritten form reads back as the registered default it would have made every unmigrated client prune every authored default id.
    An unwritten setting is therefore UNKNOWN rather than empty (## CharacterLibraries requirement 4): reading still resolves the union with any surviving legacy in-system copy, and pruning is skipped entirely.
    A library the GM has WRITTEN and emptied is a real empty library, and it does contribute nothing.
 2. `normalizeModifierLibrary` is total and non-throwing: ids are trimmed and de-duplicated, an entry with no assignable id or a non-object entry is dropped rather than repaired, a bad expression coerces to `''`, and `isRollExpression` is DERIVED on every normalize so a persisted or imported flag can never contradict the expression beside it.
-   It lives in `src/systems/modifierLibrary.js` rather than on `CraftingSystemManager` because since issue 1308 it has THREE callers that must agree byte for byte — the world store, the `1.28.0` migration and the export-payload upcast — and a second implementation of a normalizer is how a persisted shape and its migration drift apart.
+   It lives in `src/systems/modifierLibrary.js` rather than on `CraftingSystemManager` because it has THREE callers that must agree byte for byte — the world store, the `1.28.0` migration and the export-payload upcast — and a second implementation of a normalizer is how a persisted shape and its migration drift apart.
 3. **THE SHAPE IS A SUPERSET**, and each field is honoured by whichever consumer needs it: `min` / `max` clamp the resolved value of a CHECK modifier, while a gathering drop-row reference carries its OWN `min` / `max` that clamp its contribution independently.
 4. `icon`, `min` and `max` are ABSENCE-PRESERVING: each is attached only when authored, so `null`, `undefined`, `''` and junk all normalize to the same shape with the key absent, and absence means unbounded.
    `0` is a real bound and survives, which is why the guard is `Number.isFinite` on an explicitly-guarded value rather than truthiness.
@@ -1050,7 +1194,7 @@ ModifierLibraryEntry = {
    A finite bound no dice-grammar `Constant` can express (`1e21`, `1e-7`) is the second blocking bounds fault, `modifierBoundsUnsafe`, and contains the entry to 0 in the same way.
 6. **AN ENTRY WITH NO EXPRESSION IS KEPT.** The library has an "Add modifier" button, and an entry that vanished on save the moment it was created would make that button appear broken.
    It is still a runtime misconfiguration wherever it is referenced.
-7. **A ROLL-SHAPED expression is legal for BOTH consumers** (issue 1118): a gathering drop row evaluates the expression and applies the result as a percentage-point delta, while the active sum/over check appends the DICE to its roll formula so the authored variance survives to the roll and shows on the card.
+7. **A ROLL-SHAPED expression is legal for BOTH consumers**: a gathering drop row evaluates the expression and applies the result as a percentage-point delta, while the active sum/over check appends the DICE to its roll formula so the authored variance survives to the roll and shows on the card.
    Other evaluations place the same selected, actor-resolved and bounded expression as a separate pre-roll whose actual total benefits the target, threshold, or pool; this changes no persisted modifier shape.
    `isRollExpression` is therefore a DISPLAY classification and never a gate; the blocking `modifierRollExpression` readiness issue is RETIRED.
 
@@ -1095,7 +1239,7 @@ type CurrencyUnit = {
      Additionally, the config-level `canAfford` and `decrement` macros must be set; the `increment` and `balance` macros are both OPTIONAL, and a world missing either is a documented-normal state rather than a broken one.
      What each absence costs is stated positively, because "optional" alone tells a GM nothing: with no `increment` macro the world cannot refund a cancelled craft, the published currency credit answers _the world cannot express this credit_, and the pooled holdings consume refuses a currency cost up front rather than taking coin it could not give back; with no `balance` macro the world can still spend coin but cannot report it, so every pooled currency reading answers _cannot see_ and nothing else in the request is affected.
      The `"macro"` requirement is unchanged by the abbreviation default: an empty `abbreviation` (the new default for an unauthored unit) still produces the missing-abbreviation validation error under `"macro"`.
-7. When a stored `abbreviation` strictly equals the unit `id` **and** the id has the generated-id shape (`/^[A-Za-z0-9]{10,}$/`, matching `foundry.utils.randomID()` or the crypto fallback), normalization treats the abbreviation as unauthored and resets it to the empty string (legacy self-heal).
+7. When a stored `abbreviation` strictly equals the unit `id` **and** the id has the generated-id shape (`/^[A-Za-z0-9]{10,}$/`, matching `foundry.utils.randomID()`, the `randomId()` fallback's 16 base-36 characters, and the 10 hex characters an earlier fallback persisted), normalization treats the abbreviation as unauthored and resets it to the empty string (legacy self-heal).
    Short or non-alphanumeric semantic ids are **deliberately left un-healed** even when `abbreviation === id`: they fail the generated-id shape guard, so a hand-authored abbreviation that intentionally equals a semantic id (e.g. the seeded preset coin keys `cp`/`sp`/`ep`/`gp`/`pp`, the only such ids in practice) is preserved.
    The self-heal only ever fires on the accidental, machine-generated bake.
 
@@ -1116,7 +1260,7 @@ type CurrencyUnit = {
 6. The per-recipe-item use and learn caps are NOT on `recipeVisibility.knowledge`.
    They live on each recipe item definition (`RecipeItemDefinition.caps`, see that model), so two recipe items in one system may carry different caps.
    `caps.learn.limitRecipes` enables that item's learn cap; `caps.learn.maxRecipes` is normalized to a finite integer `> 0` and is retained only when `limitRecipes === true`, mirroring how `caps.item.maxUses` is retained only when `caps.item.limitUses === true`.
-   A `limitRecipes === true` item with a missing or invalid `maxRecipes` is normalized so that `learnsAllowed` (and its legacy `maxRecipes` mirror) seeds to `1` — the value the UI stepper displays — because a limit of "0/undefined" is meaningless and would wrongly read as uncapped downstream, hiding the learn-all CTA (issue 544).
+   A `limitRecipes === true` item with a missing or invalid `maxRecipes` is normalized so that `learnsAllowed` (and its legacy `maxRecipes` mirror) seeds to `1` — the value the UI stepper displays — because a limit of "0/undefined" is meaningless and would wrongly read as uncapped downstream, hiding the learn-all CTA.
    The observable behaviour for stored, normalized systems is a 1-learn budget; the surviving runtime uncapped fallback (`RecipeVisibilityService._getLearnCapForRecipe`) is a defensive dead path reachable only from raw, un-normalized test fixtures.
 7. `caps.learn.destroyWhenSpent` removes the recipe item once its learn budget is spent; default is `false`.
    It is deliberately distinct from the item craft-charge flag `caps.item.destroyWhenExhausted` and must not be normalized to a shared name.
@@ -1129,7 +1273,7 @@ type CurrencyUnit = {
 Define one essence type used by components and recipe requirements.
 
 **What this record still OWNS after `1.30.0`, and what a World Identity Snapshot is.**
-The `1.30.0` world-scope migration (epic 1357, PR 3) lifted this record's IDENTITY — `id`, `name`, `icon`, `colorToken`, `description` — to a WORLD ESSENCE, and its `effectSource`, `macro` and `enabled` onto a per-system membership record.
+The `1.30.0` world-scope migration lifted this record's IDENTITY — `id`, `name`, `icon`, `colorToken`, `description` — to a WORLD ESSENCE, and its `effectSource`, `macro` and `enabled` onto a per-system membership record.
 Those fields nevertheless **REMAIN THE SOURCE OF TRUTH** here.
 The readers now enter through the read union, which answers from this record for every field it carries EXCEPT a section this system INHERITS; this record REMAINS the source of truth for the rest while `## CraftingSystem` requirement 36 holds.
 Every shipped writer writes this copy, and no identity writer writes the world one.
@@ -1144,7 +1288,7 @@ EssenceDefinition = {
   id: string,
   name: string,
   icon: string,
-  colorToken?: string | null, // a `--fab-tag-*` palette key, or null for the accent default
+  colorToken?: string | null, // a `--fab-tag-*` tag token, or null for the accent default
   description?: string,
   enabled: boolean, // default true; gates essence-carried BEHAVIOUR, never essence arithmetic
   propertyMacroUuid?: string | null, // a script Macro run against every result this essence contributes to
@@ -1203,23 +1347,23 @@ RecipeItemDefinition = {
   img: string,
   description?: string,
 
-  // Union of source references, mirroring Component (issue 555). Match on the union;
+  // Union of source references, mirroring Component. Match on the union;
   // recipe items spawn no output, so there is no "spawn from" field. Existing
   // definitions carry only originItemUuid and are never recomputed.
   registeredItemUuid: string | null, // the registered live document uuid
   originItemUuid: string,            // the canonical compendium/source uuid (identity-of-record: the durable flag)
   aliasItemUuids: string[],          // default []; broken-canonical-source fallbacks
 
-  // Canonical recipe↔book membership (issue 511, PR-B). Many-to-many: a recipe may
+  // Canonical recipe↔book membership. Many-to-many: a recipe may
   // belong to several books, and a book may contain several recipes. This inverts the
   // former scalar recipe.recipeItemId reverse ref (removed by the 1.13.0 migration).
   // Authored on the Books & Scrolls item Contents tab.
   recipeIds: string[],               // default []
 
-  // Per-recipe-item use/learn caps (issue 511). Each recipe item owns its own caps
+  // Per-recipe-item use/learn caps. Each recipe item owns its own caps
   // rather than sharing one system-wide config, so a one-recipe scroll and a
   // three-recipe tome in the same system can differ. Absent caps normalize to
-  // uncapped (the default for a new recipe item). The PR-B redesign renamed several
+  // uncapped (the default for a new recipe item). The recipe-book redesign renamed several
   // cap fields; the NEW names are canonical for new writes, and each legacy name is
   // kept persisted and in sync so an un-migrated raw cap still loads.
   caps: {
@@ -1242,11 +1386,11 @@ RecipeItemDefinition = {
                                      // (legacy mirror: learningMode "party" ⇔ "total")
       prerequisiteIds: string[],     // default []; recipeIds a reader must ALL already have learned
                                      // first (AND — "Required Knowledge"; prior-knowledge gate). Folds
-                                     // a legacy single `prerequisite` string on normalize (issue 544).
+                                     // a legacy single `prerequisite` string on normalize.
                                      // Only enforced when limitLearning is true.
       characterPrerequisiteIds: string[], // default []; ids into the WORLD characterLibraries.characterPrerequisites
                                      // that a reader must ALL pass (AND) to learn this book's recipes,
-                                     // evaluated against actor roll data (issue 544). A per-book
+                                     // evaluated against actor roll data. A per-book
                                      // actor-stat gate, distinct from `prerequisiteIds` (prior knowledge).
                                      // Only enforced when limitLearning is true.
       destroyWhenSpent?: boolean,    // default false; destroy the item once its learn budget is spent
@@ -1264,20 +1408,20 @@ RecipeItemDefinition = {
 1. `originItemUuid` points to the canonical world or compendium item template used for recipe-item matching.
 2. New recipe item definitions are created from dropped or selected Foundry items; manual UUID entry is not part of the canonical UI flow.
 3. If the source template later becomes unresolved, the stored `originItemUuid` is retained and the definition becomes stale-but-readable.
-   A recipe item records the same union of source references a component does — `registeredItemUuid` (the registered live document), `originItemUuid` (the canonical compendium/source uuid), and `aliasItemUuids` (issue 555) — so a compendium-imported book resolves owned copies dragged from either the compendium item or the imported world item.
+   A recipe item records the same union of source references a component does — `registeredItemUuid` (the registered live document), `originItemUuid` (the canonical compendium/source uuid), and `aliasItemUuids` — so a compendium-imported book resolves owned copies dragged from either the compendium item or the imported world item.
    The durable `flags.fabricate.roles[systemId].recipeItemDefinitionId` on the source Item is the identity-of-record; `originItemUuid` is a best-effort source pointer, is never recomputed for an existing definition, and `registeredItemUuid` defaults to it when absent.
    See **Recipe Item Identity → Registration Source Identity** for the clone-gate and stamping rules.
-4. `recipeIds[]` is the **canonical** recipe↔book membership (issue 511, PR-B): it is many-to-many, so a book may contain several recipes and a recipe may belong to several books.
+4. `recipeIds[]` is the **canonical** recipe↔book membership: it is many-to-many, so a book may contain several recipes and a recipe may belong to several books.
    This is the canonical way to model shared formulas, books, schematics, or recipe scrolls.
-   The scalar reverse ref `recipe.recipeItemId` (and the legacy `recipe.linkedRecipeItemUuid` book alias) is removed by the `1.13.0` migration, which inverts it onto `recipeIds`; membership is authored book-side on the Contents tab, and the runtime falls back to the legacy reverse ref only while the system's monotonic `membershipResolvesByRecipeIds` marker is unset (issue 1010).
+   The scalar reverse ref `recipe.recipeItemId` (and the legacy `recipe.linkedRecipeItemUuid` book alias) is removed by the `1.13.0` migration, which inverts it onto `recipeIds`; membership is authored book-side on the Contents tab, and the runtime falls back to the legacy reverse ref only while the system's monotonic `membershipResolvesByRecipeIds` marker is unset.
 5. `caps` holds this recipe item's own use and learn caps.
    The use cap (`caps.item.limitUses` / `maxUses` / `whenSpent`) governs how many times holding the item grants crafting access; the learn cap (`caps.learn.limitLearning` / `learnsAllowed` / `learnScope` / `destroyWhenSpent`) governs how many of the item's linked recipes may be learned from it.
-   The PR-B redesign renamed the cap fields; the new names are canonical and each legacy name (`destroyWhenExhausted`, `limitRecipes`, `maxRecipes`, `learningMode`) is persisted and kept in sync so an un-migrated raw cap still loads.
+   The recipe-book redesign renamed the cap fields; the new names are canonical and each legacy name (`destroyWhenExhausted`, `limitRecipes`, `maxRecipes`, `learningMode`) is persisted and kept in sync so an un-migrated raw cap still loads.
    `caps.learn.destroyWhenSpent` is deliberately distinct from `caps.item.whenSpent === "destroyed"` (`destroyWhenExhausted`) and must not be normalized to a shared name.
 6. `caps.learn.learnScope` selects the learn-cap counter scope: `"perInstance"` (default) counts against each physical item document (`recipeItemLearning.learnedCount`), while `"total"` draws every actor's learns from one GM-authoritative shared world pool keyed `system::defId`.
-   6a. `caps.learn.prerequisiteIds` and `caps.learn.characterPrerequisiteIds` (issue 544) are each a deduped, trimmed, non-empty string list (default `[]`), normalized with the same shape in `CraftingSystemManager._normalizeRecipeItemCaps`.
+   6a. `caps.learn.prerequisiteIds` and `caps.learn.characterPrerequisiteIds` are each a deduped, trimmed, non-empty string list (default `[]`), normalized with the same shape in `CraftingSystemManager._normalizeRecipeItemCaps`.
    `prerequisiteIds` (**Required Knowledge**) is a list of recipeIds the reader must ALL already have learned; it folds a legacy single `caps.learn.prerequisite` string on normalize (back-compat, no stored data to migrate) and the singular is no longer emitted.
-   `characterPrerequisiteIds` references into the world `characterLibraries.characterPrerequisites[].id` (issue 1308): a per-book **character-prerequisite learning gate** where a reader must pass **ALL** referenced prerequisites (AND semantics) against the acting actor's roll data.
+   `characterPrerequisiteIds` references into the world `characterLibraries.characterPrerequisites[].id`: a per-book **character-prerequisite learning gate** where a reader must pass **ALL** referenced prerequisites (AND semantics) against the acting actor's roll data.
    The two gates are distinct — `prerequisiteIds` gates on prior recipe knowledge, `characterPrerequisiteIds` gates on actor stats/flags — but both are only enforced when `caps.learn.limitLearning` is `true` (Limited learning off ⇒ learn freely, neither gate applies).
    An id that no longer resolves is skipped at runtime (fail-open for character prerequisites), so deleting a prerequisite removes its gate rather than bricking the book.
 7. The `1.11.0` migration seeds `caps` on every existing recipe item from the system's former `recipeVisibility.knowledge.item` / `.learn` values, then strips those fields from the system config.
@@ -1287,10 +1431,10 @@ RecipeItemDefinition = {
 
 ### Purpose
 
-Define one WORLD-scoped, reusable pass/fail condition (issue 544, moved to world scope by issue 1308) evaluated against the acting actor's prepared roll data.
+Define one WORLD-scoped, reusable pass/fail condition evaluated against the acting actor's prepared roll data.
 The library lives in the `characterLibraries` world setting as `characterPrerequisites[]` (see ## CharacterLibraries); a crafting system carries no copy of it and no participation flag over it.
 The GM authors it on the System Settings page THIS change, which is the one surface in the Manager where a world record is edited on a page framed as settings for the selected crafting system; the interim honesty package (a scope chip on the card header, hints reading "shared by every crafting system", and a delete confirmation naming the cross-system reach) is what makes that state honest, and the follow-up change relocates the editor to its own World route.
-A book/scroll references a subset by id from `RecipeItemDefinition.caps.learn.characterPrerequisiteIds` to gate who may learn its recipes (behaviour in `recipe-visibility`); a Tool references a subset from `Tool.prerequisites.ids` to gate who may wield it (behaviour under ## Tool).
+A book/scroll references a subset by id from `RecipeItemDefinition.caps.learn.characterPrerequisiteIds` to gate who may learn its recipes (behaviour in `recipe-visibility`); a Tool references a subset from `Tool.prerequisites.ids` to gate who may wield it (behaviour under ## Tool); an iterative Crafting Action references a subset from `prerequisiteIds` to gate taking it (behaviour in `resolution-modes` § Character Prerequisites on Actions), and an iterative recipe a subset from `Recipe.iterative.prerequisiteIds` to gate starting it (behaviour in `recipes-and-steps` § Recipe Requirements).
 
 ### Properties
 
@@ -1310,7 +1454,7 @@ CharacterPrerequisite = {
 
 1. `characterPrerequisites` normalizes wholesale from the incoming array (`normalizeCharacterPrerequisiteList`); settings replace rather than deep-merge, so a removed entry does not resurrect.
    An entry with no assignable `id` is dropped.
-   Since issue 1308 the ONE array being normalized is the world library's, and the same normalizer is shared by the world store, the `1.28.0` migration and the export-payload upcast so the three cannot drift.
+   The ONE array being normalized is the world library's, and the same normalizer is shared by the world store, the `1.28.0` migration and the export-payload upcast so the three cannot drift.
 2. `op` is one of the nine word tokens above; an unknown or missing token normalizes to `"gte"`.
    The three **valueless** operators — `isTrue`, `isFalse`, `exists` — force `value` to `null` and hide the editor's value field; the six numeric operators keep a comparand (an empty-string value normalizes to `null`).
 3. `path` is stored WITHOUT a leading `@` (the `@` is a display/authoring affordance only); a leading `@` on input is stripped on normalization.
@@ -1320,14 +1464,16 @@ CharacterPrerequisite = {
    A path that names PREPARED state rather than stored data (`actor.skills.<slug>.rank`) resolves only against a live document, so callers MUST pass `actor.getRollData()` and MUST NOT pass a cloned or serialized projection.
 4. Evaluation is pure and Foundry-free (`evaluatePrerequisite` / `evaluatePrerequisites`).
    An unknown or missing `path` degrades to `0` (numeric operators) or `false` (boolean/existence operators) and logs a single `console.warn`; it never throws.
+   The iterative action gate passes a silent `warn`, so drawing a Journal or Preview card logs nothing.
    `evaluatePrerequisites` applies **AND** semantics and returns `{ passed, failures }`, where each failure carries a `prerequisitePreview` string (`@path op value`, or `@path op` for valueless) for player messaging.
 5. **AN UNRESOLVABLE ID HAS TWO OPPOSITE POLARITIES, one per gate, and neither is a bug.**
    The LEARNING gate fails OPEN: a `caps.learn.characterPrerequisiteIds` entry that resolves to no definition is SKIPPED, so a book with one broken reference still gates on the rest and stays learnable.
    The TOOL gate fails CLOSED: `toolCheckBonus` passes only when `resolved.length > 0 && unresolvedIds.length === 0`, so a single unresolvable id makes the tool fail its gate — and under `gateMode: "usability"` that makes the tool unusable, which blocks every craft, salvage and gathering attempt that requires it.
+   Both iterative gates also fail CLOSED: a prerequisite id an action names that its run's terms snapshot does not resolve refuses the attempt `prerequisite-unmet`, and one a recipe names that the live library does not resolve refuses the new workpiece `recipe-prerequisite-unmet`, each as a failing one does.
    The asymmetry is deliberate in each direction — knowledge that cannot be checked is granted, a tool whose gate cannot be checked is withheld — but it is what makes an id-losing prune far more destructive on the tool side than on the learning side, and it is the reason ## Tool requirement 6's prune is now conditional on a known-complete Valid Id Basis.
 6. `op` is a deliberate **word-token** vocabulary that parallels the symbolic `CheckBreakageCondition` operators (`==` / `<=` / `>=` / `<` / `>`, defined under **CraftingSystem**).
    The two are the same comparison intent on different surfaces (a stat gate versus a dice-matching trigger) and are intentionally not unified.
-   The word-token table has a THIRD consumer since issue 1286: a component complication's `rollCondition` gate.
+   The word-token table has a THIRD consumer: a component complication's `rollCondition` gate.
    All three read ONE table through the exported `compareNumbersByOperatorId(actual, op, expected)`, so a retuned operator cannot mean two things on two surfaces.
    A complication's gate offers the **six numeric operators only** (`eq`, `neq`, `gt`, `gte`, `lt`, `lte` — the entries whose `valueless` is `false`), filtered by the shared valueless predicate rather than hand-listed: a dice total is always a number with no boolean or existence reading, and an `exists` offered against a roll total would be a complication that always fires.
    `compareNumbersByOperatorId` returns `false` for the three valueless ids and for any unknown id, so the gate fails closed on a comparator it does not know.
@@ -1341,11 +1487,11 @@ CharacterPrerequisite = {
 Represent one curated item entry available to recipes and salvage operations.
 
 **What this record still OWNS after `1.30.0`, and what a World Identity Snapshot is.**
-The `1.30.0` world-scope migration (epic 1357, PR 3) lifted this record's IDENTITY — `name`, `img`, `description` and the source link — to a WORLD COMPONENT, and its `category` and `tags` onto a per-system membership record.
+The `1.30.0` world-scope migration lifted this record's IDENTITY — `name`, `img`, `description` and the source link — to a WORLD COMPONENT, and its `category` and `tags` onto a per-system membership record.
 Those fields nevertheless **REMAIN THE SOURCE OF TRUTH** here.
 The readers now enter through the read union, which answers from this record for every field it carries EXCEPT a section this system INHERITS; this record REMAINS the source of truth for the rest while `## CraftingSystem` requirement 36 holds.
 This record PERMANENTLY retains `id`, `difficulty`, `complications` and the whole `salvage` block: they have no destination in the scope model at all, and moving them would need an explicit amendment to `## Scoped Entity Definitions` `### Component scope` requirement 1.
-`essences` is the one field that gained a destination WITHOUT leaving: since `1.32.0` (issue 1371 r18-store, maintainer ruling M31) the WORLD default carries an `essences` section a system inherits unless it overrides, and this record's own map REMAINS the value an overriding system resolves — the read union answers an INHERITING system the world map and an OVERRIDING one this record, exactly as it does `category` (`### Component scope` requirement 2a).
+`essences` is the one field that gained a destination WITHOUT leaving: since `1.32.0` the WORLD default carries an `essences` section a system inherits unless it overrides, and this record's own map REMAINS the value an overriding system resolves — the read union answers an INHERITING system the world map and an OVERRIDING one this record, exactly as it does `category` (`### Component scope` requirement 2a).
 
 **"World Identity Snapshot" is NOT the `snapshot` this section already uses, and the two are easy to conflate over the very same three fields.**
 Requirement 9c below calls `name` and `img` "the one-hop snapshots", and requirement 9b REFRESHES the description copy from the linked source Item on two triggers — the exact opposite of "refreshed by nothing", so a reader conflating them would conclude the world copy self-heals, which is the belief this clause exists to prevent.
@@ -1366,7 +1512,7 @@ SCOPE and SUBJECT-COPIED-FROM separate them: requirement 9's snapshot is PER-SYS
                                             // `essences` section resolves the WORLD default's map instead (### Component scope 2a)
   difficulty?: number, // only used in progressive mode
 
-  // GM-authored progressive complications (issue 1286). TOP-LEVEL, beside `difficulty`,
+  // GM-authored progressive complications. TOP-LEVEL, beside `difficulty`,
   // because the concern spans all three activities; see requirement 19. The key is ABSENT
   // on a component that authored none, and an authored empty list normalizes to absent.
   complications?: Array<{
@@ -1390,7 +1536,7 @@ SCOPE and SUBJECT-COPIED-FROM separate them: requirement 9's snapshot is PER-SYS
 
   salvage?: {
     enabled: boolean,              // default false
-    // GM-authored Result Order Permission for progressive salvage (issue 651). An absent
+    // GM-authored Result Order Permission for progressive salvage. An absent
     // key reads true, and the default is stated on BOTH _normalizeSalvage return paths.
     allowPlayerResultReorder: boolean, // default true
     ingredientQuantity: number,    // default 1
@@ -1417,7 +1563,7 @@ SCOPE and SUBJECT-COPIED-FROM separate them: requirement 9's snapshot is PER-SYS
    `salvage.enabled` is clamped to `false` in `simple` mode when there is no success group (a failure-only config cannot be enabled).
    Routed mode keeps "one or more"; progressive keeps "exactly one".
    This bound is enforced at the `_normalizeSalvage` normalizer — the single chokepoint every writer passes (GM save, import, copy-mode, migration) — not by any UI control, via a success-first retain-one clamp whose post-clamp `resultGroups[0]` is the first success group (the group the engine awards ON SUCCESS via `slice(0, 1)`, with no role filter).
-   **The reserved-failure tolerance is a LIVE CAPABILITY, governed by `salvageCraftingCheck.failureResultPolicy` (issue 1098).**
+   **The reserved-failure tolerance is a LIVE CAPABILITY, governed by `salvageCraftingCheck.failureResultPolicy`.**
    Its previous reading — a data-model / validation allowance only, with salvage Simple never awarding or routing to a failure group — is RETRACTED.
    When the policy permits results on failure, the salvage failure branch resolves the reserved group and awards it.
    **Both clamps are unchanged, and the ordering guarantee becomes MORE load-bearing, not less:** the SUCCESS branch still selects `resultGroups[0]` by INDEX, so the FAILURE branch selects the reserved group **by ROLE and never by index**, returning nothing when none is authored — an index-based failure selection would award the full success salvage output on a failed check.
@@ -1430,7 +1576,6 @@ SCOPE and SUBJECT-COPIED-FROM separate them: requirement 9's snapshot is PER-SYS
    The source-reference half of that match is governed by the shared **Component Item Matching** resolver defined below (its identity tier, then the raw-reference fall-through).
    The separate name fallback some callers apply after the resolver returns null is not part of this matcher and is unchanged here.
    That fallback is case-insensitive in `RecipeManager.ingredientMatchesItem`, `RecipeManager.toolMatchesItem`, and `essenceResolver.findMatchingComponent`, and case-sensitive in `CraftingEngine.findComponentItems` (the private `_findComponentItems` spelling survives only as a thin delegate for existing callers).
-   Closing that name path is deferred to issue 557.
 7. `salvage.outcomeRouting` is only meaningful when `salvageResolutionMode` is `"routed"`.
    In routed salvage mode it keys on the salvage check's outcome-tier NAMES (`salvageCraftingCheck.routed.{relativeOutcomes,fixedOutcomes}` for the active `type`) — the same source the per-component routing editor offers and the runtime routes by — NOT the legacy flat `salvageCraftingCheck.outcomes` list.
    Every SUCCESS tier must route to an existing result group; failure tiers may stay unrouted (the runtime yields nothing for an unrouted outcome), and a route pointing at a deleted group is invalid.
@@ -1514,7 +1659,7 @@ SCOPE and SUBJECT-COPIED-FROM separate them: requirement 9's snapshot is PER-SYS
     Two independent reasons hold it there, and the first is the deciding one.
     A complication is scoped to a component's participation in ANY progressive activity — as a recipe result, as a salvage yield, or as a gathering drop — so a cross-activity concern parked inside `salvage`, the salvage-ACTIVITY sub-record, is an aggregate-boundary violation; the sibling that already spans all three activities is `difficulty`, the progressive DC a complication keys on, and it is correctly top-level.
     The second reason is SPEC VALIDITY rather than data loss: requirement 4 makes `salvage` valid only when `CraftingSystem.features.salvage` is true, and a complication authored on a crafting OUTPUT component has to fire on a system with salvage switched off — precisely where a `salvage`-nested record would be spec-invalid.
-    A complication fires when the component is PRODUCED as a progressive stage, and never when the component is itself salvaged or spent; complications on the salvaged or crafted SOURCE component are a separate concern tracked as issue 1287.
+    A complication fires when the component is PRODUCED as a progressive stage, and never when the component is itself salvaged or spent; complications on the salvaged or crafted SOURCE component are a separate concern tracked separately.
 20. `complications` normalizes at the single component chokepoint and is **absence-preserving**.
     The attach emits the key ONLY for a non-empty normalized list, so a component that authored none carries no key at all and its persisted bytes are unchanged.
     There is **no authored-empty state**: unlike `salvage.checkModifierIds`, an empty complication list carries no meaning distinct from absence, so an authored `[]` normalizes to ABSENT.
@@ -1581,10 +1726,11 @@ Recipe = {
 
   transferEffects: boolean,
   toolIds: string[], // references library Tools that apply to all ingredient sets across all steps in this recipe
+  toolAlternatives?: ToolAlternatives[], // any-one-of Tool groups beside `toolIds`; see IngredientSet requirement 4
 
   // RETIRED result-group selection. `resultSelection.provider` is no longer a live
   // routing basis for any mode: alchemy now routes on the system-level
-  // `CraftingSystem.alchemy.checkMode` (issue 554), and the routed crafting modes
+  // `CraftingSystem.alchemy.checkMode`, and the routed crafting modes
   // derive their basis from the system mode. The 1.14.0 migration strips this from
   // every alchemy recipe; it survives only as an un-migrated read fallback.
   resultSelection?: {
@@ -1598,7 +1744,7 @@ Recipe = {
   // check; ignored otherwise. Semantics in resolution-modes/spec.md.
   minSuccessOutcomeId?: string | null,
 
-  // The recipe author's PICK of crafting-check modifiers (issues 770, 1055). Absent
+  // The recipe author's PICK of crafting-check modifiers. Absent
   // (null) = picked nothing; inherit the system's `defaultModifierIds`. Present = names
   // the eligible id subset reduced to the contribution appended to the check roll (unknown ids
   // dropped at resolution against the live catalogue, and the survivors truncated to
@@ -1606,8 +1752,8 @@ Recipe = {
   // It is honoured ONLY under the system's `bySubject` combination rule — rendered "By
   // recipe" on this activity; under `addAll`, `highest` and `playerPicks` a stored pick
   // sits here and is not consulted at all.
-  // ITS SIBLINGS ARE `Component.salvage.checkModifierIds` AND `GatheringTask.checkModifierIds`
-  // (issue 1095): the same authoredness rule, on the other two activities' subjects.
+  // ITS SIBLINGS ARE `Component.salvage.checkModifierIds` AND `GatheringTask.checkModifierIds`:
+  // the same authoredness rule, on the other two activities' subjects.
   // IT CARRIES NO RULE. A recipe chooses WHICH modifiers apply, never HOW they combine,
   // so the combination rule is the system's alone. Older data may carry a `policy` key
   // from the era when a recipe could override it; `Recipe._normalizeCraftingModifier`
@@ -1621,7 +1767,7 @@ Recipe = {
   // resolution-modes/spec.md §Check Source.
   craftingModifier?: { modifierIds?: string[] } | null,
 
-  // Per-recipe access grants for the `restricted` visibility mode (issue 511, PR-B).
+  // Per-recipe access grants for the `restricted` visibility mode.
   // Which specific player-characters and players may see/read this recipe. Each is a
   // deduped list of non-empty id strings. Read-forward: when both lists are empty, the
   // player grants are seeded once from the legacy visibility.allowedUserIds.
@@ -1638,7 +1784,7 @@ Recipe = {
   },
 
   // LEGACY scalar recipe→book reverse ref. Membership was inverted to the many-to-many
-  // RecipeItemDefinition.recipeIds[] (issue 511, PR-B); the 1.13.0 migration removes
+  // RecipeItemDefinition.recipeIds[]; the 1.13.0 migration removes
   // this field. It survives only as an un-migrated read fallback. (recipe.linkedRecipeItemUuid
   // — not shown here — is a separate legacy alias the same migration strips only when it
   // resolved a book, preserving a standalone alchemy formula-item link.)
@@ -1662,25 +1808,47 @@ Recipe = {
   // (requirement 18) — the never-prune guard is the RECONSTRUCTED null, which absence
   // rebuilds, not the presence of the key on the wire.
   importSource: { systemId: string, importedAt: number } | null,
+
+  // Iterative configuration (requirement 19). Absent unless authored.
+  iterative?: {
+    counters: [{ counterId, start: number, startFormula?: string, min?, max?, target?, visible: boolean }],
+    step?: StepIterative, // a recipe with no explicit steps only
+    prerequisiteIds?: string[], // world Character Prerequisite ids gating the start of step 1
+  },
+}
+
+StepIterative = {
+  actions: { mode: "all" | "only", actionIds: string[] },
+  hiddenCounterIds: string[],
+  lockedCounterIds: string[],
+  success: CounterRule[], // AND
+  failure: CounterRule[], // OR
+  // The Post-goal Rest, emitted only when its units sum above zero.
+  rest?: { time: { years, months, days, hours, minutes }, label: string, description: string },
+  // The circumstances this step allows, emitted only when authored; absent reads as mode "all".
+  circumstances?: { mode: "all" | "only", circumstanceIds: string[] },
 }
 ```
 
 ### Requirements
 
 1. A _craftable_ Recipe must include at least one ingredient set and at least one result group, either at recipe level (single-step mode) or within steps (multistep mode).
-   In multistep mode only the TERMINAL step's non-`failure` result groups must be non-empty; an earlier step's result groups may be empty (issue 1907).
+   In multistep mode only the TERMINAL step's non-`failure` result groups must be non-empty; an earlier step's result groups may be empty.
    This is a _completeness_ requirement: it gates crafting and craftable-visibility, not persistence.
    `Recipe.validate()` enforces completeness and is the craftability contract; the crafting engine gates on it, so an incomplete recipe is never craftable.
    `Recipe.validateStructure()` omits completeness (it waives the missing-ingredient-set / missing-result-group / missing-result errors) and is the persistence contract.
 2. An authoring _incomplete shell_ — a recipe with valid identity (a name; default name "Unnamed Recipe" and default image apply when omitted) that is structurally consistent but missing its ingredient sets and/or result groups — MAY be persisted via the GM authoring path (create-then-edit and identity-only saves).
    Persistence gates only on structural validity (`validateStructure()`), never on completeness; structural-integrity errors (duplicate result-group/result IDs, invalid results, invalid step time/currency values, variable result-mapping and outcome-routing integrity) still block persistence.
+   A result id MUST be unique within one recipe (single-step) or within one step (multi-step), across all of that scope's result groups.
+   Uniqueness is not required across steps, and a choice group's alternatives need distinct ids only among themselves.
+   The recipe Validation tab surfaces this as the always-present check `noDuplicateResults`, under the same code the save path raises (`resultDuplicate`).
    Reserved/duplicate `ResultGroup.name` is a reference-integrity rule enforced at the service level for the routed modes and alchemy `tiered` check mode (see the next paragraph), NOT a structural/persistence blocker: `validateStructure()` waives the name checks, so an authoring incomplete shell — or a recipe carrying a stray leftover `resultSelection` — is never blocked on a name error.
-   Issue 554 retired the per-recipe `resultSelection.provider`, so `Recipe._validateRoutedResultSelection` no longer governs alchemy name-uniqueness.
+   The retirement of the per-recipe `resultSelection.provider` means `Recipe._validateRoutedResultSelection` no longer governs alchemy name-uniqueness.
    `routedByCheck` `ResultGroup.name` integrity is enforced at the service level (`ResolutionModeService._validateRoutedGroupNames`, a per-mode reference-integrity check that always applies), independent of this persistence gate.
    Incompleteness is _derived_ from the recipe's structure (no stored flag): an implicit recipe is incomplete when it has no ingredient sets or no result groups; an explicit multi-step recipe is incomplete when any step is missing an ingredient set or result group.
-   An EMPTY result group is not a missing one: a non-terminal step carrying an empty result group is complete, not a shell (issue 1907).
+   An EMPTY result group is not a missing one: a non-terminal step carrying an empty result group is complete, not a shell.
 3. Resolution-mode constraints are defined in `resolution-modes/spec.md`.
-4. `resultSelection.provider` is RETIRED for alchemy (issue 554): alchemy routes on the SYSTEM-level `CraftingSystem.alchemy.checkMode` (`none` | `simple` | `tiered`), not a per-recipe provider.
+4. `resultSelection.provider` is RETIRED for alchemy: alchemy routes on the SYSTEM-level `CraftingSystem.alchemy.checkMode` (`none` | `simple` | `tiered`), not a per-recipe provider.
    The 1.14.0 migration strips `resultSelection` from every alchemy recipe.
    No live mode reads `resultSelection`: `routedByIngredients` routes by `IngredientSet.resultGroupId` and `routedByCheck` routes by `ResultGroup.name`/`checkOutcomeIds` against the system routed check, and alchemy routes per its `checkMode`.
 5. Result-group selection with a reserved `role: 'failure'` group applies to plain `simple` resolution mode (success group on a passed check, reserved failure group on a fail when authored) as well as alchemy.
@@ -1692,22 +1860,22 @@ Recipe = {
 7. `ResultGroup.name` values may not be reserved routing keywords under trim-normalized, case-insensitive comparison:
    - failure keywords: `fail`, `failed`, `failure`, `f`, `miss`, `missed`, `m`, `nothing`, `none`, `whiff`, `whiffed`, `hazard`, `danger`, `complication`, `trap`, `oops`
 8. If `transferEffects` is true and essences are enabled, transfer behaviour follows `recipes-and-steps/spec.md`.
-9. `access` is the canonical per-recipe grant for `restricted` visibility mode (issue 511, PR-B): `access.characterIds` grants named player-characters and `access.playerIds` grants named players.
+9. `access` is the canonical per-recipe grant for `restricted` visibility mode: `access.characterIds` grants named player-characters and `access.playerIds` grants named players.
    Each normalizes to a deduped list of non-empty id strings (non-string entries are dropped).
    When both lists are empty, the player grants are read-forward once from the legacy `visibility.allowedUserIds`, so a pre-`access` recipe keeps showing to the same players after the runtime switches to reading `access`.
    An `access` grant with both lists empty means no non-GM user may see the recipe (the GM always can).
    9a.
    The legacy `visibility` block is retained on read as the `access` read-forward source and the un-migrated fallback: if `visibility.restricted` is true, `visibility.allowedUserIds` must be present as an array; an empty array is valid and means no non-GM user may see the recipe.
-10. If `visibilityMode` is `item` or `knowledge`, the recipe should be a member of at least one recipe item definition (`RecipeItemDefinition.recipeIds`, the canonical membership since issue 511 PR-B) for player craftability.
+10. If `visibilityMode` is `item` or `knowledge`, the recipe should be a member of at least one recipe item definition (`RecipeItemDefinition.recipeIds`, the canonical membership) for player craftability.
     The legacy scalar `recipeItemId` requirements below still hold for un-migrated systems that resolve membership through the reverse-ref fallback.
 11. If a legacy `recipeItemId` is configured and the referenced `RecipeItemDefinition` does not exist, validation must warn.
 12. If a legacy `recipeItemId` is configured and the referenced `RecipeItemDefinition.originItemUuid` is stale or no longer resolves, validation must warn.
 13. `minSuccessOutcomeId` is an optional reference to a fixed-type routed check's success outcome tier id (semantics in `resolution-modes/spec.md`); it defaults to `null`.
     It is meaningful only when `CraftingSystem.resolutionMode === "routedByCheck"` and the routed check `type` is `fixed`, and is ignored for relative-type checks and non-routed modes.
     An absent or `undefined` value round-trips to `null` through `Recipe.fromJSON` with no migration.
-    13a. `craftingModifier` is the recipe author's optional PICK of crafting-check modifiers (issues 770, 1055): `{ modifierIds? } | null`, defaulting to `null` (picked nothing; inherit the system's `defaultModifierIds`).
+    13a. `craftingModifier` is the recipe author's optional PICK of crafting-check modifiers: `{ modifierIds? } | null`, defaulting to `null` (picked nothing; inherit the system's `defaultModifierIds`).
     It authors ONE axis — WHICH modifiers apply — and never the combination rule; the rule is the system's `craftingCheck.defaultModifierPolicy` alone, and the pick is honoured only under that field's `bySubject` value (rendered "By recipe" on this activity).
-    **The same `Array.isArray`-at-entry authoredness rule now governs `Component.salvage.checkModifierIds` and `GatheringTask.checkModifierIds`** (issue 1095), which are the salvage and gathering subjects of the same rule; all three share one attach so the four normalizers that emit them cannot drift.
+    **The same `Array.isArray`-at-entry authoredness rule now governs `Component.salvage.checkModifierIds` and `GatheringTask.checkModifierIds`**, which are the salvage and gathering subjects of the same rule; all three share one attach so the four normalizers that emit them cannot drift.
     The normalizer keeps a de-duplicated non-empty string `modifierIds` list; a malformed value, or an object carrying no AUTHORED `modifierIds` array, round-trips to `null`.
     A legacy `policy` key — persisted when a recipe could still override the rule — is DROPPED by the normalizer, so it never round-trips out through `toJSON()`, and an object carrying only a `policy` normalizes to `null` because it holds no pick.
     That drop is a normalizer-level erasure, not a migration: the `1.20.0` migration deliberately leaves the raw key on disk (see `destructive-changes-and-migrations/spec.md`), and it is inert either way because `resolveModifierPolicy` reads only the system field.
@@ -1724,18 +1892,18 @@ Recipe = {
     It survives export/import (the importer re-stamps it) and is retained across GM edits (an edit that omits `importSource` inherits the stored value through the `{ ...recipe.toJSON(), ...updates }` merge in `updateRecipe`).
 15. Legacy `toolBonusModes` input is ignored immediately and omitted from canonical Recipe writes.
     Recipe and Step data persist Tool references only; prerequisite, bonus, breakage, and on-break behavior belong to the referenced Tool or its Crafting System.
-16. A Recipe's displayed image is its own `img` and nothing else (issue 884).
+16. A Recipe's displayed image is its own `img` and nothing else.
     A recipe item definition's artwork — a book or scroll — is never substituted at any surface, regardless of membership.
     Book membership is many-to-many (`RecipeItemDefinition.recipeIds[]`), so "the containing book" is not well defined and a borrowed icon would track definition resolution order rather than anything the GM authored.
     An unset image — empty, whitespace, or Foundry's generic `icons/svg/item-bag.svg` sentinel — resolves to `DEFAULT_RECIPE_IMAGE` (mirrored in the UI as `DEFAULT_CRAFTING_IMAGE`, pinned equal by `tests/crafting-image-defaults.test.js`), never to a book-shaped fallback.
     Every image-resolving caller must pass through one of two deliberately mirrored chokepoints — `resolveRecipeImage` (`src/ui/svelte/util/craftingImageDefaults.js`) for the GM manager and `InventoryListingBuilder._resolveRecipeImg` for the player surfaces — rather than re-deriving the rule at the call site.
     The legacy scalars `recipe.recipeItemId` and `recipe.linkedRecipeItemUuid` are never inputs to image resolution; their remaining non-image consumers are unaffected.
-    Shipped code meets that chokepoint rule at every user-visible surface as of issue 887, which retired the borrow from the four resolvers that then lived under `src/systems` — `InventoryListingBuilder`'s used-by index (which no longer has a second resolver at all), the inline block in `CraftingListingBuilder`, `CraftingEngine._resolveRecipePromptImg`, and `RunJournalBuilder._resolveCraftingRunImg` — and removed the injected `getRecipeItemImg` port that existed solely to feed one of them.
+    Shipped code meets that chokepoint rule at every user-visible surface: the borrow was retired from the four resolvers that then lived under `src/systems` — `InventoryListingBuilder`'s used-by index (which no longer has a second resolver at all), the inline block in `CraftingListingBuilder`, `CraftingEngine._resolveRecipePromptImg`, and `RunJournalBuilder._resolveCraftingRunImg` — and the injected `getRecipeItemImg` port that existed solely to feed one of them was removed.
     `RecipeManager.resolveRecipeIcon` and `resolveRecipeIconAsync` still re-derive it under `src/systems`, ordering it the other way — an authored non-default `img` wins outright and the borrow outranks only the default — but both are caller-less, so no surface resolves through them.
     The one place inside `src/ui` that re-derives the rule instead of routing through one of the two chokepoints is `createRecipeGraphIndex` (`src/ui/svelte/util/recipeGraphBuilder.js`), which takes `recipe.img || DEFAULT_RECIPE_IMAGE` at the call site: it borrows nothing, but it does not treat the `icons/svg/item-bag.svg` sentinel (or a whitespace-only `img`) as "no image".
-    Issue 1082 moved that expression out of `buildRecipeGraph` and into the retained index every graph query now reads; the resolution itself is unchanged.
-    It carries no user impact today, because the Graph surface is an unimplemented placeholder gated behind `fabricate.experimentalFeatures` (issue 442).
-17. A UI draft seeded from the recipe-browser projection carries DERIVED, non-model fields — `recipeItemId`, `recipeItemIds`, `recipeItemName` and `recipeItemSourceUuid` — for display only (issue 978).
+    That expression lives in the retained index every graph query reads, not in `buildRecipeGraph`; the resolution itself is unchanged.
+    It carries no user impact today, because the Graph surface is an unimplemented placeholder gated behind `fabricate.experimentalFeatures`.
+17. A UI draft seeded from the recipe-browser projection carries DERIVED, non-model fields — `recipeItemId`, `recipeItemIds`, `recipeItemName` and `recipeItemSourceUuid` — for display only.
     A save must OMIT them from the update payload rather than writing them, and must never write them as `null`: `RecipeManager.updateRecipe` merges over the persisted record, so omission preserves the persisted value while an explicit `null` would destroy the scalar maintained for the standalone alchemy formula-item cohort.
     The strip belongs to the store that derives them, so the projection's producer owns its own write boundary and the draft keeps carrying them for the editor's Books & Scrolls display.
     Only `recipeItemId` reaches disk today, because `Recipe.fromJSON` reconstructs from named fields and drops the other three; that is a property of the model's current field list rather than a guarantee, so the whole derived set is stripped and named in one place.
@@ -1744,7 +1912,7 @@ Recipe = {
     The repair is deliberately unreachable while the system's `membershipResolvesByRecipeIds` marker is unset, because no recipe is then a member by `recipeIds` and the scalar is still the membership source for `getRecipeItemDefinitionsContaining` and `_getRecipeObjectsReferencingRecipeItemDefinition`.
     That forward read, the reverse read, and the book-side `adminStore` derivation `_enrichRecipeItemLibrary` are each gated on that marker rather than on any per-read inference over the arrays, so a leaked scalar never resurrects phantom book membership — its only live consequence was the image borrow in requirement 16.
     The forward read has ONE implementation for every reader that asks it — the recipe browser's row projection included, which formerly carried a copy of the rule with no `linkedRecipeItemUuid` leg and could therefore name different books from the delete impact statement on an un-migrated world.
-18. `Recipe.toJSON()` OMITS a field whose value is the one the constructor rebuilds from absence, and omits the flat top-level `results` alias unconditionally (issue 1087).
+18. `Recipe.toJSON()` OMITS a field whose value is the one the constructor rebuilds from absence, and omits the flat top-level `results` alias unconditionally.
     A recipe is rewritten whole on every mutation, replicated to every client, and stringified twice more by `RecipeManager.reload()`'s change comparison, so an always-emitted default is paid once per recipe on every one of those.
     Absence and the written default already mean the same thing on read, which is what makes the omission a pure write-side reduction: it needs no migration, loses nothing on downgrade, and does not change what any stored recipe means.
     On a 10,000-recipe corpus the alias accounts for ~10% of the serialized bytes and the defaults for ~26%, together ~36% (23.75 MB to 15.23 MB).
@@ -1752,11 +1920,35 @@ Recipe = {
     `complex` is DERIVED from the authored shape when absent (`_deriveComplex`), not defaulted, so omitting a stored `false` can reconstruct as `true`.
     `metadata` is rebuilt from `Date.now()` and the current user's name when absent, which is not the value that was omitted.
     `enabled: true` is omittable by the model and NOT by its readers: `SignatureValidator.validateSystem` scopes the alchemy signature-collision scan with a truthy `recipe?.enabled` over payloads handed to it straight from `toJSON()` by `CraftingSystemManager._assertNoAlchemySignatureCollisions` and `collectAlchemySignatureBlockers`, so omitting the default would empty that scan and silently retire the save-block.
-    `allowPlayerResultReorder: true` IS omitted, and the difference is instructive: absence has been a live on-disk state for it since issue 651 declined to seed it by migration, so every reader already asks `!== false`.
+    `allowPlayerResultReorder: true` IS omitted, and the difference is instructive: absence has been a live on-disk state for it because no migration seeds it, so every reader already asks `!== false`.
     Whether a default may be omitted is therefore a property of the field's READERS, audited per field, and the omission set is a hand-maintained mirror of the constructor guarded mechanically by `tests/recipe-serialization-payload.test.js`.
-    The rule reaches the NESTED rows as well as the top-level ones (issue 1135).
+    The rule reaches the NESTED rows as well as the top-level ones.
     A result group emits `checkOutcomeIds` only when it names at least one routed outcome tier, at recipe level and step level alike, through the one serializer both emitters share; `_normalizeResultGroups` rebuilds `[]` from absence and the only two arbiters that read it — `ResolutionModeService`'s routed-group filters — treat an omitted key and `[]` identically.
     The nested ingredient rows are recorded under § IngredientSet, § IngredientGroup and § Ingredient, whose omissions are far larger than the recipe's own: on the corpus this rule was measured against, everything removable is 36.89% of a simple serialized corpus and 58.79% of a rich one, and the whole `ingredientSets` subtree is 54.66% / 93.68% of it.
+
+19. `Recipe.iterative`, when present, is `{ counters: CounterInstance[], step?: StepIterative, prerequisiteIds?, actionDifficulty?: Array<{ actionId, difficulty }> }`.
+    - `prerequisiteIds` names world Character Prerequisites, never Required Knowledge recipe ids (`caps.learn.prerequisiteIds`), following CraftingSystem requirement 37's rules for an action's, and is emitted only when non-empty, so a recipe without it is byte-identical.
+    - A Counter Instance is `{ counterId, start, startFormula?, min?, max?, target?, visible }`, unique by `counterId`, with `start` defaulting to `0` and `visible` to `true`.
+    - A Counter Instance with a missing, malformed or repeated `counterId` is dropped (the first wins).
+    - When present, `startFormula` replaces `start`, which is kept so switching back to a fixed start restores it.
+      An empty `startFormula` normalizes to absent, and a present one that is neither a string nor a finite number, a persisted `null` included, normalizes to `null`, which is a blocking readiness issue.
+    - A Counter Instance's `min` and `max` override the counter's only under `perRecipe`, and are kept but unread under `none` and `global`.
+    - A present non-finite `start`, `min`, `max` or `target` normalizes to `null` and is a blocking readiness issue, and an absent optional number stays absent.
+      A blank string is not a number.
+    - `Recipe.iterative.step` configures a recipe with no explicit steps and is dropped on one with explicit steps.
+    - A write that gives a recipe its first explicit step moves `Recipe.iterative.step` to that step's `Step.iterative` in the same write.
+      A write that leaves it with no explicit step moves the first prior step's `Step.iterative` to `Recipe.iterative.step`, or removes `step` when that step had none, because the normalizer drops it.
+    - `getExecutionSteps()` gives the implicit step that configuration, and plain-JSON readers use `iterativeStepsOf`.
+    - `actionDifficulty` holds the recipe's Action Difficulty overrides, one per action in authored order, each `difficulty` judged as CraftingSystem requirement 37 judges an action's; an entry with a missing or malformed `actionId`, or a repeated one, is dropped (the first wins).
+      An entry's empty `difficulty` is kept, because it forces the check's default for that action; an absent one reads as empty.
+      A present non-array `actionDifficulty` is kept as authored and raises `iterativeInvalidEntry`, and an empty list emits no key.
+      An override naming no library action raises `iterativeUnknownAction`, and one whose `tierId` names no difficulty tier raises `iterativeUnknownDifficultyTier`.
+    - `iterativeStepsOf` answers one `{ stepIndex, iterative, resultGroups }` per execution step, the implicit step included, where `resultGroups` holds each group's `id`, `role` and `producedWhen`, and an implicit step's groups are the recipe-level groups.
+    - `toJSON()` emits `iterative` and each step's `iterative` as deep clones, so `termsSnapshot.recipe` carries them.
+    - An out-of-enum `actions.mode`, and a `producedWhen` line that does not parse, are kept as authored and raise `iterativeInvalidEntry`.
+      A `producedWhen` line does not parse when it is not an object, its `end` is not `success` or `failure`, a present `rules` is not an array, or `rules` holds more than one rule or a rule that reads the session count, the previous action, a status or a circumstance: a line is an end and at most one counter comparison, and only counters decide which result set is produced.
+      A step's `success` or `failure` list that holds a rule reading the session count or the previous action is kept as authored and raises `iterativeInvalidEntry`.
+    - The record follows CraftingSystem requirement 37's rules for unknown keys, defaults, ids and `CounterRule`.
 
 ### Validation Guidance
 
@@ -1778,7 +1970,7 @@ Define matching between a recipe's system-managed recipe item definition and own
 
 ### Canonical Link
 
-- `RecipeItemDefinition.recipeIds[]` stores the canonical recipe↔book membership (issue 511, PR-B, many-to-many): each definition lists the recipe ids it contains, so a recipe may belong to several books.
+- `RecipeItemDefinition.recipeIds[]` stores the canonical recipe↔book membership: each definition lists the recipe ids it contains, so a recipe may belong to several books.
 - The legacy scalar `Recipe.recipeItemId` (removed by the `1.13.0` migration) stored a single reference to a `CraftingSystem.recipeItemDefinitions[].id` entry; it survives only as an un-migrated read fallback.
 - `RecipeItemDefinition.originItemUuid` stores the canonical template reference to the recipe item.
 - The template may point to a world item or a compendium item.
@@ -1796,19 +1988,19 @@ A candidate owned item is resolved to the single component it IS through one sha
 The resolver is expressed as tiers with fall-through, parallel to the recipe-item matcher `matchRecipeItemDefinition`.
 Identity tier: when the item's `roles[systemId].componentId`, or failing that its legacy scalar `componentId`, names a component in the set, that component is the identity and it matches exclusively; every other component in the set fails closed.
 Fall-through: when no claimed id names a component in the set, the resolver falls through to the union of raw source references (`uuid`, `_stats.compendiumSource` / `flags.core.sourceId`, and the transitive `_stats.duplicateSource`), exactly as before.
-The raw-reference fall-through is load-bearing for multi-system worlds, stale flags, and un-stamped pre-#555 worlds.
-The invariant is that within a single system's component set at most one component bears a given id; component ids are NOT globally unique, because independently-authored systems can coincidentally share an id and every world that copy-imported BEFORE issue 570 retains its origin's ids (copy-import itself no longer preserves origin ids — see the residual note below).
+The raw-reference fall-through is load-bearing for multi-system worlds, stale flags, and worlds from before the stamp.
+The invariant is that within a single system's component set at most one component bears a given id; component ids are NOT globally unique, because independently-authored systems can coincidentally share an id and every world that copy-imported BEFORE copy-import regenerated component ids retains its origin's ids (copy-import itself no longer preserves origin ids — see the residual note below).
 The resolver is the single component matcher used across crafting ingredient and collection matching, recipe tool matching, essence resolution, the inventory used-by listing, owned-item repair, gathering award-stacking, alchemy signature matching, and canvas Item→Tool drop resolution.
 This closes the transitive-`_stats.duplicateSource` false positive on the source-reference path while preserving a system's recognition of its own component in multi-system worlds.
-Residual, CLOSED by issue 570: copy-mode import now regenerates every component id and atomically remaps every within-payload component reference (recipe ingredient and result refs including the `systemItemId` alias, the recursive `alternatives[]` refs, and the flat `ingredients`/`results` aliases; the retained `tool.componentId` alias in both the system and gathering-library tool slices; component-discriminated `onBreak.replacementTarget`; `essence.sourceComponentId`; salvage result refs; gathering drop-row `componentId`; and legacy `catalysts[]`), so two systems copy-imported from the same origin no longer share a component id.
-Issue 561 removed the blocker by giving Tools their own identity — a Tool no longer borrows `componentId` for cross-system matching — and issue 570 flipped regeneration on in `prepareForImport('copy')`.
-The per-system `roles` map and the resolver's `systemId` scoping remain load-bearing, because component ids stay per-system-unique only: independently-authored systems, and worlds that copy-imported BEFORE issue 570, can still share ids.
+Residual, CLOSED: copy-mode import now regenerates every component id and atomically remaps every within-payload component reference (recipe ingredient and result refs including the `systemItemId` alias, the recursive `alternatives[]` refs, and the flat `ingredients`/`results` aliases; the retained `tool.componentId` alias in both the system and gathering-library tool slices; component-discriminated `onBreak.replacementTarget`; `essence.sourceComponentId`; salvage result refs; gathering drop-row `componentId`; and legacy `catalysts[]`), so two systems copy-imported from the same origin no longer share a component id.
+Giving Tools their own identity removed the blocker — a Tool no longer borrows `componentId` for cross-system matching — and regeneration is on in `prepareForImport('copy')`.
+The per-system `roles` map and the resolver's `systemId` scoping remain load-bearing, because component ids stay per-system-unique only: independently-authored systems, and worlds that copy-imported BEFORE that change, can still share ids.
 
 ### Registration Source Identity
 
 At registration (both recipe items and components), a definition's `originItemUuid` is a best-effort source POINTER; the durable flag is the identity-OF-RECORD.
 Every kind's durable identity-of-record is a per-system leaf under `flags.fabricate.roles[systemId]`: a component's is `componentId`, a first-class tool's is `toolId`, and a recipe item's is `recipeItemDefinitionId`.
-`flags.fabricate.roles` is the unified, final per-system role map and the single home for all three durable identities; issue 556 populates `componentId`, issue 561 populates `toolId` (stamped by `addToolFromUuid` and the `autoStampToolSources` one-shot restamp), and issue 567 populates `recipeItemDefinitionId` (stamped by `addRecipeItemFromUuid` and the repurposed `autoStampRecipeItemSources` restamp), each an additive sibling key.
+`flags.fabricate.roles` is the unified, final per-system role map and the single home for all three durable identities; the map holds `componentId`, `toolId` (stamped by `addToolFromUuid` and the `autoStampToolSources` one-shot restamp), and `recipeItemDefinitionId` (stamped by `addRecipeItemFromUuid` and the repurposed `autoStampRecipeItemSources` restamp), each an additive sibling key.
 A legacy scalar `flags.fabricate.componentId` (components) or `flags.fabricate.recipeItemDefinitionId` (recipe items) is still honored at match time as a claimed id — a transitional read-only fallback tier — until the one-shot restamp backfills the map; tools never had a legacy scalar.
 Registration stamps only the owning system's `roles[system.id]` leaf for the kind, and clears only that per-system leaf on re-point or repair, never the whole `roles` flag nor the whole `roles[systemId]` object (which would destroy the sibling leaves).
 A CRAFTED OUTPUT item carries the durable component identity of its result component: crafting stamps `flags.fabricate.roles[craftingSystemId].componentId` on the output item at creation, so a freshly crafted product resolves to its OWN component through the identity tier and never through the transitive `_stats.duplicateSource` it inherits from a source item duplicated off a sibling component (a result with no managed component, or a system id that is not a durable-flag-key segment, is left unstamped and degrades to raw-reference resolution).
@@ -1854,7 +2046,7 @@ It holds only while the entry resolves; a copy imported while it does not regist
 ### Repair and Auto-Stamp
 
 - A primary-GM-gated (`game.users.activeGM?.id === game.user?.id`), idempotent, one-shot `ready`-body pass — keyed by the `RECIPE_ITEM_FLAG_STAMP_VERSION` world setting (target `2`) — backfills the per-system `roles[system.id].recipeItemDefinitionId` leaf on every registered definition's writable source Item, per owning system (a source registered in two systems lands both leaves), for world items and unlocked-pack items (locked packs skipped), and strips a clone's stale `_stats`.
-  The target was bumped `1 → 2` (issue 567): a world already stamped at v1, which wrote the retired scalar, re-runs once to backfill the map; the legacy scalar is left in place as the transitional fallback tier.
+  The target was bumped `1 → 2`: a world already stamped at v1, which wrote the retired scalar, re-runs once to backfill the map; the legacy scalar is left in place as the transitional fallback tier.
   A separate one-shot, primary-GM-gated, `ready`-body restamp — keyed by the `COMPONENT_FLAG_STAMP_VERSION` world setting — backfills `roles[system.id].componentId` for every registered component's writable source Item; it mirrors the recipe-item auto-stamp and is likewise NOT a `MigrationRunner` entry.
   This removes the confirmed regression whereby a real registered book and an unregistered duplicate of it are byte-for-byte identical on the matcher's inputs (tier-4 only).
   It is NOT a `MigrationRunner` entry: that runner reads and writes only settings-data payloads and has no Item handle, so it cannot write Item flags.
@@ -1863,10 +2055,10 @@ It holds only while the entry resolves; a copy imported while it does not regist
   Actor-owned copies use the ordinary runtime matchers — the four-tier recipe-item matcher, or the list-aware, system-scoped component resolver (no clone-gate).
   Components, tools, AND recipe items are reconciled PER SYSTEM: the repair resolves each item against one system's definition set with that system's id, and writes or clears ONLY that system's `roles[systemId]` leaf for the kind (`componentId` / `toolId` / `recipeItemDefinitionId`), so a non-owning system's null-owner pass finds its own leaf unset and no-ops — it can never clear another system's identity regardless of `getSystems()` order.
   For recipe items, an unflagged owned copy matched only via tier 4 may be re-pointed by an exact (case/whitespace-normalized) name match, unique WITHIN the system being reconciled, to a different definition — the duplicated-scroll-mislabelled-as-book case — recorded in a reversible audit log; a name matching two or more definitions within that system is skipped as ambiguous.
-  Because recipe-item repair is now per-system (issue 567), name uniqueness is scoped to the system, so a source registered in two systems is reconciled independently in each.
+  Because recipe-item repair is now per-system, name uniqueness is scoped to the system, so a source registered in two systems is reconciled independently in each.
   A flagged owned copy is authoritative and left untouched, and repair never triggers a learn.
 - A cross-system shared source (two systems each owning a definition with the same `originItemUuid`) keeps a durable per-system claim in EACH system: registration, repair, and the restamp each write only that system's `roles[systemId].recipeItemDefinitionId` leaf, so both systems' owned copies resolve to the correct definition and neither clobbers the other.
-  This is the same per-system model as components and tools; the earlier recipe-item "last writer wins" single-scalar limitation is retired (issue 567).
+  This is the same per-system model as components and tools; the earlier recipe-item "last writer wins" single-scalar limitation is retired.
   The legacy scalar `flags.fabricate.recipeItemDefinitionId` remains a transitional read-only fallback tier for pre-upgrade owned copies until they are re-dragged or repaired.
 
 ### Match Context Contract
@@ -1911,6 +2103,7 @@ Step = {
   ingredientSets: IngredientSet[],
   resultGroups: ResultGroup[],
   toolIds: string[], // references library Tools that apply to all ingredient sets in this step
+  toolAlternatives?: ToolAlternatives[], // any-one-of Tool groups beside `toolIds`
 
   timeRequirement?: {
     minutes?: number,
@@ -1919,6 +2112,8 @@ Step = {
     months?: number,
     years?: number,
   },
+
+  iterative?: StepIterative, // Recipe § Properties; absent unless authored
 }
 ```
 
@@ -1927,6 +2122,13 @@ Step = {
 1. `timeRequirement` is a duration declaration, not an absolute timestamp.
 2. If present, at least one of `minutes`, `hours`, `days`, `months`, `years` must be a positive number.
 3. Runtime execution normalises duration fields to a world-time target timestamp for gate evaluation.
+4. `Step.iterative`, when present, is `{ actions: { mode: 'all' | 'only', actionIds }, hiddenCounterIds, lockedCounterIds, success, failure, rest? }` with every key emitted at its default except `rest`, emitted only when its units sum above zero.
+   `rest?: { time: { years, months, days, hours, minutes }, label, description }` is the step's Post-goal Rest; units are non-negative integers, and `label` and `description` trimmed strings.
+   A `rest` is coerced rather than kept as authored, because a malformed one can only lose a wait: a unit whose `Number()` is not a positive finite number reads `0`, a fractional one is truncated, and a non-object `rest`, or one whose units sum to zero, emits no key.
+   `{ mode: 'only', actionIds: [] }` allows no action.
+   A present `actions` that is not an object, and a present `actionIds`, `hiddenCounterIds` or `lockedCounterIds` that is not an array of ids, is kept as authored, never narrowed to a looser list, and blocks its recipe with `iterativeInvalidEntry`.
+   `circumstances?: { mode: 'all' | 'only', circumstanceIds }` is emitted only when authored, so an untouched step stays byte-identical, and an absent one reads `{ mode: 'all' }`; `only` with `[]` allows none, except that step 1 always allows the start circumstance.
+   Its `mode` and `circumstanceIds` are read as `actions`' are, and a present non-object one is kept as authored and blocks with `iterativeInvalidEntry`.
 
 ## IngredientSet
 
@@ -1946,6 +2148,7 @@ IngredientSet = {
   // group; constructors keep reading it for one release, nothing new writes it.
   essences: { [essenceId: string]: number },
   toolIds: string[], // active only for a named set in routedByIngredients
+  toolAlternatives?: ToolAlternatives[], // any-one-of Tool groups beside `toolIds`, active under the same condition
 
   // routedByIngredients: routes the satisfied ingredient set to this result group
   resultGroupId?: string,
@@ -1961,17 +2164,23 @@ IngredientSet = {
    Ingredient-set Tool ids are active only when the owning Crafting System uses `routedByIngredients` and the set's trim-normalized name is non-empty.
    Outside that boundary the ids remain serialized for lossless round-tripping but are ignored by craftability, execution, inventory `requiredFor` projections, Recipe complexity, and admin Tool counts.
    For an active set, the applicable Tool set is the distinct union of recipe-level, active-step, and ingredient-set-level `toolIds`, resolved against the per-system Tools library; ids that miss the library are logged and dropped.
-5. `IngredientSet.toJSON()` OMITS a field whose value is the one the constructor rebuilds from absence, and omits the flat `ingredients` alias unconditionally (issue 1135).
+   `ToolAlternatives` is `{ id: string, toolIds: string[] }`: an any-one-of requirement, satisfied when the actor holds ANY one of its Tools, beside the single `toolIds`, each of which is required.
+   `toolAlternatives` normalizes to `[]` when absent, each group's `toolIds` as `toolIds` does, a group left with no Tool id dropped, and a missing or repeated group `id` replaced by the first free `tool-group-<n>`; it is omitted from `toJSON()` while empty, and `toolIds` is unchanged by it, so a recipe authored before groups read the same.
+   A group's Tools resolve against the library like single ones; a group with one resolved Tool is that Tool, and with none is dropped.
+   The applicable requirements are the union of the same three scopes' `toolAlternatives`, each group appended after the single Tools.
+   Presence, usage and breakage use the first alternative the actor holds, in authored order, so a crafter holding two uses and breaks the first listed; when none is held the group's name lists every alternative, `A or B`.
+   Every reader of a scope's Tools reads its groups too: Recipe complexity, inventory `requiredFor`, admin Tool usage counts and the world-scope reference rewrite.
+5. `IngredientSet.toJSON()` OMITS a field whose value is the one the constructor rebuilds from absence, and omits the flat `ingredients` alias unconditionally.
    This is the same rule as Recipe requirement 18, applied to the set: absence and the written default already mean the same thing on read, so the omission needs no migration, loses nothing on downgrade, and does not change what any stored set means.
    The omitted set is `name`, `essences`, `toolIds`, `resultMapping` and `resultGroupId`; `id` and `ingredientGroups` are never omitted, being the set's identity and its authored shape.
    `name` is the one candidate with a SEMANTIC reader and is therefore the one that proves the rule: `toolCheckBonus` treats a non-empty set name as "this set's Tool prerequisites are active" under `routedByIngredients`, exactly the `enabled`-shaped hazard requirement 18 exists for, and it survives omission only because the written default `''` is already the falsy side of that predicate — had the default been a non-empty sentinel, omitting it would have silently deactivated every set's Tools.
    `SignatureValidator` reads `set.name || null` and falls back to the set position for absence and `''` alike.
    Absence of `essences` is already a live on-disk state, because the 1.17.0 migration deletes the key outright once it has folded each positive entry into an essence option.
    The omission set is a hand-maintained mirror of the constructor, guarded mechanically by `tests/ingredient-serialization-payload.test.js`.
-6. Every writer that rewrites a serialized ingredient set — the component-delete cascade, the essence-delete cascade, and the tag-vocabulary cascade — MUST resolve the flat `ingredients` alias rather than carry it through a `{ ...set }` spread or recompute it (issue 1135).
+6. Every writer that rewrites a serialized ingredient set — the component-delete cascade, the essence-delete cascade, and the tag-vocabulary cascade — MUST resolve the flat `ingredients` alias rather than carry it through a `{ ...set }` spread or recompute it.
    The rule is: DROP the alias when the source set carries `ingredientGroups`, and KEEP the filtered legacy array when it does not.
    Both halves are load-bearing.
-   Re-emitting it puts a write-retired alias back one cascade at a time, producing a corpus that is not lossy but is mixed — most sets alias-free, cascade-touched sets carrying a stale one — which is the issue-1036 resurrection hazard in latent form.
+   Re-emitting it puts a write-retired alias back one cascade at a time, producing a corpus that is not lossy but is mixed — most sets alias-free, cascade-touched sets carrying a stale one — which is the alias-resurrection hazard in latent form.
    Dropping it unconditionally destroys a flat-authored set's ONLY ingredient data and removes the `set.ingredients?.length` leg of the retention filter that keeps such a set alive at all.
 
 ## IngredientGroup
@@ -1996,9 +2205,9 @@ IngredientGroup = {
 2. A group is satisfied when any one option is satisfied.
 3. All groups in an `IngredientSet` must be satisfied.
 4. OR-group semantics are always enabled and are not controlled by a feature toggle.
-5. `IngredientGroup.toJSON()` emits exactly `{id, name, options}`, and omits none of its own keys; the payload reduction at group level comes entirely from its OPTIONS, which are filtered by the Ingredient omission table (issue 1135).
+5. `IngredientGroup.toJSON()` emits exactly `{id, name, options}`, and omits none of its own keys; the payload reduction at group level comes entirely from its OPTIONS, which are filtered by the Ingredient omission table.
    `checkOutcomeIds` is NOT an ingredient-group field and never has been — it lives on `ResultGroup`, and its omission is recorded under Recipe requirement 18.
-   The group's own `name` is a further omission candidate (`data.name || ''`, read only through `typeof === 'string' && trim()` guards) but is deliberately out of scope for issue 1135, whose omissions are exactly the fields its per-field reader audit covered.
+   The group's own `name` is a further omission candidate (`data.name || ''`, read only through `typeof === 'string' && trim()` guards) but is deliberately out of scope for this omission table, whose omissions are exactly the fields its per-field reader audit covered.
 
 ## Ingredient
 
@@ -2012,6 +2221,8 @@ Represent one consumable ingredient requirement.
 Ingredient = {
   quantity: number,
   extractEffects: boolean,
+  // A component option's override of its component's Starting Counter Rules; absent unless authored.
+  startingCounterRules?: StartRule[],
 
   match: {
     type: "component" | "tags" | "currency" | "essence",
@@ -2053,7 +2264,7 @@ Ingredient = {
    An essence option matches no single inventory item (satisfaction is amount-accumulative across items and routes through the consumption planner).
    An essence option is resolved inside its ingredient set's single essence block rather than in its own author position (see §Essence-Alternative Consumption), so its funding is pooled with every other essence option in the set.
    The player selects the held **items** that fund the block through the `essenceAllocation` channel, rather than picking one option per essence requirement as they would for a component/tag group.
-9. `Ingredient.toJSON()` OMITS a field whose value is the one the constructor rebuilds from absence, and omits the `systemItemId` duplicate unconditionally (issue 1135).
+9. `Ingredient.toJSON()` OMITS a field whose value is the one the constructor rebuilds from absence, and omits the `systemItemId` duplicate unconditionally.
    Option-level keys are the dominant term in a serialized recipe corpus because they are paid once per option, per group, per set, per recipe: an authored component option of 68 bytes was written as 213 — a 3.1x expansion made entirely of these defaults and one exact duplicate — and ablating them is 19.66% of a simple corpus and 47.55% of a rich one.
    The omitted set is `componentId`, `itemUuid`, `tag`, `alternatives`, `extractEffects` and `effectFilter`; `match` and `quantity` are never omitted.
    `quantity` is omittable by the model (`data.quantity || 1`) and is deliberately excluded, because serialized options are read arithmetically by the shopping-list and consumption projections and that is a separate reader audit.
@@ -2061,6 +2272,9 @@ Ingredient = {
    `extractEffects` and `effectFilter` have NO readers at all — the ingredient-level effect-extraction path was removed — and are worth 7.00% of a simple corpus between them.
    `componentId` is a canonical field omitted when `null`, which does not weaken the canonical-write policy: the top-level field is DERIVED by the constructor from `match` (`match.type === 'component' ? match.componentId : null`), the canonical component reference is `match.componentId` and is always emitted, and `null` means "this option is not a component match" — which absence says identically to every reader, each of which coerces through `componentId || systemItemId`.
    The omission set is a hand-maintained mirror of the constructor, guarded mechanically by `tests/ingredient-serialization-payload.test.js`.
+10. A component option may hold `startingCounterRules`, which replaces its component's Starting Counter Rules (CraftingSystem requirement 37) for this recipe; any other option, and any entry of `alternatives[]`, holds none, so the key is dropped there.
+    A present list, even an empty one, is an override, and an empty one means no change; a present non-array is kept as authored and blocks.
+    It needs no copy-mode remap, because the option's own `match.componentId` names the component.
 
 ### Currency-Alternative Spend (Craft-Time)
 
@@ -2083,9 +2297,10 @@ When the crafting system has `requirements.currency.enabled === true`, a currenc
    A time-gated step that consumes at START records on its run ONLY the spends that actually settled, never the intended plan.
    A group that did not settle is not recorded, so no later reversal can return currency the actor never paid.
 5. When `requirements.currency.enabled === false`, a currency option can never satisfy its group (it is shown missing), regardless of the actor's balance.
-6. A currency requirement or cost is displayed by resolving the unit `id` to a human label through the chain `abbreviation` (when authored) → `label`, so a well-formed requirement never surfaces the raw unit `id`.
-   The sole exception is a degenerate orphaned reference — a `requirement.unit` id no longer present in the resolved world currency config — which `formatCurrencyRequirement` renders verbatim as a last-resort fallback (a stale id being preferable to a blank cost).
-   This applies to the player crafting-app currency option cost row (`RecipeManager` resolves the recipe's currency units through `normalizeCurrencyUnit` so the abbreviation self-heal applies, then formats the row through `formatCurrencyRequirement`).
+6. A currency requirement or cost is displayed by resolving the unit `id` to a human label through the chain `abbreviation` (when authored), then `label`, then `id`, so the raw id shows only for a unit absent from the world currency configuration or one that names itself nowhere.
+   A `requirement.unit` id no longer present in the resolved world currency config is the degenerate orphaned reference, which `formatCurrencyRequirement` renders verbatim as a last-resort fallback (a stale id being preferable to a blank cost).
+   This applies to the player crafting-app currency option cost row and to the Requires row of the manager's recipe inspector, which both format the row through `formatCurrencyRequirement`.
+   The inspector row SHALL name an unresolvable unit by its stored id and SHALL NOT render a blank cost.
 
 ### Essence-Alternative Consumption (Craft-Time)
 
@@ -2166,18 +2381,18 @@ Define the save/import invariant that guarantees deterministic ingredient-signat
 > **PARTLY LIVE — PER REQUIREMENT, not per section.**
 > A section-level "partly live" marker tells a reader nothing they can act on, so the split is stated exactly.
 >
-> **LIVE** as of issue 1359: the three persisted shapes and their settings keys (requirement 13), the store contract (requirement 14) and the Valid Id Basis requirement (requirement 16).
+> **LIVE**: the three persisted shapes and their settings keys (requirement 13), the store contract (requirement 14) and the Valid Id Basis requirement (requirement 16).
 > The requirement 1-12 NORMALIZERS are live with them, because every `load()` runs the world-defaults and membership normalizers over the raw payload.
 > The BASIS union of requirement 15 is live in the strongest sense — six passes derive it: the crafting-system normalizer, and five mutation-time paths that BYPASS that normalizer and would otherwise rebuild a basis of their own.
 >
-> **LIVE, AND NOW WITH PRODUCTION CONSUMERS** (epic 1357, PR 8a): the READ union of requirement 15, and with it the requirement 1-12 RESOLUTION contract — section inheritance, the per-entity resolvers and the world/system precedence rules — which nothing but that union reaches.
+> **LIVE, AND NOW WITH PRODUCTION CONSUMERS**: the READ union of requirement 15, and with it the requirement 1-12 RESOLUTION contract — section inheritance, the per-entity resolvers and the world/system precedence rules — which nothing but that union reaches.
 > Every non-UI reader of a system's `components` / `essenceDefinitions` / `tools` enters through it, by way of one shared read seam and the crafting-system manager's read accessors.
 > **THREE CLOCKS RUN SEPARATELY HERE, and conflating any two turns a reader repoint into a migration.**
 > READ ENTRY has run.
-> AUTHORITY has moved ONE STEP and no further (issue 1372): requirement 15's clause 1a makes the union answer an INHERITED SECTION from the world default, while `## CraftingSystem` requirement 36 keeps the in-system arrays the source of truth for every other key, every ROW and the row ORDER, re-derived at read time, with the world layer supplying only the keys they do not carry.
+> AUTHORITY has moved ONE STEP and no further: requirement 15's clause 1a makes the union answer an INHERITED SECTION from the world default, while `## CraftingSystem` requirement 36 keeps the in-system arrays the source of truth for every other key, every ROW and the row ORDER, re-derived at read time, with the world layer supplying only the keys they do not carry.
 > The SHED has NOT: nothing is removed from any of the eight shadowed keys, and `destructive-changes-and-migrations` still measures zero references disappearing.
 > `src/ui/**` apart from `src/ui/presenters/` was deliberately outside the repoint, on the precedent this banner sets for the effective tool-breakage authority: with the ORDER and ROW SET rules adopted, an unwritten world corpus reads exactly as the previous release did.
-> TWO UI READERS HAVE SINCE JOINED IT (issue 1373), and both are the Tool Rules surface: the manager's selected-system `tools` projection, which the rules LIST reads, and the rules EDITOR's own draft seed.
+> TWO UI READERS HAVE SINCE JOINED IT, and both are the Tool Rules surface: the manager's selected-system `tools` projection, which the rules LIST reads, and the rules EDITOR's own draft seed.
 > The list joined because it is the surface a GM administers Tools from and reading the raw array there gave that one screen a SECOND answer to a question the read union already answers — one that could not see the world master switch of `### Tool scope` requirement 3a at all.
 > The editor joined for the same reason one route deeper: it stated the in-system value for a section the list beside it labelled `Inherits world defaults`, and `prerequisites` and `bonus` — which no adoption seed ever copied — disagreed with the world outright.
 > Each is threaded the corpus EXPLICITLY rather than probing a global, and `null` — no world half — makes the seam hand back the in-system array itself, so an unmigrated world still reads exactly as the previous release did.
@@ -2185,28 +2400,28 @@ Define the save/import invariant that guarantees deterministic ingredient-signat
 > Without that, a display repoint would convert every inheriting section into an override on the next save — an AUTHORITY move made by accident, which is exactly the conflation of clocks this banner warns about.
 > The rest of the UI is unchanged and stays outside.
 >
-> **DELIVERED AT `1.30.0`** (epic 1357, PR 3): the migration itself, the world entity corpus, the membership model, and the WORLD tool-breakage authority (`### Tool scope` requirement 5), which the crafting-system normalizer's absence-preserving flip makes reachable.
+> **DELIVERED AT `1.30.0`**: the migration itself, the world entity corpus, the membership model, and the WORLD tool-breakage authority (`### Tool scope` requirement 5), which the crafting-system normalizer's absence-preserving flip makes reachable.
 > The migration ELECTS each world default from the OLDEST contributing system, the same donor that wins identity, across six sections at `1.30.0` and a seventh — the component `essences` map — since `1.32.0`; component `tags` and the world tool-breakage authority are excluded for two different reasons, and FIVE constraints can decline an individual section.
 > The first of the five is the every-live-member precondition on `category`, `breakage` and `onBreak` — the three sections a membership record cannot express an empty override for — and `### Component scope` and `### Tool scope` each state it for their own.
 > Every membership record is nevertheless created fully OVERRIDING — except the `essences` switch, which is decided by EQUALITY with the elected map and so changes nothing either — so NO section resolves to a value the system did not already have at migration time and resolved behaviour is unchanged; a world default matters only for a system added later, or an override a GM clears later.
 >
-> **ALSO DELIVERED AT `1.30.0`** (epic 1357, PR 4): IMPORT/EXPORT of all three scopes, as three envelope slices at schema `6`, membership-filtered to the exported system.
+> **ALSO DELIVERED AT `1.30.0`**: IMPORT/EXPORT of all three scopes, as three envelope slices at schema `6`, membership-filtered to the exported system.
 > The in-system arrays remain what an import BUILDS A SYSTEM FROM, for every field — the three slices populate the destination's world corpus and no import path reads them to build the system — and an import NEVER SEEDS a scope the destination has not already seeded, so an unmigrated destination behaves exactly as the previous schema does.
 > That rule binds the crafting-system envelope import; a component import, which brings Items into one system, is governed by `### Component scope` requirement 6.
 >
 > **STILL NOT LIVE**: the normalizer does NOT shed `components` / `essenceDefinitions` / `tools`, and it does not touch the five vocabulary keys at all.
 > **What `## CraftingSystem` REQUIREMENT 36's OWN RETIREMENT retires is the lifted identity FIELDS, plus the whole of `essenceDefinitions`; `components` and `tools` are NEVER shed** — they permanently retain fields the scope model has no destination for, and that requirement states which and why.
 > The shed is bound to that requirement rather than to the read repointing, which has already happened and removed nothing.
-> The three vocabulary LISTS have a destination since issue 1392 — `fabricate.worldVocabulary`, modelled by `## World Vocabulary` — and nothing reads it until the consumer sweep; the two vocabulary ICON MAPS still have no destination at all.
+> The three vocabulary LISTS have a destination — `fabricate.worldVocabulary`, modelled by `## World Vocabulary` — and nothing reads it until the consumer sweep; the two vocabulary ICON MAPS still have no destination at all.
 > `## Component`, `## EssenceDefinition` and `## Tool` therefore still describe the LIVE per-system shape and, where those sections and this one disagree, they are what the code does — with the single addition that a reader's row also carries the resolver's `member` and `inherited` keys.
 >
-> **REACHABILITY, DERIVED RATHER THAN ASSERTED.** As of issue 1371 the set of scoped-entity types with no reachable world-scope screen is EMPTY: components, essences and tools each render a real world catalogue and a real world entry. `world-vocabulary` is accounted for separately rather than counted in that set, because it is not a scoped-entity corpus at all (see `ui-world-scope/spec.md` `## GM World Vocabulary Route`); it delegated to `ScopedPlaceholderPage` until issue 1392 gave it a real body, so no world route delegates now.
+> **REACHABILITY, DERIVED RATHER THAN ASSERTED.** The set of scoped-entity types with no reachable world-scope screen is EMPTY: components, essences and tools each render a real world catalogue and a real world entry. `world-vocabulary` is accounted for separately rather than counted in that set, because it is not a scoped-entity corpus at all (see `ui-world-scope/spec.md` `## GM World Vocabulary Route`); it delegated to `ScopedPlaceholderPage` until it gained a real body, so no world route delegates now.
 > `src/ui/svelte/stores/worldScopeActions.js` implements the whole per-entity-type action family — create, update and delete a world entity, write a world-default section, add to and remove from a system, flip a section's inherit switch, write a membership override, copy a membership, and (component only) the additive tag and per-tag mute writes — and `adminStore` exposes it as `store.worldScope`.
 > **NOT EVERY LEG HAS A CALLER, and the two that do not are named rather than left to be re-derived.** `updateMembershipSection` has none — a system's own section values are written on its in-system record through the rules editor's draft, and the membership record carries the inherit SWITCH alone.
 > `setMutedTags` has none either: the prototype-parity rebuild removed every muting control, so the leg is published, tested and unauthored (`ui-world-scope/spec.md` `## GM World Component Screens` requirement 5).
 > A published leg with no caller is a REACHABLE WRITE PATH with no writer, which is a different state from an unreachable corpus and must not be counted as one.
 >
-> **THE PUBLISH READS THE WHOLE RECIPE LIBRARY EXACTLY ONCE, AND THAT IS A PINNED BUDGET RATHER THAN AN OBSERVATION** (issue 1371).
+> **THE PUBLISH READS THE WHOLE RECIPE LIBRARY EXACTLY ONCE, AND THAT IS A PINNED BUDGET RATHER THAN AN OBSERVATION**.
 > One world-scope snapshot answers a recipe question for three entity types, and each consumer that reaches for the library itself takes a WHOLE-LIBRARY COPY: two consumers were doing so for one publish — the snapshot's own `recipes` key and the essence usage leg — so the library was copied twice per republish and every world-scope write republishes.
 > The read is therefore taken once, bound to a name, and PASSED to the legs that need it, and a `node --test` budget counts both the copy and the per-system cohort reads.
 > The two quantities are counted SEPARATELY because they are not the same cost: a per-system cohort read is answered from the recipe manager's own index, while the unfiltered read is not, so a pin that counted only cohorts left the more expensive quantity unguarded — which is how the second copy arrived with no test moving.
@@ -2348,7 +2563,7 @@ SystemMembershipRecord = {
     The resolvers here take the world category and the world tag set as EXPLICIT ARGUMENTS and read no vocabulary from a store or a crafting system, which is what stops this contract quietly acquiring a fourth layer.
     The reserved `general` component category is not part of that vocabulary and stays implicit.
 
-13. **The three layers are PERSISTED as three separate world settings** (issue 1359), each `scope: "world"`, `config: false`, `type: Object`, default `{}`:
+13. **The three layers are PERSISTED as three separate world settings**, each `scope: "world"`, `config: false`, `type: Object`, default `{}`:
 
     | Setting key | Holds |
     | --- | --- |
@@ -2364,7 +2579,7 @@ SystemMembershipRecord = {
     A persisted map key is DISCARDED on read — normalization keeps the records and not the keys — and RE-DERIVED FROM ITS RECORD on write, never carried over, so a hand-edited or imported payload whose key and record disagree cannot survive a round trip in that state or produce a lookup that finds the wrong record.
     Both sub-keys additionally accept an ARRAY on read, because an import or a hand edit may legitimately deliver either and the requirement 1-12 normalizers have always taken one.
 
-    **THERE IS A THIRD PROJECTION — THE EXPORT ONE — AND IT CARRIES THE ARRAY FORM** (issue 1364).
+    **THERE IS A THIRD PROJECTION — THE EXPORT ONE — AND IT CARRIES THE ARRAY FORM**.
     Each of the three settings additionally has an export projection, membership-filtered to one crafting system, which `import-export/spec.md` -> Export completeness owns.
     It carries `defaults` and `membership` as ARRAYS, for three reasons: every other envelope slice is a list, every requirement 1-12 normalizer takes one, and the persisted map key EMBEDS THE SOURCE SYSTEM ID, which neither import mode's destination shares — so every carried key would be stale on arrival.
     Dropping the key costs nothing on its own, precisely because it is re-derived from the record on write.
@@ -2392,7 +2607,7 @@ SystemMembershipRecord = {
     ABSENCE IS PART OF THAT SCHEMA: a field the elected identity does not carry is not minted, and the migration DELETES it from the in-system record too, so the two copies agree on absence as well as on value.
     NO BEHAVIOUR FIELD IS EVER ON AN ENTITY: behaviour lives on the membership record and, when a GM authors one, on the world defaults.
 
-    `fabricate.worldVocabulary` is not among the three keys, and since issue 1392 registered it that is a SETTLED BOUNDARY rather than a not-yet.
+    `fabricate.worldVocabulary` is not among the three keys, and since it is registered that is a SETTLED BOUNDARY rather than a not-yet.
     This table enumerates the three SCOPED-ENTITY layers and the World Vocabulary is not one of them (requirement 12, and `## World Vocabulary`); it is a fourth world setting of the same registration shape, modelled in its own section.
 14. **The three keys are SEPARATE ON PURPOSE, and the reason is seededness independence rather than write amplification.**
     `isSeeded()` is the predicate that makes a destructive prune decidable (requirement 16), and on a SHARED key it cannot be honest per entity type: a store writes the whole object, so one entity type's first write persists the others as empty and converts an UNKNOWN basis into a real, empty, PRUNABLE one in a single keystroke.
@@ -2421,7 +2636,7 @@ SystemMembershipRecord = {
     Replacing the record instead would drop those fields from EVERY component the union returns, because after `1.30.0` the in-system record and the world entity share an id BY CONSTRUCTION.
     Two consequences of the merge are INTENDED as the TARGET contract and are stated so neither is later read as a defect: an AUTHORED EMPTY-STRING world `description` or `img` overwrites a populated in-system one, because the roster preserves an authored value verbatim and an authored empty string is a value; and the resolved `enabled` overwrites an in-system one on an essence or a tool, because the membership record is the intended source of it.
     **BOTH CLAUSES REMAIN SUSPENDED**, and both re-arm when the lifted identity fields are shed.
-    Issue 1372's retirement of `## CraftingSystem` requirement 36's blanket form did NOT re-arm either, and the sub-heading below says which of the four clauses it did retire and which three it kept.
+    The retirement of `## CraftingSystem` requirement 36's blanket form did NOT re-arm either, and the sub-heading below says which of the four clauses it did retire and which three it kept.
     The kept ones include that ABSENCE IS PART OF THE ANSWER: a lifted identity field the in-system record does not carry is DELETED from the merged row rather than supplied by the world layer.
     An unfiltered union would give every system every world entity and delete the membership model; a raw-entity union would hand back world defaults in place of a system's own overrides, bypassing the inherit map.
 
@@ -2436,12 +2651,12 @@ SystemMembershipRecord = {
     `## CraftingSystem` requirement 36 keeps each system's in-system `components` / `essenceDefinitions` / `tools` array LIVE AND AUTHORITATIVE for everything it still decides, and this requirement declares its world-wins precedence binding NOW.
     Both are true: the world-wins precedence above is the TARGET contract, and it is SUSPENDED rather than consumed for the duration.
     The two copies are known-EQUAL only at migration time, by construction — the migration writes the merged identity back onto every in-system record — and they diverge on the first post-migration identity edit on EITHER SIDE.
-    **A WORLD-SCOPE IDENTITY WRITER HAS SHIPPED, as of issue 1371**, so divergence is now reachable in both directions: an in-system edit the world snapshot has not seen, or a world catalogue edit no crafting system reads.
+    **A WORLD-SCOPE IDENTITY WRITER HAS SHIPPED**, so divergence is now reachable in both directions: an in-system edit the world snapshot has not seen, or a world catalogue edit no crafting system reads.
     Clause 1a still resolves it in favour of the in-system record, so the writer's effect is confined to the catalogue's own screens and no craft changes.
     Without the clauses below, repointing a reader at this union would make the STALE snapshot beat the FRESH record and silently revert every identity edit made since `1.30.0`.
     **CLAUSE 1 WAS RETIRED AT ISSUE 1372 AND IS REPLACED BY CLAUSE 1a; CLAUSES 2, 3 AND 4 ARE KEPT** and retire with the shed, not with the read repointing that made them necessary.
 
-    1. ~~**KEYS.** The read union answers every key the in-system record CARRIES from the in-system record.~~ **RETIRED at issue 1372.**
+    1. ~~**KEYS.** The read union answers every key the in-system record CARRIES from the in-system record.~~ **RETIRED.**
        Read as written it made the membership record's `inherit` map decide nothing at read time, which made every `Inheriting` pill and every `World default: …` line on the world-scope screens a false statement — see `## CraftingSystem` requirement 36.
        The half of it that was load-bearing survives as clause 1a, and the half that was wrong is stated so a reader meeting the old form elsewhere can see what replaced it.
     1a. **KEYS, BY SECTION.** The read union answers a section the membership record marks OVERRIDING from the in-system record, and a section it marks INHERITING from the WORLD DEFAULT, applied onto the shipped field names that section is spelled over.
@@ -2458,9 +2673,9 @@ SystemMembershipRecord = {
     2. **ORDER.** The union's row ORDER is the in-system array's order.
        The world roster is ordered by the migration's grouping — oldest contributing system first — while three resolution tiers are FIRST-WINS over array order: the first record per id, the first per name and lower-cased name, and the EARLIEST position per source reference.
        A roster-ordered union silently re-ranks all three.
-       This clause is NOT dated to requirement 36 and did not move with issue 1372: an inherit switch decides which LAYER answers a section, never which rows exist or in what order.
+       This clause is NOT dated to requirement 36 and did not move when the blanket form was retired: an inherit switch decides which LAYER answers a section, never which rows exist or in what order.
     3. **ROW SET.** The union's ROW SET is the in-system array's row set, and a duplicate id is PRESERVED rather than collapsed, so first-wins resolution keeps answering the record it answered before.
-       The world layer contributes rows only after the shed; issue 1372 did not change this, for the same reason clause 2 gives.
+       The world layer contributes rows only after the shed; the retirement of the blanket form did not change this, for the same reason clause 2 gives.
        A world entity whose membership record outlives the deletion of its in-system record must NOT be resurrected by a read: the same delete disables the referencing recipes, so a resurrected row would appear beside its own disabled recipes.
        A keep-mode import can create the same membered-but-recordless pair with no deletion involved, and this rule covers it identically.
     4. **READ-TIME RE-DERIVATION.** World identity is re-derived from the in-system copy AT READ TIME, INSIDE the union, on every read.
@@ -2469,7 +2684,7 @@ SystemMembershipRecord = {
 
     **THE DIVERGENCE IS ALSO REPORTED, AND THAT IS A DISCLOSURE OBLIGATION RATHER THAN A CORRECTNESS ONE.**
     Clauses 1 to 3 resolve every divergence in the safe direction whether or not it is reported; the report tells the GM where their own two copies of one identity no longer agree.
-    It was written while every identity writer wrote the in-system copy, so it described one direction; since issue 1371 shipped the world catalogue's entry editor it covers BOTH, and the detector's behaviour is unchanged because it reports a divergence and never a direction.
+    It was written while every identity writer wrote the in-system copy, so it described one direction; since the world catalogue's entry editor shipped it covers BOTH, and the detector's behaviour is unchanged because it reports a divergence and never a direction.
     It runs once per session on the ACTIVE GM alone — not on every assistant — after the three scope stores load and before any manager is constructed, and it NAMES the diverged `(entity, field)` pairs rather than counting them.
     It is INFORMATIONAL: nothing is wrong, and nothing is changed by it.
     **Its scope is narrow, and the notice says so.**
@@ -2481,8 +2696,8 @@ SystemMembershipRecord = {
     Deriving it from `isSeeded()` alone returns `null` on every unmigrated client for every system and silently disables every reference prune in the corpus; deriving it from the in-system array alone is the failure this contract exists to prevent.
 
     **THE FIRST GM-AUTHORED WORLD ENTITY FLIPS `isSeeded()`, AND THAT IS A BASIS INPUT.**
-    Issue 1362 ships the first writer that is not the migration, so `isSeeded("entities")` can now become true on a world that has never been migrated: `worldScope.<type>.createEntity` persists the setting, and the write replicates to every client.
-    Component import is the second such writer (issue 2218): the first registration it writes seeds `fabricate.componentScope` on a world the migration never wrote, and it flips `isSeeded("entities")` on the same terms.
+    The first writer that is not the migration means `isSeeded("entities")` can now become true on a world that has never been migrated: `worldScope.<type>.createEntity` persists the setting, and the write replicates to every client.
+    Component import is the second such writer: the first registration it writes seeds `fabricate.componentScope` on a world the migration never wrote, and it flips `isSeeded("entities")` on the same terms.
     The basis stays KNOWN-COMPLETE across that transition, and it is worth stating why rather than leaving a destructive-prune gate to be re-derived.
     The basis is the UNION of the world set with the system's SURVIVING legacy array, so the moment the world half starts vouching the legacy half has not stopped: a world that authors one component still carries every in-system component it had, and both id sets are in the basis.
     The predicate is PER SUB-KEY, so a component write cannot vouch for essences or tools — each entity type has its own setting and its own `isSeeded("entities")`.
@@ -2505,7 +2720,7 @@ SystemMembershipRecord = {
     Object IDENTITY is load-bearing beyond content, because the definition index and the recipe manager's signature guard are both keyed on the array itself: a copy is a permanent cache miss, and a rebuild counts a memo build on the overwhelming majority of worlds, which have written no world corpus at all.
     This is the basis rule applied to the READ: `null` means UNKNOWN, and UNKNOWN prunes nothing.
 
-17. **Every distinct Essence and Tool id a crafting system holds has exactly one world entity and one `(entityId, systemId)` membership** (issue 2554), except an id registration reports `conflicting` — which the `1.36.0` migration names `ambiguous` for a Tool whose sources match two or more world entities — and that id stays UNREGISTERED, is reported, and is the only unregistered state allowed.
+17. **Every distinct Essence and Tool id a crafting system holds has exactly one world entity and one `(entityId, systemId)` membership**, except an id registration reports `conflicting` — which the `1.36.0` migration names `ambiguous` for a Tool whose sources match two or more world entities — and that id stays UNREGISTERED, is reported, and is the only unregistered state allowed.
     The world entity owns identity; the membership owns enablement and overrides.
     Per row the planner (`src/systems/manager/worldScopeIdentityRegistration.js`) decides `registered` (entity and membership both present), `create` (a new entity under the row's own id), `adopt` (a membership joining the existing same-id entity) or `conflicting` with a `reason` of `sourceCollision`, `idCollision`, `retiredId` or `emptyOverride`; a membership that already exists without its entity yields the entity alone and keeps that membership verbatim.
     `CraftingSystemManager.save` plans registration for every system the repository write serialises — the whole corpus for the settings backend, including on `delete` — and writes `fabricate.essenceScope`, then `fabricate.toolScope`, then the systems, each only after the previous succeeded, so the GM UI, the manager and public APIs, `createSystem`/`updateSystem`, Item, pack and folder imports, plugin calls and CraftingSystem JSON import all obey it.
@@ -2540,11 +2755,11 @@ It is also declined outright whenever any member system left the section unautho
 **The WORLD `tags` are left UNAUTHORED, and for a DIFFERENT reason** that must not be conflated with the one above: requirement 3's tag merge is ADDITIVE with no inherit switch, so a world tag list is granted to EVERY member system at once whoever the donor is.
 That hazard is independent of which system authored the list, which is why no donor rule can rescue it; requirement 3 therefore binds the world catalogue EDITOR rather than the migration.
 
-**The WORLD `essences` map IS written too, since `1.32.0`** (issue 1371 r18-store, maintainer ruling M31), elected from the OLDEST system still holding rules for the component as that system's own normalized map; an EMPTY donor map elects nothing, on the same absence-preserving rule.
+**The WORLD `essences` map IS written too, since `1.32.0`**, elected from the OLDEST system still holding rules for the component as that system's own normalized map; an EMPTY donor map elects nothing, on the same absence-preserving rule.
 Unlike `category`, whose membership switches the migration writes uniformly OFF, each membership record's `essences` switch is decided by EQUALITY: a system whose own map equals the elected one is marked inheriting, one that differs is marked overriding and carries its own map, and one with no in-system row left inherits — so resolution at migration time is unchanged by construction rather than by fixture.
 The `1.30.0` pass applies the same rule to the records it writes, so a fresh world and a long-migrated one converge; `destructive-changes-and-migrations/spec.md` -> Component Essence Sections states the pass.
 
-1. The component sections are `category` and `essences`, with **two independent inherit switches** — `category` since `1.30.0`, `essences` since `1.32.0` (issue 1371 r18-store, maintainer ruling M31).
+1. The component sections are `category` and `essences`, with **two independent inherit switches** — `category` since `1.30.0`, `essences` since `1.32.0`.
    The second section was added because the world catalogue's essence values were being written into per-system rules that no world screen reads, so a GM's world edit persisted nowhere visible; the world record now carries the values, and every system that has rules for the component follows them unless it overrides.
    A membership record's `inherit` map therefore carries those two and nothing else.
 2. **`category` departs from the plain pattern on its INHERITING branch**: the world category wins IF AUTHORED, and otherwise the local value falls through.
@@ -2553,26 +2768,26 @@ The `1.30.0` pass applies the same rule to the records it writes, so a fresh wor
    The failure this rule prevents is a RESET to `general` in every inheriting system on the first resolve, not a blank — a blank is unreachable, because an absent world category falls through to the local value.
    A world category the GM later deletes reaches the resolver as absence and takes that same path.
    The WORLD-scope deletion case is governed by `## World Vocabulary` requirement 7, which CLEARS the world default's `category` rather than reassigning it to `general` — forbidden here — so the resolver reaches absence and the local value falls through, exactly as this requirement already describes; `## CraftingSystem` requirement 6d governs the system-scope case.
-   **The `general` prohibition binds an IMPORT-TIME write of a carried world default as well as the migration's election**, because since issue 1364 the migration is no longer the only writer: an import carries world defaults elected in another world, and every constraint on them is RE-DECIDED against the DESTINATION's merged corpus rather than the corpus the value was elected in (`import-export/spec.md` -> World-default constraint re-check on import).
+   **The `general` prohibition binds an IMPORT-TIME write of a carried world default as well as the migration's election**, because the migration is no longer the only writer: an import carries world defaults elected in another world, and every constraint on them is RE-DECIDED against the DESTINATION's merged corpus rather than the corpus the value was elected in (`import-export/spec.md` -> World-default constraint re-check on import).
    An authored category is a token matched against `CraftingSystem.componentCategories`, so BOTH normalizers trim it and coerce a whitespace-only or non-string one to ABSENCE (requirement 11's shape-rule clause).
    That belongs at the normalizer and not on the inheriting branch: the overriding branch answers the stored value verbatim, so a rule stated only on the fallback path would let one system's `"  ingot  "` resolve to an unmatchable token while another's resolved trimmed.
-   **The prohibition binds a THIRD writer as of issue 1371: the world catalogue's own category PICKER**, which is a GM-facing control and therefore the enforcement point — the store writes a section value opaquely and the normalizer coerces SHAPE rather than reserved-token membership, so no layer below the picker can refuse the bucket.
+   **The prohibition binds a THIRD writer: the world catalogue's own category PICKER**, which is a GM-facing control and therefore the enforcement point — the store writes a section value opaquely and the normalizer coerces SHAPE rather than reserved-token membership, so no layer below the picker can refuse the bucket.
    The picker refuses by the SHIPPED CASE-INSENSITIVE PREDICATE and never by string equality: `General` and ` GENERAL ` are the same category downstream, so a `!== 'general'` implementation lets both through, the resolver treats either as authored, and every inheriting system resets on the next read.
-   **Since issue 1372 that failure is REACHABLE AT READ TIME rather than latent.** Under the retired blanket form of `## Scoped Entity Definitions` requirement 15 clause 1 an inheriting section resolved from the in-system record anyway, so a world `general` was inert; clause 1a makes it apply.
+   **That failure is REACHABLE AT READ TIME rather than latent.** Under the retired blanket form of `## Scoped Entity Definitions` requirement 15 clause 1 an inheriting section resolved from the in-system record anyway, so a world `general` was inert; clause 1a makes it apply.
 
    2a.
-   **`essences` IS A PLAIN-PATTERN SECTION** (issue 1371 r18-store, maintainer ruling M31): a map `essenceId -> quantity` over the WORLD essence catalogue's ids, with no helper of its own on either branch.
+   **`essences` IS A PLAIN-PATTERN SECTION**: a map `essenceId -> quantity` over the WORLD essence catalogue's ids, with no helper of its own on either branch.
    Its SHAPE rule is stated once at the normalizer, on requirement 11's shape-rule clause, and binds both records: ids are trimmed, only POSITIVE finite quantities are kept, and a non-object normalizes to ABSENCE.
    **AN EMPTY MAP IS A VALUE, NOT ABSENCE.** `{}` is an authored "this component carries no essences", which an inheriting system takes whole rather than keeping its own — the reading `### Essence scope` gives `effectSource: {}` — and only a non-object is the world saying nothing, under which an inheriting system keeps its own map.
    The section is spelled over the shipped in-system `Component.essences` map, so the read union's writer for it is an assignment of a COPY of the world map onto the merged row, and an OVERRIDING system resolves its own in-system row — the membership record's stored block is the dormant copy `## Scoped Entity Definitions` requirement 15 describes, exactly as it is for `category`.
    A world map is NOT narrowed to the ids a given system holds: which of the world catalogue's essences a system holds is that system's own concern at read time, and its readers already ignore an id it does not hold.
    **THE WRITERS ARE THE GENERIC SECTION VERBS AND NO NEW ONE**: the world Component entry's essence editor and the world catalogue's bulk `Essence values` group write the world map through `updateWorldDefaultSection`, replacing it whole, and the system rules editor's inherit choice flips the switch through `setSectionInherited`, seeding the record's dormant block from the world map when it goes off.
-   The per-system rules write the world panel used before this section existed (`bulkEditRules`, maintainer ruling M25) is kept for system-scope surfaces and is SUPERSEDED as the world panel's route.
-   **A SYSTEM-SCOPE ESSENCE WRITE IS AN OVERRIDE** (issue 1371 r19-store2), and this replaces the earlier reading under which such a write was simply shadowed until a GM found the switch.
+   The per-system rules write the world panel used before this section existed (`bulkEditRules`) is kept for system-scope surfaces and is SUPERSEDED as the world panel's route.
+   **A SYSTEM-SCOPE ESSENCE WRITE IS AN OVERRIDE**, and this replaces the earlier reading under which such a write was simply shadowed until a GM found the switch.
    Every system-scope writer of the map — the Component Studio's bulk `Essence values` axis, `bulkEditRules`, and the single-component update — flips the pair's `inherit.essences` to `false` FIRST and writes the values second, on the same flag-before-values order the rules editor's own inherit choice uses, so what the GM staged is what the system resolves.
    The flag write is per PAIR rather than per batch, so a refused one costs that pair its ESSENCE axis alone and leaves every other staged axis, and the rest of the cohort, to land; a refused world-setting write REJECTS rather than answering `false`, so the stop catches as well as testing the answer.
    The count of refused pairs is reported to the caller alongside the updated count, because they answer different questions and neither is derivable from the other.
-   **A FLAG WRITE THAT LANDS AHEAD OF A VALUE WRITE THAT THEN FAILS IS ROLLED BACK TO THE RECORD'S PRE-STATE, NOT MERELY TO THE FIELD IT MOVED** (issue 1371 r21-store4).
+   **A FLAG WRITE THAT LANDS AHEAD OF A VALUE WRITE THAT THEN FAILS IS ROLLED BACK TO THE RECORD'S PRE-STATE, NOT MERELY TO THE FIELD IT MOVED**.
    The flip is a durable, replicated world-setting write made BEFORE the values, so leaving it standing over a failed write would opt those pairs out of every later world edit while the GM is told the write failed.
    Moving the switch OFF has a SECOND effect — it seeds the membership record's own block from the world map when the record carried none — and moving it back ON does not undo that half, so a switch-only compensation leaves a retained dormant override the pre-state did not have.
    The restored switch reads as inheriting again through an explicit `true` where the pre-state commonly had the key absent; every reader tests `!== false`, so the two are one state.
@@ -2582,30 +2797,30 @@ The `1.30.0` pass applies the same rule to the records it writes, so a fresh wor
    A rollback is correct only while "the values did not land" is true, so a projection rebuild after a successful write must not reach it: doing so re-shadows a map the GM authored and is durably on disk, and reports the write as failed.
    A cohort written in more than one pass orders them so that no pass a rollback would undo is persisted before a pass that may throw.
    A pair with no membership record is written unchanged, because nothing shadows a component the world corpus does not hold for that system.
-   **AND THE FLIP FIRES ONLY WHERE THE WRITE WOULD IN FACT BE SHADOWED** (issue 1371 r20-store3): a pair that inherits a world section the world record never AUTHORED already resolves its own row, so nothing shadows the write and no switch moves.
+   **AND THE FLIP FIRES ONLY WHERE THE WRITE WOULD IN FACT BE SHADOWED**: a pair that inherits a world section the world record never AUTHORED already resolves its own row, so nothing shadows the write and no switch moves.
    Flipping there would opt the pair out of a world default it has not yet received, and the rules editor withholds the inherit offer in exactly that state, so the GM could neither see nor reverse it.
-   The test is the READ UNION'S OWN, in full: a row whose id is absent from the world entity ROSTER is passed through untouched by the union whatever its membership record and world default say, so nothing masks a write there either and no switch moves for it (issue 1371 r21-store4).
+   The test is the READ UNION'S OWN, in full: a row whose id is absent from the world entity ROSTER is passed through untouched by the union whatever its membership record and world default say, so nothing masks a write there either and no switch moves for it.
    **A SAVE THAT MERELY RESTATES THE EDITOR'S OWN SEED WRITES NO MAP AT ALL**, and that exemption is what protects authored data: a component editor sends the section on every save whether or not the GM touched the card, so turning an untouched save into an override would flip a switch nobody touched and overwrite the system's dormant own map — which is exactly what an inheriting system falls back to if the world section is later cleared.
-   **THE COMPARISON IS AGAINST THE BASELINE THE EDITOR WAS SEEDED FROM, STATED BY THE CALLER, AND NOT AGAINST AN ASSUMPTION** (issue 1371 r20-store3).
+   **THE COMPARISON IS AGAINST THE BASELINE THE EDITOR WAS SEEDED FROM, STATED BY THE CALLER, AND NOT AGAINST AN ASSUMPTION**.
    Comparing against what the system resolves is sound only for an editor seeded from the read union; a caller seeded from anything else states its own baseline, and a caller that states none is taken to have been seeded from the read union.
-   **NO SHIPPED WRITER RELIES ON THAT FALLBACK ANY LONGER** (issue 1371 r22-store4): both component editors state their own baseline, and the fallback is kept for a caller that has none rather than as a standing claim about any of them.
+   **NO SHIPPED WRITER RELIES ON THAT FALLBACK ANY LONGER**: both component editors state their own baseline, and the fallback is kept for a caller that has none rather than as a standing claim about any of them.
    It was the in-page rules editor the fallback was written for, and the claim was true of it only while the item card's essence run WAS the read union's answer — a premise a change to the PROJECTION falsified without touching the rule, which is the shape an assumption at a distance always fails in.
-   **THE BASELINE IS A FACT ABOUT THE RENDER, SO IT IS CAPTURED WHERE THE ROWS WERE DRAWN AND TRAVELS WITH THEM** (issue 1371 r21-store4).
+   **THE BASELINE IS A FACT ABOUT THE RENDER, SO IT IS CAPTURED WHERE THE ROWS WERE DRAWN AND TRAVELS WITH THEM**.
    Re-deriving it when the save runs reads the record as it is THEN, and an editor window registers no hooks: a replicated world-scope write landing while it is open moves the baseline out from under the rows the GM is looking at, so an untouched save differs from it and is read as an authored override.
    A draft that carries its own baseline is believed over anything the caller re-derives, and the same holds for the carried entries below.
    Both shipped editors state their baseline this way — the standalone editor from the rows its root drew, the in-page rules editor from the rows it rendered — so no shipped writer relies on the re-derived fallback; the in-page editor reads its rendered rows at save time rather than snapshotting them when the draft is seeded, so a world-scope QUANTITY change landing while it is open can still move that baseline under standing rows — a narrow, two-GM window recorded on the follow-up issue rather than closed here.
    **AND AN EDITOR'S ROUND TRIP MUST NOT NARROW THE MAP.**
    Since a world map is not narrowed to the ids a given system holds, an editor whose rows come from that system's essence roster carries every id outside it FORWARD in the write instead of dropping it; such an id is carried rather than offered, because the system has no name, icon or control for it.
-   **WHICH BINDS THE PROJECTION THE EDITOR IS SEEDED FROM, NOT ONLY THE EDITOR** (issue 1371 r22-store4).
+   **WHICH BINDS THE PROJECTION THE EDITOR IS SEEDED FROM, NOT ONLY THE EDITOR**.
    The GM component card carries TWO essence runs and they answer different questions: the whole resolved map, which is what an editor opened on that card is seeded from, and the DRAWN run — the same map through the shared chip model, in the order of the roster the site states (the system's own definitions on a system-scope surface), with nothing for an id the system's roster cannot name.
    Narrowing the seed makes the carried set EMPTY by construction, because the carried ids are exactly those the rendered rows do not cover; the editor then has no row, no carry and no way back into the write for them, and the next save drops them durably.
    The row, the inspector and the browser's essence filter read the drawn run — `ui-world-scope`'s one-function rule for chips and filter — and nothing that SEEDS an editor may.
    What an in-system row may finally HOLD is still `## CraftingSystem`'s own roster rule, enforced at the in-system normalizer.
    The projection publishes, per entry, the world map as `defaults.essences` and `inheritCounts.essences`, and per system row `inherited.essences` and `resolvedEssences` — the map that system resolves, a read fact named so that no world editor writes it back.
-   **EVERY GM READ OF A COMPONENT'S ESSENCES DRAWS THE RESOLVED MAP, NOT THE PERSISTED ROW** (issue 1371 r19-store2, extended at r20-store3).
+   **EVERY GM READ OF A COMPONENT'S ESSENCES DRAWS THE RESOLVED MAP, NOT THE PERSISTED ROW**.
    The authoring accessor answers the persisted in-system record by design — a merged row would be offered for editing that no writer can save back — so each reader overlays the read union's answer onto the essence map alone, exactly as the world essence COLOUR is overlaid onto the essence definitions.
    That binds the system rules list and its inspector, the essence library's per-essence component usage count and roster, the world Essence Catalogue's own reference figure, and the essence delete confirmation's impact statement — a destructive path, where reading the persisted row let a GM delete an essence components still resolve.
-   **AND THE ESSENCE DELETE'S CASCADE IS AN OVERRIDE, ON THE SAME RULE AS EVERY OTHER SYSTEM-SCOPE ESSENCE WRITE** (issue 1371 r21-store4).
+   **AND THE ESSENCE DELETE'S CASCADE IS AN OVERRIDE, ON THE SAME RULE AS EVERY OTHER SYSTEM-SCOPE ESSENCE WRITE**.
    A delete is a write, and its component half strips the essence from the system's own rows — which an inheriting pair does not resolve, so the strip changed nothing the GM was told it would and the row went on drawing a chip for an id no editor could clear.
    Each pair the delete AFFECTS — one whose RESOLVED map carries a deleted id — that inherits an authored world map is therefore flipped to override before the strip, and its row is first seeded from the map that pair resolved, so the essences the delete does not name survive it.
    The WORLD map is untouched: the delete is scoped to one system, and every other system keeps the essence exactly as the GM left it.
@@ -2616,7 +2831,7 @@ The `1.30.0` pass applies the same rule to the records it writes, so a fresh wor
    There is no inherit switch on this path at all, because muting is per tag and one per-section switch cannot express it.
    The record's muted list is `mutedTags`; both it and `tags` normalize to trimmed, de-duplicated, order-preserving labels, and an authored EMPTY list normalizes to ABSENT on the `complications` doctrine (`## Component` requirement 20), because it carries no meaning distinct from absence.
    **Per-tag muting is written through `setMutedTags`, which the COMPONENT family alone publishes.** Its absence on the essence and tool families is `taggable: false` on their write descriptors — a per-type capability flag — and is NOT requirement 4's structural `enabled` reasoning; conflating the two would suggest a later lane could add muting to a tool by relaxing a structural rule, when what it would actually need is a tag model those types do not have.
-   **NO SCREEN CALLS IT.** The leg refuses silently for a non-member — it returns `false` with no membership record — and after issue 1371's prototype-parity rebuild nothing in `src/` invokes it at all, so a stored `mutedTags` list can be READ BACK and DISPLAYED but reaches the corpus only through the `1.30.0` migration, an import, or a hand edit.
+   **NO SCREEN CALLS IT.** The leg refuses silently for a non-member — it returns `false` with no membership record — and after the prototype-parity rebuild nothing in `src/` invokes it at all, so a stored `mutedTags` list can be READ BACK and DISPLAYED but reaches the corpus only through the `1.30.0` migration, an import, or a hand edit.
    The screens' side of that is `ui-world-scope/spec.md` `## GM World Component Screens` requirement 5.
    **A world tag list is stated WITH ITS MEMBER COUNT before the write lands**, which is what binds the world catalogue EDITOR rather than the migration: the merge is granted to every member system at once, so the reach is the fact a GM is deciding on.
    **THE ADDITIVE MERGE STAYS RESOLVER-ONLY.**
@@ -2626,16 +2841,16 @@ The `1.30.0` pass applies the same rule to the records it writes, so a fresh wor
 4. **A component membership record carries NO `enabled` flag**, and the component path exposes no enable/disable API.
    Component membership is binary — present or absent.
    Essence enabling toggles effect transfer and macros and tool enabling evokes a drained leyline or a seasonal workshop; component enabling serves no purpose and is deliberately not implemented, and an `enabled` key in adversarial or hand-edited input is DROPPED by the component normalizer rather than carried.
-5. **REMOVING A COMPONENT FROM A SYSTEM IS TWO DELETIONS, AND THE IN-SYSTEM ONE IS A REFERENCE-REPAIRING CASCADE** (issue 1371).
+5. **REMOVING A COMPONENT FROM A SYSTEM IS TWO DELETIONS, AND THE IN-SYSTEM ONE IS A REFERENCE-REPAIRING CASCADE**.
    The membership record's deletion is the fact of leaving; the in-system record's deletion is what the system is actually left with, and the two are composed under the family's one `removeFromSystem` key because deleting the membership record alone leaves an in-system record requirement 15's read union pushes through unchanged.
-   The in-system half runs the SANCTIONED DELETE the system's own component list runs — remove the components, repair every reference to them, persist once — so it rewrites every recipe in that system naming the id, disables the ones left without a usable ingredient set or result, clears essence source links pointing at it, cleans up its salvage runs and reconciles alchemy signatures.
+   The in-system half runs the SANCTIONED DELETE the system's own component list runs — remove the components, repair every reference to them, persist once — so it rewrites every recipe in that system naming the id, disables the ones left without a usable ingredient set or result, clears essence source links pointing at it, cleans up its salvage runs and reconciles alchemy signatures, and it leaves each Crafting Action material option naming the id unrewritten, as a blocking `iterativeUnknownMaterial` (`destructive-changes-and-migrations` § Delete Component and Action Materials).
    **"REMOVE FROM THIS SYSTEM" AND "DELETE THIS SYSTEM'S COMPONENT" THEREFORE LEAVE THE SAME SYSTEM BEHIND**, and the WORLD entity is the whole of the difference: it survives one and not the other.
    **THIS IS NOT IN TENSION WITH REQUIREMENT 3 OF `## Scoped Entity Definitions`, AND THE DISTINCTION IS WORTH STATING BECAUSE THE TWO READ ALIKE.**
    That requirement's "absence is a REFUSAL at use, never a prune" governs NORMALIZATION — a reference surviving a load must not be silently deleted by it, which is why a **Valid Id Basis** is not membership-filtered.
    This requirement governs a GM'S DELIBERATE, ARMED WRITE, where a rewrite is the point rather than a side effect; nothing here licenses a normalizer to prune.
    **A SYSTEM MANAGER THAT CANNOT RUN THE CASCADE REFUSES THE WHOLE REMOVAL RATHER THAN HALF OF IT**, on the tool family's precedent for the mirror verb: the capability is checked BEFORE either half is touched, and neither half is written when it is absent.
    The asymmetry is sharper here than on the add path — deleting the membership record and then failing the in-system one leaves the component RESOLVING in a system the GM has removed it from, with the world layer no longer consulted, which is the exact state the composition exists to prevent.
-   **THE ORDER IS THE COMPENSATION, AND THERE IS NO ROLLBACK** (issue 1371, revision 11).
+   **THE ORDER IS THE COMPENSATION, AND THERE IS NO ROLLBACK**.
    The two partial states are not symmetric: the in-system row gone with the membership record left is INERT — the read union iterates the in-system array and draws nothing, the component is absent from the system, which is what the GM asked for, and an add over an inert membership reuses the record — while the membership record gone with the row left is the ghost above.
    So the in-system delete runs FIRST and the membership write SECOND: a throw from the first half has written no membership at all, a throw from the second can only leave the inert half, and neither window reaches the ghost.
    **THE SANCTIONED DELETE REMOVES THE MEMBERSHIP TOO.** `deleteComponentSet` deletes this system's membership record for each removed id after the crafting-system write lands, only for records whose row the persisted `craftingSystems` setting no longer holds; an unreadable setting prunes nothing.
@@ -2647,7 +2862,7 @@ The `1.30.0` pass applies the same rule to the records it writes, so a fresh wor
    Still open, and still the tool family's follow-up: the tool family's `removeFromSystem` is the generic verb and has neither the cascade nor the ordering, and no verb here can report a compensation that itself fails.
    **AND THE ADD PATH ROLLS BACK THE RECORD IT WROTE.** A seed refused for a duplicate source reference removes the membership record THIS CALL wrote and reports `false`; a record authored earlier is left alone, so an unrelated collision cannot delete a GM's own membership.
    The refusal is reported rather than thrown, so a bulk apply continues through its remaining pairs.
-6. Every component-import path — single item, compendium pack, folder, the folder-mapping commit, the Compendium Directory action and `addItemFromUuid` — registers the component as a World Component the target system holds: a world entity carrying the component's identity and source link, and a membership record for `(component, system)` (issue 2218).
+6. Every component-import path — single item, compendium pack, folder, the folder-mapping commit, the Compendium Directory action and `addItemFromUuid` — registers the component as a World Component the target system holds: a world entity carrying the component's identity and source link, and a membership record for `(component, system)`.
    The in-system record's id is the world entity's id.
    An Item embedded in an actor registers nothing, and an unresolvable uuid that addresses an embedded document registers nothing either.
    Two records share a source when their source references intersect, and a pack Item's uuid is compared without its document-type segment, so the type-less spelling earlier bulk imports stored matches the document's own.
@@ -2675,7 +2890,7 @@ The `1.30.0` pass applies the same rule to the records it writes, so a fresh wor
 1. The essence sections are `effectSource` and `macro`, with **two independent inherit switches**.
    They are two sections rather than one because a system may reasonably take the world's active-effect source and author its own property macro, or the reverse.
    Neither name is new behaviour: `effectSource` is the essence's source reference — the shipped `sourceComponentId` and its `associatedSystemItemId` / `sourceItemUuid` aliases (`## EssenceDefinition` requirements 1-4), whose resolved item is the template whose active effects transfer — and `macro` is the shipped `propertyMacroUuid` (`## EssenceDefinition` requirement 9).
-   The section names are the TARGET names; mapping the shipped keys onto them is the migration's work (epic 1357, PR 3).
+   The section names are the TARGET names; mapping the shipped keys onto them is the migration's work.
 2. `enabled` KEEPS its shipped meaning verbatim: it gates essence-carried **behaviour** and never essence **arithmetic** (`## EssenceDefinition` requirements 7-8).
    A disabled essence still matches, accumulates and is consumed exactly as before, because a mid-session toggle must not change what an already-held item is worth; what it withholds is what the essence carries ONTO a result, so neither its property macro nor its active-effect transfer runs.
 3. `enabled` defaults to TRUE on a record that authored none, matching `## EssenceDefinition` requirement 6.
@@ -2695,7 +2910,7 @@ The `1.30.0` pass applies the same rule to the records it writes, so a fresh wor
 
    **Addressability, which is where the constraint bites.**
    `repairRequirements` cannot be a live parent because an ingredient group names a QUANTITY OF EACH REFERENT IN A PARTICULAR SYSTEM, and a world value that resolved live would change what a repair costs in a system that never authored it.
-   The referents themselves ARE world-addressable, and this is a correction of an earlier reading that said otherwise (issue 1373, maintainer round 2): THIS SECTION makes components a world entity, so a repair group naming world component ids is exactly as addressable as `effectSource`'s `sourceComponentId`.
+   The referents themselves ARE world-addressable, and this is a correction of an earlier reading that said otherwise: THIS SECTION makes components a world entity, so a repair group naming world component ids is exactly as addressable as `effectSource`'s `sourceComponentId`.
    What world scope cannot promise is MEMBERSHIP — that every system inheriting the Tool has also adopted each named Component — which is the same constraint `destructive-changes-and-migrations/spec.md` already applies when it lifts a seed only where every referenced component is a world component every member system holds.
    `effectSource` escapes the live-parent objection for a different reason: it is a SINGLE reference rather than a costed set, so a system that resolves it to nothing degrades into the already-specified dangling-source state instead of quietly repricing a repair.
 
@@ -2711,15 +2926,15 @@ The `1.30.0` pass applies the same rule to the records it writes, so a fresh wor
    § Equivalent World Essence Merge merges world essences whose canonicalised `(name, macro, effectSource)` triples are equal, carries its OWN map in `fabricate.worldEssenceMergeMap` rather than a leg on the `1.30.0` one, and rewrites EVERY reference the re-key invalidates.
    So A WORLD ESSENCE ID IS OPAQUE AND MAY BE RETIRED — and once retired is never reissued, on that section's requirement 17 tombstone — and NO READER MAY TREAT IT AS A STABLE SLUG or derive anything from its spelling.
    A membership record that `1.34.0` RE-POINTS carries its previously-INHERITED sections as explicit OVERRIDES, because the re-key moves its world parent and an inherited section would otherwise resolve through a different one.
-   Issue 1362 ships the SECOND, `worldScope.essence.updateWorldDefaultSection`, and it writes OPAQUELY by design: requirement 11's section values are opaque to the store, and the normalizer coerces a section's SHAPE rather than its ADDRESSABILITY, so neither can enforce this.
+   The SECOND writer is `worldScope.essence.updateWorldDefaultSection`, and it writes OPAQUELY by design: requirement 11's section values are opaque to the store, and the normalizer coerces a section's SHAPE rather than its ADDRESSABILITY, so neither can enforce this.
    **The enforcement point is therefore the PICKER.**
    A world-defaults editor offers only world-addressable referents — it lists world components and document UUIDs, and it does not offer a system's own component list — because the layer below it accepts whatever it is handed.
    An essence whose shipped `sourceComponentId` names a component that did not itself become a world component therefore migrates its source onto the SYSTEM side, as an override with the switch off, and never onto the world default.
    Nothing further is needed for the membership case: a member system that is not a member of the referenced world component resolves the source, fails to resolve the component, and lands in `## EssenceDefinition` requirement 4's retained-evidence state — the REFUSAL requirement 15's basis union exists to preserve, never a prune.
 
-   **The constraint binds an IMPORT-TIME write of a carried world default too, and is RE-DECIDED at the destination** (issue 1364).
+   **The constraint binds an IMPORT-TIME write of a carried world default too, and is RE-DECIDED at the destination**.
    The migration is no longer the only writer of a world `effectSource`: an import carries one elected in ANOTHER world, whose component roster the destination does not share, so world-addressability is re-evaluated against the DESTINATION's MERGED roster rather than the corpus the value was elected in, and a section that fails is DECLINED and reported (`import-export/spec.md` -> World-default constraint re-check on import).
-6. **Registration** (issue 2554, `## Scoped Entity Definitions` requirement 17): an essence row adopts the same-id world essence, and otherwise creates one under its own id.
+6. **Registration** (`## Scoped Entity Definitions` requirement 17): an essence row adopts the same-id world essence, and otherwise creates one under its own id.
    A row whose id is retired in `fabricate.worldEssenceMergeMap` is never created and is reported `conflicting`.
    Registration never matches an essence by name and never re-keys one.
 
@@ -2745,9 +2960,9 @@ The decline is what guarantees the transition is safe: the migration writes NO w
    A tool membership record's `inherit` map therefore carries those four and nothing else, and a `repairRequirements` key in it is DROPPED by normalization because it is not a section the resolver reads through.
 
    1a.
-   **`prerequisites` AND `bonus` JOINED AT `1.31.0`, AND THIS IS THE EXPLICIT AMENDMENT `## CraftingSystem` REQUIREMENT 36 DEMANDS** (issue 1373).
+   **`prerequisites` AND `bonus` JOINED AT `1.31.0`, AND THIS IS THE EXPLICIT AMENDMENT `## CraftingSystem` REQUIREMENT 36 DEMANDS**.
    The design treats a Tool's character gate and its check bonus as WORLD defaults a crafting system inherits and may override, not as per-system-only fields; the shipped model held them per system only, which is what left the world Tool entry with three tabs where the design has four and two rows missing from two separate card stacks.
-   The maintainer ruled for the design.
+   This requirement therefore adopts the design: both fields are world defaults a crafting system inherits and may override.
 
    **AN EMPTY OVERRIDE IS EXPRESSIBLE FOR BOTH, which is what separates them from `breakage` and `onBreak`.**
    `{enabled: false, ids: [], gateMode: "usability"}` and `{enabled: false, expression: ""}` are real values every reader treats as "no prerequisites" and "no bonus", exactly as `### Essence scope`'s `effectSource: {}` means "no source".
@@ -2774,13 +2989,13 @@ The decline is what guarantees the transition is safe: the migration writes NO w
    **The world default is AUTHORED through its own tool-family write action, never through the section writer.**
    `updateWorldDefaultSection` refuses every name outside the scope's declared sections and `repairRequirements` is deliberately not one of them, so routing the write through it returns `false` and stores nothing.
    The seed's WRITE path and its READ path are therefore deliberately asymmetric: the world holds it and a tool-family-only action writes it, while the membership record alone answers it.
-   **THE WORLD TOOL ENTRY IS A CALLER OF IT, alongside import, migration and adoption** (issue 1373, maintainer round 2).
+   **THE WORLD TOOL ENTRY IS A CALLER OF IT, alongside import, migration and adoption**.
    The Breakage tab renders the SAME repair editor the system Tool rules editor mounts, over the WORLD component, essence and tag rosters, and routes its change to this action rather than to the section writer.
    It is offered only in the `flagBroken` on-break mode, which is the only mode a repair route means anything in, and it states its own reach: the seed is copied when a system ADOPTS the Tool, so an edit reaches the next system to adopt it and none that already has it.
    Currency is deliberately withheld there — units are world-wide but whether a cost is honoured is each system's `requirements.currency.enabled`, which a world default cannot state — so the editor is mounted with currency disabled and renders an imported cost read-only rather than offering a new one.
    An earlier round removed a `REPAIR MATERIALS` card from this screen and recorded the rule that a screen may not offer a write over data it has declared itself unable to show; that rule STANDS, and this surface satisfies it by SHOWING the groups rather than by stating a bare count and offering to clear them.
 
-   **WHILE `## CraftingSystem` REQUIREMENT 36 HOLDS THE SEED IS TAKEN ONTO BOTH RECORDS, AND ONLY THE IN-SYSTEM COPY IS READ** (issue 1373).
+   **WHILE `## CraftingSystem` REQUIREMENT 36 HOLDS THE SEED IS TAKEN ONTO BOTH RECORDS, AND ONLY THE IN-SYSTEM COPY IS READ**.
    `Tool.repairRequirements` is a shipped in-system field, so a normalized in-system record always carries it — and requirement 15's KEYS clause answers every key the in-system record carries FROM that record.
    Measured: a membership record seeded with one repair group resolves to `[]` for a system whose in-system record carries the normalizer's empty array, so the membership seed alone is unreadable for the duration.
    The copy the GM then edits is the in-system one, through the Tool editor, which is where requirement 2's "diverges freely" actually happens.
@@ -2815,13 +3030,13 @@ The decline is what guarantees the transition is safe: the migration writes NO w
    The UI readers are NOT a pending obligation on the world tool-breakage editor: the manager's selected-system projection resolves the authority once and publishes it, so every manager surface that draws or gates on the authority reads that resolved value and none re-defaults locally.
    This is the same routing `## CraftingSystem` requirement 21a records; it is restated here only because this requirement previously assigned it forward, and the two must not disagree about the same readers.
 
-   **THE WORLD AUTHORITY DOES NOT TRAVEL WITH AN IMPORT, IN EITHER DIRECTION** (issue 1364).
+   **THE WORLD AUTHORITY DOES NOT TRAVEL WITH AN IMPORT, IN EITHER DIRECTION**.
    An incoming one is DROPPED by the payload upcast and reported, rather than seeded into an unconfigured destination on the currency and travel precedent: because the migration writes none at all, that precedent would fire on essentially every import and hand a destination world an authority no GM there authored.
    The DESTINATION's own authority survives an import VERBATIM, which the merge secures by building from the store's persisted projection rather than from the three sub-keys — normalization rebuilds a scope's unrecognised keys from its raw argument, so the narrower base would erase it.
    The two halves are stated as a PAIR because forbidding the write says nothing about forbidding the erasure.
 
    The two inherited sections' every-member precondition, and the addressability rule the third rests on, likewise bind an IMPORT-TIME write of a carried world default and are RE-DECIDED against the destination's merged corpus (`import-export/spec.md` -> World-default constraint re-check on import).
-6. **ADOPTING a world Tool into a crafting system is TWO writes while `## CraftingSystem` requirement 36 holds, and the IN-SYSTEM one is what makes the Tool exist there** (issue 1373).
+6. **ADOPTING a world Tool into a crafting system is TWO writes while `## CraftingSystem` requirement 36 holds, and the IN-SYSTEM one is what makes the Tool exist there**.
    Requirement 15 clause 3 makes the read union's ROW SET the in-system array's row set — "the world layer contributes rows only after requirement 36 retires" — so a membership record written on its own names a Tool that NO reader can see: it is absent from the system's tool list, no recipe there can reference it, and the screen that offered to add it goes on offering.
    Adoption therefore writes the membership record AND creates the in-system `Tool` record, from the world entity's identity.
    The order is membership first, because that write owns the already-a-member rule; if the `Tool` record is then refused the membership record is REMOVED again, because a membership record with no in-system record is exactly the unreadable state above, while an in-system record with no membership record is an ordinary pre-migration Tool.
@@ -2834,7 +3049,7 @@ The decline is what guarantees the transition is safe: the migration writes NO w
    WIDENING the copy to all four sections is the reading to avoid: a freshly adopted Tool inherits every section, so the only moment any of these values is read back is after a switch is turned OFF, and the UI seeds THAT from the resolved value at that moment (`ui-system-studio/spec.md` -> Tools Tab), which is current where an adoption-time copy is a snapshot.
    `repairRequirements` remains copied because it is NOT a section: the resolver never reads it back out of the world defaults, so no union can supply it and an adopted Tool without the copy would simply have no repair recipe.
    `enabled` is deliberately NOT copied either: requirement 3a's master switch is a VETO applied over the merged rows, and freezing one moment's answer into the crafting system would make a later world ENABLE read back as disabled forever.
-7. **Registration** (issue 2554, `## Scoped Entity Definitions` requirement 17).
+7. **Registration** (`## Scoped Entity Definitions` requirement 17).
    A Tool row's source keys are its own source references, else those of the component its `componentId` names in the same system, compared without a pack Item's document-type segment and without embedded Item uuids; a Tool whose only references are embedded counts as source-less.
    The embedded test fails closed: a reference `foundry.utils.parseUuid` cannot read, or any reference when no parser is available, counts as embedded.
    Registration, the `1.36.0` migration, copy-mode import and `toolSources.upsertTool` read that one accessor (`toolRowReferences`), and a world Tool matches by its own references minus embedded Item uuids, so no two of them decide one row differently.
@@ -2878,8 +3093,8 @@ vocabulary is a set of VALUES those records take.
    **This DIVERGES from the system-scope rule and the divergence is temporary and owned**:
    `normalizeCustomComponentCategories` preserves authored casing so `Reagent` and `reagent` remain
    distinct system categories, while `## CraftingSystem` requirement 6c already keys their shared
-   icon map by the lowercased name — the inconsistency issue 1397 is the symptom of.
-   Issue 1397's crash is fixed at the DISPLAY layer — all three system row builders de-duplicate on
+   icon map by the lowercased name — the inconsistency behind the duplicate-spelling crash.
+   The duplicate-spelling crash is fixed at the DISPLAY layer — all three system row builders de-duplicate on
    the normalized (trimmed, lower-cased) key, first spelling wins in stored order, matching this
    rule, and the one row carries a pointer-only `title` naming every spelling it stands for — and
    the STORAGE rule is unchanged: `normalizeCustomCategoryNames`, shared by both category
@@ -2890,7 +3105,7 @@ vocabulary is a set of VALUES those records take.
    Component tags have no such divergence; `normalizeTag` already lower-cases.
    The world rule is the one the icon maps and the reference counter already assume; reconciling
    the storage half, and deciding how a world `reagent` and a system `Reagent` resolve in the merged
-   per-kind list `## Scoped Entity Definitions` requirement 12 mandates, is issue 1411's.
+   per-kind list `## Scoped Entity Definitions` requirement 12 mandates, belongs to a separate change.
 4. **Each vocabulary's reserved general bucket is not a world entry.**
    It is implicit per system, never persisted, and refused on add at both scopes
    (`## CraftingSystem` requirements 1-2 for recipes, 6a for components).
@@ -2952,7 +3167,7 @@ Inline per-recipe / per-task tool authoring is not the canonical model — refer
 are always by id into the per-system library.
 
 **What this record still OWNS after `1.30.0`, and what a World Identity Snapshot is.**
-The `1.30.0` world-scope migration (epic 1357, PR 3) lifted this record's IDENTITY — `name`, `img`, `description` and the source link — to a WORLD TOOL, and its `breakage`, `onBreak`, `repairRequirements` and `enabled` onto a per-system membership record.
+The `1.30.0` world-scope migration lifted this record's IDENTITY — `name`, `img`, `description` and the source link — to a WORLD TOOL, and its `breakage`, `onBreak`, `repairRequirements` and `enabled` onto a per-system membership record.
 Those fields nevertheless **REMAIN THE SOURCE OF TRUTH** here.
 The readers now enter through the read union, which answers from this record for every field it carries EXCEPT a section this system INHERITS; this record REMAINS the source of truth for the rest while `## CraftingSystem` requirement 36 holds.
 This record PERMANENTLY retains `id`, `componentId` (which names a component in THAT system's candidate set), the user-authored `label`, `requirement`, `prerequisites`, `bonus` and `checkBreakable`.
@@ -2969,7 +3184,7 @@ Tool = {
   id: string,
   enabled: boolean,
   componentId: string | null,      // OPTIONAL managed-component link; null for an item-sourced tool
-  // Own source references (issue 561; renamed in issue 560), identical field shape to a component.
+  // Own source references (renamed from the legacy `sourceUuid`/`sourceItemUuid` spelling), identical field shape to a component.
   registeredItemUuid: string | null, // the registered live source document uuid
   originItemUuid: string | null,     // the canonical/compendium source uuid
   aliasItemUuids: string[],          // additional source references for matching
@@ -3016,7 +3231,7 @@ Tool = {
    The `name` + `img` + `description` display snapshot is captured at registration or relinking time and is NOT auto-refreshed when the GM changes the source Item — parity with recipe-item definitions, not the component `updateItem` refresh path — because durable identity, not the snapshot, is the matching basis.
    The pre-existing user-authored `label` is a DISTINCT field and is NEVER written by snapshot capture, migration, or any refresh.
 2. Tools are **SYSTEM-OWNED**: the single canonical library lives on the crafting-system object as `system.tools` (persisted in the `craftingSystems` setting, populated by `CraftingSystemManager._normalizeSystem`).
-   `system.tools` is SHADOWED by the `fabricate.toolScope` world setting (issue 1359) and remains LIVE AND AUTHORITATIVE, for every key it still decides, while `## CraftingSystem` requirement 36 holds.
+   `system.tools` is SHADOWED by the `fabricate.toolScope` world setting and remains LIVE AND AUTHORITATIVE, for every key it still decides, while `## CraftingSystem` requirement 36 holds.
    The readers now enter through the read union, which answers from this record for every field it carries EXCEPT a section this system INHERITS; this record REMAINS the source of truth for the rest while `## CraftingSystem` requirement 36 holds.
    Every consumer reads this one source — the recipe/step/ingredient-set/salvage tool gate (`RecipeManager`, `CraftingEngine`), the canvas interactable browser and item-drop resolution, and gathering.
    Gathering composition (`GatheringRichStateService.composeEnvironment`) sources `task.toolIds` lookups from `system.tools` (exposed on the composed environment as the non-enumerable `__libraryTools` map); it does **not** read a gathering-scoped tools copy.
@@ -3038,7 +3253,7 @@ Tool = {
      The tool breaks when the numeric result is `< threshold`.
      Legacy `breakage.mode: "immune"` reads forward in both `Tool` construction and `_normalizeSystem` as `{ mode: "limitedUses", maxUses: null }` plus `checkBreakable: false`, and the next canonical write never emits `immune`.
 6. `prerequisites` always persists `{ enabled, ids, gateMode }`, and `bonus` always persists `{ enabled, expression }` even while either setting is inactive.
-   **The prune of unknown Tool prerequisite ids is CONDITIONAL on a known-complete Valid Id Basis, and is NOT performed "in every state"** — that unqualified rule stood only while the library lived on the crafting system beside the Tools, and issue 1308 falsified it by moving the library to a world setting a given client may not have migrated.
+   **The prune of unknown Tool prerequisite ids is CONDITIONAL on a known-complete Valid Id Basis, and is NOT performed "in every state"** — that unqualified rule stood only while the library lived on the crafting system beside the Tools, and moving the library to a world setting a given client may not have migrated.
    The normalizer resolves the basis for the prerequisite library BEFORE Tools (`CraftingSystemManager._characterLibraryBasis`, the union of the world library and any surviving legacy in-system copy) and passes it in; when that basis is UNKNOWN the pass still runs and still rebuilds the record, but every id passes through untouched.
    When the basis IS known-complete the prune is unchanged: an unknown id is dropped, valid ids are retained while the gate is disabled, and an enabled gate is changed to disabled when pruning leaves no ids.
    The same basis MUST reach `upsertTool`, which does not go through `_normalizeSystem` and would otherwise derive an empty one of its own and clear a healthy world's gate on every Tool save.
@@ -3055,11 +3270,13 @@ Tool = {
 8. `flags.fabricate.toolBroken === true` on an owned item disqualifies it from satisfying a tool's presence gate until the flag is cleared.
 9. A **virtual-present** Tool injected by a canvas Tool station (system-scoped via `presentTools = { systemId, componentIds, toolIds }`) satisfies a Tool prerequisite without the actor owning the item and is excluded from usage and breakage.
    The match fires only when the evaluated recipe/task's own crafting system equals the active tool's `systemId`, because both id kinds are per-system.
-   Virtual presence is keyed by the station's **library `toolId`** as well as any linked `componentId`, so an item-sourced Tool participates on the same terms as a component-linked one (issue 1119).
+   Virtual presence is keyed by the station's **library `toolId`** as well as any linked `componentId`, so an item-sourced Tool participates on the same terms as a component-linked one.
    Keying on `componentId` alone is invalid: a station built from an item-sourced Tool then resolves to no payload at all, and the activation is refused — silently, in the shipped 1.8.0 behaviour — even though the station places and renders correctly.
    A station whose Tool cannot be resolved denies activation with a routed, player-facing reason; it never answers a click with no response.
 10. An owned item is selected for tool **usage OR breakage** — both, not breakage alone — only when it matches the tool by **durable-identity matching** against the tool's OWN identity.
     Durable-identity matching means: (a) the durable per-system tool-identity flag `flags.fabricate.roles[systemId].toolId`, OR (b) the item's own `uuid` or compendium source (`_stats.compendiumSource` / `flags.core.sourceId`) intersecting the tool's source references.
+    A Tool linked to a library Component (`componentId`) is also matched by (c) the item's durable identity AS that Component: its stamped `flags.fabricate.roles[systemId].componentId`, or its own `uuid` or compendium source intersecting that Component's source references.
+    An item whose durable identity names a different Component or a different Tool is never matched by (c), whatever it is called.
     Tools have no legacy scalar identity tier.
     An item is NEVER selected for usage or destruction by a transitive `_stats.duplicateSource` reference or by name alone, either of which still satisfies the non-destructive **presence** gate (the wide shared tool matcher).
     An item that satisfies presence only via a transitive duplicate-source reference or by name is spared from usage/breakage and recorded as a skipped tool.
@@ -3070,20 +3287,23 @@ Tool = {
     A whetstone that is both a component and a tool carries both leaves in one `roles[systemId]` object, and neither registration clobbers the other: deregistering or re-pointing a tool clears ONLY the `roles[systemId].toolId` leaf.
     A bulk-imported tool (via `createSystem`) matches by raw source references until a manual "Repair item data" stamps its owned copies, identical to imported components.
     The upsert rejects non-Item Documents, stages the description/name/image/source snapshots, clears only a changed old Tool role leaf, stamps the new leaf, and persists one normalized Tool atomically.
-12. Tool **presence** matching resolves the owned item against the system Tools library by the tool's own source references (durable `roles[systemId].toolId` first, then source-ref intersection including the transitive `_stats.duplicateSource`, then the tool's snapshot-name fallback), not through a managed component.
+12. Tool **presence** matching resolves the owned item against the system Tools library by the tool's own source references (durable `roles[systemId].toolId` first, then source-ref intersection including the transitive `_stats.duplicateSource`, then, for a Tool linked to a library Component, the item's own Component identity (its stamped `roles[systemId].componentId`, then its source references, as an ingredient resolves), then the tool's snapshot-name fallback), not through a managed component.
+    The case-insensitive name fallback compares names folded for case, typographic apostrophes and quotes, dash forms, and repeated or non-breaking spaces, so an item named `Smith's hammer` matches a Tool named `Smith’s hammer`.
+    The name fallback never applies to an item that is stamped as a different live Tool of the system, or whose stamped `componentId` names a library Component other than the one the Tool is linked to: what the item is stamped as outranks what it is called, unless the item is also a registered source of the Tool being matched (two Tools may share one source Item).
+    A stamp that resolves to no live Tool or Component, or that was made for another crafting system, is no claim and leaves the name fallback open.
     Tool **usage/breakage** selection matches by durable identity against the Tool's own identity per requirement 10.
     EVERY surface that answers "is this owned item a Tool, and which Tool is it" resolves through that shared matcher — the crafting and gathering tool gates, the canvas item-drop resolver, and the player Inventory listing (`InventoryListingBuilder`).
     Consulting `componentId` alone is invalid, for the same reason requirement 13 gives for display: a first-class item-sourced Tool carries `componentId: null`, so a component-only resolver finds nothing for a Tool whose identity is fully populated.
-    That asymmetry — stated for display but left unstated for identity — is why the player Inventory kept a component-only projection through both issue 561 and issue 976, listing no row at all for an owned item-sourced Tool (issue 1119).
+    That asymmetry — stated for display but left unstated for identity — is why the player Inventory kept a component-only projection through both the Tool identity change and the later tool-projection change, listing no row at all for an owned item-sourced Tool.
     A surface that resolves PRESENCE must use the wide matcher rather than the narrow durable-identity gate, so an item that satisfies the crafting tool gate is never absent from the surfaces that report what the player is carrying.
 13. A Tool's displayed name and image resolve by ONE precedence at every surface: the user-authored `label` (trimmed) when non-empty, then the registration display snapshot (`name` / `img`), then the linked managed component's `name` / `img` when `componentId` resolves, then a localized fallback name and the generic `icons/svg/item-bag.svg` sentinel.
     The snapshot outranks the linked component deliberately, because a Tool that is also a managed component keeps `componentId` populated (requirement 1) and its own snapshot is the more specific identity.
-    Consulting `componentId` alone is invalid: a first-class item-sourced Tool carries `componentId: null`, so a component-only resolver renders the fallback name and the item-bag sentinel for a Tool whose identity is fully populated (issue 976).
+    Consulting `componentId` alone is invalid: a first-class item-sourced Tool carries `componentId: null`, so a component-only resolver renders the fallback name and the item-bag sentinel for a Tool whose identity is fully populated.
     A surface that renders the Tool's description resolves it the same way — the snapshot `description` first, then the linked component's — because the same omission blanks a populated description.
     `label` is never substituted into the snapshot and the snapshot is never written back to `label`; they are distinct fields per requirement 1.
     The canvas-interactable Tool source name (the Manage Interactables panel row and the interactable config panel's linked-tool name) resolves through this same precedence via `resolveInteractableSourceLabel` (`src/ui/interactableSourceLibrary.js`), which returns null when no rung yields a name so each caller applies its own last resort (see `ui-world-scope` Canvas Interactables — Manage Interactables Panel).
     The reference implementation is `resolveToolDisplayName` / `resolveToolDisplayImage` / `resolveToolDescription` (`src/models/toolDisplay.js`), which `toolStudio.js` re-exports unchanged; a surface that receives the component lookup pre-flattened may re-derive the same ordering, but must not reorder or drop a rung.
-    The precedence lives beside the `Tool` model rather than under the manager UI because the bound surfaces include engines, chat cards and the Run Journal projection, which cannot import from `src/ui/**` without inverting the layering — being unable to reach the reference implementation is what caused five further surfaces to re-derive it wrongly after issue 976 (issue 1119).
+    The precedence lives beside the `Tool` model rather than under the manager UI because the bound surfaces include engines, chat cards and the Run Journal projection, which cannot import from `src/ui/**` without inverting the layering — being unable to reach the reference implementation is what caused five further surfaces to re-derive it wrongly.
     Non-UI surfaces are bound by the same ordering: a chat card, a chat evidence projection, and the Run Journal step detail each render the Tool's own identity, never the linked component's alone and never the matched item's name ahead of an authored `label`.
     Breakage evidence records carry `toolId` alongside `componentId` precisely so a chat card can reach the Tool; without it the salvage card had no route back and emitted blank entries.
 14. This section describes the LIVE per-system shape and remains authoritative, for every key it still decides, while `## CraftingSystem` requirement 36 holds.
@@ -3140,7 +3360,7 @@ GatheringDropReference = {
 ### Purpose
 
 Group the results one outcome awards.
-A group normally holds one or more results; the reserved `role: "failure"` group (issue 554) and a result group on a non-terminal step of a multi-step recipe (issue 1907) may hold none.
+A group normally holds one or more results; the reserved `role: "failure"` group and a result group on a non-terminal step of a multi-step recipe may hold none.
 
 ### Properties
 
@@ -3148,22 +3368,28 @@ A group normally holds one or more results; the reserved `role: "failure"` group
 ResultGroup = {
   id: string,
   name: string,
-  // Reserved role discriminator (issue 554). `'failure'` marks the reserved failure
+  // Reserved role discriminator. `'failure'` marks the reserved failure
   // result group; absent/other = a success group. Only plain `simple` recipes and
   // alchemy `simple` checkMode select it, by role, on a failed check the failure-result
   // policy permits; an empty one awards nothing. Its presence is the recipe's opt-in:
   // the editor adds it empty and removes it through "Award results on a failed check",
   // and never synthesizes it. No other mode or checkMode selects it by role, and a
   // mode change into `progressive` drops it. Preserved verbatim by normalization so a
-  // settings-only mode flip round-trips it.
+  // settings-only mode flip round-trips it. In iterative mode the reserved failure group
+  // is selected only by its `producedWhen`, never by its role.
   role?: "failure",
   // Ids of the routed-check outcome tiers that produce this group (routedByCheck +
   // alchemy tiered). Empty for non-tiered groups, and OMITTED from the serialized
-  // payload when empty (issue 1135; see Recipe requirement 18).
+  // payload when empty (see Recipe requirement 18).
   checkOutcomeIds?: string[],
+  // Iterative routing: the lines are OR'd, each line's rules are AND'd, and an empty
+  // `rules` always matches. Recipe and step groups only.
+  producedWhen?: [{ end: "success" | "failure", rules: [] | [CounterRule /* source: "counter" */] }],
   results: Result[],
 }
 ```
+
+`producedWhen` is normalized on recipe and step result groups only, never on salvage or gathering groups, and is emitted only when it holds a line (Recipe requirement 18).
 
 `ResultGroup.name` reserved/duplicate integrity now applies at the service layer for the routed modes AND alchemy `tiered` only (`ResolutionModeService._validateRoutedGroupNames`); with `resultSelection.provider` retired, the model no longer validates alchemy names via `Recipe._validateRoutedResultSelection`, and `Recipe._deriveComplex` never governs alchemy authoring (the editor forces a single ingredient set).
 
@@ -3224,7 +3450,11 @@ Result = {
    The RESOLVED amount of a rolled result is a separate value, and only it may be zero.
    A zero resolved amount is an EMPTY AWARD: the result creates no item, and the award states the roll that produced nothing rather than omitting the result.
    Zero is the floor, so a negative total clamps to it.
-3. `propertyMacroUuid` is only valid when `features.propertyMacros` is true, and only on a `component` result.
+3. `propertyMacroUuid` is only meaningful on a `component` result.
+   It runs only while `features.propertyMacros` is true.
+   While the feature is off the stored uuid is kept, inert and not validated.
+   The iterative Results editor authors it on component results only, and a result retyped away from component drops it.
+   A recipe, step or salvage Result's `propertyMacroUuid` is stored trimmed, and a blank one is stored as `null`; a padded stored value is normalized on read; a truthy non-string value keeps failing validation, and any other non-string value is stored as `null`.
 4. `kind` is a closed set, and an absent `kind` IS `"component"`.
    Every result persisted before this change carries no `kind` and reads unchanged, so the discriminator is additive and needs no migration.
    An unrecognized `kind` is a misconfiguration rather than a new state, and is reported where an unknown resolution mode is.
@@ -3271,7 +3501,7 @@ This section states only what is persisted.
     A non-component `kind` is not valid inside a `progressive` result group either.
 15. A `ResultGroup` whose `role` is `"failure"` MAY hold choice groups on the same terms as any other result group.
     The reserved role is a statement about ROUTING rather than about the shape of what the group holds.
-16. `Result.toJSON()` omits every key above whose value is the one the constructor rebuilds from absence, under the issue-1135 omission policy the `Ingredient` section states.
+16. `Result.toJSON()` omits every key above whose value is the one the constructor rebuilds from absence, under the omission policy the `Ingredient` section states.
     `id`, `componentId` where the kind is a component, and `quantity` are never omitted.
     Absence is the pre-change on-disk state for all of them, so no reader gains a case it did not already have.
 17. The addition is LOSSLESS FORWARD and LOSSY BACKWARD: a payload written by an older build carries none of these keys and reads identically, while a downgrade either drops a group's settings or, where the older build requires a `componentId`, fails the recipe's validation until the result is removed, and the release's upgrade note says so, because an older build cannot.
@@ -3310,6 +3540,7 @@ RunLifecycle = {
 ### Requirements
 
 1. Only an absent `lifecycleVersion` selects legacy behavior, preserving existing consumption, refunds and automatic progression without migration or restamping.
+A legacy crafting run's cancellation keeps its legacy refund semantics but is executed by the active-GM command authority; its command carries an expected revision of 0, and the run never gains `lifecycleVersion` or `runRevision`.
 A present unsupported version remains readable and preserved, but mutation entrypoints refuse it before effects.
 2. New applicable runs explicitly request version 1; ordinary legacy manager callers remain unstamped.
 Accepted versioned mutations advance `runRevision`, and a stale expected revision is refused.
@@ -3319,7 +3550,9 @@ Paused runs retain their selections and completion preference and never mature t
 Resume reanchors readiness at the new world time plus the frozen remainder and accumulates paused duration.
 4. Manual and automatic execution refuse paused runs; cancellation remains available while paused.
 Recovery-required and unsupported-version runs refuse ordinary execution, cancellation and replay.
-5. The shared execution-journal transition implementation persists the complete plan before effects, one effect as `applying` before invoking its seam, and its actual receipt as `applied` afterward.
+5. The shared execution-journal transition implementation persists the complete plan before effects, one effect as `applying` before invoking its seam, and its actual receipt as `applied` no later than the write that marks the next effect `applying` or commits the journal.
+Consecutive transitions with no world write and no fallible step between them are persisted as one write: the plan with the first effect's `applying` marker, one effect's receipt with the next effect's `applying` marker, and the last receipt with the commit.
+A no-op effect, whose seam is proven from state resolved before that write to write nothing, may instead be recorded `applying` then `applied` inside the next write with exactly the receipt its seam would return, and its seam is then not invoked.
 Applied effects form a prefix; at most one effect is applying, and later effects remain planned.
 6. Resuming execution after reload with an applying effect, failure after its invocation begins, or inability to persist its receipt requires recovery and never replays the uncertain effect.
 A normal observing-client refresh during live execution does not itself trigger recovery.
@@ -3327,6 +3560,7 @@ Committed requests return their recorded outcome.
 A resumed versioned crafting stage rebuilds its Tool pairs from the plan in Tool order: each planned Tool item pairs with the first unpaired Tool it matches, and a Tool left without one was planned as the virtual station Tool (§ Session-Scoped Active Canvas Tool).
 Until the Tool effect is applied, a missing or unmatched planned item refuses the resume with `STAGE_RECONSTRUCTION_FAILED`, rather than lending its usage or breakage to another Tool; once applied, the replay from the receipt does not refuse.
 7. Gathering persists its terminal record with the planned execution journal before effects and updates receipts in that same history record by run ID.
+That planned journal may already carry its first effect's `applying` marker.
 It does not delay terminal history until effects finish.
 8. Intent, effect plans, receipts and outcomes retain existing secret and blind-run redaction.
 Authority request deduplication and safe prepare-token metadata live in the GM-owned authority ledger; the run record retains effect evidence.
@@ -3345,9 +3579,11 @@ Reload reconstruction reads `awardChoiceJournal` as it reads `executionJournal`,
 
 ### Authority Ledger and Recovery Boundary
 
-Every version-1 start or mutation MUST pass through the active-GM command authority, including an immediately executable public craft.
+Every version-1 start or mutation, and every cancellation of a legacy crafting run, MUST pass through the active-GM command authority, including an immediately executable public craft.
+The authority refuses every other command on a run whose lifecycle contract is not current — legacy or unsupported — with the reason `unsupported-version`.
 The authority MUST re-resolve the actor, sender ownership, source actors, run revision and executable stage under its execution claim before applying the operation.
 The actor UUID identifies the command target; ownership MUST be checked against the attested sender rather than the executing GM's ambient `isOwner`.
+A cancel restores consumed inputs only onto the crafting actor or the run's recorded component sources, which the sender's ownership was checked against; any other target refuses the cancel before reversal.
 A local queue or revision comparison alone MUST NOT be treated as a cross-browser lock.
 
 The authority requires exactly one GM-owned JournalEntry ledger.
@@ -3381,14 +3617,22 @@ Another tab of the same elected GM MUST stay silent before claim and reply for a
 Under the active-GM claim, bootstrap MUST scrub legacy persisted private bindings and recipient-specific response fields and invalidate their prepared tokens.
 `keepId` is load-bearing: without it the server discards the fixed ID silently, and the cross-browser lock stops existing rather than failing.
 A claim MUST NOT expire on age alone, because an interrupted operation may already have produced irreversible effects.
-Its standing is judged from the REQUEST it guards, read from the ledger's own durable request state, within a bounded live window derived from the command timeout a caller itself waits before treating a reply as unknown.
+Its standing is judged from the REQUEST it guards, read from the ledger's own durable request state, within a bounded live window longer than the most a caller waits before treating a reply as unknown.
 Inside that window the claim is live and `claim-held` is the correct, honest refusal.
 Past it the active GM MUST release a claim whose request is `settled`, `abandoned` or `reconciled`, or whose request was never recorded at all, because the operation it guarded provably finished or never began and the claim only leaked; that release is automatic, requires no console call, and MUST happen during boot recovery so a world already holding a leaked claim heals itself.
 Every other case MUST retain the claim and MUST keep requiring `reconcileJournalRunAuthority` — an uncertain effect, an unreadable acquisition stamp, an unknown status, and in particular a still-`processing` request whose holding session can no longer be running it, whose effect may be half applied.
 Only the elected GM releases; another realm judges the same claim for its own availability and writes nothing.
 An automatic release MUST be confined to the provably-leaked case, because releasing a claim that should have been kept is a data-integrity failure and is worse than the block it removes.
 
+The ledger MUST stay bounded.
+A `settled` request record MUST be removed once it is older than the retention window, or once it is beyond the newest retained settled records and older than the late-reply window, and a `consumed` or `released` prepare token once its expiry is older than the retention window.
+A record or token with no finite settlement or expiry stamp is never removed.
+A `processing`, `recoveryRequired`, `reconciled`, `abandoned` or unknown-status request and an `active` token MUST NOT be removed, and pruning never removes the record its own write settles, so a ledger in use never becomes pristine.
+The reconciliation log keeps only its newest entries, while each request a reconciliation disposed of keeps its `reconciled` or `abandoned` record.
+Removal rides on a command's settled-state write, never on a recovery-required one, and MUST NOT add a server round trip.
+
 Releasing a claim MUST confirm it server-side before dispatching the delete, through the same authoritative read the ledger arbitration uses, scoped to the one ledger.
+The server confirmation MAY be dispatched together with the command's settled-state write, but the delete MUST NOT be dispatched before both have answered, and a confirmation read from a ledger the settled write did not land on MUST be taken again.
 The embedded page collection is broadcast-fed and can still show a claim the server has already removed, and a delete naming an absent ID raises a user-visible Foundry notification that no caller can suppress, because the socket layer reports the error before it rejects the promise.
 A claim the server no longer holds MUST be reported as released rather than refused, which is what reconciliation already reports for that same state, while a claim that survived its delete MUST still report failure and a page another claim ID holds MUST NOT be deleted by any caller.
 The acquire keeps the duplicate embedded-`_id` rejection, which alone resolves the simultaneous-acquire race atomically, because ordinary contention never reaches it: a live claim is refused as `claim-held` before any create is dispatched.
@@ -3410,6 +3654,9 @@ Releasing the claim MUST NOT replay the refused start.
 A player, a GM when no claim is retained, and a refusal for any other reason see only the refusal notice.
 A LIVE claim offers no such affordance, because a command is still running and waiting is the only answer, and a viewer who is not a GM is never offered one.
 A GM who is not the active GM may be offered it, and `reconcileJournalRunAuthority` refuses that release.
+Native Reconciliation is distinct from Claim Reconciliation: it applies only to a legacy run, which holds no claim at rest; a legacy cancel that fails by throwing retains the authority's claim like any other command, and Claim Reconciliation clears that claim.
+Unlike claim reconciliation, it ends that run's recovery-required state while its settlement stays `uncertain`.
+Native Reconciliation leaves the retained-claim affordance unchanged.
 
 A published availability answer is a cached derivation, not a fact a surface may hold indefinitely.
 A refusal is true while it holds and MAY be published freely, but when it LIFTS the authority MUST announce the lift, because that is the moment every reading taken of it became false.
@@ -3421,6 +3668,15 @@ An operation that fails by throwing remains uncertain, MUST retain its claim, an
 The recovery rule MUST NOT be widened beyond the provable pre-write case, because releasing a genuinely half-applied effect is worse than the block it removes.
 
 Command replies MUST use transport-level recipient routing as well as attested-GM and recipient/session/request/run/revision correlation.
+
+A caller's wait for a reply is a liveness wait, not a bound on the command.
+The GM handling a command MUST send the sender a progress acknowledgement (`fabricate.journalRun.progress`) once it holds the command's execution claim, and MUST repeat it at a fixed interval and as its ledger and run writes resolve until it replies or ends silent, under the same recipient routing and correlation as a reply, carrying no command data.
+An acknowledgement is never a reply and settles nothing, and a handler that ends silent sends none after.
+The caller MUST treat the reply as unknown after a silence longer than the command timeout or after the maximum wait, whichever comes first, and the maximum wait is shorter than the claim's live window.
+A correlated reply that arrives after the caller gave up, within a bounded late-reply window, MUST be reported to the player once: the success sentence when it succeeded, else the shared refusal sentence.
+A late reply that requires a check, cancels or releases a check is not reported, nor one whose request the caller has re-sent.
+A late success that carries an evaluated-roll handoff posts it once, as an on-time reply would.
+
 The authority ledger MUST NOT be copied into actor flags or reply payloads.
 Initial prompt redaction MUST use the initiating viewer's current entitlement before returning protected identity, image, formula, DC or modifier information.
 Post-commit evaluated-roll handoff MUST independently recheck entitlement against the current actor, viewer and run; that later check cannot protect an already-disclosed initial prompt.
@@ -3455,8 +3711,16 @@ CraftingRun = {
 
   componentSourceActorUuids: string[],
 
-  // The recipe and crafting-check terms the run accepted at start; see requirement 5.
-  termsSnapshot?: { recipe: object, craftingCheck: object | null },
+  // The recipe, crafting-check and iterative terms the run accepted at start; see requirement 5.
+  termsSnapshot?: {
+    recipe: object,
+    craftingCheck: object | null,
+    iterative?: { version: number, counters: object[], actions: object[], check?: object,
+                  statuses?: object[], everySession?: object[] },
+  },
+
+  // Native Reconciliation's record; see requirement 6.
+  gmReconciliation?: { disposition, userId, userName, note?, stepIndex: number },
 }
 ```
 
@@ -3468,8 +3732,21 @@ CraftingRun = {
 4. `finishedAt` is required for terminal statuses and must be absent for non-terminal statuses.
 5. `termsSnapshot`, when present, captures the recipe and crafting-check terms the run accepted at start: `recipe` is the run's recipe as serialized by `Recipe.toJSON()`, and `craftingCheck` is the owning system's `craftingCheck` config as it stood at that moment, or `null` when the system authors none.
    It is written once, at run creation, and is never updated by a later edit to the live recipe or system.
+   Its `recipe.craftingSystemId` records the system the run began under and selects nothing while the live recipe exists: resolution takes the live recipe's system, and uses the recorded one only for a deleted recipe (`recipes-and-steps/spec.md` § A begun run keeps its accepted terms requirement 7).
    It is absent for a recipe that could not serialize itself and for any run begun before this field existed, and resolution for such a run falls back to the live recipe (`recipes-and-steps/spec.md` § A begun run keeps its accepted terms).
    It is removed from the run record when the run completes, before the record is archived to history, so a history entry never carries it.
+   `termsSnapshot` also carries `iterative`, written only for an iterative system as `{ version, counters, actions, actionAdjustments?, componentRules?, prerequisites?, check?, circumstances? }`, the library subset the recipe's steps can reach plus the counters its circumstance rolls read while circumstances are on, with the library's `check` when it authors one and its `circumstances`, on or off, whenever it holds them, so a begun workpiece keeps its table, ranges and bonuses.
+   `actionAdjustments` holds those whose `from` can match a reachable action (by the `resolution-modes` § Action Adjustments match), plus every one kept as authored; `componentRules` holds the entries whose component a component option of the recipe names, alternatives included; and `prerequisites` holds the resolved definitions, from the Character Prerequisite read union, of every id a reachable action names, so a later world edit or delete changes no begun workpiece.
+   An id the union does not resolve is not snapshotted, and each of the three keys is written only when non-empty.
+   A begun workpiece therefore keeps the check switch, the Landing Outcome and each action's `difficulty` it started with, and a recipe's `actionDifficulty` rides `termsSnapshot.recipe`.
+   It carries the library's `statuses` and `everySession` whole when the library holds them, because `@status` and rules can name any status.
+   It never carries `sessionSupply`, a character resource read live from the system, while a step's `rest` rides `termsSnapshot.recipe`, so a begun workpiece keeps the rest it started with.
+   Its `actions` are the union of the actions each step allows, where a step allowing `all` reaches every action, and its `counters` are those a Counter Instance or a reachable action names, in library order.
+   It is absent for every other system, and it is removed at archive with the rest of the snapshot.
+6. `gmReconciliation` is written only by Native Reconciliation of an uncertain legacy stage, only on a `cancelled` history entry.
+   Its `disposition` is `reconciled` or `abandoned`, `userName` is `null` when unknown, and `note` is trimmed, at most 500 characters and omitted when blank.
+   `stepIndex` names the stage whose uncertain settlement was closed, because archiving nulls `currentStepIndex`.
+   A record without a valid `stepIndex` reads as absent.
 
 ## CraftingRunStepState
 
@@ -3511,6 +3788,9 @@ CraftingRunStepState = {
     },
   },
   selectedRequirementSnapshot?: object, // full selected authored set, including route/currency/tag/essence
+
+  // A started step of an iterative run; see Iterative Step State below.
+  iterative?: IterativeStepState,
 
   // Optional permitted historical meaning and purpose; never a live narrative lookup.
   resolutionSnapshot?: { kind: "check" | "ingredients" | "none", mode: string, product?: "sum" | "count", direction?: "over" | "under" },
@@ -3592,6 +3872,13 @@ CraftingRunStepState = {
     spared?: boolean,      // matched but not broken
     skippedImmune?: boolean,
   }>,
+  // A resting iterative step's Tools as its goal used them, written by `hold-rest` beside
+  // `usedTools`, for the rest's settlement to award and post with: each one Item snapshot
+  // `{ actorUuid, itemUuid, data }` and its Tool's JSON.
+  toolPairs?: Array<{ item: object, tool: object | null }>,
+  // An Iterative step's Tools as its craft card names them, one per Tool it used with an Item,
+  // written when the step completes; absent on a step that predates it, which reads as none.
+  toolsUsed?: Array<{ componentId: string | null, itemUuid: string | null, name: string, img: string }>,
   createdResults?: Array<{
     actorUuid: string,
     itemUuid: string,
@@ -3600,7 +3887,7 @@ CraftingRunStepState = {
     img?: string | null,  // captured at award time; absent on pre-capture historical records
   }>,
 
-  // What a `currency` and a `knowledge` result awarded (issue 1773); absent on a step written before
+  // What a `currency` and a `knowledge` result awarded; absent on a step written before
   // it and on a step whose routed set held neither. `amount: 0` is an empty award with no write.
   // `unitName` and `recipeName` are captured at award time, as `createdResults` names are.
   currencyCredits?: Array<{
@@ -3613,7 +3900,7 @@ CraftingRunStepState = {
   }>,
 
   // What a result-side choice group awarded, and the pick a group whose chooser is the player
-  // still owes (issue 1773); absent on a step written before it and on one whose set held no group.
+  // still owes; absent on a step written before it and on one whose set held no group.
   // `choiceId` is the carrier's `Result.id`, `count` the resolved N rather than the authored count.
   groupAwards?: Array<{
     choiceId: string, chooser: "playerChooses" | "rolled", awardStrategy: "anyOne" | "upTo",
@@ -3662,6 +3949,8 @@ CraftingRunStepState = {
    An `explode-unbounded` refusal raised after a spend also carries it, because the spend stands.
    A main Roll that throws after a spend refuses with `data.targetRefusal: 'roll-failed'`, the error in its message and `data.boughtDice`, never a failed check.
 6. `failureReason` is required when `status` is `failed`.
+   An iterative step's terminal failure sets `failureReason: 'iterativeFailure'`, a stable code, unlike the free text other modes write, and every display localizes it and never prints it raw.
+   An iterative step carries no `lastCheckResult`.
 7. `preparedConsumption.currencySpends` records what was actually deducted, never what was intended.
    It is the sole input to the cancel reversal's refund, so a spend that did not settle must not appear in it; an empty array is the correct record for a step whose currency deduction settled nothing.
 8. `preparedConsumption.essenceEnabled` records each contributing essence's `enabled` state as it stood at START, and the FINISH phase evaluates the essence behaviour gate from it rather than from the live definitions.
@@ -3669,14 +3958,14 @@ CraftingRunStepState = {
    It is a **complete** map over every key in `resolvedEssences`, not only the disabled ones, because run persistence is a flag merge that cannot delete a key inside a surviving run and an omitted key would resurrect with its old value.
    An ABSENT map — a run armed before the field existed — reads as all-enabled.
    A collapsed multi-step chain has no such snapshot at all, because it consumes nothing when its single gate is armed and executes every step live at maturity; it therefore evaluates enabled-ness at maturity, consistent with its already-live essence resolution.
-9. `currencyCredits` and `knowledgeGrants` are each absent on a step written before issue 1773, and an older build ignores them.
+9. `currencyCredits` and `knowledgeGrants` are each absent on a step written before these fields existed, and an older build ignores them.
    They are written by the versioned `award-rewards` effect, which follows `award-results` and is planned only when the routed set holds a currency, knowledge or choice-group result, and by the unversioned award paths right after their items.
    A credit is written through the world strategy's own writer.
    Under `actorProperty` the credit and the marker `{ runId, effectId: 'award-rewards', resultId, index }` ride one `actor.update`; an `actorInventory` credit is proven by the balance delta and a `macro` credit by nothing, and neither writes a marker.
    `runId` is the run's id on every path that holds a run, and `index` is the credit's position in the step's reward plan.
    A craft refuses a reward its world cannot honour before anything is consumed, at the run's start and again when a later stage starts: an unconfigured unit, currency off, a credit the writer would refuse without writing (a synthetic-token crafter, `creditNotConfigured`, `currencySourceMissing`, `balanceUnreadable`), a taught recipe outside the system, and `knowledgeNotObservable`.
    An interrupted reward step is recovery-required and never replayed; on the unversioned paths the credits and grants it confirmed stay in `currencyCredits` and `knowledgeGrants`, never as `createdResults` rows.
-10. `groupAwards` and `pendingAwardChoices` are each absent on a step written before issue 1773, and an older build ignores them, so an unsettled choice is stranded there.
+10. `groupAwards` and `pendingAwardChoices` are each absent on a step written before these fields existed, and an older build ignores them, so an unsettled choice is stranded there.
    `award-results` writes them into its receipt, and the step persists them when it finalizes; `award-rewards` is planned whenever the routed set holds a choice group, because a group's draw is rolled after the plan is persisted.
    A rolled group's draws award through each alternative's own kind, so a drawn credit or grant names the carrier as `resultId` and the alternative as `alternativeId`.
    An N of 0 records an empty `groupAwards` entry and leaves no pending choice.
@@ -3689,12 +3978,102 @@ CraftingRunStepState = {
    A run holding an unsettled choice survives the history limit, and a prune that would drop it forfeits the choice instead (Crafting Runs Flag, requirement 5).
    A versioned step carries no `historySettlement`, so nothing reads an owed step's awards as complete before the settle.
 
+#### Iterative Step State
+
+```js
+IterativeStepState = {
+  version: number,
+  counters: Array<{ counterId: string, value: number }>,
+  // Active Workpiece Statuses in first-application order; remaining is null until removed.
+  statuses: Array<{ statusId: string, remaining: number | null, stacks: number }>,
+  attemptCount: number,
+  sessionCount: number,
+  startedWith: Array<{ counterId, value, formulaValue: number | null, rolls: number[], clamped: boolean,
+                       contributions?: StartContribution[] }>,
+  log: AttemptEntry[],
+  compacted: null | { attempts: number, sessions: number, paid: CounterTotal[], changed: CounterTotal[],
+                      used: MaterialTotal[], everySession: CounterTotal[] },
+  labels: null | { counters: Array<{ id, label }>, actions: Array<{ id, label }>,
+                   circumstances: Array<{ id, label }> },
+  toolBreakOwed: null | { attempt: number },
+  terminal: null | { kind: "success" | "failure", attempt: number, resultGroupId: string | null },
+  rest: null | { readyAt: number }, // world seconds; the Post-goal Rest's end
+  circumstanceId: string | null, // the circumstance the next Crafting Session is worked in
+}
+
+AttemptEntry = {
+  attempt: number,
+  sessionNumber: number | null,
+  actionId: string,
+  requestId: string, // the Attempt id, `attemptId` on the command and the public API
+  check: null | { success: boolean, outcomeId: string | null, value: number | null, landed?: true },
+  rolls: Array<{ effectId: string, total: number }>,
+  paid: Array<{ counterId: string, delta: number }>,
+  changed: Array<{ counterId: string, delta: number }>,
+  adjustments?: Array<{ kind: 'cost' | 'effect', entryId: string, adjustmentIds: string[] }>,
+  used: Array<{ materialId: string, optionId: string, match: UsedMatch, quantity: number }>,
+  everySession: Array<{ everySessionId: string, counterId: string, delta: number, rolled: number | null }>,
+  statusChanges: Array<{ statusId: string, change: "applied" | "removed" | "ended",
+                         remaining: number | null, stacks: number }>,
+  circumstance: null | { id: string, checkBonus: number,
+                         rolls: Array<{ kind: 'follow' | 'roll', total: number }>, nextId: string | null },
+}
+
+CounterTotal = { counterId: string, total: number }
+StartContribution = { componentId: string, ruleId: string, source: 'component' | 'recipe', units: number,
+                      delta: number, rolls: number[] }
+UsedMatch = { type: 'component', componentId: string } | { type: 'currency', unit: string }
+MaterialTotal = { materialId: string, optionId: string, match: UsedMatch, total: number }
+```
+
+1. `CraftingRunStepState.iterative` is present only on a started step of an iterative run, and it is rebuilt with exactly this key set on every write.
+   A started iterative step also carries `preparedConsumption`, timed or not.
+2. `counters` holds one row per Counter Instance, in instance order.
+   A later step starts with the previous step's final values verbatim, and `attemptCount` and `sessionCount` start at 0 on every step.
+   `statuses` likewise carry verbatim from the previous step's final state, and a first step starts with `statuses: []`.
+3. `startedWith` holds one row per Counter Instance.
+   Start formulas resolve once, when the first step starts, and a fixed or carried start records `formulaValue: null` and `rolls: []`.
+   `startedWith[i].contributions`, written only when non-empty, lists each Starting Counter Rule's `{ componentId, ruleId, source, units, delta, rolls }`; an absent list reads as `[]`.
+   A step's contributions come only from the components that step's start consumes, applied after the start formula or the carried value, so `value` is the held total and `clamped` is `true` when either hold moved it.
+   Contributions from earlier steps persist only through the carried counter values and are never re-applied.
+   `delta` is the rule's own signed amount before that hold, and `rolls` its dice, rolled once.
+4. An `AttemptEntry` holds ids and numbers only.
+   `attempt` restarts at 1 on each step, `rolls` holds one total per dice-bearing effect, a Status Duration's included, and `requestId` is the Attempt id, unique within the run.
+   `used` lists the material option each material of the action used, with its `match` and its quantity, which for a currency option is its amount, and is `[]` for an action with no materials.
+   `check.value` is `null` and `check.landed` is `true` when the check in the run's accepted terms was off and the attempt landed; `landed` is absent on a rolled entry.
+   `everySession` holds one row per Every-session Effect that ran, a delta of 0 included, with its dice total or `null`, and an Every-session Effect's delta is recorded only there, never in `changed`.
+   `statusChanges` holds one row per status change in change order, a re-apply at the stack cap included: an `applied` row carries the `remaining` and `stacks` after it, and a `removed` or `ended` row those the status held before it.
+   The state's `statuses` and each entry's `everySession` and `statusChanges` are always written.
+   `adjustments` is written only when an Action Adjustment applied: one row per adjusted cost or effect, `kind` telling a cost id from an effect id, each naming the applied adjustment ids; an entry without it, an older one included, applied none.
+   `circumstance` is always written, `null` while circumstances are off or none is in force: `checkBonus` is the bonus the check applied, `rolls` every circumstance-roll total in draw order, and `nextId` is `null` only when no advance ran.
+5. `toolBreakOwed` is set by the first checked Iterative Attempt whose `checkBreakage` trigger fires, and it never moves afterwards; a landed attempt is not checked.
+6. `terminal` is set once, by the terminal Iterative Attempt.
+   A success on a step whose configuration has a `rest` also sets `rest.readyAt`, the attempt's world time plus the rest's duration; `rest` is never moved afterwards, and the step completes only when `settleRest` settles it.
+7. While the run is active, `log` holds at most its newest 25 entries, oldest first.
+   Each older entry folds into `compacted`: `attempts` counts the folded entries, `sessions` counts those whose `sessionNumber` is not `null`, `paid` and `changed` sum each counter's deltas in first-touch order, and `used` sums each option's quantity the same way, by material and option id, so `log` and `compacted` together equal the unbounded totals.
+   `everySession` folds per counter into `compacted.everySession`; `statusChanges` and `adjustments` rows are not folded, because the state's `statuses` holds the current set and the paid and changed totals already carry each adjustment.
+8. When the run is archived, each step state's `log` is trimmed to its newest 10 entries the same way, and `labels` is written once from the terms snapshot.
+9. `compacted`, `labels`, `toolBreakOwed`, `terminal`, `terminal.resultGroupId`, `rest` and `circumstanceId` are written as explicit `null` when empty, so every stored state has the closed key set.
+   A present `rest` is rebuilt as `{ readyAt }` alone, a non-finite `readyAt` reads `0`, and one that is not an object reads `null`.
+   Foundry's flag merge replaces the `steps` array whole, so a step-state key is never resurrected.
+10. Each Iterative Attempt's flag write resends the run's whole `steps` array, including finished steps' logs, so one write can carry up to about 8 KiB per started step.
+    With every-session effects, each Crafting Session's entry also carries one row per every-session effect that ran, so a step's 25 logged entries can add 25 × N rows for N every-session effects to each write.
+    Each entry also carries one `statusChanges` row per status change, and a Status Duration that drew dice adds one `rolls` total; the step state's `statuses` holds at most one row per library status.
+11. A step state whose `version` is above the build's is preserved verbatim, is never trimmed, is readable, and refuses every Iterative Attempt.
+    A version-1 step state reads as version 2 with `used: []` on every entry and on a non-null `compacted`, and every supported read-then-write stores the build's `ITERATIVE_STEP_STATE_VERSION` (`4`).
+    A version-2 step state reads as version 3 with `rest: null`, and a version-3 one as version 4 with no `contributions`, unchanged by the difficulty model.
+    A version-3 step state likewise reads as version 4 with `statuses: []`, its entries with `everySession: []` and `statusChanges: []`, and a non-null `compacted` with `everySession: []`.
+    A version-3 or version-4 state with no circumstance reads `circumstanceId: null` and `circumstance: null` on every entry, `compacted` gains no key, and folding drops an entry's `circumstance` as it drops its `rolls` and `check`; a run begun before circumstances keeps `null` for good, because its terms carry none.
+    An older `labels` has no `circumstances`, which reads `[]`.
+12. Hidden counters are stored unfiltered, and presentation decides what a non-GM viewer sees.
+
 #### Optional historical evidence
 
 Versioned stage arming captures `presentationSnapshot` from the authoritative execution step when the initiating viewer may see the recipe.
 For an implicit single stage whose wrapper has no description, the permitted recipe description supplies that captured purpose.
 Its first permitted name and description remain unchanged through execution and completion; later narrative edits do not rewrite history or require whole-Journal invalidation.
 `resolutionSnapshot` captures effective resolution meaning, with the executed meaning retained at completion and across an applied-prefix reload.
+An iterative step records `{ kind, mode: 'iterative' }` derived from its Iterative Attempts, not from the active-check derivation: `none` at start and `check` from its first checked Iterative Attempt, kept through finalization without `product` or `direction`.
 Only an executed, permitted versioned `kind: "check"` stage may additionally retain a validated `product` and `direction` (`over` or `under`); both history allowlists require an executed versioned boundary and snapshot values that agree with the check result's, beside a finite raw total in that result, and drop both when they disagree.
 No-check, ingredient-routed, fizzle, legacy and gathering d100 snapshots gain no evaluation metadata.
 The canonical active-check resolver determines `kind: "check"`; an unchecked ingredient-routed stage records `"ingredients"`, and another confirmed unchecked stage records `"none"`.
@@ -3745,6 +4124,43 @@ Requirements:
    The same cap applies to that union and keeps such a run.
    This holds across concurrent writers, sessions/clients, and the primary-GM world-time resume path.
    The identical guarantee applies to the salvage runs flag (`flags.fabricate.salvageRuns`), which shares this persistence mechanism.
+   A write MUST NOT replace a stored version-1 run, active or in history, with a copy carrying a lower `runRevision`, and a write that moves a version-1 run from `active` to `history` MUST carry a `runRevision` greater than the stored active copy's.
+   A write MUST NOT change or drop a version-1 run whose stored `runRevision` differs from the revision the writer last read, even when the written copy's revision equals the stored one; a run with no stored copy is not compared this way.
+   Such a write is refused with `STALE_RUN_REVISION` before the flag write is dispatched, leaving the flag unchanged; it is a pre-write refusal only when no earlier effect of its operation was written (§ Authority Ledger and Recovery Boundary).
+   Only `runRevision` is compared, and only when both copies are version 1; legacy and unsupported runs, and therefore every salvage run, are never compared.
+   The stored copy is the actor's flag as the writing client last received it, read with no intervening `await` before the write.
+   Foundry has no conditional update, so the check closes races between writers on one client and only narrows races with another client's write; the active-GM command authority, not this check, serialises cross-client writers.
+   A persist may carry an extra flag patch, computed from the actor's flags in the same synchronous span as the container read and after its reconciliation.
+   Both are written in one `actor.update`, and a patch that refuses writes nothing.
+
+### Session Supply Flag
+
+```js
+// Stored at flags.fabricate.fabricate.sessionSupply; specs abbreviate flags.fabricate.sessionSupply.
+Actor.flags.fabricate.sessionSupply = {
+  [systemId: string]: { available: number, accruedThrough: number | null },
+}
+```
+
+Requirements:
+
+1. `sessionSupply` holds each character's Session Supply per crafting system: the Crafting Sessions it may still spend under the system's live `iterative.sessionSupply` policy (CraftingSystem requirement 37).
+2. An absent system key reads `available` as the policy's `start` and `accruedThrough` as `null`; a present entry reads a non-negative integer `available` (else `0`), and an `accruedThrough` that is nullish or non-finite reads `null`.
+   Garbage never reads as free sessions: a flag that is not a map, or an entry that is not an object, reads `available: 0`.
+   A policy kept as authored, or a library above the build's version, is unreadable and holds nothing to spend.
+3. Under `time` or `both`, a character gains one session per interval of world time since its anchor, up to `bankLimit` while `bankLimited`.
+   The interval converts `every` and `unit` as a timed step converts its time.
+   Accrual is computed when read and written only by a spend or an adjustment.
+   `accruedThrough` never moves backwards: a world clock at or behind it freezes accrual, and a full bank accrues nothing.
+   The part of an interval not yet elapsed is kept, unless the bank fills, when the anchor moves to the current world time.
+   A `null` anchor accrues from the earliest start of the actor's active iterative runs in the system, and the first spend or grant persists it; with no such run, it starts at the current world time with no backlog.
+   Under `gm`, a spend or grant writes the later of the stored anchor and the current world time, the later finite one or `null` when neither is finite.
+4. The policy is read live: a changed interval or unit re-reads the elapsed time under the new period, lowering `bankLimit` or turning the bank limit on above it never reduces `available`, and a changed `start` moves only characters with no entry.
+5. A spend is written in the same `actor.update` as its Iterative Attempt's run write.
+   Outside an execution journal it refuses with nothing written when it would take `available` below zero, when the policy is unreadable or when the `systemId` is not one flag-key segment; inside one, the spend the inspection under the claim authorized floors at zero.
+6. An adjustment adds a signed delta to the accrued count, floored at zero and never capped, written through the active-GM authority with one `actor.update` per actor.
+7. Deleting the system removes its key, in the same write as the actor's run clean-up or alone; the corpus-derived run prune also removes keys naming a system outside the Valid Id Basis.
+   A key that is not one flag-key segment is never written or deleted.
 
 ### Gathering Runs Flag
 
@@ -3768,6 +4184,7 @@ Requirements:
    A terminal run, once persisted to `history`, must not be dropped by a subsequent persist whose in-memory view predates it.
    A write must reconcile against the currently-persisted document — union `history` by run `id` (newest-first, capped) and apply `active` add/remove against the fresh document — rather than overwriting from a stale in-memory cache.
    This holds across concurrent writers, sessions/clients, and the primary-GM world-time resume path.
+   The stale-revision refusal of Crafting Runs Flag requirement 6 applies identically to version-1 gathering runs.
 
 ### Learned Recipes Flag
 
@@ -3842,11 +4259,12 @@ Requirements:
 3. `discoveredAt` must be a timestamp and `source` must be one of the listed values.
 4. Reads never throw on a stale `partyId`; missing or stale realm ids must not disclose secret realm names to non-GM users.
 5. Because this is an actor flag (not a world setting), it is **not** rewritten by the migration runner, which reaches two corpora and four world settings and has no actor access at all.
-   Reads accept the legacy `discoveredGatheringRegions` flag as a fallback, flatten a legacy `[systemId][realmId]` map on read, and every write persists only the current shape, upgrading each actor lazily.
+   Reads accept the legacy `discoveredGatheringRegions` flag as a fallback (read only while `discoveredGatheringRealms` is absent), flatten a legacy `[systemId][realmId]` map on read, and every write to a world actor — a reveal as well as a hide — force-replaces the whole flat map and force-deletes a present `discoveredGatheringRegions` key in the same update, upgrading each actor lazily; a merge write would keep every legacy per-system bucket, because core deep-merges object flags.
+   A write through an unlinked token's synthetic actor lands in its ActorDelta, so this requirement does not promise that it removes a key the base actor holds.
    That is the same mechanism the earlier `discoveredGatheringRegions` rename used, for the same reason.
    Two details make the lazy upgrade safe.
    The DISCRIMINATOR is `discoveredAt`: every entry has one and no `systemId` bucket ever does, so an object carrying a numeric `discoveredAt` is a realm entry and any other object is a legacy bucket.
-   And a HALF-UPGRADED map is reachable in normal use rather than hypothetical — upgrade an actor, write, then discover a second realm, and the map holds both shapes at once until the next full read — so the flattener handles a mixed map rather than assuming one shape.
+   And a HALF-UPGRADED map persisted by an earlier build's merge write stays readable, so the flattener handles a mixed map rather than assuming one shape.
 6. On a collision between two legacy buckets the EARLIEST `discoveredAt` wins.
    Discovery records the first time a character saw a place; a later duplicate recorded under another crafting system is not a re-discovery.
 7. Discovery semantics are defined in `gathering-and-harvesting` (_Actor Realm Discovery_).
@@ -3873,8 +4291,11 @@ JournalListing = {
   activeRuns: RunModel[],               // projected non-terminal runs
   history: RunModel[],                  // projected terminal runs
   counts: { active: number, history: number },
+  sessionSupplies: SessionSupply[],     // the actor's supply per enabled iterative-mode system; [] with no actor
 }
 ```
+
+`listJournalForActor` adds `sessionSupplies` to the builder's listing: each is `{ systemId, systemName, policy, entry, derived }`, the live policy, the stored entry and the derived anchor of the _Session Supply Flag_, read at the Journal's world time so a tick needs no actor write.
 
 ### RunModel
 
@@ -3891,12 +4312,13 @@ RunModel = {
   completionMode: "manual" | "worldTime",
   pauseState: { pausedAt: number, remainingSeconds: number } | null,
   pausedDurationSeconds: number,
-  actions: { execute, pause, resume, setCompletionMode, beginStep, atStageStart, setSelection, cancel, dismiss, chooseAward, disabledReason },
+  actions: { execute, pause, resume, setCompletionMode, beginStep, atStageStart, setSelection, cancel, dismiss, chooseAward, reconcileUncertain, disabledReason },
   awaitingChoice: boolean,               // the stage cannot proceed until this viewer chooses
   awardChoicePending: boolean,           // the run still owes an unsettled award choice; false when it owes none.
   awardChoices: AwardChoiceModel[],      // each owed choice for an entitled viewer; [] for one not entitled; absent when none is owed
   awardChoiceBlocker: string | null,     // why this viewer may not settle now: notOwner, notEntitled, an authority reason, recoveryRequired, executionInProgress
-  recoveryEvidence: { status, required?, appliedEffectCount, effectCount, effects, uncertainEffectIndex } | null,
+  recoveryEvidence: { status, required?, appliedEffectCount, effectCount, effects, uncertainEffectIndex } | null, // status adds "gmClosed" for a Native Reconciliation
+  gmReconciliation: { disposition, userName, note } | null, // a run closed by Native Reconciliation, for a history-entitled viewer
   status: string,                        // the native persisted status, passed through verbatim
   derivedStatus: "paused" | "waiting" | "ready" | "inProgress" | "succeeded" | "failed" | "cancelled",
   craftingSystemId: string | null,
@@ -3926,23 +4348,23 @@ RunModel = {
   createdResultCount: number,
   craftingYield: object | null,          // current-stage authored preview, never an actual award
   gatheringYield: object | null,         // permitted mode-specific preview and recorded roll evidence
-  manualAdvance: boolean,                // true for every crafting run (the Trigger Next Step gate); redaction does not suppress it
+  manualAdvance: boolean,                // true for every crafting run (it enables the Journal's legacy primary advance action, which calls `advanceCraftingRun`); redaction does not suppress it
   canCancel: boolean,                    // crafting compatibility alias of actions.cancel, including lifecycle refusals
   refundOnCancel: boolean,               // legacy refund policy; versioned cancel retains completed spending
 }
 ```
 
 A **legacy player self-cancel** removes an in-progress crafting run (archived to history as `cancelled`), produces nothing, and discards any rolled check outcome so the recipe becomes craftable again.
-It is owner-scoped with no GM relay (the engine writes items directly), so the cancel edge blocks a non-owner exactly as the advance edge does.
+The requesting edge is owner-scoped, so it blocks a non-owner exactly as the advance edge does, and the active GM executes the cancel under the command authority's claim (§ Authority Ledger and Recovery Boundary), so a legacy cancel requires an active GM.
 When the system's `features.refundOnPlayerCancel` policy is on (default), the reversal restores each consumed ingredient onto its recorded source actor and refunds the spent currency (the shared "un-consume" primitive, reused by the GM cancel/reverse); when off, the inputs are forfeit.
-The reversal is best-effort and reports the actual outcome — a partial or failed restore does not falsely report the inputs as returned, and the run is still archived so it can never be re-cancelled (which would double-restore).
+The reversal is best-effort and reports the actual outcome — a partial or failed restore does not falsely report the inputs as returned — and the run is archived even then; a later cancel of that run, read fresh under the claim, restores nothing.
 The currency refund is attempted for EVERY recorded group even when one fails, and its result distinguishes a full refund, a partial refund, and a total failure, because "one terminal base unit returned, another failed" and "nothing returned" require different operator responses.
 Versioned cancellation instead preserves completed-stage spending, awards and check evidence, forfeits elapsed time, and leaves unconsumed materials alone through the authoritative command boundary.
 
 ### AwardChoiceModel
 
 ```js
-AwardChoiceModel = {                     // one award choice a run still owes (issue 1773)
+AwardChoiceModel = {                     // one award choice a run still owes
   choiceId: string,
   stepIndex: number,
   awardStrategy: "anyOne" | "upTo",
@@ -4064,6 +4486,8 @@ StepModel = {
    `actions.chooseAward` is offered on a crafting run that still owes an award choice, to a GM or to the actor's owner when entitled to the run's evidence, while the authority is available and neither of the run's journals is recovery-required or planned, so one settle runs at a time.
    A settle interrupted between its journal writes is resolved when the GM reconciles it or boot recovery runs: its plan is discarded when nothing applied, so the choice can be sent again under any request, and it becomes recovery-required otherwise.
    A terminal run that still owes a choice is listed and counted under `activeRuns` and is not dismissible, unless its settle is recovery-required, which the run's `recoveryEvidence` then reports.
+   `actions.reconcileUncertain` is offered only to the active GM, on a live legacy crafting or salvage run whose native settlement holds `uncertain` on any stage; the projection's predicate fails closed.
+   A history entry closed by Native Reconciliation reports `recoveryEvidence.status` `gmClosed` with `required: false`, keeping its uncertain receipts from the closed stage, and a malformed record reads as absent.
 
 4. **Stage browsing is not execution.**
    Browsing MUST NOT mutate the persisted step index or selections.
@@ -4097,11 +4521,11 @@ StepModel = {
 The housekeeping passes `Fabricate#initialize` runs remove invalid references and legacy instantaneous phantom runs through their respective cleanup methods.
 `CraftingRunManager.pruneInstantaneousActiveRuns` MUST inspect legacy records only: valid version-1 instant runs can await manual execution, and unsupported present versions are preserved rather than treated as legacy phantoms.
 Removing an authored time requirement likewise MUST NOT cause this legacy pruning pass to delete a versioned run.
-They are governed by two rules that are deliberately DIFFERENT from the `processWorldTime` gate above (issue 970).
+They are governed by two rules that are deliberately DIFFERENT from the `processWorldTime` gate above.
 
 **Write scoping.** Each pass walks only the actors the CURRENT client may update (`selectWritableActors`, keyed on `Actor#isOwner`), not all of `game.actors`.
 No socket-to-GM relay carries a housekeeping write, so a pass that writes to an actor a player does not own is refused by Foundry, and `setFabricateFlag` REJECTS on a refused update by contract rather than reporting a phantom success.
-That statement is scoped to these passes and is not a claim that Fabricate has no relay at all: the blind-gathering start relay and the complication delivery relay (issue 1286) both exist, and both are REQUEST/NOTIFY channels a client uses to ask the elected GM to take an action of its own.
+That statement is scoped to these passes and is not a claim that Fabricate has no relay at all: the blind-gathering start relay and the complication delivery relay both exist, and both are REQUEST/NOTIFY channels a client uses to ask the elected GM to take an action of its own.
 Neither is available to a housekeeping write, and neither may be recruited into one, because these passes are ownership-scoped idempotent key deletions on documents the acting client already owns — routing them through a GM would trade a refused write for a message with no acknowledgement, no retry and no ordering.
 `isOwner` is unconditionally true for a GM, so a GM client still sweeps the whole world while a player sweeps only their own characters.
 An ownership scope is chosen over a primary-GM gate because these passes are idempotent key deletions rather than state advances — several clients each doing their own share is harmless, and unlike a primary-GM gate it does not make cleanup hostage to a GM ever connecting.
@@ -4120,7 +4544,13 @@ The GM-only cascade walkers (`removeRunsForSystem`, `removeRunsForComponent`, an
    Gathering re-maps its native `*WorldTime` fields (`startedAtWorldTime` / `updatedAtWorldTime` / `completedAtWorldTime`) onto the common `startedAt` / `updatedAt` / `finishedAt`; salvage already uses the crafting `startedAt` / `updatedAt` / `finishedAt` names.
 3. **Viewer redaction (`redacted`).**
    For a non-GM viewer, a crafting or alchemy run whose recipe the viewer cannot see — a recipe that no longer resolves, or an undiscovered alchemy / knowledge-gated crafting recipe — is redacted: `redacted: true`, `names.title` becomes the generic localized label (`FABRICATE.App.Journal.Redacted.Title`), `recipeId` is `null`, `steps` / `createdResults` / `failureReason` / `stepLabel` are blanked, and `img` falls back to the default run image.
-   Redaction is NOT an authorization gate (issue 966): an owner retains actions permitted by the lifecycle, while authority, pause, unsupported-version and execution/recovery refusals still apply.
+   Redaction is NOT an authorization gate: an owner retains actions permitted by the lifecycle, while authority, pause, unsupported-version and execution/recovery refusals still apply.
+   Redaction leaves `actions.atStageStart`, `actions.beginStep` and `actions.execute` to the lifecycle and the shared readiness predicate.
+   A redacted run's current stage is judged against its availability as a visible run's is, and only the resulting `actions.disabledReason` code crosses.
+   `actions.setSelection`, `awaitingChoice` and the award pick stay withheld from a redacted viewer, because a pick reads the routes and options that are the recipe's identity.
+   That is a consequence of disclosure, not an authorization gate.
+   This differs from Summary Redaction (`recipe-visibility/spec.md`), which computes no availability for a teaser.
+   A run is the viewer's own started work, one record rather than a corpus, and an honest begin control cannot exist without a readiness answer.
    The GM bypass precedes the missing-recipe guard: a GM viewer is never redacted, even for a run whose recipe no longer resolves, so the GM still sees the run's persisted step snapshots (requirements, roll, consumed items) rather than a redacted empty card.
    Globally-visible recipes are likewise never redacted; with no recipe-visibility service available no redaction occurs.
    This mirrors the gathering blind-run redaction (the gathering listing builder), so the Journal never leaks a hidden crafting/alchemy recipe identity to a non-GM viewer.
@@ -4146,7 +4576,7 @@ The GM-only cascade walkers (`removeRunsForSystem`, `removeRunsForComponent`, an
    `isFinalStep` is `stepCount <= 1 || currentStepIndex >= stepCount - 1` for an active run; terminal records drive no execution action.
    `stepLabel` is a localized "Step X of Y" string only for a non-redacted multi-step crafting run; it is `""` for a single-step recipe (the structure label already conveys the single-step shape) and for a redacted run (so a hidden multi-step recipe never leaks its step count or active step name).
 5. **`manualAdvance` is a legacy compatibility signal, not a versioned capability.**
-   It is `true` for crafting runs — including redacted ones (issue 966) — and `false` for gathering, salvage and recipe-less alchemy fizzle history entries.
+   It is `true` for crafting runs — including redacted ones — and `false` for gathering, salvage and recipe-less alchemy fizzle history entries.
    Versioned gathering can nevertheless expose manual collection through `actions.execute`; every versioned mutation obeys the authoritative capability/refusal contract rather than this flag.
    Legacy authorization belongs to the advance seam (`resolveAdvanceSources`); versioned authorization belongs to the active-GM command boundary.
 6. **`resolutionModeLabel` uses the player-facing label map.**
@@ -4182,7 +4612,7 @@ Requirements:
 
 ### Recipe Item Learning Flag
 
-Tracks how many recipes have been learned from an owned recipe item under the learn cap (issue 511).
+Tracks how many recipes have been learned from an owned recipe item under the learn cap.
 It mirrors the Recipe Item Usage Flag: a distinct counter for the learn-cap mechanic, held on the same physical item document.
 
 ```js
@@ -4268,7 +4698,7 @@ behavior.system = {
   taskId: string | null, // gatheringTask interactables
   environmentId: string | null, // resolved at drop (gatheringTask only)
   taskNodeLink: 'linked' | 'unlinked', // gatheringTask resource-node link (default "linked")
-  node: object | null, // independent node pool when taskNodeLink === "unlinked" (issue 302); else null
+  node: object | null, // independent node pool when taskNodeLink === "unlinked"; else null
   name: string,
   presentation: { promptText: string | null, hidden: boolean },
   linkedVisual: {
@@ -4282,7 +4712,7 @@ behavior.system = {
   //   "linked" (default) — env nodeRuntime[taskId] owns counts/depletion/respawn (depletion
   //                        and respawn follow the gathering task); `node` is null.
   //   "unlinked"         — the behaviour owns its OWN independent pool, stored verbatim in `node`
-  //                        (normalized node shape; independent lifecycle). issue 302.
+  //                        (normalized node shape; independent lifecycle).
   // A `tool` is always linked with a null node.
   state: {
     enabled: boolean,
@@ -4304,7 +4734,7 @@ Requirements:
    A **Tool** interactable opens the unified window on the **Crafting** tab and injects the activated tool as a session-scoped `activeCanvasTool` (virtual-present) on activation.
    The Crafting tab is a shipped player surface (recipe browsing, detail, shopping list, craft execution, run summary), and the injected tool participates in tool-availability checks (`presentTools` derived from `_activeCanvasTool` in `src/ui/SvelteFabricateApp.svelte.js`).
    A **gathering-task** interactable opens the gathering app scoped to that environment + task, **auto-selecting both**.
-   Its resource-node link is gated by `taskNodeLink`: by default (`linked`) it reads/decrements the **environment's `nodeRuntime[taskId]`** exactly like opening gathering directly (depletion and respawn follow the gathering task; the `node` field is null); when `taskNodeLink === "unlinked"` (issue 302) it reads/decrements its OWN independent pool stored in `node` (independent lifecycle — capacity, current, depletion timing, respawn policy).
+   Its resource-node link is gated by `taskNodeLink`: by default (`linked`) it reads/decrements the **environment's `nodeRuntime[taskId]`** exactly like opening gathering directly (depletion and respawn follow the gathering task; the `node` field is null); when `taskNodeLink === "unlinked"` it reads/decrements its OWN independent pool stored in `node` (independent lifecycle — capacity, current, depletion timing, respawn policy).
    The read normalizes through `normalizeNodeConfig`; a link that claims `unlinked` but whose `node` does not normalize **downgrades** to `linked`.
    Only a `gatheringTask` may carry an independent node.
 2. Spawning is **GM-only**.
@@ -4312,12 +4742,12 @@ Requirements:
 4. **Visibility is split from eligibility (Lock vs Disable).** A **DISABLED** (`state.enabled === false`) OR explicitly **HIDDEN** (`presentation.hidden === true`) interactable is **concealed from players**: the on-enter prompt does NOT fire (pure rule `shouldPromptOnEnter`) and the linked Tile marker is hidden from players (`tile.hidden = true`, GM-only; pure rule `resolveMarkerHidden`).
    A **LOCKED** (`state.locked === true`) interactable is **visible**: the marker stays shown and the prompt fires, but pressing Interact is **denied** with `FABRICATE.Canvas.Interactable.Denied.Locked` ("This is locked."). `evaluateActivationEligibility` still gates the actual activation (precedence DISABLED → LOCKED → CONSUMED → USES_EXHAUSTED → COOLDOWN, denied at Interact time with the specific reason).
    These pure rules live in `src/canvas/regions/interactableRegionActivation.js`.
-5. **Creation MAY be sourceless; the result is born UNCONFIGURED + inert (issue 342).** A `fabricate.interactable` behaviour MAY be created **without a resolvable source** — e.g. via Foundry's native Region → Behaviors "+ Add Behavior → Fabricate Interactable".
+5. **Creation MAY be sourceless; the result is born UNCONFIGURED + inert.** A `fabricate.interactable` behaviour MAY be created **without a resolvable source** — e.g. via Foundry's native Region → Behaviors "+ Add Behavior → Fabricate Interactable".
    The three identity fields carry **`initial`s** (`interactableType: "tool"`, and the `sourceUuid` / `systemId` **unconfigured sentinels** `"Fabricate.unconfigured.tool"` / `"unconfigured"`), so the DataModel always instantiates **valid** (no `DataModelValidationError`, no cascading sheet crash).
-   The native add is therefore **allowed through** (this reverses #334's cancellation): the `preCreateRegionBehavior` edge defensively stamps the sentinel onto any empty identity field and shows the GM an **info** notice pointing at the Interactable config panel.
+   The native add is therefore **allowed through**: the `preCreateRegionBehavior` edge defensively stamps the sentinel onto any empty identity field and shows the GM an **info** notice pointing at the Interactable config panel.
    Such a behaviour is **UNCONFIGURED** (`isUnconfiguredInteractable`: sentinel/empty `sourceUuid` or `systemId`, or a missing type-appropriate id) and is **concealed/inert** — the on-enter prompt does NOT fire (`shouldPromptOnEnter` ⇒ `isConcealed`), its marker is hidden from players (`resolveMarkerHidden`), and activation is **denied, never thrown** (`validateActivationRequest` returns `UNCONFIGURED` → `FABRICATE.Canvas.Interactable.Denied.Unconfigured`).
    A GM configures its identity (type → crafting system → tool/task → environment) from the rich config panel via the pure `planConfigureSource`, which writes the canonical `sourceUuid` (`buildInteractableSourceUuid`) through the existing GM-routed `updateBehavior` seam and never persists a partial identity; once configured it activates exactly like a drag/drop-placed interactable.
-   A freshly-created interactable behaviour **never inherits another interactable's linked visual**: an inherited `linkedVisual.uuid` (Foundry region-duplication) is neutralised at creation so two interactables never share one marker (the #334 neutralisation is retained).
+   A freshly-created interactable behaviour **never inherits another interactable's linked visual**: an inherited `linkedVisual.uuid` (Foundry region-duplication) is neutralised at creation so two interactables never share one marker.
    The pure decisions live in `src/canvas/regions/interactableCreationGuard.js` / `interactableRegionFlags.js` / `interactableConfigActions.js`; the `preCreateRegionBehavior` Foundry edge in `src/bootstrap/hooks.js` is a thin, no-throw adapter that allows creation, stamps the sentinel, and notifies the GM.
    Fabricate's own drag/drop placement paths are unchanged — they pre-build a complete `system` and never go through the unconfigured path.
 6. **Token-presence re-validation is canvas-independent.** `validateActivationRequest`'s containment re-check — confirming the activating token is still inside the interactable's region before granting — MUST be resolvable without the validating GM's rendered canvas, since the active GM may not be viewing the requester's scene.
@@ -4327,7 +4757,7 @@ Requirements:
    The seam is `regionContainsTokenDocument` in `src/canvas/regionHitTest.js`; `InteractableManager#_tokenInsideRegion` is a thin loop over it that keeps the pre-existing "any token of the requesting actor is inside" admission.
 7. **The controlled-token re-trigger honours elevation.** The `controlToken` / "interact here" re-prompt that re-offers the interact prompt for a token already inside an eligible region MUST test the token's own elevation against the region's elevation band rather than assuming elevation `0`, so an elevation-banded region can re-prompt a token standing in it.
 
-### Region-level ownership & provenance-aware deletion (issue 533)
+### Region-level ownership & provenance-aware deletion
 
 A `fabricate.interactable` region reaches Fabricate through two different lifecycles that MUST be distinguished at delete time.
 A **CREATED** region is spawned by a drag/drop or click-to-place placement and exists ONLY to be the interactable, so Fabricate owns the whole Region.
@@ -4350,10 +4780,10 @@ Requirements:
 3. **Safe legacy default.** A region created before this flag existed carries no ownership stamp, so its provenance is unknown; unknown provenance is treated as **promoted (do-not-destroy)** — the conservative choice that can never destroy user data.
    The cost is that a legacy Fabricate-created region may be left behind as an empty Region after its interactable is removed; that is a harmless leftover the GM can delete by hand, never data loss.
 
-### Uninstall-safe world cleanup (issue 535)
+### Uninstall-safe world cleanup
 
 `fabricate.interactable` is a **module-defined RegionBehavior sub-type** (declared in `module.json`'s `documentTypes.RegionBehavior.interactable`, auto-namespaced, registered at runtime on `CONFIG.RegionBehavior`).
-When Fabricate is **disabled or uninstalled** Foundry can no longer construct the sub-type, so every such behaviour becomes an unregistered-sub-type document that logs `"fabricate.interactable" is not a valid type` on every load of its scene, with no core UI to remove it (foundryvtt#11234).
+When Fabricate is **disabled or uninstalled** Foundry can no longer construct the sub-type, so every such behaviour becomes an unregistered-sub-type document that logs `"fabricate.interactable" is not a valid type` on every load of its scene, with no core UI to remove it.
 On Foundry **< 14.360** the invalid behaviour cascade-invalidates its parent Region and the whole Scene; on **≥ 14.360** it is quarantined (raw source preserved) and only logged.
 This is documented core behaviour for module sub-types — Foundry does NOT remove them on disable — not a Fabricate registration bug.
 
@@ -4366,7 +4796,7 @@ Requirements:
 3. **Never deletes user data — with one documented asymmetry.** The cleanup NEVER deletes a parent Region (even a Fabricate-created one — an empty leftover region is a harmless artefact, unlike single-interactable deletion which may delete a created region wholesale), NEVER removes a foreign behaviour, and NEVER deletes a **Token** marker.
    A Token marker is an existing GM-owned token the GM relinked, so cleanup only CLEARS its reverse flag (`buildClearLinkedVisualFlags`) and leaves the token intact.
    The **asymmetry**: Tile/Drawing markers carrying the reverse flag ARE deleted — and because `relinkVisual` stamps the reverse flag onto ANY selected Tile/Drawing/Token, a Tile/Drawing the GM DREW THEMSELVES and then relinked as a marker is deleted too (only Tokens are exempted from deletion).
-   This matches issue #535's explicit "delete tiles/drawings" scope; the GM must **unlink** such a hand-drawn marker (config panel "Remove") before cleanup/uninstall to keep it, and the docs state this caveat.
+   This matches the explicit "delete tiles/drawings" scope; the GM must **unlink** such a hand-drawn marker (config panel "Remove") before cleanup/uninstall to keep it, and the docs state this caveat.
    Selection is fail-closed: a document without a well-formed reverse flag (`readLinkedVisualRef` → non-empty `linkedRegionUuid` + `linkedBehaviorId`) is never selected.
    Legacy/unflagged provenance is handled conservatively (behaviour removed, region kept), and an empty world is a no-op.
 
@@ -4396,7 +4826,7 @@ Requirements:
    It nevertheless **reflects two GM-controlled facts** about its owning behaviour (SHIPPED):
    - **Node depletion image swap (Tile markers only).** When the active node for a gathering task is depleted (`current <= 0`) AND the task/node configures a `depletedBehavior.swapImage`, the linked Tile marker swaps its texture to that image; when the node recharges (respawns above `0`) it flips back to the available image.
      The available image is stashed at `flags.fabricate.markerAvailableImg` on the first swap and restored on recharge.
-     The depleted state is read from the **SHARED** `environment.nodeRuntime[taskId]` for a task-linked interactable, or from the behaviour's OWN `system.node.current` (+ `system.node.depletedBehavior.swapImage`) for an unlinked one (issue 302).
+     The depleted state is read from the **SHARED** `environment.nodeRuntime[taskId]` for a task-linked interactable, or from the behaviour's OWN `system.node.current` (+ `system.node.depletedBehavior.swapImage`) for an unlinked one.
      The decision (`resolveMarkerImage`) is pure; the sync (`syncInteractableMarkers`) is **active-GM-gated, no-throw, and idempotent**, reacting to the `gatheringEnvironments` setting change (gather decrement + world-time respawn) and `canvasReady`.
      Every other client sees the change through normal Foundry document sync.
    - **Concealment (all interactables).** When the interactable is DISABLED (`state.enabled === false`) OR explicitly HIDDEN (`presentation.hidden === true`), the linked Tile marker is hidden from players (`tile.hidden = true`, GM-only), reconciled in the same active-GM pass (`resolveMarkerHidden`).
@@ -4407,12 +4837,12 @@ Requirements:
 4. **The reverse flag alone never authorizes a write to the visual.** It is mintable over the socket, so a socket-routed UPDATE of a linked visual is permitted only when the patch is EXACTLY the provenance stamp — the `flags.fabricate` reverse block and nothing else, allowlisted leaf path by leaf path — or the link ROUND-TRIPS: the visual carries a well-formed reverse flag, the behaviour it names is a `fabricate.interactable`, and that behaviour's forward `system.linkedVisual.uuid` names this exact document.
    A socket-routed DELETE requires the round-trip and never accepts the stamp, which closes the mint-then-delete escalation.
    Both guards flatten nested and dot-notation keys alike before matching, so a flattened key cannot masquerade as a path it does not write, and both fail closed on a single foreign leaf.
-   The round-trip is defence in depth rather than closure: the forward link is itself writable over the socket, so it raises the cheapest escalation from one message to a forged pair (issue 593).
-5. **A non-GM socket sender may write only the interactable's own scoped node pool.** A behaviour update from a non-GM sender is rejected unless every leaf path it writes is `system.node` or a `system.node.*` subpath — the legitimate player-side scoped-pool decrement (issue 302).
+   The round-trip is defence in depth rather than closure: the forward link is itself writable over the socket, so it raises the cheapest escalation from one message to a forged pair.
+5. **A non-GM socket sender may write only the interactable's own scoped node pool.** A behaviour update from a non-GM sender is rejected unless every leaf path it writes is `system.node` or a `system.node.*` subpath — the legitimate player-side scoped-pool decrement.
    `system.linkedVisual` (forward-link forge), `system.state`, `presentation` and every enable, lock or marker field are GM-only.
    The guards are pure and live in `src/canvas/regions/interactableRegionFlags.js`.
 
-### Gathering-Task Node State — linked to the task by default, optionally unlinked/independent (issue 302)
+### Gathering-Task Node State — linked to the task by default, optionally unlinked/independent
 
 A gathering-task interactable is either **linked** to the gathering task or **unlinked** (independent), selected by the `taskNodeLink` discriminator on the behaviour `system` — much like an FVTT token↔actor link.
 By default (`linked`) it is a **pure `(environment, task)` shortcut**: node counts, depletion, and respawn follow the gathering task, owned entirely by the environment's `nodeRuntime[taskId]` (see `gathering-and-harvesting` → Gathering Resource Nodes) and `system.node` is null.
@@ -4424,7 +4854,7 @@ Requirements:
 1. **The task-node link is `linked` by default and may be `unlinked`.** A task-linked interactable (`taskNodeLink: "linked"`, `node: null`) opens the gathering app scoped to its `environmentId` + `taskId` (auto-selecting both) and reads/decrements the SAME `environment.nodeRuntime[taskId]` as opening gathering directly — depletion and respawn follow the task, and it does not alter environment node availability beyond a normal gathering attempt.
    An unlinked node (`taskNodeLink: "unlinked"`) reads/decrements its OWN `system.node` pool: depleting it never touches the environment node, and vice-versa.
    The link is resolved by `GatheringRichStateService._resolveNodeSource`, which returns the environment branch whenever there is no interactable ref, the behaviour is task-linked, or the behaviour/node cannot be resolved.
-   The gathering listing a scoped session shows reads and gates on the same pool the attempt will decrement (issue 2048): the app threads its interactable ref into the listing as well as the attempt, and `GatheringNodeService.interactableRefFor` keeps that ref only on the behaviour's own row (matching `environmentId` and `taskId`, or `environmentId` alone in a blind environment), so every other row keeps the environment pool.
+   The gathering listing a scoped session shows reads and gates on the same pool the attempt will decrement: the app threads its interactable ref into the listing as well as the attempt, and `GatheringNodeService.interactableRefFor` keeps that ref only on the behaviour's own row (matching `environmentId` and `taskId`, or `environmentId` alone in a blind environment), so every other row keeps the environment pool.
    Only a `gatheringTask` may carry an independent node; a link claiming `unlinked` whose `node` does not normalize **downgrades** to `linked`.
    The link is switchable post-placement and non-destructive — re-linking clears `system.node`, and re-seeding an independent pool reuses any node still carried on the behaviour.
 2. Tool requirements resolve from `task.toolIds` against the system-owned Tools library (`system.tools`) at attempt time (so library edits to a Tool propagate to placed interactables).
@@ -4448,20 +4878,26 @@ Requirements:
    It is system-scoped per the rule above, and with no active tool the payload is null (inert).
    Station presence belongs to the player's app session, not to a run: the payload is never written to a crafting or gathering run record, a stage's `selectionPlan`, or the run authority's ledger (request records, replies or prepare-token bindings).
    What a command did with it is ordinary execution evidence: under check-driven Tool breakage a stage that used the station's Tool records it in `usedTools` with `virtual: true`, and a prepared check retains the Tool-bonus contributions it was described with.
+   A gathering `execute` records it the same way in its execution journal's Tool effect, whose plan and applied receipt are made under that command's station alike; an owned working copy of the Tool is matched before the station.
 4. UI placement: when an active tool is set it is surfaced as a status chip in the tab header bar's right-side context cluster (alongside gathering's weather/time/region), implemented in `ActorSelectTopBar`.
    The chip names the station's Tool by the Tool display-name precedence of `## Tool` requirement 13 — its **Display label** (`label`, resolved for the station's crafting system), then its name snapshot, then its linked managed component's name — and falls back to the generic localized label only when none of those resolves.
    The Crafting and planned Alchemy tabs should place the chip in their own header right bar once those headers exist.
-5. Crafting carries the station per call.
+5. The player app carries the station per call.
    The player app supplies `presentTools` to recipe detail hydration (`hydrateCraftingRecipe`), selected-set evaluation (`evaluateSelectedSet`), craft submission (`craftRecipe`), the step advance (`advanceCraftingRun`), the Journal listing (`listJournalForActor`), and every `runType: 'crafting'` Journal run command as that command's `payload.presentTools`.
    On the active GM, a version-1 crafting `start`, `beginStep`, `describeCheck` and `execute` evaluate Tool presence with that command's own payload and nothing else; no command inherits a station from an earlier command of the same run.
    A started stage re-validates its Tools when it resolves, so a stage begun at a station resolves only while a station supplying that Tool is active again; a check described with the station is redeemed by an `execute` that must carry it too.
    The Journal projection and the stage commands answer Tool readiness from the one shared predicate (`RunJournal` requirement 2) under the same viewer's station, so a control the projection enables with the station is one the command accepts with it.
    Replacing or clearing the active station refreshes the open recipe's hydrated detail and the Journal's stage readiness without a loading indicator, keeping the open recipe selected.
+   Gathering carries the station the same way: its versioned start takes `payload.presentTools`, and every `runType: 'gathering'` Journal run command, including the `execute` a ready `startGatheringAttempt` sends in the same call, carries it as that command's `payload.presentTools`.
+   On the active GM a version-1 gathering `execute` re-validates its Tools with that command's own payload and nothing else, so a gathering begun at a station resolves only while a station supplying that Tool is active again.
+   The Journal projects a live gathering run's Tool readiness through the same presence match (`matchGatheringTools`) under the viewer's station: a live, visible (non-blind, non-withheld) run whose Tool is neither held nor supplied reports `toolRequired` and an unavailable resolve action, agreeing with the command on that presence match.
+   Tool prerequisite and requirement gates are asynchronous and stay with the command, and a run with a stale or disabled Tool reference reports none, because the command clears it as invalid.
+   Alchemy submission (`submitAlchemyAttempt`) carries it as the brew's start `payload.presentTools` and, when the matched stage executes in the same call, as that `execute` command's `payload.presentTools`, never inside a `selectionPlan`; the active GM runs the matched start on the same per-command presence view as a crafting start.
+   The shopping-list aggregate evaluates its Tools through the player app's per-call station view of the recipe manager and is re-evaluated on every listing load, so a Tool the active station supplies is not listed to acquire, and is listed again once the station is cleared.
 6. `presentTools` is a client-asserted claim, as on gathering's versioned start.
    The active-GM authority does not re-verify that the sender's token occupies an activated station, and the re-resolution it performs under its execution claim (§ Authority Ledger and Recovery Boundary) does not include it.
    The claim can satisfy only Tool presence within its own crafting system; it never causes usage, breakage, consumption or an award.
-7. The station does not reach salvage, companion pooled holdings (`presentTools: null`), alchemy submission (`submitAlchemyAttempt`), or the world-time automatic advance, which has no player command to carry one and so blocks or refuses a Tool-bearing stage without spending.
-   The shopping-list aggregate is not a target of this requirement (deferred).
+7. The station does not reach salvage, companion pooled holdings (`presentTools: null`), or the world-time automatic advance, which has no player command to carry one and so blocks or refuses a Tool-bearing stage without spending.
 
 ### Item → Tool Drop Resolution
 
@@ -4490,7 +4926,7 @@ They are unrelated mechanisms.
 The dynamic DC macro is a **crafting-check** mechanism, and within crafting it reaches exactly the two DC-bearing check slots.
 Those are `craftingCheck.simple` — the shared pass/fail slot backing the `simple` and `routedByIngredients` modes and the alchemy `simple` check mode — and `craftingCheck.routed`, backing `routedByCheck` and the alchemy `tiered` check mode.
 Both resolve their target through `resolveCraftingCheckTarget` (`src/systems/craftingCheckRefusal.js`), which calls `craftingCheckAnchorDc` for the fixed anchor, and then through `CraftingEngine._resolveSimpleCheckDc`, the sole dynamic-DC caller of the shared macro executor.
-No other check reaches either symbol; the player listing's `craftingCheckRefuses` reads the same pre-roll resolution to decide `checkUnrollable` (#2139) and never runs the macro.
+No other check reaches either symbol; the player listing's `craftingCheckRefuses` reads the same pre-roll resolution to decide `checkUnrollable` and never runs the macro.
 The crafting `progressive` check has no DC at all, and salvage and gathering resolve theirs arithmetically through `CraftingEngine._resolveSalvageDc` and `GatheringEngine._resolveGatheringRoutedDc` — a per-record `dcOverride` when finite, else the slot's static `dc`, else a literal `15` — consulting no `checkTierId`, no `tiers`, and no macro.
 Their targets resolve through `CraftingEngine._resolveSalvageTarget` and `GatheringEngine._resolveGatheringRoutedTarget`, which delegate a fixed target to those DC resolvers and run no macro.
 Salvage and gathering nonetheless persist `dcMode`, `macroUuid`, and `tiers`, because they reuse the `SimpleCheck` and `RoutedCheck` shapes so the Checks-tab editors can be shared.
@@ -4559,7 +4995,7 @@ The spend payload is the read payload plus `dice`, the dice bought for this roll
 The spend macro returns a truthy value once it has deducted.
 A falsy result or a throw aborts that roll before its main dice (`spendRefused`).
 Whatever the macro already changed stands, and Fabricate never refunds or retries.
-On a prepared check it must settle within the 15-second command budget; the executor itself enforces no timeout.
+On a prepared check it must settle within the caller's maximum wait for a reply (_Authority Ledger and Recovery Boundary_); the executor itself enforces no timeout.
 
 ### Crafting Check Macro Contract (Removed in 1.8.0)
 
@@ -4598,6 +5034,17 @@ Input context must include:
 - `checkResult`
 - `result`
 - `step`
+- `iterative` — present only when an iterative step's result group is awarded: `{ counters: { [counterId]: number }, terminal: { kind, attempt, resultGroupId }, check }`.
+  It holds the step's final counter values and how the step ended.
+  `check` is the terminal attempt's logged check, cloned whole.
+  It is `null` only when that attempt's action rolled no check (`check: 'none'`), and `value` is `null` on a landed check.
+  Each macro call, result or essence, receives its own copy, so a macro cannot change the run or another macro's view.
+  The facts are read from actor flags the owning player can write, so they are bounded before any macro sees them: `counters` keeps at most the first 64 entries whose id matches `[\w-]+` (never `__proto__`, `constructor` or `prototype`) and whose value is a finite number; `terminal.kind` is a string (`''` when it is not one), `terminal.attempt` a finite number or a numeric string read as its number (`0` otherwise), and `terminal.resultGroupId` a string or `null`; and a `check` longer than 16,384 characters once serialised reads `null`.
+  Facts that still cannot be copied skip that one macro with a console warning, and the award goes on.
+  They remain player input: a macro looks a counter up by an id it knows and never builds a returned path from a counter id, because `foundry.utils.setProperty` skips only `__proto__`, `constructor` and `prototype`, so a path through a key such as `toString` writes onto a shared built-in.
+  In iterative mode `checkResult` takes three shapes: unrested, checked terminal: the evaluated roll plus `resolutionMeta`; after a Post-goal Rest or an unchecked terminal: `{ resolutionMeta }` with no roll keys; a choice settled later: `null`.
+  A macro tests `iterative.check`, not `checkResult.success`, because a missing roll reads `undefined`, which looks like failure.
+  `checkResult.resolutionMeta.disposition` reads `success` whenever a group is selected, so a macro reads `iterative.terminal.kind` for how the step ended.
 
 An essence property macro (`EssenceDefinition.propertyMacroUuid`, see `recipes-and-steps/spec.md` _Essence Property Macros_) receives two further context members the result's own property macro does not:
 
@@ -4618,9 +5065,14 @@ Two macros writing the same path is supported, resolves last-writer-wins, and is
 A path that cannot be written (for example because an intermediate segment is `null` or a primitive) is logged and skipped.
 For the essence property macro loop specifically, that failure is isolated to the essence whose macro produced the unwritable path: every other essence's macro, and the result's own macro, still runs and still applies.
 
-#### The complication macro is the one macro surface that does NOT run on the acting client
+A result's own property macro runs only when its uuid resolves to a `script` Macro with a string command.
+Otherwise it is logged and skipped silently, as an essence property macro is, and only a macro body throw raises a notification.
+An iterative award is a GM-authority execution, so its result and essence property macros run on the active GM's client.
+Their bound is the live-recipe rule below (_A macro read from a run record runs only when live world data links it_).
 
-A component complication's `macroUuid` (issue 1286, behaviour in `recipes-and-steps/spec.md` _Complication Macros_) shares this contract's execution SHAPE and departs from it in three stated ways.
+#### The complication macro runs on a GM client whatever the activity
+
+A component complication's `macroUuid` (behaviour in `recipes-and-steps/spec.md` _Complication Macros_) shares this contract's execution SHAPE and departs from it in three stated ways.
 
 - Its input context is its own: `{ kind: 'componentComplication', craftingSystemId, activity, resolutionId, resultId, bucket, effectRollTotal, component, complication, actor, token, speaker, requestingUser }`.
   It carries no `recipe`, no `ingredientPool` and no `resolvedEssences`, because a complication is a consequence of a progressive STAGE rather than of an item build, and it returns no property map: nothing is applied from its return.
@@ -4629,7 +5081,15 @@ A component complication's `macroUuid` (issue 1286, behaviour in `recipes-and-st
 - **It executes on a GM client rather than on the current user's**, so that a complication's authority does not depend on whether the activity was time-gated.
   The consequence is that `game.user.character` is the GM's (normally none), `canvas` is whatever scene the GM is viewing and may not be ready, the token selection is the GM's, and `game.user.isGM` is TRUE — so a macro branching on it flips.
   `speaker`, `actor` and `token` are therefore supplied explicitly on the scope, resolved GM-side from the addressing; a complication macro that needs the acting player's own client, such as any UI prompt, cannot work.
-  The bypass of `canUserExecute` is justified for this surface by the addressing-only payload, the server-attested sender and the GM-side actor re-authorization stated in `recipes-and-steps/spec.md` _Complication Macros_, and NOT by the "no added authority" argument the other macro surfaces rest on, which is false of a GM client.
+  The bypass of `canUserExecute` is justified for this surface by the addressing-only payload, the server-attested sender and the GM-side actor re-authorization stated in `recipes-and-steps/spec.md` _Complication Macros_, and NOT by the "no added authority" argument the acting-client macro surfaces rest on, which is false of a GM client.
+  A run-record award's result and essence property macros also run on a GM client, and the live-recipe rule below bounds both: it decides which result macro runs and which system's essence macros run.
+
+#### A macro read from a run record runs only when live world data links it
+
+A result's own property macro gated on `features.propertyMacros` runs with whatever `propertyMacroUuid` the awarded result carries, as a `script` Macro only: an unresolvable or non-script uuid is logged and skipped, and a body that throws logs an error and raises a `Property macro failed` notification; either way the item is still created without the macro's changes.
+When the result was read from a run record — a begun run's `termsSnapshot` or a pending award choice's member snapshot — the uuid MUST also be linked by the live recipe, as `recipes-and-steps/spec.md` § A begun run keeps its accepted terms requirement 6 states; otherwise it is skipped before resolution.
+Essence property macros read their uuids from the live crafting system; for an award read from a run record, that system is the live recipe's (`craftingSystemId` of the recipe looked up by the record's own `id`), never the run record's own `craftingSystemId`, and a deleted recipe runs no essence macro.
+Salvage results read their uuids from live world data and are not affected.
 
 ### Success Macro Contract (Removed in 1.8.0)
 
@@ -4729,7 +5189,7 @@ Two independently written gates on the same collaborators drift, and the half th
 **THERE ARE TWO ENFORCEMENT SHAPES, and the second is not a footnote on the first.**
 The rule above — omit the pass — is the shape available when the pass exists only to prune, so that not running it is a complete and honest outcome; that is true of every startup and mutation-time cleanup pass, and it stays the DEFAULT shape because an omitted pass is directly assertable from a pure builder.
 It is unavailable when the prune is one step inside a pass that MUST still run for another reason.
-`CraftingSystemManager._normalizeSystem` is the case that established the second shape (issue 1308): it is a whitelist rebuild that produces the persisted crafting-system record, so omitting it does not decline to prune — it declines to emit the record at all, and the caller writes nothing or writes a shape the corpus cannot carry.
+`CraftingSystemManager._normalizeSystem` is the case that established the second shape: it is a whitelist rebuild that produces the persisted crafting-system record, so omitting it does not decline to prune — it declines to emit the record at all, and the caller writes nothing or writes a shape the corpus cannot carry.
 The same is true of `upsertTool`, whose job is to save a Tool.
 
 **In that shape the UNKNOWN basis MUST be carried to the prune site as a SENTINEL, and ONLY the prune is skipped.**
@@ -4753,7 +5213,7 @@ The report names the omitted passes and the entity kinds that decided them.
 It MUST NOT fail the operation it reports on: an omitted pass is what this gate exists to survive, so it must not stop a boot and must not fail a GM's delete.
 
 **One destructive door remains OUTSIDE this requirement, and it is not safe.**
-The one-shot version-keyed flag auto-stamps are corpus-derived and set their done-marker unconditionally, EXCEPT where the pass consumes a migration's output — the component and tool flag stamps withhold their advance until `migrationVersion` reaches `1.30.0`, because the deferred branch of a migration pass returns normally and an unconditional advance would gate the repair off forever (issue 1363), so an id set that was defaulted rather than derived — or one built from a corpus read that failed — burns the one shot and leaves the world permanently under-stamped, repairable only through the manual item-data repair action.
+The one-shot version-keyed flag auto-stamps are corpus-derived and set their done-marker unconditionally, EXCEPT where the pass consumes a migration's output — the component and tool flag stamps withhold their advance until `migrationVersion` reaches `1.30.0`, because the deferred branch of a migration pass returns normally and an unconditional advance would gate the repair off forever, so an id set that was defaulted rather than derived — or one built from a corpus read that failed — burns the one shot and leaves the world permanently under-stamped, repairable only through the manual item-data repair action.
 It is recorded here so that this gate is not read as making it safe.
 The mutation-time door recorded here previously — the flag cleanup reachable from recipe deletion, bulk recipe deletion, the public orphaned-flag entry point, compendium re-import, and system-scoped state cleanup — is now inside the requirement, per the prune-kind scoping above.
 
@@ -4887,6 +5347,7 @@ A summary built with no access result is unredacted and reads as available, whic
 | `availability` | shared | The single cheap-availability rule below, or `null` |
 | `redaction` | shared | `{ redacted, hiddenFields }` derived from the visibility access result |
 | `audience` | shared | The contract the row was built under, `gm` or `player` |
+| `inProgress` | shared | Whether the acting character's first active run of the recipe holds an iterative workpiece, as the caller read it from that character's runs once per pass and only for an iterative recipe. A redacted teaser and a surface with no character read `false` |
 | `locked` | GM only | `Recipe.locked`. Authoring state; it says nothing a player can act on and MUST NOT cross to a player client |
 | `enabled` | GM only | `Recipe.enabled`, absent reading as ON per the model default. Authoring state for the same reason `locked` is, and it would be a constant `true` on a player summary in any case, since the visibility service never surfaces a disabled recipe to one |
 | `favourite` | player only | That viewer's stored favourite recipe ids. It is per-VIEWER, and the GM manager has no viewer to read it for, so a `false` there would assert something untrue rather than something absent |
@@ -4945,7 +5406,7 @@ This is the same rule the inventory snapshot introduced as the **indexed availab
 
 ### Browse-status precedence
 
-A row's browse status is derived by ONE rule, highest precedence first: teaser, then locked, then knowledge-gated, then recipe-item exhausted, then a check that refuses the acting character before any roll (`checkUnrollable`, #2139), then a material or Tool shortfall, otherwise available.
+A row's browse status is derived by ONE rule, highest precedence first: teaser, then locked, then knowledge-gated, then recipe-item exhausted, then a check that refuses the acting character before any roll (`checkUnrollable`), then a material or Tool shortfall, otherwise available.
 Exhaustion is READ from the knowledge access evaluation that already established it and MUST NOT be recomputed — see `recipe-visibility/spec.md` § One Candidate Collection Per Evaluation.
 The material term reads the cheap-availability rule's tristate: only a definitive negative yields a material shortfall, and "not asked" does not.
 The cheap rule consults no Tool, so the summary phase asks the Tool owner (`RecipeManager`'s Tool matcher, over the same Active Canvas Tool the detail phase uses) which ingredient sets of the recipe's first execution step have every required Tool available.
@@ -5114,7 +5575,7 @@ The following canonical field names must be used in all new writes:
 | Result                    | `componentId`                     | Produced item component reference                                                                                                                                                                                                  |
 | CraftingSystem            | `components`                      | Array of managed item entries                                                                                                                                                                                                      |
 | CraftingSystem            | `recipeItemDefinitions`           | Array of managed recipe-item entries                                                                                                                                                                                               |
-| CraftingSystem            | `membershipResolvesByRecipeIds`   | Monotonic marker: recipe↔book membership resolves by `recipeIds`, never by the legacy scalar (issue 1010)                                                                                                                          |
+| CraftingSystem            | `membershipResolvesByRecipeIds`   | Monotonic marker: recipe↔book membership resolves by `recipeIds`, never by the legacy scalar                                                                                                                          |
 | CraftingSystem            | `essenceDefinitions`              | Array of essence definitions, emitted unconditionally by normalization (empty when `features.essences` is off); supersedes the derived `essences` id-string alias                                                                  |
 | CraftingSystem            | `visibilityMode`                  | Canonical flat recipe-visibility strategy (`global`/`restricted`/`item`/`knowledge`); supersedes legacy `recipeVisibility.listMode` + `knowledge.mode`                                                                             |
 | IngredientSet             | `ingredientGroups`                | Array of ingredient group objects                                                                                                                                                                                                  |
@@ -5123,9 +5584,9 @@ The following canonical field names must be used in all new writes:
 | ~~Recipe~~ `recipeItemId` | _(legacy)_                        | Removed by the 1.13.0 migration; membership inverted to `RecipeItemDefinition.recipeIds`                                                                                                                                           |
 | EssenceDefinition         | `sourceComponentId`               | Managed component source reference                                                                                                                                                                                                 |
 | EssenceDefinition         | `sourceItemUuid`                  | Resolved or legacy template item evidence for effect transfer                                                                                                                                                                      |
-| EssenceDefinition         | `colorToken`                      | Nullable `--fab-tag-*` palette key for the essence's authored colour; no `customColor` sibling                                                                                                                                     |
-| Component                 | `originItemUuid`                  | Template item reference (registered-entry source ref; renamed from `sourceItemUuid` in issue 560)                                                                                                                                  |
-| RecipeItemDefinition      | `originItemUuid`                  | Template item reference (registered-entry source ref; renamed from `sourceItemUuid` in issue 560)                                                                                                                                  |
+| EssenceDefinition         | `colorToken`                      | Nullable `--fab-tag-*` tag token for the essence's authored colour; no `customColor` sibling                                                                                                                                     |
+| Component                 | `originItemUuid`                  | Template item reference (registered-entry source ref; renamed from `sourceItemUuid`)                                                                                                                                  |
+| RecipeItemDefinition      | `originItemUuid`                  | Template item reference (registered-entry source ref; renamed from `sourceItemUuid`)                                                                                                                                  |
 | RecipeItemDefinition      | `recipeIds`                       | Canonical recipe↔book membership (many-to-many); inverts the removed `Recipe.recipeItemId`                                                                                                                                         |
 | RecipeItemDefinition      | `caps`                            | Per-recipe-item use/learn caps (`caps.item`, `caps.learn`); canonical cap fields `whenSpent`, `limitLearning`, `learnsAllowed`, `learnScope` (legacy mirrors `destroyWhenExhausted`, `limitRecipes`, `maxRecipes`, `learningMode`) |
 | CraftingSystem            | `itemTags`                        | Array of tag strings                                                                                                                                                                                                               |
@@ -5151,7 +5612,7 @@ The following legacy aliases are accepted by constructors and normalization func
 | `associatedSystemItemId`                                           | `originItemUuid`                                           | Component                             | Constructor reads as fallback for `originItemUuid`                                                                                                                                                                                                      |
 | `tags`                                                             | `itemTags`                                                 | CraftingSystem                        | Normalization reads `tags` as fallback for `itemTags`                                                                                                                                                                                                   |
 | `catalystItemUsage` / `catalystUses` (bare number)                 | `toolUsage.timesUsed`                                      | Item flag                             | Runtime reads `toolUsage` first; when absent, falls back to `catalystItemUsage` (and the bare-number `catalystUses`, coerced to `{ timesUsed }`) so migrated `limitedUses` tools preserve in-flight usage. Legacy flag is never back-filled or cleared. |
-| `sourceUuid` / `sourceItemUuid` / `fallbackItemIds` (pre-`1.16.0`) | `registeredItemUuid` / `originItemUuid` / `aliasItemUuids` | Component, RecipeItemDefinition, Tool | Issue 560 rename: normalization reads the old names new-name-first, old-name-tolerant, and emits the new names                                                                                                                                          |
+| `sourceUuid` / `sourceItemUuid` / `fallbackItemIds` (pre-`1.16.0`) | `registeredItemUuid` / `originItemUuid` / `aliasItemUuids` | Component, RecipeItemDefinition, Tool | Rename: normalization reads the old names new-name-first, old-name-tolerant, and emits the new names                                                                                                                                          |
 | `linkedRecipeItemUuid`                                             | `recipeItemId`                                             | Recipe                                | Migration/import paths synthesize or resolve a `RecipeItemDefinition` by `originItemUuid` within the recipe's crafting system                                                                                                                           |
 | `IngredientSet.essences` (map)                                     | essence ingredient options (`match.type === "essence"`)    | IngredientSet                         | The 1.17.0 migration rewrites each positive `essences[essenceId]` entry into a single-option essence group; constructors keep reading the map for one release                                                                                           |
 
@@ -5178,11 +5639,11 @@ The following aliases are **no longer emitted** by `toJSON()` / normalization ou
 
 <!-- markdownlint-disable markdownlint-sentences-per-line -->
 
-| Alias                        | Write Retired By | Read Fallback                            | Why the read stays                                                                                                                                                                                                                                                                                                                                                              |
-| ---------------------------- | ---------------- | ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `results` (flat array, Recipe) | #1087 | `Recipe._normalizeResultGroups`, which wraps each flat result into a single-result group when `resultGroups` is absent or empty | It duplicated `resultGroups[].results` wholesale and was ~10% of a representative recipe payload, paid on every write and every socket replication. Worlds, exported system files and third-party content authored before the retirement carry it as their only result data and cannot all be reached by a migration, so accepting it is not a window that closes. Import reference remapping and `migrateComponentId` keep traversing it for the same reason. |
-| `ingredients` (flat array, IngredientSet) | #1135 | `IngredientSet._legacyIngredientsToGroups`, which wraps each flat ingredient into a single-option group when `ingredientGroups` is absent or empty; plus the FOUR projections that perform the same `{options: [ingredient]}` synthesis on raw json — `RecipeManager._displayGroups` and `RecipeManager._validateTagPlaceholders`, `adminRecipeRowProjection._ingredientCountForSet`, and `inventorySnapshot.groupsOf` | It was a DERIVED first-option-per-group projection of `ingredientGroups` — never authored, and strictly lossy, since a two-option group surfaced only its first option — and it was 19.89% of a simple serialized corpus and 21.13% of a rich one. The read fallback is permanent because it is reachable only for a pre-groups payload where the flat array is the set's ONLY ingredient data: a world, an exported system file or third-party content authored before ingredient groups existed. Stripping it on import would therefore delete a recipe's entire input requirement, which is why it must never be listed under § Retired Aliases (Fully Removed). The in-memory `IngredientSet#ingredients` property is unchanged and is what every runtime reader of the alias sees. |
-| `systemItemId` (Ingredient) | #1135 | Every fallback in `models/match/matchTypes.js` — `normalizeMatch`'s bare-field read, `getComponentId`, and the ingredient-reference id extraction — each of which reads `componentId` first and falls back to `systemItemId`. That file is the largest cluster but NOT the whole set: seven more ingredient-scoped `componentId \|\| systemItemId` reads live outside it, in `Recipe.isSimpleRecipe`, `CraftingEngine`'s prepared-step consumed summary, `InventoryListingBuilder._optionConsumedComponentIds`, `importReferenceResolver`'s `remapIngredientRef` and `reportIngredientRef`, `recipeGraphBuilder.extractComponentIds` (which reads it on grouped options AND on the flat alias), and `recipeComponentReferences`'s `isDeletedLegacy`. Re-derive the list mechanically before any cleanup — grep `systemItemId` under `src/` and keep the reads whose subject is an ingredient option or a flat `set.ingredients` row, discarding the Result, Tool and gathering-drop reads of the same-named alias | On an `Ingredient` it was a byte-for-byte duplicate of `componentId` on the SAME object, so it never distinguished anything on the wire. The read fallback is permanent for the same reason as `results`: a payload written before `componentId` existed carries the alias as its only component reference, and the 1.13.0 `migrateComponentId` pass cannot reach content outside the world. `Tool.toJSON` and `Result.toJSON` still emit it and stay in § Transitional Write Aliases; only `Ingredient` retires. |
+| Alias                        | Read Fallback                            | Why the read stays                                                                                                                                                                                                                                                                                                                                                              |
+| ---------------------------- | ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `results` (flat array, Recipe) | `Recipe._normalizeResultGroups`, which wraps each flat result into a single-result group when `resultGroups` is absent or empty | It duplicated `resultGroups[].results` wholesale and was ~10% of a representative recipe payload, paid on every write and every socket replication. Worlds, exported system files and third-party content authored before the retirement carry it as their only result data and cannot all be reached by a migration, so accepting it is not a window that closes. Import reference remapping and `migrateComponentId` keep traversing it for the same reason. |
+| `ingredients` (flat array, IngredientSet) | `IngredientSet._legacyIngredientsToGroups`, which wraps each flat ingredient into a single-option group when `ingredientGroups` is absent or empty; plus the FOUR projections that perform the same `{options: [ingredient]}` synthesis on raw json — `RecipeManager._displayGroups` and `RecipeManager._validateTagPlaceholders`, `adminRecipeRowProjection._ingredientCountForSet`, and `inventorySnapshot.groupsOf` | It was a DERIVED first-option-per-group projection of `ingredientGroups` — never authored, and strictly lossy, since a two-option group surfaced only its first option — and it was 19.89% of a simple serialized corpus and 21.13% of a rich one. The read fallback is permanent because it is reachable only for a pre-groups payload where the flat array is the set's ONLY ingredient data: a world, an exported system file or third-party content authored before ingredient groups existed. Stripping it on import would therefore delete a recipe's entire input requirement, which is why it must never be listed under § Retired Aliases (Fully Removed). The in-memory `IngredientSet#ingredients` property is unchanged and is what every runtime reader of the alias sees. |
+| `systemItemId` (Ingredient) | Every fallback in `models/match/matchTypes.js` — `normalizeMatch`'s bare-field read, `getComponentId`, and the ingredient-reference id extraction — each of which reads `componentId` first and falls back to `systemItemId`. That file is the largest cluster but NOT the whole set: seven more ingredient-scoped `componentId \|\| systemItemId` reads live outside it, in `Recipe.isSimpleRecipe`, `CraftingEngine`'s prepared-step consumed summary, `InventoryListingBuilder._optionConsumedComponentIds`, `importReferenceResolver`'s `remapIngredientRef` and `reportIngredientRef`, `recipeGraphBuilder.extractComponentIds` (which reads it on grouped options AND on the flat alias), and `recipeComponentReferences`'s `isDeletedLegacy`. Re-derive the list mechanically before any cleanup — grep `systemItemId` under `src/` and keep the reads whose subject is an ingredient option or a flat `set.ingredients` row, discarding the Result, Tool and gathering-drop reads of the same-named alias | On an `Ingredient` it was a byte-for-byte duplicate of `componentId` on the SAME object, so it never distinguished anything on the wire. The read fallback is permanent for the same reason as `results`: a payload written before `componentId` existed carries the alias as its only component reference, and the 1.13.0 `migrateComponentId` pass cannot reach content outside the world. `Tool.toJSON` and `Result.toJSON` still emit it and stay in § Transitional Write Aliases; only `Ingredient` retires. |
 
 <!-- markdownlint-enable markdownlint-sentences-per-line -->
 
@@ -5190,10 +5651,10 @@ The following aliases are **no longer emitted** by `toJSON()` / normalization ou
 
 The following aliases **must not be emitted by new code** and must be stripped on import/export for backward compatibility with data written by older versions:
 
-| Retired Alias | Removed In | Notes                                                                                                |
-| ------------- | ---------- | ---------------------------------------------------------------------------------------------------- |
-| `enableTiers` | #105       | Tiered crafting mode was removed; this field was hardcoded to `false` and never functionally active. |
-| `tiers`       | #105       | Tiered crafting mode was removed; this field was hardcoded to `[]` and never functionally active.    |
+| Retired Alias | Notes                                                                                                |
+| ------------- | ---------------------------------------------------------------------------------------------------- |
+| `enableTiers` | Tiered crafting mode was removed; this field was hardcoded to `false` and never functionally active. |
+| `tiers`       | Tiered crafting mode was removed; this field was hardcoded to `[]` and never functionally active.    |
 
 ### Testing Requirements
 

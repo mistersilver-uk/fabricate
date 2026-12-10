@@ -4,11 +4,15 @@
 
 import {
   ANCHORED_POPOVER_SOURCES,
+  BROWSER_LIST_STATE_MATCH,
   TOOL_EDITOR_SHELL_MATCHES,
   TOOL_LIST_MATCHES,
   WORLD_SCOPE_MODEL_PATTERN,
 } from './caseConstants.js';
 import { chooseSelectOption, choosePageSize, managerCase } from './caseFactories.js';
+
+/** The Tool rules editor's draft. */
+const ADMIN_TOOL_DRAFT_SECTION_MATCH = /^src\/ui\/svelte\/stores\/adminToolDraftSection\.js$/;
 
 export const CASES = Object.freeze([
   managerCase({
@@ -21,7 +25,13 @@ export const CASES = Object.freeze([
     expectView: 'tools',
     position: { width: 1280, height: 720 },
     kinds: ['manager', 'tools'],
-    sourceMatches: [...TOOL_LIST_MATCHES],
+    // The header units draw inside the shell on every manager view, so this frame
+    // names the shell and each unit, as the other shell rows do.
+    sourceMatches: [
+      ...TOOL_LIST_MATCHES,
+      BROWSER_LIST_STATE_MATCH,
+      /^src\/ui\/svelte\/apps\/manager\/(?:(CraftingSystemManagerRoot|ManagerHeaderActions|ManagerHeaderCraftingActions|ManagerHeaderGatheringActions|ManagerPageHeader)\.svelte|headerBreadcrumbs\.js)$/,
+    ],
   }),
   managerCase({
     id: 'manager-tool-adopted-world-tool-1280x720',
@@ -30,7 +40,7 @@ export const CASES = Object.freeze([
     reaches: 'beyond',
     smokeLabels: [],
     query: {},
-    // The only state that proves the loop closes (issue 1373).
+    // The only state that proves the loop closes.
     steps: [
       { selector: '#manager-nav-tool-rules' },
       { selector: '[data-tool-membership-option="all"]' },
@@ -58,7 +68,7 @@ export const CASES = Object.freeze([
     query: { system: 'lab-jewelry' },
     steps: [{ selector: '#manager-nav-tool-rules' }],
     expectView: 'tools',
-    // The two-button branch, named (issue 1373).
+    // The two-button branch, named.
     expectSelector: '[data-tool-empty-browse-world]',
     expectContained: [
       {
@@ -79,7 +89,7 @@ export const CASES = Object.freeze([
     label: 'Manager — Tool zero state on a world with no Tools at all 1280x720',
     reaches: 'beyond',
     smokeLabels: [],
-    // The one-cta branch, which is the state A new world is actually in (issue 1373).
+    // The one-cta branch, which is the state A new world is actually in.
     query: { noTools: '1' },
     steps: [{ selector: '#manager-nav-tool-rules' }],
     expectView: 'tools',
@@ -101,7 +111,7 @@ export const CASES = Object.freeze([
     // Beyond: the live smoke walks no widened Tool rules list on a system holding none.
     reaches: 'beyond',
     smokeLabels: [],
-    // What pressing the zero state's primary route draws (issue 1373), and until this case it was unproducible.
+    // What pressing the zero state's primary route draws, and until this case it was unproducible.
     query: { system: 'lab-jewelry' },
     steps: [
       { selector: '#manager-nav-tool-rules' },
@@ -125,7 +135,7 @@ export const CASES = Object.freeze([
     label: 'Manager — Tool zero state, membership widened to all 1280x720',
     reaches: 'beyond',
     smokeLabels: [],
-    // The second route to the same state, and it is not inferable from the first (issue 1373).
+    // The second route to the same state, and it is not inferable from the first.
     query: { system: 'lab-jewelry' },
     steps: [
       { selector: '#manager-nav-tool-rules' },
@@ -144,7 +154,7 @@ export const CASES = Object.freeze([
     sourceMatches: [...TOOL_LIST_MATCHES],
   }),
   managerCase({
-    // The inheriting state of the rules editor (issue 1373), and the only frame that shows it.
+    // The inheriting state of the rules editor, and the only frame that shows it.
     id: 'manager-tool-rules-inheriting-1280x720',
     label: 'Manager — Tool rules inheriting the world defaults 1280x720',
     reaches: 'beyond',
@@ -164,7 +174,7 @@ export const CASES = Object.freeze([
     sourceMatches: [/^src\/ui\/svelte\/apps\/manager\/tools\/ToolInheritCard\.svelte$/],
   }),
   managerCase({
-    // A non-member tool, selected (issue 1373).
+    // A non-member tool, selected.
     id: 'manager-tool-non-member-selected-1280x720',
     label: 'Manager — Tool rules, non-member Tool selected 1280x720',
     reaches: 'beyond',
@@ -185,7 +195,7 @@ export const CASES = Object.freeze([
     sourceMatches: [...TOOL_LIST_MATCHES],
   }),
   managerCase({
-    // Filtered to nothing (issue 1373), and the state that let a whole hero panel ship green.
+    // Filtered to nothing, and the state that let a whole hero panel ship green.
     id: 'manager-tool-rules-filtered-empty-1280x720',
     label: 'Manager — Tool rules filtered to nothing 1280x720',
     reaches: 'beyond',
@@ -202,7 +212,7 @@ export const CASES = Object.freeze([
     sourceMatches: [...TOOL_LIST_MATCHES],
   }),
   managerCase({
-    // The `Overriding` membership filter (issue 1373).
+    // The `Overriding` membership filter.
     id: 'manager-tool-rules-overriding-filter-1280x720',
     label: 'Manager — Tool rules filtered to overriding 1280x720',
     reaches: 'beyond',
@@ -213,14 +223,14 @@ export const CASES = Object.freeze([
       { selector: '[data-tool-membership-option="over"]' },
     ],
     expectView: 'tools',
-    // `data-tool-membership-filter` stamps `true` since issue 1515, so readiness is the third segment being lit.
+    // `data-tool-membership-filter` stamps `true`, so readiness is the third segment being lit.
     expectSelector: '[data-tool-membership-option="over"].is-active',
     position: { width: 1280, height: 720 },
     kinds: ['manager', 'tools'],
     sourceMatches: [...TOOL_LIST_MATCHES],
   }),
   managerCase({
-    // The sort row, driven (issue 1373).
+    // The sort row, driven.
     id: 'manager-tool-rules-sorted-desc-1280x720',
     label: 'Manager — Tool rules sorted by membership descending 1280x720',
     reaches: 'beyond',
@@ -244,7 +254,7 @@ export const CASES = Object.freeze([
     kinds: ['manager', 'tools'],
     sourceMatches: [...TOOL_LIST_MATCHES],
   }),
-  // The sort key's open list (issue 1510): the one converted panel whose band floor cut its
+  // The sort key's open list: the one converted panel whose band floor cut its
   // longest label, so the frame shows `In this system` whole at the call site's `minWidth`.
   managerCase({
     id: 'manager-tool-rules-sort-key-list',
@@ -264,7 +274,7 @@ export const CASES = Object.freeze([
     kinds: ['manager', 'tools'],
     sourceMatches: [...TOOL_LIST_MATCHES, ...ANCHORED_POPOVER_SOURCES],
   }),
-  // A list longer than the column (issue 1977): only the list card may give up height.
+  // A list longer than the column: only the list card may give up height.
   managerCase({
     id: 'manager-tool-rules-long-list-1280x720',
     label: 'Manager — Tool rules long list on one page 1280x720',
@@ -291,7 +301,7 @@ export const CASES = Object.freeze([
     sourceMatches: [...TOOL_LIST_MATCHES],
   }),
   managerCase({
-    // A selected row under the pointer (issue 1373), which is how a live cascade defect survived three parity passes.
+    // A selected row under the pointer, which is how a live cascade defect survived three parity passes.
     id: 'manager-tool-rules-row-hovered-1280x720',
     label: 'Manager — Tool rules selected row under the pointer 1280x720',
     reaches: 'beyond',
@@ -311,7 +321,7 @@ export const CASES = Object.freeze([
     sourceMatches: [...TOOL_LIST_MATCHES],
   }),
   managerCase({
-    // The breakage-mode card's overridden face (issue 1373).
+    // The breakage-mode card's overridden face.
     id: 'manager-tool-rules-breakage-overridden-1280x720',
     label: 'Manager — Tool rules breakage mode overridden here 1280x720',
     reaches: 'beyond',
@@ -328,7 +338,7 @@ export const CASES = Object.freeze([
     sourceMatches: [...TOOL_LIST_MATCHES],
   }),
   managerCase({
-    // The editor's rail, scrolled (issue 1373).
+    // The editor's rail, scrolled.
     id: 'manager-tool-editor-rail-scrolled-1280x720',
     label: 'Manager — Tool rules editor rail scrolled 1280x720',
     smokeLabels: [],
@@ -342,7 +352,7 @@ export const CASES = Object.freeze([
     expectView: 'tool-edit',
     expectSelector: '[data-tool-preview-usability]',
     position: { width: 1280, height: 720 },
-    // The `toolbar` rung: 11.5px at the sort-direction `Button`'s weight (issue 2257 D8).
+    // The `toolbar` rung: 11.5px at the sort-direction `Button`'s weight.
     expectLayout: {
       controls: [
         { selector: '[data-tool-preview-actor]', styles: 'font-size: 11.5px; font-weight: 600' },
@@ -354,7 +364,7 @@ export const CASES = Object.freeze([
       /^src\/ui\/svelte\/apps\/manager\/tools\/ToolBehaviorPreview\.svelte$/,
     ],
   }),
-  // The Tool rails' first open-panel frame (issue 1510), and the first opened from an inspector
+  // The Tool rails' first open-panel frame, and the first opened from an inspector
   // rail. Its labels are world actor names, so it is where the `toolbar` rung's 320px panel cap is
   // read against the longest name a roster holds.
   managerCase({
@@ -386,7 +396,7 @@ export const CASES = Object.freeze([
     ],
   }),
   managerCase({
-    // The editor with unsaved changes (issue 1373).
+    // The editor with unsaved changes.
     id: 'manager-tool-editor-dirty-1280x720',
     label: 'Manager — Tool rules editor with unsaved changes 1280x720',
     smokeLabels: [],
@@ -404,10 +414,11 @@ export const CASES = Object.freeze([
     sourceMatches: [
       /^src\/ui\/svelte\/apps\/manager\/ToolEditView\.svelte$/,
       /^src\/ui\/svelte\/apps\/manager\/tools\/ToolBreakageTab\.svelte$/,
+      ADMIN_TOOL_DRAFT_SECTION_MATCH,
     ],
   }),
   managerCase({
-    // Issue 1522: a refused save routes to Validation, whose panel states it at its notice position.
+    // A refused save routes to Validation, whose panel states it at its notice position.
     id: 'manager-tool-editor-save-failed',
     label: 'Manager — Tool rules editor save failed',
     smokeLabels: [],
@@ -426,10 +437,13 @@ export const CASES = Object.freeze([
       '[data-tool-editor-panel="validation"] > [data-notice-position] > [data-tool-save-error]',
     expectCenterHit: '[data-notice-position] > [data-tool-save-error]',
     kinds: ['manager', 'tools'],
-    sourceMatches: [/^src\/ui\/svelte\/apps\/manager\/ToolEditView\.svelte$/],
+    sourceMatches: [
+      /^src\/ui\/svelte\/apps\/manager\/ToolEditView\.svelte$/,
+      ADMIN_TOOL_DRAFT_SECTION_MATCH,
+    ],
   }),
   managerCase({
-    // The overview frame is gone because the overview tab is (issue 1373).
+    // The overview frame is gone because the overview tab is.
     id: 'manager-tool-parity-02-remove-1280x720',
     label: 'Manager — Tool parity 02 remove from system 1280x720',
     smokeLabels: ['manager-tool-parity-02-remove-1280x720'],
@@ -486,11 +500,12 @@ export const CASES = Object.freeze([
     expectView: 'tool-edit',
     position: { width: 1280, height: 720 },
     kinds: ['manager', 'tools'],
-    // The strip is claimed here (issue 1373).
+    // The strip is claimed here.
     sourceMatches: [
       ...TOOL_EDITOR_SHELL_MATCHES,
       /^src\/ui\/svelte\/apps\/manager\/tools\/ToolBreakageTab\.svelte$/,
       /^src\/ui\/svelte\/apps\/manager\/tools\/ToolBehaviorPreview\.svelte$/,
+      ADMIN_TOOL_DRAFT_SECTION_MATCH,
     ],
   }),
   managerCase({
@@ -540,7 +555,7 @@ export const CASES = Object.freeze([
     ],
     expectView: 'tool-edit',
     kinds: ['manager', 'tools'],
-    // The card itself is claimed here (issue 1373, maintainer round 2).
+    // The card itself is claimed here.
     sourceMatches: [
       /^src\/ui\/svelte\/apps\/manager\/ToolEditView\.svelte$/,
       /^src\/ui\/svelte\/apps\/manager\/tools\/ToolBreakageTab\.svelte$/,
@@ -596,7 +611,7 @@ export const CASES = Object.freeze([
     label: 'Manager — Tool requirements, prerequisites with a selection 1280x720',
     smokeLabels: [],
     reaches: 'beyond',
-    // The state no frame photographed (issue 1373, maintainer round 5).
+    // The state no frame photographed.
     query: { system: 'lab-runework' },
     steps: [
       { selector: '#manager-nav-tool-rules' },
@@ -624,17 +639,17 @@ export const CASES = Object.freeze([
         target: '[data-tool-prerequisites-summary]',
       },
     ],
-    // Hearth & Herb, the palette where the control outline is weakest (issue 2151).
+    // Hearth & Herb, the palette where the control outline is weakest.
     themeVariants: ['hearth-herb'],
     position: { width: 1280, height: 900 },
     kinds: ['manager', 'tools'],
     sourceMatches: [
       /^src\/ui\/svelte\/apps\/manager\/tools\/ToolRequirementsTab\.svelte$/,
-      // The row both of this tab's lists draw (issue 1373), and the checkbox the prerequisite list trails on it.
+      // The row both of this tab's lists draw, and the checkbox the prerequisite list trails on it.
       /^src\/ui\/svelte\/apps\/manager\/ModifierLibraryRow\.svelte$/,
       // No pattern for `components/SelectionCheckbox.svelte`: it is a broad signal, so `sourceMatches` never sees it.
       /^src\/ui\/svelte\/apps\/manager\/tools\/ToolInheritCard\.svelte$/,
-      // And the tab strip, on the one system frame that draws its requirements badge (issue 1373).
+      // And the tab strip, on the one system frame that draws its requirements badge.
       ...TOOL_EDITOR_SHELL_MATCHES,
     ],
   }),
@@ -643,7 +658,7 @@ export const CASES = Object.freeze([
     label: 'Manager — Tool requirements, hand-typed bonus 1280x720',
     smokeLabels: [],
     reaches: 'beyond',
-    // The value the library does not contain (issue 1373, maintainer round 3).
+    // The value the library does not contain.
     query: { system: 'lab-runework' },
     steps: [
       { selector: '#manager-nav-tool-rules' },
@@ -666,7 +681,7 @@ export const CASES = Object.freeze([
     kinds: ['manager', 'tools'],
     sourceMatches: [
       /^src\/ui\/svelte\/apps\/manager\/tools\/ToolRequirementsTab\.svelte$/,
-      // The bonus list's row, shared with the Checks Studio catalogue (issue 1373, round 4).
+      // The bonus list's row, shared with the Checks Studio catalogue.
       /^src\/ui\/svelte\/apps\/manager\/ModifierLibraryRow\.svelte$/,
     ],
   }),
@@ -682,7 +697,7 @@ export const CASES = Object.freeze([
       { selector: '#tool-tab-validation' },
     ],
     expectView: 'tool-edit',
-    // The tab had A case and no assertion (issue 1373).
+    // The tab had A case and no assertion.
     expectSelector: '[data-tool-validation-tab]',
     // The surface's three parts, each inside the region that owns it: medallion, counts rail, and a real check row.
     expectContained: [
@@ -701,10 +716,11 @@ export const CASES = Object.freeze([
     ],
     position: { width: 1280, height: 720 },
     kinds: ['manager', 'tools'],
-    // The strip's passing badge: the neutral tick issue 1373 took the filled success disc down to.
+    // The strip's passing badge: the neutral tick, not a filled success disc.
     sourceMatches: [
       ...TOOL_EDITOR_SHELL_MATCHES,
       /^src\/ui\/svelte\/apps\/manager\/tools\/ToolValidationTab\.svelte$/,
+      ADMIN_TOOL_DRAFT_SECTION_MATCH,
     ],
   }),
   managerCase({
@@ -722,12 +738,12 @@ export const CASES = Object.freeze([
           '.manager-tools-row[data-manager-tool-id="rw-tool-caliper"] [data-tool-edit-rules]',
       },
       { selector: '#tool-tab-requirements' },
-      // Addressed by the row's own hook since issue 1373: `data-tool-prerequisite-row` carries the entry id.
+      // Addressed by the row's own hook: `data-tool-prerequisite-row` carries the entry id.
       { selector: '[data-tool-prerequisite-row="rw-prereq-arcana"]' },
       { selector: '#tool-tab-validation' },
     ],
     expectView: 'tool-edit',
-    // The blocked row itself, not the tab (issue 1373).
+    // The blocked row itself, not the tab.
     expectSelector: '[data-tool-validation-tab] .manager-recipe-val-row.is-block',
     expectContained: [
       {
@@ -775,7 +791,7 @@ export const CASES = Object.freeze([
     expectView: 'tools',
     position: { width: 680, height: 700 },
     kinds: ['manager', 'tools', 'responsive'],
-    // Two claims removed here, and neither was routing (issue 1373).
+    // Two claims removed here, and neither was routing.
     sourceMatches: [...TOOL_LIST_MATCHES],
   }),
 ]);

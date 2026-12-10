@@ -1,8 +1,40 @@
 /** A recipe's persistence and activation validity, as pure checks over an explicit seam bag.
  * Every check takes the recipe first and resolves its system through `deps`, never a manager. */
 
+import { resultGroupRequired } from '../models/iterativeStepConfig.js';
 import { getMatchHandler } from '../models/match/matchTypes.js';
 import { buildRecipeActivationIssue } from '../utils/recipeActivationMessages.js';
+import { arrayOrEmpty } from '../utils/scalars.js';
+
+import { iterativeActivationIssues } from './iterative/iterativeCraftGate.js';
+
+/** The mode flags `Recipe.validate` reads for a system resolving under `mode`. */
+export function modeValidationFlags(mode) {
+  return { progressive: mode === 'progressive', iterative: mode === 'iterative' };
+}
+
+/** Whether an activation result refuses for `iterativeNotReady` alone, so an import stores it disabled. */
+export function onlyIterativeNotReady(activation) {
+  const [issue, ...rest] = activation?.issues ?? [];
+  return issue?.code === 'iterativeNotReady' && rest.length === 0 && activation.errors.length === 1;
+}
+
+/** The count-only reading of an incomplete shell under `mode`, for plain JSON with no model: a
+ * scope missing its ingredient set or a result group it requires (`resultGroupRequired`). */
+export function isIncompleteByCounts(raw, mode) {
+  const steps = Array.isArray(raw?.steps) ? raw.steps : [];
+  if (steps.length === 0)
+    return (
+      arrayOrEmpty(raw?.ingredientSets).length === 0 || arrayOrEmpty(raw?.resultGroups).length === 0
+    );
+  const { iterative } = modeValidationFlags(mode);
+  return steps.some(
+    (step, index) =>
+      arrayOrEmpty(step?.ingredientSets).length === 0 ||
+      (arrayOrEmpty(step?.resultGroups).length === 0 &&
+        resultGroupRequired(index, steps.length, iterative))
+  );
+}
 
 function noIssues() {
   return { valid: true, errors: [], issues: [] };
@@ -30,7 +62,7 @@ export function resolveEssenceValidationSystem(recipe, { system }) {
 
 /** Every essence reference a recipe makes, in validation order: recipe- and step-level sets,
  * and within each set both the legacy per-set `essences` map and first-class essence group
- * options (issue 649). One walk serves both essence validators. */
+ * options. One walk serves both essence validators. */
 export function collectEssenceReferences(recipe) {
   const allSets = [
     ...(recipe?.ingredientSets || []),
@@ -57,7 +89,7 @@ export function collectEssenceReferences(recipe) {
   return references;
 }
 
-/** An essence's display name from the system's definitions (issue 595). An unknown essence has
+/** An essence's display name from the system's definitions. An unknown essence has
  * no definition and therefore no name, so its message omits it entirely. */
 export function essenceNameMap(definitions) {
   return new Map(
@@ -82,7 +114,7 @@ export function validateEssenceReferences(recipe, deps) {
   const issues = [];
 
   // Report a non-positive-quantity essence, preferring the named message when the
-  // essence resolves to a definition (issue 595 — never surface the raw id).
+  // essence resolves to a definition (never surface the raw id).
   const pushBadQuantity = (setLabel, essenceId) => {
     const essenceName = essenceNames.get(essenceId);
     issues.push(
@@ -109,8 +141,8 @@ export function validateEssenceReferences(recipe, deps) {
 }
 
 /**
- * Activation-only blocker: a recipe may not be enabled while it requires a disabled essence
- * (issue 1036). The placement is load-bearing, because a persistence-level blocker would abort
+ * Activation-only blocker: a recipe may not be enabled while it requires a disabled essence.
+ * The placement is load-bearing, because a persistence-level blocker would abort
  * `CraftingSystemManager.deleteEssence` mid-cascade with the essence maps already mutated in
  * memory and nothing persisted. A recipe may therefore still be saved while it requires a
  * disabled essence; disabling one does not retro-disable an already-enabled recipe, because
@@ -187,7 +219,7 @@ export function validateTagPlaceholders(recipe, { system }) {
           : (ingredientSet.ingredients || []).map((ingredient) => ({ options: [ingredient] }));
 
       for (const [groupIndex, group] of groups.entries()) {
-        // Name the group by author-name or 1-based position, never its id (595).
+        // Name the group by author-name or 1-based position, never its id.
         const groupLabel =
           typeof group?.name === 'string' && group.name.trim()
             ? group.name.trim()
@@ -223,12 +255,12 @@ export function validateTagPlaceholders(recipe, { system }) {
  * progressive system, whose award drops it. */
 export function validateRecipeForPersistence(recipe, deps, { requireComplete = true } = {}) {
   const system = deps.system?.(recipe.craftingSystemId);
-  const injected = { Roll: deps.roll, progressive: system?.resolutionMode === 'progressive' };
+  const injected = { Roll: deps.roll, ...modeValidationFlags(system?.resolutionMode) };
   const baseValidation = requireComplete
     ? recipe.validate(injected)
     : recipe.validateStructure(injected);
   // Structured issues in the same order as the raw error strings, carrying a stable `code` plus
-  // id-free params so the UI can localize them; a string-only validator rides uncoded (issue 595).
+  // id-free params so the UI can localize them; a string-only validator rides uncoded.
   const issues = [];
   const pushPlain = (list) => {
     for (const message of list || []) issues.push({ code: null, params: {}, message });
@@ -245,20 +277,24 @@ export function validateRecipeForPersistence(recipe, deps, { requireComplete = t
   return fromIssues(issues);
 }
 
-/** Full validity required to activate a recipe: completeness, every persistence check and
- * signature uniqueness. `issues` mirrors `errors` with a stable `code` (issue 550). */
+/** Full validity required to activate a recipe: completeness, every persistence check, signature
+ * uniqueness, enabled essences and iterative readiness. `issues` mirrors `errors` with a stable
+ * `code`. */
 export function validateRecipeForActivation(recipe, deps) {
   const persistence = validateRecipeForPersistence(recipe, deps, { requireComplete: true });
   const errors = [...persistence.errors];
-  // Coded issues run in parallel with the raw strings so a UI caller can localize them (550).
+  // Coded issues run in parallel with the raw strings so a UI caller can localize them.
   const issues = [...persistence.issues];
   const signatureValidation = deps.signatures(recipe);
   errors.push(...signatureValidation.errors);
   issues.push(...(signatureValidation.issues || []));
-  // A disabled essence blocks activation only (issue 1036) — never persistence.
+  // A disabled essence blocks activation only — never persistence.
   const disabledEssenceValidation = validateEnabledEssenceReferences(recipe, deps);
   errors.push(...disabledEssenceValidation.errors);
   issues.push(...disabledEssenceValidation.issues);
+  const iterativeIssues = iterativeActivationIssues(deps.system?.(recipe.craftingSystemId), recipe);
+  errors.push(...iterativeIssues.map((issue) => issue.message));
+  issues.push(...iterativeIssues);
 
   return {
     valid: errors.length === 0,

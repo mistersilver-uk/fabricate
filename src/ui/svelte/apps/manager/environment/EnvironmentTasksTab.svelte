@@ -54,7 +54,7 @@
   data-environment-tab="tasks"
   aria-label={text('FABRICATE.Admin.Manager.EnvironmentEditor.Tasks.Title', 'Tasks')}
 >
-  <!-- The tab's heading block (issue 1522): one callout documenting the composition mode. -->
+  <!-- The tab's heading block: one callout documenting the composition mode. -->
   <div data-tab-heading>
     <Callout
       icon={mode === 'manual' ? 'fas fa-hand-pointer' : 'fas fa-wand-magic-sparkles'}

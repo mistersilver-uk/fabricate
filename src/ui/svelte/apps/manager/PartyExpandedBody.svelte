@@ -36,6 +36,7 @@
 -->
 <script>
   import EmptyState from '../../components/EmptyState.svelte';
+  import Kicker from '../../components/Kicker.svelte';
   import InlineRenameField from './InlineRenameField.svelte';
   import PartyMemberRow from './PartyMemberRow.svelte';
   import PartyAddMemberPanel from './PartyAddMemberPanel.svelte';
@@ -351,12 +352,12 @@
 
       <div class="manager-party-override">
         {#if realmOverridesAvailable}
-          <div class="manager-party-override-eyebrow">
+          <Kicker data-manager-party-override-eyebrow="">
             {text(
               'FABRICATE.Admin.Manager.World.Parties.Override.Eyebrow',
               'Current realm override'
             )}
-          </div>
+          </Kicker>
           <RealmOverridePicker
             value={overrideValue()}
             realms={systemRealms}
@@ -365,12 +366,12 @@
           />
         {:else}
           <p class="manager-party-override-unavailable" data-party-realm-override-unavailable>
-            <span class="manager-party-override-eyebrow">
+            <Kicker as="span" data-manager-party-override-eyebrow="">
               {text(
                 'FABRICATE.Admin.Manager.World.Parties.Override.Eyebrow',
                 'Current realm override'
               )}
-            </span>
+            </Kicker>
             <span>{realmOverridesUnavailableHint}</span>
           </p>
         {/if}
@@ -420,7 +421,7 @@
   .manager-party-meta {
     overflow: hidden;
     color: var(--fab-text-muted);
-    font-family: var(--font-primary);
+    font-family: var(--font-body, var(--font-primary, sans-serif));
     font-size: 10px;
     font-weight: 400;
     text-overflow: ellipsis;
@@ -438,7 +439,7 @@
     border-radius: 7px;
     color: var(--fab-text-subtle);
     background: var(--fab-surface-soft);
-    font-family: var(--font-primary);
+    font-family: var(--font-body, var(--font-primary, sans-serif));
     font-size: 10.5px;
     font-weight: 600;
   }
@@ -502,7 +503,7 @@
     border-radius: 9px;
     color: var(--fab-text-secondary);
     background: none;
-    font-family: var(--font-primary);
+    font-family: var(--font-body, var(--font-primary, sans-serif));
     font-size: 10.5px;
     font-weight: 600;
   }
@@ -514,7 +515,7 @@
   .manager-party-field-error {
     margin: 0;
     color: var(--fab-danger-text);
-    font-family: var(--font-primary);
+    font-family: var(--font-body, var(--font-primary, sans-serif));
     font-size: 10px;
     font-weight: 500;
     line-height: 1.4;
@@ -534,22 +535,13 @@
     min-width: 0;
   }
 
-  .manager-party-override-eyebrow {
-    color: var(--fab-text-subtle);
-    font-family: var(--font-primary);
-    font-size: 8px;
-    font-weight: 700;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-  }
-
   .manager-party-override-unavailable {
     display: flex;
     flex-direction: column;
     gap: var(--fab-space-1);
     margin: 0;
     color: var(--fab-text-muted);
-    font-family: var(--font-primary);
+    font-family: var(--font-body, var(--font-primary, sans-serif));
     font-size: 10px;
     font-weight: 400;
     line-height: 1.4;

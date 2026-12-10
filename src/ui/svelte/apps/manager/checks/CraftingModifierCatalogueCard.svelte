@@ -23,7 +23,10 @@
   import Chip from '../../../components/Chip.svelte';
   import Button from '../../../components/Button.svelte';
   import RadioCardGroup from '../../../components/RadioCardGroup.svelte';
+  import { localizeOptions } from '../../../util/localizeOr.js';
+  import { latestRequestHold } from '../../../util/latestRequestHold.js';
   import InspectorCard from '../../../components/InspectorCard.svelte';
+  import Well from '../../../components/Well.svelte';
   import ModifierLibraryRow from '../ModifierLibraryRow.svelte';
   import {
     normalizeModifierPolicy,
@@ -50,8 +53,7 @@
     // Why the catalogue reaches no roll, or '' when it does; each cause needs a different remedy,
     // so it is passed rather than derived from one boolean.
     inertCause = '',
-    // Whether the check-modifier seam is DORMANT: its own notice, ALONGSIDE `inertCause`, the
-    // two being different facts with different fixes.
+    // Whether to state which gathering modes take check modifiers, beside `inertCause`'s notice.
     dormant = false,
     // Navigate to the surface that authors the library; a null default keeps this mountable.
     onEditLibrary = null,
@@ -99,6 +101,10 @@
   };
 
   const subjectCopy = $derived(SUBJECT_COPY[activity] || SUBJECT_COPY.crafting);
+  const policyHeading = text(
+    'FABRICATE.Admin.Manager.Checks.Crafting.ModifierPolicyHeading',
+    'How they combine'
+  );
 
   // Icon vocabulary for the four combination rules. THE GLYPH TEST IS WHETHER FOUNDRY CAN
   // RENDER IT, not whether the name is free: a module may write a configuration Foundry
@@ -126,10 +132,8 @@
     {
       value: 'bySubject',
       icon: 'fas fa-scroll',
-      labelKey: subjectCopy.labelKey,
-      fallback: subjectCopy.label,
-      descKey: subjectCopy.descKey,
-      descFallback: subjectCopy.desc,
+      label: text(subjectCopy.labelKey, subjectCopy.label),
+      description: text(subjectCopy.descKey, subjectCopy.desc),
     },
     {
       value: 'playerPicks',
@@ -209,7 +213,7 @@
     noModifierSupport: {
       key: 'FABRICATE.Admin.Manager.Checks.Gathering.ModifierInertNoModifierSupport',
       fallback:
-        'The d100 roll against each drop’s chance is this mode’s check, and it cannot take check modifiers yet, so nothing selected here changes it.',
+        'The d100 roll against each drop’s chance is this mode’s check, and it cannot take check modifiers, so nothing selected here changes it.',
     },
   };
 
@@ -217,6 +221,8 @@
   // Normalized through the resolver's OWN vocabulary rather than a local mirror, which is also
   // what makes a world carrying the legacy `byRecipe` select `bySubject`.
   const selectedPolicy = $derived(normalizeModifierPolicy(defaultModifierPolicy) ?? 'addAll');
+  let heldPolicy = $state('');
+  const holdPolicy = latestRequestHold((held) => (heldPolicy = held));
   // Whether the rule defers the selection, and so whether the cap means anything, asked of
   // the resolver rather than a local membership test.
   const defersSelection = $derived(policyDefersSelection(selectedPolicy));
@@ -257,13 +263,10 @@
 
   // The three SELECTION writes, the whole of what this card persists; none can touch the
   // library, the store's check-modifier saver accepting no library key at all.
-  function selectPolicy(policy) {
-    onChange({ defaultModifierPolicy: policy });
-  }
+  const selectPolicy = (policy) =>
+    holdPolicy(policy, () => onChange({ defaultModifierPolicy: policy }));
 
-  function selectMaxPicks(next) {
-    onChange({ maxModifierPicks: next });
-  }
+  const selectMaxPicks = (next) => onChange({ maxModifierPicks: next });
 
   function toggleDefault(id, checked) {
     const next = checked
@@ -355,42 +358,46 @@
       <p class="manager-muted" data-gathering-modifier-disambiguation>
         {text(
           'FABRICATE.Admin.Manager.Checks.Gathering.ModifierDisambiguation',
-          'These are check modifiers: they add to a rolled gathering formula in progressive and routed resolution. They are not the gathering library’s character modifiers, which shift a drop’s percentage chance in d100 resolution and never apply to a rolled formula.'
+          'These are check modifiers: they add to a rolled gathering formula in Check resolution (and legacy Progressive). They are not the gathering library’s character modifiers, which shift a drop’s percentage chance in d100 resolution and never apply to a rolled formula.'
         )}
       </p>
     {/if}
 
     {#if dormant}
-      <p class="manager-modifier-inert" role="note" data-check-modifier-dormant>
-        <i class="fa-solid fa-clock" aria-hidden="true"></i>
-        <span>
-          <strong
-            >{text(
-              'FABRICATE.Admin.Manager.Checks.Gathering.ModifierDormantHeading',
-              'Not in use yet'
-            )}</strong
-          >
-          {text(
-            'FABRICATE.Admin.Manager.Checks.Gathering.ModifierDormantBody',
-            'Progressive and routed gathering are not available yet, so no gathering configuration you can choose today rolls a formula. Anything you set here is saved and starts applying as soon as those modes ship.'
-          )}
-        </span>
-      </p>
+      <Well tone="info" role="note" data-check-modifier-dormant="">
+        <p class="manager-modifier-inert is-info">
+          <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+          <span>
+            <strong
+              >{text(
+                'FABRICATE.Admin.Manager.Checks.Gathering.ModifierDormantHeading',
+                'Applies to Check gathering'
+              )}</strong
+            >
+            {text(
+              'FABRICATE.Admin.Manager.Checks.Gathering.ModifierDormantBody',
+              'Check gathering rolls a formula, so these modifiers add to its roll. A d100 task rolls no formula and takes none, and Progressive is a legacy mode that is not offered for new tasks.'
+            )}
+          </span>
+        </p>
+      </Well>
     {/if}
 
     {#if inert}
-      <p class="manager-modifier-inert" role="note" data-crafting-modifier-inert={inertCause}>
-        <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
-        <span>
-          <strong
-            >{text(
-              'FABRICATE.Admin.Manager.Checks.Crafting.ModifierInertHeading',
-              'These modifiers reach no roll'
-            )}</strong
-          >
-          {text(inert.key, inert.fallback)}
-        </span>
-      </p>
+      <Well tone="warning" role="note" data-crafting-modifier-inert={inertCause}>
+        <p class="manager-modifier-inert">
+          <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+          <span>
+            <strong
+              >{text(
+                'FABRICATE.Admin.Manager.Checks.Crafting.ModifierInertHeading',
+                'These modifiers reach no roll'
+              )}</strong
+            >
+            {text(inert.key, inert.fallback)}
+          </span>
+        </p>
+      </Well>
     {/if}
 
     {#if library.length === 0}
@@ -493,9 +500,7 @@
 <InspectorCard flush class="manager-checks-card" data-crafting-modifier-policy-card="">
   <div class="manager-checks-card-head">
     <div class="manager-checks-card-head-body">
-      <h3 class="manager-checks-card-title">
-        {text('FABRICATE.Admin.Manager.Checks.Crafting.ModifierPolicyHeading', 'How they combine')}
-      </h3>
+      <h3 class="manager-checks-card-title">{policyHeading}</h3>
       <p class="manager-checks-card-description">
         {text(
           'FABRICATE.Admin.Manager.Checks.Crafting.ModifierPolicyLead',
@@ -513,10 +518,9 @@
          cap applies to. It REFLOWS to 1x4 rather than overflowing at a narrow pane, the card
          declaring itself a container in the style block below. -->
     <RadioCardGroup
-      legendKey="FABRICATE.Admin.Manager.Checks.Crafting.ModifierPolicyHeading"
-      legend="How they combine"
-      options={policyOptions}
-      value={selectedPolicy}
+      legend={policyHeading}
+      options={localizeOptions(policyOptions)}
+      value={heldPolicy || selectedPolicy}
       groupName={`check-modifier-policy-${activity}`}
       columns={2}
       data-crafting-modifier-policy
@@ -599,34 +603,30 @@
     line-height: 1.4;
   }
 
-  /* The inert and dormant notices sit at the TOP of the rows list, above the catalogue they
-     invalidate, and are warning-toned rather than muted: everything below is authoring that
-     reaches no roll, which is not a footnote. Mirrors `.manager-resolution-mode-note`'s
-     icon-beside-text shape so the two read as the same kind of statement. */
+  /* Top-of-list notices, each in a toned well: warning for a selection that reaches no roll,
+     `is-info` for a live fact. */
   .manager-modifier-inert {
     display: flex;
-    /* Without this the flex default `stretch` gives the icon a callout-tall box and centres the
-           glyph in it, floating it halfway down a three-line note. */
+    /* Not `stretch`, which floats the icon halfway down a three-line note. */
     align-items: flex-start;
     gap: var(--fab-space-2);
     margin-block: 0;
-    padding: var(--fab-space-2) var(--fab-space-3);
-    border: 1px solid var(--fab-warning-border);
-    border-radius: 9px;
     color: var(--fab-warning-text);
-    background: var(--fab-warning-soft);
     font-size: 0.7rem;
     line-height: 1.45;
   }
 
+  .manager-modifier-inert.is-info {
+    color: var(--fab-info-text);
+  }
+
   .manager-modifier-inert > i {
-    /* Share the paragraph's line box, Font Awesome's own line-height sitting the glyph high. */
+    /* Share the paragraph's line box. */
     flex: 0 0 auto;
     line-height: inherit;
   }
 
   .manager-modifier-inert strong {
-    /* The heading and its sentence share one line box, so the note stays a paragraph. */
     margin-right: var(--fab-space-1);
   }
 

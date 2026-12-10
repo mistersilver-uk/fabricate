@@ -1,5 +1,5 @@
 /**
- * The scale-profile registry (issue 1071). `alchemy-signatures` is capped at 2,000 enabled
+ * The scale-profile registry. `alchemy-signatures` is capped at 2,000 enabled
  * signatures, not 5,000.
  */
 import { buildComponentLibrary, buildToolLibrary } from './scaleComponents.js';
@@ -29,8 +29,7 @@ export const HARNESS_VERSION = 2;
 const CORPUS_AXIS_STACKS = 20;
 
 /**
- * THE COMPONENT-LIBRARY AXIS (issue 1204): the library sizes `component-library` sweeps. The third
- * axis, and until #1204 the one no committed case varied.
+ * The component-library axis: the library sizes `component-library` sweeps. The third axis.
  */
 export const COMPONENT_LIBRARY_SERIES = Object.freeze([1000, 5000, 10_000]);
 
@@ -103,7 +102,7 @@ function baseSystem({ systemId, components, tools, overrides = {} }) {
   };
 }
 
-/** Every registered profile (issue 1071). */
+/** Every registered profile. */
 export const SCALE_PROFILES = Object.freeze({
   'simple-corpus': {
     description: '10,000 simple recipes over a 5,000-component library; token 20-stack inventory.',
@@ -244,7 +243,7 @@ export const SCALE_PROFILES = Object.freeze({
     ceiling:
       'Capped at 2,000, not the 5,000 target: validateSystem is quadratic (~6.1 s per audit at ' +
       '5,000), and the pre-fix N-audits-per-N-rows behaviour extrapolates to ~8.5 hours for one ' +
-      'GM manager open. Prove #1074 with the comparison counter, never with wall clock.',
+      'GM manager open. Prove the fix with the comparison counter, never with wall clock.',
     scale: { components: 500, recipes: 2000, collidingRecipes: 200 },
     build(random) {
       const components = buildComponentLibrary({
@@ -296,12 +295,12 @@ export const SCALE_PROFILES = Object.freeze({
     requiresNodeModules: false,
     ceiling:
       'Bounded at 500 recipes and 200 held stacks, and the two together are the point rather ' +
-      'than a compromise: the term this profile exists to record is the PRODUCT recipes x ' +
-      'items, so both axes have to be non-trivial at once and neither may be large. Before ' +
-      'issue 1228 the workbench evaluated reveal for every recipe TWICE (chooser summary plus ' +
-      'the active panel) with no snapshot, so it walked the whole inventory 2N times; at these ' +
-      'bounds that is already six figures of offered documents, which is enough for a ' +
-      'reintroduction to move its class-1 count by orders of magnitude.',
+      'than a compromise: the term this profile exists to record is the product recipes x ' +
+      'items, so both axes have to be non-trivial at once and neither may be large. The ' +
+      'workbench evaluates reveal for every recipe twice (chooser summary plus ' +
+      'the active panel); without a snapshot it would walk the whole inventory 2N times, and at ' +
+      'these bounds that is already six figures of offered documents, which is enough for a ' +
+      'regression to move its class-1 count by orders of magnitude.',
     scale: {
       components: 500,
       recipes: 500,
@@ -327,7 +326,7 @@ export const SCALE_PROFILES = Object.freeze({
         shapeOptions: { collidingCount: 50 },
       });
       // Half the books are held and 100 recipes are brew-discovered, so BOTH reveal branches run
-      // for real (issue 1217).
+      // for real.
       const inventory = buildHeldInventory({
         stacks: 200,
         components,
@@ -353,7 +352,7 @@ export const SCALE_PROFILES = Object.freeze({
             // The ONE mode that consults held inventory. `global` and `knowledge` both answer
             // reveal from the learned flag and never reach the candidate walk.
             visibilityMode: 'item',
-            // Membership on the canonical `recipeIds[]` basis (issue 511), which needs the
+            // Membership on the canonical `recipeIds[]` basis, which needs the
             // marker set — with it unset membership falls back to the recipe's legacy scalar,
             // which this corpus does not carry, and every recipe would resolve to no book.
             membershipResolvesByRecipeIds: true,
@@ -387,7 +386,7 @@ export const SCALE_PROFILES = Object.freeze({
       'Fan-out is bounded because edge count is producer x consumer, so an unbounded dense ' +
       'corpus makes the benchmark the pathology it measures. DEPTH is deliberately NOT ' +
       'bounded: the deep shape exists to sit past the depth at which the pre-fix recursive ' +
-      'cycle-detection DFS threw RangeError (measured 8,193 on this checkout, issue 1082). A ' +
+      'cycle-detection DFS threw RangeError (measured 8,193 on this checkout). A ' +
       'shallower chain would pass against the broken implementation and prove nothing.',
     scale: {
       components: 2000,
@@ -449,7 +448,7 @@ export const SCALE_PROFILES = Object.freeze({
     description:
       'THE INVENTORY AXIS. 100 / 500 / 1,000 held stacks (70% resolving to NO component) across ' +
       'one crafting actor and 2 source actors, against a 5,000-component library and a pinned ' +
-      '20-recipe corpus.',
+      '6-recipe corpus.',
     construction: 'literal payloads',
     requiresNodeModules: false,
     ceiling:

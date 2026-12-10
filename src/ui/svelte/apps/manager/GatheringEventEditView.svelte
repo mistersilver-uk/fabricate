@@ -13,6 +13,7 @@
   import { dropRateTierClass, dropRateTierColor } from '../../util/dropRateTier.js';
   import { sceneDocumentImage } from '../../util/sceneImages.js';
   import IconButton from '../../components/IconButton.svelte';
+  import InspectorCard from '../../components/InspectorCard.svelte';
   import SearchablePopover from '../../components/SearchablePopover.svelte';
 
   let {
@@ -149,8 +150,7 @@
   }
 
   /**
-   * The still-unselected conditions, shaped for `SearchablePopover` (issue 1458).
-   *
+   * The still-unselected conditions, shaped for `SearchablePopover`.
    * Both `data` entries are hooks this VIEW owns rather than the primitive's own
    * `data-popover-option`, and both are load-bearing. `data-gathering-event-availability-option`
    * says which of the three menus a row belongs to — the three are rendered by one `{#each}`
@@ -280,9 +280,8 @@
     onUpdateEvent({ dangerTags: dangerTags.filter((value) => value !== tag) });
   }
 
-  // `onDropRateInput` is gone with the hand-rolled slider it drove (issue 883):
   // `ChanceSlider` does the clamping-and-stepping itself, against the `min={1}` the markup
-  // passes it. `dropRateValid` stays, because it judges the STORED value — an event
+  // passes it. `dropRateValid` judges the stored value — an event
   // imported or migrated with a 0 rate must still surface its error.
 </script>
 
@@ -292,7 +291,7 @@
   data-gathering-event-editor
 >
   {#if event}
-    <section class="manager-task-core-card" data-gathering-event-core-editor>
+    <InspectorCard class="manager-task-core-card" data-gathering-event-core-editor="">
       <div class="manager-task-card-heading">
         <div>
           <h3>
@@ -378,9 +377,9 @@
           </Field>
         </div>
       </div>
-    </section>
+    </InspectorCard>
 
-    <section class="manager-task-availability-card">
+    <InspectorCard class="manager-task-availability-card">
       <div class="manager-task-card-heading">
         <div>
           <h3>
@@ -398,7 +397,7 @@
         {#each ['biomes', 'timeOfDay', 'weather'] as kind (kind)}
           <Field as="div" data-gathering-event-field={kind}>
             <span>{availabilityFieldLabel(kind)}</span>
-            <!-- The add-condition menu is `SearchablePopover` (issue 1458), not a
+            <!-- The add-condition menu is `SearchablePopover`, not a
                  hand-rolled trigger-plus-listbox. `showSearch={false}` because a menu of
                  at most a handful of biomes needs no query field, and because it is what
                  keeps `triggerHasPopup="listbox"` truthful: with a field, the panel is a
@@ -441,10 +440,10 @@
           </Field>
         {/each}
       </div>
-    </section>
+    </InspectorCard>
 
     <div class="manager-gathering-event-edit-row" data-gathering-event-row="danger-drop-rate">
-      <section class="manager-task-availability-card" data-gathering-event-danger-tags>
+      <InspectorCard class="manager-task-availability-card" data-gathering-event-danger-tags="">
         <div class="manager-task-card-heading">
           <div>
             <h3>{text('FABRICATE.Admin.Manager.Environment.Events.DangerTags', 'Danger tags')}</h3>
@@ -465,7 +464,7 @@
               )}</span
             >
             <!-- THE DANGER TAG IS NOT A CHIP YET, and it is a TRACKED DIVERGENCE rather than an
-                 impossibility (issue 1515). Its six levels are a RAMP -
+                 impossibility. Its six levels are a ramp -
                  `.manager-danger-tag-pill.is-safe` through `.is-extreme` in
                  `styles/fabricate.css`, four of which MIX two semantic families per level - and
                  no `Chip` tone states a mix.
@@ -536,9 +535,9 @@
             {/if}
           </Field>
         </div>
-      </section>
+      </InspectorCard>
 
-      <section class="manager-task-availability-card" data-gathering-event-drop-rate>
+      <InspectorCard class="manager-task-availability-card" data-gathering-event-drop-rate="">
         <div class="manager-task-card-heading">
           <div>
             <h3>{text('FABRICATE.Admin.Manager.Environment.Events.DropRate', 'Drop rate')}</h3>
@@ -559,9 +558,8 @@
               )}</span
             >
             <!--
-            The shared control (issue 883). This view used to hand-roll the same
-            track/fill/range structure the gathering drop rows render through `ChanceSlider`,
-            and re-derive the same `--fab-drop-rate-value` / `--fab-drop-rate-color` inline.
+            The shared control: this view renders `ChanceSlider`, as the gathering drop rows do, and
+            `ChanceSlider` derives `--fab-drop-rate-value` / `--fab-drop-rate-color` itself.
 
             `min={1}` is kept, and it is NOT drift: an event's floor genuinely is 1. This
             surface says so in its own hint ("Chance from 1 to 100…"), enforces it in
@@ -600,12 +598,12 @@
             {/if}
           </Field>
         </div>
-      </section>
+      </InspectorCard>
     </div>
 
-    <section
+    <InspectorCard
       class="manager-task-availability-card manager-gathering-event-scene"
-      data-gathering-event-scene
+      data-gathering-event-scene=""
     >
       <div class="manager-task-card-heading">
         <div>
@@ -678,7 +676,7 @@
           >
         </div>
       {/if}
-    </section>
+    </InspectorCard>
   {:else}
     <EmptyState
       icon="fas fa-masks-theater"

@@ -1,7 +1,7 @@
 <!-- Svelte 5 runes mode -->
 <!--
   EssenceContribution is the "N Radiant" chip stating how much of one essence a
-  carrier unit supplies (issue 917). It has three call sites — the essence pool's
+  carrier unit supplies. It has three call sites — the essence pool's
   per-carrier facts, the pool's selection recap and the consumption plan's rows —
   which render the same `FABRICATE.App.Crafting.Pool.Contribution` sentence, so it
   is one component rather than three copies of one meaning.

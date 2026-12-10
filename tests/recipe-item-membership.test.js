@@ -1,4 +1,4 @@
-/** The ONE implementation of recipe↔book membership (issue 1155). */
+/** The one implementation of recipe↔book membership. */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 

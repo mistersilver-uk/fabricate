@@ -27,6 +27,34 @@
   const paused = $derived(state === 'paused');
 </script>
 
+{#snippet row(item)}
+  {#if item.chip}
+    <ListRow
+      name={item.name ?? item.label ?? ''}
+      art={item.img ?? item.art ?? ''}
+      icon={item.icon ?? 'fas fa-box'}
+      tint={item.tint ?? ''}
+      quantity={item.quantityText ?? null}
+      truncateName
+    >
+      {#snippet trailing()}
+        <Chip density="list" tone={item.chip.tone} icon={item.chip.icon ?? ''}
+          >{item.chip.label}</Chip
+        >
+      {/snippet}
+    </ListRow>
+  {:else}
+    <ListRow
+      name={item.name ?? item.label ?? ''}
+      art={item.img ?? item.art ?? ''}
+      icon={item.icon ?? 'fas fa-box'}
+      tint={item.tint ?? ''}
+      quantity={item.quantityText ?? null}
+      truncateName
+    />
+  {/if}
+{/snippet}
+
 <article
   class="fab-stage-card"
   class:is-current={current}
@@ -69,16 +97,23 @@
           {#if group.content}
             <div class="fab-stage-card-items">{@render group.content()}</div>
           {:else if (group.items ?? []).length > 0}
-            <div class="fab-stage-card-items is-grid">
+            <div
+              class="fab-stage-card-items is-grid"
+              class:is-stateful={group.items.some((item) => item.chip || item.alternatives)}
+            >
               {#each group.items as item, index (item.id ?? index)}
-                <ListRow
-                  name={item.name ?? item.label ?? ''}
-                  art={item.img ?? item.art ?? ''}
-                  icon={item.icon ?? 'fas fa-box'}
-                  tint={item.tint ?? ''}
-                  quantity={item.quantityText ?? null}
-                  truncateName
-                />
+                {#if item.alternatives?.length > 1}
+                  <!-- An any-one-of group: its eyebrow over one row per alternative, each stating
+                       whether it is held. -->
+                  <div class="fab-stage-card-alternatives" data-stage-io-group={item.id}>
+                    <Kicker>{item.groupCaption}</Kicker>
+                    {#each item.alternatives as option, optionIndex (`${option.name}-${optionIndex}`)}
+                      {@render row(option)}
+                    {/each}
+                  </div>
+                {:else}
+                  {@render row(item)}
+                {/if}
               {/each}
             </div>
           {:else}<span class="fab-stage-card-summary">{group.emptyText}</span>{/if}
@@ -103,12 +138,10 @@
 </article>
 
 <style>
-  /* ONE content inset and ONE region rhythm, owned by the card (issue 1648). Every region
-     used to hand-roll `0 <right> <bottom> calc(var(--fab-space-6) * 2)`, which left the first
-     region flush against the card's interior top and let the two regions that overrode the
-     shorthand disagree on their left edge and width. The card now owns the vertical inset and
-     the gap between regions; a region owns only its horizontal inset, so a full-bleed
-     separator still reaches both card edges. */
+  /* One content inset and one region rhythm, owned by the card. The card owns the vertical
+     inset and the gap between regions, so no region sits flush against the card's interior top
+     or disagrees with its neighbours on left edge and width; a region owns only its horizontal
+     inset, so a full-bleed separator still reaches both card edges. */
   .fab-stage-card {
     display: grid;
     overflow: hidden;
@@ -127,9 +160,9 @@
   .fab-stage-card.is-failed {
     border-color: var(--fab-danger-border);
   }
-  /* Each io group takes the FULL width and lays its items out as the four-column
+  /* Each io group takes the full width and lays its items out as the four-column
      truncated-name image card the history sections use, so materials, results and tools
-     read the same wherever they appear (issue 1648). Two groups side by side gave each
+     read the same wherever they appear. Two groups side by side would give each
      four cards ~85px, which is not a card. */
   .fab-stage-card-io {
     display: grid;
@@ -153,10 +186,20 @@
   .fab-stage-card-items.is-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
+  /* A row that states whether it is held needs the room for its chip beside its name. */
+  .fab-stage-card-items.is-grid.is-stateful {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .fab-stage-card-alternatives {
+    display: grid;
+    grid-column: 1 / -1;
+    gap: var(--fab-space-1);
+    min-width: 0;
+  }
   .fab-stage-card-note {
     margin: 0;
     padding: 0 var(--fab-space-3);
-    color: var(--fab-text-subtle);
+    color: var(--fab-text-muted);
     font-size: 10.5px;
   }
 
@@ -184,7 +227,7 @@
 
   .fab-stage-card.is-inactive .fab-stage-card-number {
     background: var(--fab-surface-active);
-    color: var(--fab-text-subtle);
+    color: var(--fab-text-secondary);
   }
 
   .fab-stage-card-number.is-complete {
@@ -216,13 +259,13 @@
   }
 
   .fab-stage-card-summary {
-    color: var(--fab-text-subtle);
+    color: var(--fab-text-muted);
     font-size: 10.5px;
     overflow-wrap: anywhere;
   }
 
   .fab-stage-card.is-inactive .fab-stage-card-name {
-    color: var(--fab-text-subtle);
+    color: var(--fab-text-muted);
   }
 
   .fab-stage-card-body,
@@ -234,10 +277,9 @@
 
   /* The body and the facts occupy the SAME slot - a current stage renders the body, a browsed
      one renders the facts - so they take the same full-bleed separator. Without it the fact
-     rows sat one io-group gap below the last io group and read as another io group rather than
-     as their own region (issue 1648). The separator belongs to a region that FOLLOWS something,
-     which `:not(:first-child)` states directly; the card's only other region-order rule used to
-     be `is-headingless`, which also suppressed it after an io region that needs it. */
+     rows would sit one io-group gap below the last io group and read as another io group rather
+     than as their own region. The separator belongs to a region that follows something,
+     which `:not(:first-child)` states directly. */
   .fab-stage-card-body:not(:first-child),
   .fab-stage-card-facts:not(:first-child) {
     padding-top: var(--fab-space-3);
@@ -255,7 +297,7 @@
     gap: var(--fab-space-2);
     padding-top: var(--fab-space-1);
     border-top: 1px solid var(--fab-border);
-    color: var(--fab-text-subtle);
+    color: var(--fab-text-muted);
     font-size: 10.5px;
   }
 

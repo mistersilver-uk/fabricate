@@ -1,35 +1,55 @@
 /**
- * The published component seam's Svelte runtime (issue 2426): Fabricate's own `mount`, `unmount`,
- * boundary host, the `flush` a value key's resync runs (issue 2453) and the empty component an
- * overlay container mounts (issue 2454), with each eager manifest `path` bound to its component
- * and each lazy one to a loader that imports its chunk (issue 2455), and the reporter a failed
- * chunk load is handed to. `main.js` imports it for the registration side effect, so the plain
- * seam never imports Svelte.
+ * The published component seam's Svelte runtime: Fabricate's own `mount`, `unmount`,
+ * boundary host, the `flush` a value key's resync runs and the empty component an
+ * overlay container mounts, with each eager manifest `path` bound to its component
+ * and each lazy one to a loader that imports its chunk, the reporter a failed chunk
+ * load is handed to, and the tooltip facade each tree it mounts takes. `main.js`
+ * imports it for the registration side effect, so the plain seam never imports Svelte.
  */
 import { flushSync, mount, unmount, untrack } from 'svelte';
 
 import { reportPublishedLoadFailure } from './deferredChunkFailureReport.js';
 import { publishedComponentSeam } from './publishedComponentSeam.js';
+import ActionMenu from './svelte/components/ActionMenu.svelte';
 import Avatar from './svelte/components/Avatar.svelte';
 import BandedBar from './svelte/components/BandedBar.svelte';
 import Button from './svelte/components/Button.svelte';
+import Callout from './svelte/components/Callout.svelte';
 import Chip from './svelte/components/Chip.svelte';
+import Disclosure from './svelte/components/Disclosure.svelte';
+import EditorTabs from './svelte/components/EditorTabs.svelte';
 import EmptyState from './svelte/components/EmptyState.svelte';
+import Field from './svelte/components/Field.svelte';
 import FillBar from './svelte/components/FillBar.svelte';
+import IconButton from './svelte/components/IconButton.svelte';
+import IconPicker from './svelte/components/IconPicker.svelte';
 import InfoStrip from './svelte/components/InfoStrip.svelte';
 import InspectorCard from './svelte/components/InspectorCard.svelte';
 import Kicker from './svelte/components/Kicker.svelte';
+import ListRow from './svelte/components/ListRow.svelte';
 import Medallion from './svelte/components/Medallion.svelte';
 import Meter from './svelte/components/Meter.svelte';
+import Modal from './svelte/components/Modal.svelte';
 import Notice from './svelte/components/Notice.svelte';
+import Pagination from './svelte/components/Pagination.svelte';
+import Popover from './svelte/components/Popover.svelte';
+import RadioCardGroup from './svelte/components/RadioCardGroup.svelte';
 import SearchField from './svelte/components/SearchField.svelte';
+import SegmentedControl from './svelte/components/SegmentedControl.svelte';
 import Select from './svelte/components/Select.svelte';
+import SelectionCheckbox from './svelte/components/SelectionCheckbox.svelte';
 import StageBars from './svelte/components/StageBars.svelte';
 import StatBox from './svelte/components/StatBox.svelte';
 import StatusToggle from './svelte/components/StatusToggle.svelte';
 import Stepper from './svelte/components/Stepper.svelte';
 import TierTrack from './svelte/components/TierTrack.svelte';
+import TintSwatches from './svelte/components/TintSwatches.svelte';
+import ToggleCard from './svelte/components/ToggleCard.svelte';
+import Typeahead from './svelte/components/Typeahead.svelte';
+import Well from './svelte/components/Well.svelte';
 import PublishedComponentHost from './svelte/published/PublishedComponentHost.svelte';
+import { APP_TOOLTIPS } from './svelte/util/appLocalizer.js';
+import { foundryTooltips } from './svelte/util/foundryTooltip.js';
 
 // Keyed by eager manifest `path`; `published-components-mounted.test.js` holds the two equal.
 export const COMPONENTS = Object.freeze({
@@ -52,6 +72,24 @@ export const COMPONENTS = Object.freeze({
   'src/ui/svelte/components/SearchField.svelte': SearchField,
   'src/ui/svelte/components/Select.svelte': Select,
   'src/ui/svelte/components/StageBars.svelte': StageBars,
+  'src/ui/svelte/components/Field.svelte': Field,
+  'src/ui/svelte/components/Well.svelte': Well,
+  'src/ui/svelte/components/Callout.svelte': Callout,
+  'src/ui/svelte/components/IconButton.svelte': IconButton,
+  'src/ui/svelte/components/EditorTabs.svelte': EditorTabs,
+  'src/ui/svelte/components/RadioCardGroup.svelte': RadioCardGroup,
+  'src/ui/svelte/components/SegmentedControl.svelte': SegmentedControl,
+  'src/ui/svelte/components/Pagination.svelte': Pagination,
+  'src/ui/svelte/components/IconPicker.svelte': IconPicker,
+  'src/ui/svelte/components/ActionMenu.svelte': ActionMenu,
+  'src/ui/svelte/components/Modal.svelte': Modal,
+  'src/ui/svelte/components/ListRow.svelte': ListRow,
+  'src/ui/svelte/components/ToggleCard.svelte': ToggleCard,
+  'src/ui/svelte/components/SelectionCheckbox.svelte': SelectionCheckbox,
+  'src/ui/svelte/components/Disclosure.svelte': Disclosure,
+  'src/ui/svelte/components/Typeahead.svelte': Typeahead,
+  'src/ui/svelte/components/Popover.svelte': Popover,
+  'src/ui/svelte/components/TintSwatches.svelte': TintSwatches,
 });
 
 // Keyed by lazy manifest `path`, each resolving its component; only `import()` reaches its module.
@@ -67,7 +105,14 @@ const EmptyOverlay = () => {};
 export const publishedComponentRuntime = Object.freeze({
   host: PublishedComponentHost,
   overlay: EmptyOverlay,
-  mount: (host, options) => untrack(() => mount(host, options)),
+  // Each tree takes the tooltip facade, so a published `IconButton` opens its tooltip on focus.
+  mount: (host, options) =>
+    untrack(() =>
+      mount(host, {
+        ...options,
+        context: new Map([...(options?.context ?? []), [APP_TOOLTIPS, foundryTooltips]]),
+      })
+    ),
   // Svelte's own Promise, never an `async` wrapper or `{ outro: true }`: the seam reports its
   // rejection, and either would move that report after `onFault` or let the throw escape.
   unmount: (instance) => unmount(instance),

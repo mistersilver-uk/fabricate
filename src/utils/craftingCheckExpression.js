@@ -210,6 +210,12 @@ const NON_NUMERIC_DIE = /^\d*d[a-z]/i;
 const LITERAL_GROUP = /^(\d*(?:\.\d+)?)d(\d+(?:\.\d+)?)$/i;
 const MODIFIED_GROUP = /^\d*(?:\.\d+)?d\d+\S/i;
 
+/** `formula` as a person writes it: flavour such as `[Modifiers]` labels a term for the chat card. */
+export function displayFormula(formula) {
+  if (typeof formula !== 'string') return formula;
+  return formula.replaceAll(FLAVOUR_SPANS, '').replaceAll(/\s+/g, ' ').trim();
+}
+
 /** A leading unary `+` (the retirement shim's `+ 1d20` residue) signs nothing; others stay. */
 const unarySign = (lead, signs) => (lead.operator === null && signs === '+' ? null : signs);
 
@@ -281,7 +287,7 @@ function groupShapeRefusal(bare) {
 }
 
 /**
- * The authored formula's FIRST top-level dice group, the one advantage keeps from (issue 2007):
+ * The authored formula's first top-level dice group, the one advantage keeps from:
  * `{ ok: true, number, faces, prefix, referenceFirst }` when it is a plain literal `NdS` in an
  * additive position, else `{ ok: false, reason }`. A refused first group is never skipped for a
  * later one. `prefix` is the authored text before the group's connecting operator.

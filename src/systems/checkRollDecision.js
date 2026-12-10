@@ -17,7 +17,13 @@ import { CHECK_MODIFIER_TERM_LABEL } from './toolCheckBonus.js';
 
 /** The deferred `playerPicks` slot the prompt shows as a trailing term, where the resolved term lands. */
 const DEFERRED_MODIFIER_SLOT = `(modifier)[${CHECK_MODIFIER_TERM_LABEL}]`;
-const BENEFIT_SOURCES = Object.freeze(['tool', 'library', 'situational', 'advantage']);
+const BENEFIT_SOURCES = Object.freeze([
+  'tool',
+  'circumstance',
+  'library',
+  'situational',
+  'advantage',
+]);
 
 function requestedModifierIds(modifierChoice, choice) {
   if (Array.isArray(choice?.chosenModifierIds)) return choice.chosenModifierIds;
@@ -65,22 +71,31 @@ export function defersModifierChoice(options) {
   );
 }
 
+/** The finite values of the `contributions` that `matches`, added up. */
+const settledBonus = (contributions, matches) =>
+  contributions.reduce(
+    (sum, entry) => sum + (matches(entry) && Number.isFinite(entry?.value) ? entry.value : 0),
+    0
+  );
+
+const isCircumstance = (entry) => entry?.source === 'circumstance';
+
 /**
  * A summed roll-under prompt's character-value target basis and the Tool bonus already rolled
- * into its target, which the prompt adds to the target it names; nothing for any other check.
+ * into its target, which the prompt adds to the target it names, with any circumstance bonus as
+ * its own `circumstanceBonus`; nothing for any other check.
  */
 export function underTargetPromptFields(
   evaluation,
   { targetBasis = null, toolContributions } = {}
 ) {
   if (evaluation?.product !== 'sum' || evaluation.direction !== 'under') return {};
-  const tools = Array.isArray(toolContributions) ? toolContributions : [];
+  const held = Array.isArray(toolContributions) ? toolContributions : [];
+  const circumstanceBonus = settledBonus(held, isCircumstance);
   return {
     targetBasis,
-    toolBonus: tools.reduce(
-      (sum, tool) => sum + (Number.isFinite(tool?.value) ? tool.value : 0),
-      0
-    ),
+    toolBonus: settledBonus(held, (entry) => !isCircumstance(entry)),
+    ...(circumstanceBonus !== 0 && { circumstanceBonus }),
   };
 }
 
@@ -152,7 +167,7 @@ function settledToolBenefits(toolContributions) {
     .map((tool) => ({ source: 'tool', label: '', form: 'scalar', value: tool.value }));
 }
 
-/** The Tool benefits still to roll at evaluation, which may yet add to the pool (issue 2008). */
+/** The Tool benefits still to roll at evaluation, which may yet add to the pool. */
 function rolledToolFormulas(toolContributions) {
   return (Array.isArray(toolContributions) ? toolContributions : [])
     .filter((tool) => tool?.form === 'expression' && tool.negate !== true)
@@ -172,7 +187,7 @@ function promptInput({
   advantageOffer,
   additionalDiceOffer,
 }) {
-  // A count check shows no formula, so no bare deferred slot either (issue 2004).
+  // A count check shows no formula, so no bare deferred slot either.
   const formula =
     deferred && evaluation.product !== 'count'
       ? `${resolvedCheck.formula} + ${DEFERRED_MODIFIER_SLOT}`
@@ -275,7 +290,7 @@ export function planDecisionPlacement({ evaluation, toolContributions, selected,
 }
 
 /**
- * The bought dice a decision places (issue 2008): `{ dice }`, or `{ refusal }` for a count the
+ * The bought dice a decision places: `{ dice }`, or `{ refusal }` for a count the
  * check's additional-dice `purchase` cannot honour (null when it offers none). It never clamps; a
  * simulated preview places its own count without a budget.
  */
@@ -393,7 +408,7 @@ export async function resolveCheckDecision({
 /**
  * The settled scalar benefits a summed roll-under target gains, one nonzero `benefit` term per
  * router source in placement order. A pre-rolled benefit is evidenced by its `preRolls` entry
- * instead, so the terms and the pre-rolls together fold to the executed target (issue 2005).
+ * instead, so the terms and the pre-rolls together fold to the executed target.
  */
 function targetBenefitTerms(evaluation, contributions) {
   if (evaluation?.product !== 'sum' || evaluation.direction !== 'under') return [];

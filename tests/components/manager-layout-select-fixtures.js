@@ -1,4 +1,4 @@
-/** Fixtures and rendered-geometry readers for `manager-layout-select.js` (issue 1670). */
+/** Fixtures and rendered-geometry readers for `manager-layout-select.js`. */
 
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -153,12 +153,12 @@ export const SOURCE_TRIGGER_SITES = [
    </div>`,
 ].join('');
 
-// THE SHARED SELECT'S PAINT, IN A REAL BROWSER (issue 1504)
+// The shared select's paint, in a real browser
 //      `<Select>` renders inside `SearchablePopover`'s own root and panel, so
 //      `.fabricate-picker-popover.manager-travel-popover` — (0,2,0) ON ONE ELEMENT — reaches its
 //      panel and declares `min-width: 240px`, `max-width: 340px` and `border-radius: 10px`. The
-//      `.fabricate-select*` family lives in THIS SHEET, in the same `layer(modules)` (issue
-//      1504), so there is no layer axis to win on: the panel variant is written in the same
+//      `.fabricate-select*` family lives in THIS SHEET, in the same `layer(modules)`, so
+//      there is no layer axis to win on: the panel variant is written in the same
 //      two-compound shape and wins on SOURCE ORDER. These are the declarations that prove it
 //      landed: an inline panel opening at 240px over a list of two-digit numbers is the defect.
 export const framePath = resolve(
@@ -193,7 +193,7 @@ export const SELECT_RUNGS = Object.freeze([
     height: 34,
     radius: '9px',
     fill: 'bg-1',
-    // The weight of the sort-direction `Button` sharing its `FilterBar` row (issue 2257 D8).
+    // The weight of the sort-direction `Button` sharing its `FilterBar` row.
     fontSize: '11.5px',
     fontWeight: '600',
     minWidth: '160px',
@@ -240,6 +240,13 @@ export function selectPanelFixture(area, rung, { ticked }) {
             aria-selected="true"
             data-probe="${area}-row-${rung}"
           >${tick}<span class="fabricate-select-label">Leave unchanged</span></button>
+          <button
+            type="button"
+            class="manager-travel-option fabricate-select-option"
+            role="option"
+            aria-selected="false"
+            data-probe="${area}-hinted-row-${rung}"
+          >${tick}<span class="fabricate-select-lines"><span class="fabricate-select-label">Restore</span><span class="fabricate-select-hint">The default.</span></span></button>
         </div>
       </div>
     </div>`;

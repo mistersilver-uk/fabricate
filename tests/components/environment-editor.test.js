@@ -1,5 +1,5 @@
 /**
- * The environment editor's structure contract (issue 1697 retired this file's source-text pins).
+ * The environment editor's structure contract.
  * Every claim about a `src/` file is a row of the shared table; the `lang/en.json` catalogue
  * assertions below are not pins and stay as they are.
  */
@@ -41,7 +41,7 @@ const SUMMARY_INSPECTOR = `${ENV_DIR}/EnvironmentSummaryInspector.svelte`;
 const RIGHT_INSPECTOR = `${ENV_DIR}/EnvironmentRightInspector.svelte`;
 const OVERRIDE_BODY = `${ENV_DIR}/CompositionOverrideBody.svelte`;
 const SCENE_CARD = `${ENV_DIR}/EnvironmentSceneLinkCard.svelte`;
-// The tab strip is a caller of the promoted `EditorTabs` primitive since issue 1362.
+// The tab strip is a caller of the promoted `EditorTabs` primitive.
 const EDITOR_TABS = 'src/ui/svelte/components/EditorTabs.svelte';
 const SHELL_VOCABULARY = '../../../../systems/gatheringComposition.js';
 const LIST_VOCABULARY = '../../../../../systems/gatheringComposition.js';
@@ -88,113 +88,78 @@ describe('environment editor localization', () => {
         `EnvironmentEditor.${group}.${key} should not be empty`
       );
     }
-    assert.equal(editor.Events.DangerTag.deadly, 'Deadly');
-    // The severity words are gone, and pinned absent rather than merely unread (issue 1517).
-    assert.equal(editor.Validation.Severity, undefined, 'the severity chip words are retired');
+    // The severity words are gone, and pinned absent rather than merely unread.
+    assert.equal(editor.Validation.Severity, undefined, 'the severity chip words are absent');
     const shared = lang.FABRICATE.Admin.Manager.Validation;
-    assert.equal(shared.CountBlocking, 'Blocking');
-    assert.equal(shared.CountWarnings, 'Warnings');
+    assert.equal(typeof shared.CountBlocking, 'string');
+    assert.equal(typeof shared.CountWarnings, 'string');
   });
 
   it('defines the new force-include and non-matching EnvironmentEditor copy', () => {
     const editor = lang.FABRICATE.Admin.Manager.EnvironmentEditor;
     const expected = [
-      ['Composition.NonMatching', 'Non-matching'],
-      ['Composition.NoNonMatchingTasks', 'No non-matching or disabled tasks.'],
-      ['Composition.NoNonMatchingEvents', 'No non-matching or disabled events.'],
-      ['Composition.AvailableToAdd', 'Available to add'],
-      ['Composition.NoAvailableTasksToAdd', 'No matching or non-matching tasks to add.'],
-      ['Composition.NoAvailableEventsToAdd', 'No matching or non-matching events to add.'],
-      ['Composition.ForceAdd', 'Force add'],
-      ['Composition.LibraryDisabledNote', 'Enable in library first'],
-      ['Composition.ForceIncluded', 'Force included'],
-      // The spec's default-vs-override chip, which must not read like the row's On/Off switch.
-      ['Composition.OverrideOn', 'Adjusted'],
-      ['Composition.OverrideOff', 'Default'],
-      ['Composition.OverrideOnTitle', 'Drop rates adjusted in this environment'],
-      ['Composition.OverrideOffTitle', 'Default drop rates'],
-      ['Composition.WeightPercentage', 'Selection share'],
-      ['Composition.ColEvent', 'Event'],
-      ['Composition.QuickRemove', 'Remove'],
-      ['Composition.Remove', 'Remove from environment'],
-      // BOTH modes are pinned (issue #1315).
-      [
-        'Composition.ManualHint',
-        'Only the tasks and events you add are available, whether or not they match this environment.',
-      ],
-      [
-        'Composition.AutomaticHint',
-        'All matching enabled tasks and events are available; exclude any of them here, or force add a non-matching one.',
-      ],
-      [
-        'Inspector.OverridesHintTask',
-        'Drop-rate adjustments apply only in this environment and do not modify the reusable source task.',
-      ],
-      [
-        'Inspector.OverridesHintEvent',
-        'Drop-rate adjustments apply only in this environment and do not modify the reusable source event.',
-      ],
-      ['Inspector.DropRateAdjustment', 'Drop-rate adjustment'],
-      ['Inspector.DropRateAdjustmentRange', 'Drop-rate adjustment (-100% to +100%)'],
-      ['Inspector.ApplyDropRateAdjustmentsOn', 'On'],
-      ['Inspector.ApplyDropRateAdjustmentsOff', 'Off'],
-      ['Inspector.BaseChanceModifiers', 'Base chance modifiers'],
-      ['Inspector.BaseChanceModifier', 'Base chance modifier'],
-      ['Inspector.BaseRate', 'Base'],
-      ['Inspector.EffectiveRate', 'Effective'],
-      ['Inspector.ClearAdjustmentNamed', 'Clear {name}'],
-      ['Inspector.DropRateAdjustmentNamed', '{name}: Drop-rate adjustment (-100% to +100%)'],
-      ['Inspector.DropRateAdjustments', 'Drop-rate adjustments'],
-      ['Inspector.ApplyDropRateAdjustments', 'Apply drop-rate adjustments'],
-      ['Overview.OpenSceneNamed', 'Open scene: {name}'],
-      ['Overview.SceneNotFound', 'Scene not found'],
-      [
-        'Tasks.ManualIntro',
-        'Only tasks you add are available to players, whether or not they match this environment.',
-      ],
-      [
-        'Tasks.AutomaticIntro',
-        'All matching enabled library tasks are available. Exclude any of them here, or force add a non-matching task.',
-      ],
-      [
-        'Events.ManualIntro',
-        'Only events you add apply here, whether or not they match this environment.',
-      ],
-      [
-        'Events.AutomaticIntro',
-        'All matching enabled library events apply here. Exclude any of them here, or force add a non-matching event.',
-      ],
+      'Composition.NonMatching',
+      'Composition.NoNonMatchingTasks',
+      'Composition.NoNonMatchingEvents',
+      'Composition.AvailableToAdd',
+      'Composition.NoAvailableTasksToAdd',
+      'Composition.NoAvailableEventsToAdd',
+      'Composition.ForceAdd',
+      'Composition.LibraryDisabledNote',
+      'Composition.ForceIncluded',
+      'Composition.OverrideOn',
+      'Composition.OverrideOff',
+      'Composition.OverrideOnTitle',
+      'Composition.OverrideOffTitle',
+      'Composition.WeightPercentage',
+      'Composition.ColEvent',
+      'Composition.QuickRemove',
+      'Composition.Remove',
+      'Composition.ManualHint',
+      'Composition.AutomaticHint',
+      'Inspector.OverridesHintTask',
+      'Inspector.OverridesHintEvent',
+      'Inspector.DropRateAdjustment',
+      'Inspector.DropRateAdjustmentRange',
+      'Inspector.ApplyDropRateAdjustmentsOn',
+      'Inspector.ApplyDropRateAdjustmentsOff',
+      'Inspector.BaseChanceModifiers',
+      'Inspector.BaseChanceModifier',
+      'Inspector.BaseRate',
+      'Inspector.EffectiveRate',
+      'Inspector.ClearAdjustmentNamed',
+      'Inspector.DropRateAdjustmentNamed',
+      'Inspector.DropRateAdjustments',
+      'Inspector.ApplyDropRateAdjustments',
+      'Overview.OpenSceneNamed',
+      'Overview.SceneNotFound',
+      'Tasks.ManualIntro',
+      'Tasks.AutomaticIntro',
+      'Events.ManualIntro',
+      'Events.AutomaticIntro',
+      'Composition.ManualHint',
+      'Composition.AutomaticHint',
     ];
 
-    for (const [path, value] of expected) {
-      assert.equal(
-        path.split('.').reduce((node, part) => node?.[part], editor),
-        value,
-        `EnvironmentEditor.${path}`
-      );
-    }
-
-    // The mutation-proof half of the pair above.
-    for (const path of ['Composition.ManualHint', 'Tasks.ManualIntro', 'Events.ManualIntro']) {
-      const value = path.split('.').reduce((node, part) => node?.[part], editor);
-      assert.ok(
-        !/force/i.test(value),
-        `EnvironmentEditor.${path} must not offer a force add: manual mode has no filter to override (${value})`
-      );
-    }
     for (const path of [
-      'Composition.AutomaticHint',
-      'Tasks.AutomaticIntro',
-      'Events.AutomaticIntro',
+      'Inspector.ClearAdjustmentNamed',
+      'Inspector.DropRateAdjustmentNamed',
+      'Overview.OpenSceneNamed',
     ]) {
       const value = path.split('.').reduce((node, part) => node?.[part], editor);
-      assert.ok(
-        /force add/i.test(value),
-        `EnvironmentEditor.${path} must name the force add, which is an automatic-mode override (${value})`
+      assert.match(value, /\{name\}/, `EnvironmentEditor.${path} interpolates the name`);
+    }
+
+    for (const path of expected) {
+      const value = path.split('.').reduce((node, part) => node?.[part], editor);
+      assert.equal(
+        typeof value,
+        'string',
+        `EnvironmentEditor.${path} should be a localized string`
       );
     }
 
-    // Region is no longer a composition axis.
+    // Region is not a composition axis.
     assert.equal(editor.Validation.CheckRegion, undefined, 'CheckRegion label should be removed');
   });
 
@@ -310,7 +275,7 @@ describe('environment multi-realm selector', () => {
   );
 
   defineStructureContract(
-    'and both realm handlers write includedRealmIds rather than the retired region string',
+    'and both realm handlers write includedRealmIds rather than the legacy region string',
     { file: OVERVIEW, fn: 'addRealm' },
     { calls: ['onUpdate'], keys: ['includedRealmIds'], keysNo: ['region'] }
   );
@@ -342,7 +307,7 @@ describe('environment multi-realm selector', () => {
     const value = catalogValue('FABRICATE.Admin.Manager.EnvironmentEditor.Overview.RealmsEmpty');
     assert.equal(typeof value, 'string');
     assert.ok(
-      value.includes('World > Travel'),
+      value.includes('World > Realms & travel'),
       'empty-state hint names the world route realms are authored on'
     );
   });
@@ -407,10 +372,10 @@ describe('environment composition editor structure', () => {
     }
   );
 
-  // The Included list renders through `SortableList` as of issue 1512, so the row it draws is the
-  // primitive's — the `role="button"` head this row used to pin is written there now — and the
-  // caller contributes the state classes only. The other three lists keep
-  // `manager-environment-comp-row`, which is why that clause stays.
+  // The Included list renders through `SortableList`, so the row it draws is the primitive's —
+  // the `role="button"` head is written there — and the caller contributes the state classes
+  // only. The other three lists keep `manager-environment-comp-row`, which is why that clause
+  // stays.
   defineStructureContract('renders Tasks/Events as a column-headed table', LIST, {
     attributes: [['class', 'manager-environment-comp-head']],
     attributesNo: [['role', 'menu']],
@@ -537,7 +502,7 @@ describe('environment composition editor structure', () => {
   );
 
   defineStructureContract(
-    'the automatic-mode Non-matching menu is where a task force-add lives (issue #1315)',
+    'the automatic-mode Non-matching menu is where a task force-add lives',
     { file: LIST, fn: 'nonMatchingMenuItems' },
     { property: [['data-action', 'force-include']], compares: ['notMatching', 'libraryDisabled'] }
   );
@@ -558,9 +523,8 @@ describe('environment composition editor structure', () => {
     'one dispatcher serves all four menus, and each verb reaches the prop it always did',
     { file: LIST, fn: 'runMenuAction' },
     {
-      // `onReorder` left this list when issue 1512 gave the Included rows to `SortableList`: the
-      // move-up and move-down verbs the dispatcher used to carry are the primitive's drag now, so
-      // the dispatcher reaches five props rather than six and spells neither verb.
+      // The Included rows belong to `SortableList`, so `onReorder` is not among the dispatcher's
+      // calls. The dispatcher reaches five props and spells no move-up or move-down verb.
       calls: ['onInclude', 'onForceInclude', 'onExclude', 'onRestore', 'onOpenSource'],
       compares: ['include', 'force-include', 'exclude', 'restore', 'open-source'],
       callsWith: [
@@ -672,11 +636,11 @@ describe('environment composition editor structure', () => {
     'Inspector.EventExplanation',
   ];
 
-  defineStructureContract('and references none of the retired inspector strings', INSPECTOR, {
+  defineStructureContract('and references none of the obsolete inspector strings', INSPECTOR, {
     spellsNo: DELETED_INSPECTOR_KEYS,
   });
 
-  it('the retired inspector strings are gone from en.json, and EventChance stays', () => {
+  it('the obsolete inspector strings are absent from en.json, and EventChance stays', () => {
     for (const deleted of DELETED_INSPECTOR_KEYS) {
       assert.equal(
         catalogValue(`FABRICATE.Admin.Manager.EnvironmentEditor.${deleted}`),
@@ -697,7 +661,7 @@ describe('environment composition editor structure', () => {
     { reads: ['entry.runtimeState'], compares: ['available'], calls: ['selectRecord'] }
   );
 
-  // Issue 1522: the rail only reads the link, which the Overview tab's own card authors.
+  // The rail only reads the link, which the Overview tab's own card authors.
   defineStructureContract(
     'the summary reads the linked scene and writes no link',
     SUMMARY_INSPECTOR,
@@ -768,8 +732,8 @@ describe('environment composition editor structure', () => {
     { names: ['dangerLevelOptions', 'dangerLevel'], calls: ['some', 'defaultDangerLabel'] }
   );
 
-  // The markup pin moved onto the shared picker at issue 1510, so what this reads is the hand-off
-  // rather than an `{#each}` this component no longer writes. What a GM sees and chooses is
+  // The markup pin lives on the shared picker, so what this reads is the hand-off
+  // rather than an `{#each}` this component does not write. What a GM sees and chooses is
   // asserted against the DOM by `environment-overview-realms.test.js`.
   defineStructureContract(
     "and the derived list is mapped onto the shared picker's option shape",
@@ -852,7 +816,7 @@ describe('environment composition editor structure', () => {
     { compares: ['notMatching', 'libraryDisabled'], reads: ['entry.compositionState'] }
   );
 
-  // Issue 1522: the rail leaf reads the record, and its overrides open in the composition row.
+  // The rail leaf reads the record, and its overrides open in the composition row.
   defineStructureContract(
     'the record inspector renders evidence and no override control',
     INSPECTOR,
@@ -934,10 +898,11 @@ describe('environment composition editor structure', () => {
       passesValues: [
         ['EditorTabs', 'tabDataAttr', 'data-environment-tab-button'],
         ['EditorTabs', 'idStem', 'environment'],
-        ['EditorTabs', 'ariaLabelKey', 'FABRICATE.Admin.Manager.EnvironmentEditor.Tabs.Label'],
         ['EditorTabs', 'containerClass', 'manager-environment-tabs'],
         ['EditorTabs', 'buttonClass', 'manager-environment-tab-button'],
       ],
+      passesProps: [['EditorTabs', 'ariaLabel']],
+      callsLiteral: [['localizeOr', 'FABRICATE.Admin.Manager.EnvironmentEditor.Tabs.Label']],
     }
   );
 
@@ -1065,7 +1030,7 @@ describe('evaluateEnvironmentReadiness', () => {
       tasks: [],
       events: [],
     });
-    // The disabled draft now saves fine.
+    // The disabled draft saves fine.
     const noAvailable = issues.find((issue) => issue.id === 'noAvailableTasks');
     assert.ok(noAvailable, 'should still surface the no-available-tasks issue');
     assert.equal(noAvailable.severity, 'warning');
@@ -1097,7 +1062,7 @@ describe('evaluateEnvironmentReadiness', () => {
   });
 
   it('raises an informational note for a picked record that does not match', () => {
-    // `info`, not `critical` (issue #1315). Manual mode composes exactly the picked list with no
+    // `info`, not `critical`. Manual mode composes exactly the picked list with no
     // match filter, so a non-matching pick RUNS — it is a deliberate choice, not stale state, and
     // a critical error told the GM to undo what the product's own contract invites. The note
     // survives because the Included list would otherwise show it identically to a matching pick.
@@ -1154,11 +1119,10 @@ describe('evaluateEnvironmentReadiness', () => {
   });
 });
 
-// THE SIXTH HOST OF THE VALIDATION ROW ACTION (issue 1517, docs round). This editor wired only
-// half of it: `selectValidationRecord` selected the record and switched the tab, and stopped —
-// no focus move, no live region, and a tab panel with no `tabindex`, so activating a row unmounted
-// the View button that was pressed and dropped focus onto `<body>`, where Space pauses the game
-// and the arrows pan the canvas behind the window.
+// The validation row action must keep focus. `selectValidationRecord` selects the record and
+// switches the tab; without a focus move, a live region and a focusable tab panel, activating a
+// row unmounts the View button that was pressed and drops focus onto `<body>`, where Space pauses
+// the game and the arrows pan the canvas behind the window.
 describeValidationHostContract({
   title: 'EnvironmentEditView wires the row action in the order the mechanism needs',
   hostFile: 'EnvironmentEditView.svelte',

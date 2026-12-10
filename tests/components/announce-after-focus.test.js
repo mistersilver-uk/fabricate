@@ -1,4 +1,4 @@
-/** The ordering rule itself, over BOTH mover shapes (issue 1157, second shape added at 1517). */
+/** The ordering rule itself, over both mover shapes. */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 

@@ -12,11 +12,12 @@
   | `value` | string \| number \| null | `null` | The chosen option's `value`; `null` shows `placeholder`. BOTH SIDES OF THE SELECTION TEST MUST BE STRINGIFIED, because the primitive writes a STRICT `option.id === value` and `'25' === 25` leaves no row marked. `valueForId` maps back, so `onChange` hands the caller the value it passed in. |
   | `onChange(value)` | function | no-op | REQUIRED. Called with the option's own `value`, typed as the caller passed it. |
   | `options` | `[{ value, label, hint?, badge?, disabled?, disabledReason?, group? }]` | `[]` | `hint` is a second line, `badge` a trailing pill, and `group` is both the bucket id and the heading TEXT — so it is LOCALIZED COPY, and nothing may key off `data-popover-group` for a grouped `<Select>`. `disabled` is a recorded divergence from the specimen, which lists `disabledReason` without it. An empty-string `value` takes `UNCHANGED_OPTION_ID` as its hook, because the primitive omits `data-popover-option` for an empty `dataId`. |
-  | `size` | `'form'` \| `'inline'` \| `'toolbar'` | `'form'` | 38px/radius 9/12.5px/`--fab-surface-soft`, 30px/radius 7/11.5px/`--fab-bg-2`, 34px/radius 9/11.5px at 600/`--fab-bg-1`. It names a height, a corner, a type size AND a fill, because the fill is its own axis. There is deliberately no trigger-box prop: the trigger's width and fill are per-site skin, stated in a descendant rule of the caller's own wrapper class. |
+  | `size` | `'form'` \| `'inline'` \| `'toolbar'` | `'form'` | 38px/radius 9/12.5px/`--fab-surface-soft`, 30px/radius 7/11.5px/`--fab-bg-2`, 34px/radius 9/11.5px at 600/`--fab-bg-1`. It names a height, a corner, a type size AND a fill, because the fill is its own axis. The trigger's width is its slot's, not a rung's: see `fill`. |
+  | `fill` | boolean | `false` | Only the literal `true` stretches the picker root and its trigger to the width of the slot they sit in, so a choice never changes the trigger's width; the value ellipsises and the chevron keeps the trailing edge. Other per-site skin is still a descendant rule of the caller's own wrapper class. |
   | `showTick` / `placeholder` | boolean / string | `true` / `''` | The selected column, a property of the LIST rather than of an option and with callers on both polarities; and the trigger's text while `value` is null. |
-  | `minWidth` / `maxWidth` | px | `0` | The PANEL's width band; `0` takes the rung's own. Either DECIDES a measured panel's box, because `anchoredPopover` resolves the band into one width and writes it as both bounds; `SIZES` is the single source of the numbers. |
+  | `minWidth` / `maxWidth` | px | `0` | The panel's width band; `0` takes the rung's own. Either decides a measured panel's box, because `anchoredPopover` resolves the band into one width and writes it as both bounds; `SIZES` is the single source of the numbers. An open panel also grows toward `maxWidth` to draw its widest option label whole, and a label still clipped at the ceiling is carried whole as the row's `title`. |
   | `triggerProps` / `triggerTitle` | `{ 'data-x': 'value' }` / string | `{}` / `''` | Hooks stamped verbatim on the trigger button, and the only route to a native `title` on it. `triggerProps` cannot carry a name or a tooltip: `SearchablePopover` spreads it first and then writes `title`, `aria-label` and `aria-labelledby` from its own props. |
-  | `label` / `hint` / `error` | strings | `''` | Any renders the whole control inside `<Field as="div">`, with a caption span before the trigger and the note span after it. |
+  | `label` / `hint` / `error` | strings | `''` | Any renders the whole control inside `<Field as="div">`, with a caption span (only when `label` is set) before the trigger and the note span after it. |
   | `ariaLabel` / `ariaLabelledBy` | string / id list | `''` | The accessible name when there is no `label`. ONE OF THE THREE IS REQUIRED, and `ariaLabel` IS NEVER PASSED BESIDE `ariaLabelledBy`, which wins and would leave the string dead text free to drift. All three name the OPEN PANEL as well as the trigger, so a control given only a `hint` or an `error` would open an unnamed dialog wrapping an unnamed list. |
   | `ariaDescribedBy` / `id` / `name` | id list / strings | `''` | The trigger's description, overriding this component's own note span and never routed through `triggerProps`; and two attributes forwarded to the trigger button, neither required, because the labelled form names its trigger with `aria-labelledby`. |
   | `readonly` | boolean | `false` | Takes focus and REFUSES to open. Mapped to `triggerAriaDisabled`, not to `disabled`: a disabled button does not take focus, so "takes focus and refuses" could not be built on it. |
@@ -31,8 +32,8 @@
   - THIS COMPONENT HAS NO `<style>` AT ALL, and the `.fabricate-select*` family lives in
     `styles/fabricate.css`, for the two reasons `openspec/specs/design-system/spec.md` states; a
     CALL SITE stating its own per-site skin is the licensed exception.
-  - The `toolbar` rung's type is the literal 11.5px at the sort-direction `Button`'s 600 (issue
-    2257 D8), never a read of `--fab-manager-recipe-control-font`, which is declared only inside
+  - The `toolbar` rung's type is the literal 11.5px at the sort-direction `Button`'s 600,
+    never a read of `--fab-manager-recipe-control-font`, which is declared only inside
     `.fabricate-manager`; `tests/token-generation-gate.test.js` ratchets that read out.
   - THE LABELLED FORM'S HOST IS A `<div>`, NEVER A `<label>`. A `<label>` forwards a caption click
     into the control it wraps, and this control toggles a portaled panel dismissed on `mousedown` in
@@ -47,6 +48,7 @@
   import Chip from './Chip.svelte';
   import Field from './Field.svelte';
   import SearchablePopover from './SearchablePopover.svelte';
+  import { measureWidestOptionLabel } from '../util/iconPickerPopover.js';
 
   const UNCHANGED_OPTION_ID = '__unchanged__';
 
@@ -63,6 +65,7 @@
     onChange = () => {},
     options = [],
     size = FALLBACK_SIZE,
+    fill = false,
     showTick = true,
     placeholder = '',
     minWidth = 0,
@@ -174,6 +177,9 @@
     name: name || undefined,
   });
 
+  const pickerClass = $derived(
+    `fabricate-select ${fill === true ? 'fabricate-select-fill ' : ''}${extraClass}`
+  );
   const triggerClass = $derived(`fabricate-select-trigger fabricate-select-trigger-${rung}`);
   const popoverClass = $derived(
     [
@@ -224,7 +230,7 @@
     value={String(value)}
     showSearch={false}
     triggerHasPopup="listbox"
-    pickerClass={`fabricate-select ${extraClass}`}
+    {pickerClass}
     {triggerClass}
     {valueClass}
     {popoverClass}
@@ -242,6 +248,7 @@
     panelLabelledBy={ariaLabelledBy}
     minWidth={minWidth || band.minWidth}
     maxWidth={maxWidth || band.maxWidth}
+    measureContentWidth={measureWidestOptionLabel}
     {disabled}
     option={optionRow}
     onSelect={choose}
@@ -250,7 +257,7 @@
 
 {#if labelled}
   <Field as="div" class={`fabricate-select-field ${extraClass}`} {...rest}>
-    <span class="fabricate-select-caption" id={captionId}>{label}</span>
+    {#if label}<span class="fabricate-select-caption" id={captionId}>{label}</span>{/if}
     {@render control()}
     {#if error}
       <span class="fabricate-select-error" id={noteId}>{error}</span>

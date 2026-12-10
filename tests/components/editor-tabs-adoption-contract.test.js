@@ -1,4 +1,4 @@
-/** The END STATE of the manager tab-strip conversion (issue 1429, epic 1357). */
+/** The END STATE of the manager tab-strip conversion. */
 import assert from 'node:assert/strict';
 import { join, resolve } from 'node:path';
 import test from 'node:test';
@@ -14,10 +14,10 @@ import {
 
 const repoRoot = resolve(import.meta.dirname, '../..');
 const PRIMITIVE = 'src/ui/svelte/components/EditorTabs.svelte';
-/** Every Svelte component is walked (issue 1779), so a new hand-rolled strip reds wherever it lands. */
+/** Every Svelte component is walked, so a new hand-rolled strip reds wherever it lands. */
 const WALKED_DIRECTORY = 'src/ui/svelte/';
 const MANAGER_DIRECTORY = 'src/ui/svelte/apps/manager/';
-/** The five player directories (issue 1518); none may write a raw tablist. */
+/** The five player directories; none may write a raw tablist. */
 const PLAYER_DIRECTORIES = Object.freeze(
   ['alchemy', 'crafting', 'gathering', 'inventory', 'journal'].map(
     (name) => `src/ui/svelte/apps/${name}/`
@@ -65,8 +65,8 @@ definePrimitiveAdoptionContract({
     ],
     loweredExpected: 1,
   },
-  // `activePanelOnly` and `danger` are declared `= false` props.
-  booleanProps: Object.freeze(['activePanelOnly', 'danger']),
+  // `activePanelOnly`, `annotated` and `danger` are declared `= false` props.
+  booleanProps: Object.freeze(['activePanelOnly', 'annotated', 'danger']),
   rawRemedy:
     'these components hand-roll the tab button that ' +
     'src/ui/svelte/components/EditorTabs.svelte owns. Render `<EditorTabs>` instead — the ' +
@@ -118,8 +118,7 @@ function rawTablists() {
 const TABLIST_HOSTS = Object.freeze([
   // THE primitive. It is the one file that is supposed to write this.
   PRIMITIVE,
-  // The player app's vertical nav rail: `<NavSidebar>`'s icon variant, not a tab strip (issue
-  // 1777 decision E2, which merged `<AppRail>` into it).
+  // The player app's vertical nav rail: `<NavSidebar>`'s icon variant, not a tab strip.
   'src/ui/svelte/components/NavSidebar.svelte',
 ]);
 
@@ -160,7 +159,7 @@ test('no component outside the pinned set hand-rolls a role="tablist"', () => {
 });
 
 test('every tablist element is a div, so no implicit landmark is overridden', () => {
-  // Preserved from `TagsCategoriesView`, which recorded it before issue 1429 moved its strip:
+  // The primitive's own host is counted, so this clause reads the file it guards.
   const hosts = rawTablistElements().map((entry) => `${entry.file} <${entry.element}>`);
   assert.ok(
     hosts.some((host) => host.startsWith(`${PRIMITIVE} `)),

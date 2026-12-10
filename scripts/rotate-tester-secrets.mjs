@@ -1,6 +1,6 @@
 /**
  * Rotate every tester path segment in one pass, across both repositories publishing into the
- * Fabricate S3 bucket (issue #1761).
+ * Fabricate S3 bucket.
  */
 import { execFile } from 'node:child_process';
 import { randomBytes } from 'node:crypto';

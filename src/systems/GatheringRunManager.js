@@ -1,9 +1,12 @@
+import { randomId } from '../utils/randomId.js';
 import { cloneJson, stringOrNull } from '../utils/scalars.js';
 
 import { reconcileAgainstDocument, runContainerBaseline } from './runContainerCoherence.js';
 import {
   observeExecutionJournal,
   persistExecutionJournalTransition,
+  planExecutionJournal,
+  planTransition,
   transitionExecutionJournal,
 } from './runExecutionJournal.js';
 import {
@@ -18,6 +21,7 @@ import {
   buildNewRunLifecycleFields,
   getRunLifecycleContract,
   incrementRunRevision,
+  isTerminalRunStatus,
   persistCompletionMode,
   persistPausedRun,
   persistResumedRun,
@@ -30,7 +34,6 @@ const FLAG_KEY = 'gatheringRuns';
 const HISTORY_LIMIT = 50;
 
 const ACTIVE_STATUSES = new Set(['inProgress', 'waitingTime']);
-const TERMINAL_STATUSES = new Set(['succeeded', 'failed', 'cancelled']);
 
 export class GatheringRunManagerError extends Error {
   constructor(message, code) {
@@ -49,7 +52,7 @@ export class GatheringRunManagerError extends Error {
  */
 export class GatheringRunManager {
   constructor({
-    randomID = defaultRandomID,
+    randomID = randomId,
     nowWorldTime = defaultNowWorldTime,
     getUserId = defaultGetUserId,
     getActors = defaultGetActors,
@@ -59,9 +62,9 @@ export class GatheringRunManager {
     this.getUserId = getUserId;
     this.getActors = getActors;
     this._cache = new Map();
-    // actorKey -> { activeKeys, historyIds } this manager last observed, so `_persist`
-    // can reconcile against the document and remove only what THIS writer dropped
-    // (never another client's concurrently-added run). See runContainerCoherence.
+    // actorKey -> { activeKeys, historyIds } and version-1 `revisions` this manager last
+    // observed, so `_persist` removes only what THIS writer dropped (never another client's
+    // concurrently-added run) and refuses a stale version-1 write. See runContainerCoherence.
     this._baseline = new Map();
   }
 
@@ -108,14 +111,14 @@ export class GatheringRunManager {
   /**
    * Create an active run.
    *
-   * `runData.userId` names the run's OWNING user and is honoured when supplied (issue
-   * 1288). The ambient `getUserId()` is only the fallback, because it is wrong on every
+   * `runData.userId` names the run's owning user and is honoured when supplied.
+   * The ambient `getUserId()` is only the fallback, because it is wrong on every
    * path that creates a run on someone else's behalf: `applyGatheringBlindStart` re-runs a
    * relayed blind start on the ELECTED GM's client, so the ambient user there is the GM
    * and the run would be stamped as the GM's. That is not a cosmetic mis-attribution —
    * `getGatheringRunViewer` resolves this field back into the viewer that matures the run,
    * and a GM viewer makes `_isOpaqueBlindTask` false, which writes the drawn task's real
-   * id into the player-readable actor flag that issue 901 exists to keep it out of.
+   * id into the player-readable actor flag, which must not carry it.
    */
   async createRun(actor, runData = {}, options = {}) {
     this._assertActor(actor);
@@ -144,10 +147,7 @@ export class GatheringRunManager {
     };
     if (options.executionPlan) {
       assertRunLifecycleMutation(record, { currentOnly: true });
-      record.executionJournal = transitionExecutionJournal(null, {
-        type: 'plan',
-        plan: options.executionPlan,
-      });
+      record.executionJournal = planExecutionJournal({ ...options, beginFirstEffect: true });
     }
     const run = this._normalizeRun(record, { actor, terminal: false });
 
@@ -183,7 +183,7 @@ export class GatheringRunManager {
     this._assertRunReferences(runData);
     const lifecycleFields = buildNewRunLifecycleFields(runData);
     this._assertNoActiveTaskRun(actor, runData.taskId);
-    if (!TERMINAL_STATUSES.has(status)) {
+    if (!isTerminalRunStatus(status)) {
       throw new GatheringRunManagerError(
         `Invalid terminal gathering run status "${status}"`,
         'INVALID_STATUS'
@@ -240,7 +240,7 @@ export class GatheringRunManager {
   async completeRun(actor, run, status = 'succeeded', payload = {}, options = {}) {
     this._assertActor(actor);
     if (!run?.id) return null;
-    if (!TERMINAL_STATUSES.has(status)) {
+    if (!isTerminalRunStatus(status)) {
       throw new GatheringRunManagerError(
         `Invalid terminal gathering run status "${status}"`,
         'INVALID_STATUS'
@@ -272,10 +272,10 @@ export class GatheringRunManager {
       { actor, terminal: true }
     );
     if (options.executionPlan) {
-      completed.executionJournal = transitionExecutionJournal(completed.executionJournal, {
-        type: 'plan',
-        plan: options.executionPlan,
-      });
+      completed.executionJournal = transitionExecutionJournal(
+        completed.executionJournal,
+        planTransition({ ...options, beginFirstEffect: true })
+      );
     }
     incrementRunRevision(completed);
 
@@ -485,24 +485,24 @@ export class GatheringRunManager {
     const current = this._normalizeContainer(readGatheringRunsFlag(actor), actor);
     normalized.history = preserveSettledHistory(current.history, normalized.history);
     // Reconcile against the CURRENT document so a stale in-memory view cannot clobber
-    // runs written out-of-band by another client/session or the world-time resume
-    // (issues 733 + 739): union history by id, keep other writers' active runs.
-    const reconciled = reconcileAgainstDocument({
-      current,
-      next: normalized,
-      baseline: this._baseline.get(key),
-      compareHistory: compareNewestFirst,
-      historyLimit: HISTORY_LIMIT,
-    });
-    for (const run of reconciled.history) delete reconciled.active[run.id];
+    // runs written out-of-band by another client/session or the world-time resume: union history
+    // by id, keep other writers' active runs.
     try {
+      const reconciled = reconcileAgainstDocument({
+        current,
+        next: normalized,
+        baseline: this._baseline.get(key),
+        compareHistory: compareNewestFirst,
+        historyLimit: HISTORY_LIMIT,
+      });
+      for (const run of reconciled.history) delete reconciled.active[run.id];
       await writeAcknowledgedRunContainer(actor, FLAG_NAMESPACE, FLAG_KEY, current, reconciled);
+      this._cache.set(key, reconciled);
+      this._recordBaseline(key, reconciled);
     } catch (error) {
       this.invalidateCache(key);
       throw error;
     }
-    this._cache.set(key, reconciled);
-    this._recordBaseline(key, reconciled);
   }
 
   _normalizeContainer(raw = {}, actor = null) {
@@ -540,7 +540,7 @@ export class GatheringRunManager {
 
   _normalizeRun(record = {}, { actor = null, terminal = false } = {}) {
     if (!record || typeof record !== 'object') return null;
-    if (!terminal && TERMINAL_STATUSES.has(record.status)) return null;
+    if (!terminal && isTerminalRunStatus(record.status)) return null;
 
     const identity = normalizeRunIdentity(record, actor);
     if (!identity) return null;
@@ -550,7 +550,7 @@ export class GatheringRunManager {
     }
 
     const status = normalizeStatus(record.status, terminal);
-    if (terminal && !TERMINAL_STATUSES.has(status)) return null;
+    if (terminal && !isTerminalRunStatus(status)) return null;
     if (!terminal && !ACTIVE_STATUSES.has(status)) return null;
 
     const run = {
@@ -797,7 +797,7 @@ function normalizeRunItems(items) {
 
 function normalizeStatus(status, terminal) {
   if (terminal) {
-    return TERMINAL_STATUSES.has(status) ? status : null;
+    return isTerminalRunStatus(status) ? status : null;
   }
   return ACTIVE_STATUSES.has(status) ? status : 'inProgress';
 }
@@ -918,20 +918,6 @@ function findRun(container, runId, { activeOnly = false } = {}) {
   if (activeOnly) return null;
   const run = (container.history || []).find((entry) => entry?.id === id);
   return run ? { run, terminal: true } : null;
-}
-
-function defaultRandomID() {
-  if (globalThis.foundry?.utils?.randomID) return globalThis.foundry.utils.randomID();
-  // Non-security id fallback for headless contexts. Prefer the Web Crypto RNG
-  // over Math.random so the id is collision-resistant.
-  const cryptoSource = globalThis.crypto;
-  if (cryptoSource?.randomUUID) return cryptoSource.randomUUID().replaceAll('-', '').slice(0, 16);
-  if (cryptoSource?.getRandomValues) {
-    const bytes = new Uint8Array(8);
-    cryptoSource.getRandomValues(bytes);
-    return [...bytes].map((byte) => byte.toString(16).padStart(2, '0')).join('');
-  }
-  return `gathering-${Date.now().toString(36)}`;
 }
 
 function defaultNowWorldTime() {

@@ -2,17 +2,21 @@
  * The single shared home for Fabricate's NAME-FALLBACK component matching: the last-resort tier,
  * reached only once every durable link and source reference has missed. One primitive parameterised
  * on case-sensitivity, so the four historical call sites keep their exact prior semantics. Name
- * matching is inherently unsafe and its removal is issue 540, so every hit routes through
+ * matching is a deprecated fallback, so every hit routes through
  * {@link reportNameOnlyMatch} to measure real reliance. The list-aware form reads
  * `definitionIndex.js`, which keeps the exact-name and case-folded maps SEPARATE on purpose.
  */
 
-import { findByName, getDefinitionIndex } from './definitionIndex.js';
+import { findByName, getDefinitionIndex, matchNameKey } from './definitionIndex.js';
 
-/** The raw name comparison, parameterized on case-sensitivity. */
-function namesMatch(itemName, candidateName, caseSensitive) {
+/**
+ * The raw name comparison, parameterized on case-sensitivity; `fold` also folds typography
+ * ({@link matchNameKey}), which only the Tool fallback asks for.
+ */
+function namesMatch(itemName, candidateName, caseSensitive, fold) {
   if (!itemName || !candidateName) return false;
   if (caseSensitive) return itemName === candidateName;
+  if (fold) return matchNameKey(itemName) === matchNameKey(candidateName);
   return String(itemName).toLowerCase() === String(candidateName).toLowerCase();
 }
 
@@ -40,7 +44,7 @@ function reportNameOnlyMatch({ item, component, systemId }) {
     `Fabricate | name-only match: owned item "${itemName}" resolved to "${definitionName}"` +
       `${definitionId ? ` (id "${definitionId}")` : ''}${systemId ? ` in system "${systemId}"` : ''}` +
       ' by display name only — durable identity flags and source references did not match.' +
-      ' Name matching is a deprecated compatibility fallback (issue 540); re-link or re-import' +
+      ' Name matching is a deprecated compatibility fallback; re-link or re-import' +
       ' this item so it resolves by a durable link.'
   );
 }
@@ -49,16 +53,20 @@ function reportNameOnlyMatch({ item, component, systemId }) {
  * Whether an owned `item` matches a single `component`/tool-like definition by NAME — the shared
  * name-fallback primitive.
  */
-export function matchComponentByName(item, component, { caseSensitive = false, systemId } = {}) {
-  const matched = namesMatch(item?.name, component?.name, caseSensitive);
+export function matchComponentByName(
+  item,
+  component,
+  { caseSensitive = false, fold = false, systemId } = {}
+) {
+  const matched = namesMatch(item?.name, component?.name, caseSensitive, fold);
   if (matched) reportNameOnlyMatch({ item, component, systemId });
   return matched;
 }
 
 /**
- * Find the first component in `components` whose name matches the owned `item` by NAME, WITHOUT
+ * Find the first component in `components` whose name matches the owned `item` by name, without
  * emitting name-only telemetry — the pure list-aware primitive shared by {@link
- * findComponentByName} and the issue-600 owned-item re-stamp migration
+ * findComponentByName} and the owned-item re-stamp migration.
  */
 export function findComponentByNameSilently(item, components, { caseSensitive = false } = {}) {
   return findByName(getDefinitionIndex(components), item?.name, caseSensitive);

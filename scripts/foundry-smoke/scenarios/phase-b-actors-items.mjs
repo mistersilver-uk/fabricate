@@ -1,5 +1,70 @@
 /** Phase B: the smoke world's actors, users, items and inventories; every id it creates lands on `ctx.shared.cleanup`, which phase F deletes. */
 
+/**
+ * The crafting systems a crashed or killed run can leave behind, deleted with their recipes before
+ * phase B seeds: "Arcane Forge" is renamed "The Herbalist's Compendium" mid-run (phase D0), the
+ * craft-execution systems keep deterministic names, and the rest are the iterative forges.
+ */
+export const STALE_SMOKE_SYSTEM_NAMES = Object.freeze([
+  'Arcane Forge',
+  "The Herbalist's Compendium",
+  'Smoke Simple Forge',
+  'Smoke Ingredient Router',
+  'Smoke Check Router',
+  'Smoke Progressive Forge',
+  'Smoke Iterative Studio',
+  'Smoke Iterative Forge',
+  'Smoke Circumstance Forge',
+  'Smoke Prerequisite Forge',
+]);
+
+/** Resets the gathering environments, then deletes each system named in `staleSystemNames` and its recipes. */
+export async function sweepStaleSmokeData(page, staleSystemNames = STALE_SMOKE_SYSTEM_NAMES) {
+  await page.evaluate(
+    async ({ staleSystemNames: names }) => {
+      const csm = game.fabricate.getCraftingSystemManager();
+      const rm = game.fabricate.getRecipeManager();
+      const environmentStore = game.fabricate.getGatheringEnvironmentStore?.();
+
+      // Defensively clear all gathering environments before recreating fixtures.
+      if (environmentStore) {
+        try {
+          await game.settings.set('fabricate', 'gatheringEnvironments', []);
+          environmentStore.load?.();
+        } catch (error) {
+          console.warn(`Failed to reset gathering environments: ${error?.message}`);
+        }
+      }
+
+      const allSystems = csm.getSystems();
+      const staleSystemNames = new Set(names);
+      const staleSystems = allSystems.filter((s) => staleSystemNames.has(s.name));
+      for (const sys of staleSystems) {
+        console.log(`Cleaning stale crafting system: ${sys.name} (${sys.id})`);
+        try {
+          await environmentStore?.cleanupByCraftingSystem?.(sys.id);
+        } catch {
+          /* ok */
+        }
+        const recipes = rm.getRecipes?.({ craftingSystemId: sys.id }) ?? [];
+        for (const r of recipes) {
+          try {
+            await rm.deleteRecipe(r.id);
+          } catch {
+            /* ok */
+          }
+        }
+        try {
+          await csm.deleteSystem(sys.id);
+        } catch {
+          /* ok */
+        }
+      }
+    },
+    { staleSystemNames }
+  );
+}
+
 export default {
   id: 'phase-b-actors-items',
   phase: 'phase-B',
@@ -11,58 +76,8 @@ export default {
     const { cleanup } = ctx.shared;
     process.stdout.write('Phase B: Creating test actors and items...\n');
     try {
+      await sweepStaleSmokeData(page);
       const createdDocs = await page.evaluate(async () => {
-        // Clean up any stale test data from previous runs.
-        const csm = game.fabricate.getCraftingSystemManager();
-        const rm = game.fabricate.getRecipeManager();
-        const environmentStore = game.fabricate.getGatheringEnvironmentStore?.();
-
-        // Defensively clear all gathering environments before recreating fixtures.
-        if (environmentStore) {
-          try {
-            await game.settings.set('fabricate', 'gatheringEnvironments', []);
-            environmentStore.load?.();
-          } catch (error) {
-            console.warn(`Failed to reset gathering environments: ${error?.message}`);
-          }
-        }
-
-        const allSystems = csm.getSystems();
-        // The smoke creates "Arcane Forge" and renames it to "The Herbalist's Compendium" mid-run
-        // (Phase D0).
-        const staleSystemNames = new Set([
-          'Arcane Forge',
-          "The Herbalist's Compendium",
-          // Issue #489 craft-execution coverage systems (deterministic names) so a
-          // crashed local run does not accumulate duplicate same-named systems.
-          'Smoke Simple Forge',
-          'Smoke Ingredient Router',
-          'Smoke Check Router',
-          'Smoke Progressive Forge',
-        ]);
-        const staleSystems = allSystems.filter((s) => staleSystemNames.has(s.name));
-        for (const sys of staleSystems) {
-          console.log(`Cleaning stale crafting system: ${sys.name} (${sys.id})`);
-          try {
-            await environmentStore?.cleanupByCraftingSystem?.(sys.id);
-          } catch {
-            /* ok */
-          }
-          const recipes = rm.getRecipes?.({ craftingSystemId: sys.id }) ?? [];
-          for (const r of recipes) {
-            try {
-              await rm.deleteRecipe(r.id);
-            } catch {
-              /* ok */
-            }
-          }
-          try {
-            await csm.deleteSystem(sys.id);
-          } catch {
-            /* ok */
-          }
-        }
-
         // 2. Clear stale smoke-world chat before a later phase opens the sidebar: old crafting
         //    cards keep image URLs from the version that wrote them, and rendering them fails the
         //    zero-console-error gate on obsolete asset 404s.
@@ -90,7 +105,7 @@ export default {
           await User.deleteDocuments(staleUsers.map((u) => u.id));
         }
 
-        // 4. Clean stale items (the fixed smoke set plus the issue #489
+        // 4. Clean stale items (the fixed smoke set plus the
         //    craft-execution world items, all uniquely 'Smoke '-prefixed).
         const staleItems = game.items.contents.filter(
           (i) =>
@@ -218,7 +233,7 @@ export default {
           );
         }
         const heroIndex = await heroPack.getIndex();
-        // R1 (#750): two-actor contract. Phase B references only actors[0] (crafter) and actors[1]
+        // Two-actor contract. Phase B references only actors[0] (crafter) and actors[1]
         // (travelMember); importing the whole Starter Heroes pack cost ~30-45s for actors nothing
         // asserts.
         const sortedHeroEntries = [...heroIndex]

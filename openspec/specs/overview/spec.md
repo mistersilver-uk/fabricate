@@ -61,7 +61,7 @@ A crafting system defines:
 - check behaviour (rollFormula / DC / tier configuration); there is no success/failure macro or hook layer (the only hook fired is `fabricate.ready`)
 - requirement providers (time/currency)
 - recipe visibility mode
-- for `alchemy` systems, a system-level alchemy check mode (`alchemy.checkMode`: `none` / `simple` / `tiered`); the retired recipe-level `resultSelection.provider` (issue 554) is gone, and the routed crafting modes derive their routing basis from the system mode and carry no provider
+- for `alchemy` systems, a system-level alchemy check mode (`alchemy.checkMode`: `none` / `simple` / `tiered`); the retired recipe-level `resultSelection.provider` is gone, and the routed crafting modes derive their routing basis from the system mode and carry no provider
 
 Changing resolution mode is destructive and governed by `destructive-changes-and-migrations/spec.md`.
 
@@ -114,7 +114,7 @@ World:
   THE `1.30.0` WORLD-SCOPE MIGRATION WRITES THEM, plus one fully-overriding membership record per original definition.
   COMPONENTS AND TOOLS get one world entity per resolved SOURCE ITEM, with every other member re-keyed onto it; AT `1.30.0` ESSENCES group by trimmed `id` instead, and that pass re-keys none of them.
   THE `1.34.0` EQUIVALENT WORLD ESSENCE MERGE DOES: it merges world essences whose canonicalised `(name, macro, effectSource)` triples are equal, re-keys every reference to the ones it retires, carries its own map in `fabricate.worldEssenceMergeMap`, and tombstones every retired id so none is ever reissued.
-  It ELECTS each world default from the OLDEST contributing system, and it does NOT shed a crafting system's own `components`, `essenceDefinitions` and `tools`, which stay LIVE AND AUTHORITATIVE for every key they still decide while `## CraftingSystem` requirement 36 in `data-models` holds — every key, that is, except a SECTION the system's membership record marks INHERITING, which issue 1372 makes resolve to its world default.
+  It ELECTS each world default from the OLDEST contributing system, and it does NOT shed a crafting system's own `components`, `essenceDefinitions` and `tools`, which stay LIVE AND AUTHORITATIVE for every key they still decide while `## CraftingSystem` requirement 36 in `data-models` holds — every key, that is, except a SECTION the system's membership record marks INHERITING, which resolves to its world default.
   THE THREE SCOPES ARE NOW READ THROUGH ONE SHARED SEAM: every non-UI consumer of a system's components, essence definitions or tools enters through the read union rather than touching the array.
   READING IS NOT AUTHORITY — the in-system arrays still decide every field, every row and the row ORDER, re-derived from them at read time — so a world that has authored no world entity reads exactly as the previous release did.
   Every membership record is created fully OVERRIDING, so resolved behaviour is unchanged and a world default matters only for a system added later.
@@ -122,7 +122,7 @@ World:
   An import NEVER SEEDS a scope the destination has not already seeded, so an unmigrated destination's three settings stay absent and it behaves exactly as the previous schema does.
 - `fabricate.migrationVersion`
 - `fabricate.theme` for the active Fabricate UI theme preset (`Fabricate` by default, plus `Mythwright`, `Ironblood Forge`, `Hearth & Herb`, `Starglass Arcana`, and the fixed Foundry-inspired `Foundry Native` preset)
-- `fabricate.experimentalFeatures` gates experimental Fabricate surfaces still in development, currently the recipe graph placeholder, the GM Manager's world `Downtime` surface and the GM Manager's Premium crafting-icons advert (no longer the crafting authoring group, which is always available), disabled by default
+- `fabricate.experimentalFeatures` gates experimental Fabricate surfaces still in development, currently the recipe graph placeholder (no longer the crafting authoring group, which is always available), disabled by default
 - `fabricate.premiumIconsAdDismissed` — whether a GM has dismissed the GM Manager's Premium crafting-icons advert for this world (`Boolean`, default `false`; written `true` only by the advert's dismiss control)
 - `fabricate.recipeItemFlagStampVersion` (one-shot flag-stamp version)
 - `fabricate.componentFlagStampVersion` (one-shot flag-stamp version)
@@ -148,7 +148,7 @@ Client (per client/device):
 
 User (per user, per world):
 
-- `fabricate.progressiveResultOrder` (scope `user`; a replicated document write, not client-local — issue #651)
+- `fabricate.progressiveResultOrder` (scope `user`; a replicated document write, not client-local)
 
 ### Actor Flags
 
@@ -158,8 +158,9 @@ User (per user, per world):
 - `flags.fabricate.salvageRuns.history` for completed/failed/cancelled salvage run history
 - `flags.fabricate.gatheringRuns.active` for in-progress time-gated gathering runs
 - `flags.fabricate.gatheringRuns.history` for completed/failed/cancelled gathering run history
+- `flags.fabricate.sessionSupply` (stored at `flags.fabricate.fabricate.sessionSupply`), each character's sessions to spend per crafting system
 - `flags.fabricate.learnedRecipes` for learned recipe records
-- `flags.fabricate.discoveredGatheringRealms` for actor-scoped gathering realm discovery (keyed by system then realm)
+- `flags.fabricate.discoveredGatheringRealms` for actor-scoped gathering realm discovery (keyed by realm)
 
 Clean-up semantics for stale runs/learned records are defined in `destructive-changes-and-migrations/spec.md`.
 

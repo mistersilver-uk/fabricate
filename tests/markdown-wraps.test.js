@@ -1,4 +1,4 @@
-/** JOINING HARD WRAPS CHANGES NO CONTENT AND NO STRUCTURE (issue #1661, phase 5). */
+/** Joining hard wraps changes no content and no structure. */
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
@@ -15,6 +15,9 @@ const REPOSITORY_ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), 
 
 /** A known-wrapped file, named so the corpus cannot silently stop containing the thing scanned. */
 const KNOWN_WRAPPED = 'DOMAIN.md';
+
+/** Glossary files that must be in the corpus, so the one-sentence-per-line sweep covers them. */
+const KNOWN_PRESENT = ['docs/domain/iterative.md', 'docs/domain/terms.md'];
 
 /** The corpus floor: 147 files are tracked today, so a collapse to a handful fails here. */
 const CORPUS_FLOOR = 120;
@@ -80,6 +83,12 @@ test('the corpus scanned is the real one', () => {
     wrappedSites(known.before).length > 0,
     `${KNOWN_WRAPPED} carries no wrap, so the detector is reporting nothing on a file that has them`
   );
+  for (const file of KNOWN_PRESENT) {
+    assert.ok(
+      files.some((scanned) => scanned.file === file),
+      `${file} is not in the scanned corpus`
+    );
+  }
 });
 
 test('joining rewords nothing, anywhere in the corpus', () => {

@@ -1,5 +1,5 @@
 /**
- * A result-side choice group's shape (issue 1773): what makes an entry a group, and the setting and
+ * A result-side choice group's shape: what makes an entry a group, and the setting and
  * ladder predicates `Result.validate` refuses a save on and the recipe editor's readiness flags, so
  * the two cannot drift. A UI-free leaf, which the editor's mounted suites load raw.
  */

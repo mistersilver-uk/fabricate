@@ -3,11 +3,16 @@
  */
 
 import {
+  BROWSER_PAGINATION_MATCH,
   INSPECTOR_PANEL_PATTERN,
   PREMIUM_ICONS_AD_PATTERN,
+  VOCABULARY_USAGE_MATCH,
   WORLD_SCOPE_MODEL_PATTERN,
 } from './caseConstants.js';
 import { chooseSelectOption, managerCase } from './caseFactories.js';
+
+/** The world currency ladder's store section. */
+const ADMIN_CURRENCY_SECTION_MATCH = /^src\/ui\/svelte\/stores\/adminCurrencySection\.js$/;
 
 export const CASES = Object.freeze([
   managerCase({
@@ -15,7 +20,7 @@ export const CASES = Object.freeze([
     label: 'Manager — World Currency actor property',
     smokeLabels: ['currency-actor-property'],
     reaches: 'exact',
-    // World > Currency (issue 1278): the ladder is world scope, so this route needs no selected system and is ungated.
+    // World > Currency: the ladder is world scope, so this route needs no selected system and is ungated.
     steps: [
       { selector: '#manager-world-nav-rules', press: 'Enter' },
       { selector: '#manager-rules-nav-currency', press: 'Enter' },
@@ -24,14 +29,17 @@ export const CASES = Object.freeze([
     expectView: 'world-currency',
     position: { width: 1280, height: 900 },
     kinds: ['manager', 'world'],
-    sourceMatches: [/^src\/ui\/svelte\/apps\/manager\/world\/WorldCurrencyTab\.svelte$/],
+    sourceMatches: [
+      /^src\/ui\/svelte\/apps\/manager\/world\/WorldCurrencyTab\.svelte$/,
+      ADMIN_CURRENCY_SECTION_MATCH,
+    ],
   }),
   managerCase({
     id: 'currency-macro',
     label: 'Manager — World Currency macro',
     smokeLabels: ['currency-macro'],
     reaches: 'exact',
-    // The macro branch is chosen on the app's own option list (issue 1510): a native `select:` would throw on its `<button>`.
+    // The macro branch is chosen on the app's own option list: a native `select:` would throw on its `<button>`.
     steps: [
       { selector: '#manager-world-nav-rules', press: 'Enter' },
       { selector: '#manager-rules-nav-currency', press: 'Enter' },
@@ -41,7 +49,10 @@ export const CASES = Object.freeze([
     expectView: 'world-currency',
     position: { width: 1280, height: 900 },
     kinds: ['manager', 'world'],
-    sourceMatches: [/^src\/ui\/svelte\/apps\/manager\/world\/WorldCurrencyTab\.svelte$/],
+    sourceMatches: [
+      /^src\/ui\/svelte\/apps\/manager\/world\/WorldCurrencyTab\.svelte$/,
+      ADMIN_CURRENCY_SECTION_MATCH,
+    ],
   }),
   managerCase({
     id: 'currency-actor-inventory',
@@ -58,10 +69,13 @@ export const CASES = Object.freeze([
     expectView: 'world-currency',
     position: { width: 1280, height: 900 },
     kinds: ['manager', 'world'],
-    sourceMatches: [/^src\/ui\/svelte\/apps\/manager\/world\/WorldCurrencyTab\.svelte$/],
+    sourceMatches: [
+      /^src\/ui\/svelte\/apps\/manager\/world\/WorldCurrencyTab\.svelte$/,
+      ADMIN_CURRENCY_SECTION_MATCH,
+    ],
   }),
   managerCase({
-    // The sub-unit chip, which no frame held (issue 1515).
+    // The sub-unit chip, which no frame held.
     id: 'manager-world-currency-subunit-expanded',
     label: 'Manager — World Currency sub-unit chip expanded',
     reaches: 'beyond',
@@ -81,15 +95,18 @@ export const CASES = Object.freeze([
       '.fabricate-manager [data-world-currency-unit="gp"] [data-world-currency-subunit="sp"]',
     position: { width: 1280, height: 900 },
     kinds: ['manager', 'world'],
-    sourceMatches: [/^src\/ui\/svelte\/apps\/manager\/world\/WorldCurrencyTab\.svelte$/],
+    sourceMatches: [
+      /^src\/ui\/svelte\/apps\/manager\/world\/WorldCurrencyTab\.svelte$/,
+      ADMIN_CURRENCY_SECTION_MATCH,
+    ],
   }),
   managerCase({
     id: 'world-prerequisites',
     label: 'Manager — World Character prerequisites',
-    // No counterpart, and the empty array is a correction rather than an omission (issue 1520).
+    // No counterpart, and the empty array is a correction rather than an omission.
     smokeLabels: [],
     reaches: 'beyond',
-    // World > Rules & Resources > Character prerequisites (issue 1311): world scope since issue 1308, so ungated.
+    // World > Rules & Resources > Character prerequisites: world scope, so ungated.
     steps: [
       { selector: '#manager-world-nav-rules', press: 'Enter' },
       { selector: '#manager-rules-nav-prerequisites', press: 'Enter' },
@@ -147,7 +164,7 @@ export const CASES = Object.freeze([
     ],
   }),
   managerCase({
-    // The converted row with its list shut (issue 1510).
+    // The converted row with its list shut.
     id: 'world-prerequisites-condition-row',
     label: 'Manager — World Character prerequisite condition row, operator closed',
     smokeLabels: [],
@@ -173,7 +190,7 @@ export const CASES = Object.freeze([
     // No counterpart, for the reason its sibling above records.
     smokeLabels: [],
     reaches: 'beyond',
-    // World > Rules & Resources > Modifiers (issue 1311).
+    // World > Rules & Resources > Modifiers.
     steps: [
       { selector: '#manager-world-nav-rules', press: 'Enter' },
       { selector: '#manager-rules-nav-modifiers', press: 'Enter' },
@@ -191,7 +208,7 @@ export const CASES = Object.freeze([
     // Beyond the smoke, and the empty `smokeLabels` says so explicitly rather than by omission.
     reaches: 'beyond',
     smokeLabels: [],
-    // The row is inspected, not merely listed (issue 1371).
+    // The row is inspected, not merely listed.
     steps: [
       { selector: '#manager-world-nav-component-catalogue' },
       { selector: '[data-scoped-list-search]', fill: 'Iron Ingot' },
@@ -200,7 +217,7 @@ export const CASES = Object.freeze([
     ],
     expectView: 'world-components',
     // The page's own hook, so a route that fell back to the systems library fails rather than publishing the wrong screen,
-    // and the Premium advert alone in the header group, since the lab world opts into experimental features (issue 2220).
+    // and the Premium advert alone in the header group, since the lab world registers no Premium provider.
     expectSelector:
       '.fabricate-manager:has([data-scoped-page="world-components"]) .manager-header-actions > [data-premium-icons-ad]:only-child',
     // Compact at 1280: the advert's full face waits for the 1320 rung.
@@ -226,8 +243,8 @@ export const CASES = Object.freeze([
         target: '[data-pagination-page]',
       },
     ],
-    // The rail's one verb on the manager button's rung, in the success family (issue 1521), and
-    // the `toolbar` rung's two Selects at 11.5px/600 (issue 2257 D8).
+    // The rail's one verb on the manager button's rung, in the success family, and
+    // the `toolbar` rung's two Selects at 11.5px/600.
     expectLayout: {
       controls: [
         {
@@ -244,30 +261,31 @@ export const CASES = Object.freeze([
     },
     position: { width: 1280, height: 900 },
     kinds: ['manager', 'world', 'scoped'],
-    // The placeholder claim is gone (issue 1371): `manager-scoped-prop-contract` pairs the claim with the page's own import.
+    // The placeholder claim is gone: `manager-scoped-prop-contract` pairs the claim with the page's own import.
     sourceMatches: [
       /^src\/ui\/svelte\/apps\/manager\/scoped\/WorldComponentCataloguePage\.svelte$/,
       /^src\/ui\/svelte\/apps\/manager\/scoped\/EntityCatalogueShell\.svelte$/,
-      // Issue 1371 r8-cat: the frame is this screen too.
+      // The frame is this screen too.
       /^src\/ui\/svelte\/apps\/manager\/scoped\/EntityListInspectorFrame\.svelte$/,
+      /^src\/ui\/svelte\/apps\/manager\/scoped\/EmptiedSelectionAnnouncer\.svelte$/,
       /^src\/ui\/svelte\/apps\/manager\/scoped\/componentScoped\.js$/,
       WORLD_SCOPE_MODEL_PATTERN,
       PREMIUM_ICONS_AD_PATTERN,
     ],
   }),
   managerCase({
-    // The selection's own face (issue 1371).
+    // The selection's own face.
     id: 'world-component-catalogue-bulk',
     label: 'Manager — World Component catalogue, bulk selection',
     reaches: 'beyond',
     smokeLabels: [],
-    // One search over both subjects, and A staged instruction (issue 1371, round 3).
+    // One search over both subjects, and a staged instruction.
     steps: [
       { selector: '#manager-world-nav-component-catalogue' },
       { selector: '[data-scoped-list-search]', fill: 'salt' },
       { selector: '[data-scoped-list-select="tw-brine-salt"]' },
       { selector: '[data-scoped-list-select="al-saltpetre"]' },
-      // Issue 1371 r8-cat: the tag is staged from the inset row.
+      // The tag is staged from the inset row.
       {
         selector: '[data-bulk-inset="tags"] [data-world-component-bulk-option="moss"]',
       },
@@ -296,7 +314,7 @@ export const CASES = Object.freeze([
         container: '[data-world-component-bulk-panel]',
         target: '[data-world-component-bulk-tag-chip="moss"]',
       },
-      // And the three insets themselves (issue 1371 r8-cat, gap-list rows 43-45).
+      // And the three insets themselves.
       {
         container: '[data-world-component-bulk-panel]',
         target: '[data-bulk-inset="systems"]',
@@ -316,6 +334,7 @@ export const CASES = Object.freeze([
     sourceMatches: [
       /^src\/ui\/svelte\/apps\/manager\/scoped\/ComponentCatalogueBulkPanel\.svelte$/,
       INSPECTOR_PANEL_PATTERN,
+      BROWSER_PAGINATION_MATCH,
     ],
   }),
   managerCase({
@@ -346,7 +365,7 @@ export const CASES = Object.freeze([
     ],
   }),
   managerCase({
-    // The entry editor's definition tab (issue 1371), reached the way a GM reaches it: through the catalogue row's pen.
+    // The entry editor's definition tab, reached the way a GM reaches it: through the catalogue row's pen.
     id: 'world-component-entry-definition',
     label: 'Manager — World Component entry',
     reaches: 'beyond',
@@ -359,7 +378,7 @@ export const CASES = Object.freeze([
     ],
     expectView: 'world-component-entry',
     expectSelector: '[data-scoped-page="world-component-entry"]',
-    // The tab strip's pointer hit, moved here from the stacked twin (issue 1976).
+    // The tab strip's pointer hit, moved here from the stacked twin.
     expectCenterHit: '[data-scoped-entry-tab="definition"]',
     expectContained: [
       {
@@ -370,18 +389,18 @@ export const CASES = Object.freeze([
         container: '[data-scoped-page="world-component-entry"]',
         target: '[data-scoped-entry-source="sm-coal"]',
       },
-      // The preview rail is the grid's second column (issue 1371), so it is in the first frame rather than below a fold.
+      // The preview rail is the grid's second column, so it is in the first frame rather than below a fold.
       {
         container: '[data-scoped-page="world-component-entry"]',
         target: '[data-scoped-entry-preview-tile]',
       },
-      // The category card's claims moved to the tags case (issue 1371), the frame the card is fully drawn in.
+      // The category card's claims moved to the tags case, the frame the card is fully drawn in.
     ],
     position: { width: 1280, height: 900 },
     kinds: ['manager', 'world', 'scoped'],
     sourceMatches: [
       /^src\/ui\/svelte\/apps\/manager\/scoped\/WorldComponentEntryPage\.svelte$/,
-      // The three children the entry was rebuilt as (issue 1371, parity round 4).
+      // The three children the entry was rebuilt as.
       /^src\/ui\/svelte\/apps\/manager\/scoped\/WorldComponentEntrySourceCard\.svelte$/,
       /^src\/ui\/svelte\/apps\/manager\/scoped\/WorldComponentEntryPreviewRail\.svelte$/,
       /^src\/ui\/svelte\/apps\/manager\/scoped\/ScopedEntryHeaderActions\.svelte$/,
@@ -390,7 +409,7 @@ export const CASES = Object.freeze([
     ],
   }),
   managerCase({
-    // The other half of the entry's definition tab (issue 1371, round 2), reached by scrolling.
+    // The other half of the entry's definition tab, reached by scrolling.
     id: 'world-component-entry-tags',
     label: 'Manager — World Component entry, world classification',
     reaches: 'beyond',
@@ -403,7 +422,7 @@ export const CASES = Object.freeze([
       { selector: '[data-scoped-entry-tags="sm-coal"]', scroll: true },
     ],
     expectView: 'world-component-entry',
-    // One card, two columns (issue 1371): the reference draws category and tags in a single `World classification` card.
+    // One card, two columns: the reference draws category and tags in a single `World classification` card.
     expectSelector: '[data-scoped-entry-category="sm-coal"]',
     expectContained: [
       {
@@ -426,26 +445,26 @@ export const CASES = Object.freeze([
         container: '[data-scoped-entry-tags="sm-coal"]',
         target: '[data-scoped-entry-tag-note]',
       },
-      // One lit chip, and it is the frame's point (issue 1371 r17, ux F-N2).
+      // One lit chip, and it is the frame's point.
       {
         container: '[data-scoped-entry-tags="sm-coal"]',
         target: '[data-scoped-entry-tag="moss"][aria-pressed="true"]',
       },
-      // The applied-but-unauthored chip (issue 1371, maintainer ruling M33).
+      // The applied-but-unauthored chip.
       {
         container: '[data-scoped-entry-tags="sm-coal"]',
         target:
           '[data-scoped-entry-tag="fuel"][aria-pressed="true"][data-scoped-entry-tag-unauthored]',
       },
     ],
-    // The tag chip owns its own centre (issue 1371, revision 8 — ux F13).
+    // The tag chip owns its own centre.
     expectCenterHit: '[data-scoped-entry-tag="moss"]',
     position: { width: 1280, height: 900 },
     kinds: ['manager', 'world', 'scoped'],
     sourceMatches: [/^src\/ui\/svelte\/apps\/manager\/scoped\/WorldComponentEntryPage\.svelte$/],
   }),
   managerCase({
-    // The entry's `Essence contribution` card (issue 1371), scrolled because it follows `World classification`.
+    // The entry's `Essence contribution` card, scrolled because it follows `World classification`.
     id: 'world-component-entry-essences',
     label: 'Manager — World Component entry, essence contribution',
     reaches: 'beyond',
@@ -478,7 +497,7 @@ export const CASES = Object.freeze([
         target: '[data-scoped-entry-preview-essences] [data-essence-chip="fire"]',
       },
     ],
-    // The stepper is the new control (issue 1371), so a real pointer hit on its `+`: a mounted assertion cannot see overlap.
+    // The stepper is the new control, so a real pointer hit on its `+`: a mounted assertion cannot see overlap.
     expectCenterHit:
       '[data-scoped-entry-essences="sm-coal"] [data-component-edit-essence="fire"] [data-stepper-increment]',
     position: { width: 1280, height: 900 },
@@ -490,7 +509,7 @@ export const CASES = Object.freeze([
     ],
   }),
   managerCase({
-    // The maintainer's second exhibit (issue 1371): `Systems using this component`, and the delete card under it.
+    // The maintainer's second exhibit: `Systems using this component`, and the delete card under it.
     id: 'world-component-entry-systems',
     label: 'Manager — World Component entry, systems and deletion',
     reaches: 'beyond',
@@ -505,7 +524,7 @@ export const CASES = Object.freeze([
     expectView: 'world-component-entry',
     expectSelector: '[data-scoped-entry-systems="sm-coal"]',
     expectContained: [
-      // The head, its action and the segmented filter, which round 3 drew as a bare kicker and a `<select>`.
+      // The head, its action and the segmented filter.
       {
         container: '[data-scoped-entry-systems="sm-coal"]',
         target: '[data-scoped-entry-add-to-systems]',
@@ -587,7 +606,11 @@ export const CASES = Object.freeze([
     ],
     position: { width: 1280, height: 900 },
     kinds: ['manager', 'world', 'scoped'],
-    sourceMatches: [/^src\/ui\/model\/componentScopeValidation\.js$/],
+    sourceMatches: [
+      /^src\/ui\/model\/componentScopeValidation\.js$/,
+      // The entry page draws the tab strip (`EditorTabs`) that the validation tab opens from.
+      /^src\/ui\/svelte\/apps\/manager\/scoped\/WorldComponentEntryPage\.svelte$/,
+    ],
   }),
   managerCase({
     // The shared entry frame stacks its rail below `max-width: 960px`, and nothing in the registry reached that state.
@@ -600,7 +623,7 @@ export const CASES = Object.freeze([
       { selector: '[data-scoped-list-search]', fill: 'Coal' },
       { selector: '[data-scoped-list-inspect="sm-coal"]' },
       { selector: '[data-scoped-component-open-entry]' },
-      // The bounded frame scrolls itself, so the stacked preview tile is below its fold (issue 1976).
+      // The bounded frame scrolls itself, so the stacked preview tile is below its fold.
       { selector: '[data-scoped-entry-preview-tile]', scroll: true },
     ],
     expectView: 'world-component-entry',
@@ -609,7 +632,7 @@ export const CASES = Object.freeze([
       containerSelector: '.fabricate-manager',
       gridSelector: '.manager-component-entry-page',
       expectedTracks: 1,
-      // The side rail runs the body's full height beside the stacked frame (issue 1976).
+      // The side rail runs the body's full height beside the stacked frame.
       fillSelector: '.manager-rail',
     },
     expectCenterHit: '[data-scoped-entry-preview-tile]',
@@ -663,7 +686,7 @@ export const CASES = Object.freeze([
     steps: [{ selector: '#manager-world-nav-vocabulary' }],
     expectView: 'world-vocabulary',
     expectSelector: '[data-scoped-page="world-vocabulary"]',
-    // The three delete controls, one per panel, each keyed on its own panel (issue 1392).
+    // The three delete controls, one per panel, each keyed on its own panel.
     expectContained: [
       {
         container: '[data-vocabulary-panel="recipeCategories"]',
@@ -678,9 +701,9 @@ export const CASES = Object.freeze([
         target: '[data-component-tag-id] .fabricate-icon-button',
       },
     ],
-    // Taller than the world scoped-entity cases, and the extra 100px is the full-width tag band (issue 1392).
+    // Taller than the world scoped-entity cases, and the extra 100px is the full-width tag band.
     position: { width: 1280, height: 1000 },
-    // The `toolbar` rung: 11.5px at the sort-direction `Button`'s weight (issue 2257 D8).
+    // The `toolbar` rung: 11.5px at the sort-direction `Button`'s weight.
     expectLayout: {
       controls: [
         {
@@ -690,11 +713,11 @@ export const CASES = Object.freeze([
       ],
     },
     kinds: ['manager', 'world', 'scoped'],
-    // The `ScopedPlaceholderPage` claim is deleted here, not merely joined by the new patterns (issue 1392).
+    // The `ScopedPlaceholderPage` claim is deleted here, not merely joined by the new patterns.
     sourceMatches: [
       /^src\/ui\/svelte\/apps\/manager\/scoped\/WorldVocabularyPage\.svelte$/,
       /^src\/ui\/svelte\/apps\/manager\/scoped\/worldVocabularyStudio\.js$/,
-      // The shared shell issue 1915 extracted from this page. A change to it moves BOTH Tags &
+      // The shared shell extracted from this page. A change to it moves both Tags &
       // Categories screens, so this frame is claimed beside the three system ones.
       /^src\/ui\/svelte\/apps\/manager\/(VocabularyShell|VocabularyShellPanel|VocabularyPanel|InlineVocabularyAdd)\.svelte$/,
       /^src\/ui\/svelte\/apps\/manager\/vocabularyShell\.js$/,
@@ -702,7 +725,7 @@ export const CASES = Object.freeze([
     ],
   }),
   // The second frame of `world-vocabulary`: the tag band sits beneath the 2-up category grid and
-  // below the 1000px frame's fold, so this scrolls the band into the same frame (issue 2546).
+  // below the 1000px frame's fold, so this scrolls the band into the same frame.
   managerCase({
     id: 'world-vocabulary-tags',
     label: 'Manager — World Tags & Categories, tag panel scrolled',
@@ -722,6 +745,7 @@ export const CASES = Object.freeze([
       /^src\/ui\/svelte\/apps\/manager\/(VocabularyShell|VocabularyShellPanel|VocabularyPanel|InlineVocabularyAdd)\.svelte$/,
       /^src\/ui\/svelte\/apps\/manager\/vocabularyShell\.js$/,
       WORLD_SCOPE_MODEL_PATTERN,
+      VOCABULARY_USAGE_MATCH,
     ],
   }),
   // The catalogue's `ScopedPlaceholderPage` claim is deleted here, not merely joined by the new patterns.
@@ -742,7 +766,7 @@ export const CASES = Object.freeze([
         target: '[data-scoped-list-inspector-state="resting"]',
       },
     ],
-    // No pager, so the rows scroller is the column's foot: edge to edge, with a 12px floor inside it (issue 2373).
+    // No pager, so the rows scroller is the column's foot: edge to edge, with a 12px floor inside it.
     // This claim checks declared padding; the geometry suite's foot-gap assertion measures the rendered room.
     expectLayout: {
       containerSelector: '.manager-scoped-list-layout',
@@ -764,7 +788,7 @@ export const CASES = Object.freeze([
     kinds: ['manager', 'world', 'scoped'],
     sourceMatches: [
       /^src\/ui\/svelte\/apps\/manager\/scoped\/WorldEssenceCataloguePage\.svelte$/,
-      /^src\/ui\/svelte\/apps\/manager\/scoped\/Entity(?:CatalogueShell|ListInspectorFrame)\.svelte$/,
+      /^src\/ui\/svelte\/apps\/manager\/scoped\/(?:Entity(?:CatalogueShell|ListInspectorFrame)|EmptiedSelectionAnnouncer)\.svelte$/,
     ],
   }),
   managerCase({
@@ -793,8 +817,8 @@ export const CASES = Object.freeze([
         target: '[data-scoped-list-inspector-foot]',
       },
     ],
-    // The rail's one verb on the manager button's rung, in the success family (issue 1521), and
-    // the filter bar's box and every row on one 12px gutter (issues 2373, 2546).
+    // The rail's one verb on the manager button's rung, in the success family, and
+    // the filter bar's box and every row on one 12px gutter.
     expectLayout: {
       containerSelector: '.manager-scoped-list-column',
       alignedLeft: '.manager-scoped-list-toolbar, [data-scoped-list-row]',
@@ -804,7 +828,7 @@ export const CASES = Object.freeze([
           styles:
             'min-height: 34px; border-radius: 9px; font-size: 0.72rem; background-color: var(--fab-success)',
         },
-        // A world-default card is the fact row's `rule` density, its subtitle muted (issue 1521).
+        // A world-default card is the fact row's `rule` density, its subtitle muted.
         {
           selector: '[data-scoped-list-inherit-note="effectSource"]',
           styles: 'color: var(--fab-text-muted)',
@@ -815,9 +839,9 @@ export const CASES = Object.freeze([
     kinds: ['manager', 'world', 'scoped'],
     sourceMatches: [
       /^src\/ui\/svelte\/apps\/manager\/scoped\/WorldEssenceCataloguePage\.svelte$/,
-      // The two shared list primitives this screen composes (issue 1380).
-      /^src\/ui\/svelte\/apps\/manager\/scoped\/Entity(?:CatalogueShell|ListInspectorFrame)\.svelte$/,
-      // The `SYSTEM RULES n / m` panel the shell's inspector composes (issue 1372).
+      // The two shared list primitives this screen composes.
+      /^src\/ui\/svelte\/apps\/manager\/scoped\/(?:Entity(?:CatalogueShell|ListInspectorFrame)|EmptiedSelectionAnnouncer)\.svelte$/,
+      // The `SYSTEM RULES n / m` panel the shell's inspector composes.
       /^src\/ui\/svelte\/apps\/manager\/scoped\/SystemRulesRoster\.svelte$/,
       /^src\/ui\/svelte\/apps\/manager\/scoped\/essenceScoped\.js$/,
       /^src\/ui\/model\/scopedEntityListModel\.js$/,
@@ -825,7 +849,7 @@ export const CASES = Object.freeze([
     ],
   }),
   managerCase({
-    // The selection's own face (issue 2485), staging a colour none of the three ticked essences carries.
+    // The selection's own face, staging a colour none of the three ticked essences carries.
     id: 'world-essence-catalogue-bulk',
     label: 'Manager — World Essence Catalogue, bulk edit',
     reaches: 'beyond',
@@ -858,7 +882,7 @@ export const CASES = Object.freeze([
     sourceMatches: [
       /^src\/ui\/svelte\/apps\/manager\/scoped\/WorldEssenceCataloguePage\.svelte$/,
       /^src\/ui\/svelte\/apps\/manager\/scoped\/EssenceCatalogueBulkPanel\.svelte$/,
-      /^src\/ui\/svelte\/apps\/manager\/scoped\/Entity(?:CatalogueShell|ListInspectorFrame)\.svelte$/,
+      /^src\/ui\/svelte\/apps\/manager\/scoped\/(?:Entity(?:CatalogueShell|ListInspectorFrame)|EmptiedSelectionAnnouncer)\.svelte$/,
       // The shared bulk chrome the panel composes.
       /^src\/ui\/svelte\/apps\/manager\/Bulk(?:EditPanelShell|EditSection|SelectionToolbar)\.svelte$/,
       INSPECTOR_PANEL_PATTERN,
@@ -895,7 +919,7 @@ export const CASES = Object.freeze([
     kinds: ['manager', 'world', 'scoped'],
     sourceMatches: [
       /^src\/ui\/svelte\/apps\/manager\/scoped\/WorldEssenceEntryPage\.svelte$/,
-      // The buffered-save seam (issue 1372): the header's Back and Save pair, and the draft leaf behind it.
+      // The buffered-save seam: the header's Back and Save pair, and the draft leaf behind it.
       /^src\/ui\/svelte\/apps\/manager\/scoped\/ScopedEntryHeaderActions\.svelte$/,
       /^src\/ui\/svelte\/apps\/manager\/scoped\/scopedEntryDraft\.js$/,
       WORLD_SCOPE_MODEL_PATTERN,
@@ -940,7 +964,7 @@ export const CASES = Object.freeze([
     label: 'Manager - World Essence entry, unsaved',
     reaches: 'beyond',
     smokeLabels: [],
-    // The state the explicit save exists for (issue 1372, maintainer parity round 4).
+    // The state the explicit save exists for.
     steps: [
       { selector: '#manager-world-nav-essence-catalogue' },
       { selector: '[data-scoped-list-action="open-entry"]' },
@@ -949,11 +973,11 @@ export const CASES = Object.freeze([
     ],
     expectView: 'world-essence-entry',
     expectSelector: '[data-scoped-page="world-essence-entry"]',
-    // The entry's sage cell is pressed (issue 2257).
+    // The entry's sage swatch is the checked radio.
     expectAttributes: [
       {
         selector: '[data-scoped-entry-colour] [data-manager-color-token="sage"]',
-        name: 'aria-pressed',
+        name: 'aria-checked',
         value: 'true',
       },
     ],

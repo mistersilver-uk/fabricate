@@ -12,7 +12,7 @@ import {
   makeSetFlag,
 } from '../world/labFlags.js';
 
-import { installLabRandom } from './labRandom.js';
+import { installLabRandom, LabMersenneTwister } from './labRandom.js';
 import { createLabRoll } from './labRoll.js';
 import { LAB_TERM_CLASSES } from './labRollTerms.js';
 
@@ -91,7 +91,16 @@ function createUtils(randomID) {
     return true;
   };
 
-  const deepClone = (value) => (value === undefined ? value : structuredClone(value));
+  // Foundry's `deepClone`: plain objects and arrays are copied, a Date is re-made, and anything else
+  // (a function, a class instance) passes through as itself, so a dialog's button callbacks survive.
+  const deepClone = (value) => {
+    if (value === null || typeof value !== 'object') return value;
+    if (value instanceof Date) return new Date(value);
+    if (Array.isArray(value)) return value.map(deepClone);
+    if (Object.getPrototypeOf(value) !== Object.prototype) return value;
+    return Object.fromEntries(Object.entries(value).map(([key, entry]) => [key, deepClone(entry)]));
+  };
+  const duplicate = (value) => (value === undefined ? value : structuredClone(value));
 
   const mergeObject = (original, other = {}, { insertKeys = true, overwrite = true } = {}) => {
     const result = deepClone(original) ?? {};
@@ -118,7 +127,7 @@ function createUtils(randomID) {
     hasProperty: (object, path) => getProperty(object, path) !== undefined,
     deepClone,
     mergeObject,
-    duplicate: deepClone,
+    duplicate,
     isEmpty: (value) => value == null || Object.keys(value).length === 0,
     expandObject: (flat) => {
       const out = {};
@@ -163,7 +172,7 @@ function createHooks() {
     off(_event, id) {
       registrations.delete(id);
     },
-    // Inert, and that is a finding rather than laziness (issue 953).
+    // Inert by design.
     callAll: () => true,
     call: () => true,
     registrations,
@@ -183,7 +192,7 @@ function createTextEditor(documents) {
       const name = label || documents.get(uuid)?.name;
       return name ? `<a class="content-link" data-uuid="${uuid}">${name}</a>` : whole;
     });
-  // On both the base and `.implementation`, which different callers reach (issue 1487).
+  // On both the base and `.implementation`, which different callers reach.
   return {
     implementation: { enrichHTML: async (raw) => enrich(raw), getDragEventData },
     enrichHTML: async (raw) => enrich(raw),
@@ -299,7 +308,7 @@ const LAB_ROLL_STATICS = {
   },
 };
 
-/** THE PLAYER ROSTER A CROWDED WORLD HAS, seeded on request rather than by default (issue 1515). */
+/** The player roster a crowded world has, seeded on request rather than by default. */
 const LAB_EXTRA_PLAYER_USERS = Object.freeze([
   { id: 'user-lab-player-bram', name: 'Bram Holt', role: 1, css: '#a3c9a8' },
   { id: 'user-lab-player-cass', name: 'Cass Vane', role: 2, css: '#e0b1cb' },
@@ -356,7 +365,7 @@ export function installFoundryShim(world) {
     id: 'user-lab-player',
     name: 'Lab Player',
     isGM: false,
-    // DECLARED, and it was not before (issue 1515).
+    // The role is declared explicitly.
     role: 1,
     color: { css: '#8ecae6' },
   };
@@ -395,7 +404,7 @@ export function installFoundryShim(world) {
       )
     ),
     // `current` is what the Manager's Travel → Map Region Links tab reads; `active` is what the
-    // three canvas windows fall back to (issue 1520).
+    // three canvas windows fall back to.
     scenes: Object.assign(createCollection(world.scenes ?? []), {
       current: world.scenes?.[0] ?? null,
       active: world.scenes?.[0] ?? null,
@@ -417,7 +426,7 @@ export function installFoundryShim(world) {
     i18n: world.i18n,
     time: { worldTime: world.worldTime, calendar: LAB_CALENDAR, advance: () => {} },
     // Deliberately null: every player seam reads `game?.fabricate?.X?.() ?? fallback`, so leaving
-    // this null until the real facade is installed proves nothing reaches around the seam layer.
+    // this null while the real facade is absent proves nothing reaches around the seam layer.
     fabricate: null,
     keybindings: { register: () => {} },
     tooltip: createLabTooltipManager(),
@@ -525,14 +534,14 @@ export function installFoundryShim(world) {
     },
   };
 
-  // A CONSTRUCTOR, not the old two-static object (issue 855).
+  // A constructor rather than a two-static object.
   globalThis.Roll = createLabRoll({
     random: random.random,
     replaceFormulaData: LAB_ROLL_STATICS.replaceFormulaData,
     validate: LAB_ROLL_STATICS.validate,
   });
   // `init` registers the count Roll over core `Roll`; the lab registers it over `LabRoll` through
-  // the same factory, so a count check reaches its prompt (issue 2004).
+  // the same factory, so a count check reaches its prompt.
   globalThis.CONFIG = { Dice: { rolls: [globalThis.Roll] } };
   registerCountRoll({
     config: globalThis.CONFIG,
@@ -555,15 +564,16 @@ export function installFoundryShim(world) {
       return { alias: options.actor?.name ?? 'Fabricate', actor: options.actor?.id ?? null };
     },
 
-    // Visibility, and why BOTH statics are modelled rather than the one this lab's version needs
-    // (issue 1286).
+    // Visibility, and why both statics are modelled rather than the one this lab's version needs.
     applyMode(chatData, mode) {
       const data = chatData ?? {};
       let whisper = data.whisper ?? [];
       if (mode === 'public') whisper = [];
       else if (mode === 'self') whisper = [globalThis.game?.user?.id].filter(Boolean);
       else if (whisper.length === 0 && (mode === 'gm' || mode === 'blind')) {
-        whisper = (globalThis.game?.users?.filter((user) => user.isGM) ?? []).map((user) => user.id);
+        whisper = (globalThis.game?.users?.filter((user) => user.isGM) ?? []).map(
+          (user) => user.id
+        );
       }
       data.whisper = whisper;
       data.blind = mode === 'blind';
@@ -651,13 +661,21 @@ export function installFoundryShim(world) {
       instances: new Map(),
     },
     documents: {},
-    // Core's dice namespace, whose `terms.Die` the keep transform checks a term against (issue 2007).
-    dice: { Roll: globalThis.Roll, terms: LAB_TERM_CLASSES },
+    // Core's dice namespace, whose `terms.Die` the keep transform checks a term against.
+    dice: { Roll: globalThis.Roll, terms: LAB_TERM_CLASSES, MersenneTwister: LabMersenneTwister },
     CONST: globalThis.CONST,
   };
 
-  globalThis.fromUuid = async (uuid) => world.documents.get(uuid) ?? null;
-  globalThis.fromUuidSync = (uuid) => world.documents.get(uuid) ?? null;
+  // An Item a craft created on an actor is not in the index, and Foundry resolves it through its
+  // parent, so the lookup falls back to the owned items.
+  const resolveUuid = (uuid) =>
+    world.documents.get(uuid) ??
+    (world.actorList ?? [])
+      .flatMap((actor) => actor.items ?? [])
+      .find((item) => item.uuid === uuid) ??
+    null;
+  globalThis.fromUuid = async (uuid) => resolveUuid(uuid);
+  globalThis.fromUuidSync = (uuid) => resolveUuid(uuid);
 
   return {
     randomID: random.randomID,
@@ -670,9 +688,9 @@ export function installFoundryShim(world) {
       game.user = role === 'player' ? playerUser : gmUser;
     },
     /**
-     * Grow the world's non-GM roster to the crowded shape two Access frames need (issue 1515).
+     * Grow the world's non-GM roster to the crowded shape two Access frames need.
      *
-     * @returns {number} How many non-GM users the roster now holds, so a caller can assert it.
+     * @returns {number} How many non-GM users the roster holds, so a caller can assert it.
      */
     seedPlayerRoster() {
       const players = [

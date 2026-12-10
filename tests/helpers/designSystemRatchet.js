@@ -17,7 +17,7 @@ import {
   rulesIn,
   styleTextFor,
 } from './styleBlockScan.js';
-import { lineOf, walkElements } from './svelteTemplateScan.js';
+import { elementTag, lineOf, walkElements } from './svelteTemplateScan.js';
 import { copyTempGitRepo, createTempGitRepo } from './temp-git-repo.js';
 
 export const DESIGN_SYSTEM_FAMILY = 'design-system';
@@ -46,6 +46,25 @@ export const MANIFEST_CORPUS = corpusOf(['scripts/lib'], ['designSystemPrimitive
 export function manifestRows(readFile) {
   const manifest = JSON.parse(readFile(MANIFEST_PATH) ?? '{}');
   return [...(manifest.designSystemPrimitives ?? []), ...(manifest.notAPrimitive ?? [])];
+}
+
+const membersOf = (manifest) =>
+  new Set((manifest.designSystemPrimitives ?? []).map((row) => row.path));
+
+/** The paths of the manifest's member rows, as one side's `readFile` gives them. */
+export const memberPaths = (readFile) => membersOf(JSON.parse(readFile(MANIFEST_PATH) ?? '{}'));
+
+/**
+ * The paths inside the design system on one side: each member row, and each non-member row that
+ * names a library entry or whose one caller is a member row.
+ */
+export function designSystemPaths(readFile) {
+  const manifest = JSON.parse(readFile(MANIFEST_PATH) ?? '{}');
+  const members = membersOf(manifest);
+  const inside = ({ library, callers = [] }) =>
+    (library ?? null) !== null || (callers.length === 1 && members.has(callers[0]));
+  const parts = (manifest.notAPrimitive ?? []).filter(inside).map((row) => row.path);
+  return new Set([...members, ...parts]);
 }
 
 /** A trigger set spanning several corpora, for a gate whose measure reads each of them. */
@@ -160,11 +179,52 @@ export function nativeSelectSites(templates) {
   const found = [];
   for (const { file, source, ast } of templates) {
     walkElements(ast.fragment, (element) => {
-      if (element.type !== 'RegularElement' || element.name.toLowerCase() !== 'select') return;
+      if (elementTag(element) !== 'select') return;
       found.push({ file, line: lineOf(source, element.start) });
     });
   }
   return found;
+}
+
+const siteKeyOf = ({ file, id, site }) => `${file}\u{0}${id}\u{0}${site.text}`;
+
+/**
+ * A gate's `pair`: a reasoned marker on a head site the base also holds unmarked drops that site
+ * from the head, a decided exemption that lowers the count and reports the shrink. A drop applies
+ * only up to the base's unmarked count net of the head's unmarked entries of the same key. A
+ * marked entry of a key the base holds, past that cap, loses its marker and counts, because an
+ * unmarked twin of a carried site cannot be told from it by text. The base entries an exemption
+ * drops lose their `value`, so the fall they leave cannot fund a different finding by value netting.
+ */
+export function dropCarriedMarked(baseEntries, headEntries) {
+  const held = new Map();
+  for (const entry of baseEntries) {
+    if (entry.marker) continue;
+    const key = siteKeyOf(entry);
+    held.set(key, (held.get(key) ?? 0) + 1);
+  }
+  const owed = new Map(held);
+  for (const entry of headEntries) {
+    if (entry.marker) continue;
+    const key = siteKeyOf(entry);
+    owed.set(key, (owed.get(key) ?? 0) - 1);
+  }
+  const excused = new Set();
+  const head = headEntries.flatMap((entry) => {
+    const key = siteKeyOf(entry);
+    if (!entry.marker) return [entry];
+    if (owed.get(key) > 0) {
+      owed.set(key, owed.get(key) - 1);
+      excused.add(key);
+      return [];
+    }
+    return held.get(key) > 0 ? [{ ...entry, marker: null }] : [entry];
+  });
+  // The fall an exemption leaves is reported as shrinkage, never netted against a new offender.
+  const base = baseEntries.map((entry) =>
+    excused.has(siteKeyOf(entry)) ? { ...entry, value: undefined } : entry
+  );
+  return { base, head };
 }
 
 /**
@@ -216,6 +276,7 @@ export function gateRepo(t, files) {
   t.after(() => repo.dispose());
   return {
     write: (changes) => repo.write(changes),
+    git: (...args) => repo.git(...args),
     compare: (gate) => compareDesignSystem({ ...gate, cwd: repo.dir, env: { RATCHET_BASE: base } }),
   };
 }
@@ -234,6 +295,31 @@ export function assertGateCases(t, gate, base, cases) {
   }
 }
 
+/**
+ * Prove a gate's findings against throwaway repositories: each case writes `head` over `base` and
+ * expects `count` failures, or the skip named by `skipped`. A case with `ids` also runs the gate's
+ * `find` over the head tree and expects exactly those findings' `facts`, the structured form of each finding's id.
+ */
+export function assertGateFindings(t, gate, base, cases) {
+  for (const { head, count, ids, skipped } of cases) {
+    const repo = gateRepo(t, base);
+    repo.write(head);
+    const result = repo.compare(gate);
+    const label = JSON.stringify(head);
+    if (skipped) {
+      assert.equal(result.skipped, skipped, label);
+      continue;
+    }
+    assert.equal(result.failures.length, count, label);
+    if (!ids) continue;
+    const tree = { ...base, ...head };
+    const files = Object.keys(tree).filter((file) => gate.include(file));
+    const { find } = gate;
+    const found = find((file) => tree[file], files).map(({ facts }) => facts);
+    assert.deepEqual(found, ids, label);
+  }
+}
+
 /** The failure `compareToBase` reports for an empty marker at `file:line`. */
 export const emptyMarkerFailure = (file, line) =>
   `${file}:${line} has a ratchet-exempt(${DESIGN_SYSTEM_FAMILY}) marker with no reason; write why ` +
@@ -243,11 +329,13 @@ const entryOf = ({ line, ...site }) => ({ ...site, lines: [line] });
 
 /**
  * A gate over `corpora`, whose `find(readFile, files)` gives the offending `{ file, line, id,
- * value? }` sites of one side; a reasoned marker at a site new to base excuses it.
+ * value? }` sites of one side, kept on the gate as `find`; a reasoned marker at a site new to base excuses it,
+ * and a gate that passes {@link dropCarriedMarked} as `pair` also excuses a carried one.
  */
 export const gateOver = (corpora, find) => ({
   include: inAny(...corpora),
   measure: (readFile, listFiles) => find(readFile, listFiles()).map(entryOf),
+  find,
 });
 
 /** Fail when a scan saw fewer than `floor` candidates: a broken scan, not a clean tree. */
@@ -259,3 +347,15 @@ export function assertFloor(label, scanned, floor) {
       'nothing to report, so this is a broken scan rather than a clean tree.'
   );
 }
+
+/** A declaration value without its trailing `!important`, trimmed, for value comparisons. */
+export function withoutImportant(value) {
+  const trimmed = value.trim();
+  return trimmed.toLowerCase().endsWith('!important')
+    ? trimmed.slice(0, -'!important'.length).trim()
+    : trimmed;
+}
+
+/** One style rule's identity across the declarations `declarationsIn` and `rulesIn` report for it. */
+export const ruleKey = ({ file, line, selector, context }) =>
+  `${file}\u{0}${line}\u{0}${selector}\u{0}${context}`;

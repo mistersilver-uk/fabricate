@@ -5,6 +5,7 @@ player-crafting-check-under
 player-crafting-roll-prompt-under-bonus-off
 player-crafting-roll-prompt-under-strict
 player-crafting-roll-prompt-under-picks
+player-crafting-roll-prompt-under-circumstance
 player-crafting-roll-prompt-under-rolled-bonus
 player-crafting-roll-prompt-over-attribute
 player-crafting-roll-prompt-under-compact
@@ -13,6 +14,7 @@ player-crafting-check-descriptor-under-unresolved
 player-crafting-check-formula-unresolved
 player-crafting-check-unrollable-status
 player-crafting-roll-result-under-pass
+player-crafting-roll-result-under-circumstance
 player-crafting-roll-result-under-fail
 player-crafting-chat-card-under-public
 player-crafting-chat-card-under-whispered
@@ -35,6 +37,9 @@ player-gathering-task-ready
 player-gathering-after-success
 player-gathering-chat-card-event
 player-gathering-drop-open
+player-gathering-station-tool-available
+player-gathering-station-tool-unnamed
+player-gathering-station-tool-absent
 player-gathering-tool-blocked
 player-gathering-timed-ready
 player-gathering-timed-active
@@ -43,6 +48,11 @@ player-gathering-realm-locked
 player-gathering-stacked
 player-crafting-simple
 player-crafting-results-kinds
+player-crafting-detail-tool-any-one-of
+player-crafting-currency-affordable
+player-crafting-currency-unaffordable
+player-crafting-currency-unresolvable
+player-crafting-currency-repeated
 player-crafting-results-choice-group
 player-crafting-results-rolled-group
 player-crafting-outcome-award-pending
@@ -83,6 +93,10 @@ player-crafting-progressive-fixed
 player-crafting-progressive-stacked
 player-crafting-progressive-narrow
 player-crafting-stacked
+player-crafting-iterative-not-started
+player-crafting-iterative-started
+player-crafting-iterative-in-progress
+player-crafting-iterative-requirements-unmet
 player-crafting-roll-result-count-pass
 player-crafting-roll-result-count-pass-narrow
 player-crafting-roll-result-count-fail

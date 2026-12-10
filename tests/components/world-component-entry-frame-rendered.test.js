@@ -52,6 +52,7 @@ const compiledExtras = [
   'src/ui/svelte/components/Callout.svelte',
   'src/ui/svelte/components/EditorTabs.svelte',
   'src/ui/svelte/components/EditorValidationSurface.svelte',
+  'src/ui/svelte/components/Kicker.svelte',
   'src/ui/svelte/apps/manager/IconFactRow.svelte',
   'src/ui/svelte/components/ItemDropZone.svelte',
   'src/ui/svelte/components/SearchablePopover.svelte',
@@ -98,7 +99,7 @@ function page(productMarkup, scopedCss, control = '', chrome = '') {
   });
 }
 
-describe('the world component entry’s rendered frame (issue 1371 r18-frame, M32)', () => {
+describe('the world component entry’s rendered frame', () => {
   const rendered = { markup: '', scoped: null };
   const frames = {
     hostHeight: HOST_HEIGHT_PX,

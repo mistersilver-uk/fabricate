@@ -23,12 +23,12 @@ import {
 import { normalizeCheckAdvantage } from './normalize/checkAdvantage.js';
 import { hasActiveCheck } from './salvageCheckUsability.js';
 
-/** A standalone roll authors no advantage rule, so it rolls under the default one (ruling R2). */
+/** A standalone roll authors no advantage rule, so it rolls under the default one. */
 const COMPANION_ADVANTAGE = Object.freeze(normalizeCheckAdvantage());
 
 /**
  * The post-shim formula, or `''` when nothing is left to roll. Re-derives
- * `resolveActiveCraftingCheckFormula` (shim before the emptiness test, issue 1094) without a
+ * `resolveActiveCraftingCheckFormula` (shim before the emptiness test) without a
  * crafting system; the shim also empties a formula it refuses as non-additive.
  */
 function resolveUsableCheckFormula(formula) {
@@ -43,7 +43,7 @@ function resolveCheckLabel(label, seams) {
 }
 
 /**
- * A count refusal (issue 2004) names its input as `data.refusedInput`: an unresolved or
+ * A count refusal names its input as `data.refusedInput`: an unresolved or
  * non-numeric base or threshold is `poolUnresolved`, and every other named input (die, explode,
  * cancel, the settled pool) is `evaluationInvalid`.
  */
@@ -55,7 +55,7 @@ function countRefusalOutcome(result) {
 }
 
 /**
- * The ordered outcome ladder for both runners: an additional-dice refusal (issue 2008) before the
+ * The ordered outcome ladder for both runners: an additional-dice refusal before the
  * `cancelled === true` shape it shares, then that dismissal, then (for a count request only) a
  * `misconfigured` pool refusal, then `value === null` (strictly: a rolled `0` is falsy) as
  * `rollFailed`, then `outcome`, ungraded answering `rolled`. The null step is sound only because
@@ -123,8 +123,8 @@ async function runStandaloneCheck(
 }
 
 /**
- * The `dc` `runStandaloneCheck` grades against, resolved before any roll (issue 2003). A fixed
- * sum/under request needs its own finite `dc` (D10, preferred over an ungraded roll); an attribute
+ * The `dc` `runStandaloneCheck` grades against, resolved before any roll. A fixed
+ * sum/under request needs its own finite `dc` (preferred over an ungraded roll); an attribute
  * request ignores `dc` and reads the resolved actor instead, and any resolution failure other than
  * an invalid multiplier answers `targetUnresolved` rather than a reason code no caller expects.
  */
@@ -153,7 +153,7 @@ function resolveCompanionCheckTarget(evaluation, requestDc, actor) {
 
 /**
  * The `dc` a request grades against: a count request ignores its own `dc` and target, always
- * grading against `pool.required` (issue 2004); any other request resolves its sum target.
+ * grading against `pool.required`; any other request resolves its sum target.
  */
 function resolveCompanionDc(evaluation, counted, requestDc, actor) {
   if (counted) return { dc: evaluation.pool.required };
@@ -187,7 +187,7 @@ function namesAdditionalDice(value) {
 }
 
 /**
- * The additional-dice refusal a request earns before any budget read (issue 2008), or null: a
+ * The additional-dice refusal a request earns before any budget read, or null: a
  * count its evaluation does not offer, one that is not a whole number of 0 or more, or any
  * purchase on a `broadcast` call site. The limit, availability and the spend are the engine's.
  */
@@ -354,7 +354,7 @@ async function settleRollActorCheck(request, seams) {
     return additionalDiceRefusedAnswer({ reason, label, evaluation, actor, notice });
   }
 
-  // `noFormula` applies to sum only (issue 2004): `hasActiveCheck` reads a count evaluation as
+  // `noFormula` applies to sum only: `hasActiveCheck` reads a count evaluation as
   // active regardless of `formula`. Checked before `engineUnavailable`; safe either way, as the
   // shim fails open without `Roll` and so never manufactures a spurious `noFormula`.
   const formula = String(request?.formula ?? '');

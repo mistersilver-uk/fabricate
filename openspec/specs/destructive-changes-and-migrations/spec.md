@@ -9,7 +9,7 @@ Define destructive operations, required confirmations, clean-up behaviour, and m
 - Destructive actions must be explicit and confirmed.
 - Clean-up must be deterministic and idempotent.
 - Invalid references should be removed or marked stale immediately.
-- An empty result group is AUTHORED DATA, not residue, so a cascade may prune only a group it emptied ITSELF (issue 1907).
+- An empty result group is AUTHORED DATA, not residue, so a cascade may prune only a group it emptied ITSELF.
   A group that arrived empty — the reserved `role: 'failure'` group, or a non-terminal step's deliberately empty group — is retained by every cascade, the component-reference strip (`stripComponentsFromRecipeJson`) included, because pruning it would turn a valid recipe into one missing a step's result group.
 
 ## Destructive Operations
@@ -17,17 +17,31 @@ Define destructive operations, required confirmations, clean-up behaviour, and m
 ### Change Crafting System Resolution Mode
 
 A resolution-mode change is **migration-first**, not delete-all.
+A change into or out of `iterative` is refused, with nothing written, while the system has an active crafting run: `CraftingSystemManager.updateSystem` throws an `Error` with `reason: 'modeChangeRunsActive'`, `count` and `direction`, and the admin store notifies its message.
+While runs are active, Crafting Settings states the block on each card it refuses and in the warning, and disables Save.
+The count covers the cached active runs of world actors, and is a check, not a lock: Foundry has no transaction and a write is invisible until acknowledged, so a start whose run is not yet written, a start acknowledged after the count but before the system write lands, a player client not yet on the new mode, and a start during the recipe migration that follows the system write are not counted.
+A run stranded that way is recovered by cancel, which reads no mode and refunds it.
+Out of `iterative`, `sessionSupply`, every `rest`, the Action Adjustments, Starting Counter Rules and their recipe overrides, Character Prerequisite ids and the actors' Session Supply entries are kept but inert; a resting workpiece is active, so the change is refused while one rests.
+The check switch, each action's `difficulty` and each recipe's `actionDifficulty` are kept but inert too.
+So are `circumstances`, each step's `circumstances` and every circumstance rule.
 When `CraftingSystem.resolutionMode` changes:
 
 1. Require explicit GM confirmation.
-   The confirmation reports accurate counts from a dry run: how many recipes will be migrated to the new mode and, only when any cannot be migrated, how many will be deleted and their names.
-   When no recipe will be deleted the confirmation must not mention deletion.
-   When a surviving recipe loses part of its shape, the confirmation names what is lost: each ingredient set after the first, with its recipe, when collapsed into `alchemy`, and each recipe whose reserved failure result set is dropped when moved into `progressive`; it mentions neither when there is none.
+   On Crafting Settings, pressing a mode stages it and shows, as its own card directly after the Recipe resolution mode card, a warning, and nothing is written until the GM presses its Save button, "Switch to {mode}".
+   "Keep {current mode}", pressing the saved mode, or Discard in the route-exit prompt discards the selection, and leaving the page with one asks to save, discard or stay.
+   The warning reports accurate counts from a dry run: how many recipes will be migrated to the new mode and, only when any cannot be migrated, how many will be deleted and their names.
+   When no recipe will be deleted the warning must not mention deletion.
+   When a surviving recipe loses part of its shape, the warning names what is lost: each ingredient set after the first, with its recipe and step, when collapsed into `alchemy` or `iterative`, and each recipe whose reserved failure result set is dropped when moved into `progressive`.
+   It mentions neither when there is none.
+   Into `iterative` it reports the recipes kept, how many are marked Needs iterative setup, each step's dropped ingredient sets, how many outcome-tier assignments are kept unused, and that result sets stay, a failure result set with no line being given a failure line so it is produced when a step fails, and any other result set being produced only once it has a line.
+   Into `alchemy` it reports that Multi-step recipes are turned off.
+   Out of `iterative` it reports the counters and actions kept unused, that each step's counters, end rules and routes are kept unused, how many recipes become Incomplete, the migrate and delete counts, and the workpieces in progress.
 2. Persist the merged system (with its new mode) before migrating recipes, so recipe migration and validation read the new mode.
 3. For each recipe in the system, migrate it to fit the new mode per the migratability matrix in `resolution-modes/spec.md § Mode Invariant` (clear the routed selection, collapse a multi-ingredient-set recipe into alchemy, drop the reserved failure result set when moving into progressive, or carry it verbatim).
-   Migrating *into* `alchemy` seeds NO per-recipe provider (retired, issue 554): it clears any `resultSelection` and collapses a multi-INGREDIENT-SET recipe to its first set; the system-level `alchemy.checkMode` is seeded separately (defaults to `none`).
+   Migrating *into* `alchemy` seeds NO per-recipe provider (retired): it clears any `resultSelection` and collapses a multi-INGREDIENT-SET recipe to its first set; the system-level `alchemy.checkMode` is seeded separately (defaults to `none`).
+   Migrating into `iterative` collapses each step to its first ingredient set and seeds each reserved failure group with no `producedWhen` with `{ end: 'failure', rules: [] }`.
    Migrated recipes are persisted on structural validity alone.
-4. Delete a recipe only when a per-recipe *structural* constraint of the target mode cannot be met: narrowing into `simple`/`progressive` from a recipe that is not 1×1, or moving a multi-STEP recipe into `alchemy` (a multi-INGREDIENT-SET recipe is collapsed, not deleted).
+4. Delete a recipe only when a per-recipe *structural* constraint of the target mode cannot be met: narrowing into `simple`/`progressive` from a recipe that is not 1×1 (a recipe with explicit steps is never 1×1), or moving a multi-STEP recipe into `alchemy` (a multi-INGREDIENT-SET recipe is collapsed, not deleted).
 5. System-level gaps other than alchemy signature collisions (for example a target mode whose required check is unconfigured) never delete or disable a recipe here; they are surfaced as system-validation issues that gate visibility (see `recipe-visibility`), not deletions.
    An alchemy signature collision is the exception, handled by item 7 below: migrating *into* `alchemy` disables (`enabled = false`) the colliding recipes rather than deleting them or hard-blocking the switch.
    Migrating into routed `check` seeds the provider but does NOT author outcome tiers or mark any tier `success`, so a migrated routed system produces no result until a GM authors at least one Success outcome tier and routes a result group to it; this is surfaced as a validation issue, never auto-healed.
@@ -41,6 +55,7 @@ When `CraftingSystem.resolutionMode` changes:
 1. Delete all recipes in the system.
 2. Apply the same clean-up as mode change.
    This clean-up covers all three actor- and user-scoped stores keyed by the deleted system: crafting runs (both active and history) via the runs clean-up; learned-recipe flags via the learned-recipes clean-up; and per-user progressive-ordering and stale-reference preferences via the preferences clean-up.
+   It also removes each actor's Session Supply key for the system, in the same write as its runs' clean-up, or alone when it has no runs to clean.
    For performance and reliability, once all recipes have been deleted this clean-up is performed as a single bulk pass per store across the actors the deleting client may write, not a per-recipe sequential clean-up that fans out to one flag write per recipe per actor.
    Batching how the clean-up runs does not narrow which categories it covers.
    The deliberately-orphaned per-actor `discoveryProgress` flag remains out of scope.
@@ -87,7 +102,7 @@ Deleting a vocabulary entry that records still reference is a confirmed destruct
    A placeholder emptied by the strip is persisted as an incomplete ingredient rather than left naming the deleted tag.
 5. Nothing is left dangling: no recipe or component retains a `category` or tag value that no longer exists in the system vocabulary.
 6. Reassigning every carrying component to `general`, and stripping a deleted tag from every carrying component, each persist as part of the single crafting-systems write that drops the vocabulary entry — never one write per carrying component.
-7. **The unit of deletion is the NORMALIZED key and not the authored spelling** (issue 1397, folded into issue 1915).
+7. **The unit of deletion is the NORMALIZED key and not the authored spelling**.
    A system's category vocabularies store case-preserving values, so `Reagent` and `reagent` can both be stored; the screen collapses them to one row, and deleting that row drops EVERY stored spelling folding to its trimmed lower-cased key in the same write.
    Dropping only the clicked spelling would still reassign the records under both, because every planner in `src/ui/model/vocabularyCascade.js` matches on that same folded key, and would leave the survivor behind as an entry nothing references — which is clause 5's dangling case arriving from the vocabulary side instead of the record side.
 
@@ -104,8 +119,10 @@ It has both a single-essence and a SET form, and the two perform the same cascad
 3. Every component still carrying the essence has that quantity stripped, so no component is left naming a deleted essence.
 4. Every recipe referencing the essence — through either the legacy per-set essences map or a first-class essence ingredient option, at recipe level or step level — is rewritten to drop it.
    A group left with no options is dropped, and a set left with no ingredient groups, ingredients or essences is dropped.
-5. A recipe left with no ingredient sets, or with no results, is clamped to disabled.
-   A result group that was ALREADY empty when the cascade ran is retained rather than pruned — the reserved `role: 'failure'` group and a non-terminal step's deliberately empty group are authored data, not residue (issue 1907) — so the cascade never prunes an authored empty group.
+5. A recipe left with no ingredient sets or no results is clamped to disabled.
+   A recipe with explicit steps is clamped when any step is left with no ingredient set or no result group, the explicit multi-step contract of `recipes-and-steps` § Validation Contracts.
+   The component delete cascade applies the same clamp through the same predicate.
+   A result group that was ALREADY empty when the cascade ran is retained rather than pruned — the reserved `role: 'failure'` group and a non-terminal step's deliberately empty group are authored data, not residue — so the cascade never prunes an authored empty group.
 6. Each rewritten recipe is re-saved as an INCOMPLETE authoring shell (`allowIncomplete`), because a recipe stripped of its only requirement is deliberately persisted rather than deleted.
 7. The rewrites run BEFORE the crafting-system write.
    That ordering is only safe because the disabled-essence blocker is an ACTIVATION-only validation and never a persistence one: a persistence-level blocker would abort the cascade partway through, with the essence definitions and component essence maps already mutated in memory and nothing persisted.
@@ -134,7 +151,7 @@ When `features.multiStepRecipes` is disabled for a system that has multi-step re
 1. Existing multi-step recipes are **retained verbatim** in persisted data.
    No recipe is deleted, migrated, reverted, or rewritten, and no active run, learned flag, or per-user preference is cleaned up.
 2. Each such recipe stays **listed and craftable** for every viewer — it is never hidden from the player listing and the crafting guard never rejects it on multi-step grounds.
-   Its player-listing PRODUCES row still resolves the recipe's product step (`ui-crafting-app`, Multi-Step Recipe Presentation), because the projected step count reads AUTHORED structure rather than the feature flag, and the collapsed chain does award that step's results (issue 1907).
+   Its player-listing PRODUCES row still resolves the recipe's product step (`ui-crafting-app`, Multi-Step Recipe Presentation), because the projected step count reads AUTHORED structure rather than the feature flag, and the collapsed chain does award that step's results.
 3. A collapsed recipe executes as an **atomic chain**: one craft action runs the authored steps sequentially, back-to-back, in a single call, with no step-triggering UX and no between-step waiting.
    Each step keeps its own consumption, crafting check, tool, and result-creation behaviour, so the chain reuses the existing per-step machinery.
 4. **Time requirements sum into one gate.** When time requirements are enabled, the single atomic action waits behind one gate whose duration is the **sum** of every step's duration; the chain then executes all steps at maturity.
@@ -144,8 +161,14 @@ When `features.multiStepRecipes` is disabled for a system that has multi-step re
 7. **GM editing collapses too.** With the feature off, the recipe editor presents the recipe as single-step: step authoring (steps, per-step ingredients and tools) is shown read-only with an "enable multi-step recipes to edit steps" note, and the normal results surface edits the chain's **effective results — the final step's result groups — writing edits through to that final step**.
    The per-step data is never touched, so re-enabling the feature restores the full step editor with all steps intact.
 8. **Toggling the feature off is gated by a warning/confirm dialog** when the system has multi-step recipes: the dialog states that existing multi-step recipes will run as one combined action and show only their final results for editing, that their steps are kept and restored on re-enable, and that no recipe data is deleted.
+   In every system the dialog is titled "Disable multi-step recipes?", and its buttons read "Disable multi-step" and "Keep on".
    The toggle persists only on confirm; declining leaves everything untouched.
    Turning the feature **on** needs no dialog.
+   In `alchemy` the feature is always off (`resolution-modes` § Alchemy Mode), so the admin store refuses turning it on, with no write and no dialog.
+
+In an `iterative` system no recipe collapses: a recipe with explicit steps keeps them and raises `iterativeMultiStepOff`, which refuses new starts and re-enabling and never blocks the system, and an active workpiece keeps working from its terms snapshot.
+The Journal keeps projecting such a run's authored steps (`multiStep` stays `true`).
+Its confirm dialog lists those recipes with their step counts in place of the collapse statement, and states that they cannot be started until multi-step recipes are turned back on.
 
 The collapse behaviour is realized at the engine and editor seams (`CraftingEngine.craft` atomic-chain execution, the recipe editor's final-step results write-through, and the Journal projection), not only at the UI toggle, so every writer that produces a multi-step recipe under a feature-off system — including import, copy, and migration — collapses on the same invariant.
 
@@ -200,6 +223,69 @@ For systems in `alchemy` mode:
    This is how the mode-change disable path and clause 2's "blocks saves globally until resolved" reconcile — the mode switch is the one save permitted to land a collision (a mode switch cannot be refused wholesale), after which the global block resumes.
 6. Non-`alchemy` system updates are not signature-validated.
 
+### Delete Counter
+
+1. Deleting a Counter requires GM confirmation through the Manager confirmation dialog.
+2. When Crafting Actions, or recipes through a Counter Instance, use the Counter, the confirmation names each use, a Crafting Action with whether it uses the Counter as a cost, an effect, both, or only in a rule, and states that each will need another Counter and that workpieces in progress are not affected.
+   It also names each Action Adjustment whose counter, amount or While rule names the Counter, and each component whose Starting Counter Rules name it or read it, and counts them among the uses.
+   It also names each every-session effect that targets the Counter or whose rules or amount read it.
+   A Counter nothing uses is confirmed with no list.
+3. Deletion is WARNED, not BLOCKED.
+   References are deliberately NOT rewritten, because an authored expression or rule is content an unrelated delete must not silently edit.
+   Each remaining reference becomes a blocking iterative readiness issue on its action or recipe, never `blocks: 'system'`.
+   An Action Adjustment naming it as its counter or in a While rule raises the non-blocking `iterativeAdjustmentMatchesNothing`, and one whose amount reads it raises `iterativeUnknownCounter` on the Action Adjustment.
+   A Starting Counter Rule naming it raises `iterativeUnknownCounter` on each recipe using the component.
+4. Active workpieces keep working from their accepted terms.
+5. The accepted consequence is recorded rather than discovered later: the id is freed, so a Counter created later whose derived id equals it satisfies every reference that still names it.
+
+### Delete Status
+
+1. Deleting a status requires GM confirmation through the Manager confirmation dialog, which names each Crafting Action that applies or removes it, holds a rule naming it or has an amount that reads it, each recipe step whose rules name it, and each Action Adjustment or every-session effect whose rules or amount name it.
+   A status nothing uses is confirmed with no list.
+2. Deletion is WARNED, not BLOCKED.
+   References are NOT rewritten; each surviving reference becomes a blocking `iterativeUnknownStatus`, and active workpieces keep the statuses they started with.
+
+### Delete Crafting Action
+
+1. Deleting a Crafting Action requires GM confirmation through the Manager confirmation dialog.
+2. The confirmation names each recipe step that allows the Crafting Action by name, each `previousAction` rule in any other action's availability or effects, or in a recipe, that names it, and each recipe whose `actionDifficulty` override names it; a Crafting Action is never listed as its own use.
+   A Crafting Action nothing names is confirmed with no list.
+   A recipe override left naming it raises `iterativeUnknownAction` on that recipe.
+   It also names, and counts among the uses, each Action Adjustment whose `from` or While rule names it; such an Action Adjustment then raises the non-blocking `iterativeAdjustmentMatchesNothing`.
+3. Deletion is WARNED, not BLOCKED.
+   References are deliberately NOT rewritten, because an authored rule or step allow-list is content an unrelated delete must not silently edit.
+   Each remaining reference becomes a blocking iterative readiness issue on its action or recipe, never `blocks: 'system'`.
+4. Active workpieces are unaffected.
+5. The accepted consequence is recorded rather than discovered later: the id is freed, so a Crafting Action created later whose derived id equals it satisfies every reference that still names it.
+
+### Delete Character Prerequisite
+
+1. Deleting a world Character Prerequisite rewrites no iterative reference.
+2. An iterative action or recipe that requires it raises the blocking `iterativeUnknownPrerequisite`, judged against the live Character Prerequisite union, and so blocks new workpieces until it is removed there.
+3. Workpieces in progress keep the definitions their accepted terms hold.
+
+### Delete Circumstance
+
+1. Removing a circumstance is WARNED, not BLOCKED, and the confirmation names its references: the start, each follower naming it, each step list and each rule.
+2. References are deliberately NOT rewritten or re-pointed, because an authored follower, list or rule is content an unrelated delete must not silently edit.
+   A `startId` or a `next` left naming it raises `iterativeCircumstanceStartMissing` or `iterativeCircumstanceFollowerMissing`, and a step list or rule raises `iterativeUnknownCircumstance` on its recipe or action; each blocks, and none is `blocks: 'system'`.
+3. Active workpieces read their terms snapshot and are unaffected.
+
+### Delete Check Difficulty Tier
+
+1. Removing a difficulty tier from `craftingCheck.routed.tiers` is staged with the rest of the check, so discarding the check edit undoes it.
+2. Once saved, each action `difficulty` or recipe override whose `tierId` names it raises the blocking `iterativeUnknownDifficultyTier`, and a recipe whose Check tier names it falls back to the default.
+3. Active workpieces keep the tiers their accepted terms hold.
+
+### Delete Component and Action Materials
+
+1. Deleting a component runs the cascade of `data-models/spec.md` § Component scope requirement 5, which does not rewrite a Crafting Action's material options.
+   It removes the component's iterative Starting Counter Rules (`iterative.componentRules`) in the same `craftingSystems` write, which invalidates resolution configuration, because the rules belong to the component; a recipe override leaves with its stripped option.
+2. The confirmation names each Crafting Action with a material option naming the component and states that each will need another component, and that workpieces in progress keep the materials their terms snapshot holds.
+3. Deletion is WARNED, not BLOCKED.
+   Each remaining option raises the blocking `iterativeUnknownMaterial` on its action, never `blocks: 'system'`.
+4. An active workpiece's attempt refuses `material-unavailable` when it chooses that option, or when every option of a material names a missing component, an unconfigured currency unit or currency while it is off; otherwise the option never covers, so a material whose other options the sources do not cover refuses `material-short` (`recipes-and-steps` § Action Materials on Iterative Attempts).
+
 ## Clean-up Rules
 
 ### Runs Clean-up
@@ -243,7 +329,7 @@ The action's stated purpose and its confirmation prompt must name description re
 - Migrations are registered in an ordered array (`MIGRATIONS`), each entry containing: `version` (semver string), `label` (human-readable description), and a `migrate(data)` function.
 - Each migration receives a thirteen-key `{ recipes, systems, gatheringConfig, environments, gatheringParties, currencyConfig, travelConfig, characterLibraries, componentScope, essenceScope, toolScope, worldScopeRekeyMap, worldEssenceMergeMap }` data payload (built from the `RECIPES`, `CRAFTING_SYSTEMS`, `GATHERING_CONFIG`, `GATHERING_ENVIRONMENTS`, `GATHERING_PARTIES`, `CURRENCY_CONFIG`, `TRAVEL_CONFIG`, `CHARACTER_LIBRARIES`, `COMPONENT_SCOPE`, `ESSENCE_SCOPE`, `TOOL_SCOPE`, `WORLD_SCOPE_REKEY_MAP` and `WORLD_ESSENCE_MERGE_MAP` settings) and returns the transformed payload **or a subset of its keys**.
 - The payload GROWS as world-scope settings are added, and every statement of its size below counts the settings the runner actually threads: `1.26.0` took it from five to six, `1.27.0` from six to seven, `1.28.0` from seven to eight, `1.30.0` from eight to twelve, and `1.34.0` from twelve to thirteen.
-  Threading a key is FOUR edits, not one — the raw read, the snapshot, the `data` literal and the change detection — and omitting any one of them is SILENT.
+  Threading a setting is one row of `WRITEBACK_LEGS` in `src/migration/migrationWritebackLegs.js`; the runner reads, snapshots, change-detects and writes back every row, in array order, and that order is a requirement.
 - A migration may return a payload containing only the keys it mutates; the runner spread-merges the return over the accumulated payload so untouched keys pass through intact.
 This is what makes partial returns (e.g. the 0.1.0 migration returning only `{ recipes, systems }`, or a gathering migration returning only `{ gatheringConfig }`) safe.
 - Migrations must be idempotent -- running the same migration twice on the same data must produce identical output.
@@ -275,7 +361,7 @@ On module initialization (on the primary-GM client):
 2. Filter the migration registry for entries where `migration.version > migrationVersion` using numeric semver comparison.
 3. Sort pending migrations by ascending semver order.
 4. If no pending migrations exist, exit early (no data reads or writes).
-5. Read all eight current settings: `fabricate.recipes`, `fabricate.craftingSystems`, `fabricate.gatheringConfig`, `fabricate.gatheringEnvironments`, `fabricate.gatheringParties`, `fabricate.currencyConfig`, `fabricate.travelConfig`, and `fabricate.characterLibraries`.
+5. Read all thirteen current settings, listed in writeback-leg order: `fabricate.worldScopeRekeyMap`, `fabricate.worldEssenceMergeMap`, `fabricate.recipes`, `fabricate.currencyConfig`, `fabricate.travelConfig`, `fabricate.characterLibraries`, `fabricate.componentScope`, `fabricate.essenceScope`, `fabricate.toolScope`, `fabricate.craftingSystems`, `fabricate.gatheringConfig`, `fabricate.gatheringEnvironments`, `fabricate.gatheringParties`.
 6. Snapshot the original data (JSON serialization) as rollback baseline.
 7. Execute each pending migration sequentially, passing the accumulated data payload.
 8. Before each migration, capture a per-migration checkpoint of the last known-good transformed payload.
@@ -286,14 +372,15 @@ On module initialization (on the primary-GM client):
     - Emit GM-facing recovery guidance in console (see "Migration Abort Recovery Guidance").
     - Present a GM decision prompt, defaulting to `Keep existing data`.
 11. If the pass completes successfully, compare final data against the original snapshot.
-12. Persist each of the twelve settings only if its serialized value changed against the snapshot (`fabricate.recipes`, `fabricate.craftingSystems`, `fabricate.gatheringConfig`, `fabricate.gatheringEnvironments`, `fabricate.gatheringParties`, `fabricate.currencyConfig`, `fabricate.travelConfig`, `fabricate.characterLibraries`, `fabricate.componentScope`, `fabricate.essenceScope`, `fabricate.toolScope`, `fabricate.worldScopeRekeyMap`).
-13. Each of the twelve write-on-change comparisons is independent, so an unchanged setting is never rewritten.
+12. Persist each of the thirteen settings only if its serialized value changed against the snapshot (`fabricate.recipes`, `fabricate.craftingSystems`, `fabricate.gatheringConfig`, `fabricate.gatheringEnvironments`, `fabricate.gatheringParties`, `fabricate.currencyConfig`, `fabricate.travelConfig`, `fabricate.characterLibraries`, `fabricate.componentScope`, `fabricate.essenceScope`, `fabricate.toolScope`, `fabricate.worldScopeRekeyMap`, `fabricate.worldEssenceMergeMap`).
+13. Each of the thirteen write-on-change comparisons is independent, so an unchanged setting is never rewritten.
     Every DESTINATION of a world-scope lift is written BEFORE the `craftingSystems` SOURCE it was lifted from, so a tear between the two legs is recoverable rather than destructive; `currencyConfig`, `travelConfig`, `characterLibraries`, `componentScope`, `essenceScope` and `toolScope` are all written ahead of it.
 
-    **`fabricate.worldScopeRekeyMap` is the ONE leg written ahead of `recipes`**, and therefore ahead of every other leg.
-    It is the `1.30.0` pass's durable DECISION RECORD rather than a migrated setting, so writing it first is what makes a tear at ANY later leg recoverable — including the `craftingSystems`-then-`gatheringConfig` tear, where `craftingSystems` no longer holds the old ids and a re-derived map would answer EMPTY.
+    **`fabricate.worldScopeRekeyMap` and then `fabricate.worldEssenceMergeMap` are the two legs written ahead of `recipes`**, and therefore ahead of every other leg.
+    `worldScopeRekeyMap` is the `1.30.0` pass's durable DECISION RECORD rather than a migrated setting, so writing it first is what makes a tear at ANY later leg recoverable — including the `craftingSystems`-then-`gatheringConfig` tear, where `craftingSystems` no longer holds the old ids and a re-derived map would answer EMPTY.
     Writing it ahead of `recipes` is strictly safer than the ordering constraint the recipes-first rule below records, because it touches neither `recipes` nor `systems`, and a rejection there abandons everything under the same deferral disposition.
-    It carries its OWN containment: it sits outside both shipped `try` blocks, and an escaping rejection out of the async `ready` callback fires no error hook and no notification, leaves the readiness promise unsettled and the module with no managers.
+    `worldEssenceMergeMap` is the second leg (see § Equivalent World Essence Merge (`1.34.0`) requirement 10).
+    Every writeback leg and the version bump carries its own containment, and an escaping rejection out of the async `ready` callback fires no error hook and no notification, leaves the readiness promise unsettled and the module with no managers.
 14. Update `fabricate.migrationVersion` to the highest version among successfully executed migrations.
 15. Log a summary of how many migrations ran.
 
@@ -346,7 +433,7 @@ The layout reaches both surfaces from the value the pass already resolved, never
 
 ### Migration Notices
 
-Every data-migration GM notice is a concise toast plus a console detail (issue 1737), because Foundry's `.notification` has no `max-height` and no overflow and a permanent paragraph covers the canvas.
+Every data-migration GM notice is a concise toast plus a console detail, because Foundry's `.notification` has no `max-height` and no overflow and a permanent paragraph covers the canvas.
 
 1. **The toast says what happened in short count sentences.**
    It names essences, recipes, entries and ids only under a cap, as the `1.34.0` merge names five essences and then an overflow count; a crafting-system list is short enough to name in full.
@@ -363,7 +450,7 @@ Every data-migration GM notice is a concise toast plus a console detail (issue 1
 
 ### Write-on-Change Persistence
 
-- Each of the eight migrated settings (`recipes`, `systems`, `gatheringConfig`, `environments`, `gatheringParties`, `currencyConfig`, `travelConfig`, `characterLibraries`) is persisted only when its own JSON-serialized output differs from that setting's pre-migration snapshot; the comparison is per-setting, not a single all-or-nothing check.
+- Each of the thirteen migrated settings (`recipes`, `systems`, `gatheringConfig`, `environments`, `gatheringParties`, `currencyConfig`, `travelConfig`, `characterLibraries`, `componentScope`, `essenceScope`, `toolScope`, `worldScopeRekeyMap`, `worldEssenceMergeMap`) is persisted only when its own JSON-serialized output differs from that setting's pre-migration snapshot; the comparison is per-setting, not a single all-or-nothing check.
 - This avoids unnecessary setting writes that would trigger Foundry change hooks and potential re-renders.
 - On successful migration passes, `migrationVersion` is updated to the highest successfully executed migration version even when data is unchanged.
 - On aborted migration passes, `migrationVersion` is unchanged.
@@ -388,7 +475,7 @@ This does not invalidate migration correctness.
 - **Retiring an alias from the WRITE path requires no migration and no registry entry when its READ fallback is retained.**
   Every normalizer in this codebase is an allowlist rebuild, so a key it stops emitting is dropped from a record the next time that record is saved: the persisted shape converges lazily with no pass over the world, and a record never re-saved keeps the alias and keeps being read through the fallback.
   Such a change is not downgrade-lossy either — an older build reads the canonical field it always preferred — so it MUST NOT be declared `downgradeLosesData`, which would put a false loss warning in front of a GM at the Keep/Downgrade prompt.
-  The retirement of the Recipe flat `results` alias (issue 1087) is the worked example: no migration, no registry entry, no downgrade loss, and a permanent inbound shim (`data-models/spec.md § Write-Retired Aliases (Read Permanently)`).
+  The retirement of the Recipe flat `results` alias is the worked example: no migration, no registry entry, no downgrade loss, and a permanent inbound shim (`data-models/spec.md § Write-Retired Aliases (Read Permanently)`).
 - The same holds for a payload that stops emitting a field whose absence its constructor rebuilds to the identical value: absence and the written default already mean the same thing, so there is nothing to migrate and nothing a downgrade can lose.
   The obligation moves to the audit instead — a reader that distinguishes absent from the default is a defect the omission would expose, and it MUST be found before the field is omitted rather than after (`data-models/spec.md` requirement 18).
 - **A NEW additive field whose ABSENCE is meaningful requires no migration and no registry entry either, and it inherits the audit obligation rather than the write-side-reduction rule.**
@@ -396,7 +483,7 @@ This does not invalidate migration correctness.
   A field no build ever wrote has no persisted state to reduce: every normalizer in this codebase is an allowlist rebuild, so a component, recipe or system that authored none simply carries no key, its persisted bytes are unchanged, and an older build reads the same absence it always read.
   Such a field MUST NOT be declared `downgradeLosesData`, and it MUST NOT be given a seeding migration, because seeding would write the key onto every record in the world to express the state that absence already expresses.
   What DOES apply is the audit: where absence and the field's empty or default form are declared to mean the same thing, no reader may distinguish them, and that must be verified per reader before the field ships.
-  `Component.complications` (issue 1286) is the worked example — a new top-level array, absent for every component that authored none, an authored empty list normalized to absent, no migration, no registry entry, no downgrade loss, and a per-reader audit that absent and empty are indistinguishable (`data-models/spec.md` § Component requirements 20 and 25).
+  `Component.complications` is the worked example — a new top-level array, absent for every component that authored none, an authored empty list normalized to absent, no migration, no registry entry, no downgrade loss, and a per-reader audit that absent and empty are indistinguishable (`data-models/spec.md` § Component requirements 20 and 25).
 - Cross-reference: full alias tables are maintained in `data-models/spec.md § Canonical-Write and Legacy-Read Compatibility Policy`.
 
 ### Resolution-Model Migration (Pre-Release)
@@ -418,6 +505,7 @@ make the system-level basis decision.
 2a.
 For former `tiered` recipes, each `outcomeRouting[outcome] -> groupId` entry is reconciled by renaming the target `ResultGroup.name` to `outcome` (so canonical check name-matching reproduces the legacy routing), then `outcomeRouting` is removed.
 Fan-in (multiple outcomes -> one group) splits the group into per-outcome clones; an outcome with no resolvable group is logged and left as a craft-time misconfiguration; an unroutable group keeps its name; a reserved-keyword outcome drops to the failure path without renaming any group; an unavoidable normalized `ResultGroup.name` collision makes the recipe unmigratable (hard cleanup per item 4).
+Each per-outcome clone takes a fresh id from `src/utils/randomId.js`.
 3. One-time `routed` system migration (a `routed` system has no system-level provider constraint and may mix `ingredientSet`- and `check`-routed recipes, so a per-system mode is chosen and disagreeing recipes reconciled):
    - **Majority provider wins.** The system becomes the mode matching the provider used by the majority of its recipes; ties — including a system with NO routed recipes — break to `routedByIngredients` (the optional-check, lower-friction mode).
    - **Minority reconciliation.** Recipes whose old provider disagrees with the chosen system mode keep their result data but have their now-meaningless `resultSelection` dropped; the stale routing is surfaced by system validation as a re-authoring issue — never silently mis-routed.
@@ -436,7 +524,7 @@ explicitly untouched by this split — they keep the `routed` token.
 ### Alchemy Check-Mode Migration (`1.14.0`, best-effort, per system)
 
 The per-recipe alchemy `resultSelection.provider` is retired for the system-level
-`alchemy.checkMode` (`none` | `simple` | `tiered`), issue 554.
+`alchemy.checkMode` (`none` | `simple` | `tiered`).
 Per ALCHEMY system
 (`resolutionMode === "alchemy"`, incl. the legacy `cauldron` alias):
 
@@ -462,7 +550,7 @@ This is DISTINCT from a multi-STEP
 
 ### Tools First-Class Migration (`1.15.0`, per system, idempotent)
 
-Issue 561 makes a Tool a first-class registered kind carrying its OWN source references plus a `name` + `img` display snapshot, so tool matching no longer routes through a managed component.
+This migration makes a Tool a first-class registered kind carrying its OWN source references plus a `name` + `img` display snapshot, so tool matching no longer routes through a managed component.
 The `1.15.0` settings-data migration (`migrateToolsToFirstClass.js`) reads and writes the `craftingSystems` payload as pure data.
 
 1. For each `system.tools[]` entry that holds a `componentId` but no own source references, copy the referenced component's `registeredItemUuid` / `originItemUuid` / `aliasItemUuids` (reading the pre-`1.16.0` `sourceUuid` / `sourceItemUuid` / `fallbackItemIds` when a not-yet-renamed component is encountered) and its `name` / `img` snapshot onto the tool (`deriveToolSourceFromComponents`), so a world that matched a tool yesterday matches it today.
@@ -473,11 +561,11 @@ The `1.15.0` settings-data migration (`migrateToolsToFirstClass.js`) reads and w
 The migration cannot stamp `flags.fabricate.roles[systemId].toolId` (it has no Item handle), so the one-shot `ready`-body `autoStampToolSources` pass — gated by `TOOL_FLAG_STAMP_VERSION`, primary-GM only, NOT a `MigrationRunner` entry — stamps existing tools' source Items AFTER the migration has persisted the source references it reads.
 A bulk-imported tool is not stamped by that one-shot (version-gated to run once per world) and matches by raw source-reference intersection until a manual **Repair Item Data**, identical to imported components.
 
-This migration was authored as `1.14.0` in the change plan and renumbered to `1.15.0` when issue 545's alchemy check-mode migration took the `1.14.0` slot first.
+This migration was authored as `1.14.0` in the change plan and renumbered to `1.15.0` when the alchemy check-mode migration took the `1.14.0` slot first.
 
 ### Source-UUID Field Rename Migration (`1.16.0`, per system, idempotent)
 
-Issue 560 renames the three source-reference fields borne by every registered-entry kind so their names say what they mean.
+This migration renames the three source-reference fields borne by every registered-entry kind so their names say what they mean.
 The `1.16.0` settings-data migration (`migrateRenameSourceUuidFields.js`) reads and writes the `craftingSystems` payload as pure data, with no behaviour change: the identity and matching semantics are frozen, only the field names change.
 
 The rename mapping is `sourceUuid` → `registeredItemUuid`, `sourceItemUuid` → `originItemUuid`, and `fallbackItemIds` → `aliasItemUuids`.
@@ -491,8 +579,12 @@ The essence definition's own `sourceItemUuid` pointer and the `fabricate.interac
 
 ### Essences → Ingredient Groups Migration (`1.17.0`, per recipe, destructive, irreversible)
 
-Issue 649 supersedes the per-set `IngredientSet.essences` map with first-class essence ingredient options (`match.type === "essence"`).
-The `1.17.0` settings-data migration (`migrateEssencesToIngredientGroups.js`) reads and returns the `recipes` payload as pure data via `crypto.randomUUID()` for new ids (`foundry.utils.randomID()` throws under `node --test`, and `crypto.randomUUID` also satisfies the Sonar S2245 no-`Math.random` gate).
+This migration supersedes the per-set `IngredientSet.essences` map with first-class essence ingredient options (`match.type === "essence"`).
+The `1.17.0` settings-data migration (`migrateEssencesToIngredientGroups.js`) reads and returns the `recipes` payload as pure data.
+It mints each new group id through `src/utils/randomId.js`: Foundry's `randomID` when loaded, else 16 base-36 characters from `crypto.getRandomValues`.
+Both work on an insecure origin, where `crypto.randomUUID` is absent, and both satisfy the Sonar S2245 no-`Math.random` gate.
+The migration never reads `crypto.randomUUID`.
+A group id is opaque: groups minted by an earlier run of this migration keep their UUID ids, and nothing reads an id's shape.
 It additionally reads the `systems` payload READ-ONLY for each alchemy system's components (the ingredient sets live under the recipes setting; `systems` carries zero ingredient sets).
 
 1. For each recipe, walk recipe-level `ingredientSets[]` AND step-level `steps[].ingredientSets[]` (a step-level `set.essences` would orphan when the back-compat read is later removed).
@@ -510,7 +602,7 @@ A post-load GM notification names the disabled recipes.
 
 ### Progressive Reorder-Flag Retirement Migration (`1.18.0`, per system, idempotent)
 
-Issue 651 moves the progressive reorder permission off the system's check and onto the entities it describes (`Recipe.allowPlayerResultReorder` and `Component.salvage.allowPlayerResultReorder`, both defaulting to `true`), leaving exactly one owner.
+This migration moves the progressive reorder permission off the system's check and onto the entities it describes (`Recipe.allowPlayerResultReorder` and `Component.salvage.allowPlayerResultReorder`, both defaulting to `true`), leaving exactly one owner.
 The `1.18.0` settings-data migration (`migrateRetireProgressiveAllowPlayerReorder.js`) reads and writes the `craftingSystems` payload as pure data.
 
 1. For every system, delete `allowPlayerReorder` from all three progressive check blocks that can carry it: `craftingCheck.progressive`, `salvageCraftingCheck.progressive`, and `gatheringCraftingCheck.progressive`.
@@ -551,7 +643,7 @@ A post-`1.13.0` **preserved alchemy-formula** `linkedRecipeItemUuid` still satis
 
 ### Modifier Pick Cap Migration (`1.20.0`, `downgradeTo: '1.19.0'`, pure, clone-first, idempotent)
 
-Issue 1055 generalizes the crafting-check combination rule.
+This migration generalizes the crafting-check combination rule.
 `craftingCheck.defaultModifierPolicy` keeps **four** rules (`addAll`/`highest`/`byRecipe`/`playerPicks` — the third renamed `bySubject` by `1.22.0`), each stating both how the eligible values reduce AND who selects them, and the new `craftingCheck.maxModifierPicks` bounds the two SELECTING rules, which both SUM what was picked.
 `resolveMaxModifierPicks` reads an ABSENT cap as UNLIMITED.
 The `1.20.0` settings-data migration (`src/migration/migrateMaxModifierPicks.js`) reads and returns both the `craftingSystems` and `recipes` payloads as pure, clone-first data — it mutates only its own clones, never the runner's payload, so even a hypothetical throw would leave the pre-migration checkpoint untouched — and throws no `FatalMigrationError`.
@@ -563,7 +655,7 @@ The `1.20.0` settings-data migration (`src/migration/migrateMaxModifierPicks.js`
    `byRecipe` (renamed `bySubject` by `1.22.0`) is the other selecting rule, but its historical behaviour was NOT single-pick: a record already on disk may legitimately have picked several modifiers, and `resolveEligibleModifierIds` TRUNCATES a subject's pick to the cap, so a stamp of `1` here would silently discard picks the GM authored.
    Unlimited is the only value that preserves them, and a GM who wants a bound can set one.
 3. **`byRecipe` is NOT mapped or retired BY THIS MIGRATION, at either level — and that was the correct call for this release.** The rule was first-class then and had no activity-independent name — the recipe author selecting at recipe-edit time, the parallel of the player selecting at roll time — so a persisted `byRecipe` was valid data that had to survive untouched.
-   **The `1.22.0` *System Check-Modifier Catalogue Migration* below supersedes this deliberately, not by oversight** (issue 1095): once salvage and gathering select over the same catalogue the rule's label stopped being "Recipe picks", so the token is renamed to `bySubject` and `normalizeModifierPolicy` accepts the old spelling as a never-re-emitted READ alias.
+   **The `1.22.0` *System Check-Modifier Catalogue Migration* below supersedes this deliberately, not by oversight**: once salvage and gathering select over the same catalogue the rule's label stopped being "Recipe picks", so the token is renamed to `bySubject` and `normalizeModifierPolicy` accepts the old spelling as a never-re-emitted READ alias.
    `1.20.0` still leaves it alone: rewriting it here as well would make two gates answer differently about one field, and this one runs first.
 4. **The stamp is conditional on purpose.** It fires only where the cap is still unbounded (`resolveMaxModifierPicks` reports `Infinity`), so an authored cap always wins.
    That is what makes the migration idempotent under re-run without relying on the version gate, and the View Lab depends on it directly: the lab boots the real runner over fixtures that seed no `migrationVersion`, so `lastRunVersion` is `0.0.0` and every migration runs on every lab build — an unconditional write would overwrite an authored cap and corrupt the exact frame that case exists to capture.
@@ -588,7 +680,7 @@ The recipe editor's picker truncates its own seed to the cap and refuses an add 
 
 ### Check-Modifier Placeholder Retirement Migration (`1.21.0`, `downgradeTo: '1.20.0'`, pure, clone-first, idempotent)
 
-Issue 1094 retires the Fabricate-owned `@craftingmod` roll-formula placeholder.
+This migration retires the Fabricate-owned `@craftingmod` roll-formula placeholder.
 The resolved check-modifier scalar is now APPENDED to the check roll as one flavoured `+ N[Modifiers]` term, exactly the way `appendToolBonusTerms` appends tool bonuses, so a GM authors no placeholder and cannot forget one.
 The `1.21.0` settings-data migration (`src/migration/migrateRetireCraftingModToken.js`) reads and returns the `craftingSystems` payload as pure, clone-first data — it mutates only its own clones, never the runner's payload — and throws no `FatalMigrationError`.
 
@@ -640,7 +732,7 @@ Its rule is normative in `resolution-modes/spec.md` §Check Source.
 
 ### System Check-Modifier Catalogue Migration (`1.22.0`, `downgradeTo: '1.21.0'`, pure, clone-first, idempotent)
 
-Issue 1095 lifts the check-modifier catalogue out of `craftingCheck` and up to the system, so salvage and gathering can select over the same entries, and renames the `byRecipe` combination rule to its activity-independent name `bySubject`.
+This migration lifts the check-modifier catalogue out of `craftingCheck` and up to the system, so salvage and gathering can select over the same entries, and renames the `byRecipe` combination rule to its activity-independent name `bySubject`.
 The `1.22.0` settings-data migration (`src/migration/migrateSystemCheckModifierCatalogue.js`) reads and returns the `craftingSystems` payload as pure, clone-first data — it mutates only its own clones, never the runner's payload — and throws no `FatalMigrationError`.
 
 1. **It moves an ARRAY-valued `craftingCheck.checkModifiers` to `CraftingSystem.checkModifiers` and deletes the old key.** The old key is deleted rather than aliased, so there is exactly one location and nothing to keep in sync.
@@ -666,7 +758,7 @@ The `1.22.0` settings-data migration (`src/migration/migrateSystemCheckModifierC
 
 ### Unified Modifier Library Migration (`1.23.0`, `downgradeTo: '1.22.0'`, pure, clone-first, idempotent)
 
-Issue 1117 merges the TWO modifier libraries a crafting system authored into one.
+This migration merges the TWO modifier libraries a crafting system authored into one.
 `CraftingSystem.checkModifiers` (put there by `1.22.0`) and `gatheringConfig.systems[systemId].characterModifiers` differed only in which optional fields each consumer honoured, and nothing in the domain distinguished them — "a named actor-driven expression" is one concept — so authoring it twice let a GM define Medicine as two unrelated records that could silently disagree.
 The `1.23.0` settings-data migration (`src/migration/migrateUnifyModifierLibraries.js`) reads and returns the `craftingSystems` and `gatheringConfig` payloads as pure, clone-first data — it mutates only its own clones, never the runner's payload — and throws no `FatalMigrationError`.
 
@@ -699,18 +791,18 @@ The `1.23.0` settings-data migration (`src/migration/migrateUnifyModifierLibrari
 
 ### Failure-Result Policy Seed Migration (`1.25.0`, `downgradeTo: '1.24.0'`, pure, clone-first, idempotent)
 
-Issue 1098 gives every activity check a `failureResultPolicy` whose normalize-on-read default is `perRecord` — a value that PERMITS a failed check to produce an authored failure result.
+This migration gives every activity check a `failureResultPolicy` whose normalize-on-read default is `perRecord` — a value that PERMITS a failed check to produce an authored failure result.
 The `1.25.0` settings-data migration (`src/migration/migrateSeedFailureResultPolicy.js`) writes `failureResultPolicy: 'never'` onto every `craftingCheck`, `salvageCraftingCheck` and `gatheringCraftingCheck` block that already exists on disk.
 
 1. **Its entire purpose is that NO UPGRADED WORLD CHANGES BEHAVIOUR**, and the hazard is concrete rather than theoretical.
-   A salvage component may legally persist a reserved `role: 'failure'` result group carrying results — `_normalizeSalvage` tolerates one whenever the Simple salvage check has an authored roll formula — and until this issue it awarded **nothing**, in every world, always.
+   A salvage component may legally persist a reserved `role: 'failure'` result group carrying results — `_normalizeSalvage` tolerates one whenever the Simple salvage check has an authored roll formula — and before the failure-result policy existed it awarded **nothing**, in every world, always.
    Without the seed, the upgrade would silently turn it on and every failed salvage would start handing out loot the GM authored for a capability that did not exist.
    Only NEWLY-CREATED systems get the `perRecord` default; the GM opts in deliberately, per activity, per system.
 2. **It seeds NOTHING onto a check block that does not exist**, matching the no-storage-churn decisions `migrateMaxModifierPicks`, `migrateRetireProgressiveAllowPlayerReorder` and the `1.22.0` catalogue migration already record.
    An absent block has no authored failure output to award and no surface to observe the policy on; it picks up the read-time default the first time the GM authors that check, which is a system they are creating rather than one they are upgrading.
 3. **An already-present value always wins**, and the guard is key PRESENCE rather than validity: deciding the absent case is this migration's only job, so a value this build would normalize away is still not overwritten.
    That is what makes it idempotent without relying on the version gate, and the View Lab depends on it directly — it boots the real runner over its fixtures with no `migrationVersion`, so every migration runs on every lab build.
-4. **The per-system transform is SHARED with the export-payload upcast** (`applySeededFailureResultPolicy`), applied branch-independently, so an imported bundle lands exactly where a migrated world does — and a bundle written by a post-1098 build already carries an authored policy, which the guard above is what stops a round trip from resetting.
+4. **The per-system transform is SHARED with the export-payload upcast** (`applySeededFailureResultPolicy`), applied branch-independently, so an imported bundle lands exactly where a migrated world does — and a bundle written by a build from after this migration already carries an authored policy, which the guard above is what stops a round trip from resetting.
 5. **It reports nothing and therefore adds no key to the runner's three return literals.** Unlike `1.21.0` it needs no GM notice, because its entire observable effect is that nothing observable changes.
 6. **Mutated setting key:** `craftingSystems`, and only it.
 7. **The runner's before-any-load ordering is load-bearing**, as it is for `1.22.0` and `1.23.0`: all three check normalizers are ALLOWLIST REBUILDS, so a save running first would emit the `perRecord` default onto every check — and this migration would then correctly decline to overwrite it, permanently locking in the very behaviour change it exists to prevent.
@@ -720,7 +812,7 @@ The `1.25.0` settings-data migration (`src/migration/migrateSeedFailureResultPol
 
 ### Currency World-Scope Migration (`1.26.0`, `downgradeTo: '1.25.0'`, pure, non-mutating, idempotent)
 
-Issue 1278 moves the whole currency configuration — the coin ladder, the spend strategy, the selected provider and the GM macro set — off every crafting system's `requirements.currency` block and into the `currencyConfig` WORLD setting, leaving each system only `requirements.currency.enabled`.
+This migration moves the whole currency configuration — the coin ladder, the spend strategy, the selected provider and the GM macro set — off every crafting system's `requirements.currency` block and into the `currencyConfig` WORLD setting, leaving each system only `requirements.currency.enabled`.
 The `1.26.0` settings-data migration (`src/migration/migrateCurrencyToWorldScope.js`) reads the `craftingSystems` and `currencyConfig` payloads and returns both; it mutates neither input, and it throws no `FatalMigrationError` — every level is guarded, and a malformed system, requirements block or unit is SKIPPED rather than repaired, because repair is the normalizer's job.
 
 1. **Without it, every upgraded world silently loses its currency**, which is why it is not optional cleanup.
@@ -748,7 +840,7 @@ The `1.26.0` settings-data migration (`src/migration/migrateCurrencyToWorldScope
 10. **Mutated setting keys:** `currencyConfig` (created) and `craftingSystems` (shrunk).
     This is the migration that took the runner's payload from five settings to six; `currencyConfig` is read, snapshotted, passed, change-detected and written back exactly like the five that preceded it.
 11. **The `currencyConfig` writeback MUST precede the `craftingSystems` writeback**, and the ordering is load-bearing in the same way requirement 8's is.
-    Systems are the SOURCE of the lift and `currencyConfig` is the DESTINATION, and the writeback legs share one `try` whose `catch` abandons every leg after the one that rejected.
+    Systems are the SOURCE of the lift and `currencyConfig` is the DESTINATION, and a rejected leg abandons every leg after it.
     Write the source first and a tear between the two destroys the configuration irrecoverably: `migrationVersion` stays behind, the re-run finds systems already reduced to `{ enabled }`, `buildWorldCurrencyConfig` lifts nothing, and requirement 7's no-churn guard correctly declines to write — so the ladder, strategy, provider and macros are gone with no error and no recoverable copy.
     Writing the destination first makes the identical tear fully recoverable, because the re-run finds a populated world ladder, requirement 6's guard keeps it, and the shrink it re-applies is idempotent by construction.
 12. **The downgrade is NOT lossless**, and is declared `downgradeLosesData: true` with the loss named in the `label` string beside the very Downgrade button it is about.
@@ -758,7 +850,7 @@ The `1.26.0` settings-data migration (`src/migration/migrateCurrencyToWorldScope
 
 ### Travel World-Scope Migration (`1.27.0`, `downgradeTo: '1.26.0'`, pure, non-mutating, idempotent)
 
-Issue 1282 moves the whole travel configuration — the realm library, the reveal mode, the modifier visibility and the Foundry Scene Region links nested inside each realm as `sceneMappings[]` — off every crafting system and into the `travelConfig` WORLD setting, leaving each system only `gatheringRealmSettings.enabled`.
+This migration moves the whole travel configuration — the realm library, the reveal mode, the modifier visibility and the Foundry Scene Region links nested inside each realm as `sceneMappings[]` — off every crafting system and into the `travelConfig` WORLD setting, leaving each system only `gatheringRealmSettings.enabled`.
 It also collapses each party's per-system realm override into one.
 The `1.27.0` settings-data migration (`src/migration/migrateTravelToWorldScope.js`) reads the `craftingSystems`, `gatheringParties` and `travelConfig` payloads and returns all three; it mutates none of them, and it throws no `FatalMigrationError` — every level is guarded, and a malformed system, party or realm is SKIPPED rather than repaired, because repair is the normalizer's job.
 
@@ -800,7 +892,7 @@ The `1.27.0` settings-data migration (`src/migration/migrateTravelToWorldScope.j
 13. **Mutated setting keys:** `travelConfig` (created), `craftingSystems` (shrunk) and `gatheringParties` (overrides collapsed).
     This is the migration that took the runner's payload from six settings to seven; `travelConfig` is read, snapshotted, passed, change-detected and written back exactly like the six that preceded it.
 14. **The `travelConfig` writeback MUST precede the `craftingSystems` writeback**, and the ordering is load-bearing in the same way requirement 11 of `1.26.0` is.
-    Systems are the SOURCE of the lift and `travelConfig` is the DESTINATION, and the writeback legs share one `try` whose `catch` abandons every leg after the one that rejected.
+    Systems are the SOURCE of the lift and `travelConfig` is the DESTINATION, and a rejected leg abandons every leg after it.
     Write the source first and a tear between the two destroys the configuration irrecoverably: `migrationVersion` stays behind, the re-run finds systems already reduced to `{ enabled }`, `buildWorldTravelConfig` lifts nothing, and requirement 9's no-churn guard correctly declines to write — so the library and every Scene Region link are gone with no error and no recoverable copy.
     Writing the destination first makes the identical tear fully recoverable, because the re-run finds a populated world library, requirement 8's guard keeps it, and the shrink it re-applies is idempotent by construction.
 15. **Each of those four legs is mutation-checked** — suppressing the payload read, the writeback, the writeback ORDER, or requirement 8's idempotence guard must each turn a test red.
@@ -808,11 +900,11 @@ The `1.27.0` settings-data migration (`src/migration/migrateTravelToWorldScope.j
 16. **The downgrade is NOT lossless**, and is declared `downgradeLosesData: true` with the loss named in the `label` string beside the very Downgrade button it is about.
     `1.26.0` reads realms only from the crafting system, so a downgraded world would find no library at all, every environment's realm gating would stop resolving, and every Scene Region link would need re-authoring per system.
     A GM who downgrades, re-authors per system, and then upgrades AGAIN does not get a second lift: `migrationVersion` is already `1.27.0`, so the pass does not re-run, and the allowlist rebuild discards the re-authored library on that system's next save.
-    The re-upgrade path is therefore re-authoring at World > Travel, not re-authoring per system.
+    The re-upgrade path is therefore re-authoring at World > Realms & travel, not re-authoring per system.
 
 ### Character Libraries World-Scope Migration (`1.28.0`, `downgradeTo: '1.27.0'`, pure, non-mutating, idempotent)
 
-Issue 1308 moves BOTH character libraries — the character-prerequisite library (`characterPrerequisites`) and the modifier library (`modifiers`) — off every crafting system and into the `characterLibraries` WORLD setting.
+This migration moves BOTH character libraries — the character-prerequisite library (`characterPrerequisites`) and the modifier library (`modifiers`) — off every crafting system and into the `characterLibraries` WORLD setting.
 Unlike `1.26.0` and `1.27.0`, NOTHING stays on the crafting system: there is no participation flag, because an unreferenced entry already costs nothing and there is no meaningful "off" state to model.
 The `1.28.0` settings-data migration (`src/migration/migrateCharacterLibrariesToWorldScope.js`) reads the `craftingSystems` and `characterLibraries` payloads and returns both; it mutates neither input, and it throws no `FatalMigrationError` — every level is guarded, and a malformed system or entry is SKIPPED rather than repaired, because repair is the normalizer's job.
 
@@ -845,7 +937,7 @@ The `1.28.0` settings-data migration (`src/migration/migrateCharacterLibrariesTo
 9. **Mutated setting keys:** `characterLibraries` (created) and `craftingSystems` (shrunk).
    This is the migration that took the runner's payload from seven settings to eight; `characterLibraries` is read, snapshotted, passed, change-detected and written back exactly like the seven that preceded it, and omitting any one of those four threading points is silent — omit the read and the idempotence guard never sees the GM's edits, omit the snapshot and the setting is written on every boot.
 10. **The `characterLibraries` writeback MUST precede the `craftingSystems` writeback**, and the ordering is load-bearing in the same way requirement 11 of `1.26.0` and requirement 14 of `1.27.0` are.
-    Systems are the SOURCE of the lift and `characterLibraries` is the DESTINATION, and the writeback legs share one `try` whose `catch` abandons every leg after the one that rejected.
+    Systems are the SOURCE of the lift and `characterLibraries` is the DESTINATION, and a rejected leg abandons every leg after it.
     Write the source first and a tear between the two destroys both libraries irrecoverably: `migrationVersion` stays behind, the re-run finds systems already stripped, the build lifts nothing, and requirement 5's no-churn guard correctly declines to write — so every prerequisite and every modifier in the world is gone with no error and no recoverable copy.
     Writing the destination first makes the identical tear fully recoverable, because the re-run finds a populated world library, requirement 5's guard keeps it, and the strip it re-applies is idempotent by construction.
 11. **The pass is NOT what protects an unmigrated client**, and reading it as such is the mistake this requirement exists to foreclose.
@@ -858,14 +950,14 @@ The `1.28.0` settings-data migration (`src/migration/migrateCharacterLibrariesTo
 
 ### Manual Composition Force-List Fold (`1.29.0`, `downgradeTo: '1.28.0'`, pure, copy-on-write, idempotent)
 
-Issue 1315 gives every gathering environment ONE list that decides what it composes: force add becomes an override of AUTOMATIC mode's biome-and-danger filter — the only mode that has a filter to override — and MANUAL mode composes exactly the records the GM picked in `enabled*Ids`, matching or not (*gathering-and-harvesting* §12a, §12b).
+This migration gives every gathering environment ONE list that decides what it composes: force add becomes an override of AUTOMATIC mode's biome-and-danger filter — the only mode that has a filter to override — and MANUAL mode composes exactly the records the GM picked in `enabled*Ids`, matching or not (*gathering-and-harvesting* §12a, §12b).
 Both halves of that rule move records, so the `1.29.0` settings-data migration (`src/migration/migrateManualCompositionForces.js`) exists to make sure none are lost: it reads the `environments` payload, folds and clears, and returns it.
 It mutates no input, throws no `FatalMigrationError`, and skips a malformed environment rather than repairing it, because repair is the normalizer's job.
 
 1. **The FOLD applies to `compositionMode === 'manual'` environments only.**
    Every id in `forcedTaskIds` is appended to `enabledTaskIds` and every id in `forcedEventIds` to `enabledEventIds`, de-duplicated by normalized id, existing entries left byte-identical and in place and new ids appended in the order the force list held them.
    `taskOrder` and `eventOrder` are DISPLAY order and are untouched, so composed order does not move.
-   Without the fold those records would simply stop composing: force add RENDERED in manual mode until this change — that is the defect 1315 reports — so a real world holds manual environments whose entire composed set lives in a force list.
+   Without the fold those records would simply stop composing: force add RENDERED in manual mode until this change — the defect this fold repairs — so a real world holds manual environments whose entire composed set lives in a force list.
 2. **The CLEAR applies to EVERY environment, manual and automatic alike.**
    Force add has never rendered in automatic mode in any released version (`09d8e5f1`, the environment editor's first commit, already gated those branches on the mode their own enclosing section excludes) and `setEnvironmentCompositionMode` clears nothing when a GM flips a mode, so an automatic force entry is residue from a manual editing session or from an imported bundle.
    It composed nothing before this migration and it must compose nothing after it, which is the ONLY thing keeping `docs/gathering/environments.md`'s documented guarantee true: switching from manual to automatic does not silently make force-added non-matching records available.
@@ -882,7 +974,7 @@ It mutates no input, throws no `FatalMigrationError`, and skips a malformed envi
    An untouched corpus returns the INPUT ARRAY itself with `migratedCount` 0.
 7. **Idempotence is proven twice**: the pure function re-run is byte-identical with `migratedCount` 0 because there is no force list left to find, AND the runner's version gate blocks re-entry.
    Neither depends on the other, which is what makes a regression in either one visible.
-8. **The transform is SHARED with the export-payload upcast** (`applyManualCompositionForceFold`), not reimplemented, and `migrateExportPayload` applies it branch-independently.
+8. **The transform is SHARED with the export-payload upcast** (`applyManualCompositionForceFold`), not reimplemented, and `migrateExportPayload` applies it branch-independently, with the CLEAR keyed on the bundle's own `schemaVersion` (*import-export*).
    Import is a second ingress for the very records this pass rescues, because `importReferenceResolver` carries `forcedTaskIds` and `forcedEventIds` through import untouched; see *import-export*.
 9. **Mutated setting keys:** `environments` (rewritten in place).
    The runner's payload does not grow: `environments` is already one of the settings it threads, so unlike `1.26.0`, `1.27.0` and `1.28.0` this pass adds no read, snapshot, pass or writeback point.
@@ -893,14 +985,14 @@ It mutates no input, throws no `FatalMigrationError`, and skips a malformed envi
 
 ### Equivalent World Essence Merge (`1.34.0`, `downgradeTo: '1.33.0'`, pure, non-mutating, idempotent)
 
-Issue 1654 gives the world ONE record per essence BEHAVIOUR, repairing the duplication `1.30.0` left behind when it grouped essences by an id that is not the semantic key it was assumed to be.
+This migration gives the world ONE record per essence BEHAVIOUR, repairing the duplication `1.30.0` left behind when it grouped essences by an id that is not the semantic key it was assumed to be.
 The pass (`src/migration/mergeEquivalentWorldEssences.js`) merges world essences whose canonicalised `(name, macro, effectSource)` triples are equal, re-keys every reference to the ones it retires, and reports every group it merged, refused or declined.
 It mutates no input, throws no `FatalMigrationError`, and returns the ORIGINAL object for any key it did not change.
 
 1. **WHY IT IS A FOURTH PASS RATHER THAN A WIDER `1.30.0`.**
    § World-Scope Entity Migration requirement 1 grouped essences by trimmed `id` on the premise that an essence id is a stable semantic slug, and THAT PREMISE IS FALSE.
-   An essence id was MINTED PER SYSTEM by one of two routes — `crypto.randomUUID()` in the system-side essence create, since removed (issue 2554), or a name-derived slug from `mintEssenceId` (`src/ui/svelte/apps/manager/scoped/essenceScoped.js:535-549`) — and `_normalizeEssenceDefinition` then lowercases and per-system-uniquifies whatever it finds (`src/systems/normalize/essences.js`).
-   So two systems' equivalent essences share no id at all on the commonest authoring route, each was lifted to its OWN world essence, and the duplication issue 1654 reports is exactly what `1.30.0` left behind.
+   An essence id was MINTED PER SYSTEM by one of two routes — `crypto.randomUUID()` in the system-side essence create, since removed, or a name-derived slug from `mintEssenceId` (`src/ui/svelte/apps/manager/scoped/essenceScoped.js`) — and `_normalizeEssenceDefinition` then lowercases and per-system-uniquifies whatever it finds (`src/systems/normalize/essences.js`).
+   So two systems' equivalent essences share no id at all on the commonest authoring route, each was lifted to its OWN world essence, and the duplication is exactly what `1.30.0` left behind.
    `1.30.0`'s grouping, its id-claim ladder, its refusal fixed point and its donor election are NOT changed here, and a world that has already migrated needs the repair whether or not they ever were — so the repair is a SEPARATE pass, exactly as `1.31.0` and `1.32.0` are.
 2. **THE EQUIVALENCE KEY IS THE CANONICALISED TRIPLE `(name, macro, effectSource)`**, read from the world essence's identity snapshot and from the unanimous RESOLVED value requirement 4 establishes.
    `name` is trimmed and CASE-FOLDED, matching the already case-insensitive same-name guard the authoring surface applies.
@@ -990,7 +1082,7 @@ It mutates no input, throws no `FatalMigrationError`, and returns the ORIGINAL o
    The walker visits all three anyway and re-keys every essence-keyed map it finds AT ANY DEPTH, which is deliberate FUTURE-PROOFING rather than a description of the current corpus — a salvage or gathering run that starts snapshotting essences later is covered without a second edit to this list, and the site list is the wrong place to learn that it was not.
    `alchemyDeadEnds` is EXCLUDED here because its signature keys hold COMPONENT ids only — a different reason from the one that excludes `learnedRecipes`, which stays excluded because recipe ids are never re-keyed.
    On a key collision, quantity maps SUM and `essenceEnabled` takes the logical AND.
-   **AND THE REWRITTEN CONTAINER IS WRITTEN WITH A FORCED-REPLACEMENT UPDATE — the `==` key prefix Foundry reads as REPLACE-WHOLESALE, which is not the check-trigger comparison operator of the same spelling — AND NEVER WITH A PLAIN MERGE WRITE.**
+   **AND THE REWRITTEN CONTAINER IS WRITTEN WITH A FORCED-REPLACEMENT UPDATE — a forced replacement built by `forcedReplacementEntry` (`src/config/flags.js`), which V13 spells as the `==<key>` prefix Foundry reads as REPLACE-WHOLESALE (not the check-trigger comparison operator of the same spelling) and V14 as a `foundry.data.operators.ForcedReplacement` at the bare key — AND NEVER WITH A PLAIN MERGE WRITE.**
    `Document#update` merges inner objects recursively by default and performs NO DELETIONS, so a plain write of a rebuilt map leaves every retired key in place: exactly the case `remapWorldScopeIdentityFlags.js`'s own "No key is ever REMOVED by this pass" docblock (`src/systems/remapWorldScopeIdentityFlags.js`) explicitly excludes itself from.
    **THE WORKED EXAMPLE IS THE ITEM OVERRIDE AND NOT A RUN CONTAINER**, and the difference is stated because it is ACCIDENTAL rather than designed.
    `flags.fabricate.fabricate.essences` is a plain `{[essenceId]: quantity}` map sitting directly under its container key, so writing `{'fire-b': 3}` over a stored `{'fire-a': 1, 'fire-b': 2}` persists `{'fire-a': 1, 'fire-b': 3}` and the retired key SURVIVES.
@@ -1053,7 +1145,7 @@ It mutates no input, throws no `FatalMigrationError`, and returns the ORIGINAL o
 
 ### Alchemy Break-Tools-on-Fail Default (`1.35.0`, `downgradeTo: '1.34.0'`, pure, clone-first, idempotent)
 
-Issue 2100's maintainer ruling "add switch, keep old default": before this release a failed simple or tiered alchemy check unconditionally broke every required tool, ignoring `craftingCheck.consumption.breakToolsOnFail`.
+The decision is to add a switch and keep the old default: before this release a failed simple or tiered alchemy check unconditionally broke every required tool, ignoring `craftingCheck.consumption.breakToolsOnFail`.
 That setting now genuinely gates alchemy breakage the same as crafting (`data-models/spec.md` requirement 13, `resolution-modes/spec.md` § Alchemy Mode), so an existing alchemy system with no explicit value for it would silently switch from always-break to never-break the moment this release lands.
 The `1.35.0` settings-data migration (`src/migration/migrateAlchemyBreakToolsOnFail.js`) stamps `breakToolsOnFail = true` onto every such system, keeping its brews breaking tools on a failed check exactly as they always did.
 
@@ -1068,7 +1160,7 @@ The `1.35.0` settings-data migration (`src/migration/migrateAlchemyBreakToolsOnF
 
 ### Scoped Identity Reconciliation (`1.36.0`, `downgradeTo: '1.35.0'`, pure, non-mutating, idempotent)
 
-Issue 2554 makes every distinct Essence and Tool id a crafting system holds own exactly one world entity and one `(entityId, systemId)` membership (`data-models/spec.md` § Scoped Entity Definitions requirement 17), and the save chokepoint enforces it only from `1.36.0`.
+This migration makes every distinct Essence and Tool id a crafting system holds own exactly one world entity and one `(entityId, systemId)` membership (`data-models/spec.md` § Scoped Entity Definitions requirement 17), and the save chokepoint enforces it only from `1.36.0`.
 The pass (`src/migration/reconcileOrphanedScopedIdentities.js`) registers the rows that predate the chokepoint, and reports what it did and what it could not do.
 
 1. **ONE PLANNER.** The pass runs the chokepoint's own planner (`src/systems/manager/worldScopeIdentityRegistration.js`) over `systems`, `essenceScope`, `toolScope` and `worldEssenceMergeMap`, in stored corpus order, so a row decided earlier counts as registered for every later one.
@@ -1076,7 +1168,7 @@ The pass (`src/migration/reconcileOrphanedScopedIdentities.js`) registers the ro
 2. **IT REGISTERS, AND NOTHING ELSE.** It re-keys, merges and deletes nothing; it never reissues an id in `worldEssenceMergeMap`'s `retired` leg; and it registers into an unseeded scope that has rows, which only widens the Valid Id Basis.
 3. **REFUSAL.** A row the planner reports `conflicting` stays unregistered; a Tool whose sources match two or more world entities is refused as `ambiguous`.
    A membership with no in-system row is reported, never deleted: under `unresolvedMemberships` when its system still exists, and under `orphanedSystemMemberships` when no current system has its `systemId`.
-   No issue-1654 equivalence merge runs: equivalent-looking essences this pass created are reported as candidates.
+   No equivalence merge runs: equivalent-looking essences this pass created are reported as candidates.
 4. **AN UNCHANGED LEG IS RETURNED BY REFERENCE**, so a rerun or a world with nothing to reconcile writes no setting.
 5. **THE TRANSIENT REPORT** `_scopedIdentityReconcileReport` carries `created`, `adopted`, `conflicting`, `ambiguous`, `unresolvedMemberships`, `orphanedSystemMemberships` and `equivalentEssenceCandidates`; the runner captures it as `summary.scopedIdentityReconcileReport` and deletes it.
    The GM notice (`src/systems/scopedIdentityReconcileNotice.js`) is silent when all seven are empty, informational when only `created`, `adopted` or `orphanedSystemMemberships` is non-empty, and a permanent warning otherwise, with counts in the toast and names in the console detail.
@@ -1085,7 +1177,7 @@ The pass (`src/migration/reconcileOrphanedScopedIdentities.js`) registers the ro
 
 ### Subject Modifier Mark Seed (`1.33.0`, `downgradeTo: '1.32.0'`, pure, clone-first, idempotent)
 
-Records the mark that keeps every existing subject check-modifier pick rolling, now that under `bySubject` an activity check's `defaultModifierIds` BOUNDS the subject's pick rather than merely defaulting it (`resolution-modes/spec.md`, issue 1608).
+Records the mark that keeps every existing subject check-modifier pick rolling, now that under `bySubject` an activity check's `defaultModifierIds` BOUNDS the subject's pick rather than merely defaulting it (`resolution-modes/spec.md`).
 
 1. **WHY IT EXISTS.**
    `CraftingSystemManager._normalizeCheckModifierSelection` emits `defaultModifierIds` unconditionally, so a check whose GM never toggled a single catalogue row "Selectable" is persisted as an EMPTY ARRAY rather than as an absent key — and an empty mark bounds every pick away.
@@ -1101,13 +1193,13 @@ Records the mark that keeps every existing subject check-modifier pick rolling, 
 4. **BOTH HALVES FIRE TOGETHER OR NOT AT ALL.**
    When the union is empty there is no mark to seed, no subject is pinned, and the world is left byte-identical — so a world that never used the rule, and one whose subjects picked only ids the catalogue no longer knows, are both untouched.
 5. **NOTHING ELSE IS TOUCHED.**
-   An authored NON-EMPTY mark is the GM's own answer and is never widened, because a pick the check refuses is exactly the state issue 1608 reports.
+   An authored NON-EMPTY mark is the GM's own answer and is never widened, because a pick the check refuses is exactly the state this migration repairs.
    A NON-ARRAY mark is the unknown-basis sentinel and bounds nothing already.
    The other three rules read the mark as the SOURCE rather than as a bound, so an empty one already means "nothing rolls" there and seeding it would ADD modifiers to every roll.
 6. **IDEMPOTENT**, guarded by the seeded mark itself: a second pass finds a non-empty mark and returns at the same test that made it non-empty.
-7. **THE EXPORT-PAYLOAD UPCAST RUNS THE SAME PER-SYSTEM TRANSFORM ON ITS LEGACY BRANCH ONLY**, over the bundle's one system with its own recipes and gathering slice, ordered AFTER the `1.28.0` character-libraries lift so the catalogue the intersection needs is known.
-   It is the one field-level derivation there that is NOT branch-independent, because its guard is the DATA SHAPE this change turned into an answer: on the current-schema branch — which runs on every payload forever — seeding would restore a mark the GM deliberately emptied and pin every sibling subject on every export/import round trip, breaking the selection triple's round-trip requirement (`import-export/spec.md` § Round-trip integrity).
-   A bundle carrying no schema marker predates the upgrade by construction, so only there is the empty mark the un-asked question this pass repairs; a bundle stamped at the current schema but exported before the upgrade is the accepted residual, on the same terms as the `1.29.0` automatic force-list clear.
+7. **THE EXPORT-PAYLOAD UPCAST RUNS THE SAME PER-SYSTEM TRANSFORM ONLY ON A BUNDLE BELOW SCHEMA `6`** (an absent or non-integer `schemaVersion` included), on either branch, over the bundle's one system with its own recipes and gathering slice, ordered AFTER the `1.28.0` character-libraries lift so the catalogue the intersection needs is known.
+   It is keyed on the bundle's own version rather than run branch-independently, because its guard is the DATA SHAPE this change turned into an answer: seeding a bundle exported since `1.33.0` would restore a mark the GM deliberately emptied and pin every sibling subject on every export/import round trip, breaking the selection triple's round-trip requirement (`import-export/spec.md` § Round-trip integrity).
+   A bundle below schema `6` predates the upgrade by construction, so only there is the empty mark the un-asked question this pass repairs; a schema-`6` bundle exported before the upgrade is the accepted residual.
 8. **THE DOWNGRADE IS LOSSLESS**, in data and in behaviour, and is declared `downgradeLosesData: false`.
    Nothing is removed: the pass only adds ids to a mark and an empty pick to a record that had none.
    `1.32.0` reads the mark as a plain default rather than as a bound, so a subject with its own picks rolls exactly those picks there, and one carrying the authored `[]` resolves to no eligible modifier — which is what it resolved to under the empty mark it used to inherit.
@@ -1116,7 +1208,7 @@ Mutated setting keys: `craftingSystems`, `recipes` and `gatheringConfig`.
 
 ### Component Essence Sections (`1.32.0`, `downgradeTo: '1.31.0'`, pure, idempotent)
 
-Elects each world component's `essences` map and marks every existing component membership record's `inherit.essences` switch, now that `essences` is a component world-default section (`## Scoped Entity Definitions` `### Component scope` requirement 2a, issue 1371 r18-store, maintainer ruling M31).
+Elects each world component's `essences` map and marks every existing component membership record's `inherit.essences` switch, now that `essences` is a component world-default section (`## Scoped Entity Definitions` `### Component scope` requirement 2a).
 
 1. **WHY IT IS A THIRD PASS RATHER THAN A WIDER `1.30.0`.**
    `1.30.0` has already run in every world that has upgraded, and it wrote each component membership record with an `inherit` map naming `category` alone.
@@ -1150,7 +1242,7 @@ Mutated setting keys: `fabricate.componentScope` (`defaults` and `membership`).
 
 ### Tool Requirement Sections (`1.31.0`, `downgradeTo: '1.30.0'`, pure, idempotent)
 
-Records every existing tool membership record's OWN `prerequisites` and `bonus` as an override, now that both are world-default sections (`## Scoped Entity Definitions` `### Tool scope` requirement 1a, issue 1373).
+Records every existing tool membership record's OWN `prerequisites` and `bonus` as an override, now that both are world-default sections (`## Scoped Entity Definitions` `### Tool scope` requirement 1a).
 
 1. **WHY IT IS A SECOND PASS RATHER THAN A WIDER `1.30.0`.**
    `1.30.0` has already run in every world that has upgraded, and it wrote each tool membership record with an `inherit` map naming only the two sections that existed then.
@@ -1172,20 +1264,20 @@ Mutated setting keys: `fabricate.toolScope` (membership records only).
 
 ### World-Scope Entity Migration (`1.30.0`, `downgradeTo: '1.29.0'`, pure, non-mutating, idempotent)
 
-Issue 1363 (epic 1357, PR 3) gives the world ONE record per component, essence and tool instead of one per crafting system.
+This migration gives the world ONE record per component, essence and tool instead of one per crafting system.
 The pass (`src/migration/migrateWorldScopeEntities.js`) creates a WORLD ENTITY per resolved source item across every system, re-keys every other member of the group to that id, rewrites every reference the re-key invalidates, and writes one fully-overriding SYSTEM MEMBERSHIP RECORD per original definition.
 It mutates no input, throws no `FatalMigrationError`, and returns the ORIGINAL object for any key it did not change.
 
 **The identity divergence this migration accepts is REPAIRED BY THE READ UNION, not by a second pass.**
 The world entity and the in-system record are equal at migration time by construction, and they diverge on the first post-migration identity edit, because every shipped identity writer writes the in-system copy.
-While `## CraftingSystem` requirement 36 holds, the read union re-derives world IDENTITY FROM the in-system record at READ TIME — a clause issue 1372 kept verbatim when it retired the blanket key rule beside it — so the divergence is resolved on every read by the same mechanism that answers it — never by a boot-time rewrite of the three settings, which could not hold anyway: the component metadata refresh bound to the item-update hook rewrites `name`, `img` and `description` in place at any point in a session.
+While `## CraftingSystem` requirement 36 holds, the read union re-derives world IDENTITY FROM the in-system record at READ TIME — a clause kept verbatim when the blanket key rule beside it was retired — so the divergence is resolved on every read by the same mechanism that answers it — never by a boot-time rewrite of the three settings, which could not hold anyway: the component metadata refresh bound to the item-update hook rewrites `name`, `img` and `description` in place at any point in a session.
 The divergence is also REPORTED once per session to the active GM, as a disclosure; nothing is written by that report.
 
 1. **GROUPING: components and tools by TRANSITIVE CLOSURE over source-reference sets; essences by trimmed `id`.**
-   The key is deliberately not a single canonical field, because two systems that registered the same Item by different routes carry different ones — so the pass unions over `{originItemUuid, registeredItemUuid, ...aliasItemUuids}` and their pre-#560 aliases.
+   The key is deliberately not a single canonical field, because two systems that registered the same Item by different routes carry different ones — so the pass unions over `{originItemUuid, registeredItemUuid, ...aliasItemUuids}` and their legacy `sourceUuid`/`sourceItemUuid` aliases.
    Union-find is permutation-invariant, so the entity PARTITION is set-equal under a shuffled corpus.
    A tool with no source references of its own resolves through its `componentId`, applying the same derivation the crafting-system normalizer applies on load; the migration must do it itself, because it runs on raw settings before any manager load.
-   An essence has no source item, so there is no reference set to close over; its id is instead a PER-SYSTEM MINTED IDENTIFIER whose shape depends on the authoring route — a `crypto.randomUUID()` from the admin store's system-side create (removed by issue 2554), or a name-derived slug from `mintEssenceId`, either one lowercased and per-system-uniquified by `_normalizeEssenceDefinition`.
+   An essence has no source item, so there is no reference set to close over; its id is instead a PER-SYSTEM MINTED IDENTIFIER whose shape depends on the authoring route — a `crypto.randomUUID()` from the admin store's system-side create (since removed), or a name-derived slug from `mintEssenceId`, either one lowercased and per-system-uniquified by `_normalizeEssenceDefinition`.
    **THIS PASS THEREFORE GROUPS ONLY THE IDS THAT LITERALLY COINCIDE AND RE-KEYS NONE OF THEM**, so no essence reference is rewritten here and this pass's re-key map carries no essence leg.
    Behavioural equivalence ACROSS systems — two systems' `fire`, which on the commonest authoring route were never going to share an id — is not decided here at all: § Equivalent World Essence Merge (`1.34.0`) resolves it, and its requirement 1 states why the stable-slug premise this requirement used to assert had to be retracted.
 2. **AN UNLINKED DEFINITION BECOMES ITS OWN WORLD ENTITY AND IS NEVER MERGED** — not with another unlinked definition of the same name, and not with a linked one.
@@ -1202,7 +1294,7 @@ The divergence is also REPORTED once per session to the active GM, as a disclosu
    EVERY rename is reported by name with both systems, while a byte-identical group produces none.
 4. **The ID-CLAIM LADDER is deterministic**, so a re-run chooses identically: the oldest contributing id if unclaimed, else the next-oldest if unclaimed, else `<oldestId>-w<n>` with the smallest unclaimed `n >= 2`.
    Steps 2 and 3 exist because component and tool ids are NOT globally unique — copy-import preserves them.
-   **The SAME ladder governs COPY-MODE IMPORT's binding of an incoming entity to a destination world entity** (issue 1364), with the ranked intersecting candidates in place of the group's members: it is what makes that binding INJECTIVE, and its middle rung is what makes a re-import idempotent rather than adding one world entity per run (`import-export/spec.md` -> Copy-mode identifier rebinding).
+   **The SAME ladder governs COPY-MODE IMPORT's binding of an incoming entity to a destination world entity**, with the ranked intersecting candidates in place of the group's members: it is what makes that binding INJECTIVE, and its middle rung is what makes a re-import idempotent rather than adding one world entity per run (`import-export/spec.md` -> Copy-mode identifier rebinding).
 5. **The map is built and applied PER SYSTEM, and a pair that cannot be re-keyed safely is REFUSED ENTIRELY**: no lift, no re-key, no membership, and the pair's own definitions are byte-identical to their input.
    **"Byte-identical" is scoped to the refused pair's own definitions and their ids, and this qualification is load-bearing.**
    Refusal is per `(system, entityType)`, so a system whose COMPONENTS pair is refused while its TOOLS pair is accepted still has its `component.salvage.toolIds` rewritten — those are TOOL references, and the tools pair was not refused.
@@ -1215,12 +1307,12 @@ The divergence is also REPORTED once per session to the active GM, as a disclosu
    Refusing a pair removes its definitions from every group they belonged to, which can change another group's identity donor, so the derivation is iterated to a FIXED POINT; the refusal set only grows and is bounded by the number of `(system, entityType)` pairs.
 6. **Every membership record is created with EVERY SECTION OVERRIDDEN**, each value copied verbatim from that system's own definition, so nothing inherits at migration time and every system's resolved behaviour is unchanged.
    A component record carries `category` verbatim — `general` is a legitimate stored token on an override — and its own `tags` with no `mutedTags`.
-   **Its `essences` switch is the ONE exception to "every section overridden"** (issue 1371 r18-store, `1.32.0`): it is decided by EQUALITY with the elected world map through the marker `### Component Essence Sections` owns, so a system whose map equals the donor's is created INHERITING it — which changes nothing, because the two are equal — and one that differs is created overriding with its own map.
+   **Its `essences` switch is the ONE exception to "every section overridden"** (`1.32.0`): it is decided by EQUALITY with the elected world map through the marker `### Component Essence Sections` owns, so a system whose map equals the donor's is created INHERITING it — which changes nothing, because the two are equal — and one that differs is created overriding with its own map.
    An essence record carries `effectSource` and `macro` and its `enabled` flag; a tool record carries `breakage`, `onBreak`, `prerequisites`, `bonus`, the seeded `repairRequirements` and its `enabled` flag.
-   `prerequisites` and `bonus` joined at `1.31.0` (issue 1373) and are written UNCONDITIONALLY, defaulting an unauthored one to the canonical empty gate and empty bonus rather than leaving the section absent — `Tool` mints both on construction, so a raw record without them ALREADY resolves to exactly those values, and an absent section under an `inherit: false` switch would fall back to the world value instead.
+   `prerequisites` and `bonus` joined at `1.31.0` and are written UNCONDITIONALLY, defaulting an unauthored one to the canonical empty gate and empty bonus rather than leaving the section absent — `Tool` mints both on construction, so a raw record without them ALREADY resolves to exactly those values, and an absent section under an `inherit: false` switch would fall back to the world value instead.
 7. **WORLD DEFAULTS ARE ELECTED FROM THE DONOR** - the OLDEST contributing system, the same donor that wins identity, extending the oldest-wins rule from identity to behaviour.
    SIX sections took one at `1.30.0`: component `category`, essence `effectSource` and `macro`, and tool `breakage`, `onBreak` and the seeded `repairRequirements`.
-   A SEVENTH, the component `essences` map, joined at `1.32.0` (issue 1371 r18-store): elected here for a world that has not yet reached `1.30.0`, and by `### Component Essence Sections` for one that has, on the same donor rule; it carries no reference and needs no constraint, and an empty donor map elects nothing.
+   A SEVENTH, the component `essences` map, joined at `1.32.0`: elected here for a world that has not yet reached `1.30.0`, and by `### Component Essence Sections` for one that has, on the same donor rule; it carries no reference and needs no constraint, and an empty donor map elects nothing.
    **TWO are excluded, for two DIFFERENT reasons.**
    Component `tags` is excluded because the tag merge is ADDITIVE with no inherit switch, so a world tag list is granted to EVERY member system at once - a hazard independent of who the donor is.
    The world tool-breakage authority is excluded because its problem is unknowable PROVENANCE rather than an ambiguous donor: the pre-flip normalizer minted a concrete `toolSpecific` on every save, so `### Tool scope` requirement 5's every-existing-value-is-AUTHORED rule applies and there is nothing to lift.
@@ -1235,7 +1327,7 @@ The divergence is also REPORTED once per session to the active GM, as a disclosu
    **Why an empty override is inexpressible differs between `category` and the two tool sections, and both reasons are stated because only one of them generalizes.**
    For `category` it is the shape rule: `coerceComponentSection` coerces `''` to ABSENCE, so an empty category cannot be stored at all.
    For `breakage` and `onBreak` it is a NAME COLLISION with the surviving in-system record rather than a normalizer quirk - both are spelled identically at world scope and on the shipped `Tool`, so an override of `{}` would ERASE a live in-system block instead of meaning "no breakage".
-   **That erasure is LIVE as of issue 1372 for an INHERITING member and DORMANT for an OVERRIDING one, so the decline is kept rather than relaxed.**
+   **That erasure is LIVE for an INHERITING member and DORMANT for an OVERRIDING one, so the decline is kept rather than relaxed.**
    `## Scoped Entity Definitions` requirement 15's clause 1a answers an INHERITING section from the world default and applies it onto the shipped field name, so a `{}` override DOES reach a live in-system block for a system whose switch is on.
    That is what makes this decline load-bearing rather than precautionary, and it is also what makes the 1372 transition safe: no world default is written for a section any member left unauthored, so a later inherit switch has nothing to fall back INTO.
    An OVERRIDING section is still answered by the in-system record, so that block is still where a GM's post-migration edits land.
@@ -1249,7 +1341,7 @@ The divergence is also REPORTED once per session to the active GM, as a disclosu
    The alternative - lift freely and validate at add-to-system time - puts the check inside an action that does not exist yet, so it would ship a world default no shipped code can validate; the chosen rule is decidable from the corpus alone and can never produce a dangling seed.
    It is not restrictive in practice, because a single-member group always satisfies it.
 
-   **ALL FIVE ARE DECIDED AGAINST THE SOURCE CORPUS HERE, AND ARE RE-DECIDED AT IMPORT** (issue 1364, epic 1357, PR 4).
+   **ALL FIVE ARE DECIDED AGAINST THE SOURCE CORPUS HERE, AND ARE RE-DECIDED AT IMPORT**.
    A membership-filtered export cannot carry the facts three of them rest on: constraint (0)'s every-live-member test was decided over systems the export does not carry, and (b), (c) and (d) may name a component absent from the destination entirely.
    So a carried world default the import would ADD has every section re-evaluated against the DESTINATION's merged corpus, and that corpus is a LOGICAL UNION that includes membership records not yet persisted, because the membership layer is written after the defaults layer (`import-export/spec.md` -> World-default constraint re-check on import).
    Constraint (0) there applies THIS constraint's own authored-section predicate rather than a second one, because the import's inputs include hand-authored payloads whose blank or whitespace `category` carries the key while storing as an ABSENCE — so a key-presence reading of it admits exactly the fallback the constraint forbids.
@@ -1263,7 +1355,7 @@ The divergence is also REPORTED once per session to the active GM, as a disclosu
    It covers every component-id and tool-id position across `recipes`, `craftingSystems` and `gatheringConfig`: ingredient, catalyst and repair-option refs and their `alternatives`, result refs, salvage result groups, recipe / step / ingredient-set / salvage `toolIds`, essence `sourceComponentId` / `associatedSystemItemId` / legacy `sourceItemUuid`, tool `componentId`, `onBreak.replacementTarget.componentId` and `repairRequirements[].options[]`, gathering task and event drop rows and `toolIds`, and the legacy pre-`0.7.0` gathering tools copy.
    It is KEY-AWARE: recipe ids, outcome ids and salvage-group ids are NEVER rewritten, and a value at a non-reference position is never touched even if it coincidentally equals a component id.
    It is IDEMPOTENT by construction, because every site performs ONE simultaneous lookup and requirement 5's disjointness makes an already-rewritten value not a key.
-   **Under COPY-MODE IMPORT it additionally covers the three scope payloads' `defaults` records, on the same SECTION SHAPE it already walks for a `membership` record, and the world entity roster's own identifiers** (issue 1364).
+   **Under COPY-MODE IMPORT it additionally covers the three scope payloads' `defaults` records, on the same SECTION SHAPE it already walks for a `membership` record, and the world entity roster's own identifiers**.
    A world default carries component references exactly as a membership record does, so driving the walk over `membership` alone — which is all this migration needs, because it elects defaults from records the walk has already rewritten — would leave a copy-imported world default naming a pre-import component id.
 10. **The pass writes SEVEN legs, and `fabricate.worldScopeRekeyMap` is the FIRST of them.**
     The map is `{ [systemId]: { components: { [oldId]: newId }, tools: { ... } } }`, and it is the pass's durable DECISION RECORD rather than a migrated setting — see § Migration Registry for why the leg order is not reordered and why this record is what replaces reordering it.
@@ -1412,6 +1504,7 @@ The `1.7.0` migration (`src/migration/migrateBreakToolsOnFail.js`) is pure, idem
 ## Testing Requirements
 
 - Unit tests for each destructive operation clean-up path.
+- Unit tests for the 6×6 matrix, the round trips into and out of `iterative`, and the active-run refusal.
 - Unit tests for idempotent migration behaviour: running a migration twice on the same data produces identical results.
 - Unit tests for fatal migration abort: unusable-document failure aborts the pass, no partial data is persisted, and `migrationVersion` remains unchanged.
 - Unit tests for rollback behaviour: data after abort equals the last known-good checkpoint.

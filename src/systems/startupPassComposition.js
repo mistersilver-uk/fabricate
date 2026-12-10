@@ -1,11 +1,11 @@
 /**
- * The startup maintenance composition site (issue 1224), a module of its own because the boot
+ * The startup maintenance composition site, a module of its own because the boot
  * cannot load under `node --test` and the spec requires the pass list from "a pure, exported
  * builder that the composition site calls, so the omission is directly assertable".
  *
  * The valid-id sets are read from the live managers after both finished `initialize()`, as
  * whole-array reads that return the corpus or throw, so a set derived here is complete or the boot
- * failed (issue 1261): what `WHOLE_CORPUS_ID_BASIS` declares. `componentIdentityRemap` is computed
+ * failed: what `WHOLE_CORPUS_ID_BASIS` declares. `componentIdentityRemap` is computed
  * here per boot and spread over that shared constant, which the mutation-time cleanup also reads
  * and which has no `1.30.0` re-key window; `worldScopeRekeyPending.js` says why that currency
  * question fails closed. An omission warns, naming the labels and the deciding kinds, because
@@ -15,7 +15,11 @@
 
 import { cleanupStalePreferences } from '../config/preferencesCleanup.js';
 
-import { buildStartupPassList, WHOLE_CORPUS_ID_BASIS } from './startupMaintenance.js';
+import {
+  buildStartupPassList,
+  componentIdsBySystem,
+  WHOLE_CORPUS_ID_BASIS,
+} from './startupMaintenance.js';
 import { hasPendingWorldScopeRekey } from './worldScopeRekeyPending.js';
 
 /**
@@ -37,17 +41,7 @@ export function composeStartupPassList({
 } = {}) {
   const validRecipes = new Set(recipeManager.getRecipes({}).map((r) => r.id));
   const validSystems = new Set(craftingSystemManager.getSystems().map((s) => s.id));
-  const validSalvageComponentsBySystem = new Map(
-    craftingSystemManager.getSystems().map((system) => [
-      system.id,
-      new Set((system.components || []).map((component) => component.id)), // ratchet-exempt(world-scope): destructive-basis
-    ])
-  );
-  // One flat id set, because the progressive-order map's `salvage:<componentId>` keys are not
-  // system-scoped.
-  const validComponentIds = new Set(
-    [...validSalvageComponentsBySystem.values()].flatMap((ids) => [...ids])
-  );
+  const validSalvageComponentsBySystem = componentIdsBySystem(craftingSystemManager.getSystems());
 
   const candidates = [
     ['crafting runs', () => craftingRunManager.cleanupInvalidRuns(validRecipes, validSystems)],
@@ -68,7 +62,7 @@ export function composeStartupPassList({
         cleanupStalePreferences(validSystems, validRecipes, getSetting, setSetting, {
           resolveGatheringActor,
           isSelectableGatheringActor,
-          validComponentIds,
+          validSalvageComponentsBySystem,
         }),
     ],
   ];

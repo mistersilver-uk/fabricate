@@ -1,7 +1,7 @@
 <!--
   The manager's one multi-select toolbar: the tri-state page box, the selected-count readout,
-  `Select all {N} results` and Clear, in the last row of a browser's toolbar (issue 772, extracted
-  for issue 1010). Its root JOINS the host browser's filter-row class, so it inherits that toolbar's
+  `Select all {N} results` and Clear, in the last row of a browser's toolbar. Its root joins the
+  host browser's filter-row class, so it inherits that toolbar's
   row metrics; `is-selection` is authored in the sheet beside the rows it joins.
 
   Props:
@@ -227,7 +227,7 @@
   }
 
   /* `bareActions` removes only the border, as one property against one property. `Clear`'s half
-     of the same ruling is a markup change, because no stylesheet can delete an element. */
+     of the same rule is a markup change, because no stylesheet can delete an element. */
   .fab-bulk-selection-link.is-bare {
     border-bottom: 0;
   }

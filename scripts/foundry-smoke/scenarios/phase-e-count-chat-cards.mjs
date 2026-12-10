@@ -1,8 +1,8 @@
 /**
- * Phase E's success-counting chat cards (issue 2006): one dedicated system whose crafting check is
+ * Phase E's success-counting chat cards: one dedicated system whose crafting check is
  * rewritten per case, crafted interactively with a public roll, and asserted against the card the
  * execute created and its count Roll. The assertions run in every profile; only the frames are
- * gated behind `RUN_SCREENSHOT_PHASES`. Issue 2008's bought die runs on Foundry 14 only.
+ * gated behind `RUN_SCREENSHOT_PHASES`. The bought-die case runs on Foundry 14 only.
  */
 
 import {
@@ -21,10 +21,11 @@ import {
   withinTime,
   writeCaseCheck,
 } from '../pageOps/chatCardCrafts.mjs';
+import { cleanupRegister } from '../pageOps/iterativeForge.mjs';
 
 const COUNT_FORGE = Object.freeze({
   name: 'Smoke Counting Forge',
-  description: 'Issue 2006: success-counting chat cards, rolled deterministically.',
+  description: 'Success-counting chat cards, rolled deterministically.',
   tokenName: 'Smoke Count Token',
   charmName: 'Smoke Count Charm',
   // One craft per case, the bought die's, and one spare.
@@ -74,7 +75,7 @@ async function runCountCase(ctx, forge, { id, check }) {
   }
 }
 
-/** Issue 2008: the resource a dnd5e character stores and a bought die spends. */
+/** The resource a dnd5e character stores and a bought die spends. */
 const BOUGHT_PATH = 'system.resources.primary.value';
 const BOUGHT_STEP = 'chat-craft-card-count-bought';
 
@@ -206,7 +207,7 @@ async function captureBoughtCard(ctx, messageId) {
   await screenshot(page, 'chat-craft-card-count-bought', options);
 }
 
-/** Issue 2008: one die bought from the crafter's resource, spent before the main dice roll. */
+/** One die bought from the crafter's resource, spent before the main dice roll. */
 async function runBoughtCase(ctx, forge) {
   const generation = await ctx.page.evaluate(() => game.release?.generation ?? null);
   if (generation < 14) {
@@ -248,11 +249,16 @@ async function runBoughtCase(ctx, forge) {
 
 export async function runCountChatCards(ctx) {
   const { cleanup } = ctx.shared;
-  process.stdout.write('  Crafting the success-counting chat card cases (#2006)...\n');
+  process.stdout.write('  Crafting the success-counting chat card cases...\n');
   await dismissStandingPrompts(ctx.page);
   let forge;
   try {
-    forge = await seedChatCardForge(ctx.page, cleanup.crafterId, COUNT_FORGE);
+    forge = await seedChatCardForge(
+      ctx.page,
+      cleanup.crafterId,
+      COUNT_FORGE,
+      cleanupRegister(cleanup)
+    );
   } catch (error) {
     ctx.results.steps.push({
       step: 'chat-craft-card-count-seed',
@@ -261,9 +267,6 @@ export async function runCountChatCards(ctx) {
     });
     return;
   }
-  cleanup.executionSystemIds = [...(cleanup.executionSystemIds || []), forge.systemId];
-  cleanup.executionItemIds = [...(cleanup.executionItemIds || []), ...forge.itemIds];
-  cleanup.recipeIds = [...(cleanup.recipeIds || []), forge.recipeId];
   for (const entry of COUNT_CHAT_CARD_CASES) await runCountCase(ctx, forge, entry);
   await runBoughtCase(ctx, forge);
 }

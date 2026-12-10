@@ -1,12 +1,12 @@
 <!-- Svelte 5 runes mode -->
 <!--
   Ingredients tab. Single-step recipes show the recipe-level ingredient section
-  directly; multi-step recipes show the ordered steps as an expandable/collapsible
-  accordion (shared with Overview, Results, and Tools) — WITHOUT drag-reorder
-  (order is set in Overview) but WITH the time/currency chips and a delete button
-  in each header, each expanded step hosting its own ingredient section (scoped via
-  `idPrefix`). Deleting a step here removes the whole step (its results and tools
-  too), so the parent confirms.
+  directly; multi-step recipes show the ordered steps as an always-open step list
+  (shared with Overview, Results, and Tools) — WITHOUT drag-reorder (order is set
+  in Overview) but WITH the time/currency chips and a delete button in each header,
+  each step hosting its own ingredient section (scoped via `idPrefix`). Deleting a
+  step here removes the whole step (its results and tools too), so the parent
+  confirms.
 
   Each ingredient section emits the whole replacement sets array via a single
   `onChange(nextSets)`; the shell maps it to the right scope patch (recipe vs.
@@ -15,16 +15,19 @@
 -->
 <script>
   import { localize } from '../../../util/foundryBridge.js';
+  import Kicker from '../../../components/Kicker.svelte';
   import RecipeStepAccordion from './RecipeStepAccordion.svelte';
   import RecipeIngredientsSection from './RecipeIngredientsSection.svelte';
+  import IngredientStartRules from './iterative/IngredientStartRules.svelte';
   import { countComponentsByTag } from '../../../../model/vocabularyUsage.js';
+  import { ingredientStartRulesContext } from '../component/startRuleEdits.js';
 
   let {
-    // The resolution-mode callout, rendered in this tab's heading block (issue 1522).
+    // The resolution-mode callout, rendered in this tab's heading block.
     modeCallout = undefined,
     recipe = null,
     isMultiStep = false,
-    // COLLAPSED chain (issue 710): the system's multi-step feature is off but the
+    // Collapsed chain: the system's multi-step feature is off but the
     // recipe still carries authored steps. Step-level ingredient authoring is gated
     // read-only; the note points the GM back to the feature toggle. The step data is
     // preserved and restored on re-enable.
@@ -42,13 +45,17 @@
     // The system's `{ id, tags }` components, which the tag adder counts each tag over.
     componentTagOptions = [],
     // Whether the system mode allows more than one ingredient set. Forwarded to each
-    // section to gate the "Add ingredient set" promotion affordance (issue 643).
+    // section to gate the "Add ingredient set" promotion affordance.
     canAddSet = false,
-    // Drives the mode-adaptive heading + intro (§B5): 'ingredientSet' routing reads
+    // Drives the mode-adaptive heading + intro: 'ingredientSet' routing reads
     // as "Ingredient sets", everything else as "Ingredients".
     routingProvider = null,
     onUpdateIngredientSets = () => {},
     onDeleteStep = () => {},
+    // An iterative recipe's sole step offers no delete: Collapse is the way back to one step.
+    soleStepLocked = false,
+    // The iterative route model in an iterative system, else `null`: the rows' Starting counters.
+    iterative = null,
   } = $props();
 
   function text(key, fallback) {
@@ -61,8 +68,9 @@
   );
   const steps = $derived(Array.isArray(recipe?.steps) ? recipe.steps : []);
   const tagComponentCounts = $derived(countComponentsByTag(componentTagOptions));
+  const startRules = $derived(ingredientStartRulesContext(iterative, recipe, componentOptions));
 
-  // Per-mode heading + intro OUTSIDE any card (§B5), mirroring the Results tab.
+  // Per-mode heading + intro outside any card, mirroring the Results tab.
   const heading = $derived(
     isMultiStep
       ? {
@@ -97,6 +105,10 @@
   }
 </script>
 
+{#snippet startRulesOf(option, onChange)}
+  <IngredientStartRules {option} context={startRules} {text} {onChange} />
+{/snippet}
+
 <section
   class="manager-recipe-tab manager-recipe-ingredients-tab"
   data-recipe-tab="ingredients"
@@ -124,12 +136,20 @@
       <p class="manager-muted">
         {text(
           'FABRICATE.Admin.Manager.Recipe.NoStepsHint',
-          'Add a step in Overview to configure its ingredients.'
+          'Use Add step in Overview to configure this section.'
         )}
       </p>
     {:else}
-      <RecipeStepAccordion {steps} {onDeleteStep}>
+      <RecipeStepAccordion
+        {steps}
+        alwaysOpen
+        {onDeleteStep}
+        removable={!soleStepLocked || steps.length > 1}
+      >
         {#snippet body(step)}
+          <Kicker data-recipe-ingredients-heading="">
+            {text('FABRICATE.Admin.Manager.Recipe.IngredientsKicker', 'Ingredients')}
+          </Kicker>
           <RecipeIngredientsSection
             idPrefix={`step-${step.id}-`}
             ingredientSets={stepIngredientSets(step)}
@@ -141,6 +161,7 @@
             {tagComponentCounts}
             {currencyUnits}
             {currencyEnabled}
+            optionDetail={startRules ? startRulesOf : null}
             onChange={(nextSets) => onUpdateIngredientSets(step.id, nextSets)}
           />
         {/snippet}
@@ -157,6 +178,7 @@
       {tagComponentCounts}
       {currencyUnits}
       {currencyEnabled}
+      optionDetail={startRules ? startRulesOf : null}
       onChange={(nextSets) => onUpdateIngredientSets(null, nextSets)}
     />
   {/if}

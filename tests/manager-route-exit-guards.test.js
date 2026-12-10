@@ -1,5 +1,5 @@
 /**
- * The manager's route-exit guard table and its driver (issue 1705). The mounted suites pin every
+ * The manager's route-exit guard table and its driver. The mounted suites pin every
  * row through the real shell; this file pins the table — its order, its short-circuit, its three
  * skip shapes, its per-row default, and its synchronous answer.
  */
@@ -22,11 +22,14 @@ const CASCADE = [
   'essence-edit',
   'recipe-edit',
   'recipe-item-edit',
+  'iterative-action-edit',
+  'iterative-sessions',
   'component-edit',
   'gathering-task-edit',
   'gathering-event-edit',
   'tool-edit',
   'checks',
+  'crafting-settings',
   'system-edit',
 ];
 
@@ -58,7 +61,7 @@ function inertRow(guard, calls) {
   };
 }
 
-/** The thirteen inert rows, with the named ones replaced by what a case is about. */
+/** The fifteen inert rows, with the named ones replaced by what a case is about. */
 function contextOf(overrides = {}, calls = []) {
   const context = {};
   for (const guard of ROUTE_EXIT_GUARDS) {
@@ -90,7 +93,7 @@ async function microtaskDepthOf(result) {
 }
 
 describe('the route-exit guard table', () => {
-  it('carries the thirteen guarded routes in the cascade order', () => {
+  it('carries the fifteen guarded routes in the cascade order', () => {
     const rows = buildRouteExitGuards(contextOf());
     assert.deepEqual(
       rows.map((row) => row.view),
@@ -98,6 +101,15 @@ describe('the route-exit guard table', () => {
       'the world entry editors are asked first and system-details last'
     );
     assert.equal(ROUTE_EXIT_GUARDS.length, CASCADE.length);
+  });
+
+  it('asks Crafting Settings immediately before System Overview, waiving nothing', () => {
+    const at = ROUTE_EXIT_GUARDS.findIndex((guard) => guard.view === 'crafting-settings');
+    assert.equal(ROUTE_EXIT_GUARDS[at + 1].view, 'system-edit');
+    assert.deepEqual(
+      { ...ROUTE_EXIT_GUARDS[at] },
+      { view: 'crafting-settings', skip: 'none', missing: 'cancel', finish: 'own' }
+    );
   });
 
   it('refuses to build a table a context has left a hole in', () => {
@@ -116,7 +128,7 @@ describe('the route-exit guard table', () => {
 
   it('answers a raw `true` for a skipped row, never a promise, row by row', () => {
     // Row by row because an all-skipped whole table is unconstructible: the skip shapes answer to
-    // different destinations, and no one `(nextView, nextRouteId)` pair waives all ten at once.
+    // different destinations, and no one `(nextView, nextRouteId)` pair waives all eleven at once.
     const calls = [];
     const overrides = {};
     for (const { view, skip } of ROUTE_EXIT_GUARDS) {
@@ -124,7 +136,7 @@ describe('the route-exit guard table', () => {
         overrides[view] = prompting({ subject: () => 'subject-1', family: () => true });
     }
     const rows = buildRouteExitGuards(contextOf(overrides, calls)).filter((row) => row.skip);
-    assert.equal(rows.length, 10, 'every skip shape waives a re-entry that keeps its subject');
+    assert.equal(rows.length, 11, 'every skip shape waives a re-entry that keeps its subject');
     for (const row of rows) {
       const answer = runRouteExitGuard(row, row.view, 'subject-1');
       assert.strictEqual(answer, true, `${row.view} waives its own re-entry`);
@@ -185,8 +197,8 @@ describe('the three skip shapes', () => {
     assert.equal(rowFor(unheld, 'essence-edit').skip('essence-edit', ''), false);
   });
 
-  it('waives a same-view navigation on the view token alone for the four rows that must', () => {
-    assert.equal(sameViewRows.length, 4);
+  it('waives a same-view navigation on the view token alone for the five rows that must', () => {
+    assert.equal(sameViewRows.length, 5);
     const rows = buildRouteExitGuards(contextOf());
     for (const { view } of sameViewRows) {
       const { skip } = rowFor(rows, view);
@@ -206,14 +218,21 @@ describe('the three skip shapes', () => {
     assert.equal(skip('systems', ''), false, 'leaving the family is guarded');
   });
 
-  it('gives the three issue-676 rows no skip at all', () => {
+  it('gives the component and gathering edit rows, Sessions and Crafting Settings no skip at all', () => {
     const rows = buildRouteExitGuards(contextOf());
-    for (const view of ['component-edit', 'gathering-task-edit', 'gathering-event-edit']) {
+    for (const view of [
+      // A scope switch keeps the Sessions token, and its unsaved rows belong to the system left.
+      'iterative-sessions',
+      'component-edit',
+      'gathering-task-edit',
+      'gathering-event-edit',
+      'crafting-settings',
+    ]) {
       assert.equal(rowFor(rows, view).skip, undefined, `${view} waives no navigation`);
     }
   });
 
-  it('prompts a component-edit re-entry where the recipe sibling does not (issue 676)', () => {
+  it('prompts a component-edit re-entry where the recipe sibling does not', () => {
     /** Which rows reached their finisher when the GM re-enters the route they are already on. */
     function promptedOnReEntry(view) {
       const calls = [];
@@ -222,6 +241,11 @@ describe('the three skip shapes', () => {
       return calls.map(([prompted]) => prompted);
     }
     assert.deepEqual(promptedOnReEntry('component-edit'), ['component-edit']);
+    assert.deepEqual(
+      promptedOnReEntry('crafting-settings'),
+      ['crafting-settings'],
+      'a scope swap keeps the Crafting Settings token, so its re-entry prompts'
+    );
     assert.deepEqual(promptedOnReEntry('recipe-edit'), [], 'the recipe editor waives its own');
   });
 });
@@ -250,22 +274,24 @@ describe('the prompt each row raises', () => {
       );
       seen.push([guard.view, guard.missing]);
     }
-    assert.equal(seen.length, 13);
+    assert.equal(seen.length, 16);
     assert.deepEqual(
       seen.filter(([, missing]) => missing === false).map(([view]) => view),
       [
         'essence-edit',
         'recipe-edit',
         'recipe-item-edit',
+        'iterative-action-edit',
+        'iterative-sessions',
         'component-edit',
         'gathering-task-edit',
         'gathering-event-edit',
       ],
-      'six rows block on a missing helper and the other seven do not'
+      'eight rows block on a missing helper and the other eight do not'
     );
     assert.deepEqual(
       seen.filter(([, missing]) => missing === 'cancel').map(([view]) => view),
-      ['system-edit']
+      ['crafting-settings', 'system-edit']
     );
   });
 

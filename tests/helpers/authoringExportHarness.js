@@ -39,10 +39,10 @@ globalThis.fromUuid = globalThis.fromUuid || (async () => null); // all external
 export function makeHarness(fixture, { simulateSettingChangeReload = true } = {}) {
   const settings = new Map();
   settings.set('gatheringConfig', structuredClone(fixture.gatheringConfig));
-  // The WORLD travel configuration (issue 1282).
+  // The world travel configuration.
   settings.set('travelConfig', structuredClone(fixture.travelConfig ?? {}));
   settings.set('characterLibraries', structuredClone(fixture.characterLibraries ?? {}));
-  // The three WORLD-SCOPE ENTITY settings (issue 1364), seeded from the fixture for the same
+  // The three world-scope entity settings, seeded from the fixture for the same
   // reason: an export reads them from this one shared map and an import writes them back to it.
   settings.set('componentScope', structuredClone(fixture.componentScope ?? {}));
   settings.set('essenceScope', structuredClone(fixture.essenceScope ?? {}));
@@ -51,9 +51,9 @@ export function makeHarness(fixture, { simulateSettingChangeReload = true } = {}
   // The REAL realm store stands in for the world library, and the write path reloads it the way
   // `settingChangeBridge` does on a `travelConfig` change. Without this the environment store had
   // no `travelStore` at all, so the round trip never exercised realm validation — which is how an
-  // import that persisted environments before the realms they cite went unnoticed (issue 1848).
-  // That reload is SIMULATED, so `simulateSettingChangeReload: false` is the world in which no
-  // such hook fires and the write has to reach the store itself (issue 1858).
+  // import that persisted environments before the realms they cite went unnoticed.
+  // That reload is simulated, so `simulateSettingChangeReload: false` is the world in which no
+  // such hook fires and the write has to reach the store itself.
   let travelStore = null;
   const setSetting = async (key, value) => {
     settings.set(key, structuredClone(value));
@@ -82,12 +82,14 @@ export function makeHarness(fixture, { simulateSettingChangeReload = true } = {}
   };
 
   const recipesById = new Map(fixture.recipes.map((r) => [r.id, structuredClone(r)]));
+  // Both getters return Recipe-shaped records carrying `toJSON`, as the real RecipeManager does.
+  const asRecipe = (r) => ({ ...structuredClone(r), toJSON: () => structuredClone(r) });
   const recipeManager = {
     getRecipes: ({ craftingSystemId } = {}) =>
       [...recipesById.values()]
         .filter((r) => !craftingSystemId || r.craftingSystemId === craftingSystemId)
-        .map((r) => ({ ...structuredClone(r), toJSON: () => structuredClone(r) })),
-    getRecipe: (id) => recipesById.get(id) || null,
+        .map(asRecipe),
+    getRecipe: (id) => (recipesById.has(id) ? asRecipe(recipesById.get(id)) : null),
     createRecipe: async (data) => {
       recipesById.set(data.id, structuredClone(data));
       return data;

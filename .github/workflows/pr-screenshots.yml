@@ -87,6 +87,7 @@ jobs:
       render: ${{ steps.select.outputs.render }}
       matrix: ${{ steps.select.outputs.matrix }}
       apps: ${{ steps.select.outputs.apps }}
+      primary: ${{ steps.select.outputs.primary }}
       library: ${{ steps.library.outputs.library }}
       foundry_cache_hit: ${{ steps.foundry-cache.outputs.cache-hit }}
 
@@ -157,7 +158,7 @@ jobs:
         run: |
           SELECTION=$(node -e '
             const { readFileSync } = require("node:fs");
-            import("./scripts/lib/viewLabCases.js").then(({ mapChangedFilesToCases, rendersCapture }) => {
+            import("./scripts/lib/viewLabCases.js").then(({ mapChangedFilesToCases, primaryCaseIds, rendersCapture }) => {
               const entries = readFileSync("changed-files.jsonl", "utf8")
                 .split("\n")
                 .filter(Boolean)
@@ -165,12 +166,16 @@ jobs:
               const files = entries.map((entry) => entry.filename);
               const patches = Object.fromEntries(entries.map((entry) => [entry.filename, entry.patch]));
               const ids = mapChangedFilesToCases(files, { patches }).map((c) => c.id);
-              process.stdout.write(`${rendersCapture(files)}\n${ids.join(",")}`);
+              const primary = primaryCaseIds(files, { patches });
+              process.stdout.write(`${rendersCapture(files)}\n${ids.join(",")}\n${primary.join(",")}`);
             });
           ')
-          RENDER=$(printf '%s' "$SELECTION" | head -n 1)
-          IDS=$(printf '%s' "$SELECTION" | tail -n +2)
+          RENDER=$(printf '%s' "$SELECTION" | sed -n 1p)
+          IDS=$(printf '%s' "$SELECTION" | sed -n 2p)
+          # The cases a changed file names directly: the capped PR body embeds these first (issue 3195).
+          PRIMARY=$(printf '%s' "$SELECTION" | sed -n 3p)
           echo "ids=$IDS" >> "$GITHUB_OUTPUT"
+          echo "primary=$PRIMARY" >> "$GITHUB_OUTPUT"
           echo "render=$RENDER" >> "$GITHUB_OUTPUT"
           APPS=""
           if [ "$RENDER" = "true" ]; then APPS="$IDS"; fi
@@ -390,7 +395,14 @@ jobs:
             tests/components/components-browser-rendered.test.js \
             tests/components/component-edit-frame-rendered.test.js \
             tests/components/world-component-entry-frame-rendered.test.js \
-            tests/components/kicker-face-rendered.test.js
+            tests/components/kicker-face-rendered.test.js \
+            tests/components/published-standalone-root-rendered-1-of-4.test.js \
+            tests/components/published-standalone-root-rendered-2-of-4.test.js \
+            tests/components/published-standalone-root-rendered-3-of-4.test.js \
+            tests/components/published-standalone-root-rendered-4-of-4.test.js \
+            tests/components/published-standalone-root-rendered-disclosure.test.js \
+            tests/components/published-standalone-root-rendered-typeahead.test.js \
+            tests/components/published-standalone-root-rendered-popover.test.js
 
   # Runs only when every shard and the chrome verification succeeded: a failure there fails the
   # run unpublished, as a failed render always has.
@@ -480,6 +492,9 @@ jobs:
           PR_REPO: ${{ github.repository }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           LIBRARY_TARGETS: ${{ needs.select.outputs.library }}
+          PRIMARY_CASES: ${{ needs.select.outputs.primary }}
+          # The run whose artifacts hold every shard's frames, linked when the body is capped.
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           if [ "${{ steps.aws.outcome }}" != "success" ]; then
             echo "::warning::Could not assume the screenshot upload role, so no frames were published."
@@ -494,4 +509,6 @@ jobs:
             --output-dir ui-screenshot-artifact/apps \
             --head-sha "$HEAD_SHA" \
             --library-dir ui-screenshot-artifact/library \
-            --library-targets "$LIBRARY_TARGETS"
+            --library-targets "$LIBRARY_TARGETS" \
+            --primary-cases "$PRIMARY_CASES" \
+            --run-url "$RUN_URL"

@@ -31,6 +31,7 @@
    - moving: the drawer is open for this row (lifted, so a page change can close it).
 -->
 <script>
+  import Kicker from '../../components/Kicker.svelte';
   import { localize } from '../../util/foundryBridge.js';
 
   let {
@@ -160,7 +161,7 @@
 
     {#if moving}
       <div class="manager-party-move-drawer" data-manager-party-move-drawer={member.uuid}>
-        <div class="manager-party-move-eyebrow">{moveHeading}</div>
+        <Kicker data-manager-party-move-eyebrow="">{moveHeading}</Kicker>
         {#each moveTargets as target (target.id)}
           <button
             type="button"
@@ -249,7 +250,7 @@
   .manager-party-member-name {
     overflow: hidden;
     color: var(--fab-text);
-    font-family: var(--font-primary);
+    font-family: var(--font-body, var(--font-primary, sans-serif));
     font-size: 12px;
     font-weight: 600;
     text-overflow: ellipsis;
@@ -260,7 +261,7 @@
     margin-top: 1px;
     overflow: hidden;
     color: var(--fab-text-subtle);
-    font-family: var(--font-primary);
+    font-family: var(--font-body, var(--font-primary, sans-serif));
     font-size: 9.5px;
     font-weight: 400;
     text-overflow: ellipsis;
@@ -304,15 +305,6 @@
     border-top: 1px solid var(--fab-border);
   }
 
-  .manager-party-move-eyebrow {
-    color: var(--fab-text-subtle);
-    font-family: var(--font-primary);
-    font-size: 8px;
-    font-weight: 700;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-  }
-
   .manager-party-move-target {
     display: flex;
     align-items: center;
@@ -342,7 +334,7 @@
     min-width: 0;
     overflow: hidden;
     color: var(--fab-text);
-    font-family: var(--font-primary);
+    font-family: var(--font-body, var(--font-primary, sans-serif));
     font-size: 11px;
     font-weight: 500;
     text-overflow: ellipsis;
@@ -352,14 +344,14 @@
   .manager-party-move-target-meta {
     flex: 0 0 auto;
     color: var(--fab-text-subtle);
-    font-family: var(--font-primary);
+    font-family: var(--font-body, var(--font-primary, sans-serif));
     font-size: 9.5px;
     font-weight: 400;
   }
 
   .manager-party-move-none {
     color: var(--fab-text-subtle);
-    font-family: var(--font-primary);
+    font-family: var(--font-body, var(--font-primary, sans-serif));
     font-size: 10px;
     font-weight: 400;
   }
@@ -370,7 +362,7 @@
     border: 0;
     color: var(--fab-text-subtle);
     background: none;
-    font-family: var(--font-primary);
+    font-family: var(--font-body, var(--font-primary, sans-serif));
     font-size: 10px;
     font-weight: 600;
   }

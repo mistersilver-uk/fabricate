@@ -4,8 +4,8 @@
   (Year / Month / Day / Hour / Minute), each an up-chevron / big mono value /
   down-chevron built on the shared Stepper, plus an optional compact mono label
   pill ("2 hr", "30 min", "1 day", "Instant"). Used by the Overview tab's Duration
-  card (single-step) and each multi-step step card — the popover is no longer the
-  sole path to editing a duration (issue 643 §10).
+  card (single-step) and each multi-step step card, so the popover is not the sole path to
+  editing a duration.
 
   Editing emits `onChange(nextTimeRequirement | null)` — `null` when every field is
   0, so an all-zero duration clears rather than persisting empty fields.
@@ -14,6 +14,7 @@
     timeRequirement — `{ minutes, hours, days, months, years }` or null
     disabled        — disables every stepper
     showLabel       — render the compact mono label pill (default true)
+    emptyLabel      — the pill's words with no duration; unset reads the localized "Instant"
     onChange(next)  — called with the normalized requirement or null
 -->
 <script>
@@ -29,6 +30,7 @@
     timeRequirement = null,
     disabled = false,
     showLabel = true,
+    emptyLabel = undefined,
     onChange = () => {},
   } = $props();
 
@@ -41,7 +43,11 @@
     return Math.max(0, Number(timeRequirement?.[unit] || 0) || 0);
   }
 
-  const compactLabel = $derived(formatTimeRequirementCompact(timeRequirement));
+  const compactLabel = $derived(
+    emptyLabel && TIME_UNITS.every((unit) => unitValue(unit) === 0)
+      ? emptyLabel
+      : formatTimeRequirementCompact(timeRequirement)
+  );
 
   // Rebuild the requirement from one edited unit, collapsing an all-zero result to
   // null so the duration clears rather than persisting empty fields.

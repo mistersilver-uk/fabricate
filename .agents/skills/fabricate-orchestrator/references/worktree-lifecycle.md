@@ -240,7 +240,11 @@ Keep a ready PR ready while rebasing, updating its branch, investigating a faile
 
 1. Finalize the PR title, body, issue linkage, screenshots, and other metadata before the final run.
 2. Fetch `origin/main`, capture the expected remote PR-head SHA, and require a clean coordinator checkout with no active mutable lane.
-3. Rebase the integration branch onto current `origin/main`, then rerun every required authoritative local gate and `npx commitlint --from origin/main --to HEAD`.
+3. Rebase the integration branch onto current `origin/main`.
+A first delivery, or a rebase that needed conflict resolution, reruns every required authoritative local gate and `npx commitlint --from origin/main --to HEAD`.
+After a rebase that applies with no conflict resolution, the driver runs the focused checks, `npx commitlint --from origin/main --to HEAD` and any required gate with no CI job (the Foundry smoke or `npm run lab:check` where the PR requires them), pushes, and lets the exact-head CI attempt stand in for the rest of the full local suite.
+The focused checks are the test files the PR adds or modifies plus the tests that import a module the PR changes.
+Ratchets stay sound, because CI computes their baseline against `main` on the PR merge ref and the local merge base moves with the rebase.
 4. Determine mechanically whether the rebase materially changed the implementation reviewer's owned concern or left an unresolved finding.
 Reuse the valid approval for a patch-equivalent rebase; otherwise create a fresh implementation review snapshot pinned to the exact rebased commit and supply an immutable diff artifact.
 Repeat domain and documentation reconciliation when conflict resolution or a later fix changes workflow, canonical spec, or documentation content.

@@ -153,9 +153,9 @@ describe('evaluateCheckReadiness', () => {
   });
 });
 
-// The advantage rule's own readiness (issue 2007): `keep` against `findKeepGroup`'s proof and
+// The advantage rule's own readiness: `keep` against `findKeepGroup`'s proof and
 // `bonus` against the Studio's grammar, gated to sum and never firing under `off` or count.
-describe('evaluateCheckReadiness: advantage (issue 2007)', () => {
+describe('evaluateCheckReadiness: advantage', () => {
   const issue = (issues, id) => issues.find((entry) => entry.id === id);
 
   it('flags a keep-mode check whose first dice group findKeepGroup refuses', () => {
@@ -284,14 +284,14 @@ describe('evaluateCheckReadiness: advantage (issue 2007)', () => {
     assert.equal(issue(issues, 'advantageBonusInvalid'), undefined);
   });
 
-  // MA22: `advantageKeepNoDie` must never fire outside sum/keep. Deleting either gate makes it
+  // `advantageKeepNoDie` must never fire outside sum/keep. Deleting either gate makes it
   // fire under `off`, `bonus` or count for the very same non-qualifying formula.
-  describe('MA22: advantageKeepNoDie stays gated to sum/keep', () => {
+  describe('advantageKeepNoDie stays gated to sum/keep', () => {
     const readinessPath = resolve(
       repoRoot,
       'src/ui/svelte/apps/manager/checks/checksReadiness.js'
     );
-    // ratchet-exempt(source-pin): read for MA22's in-memory mutation below, never for its shape
+    // ratchet-exempt(source-pin): read for the in-memory mutation below, never for its shape
     const source = readFileSync(readinessPath, 'utf8');
     const nonQualifying = '(1d20+2)*2';
 
@@ -319,10 +319,10 @@ describe('evaluateCheckReadiness: advantage (issue 2007)', () => {
 
     it('goes red without the mode/product gate: the mutated module fires under off', async () => {
       const mutated = source
-        // ratchet-exempt(source-pin): mutates the real guard to prove MA22's negative control by
+        // ratchet-exempt(source-pin): mutates the real guard to prove the negative control by
         // BEHAVIOUR below, not by asserting the source text's shape
         .replace("if (evaluation.product === 'count') return [];", 'if (false) return [];')
-        // ratchet-exempt(source-pin): mutates the real guard to prove MA22's negative control by
+        // ratchet-exempt(source-pin): mutates the real guard to prove the negative control by
         // BEHAVIOUR below, not by asserting the source text's shape
         .replace("if (rule.mode === 'keep') {", "if (rule.mode !== '__never__') {");
       // A silent no-op substitution is caught below: if neither gate is actually removed, the
@@ -345,7 +345,7 @@ describe('evaluateCheckReadiness: advantage (issue 2007)', () => {
   });
 });
 
-describe('evaluateCheckReadiness: tier-step targets (issue 975)', () => {
+describe('evaluateCheckReadiness: tier-step targets', () => {
   it('says nothing at all when no trigger sets a target', () => {
     const { checks, issues } = evaluateCheckReadiness(
       {
@@ -431,7 +431,7 @@ describe('evaluateCheckReadiness: tier-step targets (issue 975)', () => {
 // nothing else gates them: an id with no entry renders its own raw id to the GM, and an entry whose
 // lang key is missing renders the fallback forever.
 describe('checks readiness label maps do not drift', () => {
-  // The count rules live in their own module since issue 2006, raising through this registry.
+  // The count rules live in their own module, raising through this registry.
   const readinessSource = [
     'src/ui/svelte/apps/manager/checks/checksReadiness.js',
     'src/ui/svelte/apps/manager/checks/countReadiness.js',
@@ -441,16 +441,16 @@ describe('checks readiness label maps do not drift', () => {
   const en = JSON.parse(readFileSync(resolve(repoRoot, 'lang/en.json'), 'utf8'));
 
   // A check literal is `{ id, satisfied }` — the discriminator is the SECOND key, so this finds
-  // them wherever they are built, inline or inside an extracted helper (issue 1095).
+  // them wherever they are built, inline or inside an extracted helper.
   function idsBy(secondKey) {
     if (secondKey === 'severity') return [...CHECK_READINESS_ISSUE_IDS].sort();
     const pattern = new RegExp(`\\{\\s*id:\\s*'([^']+)',\\s*${secondKey}:`, 'g');
     return [...readinessSource.matchAll(pattern)].map((match) => match[1]).sort();
   }
 
-  // The copy maps are a real MODULE now (issue 1096), shared by the Validation route and by the
+  // The copy maps are a real module now, shared by the Validation route and by the
   // section notices, so this reads the exported objects rather than scanning one component's
-  // source for a literal. Every issue has a title too (issue 2082), so that map mirrors the ids.
+  // source for a literal. Every issue has a title too, so that map mirrors the ids.
   const LABEL_MAPS = {
     CHECK_LABELS: CHECK_TICK_LABELS,
     ISSUE_LABELS: CHECK_ISSUE_LABELS,
@@ -523,7 +523,7 @@ describe('checks readiness label maps do not drift', () => {
   }
 });
 
-// the retired check-modifier placeholder (issue 1094). The whole block exists because MUTATION
+// the retired check-modifier placeholder. The whole block exists because mutation
 // found it missing.
 describe('retired placeholder readiness', () => {
   const issue = (issues, id) => issues.find((entry) => entry.id === id);
@@ -644,7 +644,7 @@ describe('retired placeholder readiness', () => {
   });
 });
 
-// the issue-id registry is a SOURCE OF TRUTH, not a convention (issue 1095, BH3/C3). Every id used
+// The issue-id registry is a source of truth, not a convention. Every id used
 // to be an inline literal in the function body, so the only way to enumerate the set was to call
 // the function with enough fixtures to reach every branch — which cannot prove completeness,
 // because an unreached branch contributes nothing.
@@ -720,10 +720,10 @@ describe('CHECK_READINESS_ISSUE_IDS is the source of truth for every issue id', 
       { id: 'ok', label: 'Ok', expression: '@a' },
       { id: 'bad', label: 'Bad', expression: '@b', min: 5, max: -1 },
       { id: 'huge', label: 'Huge', expression: '@c', min: 1e21 },
-      // An expression NOTHING can roll (issue 1118 review): the reducer refuses `1d4]`
+      // An expression nothing can roll: the reducer refuses `1d4]`
       // outright, with no dice engine needed. This row reaches `modifierExpressionInvalid`.
       { id: 'broken', label: 'Broken', expression: '1d4]' },
-      // A ROLL-shaped expression, kept in the sweep as a NEGATIVE control (issue 1118): a check
+      // A roll-shaped expression, kept in the sweep as a negative control: a check
       // appends it as dice now, so it must raise NOTHING.
       { id: 'rolls', label: 'Rolls', expression: '1d4' },
       { id: 'transformed', label: 'Transformed', expression: '1d20cs>15' },
@@ -791,7 +791,7 @@ describe('CHECK_READINESS_ISSUE_IDS is the source of truth for every issue id', 
       }
     );
     collect({ rollFormula: '1d20' }, { mode: 'simple', modifierContext: context(['broken']) });
-    // Targets and adjustments (issue 2003), the two transient warnings naming the Preview-as actor.
+    // Targets and adjustments, the two transient warnings naming the Preview-as actor.
     const attribute = (expression, extra = {}) => ({
       product: 'sum',
       direction: 'under',
@@ -829,7 +829,7 @@ describe('CHECK_READINESS_ISSUE_IDS is the source of truth for every issue id', 
       { mode: 'routed', previewActor: actor }
     );
     collect({ rollFormula: '1d20', evaluation: attribute('@x') }, { mode: 'progressive' });
-    // Success-counting pools (issue 2004), one fault each, then the Preview-as actor's two.
+    // Success-counting pools, one fault each, then the Preview-as actor's two.
     const count = (pool, extra = {}) => ({
       rollFormula: '',
       evaluation: { product: 'count', direction: 'over', pool: { die: 10, ...pool } },
@@ -848,7 +848,7 @@ describe('CHECK_READINESS_ISSUE_IDS is the source of truth for every issue id', 
     );
     collect(count({ base: '2', required: 3 }), { mode: 'simple' });
     collect(count({ base: '1000', required: 1 }), { mode: 'simple' });
-    // Issue 2006: a summing formula that counts, a from face with none, a dead dice trigger.
+    // A summing formula that counts, a from face with none, a dead dice trigger.
     collect({ rollFormula: '6d10cs>=8', dc: 2 }, { mode: 'simple' });
     collect(count({ cancel: { enabled: true, faces: { kind: 'from', value: null } } }), {
       mode: 'simple',
@@ -872,7 +872,7 @@ describe('CHECK_READINESS_ISSUE_IDS is the source of truth for every issue id', 
       mode: 'simple',
       previewActor: { name: 'Vosk', rollData: { skills: { smith: { rank: 'high' } } } },
     });
-    // The advantage rule's own readiness (issue 2007): keep against a non-qualifying formula,
+    // The advantage rule's own readiness: keep against a non-qualifying formula,
     // keep after a reference, and an invalid bonus expression.
     collect(
       { rollFormula: '(1d20+2)*2', advantage: { mode: 'keep' } },
@@ -886,7 +886,7 @@ describe('CHECK_READINESS_ISSUE_IDS is the source of truth for every issue id', 
       { rollFormula: '1d20', advantage: { mode: 'bonus', bonusExpression: '' } },
       { mode: 'simple' }
     );
-    // Additional dice (issue 2008): the base-pool ceiling they raise, a missing source, a path
+    // Additional dice: the base-pool ceiling they raise, a missing source, a path
     // that is not stored, a macro that is not a script, and the Preview-as actor's stored value.
     const extra = (additionalDice) =>
       count({ base: '2', required: 3, additionalDice: { enabled: true, max: 1, ...additionalDice } });
@@ -903,7 +903,7 @@ describe('CHECK_READINESS_ISSUE_IDS is the source of truth for every issue id', 
     for (const id of emitted) {
       assert.ok(
         CHECK_READINESS_ISSUE_IDS.includes(id),
-        `${id} is emitted but not registered — #1096's issue-to-section map would drop it`
+        `${id} is emitted but not registered — the issue-to-section map would drop it`
       );
     }
     // THE CONVERSE, and it is the half that has teeth.
@@ -931,7 +931,7 @@ function mutatedModuleUrl(mutated) {
   return `data:text/javascript;base64,${Buffer.from(rewriteImports(mutated)).toString('base64')}`;
 }
 
-// ── rangeGap: the third range rule, which nothing reported before (issue 1095, DN6) ──
+// ── rangeGap: the third range rule, which nothing reported before ──
 describe('rangeGap', () => {
   const gapped = {
     rollFormula: '1d20',
@@ -1001,7 +1001,7 @@ describe('rangeGap', () => {
     );
   });
 
-  // DN6's premise correction, asserted so no copy or test may call these warnings.
+  // The premise correction, asserted so no copy or test may call these warnings.
   it('rangeInvalid and rangeOverlap are CRITICAL, not warnings', () => {
     const invalid = evaluateCheckReadiness(
       {
@@ -1027,7 +1027,7 @@ describe('rangeGap', () => {
   });
 });
 
-// ── check-modifier readiness (issue 1095) ──────────────────────────────────────────────
+// ── check-modifier readiness ──────────────────────────────────────────────
 describe('check-modifier readiness', () => {
   const catalogue = [
     { id: 'ok', label: 'Ok', expression: '@a' },
@@ -1076,7 +1076,7 @@ describe('check-modifier readiness', () => {
     assert.equal(checks.find((check) => check.id === 'modifierBoundsValid')?.satisfied, false);
   });
 
-  // Issue 1118. A check appends a rolling modifier AS DICE, so the rule the retired
+  // A check appends a rolling modifier as dice, so the rule the retired
   // `modifierRollExpression` enforced no longer exists.
   it('says NOTHING about an expression that rolls dice, on any rule', () => {
     const rolling = [
@@ -1233,7 +1233,7 @@ describe('check-modifier readiness', () => {
     assert.deepEqual(issues[0].data, { names: 'unnamed' }, 'an unnamed entry is still locatable');
   });
 
-  // Issue 1118 review. Retiring `modifierRollExpression` left NO signal for an entry that
+  // Retiring `modifierRollExpression` left no signal for an entry that
   // contributes nothing for EXPRESSION reasons — including three that would have failed the
   // check outright had the engine guard not dropped them first.
   it('BLOCKS on an expression that cannot contribute, whatever the reason', () => {
@@ -1280,7 +1280,7 @@ describe('check-modifier readiness', () => {
 
   it('says nothing about an expression that resolves, however exotic', () => {
     // The negative half. Each of these is a legal Foundry formula, and three of them
-    // (`pow`, `sqrt`, `clamp`) were refused by the reducer until this round.
+    // (`pow`, `sqrt`, `clamp`) were refused by the reducer.
     for (const expression of [
       '@skills.med.mod',
       '1d4',
@@ -1392,7 +1392,7 @@ describe('check-modifier readiness', () => {
   });
 });
 
-// The issue-id → SECTION map (issue 1096). Three surfaces read this map: the section strip's
+// The issue-id → section map. Three surfaces read this map: the section strip's
 // warning dots, the rail's per-activity badge and the Validation route's deep links.
 describe('the issue-to-section map is exhaustive against the frozen registry', () => {
   const mapPath = resolve(repoRoot, 'src/ui/svelte/apps/manager/checks/checksReadiness.js');
@@ -1460,7 +1460,7 @@ describe('the issue-to-section map is exhaustive against the frozen registry', (
   });
 });
 
-// The readiness mode is the ENGINE'S OWN SLOT, not a second mapping (issue 1096).
+// The readiness mode is the engine's own slot, not a second mapping.
 // `evaluateCheckReadiness` branches on `mode === 'routed'`, and no subsystem's authored resolution
 // mode is ever that string.
 describe('readinessModeForSlot', () => {
@@ -1585,7 +1585,7 @@ describe('readinessModeForSlot', () => {
   });
 });
 
-// ── the gap spans `rangeGap` reads (issue 2511) ──
+// ── the gap spans `rangeGap` reads ──
 describe('fixedRangeGaps', () => {
   const tier = (start, end) => ({ start, end });
 
@@ -1630,7 +1630,7 @@ describe('fixedRangeGaps', () => {
   });
 });
 
-// ── the gaps the routing overview draws (issue 2513) ──
+// ── the gaps the routing overview draws ──
 describe('fixedTierGaps', () => {
   const tier = (start, end, id = `t${start}`) => ({ id, start, end });
 

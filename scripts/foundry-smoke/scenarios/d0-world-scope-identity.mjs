@@ -1,7 +1,7 @@
 /**
- * Phase D0's world-scope identity remap check (acceptance criterion 6c) and its fixture trio. It is
- * not a `D0_SKIPPABLE_SECTIONS` entry: it always runs, and it is the only arm of criterion 6 that
- * can fail on a live world.
+ * Phase D0's world-scope identity remap check and its fixture trio. It is not a
+ * `D0_SKIPPABLE_SECTIONS` entry: it always runs, and it is the only arm of the identity-remap proof
+ * that can fail on a live world.
  */
 
 import { runFixturedScreenshotSection } from '../../lib/smokeSectionFixture.js';
@@ -12,7 +12,7 @@ import {
 } from '../../lib/worldScopeIdentitySmoke.js';
 
 /**
- * Seed the pre-repair world state acceptance criterion 6c describes: an owned copy stamped with a
+ * Seed the pre-repair world state: an owned copy stamped with a
  * role flag naming the old id, the legacy flat scalar, one in-flight run of each kind at both flag
  * depths, one recorded alchemy dead end, and the persisted re-key map that drives the repair.
  */

@@ -3,8 +3,8 @@ import { createExtensionRegistry, requireNonEmptyString } from './extensionRegis
 import { createNavTabBadgeStore } from './navTabBadgeStore.js';
 
 // The Manager's companion seam: the World navigation provider contract, its route chrome and
-// header actions, and the page-session registry Core publishes as `managerExtensions` (issues
-// 1198, 1213, 1302). Every shape a companion may state, and every rule Core enforces on it, is
+// header actions, and the page-session registry Core publishes as `managerExtensions`.
+// Every shape a companion may state, and every rule Core enforces on it, is
 // documented for companion authors in `docs/api/index.md`; this module is where those rules are
 // ENFORCED, and `tests/manager-extensions.test.js` pins them.
 
@@ -17,7 +17,7 @@ const OPTIONAL_TAB_FIELDS = Object.freeze(['title', 'subtitle', 'breadcrumb', 'a
 // Both required when a badge is present; nothing else is, so a `tone` fails at the call site.
 const TAB_BADGE_FIELDS = Object.freeze(['count', 'accessibleName']);
 // DERIVED rather than restated: a mirror would agree today and refuse the next optional field
-// added above, blaming the companion for Core's omission (issue 1302).
+// added above, blaming the companion for Core's omission.
 const TAB_FIELDS = Object.freeze([
   'id',
   ...REQUIRED_TAB_FIELDS,
@@ -31,9 +31,8 @@ const BOOLEAN_ACTION_FIELDS = Object.freeze(['primary', 'disabled']);
 // Named after the treatment rather than a colour, so a theme may repaint one without renaming it.
 export const ACTION_TONES = Object.freeze(['primary', 'ghost', 'danger', 'neutral']);
 // The classes `Button size="38"` writes, so a companion action stands on the page header's 38px
-// rung beside Core's own (issue 2257 D10). `fab-manager-button` is an inert compat token, deprecated
-// at issue 2540: no rule names it, and it goes after one minor release announced in the notes.
-const HEADER_ACTION_BASE_CLASSES = 'fabricate-button fab-manager-button is-size-38';
+// rung beside Core's own.
+const HEADER_ACTION_BASE_CLASSES = 'fabricate-button is-size-38';
 
 // Beside the tones, not in the renderer, so adding a tone without its class is a visible omission.
 // `neutral` maps to NO modifier: the unadorned `.fabricate-button` IS the neutral treatment.
@@ -50,7 +49,7 @@ const ROUTE_CHROME = 'Fabricate World navigation route chrome';
 const NAV_TAB_BADGE = 'Fabricate World navigation tab badge';
 
 // The first four are exactly `OPTIONAL_TAB_FIELDS`, so a companion learns one vocabulary. `icon`
-// and `image` have NO registration counterpart (issue 1185): artwork is how a drill-down says it is
+// and `image` have no registration counterpart: artwork is how a drill-down says it is
 // one, and a tab that declared it could never turn it off.
 const ROUTE_CHROME_TEXT_FIELDS = Object.freeze([
   ...OPTIONAL_TAB_FIELDS,
@@ -190,9 +189,9 @@ export function managerHeaderActionClass(action) {
   return modifier ? `${HEADER_ACTION_BASE_CLASSES} ${modifier}` : HEADER_ACTION_BASE_CLASSES;
 }
 
-// Applied to BOTH sides of the seam — provider tab, badge and runtime chrome alike (issue 1302) —
+// Applied to both sides of the seam — provider tab, badge and runtime chrome alike —
 // because a mistyped `subtile` otherwise produces no error, no warning and no visible effect. Only
-// WHEN differs: a tab at registration, a chrome update on the drill-down click that sends it.
+// when differs: a tab at registration, a chrome update on the drill-down click that sends it.
 function refuseUnknownKeys(value, allowed, label) {
   for (const key of Object.keys(value)) {
     if (allowed.includes(key)) continue;
@@ -322,9 +321,9 @@ function validateProvider(provider) {
 }
 
 // Everything structural comes from the shared factory in `extensionRegistry.js`, which the player
-// registry is built from too (issue 1198); what stays here is Manager-specific. It also owns the
-// page session's TAB BADGES (issue 1302), which hang here rather than on the frozen mount context
-// because a badge's job is to be true while the companion is NOT mounted. They are dropped through
+// registry is built from too; what stays here is Manager-specific. It also owns the
+// page session's tab badges, which hang here rather than on the frozen mount context
+// because a badge's job is to be true while the companion is not mounted. They are dropped through
 // the factory's existing surface-id broadcast, so the factory learns nothing about badges.
 export function createManagerExtensionsRegistry({
   reportError = console.error,

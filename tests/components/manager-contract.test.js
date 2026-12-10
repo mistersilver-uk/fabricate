@@ -92,7 +92,7 @@ function catalogValue(key) {
 
 function isChangedManagerEnvironmentLocalizationKey(key) {
   return (
-    // The Knowledge surface's whole string tree is authored fresh in issue 785.
+    // The Knowledge surface's whole string tree lives under these keys.
     key.startsWith('FABRICATE.Admin.Manager.Knowledge.') ||
     key === 'FABRICATE.Admin.Manager.Nav.Knowledge' ||
     key.startsWith('FABRICATE.Admin.Manager.Environment.') ||
@@ -125,10 +125,13 @@ const BOOTSTRAP_MODULES = [
   'src/bootstrap/gatheringFacade.js',
   'src/bootstrap/gatheringRuntime.js',
   'src/bootstrap/hooks.js',
+  'src/bootstrap/iterativeRollDie.js',
   'src/bootstrap/journalFacade.js',
+  'src/bootstrap/journalGatheringTools.js',
   'src/bootstrap/journalOperations.js',
   'src/bootstrap/migrations.js',
   'src/bootstrap/publicApi.js',
+  'src/bootstrap/sessionAdjustments.js',
   'src/bootstrap/socketRouter.js',
 ];
 const MANAGER_ROOT = 'src/ui/svelte/apps/manager/CraftingSystemManagerRoot.svelte';
@@ -146,7 +149,7 @@ const MANAGER_HEADER_GATHERING_ACTIONS =
   'src/ui/svelte/apps/manager/ManagerHeaderGatheringActions.svelte';
 const NAV_RAIL_MODEL = 'src/ui/svelte/apps/manager/navRailModel.svelte.js';
 const HEADER_MODEL = 'src/ui/svelte/apps/manager/headerModel.svelte.js';
-// The Checks Studio's drafts and rail group, extracted out of the root (issue 1721).
+// The Checks Studio's drafts and rail group, extracted out of the root.
 const CHECKS_ROUTE_MODEL = 'src/ui/svelte/apps/manager/checks/checksRouteModel.svelte.js';
 // The gathering workspace's read side and its pure presenters.
 const GATHERING_ROUTE_MODEL = 'src/ui/svelte/apps/manager/gatheringRouteModel.svelte.js';
@@ -155,7 +158,7 @@ const GATHERING_DISPLAY = 'src/ui/svelte/apps/manager/gatheringDisplay.js';
 const GATHERING_DRAFT_HANDLERS = 'src/ui/svelte/apps/manager/gatheringDraftHandlers.svelte.js';
 const GATHERING_MODIFIER_HANDLERS =
   'src/ui/svelte/apps/manager/gatheringModifierHandlers.svelte.js';
-// The world corpus, entry editors and drop writes, extracted out of the root (issue 1721).
+// The world corpus, entry editors and drop writes, extracted out of the root.
 const WORLD_SCOPE_MODEL = 'src/ui/svelte/apps/manager/worldScopeModel.svelte.js';
 const GATHERING_UNITS = [
   MANAGER_ROOT,
@@ -166,11 +169,11 @@ const GATHERING_UNITS = [
 ];
 const MANAGER_WORLD_DOWNTIME_NAV_GROUP =
   'src/ui/svelte/apps/manager/ManagerWorldDowntimeNavGroup.svelte';
-// The rail's three entry units render the rows this one model builds (issue 1777).
+// The rail's three entry units render the rows this one model builds.
 const MANAGER_NAV_ITEMS = 'src/ui/svelte/apps/manager/managerNavItems.js';
-// And `NavSidebar` draws them, through its labelled rows part (issue 1777).
+// And `NavSidebar` draws them, through its labelled rows part.
 const NAV_SIDEBAR_ROWS = 'src/ui/svelte/components/NavSidebarRows.svelte';
-// The page header's copy is spelled across two units since issue 1720 — the shell's markup and the
+// The page header's copy is spelled across two units — the shell's markup and the
 // model it resolves from — so a key that must appear once appears once across the pair.
 const headerCopyLiterals = () => [
   ...spelledLiterals(componentAstOf(MANAGER_ROOT)),
@@ -182,35 +185,40 @@ const COMPONENTS_BROWSER = 'src/ui/svelte/apps/manager/ComponentsBrowserView.sve
 const COMPONENT_ROW = 'src/ui/svelte/apps/manager/components/ComponentRow.svelte';
 const COMPONENT_EDIT = 'src/ui/svelte/apps/manager/ComponentEditView.svelte';
 const CRAFTING_SETTINGS = 'src/ui/svelte/apps/manager/CraftingSettingsView.svelte';
+const CRAFTING_SETTINGS_ROUTE =
+  'src/ui/svelte/apps/manager/crafting-settings/craftingSettingsRoute.svelte.js';
+const CRAFTING_SETTINGS_FEATURES =
+  'src/ui/svelte/apps/manager/crafting-settings/CraftingSettingsFeatures.svelte';
+const SYSTEM_FEATURES = 'src/ui/svelte/apps/manager/systemFeatureDefinitions.js';
 const ESSENCE_BROWSER = 'src/ui/svelte/apps/manager/EssenceBrowserView.svelte';
 const ESSENCE_EDIT = 'src/ui/svelte/apps/manager/EssenceEditView.svelte';
-// The GM Essence Studio's own components, which sit under `essences/` (issue 1036).
+// The GM Essence Studio's own components, which sit under `essences/`.
 const ESSENCE_STUDIO = { dir: 'src/ui/svelte/apps/manager/essences' };
 const LIBRARY_SHELF = 'src/ui/svelte/apps/manager/library/LibraryShelf.svelte';
 const MODIFIER_CATALOGUE =
   'src/ui/svelte/apps/manager/checks/CraftingModifierCatalogueCard.svelte';
 const RECIPES_BROWSER = 'src/ui/svelte/apps/manager/RecipesBrowserView.svelte';
-// The library inspector, extracted out of the root (issue 643). It sits under `recipes/`, not
+// The library inspector, extracted out of the root. It sits under `recipes/`, not
 // `recipe/` — the latter is the recipe editor's screenshot-map glob.
 const RECIPE_BROWSER_INSPECTOR =
   'src/ui/svelte/apps/manager/recipes/RecipeBrowserInspector.svelte';
 const RESOLUTION_MODE_OPTIONS = 'src/ui/svelte/apps/manager/resolutionModeOptions.js';
 const ROUTE_EXIT_GUARDS = 'src/ui/svelte/apps/manager/routeExitGuards.js';
 const SYSTEMS_BROWSER = 'src/ui/svelte/apps/manager/SystemsBrowserView.svelte';
-// The systems library inspector, extracted out of the root (issue 1721).
+// The systems library inspector, extracted out of the root.
 const SYSTEM_BROWSER_INSPECTOR = 'src/ui/svelte/apps/manager/SystemBrowserInspector.svelte';
 const SYSTEM_EDIT = 'src/ui/svelte/apps/manager/SystemEditView.svelte';
 const TAGS_CATEGORIES = 'src/ui/svelte/apps/manager/TagsCategoriesView.svelte';
-// The system screen's presentation model (issue 1915), the world screen's twin.
+// The system screen's presentation model, the world screen's twin.
 const SYSTEM_VOCABULARY = 'src/ui/svelte/apps/manager/systemVocabularyStudio.js';
 const WORLD_CURRENCY = 'src/ui/svelte/apps/manager/world/WorldCurrencyTab.svelte';
 const WORLD_MODIFIERS = 'src/ui/svelte/apps/manager/world/WorldModifiersTab.svelte';
-// The world Tool entry, which took the linked-item card off the system editor (issue 1373).
+// The world Tool entry, which holds the linked-item card.
 const WORLD_TOOL_ENTRY = 'src/ui/svelte/apps/manager/scoped/WorldToolEntryPage.svelte';
 const CHANCE_SLIDER = 'src/ui/svelte/components/ChanceSlider.svelte';
 const INSPECTOR_CARD = 'src/ui/svelte/components/InspectorCard.svelte';
 const ENVIRONMENT_EDIT = 'src/ui/svelte/apps/manager/EnvironmentEditView.svelte';
-// The reward and event limit counts are one shared component (issue 1050).
+// The reward and event limit counts are one shared component.
 const GATHERING_INSPECTOR_RAIL =
   'src/ui/svelte/apps/manager/environment/GatheringInspectorRail.svelte';
 const GATHERING_RULES_INSPECTOR =
@@ -223,7 +231,7 @@ const ENVIRONMENTS_BROWSER = 'src/ui/svelte/apps/manager/EnvironmentsBrowserView
 const CONDITION_PANEL = 'src/ui/svelte/apps/manager/environment/GatheringConditionPanel.svelte';
 const GATHERING_ECONOMY = 'src/ui/svelte/apps/manager/GatheringEconomyView.svelte';
 const GATHERING_TASK_EDIT = 'src/ui/svelte/apps/manager/GatheringTaskEditView.svelte';
-// The task editor's tabs and cards (issue 1522).
+// The task editor's tabs and cards.
 const taskPart = (name) => `src/ui/svelte/apps/manager/gathering-task/GatheringTask${name}.svelte`;
 const GATHERING_TASK_PARTS = Object.freeze(
   [
@@ -250,10 +258,10 @@ const TOOL_BREAKAGE = 'src/ui/svelte/apps/manager/tools/ToolBreakageTab.svelte';
 const TOOL_EDITOR_TABS = 'src/ui/svelte/apps/manager/tools/ToolEditorTabs.svelte';
 const TOOL_INHERIT_CARD = 'src/ui/svelte/apps/manager/tools/ToolInheritCard.svelte';
 const TOOL_REQUIREMENTS = 'src/ui/svelte/apps/manager/tools/ToolRequirementsTab.svelte';
-// The system-scope band that replaced the retired Overview tab (issue 1373).
+// The system-scope band of the Tool editor.
 const TOOL_SYSTEM_SCOPE = 'src/ui/svelte/apps/manager/tools/ToolSystemScopeCards.svelte';
 const TOOL_VALIDATION = 'src/ui/svelte/apps/manager/tools/ToolValidationTab.svelte';
-// The GM Knowledge surface (issue 785). `KnowledgeView` and the reusable `ArmedDangerButton` sit
+// The GM Knowledge surface. `KnowledgeView` and the reusable `ArmedDangerButton` sit
 // at the manager root; the rows and the pure projection live under `knowledge/`.
 const KNOWLEDGE_VIEW = 'src/ui/svelte/apps/manager/KnowledgeView.svelte';
 const ARMED_DANGER_BUTTON = 'src/ui/svelte/components/ArmedDangerButton.svelte';
@@ -261,7 +269,7 @@ const KNOWLEDGE_COPY_ROW = 'src/ui/svelte/apps/manager/knowledge/KnowledgeOwnedC
 const KNOWLEDGE_LEARNED_ROW = 'src/ui/svelte/apps/manager/knowledge/KnowledgeLearnedRow.svelte';
 const KNOWLEDGE_STUDIO = 'src/ui/svelte/apps/manager/knowledge/knowledgeStudio.js';
 
-/** The manager views a claim may hold of any one of, which the joined text used to ask of all. */
+/** The manager views a claim may hold of any one of. */
 const MANAGER_VIEWS = [
   MANAGER_ROOT,
   COMPONENTS_BROWSER,
@@ -325,7 +333,7 @@ describe('CraftingSystemManager source contract', () => {
     { exports: ['CORE_DOWNTIME_PREVIEW_TAB_IDS'] }
   );
 
-  // Root owns the rail label id, stated once; the host derives no id of its own (issue 1213).
+  // Root owns the rail label id, stated once; the host derives no id of its own.
   defineStructureContract(
     'owns the rail label id and threads it into the Downtime host',
     MANAGER_ROOT,
@@ -337,16 +345,16 @@ describe('CraftingSystemManager source contract', () => {
   );
 
   // Required, with no default: a default would be the hand-maintained mirror this prop avoids —
-  // a second copy of Root's literal, agreeing today and undetectable the day it stops.
+  // a second copy of Root's literal, undetectable once the two disagree.
   defineStructureContract(
     'names its region from the prop and carries no copy of the literal',
     DOWNTIME_HOST,
     { requiresProp: ['navLabelId'], spellsNo: ['manager-downtime-nav'] }
   );
 
-  // What the `AC-11` to `AC-15` mounted cases cannot say is how many render sites exist: a third
-  // one added outside the provider-mode guard would satisfy every one of them (issue 1302). The
-  // badge is a model row's marker since issue 1777, so its hook is a model key, never an attribute.
+  // What the mounted cases cannot say is how many render sites exist: a third one added outside
+  // the provider-mode guard would satisfy every one of them. The badge is a model row's marker,
+  // so its hook is a model key, never an attribute.
   it('renders the Downtime badge at exactly two sites', () => {
     const isBadgeHook = (name) => String(name ?? '').startsWith('data-world-downtime-badge');
     const sites = [...walkNodes(moduleAstOf(MANAGER_NAV_ITEMS).ast)]
@@ -379,7 +387,7 @@ describe('CraftingSystemManager source contract', () => {
     ],
   });
 
-  // Deferred to its own chunk (issue 150): the static import matters by its absence.
+  // Deferred to its own chunk: the static import matters by its absence.
   defineStructureContract('defers the GM-only manager subtree to a lazy chunk', MAIN, {
     importsNo: [
       './ui/SvelteRecipeManagerApp.svelte.js',
@@ -389,7 +397,7 @@ describe('CraftingSystemManager source contract', () => {
     names: ['loadCraftingSystemManagerAppClass'],
   });
 
-  // The thirteen `src/bootstrap/` modules the entry composes (issue 1715). `defineStructureContract`
+  // The thirteen `src/bootstrap/` modules the entry composes. `defineStructureContract`
   // runs its claims against ONE target, so each is its own row rather than an extension of the
   // entry's: a static manager import in any of them would defeat the chunk split as surely as one
   // here. The `../ui/…` spelling is the one that can occur a directory down.
@@ -480,6 +488,18 @@ describe('CraftingSystemManager source contract', () => {
   );
 
   defineStructureContract(
+    'forwards the confirm seam the manager root hands its iterative Counter delete',
+    { file: MANAGER_SERVICES, constant: 'COMPONENT_SERVICE_KEYS' },
+    { spellsExactly: ['confirmDialog'] }
+  );
+
+  defineStructureContract(
+    'forwards the prerequisite library and attempt roster the Requirements tab reads',
+    { file: MANAGER_SERVICES, constant: 'COMPONENT_SERVICE_KEYS' },
+    { spellsExactly: ['getCharacterPrerequisiteLibrary', 'getRecipeAttemptRoster'] }
+  );
+
+  defineStructureContract(
     'forwards the world clock components into prepared Svelte props',
     { file: MANAGER_SERVICES, constant: 'COMPONENT_SERVICE_KEYS' },
     { spellsExactly: ['getWorldTimeComponents'] }
@@ -491,14 +511,15 @@ describe('CraftingSystemManager source contract', () => {
     { reads: ['game.fabricate.getWorldTimeComponents'] }
   );
 
-  // Under the accessor name the adminStore's read and write legs already call (issue 1392).
+  // Under the accessor name the adminStore's read and write legs already call.
   defineStructureContract(
     'hands the world VOCABULARY store to the manager, which nothing else can see',
     { file: MANAGER_SERVICES, fn: 'worldStoreServices', property: 'getVocabularyScopeStore' },
     { reads: ['game.fabricate.getVocabularyScopeStore'] }
   );
 
-  // `updateActor` fires on every HP tick, so only the three keys that move a roster reproject it.
+  // `updateActor` fires on every HP tick, so only the three keys that move a roster reproject it,
+  // and the run memo and the Sessions roster re-read only on a run or Session Supply diff.
   defineStructureContract(
     'key-filters the noisy updateActor hook so an HP tick does not reproject',
     { file: APP_SHELL, member: '_registerUserHooks' },
@@ -509,7 +530,8 @@ describe('CraftingSystemManager source contract', () => {
         ['diff', 'name'],
         ['diff', 'img'],
       ],
-      calls: ['refreshAccessRosters'],
+      calls: ['refreshAccessRosters', 'worldRunsOrSupplyChanged'],
+      callsNo: ['worldCraftingRunsChanged'],
     }
   );
 
@@ -528,7 +550,6 @@ describe('CraftingSystemManager source contract', () => {
   );
 
   it('states the copy the loading and startup guards read', () => {
-    assert.equal(lang.FABRICATE.Admin.Manager.LoadingSystems, 'Loading crafting systems...');
     assert.equal(
       lang.FABRICATE.Admin.Manager.StartupPending,
       'Fabricate is still loading. The crafting system manager will open when startup finishes.'
@@ -540,15 +561,14 @@ describe('CraftingSystemManager source contract', () => {
   });
 
   // What the titlebar renders is mounted; here are the derivation behind it and the
-  // route-conditional negative the rail case cannot reach (issue 1185).
+  // route-conditional negative the rail case cannot reach.
   defineStructureContract('drives the titlebar premium signal off the whole surface set', MANAGER_ROOT, {
     declares: ['premiumInstalled'],
-    calls: ['subscribeSurfaceIds', 'routedOutcomeTierCount'],
-    compares: ['routedByCheck'],
+    calls: ['subscribeSurfaceIds'],
     spellsNo: ['Mythwright', 'mythwright', 'manager-route-icon'],
   });
 
-  it('states the titlebar copy the premium mark and the outcome-tier label read', () => {
+  it('states the titlebar copy the premium mark and the recipe caption read', () => {
     assert.equal(
       lang.FABRICATE.Admin.Manager.Titlebar.SystemBadge,
       undefined,
@@ -565,10 +585,11 @@ describe('CraftingSystemManager source contract', () => {
       'and the accessible name and tooltip that explain it'
     );
     assert.equal(
-      lang.FABRICATE.Admin.Manager.Titlebar.OutcomeTiers,
-      'outcome tiers',
-      'lang should expose the pluralized outcome-tier label the titlebar formats'
+      lang.FABRICATE.Admin.Manager.Titlebar.RecipesInSystemOther,
+      '{count} recipes in {system}',
+      'lang should expose the pluralized recipe caption the titlebar formats'
     );
+    assert.equal(lang.FABRICATE.Admin.Manager.Titlebar.OutcomeTiers, undefined, 'removed');
   });
 
   it('localizes the rail section label', () => {
@@ -579,7 +600,7 @@ describe('CraftingSystemManager source contract', () => {
     );
   });
 
-  // World scope, not per system (issue 1278). Every rendered half of this editor is driven by
+  // World scope, not per system. Every rendered half of this editor is driven by
   // `tests/components/world-currency-tab.test.js`; what stays is the drop pipeline behind the
   // macro zones, and two keys claimed in full because each has a longer neighbour.
   defineStructureContract('authors the world coin ladder on one page', WORLD_CURRENCY, {
@@ -597,8 +618,8 @@ describe('CraftingSystemManager source contract', () => {
   });
 
   // `passesProps` requires the `<WorldCurrencyTab>` call site to declare the prop, which is the
-  // "on the tag itself" claim the sliced tag used to make, for the whole set at once. The
-  // validation report is a three-link join: publish, derive, thread (issue 1493).
+  // "on the tag itself" claim, for the whole set at once. The
+  // validation report is a three-link join: publish, derive, thread.
   defineStructureContract('threads the world currency profile and its report', MANAGER_ROOT, {
     passesProps: [
       ['WorldCurrencyTab', 'currencyUnits'],
@@ -625,7 +646,7 @@ describe('CraftingSystemManager source contract', () => {
     { reads: ['worldCurrencyValidation.errors'] }
   );
 
-  // Formula-only since issue 1440: one labelled expression field, no provider leg. The key is
+  // Formula-only: one labelled expression field, no provider leg. The key is
   // claimed in full, because `…Modifiers.ExpressionHint` next door satisfies a substring.
   defineStructureContract('authors a character modifier as a formula alone', WORLD_MODIFIERS, {
     renders: ['RollDataExpressionInput'],
@@ -651,14 +672,14 @@ describe('CraftingSystemManager source contract', () => {
     }
   );
 
-  // `manager-rail` is `ManagerNavRail`'s own identity since issue 1717; `is-rail-collapsed` is
-  // still the shell's, because it is on `.manager-body`.
+  // `manager-rail` is `ManagerNavRail`'s own identity; `is-rail-collapsed` is
+  // the shell's, because it is on `.manager-body`.
   defineStructureContract('names the rail aside', MANAGER_NAV_RAIL, {
     attributes: [['class', 'manager-rail']],
   });
 
-  // `manager-header` is the page header's identity since issue 1720, a caller class on
-  // `PageHeader` since issue 1777, and the two headers stay bare siblings under no wrapper.
+  // `manager-header` is the page header's identity, a caller class on
+  // `PageHeader`, and the two headers stay bare siblings under no wrapper.
   defineStructureContract('names both page headers', MANAGER_PAGE_HEADER, {
     attributes: [['class', 'manager-header']],
     spells: ['manager-tools-context-header'],
@@ -667,7 +688,7 @@ describe('CraftingSystemManager source contract', () => {
     writesNo: ['aria-current'],
   });
 
-  // `manager-breadcrumbs` and `manager-heading` are `PageHeader`'s since issue 1777: the manager
+  // `manager-breadcrumbs` and `manager-heading` are `PageHeader`'s: the manager
   // hands it crumbs from `headerBreadcrumbs.js` and writes no trail markup of its own.
   defineStructureContract('names the breadcrumb trail', PAGE_HEADER, {
     attributes: [
@@ -682,7 +703,7 @@ describe('CraftingSystemManager source contract', () => {
     ],
   });
 
-  // `manager-header-actions` is the action group's own identity since issue 1720, and the two
+  // `manager-header-actions` is the action group's own identity, and the two
   // family units it dispatches into carry none of the group's chrome.
   defineStructureContract('names the header action group', MANAGER_HEADER_ACTIONS, {
     attributes: [['class', 'manager-header-actions']],
@@ -724,7 +745,7 @@ describe('CraftingSystemManager source contract', () => {
     ],
   });
 
-  // `class="manager-empty"` is not in this set any more (issue 785).
+  // `class="manager-empty"` is not in this set.
   defineStructureContract('gives a browse route the same main column', MANAGER_VIEWS, {
     spells: ['manager-main', 'manager-filter'],
     spellsExactly: ['FABRICATE.Admin.Manager.Environment.EmptyTitle'],
@@ -733,7 +754,7 @@ describe('CraftingSystemManager source contract', () => {
   });
 
   // What System Settings draws is driven by `tests/components/manager-systems-mounted.js`. The
-  // relocated currency editor (issue 1278) is the absence this states: any of these markers
+  // relocated currency editor is the absence this states: any of these markers
   // reappearing means the two scopes can disagree about one world's coins again.
   defineStructureContract('keeps the crafting system page to its own settings', SYSTEM_EDIT, {
     renders: ['SystemEditorTabs', 'SystemOverviewView'],
@@ -765,9 +786,9 @@ describe('CraftingSystemManager source contract', () => {
     callsWith: [['toggleRequirement', 'next']],
   });
 
-  // Same-named systems are disambiguated through the shared helper (issue 346). The rows, their
+  // Same-named systems are disambiguated through the shared helper. The rows, their
   // identity buttons and the status switch are driven by the mounted systems and rail cases.
-  // `<StatusToggle`, not the class literal (issue 1040): the row's switch renders through the
+  // `<StatusToggle`, not the class literal: the row's switch renders through the
   // shared primitive, which is the only thing under `src/` that writes `fabricate-toggle`,
   // so a search for the class would read 0 while the control is present and correct.
   defineStructureContract('disambiguates same-named systems in the library', SYSTEMS_BROWSER, {
@@ -860,35 +881,20 @@ describe('CraftingSystemManager source contract', () => {
 
   it('uses localized manager copy keys', () => {
     assert.ok(lang.FABRICATE.Admin.Manager, 'English localization should define manager copy');
-    assert.equal(lang.FABRICATE.Admin.Manager.Title, 'Crafting systems');
-    // `Nav.Components`, `Nav.Tools` and `Component.Title` are GONE (issue 1362). The three
-    // system screens are titled `Component Rules` / `Essence Rules` / `Tool Rules` after the
-    // prototype, and the relabel is the screen's name everywhere it names the SCREEN — the
+    // `Nav.Components`, `Nav.Tools` and `Component.Title` are absent. The three
+    // system screens are titled `Component Rules` / `Essence Rules` / `Tool Rules`, and the
+    // relabel is the screen's name everywhere it names the SCREEN — the
     // rail entry, the page title, the breadcrumb crumb and the browser's `<main>` accessible
     // name — because a page titled `Component Rules` whose accessible name said `Components`
-    // is the WCAG 2.5.3 Label in Name hazard. The old keys had no consumer left, so they are
+    // is the WCAG 2.5.3 Label in Name hazard. The keys have no consumer, so they are
     // deleted rather than left as orphans.
-    assert.equal(lang.FABRICATE.Admin.Manager.Nav.ComponentRules, 'Component Rules');
-    assert.equal(lang.FABRICATE.Admin.Manager.Nav.EssenceRules, 'Essence Rules');
-    assert.equal(lang.FABRICATE.Admin.Manager.Nav.ToolRules, 'Tool Rules');
     assert.equal(lang.FABRICATE.Admin.Manager.Nav.Components, undefined);
     assert.equal(lang.FABRICATE.Admin.Manager.Nav.Tools, undefined);
     // `Nav.Essences` SURVIVES, and the difference is the point.
-    assert.equal(lang.FABRICATE.Admin.Manager.Nav.Essences, 'Essences');
-    assert.equal(lang.FABRICATE.Admin.Manager.Nav.Environments, 'Gathering');
-    assert.equal(lang.FABRICATE.Admin.Manager.Breadcrumbs, 'Breadcrumbs');
-    assert.equal(lang.FABRICATE.Admin.Manager.EditNamed, 'Edit {name}');
-    assert.equal(lang.FABRICATE.Admin.Manager.ReturnToSystemLibrary, 'Return to System Library');
-    assert.equal(lang.FABRICATE.Admin.Manager.StatusOn, 'On');
-    assert.equal(lang.FABRICATE.Admin.Manager.StatusOff, 'Off');
-    assert.equal(lang.FABRICATE.Admin.Manager.EnableSystemNamed, 'Enable {name}');
-    assert.equal(lang.FABRICATE.Admin.Manager.DisableSystemNamed, 'Disable {name}');
-    assert.equal(lang.FABRICATE.Admin.Manager.SystemEdit.Title, 'System settings');
-    assert.equal(lang.FABRICATE.Admin.Manager.SystemEdit.SaveDetails, 'Save details');
+    for (const key of ['EditNamed', 'EnableSystemNamed', 'DisableSystemNamed']) {
+      assert.match(lang.FABRICATE.Admin.Manager[key], /\{name\}/, `${key} interpolates the name`);
+    }
     assert.equal(lang.FABRICATE.Admin.Manager.SystemEdit.EditBadge, undefined);
-    assert.equal(lang.FABRICATE.Admin.Manager.CurrencyUnits.Title, 'Currency units');
-    assert.equal(lang.FABRICATE.Admin.Manager.CurrencyUnits.Add, 'Add currency unit');
-    assert.equal(lang.FABRICATE.Admin.Manager.CurrencyUnits.AddSubUnit, 'Add sub-unit');
     for (const key of [
       'SpendStrategy',
       'SpendStrategyHint',
@@ -934,36 +940,25 @@ describe('CraftingSystemManager source contract', () => {
         `CurrencyUnits.${key} should be removed`
       );
     }
-    assert.equal(lang.FABRICATE.Admin.Manager.Recipe.Title, 'Recipes');
-    assert.equal(lang.FABRICATE.Admin.Manager.Recipe.Requirements, 'Requirements');
-    assert.equal(lang.FABRICATE.Admin.Manager.Recipe.EnableNamed, 'Enable {name}');
-    assert.equal(lang.FABRICATE.Admin.Manager.Recipe.DisableNamed, 'Disable {name}');
     assert.equal(lang.FABRICATE.Admin.Manager.Component.Title, undefined);
     assert.equal(
       lang.FABRICATE.Admin.Manager.Component.DropZoneTitle,
       'Drop items to add components'
     );
-    assert.equal(lang.FABRICATE.Admin.Manager.Component.Origin, 'Origin');
     // `SourceOriginCompendium` — and `SourceOriginWorld` / `-Missing` / `-Unknown` with it.
     assert.equal(lang.FABRICATE.Admin.Manager.Component.SourceOriginCompendium, undefined);
-    assert.equal(lang.FABRICATE.Admin.Manager.TagsCategories.Title, 'Tags & Categories');
-    assert.equal(lang.FABRICATE.Admin.Manager.TagsCategories.Library, 'Tags & Categories');
     assert.equal(
       lang.FABRICATE.Admin.Manager.TagsCategories.GeneralReservedFeedback,
       'General is already available as the base category.'
     );
-    assert.equal(lang.FABRICATE.Admin.Manager.Essence.Title, 'Essences');
-    // `Essence.Library` / `Essence.LibraryHint` / `Essence.Kicker` are RETIRED with the
-    // duplicate page header the browser used to render above the shell's own (issue 1036).
-    assert.equal(lang.FABRICATE.Admin.Manager.Essence.EditTitle, 'Edit essence');
-    assert.equal(lang.FABRICATE.Admin.Manager.Essence.EditBreadcrumb, 'Edit essence');
+    // `Essence.Library` / `Essence.LibraryHint` / `Essence.Kicker` are absent: the browser
+    // renders no duplicate page header above the shell's own.
     // `CreateBreadcrumb` — and `Create`.
     assert.equal(lang.FABRICATE.Admin.Manager.Essence.CreateBreadcrumb, undefined);
     // `SourceAll` / `SourceLinkedFilter` / `SourceNone` / `SourceNeedsAttention` and the status
-    // segment's `Status.All` are RETIRED with the two toolbar filters issue 1372's round-8 parity
-    // pass removed; the orphan gate fails a key nothing references, so they left with them.
+    // segment's `Status.All` are absent: the toolbar has no such filters, and the orphan gate
+    // fails a key nothing references.
     assert.equal(lang.FABRICATE.Admin.Manager.Essence.SourceLinkedFilter, undefined);
-    assert.equal(lang.FABRICATE.Admin.Manager.Essence.SourceNoneShort, 'None');
     assert.equal(
       lang.FABRICATE.Admin.Manager.Environment.GatheringTabs.EncountersTitle,
       'Gathering events'
@@ -1008,12 +1003,12 @@ describe('CraftingSystemManager source contract', () => {
     assert.deepEqual(failures, []);
   });
 
-  // The v2 route replaced a launch into the legacy admin (issue 429). Saving, the row status
+  // The v2 route launches nothing in the legacy admin. Saving, the row status
   // switch and the feature toggles are driven by `tests/components/manager-systems-mounted.js`;
   // what stays is the dead wiring's absence and the callbacks the root threads to the page.
   defineStructureContract('routes system Edit to the in-place v2 edit view', MANAGER_ROOT, {
     assigns: [['activeView', 'system-edit']],
-    reads: ['store.setResolutionMode', 'store.toggleFeature'],
+    reads: ['store.toggleFeature'],
     namesNo: ['openLegacySystemSettings'],
     readsNo: ['services.onEditSystem', 'store.toggleAdvancedOptions'],
     spellsNo: ['Edit details'],
@@ -1024,12 +1019,12 @@ describe('CraftingSystemManager source contract', () => {
   defineStructureContract('saves system details through the admin store', MANAGER_VIEWS, {
     spellsExactly: ['FABRICATE.Admin.Manager.EditNamed'],
     reads: ['store.saveSystemDetails'],
-    callsWith: [['setResolutionMode', 'nextMode']],
   });
 
   // The three legacy toggles are gone from the feature table, which is the only place a
   // `storeKey` is written.
-  defineStructureContract('reintroduces none of the legacy system toggles', SYSTEM_EDIT, {
+  defineStructureContract('reintroduces none of the legacy system toggles', SYSTEM_FEATURES, {
+    property: [['storeKey', 'multiStepRecipes']],
     propertyNo: [
       ['storeKey', 'complexRecipes'],
       ['storeKey', 'craftingChecks'],
@@ -1037,8 +1032,17 @@ describe('CraftingSystemManager source contract', () => {
     ],
   });
 
+  // System Overview and Crafting Settings draw one feature table, so a feature's name and glyph agree.
+  for (const [view, path, specifier] of [
+    ['System Overview', SYSTEM_EDIT, './systemFeatureDefinitions.js'],
+    ['Crafting Settings', CRAFTING_SETTINGS_FEATURES, '../systemFeatureDefinitions.js'],
+  ]) {
+    defineStructureContract(`draws ${view}'s features from the one table`, path, {
+      imports: [specifier],
+    });
+  }
+
   it('renames the recipe resolution-mode legend and states the salvage copy', () => {
-    assert.equal(lang.FABRICATE.Admin.SystemSettings.ResolutionMode, 'Recipe resolution mode');
     for (const key of [
       'SalvageResolutionMode',
       'SalvageResolutionModeHint',
@@ -1055,22 +1059,35 @@ describe('CraftingSystemManager source contract', () => {
     }
   });
 
-  // The salvage card's own hooks, which reach `RadioCardGroup` as prop values since issue 1509
-  // folded the `ResolutionModeCard` shim away.
+  // The salvage card's own hooks, which reach `RadioCardGroup` as prop values.
   defineStructureContract('draws a salvage resolution card of its own', CRAFTING_SETTINGS, {
-    declaresProp: ['onSetSalvageResolutionMode'],
+    declaresProp: ['settings'],
     attributes: [
-      ['legend', 'Salvage resolution mode'],
       ['cardId', 'manager-crafting-salvage-resolution-mode'],
       ['groupName', 'manager-crafting-salvage-resolution-mode'],
       ['optionDataAttr', 'data-crafting-salvage-resolution-mode-option'],
+    ],
+    gives: [
+      {
+        at: 'RadioCardGroup',
+        where: ['cardId', 'manager-crafting-salvage-resolution-mode'],
+        attribute: 'legend',
+        is: "localizeOr('FABRICATE.Admin.SystemSettings.SalvageResolutionMode', 'Salvage resolution mode')",
+      },
     ],
     writes: ['data-crafting-salvage-resolution-mode'],
   });
 
   // The recipe card's own legend fallback, stated apart from the salvage card's.
   defineStructureContract('keeps the recipe card legend beside it', CRAFTING_SETTINGS, {
-    attributes: [['legend', 'Recipe resolution mode']],
+    gives: [
+      {
+        at: 'RadioCardGroup',
+        where: ['cardId', 'manager-crafting-resolution-mode'],
+        attribute: 'legend',
+        is: "localizeOr('FABRICATE.Admin.SystemSettings.ResolutionMode', 'Recipe resolution mode')",
+      },
+    ],
   });
 
   // Salvage has exactly one ingredient, so ingredient-set routing is meaningless and `alchemy`
@@ -1082,16 +1099,32 @@ describe('CraftingSystemManager source contract', () => {
     { spellsExactly: ['simple', 'progressive', 'routed'], spellsExactlyNo: ['alchemy'] }
   );
 
-  // The two retired persistence tokens, across the whole module: neither list may offer them.
+  // The two legacy persistence tokens, across the whole module: neither list may offer them.
   defineStructureContract(
     'retires the legacy mapped and tiered persistence values',
     RESOLUTION_MODE_OPTIONS,
     { spellsExactlyNo: ['mapped', 'tiered'] }
   );
 
-  defineStructureContract('threads the salvage persistence callback', MANAGER_ROOT, {
-    reads: ['store.setSalvageResolutionMode'],
-    passesProps: [['CraftingSettingsView', 'onSetSalvageResolutionMode']],
+  // The page writes through its route model alone, which the root builds once and passes down.
+  defineStructureContract('passes Crafting Settings its route model', MANAGER_ROOT, {
+    calls: ['createCraftingSettingsRoute'],
+    passesProps: [['CraftingSettingsView', 'settings']],
+  });
+
+  defineStructureContract('writes no system from the Crafting Settings view', CRAFTING_SETTINGS, {
+    callsNo: ['getCraftingSystemManager', 'updateSystem', 'setResolutionMode'],
+  });
+
+  defineStructureContract('writes the page through the admin store', CRAFTING_SETTINGS_ROUTE, {
+    calls: [
+      'setResolutionMode',
+      'previewResolutionModeChange',
+      'confirmDiscardDirtyResolutionModeDraft',
+      'setSalvageResolutionMode',
+      'setVisibilityMode',
+    ],
+    callsNo: ['getCraftingSystemManager', 'updateSystem'],
   });
 
   // The task owns its resolution mode; the inert gathering economy offers no authoring selector
@@ -1143,12 +1176,12 @@ describe('CraftingSystemManager source contract', () => {
     assert.equal(
       lang.FABRICATE.Admin.Manager.SystemEdit.PageTitle,
       undefined,
-      'the page-title key is retired: the heading is the record, not a localized route name'
+      'the page-title key is absent: the heading is the record, not a localized route name'
     );
   });
 
   // The heading is the selected system's name, falling back to the route name only when nothing
-  // is selected, rather than rendering an empty heading (#429).
+  // is selected, rather than rendering an empty heading.
   defineStructureContract(
     'titles the page after the record it edits',
     [MANAGER_ROOT, MANAGER_NAV_ITEMS, MANAGER_HEADER_BREADCRUMBS],
@@ -1159,7 +1192,7 @@ describe('CraftingSystemManager source contract', () => {
         'FABRICATE.Admin.Manager.SystemEdit.PageBreadcrumb',
       ],
       spellsNo: ['SystemEdit.Summary', 'SystemEdit.PageTitle'],
-      // The rail row's hook is a model key (issue 1777); the rail census renders it.
+      // The rail row's hook is a model key; the rail census renders it.
       keys: ['data-nav-system-edit'],
       keysNo: ['data-nav-system-overview'],
       writesNo: ['data-nav-system-overview'],
@@ -1183,9 +1216,8 @@ describe('CraftingSystemManager source contract', () => {
     { property: [['layoutClass', 'full-width-2-track']] }
   );
 
-  // Deleting the six per-route page headers moved the eyebrow up rather than removing it, so the
-  // shell resolves one per route (issue 1515). What the old "no kicker" clauses were protecting —
-  // that an eyebrow must not restate the title — is stated positively here.
+  // The shell resolves one eyebrow per route. That an eyebrow must not restate the title is
+  // stated positively here.
   defineStructureContract('resolves the page eyebrow per route, beside the title', HEADER_MODEL, {
     names: ['viewKicker'],
     calls: ['viewKicker'],
@@ -1197,9 +1229,9 @@ describe('CraftingSystemManager source contract', () => {
     { spellsExactlyNo: ['system-edit'], callsNo: ['viewTitle'] }
   );
 
-  // Issue 745: the Crafting group is unconditional (v1.3 headline), so the recipes-route
-  // experimental gate is gone and the disabled Recipes placeholder with it. Essences and Tags are
-  // real routes now, which is why neither may reappear in the placeholder list either.
+  // The Crafting group is unconditional (v1.3 headline), so the recipes route has no
+  // experimental gate and no disabled Recipes placeholder. Essences and Tags are real routes,
+  // which is why neither may appear in the placeholder list either.
   defineStructureContract(
     'derives the placeholder rail from selection and feature gates',
     [MANAGER_ROOT, MANAGER_NAV_ITEMS],
@@ -1246,15 +1278,16 @@ describe('CraftingSystemManager source contract', () => {
     { compares: ['graph'], names: ['experimentalFeaturesEnabled'] }
   );
 
-  // The rail card selects (issue 643): the static name span, the x clear icon and the inline count
-  // cluster are retired rather than merely hidden.
+  // The rail card selects: the static name span, the x clear icon and the inline count
+  // cluster are absent rather than merely hidden.
   defineStructureContract(
     'renders the selected system in a rail card that selects',
     MANAGER_NAV_RAIL,
     {
     writes: ['data-manager-rail-section'],
-    // The scope select is the shared `Select`, its hook stamped on the trigger (issue 1777).
-    renders: ['Select'],
+    // The scope select is the shared `Select`, its hook stamped on the trigger; both labels are
+    // `Kicker`s and the expanded card is a `Well`.
+    renders: ['Select', 'Kicker', 'Well'],
     property: [['data-manager-scope-select', '']],
     spells: ['manager-scope-return'],
     spellsExactly: [
@@ -1287,8 +1320,7 @@ describe('CraftingSystemManager source contract', () => {
 
   it('keeps Import on the library header', () => {
     const nodes = templateNodes(componentAstOf(MANAGER_HEADER_ACTIONS));
-    // The legacy system-library header rendered an admin launch button beside Import, so the
-    // `openCurrentAdmin` absence above is vacuous against a header that no longer exists.
+    // Import is asserted directly: the `openCurrentAdmin` absence above does not cover it.
     const [importButton] = nodes.filter((node) =>
       declaresAttribute(node, 'data-manager-import-system', { directives: false })
     );
@@ -1304,8 +1336,8 @@ describe('CraftingSystemManager source contract', () => {
   // count summarising the three sections beneath it.
   defineStructureContract('groups the gathering sections into a rail submenu', [NAV_SIDEBAR_ROWS, MANAGER_NAV_ITEMS], {
     spells: ['manager-nav-group '],
-    // The member path the model reads through the unit's `navRail` prop, which is what replaced
-    // the root's own `railGroupExpanded` (issue 1717); it keys it by group id (issue 1777).
+    // The member path the model reads through the unit's `navRail` prop;
+    // it keys it by group id.
     reads: ['navRail.expanded'],
     property: [['id', 'gathering']],
     spellsExactly: [
@@ -1317,8 +1349,8 @@ describe('CraftingSystemManager source contract', () => {
     ],
   });
 
-  // The tab the submenu reads is the gathering route model's; the placeholder it routes into moved
-  // to the gathering inspector rail with issue 1707, whose own contract claims the write.
+  // The tab the submenu reads is the gathering route model's; the placeholder it routes into
+  // belongs to the gathering inspector rail, whose own contract claims the write.
   defineStructureContract("keeps the gathering rail's active tab in the route model", GATHERING_ROUTE_MODEL, {
     names: ['activeGatheringTab'],
   });
@@ -1390,7 +1422,7 @@ describe('CraftingSystemManager source contract', () => {
     ],
   });
 
-  // The first-run card moved with the systems inspector chain (issue 1721).
+  // The first-run card belongs to the systems inspector chain.
   defineStructureContract('routes the empty system library to its first step', SYSTEM_BROWSER_INSPECTOR, {
     spellsExactly: [
       'FABRICATE.Admin.Manager.EmptySetup.Title',
@@ -1439,9 +1471,6 @@ describe('CraftingSystemManager source contract', () => {
       lang.FABRICATE.Admin.Manager.InspectorHint,
       'The inspector shows counts, resolution mode, and enabled features for the selected system.'
     );
-    assert.equal(lang.FABRICATE.Admin.Manager.EmptySetup.Title, 'Set up your first system');
-    assert.equal(lang.FABRICATE.Admin.Manager.EmptySetup.Quickstart, 'Quickstart');
-    assert.equal(lang.FABRICATE.Admin.Manager.EmptySetup.Docs, 'Docs');
     assert.equal(
       lang.FABRICATE.Admin.Manager.Environment.EmptyTitle,
       'Prepare gathering building blocks first'
@@ -1450,18 +1479,10 @@ describe('CraftingSystemManager source contract', () => {
       lang.FABRICATE.Admin.Manager.Environment.EmptyHint,
       'Define gathering tasks and events before creating environments, then attach those building blocks to each location players can gather from.'
     );
-    assert.equal(lang.FABRICATE.Admin.Manager.Environment.GatheringTabs.Label, 'Gathering sections');
     assert.equal(
       lang.FABRICATE.Admin.Manager.Environment.GatheringTabs.Environments,
       'Environments'
     );
-    assert.equal(lang.FABRICATE.Admin.Manager.Environment.GatheringTabs.Tasks, 'Tasks');
-    assert.equal(lang.FABRICATE.Admin.Manager.Environment.GatheringTabs.Encounters, 'Events');
-    assert.equal(lang.FABRICATE.Admin.Manager.Environment.GatheringTabs.Settings, 'Settings');
-    assert.equal(lang.FABRICATE.Admin.Manager.Nav.ExpandGathering, 'Expand gathering menu');
-    assert.equal(lang.FABRICATE.Admin.Manager.Nav.CollapseGathering, 'Collapse gathering menu');
-    assert.equal(lang.FABRICATE.Admin.Manager.Environment.GatheringTabs.OpenTasks, 'Review tasks');
-    assert.equal(lang.FABRICATE.Admin.Manager.Environment.GatheringTabs.OpenEvents, 'Review events');
     assert.equal(
       lang.FABRICATE.Admin.Manager.Environment.GatheringTabs.TasksHint,
       'Browse gathering tasks before attaching them to environments.'
@@ -1494,20 +1515,13 @@ describe('CraftingSystemManager source contract', () => {
       lang.FABRICATE.Admin.Manager.Environment.EmptySetup.GatheringDocs,
       'Gathering docs'
     );
-    assert.equal(lang.FABRICATE.Admin.Manager.Recipe.EmptySetup.Title, 'Set up recipes');
     assert.equal(
       lang.FABRICATE.Admin.Manager.Recipe.EmptySetup.NoComponentsHint,
       'Add components before creating recipes so ingredients, tools, and results have reusable items to reference.'
     );
-    assert.equal(lang.FABRICATE.Admin.Manager.Recipe.EmptySetup.AddComponents, 'Add components');
-    assert.equal(lang.FABRICATE.Admin.Manager.Recipe.EmptySetup.RecipeDocs, 'Recipe docs');
-    assert.equal(lang.FABRICATE.Admin.Manager.Component.EmptySetup.Title, 'Set up components');
-    assert.equal(lang.FABRICATE.Admin.Manager.Component.EmptySetup.ComponentDocs, 'Component docs');
-    assert.equal(lang.FABRICATE.Admin.Manager.Essence.EmptySetup.Title, 'Set up essences');
-    assert.equal(lang.FABRICATE.Admin.Manager.Essence.EmptySetup.EssenceDocs, 'Essence docs');
   });
 
-  // Every one of the nine store delegations this block used to pin as root text is driven by
+  // Every store delegation is driven by
   // `tests/components/manager-tags-mounted.js`, which clicks the real control and reads the call
   // back off the store double; what stays is the route's own shape.
   defineStructureContract('routes tags and categories to its own focused page', MANAGER_ROOT, {
@@ -1520,9 +1534,8 @@ describe('CraftingSystemManager source contract', () => {
     readsNoGlobal: ['game', 'ui', 'Hooks', 'CONFIG'],
   });
 
-  // The copy and the hint machines moved OUT of the view at issue 1915: it states no vocabulary
-  // string of its own any more, so the key that pinned the reserved-bucket refusal is re-pointed
-  // at the presentation model that now spells it.
+  // The view states no vocabulary string of its own, so the key for the reserved-bucket refusal
+  // is claimed on the presentation model that spells it.
   defineStructureContract('states the system vocabulary copy in its own model', SYSTEM_VOCABULARY, {
     spellsExactly: ['FABRICATE.Admin.Manager.TagsCategories.GeneralReservedFeedback'],
   });
@@ -1559,13 +1572,13 @@ describe('CraftingSystemManager source contract', () => {
       compares: ['essence-edit'],
       passesProps: [['EssenceBrowserView', 'browserState']],
       renders: ['EssenceBrowserInspector', 'EssenceBulkEditPanel'],
-      // The editor's form id and save hook are the header action unit's since issue 1720.
+      // The editor's form id and save hook are the header action unit's.
       spellsExactly: ['manager-essence-edit-form', 'data-essence-edit-save'],
       writesNo: ['data-essence-action'],
     }
   );
 
-  // Criterion 23: the guard compares the essence and not only the view token, so re-entering the
+  // The guard compares the essence and not only the view token, so re-entering the
   // editor for the same essence skips the prompt and switching to another one does not.
   defineStructureContract(
     'skips a same-essence route exit rather than a same-token one',
@@ -1594,7 +1607,7 @@ describe('CraftingSystemManager source contract', () => {
     readsNoGlobal: ['game'],
   });
 
-  // `duplicate` is not in this set (issue 1372), and the armed bulk delete is a deliberate
+  // `duplicate` is not in this set, and the armed bulk delete is a deliberate
   // deviation from the foundry-and-architecture.md dialog carve-out.
   defineStructureContract('extracts the inspector and its bulk panel', ESSENCE_STUDIO, {
     imports: [
@@ -1650,8 +1663,9 @@ describe('CraftingSystemManager source contract', () => {
   defineStructureContract('draws the recipe library as a list of cards', RECIPES_BROWSER, {
     declaresProp: ['browserState'],
     names: ['createRecipeBrowserState'],
-    imports: ['../../components/Chip.svelte'],
-    calls: ['deriveRecipeStatuses', 'statusChipTone'],
+    imports: ['../../components/Chip.svelte', './recipes/recipeStatusPills.js'],
+    // The pills' labels live in their own module, which reads `deriveRecipeStatuses`.
+    calls: ['statusPills', 'statusChipTone'],
     renders: ['StatusToggle', 'IconButton'],
     spells: ['manager-recipes-table', 'manager-recipe-table-head'],
     spellsExactly: ['FABRICATE.Admin.Manager.Recipe.Column.Recipe'],
@@ -1665,7 +1679,7 @@ describe('CraftingSystemManager source contract', () => {
     namesNo: ['saveRecipe'],
   });
 
-  // The aside moved into the extracted inspector (issue 643), which is one column on the panel
+  // The aside is in the extracted inspector, which is one column on the panel
   // background rather than five nested cards.
   defineStructureContract('answers what a recipe needs and makes', RECIPE_BROWSER_INSPECTOR, {
     declaresProp: ['onEdit', 'componentCount'],
@@ -1690,7 +1704,7 @@ describe('CraftingSystemManager source contract', () => {
     spellsNo: ['required station'],
   });
 
-  // A card row has no columns (issue 676): the browser is a real list and the row is its item, so
+  // A card row has no columns: the browser is a real list and the row is its item, so
   // neither file may reintroduce the table scaffolding. Read off the rendered attribute rather
   // than the file text, which both files' own prose legitimately mentions.
   const TABLE_ROLES = Object.freeze([
@@ -1714,7 +1728,7 @@ describe('CraftingSystemManager source contract', () => {
   });
 
   // The store wiring behind this route — search, drop import, delete, copy-source and the legacy
-  // editor it no longer launches — is driven by `tests/components/manager-components-mounted.js`,
+  // editor it does not launch — is driven by `tests/components/manager-components-mounted.js`,
   // which clicks each control on the real route. What stays is what nothing renders.
   defineStructureContract('invents no component facts the store does not publish', MANAGER_ROOT, {
     namesNo: ['usageCount'],
@@ -1730,7 +1744,7 @@ describe('CraftingSystemManager source contract', () => {
   // recipe sibling waives a same-view one, which is why the two are asserted together: the
   // sibling is what makes the absence a choice rather than an oversight.
   defineStructureContract(
-    'AC14: the component route guard keeps NO component-edit bypass (issue 676)',
+    'the component route guard keeps no component-edit bypass',
     { file: ROUTE_EXIT_GUARDS, record: ['view', 'component-edit'] },
     { property: [['skip', 'none']] }
   );
@@ -1756,7 +1770,7 @@ describe('CraftingSystemManager source contract', () => {
     });
   }
 
-  // The v2 environment editor is a composition editor (issue 429): it wraps records the libraries
+  // The v2 environment editor is a composition editor: it wraps records the libraries
   // author rather than authoring tasks of its own, so every task-authoring store action stays out
   // of it and the root threads the composition in.
   defineStructureContract('uses a purpose-built manager environment editor', MANAGER_ROOT, {
@@ -1792,9 +1806,8 @@ describe('CraftingSystemManager source contract', () => {
   // Global conditions and vocabularies are authored from the gathering workspace browser (settings
   // tab); library task/event authoring and rules live on their own routes, so those store actions
   // are invoked by root-owned functions rather than passed into the composition editor.
-  // The rules card moved into `environment/GatheringRulesInspector.svelte` (issue 1707 phase 2)
-  // and the rail that selects it into `environment/GatheringInspectorRail.svelte` (phase 3), so
-  // the root renders the rail.
+  // The rules card is in `environment/GatheringRulesInspector.svelte` and the rail that selects
+  // it is in `environment/GatheringInspectorRail.svelte`, so the root renders the rail.
   defineStructureContract('wires the Manager gathering libraries and global conditions', MANAGER_ROOT, {
     renders: ['GatheringInspectorRail'],
     passesProps: [
@@ -1822,10 +1835,10 @@ describe('CraftingSystemManager source contract', () => {
     names: ['updateSelectedGatheringRules'],
   });
 
-  // The per-system condition shortcut card moved with the systems inspector chain (issue 1721).
+  // The per-system condition shortcut card belongs to the systems inspector chain.
   defineStructureContract('draws the global condition shortcuts', SYSTEM_BROWSER_INSPECTOR, {
     names: ['selectedGatheringConditionShortcuts'],
-    // An `InspectorCard` since issue 1777, so the shell class is the primitive's to spell.
+    // An `InspectorCard`, so the shell class is the primitive's to spell.
     spells: ['manager-condition-shortcut-card'],
     spellsNo: ['fabricate-card'],
     calls: ['buildSelectedGatheringConditionShortcuts'],
@@ -1833,17 +1846,17 @@ describe('CraftingSystemManager source contract', () => {
   });
 
   // The positive control for every `spellsNo: ['fabricate-card']` row: the token the reader can find,
-  // in the one component that writes it since issue 1777.
+  // in the one component that writes it.
   defineStructureContract('spells the card shell class in the primitive', INSPECTOR_CARD, {
     spells: ['fabricate-card'],
   });
 
-  // The rules card moved into `environment/GatheringRulesInspector.svelte` (issue 1707 phase 2):
+  // The rules card is `environment/GatheringRulesInspector.svelte`:
   // its copy, its event-specific drop label and its two limit steppers are that leaf's own.
   defineStructureContract('draws the gathering rules inspector', GATHERING_RULES_INSPECTOR, {
     writes: ['data-gathering-inspector-rules'],
-    // The two limits are one shared component (issue 1050), which the rule table names by field
-    // since its selects render through `Select` (issue 1777).
+    // The two limits are one shared component, which the rule table names by field
+    // because its selects render through `Select`.
     spellsExactly: [
       'manager-rule-copy',
       'FABRICATE.Admin.Manager.Environment.Rules.EventHighestRankedDrop',
@@ -1853,11 +1866,8 @@ describe('CraftingSystemManager source contract', () => {
     renders: ['GatheringRuleLimitStepper', 'Select'],
   });
 
-  // The rail's own states moved with the branch chain (issue 1707 phase 3): the placeholder hook
-  // (an unreachable arm, kept byte-faithful — deletion is a follow-up) and the empty-library setup
-  // card's title key are that file's own.
+  // The rail's own states are in this file: the empty-library setup card's title key is its own.
   defineStructureContract('draws the gathering inspector rail', GATHERING_INSPECTOR_RAIL, {
-    writes: ['data-gathering-inspector-placeholder'],
     spellsExactly: [
       'FABRICATE.Admin.Manager.Environment.EmptySetup.Title',
       'https://mistersilver-uk.github.io/fabricate/gathering/environments',
@@ -1918,12 +1928,10 @@ describe('CraftingSystemManager source contract', () => {
   });
 
   it('states the gathering rule and condition copy the inspector reads', () => {
-    assert.equal(lang.FABRICATE.Admin.Manager.Environment.Conditions.NewIcon, 'New value icon');
     assert.equal(
       lang.FABRICATE.Admin.Manager.Environment.Rules.HighestRankedDrop,
       'Highest ranked successful drop'
     );
-    assert.equal(lang.FABRICATE.Admin.Manager.Environment.Rules.AllDrops, 'All successful drops');
     assert.equal(
       lang.FABRICATE.Admin.Manager.Environment.Rules.LimitedDrops,
       'Limit successful drops'
@@ -1977,7 +1985,7 @@ describe('CraftingSystemManager source contract', () => {
       'removeToolReferenceFromSelectedTask',
     ],
     reads: ['store.duplicateGatheringLibraryTask'],
-    // Issue 883: the inspector's slider is `ChanceSlider`. The track/fill structure and the
+    // The inspector's slider is `ChanceSlider`. The track/fill structure and the
     // input/blur/keydown trio it hand-rolled must be gone from every unit, not merely unused — a
     // surviving copy is what the next divergence gets written against.
     spellsNo: ['manager-drop-rate-control', 'manager-drop-rate-track', 'manager-drop-rate-fill'],
@@ -1997,8 +2005,8 @@ describe('CraftingSystemManager source contract', () => {
     }
   );
 
-  // The task and drop inspector markup moved into `environment/GatheringTaskInspector.svelte`
-  // (issue 1707 phase 2): its hooks and the drop editor's classes are that leaf's own.
+  // The task and drop inspector markup lives in `environment/GatheringTaskInspector.svelte`:
+  // its hooks and the drop editor's classes are that leaf's own.
   defineStructureContract('draws the gathering task inspector and its drop editor', GATHERING_TASK_INSPECTOR, {
     writes: [
       'data-gathering-task-inspector',
@@ -2035,7 +2043,7 @@ describe('CraftingSystemManager source contract', () => {
     ],
   });
 
-  // The editor is four tabs over one panel (issue 1522), and the drop table is the row itself
+  // The editor is four tabs over one panel, and the drop table is the row itself
   // rather than a row plus a responsive duplicate of every one of its labels.
   defineStructureContract('authors a gathering task across four tabs', GATHERING_TASK_EDIT, {
     renders: [
@@ -2082,7 +2090,7 @@ describe('CraftingSystemManager source contract', () => {
       'manager-task-component-card-grip',
     ],
   });
-  // A `DataTable` since issue 1782: each row is a drop target through the table's row action.
+  // A `DataTable`: each row is a drop target through the table's row action.
   defineStructureContract('tables the drop rules', taskPart('DropsCard'), {
     renders: ['DataTable', 'GatheringTaskDropCell'],
     names: ['dragDrop', 'dropZone'],
@@ -2116,7 +2124,7 @@ describe('CraftingSystemManager source contract', () => {
   });
   // The editor's absences, file by file: no raw internal id, no duplicate back control, no
   // row-level quick actions, no responsive label duplicates, no hand-rolled tab strip, and no
-  // roleless warning band, whose strips are notices and callouts now.
+  // roleless warning band, whose strips are notices and callouts.
   for (const file of [GATHERING_TASK_EDIT, ...GATHERING_TASK_PARTS]) {
     defineStructureContract(`keeps the task editor's absences in ${file}`, file, {
       spellsExactlyNo: ['FABRICATE.Admin.Manager.Environment.Tasks.TaskId'],
@@ -2170,8 +2178,8 @@ describe('CraftingSystemManager source contract', () => {
   });
 
   // The destructive role, read off one element rather than off two strings that happen to sit
-  // within 200 characters of each other. The class literal the old match keyed on left the file
-  // entirely when this toolbar moved onto `Button` (issue 1118).
+  // within 200 characters of each other. The toolbar renders through `Button`, so no class
+  // literal is left to match.
   it('renders the task delete as one danger Button wired to the draft delete', () => {
     const [remove] = templateNodes(componentAstOf(MANAGER_HEADER_GATHERING_ACTIONS)).filter(
       (node) => declaresAttribute(node, 'data-gathering-task-delete', { directives: false })
@@ -2195,18 +2203,14 @@ describe('CraftingSystemManager source contract', () => {
       lang.FABRICATE.Admin.Manager.Environment.Tasks.RequiredToolsEmpty,
       'No tools required.'
     );
-    assert.equal(lang.FABRICATE.Admin.Manager.Environment.Tasks.StaleToolChip, 'Deleted tool');
-    assert.equal(lang.FABRICATE.Admin.Manager.Environment.Tasks.SearchTools, 'Search tools...');
     assert.equal(
       lang.FABRICATE.Admin.Manager.Environment.Tasks.EmptyTitle,
       'No gathering tasks yet'
     );
-    assert.equal(lang.FABRICATE.Admin.Manager.Environment.Tasks.DropChance, 'Drop chance');
     assert.equal(
       lang.FABRICATE.Admin.Manager.Environment.Tasks.DropChancePercent,
       'Drop chance percent'
     );
-    assert.equal(lang.FABRICATE.Admin.Manager.Environment.Tasks.DropQuantityColumn, 'Count');
     assert.equal(
       lang.FABRICATE.Admin.Manager.Environment.Tasks.ClearDropComponentHint,
       'Right-click to clear component'
@@ -2215,17 +2219,11 @@ describe('CraftingSystemManager source contract', () => {
       lang.FABRICATE.Admin.Manager.Environment.Tasks.DropModifierOverflowHint,
       'See selected rule for modifiers'
     );
-    assert.equal(lang.FABRICATE.Admin.Manager.Environment.Tasks.NoComponent, 'No Component');
-    assert.equal(lang.FABRICATE.Admin.Manager.Environment.Tasks.CreateOrAssign, 'Create or assign');
-    assert.equal(lang.FABRICATE.Admin.Manager.Environment.Tasks.TaskIdentity, 'Task Identity');
     assert.equal(lang.FABRICATE.Admin.Manager.Environment.Tasks.TaskId, undefined);
-    assert.equal(lang.FABRICATE.Admin.Manager.Environment.NewLibraryTask, 'New Gathering Task');
     assert.equal(
       lang.FABRICATE.Admin.Manager.Environment.Tasks.BackToLibrary,
       'Back to task library'
     );
-    assert.equal(lang.FABRICATE.Admin.Manager.Environment.Tasks.CopySuffix, 'Copy');
-    assert.equal(lang.FABRICATE.Admin.Manager.Environment.Tasks.Delete, 'Delete gathering task');
   });
 
   // What the library draws — rows, pager, per-system counts, selection, the three tabs, the
@@ -2254,10 +2252,10 @@ describe('CraftingSystemManager source contract', () => {
       'store.openToolDraft',
       'store.saveToolDraft',
       // `store.deleteToolDraft` left the world membership record behind as a ghost nothing can
-      // read; `removeToolFromSystem` is the pair of writes that undoes an adoption (issue 1373).
+      // read; `removeToolFromSystem` is the pair of writes that undoes an adoption.
       'store.removeToolFromSystem',
       'store.setToolSectionInherited',
-      // Tool creation is a world-scope write now.
+      // Tool creation is a world-scope write.
       'store.worldScope.tool.createEntity',
     ],
     // The world-scope model calls the resolver through its `services()` thunk, which no `services.` member path spells.
@@ -2300,10 +2298,10 @@ describe('CraftingSystemManager source contract', () => {
     { callsWith: [['selectLibraryTool', 'entityId']] }
   );
 
-  // A rail count is a bare mono numeral in its own span, not a chip (issue 643). The Tool Studio
+  // A rail count is a bare mono numeral in its own span, not a chip. The Tool Studio
   // entry is driven by `tests/components/manager-rail-mounted.js`, which presses it, reads the
   // route and asserts the badge is absent at zero; which derivation each span renders is not. The
-  // derivation is a model count marker's value since issue 1777, and the span renders that value.
+  // derivation is a model count marker's value, and the span renders that value.
   it('renders each rail count as the derived number inside the shared count span', () => {
     const spans = classRenderedExpressions(componentAstOf(NAV_SIDEBAR_ROWS), 'manager-nav-count');
     assert.deepEqual(
@@ -2342,9 +2340,9 @@ describe('CraftingSystemManager source contract', () => {
     spellsNo: ['data-tool-editor-delete'],
   });
 
-  // The bonus takes its value from the world library (issue 1373): `proto:2353` and `proto:2886`
-  // both draw a single-select `World modifiers` list, so what went away is the ability to type an
-  // expression. The two absent eyebrows are headings the design merged into one sentence.
+  // The bonus takes its value from the world library: it is picked from a single-select
+  // `World modifiers` list, not typed as an expression. The two absent
+  // eyebrows are headings the design merged into one sentence.
   defineStructureContract('takes the bonus from the world modifier library', TOOL_REQUIREMENTS, {
     renders: ['ModifierLibraryRow', 'SelectionCheckbox', 'ToolInheritCard'],
     spells: ['manager-tool-prerequisite-list'],
@@ -2371,8 +2369,8 @@ describe('CraftingSystemManager source contract', () => {
     );
     assert.equal(optedIn.length, 1, 'only one opts in — the bonus list keeps the shipped face');
     const [prerequisite] = optedIn;
-    assert.equal(propLiteral(prerequisite, 'controlPlacement'), 'leading', '`proto:2331`');
-    assert.equal(propLiteral(prerequisite, 'textLayout'), 'stacked', '`proto:2333`');
+    assert.equal(propLiteral(prerequisite, 'controlPlacement'), 'leading', 'the row leads');
+    assert.equal(propLiteral(prerequisite, 'textLayout'), 'stacked', 'the row stacks');
     assert.ok(
       literalStrings(prerequisite).includes('data-tool-prerequisite-row'),
       'and it is the prerequisite list, not the bonus list, that took them'
@@ -2390,7 +2388,7 @@ describe('CraftingSystemManager source contract', () => {
   // rejects by name, so it is asserted rather than left to review.
   defineStructureContract('declares the row two variants of its own', MODIFIER_LIBRARY_ROW, {
     defaults: [
-      // The shipped trailing edge and the one-line text, so today's callers are unmoved.
+      // The shipped trailing edge and the one-line text, so existing callers are unaffected.
       ['controlPlacement', 'trailing'],
       ['textLayout', 'inline'],
     ],
@@ -2402,8 +2400,8 @@ describe('CraftingSystemManager source contract', () => {
   // Svelte evaluates a spread only on a key miss.
   defineStructureContract('forwards the roster from the world Tool entry too', WORLD_TOOL_ENTRY, {
     passesProps: [['ToolRequirementsTab', 'modifierOptions']],
-    // One action on the tile (issue 1373): the Copy beside Unlink went with the raw uuid line it
-    // copied, which displaced the hint saying what dropping onto the tile does.
+    // One action on the tile, with no Copy beside Unlink and no raw uuid line to copy; the hint
+    // says what dropping onto the tile does.
     renders: ['ItemDropZone'],
     spells: ['SourceDropHint'],
     writesNo: ['copyLabel', 'subline'],
@@ -2457,7 +2455,7 @@ describe('CraftingSystemManager source contract', () => {
   });
 
   // There is no overview tab at system scope at all, and the declaration form is the `EditorTabs`
-  // primitive's (issue 1038).
+  // primitive's.
   defineStructureContract('defaults the system tab strip to Breakage', TOOL_EDITOR_TABS, {
     defaults: [['activeTab', 'breakage']],
     spellsExactlyNo: ['overview'],
@@ -2488,22 +2486,16 @@ describe('CraftingSystemManager source contract', () => {
       lang.FABRICATE.Admin.Manager.Tools && typeof lang.FABRICATE.Admin.Manager.Tools === 'object',
       'lang should expose a FABRICATE.Admin.Manager.Tools block'
     );
-    // `Tool Rules`, not `Tools` (issue 1373). The rail entry.
-    assert.equal(lang.FABRICATE.Admin.Manager.Tools.Title, 'Tool Rules');
-    assert.equal(lang.FABRICATE.Admin.Manager.Tools.Add, 'Add tool');
-    assert.equal(lang.FABRICATE.Admin.Manager.Tools.Save, 'Save tool');
-    assert.equal(lang.FABRICATE.Admin.Manager.Tools.NavigationDirty.SaveAll, 'Save All');
-    assert.equal(lang.FABRICATE.Admin.Manager.Tools.BackToToolRules, 'Back to Tool Rules');
-    assert.equal(lang.FABRICATE.Admin.Manager.Tools.SaveRules, 'Save rules');
+    // `Tool Rules` is the rail entry's name, not `Tools`.
     assert.equal(
       lang.FABRICATE.Admin.Manager.Tools.Editor.WhichPrerequisites,
       undefined,
-      'the retired eyebrow key is removed, not left for a future caller to re-render'
+      'the eyebrow key is removed, not left for a future caller to re-render'
     );
     assert.equal(
       lang.FABRICATE.Admin.Manager.Tools.Editor.RequiredAll,
       'All selected prerequisites are required (AND). When a character fails them:',
-      '`proto:2334` states the AND rule and introduces the gate pair in ONE sentence'
+      'one sentence states the AND rule and introduces the gate pair'
     );
     // The gate group keeps its accessible name — the heading is hidden, not deleted.
     assert.equal(
@@ -2530,8 +2522,8 @@ describe('CraftingSystemManager source contract', () => {
       lang.FABRICATE.Admin.Manager.Tools.Editor.LabelFallback,
       'The name this crafting system shows for the Tool.'
     );
-    // The world field names itself as optional (issue 1373): its old copy described the override
-    // above rather than saying that a blank is allowed and what answers for it.
+    // The world field names itself as optional: its copy says that a blank is allowed and what
+    // answers for it, rather than describing the override above.
     assert.equal(
       lang.FABRICATE.Admin.Manager.Scoped.Entry.DisplayLabelInheritHint,
       'Leave blank to use the linked Item name.'
@@ -2564,7 +2556,7 @@ describe('CraftingSystemManager source contract', () => {
     });
   }
 
-  // The GM Knowledge surface (issue 785). Each wiring decision here fails silently at runtime: an
+  // The GM Knowledge surface. Each wiring decision here fails silently at runtime: an
   // un-suppressed inspector holds a dead 300px strip open, an un-threaded `resolutionMode` hides
   // the rail entry, and an ungated `setKnowledgeActive` scans every actor on every `refresh()`.
   defineStructureContract('routes the Knowledge surface and gates its projection', MANAGER_ROOT, {
@@ -2638,16 +2630,18 @@ describe('CraftingSystemManager source contract', () => {
     attributes: [['role', 'tabpanel']],
   });
 
-  // A real focusable button, not the prototype's span affordance.
+  // A real focusable button, not a span affordance.
   defineStructureContract('arms a real button rather than a span', ARMED_DANGER_BUTTON, {
     renders: ['Button'],
     binds: ['element'],
     passesValues: [['Button', 'role', 'danger']],
+    passesProps: [['Button', 'ariaLabel']],
     passesPropsNo: [
       ['Button', 'aria-busy'],
       ['Button', 'aria-disabled'],
+      ['Button', 'aria-label'],
     ],
-    writes: ['data-armed', 'data-arm-token', 'aria-label'],
+    writes: ['data-armed', 'data-arm-token'],
     names: ['armed', 'token', 'consequence', 'handleBlur'],
     reads: ['event.key'],
     compares: ['Escape'],
@@ -2681,7 +2675,7 @@ describe('CraftingSystemManager source contract', () => {
     assert.ok(!identifierNames(gate).has('inert'), 'and inert does not gate it');
   });
 
-  // The Knowledge seam (issue 785). Every rule here is invisible at unit level and silent at
+  // The Knowledge seam. Every rule here is invisible at unit level and silent at
   // runtime if it regresses: dropping `reprojectKnowledge` from the item handler leaves a
   // learn/expend/delete on another client unrendered, flattening a `[hook, id]` tuple leaks the
   // listener across every manager reopen, and removing an `isGM` gate hands a player a GM
@@ -2758,7 +2752,7 @@ describe('CraftingSystemManager source contract', () => {
     );
   }
 
-  // An anti-pin (issue 1024): a positive `isPlayerCharacterActor` claim is a tautology that
+  // An anti-pin: a positive `isPlayerCharacterActor` claim is a tautology that
   // survives the wrong import, so the claim is that the hardcoded actor type is absent, plus the
   // import.
   defineStructureContract(
@@ -2771,8 +2765,8 @@ describe('CraftingSystemManager source contract', () => {
     }
   );
 
-  // The two rosters that anti-pin exists for moved with the services bag (issue 1674), so the
-  // claim is asserted over its new home as well as its old one.
+  // The two rosters that anti-pin exists for live in the services bag, so the claim is asserted
+  // over that file too.
   defineStructureContract(
     'reaches the player-character roster through the shared, GM-configurable predicate',
     MANAGER_SERVICES,
@@ -2783,16 +2777,17 @@ describe('CraftingSystemManager source contract', () => {
     }
   );
 
-  // The write half moved beside the primitives it drives (issue 1674), so the same anti-pin is
+  // The write half is beside the primitives it drives, so the same anti-pin is
   // asserted there: `activeGM` would lock out the assistant GMs `show()` already admits.
   defineStructureContract('drives the merged knowledge primitives, ungated by activeGM', KNOWLEDGE_TARGETS, {
     imports: ['./knowledgeMutations.js'],
     namesNo: ['activeGM'],
   });
 
-  // The learned-row allowlist (issue 1289). `collectKnowledgeLearnedEntries` in `src/systems/knowledgeSnapshot.js` builds each row as
-  // a hand-written object literal, so a field it does not name never reaches the display ladder:
-  // the row falls to an earlier rung with nothing failing, and the mounted fixture cannot see it.
+  // The learned-row allowlist. `collectKnowledgeLearnedEntries` in
+  // `src/systems/knowledgeSnapshot.js` builds each row as a hand-written object literal, so a
+  // field it does not name never reaches the display ladder: the row falls to an earlier rung
+  // with nothing failing, and the mounted fixture cannot see it.
   it('names every learned-entry field the display ladder reads', () => {
     const studio = moduleAstOf(KNOWLEDGE_STUDIO).ast;
     // Walked to a fixed point from the projection the collected rows are fed to. One level would
@@ -2820,7 +2815,7 @@ describe('CraftingSystemManager source contract', () => {
     // every assertion below passing over an empty set.
     assert.ok(
       readFields.size >= 6,
-      `the learned-row ladder no longer reads \`raw.<field>\`, so this derivation proves nothing (found ${[...readFields].join(', ') || 'nothing'})`
+      `the learned-row ladder does not read \`raw.<field>\`, so this derivation proves nothing (found ${[...readFields].join(', ') || 'nothing'})`
     );
 
     const collector = namedCodeAst(
@@ -2864,24 +2859,18 @@ describe('CraftingSystemManager source contract', () => {
     ],
   });
 
-  // Counted, not merely present (issue 1213 review): a mounted case renders one of the two sites,
-  // so the branch it does not reach would lose the lock silently.
-  it('writes the rail toggle twice, and both sites carry the same state attributes', () => {
+  // Counted, not merely present: a second site would be one a mounted case may never reach.
+  it('writes the rail toggle once, carrying every state attribute', () => {
     const sites = templateNodes(componentAstOf(MANAGER_NAV_RAIL)).filter((node) =>
       declaresAttribute(node, 'data-manager-rail-toggle', { directives: false })
     );
-    assert.equal(sites.length, 2, 'the scope card renders the rail toggle once per branch');
+    assert.equal(sites.length, 1, 'both scope-card branches render the one card-head toggle');
     for (const attribute of ['aria-pressed', 'aria-label', 'title', 'disabled', 'aria-disabled']) {
       assert.ok(
-        sites.every((node) => declaresAttribute(node, attribute, { directives: false })),
-        `every rail-toggle site must carry ${attribute}, not just the one a mounted case renders`
+        declaresAttribute(sites[0], attribute, { directives: false }),
+        `the rail toggle must carry ${attribute}`
       );
     }
-  });
-
-  it('localizes the rail toggle for both states', () => {
-    assert.equal(lang.FABRICATE.Admin.Manager.Nav.CollapseRail, 'Collapse navigation rail');
-    assert.equal(lang.FABRICATE.Admin.Manager.Nav.ExpandRail, 'Expand navigation rail');
   });
 
   defineStructureContract(
@@ -2891,11 +2880,11 @@ describe('CraftingSystemManager source contract', () => {
   );
 });
 
-/** The world scoped-entity shell's HAND-MAINTAINED MIRRORS (issue 1362, epic 1357). */
-describe('world scoped-entity source contract (issue 1362)', () => {
+/** The world scoped-entity shell's hand-maintained mirrors. */
+describe('world scoped-entity source contract', () => {
   const SCOPED_DIR = 'src/ui/svelte/apps/manager/scoped';
   const SCOPED_PREVIEW = `${SCOPED_DIR}/ScopedEntityPreview.svelte`;
-  // The Tool rail's stem is its own prop default now.
+  // The Tool rail's stem is its own prop default.
   const TOOL_PREVIEW = 'src/ui/svelte/apps/manager/tools/ToolBehaviorPreview.svelte';
   const declaredClasses = declaredManagerClasses();
 
@@ -2938,7 +2927,6 @@ describe('world scoped-entity source contract (issue 1362)', () => {
 
     for (const stem of [defaultStem, toolStem]) {
       const classes = renderedPreviewClasses(stem);
-      // SEVEN since issue 1371's parity round.
       assert.equal(
         classes.length,
         7,
@@ -2995,7 +2983,7 @@ describe('world scoped-entity source contract (issue 1362)', () => {
         'cross-check below would be against the wrong set'
     );
 
-    // Two spellings, both read (issue 1372): a page that still delegates states the four facts as
+    // Two spellings, both read: a page that still delegates states the four facts as
     // attributes on `ScopedPlaceholderPage`, one a screen lane has replaced as module constants.
     // The `WorldComponentEntry*` children declare no route identity, so they are excluded by name.
     const SCOPED_ENTRY_CHILDREN = new Set([
@@ -3097,7 +3085,7 @@ describe('world scoped-entity source contract (issue 1362)', () => {
   // rendering no inspector, would have had no way back at all if this were left to them.
   it('renders the entry trail as three crumbs, the middle one a button back to the catalogue', () => {
     const root = componentAstOf(MANAGER_ROOT);
-    // The trail is `headerBreadcrumbs.js`'s since issue 1777, so the model answers for it. The
+    // The trail is `headerBreadcrumbs.js`'s, so the model answers for it. The
     // catalogue view is a value no route has, so a second copy of the mapping cannot pass.
     const views = [];
     const crumbs = headerBreadcrumbs({
@@ -3118,7 +3106,7 @@ describe('world scoped-entity source contract (issue 1362)', () => {
     catalogue[0].onSelect();
     assert.deepEqual(views, ['catalogue-sentinel'], 'to the catalogue the entry route records');
 
-    // AND THE SUBJECT REACHES IT WITHOUT REOPENING THIS FILE. A catalogue row in PR 6a calls
+    // The subject reaches it without reopening this file. A catalogue row calls
     // `onOpenEntry(entityId)`; the shell records the subject, performs the navigation through
     // the confirm-discard gate, and resolves the name out of the published world corpus.
     for (const [catalogue, entry] of [

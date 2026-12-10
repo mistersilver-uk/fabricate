@@ -5,12 +5,13 @@
   import Pagination from '../../components/Pagination.svelte';
   import StatusToggle from '../../components/StatusToggle.svelte';
   import InspectorCard from '../../components/InspectorCard.svelte';
+  import Kicker from '../../components/Kicker.svelte';
   import Button from '../../components/Button.svelte';
   import FilterBar from '../../components/FilterBar.svelte';
   import SearchField from '../../components/SearchField.svelte';
   import SegmentedControl from '../../components/SegmentedControl.svelte';
   import Select from '../../components/Select.svelte';
-  import { projectToolRow, toolSearchText } from './tools/toolStudio.js';
+  import { projectToolRow, toolBreakageLabel, toolSearchText } from './tools/toolStudio.js';
   import {
     breakModeSourcePill,
     INHERIT_BREAK_MODE,
@@ -20,7 +21,7 @@
     DEFAULT_BROWSER_PAGE_SIZE,
     createToolsBrowserState,
   } from '../../../model/managerBrowserViewState.js';
-  import { createBrowserPageWindow } from './browserListState.svelte.js';
+  import { createBrowserListState, createBrowserPageWindow } from './browserListState.svelte.js';
 
   let {
     tools = [],
@@ -49,7 +50,7 @@
     // The route out of the zero state that leaves this system. Passed rather than reached through
     // `actions`, the world Tool WRITE family: opening a route is the shell's job.
     onOpenWorldCatalogue = () => {},
-    // The view-state is LIFTED (issue 1438): opening a tool unmounts this component, so local state
+    // The view-state is lifted: opening a tool unmounts this component, so local state
     // was reset by the trip out and back. Unbound, the local fallback keeps the mounted tests live.
     browserState = $bindable(null),
   } = $props();
@@ -67,7 +68,7 @@
     { id: 'bonus', key: 'FABRICATE.Admin.Manager.Scoped.Sections.Bonus', label: 'Check bonus' },
   ];
 
-  // Lifted on all six axes (issue 1438): membership, sort key and direction are view filters over
+  // Lifted on all six axes: membership, sort key and direction are view filters over
   // published rows, the same KIND of state as search and page. Half-lifting is the defect itself.
   let ownBrowserState = $state(createToolsBrowserState());
   const ui = $derived(browserState ?? ownBrowserState);
@@ -209,10 +210,10 @@
     },
   ]);
 
-  /** The set the membership segment selected, before the search term and before the page. NAMED
-      RATHER THAN INLINED, and that is the whole repair (issue 1373): three places asked "is there
-      anything on this screen" against the raw `tools` prop while everything else read the widened
-      cohort, making adoption unreachable for a system that had adopted nothing. */
+  /** The set the membership segment selected, before the search term and before the page. Named
+      rather than inlined so every "is there anything on this screen" check reads the same widened
+      cohort: asking the raw `tools` prop would make adoption unreachable for a system that had
+      adopted nothing. */
   const cohortRows = $derived(
     membershipFilter === 'all' ? [...memberRows, ...ghostRows] : memberRows
   );
@@ -255,6 +256,16 @@
     page.clampPage();
   });
 
+  // Tool rules are per system, so the search, cohort and page do not outlive a switch; the sort
+  // is a preference and survives it.
+  const list = createBrowserListState({
+    state: () => ui,
+    resetAxes: { searchTerm: '', membershipFilter: 'in', pageIndex: 0 },
+  });
+  $effect(() => {
+    list.syncSystem(systemId);
+  });
+
   /** Whether one row is the inspected one, across BOTH selection kinds. */
   function rowSelected(toolId) {
     return selectedUnadoptedToolId ? selectedUnadoptedToolId === toolId : selectedToolId === toolId;
@@ -285,34 +296,6 @@
   function chooseTool(entry) {
     onSelectTool(entry.id);
   }
-
-  function breakageLabel(tool, kind) {
-    if (kind === 'immune') return text('FABRICATE.Admin.Manager.Tools.SummaryImmune', 'Immune');
-    if (kind === 'breakable')
-      return text('FABRICATE.Admin.Manager.Tools.SummaryCheckDriven', 'Roll to break');
-    if (kind === 'breakageChance') {
-      return text('FABRICATE.Admin.Manager.Tools.SummaryChanceValue', '{count}% break').replace(
-        '{count}',
-        String(tool?.breakage?.breakageChance ?? 0)
-      );
-    }
-    if (kind === 'diceExpression') {
-      return text('FABRICATE.Admin.Manager.Tools.SummaryDiceValue', '{formula} roll').replace(
-        '{formula}',
-        String(tool?.breakage?.formula || '—')
-      );
-    }
-    const maxUses = Number(tool?.breakage?.maxUses);
-    if (Number.isInteger(maxUses) && maxUses > 0) {
-      return text(
-        maxUses === 1
-          ? 'FABRICATE.Admin.Manager.Tools.SummaryUseCountOne'
-          : 'FABRICATE.Admin.Manager.Tools.SummaryUseCount',
-        maxUses === 1 ? '{count} use' : '{count} uses'
-      ).replace('{count}', String(maxUses));
-    }
-    return text('FABRICATE.Admin.Manager.Tools.SummaryUnlimitedUses', 'Unlimited uses');
-  }
 </script>
 
 <main
@@ -337,27 +320,17 @@
       <!-- Three segments, selected on the AUTHORED layer: `selected` comes from `breakageSource`,
         never from `breakageAuthority === value`. The resolved token cannot tell "this system chose
         it" from "this system inherited it", so a two-state control minted a spurious override. -->
-      <div
-        class="manager-tools-authority-segments"
-        role="radiogroup"
-        aria-label={text('FABRICATE.Admin.Manager.Tools.AuthorityTitle', 'Tool breakage source')}
-      >
-        {#each authoritySegments as segment (segment.value)}
-          <label class:is-selected={segment.selected} data-tool-authority-segment={segment.value}>
-            <input
-              type="radio"
-              name="tool-breakage-authority"
-              value={segment.value}
-              checked={segment.selected}
-              onchange={() =>
-                onSetBreakageAuthority(segment.value === INHERIT_BREAK_MODE ? null : segment.value)}
-            />
-            <!-- No glyph: the WORLD card leads each segment with an icon and the system card does
-                 not. `systemBreakModeOptions` emits no `icon` for the same reason. -->
-            <span class="manager-tools-authority-option">{segment.label}</span>
-          </label>
-        {/each}
-      </div>
+      <SegmentedControl
+        options={authoritySegments}
+        value={authoritySegments.find((segment) => segment.selected)?.value ?? ''}
+        groupName="tool-breakage-authority"
+        ariaLabel={text('FABRICATE.Admin.Manager.Tools.AuthorityTitle', 'Tool breakage source')}
+        optionDataAttr="data-tool-authority-segment"
+        fill
+        tone="accent"
+        surface="panel"
+        onChange={(value) => onSetBreakageAuthority(value === INHERIT_BREAK_MODE ? null : value)}
+      />
     </InspectorCard>
 
     <!--
@@ -407,9 +380,7 @@
       `3 tools` is the length of the list in view, while `3 shown · 3 of 10 in this system` states
       the two numbers the membership filter switches between. -->
     <div class="manager-tools-sort-row" data-manager-tools-sort>
-      <span class="manager-tools-sort-label"
-        >{text('FABRICATE.Admin.Manager.Tools.SortBy', 'Sort by')}</span
-      >
+      <Kicker as="span">{text('FABRICATE.Admin.Manager.Tools.SortBy', 'Sort by')}</Kicker>
       <!-- `minWidth` is the widest label, `In this system`, plus the unticked row chrome: the
         `inline` band's 96px floor leaves 64px of label room and cut it to an ellipsis. -->
       <Select
@@ -555,7 +526,7 @@
                         <!-- ONE breakage chip, not two: the on-break action is a WORLD default. The
                              enabled half of that pair is the toggle in the action cluster. -->
                         <Chip tone="neutral" density="list" class="manager-tools-breakage-chip"
-                          >{breakageLabel(entry.tool, row.breakage)}</Chip
+                          >{toolBreakageLabel(entry.tool, row.breakage, text)}</Chip
                         >
                       {/if}
                       {#if inherit}
@@ -584,10 +555,10 @@
                     <strong>{entry.member ? recipeCount(entry.id) : '\u2014'}</strong>
                     <!-- The plural stays: `RowRecipeOne` is a real localization seam, and the two
                          labels share size, weight and tracking. -->
-                    <small
+                    <Kicker as="span"
                       >{recipeCount(entry.id) === 1 && entry.member
                         ? text('FABRICATE.Admin.Manager.Tools.RowRecipeOne', 'Recipe')
-                        : text('FABRICATE.Admin.Manager.Tools.RowRecipeCount', 'Recipes')}</small
+                        : text('FABRICATE.Admin.Manager.Tools.RowRecipeCount', 'Recipes')}</Kicker
                     >
                   </span>
                   {#if entry.member}
@@ -640,7 +611,7 @@
       </div>
     </section>
   </div>
-  <!-- THE FOOT PAGER RENDERS ONLY WHERE THERE IS MORE THAN ONE PAGE (issue 1373), through
+  <!-- The foot pager renders only where there is more than one page, through
        `Pagination`'s `multiPageOnly`. THE WRAPPER STAYS UNCONDITIONAL given any cohort at all, and
        only the BAR comes and goes: it is the bottom-pinned layout slot, empty it measures zero, and
        it decides nothing about `:last-child` because it is a SIBLING of
@@ -683,7 +654,7 @@
      `VIEW_RECIPES` maps a change to the tool views alone. The first row's box is `FilterBar`'s,
      which states the wrap, centring and gap for every browse screen; what remains is the grow. */
 
-  /* `:global()` on the FIELD half only (issue 1039): `.fabricate-search` sits on a
+  /* `:global()` on the field half only: `.fabricate-search` sits on a
      `<SearchField>` tag rather than an element this component writes, so Svelte stamps no
      `svelte-<hash>` and prunes the whole selector, failing `lint:svelte:warnings`. The ANCESTOR half
      stays local, keeping the same three components of specificity. */
@@ -714,15 +685,6 @@
     font-variant-numeric: tabular-nums;
   }
 
-  /* Tracking is most of what makes an 8px uppercase caption legible at all. */
-  .manager-tools-row-recipes small {
-    color: var(--fab-text-subtle);
-    font-size: 0.52rem;
-    font-weight: 600;
-    letter-spacing: 0.07em;
-    text-transform: uppercase;
-  }
-
   .manager-tools-sort-row {
     display: flex;
     flex: 0 0 auto;
@@ -730,15 +692,6 @@
     align-items: center;
     gap: var(--fab-space-2);
     min-width: 0;
-  }
-
-  /* The ink was a rung bright, putting a control's LABEL at the weight of the controls it labels. */
-  .manager-tools-sort-label {
-    color: var(--fab-text-subtle);
-    font-size: 8.5px;
-    font-weight: 700;
-    letter-spacing: 0.09em;
-    text-transform: uppercase;
   }
 
   /* The picker root is the row's flex item and hugs; the trigger carries the width and ink, which
@@ -757,7 +710,7 @@
 
   /* `height: auto` and `min-height` rather than a bare `height`, and `justify-content: flex-start` —
      Foundry's global button rule centres content and pins a height, cropping a two-child button. */
-  /* `proto:2521` and `proto:2538` both state `gap: 6px` and an 8px corner; the gap was 4. */
+  /* The prototype gives both controls the same gap. */
   .manager-tools-sort-direction,
   .manager-tools-edit-rules {
     display: inline-flex;
@@ -779,7 +732,7 @@
     cursor: pointer;
   }
 
-  /* `proto:2538`: everything but the label size and the glyph was already exact. */
+  /* The edit-rules control's own flex, border, ink and label size. */
   .manager-tools-edit-rules {
     flex: 0 0 auto;
     min-height: 30px;
@@ -789,14 +742,14 @@
     font-size: 10.5px;
   }
 
-  /* `proto:2541`: the same control, dashed, in the SECONDARY ink rather than the muted one. */
+  /* The prototype draws the add control dashed, in the secondary ink rather than the muted one. */
   .manager-tools-edit-rules.is-add {
     border-style: dashed;
     background: transparent;
     color: var(--fab-text-secondary);
   }
 
-  /* `proto:2538` sets the launch arrow at 8px and `proto:2541` the plus at 9px: a destination mark
+  /* The prototype sets the launch arrow at 8px and the plus at 9px: a destination mark
      after a label and a verb in front of one are sized apart by the design, and so here. */
   .manager-tools-edit-rules i {
     font-size: 8px;
@@ -806,8 +759,7 @@
     font-size: 9px;
   }
 
-  /* `proto:2522`: it read at 10.56px in the muted ink, putting a running total at almost the same
-     emphasis as the controls that produce it. */
+  /* The running total reads quieter than the controls that produce it. */
   .manager-tools-sort-row .manager-tools-result-summary {
     margin: 0 0 0 auto;
     color: var(--fab-text-subtle);
@@ -816,11 +768,10 @@
     text-align: right;
   }
 
-  /* THE INHERIT STATE IS NOT A CHIP: it is a sentence about where the values came from, and the
-     prototype sets it as plain text beside the pills. THE READING ORDER WAS INVERTED (issue 1373)
-     because this resolved `var(--fab-status-warning-text, var(--fab-accent))` and
-     `--fab-status-warning-text` is declared NOWHERE, so the caption outshone the fact. The warning
-     FAMILY is right, and is not spelled as a literal for `theme-colour-contract.test.js`'s reason. */
+  /* The inherit state is not a chip: it is a sentence about where the values came from, and the
+     prototype sets it as plain text beside the pills. It reads in the subtle ink so the caption
+     never outshines the fact, and the overridden state takes the warning family through the
+     `--fab-warning-text` token rather than a literal. */
   .manager-tools-row-inherit {
     color: var(--fab-text-subtle);
     font-size: 0.6rem;
@@ -851,14 +802,14 @@
 
   /* A world Tool with no rules here is present but not adopted, and reads that way.
 
-     IT DECLARES NO `background`, AND THAT IS THE WHOLE OF THE RULE (issue 1373). It used to declare
-     `background: transparent`, which is this file's layer trap: `styles/fabricate.css` is imported
-     at `layer(modules)` and this block is UNLAYERED, so it beat the sheet's
-     `.manager-tools-library-list > article.is-selected` fill while NOT beating its `border-color` —
-     a chosen unadopted row drew an accent edge around no fill. Ceding the declaration rather than
-     out-specifying it keeps both selected fills arbitrated in the sheet, in one place. Nothing about
-     the resting row moves: the sheet already clears that fill for this route. `opacity` was always
-     what said "not adopted". `tool-rules-list-parity.test.js` measures all four combinations. */
+     It declares no `background`, and that is the whole of the rule. A `background: transparent`
+     here is this file's layer trap: `styles/fabricate.css` is imported at `layer(modules)` and
+     this block is unlayered, so it would beat the sheet's
+     `.manager-tools-library-list > article.is-selected` fill while not beating its `border-color`,
+     and a chosen unadopted row would draw an accent edge around no fill. Ceding the declaration
+     rather than out-specifying it keeps both selected fills arbitrated in the sheet, in one place.
+     The sheet already clears that fill for this route, and `opacity` is what says "not adopted".
+     `tool-rules-list-parity.test.js` measures all four combinations. */
   .manager-tools-row.is-unadopted {
     opacity: 0.72;
   }

@@ -1,13 +1,13 @@
 /* ========================================== Every Fabricate window ========================================== */
 
-/* Heading normalization for every Fabricate window: core colours and re-faces bare `h1`-`h6` in `@layer elements.typography` and scopes its own antidote to the ApplicationV1 `.app` root, so this is the V2 counterpart core does not ship. `color` and `font-family` only — measured as the two properties that actually reach a Fabricate heading — at (0,1,1), deliberately below a Svelte scoped rule's (0,2,0) so this is a floor components override. See `design-system/spec.md`'s `The Foundry contract binds every primitive` (issue 972). */
+/* Heading normalization for every Fabricate window: core colours and re-faces bare `h1`-`h6` in `@layer elements.typography` and scopes its own antidote to the ApplicationV1 `.app` root, so this is the V2 counterpart core does not ship. `color` and `font-family` only — measured as the two properties that actually reach a Fabricate heading — at (0,1,1), deliberately below a Svelte scoped rule's (0,2,0) so this is a floor components override. See `design-system/spec.md`'s `The Foundry contract binds every primitive`. */
 .fabricate :where(.window-content) h1,
 .fabricate :where(.window-content) h2,
 .fabricate :where(.window-content) h3,
 .fabricate :where(.window-content) h4,
 .fabricate :where(.window-content) h5,
 .fabricate :where(.window-content) h6 {
-  font-family: var(--font-primary);
+  font-family: var(--font-body, var(--font-primary, sans-serif));
   color: inherit;
 }
 
@@ -40,7 +40,7 @@
 /* ========================================== Unified Fabricate shell (4-tab window) ========================================== */
 
 .fabricate.fabricate-app {
-  font-family: var(--font-primary);
+  font-family: var(--font-body, var(--font-primary, sans-serif));
   color: var(--fab-text);
   background: var(--fab-bg-1);
 
@@ -49,7 +49,7 @@
 }
 
 .fabricate.fabricate-app-window {
-  /* THE PLAYER WINDOW'S DRAG-RESIZE FLOOR, ON ITS OWN CLASS rather than on the shared `.fabricate-app` area class: a floor on a shared class matches the ApplicationV2 FRAME the moment a second window adopts it, and a floor beats Foundry's inline width unconditionally. `SvelteFabricateApp`'s `MIN_WINDOW_WIDTH`/`MIN_WINDOW_HEIGHT` carry the same two numbers, `tests/view-lab-app-options-parity.test.js` guards the pair, `assertWindowGeometry` fails any re-added floor that reaches these windows by any selector, and `design-system/spec.md`'s `The Foundry contract binds every primitive` states the rule (issues 330, 1520). */
+  /* The player window's drag-resize floor, on its own class rather than on the shared `.fabricate-app` area class: a floor on a shared class matches the ApplicationV2 frame the moment a second window adopts it, and a floor beats Foundry's inline width unconditionally. `SvelteFabricateApp`'s `MIN_WINDOW_WIDTH`/`MIN_WINDOW_HEIGHT` carry the same two numbers, `tests/view-lab-app-options-parity.test.js` guards the pair, `assertWindowGeometry` fails any re-added floor that reaches these windows by any selector, and `design-system/spec.md`'s `The Foundry contract binds every primitive` states the rule. */
   min-width: 1024px;
   min-height: 640px;
 }
@@ -60,7 +60,7 @@
   overflow: hidden;
 }
 
-/* THE MODULE'S FOCUS-RING CONTRACT, AND IT IS A PAIR: this half suppresses whatever ring Foundry core or the browser would draw, and the `:focus-visible` block below supplies Fabricate's own — so the two element lists MUST stay identical. Rooted at `.fabricate`, written FLAT at (0,2,1): the `:is()` form would take `[tabindex]`'s (0,3,0) and newly beat every component ring in this sheet. See `design-system/spec.md`'s `Every interactive primitive declares its full state set` (issues 1118, 1501, 1511, 1520). */
+/* The module's focus-ring contract, and it is a pair: this half suppresses whatever ring Foundry core or the browser would draw, and the `:focus-visible` block below supplies Fabricate's own — so the two element lists must stay identical. Rooted at `.fabricate`, written flat at (0,2,1): the `:is()` form would take `[tabindex]`'s (0,3,0) and newly beat every component ring in this sheet. See `design-system/spec.md`'s `Every interactive primitive declares its full state set`. */
 .fabricate a:focus,
 .fabricate button:focus,
 .fabricate input:focus,
@@ -77,7 +77,7 @@
   box-shadow: none;
 }
 
-/* The SUPPLYING half of the module-rooted pair above: its element list must stay identical to the suppressing half's, and it is kept at single-class specificity so per-component focus rings still win (issue 1501). */
+/* The supplying half of the module-rooted pair above: its element list must stay identical to the suppressing half's, and it is kept at single-class specificity so per-component focus rings still win. */
 .fabricate a:focus-visible,
 .fabricate button:focus-visible,
 .fabricate input:focus-visible,
@@ -85,6 +85,22 @@
 .fabricate [tabindex]:focus-visible {
   outline: 2px solid var(--fab-accent);
   outline-offset: 2px;
+}
+
+/* The `Modal` dialog is a `tabindex="-1"` focus target that draws no ring, pressed or keyed. Only `outline` is declared here: the dialog's elevation is its own unlayered `box-shadow`, which outranks the layered `box-shadow: none` of the pair above. At (0,3,0) this rule ties the pair's `[tabindex]` rows, so it must be written after them. */
+.fabricate-modal.fabricate-modal[tabindex] {
+  outline: none;
+}
+
+/* The `Popover` panel is a `tabindex="-1"` focus target that draws no ring either, its edge marking it; the same (0,3,0) rule, written after the pair for the same reason. */
+.fabricate-popover.fabricate-popover[tabindex] {
+  outline: none;
+}
+
+/* The `Popover` body takes focus as the panel's fallback, and a Tab stop when it overflows with no control in it, so it draws the accent ring inset: the panel clips what lies outside the body. At (0,4,0), above both halves of the pair. */
+.fabricate-popover-body.fabricate-popover-body[tabindex]:focus-visible {
+  outline: 2px solid var(--fab-accent);
+  outline-offset: -2px;
 }
 
 /* A TEXT FIELD's ring is drawn inside its own box: an outset ring on a field flush with a scrolling ancestor loses its left and right arms to that ancestor's clip. `:where()` keeps the module ring's (0,2,1), so a component's own ring still wins. */
@@ -99,7 +115,7 @@
   color: transparent;
 }
 
-/* THE THIRD HALF OF THE PAIR ABOVE, because a programmatic `.focus()` following a pointer activation matches `:focus` and NOT `:focus-visible` — the reset strips the ring and the repaint never supplies one. `validationFocus.js` stamps `data-validation-focused` and this block paints it, written FLAT over the reset's own element list because a single `.fabricate [data-validation-focused]` rule is (0,2,0) and loses to the reset outright (issues 1517, 1509). */
+/* The third half of the pair above, because a programmatic `.focus()` following a pointer activation matches `:focus` and not `:focus-visible` — the reset strips the ring and the repaint never supplies one. `validationFocus.js` stamps `data-validation-focused` and this block paints it, written flat over the reset's own element list because a single `.fabricate [data-validation-focused]` rule is (0,2,0) and loses to the reset outright. */
 .fabricate a[data-validation-focused],
 .fabricate button[data-validation-focused],
 .fabricate input[data-validation-focused],
@@ -119,7 +135,7 @@
   outline-offset: -2px;
 }
 
-/* === MODULE UTILITIES (issue 1501) === A class that carries no meaning beyond a repeated declaration set — truncation, a column stack, a wrapping cluster — is a UTILITY. */
+/* === module utilities === A class that carries no meaning beyond a repeated declaration set — truncation, a column stack, a wrapping cluster — is a utility. */
 
 .fabricate .fab-truncate {
   min-width: 0;
@@ -175,7 +191,7 @@
   --fab-cluster-gap: var(--fab-space-3);
 }
 
-/* The rail's count pip: filled, on the icon well's outer corner and ringed in the rail's ground so it never covers the glyph. The fill stays success for the run-ready meaning (maintainer ruling, 2026-09-19). */
+/* The rail's count pip: filled, on the icon well's outer corner, ringed in the rail's ground. The fill stays success for the run-ready meaning. */
 .fabricate-nav .fabricate-app-nav-count {
   position: absolute;
   top: -3px;
@@ -195,10 +211,8 @@
   color: var(--fab-on-success);
   background: var(--fab-success);
 
-  /* Two zero-blur rings separate the pip from the well it overhangs: the rail's ground is the surface over the shell ground. */
-  box-shadow:
-    0 0 0 2px var(--fab-surface-soft),
-    0 0 0 2px var(--fab-bg-1);
+  /* A 2px zero-blur ring in the rail's ground. */
+  box-shadow: 0 0 0 2px var(--fab-bg-1);
 }
 
 /* Journal fact cards share header geometry across active and recorded accounts. */

@@ -1,5 +1,6 @@
 {
   "manager.typeof": {
+    "adjustCraftingSessions": "function",
     "choiceDialog": "function",
     "confirmDialog": "function",
     "copyToClipboard": "function",
@@ -9,10 +10,13 @@
     "eraseLearnedRecipe": "function",
     "expendRecipeItemUse": "function",
     "getAccessCharacterActors": "function",
+    "getActiveIterativeRuns": "function",
+    "getActiveRunCountsBySystem": "function",
     "getActorOptions": "function",
     "getActorRollData": "function",
     "getActorUuidsInSceneRegion": "function",
     "getCharacterLibrariesStore": "function",
+    "getCharacterPrerequisiteLibrary": "function",
     "getComponentScopeStore": "function",
     "getCraftingSystemManager": "function",
     "getCurrencyConfigStore": "function",
@@ -26,14 +30,17 @@
     "getKnowledgeSnapshot": "function",
     "getModuleVersion": "function",
     "getPlayerCharacterActors": "function",
+    "getRecipeAttemptRoster": "function",
     "getRecipeManager": "function",
     "getSceneOptions": "function",
     "getScriptMacros": "function",
+    "getSessionSupplyRoster": "function",
     "getSetting": "function",
     "getToolScopeStore": "function",
     "getVocabularyScopeStore": "function",
     "getWorldActors": "function",
     "getWorldItemOptions": "function",
+    "getWorldTime": "function",
     "getWorldTimeComponents": "function",
     "getWorldUsers": "function",
     "isFabricateReady": "function",
@@ -62,6 +69,12 @@
     ]
   ],
   "manager.data": {
+    "adjustCraftingSessions": {
+      "requestId": "request-1",
+      "results": [],
+      "retry": null,
+      "success": true
+    },
     "enrichToHtml": "<enriched><p>@UUID[Item.hammer]</p></enriched>",
     "getAccessCharacterActors": [
       {
@@ -93,6 +106,19 @@
         "sharedWithAllPlayers": false
       }
     ],
+    "getActiveIterativeRuns": [
+      {
+        "actionIds": [
+          "strike",
+          "stoke"
+        ],
+        "craftingSystemId": "sys-1",
+        "recipeId": "recipe-alpha"
+      }
+    ],
+    "getActiveRunCountsBySystem": {
+      "sys-1": 2
+    },
     "getActorOptions": [
       {
         "id": "pc-arden",
@@ -123,6 +149,15 @@
     },
     "getActorUuidsInSceneRegion": [
       "Actor.pc-arden"
+    ],
+    "getCharacterPrerequisiteLibrary": [
+      {
+        "id": "strong",
+        "name": "Strong",
+        "op": "gte",
+        "path": "abilities.str",
+        "value": 12
+      }
     ],
     "getCurrentSceneRegions": {
       "regions": [
@@ -309,6 +344,36 @@
         "sharedWithAllPlayers": true
       }
     ],
+    "getRecipeAttemptRoster": [
+      {
+        "controlledBy": [
+          {
+            "assigned": false,
+            "avatar": "alice.webp",
+            "id": "alice",
+            "name": "Alice"
+          }
+        ],
+        "id": "pc-arden",
+        "img": "icons/arden.webp",
+        "name": "Arden",
+        "sharedWithAllPlayers": false,
+        "unmet": []
+      },
+      {
+        "controlledBy": [],
+        "id": "pc-brisa",
+        "img": "",
+        "name": "Brisa",
+        "sharedWithAllPlayers": true,
+        "unmet": [
+          {
+            "id": "strong",
+            "name": "Strong"
+          }
+        ]
+      }
+    ],
     "getSceneOptions": [
       {
         "img": "scenes/stage.webp",
@@ -333,6 +398,27 @@
         "uuid": "Macro.zed"
       }
     ],
+    "getSessionSupplyRoster": [
+      {
+        "actorId": "pc-arden",
+        "derived": null,
+        "entry": {
+          "accruedThrough": 100,
+          "available": 4
+        },
+        "img": "icons/arden.webp",
+        "name": "Arden",
+        "playerName": "Alice"
+      },
+      {
+        "actorId": "pc-brisa",
+        "derived": null,
+        "entry": "<undefined>",
+        "img": "",
+        "name": "Brisa",
+        "playerName": ""
+      }
+    ],
     "getSetting": "on",
     "getWorldItemOptions": [
       {
@@ -350,6 +436,7 @@
         "uuid": "Item.hammer"
       }
     ],
+    "getWorldTime": 3600,
     "getWorldTimeComponents": {
       "hour": 14,
       "hoursPerDay": 24,
@@ -747,6 +834,7 @@
     "localize": "[FABRICATE.Key]",
     "navigateToCraftingRecipe": "<undefined>",
     "navigateToJournalRun": "<undefined>",
+    "newAttemptId": "attemptId000000a",
     "notify": "<undefined>",
     "offerReleaseForRefusal": {
       "recorded": false,
@@ -755,6 +843,9 @@
     "progressiveOrderRevertMessage": "[FABRICATE.App.Crafting.Detail.StageOrderSaveFailed]",
     "reconcileJournalRunAuthority": {
       "answeredBy": "reconcileJournalRunAuthority"
+    },
+    "reconcileUncertainJournalRun": {
+      "answeredBy": "reconcileUncertainJournalRun"
     },
     "restockGatheringNode": {
       "answeredBy": "restockGatheringNode"
@@ -996,6 +1087,12 @@
       }
     ],
     [
+      "fabricate.reconcileUncertainJournalRun",
+      {
+        "actorId": "pc-arden"
+      }
+    ],
+    [
       "fabricate.restockGatheringNode",
       {
         "actorId": "pc-arden"
@@ -1066,7 +1163,8 @@
     [
       "fabricate.submitAlchemyAttempt",
       {
-        "actorId": "pc-arden"
+        "actorId": "pc-arden",
+        "presentTools": null
       }
     ],
     [

@@ -40,7 +40,7 @@ const CURRENT_MIGRATIONS = [
       'Default-on the recipe time requirement for upgraded worlds: delete a persisted ' +
       'requirements.time.enabled === false (the pre-toggle normalizer coercion of an absent ' +
       'flag), so the new default-on reader keeps existing timed recipes running',
-    // Lossless: the pre-714 normalizer re-coerces the deleted flag to `false`.
+    // Lossless: the pre-`1.19.0` normalizer re-coerces the deleted flag to `false`.
     downgradeTo: '1.18.0',
     migrate: (data) => migrateDefaultOnTimeRequirements(data.systems),
   },
@@ -173,7 +173,7 @@ const CURRENT_MIGRATIONS = [
       'authored a realm of the SAME NAME keep both records; merge them by hand if you want ' +
       'one. The reveal mode and modifier visibility cannot be unioned, so they are taken from ' +
       'the first system that had travel ENABLED — if two of your systems set DIFFERENT reveal ' +
-      'modes, only one survives, so check World > Travel afterwards. Each party now has ONE ' +
+      'modes, only one survives, so check World > Realms & travel afterwards. Each party now has ONE ' +
       'current-realm override rather than one per system, keeping the most recently set. ' +
       'DOWNGRADING IS NOT LOSSLESS: 1.26.0 reads realms only from the crafting system, so it ' +
       'would find none, every realm-gated environment would report no current realm, and ' +
@@ -257,11 +257,11 @@ const CURRENT_MIGRATIONS = [
       'them intact, but 1.29.0 re-mints a concrete "tool specific" breakage authority onto every ' +
       'system, which pins a system out of a world authority that a later release lets you author',
     downgradeTo: '1.29.0',
-    // Unmarked after checking (issue 1363): the `toolSpecific` re-minting is data-lossless, so it
+    // Unmarked after checking: the `toolSpecific` re-minting is data-lossless, so it
     // is a label caveat; `tests/world-scope-migration-runner.test.js` holds both arms.
     downgradeLosesData: false,
     // Reports through the transient `_worldScopeEntityReport`; dangling references are reported,
-    // never pruned (requirement 18).
+    // never pruned.
     migrate: (data) => migrateWorldScopeEntities(data),
   },
   {
@@ -356,7 +356,7 @@ const CURRENT_MIGRATIONS = [
       'untouched for a re-upgrade, so going back costs you nothing further — it simply does not ' +
       'undo the merge',
     downgradeTo: '1.33.0',
-    // Unmarked (issue 1654, requirement 15): the loss is at migration time, not on downgrade.
+    // Unmarked: the loss is at migration time, not on downgrade.
     downgradeLosesData: false,
     // Reports merged, refused, declined and orphaned through `_worldEssenceMergeReport`.
     migrate: (data) => mergeEquivalentWorldEssences(data),
@@ -364,8 +364,8 @@ const CURRENT_MIGRATIONS = [
   {
     version: '1.35.0',
     label:
-      'Add a "break tools on a failed check" switch to alchemy in the Checks Studio (issue ' +
-      '2100). Before this release a failed simple or tiered alchemy check always broke every ' +
+      'Add a "break tools on a failed check" switch to alchemy in the Checks Studio. ' +
+      'Before this release a failed simple or tiered alchemy check always broke every ' +
       'required tool, ignoring `craftingCheck.consumption.breakToolsOnFail`. That setting now ' +
       'genuinely gates alchemy breakage the same as crafting, so every existing alchemy system ' +
       'with no explicit value for it is stamped `true` here, keeping its brews breaking tools ' +
@@ -381,8 +381,8 @@ const CURRENT_MIGRATIONS = [
   {
     version: '1.36.0',
     label:
-      'Give every essence and tool a crafting system holds its entry in the world catalogue ' +
-      '(issue 2554). Until now a system could hold an essence or tool that existed only inside ' +
+      'Give every essence and tool a crafting system holds its entry in the world catalogue. ' +
+      'Until now a system could hold an essence or tool that existed only inside ' +
       'that system, invisible under World › Essences and World › Tools. Each one now gets its ' +
       'world entry and its link to the system, joining an existing world entry with the same id ' +
       '(and, for a tool, the same source item) where there is one. NOTHING IS RENAMED, MERGED ' +

@@ -1,5 +1,5 @@
 /**
- * Unit tests for ResolutionModeService.validateRecipe (T-021) Tests mode-specific validation logic
+ * Unit tests for ResolutionModeService.validateRecipe Tests mode-specific validation logic
  * for simple, routed (ingredientSet / check), and progressive modes.
  */
 import test from 'node:test';
@@ -176,7 +176,7 @@ test('routedByIngredients — resultGroupId references non-existent group → in
   });
   const result = service.validateRecipe(buildRecipe([step]));
   assert.equal(result.valid, false);
-  // The reference-integrity failure is surfaced id-free (issue 595): it names the set by position
+  // The reference-integrity failure is surfaced id-free: it names the set by position
   // and never echoes the missing group id or the internal `resultGroupId` field name.
   assert.ok(
     result.errors.some((e) => /result set/i.test(e)),
@@ -651,8 +651,7 @@ test('alchemy mode — completeness (sets/groups) waived when incomplete, requir
   );
 });
 
-// Alchemy mode — the simple/routed/progressive step-level loop NEVER runs for alchemy (issue 88 /
-// T-268).
+// Alchemy mode — the simple/routed/progressive step-level loop NEVER runs for alchemy.
 
 // Matches the spurious step-loop cardinality messages that must never appear for
 // an alchemy recipe ("...in simple/routed/progressive mode", "ordered results").
@@ -734,11 +733,11 @@ test('alchemy mode — explicit (non-implicit) steps fail alchemy own check, not
   );
 });
 
-test('alchemy mode — a leftover resultSelection.provider is IGNORED (the provider is retired)', () => {
+test('alchemy mode — a leftover resultSelection.provider is IGNORED', () => {
   const system = buildSystem({ resolutionMode: 'alchemy' });
   const service = buildService(system);
-  // A stray legacy provider value no longer produces any error — routing is driven
-  // by the system-level alchemy.checkMode, not the retired per-recipe provider.
+  // A stray legacy provider value produces no error — routing is driven by the system-level
+  // alchemy.checkMode, not a per-recipe provider.
   const recipe = buildRecipe([], {
     ingredientSets: [{ id: 'set-1', ingredientGroups: [] }],
     resultGroups: [{ id: 'rg-1', results: [] }],

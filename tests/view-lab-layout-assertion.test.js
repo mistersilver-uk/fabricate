@@ -83,7 +83,7 @@ test('rejects multi-track and none computed grids', async () => {
   );
 });
 
-// The track count is an INPUT (issue 1362). The five 1024px responsive cases assert "this stacked",
+// The track count is an INPUT. The five 1024px responsive cases assert "this stacked",
 // and the assertion was literally `tracks.length !== 1`.
 
 const FULL_WIDTH_EXPECTATION = {
@@ -153,7 +153,7 @@ test('rejects missing container and grid selectors', async () => {
   );
 });
 
-// The rail must reach the grid's bottom edge (issue 1972). The Knowledge shape: three tracks and no
+// The rail must reach the grid's bottom edge. The Knowledge shape: three tracks and no
 // absent aside, so the fill check cannot hide behind the `absentSelector` early return.
 const FILL_EXPECTATION = {
   containerSelector: '.layout-container',
@@ -220,7 +220,7 @@ test('never queries for a fill element when the case declares none', async () =>
   assert.deepEqual(queried, ['.layout-container', '.layout-grid']);
 });
 
-// The requirement row's geometry (issue 1516): optional keys, each measuring every match, with no
+// The requirement row's geometry: optional keys, each measuring every match, with no
 // grid at all.
 const box = ({ left = 0, width = 30, top = 0, height = 30 }) => ({
   getBoundingClientRect: () => ({
@@ -403,8 +403,8 @@ test('rejects one-line and wrapped row geometry declared without a container', a
   }
 });
 
-// A control's computed style, each declared value resolved in the control's own context (issue
-// 1521). The fake browser parses only `PARSED` properties, resolves a value through `RESOLVED`,
+// A control's computed style, each declared value resolved in the control's own context.
+// The fake browser parses only `PARSED` properties, resolves a value through `RESOLVED`,
 // computes an unresolved `var()` to its initial transparent, and reads anything undeclared as ''.
 const PARSED = new Set(['min-height', 'font-size', 'background-color']);
 const RESOLVED = { '0.72rem': '11.52px', 'var(--fab-success)': 'rgb(80, 160, 90)' };

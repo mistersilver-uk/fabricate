@@ -1,5 +1,5 @@
 /**
- * The order the Primitive Lab stands its specimens up in (issue 2307). Every slot is placed and
+ * The order the Primitive Lab stands its specimens up in. Every slot is placed and
  * measured first, in catalogue order, so no measurement depends on which load finishes first; the
  * loads then run a bounded few at a time.
  */

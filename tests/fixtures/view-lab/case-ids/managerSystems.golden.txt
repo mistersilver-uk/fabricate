@@ -10,6 +10,7 @@ manager-rail-collapsed
 manager-selected-stacked
 manager-system-edit-normal
 manager-system-edit-blocked
+manager-system-edit-alchemy-locked
 manager-system-edit-validation
 manager-system-edit-narrow
 manager-system-edit-dirty

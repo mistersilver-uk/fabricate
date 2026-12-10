@@ -9,12 +9,14 @@ import {
   isNull,
   omitReconstructibleDefaults,
 } from './reconstructibleDefaults.js';
+import { normalizeToolAlternatives } from './toolAlternatives.js';
 
-/** Fields the constructor rebuilds exactly from absence (issue 1135). */
+/** Fields the constructor rebuilds exactly from absence. */
 export const INGREDIENT_SET_OMITTED_WHEN_DEFAULT = {
   name: isEmptyString,
   essences: isEmptyMap,
   toolIds: isEmptyArray,
+  toolAlternatives: isEmptyArray,
   resultMapping: isEmptyArray,
   resultGroupId: isNull,
 };
@@ -43,6 +45,7 @@ export class IngredientSet {
     this.essences = data.essences || {}; // { 'light': 2, 'fire': 1 }
 
     this.toolIds = this._normalizeToolIds(data.toolIds);
+    this.toolAlternatives = normalizeToolAlternatives(data.toolAlternatives);
 
     // For variable recipes.
     this.resultMapping = data.resultMapping || [];
@@ -154,7 +157,7 @@ export class IngredientSet {
     }).resolve(availableItems, matcher, options);
   }
 
-  /** Omits reconstructible defaults and the write-retired `ingredients` alias (issue 1135). */
+  /** Omits reconstructible defaults and does not emit the `ingredients` alias. */
   toJSON() {
     return omitReconstructibleDefaults(
       {
@@ -163,6 +166,10 @@ export class IngredientSet {
         ingredientGroups: this.ingredientGroups.map((group) => group.toJSON()),
         essences: this.essences,
         toolIds: [...this.toolIds],
+        toolAlternatives: this.toolAlternatives.map((group) => ({
+          ...group,
+          toolIds: [...group.toolIds],
+        })),
         resultMapping: this.resultMapping,
         resultGroupId: this.resultGroupId,
       },

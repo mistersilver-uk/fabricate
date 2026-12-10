@@ -1,0 +1,3302 @@
+{
+  "seedIterativeRecipe": {
+    "ops": [
+      {
+        "op": "Item.createDocuments",
+        "args": [
+          [
+            {
+              "name": "Smoke Golden Ingot",
+              "type": "loot",
+              "img": "icons/commodities/metal/ingot-iron.webp"
+            }
+          ]
+        ],
+        "result": [
+          {
+            "name": "Smoke Golden Ingot",
+            "type": "loot",
+            "img": "icons/commodities/metal/ingot-iron.webp",
+            "id": "item-1",
+            "uuid": "Item.item-1"
+          }
+        ]
+      },
+      {
+        "op": "Item.createDocuments",
+        "args": [
+          [
+            {
+              "name": "Smoke Golden Bar",
+              "type": "loot",
+              "img": "icons/commodities/metal/ingot-iron.webp"
+            }
+          ]
+        ],
+        "result": [
+          {
+            "name": "Smoke Golden Bar",
+            "type": "loot",
+            "img": "icons/commodities/metal/ingot-iron.webp",
+            "id": "item-2",
+            "uuid": "Item.item-2"
+          }
+        ]
+      },
+      {
+        "op": "csm.addItemFromUuid",
+        "args": ["system-1", "Item.item-1"],
+        "result": {
+          "item": {
+            "id": "component-1",
+            "name": "Smoke Golden Ingot",
+            "uuid": "Item.item-1"
+          }
+        }
+      },
+      {
+        "op": "csm.addItemFromUuid",
+        "args": ["system-1", "Item.item-2"],
+        "result": {
+          "item": {
+            "id": "component-2",
+            "name": "Smoke Golden Bar",
+            "uuid": "Item.item-2"
+          }
+        }
+      },
+      {
+        "op": "rm.createRecipe",
+        "args": [
+          {
+            "name": "Smoke golden bar",
+            "description": "A golden bar.",
+            "craftingSystemId": "system-1",
+            "img": "icons/commodities/metal/ingot-iron.webp",
+            "ingredientSets": [
+              {
+                "ingredientGroups": [
+                  {
+                    "name": "Ingot",
+                    "options": [
+                      {
+                        "quantity": 1,
+                        "match": {
+                          "type": "component",
+                          "componentId": "component-1"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "resultGroups": [
+              {
+                "name": "Bar",
+                "producedWhen": [
+                  {
+                    "end": "success",
+                    "rules": []
+                  }
+                ],
+                "results": [
+                  {
+                    "componentId": "component-2",
+                    "quantity": 1
+                  }
+                ]
+              }
+            ],
+            "iterative": {
+              "counters": [],
+              "step": {
+                "success": []
+              }
+            }
+          }
+        ],
+        "result": {
+          "name": "Smoke golden bar",
+          "description": "A golden bar.",
+          "craftingSystemId": "system-1",
+          "img": "icons/commodities/metal/ingot-iron.webp",
+          "ingredientSets": [
+            {
+              "ingredientGroups": [
+                {
+                  "name": "Ingot",
+                  "options": [
+                    {
+                      "quantity": 1,
+                      "match": {
+                        "type": "component",
+                        "componentId": "component-1"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "resultGroups": [
+            {
+              "name": "Bar",
+              "producedWhen": [
+                {
+                  "end": "success",
+                  "rules": []
+                }
+              ],
+              "results": [
+                {
+                  "componentId": "component-2",
+                  "quantity": 1
+                }
+              ]
+            }
+          ],
+          "iterative": {
+            "counters": [],
+            "step": {
+              "success": []
+            }
+          },
+          "id": "recipe-1"
+        }
+      },
+      {
+        "op": "actor.createEmbeddedDocuments",
+        "args": [
+          "Item",
+          [
+            {
+              "name": "Smoke Golden Ingot",
+              "type": "loot",
+              "img": "icons/commodities/metal/ingot-iron.webp",
+              "flags": {
+                "core": {
+                  "sourceId": "Item.item-1"
+                }
+              }
+            },
+            {
+              "name": "Smoke Golden Ingot",
+              "type": "loot",
+              "img": "icons/commodities/metal/ingot-iron.webp",
+              "flags": {
+                "core": {
+                  "sourceId": "Item.item-1"
+                }
+              }
+            }
+          ]
+        ],
+        "result": [
+          {
+            "name": "Smoke Golden Ingot",
+            "type": "loot",
+            "img": "icons/commodities/metal/ingot-iron.webp",
+            "flags": {
+              "core": {
+                "sourceId": "Item.item-1"
+              }
+            },
+            "id": "held-1"
+          },
+          {
+            "name": "Smoke Golden Ingot",
+            "type": "loot",
+            "img": "icons/commodities/metal/ingot-iron.webp",
+            "flags": {
+              "core": {
+                "sourceId": "Item.item-1"
+              }
+            },
+            "id": "held-2"
+          }
+        ]
+      }
+    ],
+    "returned": {
+      "recipeId": "recipe-1",
+      "itemIds": ["item-1", "item-2"],
+      "barComponentId": "component-2",
+      "barName": "Smoke Golden Bar"
+    }
+  },
+  "attemptsForge": {
+    "ops": [
+      {
+        "op": "Item.createDocuments",
+        "args": [
+          [
+            {
+              "name": "Smoke Iterative Ingot",
+              "type": "loot",
+              "img": "icons/commodities/metal/ingot-iron.webp"
+            }
+          ]
+        ],
+        "result": [
+          {
+            "name": "Smoke Iterative Ingot",
+            "type": "loot",
+            "img": "icons/commodities/metal/ingot-iron.webp",
+            "id": "item-1",
+            "uuid": "Item.item-1"
+          }
+        ]
+      },
+      {
+        "op": "Item.createDocuments",
+        "args": [
+          [
+            {
+              "name": "Smoke Iterative Coal",
+              "type": "loot",
+              "img": "icons/commodities/gems/gem-fragments-red.webp"
+            }
+          ]
+        ],
+        "result": [
+          {
+            "name": "Smoke Iterative Coal",
+            "type": "loot",
+            "img": "icons/commodities/gems/gem-fragments-red.webp",
+            "id": "item-2",
+            "uuid": "Item.item-2"
+          }
+        ]
+      },
+      {
+        "op": "csm.createSystem",
+        "args": [
+          {
+            "name": "Smoke Iterative Forge",
+            "description": "Iterative smoke."
+          }
+        ],
+        "result": {
+          "id": "system-1",
+          "name": "Smoke Iterative Forge",
+          "description": "Iterative smoke.",
+          "resolutionMode": "simple",
+          "visibilityMode": "restricted",
+          "features": {
+            "chatOutput": false,
+            "multiStepRecipes": true,
+            "propertyMacros": false
+          },
+          "craftingCheck": {
+            "enabled": true,
+            "simple": {
+              "dc": 10
+            }
+          },
+          "requirements": {
+            "currency": {
+              "enabled": false
+            }
+          },
+          "iterative": {
+            "actions": []
+          },
+          "components": []
+        }
+      },
+      {
+        "op": "csm.addItemFromUuid",
+        "args": ["system-1", "Item.item-1"],
+        "result": {
+          "item": {
+            "id": "component-1",
+            "name": "Smoke Iterative Ingot",
+            "uuid": "Item.item-1"
+          }
+        }
+      },
+      {
+        "op": "csm.addItemFromUuid",
+        "args": ["system-1", "Item.item-2"],
+        "result": {
+          "item": {
+            "id": "component-2",
+            "name": "Smoke Iterative Coal",
+            "uuid": "Item.item-2"
+          }
+        }
+      },
+      {
+        "op": "csm.getSystem",
+        "args": ["system-1"],
+        "result": {
+          "id": "system-1",
+          "name": "Smoke Iterative Forge",
+          "description": "Iterative smoke.",
+          "resolutionMode": "simple",
+          "visibilityMode": "restricted",
+          "features": {
+            "chatOutput": false,
+            "multiStepRecipes": true,
+            "propertyMacros": false
+          },
+          "craftingCheck": {
+            "enabled": true,
+            "simple": {
+              "dc": 10
+            }
+          },
+          "requirements": {
+            "currency": {
+              "enabled": false
+            }
+          },
+          "iterative": {
+            "actions": []
+          },
+          "components": [
+            {
+              "id": "component-1",
+              "name": "Smoke Iterative Ingot",
+              "uuid": "Item.item-1"
+            },
+            {
+              "id": "component-2",
+              "name": "Smoke Iterative Coal",
+              "uuid": "Item.item-2"
+            }
+          ]
+        }
+      },
+      {
+        "op": "csm.updateSystem",
+        "args": [
+          "system-1",
+          {
+            "resolutionMode": "iterative",
+            "visibilityMode": "global",
+            "features": {
+              "chatOutput": true,
+              "multiStepRecipes": false,
+              "propertyMacros": false
+            },
+            "craftingCheck": {
+              "enabled": true,
+              "simple": {
+                "dc": 10
+              },
+              "routed": {
+                "rollFormula": "1d20",
+                "type": "fixed",
+                "fixedOutcomes": [
+                  {
+                    "id": "miss",
+                    "name": "Miss",
+                    "success": false,
+                    "start": 1,
+                    "end": 9
+                  },
+                  {
+                    "id": "hit",
+                    "name": "Hit",
+                    "success": true,
+                    "start": 10,
+                    "end": 20
+                  }
+                ]
+              }
+            },
+            "iterative": {
+              "version": 4,
+              "counters": [
+                {
+                  "id": "heat",
+                  "label": "Heat",
+                  "limit": "none"
+                },
+                {
+                  "id": "fuel",
+                  "label": "Fuel",
+                  "limit": "global",
+                  "min": 0,
+                  "max": 10
+                }
+              ],
+              "actions": [
+                {
+                  "id": "stoke",
+                  "label": "stoke",
+                  "categories": [],
+                  "usesSession": true,
+                  "availability": {
+                    "combine": "all",
+                    "rules": []
+                  },
+                  "costs": [
+                    {
+                      "id": "burn",
+                      "counterId": "fuel",
+                      "amount": "1",
+                      "needsEnough": true
+                    }
+                  ],
+                  "check": "none",
+                  "effects": [
+                    {
+                      "id": "warm",
+                      "when": {
+                        "combine": "all"
+                      },
+                      "target": {
+                        "kind": "counter",
+                        "counterId": "heat"
+                      },
+                      "op": "add",
+                      "amount": "1"
+                    }
+                  ]
+                },
+                {
+                  "id": "hammer",
+                  "label": "hammer",
+                  "categories": [],
+                  "usesSession": true,
+                  "availability": {
+                    "combine": "all",
+                    "rules": []
+                  },
+                  "costs": [],
+                  "check": "roll",
+                  "effects": [
+                    {
+                      "id": "strike",
+                      "when": {
+                        "combine": "all",
+                        "success": true
+                      },
+                      "target": {
+                        "kind": "counter",
+                        "counterId": "heat"
+                      },
+                      "op": "add",
+                      "amount": "1"
+                    }
+                  ]
+                },
+                {
+                  "id": "steady",
+                  "label": "steady",
+                  "categories": [],
+                  "usesSession": false,
+                  "availability": {
+                    "combine": "all",
+                    "rules": []
+                  },
+                  "costs": [],
+                  "check": "none",
+                  "effects": []
+                },
+                {
+                  "id": "feed",
+                  "label": "feed",
+                  "categories": [],
+                  "usesSession": true,
+                  "availability": {
+                    "combine": "all",
+                    "rules": []
+                  },
+                  "costs": [],
+                  "check": "none",
+                  "effects": [],
+                  "materials": [
+                    {
+                      "id": "fuel",
+                      "options": [
+                        {
+                          "id": "coal",
+                          "quantity": 1,
+                          "match": {
+                            "type": "component",
+                            "componentId": "component-2"
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ],
+        "result": {
+          "id": "system-1",
+          "name": "Smoke Iterative Forge",
+          "description": "Iterative smoke.",
+          "resolutionMode": "iterative",
+          "visibilityMode": "global",
+          "features": {
+            "chatOutput": true,
+            "multiStepRecipes": false,
+            "propertyMacros": false
+          },
+          "craftingCheck": {
+            "enabled": true,
+            "simple": {
+              "dc": 10
+            },
+            "routed": {
+              "rollFormula": "1d20",
+              "type": "fixed",
+              "fixedOutcomes": [
+                {
+                  "id": "miss",
+                  "name": "Miss",
+                  "success": false,
+                  "start": 1,
+                  "end": 9
+                },
+                {
+                  "id": "hit",
+                  "name": "Hit",
+                  "success": true,
+                  "start": 10,
+                  "end": 20
+                }
+              ]
+            }
+          },
+          "requirements": {
+            "currency": {
+              "enabled": false
+            }
+          },
+          "iterative": {
+            "version": 4,
+            "counters": [
+              {
+                "id": "heat",
+                "label": "Heat",
+                "limit": "none"
+              },
+              {
+                "id": "fuel",
+                "label": "Fuel",
+                "limit": "global",
+                "min": 0,
+                "max": 10
+              }
+            ],
+            "actions": [
+              {
+                "id": "stoke",
+                "label": "stoke",
+                "categories": [],
+                "usesSession": true,
+                "availability": {
+                  "combine": "all",
+                  "rules": []
+                },
+                "costs": [
+                  {
+                    "id": "burn",
+                    "counterId": "fuel",
+                    "amount": "1",
+                    "needsEnough": true
+                  }
+                ],
+                "check": "none",
+                "effects": [
+                  {
+                    "id": "warm",
+                    "when": {
+                      "combine": "all"
+                    },
+                    "target": {
+                      "kind": "counter",
+                      "counterId": "heat"
+                    },
+                    "op": "add",
+                    "amount": "1"
+                  }
+                ]
+              },
+              {
+                "id": "hammer",
+                "label": "hammer",
+                "categories": [],
+                "usesSession": true,
+                "availability": {
+                  "combine": "all",
+                  "rules": []
+                },
+                "costs": [],
+                "check": "roll",
+                "effects": [
+                  {
+                    "id": "strike",
+                    "when": {
+                      "combine": "all",
+                      "success": true
+                    },
+                    "target": {
+                      "kind": "counter",
+                      "counterId": "heat"
+                    },
+                    "op": "add",
+                    "amount": "1"
+                  }
+                ]
+              },
+              {
+                "id": "steady",
+                "label": "steady",
+                "categories": [],
+                "usesSession": false,
+                "availability": {
+                  "combine": "all",
+                  "rules": []
+                },
+                "costs": [],
+                "check": "none",
+                "effects": []
+              },
+              {
+                "id": "feed",
+                "label": "feed",
+                "categories": [],
+                "usesSession": true,
+                "availability": {
+                  "combine": "all",
+                  "rules": []
+                },
+                "costs": [],
+                "check": "none",
+                "effects": [],
+                "materials": [
+                  {
+                    "id": "fuel",
+                    "options": [
+                      {
+                        "id": "coal",
+                        "quantity": 1,
+                        "match": {
+                          "type": "component",
+                          "componentId": "component-2"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "components": [
+            {
+              "id": "component-1",
+              "name": "Smoke Iterative Ingot",
+              "uuid": "Item.item-1"
+            },
+            {
+              "id": "component-2",
+              "name": "Smoke Iterative Coal",
+              "uuid": "Item.item-2"
+            }
+          ]
+        }
+      },
+      {
+        "op": "rm.createRecipe",
+        "args": [
+          {
+            "name": "Smoke iterative blade",
+            "description": "Three attempts at the anvil.",
+            "craftingSystemId": "system-1",
+            "img": "icons/commodities/metal/ingot-iron.webp",
+            "ingredientSets": [
+              {
+                "ingredientGroups": [
+                  {
+                    "name": "Ingot",
+                    "options": [
+                      {
+                        "quantity": 1,
+                        "match": {
+                          "type": "component",
+                          "componentId": "component-1"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "resultGroups": [
+              {
+                "name": "Blade",
+                "producedWhen": [
+                  {
+                    "end": "success",
+                    "rules": []
+                  }
+                ],
+                "results": [
+                  {
+                    "componentId": "component-1",
+                    "quantity": 1
+                  }
+                ]
+              }
+            ],
+            "iterative": {
+              "counters": [
+                {
+                  "counterId": "heat",
+                  "start": 0,
+                  "visible": true
+                },
+                {
+                  "counterId": "fuel",
+                  "start": 6,
+                  "visible": true
+                }
+              ],
+              "step": {
+                "actions": {
+                  "mode": "all",
+                  "actionIds": []
+                },
+                "hiddenCounterIds": [],
+                "lockedCounterIds": [],
+                "success": [
+                  {
+                    "source": "counter",
+                    "counterId": "heat",
+                    "op": ">=",
+                    "value": 10
+                  }
+                ],
+                "failure": []
+              }
+            }
+          }
+        ],
+        "result": {
+          "name": "Smoke iterative blade",
+          "description": "Three attempts at the anvil.",
+          "craftingSystemId": "system-1",
+          "img": "icons/commodities/metal/ingot-iron.webp",
+          "ingredientSets": [
+            {
+              "ingredientGroups": [
+                {
+                  "name": "Ingot",
+                  "options": [
+                    {
+                      "quantity": 1,
+                      "match": {
+                        "type": "component",
+                        "componentId": "component-1"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "resultGroups": [
+            {
+              "name": "Blade",
+              "producedWhen": [
+                {
+                  "end": "success",
+                  "rules": []
+                }
+              ],
+              "results": [
+                {
+                  "componentId": "component-1",
+                  "quantity": 1
+                }
+              ]
+            }
+          ],
+          "iterative": {
+            "counters": [
+              {
+                "counterId": "heat",
+                "start": 0,
+                "visible": true
+              },
+              {
+                "counterId": "fuel",
+                "start": 6,
+                "visible": true
+              }
+            ],
+            "step": {
+              "actions": {
+                "mode": "all",
+                "actionIds": []
+              },
+              "hiddenCounterIds": [],
+              "lockedCounterIds": [],
+              "success": [
+                {
+                  "source": "counter",
+                  "counterId": "heat",
+                  "op": ">=",
+                  "value": 10
+                }
+              ],
+              "failure": []
+            }
+          },
+          "id": "recipe-1"
+        }
+      },
+      {
+        "op": "actor.createEmbeddedDocuments",
+        "args": [
+          "Item",
+          [
+            {
+              "name": "Smoke Iterative Ingot",
+              "type": "loot",
+              "img": "icons/commodities/metal/ingot-iron.webp",
+              "flags": {
+                "core": {
+                  "sourceId": "Item.item-1"
+                }
+              }
+            },
+            {
+              "name": "Smoke Iterative Coal",
+              "type": "loot",
+              "img": "icons/commodities/gems/gem-fragments-red.webp",
+              "flags": {
+                "core": {
+                  "sourceId": "Item.item-2"
+                }
+              }
+            }
+          ]
+        ],
+        "result": [
+          {
+            "name": "Smoke Iterative Ingot",
+            "type": "loot",
+            "img": "icons/commodities/metal/ingot-iron.webp",
+            "flags": {
+              "core": {
+                "sourceId": "Item.item-1"
+              }
+            },
+            "id": "held-1"
+          },
+          {
+            "name": "Smoke Iterative Coal",
+            "type": "loot",
+            "img": "icons/commodities/gems/gem-fragments-red.webp",
+            "flags": {
+              "core": {
+                "sourceId": "Item.item-2"
+              }
+            },
+            "id": "held-2"
+          }
+        ]
+      }
+    ],
+    "returned": {
+      "systemId": "system-1",
+      "recipeId": "recipe-1",
+      "itemIds": ["item-1", "item-2"],
+      "coalItemId": "held-2"
+    }
+  },
+  "circumstanceForge": {
+    "ops": [
+      {
+        "op": "Item.createDocuments",
+        "args": [
+          [
+            {
+              "name": "Smoke Circumstance Ingot",
+              "type": "loot",
+              "img": "icons/commodities/metal/ingot-iron.webp"
+            }
+          ]
+        ],
+        "result": [
+          {
+            "name": "Smoke Circumstance Ingot",
+            "type": "loot",
+            "img": "icons/commodities/metal/ingot-iron.webp",
+            "id": "item-1",
+            "uuid": "Item.item-1"
+          }
+        ]
+      },
+      {
+        "op": "csm.createSystem",
+        "args": [
+          {
+            "name": "Smoke Circumstance Forge",
+            "description": "Circumstances."
+          }
+        ],
+        "result": {
+          "id": "system-1",
+          "name": "Smoke Circumstance Forge",
+          "description": "Circumstances.",
+          "resolutionMode": "simple",
+          "visibilityMode": "restricted",
+          "features": {
+            "chatOutput": false,
+            "multiStepRecipes": true,
+            "propertyMacros": false
+          },
+          "craftingCheck": {
+            "enabled": true,
+            "simple": {
+              "dc": 10
+            }
+          },
+          "requirements": {
+            "currency": {
+              "enabled": false
+            }
+          },
+          "iterative": {
+            "actions": []
+          },
+          "components": []
+        }
+      },
+      {
+        "op": "csm.addItemFromUuid",
+        "args": ["system-1", "Item.item-1"],
+        "result": {
+          "item": {
+            "id": "component-1",
+            "name": "Smoke Circumstance Ingot",
+            "uuid": "Item.item-1"
+          }
+        }
+      },
+      {
+        "op": "csm.getSystem",
+        "args": ["system-1"],
+        "result": {
+          "id": "system-1",
+          "name": "Smoke Circumstance Forge",
+          "description": "Circumstances.",
+          "resolutionMode": "simple",
+          "visibilityMode": "restricted",
+          "features": {
+            "chatOutput": false,
+            "multiStepRecipes": true,
+            "propertyMacros": false
+          },
+          "craftingCheck": {
+            "enabled": true,
+            "simple": {
+              "dc": 10
+            }
+          },
+          "requirements": {
+            "currency": {
+              "enabled": false
+            }
+          },
+          "iterative": {
+            "actions": []
+          },
+          "components": [
+            {
+              "id": "component-1",
+              "name": "Smoke Circumstance Ingot",
+              "uuid": "Item.item-1"
+            }
+          ]
+        }
+      },
+      {
+        "op": "csm.updateSystem",
+        "args": [
+          "system-1",
+          {
+            "resolutionMode": "iterative",
+            "visibilityMode": "global",
+            "features": {
+              "chatOutput": true,
+              "multiStepRecipes": false,
+              "propertyMacros": false
+            },
+            "craftingCheck": {
+              "enabled": true,
+              "simple": {
+                "dc": 10
+              },
+              "routed": {
+                "rollFormula": "1d20",
+                "type": "fixed",
+                "fixedOutcomes": [
+                  {
+                    "id": "miss",
+                    "name": "Miss",
+                    "success": false,
+                    "start": 1,
+                    "end": 9
+                  },
+                  {
+                    "id": "hit",
+                    "name": "Hit",
+                    "success": true,
+                    "start": 10,
+                    "end": 20
+                  }
+                ]
+              }
+            },
+            "iterative": {
+              "version": 4,
+              "counters": [
+                {
+                  "id": "heat",
+                  "label": "Heat",
+                  "limit": "none"
+                }
+              ],
+              "actions": [
+                {
+                  "id": "strike",
+                  "label": "strike",
+                  "categories": [],
+                  "usesSession": true,
+                  "availability": {
+                    "combine": "all",
+                    "rules": []
+                  },
+                  "costs": [],
+                  "check": "roll",
+                  "effects": [
+                    {
+                      "id": "ring",
+                      "when": {
+                        "combine": "all"
+                      },
+                      "target": {
+                        "kind": "counter",
+                        "counterId": "heat"
+                      },
+                      "op": "add",
+                      "amount": "1"
+                    }
+                  ]
+                },
+                {
+                  "id": "pause",
+                  "label": "pause",
+                  "categories": [],
+                  "usesSession": false,
+                  "availability": {
+                    "combine": "all",
+                    "rules": []
+                  },
+                  "costs": [],
+                  "check": "none",
+                  "effects": []
+                }
+              ],
+              "circumstances": {
+                "enabled": true,
+                "startId": "steady",
+                "roll": "75",
+                "list": [
+                  {
+                    "id": "steady",
+                    "label": "Steady",
+                    "tint": null,
+                    "range": {
+                      "min": 1,
+                      "max": 50
+                    },
+                    "next": null,
+                    "checkBonus": 3
+                  },
+                  {
+                    "id": "hot",
+                    "label": "Hot",
+                    "tint": null,
+                    "range": {
+                      "min": 51,
+                      "max": 100
+                    },
+                    "next": null,
+                    "checkBonus": 0
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "result": {
+          "id": "system-1",
+          "name": "Smoke Circumstance Forge",
+          "description": "Circumstances.",
+          "resolutionMode": "iterative",
+          "visibilityMode": "global",
+          "features": {
+            "chatOutput": true,
+            "multiStepRecipes": false,
+            "propertyMacros": false
+          },
+          "craftingCheck": {
+            "enabled": true,
+            "simple": {
+              "dc": 10
+            },
+            "routed": {
+              "rollFormula": "1d20",
+              "type": "fixed",
+              "fixedOutcomes": [
+                {
+                  "id": "miss",
+                  "name": "Miss",
+                  "success": false,
+                  "start": 1,
+                  "end": 9
+                },
+                {
+                  "id": "hit",
+                  "name": "Hit",
+                  "success": true,
+                  "start": 10,
+                  "end": 20
+                }
+              ]
+            }
+          },
+          "requirements": {
+            "currency": {
+              "enabled": false
+            }
+          },
+          "iterative": {
+            "version": 4,
+            "counters": [
+              {
+                "id": "heat",
+                "label": "Heat",
+                "limit": "none"
+              }
+            ],
+            "actions": [
+              {
+                "id": "strike",
+                "label": "strike",
+                "categories": [],
+                "usesSession": true,
+                "availability": {
+                  "combine": "all",
+                  "rules": []
+                },
+                "costs": [],
+                "check": "roll",
+                "effects": [
+                  {
+                    "id": "ring",
+                    "when": {
+                      "combine": "all"
+                    },
+                    "target": {
+                      "kind": "counter",
+                      "counterId": "heat"
+                    },
+                    "op": "add",
+                    "amount": "1"
+                  }
+                ]
+              },
+              {
+                "id": "pause",
+                "label": "pause",
+                "categories": [],
+                "usesSession": false,
+                "availability": {
+                  "combine": "all",
+                  "rules": []
+                },
+                "costs": [],
+                "check": "none",
+                "effects": []
+              }
+            ],
+            "circumstances": {
+              "enabled": true,
+              "startId": "steady",
+              "roll": "75",
+              "list": [
+                {
+                  "id": "steady",
+                  "label": "Steady",
+                  "tint": null,
+                  "range": {
+                    "min": 1,
+                    "max": 50
+                  },
+                  "next": null,
+                  "checkBonus": 3
+                },
+                {
+                  "id": "hot",
+                  "label": "Hot",
+                  "tint": null,
+                  "range": {
+                    "min": 51,
+                    "max": 100
+                  },
+                  "next": null,
+                  "checkBonus": 0
+                }
+              ]
+            }
+          },
+          "components": [
+            {
+              "id": "component-1",
+              "name": "Smoke Circumstance Ingot",
+              "uuid": "Item.item-1"
+            }
+          ]
+        }
+      },
+      {
+        "op": "rm.createRecipe",
+        "args": [
+          {
+            "name": "Smoke circumstance blade",
+            "description": "A blade worked through the circumstances.",
+            "craftingSystemId": "system-1",
+            "img": "icons/commodities/metal/ingot-iron.webp",
+            "ingredientSets": [
+              {
+                "ingredientGroups": [
+                  {
+                    "name": "Ingot",
+                    "options": [
+                      {
+                        "quantity": 1,
+                        "match": {
+                          "type": "component",
+                          "componentId": "component-1"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "resultGroups": [
+              {
+                "name": "Blade",
+                "producedWhen": [
+                  {
+                    "end": "success",
+                    "rules": []
+                  }
+                ],
+                "results": [
+                  {
+                    "componentId": "component-1",
+                    "quantity": 1
+                  }
+                ]
+              }
+            ],
+            "iterative": {
+              "counters": [
+                {
+                  "counterId": "heat",
+                  "start": 0,
+                  "visible": true
+                }
+              ],
+              "step": {
+                "actions": {
+                  "mode": "all",
+                  "actionIds": []
+                },
+                "hiddenCounterIds": [],
+                "lockedCounterIds": [],
+                "success": [
+                  {
+                    "source": "counter",
+                    "counterId": "heat",
+                    "op": ">=",
+                    "value": 100
+                  }
+                ],
+                "failure": []
+              }
+            }
+          }
+        ],
+        "result": {
+          "name": "Smoke circumstance blade",
+          "description": "A blade worked through the circumstances.",
+          "craftingSystemId": "system-1",
+          "img": "icons/commodities/metal/ingot-iron.webp",
+          "ingredientSets": [
+            {
+              "ingredientGroups": [
+                {
+                  "name": "Ingot",
+                  "options": [
+                    {
+                      "quantity": 1,
+                      "match": {
+                        "type": "component",
+                        "componentId": "component-1"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "resultGroups": [
+            {
+              "name": "Blade",
+              "producedWhen": [
+                {
+                  "end": "success",
+                  "rules": []
+                }
+              ],
+              "results": [
+                {
+                  "componentId": "component-1",
+                  "quantity": 1
+                }
+              ]
+            }
+          ],
+          "iterative": {
+            "counters": [
+              {
+                "counterId": "heat",
+                "start": 0,
+                "visible": true
+              }
+            ],
+            "step": {
+              "actions": {
+                "mode": "all",
+                "actionIds": []
+              },
+              "hiddenCounterIds": [],
+              "lockedCounterIds": [],
+              "success": [
+                {
+                  "source": "counter",
+                  "counterId": "heat",
+                  "op": ">=",
+                  "value": 100
+                }
+              ],
+              "failure": []
+            }
+          },
+          "id": "recipe-1"
+        }
+      },
+      {
+        "op": "actor.createEmbeddedDocuments",
+        "args": [
+          "Item",
+          [
+            {
+              "name": "Smoke Circumstance Ingot",
+              "type": "loot",
+              "img": "icons/commodities/metal/ingot-iron.webp",
+              "flags": {
+                "core": {
+                  "sourceId": "Item.item-1"
+                }
+              }
+            }
+          ]
+        ],
+        "result": [
+          {
+            "name": "Smoke Circumstance Ingot",
+            "type": "loot",
+            "img": "icons/commodities/metal/ingot-iron.webp",
+            "flags": {
+              "core": {
+                "sourceId": "Item.item-1"
+              }
+            },
+            "id": "held-1"
+          }
+        ]
+      }
+    ],
+    "returned": {
+      "systemId": "system-1",
+      "recipeId": "recipe-1",
+      "itemIds": ["item-1"]
+    }
+  },
+  "chatCardForge": {
+    "ops": [
+      {
+        "op": "Item.createDocuments",
+        "args": [
+          [
+            {
+              "name": "Smoke Chat Token",
+              "type": "loot",
+              "img": "icons/commodities/gems/gem-fragments-red.webp"
+            },
+            {
+              "name": "Smoke Chat Charm",
+              "type": "loot",
+              "img": "icons/equipment/neck/amulet-round-engraved-gold.webp"
+            }
+          ]
+        ],
+        "result": [
+          {
+            "name": "Smoke Chat Token",
+            "type": "loot",
+            "img": "icons/commodities/gems/gem-fragments-red.webp",
+            "id": "item-1",
+            "uuid": "Item.item-1"
+          },
+          {
+            "name": "Smoke Chat Charm",
+            "type": "loot",
+            "img": "icons/equipment/neck/amulet-round-engraved-gold.webp",
+            "id": "item-2",
+            "uuid": "Item.item-2"
+          }
+        ]
+      },
+      {
+        "op": "csm.createSystem",
+        "args": [
+          {
+            "name": "Smoke Chat Forge",
+            "description": "A chat card forge."
+          }
+        ],
+        "result": {
+          "id": "system-1",
+          "name": "Smoke Chat Forge",
+          "description": "A chat card forge.",
+          "resolutionMode": "simple",
+          "visibilityMode": "restricted",
+          "features": {
+            "chatOutput": false,
+            "multiStepRecipes": true,
+            "propertyMacros": false
+          },
+          "craftingCheck": {
+            "enabled": true,
+            "simple": {
+              "dc": 10
+            }
+          },
+          "requirements": {
+            "currency": {
+              "enabled": false
+            }
+          },
+          "iterative": {
+            "actions": []
+          },
+          "components": []
+        }
+      },
+      {
+        "op": "csm.addItemFromUuid",
+        "args": ["system-1", "Item.item-1"],
+        "result": {
+          "item": {
+            "id": "component-1",
+            "name": "Smoke Chat Token",
+            "uuid": "Item.item-1"
+          }
+        }
+      },
+      {
+        "op": "csm.addItemFromUuid",
+        "args": ["system-1", "Item.item-2"],
+        "result": {
+          "item": {
+            "id": "component-2",
+            "name": "Smoke Chat Charm",
+            "uuid": "Item.item-2"
+          }
+        }
+      },
+      {
+        "op": "csm.updateSystem",
+        "args": [
+          "system-1",
+          {
+            "resolutionMode": "simple"
+          }
+        ],
+        "result": {
+          "id": "system-1",
+          "name": "Smoke Chat Forge",
+          "description": "A chat card forge.",
+          "resolutionMode": "simple",
+          "visibilityMode": "restricted",
+          "features": {
+            "chatOutput": false,
+            "multiStepRecipes": true,
+            "propertyMacros": false
+          },
+          "craftingCheck": {
+            "enabled": true,
+            "simple": {
+              "dc": 10
+            }
+          },
+          "requirements": {
+            "currency": {
+              "enabled": false
+            }
+          },
+          "iterative": {
+            "actions": []
+          },
+          "components": [
+            {
+              "id": "component-1",
+              "name": "Smoke Chat Token",
+              "uuid": "Item.item-1"
+            },
+            {
+              "id": "component-2",
+              "name": "Smoke Chat Charm",
+              "uuid": "Item.item-2"
+            }
+          ]
+        }
+      },
+      {
+        "op": "rm.createRecipe",
+        "args": [
+          {
+            "name": "Smoke Chat Charm",
+            "description": "One token, made into a charm.",
+            "craftingSystemId": "system-1",
+            "img": "icons/equipment/neck/amulet-round-engraved-gold.webp",
+            "ingredientSets": [
+              {
+                "ingredientGroups": [
+                  {
+                    "name": "Token",
+                    "options": [
+                      {
+                        "quantity": 1,
+                        "match": {
+                          "type": "component",
+                          "componentId": "component-1"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "resultGroups": [
+              {
+                "name": "Charm",
+                "results": [
+                  {
+                    "componentId": "component-2",
+                    "quantity": 1
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "result": {
+          "name": "Smoke Chat Charm",
+          "description": "One token, made into a charm.",
+          "craftingSystemId": "system-1",
+          "img": "icons/equipment/neck/amulet-round-engraved-gold.webp",
+          "ingredientSets": [
+            {
+              "ingredientGroups": [
+                {
+                  "name": "Token",
+                  "options": [
+                    {
+                      "quantity": 1,
+                      "match": {
+                        "type": "component",
+                        "componentId": "component-1"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "resultGroups": [
+            {
+              "name": "Charm",
+              "results": [
+                {
+                  "componentId": "component-2",
+                  "quantity": 1
+                }
+              ]
+            }
+          ],
+          "id": "recipe-1"
+        }
+      },
+      {
+        "op": "actor.createEmbeddedDocuments",
+        "args": [
+          "Item",
+          [
+            {
+              "name": "Smoke Chat Token",
+              "type": "loot",
+              "img": "icons/commodities/gems/gem-fragments-red.webp",
+              "flags": {
+                "core": {
+                  "sourceId": "Item.item-1"
+                }
+              }
+            },
+            {
+              "name": "Smoke Chat Token",
+              "type": "loot",
+              "img": "icons/commodities/gems/gem-fragments-red.webp",
+              "flags": {
+                "core": {
+                  "sourceId": "Item.item-1"
+                }
+              }
+            }
+          ]
+        ],
+        "result": [
+          {
+            "name": "Smoke Chat Token",
+            "type": "loot",
+            "img": "icons/commodities/gems/gem-fragments-red.webp",
+            "flags": {
+              "core": {
+                "sourceId": "Item.item-1"
+              }
+            },
+            "id": "held-1"
+          },
+          {
+            "name": "Smoke Chat Token",
+            "type": "loot",
+            "img": "icons/commodities/gems/gem-fragments-red.webp",
+            "flags": {
+              "core": {
+                "sourceId": "Item.item-1"
+              }
+            },
+            "id": "held-2"
+          }
+        ]
+      }
+    ],
+    "returned": {
+      "systemId": "system-1",
+      "recipeId": "recipe-1",
+      "recipeName": "Smoke Chat Charm",
+      "itemIds": ["item-1", "item-2"]
+    }
+  },
+  "chatCardForgeRouted": {
+    "ops": [
+      {
+        "op": "Item.createDocuments",
+        "args": [
+          [
+            {
+              "name": "Smoke Chat Token",
+              "type": "loot",
+              "img": "icons/commodities/gems/gem-fragments-red.webp"
+            },
+            {
+              "name": "Smoke Chat Charm",
+              "type": "loot",
+              "img": "icons/equipment/neck/amulet-round-engraved-gold.webp"
+            }
+          ]
+        ],
+        "result": [
+          {
+            "name": "Smoke Chat Token",
+            "type": "loot",
+            "img": "icons/commodities/gems/gem-fragments-red.webp",
+            "id": "item-1",
+            "uuid": "Item.item-1"
+          },
+          {
+            "name": "Smoke Chat Charm",
+            "type": "loot",
+            "img": "icons/equipment/neck/amulet-round-engraved-gold.webp",
+            "id": "item-2",
+            "uuid": "Item.item-2"
+          }
+        ]
+      },
+      {
+        "op": "csm.createSystem",
+        "args": [
+          {
+            "name": "Smoke Chat Forge",
+            "description": "A chat card forge."
+          }
+        ],
+        "result": {
+          "id": "system-1",
+          "name": "Smoke Chat Forge",
+          "description": "A chat card forge.",
+          "resolutionMode": "simple",
+          "visibilityMode": "restricted",
+          "features": {
+            "chatOutput": false,
+            "multiStepRecipes": true,
+            "propertyMacros": false
+          },
+          "craftingCheck": {
+            "enabled": true,
+            "simple": {
+              "dc": 10
+            }
+          },
+          "requirements": {
+            "currency": {
+              "enabled": false
+            }
+          },
+          "iterative": {
+            "actions": []
+          },
+          "components": []
+        }
+      },
+      {
+        "op": "csm.addItemFromUuid",
+        "args": ["system-1", "Item.item-1"],
+        "result": {
+          "item": {
+            "id": "component-1",
+            "name": "Smoke Chat Token",
+            "uuid": "Item.item-1"
+          }
+        }
+      },
+      {
+        "op": "csm.addItemFromUuid",
+        "args": ["system-1", "Item.item-2"],
+        "result": {
+          "item": {
+            "id": "component-2",
+            "name": "Smoke Chat Charm",
+            "uuid": "Item.item-2"
+          }
+        }
+      },
+      {
+        "op": "csm.updateSystem",
+        "args": [
+          "system-1",
+          {
+            "resolutionMode": "simple"
+          }
+        ],
+        "result": {
+          "id": "system-1",
+          "name": "Smoke Chat Forge",
+          "description": "A chat card forge.",
+          "resolutionMode": "simple",
+          "visibilityMode": "restricted",
+          "features": {
+            "chatOutput": false,
+            "multiStepRecipes": true,
+            "propertyMacros": false
+          },
+          "craftingCheck": {
+            "enabled": true,
+            "simple": {
+              "dc": 10
+            }
+          },
+          "requirements": {
+            "currency": {
+              "enabled": false
+            }
+          },
+          "iterative": {
+            "actions": []
+          },
+          "components": [
+            {
+              "id": "component-1",
+              "name": "Smoke Chat Token",
+              "uuid": "Item.item-1"
+            },
+            {
+              "id": "component-2",
+              "name": "Smoke Chat Charm",
+              "uuid": "Item.item-2"
+            }
+          ]
+        }
+      },
+      {
+        "op": "rm.createRecipe",
+        "args": [
+          {
+            "name": "Smoke Chat Charm",
+            "description": "One token, made into a charm.",
+            "craftingSystemId": "system-1",
+            "img": "icons/equipment/neck/amulet-round-engraved-gold.webp",
+            "ingredientSets": [
+              {
+                "ingredientGroups": [
+                  {
+                    "name": "Token",
+                    "options": [
+                      {
+                        "quantity": 1,
+                        "match": {
+                          "type": "component",
+                          "componentId": "component-1"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "resultGroups": [
+              {
+                "name": "Regular",
+                "checkOutcomeIds": ["under-regular"],
+                "results": [
+                  {
+                    "componentId": "component-2",
+                    "quantity": 1
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "result": {
+          "name": "Smoke Chat Charm",
+          "description": "One token, made into a charm.",
+          "craftingSystemId": "system-1",
+          "img": "icons/equipment/neck/amulet-round-engraved-gold.webp",
+          "ingredientSets": [
+            {
+              "ingredientGroups": [
+                {
+                  "name": "Token",
+                  "options": [
+                    {
+                      "quantity": 1,
+                      "match": {
+                        "type": "component",
+                        "componentId": "component-1"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "resultGroups": [
+            {
+              "name": "Regular",
+              "checkOutcomeIds": ["under-regular"],
+              "results": [
+                {
+                  "componentId": "component-2",
+                  "quantity": 1
+                }
+              ]
+            }
+          ],
+          "id": "recipe-1"
+        }
+      },
+      {
+        "op": "actor.createEmbeddedDocuments",
+        "args": [
+          "Item",
+          [
+            {
+              "name": "Smoke Chat Token",
+              "type": "loot",
+              "img": "icons/commodities/gems/gem-fragments-red.webp",
+              "flags": {
+                "core": {
+                  "sourceId": "Item.item-1"
+                }
+              }
+            },
+            {
+              "name": "Smoke Chat Token",
+              "type": "loot",
+              "img": "icons/commodities/gems/gem-fragments-red.webp",
+              "flags": {
+                "core": {
+                  "sourceId": "Item.item-1"
+                }
+              }
+            },
+            {
+              "name": "Smoke Chat Token",
+              "type": "loot",
+              "img": "icons/commodities/gems/gem-fragments-red.webp",
+              "flags": {
+                "core": {
+                  "sourceId": "Item.item-1"
+                }
+              }
+            }
+          ]
+        ],
+        "result": [
+          {
+            "name": "Smoke Chat Token",
+            "type": "loot",
+            "img": "icons/commodities/gems/gem-fragments-red.webp",
+            "flags": {
+              "core": {
+                "sourceId": "Item.item-1"
+              }
+            },
+            "id": "held-1"
+          },
+          {
+            "name": "Smoke Chat Token",
+            "type": "loot",
+            "img": "icons/commodities/gems/gem-fragments-red.webp",
+            "flags": {
+              "core": {
+                "sourceId": "Item.item-1"
+              }
+            },
+            "id": "held-2"
+          },
+          {
+            "name": "Smoke Chat Token",
+            "type": "loot",
+            "img": "icons/commodities/gems/gem-fragments-red.webp",
+            "flags": {
+              "core": {
+                "sourceId": "Item.item-1"
+              }
+            },
+            "id": "held-3"
+          }
+        ]
+      }
+    ],
+    "returned": {
+      "systemId": "system-1",
+      "recipeId": "recipe-1",
+      "recipeName": "Smoke Chat Charm",
+      "itemIds": ["item-1", "item-2"]
+    }
+  },
+  "awardForge": {
+    "ops": [
+      {
+        "op": "settings.get",
+        "args": ["fabricate", "currencyConfig"],
+        "result": {
+          "units": [
+            {
+              "id": "sp",
+              "label": "Silver"
+            }
+          ]
+        }
+      },
+      {
+        "op": "settings.set",
+        "args": [
+          "fabricate",
+          "currencyConfig",
+          {
+            "units": [
+              {
+                "id": "gp",
+                "label": "Gold",
+                "abbreviation": "gp",
+                "actorPath": "system.currency.gp",
+                "contains": []
+              },
+              {
+                "id": "sp",
+                "label": "Silver",
+                "actorPath": "system.currency.sp"
+              }
+            ],
+            "spendStrategy": "actorProperty"
+          }
+        ],
+        "result": {
+          "units": [
+            {
+              "id": "gp",
+              "label": "Gold",
+              "abbreviation": "gp",
+              "actorPath": "system.currency.gp",
+              "contains": []
+            },
+            {
+              "id": "sp",
+              "label": "Silver",
+              "actorPath": "system.currency.sp"
+            }
+          ],
+          "spendStrategy": "actorProperty"
+        }
+      },
+      {
+        "op": "currencyStore.load",
+        "args": [],
+        "result": true
+      },
+      {
+        "op": "Item.createDocuments",
+        "args": [
+          [
+            {
+              "name": "Smoke Award Token",
+              "type": "loot",
+              "img": "icons/commodities/gems/gem-fragments-red.webp"
+            },
+            {
+              "name": "Smoke Award Charm",
+              "type": "loot",
+              "img": "icons/equipment/neck/amulet-round-engraved-gold.webp"
+            }
+          ]
+        ],
+        "result": [
+          {
+            "name": "Smoke Award Token",
+            "type": "loot",
+            "img": "icons/commodities/gems/gem-fragments-red.webp",
+            "id": "item-1",
+            "uuid": "Item.item-1"
+          },
+          {
+            "name": "Smoke Award Charm",
+            "type": "loot",
+            "img": "icons/equipment/neck/amulet-round-engraved-gold.webp",
+            "id": "item-2",
+            "uuid": "Item.item-2"
+          }
+        ]
+      },
+      {
+        "op": "csm.createSystem",
+        "args": [
+          {
+            "name": "Smoke Award Forge",
+            "description": "A reward the player picks."
+          }
+        ],
+        "result": {
+          "id": "system-1",
+          "name": "Smoke Award Forge",
+          "description": "A reward the player picks.",
+          "resolutionMode": "simple",
+          "visibilityMode": "restricted",
+          "features": {
+            "chatOutput": false,
+            "multiStepRecipes": true,
+            "propertyMacros": false
+          },
+          "craftingCheck": {
+            "enabled": true,
+            "simple": {
+              "dc": 10
+            }
+          },
+          "requirements": {
+            "currency": {
+              "enabled": false
+            }
+          },
+          "iterative": {
+            "actions": []
+          },
+          "components": []
+        }
+      },
+      {
+        "op": "csm.addItemFromUuid",
+        "args": ["system-1", "Item.item-1"],
+        "result": {
+          "item": {
+            "id": "component-1",
+            "name": "Smoke Award Token",
+            "uuid": "Item.item-1"
+          }
+        }
+      },
+      {
+        "op": "csm.addItemFromUuid",
+        "args": ["system-1", "Item.item-2"],
+        "result": {
+          "item": {
+            "id": "component-2",
+            "name": "Smoke Award Charm",
+            "uuid": "Item.item-2"
+          }
+        }
+      },
+      {
+        "op": "csm.getSystem",
+        "args": ["system-1"],
+        "result": {
+          "id": "system-1",
+          "name": "Smoke Award Forge",
+          "description": "A reward the player picks.",
+          "resolutionMode": "simple",
+          "visibilityMode": "restricted",
+          "features": {
+            "chatOutput": false,
+            "multiStepRecipes": true,
+            "propertyMacros": false
+          },
+          "craftingCheck": {
+            "enabled": true,
+            "simple": {
+              "dc": 10
+            }
+          },
+          "requirements": {
+            "currency": {
+              "enabled": false
+            }
+          },
+          "iterative": {
+            "actions": []
+          },
+          "components": [
+            {
+              "id": "component-1",
+              "name": "Smoke Award Token",
+              "uuid": "Item.item-1"
+            },
+            {
+              "id": "component-2",
+              "name": "Smoke Award Charm",
+              "uuid": "Item.item-2"
+            }
+          ]
+        }
+      },
+      {
+        "op": "csm.updateSystem",
+        "args": [
+          "system-1",
+          {
+            "resolutionMode": "simple",
+            "visibilityMode": "knowledge",
+            "features": {
+              "chatOutput": true,
+              "multiStepRecipes": true,
+              "propertyMacros": false
+            },
+            "requirements": {
+              "currency": {
+                "enabled": true
+              }
+            },
+            "craftingCheck": {
+              "enabled": false,
+              "simple": {
+                "dc": 10
+              }
+            }
+          }
+        ],
+        "result": {
+          "id": "system-1",
+          "name": "Smoke Award Forge",
+          "description": "A reward the player picks.",
+          "resolutionMode": "simple",
+          "visibilityMode": "knowledge",
+          "features": {
+            "chatOutput": true,
+            "multiStepRecipes": true,
+            "propertyMacros": false
+          },
+          "craftingCheck": {
+            "enabled": false,
+            "simple": {
+              "dc": 10
+            }
+          },
+          "requirements": {
+            "currency": {
+              "enabled": true
+            }
+          },
+          "iterative": {
+            "actions": []
+          },
+          "components": [
+            {
+              "id": "component-1",
+              "name": "Smoke Award Token",
+              "uuid": "Item.item-1"
+            },
+            {
+              "id": "component-2",
+              "name": "Smoke Award Charm",
+              "uuid": "Item.item-2"
+            }
+          ]
+        }
+      },
+      {
+        "op": "rm.createRecipe",
+        "args": [
+          {
+            "name": "Smoke award lore",
+            "description": "Taught by the award pick.",
+            "craftingSystemId": "system-1",
+            "img": "icons/equipment/neck/amulet-round-engraved-gold.webp",
+            "ingredientSets": [
+              {
+                "ingredientGroups": [
+                  {
+                    "name": "Token",
+                    "options": [
+                      {
+                        "quantity": 1,
+                        "match": {
+                          "type": "component",
+                          "componentId": "component-1"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "resultGroups": [
+              {
+                "name": "Charm",
+                "results": [
+                  {
+                    "componentId": "component-2",
+                    "quantity": 1
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "result": {
+          "name": "Smoke award lore",
+          "description": "Taught by the award pick.",
+          "craftingSystemId": "system-1",
+          "img": "icons/equipment/neck/amulet-round-engraved-gold.webp",
+          "ingredientSets": [
+            {
+              "ingredientGroups": [
+                {
+                  "name": "Token",
+                  "options": [
+                    {
+                      "quantity": 1,
+                      "match": {
+                        "type": "component",
+                        "componentId": "component-1"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "resultGroups": [
+            {
+              "name": "Charm",
+              "results": [
+                {
+                  "componentId": "component-2",
+                  "quantity": 1
+                }
+              ]
+            }
+          ],
+          "id": "recipe-1"
+        }
+      },
+      {
+        "op": "rm.createRecipe",
+        "args": [
+          {
+            "name": "Smoke award choice",
+            "description": "One token, a charm, a drawn reward and a reward to pick.",
+            "craftingSystemId": "system-1",
+            "img": "icons/equipment/neck/amulet-round-engraved-gold.webp",
+            "ingredientSets": [
+              {
+                "ingredientGroups": [
+                  {
+                    "name": "Token",
+                    "options": [
+                      {
+                        "quantity": 1,
+                        "match": {
+                          "type": "component",
+                          "componentId": "component-1"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "resultGroups": [
+              {
+                "name": "Rewards",
+                "results": [
+                  {
+                    "id": "smoke-charm",
+                    "componentId": "component-2",
+                    "quantity": 1
+                  },
+                  {
+                    "id": "smoke-award-pick",
+                    "chooser": "playerChooses",
+                    "awardStrategy": "upTo",
+                    "awardCount": 3,
+                    "alternatives": [
+                      {
+                        "id": "charm",
+                        "componentId": "component-2",
+                        "quantity": 1
+                      },
+                      {
+                        "id": "coin",
+                        "kind": "currency",
+                        "unit": "gp",
+                        "quantity": 5
+                      },
+                      {
+                        "id": "lore",
+                        "kind": "knowledge",
+                        "recipeId": "recipe-1",
+                        "quantity": 1
+                      }
+                    ]
+                  },
+                  {
+                    "id": "smoke-award-draw",
+                    "chooser": "rolled",
+                    "awardStrategy": "anyOne",
+                    "selectionFormula": "1d1+9",
+                    "alternatives": [
+                      {
+                        "id": "low",
+                        "componentId": "component-2",
+                        "quantity": 2,
+                        "selectionRange": {
+                          "from": 1,
+                          "to": 5
+                        }
+                      },
+                      {
+                        "id": "high",
+                        "componentId": "component-2",
+                        "quantity": 3,
+                        "selectionRange": {
+                          "from": 6,
+                          "to": 10
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "result": {
+          "name": "Smoke award choice",
+          "description": "One token, a charm, a drawn reward and a reward to pick.",
+          "craftingSystemId": "system-1",
+          "img": "icons/equipment/neck/amulet-round-engraved-gold.webp",
+          "ingredientSets": [
+            {
+              "ingredientGroups": [
+                {
+                  "name": "Token",
+                  "options": [
+                    {
+                      "quantity": 1,
+                      "match": {
+                        "type": "component",
+                        "componentId": "component-1"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "resultGroups": [
+            {
+              "name": "Rewards",
+              "results": [
+                {
+                  "id": "smoke-charm",
+                  "componentId": "component-2",
+                  "quantity": 1
+                },
+                {
+                  "id": "smoke-award-pick",
+                  "chooser": "playerChooses",
+                  "awardStrategy": "upTo",
+                  "awardCount": 3,
+                  "alternatives": [
+                    {
+                      "id": "charm",
+                      "componentId": "component-2",
+                      "quantity": 1
+                    },
+                    {
+                      "id": "coin",
+                      "kind": "currency",
+                      "unit": "gp",
+                      "quantity": 5
+                    },
+                    {
+                      "id": "lore",
+                      "kind": "knowledge",
+                      "recipeId": "recipe-1",
+                      "quantity": 1
+                    }
+                  ]
+                },
+                {
+                  "id": "smoke-award-draw",
+                  "chooser": "rolled",
+                  "awardStrategy": "anyOne",
+                  "selectionFormula": "1d1+9",
+                  "alternatives": [
+                    {
+                      "id": "low",
+                      "componentId": "component-2",
+                      "quantity": 2,
+                      "selectionRange": {
+                        "from": 1,
+                        "to": 5
+                      }
+                    },
+                    {
+                      "id": "high",
+                      "componentId": "component-2",
+                      "quantity": 3,
+                      "selectionRange": {
+                        "from": 6,
+                        "to": 10
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "id": "recipe-2"
+        }
+      },
+      {
+        "op": "fabricate.grantRecipeKnowledge",
+        "args": [
+          {
+            "actorId": "crafter",
+            "recipeId": "recipe-2"
+          }
+        ],
+        "result": {
+          "granted": "recipe-2"
+        }
+      },
+      {
+        "op": "actor.createEmbeddedDocuments",
+        "args": [
+          "Item",
+          [
+            {
+              "name": "Smoke Award Token",
+              "type": "loot",
+              "img": "icons/commodities/gems/gem-fragments-red.webp",
+              "flags": {
+                "core": {
+                  "sourceId": "Item.item-1"
+                }
+              }
+            }
+          ]
+        ],
+        "result": [
+          {
+            "name": "Smoke Award Token",
+            "type": "loot",
+            "img": "icons/commodities/gems/gem-fragments-red.webp",
+            "flags": {
+              "core": {
+                "sourceId": "Item.item-1"
+              }
+            },
+            "id": "held-1"
+          }
+        ]
+      }
+    ],
+    "returned": {
+      "snapshot": {
+        "currency": {
+          "units": [
+            {
+              "id": "sp",
+              "label": "Silver"
+            }
+          ]
+        },
+        "learned": ["known"],
+        "gp": 7
+      },
+      "systemId": "system-1",
+      "recipeId": "recipe-2",
+      "loreId": "recipe-1",
+      "itemIds": ["item-1", "item-2"],
+      "recipeIds": ["recipe-2", "recipe-1"]
+    }
+  },
+  "rewardForge": {
+    "ops": [
+      {
+        "op": "settings.get",
+        "args": ["fabricate", "currencyConfig"],
+        "result": {
+          "units": [
+            {
+              "id": "sp",
+              "label": "Silver"
+            }
+          ]
+        }
+      },
+      {
+        "op": "settings.set",
+        "args": [
+          "fabricate",
+          "currencyConfig",
+          {
+            "units": [
+              {
+                "id": "gp",
+                "label": "Gold",
+                "abbreviation": "gp",
+                "icon": "fa-solid fa-coins",
+                "actorPath": "system.currency.gp",
+                "contains": []
+              },
+              {
+                "id": "sp",
+                "label": "Silver",
+                "actorPath": "system.currency.sp"
+              }
+            ],
+            "spendStrategy": "actorProperty"
+          }
+        ],
+        "result": {
+          "units": [
+            {
+              "id": "gp",
+              "label": "Gold",
+              "abbreviation": "gp",
+              "icon": "fa-solid fa-coins",
+              "actorPath": "system.currency.gp",
+              "contains": []
+            },
+            {
+              "id": "sp",
+              "label": "Silver",
+              "actorPath": "system.currency.sp"
+            }
+          ],
+          "spendStrategy": "actorProperty"
+        }
+      },
+      {
+        "op": "currencyStore.load",
+        "args": [],
+        "result": true
+      },
+      {
+        "op": "Item.createDocuments",
+        "args": [
+          [
+            {
+              "name": "Smoke Reward Token",
+              "type": "loot",
+              "img": "icons/commodities/gems/gem-fragments-red.webp"
+            }
+          ]
+        ],
+        "result": [
+          {
+            "name": "Smoke Reward Token",
+            "type": "loot",
+            "img": "icons/commodities/gems/gem-fragments-red.webp",
+            "id": "item-1",
+            "uuid": "Item.item-1"
+          }
+        ]
+      },
+      {
+        "op": "csm.createSystem",
+        "args": [
+          {
+            "name": "Smoke Reward Forge",
+            "description": "Currency and knowledge rewards."
+          }
+        ],
+        "result": {
+          "id": "system-1",
+          "name": "Smoke Reward Forge",
+          "description": "Currency and knowledge rewards.",
+          "resolutionMode": "simple",
+          "visibilityMode": "restricted",
+          "features": {
+            "chatOutput": false,
+            "multiStepRecipes": true,
+            "propertyMacros": false
+          },
+          "craftingCheck": {
+            "enabled": true,
+            "simple": {
+              "dc": 10
+            }
+          },
+          "requirements": {
+            "currency": {
+              "enabled": false
+            }
+          },
+          "iterative": {
+            "actions": []
+          },
+          "components": []
+        }
+      },
+      {
+        "op": "csm.addItemFromUuid",
+        "args": ["system-1", "Item.item-1"],
+        "result": {
+          "item": {
+            "id": "component-1",
+            "name": "Smoke Reward Token",
+            "uuid": "Item.item-1"
+          }
+        }
+      },
+      {
+        "op": "csm.getSystem",
+        "args": ["system-1"],
+        "result": {
+          "id": "system-1",
+          "name": "Smoke Reward Forge",
+          "description": "Currency and knowledge rewards.",
+          "resolutionMode": "simple",
+          "visibilityMode": "restricted",
+          "features": {
+            "chatOutput": false,
+            "multiStepRecipes": true,
+            "propertyMacros": false
+          },
+          "craftingCheck": {
+            "enabled": true,
+            "simple": {
+              "dc": 10
+            }
+          },
+          "requirements": {
+            "currency": {
+              "enabled": false
+            }
+          },
+          "iterative": {
+            "actions": []
+          },
+          "components": [
+            {
+              "id": "component-1",
+              "name": "Smoke Reward Token",
+              "uuid": "Item.item-1"
+            }
+          ]
+        }
+      },
+      {
+        "op": "csm.updateSystem",
+        "args": [
+          "system-1",
+          {
+            "resolutionMode": "simple",
+            "visibilityMode": "knowledge",
+            "requirements": {
+              "currency": {
+                "enabled": true
+              }
+            },
+            "craftingCheck": {
+              "enabled": false,
+              "simple": {
+                "dc": 10
+              }
+            }
+          }
+        ],
+        "result": {
+          "id": "system-1",
+          "name": "Smoke Reward Forge",
+          "description": "Currency and knowledge rewards.",
+          "resolutionMode": "simple",
+          "visibilityMode": "knowledge",
+          "features": {
+            "chatOutput": false,
+            "multiStepRecipes": true,
+            "propertyMacros": false
+          },
+          "craftingCheck": {
+            "enabled": false,
+            "simple": {
+              "dc": 10
+            }
+          },
+          "requirements": {
+            "currency": {
+              "enabled": true
+            }
+          },
+          "iterative": {
+            "actions": []
+          },
+          "components": [
+            {
+              "id": "component-1",
+              "name": "Smoke Reward Token",
+              "uuid": "Item.item-1"
+            }
+          ]
+        }
+      },
+      {
+        "op": "rm.createRecipe",
+        "args": [
+          {
+            "name": "Smoke versioned lore",
+            "description": "Reward kinds smoke.",
+            "craftingSystemId": "system-1",
+            "img": "icons/commodities/gems/gem-fragments-red.webp",
+            "ingredientSets": [
+              {
+                "ingredientGroups": [
+                  {
+                    "name": "Token",
+                    "options": [
+                      {
+                        "quantity": 1,
+                        "match": {
+                          "type": "component",
+                          "componentId": "component-1"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "resultGroups": [
+              {
+                "name": "Rewards",
+                "results": [
+                  {
+                    "componentId": "component-1",
+                    "quantity": 1
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "result": {
+          "name": "Smoke versioned lore",
+          "description": "Reward kinds smoke.",
+          "craftingSystemId": "system-1",
+          "img": "icons/commodities/gems/gem-fragments-red.webp",
+          "ingredientSets": [
+            {
+              "ingredientGroups": [
+                {
+                  "name": "Token",
+                  "options": [
+                    {
+                      "quantity": 1,
+                      "match": {
+                        "type": "component",
+                        "componentId": "component-1"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "resultGroups": [
+            {
+              "name": "Rewards",
+              "results": [
+                {
+                  "componentId": "component-1",
+                  "quantity": 1
+                }
+              ]
+            }
+          ],
+          "id": "recipe-1"
+        }
+      },
+      {
+        "op": "rm.createRecipe",
+        "args": [
+          {
+            "name": "Smoke versioned reward",
+            "description": "Reward kinds smoke.",
+            "craftingSystemId": "system-1",
+            "img": "icons/commodities/gems/gem-fragments-red.webp",
+            "ingredientSets": [
+              {
+                "ingredientGroups": [
+                  {
+                    "name": "Token",
+                    "options": [
+                      {
+                        "quantity": 1,
+                        "match": {
+                          "type": "component",
+                          "componentId": "component-1"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "resultGroups": [
+              {
+                "name": "Rewards",
+                "results": [
+                  {
+                    "id": "versioned-fixed",
+                    "kind": "currency",
+                    "unit": "gp",
+                    "quantity": 3
+                  },
+                  {
+                    "id": "versioned-rolled",
+                    "kind": "currency",
+                    "unit": "gp",
+                    "quantity": 1,
+                    "quantityFormula": "1d4"
+                  },
+                  {
+                    "id": "versioned-lore",
+                    "kind": "knowledge",
+                    "recipeId": "recipe-1",
+                    "quantity": 1
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "result": {
+          "name": "Smoke versioned reward",
+          "description": "Reward kinds smoke.",
+          "craftingSystemId": "system-1",
+          "img": "icons/commodities/gems/gem-fragments-red.webp",
+          "ingredientSets": [
+            {
+              "ingredientGroups": [
+                {
+                  "name": "Token",
+                  "options": [
+                    {
+                      "quantity": 1,
+                      "match": {
+                        "type": "component",
+                        "componentId": "component-1"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "resultGroups": [
+            {
+              "name": "Rewards",
+              "results": [
+                {
+                  "id": "versioned-fixed",
+                  "kind": "currency",
+                  "unit": "gp",
+                  "quantity": 3
+                },
+                {
+                  "id": "versioned-rolled",
+                  "kind": "currency",
+                  "unit": "gp",
+                  "quantity": 1,
+                  "quantityFormula": "1d4"
+                },
+                {
+                  "id": "versioned-lore",
+                  "kind": "knowledge",
+                  "recipeId": "recipe-1",
+                  "quantity": 1
+                }
+              ]
+            }
+          ],
+          "id": "recipe-2"
+        }
+      },
+      {
+        "op": "fabricate.grantRecipeKnowledge",
+        "args": [
+          {
+            "actorId": "crafter",
+            "recipeId": "recipe-2"
+          }
+        ],
+        "result": {
+          "granted": "recipe-2"
+        }
+      },
+      {
+        "op": "rm.createRecipe",
+        "args": [
+          {
+            "name": "Smoke unversioned lore",
+            "description": "Reward kinds smoke.",
+            "craftingSystemId": "system-1",
+            "img": "icons/commodities/gems/gem-fragments-red.webp",
+            "ingredientSets": [
+              {
+                "ingredientGroups": [
+                  {
+                    "name": "Token",
+                    "options": [
+                      {
+                        "quantity": 1,
+                        "match": {
+                          "type": "component",
+                          "componentId": "component-1"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "resultGroups": [
+              {
+                "name": "Rewards",
+                "results": [
+                  {
+                    "componentId": "component-1",
+                    "quantity": 1
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "result": {
+          "name": "Smoke unversioned lore",
+          "description": "Reward kinds smoke.",
+          "craftingSystemId": "system-1",
+          "img": "icons/commodities/gems/gem-fragments-red.webp",
+          "ingredientSets": [
+            {
+              "ingredientGroups": [
+                {
+                  "name": "Token",
+                  "options": [
+                    {
+                      "quantity": 1,
+                      "match": {
+                        "type": "component",
+                        "componentId": "component-1"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "resultGroups": [
+            {
+              "name": "Rewards",
+              "results": [
+                {
+                  "componentId": "component-1",
+                  "quantity": 1
+                }
+              ]
+            }
+          ],
+          "id": "recipe-3"
+        }
+      },
+      {
+        "op": "rm.createRecipe",
+        "args": [
+          {
+            "name": "Smoke unversioned reward",
+            "description": "Reward kinds smoke.",
+            "craftingSystemId": "system-1",
+            "img": "icons/commodities/gems/gem-fragments-red.webp",
+            "ingredientSets": [
+              {
+                "ingredientGroups": [
+                  {
+                    "name": "Token",
+                    "options": [
+                      {
+                        "quantity": 1,
+                        "match": {
+                          "type": "component",
+                          "componentId": "component-1"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "resultGroups": [
+              {
+                "name": "Rewards",
+                "results": [
+                  {
+                    "id": "unversioned-fixed",
+                    "kind": "currency",
+                    "unit": "gp",
+                    "quantity": 3
+                  },
+                  {
+                    "id": "unversioned-rolled",
+                    "kind": "currency",
+                    "unit": "gp",
+                    "quantity": 1,
+                    "quantityFormula": "1d4"
+                  },
+                  {
+                    "id": "unversioned-lore",
+                    "kind": "knowledge",
+                    "recipeId": "recipe-3",
+                    "quantity": 1
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "result": {
+          "name": "Smoke unversioned reward",
+          "description": "Reward kinds smoke.",
+          "craftingSystemId": "system-1",
+          "img": "icons/commodities/gems/gem-fragments-red.webp",
+          "ingredientSets": [
+            {
+              "ingredientGroups": [
+                {
+                  "name": "Token",
+                  "options": [
+                    {
+                      "quantity": 1,
+                      "match": {
+                        "type": "component",
+                        "componentId": "component-1"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "resultGroups": [
+            {
+              "name": "Rewards",
+              "results": [
+                {
+                  "id": "unversioned-fixed",
+                  "kind": "currency",
+                  "unit": "gp",
+                  "quantity": 3
+                },
+                {
+                  "id": "unversioned-rolled",
+                  "kind": "currency",
+                  "unit": "gp",
+                  "quantity": 1,
+                  "quantityFormula": "1d4"
+                },
+                {
+                  "id": "unversioned-lore",
+                  "kind": "knowledge",
+                  "recipeId": "recipe-3",
+                  "quantity": 1
+                }
+              ]
+            }
+          ],
+          "id": "recipe-4"
+        }
+      },
+      {
+        "op": "fabricate.grantRecipeKnowledge",
+        "args": [
+          {
+            "actorId": "crafter",
+            "recipeId": "recipe-4"
+          }
+        ],
+        "result": {
+          "granted": "recipe-4"
+        }
+      },
+      {
+        "op": "actor.createEmbeddedDocuments",
+        "args": [
+          "Item",
+          [
+            {
+              "name": "Smoke Reward Token",
+              "type": "loot",
+              "img": "icons/commodities/gems/gem-fragments-red.webp",
+              "flags": {
+                "core": {
+                  "sourceId": "Item.item-1"
+                }
+              }
+            },
+            {
+              "name": "Smoke Reward Token",
+              "type": "loot",
+              "img": "icons/commodities/gems/gem-fragments-red.webp",
+              "flags": {
+                "core": {
+                  "sourceId": "Item.item-1"
+                }
+              }
+            }
+          ]
+        ],
+        "result": [
+          {
+            "name": "Smoke Reward Token",
+            "type": "loot",
+            "img": "icons/commodities/gems/gem-fragments-red.webp",
+            "flags": {
+              "core": {
+                "sourceId": "Item.item-1"
+              }
+            },
+            "id": "held-1"
+          },
+          {
+            "name": "Smoke Reward Token",
+            "type": "loot",
+            "img": "icons/commodities/gems/gem-fragments-red.webp",
+            "flags": {
+              "core": {
+                "sourceId": "Item.item-1"
+              }
+            },
+            "id": "held-2"
+          }
+        ]
+      }
+    ],
+    "returned": {
+      "snapshot": {
+        "currency": {
+          "units": [
+            {
+              "id": "sp",
+              "label": "Silver"
+            }
+          ]
+        },
+        "gp": 7,
+        "learned": ["known"],
+        "actor": {
+          "type": "character",
+          "system": "dnd5e",
+          "playerOwned": true
+        }
+      },
+      "systemId": "system-1",
+      "itemIds": ["item-1"],
+      "paths": {
+        "versioned": {
+          "recipeId": "recipe-2",
+          "recipeName": "Smoke versioned reward",
+          "loreId": "recipe-1"
+        },
+        "unversioned": {
+          "recipeId": "recipe-4",
+          "recipeName": "Smoke unversioned reward",
+          "loreId": "recipe-3"
+        }
+      }
+    }
+  }
+}

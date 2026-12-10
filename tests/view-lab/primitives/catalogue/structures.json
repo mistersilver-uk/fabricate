@@ -135,6 +135,97 @@
     "note": "The panel’s three recipe verbs in its foot, the content above it as plain text. The aside’s two tokens ride the root’s `style`, because the lab’s slot is not a `.manager-inspector`; the slot is not a scroller, so the foot stands under the content."
   },
   {
+    "spec": "<Popover>",
+    "draws": ".stage.b0 > div",
+    "path": "src/ui/svelte/components/Popover.svelte",
+    "fixture": "PopoverOpen",
+    "slot": {
+      "width": 420,
+      "height": 300
+    },
+    "undrawn": {
+      "Adjust Strength": "the dialog’s accessible name; the drawing draws its heading"
+    },
+    "props": {
+      "open": true,
+      "anchorId": "lab-popover-anchor",
+      "ariaLabel": "Adjust Strength"
+    },
+    "data": {
+      "anchorLabel": "Strength 14",
+      "heading": "Strength"
+    },
+    "snippets": {
+      "body": [
+        {
+          "tag": "span",
+          "attrs": {
+            "style": "display:flex;align-items:center;width:240px;height:30px;padding:0 10px;border-radius:7px;border:1px solid var(--fab-border);font-size:12px;background:var(--fab-bg-0);color:var(--fab-text)"
+          },
+          "text": "14"
+        },
+        {
+          "tag": "div",
+          "attrs": {
+            "style": "display:flex;gap:4px"
+          },
+          "children": [
+            {
+              "tag": "span",
+              "attrs": {
+                "style": "display:inline-flex;align-items:center;height:24px;padding:0 12px;border-radius:6px;border:1px solid var(--fab-border);font-size:11.52px;font-weight:700;background:var(--fab-surface-soft);color:var(--fab-text-secondary)"
+              },
+              "text": "−5"
+            },
+            {
+              "tag": "span",
+              "attrs": {
+                "style": "display:inline-flex;align-items:center;height:24px;padding:0 12px;border-radius:6px;border:1px solid var(--fab-border);font-size:11.52px;font-weight:700;background:var(--fab-surface-soft);color:var(--fab-text-secondary)"
+              },
+              "text": "−2"
+            },
+            {
+              "tag": "span",
+              "attrs": {
+                "style": "display:inline-flex;align-items:center;height:24px;padding:0 12px;border-radius:6px;border:1px solid var(--fab-border);font-size:11.52px;font-weight:700;background:var(--fab-surface-soft);color:var(--fab-text-secondary)"
+              },
+              "text": "−1"
+            },
+            {
+              "tag": "span",
+              "attrs": {
+                "style": "display:inline-flex;align-items:center;height:24px;padding:0 12px;border-radius:6px;border:1px solid var(--fab-border);font-size:11.52px;font-weight:700;background:var(--fab-surface-soft);color:var(--fab-text-secondary)"
+              },
+              "text": "+1"
+            },
+            {
+              "tag": "span",
+              "attrs": {
+                "style": "display:inline-flex;align-items:center;height:24px;padding:0 12px;border-radius:6px;border:1px solid var(--fab-border);font-size:11.52px;font-weight:700;background:var(--fab-surface-soft);color:var(--fab-text-secondary)"
+              },
+              "text": "+2"
+            },
+            {
+              "tag": "span",
+              "attrs": {
+                "style": "display:inline-flex;align-items:center;height:24px;padding:0 12px;border-radius:6px;border:1px solid var(--fab-border);font-size:11.52px;font-weight:700;background:var(--fab-surface-soft);color:var(--fab-text-secondary)"
+              },
+              "text": "+5"
+            }
+          ]
+        },
+        {
+          "tag": "span",
+          "attrs": {
+            "style": "display:flex;align-items:center;width:240px;height:30px;padding:0 10px;border-radius:7px;border:1px solid var(--fab-border);font-size:12px;background:var(--fab-bg-0);color:var(--fab-text-subtle)"
+          },
+          "text": "Reason"
+        }
+      ]
+    },
+    "note": "The shipped Button stands as the anchor the drawing draws, carrying the id the row’s `anchorId` names, and the popover opens 6px beneath it at its start edge. A boxed slot, because the panel is portalled to the window: 420 by 300 holds the anchor and the panel below it unflipped. The body’s value and reason fields and its six delta buttons are the caller’s own content, drawn as the drawing draws them."
+  },
+  {
     "spec": "<Modal>",
     "draws": ".stage.b0 > div",
     "path": "src/ui/svelte/components/Modal.svelte",
@@ -279,7 +370,7 @@
     "spec": "<AppTitleBar>",
     "draws": ".stage.col > div",
     "path": "src/ui/svelte/components/AppTitleBar.svelte",
-    "props": { "premiumInstalled": true, "statusLabel": "Routed by check · 3 outcome tiers" }
+    "props": { "premiumInstalled": true, "statusLabel": "Iterative · 3 recipes in Forgecraft" }
   },
   {
     "spec": "<NavSidebar>",
@@ -834,7 +925,7 @@
       "fill": "success",
       "chanceStyle": "display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:var(--fab-space-2)"
     },
-    "note": "Wired as `GatheringTaskRow` wires it: the default density, its 56px thumb as `leading`, painted as that row’s scoped `.gathering-task-thumb.is-fallback` paints its fallback image, which the drawing stands a glyph for, and the success chance in the aside beneath the button as a `BandedBar`, because `ChanceBar` is app-scoped, its caption set beside the track as that row’s scoped `.gathering-task-chance` grid sets it. The caption rides inside the meter, which its `aria-label` names, where `GatheringTaskRow` draws `ChanceBar showCaption={false}` with the caption as an `aria-hidden` `Kicker` beside it; it draws the same. The badges are `Chip`s at the list density; `GatheringTaskRow`’s own `.gathering-task-callout` pill, in the same tones, is adoption debt that becomes `Chip density=\"list\"` under issue 2559."
+    "note": "Wired as `GatheringTaskRow` wires it: the default density, its 56px thumb as `leading`, painted as that row’s scoped `.gathering-task-thumb.is-fallback` paints its fallback image, which the drawing stands a glyph for, and the success chance in the aside beneath the button as a `BandedBar`, because `ChanceBar` is app-scoped, its caption set beside the track as that row’s scoped `.gathering-task-chance` grid sets it. The caption rides inside the meter, which its `aria-label` names, where `GatheringTaskRow` draws `ChanceBar showCaption={false}` with the caption as an `aria-hidden` `Kicker` beside it; it draws the same. The badges are `Chip`s at the list density, as `GatheringTaskRow` draws its callouts."
   },
   {
     "spec": "<ListRow> <ViewToggle> <XrefList> <ListState>",
@@ -965,7 +1056,7 @@
     "cap": "check rows — systems, one staged, paged",
     "draws": ":scope > div",
     "path": "src/ui/svelte/apps/manager/BulkStagingInset.svelte",
-    "note": "Debt (#2368): the n/N and range inks are 9px --fab-text-subtle, which falls under 4.5:1 in six themes, so the drawing uses --fab-text-muted, and --fab-text-secondary on a staged row, the lowest inks that pass.",
+    "note": "The n/N and range inks are 9px --fab-text-subtle, which falls under 4.5:1 in six themes, so the drawing uses --fab-text-muted, and --fab-text-secondary on a staged row, the lowest inks that pass.",
     "props": {
       "id": "systems",
       "kind": "check",
@@ -1012,7 +1103,7 @@
     "cap": "tri rows — tags, one added and one removed, with n/N",
     "draws": ":scope > div",
     "path": "src/ui/svelte/apps/manager/BulkStagingInset.svelte",
-    "note": "Debt (#2368): the n/N and range inks are 9px --fab-text-subtle, which falls under 4.5:1 in six themes, so the drawing uses --fab-text-muted, and --fab-text-secondary on a staged row, the lowest inks that pass.",
+    "note": "The n/N and range inks are 9px --fab-text-subtle, which falls under 4.5:1 in six themes, so the drawing uses --fab-text-muted, and --fab-text-secondary on a staged row, the lowest inks that pass.",
     "props": {
       "id": "tags",
       "kind": "tri",
@@ -1051,7 +1142,7 @@
     "cap": "stepper rows — essence values, one set",
     "draws": ":scope > div",
     "path": "src/ui/svelte/apps/manager/BulkStagingInset.svelte",
-    "note": "Debt (#2368): the n/N and range inks are 9px --fab-text-subtle, which falls under 4.5:1 in six themes, so the drawing uses --fab-text-muted, and --fab-text-secondary on a staged row, the lowest inks that pass.",
+    "note": "The n/N and range inks are 9px --fab-text-subtle, which falls under 4.5:1 in six themes, so the drawing uses --fab-text-muted, and --fab-text-secondary on a staged row, the lowest inks that pass.",
     "props": {
       "id": "essences",
       "kind": "stepper",
@@ -1229,7 +1320,7 @@
   },
   {
     "spec": "<DataTable>",
-    "draws": ".stage.col ~ .stage.col > div",
+    "draws": ".stage.col:nth-child(3) > div",
     "path": "src/ui/svelte/components/DataTable.svelte",
     "props": {
       "heading": "Craft history",
@@ -1239,6 +1330,104 @@
       }
     },
     "note": "The empty table: the heading and the count, and no header row."
+  },
+  {
+    "spec": "<DataTable>",
+    "cap": "hint and footer — a second caption line and a band under the rows",
+    "draws": ":scope > div",
+    "path": "src/ui/svelte/components/DataTable.svelte",
+    "fixture": "DataTableFooter",
+    "note": "The hint is a second caption line, described by the table and outside its name, and the footer is the caller’s band inside the frame, after the scroll container (this table is unpaged, so no pager stands between them).",
+    "props": {
+      "heading": "Counters",
+      "hint": "Start values, bounds and targets.",
+      "columns": [
+        { "key": "counter", "label": "Counter" },
+        { "key": "start", "label": "Start", "mono": true }
+      ],
+      "rows": [
+        { "id": "heat", "counter": "Heat", "start": "0" },
+        { "id": "temper", "counter": "Temper", "start": "4" }
+      ]
+    },
+    "snippets": {
+      "footer": [{ "tag": "span", "text": "Max and target are optional." }]
+    }
+  },
+  {
+    "spec": "<DataTable>",
+    "cap": "compact pager — a table paged in a narrow pane",
+    "draws": ":scope > div",
+    "path": "src/ui/svelte/components/DataTable.svelte",
+    "fixture": "DataTableFooter",
+    "note": "The first page of a paged table at `pagerDensity=\"compact\"`: the pager draws the compact bar, its page sizes at the inline rung. The fixture keys rows by `id` and wires no footer.",
+    "props": {
+      "heading": "Sessions",
+      "count": 8,
+      "columns": [
+        {
+          "key": "session",
+          "label": "#",
+          "mono": true
+        },
+        {
+          "key": "action",
+          "label": "Action",
+          "rowHeader": true
+        }
+      ],
+      "rows": [
+        {
+          "id": "s8",
+          "session": "8",
+          "action": "Planish"
+        },
+        {
+          "id": "s7",
+          "session": "7",
+          "action": "Hammer"
+        },
+        {
+          "id": "s6",
+          "session": "6",
+          "action": "Stoke the forge"
+        },
+        {
+          "id": "s5",
+          "session": "5",
+          "action": "Hammer"
+        },
+        {
+          "id": "s4",
+          "session": "4",
+          "action": "Normalise"
+        }
+      ],
+      "perPage": 5,
+      "perPageOptions": [5, 10, 15],
+      "pagerDensity": "compact"
+    }
+  },
+  {
+    "spec": "<DataTable>",
+    "cap": "row tone — a row the caller marks changed or failed",
+    "draws": ":scope > div",
+    "path": "src/ui/svelte/components/DataTable.svelte",
+    "fixture": "DataTableRowTone",
+    "note": "`rowTone` answers each row's `tone`: Brenna's change not yet saved takes `info`, Idrin's failed one `danger`, and Akra none, so its row is drawn as before.",
+    "props": {
+      "heading": "Character sessions",
+      "count": 3,
+      "columns": [
+        { "key": "character", "label": "Character" },
+        { "key": "sessions", "label": "Sessions", "mono": true }
+      ],
+      "rows": [
+        { "id": "akra", "character": "Akra", "sessions": "5" },
+        { "id": "brenna", "character": "Brenna", "sessions": "3", "tone": "info" },
+        { "id": "idrin", "character": "Idrin", "sessions": "5", "tone": "danger" }
+      ]
+    }
   },
   {
     "spec": "<Rail> <LogList> <TierTrack> <Avatar>",

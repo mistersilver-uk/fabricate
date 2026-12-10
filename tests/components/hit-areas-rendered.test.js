@@ -1,5 +1,5 @@
 /**
- * Issue 1523 — every small pointer target offers 24 by 24 pixels (WCAG 2.2 section 2.5.8) without
+ * Every small pointer target offers 24 by 24 pixels (WCAG 2.2 section 2.5.8) without
  * its paint moving, measured in Chromium. For each control: the target (its box, joined with the
  * `::before` that extends it) is at least 24 by 24; the painted box keeps its pinned size and its
  * neighbour keeps its pinned gap; a point inside the extension resolves to the control, and a point
@@ -45,9 +45,6 @@ const PARENTS = Object.freeze({
   bulkPanel: scopedComponentCss(
     resolve(repoRoot, 'src/ui/svelte/apps/inventory/bulk/InventoryBulkPanel.svelte')
   ),
-  bulkRow: scopedComponentCss(
-    resolve(repoRoot, 'src/ui/svelte/apps/inventory/bulk/InventoryBulkRow.svelte')
-  ),
 });
 
 /** Adds a component's scope hash to every classed element of a fixture drawn from its markup. */
@@ -74,23 +71,20 @@ const STAGED = `<ul class="fab-bulk-book-staged"><li class="fab-bulk-book-staged
   <button type="button" class="fab-bulk-book-unstage fab-hit-area" aria-label="Unstage">${GLYPH}</button>
   </li></ul>`;
 
-/** Two bench chips side by side, so each remove's target can be held inside its OWN chip. */
+/** Two ListRow-card bench chips side by side, so each remove's target is held inside its OWN chip. */
 const BENCH_CHIP = `<div class="alchemy-bench-grid">${['Emberroot', 'Frostcap']
   .map(
-    (name) => `<div class="alchemy-chip" role="button" tabindex="0">
-  <button type="button" class="alchemy-chip-remove-one fab-hit-area" aria-label="Remove one">${GLYPH}</button>
-  <button type="button" class="alchemy-chip-remove fab-hit-area" aria-label="Remove all">${GLYPH}</button>
-  <span style="display:block;width:38px;height:38px"></span>
-  <div class="alchemy-chip-name">${name}</div><span class="alchemy-chip-qty">×2</span>
-  </div>`
+    (name) => `<div class="fabricate-list-row alchemy-chip is-form is-card" data-list-row="dense">
+  <button type="button" class="fabricate-list-row-open" aria-label="${name}"><span style="display:block;width:38px;height:38px"></span>
+  <span class="fabricate-list-row-body"><span class="fabricate-list-row-name">${name}</span></span><span class="fabricate-list-row-quantity">×2</span></button>
+  <span class="fabricate-list-row-trailing"><button type="button" class="alchemy-chip-remove-one fab-hit-area" aria-label="Remove one">${GLYPH}</button><button type="button" class="alchemy-chip-remove fab-hit-area" aria-label="Remove all">${GLYPH}</button></span></div>`
   )
   .join('')}</div>`;
 
-/** A queue row: `InventoryBulkRow`'s box and trailing group around the panel's own remove. */
-const BULK_ROW = (row, panel) => `<ul style="list-style:none;margin:0;padding:0">
-  <li class="bulk-row ${row}"><span style="display:block;width:30px;height:30px"></span>
-  <span class="bulk-row-text ${row}"><span>A long component name</span></span>
-  <span class="bulk-row-trailing ${row}"><span style="display:inline-block;width:60px;height:20px"></span><button type="button" class="bulk-remove fab-hit-area ${panel}" aria-label="Remove">${GLYPH}</button></span>
+/** A queue row: the real dense list row, its trailing content bare beside the panel's own remove. */
+const BULK_ROW = (panel) => `<ul style="list-style:none;margin:0;padding:0">
+  <li><div class="fabricate-list-row" data-list-row="dense"><span style="display:block;width:30px;height:30px"></span>
+  <span class="fabricate-list-row-name">A long component name</span><span style="display:inline-block;width:60px;height:20px"></span><button type="button" class="bulk-remove fab-hit-area ${panel}" aria-label="Remove">${GLYPH}</button></div>
   </li></ul>`;
 
 /** The mounted primitives, each by the harness that compiles it. */
@@ -188,7 +182,7 @@ const MOUNTS = Object.freeze({
       ),
     },
   },
-  /** The time-of-day bar's narrowest allowed band, three hours at a 326px track (issue 2431). */
+  /** The time-of-day bar's narrowest allowed band, three hours at a 326px track. */
   rangeBar: {
     name: 'ThresholdBandStrip',
     props: {
@@ -211,7 +205,7 @@ const MOUNTS = Object.freeze({
       ],
     },
   },
-  /** A check strip's shape, ticks on, for the specimen's grip, cursor and tick type (issue 2435). */
+  /** A check strip's shape, ticks on, for the specimen's grip, cursor and tick type. */
   rangeBarTicked: {
     name: 'ThresholdBandStrip',
     props: {
@@ -272,6 +266,7 @@ const MOUNT_DEPENDENCIES = Object.freeze({
       'src/ui/svelte/util/rangeBarText.js',
       ...FOUNDRY_BRIDGE_RAW_MODULES,
       ...LOCALIZE_OR_RAW_MODULES,
+      'src/ui/svelte/util/appLocalizer.js',
     ],
     compiledModules: [component('RangeBarMarker'), component('IconButton')],
   },
@@ -280,7 +275,6 @@ const MOUNT_DEPENDENCIES = Object.freeze({
 /** Sheet controls with no component to mount, drawn in their real parents. [class, wrapper class, w, h] */
 const SHEET_CONTROLS = Object.freeze([
   ['manager-scope-collapse', '', 22, 22],
-  ['manager-recipe-tool-remove', '', 22, 22],
   ['manager-recipe-option-clear', '', 22, 22],
   ['manager-recipe-option-remove', '', 24, 24],
   ['manager-availability-remove', 'fabricate-pill-select', 20, 20],
@@ -341,7 +335,7 @@ ${Object.values(PARENTS)
   <div data-case="pick" style="width:300px;margin:12px">${scoped(PICK, PARENTS.panel)}</div>
   <div data-case="staged" style="width:300px;margin:12px">${scoped(STAGED, PARENTS.panel)}</div>
   <div data-case="benchChip" style="width:300px;margin:12px">${scoped(BENCH_CHIP, PARENTS.workbench)}</div>
-  <div data-case="bulkRow" style="width:300px;margin:12px">${BULK_ROW(PARENTS.bulkRow.hashClass, PARENTS.bulkPanel.hashClass)}</div>
+  <div data-case="bulkRow" style="width:300px;margin:12px">${BULK_ROW(PARENTS.bulkPanel.hashClass)}</div>
   ${SHEET_CONTROLS.map(
     ([cls, wrapper, width, height]) =>
       `<div data-case="${cls}" class="row ${wrapper}" style="--gap:${reachOf(width)}px;width:fit-content"><button class="neighbour" data-neighbour="before"></button><button type="button" class="${cls}" style="${cls === 'fab-hit-area' ? `width:${width}px;height:${height}px;padding:0` : ''}">${GLYPH}</button><button class="neighbour" data-neighbour="after"></button></div>`
@@ -560,7 +554,7 @@ const assertTarget = (label, result, painted) => {
   for (const [holds, message] of clear) assert.ok(holds, message);
 };
 
-describe('24px hit areas, paint unchanged (issue 1523)', () => {
+describe('24px hit areas, paint unchanged', () => {
   it('gives the stepper adjuncts a 24px target inside the 2px gap to the input', async () => {
     for (const selector of ['[data-stepper-decrement]', '[data-stepper-increment]']) {
       const adjunct = await tab.evaluate((query) => {
@@ -760,16 +754,16 @@ describe('24px hit areas, paint unchanged (issue 1523)', () => {
     });
   }
 
-  it('keeps each bench chip remove absolute, 6px into its own chip, its target inside it', async () => {
+  it('keeps each bench chip remove absolute at its chip top right, clear of the art', async () => {
     const removes = await tab.evaluate(() =>
       [...document.querySelectorAll('[data-case="benchChip"] .alchemy-chip')].flatMap((chip) => {
         const c = chip.getBoundingClientRect();
         const edge = getComputedStyle(chip);
         const pad = {
           top: c.top + Number.parseFloat(edge.borderTopWidth),
-          left: c.left + Number.parseFloat(edge.borderLeftWidth),
           right: c.right - Number.parseFloat(edge.borderRightWidth),
         };
+        const art = chip.firstElementChild.firstElementChild.getBoundingClientRect();
         return ['.alchemy-chip-remove-one', '.alchemy-chip-remove'].map((selector) => {
           const button = chip.querySelector(selector);
           const b = button.getBoundingClientRect();
@@ -788,17 +782,19 @@ describe('24px hit areas, paint unchanged (issue 1523)', () => {
               cy - h / 2 >= c.top - 0.01 &&
               cy + h / 2 <= c.bottom + 0.01,
             top: b.top - pad.top,
-            side: selector === '.alchemy-chip-remove' ? pad.right - b.right : b.left - pad.left,
+            side: pad.right - b.right,
+            clear: cx + w / 2 <= art.left || cx - w / 2 >= art.right || cy - h / 2 >= art.bottom,
           };
         });
       })
     );
     assert.equal(removes.length, 4, 'two chips, two removes each');
-    for (const { selector, position, target, inside, top, side } of removes) {
+    for (const { selector, position, target, inside, top, side, clear } of removes) {
       assert.equal(position, 'absolute', `${selector}: the hit-area class moved it into flow`);
       assert.ok(target.width >= 24 && target.height >= 24, JSON.stringify(target));
       assert.ok(inside, `${selector}: the target leaves its own chip`);
-      assert.deepEqual({ top, side }, { top: 6, side: 6 }, `${selector}: the painted inset`);
+      const inset = { top: 6, side: selector === '.alchemy-chip-remove' ? 6 : 34, clear: true };
+      assert.deepEqual({ top, side, clear }, inset, `${selector}: inset, clear of the art`);
     }
   });
 

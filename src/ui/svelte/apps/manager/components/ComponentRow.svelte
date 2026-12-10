@@ -21,13 +21,15 @@
     difficultyBadgeTitle = '',
     // The `Salvage` name-line pill's label, or '' when this component does not salvage here.
     salvageLabel = '',
+    // The Starting counters chip's label, or '' when the component has no counter rules here.
+    startRulesLabel = '',
     // The absent row's own name-line pill.
     notInSystemLabel = '',
     // The member-only `Recipes` stat.
     recipesValue = '',
     recipesLabel = '',
     noDescriptionText = '',
-    // Whether this row is ticked for BULK edit (issue 772), and the pre-localized
+    // Whether this row is ticked for bulk edit, and the pre-localized
     // accessible name for the box that ticks it.
     bulkSelected = false,
     selectLabel = '',
@@ -92,6 +94,11 @@
         {#if member && salvageLabel}
           <Chip tone="info" icon="fas fa-recycle">{salvageLabel}</Chip>
         {/if}
+        {#if member && startRulesLabel}
+          <Chip tone="info" icon="fas fa-arrows-rotate" data-component-start-rules-summary=""
+            >{startRulesLabel}</Chip
+          >
+        {/if}
         {#if !member && notInSystemLabel}
           <Chip tone="subtle" icon="fas fa-circle-minus">{notInSystemLabel}</Chip>
         {/if}
@@ -144,7 +151,7 @@
       <Button
         class="manager-component-row-open"
         data-component-edit={component?.id}
-        aria-label={editNamedLabel}
+        ariaLabel={editNamedLabel}
         title={editNamedLabel}
         onclick={() => onEdit(component?.id)}
       >
@@ -156,7 +163,7 @@
         role="primary"
         class="manager-component-row-add"
         data-component-ghost-add={component?.id}
-        aria-label={addNamedLabel}
+        ariaLabel={addNamedLabel}
         title={addNamedLabel}
         onclick={() => onAdd(component?.id)}
       >

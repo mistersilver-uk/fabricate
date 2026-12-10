@@ -1,6 +1,6 @@
 /**
  * Unit tests for `rollTotalForCard` — the helper that picks the RAW rolled total threaded onto
- * crafting/salvage result chat cards (issue 688).
+ * crafting/salvage result chat cards.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';

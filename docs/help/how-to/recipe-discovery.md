@@ -8,40 +8,76 @@ grand_parent: Help
 
 # Recipe Discovery
 
+{: .gm }
+> Setting this up is GM-only.
+
 ## Problem
 
-How do I make players discover recipes during play instead of seeing everything from the start?
+How do I make players discover recipes during play instead of seeing every recipe from the start?
 
 ## Short answer
 
-Set the crafting system's **List Mode** to **Knowledge**.
-Players will only see recipes they have learned or whose recipe item they possess.
+Put the crafting system in **Knowledge** visibility, then write each recipe into a book or scroll in **Books & Scrolls** and hand it to a character.
+A character who learns a recipe from it keeps that recipe, even after the book is gone.
 
 ## Steps
 
-1. Open the Crafting Admin panel, select your system, and go to the **Recipe Visibility** card.
-2. Change the **List Mode** to **Knowledge**.
-3. Choose a **Knowledge Source**.
-   The options are **Item** (must own a linked item), **Learned** (must explicitly learn), or **Item or Learned** (either).
-4. Open **Books & Scrolls** in the Crafting menu, create the scroll or manual from a world or compendium item, and link the recipes it teaches on that item's **Contents** tab.
-5. Optionally turn on **Consume on Learn** if you want recipe scrolls to be one-time-use.
-6. Optionally cap how many recipes a book teaches by turning on **Limited recipes learned per item**, then set **Maximum recipes** and, if you like, **Delete when spent**.
-7. Players can now discover recipes by finding recipe items in the world.
-   Dropping an uncapped recipe item on a character auto-learns its recipes, and any owned recipe item can be learned from the **Inventory** tab of the Fabricate window (the only way to learn from a capped book).
+1. Open **Crafting** > **Settings** and choose **Knowledge** on the **Recipe visibility** card.
+   New systems start in **Knowledge**, so you may not need to change anything.
+   The choice applies at once and never deletes or rewrites a recipe.
+2. Open **Books & Scrolls** in the **Crafting** menu and drag an item from the Items sidebar or a compendium onto the drop area.
+   Any item can be a book or scroll, such as a ring or a plain note.
+3. On the **Contents** tab, choose **Edit recipes**, tick the recipes this item teaches, and choose **Apply**.
+4. On the **Limits** tab, decide how the item is learned from.
+   - **A one-time scroll.**
+     Leave **Limited learning** off.
+     When someone drops the scroll on a character, Fabricate learns each enabled recipe in it that the character does not know yet and qualifies for, and the scroll is used up.
+     A scroll that teaches nothing new is kept.
+   - **A book the player keeps.**
+     Turn on **Limited learning**, set **Recipes allowed** to the number of recipes the book teaches, and choose what **Limit applies** to.
+     Choose **Per copy** for a book a player reads alone.
+     **Across all copies** shares one allowance between every copy in the world, and only a GM can use it up, so a player who chooses **Learn** is told to ask the GM.
+     Dropping the book on a character learns nothing, so the player opens the **Inventory** tab, selects the book, and chooses **Learn** on each recipe.
+5. Choose **Save recipe item**.
+   Saving returns you to the list, so reopen the item if you want to check it again.
+6. Give the item to a character, for example by dragging it onto their sheet.
 
-A recipe's own **Books & Scrolls** tab reads back which books teach it, without being the place you author that.
+The player sees a kept book under the **Books & Scrolls** filter on the **Inventory** tab.
+Fabricate also shows a notification naming the recipes learned when the scroll is dropped on the character.
+
+## How the book works at the table
+
+- **Carrying a book is enough to craft its recipes.**
+  In **Knowledge** visibility, a character who holds a copy that is not spent can see and craft its recipes without learning them.
+  Learning is what keeps a recipe after the copy is gone.
+- **A recipe's own tab only reads back.**
+  A recipe's **Books & Scrolls** tab lists which books teach it.
+  You change that list in the book's own editor, not in the recipe.
+- **Alchemy systems work differently.**
+  Holding a copy reveals nothing, only learning does.
+  Brewing a matched recipe also reveals it, because **Learn a recipe when its ingredients are matched** is on by default.
 
 {% include screenshot.html case="manager-recipe-edit-books-scrolls" caption="A recipe no book teaches yet, pointing at the book's own editor as the place to change that." %}
 
-## Checking what a character learned
+## Check what a character learned
 
-Open **Knowledge** in the Crafting menu to audit one character at a time.
-Its **Learned recipes** tab names how each recipe was learned, and lets you erase a memory when the story calls for it.
+Open **Knowledge** in the **Crafting** menu and select the character.
+The **Learned recipes** tab names how each recipe was learned, and **Erase memory** makes the character forget one when the story calls for it.
 
 {% include screenshot.html case="manager-knowledge-learned-lost-copy" caption="One character's learned recipes, each naming where it came from." %}
 
+## Use Item visibility instead
+
+Choose **Item** on the **Recipe visibility** card when a recipe should work only while the character carries the book.
+Nothing is learned in **Item** visibility, and a copy can have a use limit on its **Limits** tab.
+
 ## Learn more
 
-- [Visibility & Knowledge]({% link crafting/settings.md %})
-- [Visibility & Knowledge: Knowledge Modes]({% link crafting/knowledge.md %}-modes)
-- [Recipes: linking a recipe item]({% link crafting/recipes/index.md %}#what-a-recipe-contains)
+- [Settings]({% link crafting/settings.md %}#recipe-visibility).
+  Compare **Global**, **Restricted**, **Item** and **Knowledge**.
+- [Books & Scrolls]({% link crafting/books-scrolls.md %}).
+  Every limit, and what players see.
+- [Knowledge]({% link crafting/knowledge.md %}).
+  Audit, spend or remove what a character carries and has learned.
+- [Alchemy Mode]({% link crafting/recipes/alchemy.md %}#reveal-recipes-to-players).
+  Reveal recipes in an Alchemy system.

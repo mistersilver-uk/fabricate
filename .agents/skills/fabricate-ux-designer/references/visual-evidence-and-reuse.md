@@ -20,6 +20,8 @@ For each artifact, record:
 - which controls or states another artifact overrides; and
 - every expected deviation with its reason.
 
+A canvas prototype page's stable identity is its page link plus the canvas version it was read at, per `design-canvas.md`.
+
 Authority is assigned per control and state, never once for an entire artifact.
 A shipped sibling can govern selection treatment while a prototype governs layout and a defect matrix governs a disabled state.
 When two references disagree, resolve the disagreement explicitly in the comparison instead of applying a global “mock wins” or “shipped UI wins” rule.
@@ -109,6 +111,6 @@ Evidence from another branch, SHA, checkout, or launch surface does not prove th
 - The already-migrated side wins only for the controls and states where the comparison assigns it authority.
 - A shipped sibling's CSS comments can be the durable record of prototype defects.
 - A style declaration that renders as a no-op is a failed visual change.
-- Hand-rolled copies of `Medallion`, `Chip`, `Avatar`, `RollResultBox`, or `CraftButton` are drift risks when the same behavior is required.
+- Hand-rolled copies of `Medallion`, `Chip`, `Avatar`, `RollResultBox`, `CraftButton`, or the item/document drop target (`ItemDropZone`; a raw `ondrop` or `ondragover` outside `SortableList` fails the drop-target test) are drift risks when the same behavior is required.
 - Borrowing vocabulary and classes from the wrong neighboring feature can be internally consistent and still visually wrong.
 - Prototype fixtures are not authority for states they never represent.

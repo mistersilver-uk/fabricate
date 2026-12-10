@@ -99,7 +99,7 @@ export function withDeadline(promise, ms, label) {
 
 /**
  * Wait until an in-page `predicate` returns truthy, polling on animation frames so a settled layout
- * is detected as soon as it quiesces instead of always paying a fixed wait (R4, #750).
+ * is detected as soon as it quiesces instead of always paying a fixed wait.
  */
 export async function waitForSettled(
   page,
@@ -452,6 +452,13 @@ export function managerSystemRowSelector(systemId) {
   return `.fabricate-manager .manager-system-row[data-system-id="${systemId}"]`;
 }
 
+/** A header's create label: the systems "Create" or the recipes "New recipe", matched exactly. */
+export const MANAGER_CREATE_LABEL = /^(Create|New recipe)$/;
+export const MANAGER_CREATE_ACTION = `.fabricate-button:has(> span:text-matches("${MANAGER_CREATE_LABEL.source}"))`;
+/** The systems header's Import label, matched exactly. */
+export const MANAGER_IMPORT_LABEL = 'Import';
+export const MANAGER_IMPORT_ACTION = `.fabricate-button:has(> span:text-is("${MANAGER_IMPORT_LABEL}"))`;
+
 /** Exercise manager pointer targets without triggering destructive actions. */
 export async function exerciseManagerPointerTargets(page, systemId) {
   const search = page.locator('.fabricate-manager input[type="search"]').first();
@@ -460,7 +467,7 @@ export async function exerciseManagerPointerTargets(page, systemId) {
   await search.fill('');
   await page.waitForTimeout(250);
 
-  // The browse toolbar's status filter is a shared `<Select>` since issue 1510, so it is driven by
+  // The browse toolbar's status filter is a shared `<Select>`, so it is driven by
   // clicking its trigger and then its row; `selectOption` throws on a `<button role="combobox">`.
   const statusFilter = page
     .locator('.fabricate-manager .manager-filter .fabricate-select-trigger')
@@ -492,10 +499,13 @@ export async function exerciseManagerPointerTargets(page, systemId) {
     page.locator('.fabricate-manager .manager-header-actions .fabricate-button:has-text("Export")'),
     { trial: true }
   );
-  await softClick(
-    page.locator('.fabricate-manager .manager-header-actions .fabricate-button:has-text("Create")'),
-    { trial: true }
+  const createAction = page.locator(
+    `.fabricate-manager .manager-header-actions ${MANAGER_CREATE_ACTION}`
   );
+  if ((await createAction.count()) === 0) {
+    console.warn(`Manager header create action not found: ${MANAGER_CREATE_ACTION}`);
+  }
+  await softClick(createAction, { trial: true });
   const rowActionButtons = page.locator(
     `${managerSystemRowSelector(systemId)} .fabricate-icon-button`
   );
@@ -555,7 +565,7 @@ export async function exerciseManagerSystemEditPointerTargets(page, systemId) {
     .first()
     .fill('A field alchemy system for gathering herbs and brewing reliable remedies.');
   // The recipe-resolution-mode control lives in the Crafting Settings section
-  // (`data-crafting-resolution-mode-option`), not on the system-edit view (issue 511).
+  // (`data-crafting-resolution-mode-option`), not on the system-edit view.
   await softClick(page.locator('.fabricate-manager [data-edit-control="advanced-options"] input'), {
     trial: true,
   });
@@ -584,7 +594,7 @@ export async function exerciseManagerEnvironmentPointerTargets(page) {
   await search.fill('');
   await page.waitForTimeout(250);
 
-  // Both filters are shared `<Select>`s since issue 1510, addressed by the `aria-label` each
+  // Both filters are shared `<Select>`s, addressed by the `aria-label` each
   // trigger keeps; `selectOption` throws on a `<button role="combobox">`.
   const environmentFilter = (axis) =>
     page
@@ -621,10 +631,11 @@ export async function exerciseManagerEnvironmentPointerTargets(page) {
 /** Dismiss global Foundry notifications that can cover screenshot targets. */
 export async function dismissFoundryNotifications(page) {
   // `installNotificationHidingCss()` hides notifications at world load, so this is defensive:
-  // it covers a Foundry update or an in-test addStyleTag removal bypassing that CSS.
+  // it covers a Foundry update or an in-test addStyleTag removal bypassing that CSS. A chat
+  // message also pops out into `#chat-notifications` (v13 and v14) while the sidebar is shut.
   await page.evaluate(() => {
     const notifications = document.querySelectorAll(
-      '#notifications .notification, body > .notification, .notification'
+      '#notifications .notification, body > .notification, .notification, #chat-notifications .chat-log > li'
     );
     for (const notification of notifications) {
       try {
@@ -658,7 +669,7 @@ export async function installNotificationHidingCss(page) {
  */
 /**
  * Wait for every Fabricate window (manager, shared app) and any dirty-draft
- * "Discard Changes" prompt to leave the DOM after a close sweep (R5, #750).
+ * "Discard Changes" prompt to leave the DOM after a close sweep.
  * Replaces the two blanket 500ms waits per `closeOpenApplications` attempt with
  * an event-driven detach check; the close usually completes well under 500ms.
  * The capped fallback preserves the old fixed pacing if a window is slow to go,
@@ -1012,6 +1023,8 @@ export async function assertNoScreenshotOverlays(page, options = {}) {
  */
 export async function deleteSmokeWorldDocuments(page, cleanupData) {
   await page.evaluate(async (cleanupData) => {
+    // A batch delete naming one id already gone throws and deletes none (strict collection get).
+    const presentItemIds = (ids) => ids.filter((id) => game.items.has(id));
     // Delete recipes
     if (cleanupData.recipeIds.length > 0) {
       const rm = game.fabricate?.getRecipeManager?.();
@@ -1045,7 +1058,7 @@ export async function deleteSmokeWorldDocuments(page, cleanupData) {
       }
     }
 
-    // Delete the issue #489 craft-execution coverage systems (and any gather environments/items
+    // Delete the craft-execution coverage systems (and any gather environments/items
     // they own).
     if (
       Array.isArray(cleanupData.executionSystemIds) &&
@@ -1066,9 +1079,10 @@ export async function deleteSmokeWorldDocuments(page, cleanupData) {
         }
       }
     }
-    if (Array.isArray(cleanupData.executionItemIds) && cleanupData.executionItemIds.length > 0) {
+    const executionItemIds = presentItemIds(cleanupData.executionItemIds ?? []);
+    if (executionItemIds.length > 0) {
       try {
-        await Item.deleteDocuments(cleanupData.executionItemIds);
+        await Item.deleteDocuments(executionItemIds);
       } catch {
         /* ok */
       }
@@ -1076,7 +1090,7 @@ export async function deleteSmokeWorldDocuments(page, cleanupData) {
 
     // Delete the dedicated single-purpose systems: the broken one seeded for the
     // overview/banner captures, and the restricted-visibility one seeded for the recipe rail's
-    // access branch (issue 643).
+    // access branch.
     const singlePurposeSystemIds = [
       cleanupData.blockedSystemId,
       cleanupData.restrictedSystemId,
@@ -1117,9 +1131,10 @@ export async function deleteSmokeWorldDocuments(page, cleanupData) {
     }
 
     // Delete world items
-    if (cleanupData.itemIds.length > 0) {
+    const itemIds = presentItemIds(cleanupData.itemIds);
+    if (itemIds.length > 0) {
       try {
-        await Item.deleteDocuments(cleanupData.itemIds);
+        await Item.deleteDocuments(itemIds);
       } catch {
         /* ok */
       }

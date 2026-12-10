@@ -5,7 +5,7 @@
     <title>Crafting routes and recipe row — live keyboard proof</title>
     <!--
       Served by `tests/components/crafting-rows-rendered.test.js` from a Vite dev server, so
-      `mount.js` mounts the real components and a real key reaches their handlers (issue 1778).
+      `mount.js` mounts the real components and a real key reaches their handlers.
     -->
     <link rel="stylesheet" href="/@crafting-routes-styles/fabricate.css" />
     <style>
@@ -17,7 +17,8 @@
 
       body {
         margin: 0;
-        font-family: Arial, sans-serif;
+        --font-body: Arial, sans-serif;
+        font-family: var(--font-body);
       }
     </style>
   </head>

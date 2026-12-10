@@ -1,5 +1,5 @@
 /**
- * The shared browse-listing composable (issue 1673). The listing source is a reactive `SvelteSet`
+ * The shared browse-listing composable. The listing source is a reactive `SvelteSet`
  * because the composable's deriveds must be invalidated by the thunk's own source, as a store's
  * `$derived` filtered list is; a plain array would be read once and then cached forever.
  */
@@ -230,6 +230,40 @@ describe('browseListing', () => {
 
       assert.equal(load.error, null, 'a quiet pass resets the error even though it hides loading');
       assert.equal(load.loadedOnce, true);
+    });
+
+    it('commits only the newest pass, dropping one a later pass overtook in flight', async () => {
+      const pending = [];
+      const committed = [];
+      const load = createListingLoad({
+        fetch: () =>
+          new Promise((settle, fail) => {
+            pending.push({ settle, fail });
+          }),
+        onResult: () => {
+          committed.push(load.listing?.id);
+        },
+      });
+
+      const stale = load.refresh(true);
+      const fresh = load.refresh(true);
+      pending[1].settle({ id: 'fresh' });
+      await fresh;
+      pending[0].settle({ id: 'stale' });
+      await stale;
+      flushSync();
+
+      assert.deepEqual(load.listing, { id: 'fresh' });
+      assert.deepEqual(committed, ['fresh'], 'the overtaken pass commits nothing');
+
+      const failed = load.refresh(true);
+      const next = load.refresh(true);
+      pending[3].settle({ id: 'next' });
+      await next;
+      pending[2].fail(new Error('stale failure'));
+      await failed;
+      flushSync();
+      assert.equal(load.error, null, 'nor does its failure land');
     });
 
     it('commits null when the fetch resolves nothing', async () => {

@@ -6,13 +6,26 @@ import {
   runContainerBaseline,
 } from './runContainerCoherence.js';
 import {
+  gmReconciliationRecord,
   historyEvidenceFields,
+  holdsUncertainSettlement,
   itemReceipt,
   preserveSettledHistory,
+  requireDocumentAcknowledgment,
   writeAcknowledgedRunContainer,
 } from './runHistoryEvidence.js';
+import { getRunLifecycleContract } from './runLifecycleState.js';
 
 const HISTORY_LIMIT = 50;
+
+/** The run `runId` names in a container, active or archived, and which of the two it is. */
+export function findRunLocation(container, runId) {
+  const id = String(runId ?? '').trim();
+  if (!id) return null;
+  if (container.active?.[id]) return { run: container.active[id], terminal: false };
+  const run = (container.history || []).find((entry) => entry?.id === id);
+  return run ? { run, terminal: true } : null;
+}
 
 /**
  * Shared actor-scoped run-container plumbing for the doubly-nested Fabricate run
@@ -26,12 +39,16 @@ const HISTORY_LIMIT = 50;
  * container normalizer is actor-aware, and it keys by actor uuid rather than `actor.id`.
  */
 export class RunContainerManagerBase {
-  /** `flagKey` is the container flag, `'craftingRuns'` or `'salvageRuns'`. */
-  constructor({ flagKey }) {
+  /**
+   * `flagKey` is the container flag, `'craftingRuns'` or `'salvageRuns'`. `settlementOwners` lists
+   * the records of a run that carry a native settlement, in stage order: the run itself by default.
+   */
+  constructor({ flagKey, settlementOwners = (run) => [run] }) {
     this._flagKey = flagKey;
+    this._settlementOwners = settlementOwners;
     this._cache = new Map(); // actorId -> container
-    // actorId -> the `{ activeKeys, historyIds }` last observed, so `_persist` removes only what
-    // THIS writer dropped, never another client's concurrent run (see runContainerCoherence).
+    // actorId -> the `{ activeKeys, historyIds }` and version-1 `revisions` last observed, so
+    // `_persist` removes only what THIS writer dropped and refuses a stale version-1 write.
     this._baseline = new Map();
   }
 
@@ -43,6 +60,11 @@ export class RunContainerManagerBase {
 
   _nowWorldTime() {
     return Number(game.time?.worldTime || 0);
+  }
+
+  /** The current world time in seconds, through `_nowWorldTime`, so a stub of it holds. */
+  nowWorldTime() {
+    return this._nowWorldTime();
   }
 
   _durationToSeconds(timeRequirement = null) {
@@ -64,33 +86,48 @@ export class RunContainerManagerBase {
     );
   }
 
-  async _persist(actor, container) {
+  /**
+   * Write `container` coherently. `flagPatch(actor)` answers update fields that ride the same
+   * `actor.update`, read after the reconciliation and before any `await`, so a stale write still
+   * refuses first; a throw from it writes nothing.
+   */
+  async _persist(actor, container, { flagPatch } = {}) {
     const current = this._normalizeContainer(getFabricateFlag(actor, this._flagKey, null));
     const next = this._normalizeContainer(JSON.parse(JSON.stringify(container)));
     next.history = preserveSettledHistory(current.history, next.history);
-    const reconciled = reconcileAgainstDocument({
-      current,
-      next,
-      baseline: this._baseline.get(actor.id),
-      compareHistory: compareFinishedAtNewestFirst,
-      historyLimit: HISTORY_LIMIT,
-    });
-    for (const run of reconciled.history) delete reconciled.active[run.id];
+    // A stale-revision refusal also invalidates the cache, so the caller's retry reads the flag.
     try {
+      const reconciled = reconcileAgainstDocument({
+        current,
+        next,
+        baseline: this._baseline.get(actor.id),
+        compareHistory: compareFinishedAtNewestFirst,
+        historyLimit: HISTORY_LIMIT,
+      });
+      for (const run of reconciled.history) delete reconciled.active[run.id];
+      const extraEntries = flagPatch?.(actor) ?? null;
       await writeAcknowledgedRunContainer(
         actor,
         'fabricate',
         `fabricate.${this._flagKey}`,
         current,
-        reconciled
+        reconciled,
+        extraEntries
       );
+      Object.assign(container, reconciled);
+      this._cache.set(actor.id, structuredClone(reconciled));
+      this._recordBaseline(actor.id, reconciled);
     } catch (error) {
       this.invalidateCache(actor.id);
       throw error;
     }
-    Object.assign(container, reconciled);
-    this._cache.set(actor.id, structuredClone(reconciled));
-    this._recordBaseline(actor.id, reconciled);
+  }
+
+  /** Persist a pruned `container` when `dirty`, else write only `flagPatch`'s entries, if any. */
+  async _persistPruned(actor, container, { dirty, flagPatch }) {
+    if (dirty) return this._persist(actor, container, { flagPatch });
+    const entries = flagPatch?.(actor);
+    if (entries) requireDocumentAcknowledgment(actor, await actor.update(entries));
   }
 
   _recordBaseline(actorId, container) {
@@ -111,6 +148,38 @@ export class RunContainerManagerBase {
     }
     await this._persist(actor, container);
     return structuredClone(run);
+  }
+
+  /** Each subclass archives its own record shape: the archived run, or `run` when not active. */
+  async completeRun() {
+    throw new Error('completeRun is implemented by each run manager');
+  }
+
+  /**
+   * Native Reconciliation: archive an active legacy run whose settlement holds `uncertain` as
+   * `cancelled` with its `gmReconciliation`, in the one `completeRun` write, leaving settlement and
+   * receipts unchanged. Answers `{ status: 'archived', run }`, else `missing`, `certain` or `invalid`.
+   */
+  async reconcileUncertainRun(actor, runId, reconciliation = {}) {
+    this.invalidateCache(actor.id);
+    const run = this.getActiveRun(actor, runId);
+    if (!run) return { status: 'missing' };
+    const owners = getRunLifecycleContract(run) === 'legacy' ? this._settlementOwners(run) : [];
+    const stepIndex = owners.findIndex(holdsUncertainSettlement);
+    if (stepIndex === -1) return { status: 'certain' };
+    const record = gmReconciliationRecord(
+      { ...reconciliation, stepIndex },
+      { staged: owners[stepIndex] !== run }
+    );
+    if (!record) return { status: 'invalid' };
+    const archived = await this.completeRun(
+      actor,
+      { ...run, gmReconciliation: record },
+      'cancelled'
+    );
+    return archived?.status === 'cancelled'
+      ? { status: 'archived', run: archived }
+      : { status: 'missing' };
   }
 
   invalidateCache(actorId = null) {

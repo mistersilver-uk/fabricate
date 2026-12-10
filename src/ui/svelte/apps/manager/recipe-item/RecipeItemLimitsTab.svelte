@@ -30,6 +30,7 @@
   import SegmentedControl from '../../../components/SegmentedControl.svelte';
   import StatusToggle from '../../../components/StatusToggle.svelte';
   import Typeahead from '../../../components/Typeahead.svelte';
+  import Well from '../../../components/Well.svelte';
 
   import { prerequisitePreview } from '../../../../../systems/characterPrerequisites.js';
 
@@ -38,7 +39,7 @@
     visibilityMode = 'item',
     linkedRecipes = [],
     availableRecipes = [],
-    // System-owned character prerequisite library (issue 544) — the options for
+    // System-owned character prerequisite library — the options for
     // the "Character prerequisites to learn" multi-select.
     characterPrerequisites = [],
     onPatch = () => {},
@@ -157,7 +158,7 @@
     const patch = { limitLearning: next };
     // Turning ON must seed a real `learnsAllowed` in the SAME patch: the stepper only
     // DISPLAYS the derived default (1) when unset, so without this the saved/preview
-    // cap stays `undefined` and the player learn-all CTA is wrongly hidden (issue 544).
+    // cap stays `undefined` and the player learn-all CTA is wrongly hidden.
     if (next && !(Number.isFinite(learnCaps.learnsAllowed) && learnCaps.learnsAllowed > 0)) {
       patch.learnsAllowed = learnsAllowed;
     }
@@ -171,7 +172,7 @@
     if (next !== learnsAllowed) patchLearn({ learnsAllowed: next });
   }
 
-  // Required Knowledge (issue 544): the recipe ids a reader must already have learned, all of
+  // Required Knowledge: the recipe ids a reader must already have learned, all of
   // them, before learning from this book or scroll. Folds the legacy single `prerequisite`
   // string into the array so un-normalized drafts still read correctly.
   const prerequisiteIds = $derived(
@@ -206,7 +207,7 @@
     patchLearn({ prerequisiteIds: prerequisiteIds.filter((value) => value !== id) });
   }
 
-  // Learning prerequisites (issue 544): the system-owned character-prerequisite ids a reader
+  // Learning prerequisites: the system-owned character-prerequisite ids a reader
   // must all pass to learn from this book, gating on actor roll data rather than on prior
   // recipe knowledge.
   const characterPrerequisiteIds = $derived(
@@ -319,7 +320,7 @@
                 <span class="manager-recipe-item-stepper-value" data-recipe-item-uses-value
                   >{maxUses}</span
                 >
-                <!-- THE CONTROL HALF of the validation row action (issue 1517). The
+                <!-- The control half of the validation row action. The
                      `usesValid` blocker fires when limited use is on and the count is below
                      one, so the control that ANSWERS it is the increment: a real `<button>`,
                      which needs no tabindex. `RecipeItemValidationTab` addresses it as
@@ -416,7 +417,7 @@
 
         {#if limitLearning}
           <div class="manager-recipe-item-limits-detail is-column">
-            <!-- Line 1: Limit applies · divider · Recipes allowed. -->
+            <!-- First line: Limit applies · divider · Recipes allowed. -->
             <div class="manager-recipe-item-learning-row">
               <div class="manager-recipe-item-learning-limit">
                 <span class="manager-recipe-item-stepper-label"
@@ -461,7 +462,7 @@
                   <span class="manager-recipe-item-stepper-value" data-recipe-item-learns-value
                     >{learnsAllowed}</span
                   >
-                  <!-- THE CONTROL HALF for the `learnsValid` blocker (issue 1517), on the
+                  <!-- The control half for the `learnsValid` blocker, on the
                        same rule as the uses stepper above: the increment is what answers it.
                        Addressed as `recipe-item-learns`. -->
                   <button
@@ -491,7 +492,7 @@
               </div>
             </div>
 
-            <!-- Line 2: two equal columns — Required Knowledge · Learning prerequisites. -->
+            <!-- Second line: two equal columns — Required Knowledge · Learning prerequisites. -->
             <div class="manager-recipe-item-prereq-columns">
               <!-- Required Knowledge (recipes the reader must already have learned). -->
               <div
@@ -656,10 +657,10 @@
               </div>
             </div>
 
-            <div class="manager-recipe-item-learn-explain" data-recipe-item-learn-explain>
+            <Well tone="info" data-recipe-item-learn-explain="">
               <i class="fas fa-circle-info" aria-hidden="true"></i>
               <span>{learnExplain}</span>
-            </div>
+            </Well>
           </div>
         {/if}
       </div>
@@ -674,7 +675,7 @@
     gap: var(--fab-space-4);
   }
 
-  /* Required Knowledge + Learning prerequisites — two equal columns (issue 544).
+  /* Required Knowledge + Learning prerequisites — two equal columns.
      `align-items: start` keeps each column at its content height so a column with
      more chips doesn't stretch the other. */
   .manager-recipe-item-prereq-columns {
@@ -852,19 +853,15 @@
     min-height: 38px;
   }
 
-  .manager-recipe-item-learn-explain {
+  .manager-recipe-item-limits-detail :global([data-recipe-item-learn-explain]) {
     display: flex;
     gap: var(--fab-space-2);
-    padding: var(--fab-space-3);
-    border: 1px solid var(--fab-info-border);
-    border-radius: 9px;
-    background: var(--fab-info-soft);
     font-size: 0.68rem;
     line-height: 1.5;
     color: var(--fab-text-muted);
   }
 
-  .manager-recipe-item-learn-explain > i {
+  .manager-recipe-item-limits-detail :global([data-recipe-item-learn-explain] > i) {
     color: var(--fab-info);
     margin-top: 1px;
   }

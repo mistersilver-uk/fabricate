@@ -1,4 +1,4 @@
-/** THE ICON PICKER KEEPS DOM FOCUS ON ONE ELEMENT (issue 1503). */
+/** The icon picker keeps DOM focus on one element. */
 
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
@@ -18,7 +18,10 @@ import {
   typeQuery,
 } from '../helpers/listboxKeyboardDriver.js';
 import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
-import { FOUNDRY_BRIDGE_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
+import {
+  APP_LOCALIZER_RAW_MODULES,
+  FOUNDRY_BRIDGE_RAW_MODULES,
+} from '../helpers/foundryBridgeModules.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
 const ICON_PICKER = 'src/ui/svelte/components/IconPicker.svelte';
@@ -32,13 +35,14 @@ const harness = createMountedComponentHarness({
   rawModules: [
     ...FOUNDRY_BRIDGE_RAW_MODULES,
     'src/ui/svelte/util/essenceIcons.js',
+    'src/ui/labelInName.js',
     'src/ui/svelte/util/foundryIconVocabulary.js',
     'src/ui/svelte/util/foundryIconCatalogue.js',
     'src/ui/svelte/util/foundryIconCatalogue.json',
     'src/ui/svelte/util/iconPickerPopover.js',
     'src/ui/svelte/util/listboxNavigation.js',
     'src/ui/svelte/util/pickerOptionModel.js',
-    'src/ui/svelte/util/appLocalizer.js',
+    ...APP_LOCALIZER_RAW_MODULES,
     'src/ui/svelte/util/overlayHost.js',
     'src/ui/svelte/util/overlayBounds.js',
     'src/ui/svelte/actions/anchoredPopover.js',
@@ -49,7 +53,7 @@ const harness = createMountedComponentHarness({
   compiledModules: [
     'src/ui/svelte/components/Chip.svelte',
     'src/ui/svelte/components/EmptyState.svelte',
-    // Rendered by `SearchablePopover`'s `triggerButton` form (issue 1371).
+    // Rendered by `SearchablePopover`'s `triggerButton` form.
     'src/ui/svelte/components/Button.svelte',
     'src/ui/svelte/components/SearchablePopover.svelte',
     'src/ui/svelte/components/SearchablePopoverPanel.svelte',
@@ -96,7 +100,7 @@ async function openFourRowPanel() {
   return { root, panel, rows };
 }
 
-describe('1503 IconPicker — the listbox focus model', () => {
+describe('IconPicker — the listbox focus model', () => {
   it('holds focus on the query field and announces the row the cursor is on', async () => {
     const { panel, rows } = await openFourRowPanel();
     const holder = holderOf(panel);
@@ -279,6 +283,17 @@ describe('1503 IconPicker — the listbox focus model', () => {
         'field it was on has just been unmounted, so without a restore focus falls to <body> ' +
         'and Tab restarts from the top of the sheet'
     );
+  });
+
+  it('closes on Tab in the query field with focus on the trigger, for the browser to move on', async () => {
+    chosen.length = 0;
+    const { root } = await openPanel();
+    const event = pressKey('Tab');
+    assert.equal(event.defaultPrevented, false, 'the browser moves Tab on from the trigger');
+    assert.ok(globalThis.document.activeElement === trigger(root), 'focus is on the trigger');
+    assert.ok(!root.querySelector('.fabricate-icon-picker-popover'), 'the panel is closed');
+    assert.equal(trigger(root).getAttribute('data-keyboard-focus'), 'true');
+    assert.deepEqual(chosen, [], 'nothing was chosen');
   });
 
   it('names no row when the query matches nothing, and leaves the arrows to the field', async () => {

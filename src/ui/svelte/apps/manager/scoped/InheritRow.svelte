@@ -1,7 +1,7 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  The inherit-switch row set shared by all six scoped-entity editors (issue 1362, epic 1357). ONE
-  ROW PER SECTION, from `inheritableSections(entityType)`, so no screen draws a switch for a field
+  The inherit-switch row set shared by all six scoped-entity editors. One
+  row per section, from `inheritableSections(entityType)`, so no screen draws a switch for a field
   the resolver does not read through; a SEEDED section renders none, and there is no group chrome.
   ON IS OVERRIDDEN — the switch means "this system sets its own", so it reads `on={!row.inherited}`,
   and the copy says "fall back", never "discard", since `setSectionInheritance` RETAINS the dormant

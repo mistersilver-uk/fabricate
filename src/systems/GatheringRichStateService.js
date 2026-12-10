@@ -1,7 +1,8 @@
 import { authoredCheckModifierIds } from '../utils/checkModifierPicks.js';
 import { authoredFailureOutcome } from '../utils/gatheringFailureOutcome.js';
+import { randomBase36 } from '../utils/randomId.js';
 import {
-  laxNumberOrNull as numberOrNull,
+  laxNumberOrNull,
   normalizeConditionId,
   normalizeTag,
   normalizeTagList,
@@ -19,10 +20,11 @@ import { GatheringNodeService } from './GatheringNodeService.js';
 import { normalizeGatheringResultGroups } from './gatheringResultGroups.js';
 import {
   cloneJson,
+  dropThreshold,
   nonNegativeInteger,
   nonNegativeNumber,
-  normalizeList,
-  numberOrNullStrict,
+  arrayOrEmpty,
+  numberOrNull,
   readState,
   writeState,
 } from './gatheringRichStateInternals.js';
@@ -153,15 +155,14 @@ export class GatheringRichStateService {
     hooks = globalThis.Hooks ?? null,
     evaluateExpression = null,
     secondsPerUnit = null,
-    // Interactable-scoped node seams (issue 302) resolving and writing a scene interactable's
-    // pool without `game.scenes`; absent, every node path uses the environment scope.
+    // Interactable-scoped node seams; absent, every node uses the environment scope.
     resolveRegionBehavior = null,
     writeInteractableBehavior = null,
     // GM-routed environment node depletion: the pool lives in the `gatheringEnvironments` world
     // setting only a GM may update, so a player's decrement goes to the active GM
     // (`gatheringNodeSocket.js`). Absent, the write applies in place, as on a GM client.
     depleteEnvironmentNode = null,
-    // Extracted collaborators (issue 376), default-constructed from this service's seams.
+    // Extracted collaborators, default-constructed from this service's seams.
     staminaService = null,
     nodeService = null,
   } = {}) {
@@ -185,7 +186,7 @@ export class GatheringRichStateService {
     this.writeInteractableBehavior =
       typeof writeInteractableBehavior === 'function' ? writeInteractableBehavior : null;
 
-    // Stamina and node services (issue 376) are wired from this service's own seams, so there is
+    // Stamina and node services are wired from this service's own seams, so there is
     // one economy, config, clock and hook path: stamina reads `_systemEconomy`, nodes `_config`,
     // and both use `_callHook`/`_historyEvent`/`_now`.
     this.staminaService =
@@ -287,7 +288,7 @@ export class GatheringRichStateService {
         });
     const compositionMode = resolveGatheringCompositionMode(environment);
     const tasks = sortRecordsByOrder(
-      normalizeList(libraries.tasks)
+      arrayOrEmpty(libraries.tasks)
         .filter((task) => task?.enabled !== false)
         .filter((task) =>
           environmentComposesRecord(
@@ -304,7 +305,7 @@ export class GatheringRichStateService {
       environment?.taskOrder
     ).map((task) => this._libraryTaskToRuntimeTask(task, environment));
     const events = sortRecordsByOrder(
-      normalizeList(libraries.events)
+      arrayOrEmpty(libraries.events)
         .filter((event) => event?.enabled !== false)
         .filter((event) =>
           environmentComposesRecord(
@@ -321,11 +322,11 @@ export class GatheringRichStateService {
       environment?.eventOrder
     ).map((event) => applyEventDropRateAdjustment(normalizeEvent(event), environment));
 
-    // Modifiers are world-owned (issue 1308): one library in the `characterLibraries` setting
+    // Modifiers are world-owned: one library in the `characterLibraries` setting
     // serves check modifiers and these d100 references. The gathering config's old
     // `characterModifiers` copy is retired by the 1.23.0 migration, with no read alias.
     const libraryCharacterModifiers = new Map();
-    for (const entry of normalizeList(this._worldModifierLibrary(system))) {
+    for (const entry of arrayOrEmpty(this._worldModifierLibrary(system))) {
       if (entry?.id) libraryCharacterModifiers.set(String(entry.id), cloneJson(entry));
     }
 
@@ -337,7 +338,7 @@ export class GatheringRichStateService {
           globalThis.game?.fabricate?.getCraftingSystemManager?.()?.getSystem?.(systemId)
         );
     const libraryTools = new Map();
-    for (const tool of normalizeList(toolSource)) {
+    for (const tool of arrayOrEmpty(toolSource)) {
       if (tool?.id) libraryTools.set(String(tool.id), cloneJson(tool));
     }
 
@@ -473,7 +474,7 @@ export class GatheringRichStateService {
       environment?.__libraryCharacterModifiers instanceof Map
         ? environment.__libraryCharacterModifiers
         : new Map();
-    const enabledRows = normalizeList(task?.dropRows ?? task?.itemDrops)
+    const enabledRows = arrayOrEmpty(task?.dropRows ?? task?.itemDrops)
       .filter((row) => row?.enabled !== false)
       .map((row) => normalizeItemDrop(row));
     const rowSnapshots = [];
@@ -483,7 +484,7 @@ export class GatheringRichStateService {
     for (const row of enabledRows) {
       const contributions = [];
       const rowEvidence = [];
-      for (const reference of normalizeList(row.characterModifiers)) {
+      for (const reference of arrayOrEmpty(row.characterModifiers)) {
         const entry = library.get(String(reference.modifierId)) || null;
         const resolved = await this._resolveCharacterModifierContribution({
           reference,
@@ -594,7 +595,7 @@ export class GatheringRichStateService {
       environment?.__libraryCharacterModifiers instanceof Map
         ? environment.__libraryCharacterModifiers
         : new Map();
-    const enabledEvents = normalizeList(environment?.events)
+    const enabledEvents = arrayOrEmpty(environment?.events)
       .filter((event) => event?.enabled !== false)
       .map((event) => normalizeEvent(event));
     const eventSnapshots = [];
@@ -611,7 +612,7 @@ export class GatheringRichStateService {
       }
       const contributions = [];
       const eventEvidence = [];
-      for (const reference of normalizeList(event.characterModifiers)) {
+      for (const reference of arrayOrEmpty(event.characterModifiers)) {
         const entry = library.get(String(reference.modifierId)) || null;
         const resolved = await this._resolveCharacterModifierContribution({
           reference,
@@ -699,7 +700,7 @@ export class GatheringRichStateService {
       eventPolicy: rules.eventPolicy,
     };
     if (task?.resolutionMode !== 'd100') return empty;
-    const rows = normalizeList(task?.dropRows ?? task?.itemDrops)
+    const rows = arrayOrEmpty(task?.dropRows ?? task?.itemDrops)
       .filter((row) => row?.enabled !== false)
       .map((row) => normalizeItemDrop(row));
     if (rows.length === 0) return empty;
@@ -717,7 +718,7 @@ export class GatheringRichStateService {
     for (const row of rows) {
       const character = [];
       const characterEntries = [];
-      for (const reference of normalizeList(row.characterModifiers)) {
+      for (const reference of arrayOrEmpty(row.characterModifiers)) {
         const entry = library.get(String(reference.modifierId)) || null;
         const resolved = await this._resolveCharacterModifierContribution({
           reference,
@@ -806,7 +807,7 @@ export class GatheringRichStateService {
    */
   taskSuccessChance(task, environment) {
     if (task?.resolutionMode !== 'd100') return null;
-    const rows = normalizeList(task?.dropRows ?? task?.itemDrops)
+    const rows = arrayOrEmpty(task?.dropRows ?? task?.itemDrops)
       .filter((row) => row?.enabled !== false)
       .map((row) => normalizeItemDrop(row));
     if (rows.length === 0) return null;
@@ -861,8 +862,8 @@ export class GatheringRichStateService {
     // The single system mode; clamping and operator signing are identical in both modes, only
     // aggregation differs.
     const effectiveMode = resolveDropModifierMode(dropModifierMode);
-    const min = numberOrNullStrict(reference?.min);
-    const max = numberOrNullStrict(reference?.max);
+    const min = numberOrNull(reference?.min);
+    const max = numberOrNull(reference?.max);
 
     const expressionOverride = stringOrFallback(reference?.expressionOverride, '');
 
@@ -1006,7 +1007,7 @@ export class GatheringRichStateService {
     return environment ? cloneJson(environment) : null;
   }
 
-  /** The node service's per-row interactable scope (issue 2048). */
+  /** The node service's per-row interactable scope. */
   interactableRefFor(payload) {
     return this.nodeService.interactableRefFor(payload);
   }
@@ -1048,12 +1049,12 @@ export class GatheringRichStateService {
       nodes,
       stamina,
       risk: task?.riskOverride || environment?.risk || 'safe',
-      conditions: this.getConditions().weather
-        ? cloneJson(this._config().conditions)
-        : cloneJson(environment?.conditions || {}),
+      conditions: conditionSettingsToCurrent(
+        resolveSystemConditionSettings(this._config(), environment?.craftingSystemId)
+      ),
       events: opaqueBlind
-        ? normalizeList(environment?.events).map(() => ({ matched: true }))
-        : normalizeList(environment?.events).map((event) => ({
+        ? arrayOrEmpty(environment?.events).map(() => ({ matched: true }))
+        : arrayOrEmpty(environment?.events).map((event) => ({
             id: event.id,
             name: event.name,
             dropRate: event.dropRate,
@@ -1061,7 +1062,7 @@ export class GatheringRichStateService {
     };
   }
 
-  // Stamina surface, delegated to GatheringStaminaService (issue 376).
+  // Stamina surface, delegated to GatheringStaminaService.
 
   getActorStamina(actor, systemId = null) {
     return this.staminaService.getActorStamina(actor, systemId);
@@ -1079,7 +1080,7 @@ export class GatheringRichStateService {
     return this.staminaService.adjustActorStamina(actor, payload);
   }
 
-  // Node public surface — delegated to GatheringNodeService (issue 376).
+  // Node public surface — delegated to GatheringNodeService.
 
   async restockNode(payload = {}) {
     return this.nodeService.restockNode(payload);
@@ -1095,20 +1096,20 @@ export class GatheringRichStateService {
     return this.nodeService.applyEnvironmentNodeDepletion(payload);
   }
 
-  /** Regenerate one actor's stamina over world time (GatheringStaminaService, issue 376). */
+  /** Regenerate one actor's stamina over world time (GatheringStaminaService). */
   async regenerateActorStamina(payload = {}) {
     return this.staminaService.regenerateActorStamina(payload);
   }
 
   /** Respawn one environment's finite nodes over world time. The `nodes.enabled` gate stays here;
-   * the arithmetic is GatheringNodeService's (issue 376). */
+   * the arithmetic is GatheringNodeService's. */
   async respawnNodes({ environment, worldTime } = {}) {
     if (!environment) return null;
     if (!this.nodesEnabled(environment.craftingSystemId)) return null;
     return this.nodeService.respawnNodes({ environment, worldTime });
   }
 
-  /** Respawn one interactable-scoped node pool over world time (issues 302, 376).
+  /** Respawn one interactable-scoped node pool over world time.
    * @returns {Promise<{ changed: boolean, node: object }>} */
   async respawnInteractableNode(payload = {}) {
     return this.nodeService.respawnInteractableNode(payload);
@@ -1377,14 +1378,14 @@ export class GatheringRichStateService {
         : [],
       gatheringModifier: normalized.gatheringModifier,
       resultGroups: cloneJson(normalized.resultGroups),
-      // The task's own check-modifier pick (issue 1095) must survive this third whitelist rebuild,
+      // The task's own check-modifier pick must survive this third whitelist rebuild,
       // the one the engine reads via `buildCheckModifierContext`; without it `bySubject` never
       // works on gathering. An authored empty array is a real pick and must not inherit.
       ...authoredCheckModifierIds(normalized.checkModifierIds),
-      // The failure outcome must reach the engine (issue 1098): `_applyFailureFeedback` reads
+      // The failure outcome must reach the engine: `_applyFailureFeedback` reads
       // `task.failureOutcome` off this object.
       ...authoredFailureOutcome(normalized.failureOutcome),
-      // Per-task routed-check DC override (issue 904).
+      // Per-task routed-check DC override.
       dcOverride: normalized.dcOverride,
       adjustmentOverride: normalized.adjustmentOverride,
       successesOverride: normalized.successesOverride,
@@ -1496,7 +1497,7 @@ export class GatheringRichStateService {
 
   /**
    * The modifier library for an attempt: the per-environment map from composition, else the world
-   * library (stamina regen has no environment). No system id since issue 1318, as the library is
+   * library (stamina regen has no environment). It takes no system id, as the library is
    * world scope.
    *
    * @returns {Map<string, object>}
@@ -1512,9 +1513,9 @@ export class GatheringRichStateService {
     return new Map(entries.map((entry) => [String(entry.id), entry]));
   }
 
-  /** The one authored modifier library (issues 1117, 1308), now world scope. */
+  /** The one authored modifier library, at world scope. */
   _worldModifierLibrary(system) {
-    // One read of the world library; nothing system-specific remains to look up (issue 1318).
+    // One read of the world library; nothing system-specific remains to look up.
     return resolveModifierLibrary(system);
   }
 
@@ -1523,7 +1524,7 @@ export class GatheringRichStateService {
   async _effectiveStaminaCost({ actor, system, environment, task, viewer = null } = {}) {
     const base = Number(task?.staminaCost || 0);
     if (base <= 0) return 0;
-    const references = normalizeList(task?.staminaCostModifiers);
+    const references = arrayOrEmpty(task?.staminaCostModifiers);
     if (references.length === 0) return Math.max(0, Math.round(base));
     const library = this._modifierLibrary({ environment, system });
     let total = base;
@@ -1565,7 +1566,7 @@ export class GatheringRichStateService {
 
   _historyEvent(type, data = {}) {
     return {
-      id: `${type}-${this._now()}-${Math.random().toString(36).slice(2)}`,
+      id: `${type}-${this._now()}-${randomBase36(10)}`,
       type,
       worldTime: this._now(),
       ...cloneJson(data),
@@ -1681,10 +1682,10 @@ function normalizeGatheringConfig(raw = {}) {
         conditions: { weather, timeOfDay },
       }),
       vocabularies: normalizeSystemVocabularies(config?.vocabularies, vocabularies),
-      tasks: normalizeList(config?.tasks).map(normalizeLibraryTask),
-      tools: normalizeList(config?.tools).map(normalizeLibraryTool).filter(Boolean), // ratchet-exempt(world-scope): not-a-system
-      events: normalizeList(config?.events).map(normalizeEvent),
-      // `characterModifiers` is not emitted (issue 1117): this allowlist rebuild retires it.
+      tasks: arrayOrEmpty(config?.tasks).map(normalizeLibraryTask),
+      tools: arrayOrEmpty(config?.tools).map(normalizeLibraryTool).filter(Boolean), // ratchet-exempt(world-scope): not-a-system
+      events: arrayOrEmpty(config?.events).map(normalizeEvent),
+      // `characterModifiers` is not emitted: this allowlist rebuild retires it.
       economy: normalizeGatheringEconomy(config?.economy),
     };
   }
@@ -1786,7 +1787,7 @@ function normalizeLibraryTask(task = {}) {
       ? task.resolutionMode
       : 'd100',
     resultGroups: normalizeGatheringResultGroups(task.resultGroups, { fallbackPrefix: id }),
-    dropRows: normalizeList(task.dropRows ?? task.itemDrops).map(normalizeItemDrop),
+    dropRows: arrayOrEmpty(task.dropRows ?? task.itemDrops).map(normalizeItemDrop),
     staminaCost: nonNegativeNumber(task.staminaCost, 0),
     staminaCostModifiers: normalizeCharacterModifierReferenceList(task.staminaCostModifiers),
     gatheringModifier: normalizeModifierProvider(task.gatheringModifier ?? task.modifier),
@@ -1795,14 +1796,14 @@ function normalizeLibraryTask(task = {}) {
       ? task.toolIds.map((id) => String(id ?? '').trim()).filter(Boolean)
       : [],
     nodes: normalizeNodeConfig(task.nodes),
-    // The task's check-modifier pick (issue 1095), used under `bySubject`, attached only when
+    // The task's check-modifier pick, used under `bySubject`, attached only when
     // authored: an empty array is a pick of zero, absence inherits `defaultModifierIds`. This
     // mirrors `_normalizeGatheringTask` in adminStore.js; both are whitelist rebuilds, so a key
     // missing from either is dropped on save.
     ...authoredCheckModifierIds(task.checkModifierIds),
-    // Failure feedback (issue 1098), which `_libraryTaskToRuntimeTask` must emit too.
+    // Failure feedback, which `_libraryTaskToRuntimeTask` must emit too.
     ...authoredFailureOutcome(task.failureOutcome),
-    // Per-task routed DC override (issue 904). Null and '' stay null, since `Number(null)` is 0,
+    // Per-task routed DC override. Null and '' stay null, since `Number(null)` is 0,
     // mirroring `_normalizeGatheringTask` in adminStore.js.
     dcOverride: (() => {
       const raw = task.dcOverride;
@@ -1995,8 +1996,8 @@ function normalizeCharacterModifierReference(ref, index) {
     id: stringOrFallback(ref.id, `char-mod-${modifierId}-${index + 1}`),
     modifierId,
     operator: CHARACTER_MODIFIER_OPERATORS.has(ref.operator) ? ref.operator : '+',
-    min: numberOrNullStrict(ref.min),
-    max: numberOrNullStrict(ref.max),
+    min: numberOrNull(ref.min),
+    max: numberOrNull(ref.max),
     expressionOverride: stringOrFallback(ref.expressionOverride, ''),
   };
 }
@@ -2005,7 +2006,7 @@ function normalizeModifierProvider(provider = null) {
   if (!provider || typeof provider !== 'object') return null;
   return {
     provider: stringOrFallback(provider.provider, ''),
-    value: numberOrNull(provider.value),
+    value: laxNumberOrNull(provider.value),
     formula: stringOrFallback(provider.formula, ''),
     macroUuid: stringOrFallback(provider.macroUuid, ''),
   };
@@ -2093,11 +2094,6 @@ function matchingConditionModifierEntries(
     ...matchingBiomeModifierEntries(modifiers?.biome, biomes, biomeAggregation, dropModifierMode)
   );
   return entries;
-}
-
-/** The least effective d100 roll a row with this final chance drops on; the preview states it too. */
-function dropThreshold(finalDropRate) {
-  return 101 - finalDropRate;
 }
 
 function rollDropRow({
@@ -2332,7 +2328,7 @@ function normalizeGatheringRules(rules = {}) {
       ? rules.eventVisibility
       : DEFAULT_GATHERING_RULES.eventVisibility,
     // Read `dropModifierMode`, then the unreleased legacy `characterModifierMode` (a read-time
-    // shim, issue 324), then the default; the legacy key is never emitted.
+    // shim), then the default; the legacy key is never emitted.
     dropModifierMode: DROP_MODIFIER_MODES.has(rules?.dropModifierMode)
       ? rules.dropModifierMode
       : DROP_MODIFIER_MODES.has(rules?.characterModifierMode)
@@ -2493,8 +2489,8 @@ function revealKey({ environmentId, taskId, scope, actor, userId }) {
 
 /** Stable-sort records by an ordered id list; unlisted records keep library order after them. */
 function sortRecordsByOrder(records, order) {
-  const list = normalizeList(records);
-  const orderIndex = new Map(normalizeList(order).map((id, index) => [String(id), index]));
+  const list = arrayOrEmpty(records);
+  const orderIndex = new Map(arrayOrEmpty(order).map((id, index) => [String(id), index]));
   if (orderIndex.size === 0) return list;
   return list
     .map((record, index) => ({ record, index }))

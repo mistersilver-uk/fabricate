@@ -13,9 +13,11 @@ export const INGREDIENT_KINDS = Object.freeze(['component', 'tags', 'essence', '
  * The kind order every surface offers: the ingredient match types, then `knowledge`, which only a
  * result awards.
  *
- * @type {ReadonlyArray<'component'|'tags'|'essence'|'currency'|'knowledge'>}
+ * `tool` is the Tools tab's one kind: a row that names a library Tool and carries no amount.
+ *
+ * @type {ReadonlyArray<'component'|'tags'|'essence'|'currency'|'knowledge'|'tool'>}
  */
-export const KIND_ORDER = Object.freeze([...INGREDIENT_KINDS, 'knowledge']);
+export const KIND_ORDER = Object.freeze([...INGREDIENT_KINDS, 'tool', 'knowledge']);
 
 /** `RESULT_KINDS` of `src/models/Result.js`, restated so this leaf imports no model. */
 export const RESULT_ROW_KINDS = Object.freeze(['component', 'currency', 'knowledge']);
@@ -50,6 +52,12 @@ export const KIND_META = Object.freeze({
     tone: 'currency',
     labelKey: 'FABRICATE.Admin.Manager.Recipe.CurrencyTypeLabel',
     label: 'Currency',
+  }),
+  tool: Object.freeze({
+    icon: 'fa-solid fa-screwdriver-wrench',
+    tone: 'tool',
+    labelKey: 'FABRICATE.Admin.Manager.Recipe.ToolTypeLabel',
+    label: 'Tool',
   }),
   knowledge: Object.freeze({
     icon: 'fa-solid fa-book-open',
@@ -110,7 +118,13 @@ export function offeredIngredientKinds({
 }
 
 const AMOUNT_ON_MATCH = new Set(['essence', 'currency']);
-const SUBJECT_KEY = { component: 'componentId', essence: 'essenceId', currency: 'unit' };
+const SUBJECT_KEY = {
+  component: 'componentId',
+  essence: 'essenceId',
+  currency: 'unit',
+  tool: 'toolId',
+};
+const OPTION_KINDS = [...INGREDIENT_KINDS, 'tool'];
 const RESULT_SUBJECT_KEY = { component: 'componentId', currency: 'unit', knowledge: 'recipeId' };
 
 /**
@@ -142,6 +156,53 @@ export const READONLY_FACES = Object.freeze({
     ],
   }),
 });
+
+/**
+ * The disabled tag and hint of a row whose `value.id` names a subject its catalogue no longer
+ * holds, per kind; a component or currency row draws that id beside the tag, a knowledge row not.
+ */
+const MISSING_FACES = Object.freeze({
+  component: Object.freeze({
+    tag: ['FABRICATE.Admin.Manager.Recipe.MissingComponent', 'Missing component'],
+    hint: [
+      'FABRICATE.Admin.Manager.Recipe.MissingComponentHint',
+      'The component this row names is no longer in this system. Remove this row and choose another.',
+    ],
+  }),
+  currency: Object.freeze({
+    tag: ['FABRICATE.Admin.Manager.Recipe.UnknownCurrency', 'Unknown currency'],
+    hint: [
+      'FABRICATE.Admin.Manager.Recipe.UnknownCurrencyHint',
+      'This currency isn’t one of this system’s units. Remove this row and choose another.',
+    ],
+  }),
+  tool: Object.freeze({
+    tag: ['FABRICATE.Admin.Manager.Recipe.MissingTool', 'Missing tool'],
+    hint: [
+      'FABRICATE.Admin.Manager.Recipe.MissingToolHint',
+      'The tool this row names is no longer in this system. Remove this row and choose another.',
+    ],
+  }),
+  knowledge: Object.freeze({
+    tag: ['FABRICATE.Admin.Manager.Recipe.MissingRecipe', 'Missing recipe'],
+    hint: [
+      'FABRICATE.Admin.Manager.Recipe.MissingRecipeHint',
+      'The recipe this row teaches is no longer in this system, so no craft can award it. Remove this row.',
+    ],
+  }),
+});
+
+/**
+ * The missing face of a `kind` row holding `id` that none of its catalogue `entries` holds, else
+ * `null`: no id, an id the catalogue holds, or a kind with no missing face. A component or
+ * currency row whose `entries` are empty keeps the empty-catalogue field: nothing is offered.
+ */
+export function missingFace(kind, entries, id) {
+  if (!id || !Object.hasOwn(MISSING_FACES, kind)) return null;
+  const list = Array.isArray(entries) ? entries : [];
+  if (list.some((entry) => entry.id === id)) return null;
+  return kind === 'knowledge' || list.length > 0 ? MISSING_FACES[kind] : null;
+}
 
 /** Whether this table names `kind`; a row draws any other as a misconfiguration. */
 export const isKnownKind = (kind) => Object.hasOwn(KIND_META, kind);
@@ -183,7 +244,7 @@ export function toValue(entry) {
     return { kind, id, tags: [], tagMatch: 'any', quantity, quantityFormula, label, reason };
   }
   const match = entry?.match ?? {};
-  const kind = INGREDIENT_KINDS.includes(match.type) ? match.type : 'component';
+  const kind = OPTION_KINDS.includes(match.type) ? match.type : 'component';
   return {
     kind,
     id: match.type === kind ? match[SUBJECT_KEY[kind]] || '' : '',
@@ -193,7 +254,12 @@ export function toValue(entry) {
   };
 }
 
-function retyped(entry, kind) {
+/** `entry` without its Starting Counter Rules override, which belongs to the component it named. */
+const withoutOverride = ({ startingCounterRules: _dropped, ...entry } = {}) => entry;
+
+function retyped(held, kind) {
+  const entry = withoutOverride(held);
+  if (kind === 'tool') return { ...entry, quantity: 1, match: { type: 'tool', toolId: null } };
   if (AMOUNT_ON_MATCH.has(kind)) {
     return { ...entry, quantity: 1, match: { type: kind, [SUBJECT_KEY[kind]]: '', amount: 1 } };
   }
@@ -221,8 +287,10 @@ function ingredientFrom(entry, before, value) {
   } else if (value.id !== before.id) {
     const match = AMOUNT_ON_MATCH.has(kind)
       ? { type: kind, [SUBJECT_KEY[kind]]: value.id, amount: shownAmount(before.quantity) }
-      : { type: 'component', componentId: value.id || null };
-    next = { ...next, match };
+      : kind === 'tool'
+        ? { type: 'tool', toolId: value.id || null }
+        : { type: 'component', componentId: value.id || null };
+    next = { ...withoutOverride(next), match };
   }
   if (value.quantity === before.quantity) return next;
   const amount = writtenAmount(value.quantity);

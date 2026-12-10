@@ -1,5 +1,5 @@
 /**
- * The Foundry perf profile's pure layer (issue 1073). What is worth testing here is precisely what
+ * The Foundry perf profile's pure layer. What is worth testing here is precisely what
  * a live run cannot check for itself.
  */
 import { strict as assert } from 'node:assert';
@@ -62,9 +62,8 @@ const REPOSITORY_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SYSTEM_ID = 'benchsys';
 
 /**
- * A fixture with the shape issue 1071's `buildScaleFixture` returns, at an arbitrary size. Built
- * here rather than imported because issue 1071 is a separate lane: this file must pass on a
- * checkout that has the perf profile and not the fixtures.
+ * A fixture with the shape `buildScaleFixture` returns, at an arbitrary size. Built here rather
+ * than imported so this file passes on a checkout that has the perf profile and not the fixtures.
  */
 function fakeFixture({ recipes, components, stacks }) {
   const actorCount = 3;
@@ -168,10 +167,9 @@ test('seeding writes a bounded number of times whatever the corpus size', () => 
 });
 
 test('a multi-point inventory series seeds the point that was asked for', () => {
-  // Found by running the seeder against issue 1071's REAL fixtures: `held-inventory` carries a
-  // 100 / 500 / 1,000 series and a bare `fixture.inventory` is only its FIRST point, so an
-  // unparameterised seeder would have run the whole profile at the cheapest point of the axis while
-  // reporting it under the axis's name.
+  // The real fixtures' `held-inventory` carries a 100 / 500 / 1,000 series and a bare
+  // `fixture.inventory` is only its FIRST point, so an unparameterised seeder would run the whole
+  // profile at the cheapest point of the axis while reporting it under the axis's name.
   const base = fakeFixture({ recipes: 2, components: 4, stacks: 6 });
   const series = [6, 12, 24].map((stacks) => fakeFixture({ recipes: 2, components: 4, stacks }));
   const fixture = {
@@ -255,14 +253,13 @@ test('seed fidelity reports drift when Foundry did not keep what the seed asked 
   assert.match(dropped.drift.join(' '), /sourceRef: requested 3, Foundry kept 0/);
 });
 
-test('a missing issue-1071 fixture module fails by naming the issue and the path', async () => {
+test('a missing scale fixture module fails by naming the path', async () => {
   await assert.rejects(
     () =>
       loadScaleFixtureModule({
         importModule: () => Promise.reject(new Error('ERR_MODULE_NOT_FOUND')),
       }),
     (error) => {
-      assert.match(error.message, /1071/);
       assert.match(error.message, new RegExp(SCALE_FIXTURE_MODULE.replaceAll('/', '\\/')));
       assert.match(error.message, /second fixture generator/);
       return true;
@@ -486,7 +483,7 @@ test('a trace file names the commit, the arm and the fixture', () => {
 
 // ── The measurement registry and its mirror ───────────────────────────────────────────────
 
-test('every measurement issue 1073 asks for is declared, with a class and a status', () => {
+test('every measurement is declared, with a class and a status', () => {
   assert.ok(PERF_MEASUREMENTS.length >= 10);
   for (const measurement of PERF_MEASUREMENTS) {
     assert.ok(measurement.title.length > 0, `${measurement.id} needs a title`);
@@ -676,7 +673,7 @@ test('the perf check reuses the existing up/run/down lifecycle and declares a pr
 });
 
 test('no GitHub workflow invokes the perf profile', () => {
-  // The acceptance criterion, checked rather than promised: `perf` must appear in no required check.
+  // Checked rather than promised: `perf` must appear in no required check.
   const workflowDir = join(REPOSITORY_ROOT, '.github', 'workflows');
   const offenders = [];
   for (const file of readdirSync(workflowDir).filter((name) => /\.ya?ml$/.test(name))) {
@@ -745,8 +742,7 @@ function reachableSrcSpecifiers(entry) {
 const PERMITTED_SRC_IMPORTS = ['../../src/utils/startupMarks.js'];
 
 test('the perf harness reaches no src/ module except one named leaf', () => {
-  // THE COUPLING 1261 WOULD OTHERWISE BREAK (issues 1255, 1261, 1265). Until this PR the registry
-  // statically imported `src/systems/definitionStorageConsentPrompt.js`, which issue 1261 deletes.
+  // A `src/` module reached from the harness would couple the harness to product code.
   const entries = [
     ['scripts', 'lib', 'foundryPerfScenarios.js'],
     ['scripts', 'foundry-perf-run.mjs'],

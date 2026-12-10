@@ -1,4 +1,4 @@
-import { getRunLifecycleContract } from './runLifecycleState.js';
+import { getRunLifecycleContract, isTerminalRunStatus } from './runLifecycleState.js';
 
 /** Historical identity metadata never supplies another occurrence's quantity or state. */
 const list = (value) => (Array.isArray(value) ? value : []);
@@ -92,7 +92,7 @@ export function historicalItemSources(runs, before, { sameTimeIsEarlier = false 
     .filter((run) => {
       const at = time(run.finishedAt ?? run.completedAtWorldTime);
       return (
-        ['succeeded', 'failed', 'cancelled'].includes(run.status) &&
+        isTerminalRunStatus(run.status) &&
         at !== null &&
         (at < boundary || (sameTimeIsEarlier && at === boundary))
       );

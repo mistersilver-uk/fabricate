@@ -57,12 +57,12 @@ const {
 const gatheringFilter = (browser, axis) =>
   `[data-gathering-${browser}-browser] .fabricate-select-trigger[aria-labelledby$="-${axis}-filter"]`;
 
-/** The tint popover's panel; the inline strip carries the first class alone (issue 2459). */
+/** The tint popover's panel; the inline strip carries the first class alone. */
 const COLOR_PANEL = '.fabricate-color-picker-popover.fabricate-picker-popover';
 
 /**
  * A stand-in shell for ONE subject: it answers the panel's readers and, like the real shell,
- * persists a picked character modifier before the panel is rendered again (issue 1707).
+ * persists a picked character modifier before the panel is rendered again.
  */
 function modifierEditorShell(subject, attached = []) {
   const picked = [];
@@ -372,10 +372,10 @@ export function registerEnvironmentsCases() {
     return card;
   }
 
-  // The rules leaf's own controls (issue 1707 phase 2). Every one of the ten selects and both
-  // steppers write through one `onUpdate` prop; before this case nothing anywhere changed one, so
-  // dropping the prop rendered the whole column inert and shipped green. Each trigger's name is
-  // the caption that labelled its native `<select>`, title then description (issue 1777).
+  // The rules leaf's own controls. Every one of the ten selects and both
+  // steppers write through one `onUpdate` prop, so dropping the prop renders the whole column
+  // inert; this case changes each one. Each trigger's name is the caption that labelled its
+  // native `<select>`, title then description.
   it('persists every Gathering Rules select, and the stepper the chosen mode reveals', async () => {
     const calls = [];
     const card = await mountRulesCard(calls);
@@ -554,7 +554,7 @@ export function registerEnvironmentsCases() {
     );
   });
 
-  // The environments toolbar's four filters (issue 1510). None carries a `data-*` hook, so each is
+  // The environments toolbar's four filters. None carries a `data-*` hook, so each is
   // addressed by the `aria-label` its `<select>` carried and the trigger keeps — the demoted
   // caption was never its accessible name.
   it('narrows the environments library through the four converted toolbar filters', async () => {
@@ -648,8 +648,8 @@ export function registerEnvironmentsCases() {
 
     const picker = (kind) =>
       `[data-gathering-condition-panel="${kind}"] .manager-condition-current .fabricate-select-trigger`;
-    // The caption names the trigger through its id, and the field is a `<div>` rather than the
-    // `<label>` it was (issue 1510).
+    // The caption names the trigger through its id, and the field is a `<div>`,
+    // not a `<label>`.
     assert.equal(assertSelectHasResolvedName(target, picker('timeOfDay')), 'Current time of day');
     assert.equal(assertSelectHasResolvedName(target, picker('weather')), 'Current weather');
     assert.ok(!target.querySelector('label.manager-condition-current'));
@@ -671,7 +671,7 @@ export function registerEnvironmentsCases() {
     );
   });
 
-  // The gathering task and event toolbars' six filters (issue 1510), each trigger named by its own
+  // The gathering task and event toolbars' six filters, each trigger named by its own
   // caption through an instance-scoped id.
   for (const [browser, subitem, axes, library] of [
     [
@@ -804,7 +804,7 @@ export function registerEnvironmentsCases() {
     const gatheringParent = target.querySelector('#manager-nav-gathering');
     assert.equal(gatheringParent.getAttribute('aria-expanded'), 'true');
     assert.equal(gatheringParent.classList.contains('is-active'), false);
-    // The Crafting group also renders (unconditional as of issue 745).
+    // The Crafting group also renders, unconditionally.
     assert.equal(
       gatheringParent.closest('.manager-nav-group').classList.contains('is-expanded'),
       true
@@ -879,7 +879,7 @@ export function registerEnvironmentsCases() {
     assert.equal(
       target.querySelectorAll('.manager-gathering-tasks-table[role="list"]').length,
       1,
-      'the gathering task browser is a list, not a table (issue 1515)'
+      'the gathering task browser is a list, not a table'
     );
     assert.equal(target.querySelectorAll('.manager-gathering-task-row[role="listitem"]').length, 3);
     const firstTaskRow = target.querySelector('.manager-gathering-task-row');
@@ -887,9 +887,9 @@ export function registerEnvironmentsCases() {
       '.manager-gathering-task-tags-cell[data-gathering-task-tags]'
     );
     assert.ok(tagsCell, 'tags chip cell renders as its own grid cell');
-    // BY THE FACET HOOK, NOT BY A VARIANT CLASS (issue 1515). The three facet chips render
-    // through the shared `Chip` now, whose face is a `tone` or a `tint` rather than an
-    // `is-<facet>` class of the retired availability family, so the row's own data hook is what
+    // By the facet hook, not by a variant class. The three facet chips render
+    // through the shared `Chip`, whose face is a `tone` or a `tint` rather than an
+    // `is-<facet>` class, so the row's own data hook is what
     // says which dimension each chip states.
     const tagPills = Array.from(
       tagsCell.querySelectorAll('.manager-chip[data-gathering-task-tag]')
@@ -917,24 +917,21 @@ export function registerEnvironmentsCases() {
       false,
       'selected gathering task inspector should not duplicate row actions'
     );
-    assert.equal(
-      target.querySelector('.manager-inspector [aria-label="Edit Gather Moon Herbs"]'),
-      null,
+    assert.ok(
+      target.querySelector('.manager-inspector [aria-label="Edit Gather Moon Herbs"]') === null,
       'selected gathering task inspector should not render edit action buttons'
     );
-    assert.equal(
-      target.querySelector('.manager-inspector [aria-label="Duplicate Gather Moon Herbs"]'),
-      null,
+    assert.ok(
+      target.querySelector('.manager-inspector [aria-label="Duplicate Gather Moon Herbs"]') ===
+        null,
       'selected gathering task inspector should not render duplicate action buttons'
     );
-    assert.equal(
-      target.querySelector('.manager-inspector [aria-label="Delete Gather Moon Herbs"]'),
-      null,
+    assert.ok(
+      target.querySelector('.manager-inspector [aria-label="Delete Gather Moon Herbs"]') === null,
       'selected gathering task inspector should not render delete action buttons'
     );
-    assert.equal(
-      target.querySelector('[data-gathering-task-inspector] .manager-action-group'),
-      null,
+    assert.ok(
+      target.querySelector('[data-gathering-task-inspector] .manager-action-group') === null,
       'selected gathering task identity card should not contain an action group'
     );
     const dropChips = target.querySelectorAll(
@@ -954,9 +951,8 @@ export function registerEnvironmentsCases() {
       '1'
     );
     // Region is no longer a composition fact in the task inspector.
-    assert.equal(
-      target.querySelector('[data-gathering-task-fact="region"]'),
-      null,
+    assert.ok(
+      target.querySelector('[data-gathering-task-fact="region"]') === null,
       'region fact is removed from the task inspector'
     );
     // A user-defined biome keeps its contextual label inline (e.g. "2 Biome").
@@ -971,7 +967,7 @@ export function registerEnvironmentsCases() {
     );
 
     // Prospect Crystal Veins is referenced by no environment, so selecting it flips the same
-    // card to its empty state (issue 1707 phase 2 review).
+    // card to its empty state.
     target
       .querySelector('[data-gathering-task-id="task-cavern"] .manager-gathering-task-identity')
       .click();
@@ -1080,7 +1076,7 @@ export function registerEnvironmentsCases() {
     assertHeaderBackIsGhost('[data-gathering-task-back]', 'gathering-task-edit');
     const coreEditor = target.querySelector('[data-gathering-task-core-editor]');
     assert.ok(coreEditor);
-    assert.equal(coreEditor.querySelector('.manager-link-button'), null);
+    assert.ok(coreEditor.querySelector('.manager-link-button') === null);
     assert.equal(coreEditor.textContent.includes('Back to task library'), false);
     assert.ok(target.textContent.includes('Task Identity'));
     assert.equal(target.textContent.includes('Internal ID'), false);
@@ -1089,7 +1085,7 @@ export function registerEnvironmentsCases() {
         'Edit identity, availability, resolution, and results for the selected gathering task.'
       )
     );
-    // The drop table and the rail that edits a row are the Results tab's (issue 1522).
+    // The drop table and the rail that edits a row are the Results tab's.
     target.querySelector('[data-gathering-task-tab="results"]').click();
     await tick();
     flushSync();
@@ -1103,12 +1099,12 @@ export function registerEnvironmentsCases() {
     assert.ok(dropInspectorChildren[2].classList.contains('manager-drop-inspector-scroll'));
     assert.ok(dropInspectorChildren[2].querySelector('.manager-drop-editor-card'));
     assert.ok(dropInspectorChildren[2].querySelector('[data-gathering-drop-character-modifiers]'));
-    assert.equal(target.querySelector('.manager-task-editor-tabs'), null);
-    assert.equal(target.querySelector('[data-gathering-task-summary]'), null);
-    assert.equal(target.querySelector('[data-gathering-task-matching-logic]'), null);
+    assert.ok(target.querySelector('.manager-task-editor-tabs') === null);
+    assert.ok(target.querySelector('[data-gathering-task-summary]') === null);
+    assert.ok(target.querySelector('[data-gathering-task-matching-logic]') === null);
     assert.ok(target.textContent.includes('Drop chance'));
-    assert.equal(target.querySelector('.manager-task-card-header .manager-drop-count'), null);
-    // The count is the drop table's own caption since issue 1782, beside its heading.
+    assert.ok(target.querySelector('.manager-task-card-header .manager-drop-count') === null);
+    // The count is the drop table's own caption, beside its heading.
     assert.equal(
       target.querySelector('[data-gathering-task-drops-table] caption .fabricate-data-table-count')
         ?.textContent,
@@ -1127,7 +1123,7 @@ export function registerEnvironmentsCases() {
     const populatedDropRow = target.querySelector(
       '[data-gathering-task-drop-id="drop-nightshade"]'
     );
-    assert.equal(populatedDropRow.querySelector('[data-gathering-task-drop-row-number]'), null);
+    assert.ok(populatedDropRow.querySelector('[data-gathering-task-drop-row-number]') === null);
     const populatedComponentCell = populatedDropRow.querySelector(
       '[data-gathering-task-drop-component-cell]'
     );
@@ -1135,7 +1131,7 @@ export function registerEnvironmentsCases() {
       '.manager-drop-component-button'
     );
     assert.ok(populatedComponentButton);
-    // The FILLED branch of the row's keyboard path (issue 1512); the empty branch is asserted in
+    // The filled branch of the row's keyboard path; the empty branch is asserted in
     // `manager-gathering-mounted.js`, where a freshly added row renders it.
     assertDropComponentCellKeyboardPath(populatedDropRow, {
       empty: false,
@@ -1151,11 +1147,10 @@ export function registerEnvironmentsCases() {
         'Nightshade With An Exceptionally Long Localized Component Name'
       )
     );
-    assert.equal(
+    assert.ok(
       populatedComponentCell.querySelector(
         '.manager-drop-component-button .manager-system-description'
-      ),
-      null
+      ) === null
     );
     assert.equal(
       populatedComponentCell.textContent.includes('A dusky flowering herb used in careful doses.'),
@@ -1325,8 +1320,8 @@ export function registerEnvironmentsCases() {
           pill.textContent.includes('+0%')
       )
     );
-    assert.equal(populatedDropRow.querySelector('[aria-label="Duplicate"]'), null);
-    assert.equal(populatedDropRow.querySelector('[aria-label="Delete"]'), null);
+    assert.ok(populatedDropRow.querySelector('[aria-label="Duplicate"]') === null);
+    assert.ok(populatedDropRow.querySelector('[aria-label="Delete"]') === null);
     const selectedDropInspector = target.querySelector('[data-gathering-task-drop-inspector]');
     const selectedDropActions = selectedDropInspector.querySelector('.manager-drop-editor-actions');
     assert.ok(selectedDropActions);
@@ -1344,7 +1339,7 @@ export function registerEnvironmentsCases() {
     const inspectorRateInput = inspectorRateEditor.querySelector(
       '.manager-drop-rate-percent input'
     );
-    // Issue 883: the inspector renders the shared `ChanceSlider`.
+    // The inspector renders the shared `ChanceSlider`.
     assert.equal(inspectorRateInput.getAttribute('type'), 'number');
     assert.equal(inspectorRateInput.getAttribute('min'), '0');
     assert.equal(inspectorRateInput.getAttribute('max'), '100');
@@ -1449,9 +1444,9 @@ export function registerEnvironmentsCases() {
     await tick();
     flushSync();
     assert.equal(refreshedInspectorCountInput.value, '5');
-    assert.equal(populatedDropRow.querySelector('[aria-label="Select drop rule"]'), null);
-    assert.equal(populatedDropRow.querySelector('[aria-label="Edit drop rule"]'), null);
-    // Back to Overview for the identity card, which the tab switch redrew (issue 1522).
+    assert.ok(populatedDropRow.querySelector('[aria-label="Select drop rule"]') === null);
+    assert.ok(populatedDropRow.querySelector('[aria-label="Edit drop rule"]') === null);
+    // Back to Overview for the identity card, which the tab switch redrew.
     target.querySelector('[data-gathering-task-tab="overview"]').click();
     await tick();
     flushSync();
@@ -1463,7 +1458,7 @@ export function registerEnvironmentsCases() {
     assert.equal(mediaColumn.firstElementChild, taskImagePicker);
     assert.equal(mediaColumn.children[1], taskStatus);
     assert.equal(taskStatusToggle.tagName, 'BUTTON');
-    assert.equal(taskStatusToggle.querySelector('input'), null);
+    assert.ok(taskStatusToggle.querySelector('input') === null);
     assert.equal(
       taskStatusToggle.querySelector('.manager-status-toggle-label').textContent.trim(),
       'Off'
@@ -1488,7 +1483,7 @@ export function registerEnvironmentsCases() {
     await tick();
     flushSync();
     assert.equal(taskNameInput.value, 'Gather Sun Herbs');
-    // Availability is a Requirements card (issue 1522).
+    // Availability is a Requirements card.
     target.querySelector('[data-gathering-task-tab="requirements"]').click();
     await tick();
     flushSync();
@@ -1496,13 +1491,12 @@ export function registerEnvironmentsCases() {
     const timeAvailability = target.querySelector('[data-gathering-task-field="timeOfDay"]');
     const weatherAvailability = target.querySelector('[data-gathering-task-field="weather"]');
     // Region is no longer a task availability/composition axis.
-    assert.equal(
-      target.querySelector('[data-gathering-task-field="regions"]'),
-      null,
+    assert.ok(
+      target.querySelector('[data-gathering-task-field="regions"]') === null,
       'region availability picker is removed from the task editor'
     );
-    // What each row is, rather than "not a native select" (issue 1510): this editor renders none
-    // at all now, so each of these three read as a claim about any tree. An availability row edits
+    // What each row is, rather than "not a native select": this editor renders none
+    // at all, so asserting that a row is not one would hold of any tree. An availability row edits
     // a set — an add menu feeding the chip row beside it — never a picker holding one value.
     for (const field of [timeAvailability, weatherAvailability, biomeAvailability]) {
       const menu = field.querySelector('button.manager-condition-menu-button');
@@ -1533,7 +1527,7 @@ export function registerEnvironmentsCases() {
     assert.ok(weatherPill.textContent.includes('Clear Sky'));
     assert.ok(weatherPill.querySelector('i.fas.fa-sun'));
 
-    // The three availability add menus are `SearchablePopover`s (issue 1458).
+    // The three availability add menus are `SearchablePopover`s.
     const availabilityOptions = (kind) =>
       Array.from(document.querySelectorAll(`[data-gathering-task-availability-option="${kind}"]`));
     const availabilityOption = (kind, conditionId) =>
@@ -1654,7 +1648,7 @@ export function registerEnvironmentsCases() {
         'picker menu should dismiss on outside mousedown'
       );
     }
-    // Back to the drop table and its rail (issue 1522).
+    // Back to the drop table and its rail.
     target.querySelector('[data-gathering-task-tab="results"]').click();
     await tick();
     flushSync();
@@ -1736,7 +1730,7 @@ export function registerEnvironmentsCases() {
       target.querySelector('[data-gathering-events-browser]'),
       'Events tab should mount the event library browser'
     );
-    assert.equal(target.querySelector('.manager-environments-table'), null);
+    assert.ok(target.querySelector('.manager-environments-table') === null);
     assert.ok(
       target.querySelector('.manager-inspector').textContent.includes('Select a gathering event'),
       'inspector should show the select-event empty state when no event is selected'
@@ -1750,12 +1744,12 @@ export function registerEnvironmentsCases() {
     await tick();
     flushSync();
     assert.equal(gatheringSubitem('Settings').getAttribute('aria-current'), 'page');
-    assert.equal(target.querySelector('.fabricate-filter-bar'), null);
-    assert.equal(target.querySelector('.manager-environments-table'), null);
-    // The Gathering tab's page hint is the SHELL's since issue 1515 deleted the browse view's own
-    // section header, so it reads the rail record's fallback — which is the one that agrees with
+    assert.ok(target.querySelector('.fabricate-filter-bar') === null);
+    assert.ok(target.querySelector('.manager-environments-table') === null);
+    // The Gathering tab's page hint is the shell's, as the browse view has no section header of
+    // its own, so it reads the rail record's fallback — which is the one that agrees with
     // `lang/en.json`. The view's own tab table still carries a longer copy for the empty-tab
-    // panel; the two tables have disagreed on this string since before this change.
+    // panel; the two tables disagree on this string.
     assert.equal(
       target.querySelector('.manager-header .manager-subtitle').textContent.trim(),
       'Set system-level rules for gathering.'
@@ -1765,10 +1759,10 @@ export function registerEnvironmentsCases() {
     assert.equal(target.querySelectorAll('[data-gathering-vocabulary-panel]').length, 1);
     assert.ok(target.querySelector('[data-gathering-condition-panel="timeOfDay"]'));
     assert.ok(target.querySelector('[data-gathering-condition-panel="weather"]'));
-    assert.equal(target.querySelector('[data-gathering-vocabulary-panel="regions"]'), null);
+    assert.ok(target.querySelector('[data-gathering-vocabulary-panel="regions"]') === null);
     assert.ok(target.querySelector('[data-gathering-vocabulary-panel="biomes"]'));
-    // The Travel & Realms toggle LEFT this tab for a System Settings feature tile beside
-    // Currency (issue 1282), because participation in a world-scope subsystem is the same kind
+    // The Travel & Realms toggle lives on a System Settings feature tile beside
+    // Currency, not on this tab, because participation in a world-scope subsystem is the same kind
     // of statement Currency's toggle makes.
     assert.ok(!target.querySelector('[data-gathering-realm-toggle-panel]'));
     assert.ok(!target.querySelector('[data-gathering-realm-toggle]'));
@@ -1791,7 +1785,7 @@ export function registerEnvironmentsCases() {
         'Environments can have multiple biomes. Left-click the icon to swap it out, right-click to change the colour.'
       )
     );
-    // Three name fields, and the time-of-day form's start-hour stepper beside its own (issue 2431).
+    // Three name fields, and the time-of-day form's start-hour stepper beside its own.
     assert.equal(
       target.querySelectorAll(':scope .manager-condition-add input:not([role="spinbutton"])')
         .length,
@@ -1826,9 +1820,9 @@ export function registerEnvironmentsCases() {
       ),
       true
     );
-    // The three inline `Add` submits carry the PRIMARY role (issue 1118). Each is the create
+    // The three inline `Add` submits carry the primary role. Each is the create
     // verb of its own little form — the same shape `InlineVocabularyAdd` already paints
-    // `fabricate-button is-primary` — and all three shipped role-less, so they read as the
+    // `fabricate-button is-primary` — and without the role they read as the
     // neutral secondary beside the field they complete.
     for (const hook of [
       '[data-gathering-condition-add="timeOfDay"]',
@@ -2002,9 +1996,8 @@ export function registerEnvironmentsCases() {
       managerShell,
       'biome color popover should stay inside the Manager shell overlay layer'
     );
-    assert.equal(
-      colorPopover.closest('[data-gathering-vocabulary-panel="biomes"]'),
-      null,
+    assert.ok(
+      colorPopover.closest('[data-gathering-vocabulary-panel="biomes"]') === null,
       'biome color popover should be portaled out of the settings panel'
     );
     assert.match(
@@ -2070,8 +2063,8 @@ export function registerEnvironmentsCases() {
     managerShell.getBoundingClientRect = originalShellRect;
     managerMain.getBoundingClientRect = originalMainRect;
     biomeColorTrigger.getBoundingClientRect = originalBiomeTriggerRect;
-    assert.equal(target.querySelector('.manager-gathering-settings-summary'), null);
-    assert.equal(target.querySelector('[data-gathering-rule-fact]'), null);
+    assert.ok(target.querySelector('.manager-gathering-settings-summary') === null);
+    assert.ok(target.querySelector('[data-gathering-rule-fact]') === null);
     assert.ok(
       target
         .querySelector('.manager-inspector')
@@ -2134,7 +2127,7 @@ export function registerEnvironmentsCases() {
       ['Danger level only', 'Encounter chance', 'Full details'],
       'event visibility select renders in the rules inspector'
     );
-    assert.equal(target.querySelector('.manager-inspector [data-gathering-rule-stepper]'), null);
+    assert.ok(target.querySelector('.manager-inspector [data-gathering-rule-stepper]') === null);
     assert.equal(
       target.querySelector('.manager-inspector').textContent.includes('Selected environment'),
       false
@@ -2150,7 +2143,7 @@ export function registerEnvironmentsCases() {
     assert.equal(
       environmentTable.getAttribute('role'),
       'list',
-      'the environments browser is a list, not a table (issue 1515)'
+      'the environments browser is a list, not a table'
     );
     assert.equal(target.querySelectorAll('.manager-environment-row[role="listitem"]').length, 2);
     assert.equal(environmentTable.querySelectorAll('[role="columnheader"]').length, 0);
@@ -2171,7 +2164,7 @@ export function registerEnvironmentsCases() {
     );
     assert.equal(forestRow.textContent.includes('results'), false);
     assert.equal(forestRow.textContent.includes('catalysts'), false);
-    assert.equal(forestRow.querySelector('.manager-environment-task-count.manager-chip'), null);
+    assert.ok(forestRow.querySelector('.manager-environment-task-count.manager-chip') === null);
     assert.ok(forestRow.querySelector('.fabricate-toggle'));
     assert.ok(forestRow.querySelector('.manager-environment-action-grid'));
     assert.ok(forestRow.querySelector('[aria-label="Edit Moonlit Forest"]'));
@@ -2180,7 +2173,7 @@ export function registerEnvironmentsCases() {
       'Duplicate environment',
       'Delete environment',
     ]);
-    // AND THE TRIGGER NAMES THE RECORD (issue 1515, review round 1). The items are generic.
+    // And the trigger names the record. The items are generic.
     assert.deepEqual(
       [...target.querySelectorAll('.manager-environment-row')].map((row) =>
         row.querySelector('[aria-haspopup="menu"]').getAttribute('aria-label')
@@ -2188,16 +2181,15 @@ export function registerEnvironmentsCases() {
       ['Environment actions for Moonlit Forest', 'Environment actions for Quiet Cavern'],
       'each row menu trigger is named for the record it acts on'
     );
-    // Its tooltip is that name (issue 2541), shown under keyboard focus as well as the pointer.
+    // Its tooltip is that name, shown under keyboard focus as well as the pointer.
     assert.deepEqual(
       [...target.querySelectorAll('.manager-environment-row')].map((row) =>
         row.querySelector('[aria-haspopup="menu"]').getAttribute('data-tooltip-text')
       ),
       ['Environment actions for Moonlit Forest', 'Environment actions for Quiet Cavern']
     );
-    assert.equal(
-      forestRow.querySelector('.manager-environment-reorder-stack'),
-      null,
+    assert.ok(
+      forestRow.querySelector('.manager-environment-reorder-stack') === null,
       'environment rows should no longer render reorder controls'
     );
     assert.ok(
@@ -2293,10 +2285,9 @@ export function registerEnvironmentsCases() {
       target.querySelector('.fabricate-manager').dataset.managerView,
       'environment-edit'
     );
-    // THE TITLE STAYS STATIC and the BREADCRUMB LEAF NAMES THE SUBJECT (issue 1328). These were
-    // one rule and are now two, deliberately. The chrome ruling this case was written for is
-    // about the TITLE and SUBTITLE: an environment's name and description are not injected
-    // there, and the pills render under a fixed heading. That still holds.
+    // The title stays static and the breadcrumb leaf names the subject: two rules, deliberately.
+    // The chrome rule this case guards is about the title and subtitle: an environment's name
+    // and description are not injected there, and the pills render under a fixed heading.
     assert.equal(target.querySelector('.manager-title').textContent.trim(), 'Edit environment');
     const envEditCrumbs = Array.from(target.querySelectorAll('.manager-breadcrumbs span'));
     assert.equal(
@@ -2317,8 +2308,8 @@ export function registerEnvironmentsCases() {
       'subtitle should be the static help text, not the environment description'
     );
     assert.ok(
-      target.querySelector('[data-environment-status-pills]'),
-      'chrome header should render environment status pills'
+      target.querySelector('[data-environment-status-chips]'),
+      'chrome header should render environment status chips'
     );
     assert.ok(
       target.querySelector('[data-action="delete-environment"]'),
@@ -2401,9 +2392,8 @@ export function registerEnvironmentsCases() {
       target.querySelector(':scope [data-overview-section="identity"] .fab-art-picker');
     assert.ok(artRoot().hasAttribute('data-scene-locked-image'), 'the locked art keeps its hook');
     assert.ok(picker.querySelector('.fa-lock'), 'locked identity image should show a lock icon');
-    assert.equal(
-      target.querySelector('[data-overview-section="identity"] .fa-pen'),
-      null,
+    assert.ok(
+      target.querySelector('[data-overview-section="identity"] .fa-pen') === null,
       'locked identity image should not show the edit affordance'
     );
     assert.equal(
@@ -2412,7 +2402,7 @@ export function registerEnvironmentsCases() {
       'locked identity image should show the scene thumbnail'
     );
 
-    // Unlink the scene on the Overview card (issue 1522) → the identity image is editable again.
+    // Unlink the scene on the Overview card → the identity image is editable again.
     target.querySelector('[data-overview-scene-unlink]').click();
     await tick();
     flushSync();
@@ -2666,24 +2656,20 @@ export function registerEnvironmentsCases() {
       'available',
       'task inspector header should keep the runtime pill'
     );
-    assert.equal(
-      target.querySelector('[data-record-inspector-section="source"]'),
-      null,
+    assert.ok(
+      target.querySelector('[data-record-inspector-section="source"]') === null,
       'task inspector should not render a Source card'
     );
-    assert.equal(
-      target.querySelector('[data-record-inspector-section="runtime-state"]'),
-      null,
+    assert.ok(
+      target.querySelector('[data-record-inspector-section="runtime-state"]') === null,
       'task inspector should not render a Runtime state card'
     );
-    assert.equal(
-      target.querySelector('.manager-environment-inspector-actions'),
-      null,
+    assert.ok(
+      target.querySelector('.manager-environment-inspector-actions') === null,
       'task inspector should not render the selected-record action strip'
     );
-    assert.equal(
-      target.querySelector('.manager-environment-open-source'),
-      null,
+    assert.ok(
+      target.querySelector('.manager-environment-open-source') === null,
       'task inspector should not render an open-source CTA'
     );
     assert.equal(
@@ -2723,7 +2709,7 @@ export function registerEnvironmentsCases() {
       target.querySelector('[data-evidence-field="danger"]').textContent.includes('Any danger'),
       'task evidence table should keep the danger row as unconstrained'
     );
-    // Issue 1522: the task row opens its overrides in place.
+    // The task row opens its overrides in place.
     assert.ok(!target.querySelector('[data-record-inspector-section="overrides"]'));
     target.querySelector('[data-sortable-disclosure="task-forage"]').click();
     flushSync();
@@ -2839,9 +2825,10 @@ export function registerEnvironmentsCases() {
       false,
       'negative modifiers should not color the percent input shell'
     );
-    assert.equal(
-      taskOverrides.querySelector('[data-drop-rate-adjustment="drop-herb"] input[type="number"]'),
-      null,
+    assert.ok(
+      taskOverrides.querySelector(
+        '[data-drop-rate-adjustment="drop-herb"] input[type="number"]'
+      ) === null,
       'task drop override should not use the plain number input'
     );
     taskAdjustmentInput.value = '-';
@@ -2892,29 +2879,24 @@ export function registerEnvironmentsCases() {
       'available',
       'event inspector header should keep the runtime pill'
     );
-    assert.equal(
-      target.querySelector('[data-record-inspector-section="source"]'),
-      null,
+    assert.ok(
+      target.querySelector('[data-record-inspector-section="source"]') === null,
       'event inspector should not render a Source card'
     );
-    assert.equal(
-      target.querySelector('[data-record-inspector-section="runtime-state"]'),
-      null,
+    assert.ok(
+      target.querySelector('[data-record-inspector-section="runtime-state"]') === null,
       'event inspector should not render a Runtime state card'
     );
-    assert.equal(
-      target.querySelector('[data-record-inspector-section="event-runtime"]'),
-      null,
+    assert.ok(
+      target.querySelector('[data-record-inspector-section="event-runtime"]') === null,
       'event inspector should not render a Event runtime card'
     );
-    assert.equal(
-      target.querySelector('.manager-environment-inspector-actions'),
-      null,
+    assert.ok(
+      target.querySelector('.manager-environment-inspector-actions') === null,
       'event inspector should not render the selected-record action strip'
     );
-    assert.equal(
-      target.querySelector('.manager-environment-open-source'),
-      null,
+    assert.ok(
+      target.querySelector('.manager-environment-open-source') === null,
       'event inspector should not render an open-source CTA'
     );
     assert.equal(
@@ -3015,9 +2997,8 @@ export function registerEnvironmentsCases() {
       'text',
       'event override input should use the text percentage input formatting'
     );
-    assert.equal(
-      eventAdjustmentRow.querySelector('input[type="number"]'),
-      null,
+    assert.ok(
+      eventAdjustmentRow.querySelector('input[type="number"]') === null,
       'event override should no longer use the plain number input'
     );
     assert.ok(
@@ -3080,7 +3061,7 @@ export function registerEnvironmentsCases() {
                 img: 'icons/svg/hazard.svg',
                 dropRate: 10,
               },
-              // `includedNotMatching` (issue #1315).
+              // The composition state `includedNotMatching`.
               compositionState: 'includedNotMatching',
               runtimeState: 'unavailable',
               evidence: {},
@@ -3095,7 +3076,7 @@ export function registerEnvironmentsCases() {
     await tick();
     flushSync();
 
-    // THE TAB IS THE SHARED SURFACE AS OF ISSUE 1517.
+    // The tab is the shared surface.
     const surface = target.querySelector('[data-environment-tab="validation"]');
     assert.ok(
       surface.hasAttribute('data-editor-validation-surface'),
@@ -3133,9 +3114,7 @@ export function registerEnvironmentsCases() {
       'info',
       'the domain severity is unchanged on the row hook'
     );
-    // Selected by the control's OWN hook rather than by its label text (issue 1118). The
-    // bespoke `manager-environment-issue-action` class it used to be found by styled nothing
-    // in any theme — it was a test selector wearing a style class's clothes — and matching on
+    // Selected by the control's own hook rather than by its label text: matching on
     // `textContent` could not tell the two deep links apart except by the words on them.
     for (const kind of ['event', 'task']) {
       const action = target.querySelector(`[data-environment-issue-action="${kind}"]`);
@@ -3312,9 +3291,16 @@ export function registerEnvironmentsCases() {
       'force-included and not-matching included events should count, library-disabled event should not'
     );
     assert.deepEqual(
+      ['tasks', 'events'].map((id) =>
+        target.querySelector(`[data-environment-tab-button="${id}"]`).getAttribute('aria-label')
+      ),
+      ['Tasks, 1 task', 'Events, 2 events'],
+      'each count tab is spoken with the unit its numeral counts'
+    );
+    assert.deepEqual(
       validationBadges.map((node) => node.textContent.trim()),
       ['2', '4'],
-      // TWO blocking, not three (issue #1315).
+      // Two blocking, not three.
       'validation badges should show counts only'
     );
     assert.equal(
@@ -3343,7 +3329,7 @@ export function registerEnvironmentsCases() {
     );
   });
 
-  // ── THE RAIL, THE VERDICT AND THE ROWS ARE ONE READING (issue 1517, review r1) ─────────────
+  // ── The rail, the verdict and the rows are one reading ─────────────────────────────────────
   const environmentDraftWith = (overrides) => ({
     id: 'env-forest',
     craftingSystemId: 'alchemy',
@@ -3380,7 +3366,7 @@ export function registerEnvironmentsCases() {
     return target;
   }
 
-  // Both readers are the SHARED ones (issue 1517, review r3). Three suites compare a rail with
+  // Both readers are the shared ones. Three suites compare a rail with
   // its own rows, and the comparison only means anything while all three read the two sides the
   // same way — so the readers live in `tests/helpers/validationSurfaceReadings.js` and this
   // suite's `target` is bound to them here.
@@ -3456,7 +3442,7 @@ export function registerEnvironmentsCases() {
     );
   });
 
-  // ── THE ROW ACTION RE-HOMES THE KEYBOARD AND SAYS WHERE (issue 1517, docs round) ───────────
+  // ── The row action re-homes the keyboard and says where ────────────────────────────────────
   it('lands the keyboard in the destination panel and announces the record it selected', async () => {
     mountEnvironmentEditor(environmentDraftWith({}), {
       compositionMode: 'manual',
@@ -3787,7 +3773,7 @@ export function registerEnvironmentsCases() {
       );
     });
 
-    // The condition picker and the operator are `<Select>`s (issue 1777): each keeps the name its
+    // The condition picker and the operator are `<Select>`s: each keeps the name its
     // visually hidden caption gave the native select, through an id stemmed on `idPrefix`.
     it(`picks the ${subject}'s condition and operator through their named Selects`, async () => {
       const shell = modifierEditorShell(subject);
@@ -3868,7 +3854,7 @@ export function registerEnvironmentsCases() {
     assert.deepEqual(writes, [['ref-1', { expressionOverride: '@b' }]]);
   });
 
-  // The one disabled state of the thirteen converted selects: nothing left to attach (issue 1777).
+  // The one disabled state of the thirteen converted selects: nothing left to attach.
   it('disables the condition picker, with its reason, once every condition is attached', () => {
     const shell = modifierEditorShell('drop');
     const root = mountModifierEditor({
@@ -3885,8 +3871,8 @@ export function registerEnvironmentsCases() {
     assert.equal(trigger.getAttribute('aria-expanded'), 'false', 'and it opens no list');
   });
 
-  // The forward crosses TWO boundaries now (leaf -> panel); pin it at the leaf too, not only at
-  // the panel the loop above mounts directly (issue 1707 phase 2 review).
+  // The forward crosses two boundaries (leaf -> panel); pin it at the leaf too, not only at
+  // the panel the loop above mounts directly.
   for (const [label, component] of [
     ['task', () => GatheringTaskInspectorComponent],
     ['event', () => GatheringEventInspectorComponent],
@@ -3907,7 +3893,7 @@ export function registerEnvironmentsCases() {
   }
 
   // The rate and count editors are `Field` labels: each caption wraps and names its control, and
-  // the rate's slider writes `dropRate` for the selected drop (issue 1777).
+  // the rate's slider writes `dropRate` for the selected drop.
   it('writes the drop rate and names both drop editors through their Field labels', () => {
     const shell = modifierEditorShell('drop', []);
     const writes = [];
@@ -4302,8 +4288,8 @@ export function registerEnvironmentsCases() {
     assert.deepEqual(included, [['event', 'event-off']], 'the same row is plainly added instead');
   });
 
-  // The two states the rail draws itself (issue 1707 phase 3): the selected environment's
-  // summary card and the empty-library setup card, neither of which had a DOM assertion.
+  // The two states the rail draws itself: the selected environment's
+  // summary card and the empty-library setup card.
   it('draws the selected environment summary in the rail, and follows the row that is picked', async () => {
     const calls = [];
     target = document.createElement('div');
@@ -4425,7 +4411,7 @@ export function registerEnvironmentsCases() {
     );
   });
 
-  // ── Issue 1522: the rails are read-only, the overrides open in their rows, and the scene link
+  // ── The rails are read-only, the overrides open in their rows, and the scene link
   // is authored on the Overview tab's Linked scene card. ────────────────────────────────────────
 
   const RAIL_EDITING = [

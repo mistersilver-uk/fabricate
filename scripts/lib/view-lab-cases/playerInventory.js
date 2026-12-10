@@ -43,7 +43,7 @@ const BULK_PROMPT_SOURCES = [
 ];
 
 /**
- * Issue 2008's bulk additional dice (frame 36): Air Shard and the Longsword on Smithing's simple
+ * The bulk additional dice: Air Shard and the Longsword on Smithing's simple
  * salvage, with Runework's routed Ruined Slag where a batch names it, every row paid from Sera
  * Vane's Momentum and seeded with no salvage tool, so each row's own reach is judged.
  */
@@ -67,13 +67,13 @@ const BULK_NOTE = (text) => `:has([data-roll-prompt-block-note]:text-is("${text}
 const UNREACHABLE_ROWS = (count) =>
   `:has(.bulk-row:nth-child(${count}) [data-roll-prompt-bulk-unreachable])` +
   `:not(:has(.bulk-row:nth-child(${count + 1})))`;
-/** Buy one die on the standing prompt, then roll (issue 2008). */
+/** Buy one die on the standing prompt, then roll. */
 const buyOneAndRoll = (prompt) => [
   { selector: `${prompt} [data-roll-prompt-additional-dice-stepper] [data-stepper-increment]` },
   { selector: `${prompt} button[type="submit"]` },
 ];
 const SINGLE_SALVAGE_PROMPT = '.fabricate-app [data-manager-modal][data-roll-prompt="single"]';
-/** The Longsword's single salvage, its one bought die rolled at or under 20 (frame 39). */
+/** The Longsword's single salvage, its one bought die rolled at or under 20. */
 const SALVAGE_LONGSWORD_BOUGHT = Object.freeze([
   { selector: '[data-inventory-search]', fill: 'Longsword' },
   { selector: CARD_BUTTON('lab-smithing:sm-longsword') },
@@ -97,7 +97,7 @@ function bulkAdditionalCase({ id, label, state, keys = SMITHING_ROWS, expectSele
   });
 }
 
-/** The Salvage tab's roll-under target line (issue 2005): its presenter and the bodies drawing it. */
+/** The Salvage tab's roll-under target line: its presenter and the bodies drawing it. */
 const SALVAGE_TARGET_SOURCES = Object.freeze([
   /^src\/ui\/svelte\/apps\/inventory\/detail\/salvage\/Salvage(?:Simple|Routed)Body\.svelte$/,
   /^src\/ui\/svelte\/apps\/inventory\/detail\/InventorySalvagePanel\.svelte$/,
@@ -129,7 +129,7 @@ export const CASES = Object.freeze([
     reaches: 'exact',
     query: { tab: 'crafting' },
     steps: [],
-    // The shopping list's hero panel pads the specimen's 16 on every side (issue 2257 D9).
+    // The shopping list's hero panel pads the specimen's 16 on every side.
     expectLayout: {
       controls: [
         { selector: '.crafting-shopping-empty > .manager-empty', styles: 'padding: 16px' },
@@ -140,12 +140,14 @@ export const CASES = Object.freeze([
       CRAFTING_SHARED,
       /^src\/ui\/svelte\/stores\/craftingStore/,
       /^src\/ui\/svelte\/apps\/FabricateAppRoot\.svelte$/,
-      // The bar this frame draws, named explicitly as of issue 1500 rather than arriving by broad signal.
+      // The service bag the shell builds its stores through.
+      /^src\/ui\/playerServices\.js$/,
+      // The bar this frame draws, named explicitly rather than arriving by broad signal.
       /^src\/ui\/svelte\/apps\/ActorSelectTopBar\.svelte$/,
       PLAYER_VIEW_STATE,
     ],
   }),
-  // The primitive's first player-window frame (issue 1475).
+  // The primitive's first player-window frame.
   playerCase({
     id: 'player-actor-picker',
     label: 'Player app — Actor picker',
@@ -172,7 +174,7 @@ export const CASES = Object.freeze([
     query: { tab: 'inventory' },
     steps: [],
     kinds: ['player', 'inventory'],
-    // `ComponentSourcesBar` named explicitly (issue 1513), the repair issue 1500 made for `ActorSelectTopBar`.
+    // `ComponentSourcesBar` named explicitly rather than arriving by broad signal, as `ActorSelectTopBar` is.
     sourceMatches: [
       /^src\/ui\/svelte\/apps\/inventory\//,
       /^src\/ui\/svelte\/stores\/inventory/,
@@ -181,7 +183,7 @@ export const CASES = Object.freeze([
       PLAYER_DETAIL_HEADER,
     ],
   }),
-  // Issue 2321: a tool's Required for, a recipe row that opens beside a gathering row that does
+  // A tool's Required for, a recipe row that opens beside a gathering row that does
   // not. Idrin is the crafting actor because only Idrin knows a recipe the Alembic is required for.
   playerCase({
     id: 'player-inventory-xref-tool',
@@ -203,7 +205,7 @@ export const CASES = Object.freeze([
     kinds: ['player', 'inventory'],
     sourceMatches: XREF_SOURCES,
   }),
-  // Issue 2321: an essence's Contributing rows, each a component and the count it carries.
+  // An essence's Contributing rows, each a component and the count it carries.
   playerCase({
     id: 'player-inventory-xref-essence',
     label: 'Player app — Inventory essence Contributing',
@@ -226,12 +228,20 @@ export const CASES = Object.freeze([
     label: 'Player app — Inventory page size control',
     smokeLabels: [],
     reaches: 'beyond',
-    // The pager's page-size control is a segmented radiogroup: choosing the 75 segment moves the active tile onto it.
+    // The pager's page-size control is a segmented radiogroup. A click shows no focus ring, so the 50
+    // segment is clicked, then ArrowRight on its radio commits 75 with a keyboard ring.
     query: { tab: 'inventory' },
-    steps: choosePageSize('75', '.inventory-grid-pagination'),
+    steps: [
+      ...choosePageSize('50', '.inventory-grid-pagination'),
+      {
+        selector:
+          '.inventory-grid-pagination [data-pagination-size-option="50"] .manager-segment-input',
+        press: 'ArrowRight',
+      },
+    ],
     expectSelector:
       '.inventory-grid-pagination [data-pagination-size-option="75"].is-active ' +
-      '.manager-segment-input:checked',
+      '.manager-segment-input:checked:focus-visible',
     // Inside the pager, which is inside the captured window.
     expectContained: [
       { container: '.inventory-grid-pagination', target: '[data-pagination-size-option="75"]' },
@@ -244,7 +254,7 @@ export const CASES = Object.freeze([
     label: 'Player app — Inventory sort list',
     smokeLabels: [],
     reaches: 'beyond',
-    // The ticked half of the player window's pair (issue 1511).
+    // The ticked half of the player window's pair.
     query: { tab: 'inventory' },
     steps: [{ selector: '[data-inventory-sort]' }],
     // The portal, the ticked configuration and a row that is not the current value.
@@ -274,7 +284,7 @@ export const CASES = Object.freeze([
       label: `Player app — Inventory book, Read & learn${label}`,
       smokeLabels: [],
       reaches: 'beyond',
-      // A held knowledge book whose learn cap covers its three recipes (issue 1518).
+      // A held knowledge book whose learn cap covers its three recipes.
       query: { tab: 'inventory', learnableBook: '1' },
       steps: [
         { selector: '[data-inventory-search]', fill: 'Hedgerow' },
@@ -315,7 +325,7 @@ export const CASES = Object.freeze([
       /^src\/ui\/svelte\/stores\/playerResultOrder/,
       /^src\/utils\/progressiveResultOrder\.js$/,
     ],
-    // The per-stage complication band (issue 1286) is asserted here: `SalvageProgressiveBody` passes `complications` on every render.
+    // The per-stage complication band is asserted here: `SalvageProgressiveBody` passes `complications` on every render.
     expectSelector:
       '[data-inventory-salvage-panel="progressive"]' +
       ':has([data-progressive-stage="hb-salv-alembic-r2"] ' +
@@ -395,7 +405,7 @@ export const CASES = Object.freeze([
       /^src\/utils\/progressiveResultOrder\.js$/,
     ],
   }),
-  // Issue 2005: a salvage rolled under a fixed target states its evidence rows in the summary.
+  // A salvage rolled under a fixed target states its evidence rows in the summary.
   playerCase({
     id: 'player-salvage-under-result',
     label: 'Player app — Salvage summary after a roll-under salvage, with its evidence rows',
@@ -430,7 +440,7 @@ export const CASES = Object.freeze([
       /^src\/ui\/svelte\/stores\/inventorySalvageExecution/,
     ],
   }),
-  // Issue 2092: a failed single salvage states the same Target/Margin rows, in a failure box.
+  // A failed single salvage states the same Target/Margin rows, in a failure box.
   playerCase({
     id: 'player-salvage-under-result-fail',
     label: 'Player app — Salvage summary after a failed roll-under salvage, with its evidence rows',
@@ -488,7 +498,7 @@ export const CASES = Object.freeze([
       PLAYER_DETAIL_HEADER,
     ],
   }),
-  // Issue 2005: a roll-under salvage names its target and source in place of a DC, and its banner
+  // A roll-under salvage names its target and source in place of a DC, and its banner
   // says the total must stay at or under the target.
   playerCase({
     id: 'player-salvage-under-simple',
@@ -531,7 +541,7 @@ export const CASES = Object.freeze([
     kinds: ['player', 'inventory'],
     sourceMatches: SALVAGE_TARGET_SOURCES,
   }),
-  // Issue 2137: the control, a routed salvage summing against the slag's DC 11, its kicker and its
+  // The control, a routed salvage summing against the slag's DC 11, its kicker and its
   // Reached-at thresholds.
   playerCase({
     id: 'player-salvage-routed-dc',
@@ -555,7 +565,7 @@ export const CASES = Object.freeze([
       /^src\/ui\/presenters\/InventoryListingBuilder\.js$/,
     ],
   }),
-  // Issue 2137: a routed salvage counting one success needed states each tier's band in net
+  // A routed salvage counting one success needed states each tier's band in net
   // successes, as the Journal does, in place of a Reached-at threshold.
   playerCase({
     id: 'player-salvage-count-routed',
@@ -573,7 +583,7 @@ export const CASES = Object.freeze([
       ':has([data-inventory-salvage-outcome="rw-salv-masterwork"] [data-inventory-outcome-band="6+"])' +
       ':has([data-inventory-salvage-outcome="rw-salv-standard"] [data-inventory-outcome-band="1–5"])' +
       ':has([data-inventory-salvage-outcome="rw-salv-ruined"] [data-outcome-band="danger"][data-inventory-outcome-band="0"])',
-    // Issue 2257 D14, D19: the band a bare figure, and a 24px yield chip inside its tier's body.
+    // The band a bare figure, and a 24px yield chip inside its tier's body.
     expectContained: [
       {
         container: '[data-inventory-salvage-outcome="rw-salv-masterwork"] .fab-outcome-yields',
@@ -626,7 +636,7 @@ export const CASES = Object.freeze([
       /^src\/systems\/runJournalOutcomeBands\.js$/,
     ],
   }),
-  // Issue 2152: a routed fixed salvage states its authored segments and no DC, a negative-ended
+  // A routed fixed salvage states its authored segments and no DC, a negative-ended
   // tier with the true minus spaced from the dash.
   playerCase({
     id: 'player-salvage-fixed-routed',
@@ -650,7 +660,7 @@ export const CASES = Object.freeze([
       /^src\/systems\/runJournalOutcomeBands\.js$/,
     ],
   }),
-  // Issue 1644: after a routed salvage of the slag, the shared ladder marks the one tier it reached.
+  // After a routed salvage of the slag, the shared ladder marks the one tier it reached.
   playerCase({
     id: 'player-salvage-routed-reached',
     label: 'Player app — Routed salvage after its roll, the reached tier marked "Your roll"',
@@ -669,7 +679,7 @@ export const CASES = Object.freeze([
       '[data-inventory-salvage-body="routed"]' +
       ':has([data-inventory-salvage-outcome="rw-salv-masterwork"][data-outcome-rolled="true"]' +
       ' .manager-chip[data-inventory-outcome-your-roll])',
-    // Issue 2257: the shorter ladder no longer pushes the salvage note below the pane's fold.
+    position: { width: 1280, height: 940 }, // tall enough that the ribbon card clears the fold
     expectCenterHit: '[data-inventory-salvage-ribbon]',
     kinds: ['player', 'inventory'],
     sourceMatches: [
@@ -831,7 +841,7 @@ export const CASES = Object.freeze([
       ':has([data-inventory-bulk-queue-row="lab-runework:rw-slag"])' +
       ':has([data-inventory-bulk-queue-row="lab-herbalism:hb-cracked-alembic"])',
   }),
-  // The one complication state no existing frame reaches (issue 1286).
+  // The one complication state no existing frame reaches.
   playerCase({
     ...BULK_DEFAULTS,
     id: 'player-inventory-bulk-complications-reordered',
@@ -874,7 +884,7 @@ export const CASES = Object.freeze([
     ...BULK_DEFAULTS,
     id: 'player-inventory-bulk-roll-prompt',
     label: 'Player app — Inventory bulk roll prompt',
-    // One prompt for the whole batch — the answer to the issue's open question, and the state acceptance 4 is about.
+    // One prompt for the whole batch.
     query: { tab: 'inventory', dialog: 'open' },
     steps: [
       { selector: CARD_BUTTON('lab-herbalism:hb-cracked-alembic') },
@@ -882,7 +892,7 @@ export const CASES = Object.freeze([
       { selector: '[data-inventory-bulk-salvage]' },
     ],
     // Held to the prompt's own element, never to the tab. The one row that rolls offers keep, so
-    // the batch does; the row with no check never joins the offer (issue 2007).
+    // the batch does; the row with no check never joins the offer.
     expectSelector:
       '.fabricate-app [data-manager-modal][data-roll-prompt="bulk"]' +
       ':has(.manager-modal-title:has-text("Salvage checks"))' +
@@ -950,7 +960,7 @@ export const CASES = Object.freeze([
     ]),
     sourceMatches: BULK_PROMPT_SOURCES,
   }),
-  // Issue 2007: two bonus dice of different sizes, so the batch offers both buttons and no note.
+  // Two bonus dice of different sizes, so the batch offers both buttons and no note.
   playerCase({
     ...BULK_DEFAULTS,
     id: 'player-inventory-bulk-roll-prompt-advantage',
@@ -971,7 +981,7 @@ export const CASES = Object.freeze([
       ' .bulk-list:has(> .bulk-row > .bulk-name:text-is("Ruined Slag") + .bulk-need:text-is("Target 11"))',
     sourceMatches: BULK_PROMPT_SOURCES,
   }),
-  // Issue 2007 (frame 36, `pBulk`): both bonus dice are the same `1d6`, so the batch's offer agrees
+  // Both bonus dice are the same `1d6`, so the batch's offer agrees
   // on `kind` and `detail`, and the sub-label shows once for the whole footer.
   playerCase({
     ...BULK_DEFAULTS,
@@ -991,10 +1001,10 @@ export const CASES = Object.freeze([
       ' .bulk-list:has(> .bulk-row > .bulk-name:text-is("Ruined Slag") + .bulk-need:text-is("Target 11"))',
     sourceMatches: BULK_PROMPT_SOURCES,
   }),
-  // Frame 36 (`pBulk`): three rolls share Sera Vane's 2 Momentum, too few for a die each.
+  // Three rolls share Sera Vane's 2 Momentum, too few for a die each.
   bulkAdditionalCase({
     id: 'player-inventory-bulk-roll-prompt-count-additional',
-    label: 'too few for a die each (prototype frame 36)',
+    label: 'too few for a die each',
     state: 'salvage-count-additional',
     keys: THREE_ROWS,
     expectSelector:
@@ -1005,10 +1015,10 @@ export const CASES = Object.freeze([
       ':not(:has([data-roll-prompt-bulk-unreachable]))' +
       BULK_ENABLED('normal'),
   }),
-  // R1 across the batch: no row reaches three successes without Advantage's extra die.
+  // Across the batch, no row reaches three successes without Advantage's extra die.
   bulkAdditionalCase({
     id: 'player-inventory-bulk-roll-prompt-count-additional-blocked',
-    label: 'every row reaching only with Advantage (ruling R1)',
+    label: 'every row reaching only with Advantage',
     state: 'salvage-count-additional-blocked',
     expectSelector:
       BULK_BLOCKED('disadvantage') +
@@ -1019,7 +1029,7 @@ export const CASES = Object.freeze([
   }),
   bulkAdditionalCase({
     id: 'player-inventory-bulk-roll-prompt-count-additional-blocked-all',
-    label: 'no row able to reach under any action (ruling R1)',
+    label: 'no row able to reach under any action',
     state: 'salvage-count-additional-blocked-all',
     expectSelector:
       BULK_BLOCKED('disadvantage') +
@@ -1031,7 +1041,7 @@ export const CASES = Object.freeze([
   // One row cannot reach, the other can, so the batch keeps every action and marks the one row.
   bulkAdditionalCase({
     id: 'player-inventory-bulk-roll-prompt-count-additional-partial',
-    label: 'one row unable to reach (ruling R1)',
+    label: 'one row unable to reach',
     state: 'salvage-count-additional-partial',
     expectSelector:
       BULK_ENABLED('disadvantage') +
@@ -1101,7 +1111,7 @@ export const CASES = Object.freeze([
     expectSelector:
       '[data-inventory-bulk-panel="report"] [data-inventory-bulk-subjects] [data-inventory-bulk-subject]',
   }),
-  // Issue 2006: a counting salvage names its successes needed and per-die test in place of a DC.
+  // A counting salvage names its successes needed and per-die test in place of a DC.
   playerCase({
     id: 'player-salvage-count-simple',
     label: 'Player app — Salvage that counts successes, its need and per-die test',
@@ -1155,7 +1165,7 @@ export const CASES = Object.freeze([
       /^src\/ui\/svelte\/stores\/inventorySalvageExecution/,
     ],
   }),
-  // Issue 2008 (frame 39 on salvage): the summary marks the bought die and states its row.
+  // The summary marks the bought die and states its row.
   playerCase({
     id: 'player-salvage-count-result-bought',
     label: 'Player app — Salvage summary after a counting salvage with one bought die',

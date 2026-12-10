@@ -1,53 +1,12 @@
 /**
- * The player shell bag's retained-claim seams: a GM reads the cached claim and nobody else does,
- * and a Craft or Brew the authority refuses with `recovery-required` reaches the GM's release prompt.
+ * The player bag's retained-claim seams: a GM reads the cached claim and nobody else does, and a
+ * Craft or Brew the authority refuses with `recovery-required` reaches the GM's release prompt.
  */
 import assert from 'node:assert/strict';
-import { after, before, describe, it } from 'node:test';
+import { describe, it } from 'node:test';
 
-import {
-  RecordingApplicationV2,
-  buildPlayerWorld,
-  installPlayerWorld,
-} from '../fixtures/managerServicesCorpus.js';
-import { withProductionApplication } from '../helpers/extension-composition-harness.js';
-
-let constructShell;
-let releaseShell;
-
-// One booted shell class for the file; each scenario builds a fresh bag from a fresh instance.
-before(async () => {
-  let ready;
-  const booted = new Promise((resolve) => {
-    ready = resolve;
-  });
-  let finish;
-  const done = new Promise((resolve) => {
-    finish = resolve;
-  });
-  const running = withProductionApplication(
-    {
-      modulePath: '/src/ui/SvelteFabricateApp.svelte.js',
-      exportName: 'SvelteFabricateApp',
-      ApplicationV2: RecordingApplicationV2,
-      hooks: { on: () => 1, off: () => {}, once: () => 1 },
-    },
-    async (app) => {
-      constructShell = () => new app.constructor();
-      ready();
-      await done;
-    }
-  );
-  releaseShell = () => {
-    finish();
-    return running;
-  };
-  await booted;
-});
-
-after(async () => {
-  await releaseShell();
-});
+import { buildPlayerWorld, installPlayerWorld } from '../fixtures/managerServicesCorpus.js';
+import { withFabricateLifecycleReplay } from '../helpers/extension-composition-harness.js';
 
 const RETAINED = {
   claimId: 'claim-9',
@@ -63,22 +22,30 @@ const RETAINED = {
 async function seamAnswer({ isGM, availability, facade = true }) {
   let answer;
   let reads = 0;
-  const world = buildPlayerWorld();
-  world.game.user.isGM = isGM;
-  world.game.fabricate = facade
-    ? {
-        getJournalRunAuthorityAvailability: () => {
-          reads += 1;
-          return availability;
-        },
-      }
-    : undefined;
-  const restore = installPlayerWorld(world);
-  try {
-    answer = constructShell()._buildServices().getRetainedJournalClaim();
-  } finally {
-    restore();
-  }
+  await withFabricateLifecycleReplay(async ({ loadModule }) => {
+    const { createPlayerServices } = await loadModule('/src/ui/playerServices.js');
+    const world = buildPlayerWorld();
+    world.game.user.isGM = isGM;
+    world.game.fabricate = facade
+      ? {
+          getJournalRunAuthorityAvailability: () => {
+            reads += 1;
+            return availability;
+          },
+        }
+      : undefined;
+    const restore = installPlayerWorld(world);
+    try {
+      const services = createPlayerServices({
+        activeCanvasTool: () => null,
+        scopedInteractableRef: () => null,
+        selectTab: () => {},
+      });
+      answer = services.getRetainedJournalClaim();
+    } finally {
+      restore();
+    }
+  });
   return { answer, reads };
 }
 
@@ -178,53 +145,60 @@ const press = (action) => (options) =>
  */
 async function refusedStart({ kind, choose = null, isGM = true, reason = 'recovery-required' }) {
   const out = {};
-  const world = buildPlayerWorld();
-  world.game.user.isGM = isGM;
-  const refused = { success: false, reason };
-  world.game.fabricate = {
-    getJournalRunAuthorityAvailability: () => ({
-      available: false,
-      reason: 'recovery-required',
-      retained: RETAINED,
-    }),
-    getSelectedCraftingActorId: () => 'pc',
-    getSelectedAlchemySystemId: () => 'sys-a',
-    listCraftingForActor: async () => ({ summaries: [] }),
-    listAlchemyForActor: async () => ALCHEMY_LISTING,
-    craftRecipe: async () => refused,
-    submitAlchemyAttempt: async () => refused,
-    reconcileJournalRunAuthority: async (options) => {
-      world.record('reconcile', options);
-      return { success: true };
-    },
-  };
-  const restore = installPlayerWorld(world);
-  try {
-    await withDialog(choose ? press(choose) : () => {}, async (dialogs) => {
-      const services = constructShell()._buildServices();
-      const craft = () => services.crafting.craft({ id: 'r1' });
-      const brew = async () => {
-        await services.alchemy.load();
-        services.alchemy.add('ashsalt');
-        return services.alchemy.brew();
-      };
-      if (kind === 'both') {
-        const started = [craft(), brew()];
-        await new Promise((resolve) => setTimeout(resolve, 25));
-        out.openedWhilePending = dialogs.length;
-        for (const options of dialogs) press('cancel')(options);
-        out.results = await Promise.all(started);
-      } else {
-        await (kind === 'craft' ? craft() : brew());
-      }
-      out.dialogs = dialogs;
-    });
-    out.journal = world.journal.filter(
-      ([channel]) => channel === 'reconcile' || channel === 'notify.warn'
-    );
-  } finally {
-    restore();
-  }
+  await withFabricateLifecycleReplay(async ({ loadModule }) => {
+    const { createPlayerServices } = await loadModule('/src/ui/playerServices.js');
+    const world = buildPlayerWorld();
+    world.game.user.isGM = isGM;
+    const refused = { success: false, reason };
+    world.game.fabricate = {
+      getJournalRunAuthorityAvailability: () => ({
+        available: false,
+        reason: 'recovery-required',
+        retained: RETAINED,
+      }),
+      getSelectedCraftingActorId: () => 'pc',
+      getSelectedAlchemySystemId: () => 'sys-a',
+      listCraftingForActor: async () => ({ summaries: [] }),
+      listAlchemyForActor: async () => ALCHEMY_LISTING,
+      craftRecipe: async () => refused,
+      submitAlchemyAttempt: async () => refused,
+      reconcileJournalRunAuthority: async (options) => {
+        world.record('reconcile', options);
+        return { success: true };
+      },
+    };
+    const restore = installPlayerWorld(world);
+    try {
+      await withDialog(choose ? press(choose) : () => {}, async (dialogs) => {
+        const services = createPlayerServices({
+          activeCanvasTool: () => null,
+          scopedInteractableRef: () => null,
+          selectTab: () => {},
+        });
+        const craft = () => services.crafting.craft({ id: 'r1' });
+        const brew = async () => {
+          await services.alchemy.load();
+          services.alchemy.add('ashsalt');
+          return services.alchemy.brew();
+        };
+        if (kind === 'both') {
+          const started = [craft(), brew()];
+          await new Promise((resolve) => setTimeout(resolve, 25));
+          out.openedWhilePending = dialogs.length;
+          for (const options of dialogs) press('cancel')(options);
+          out.results = await Promise.all(started);
+        } else {
+          await (kind === 'craft' ? craft() : brew());
+        }
+        out.dialogs = dialogs;
+      });
+      out.journal = world.journal.filter(
+        ([channel]) => channel === 'reconcile' || channel === 'notify.warn'
+      );
+    } finally {
+      restore();
+    }
+  });
   return out;
 }
 

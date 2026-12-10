@@ -29,17 +29,25 @@ import { CASES as managerChecksCases } from './view-lab-cases/managerChecks.js';
 import { CASES as managerComponentsCases } from './view-lab-cases/managerComponents.js';
 import { CASES as managerEssencesCases } from './view-lab-cases/managerEssences.js';
 import { CASES as managerGatheringCases } from './view-lab-cases/managerGathering.js';
+import { CASES as managerIterativeCases } from './view-lab-cases/managerIterative.js';
+import { CASES as managerIterativeSessionsAndChecksCases } from './view-lab-cases/managerIterativeSessionsAndChecks.js';
 import { CASES as managerKnowledgeCases } from './view-lab-cases/managerKnowledge.js';
 import { CASES as managerRecipeEditorCases } from './view-lab-cases/managerRecipeEditor.js';
+import { CASES as managerRecipePreviewCases } from './view-lab-cases/managerRecipePreview.js';
+import { CASES as managerRecipeRosterCases } from './view-lab-cases/managerRecipeRoster.js';
 import { CASES as managerRecipesCases } from './view-lab-cases/managerRecipes.js';
+import { CASES as managerRecipeToolsCases } from './view-lab-cases/managerRecipeTools.js';
 import { CASES as managerSpecimensCases } from './view-lab-cases/managerSpecimens.js';
 import { CASES as managerSystemsCases } from './view-lab-cases/managerSystems.js';
 import { CASES as managerSystemToolsCases } from './view-lab-cases/managerSystemTools.js';
+import { CASES as managerWorldPartiesAddMemberCases } from './view-lab-cases/managerWorldPartiesAddMember.js';
 import { CASES as managerWorldPartiesAndDowntimeCases } from './view-lab-cases/managerWorldPartiesAndDowntime.js';
 import { CASES as managerWorldTravelCases } from './view-lab-cases/managerWorldTravel.js';
 import { CASES as playerGatheringAndCraftingCases } from './view-lab-cases/playerGatheringAndCrafting.js';
 import { CASES as playerInventoryCases } from './view-lab-cases/playerInventory.js';
 import { CASES as playerJournalCases } from './view-lab-cases/playerJournal.js';
+import { CASES as playerJournalIterativeCases } from './view-lab-cases/playerJournalIterative.js';
+import { CASES as playerJournalIterativeSupplyCases } from './view-lab-cases/playerJournalIterativeSupply.js';
 import { CASES as worldCataloguesCases } from './view-lab-cases/worldCatalogues.js';
 import { CASES as worldToolCatalogueCases } from './view-lab-cases/worldToolCatalogue.js';
 import { CASES as worldToolEntryCases } from './view-lab-cases/worldToolEntry.js';
@@ -57,14 +65,14 @@ const UI_PATH_PATTERN = /^(src\/ui\/|styles\/)|\.(svelte|css)$/;
 
 /**
  * The harness's own inputs: the fixture world every frame renders from, the page that mounts it,
- * the Foundry shim it renders against, its capture, layout and census helpers and the radius
- * ladder the census reads, this index and the case files it reads — but not the Primitive Lab
- * below, which no app frame renders.
+ * the Foundry shim it renders against, its capture, step, claim, layout and census helpers and the
+ * radius ladder the census reads, this index and the case files it reads — but not the Primitive
+ * Lab below, which no app frame renders.
  */
 const LAB_INFRASTRUCTURE_PATTERN =
-  /^(tests\/view-lab\/|scripts\/lib\/view-lab-cases\/|scripts\/lib\/viewLab(?:Cases|ComputedCensus|LayoutAssertion|RenderPool|Shards)\.js$|scripts\/lib\/(?:foundryChromeSpec|radiusLadder)\.js$|scripts\/view-lab-(?:screenshots|shards)\.mjs$)/;
+  /^(tests\/view-lab\/|scripts\/lib\/view-lab-cases\/|scripts\/lib\/viewLab(?:Cases|Claims|ComputedCensus|LayoutAssertion|RenderPool|Shards|Steps)\.js$|scripts\/lib\/(?:foundryChromeSpec|radiusLadder)\.js$|scripts\/view-lab-(?:screenshots|shards)\.mjs$)/;
 
-/** The Primitive Lab's page and directory, which `npm run lab:check` verifies (issue 2377). */
+/** The Primitive Lab's page and directory, which `npm run lab:check` verifies. */
 const PRIMITIVE_LAB_PATTERN = /^tests\/view-lab\/primitives(?:\/|\.html$)/;
 
 /** The helper that enforces the opt-in responsive layout contract. */
@@ -79,8 +87,33 @@ const LAB_MOUNT_PATH = 'tests/view-lab/mount.js';
 /** The lab's run-state fixture, as a diff names it. Attributed by run state — see below. */
 const LAB_RUN_STATES_PATH = 'tests/view-lab/world/labRunStates.js';
 
+/** The iterative workbench's runs and controller, as a diff names it. Attributed whole-file. */
+const LAB_ITERATIVE_RUNS_PATH = 'tests/view-lab/world/labIterativeRuns.js';
+
 /** The lab's interactables fixture, as a diff names it. Attributed whole-file — see below. */
+const LAB_CANVAS_STATION_PATH = 'tests/view-lab/labCanvasStation.js';
 const LAB_INTERACTABLES_PATH = 'tests/view-lab/world/labInteractables.js';
+
+/** The fixture content and the assembler that shapes it, as a diff names them. */
+const LAB_FIXTURE_PREMISE_PATHS = Object.freeze([
+  'tests/view-lab/world/labContent.js',
+  'tests/view-lab/world/labWorld.js',
+]);
+
+/**
+ * The world-shaping lab flags: each builds a world that LACKS something the default
+ * fixture holds, so a frame that sets one asserts an absence a fixture edit can quietly fill.
+ */
+export const WORLD_SHAPING_LAB_FLAGS = Object.freeze([
+  'noTools',
+  'noParties',
+  'longTravelLabels',
+  'noAuthoredWorldComponents',
+  'noInteractables',
+  'noSceneRegions',
+  // No crafting system at all, which every system-scoped fixture edit is a premise of.
+  'clearSystem',
+]);
 
 /** The broad-signal table, as a diff names it. Attributed by override entry — see below. */
 const BROAD_SIGNALS_PATH = 'scripts/lib/view-lab-cases/broadSignals.js';
@@ -113,7 +146,10 @@ export const VIEW_LAB_CASE_FILES = Object.freeze([
   caseFile('managerChecks', managerChecksCases),
   caseFile('managerEssences', managerEssencesCases),
   caseFile('managerGathering', managerGatheringCases),
+  caseFile('managerIterative', managerIterativeCases),
+  caseFile('managerIterativeSessionsAndChecks', managerIterativeSessionsAndChecksCases),
   caseFile('managerWorldPartiesAndDowntime', managerWorldPartiesAndDowntimeCases),
+  caseFile('managerWorldPartiesAddMember', managerWorldPartiesAddMemberCases),
   caseFile('managerWorldTravel', managerWorldTravelCases),
   caseFile('managerSystemTools', managerSystemToolsCases),
   caseFile('managerKnowledge', managerKnowledgeCases),
@@ -121,8 +157,13 @@ export const VIEW_LAB_CASE_FILES = Object.freeze([
   caseFile('playerInventory', playerInventoryCases),
   caseFile('playerGatheringAndCrafting', playerGatheringAndCraftingCases),
   caseFile('playerJournal', playerJournalCases),
+  caseFile('playerJournalIterative', playerJournalIterativeCases),
+  caseFile('playerJournalIterativeSupply', playerJournalIterativeSupplyCases),
   caseFile('coverageMatrix', coverageMatrixCases),
   caseFile('canvasInteractables', canvasInteractablesCases),
+  caseFile('managerRecipePreview', managerRecipePreviewCases),
+  caseFile('managerRecipeRoster', managerRecipeRosterCases),
+  caseFile('managerRecipeTools', managerRecipeToolsCases),
 ]);
 
 export const VIEW_LAB_CASES = Object.freeze(VIEW_LAB_CASE_FILES.flatMap(({ cases }) => cases));
@@ -137,13 +178,13 @@ export function normalizePath(filePath) {
 
 /**
  * A changed set in normalized form, each module-sheet partial standing as `styles/fabricate.css`
- * by pattern (so a deleted or renamed one still maps), without repeats (issue 1711).
+ * by pattern (so a deleted or renamed one still maps), without repeats.
  */
 function logicalPaths(files) {
   return [...new Set(files.map((file) => logicalStylesheetPath(normalizePath(file))))];
 }
 
-/** Whether one path is the Primitive Lab's page or under its directory (issue 2382). */
+/** Whether one path is the Primitive Lab's page or under its directory. */
 export function isPrimitiveLabPath(filePath) {
   return PRIMITIVE_LAB_PATTERN.test(normalizePath(filePath));
 }
@@ -257,12 +298,13 @@ export function labQueryFor(viewCase) {
 
 /**
  * The surface a case photographs — the screen you can navigate to, as distinct from the state you
- * can drive that screen into.
+ * can drive that screen into. A case with no screen of its own, such as a specimen, is its own
+ * surface, and its palette variants share its key: a palette is not a surface.
  */
 export function labSurfaceKey(viewCase) {
   const surface = canvasSurfaceOf(viewCase);
   const theme = viewCase.query?.colorScheme ?? DEFAULT_COLOR_SCHEME;
-  return `${viewCase.app}|${surface || viewCase.id}|${theme}`;
+  return `${viewCase.app}|${surface || viewCase.baseCaseId || viewCase.id}|${theme}`;
 }
 
 /** The route-or-tab half of the surface key, per window family. */
@@ -318,7 +360,7 @@ export const LAB_SURFACE_CASES = Object.freeze(chooseSurfaceRepresentatives());
 export const LAB_SURFACE_CASE_IDS = Object.freeze(LAB_SURFACE_CASES.map((viewCase) => viewCase.id));
 
 /**
- * Ids plus each one's palette variants (issue 2151), which render what their base renders. Surface
+ * Ids plus each one's palette variants, which render what their base renders. Surface
  * coverage is never passed through this: a palette is not a surface.
  */
 function withThemeVariantIds(ids) {
@@ -352,7 +394,7 @@ function selectRenderFileCases(renderFiles) {
 }
 
 /**
- * The cases a set of files that are neither render files nor lab inputs selects (issue 2153):
+ * The cases a set of files that are neither render files nor lab inputs selects:
  * exactly those whose `sourceMatches` name one. No render-file heuristic applies — no broad
  * signal, no surface coverage, no fallback — so a file no case names selects nothing.
  */
@@ -475,7 +517,7 @@ function rendersInPlayerWindow(viewCase) {
 
 /**
  * @param {object} viewCase A case.
- * @returns {boolean} True when it photographs one of the three GM canvas windows (issue 1520).
+ * @returns {boolean} True when it photographs one of the three GM canvas windows.
  */
 function rendersInCanvasWindow(viewCase) {
   return CANVAS_APPS.includes(viewCase.app);
@@ -552,6 +594,8 @@ const labActorLineRegions = memoized(() => parseLabActorTableRegions(labActorSou
  */
 const MOUNT_REGIONS = Object.freeze({
   'player-extension-params': rendersInPlayerWindow,
+  // The `canvasStation` param: only the frames that name a station read it.
+  'player-canvas-station': (viewCase) => Boolean(viewCase.query?.canvasStation),
   'lab-player-provider': rendersInPlayerWindow,
   'player-settle-stores': rendersInPlayerWindow,
   'mount-player-app': rendersInPlayerWindow,
@@ -998,6 +1042,15 @@ const BROAD_SIGNAL_ATTRIBUTION = Object.freeze({
  */
 const ATTRIBUTED_LAB_INPUTS = Object.freeze([
   ...CASE_FILE_INPUTS,
+  // Surface coverage PLUS every case built on a world-shaping flag: a fixture edit can break the
+  // premise such a case photographs, and no surface frame would notice it.
+  ...LAB_FIXTURE_PREMISE_PATHS.map((path) =>
+    Object.freeze({
+      path,
+      selects: (viewCase) =>
+        LAB_SURFACE_CASE_ID_SET.has(viewCase.id) || dependsOnFixturePremise(viewCase),
+    })
+  ),
   Object.freeze({
     path: LAYOUT_ASSERTION_PATH,
     selects: (viewCase) => Boolean(viewCase.expectLayout),
@@ -1010,6 +1063,13 @@ const ATTRIBUTED_LAB_INPUTS = Object.freeze([
     // Its whole output is player-only, so an edit it cannot attribute reaches every player frame.
     widensTo: rendersInPlayerWindow,
   }),
+  // Surface coverage plus every frame of an `iterative-*` run state, which it builds and answers.
+  Object.freeze({
+    path: LAB_ITERATIVE_RUNS_PATH,
+    selects: (viewCase) =>
+      LAB_SURFACE_CASE_ID_SET.has(viewCase.id) ||
+      String(viewCase.query?.journalCaseState).startsWith('iterative-'),
+  }),
   Object.freeze({
     path: LAB_ACTORS_PATH,
     sourceLines: labActorSourceLines,
@@ -1021,6 +1081,10 @@ const ATTRIBUTED_LAB_INPUTS = Object.freeze([
     sourceLines: mountSourceLines,
     regions: mountLineRegions,
     selectsRegion: (region) => MOUNT_REGIONS[region],
+  }),
+  Object.freeze({
+    path: LAB_CANVAS_STATION_PATH,
+    selects: (viewCase) => Boolean(viewCase.query?.canvasStation),
   }),
   Object.freeze({
     path: LAB_INTERACTABLES_PATH,
@@ -1039,6 +1103,13 @@ function casesSelecting(selects) {
       .filter((viewCase) => selects(viewCase))
       .map((viewCase) => viewCase.id)
   );
+}
+
+const LAB_SURFACE_CASE_ID_SET = new Set(LAB_SURFACE_CASE_IDS);
+
+/** Whether a case builds the lab world with one of the {@link WORLD_SHAPING_LAB_FLAGS}. */
+function dependsOnFixturePremise(viewCase) {
+  return WORLD_SHAPING_LAB_FLAGS.some((flag) => viewCase.query?.[flag]);
 }
 
 /** The cases a change to one case file selects, given the PR's patch for it. */
@@ -1148,7 +1219,7 @@ export function isLabInput(file) {
 
 /**
  * Whether the capture renders and publishes a changed set's frames: when it arms
- * `check-screenshots`, or when a case names one of its non-render files (issue 2153). A change to
+ * `check-screenshots`, or when a case names one of its non-render files. A change to
  * the lab's own inputs alone is verified but not rendered.
  */
 export function rendersCapture(files = []) {
@@ -1183,6 +1254,30 @@ export function mapChangedFilesToCases(files = [], { patches } = {}) {
   }
 
   return VIEW_LAB_CASES.filter((viewCase) => selected.has(viewCase.id) && viewCase.publish);
+}
+
+/**
+ * The cases a change names directly: those whose own `sourceMatches` name a changed
+ * product file, or whose literal a case-file patch touches. A subset of
+ * {@link mapChangedFilesToCases} without theme variants, broad-signal, coverage or fallback ids.
+ */
+export function primaryCaseIds(files = [], { patches } = {}) {
+  const patchByPath = normalizePatches(patches);
+  const named = new Set();
+  for (const file of logicalPaths(files)) {
+    if (!file) continue;
+    if (!isLabInput(file)) {
+      if (!(isUiFile(file) && BROAD_SIGNAL_PATTERN.test(file))) addCasesNaming(file, named);
+      continue;
+    }
+    const input = CASE_FILE_INPUTS.find((entry) => entry.path === file);
+    if (!input) continue;
+    const touched = touchedRegionKeys(patchByPath.get(file), input.sourceLines, input.regions);
+    for (const id of touched.keys) named.add(id);
+  }
+  return mapChangedFilesToCases(files, { patches })
+    .filter((viewCase) => named.has(viewCase.id) && !viewCase.baseCaseId)
+    .map((viewCase) => viewCase.id);
 }
 
 /** Every case that publishes, for a full capture run. */

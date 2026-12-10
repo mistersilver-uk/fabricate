@@ -17,10 +17,10 @@
 
   const mandatory = $derived(check?.mandatory === true);
   const hasDc = $derived(check?.dc !== null && check?.dc !== undefined);
-  // A count check's successes needed, beside its pool line and never a DC (issue 2006).
+  // A count check's successes needed, beside its pool line and never a DC.
   const needed = $derived(Number.isInteger(check?.successesNeeded) ? check.successesNeeded : null);
   const hasFormula = $derived(typeof check?.rollFormula === 'string' && check.rollFormula !== '');
-  // A summed target other than a fixed DC to meet or beat (issue 2005), or why it cannot be read.
+  // A summed target other than a fixed DC to meet or beat, or why it cannot be read.
   const target = $derived(check?.target ?? null);
   const hasSkill = $derived(typeof check?.skill === 'string' && check.skill !== '');
   // The formula couldn't be reduced to a number for the selected actor.

@@ -1,4 +1,4 @@
-/** THE APP'S ONE SELECT, WIRED (issue 1504). */
+/** The app's one Select, wired. */
 
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -16,7 +16,7 @@ import {
 const repoRoot = resolve(import.meta.dirname, '../..');
 const selectPath = resolve(repoRoot, 'src/ui/svelte/components/Select.svelte');
 const selectSource = readFileSync(selectPath, 'utf8');
-// The `.fabricate-select*` family lives in the GLOBAL SHEET (issue 1504).
+// The `.fabricate-select*` family lives in the global sheet.
 const sheetSource = readStylesheet();
 
 /** THE SENTINEL THIS SUITE AND EVERY DRIVER STEP USE, stated independently of the component. */
@@ -144,14 +144,13 @@ function announcedLabel() {
 /** One row's own label text, without the tick, the badge or the reason. */
 const labelOf = (row) => row.querySelector('.fabricate-select-label')?.textContent.trim();
 
-describe('1504 Select — the select every screen renders', () => {
+describe('Select — the select every screen renders', () => {
   before(harness.setup);
   after(harness.teardown);
 
-  describe('the trigger glyphs (epic 1997)', () => {
+  describe('the trigger glyphs', () => {
     it('draws the leading glyph and the chevron at the specimen’s 12px on every rung', async () => {
-      // Maintainer ruling 2026-09-28: the library's `.k-field .i` is 12px whatever the rung's
-      // type, where the glyphs used to inherit 12.5px, 11.5px and 0.72rem.
+      // The library's `.k-field .i` is 12px whatever the rung's type.
       const moduleSheet = document.createElement('style');
       moduleSheet.textContent = sheetSource;
       document.head.append(moduleSheet);
@@ -267,6 +266,18 @@ describe('1504 Select — the select every screen renders', () => {
       harness.remount();
     });
 
+    it('carries each option`s full label as its row title', async () => {
+      const long = 'A category name that is thirty-eight';
+      await mountSelect({
+        options: [{ value: 'long', label: long }, ...MODES],
+        value: 'long',
+      });
+      trigger().focus();
+      await openPanel();
+      assert.equal(optionRows()[0].getAttribute('title'), long, 'a truncated row stays readable');
+      harness.remount();
+    });
+
     it('Escape closes and returns focus; Enter commits the caller`s own typed value', async () => {
       await mountSelect({ options: PAGE_SIZES, value: 10 });
       trigger().focus();
@@ -297,6 +308,30 @@ describe('1504 Select — the select every screen renders', () => {
         'number',
         'the caller gets back exactly the type it passed in, which the string ids do not carry'
       );
+      harness.remount();
+    });
+
+    it('Tab closes the open list without choosing and goes on to the window', async () => {
+      await mountSelect({ options: PAGE_SIZES, value: 10 });
+      trigger().focus();
+      await openPanel();
+      pressKey('ArrowDown');
+      const heard = [];
+      const listen = (event) => {
+        heard.push(event.key);
+      };
+      document.defaultView.addEventListener('keydown', listen);
+      try {
+        const event = pressKey('Tab');
+        await settle();
+        assert.equal(event.defaultPrevented, false, 'the browser moves focus on');
+        assert.deepEqual(heard, ['Tab'], 'a listener above the trigger hears the Tab');
+      } finally {
+        document.defaultView.removeEventListener('keydown', listen);
+      }
+      assert.ok(!panel(), 'the list is closed');
+      assert.equal(trigger().getAttribute('aria-expanded'), 'false');
+      assert.deepEqual(changed, [], 'and nothing was chosen');
       harness.remount();
     });
   });
@@ -345,7 +380,7 @@ describe('1504 Select — the select every screen renders', () => {
     it('a label renders <Field as="div"> and points the trigger at its own caption', async () => {
       await mountSelect({ label: 'Resolution', hint: 'Applies to every recipe here.' });
 
-      // THE HOST IS A `<div>` SINCE ISSUE 1510.
+      // The host is a `<div>`.
       const field = harness.target.querySelector('div.fabricate-field');
       assert.ok(Boolean(field), 'the labelled form is the shared Field column, on a <div> host');
       assert.ok(
@@ -996,8 +1031,8 @@ describe('1504 Select — the select every screen renders', () => {
       // bounds, so the band has to be props; the sheet's per-rung rules are the box a panel takes
       // when the layout DECLINES to place it and `clear()` wipes that style, so the same three
       // pairs have to be CSS as well. Two copies of three pairs is what this clause pins together
-      // — and since issue 1504 lifted the family into `styles/fabricate.css`, the two copies now
-      // sit in two FILES, which is the drift this clause exists to catch.
+      // — and the family lives in `styles/fabricate.css`, so the two copies sit in two files,
+      // which is the drift this clause exists to catch.
       // `tests/components/select-popover-width.test.js` measures the rendered box in Chromium and
       // is the assertion that half of the claim belongs to.
       const table = selectSource.match(/const SIZES = Object\.freeze\(\{[\s\S]*?\n {2}\}\);/)?.[0];

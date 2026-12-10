@@ -154,7 +154,7 @@ export function createInteractableBehaviorWriter({ isActiveGM, emitUpdate, apply
 
 /**
  * Route an inbound behaviour update. Only the active GM applies, and the write is authenticated
- * against the server-attested socket SENDER (issue 593): a GM sender may write any field, a non-GM
+ * against the server-attested socket sender: a GM sender may write any field, a non-GM
  * sender's `update` must pass the `system.node`-only allowlist, so a non-GM can never forge
  * `system.linkedVisual` or reach `system.state`, presentation or marker config. A refused non-GM
  * write bails LOUDLY so it is observable.
@@ -190,7 +190,7 @@ export function routeInteractableBehaviorMessage(
 /**
  * Route an inbound activation request: only the active GM validates and grants, through the
  * `validateAndGrant` collaborator that owns the Foundry edges.
- * Sender authentication (issue 593): the request's `userId` MUST equal the server-attested
+ * Sender authentication: the request's `userId` must equal the server-attested
  * `senderId`, so one player cannot request activation as another.
  */
 export function routeInteractableActivateMessage(

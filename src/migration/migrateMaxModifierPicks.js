@@ -1,6 +1,6 @@
 /**
  * `1.20.0` — stamp `craftingCheck.maxModifierPicks = 1` onto systems already on `playerPicks`, whose
- * absent cap would otherwise read as UNLIMITED (issue 1055; spec § Modifier Pick Cap Migration).
+ * absent cap would otherwise read as unlimited (spec § Modifier Pick Cap Migration).
  * ONLY `playerPicks` is stamped: `bySubject` TRUNCATES a subject's pick to the cap, so a stamp of 1
  * there would discard picks the GM authored. THE STAMP IS CONDITIONAL ON PURPOSE.
  */

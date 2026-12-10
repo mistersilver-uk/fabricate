@@ -1,6 +1,5 @@
 /**
- * THE CATEGORY HELPERS ARE ONE IMPLEMENTATION, AND THE SHIMS ARE BINDINGS RATHER THAN COPIES (issue
- * #1663).
+ * The category helpers are one implementation, and the shims are bindings rather than copies.
  */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

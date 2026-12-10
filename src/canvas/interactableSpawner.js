@@ -130,7 +130,7 @@ async function createRegionDocument({ scene, region, behaviorSystem, tile }, dep
       shapes: [{ type: 'rectangle', x, y, width, height }],
       behaviors: [{ type: 'fabricate.interactable', system: behaviorSystem }],
       // Fabricate created this region, so its delete may take the whole one; a promoted one's
-      // delete may not (issue 533).
+      // delete may not.
       flags: buildInteractableRegionFlags(),
     });
     return created ?? null;

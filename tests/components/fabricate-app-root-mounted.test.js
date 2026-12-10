@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): the sessions chip is drawn only by the root's Journal top bar, so its case and the supply it mounts with sit beside the world-clock case; most of the rise is prettier formatting the base's unformatted source
 /** The player shell's mounted tier. */
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
@@ -14,17 +15,25 @@ import {
 } from '../../src/systems/invalidationDomains.js';
 import { createPlayerExtensionsRegistry } from '../../src/ui/playerExtensions.js';
 import { deriveExtensionSurfaces, resolveActiveTab } from '../../src/ui/playerNavModel.js';
-import { FOUNDRY_BRIDGE_RAW_MODULES, LOCALIZE_OR_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
+import { supplyOf } from '../../src/ui/presenters/iterative/iterativeSupply.js';
+import { durationToSeconds } from '../../src/ui/presenters/runJournalActions.js';
+import {
+  FOUNDRY_BRIDGE_RAW_MODULES,
+  LOCALIZE_OR_RAW_MODULES,
+} from '../helpers/foundryBridgeModules.js';
 import {
   ADDITIONAL_DICE_NOTICE_RAW_MODULES,
   CHECK_EVIDENCE_RAW_MODULES,
   CHECK_TARGET_RAW_MODULES,
+  ITERATIVE_CRAFTING_FACE_RAW_MODULES,
   MARKS_AND_NOTICES_COMPILED_MODULES,
   PLAYER_APP_COMPILED_MODULES,
   SEARCHABLE_POPOVER_RAW_MODULES,
   PAGINATION_COMPILED_MODULES,
   SELECT_COMPILED_MODULES,
   STATUS_TONE_RAW_MODULES,
+  WORKPIECE_VIEW_COMPILED_MODULES,
+  WORKPIECE_VIEW_RAW_MODULES,
   createMountedComponentHarness,
 } from '../helpers/svelte-component-harness.js';
 
@@ -37,14 +46,18 @@ const harness = createMountedComponentHarness({
   // message, never by guessing: `validateMountedComponentDependencies` walks the whole static
   // import closure and names the importer chain, the specifier and the target list.
   rawModules: [
+    // The Workpiece view an active iterative run draws.
+    ...WORKPIECE_VIEW_RAW_MODULES,
+    // The iterative recipe's Crafting-tab face and the formula display the builder delegates to.
+    ...ITERATIVE_CRAFTING_FACE_RAW_MODULES,
     'src/ui/svelte/util/rollPromptOrigin.js',
-    // Issue 1644: a candidate and its slot tile keep focus across a pending command.
+    // A candidate and its slot tile keep focus across a pending command.
     'src/ui/svelte/util/focusWhenEnabled.js',
-    // The salvage action's state the inspector header and panel share (issue 1518).
+    // The salvage action's state the inspector header and panel share.
     'src/ui/svelte/apps/inventory/detail/salvage/salvageAction.js',
-    // Issue 1506: the one tone map the converted status pills read at a dynamic site.
+    // The one tone map the converted status pills read at a dynamic site.
     ...STATUS_TONE_RAW_MODULES,
-    // Issue 1504: the raw closure the shared `<Select>` reaches through `SearchablePopover`.
+    // The raw closure the shared `<Select>` reaches through `SearchablePopover`.
     ...SEARCHABLE_POPOVER_RAW_MODULES,
     'src/config/flags.js',
     'src/config/hooks.js',
@@ -52,14 +65,15 @@ const harness = createMountedComponentHarness({
     'src/gatheringImageDefaults.js',
     'src/ui/presenters/CraftingListingBuilder.js',
     'src/ui/presenters/resultOutputRows.js',
-    // Issue 1773: a reward row's glyph and its unit's display name, and the choice-group shape.
+    // A reward row's glyph and its unit's display name, and the choice-group shape.
     'src/ui/presenters/resultKindGlyphs.js',
     'src/utils/choiceGroupShape.js',
     'src/systems/currencyProfile.js',
+    'src/utils/randomId.js',
     'src/config/currencyPresets.js',
-    // Issue 2005: the check card's roll-under or character-value target line.
+    // The check card's roll-under or character-value target line.
     'src/ui/presenters/checkDescriptor.js',
-    // Issue 2006: a count card's successes needed, read as the engine reads it.
+    // A count card's successes needed, read as the engine reads it.
     'src/systems/countCheck.js',
     'src/systems/craftingCheckRefusal.js',
     'src/ui/presenters/heldToolBonus.js',
@@ -72,9 +86,9 @@ const harness = createMountedComponentHarness({
     'src/systems/foundryCalendar.js',
     'src/systems/inventorySnapshot.js',
     'src/utils/itemEssences.js',
-    // The shared salvage-failure fallback literal (issue 2092), read by SalvageRollSummary.
+    // The shared salvage-failure fallback literal, read by SalvageRollSummary.
     'src/systems/salvageMessages.js',
-    // Issue 1370 (epic 1357, PR 8a): the listing builder and the inventory snapshot enter
+    // The listing builder and the inventory snapshot enter
     // through the SHARED READ SEAM rather than reading `system.components` directly, and
     // these seven are that seam's whole closure. Same mechanical rule as everything else in
     // this list: drop one and this suite HANGS (`# cancelled`) rather than fails.
@@ -83,6 +97,7 @@ const harness = createMountedComponentHarness({
     'src/systems/essenceScope.js',
     'src/systems/toolScope.js',
     'src/systems/scopedDefinitions.js',
+    'src/systems/SettingsBackedStore.js',
     'src/systems/scopedDefinitionStore.js',
     'src/utils/scalars.js',
     'src/systems/worldScopeEntityGrouping.js',
@@ -91,6 +106,7 @@ const harness = createMountedComponentHarness({
     'src/systems/passInventorySnapshot.js',
     'src/systems/salvageCheckUsability.js',
     'src/systems/stepRecipeView.js',
+    'src/models/toolAlternatives.js',
     'src/ui/presenters/summaryProjection.js',
     'src/ui/presenters/summaryToolPresence.js',
     'src/systems/toolCheckBonus.js',
@@ -99,7 +115,7 @@ const harness = createMountedComponentHarness({
     'src/ui/playerNavModel.js',
     'src/ui/svelte/actions/dragDrop.js',
     'src/ui/svelte/actions/dismissOnOutsideClick.js',
-    // `ActorSelectTopBar`'s picker is a `<SearchablePopover>` now (issue 1475).
+    // `ActorSelectTopBar`'s picker is a `<SearchablePopover>`.
     'src/ui/svelte/actions/portal.js',
     'src/ui/svelte/actions/anchoredPopover.js',
     'src/ui/svelte/util/overlayBounds.js',
@@ -111,15 +127,17 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/apps/gathering/gatheringBlockedReasons.js',
     'src/ui/svelte/apps/gathering/scopedSelection.js',
     'src/ui/svelte/apps/gathering/selectionDefault.js',
+    'src/ui/presenters/runStageAnchor.js',
     'src/ui/svelte/apps/journal/journalRunStatus.js',
     'src/ui/svelte/apps/journal/historyPresentation.js',
     'src/ui/svelte/apps/journal/runStateNotice.js',
-    // Issue 1773: the award face's rows.
+    // The award face's rows.
     'src/ui/presenters/awardChoiceRows.js',
     'src/ui/svelte/apps/journal/runDetailPresentation.js',
     'src/ui/svelte/apps/journal/stageHeading.js',
     'src/ui/svelte/apps/journal/runRecovery.js',
-    // The run kinds the journal store filters by and its kind filter counts (issue 1644).
+    'src/systems/runLifecycleState.js',
+    // The run kinds the journal store filters by and its kind filter counts.
     'src/ui/svelte/util/journalRunKinds.js',
     'src/ui/svelte/util/craftingImageDefaults.js',
     'src/ui/svelte/util/craftingArtResolution.js',
@@ -127,16 +145,16 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/util/essenceIcons.js',
     'src/ui/svelte/util/essenceTint.js',
     'src/ui/svelte/util/foundryIconVocabulary.js',
-  'src/ui/svelte/util/foundryIconCatalogue.js',
-  'src/ui/svelte/util/foundryIconCatalogue.json',
+    'src/ui/svelte/util/foundryIconCatalogue.js',
+    'src/ui/svelte/util/foundryIconCatalogue.json',
     'src/ui/svelte/util/formatDuration.js',
     ...FOUNDRY_BRIDGE_RAW_MODULES,
     ...LOCALIZE_OR_RAW_MODULES,
     ...CHECK_EVIDENCE_RAW_MODULES,
-    // Issue 2008: the player stores and GatheringView word additional-dice notices through it.
+    // The player stores and GatheringView word additional-dice notices through it.
     ...ADDITIONAL_DICE_NOTICE_RAW_MODULES,
-    // Issue 1648: the shared authority-refusal wording the Journal panels and stores read.
-    'src/ui/svelte/util/journalRunReasons.js',
+    // The shared authority-refusal wording the Journal panels and stores read.
+    'src/ui/presenters/journalRunReasons.js',
     'src/ui/svelte/util/listReorderAnnouncement.js',
     'src/ui/svelte/util/gatheringConditionIcons.js',
     'src/ui/svelte/util/gatheringFormat.js',
@@ -150,12 +168,12 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/apps/crafting/detail/essenceOvershoot.js',
     'src/ui/svelte/util/sceneImages.js',
     'src/ui/svelte/apps/gathering/linkedSceneImage.js',
-    'src/ui/svelte/util/worldTimeLabel.js',
+    'src/ui/presenters/worldTimeLabel.js',
     'src/utils/checkModifierPicks.js',
-    // The player complication projection (issue 1286). Reached TWICE from this tree:
+    // The player complication projection. Reached TWICE from this tree:
     'src/utils/complicationPlan.js',
     'src/utils/componentCategories.js',
-    // #1663: the ONE implementation behind both category shims; imports nothing.
+    // The ONE implementation behind both category shims; imports nothing.
     'src/utils/categoryNormalization.js',
     'src/utils/componentComplications.js',
     'src/utils/craftingCheckExpression.js',
@@ -170,7 +188,8 @@ const harness = createMountedComponentHarness({
     'src/utils/sourceUuid.js',
   ],
   compiledModules: [
-    // The player window's own shared roster (issue 1514), spread rather than listed.
+    ...WORKPIECE_VIEW_COMPILED_MODULES,
+    // The player window's own shared roster, spread rather than listed.
     ...PLAYER_APP_COMPILED_MODULES,
     'src/ui/svelte/apps/PlayerExtensionHost.svelte',
     'src/ui/svelte/apps/alchemy/AlchemyDisciplineChooser.svelte',
@@ -180,7 +199,7 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/apps/alchemy/KnownRecipesColumn.svelte',
     'src/ui/svelte/apps/alchemy/Workbench.svelte',
     'src/ui/svelte/apps/crafting/ComponentSourcesBar.svelte',
-    // Its sources picker (issue 1782).
+    // Its sources picker.
     'src/ui/svelte/components/SetPicker.svelte',
     'src/ui/svelte/apps/crafting/CraftButton.svelte',
     'src/ui/svelte/apps/crafting/CraftingView.svelte',
@@ -202,12 +221,13 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/apps/crafting/detail/OutcomeTierTable.svelte',
     'src/ui/svelte/apps/crafting/detail/AwardPill.svelte',
     'src/ui/svelte/apps/crafting/detail/ProgressiveBody.svelte',
+    'src/ui/svelte/apps/crafting/detail/IterativeRecipeBody.svelte',
     'src/ui/svelte/components/SortableList.svelte',
     'src/ui/svelte/apps/crafting/detail/ProgressiveStageRow.svelte',
     'src/ui/svelte/apps/crafting/detail/ProgressiveStageBand.svelte',
-    // The shared complication summary row and the two leaves it renders (issue 1286).
+    // The shared complication summary row and the two leaves it renders.
     'src/ui/svelte/apps/manager/ComplicationSummaryRow.svelte',
-    // Issue 1504: the shared `<Select>`'s whole compiled closure.
+    // The shared `<Select>`'s whole compiled closure.
     ...SELECT_COMPILED_MODULES,
     'src/ui/svelte/components/RowDisclosure.svelte',
     'src/ui/svelte/apps/crafting/detail/RecipeBodyShell.svelte',
@@ -245,7 +265,7 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/apps/inventory/bulk/InventoryBulkRow.svelte',
     'src/ui/svelte/apps/inventory/bulk/InventoryBulkSection.svelte',
     'src/ui/svelte/apps/inventory/detail/InventoryBookDetail.svelte',
-    // The inspector's cross-reference lists (issue 2321).
+    // The inspector's cross-reference lists.
     'src/ui/svelte/components/XrefList.svelte',
     'src/ui/svelte/apps/inventory/detail/InventoryComponentDetail.svelte',
     'src/ui/svelte/apps/inventory/detail/InventoryDetailHeader.svelte',
@@ -268,6 +288,7 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/apps/journal/JournalCard.svelte',
     'src/ui/svelte/apps/journal/JournalFactRow.svelte',
     'src/ui/svelte/apps/journal/JournalListShell.svelte',
+    'src/ui/svelte/apps/journal/JournalTopBarChips.svelte',
     'src/ui/svelte/apps/journal/JournalTips.svelte',
     'src/ui/svelte/apps/journal/JournalKindFilter.svelte',
     'src/ui/svelte/components/SelectionCheckbox.svelte',
@@ -275,9 +296,15 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/apps/journal/RecentResults.svelte',
     'src/ui/svelte/apps/journal/RunCard.svelte',
     'src/ui/svelte/apps/journal/RunDetail.svelte',
+    'src/ui/svelte/apps/journal/GatheringYieldPreview.svelte',
+    'src/ui/svelte/apps/journal/RunSummary.svelte',
+    'src/ui/svelte/apps/journal/StageFutureInputs.svelte',
     'src/ui/svelte/apps/journal/RunAwardChoice.svelte',
-    'src/ui/svelte/apps/journal/HistoricalRunDetail.svelte', 'src/ui/svelte/apps/journal/ThisRun.svelte',
+    'src/ui/svelte/apps/journal/HistoricalRunDetail.svelte',
+    'src/ui/svelte/apps/journal/RecoveryEvidence.svelte',
+    'src/ui/svelte/apps/journal/ThisRun.svelte',
     'src/ui/svelte/apps/journal/StepDetails.svelte',
+    'src/ui/svelte/components/Chip.svelte',
     'src/ui/svelte/components/RadioCardGroup.svelte',
     'src/ui/svelte/apps/journal/StepTimeline.svelte',
     'src/ui/svelte/apps/journal/TimeRemainingBox.svelte',
@@ -309,6 +336,26 @@ const harness = createMountedComponentHarness({
 });
 
 const DEFAULT_TAB = 'crafting';
+
+/** The character's supply of an iterative system that banks sessions from game time, as the listing carries it. */
+const TIMED_SUPPLY = Object.freeze(
+  supplyOf({
+    systemId: 'sys-iron',
+    actor: {
+      getFlag: (_scope, key) =>
+        key.endsWith('sessionSupply')
+          ? { 'sys-iron': { available: 2, accruedThrough: 28_800 } }
+          : null,
+    },
+    system: {
+      name: 'Ironworks',
+      iterative: {
+        sessionSupply: { mode: 'time', start: 0, every: 8, unit: 'hours', bankLimit: 5 },
+      },
+    },
+    toSeconds: durationToSeconds,
+  })
+);
 
 /**
  * A player provider whose tab set is its OWN — three tabs, none of them a Core id.
@@ -349,14 +396,8 @@ function makeProvider({ id = 'downtime', throwOnMount = false } = {}) {
   return { provider, calls };
 }
 
-/**
- * The shared player services the shell reads.
- *
- * @param {object} [options] Selection state the actor bar holds.
- * @param {string} [options.selectedActorId] The bar's raw selection.
- * @returns {object} The services object the shell is given.
- */
-function fakeServices({ selectedActorId = '' } = {}) {
+/** The shared player services the shell reads; `sessionSupplies` are the Journal listing's. */
+function fakeServices({ selectedActorId = '', sessionSupplies = [] } = {}) {
   return {
     actorBar: {
       selectedActorId,
@@ -375,15 +416,15 @@ function fakeServices({ selectedActorId = '' } = {}) {
       navCount: 0,
       loadedOnce: true,
       load: () => {},
-      worldTime: 28800,
-      listing: { selectedActorId: selectedActorId || null },
+      worldTime: 28_800,
+      listing: { selectedActorId: selectedActorId || null, sessionSupplies },
     },
-    getWorldTimeComponents: () => ({ day: 13, hour: 8, minute: 0, secondsPerDay: 86400 }),
+    getWorldTimeComponents: () => ({ day: 13, hour: 8, minute: 0, secondsPerDay: 86_400 }),
   };
 }
 
 /** Drive the shell exactly as the application host does. */
-function makeHost(registry, initialTab = DEFAULT_TAB) {
+function makeHost(registry, initialTab = DEFAULT_TAB, sessionSupplies = []) {
   let activeTab = initialTab;
   let selectedActorId = '';
   return {
@@ -401,9 +442,9 @@ function makeHost(registry, initialTab = DEFAULT_TAB) {
         onSelectTab: (tab) => {
           activeTab = tab;
         },
-        services: fakeServices({ selectedActorId }),
+        services: fakeServices({ selectedActorId, sessionSupplies }),
         // The gate is stated OPEN in this suite throughout.
-        extensionSurfaces: deriveExtensionSurfaces(registry, { experimentalFeaturesEnabled: true }),
+        extensionSurfaces: deriveExtensionSurfaces(registry),
         playerExtensions: registry,
       };
     },
@@ -447,12 +488,7 @@ async function mountOnCompanionTab({ id = 'downtime', tabId = 'board', emitHook 
   return { registry, provider, calls, host, root, unregister };
 }
 
-/**
- * The shell's own compiled stylesheet, as injected into the mounted document.
- *
- * @param {HTMLElement} root Mounted root.
- * @returns {string} Declaration text.
- */
+/** The declaration text of the shell's own compiled stylesheet, as injected into `root`'s document. */
 function shellStyleSheet(root) {
   const css = Array.from(root.ownerDocument.querySelectorAll('style'))
     .map((node) => node.textContent ?? '')
@@ -470,23 +506,50 @@ after(() => harness.teardown());
 afterEach(() => harness.remount());
 
 describe('FabricateAppRoot (mounted, against a real player registry)', () => {
-  it('shows the read-only shared world clock only while the Journal tab is active', async () => {
+  it('shows the read-only shared world clock and the sessions chip only while the Journal tab is active', async () => {
     const registry = createPlayerExtensionsRegistry({ emitHook: () => {} });
-    const host = makeHost(registry, 'journal');
+    const host = makeHost(registry, 'journal', [TIMED_SUPPLY]);
     host.selectActor('actor-1');
     const root = await harness.mount(host.props());
-    const clock = root.querySelector('[data-world-clock]');
+    const clock = root.querySelector(':scope .fabricate-app-journal-clock > [data-world-clock]');
     assert.ok(clock, 'the Journal top bar contains the world clock');
-    assert.equal(root.querySelector('.fabricate-app-actor-bar').style.background, 'transparent', 'the actor child releases its second translucent fill');
+    assert.equal(
+      root.querySelector('.fabricate-app-actor-bar').style.background,
+      'transparent',
+      'the actor child releases its second translucent fill'
+    );
     assert.ok(clock.classList.contains('is-clock'));
-    assert.match(clock.textContent, /"day":14,"time":"08:00"/, 'it uses the existing calendar formatter');
-    assert.equal(clock.querySelector('button, input'), null, 'the clock is read-only');
+    assert.match(
+      clock.textContent,
+      /WorldClock\.Label.*Time\.ClockHeader.*"day":14,"time":"08:00"/s,
+      'the World clock label, then the clock-header formatter'
+    );
+    assert.ok(clock.querySelector('button, input') === null, 'the clock is read-only');
+    const sessions = clock.previousElementSibling;
+    assert.ok(
+      sessions.matches('[data-iterative-supply="sys-iron"]:not([role])'),
+      'the sessions chip, left of the clock'
+    );
+    assert.match(
+      sessions.querySelector(':scope > [role="status"]').textContent,
+      /Supply\.CountBanked:\{"n":2,"bankLimit":5\}/,
+      'only the count is a polite status'
+    );
+    assert.match(
+      sessions.textContent,
+      /Supply\.CountBanked:\{"n":2,"bankLimit":5\}.*Supply\.NextIn/s
+    );
 
     railButton(root, 'crafting').click();
     await tick();
     await harness.setProps(host.props());
-    assert.equal(root.querySelector('[data-world-clock]'), null, 'other tabs do not duplicate it');
-    assert.equal(root.querySelector('.fabricate-app-actor-bar').style.background, '', 'other tabs keep the ordinary actor surface');
+    assert.ok(root.querySelector('[data-world-clock]') === null, 'other tabs do not duplicate it');
+    assert.ok(!root.querySelector('[data-iterative-supply]'), 'nor draw the sessions chip');
+    assert.equal(
+      root.querySelector('.fabricate-app-actor-bar').style.background,
+      '',
+      'other tabs keep the ordinary actor surface'
+    );
   });
 
   it('appends provider tabs after the Core tabs and addresses them by route key', async () => {
@@ -623,7 +686,14 @@ describe('FabricateAppRoot (mounted, against a real player registry)', () => {
 
     assert.deepEqual(
       railKeys(root),
-      ['crafting', 'gathering', 'journal', 'inventory', 'ext:downtime:board', 'ext:downtime:ledger'],
+      [
+        'crafting',
+        'gathering',
+        'journal',
+        'inventory',
+        'ext:downtime:board',
+        'ext:downtime:ledger',
+      ],
       "the faulted surface's rail entries STAY — removing them is indistinguishable from a mis-click"
     );
     assert.equal(host.activeTab, 'ext:downtime:board', 'and the active tab does not move');
@@ -631,7 +701,7 @@ describe('FabricateAppRoot (mounted, against a real player registry)', () => {
     assert.ok(Boolean(fault), 'Core renders its own error state in the panel');
     assert.equal(fault.dataset.playerExtensionFault, 'downtime');
     assert.match(fault.textContent, /downtime/, 'and it names the provider that failed');
-    // The strip is the shared `Notice` since issue 1514.
+    // The strip is the shared `Notice`.
     assert.equal(fault.getAttribute('role'), 'alert', 'the strip is still announced as an alert');
     assert.equal(
       fault.getAttribute('aria-live'),
@@ -737,7 +807,11 @@ describe('FabricateAppRoot (mounted, against a real player registry)', () => {
     };
 
     press('crafting', 'ArrowUp');
-    assert.equal(host.activeTab, 'ext:downtime:ledger', 'Up from the first entry wraps to the last');
+    assert.equal(
+      host.activeTab,
+      'ext:downtime:ledger',
+      'Up from the first entry wraps to the last'
+    );
     await settle();
     assert.equal(focusedNavTab(root), 'ext:downtime:ledger', 'and focus wraps with it');
     press('crafting', 'End');
@@ -764,7 +838,7 @@ describe('FabricateAppRoot (mounted, against a real player registry)', () => {
       showAlchemy: false,
       onSelectTab: () => {},
       services: fakeServices(),
-      extensionSurfaces: deriveExtensionSurfaces(registry, { experimentalFeaturesEnabled: true }),
+      extensionSurfaces: deriveExtensionSurfaces(registry),
       playerExtensions: registry,
     });
 
@@ -772,14 +846,14 @@ describe('FabricateAppRoot (mounted, against a real player registry)', () => {
     assert.deepEqual(
       railButtons(root).map((button) => button.getAttribute('tabindex')),
       ['0', '-1', '-1', '-1'],
-      'the tab stop falls back to the first entry rather than leaving every button at -1, '
-        + 'which would take the whole rail out of the Tab order'
+      'the tab stop falls back to the first entry rather than leaving every button at -1, ' +
+        'which would take the whole rail out of the Tab order'
     );
     assert.deepEqual(
       railButtons(root).map((button) => button.getAttribute('aria-selected')),
       ['false', 'false', 'false', 'false'],
-      'only the tab STOP falls back; aria-selected stays bound to the active tab, so nothing '
-        + 'claims a selection the panel is not showing'
+      'only the tab STOP falls back; aria-selected stays bound to the active tab, so nothing ' +
+        'claims a selection the panel is not showing'
     );
   });
 
@@ -790,8 +864,8 @@ describe('FabricateAppRoot (mounted, against a real player registry)', () => {
     assert.deepEqual(
       Array.from(tablist.children).map((child) => child.getAttribute('role')),
       ['tab', 'tab', 'tab', 'tab', 'tab', 'tab'],
-      "a tablist's only permitted owned role is tab, so a tooltip child is unallowed content "
-        + "axe-core's aria-required-children reports"
+      "a tablist's only permitted owned role is tab, so a tooltip child is unallowed content " +
+        "axe-core's aria-required-children reports"
     );
     // Selected by ATTRIBUTE, never by id: an id selector containing a colon is invalid CSS.
     const tooltip = root.querySelector('[id="player-nav-tooltip-ext:downtime:board"]');
@@ -799,8 +873,8 @@ describe('FabricateAppRoot (mounted, against a real player registry)', () => {
     assert.ok(!tablist.contains(tooltip), 'and it is no longer owned by the tablist');
     assert.ok(
       Boolean(tooltip.closest('.fabricate-app-shell')),
-      'it stays inside the shell, and an IDREF resolves document-wide, so the association the '
-        + 'rail button declares is unchanged'
+      'it stays inside the shell, and an IDREF resolves document-wide, so the association the ' +
+        'rail button declares is unchanged'
     );
     assert.equal(
       railButton(root, 'ext:downtime:board').getAttribute('aria-describedby'),
@@ -816,14 +890,49 @@ describe('FabricateAppRoot (mounted, against a real player registry)', () => {
     assert.match(ruleBody(css, 'fabricate-app-nav'), /flex:\s*0 0 72px/, 'the rail is 72px');
     assert.match(
       ruleBody(css, 'fabricate-app-nav'),
+      /background:\s*var\(--fab-bg-1\)/,
+      'the rail paints the --fab-bg-1 level (design-system spec: rails sit on bg-1)'
+    );
+    const ownerDoc = root.ownerDocument;
+    ownerDoc.documentElement.style.setProperty('--fab-bg-1', 'rgb(1, 2, 3)');
+    const probe = ownerDoc.createElement('div');
+    probe.style.background = 'var(--fab-bg-1)';
+    ownerDoc.body.append(probe);
+    const rail = root.querySelector('.fabricate-app-nav');
+    assert.equal(
+      getComputedStyle(probe).backgroundColor,
+      'rgb(1, 2, 3)',
+      'NON-VACUITY: the probe resolves the token'
+    );
+    assert.equal(
+      getComputedStyle(rail).backgroundColor,
+      getComputedStyle(probe).backgroundColor,
+      'the mounted rail computes the --fab-bg-1 colour'
+    );
+    probe.remove();
+    ownerDoc.documentElement.style.removeProperty('--fab-bg-1');
+    assert.match(
+      ruleBody(css, 'fabricate-app-nav'),
       /scrollbar-gutter:\s*stable/,
-      'the gutter is reserved up front, so crossing the entry count that starts the scroll does '
-        + 'not reflow the column'
+      'the gutter is reserved up front, so crossing the entry count that starts the scroll does ' +
+        'not reflow the column'
     );
     const item = ruleBody(css, 'fabricate-app-nav-item');
-    assert.match(item, /width:\s*100%/, 'an item fills the rail column rather than capping at 64px');
-    assert.match(item, /height:\s*auto/, 'and grows with its well and label rather than a fixed 64px');
-    assert.doesNotMatch(item, /position\s*:/, "the item declares no position, so it is never the pip's containing block");
+    assert.match(
+      item,
+      /width:\s*100%/,
+      'an item fills the rail column rather than capping at 64px'
+    );
+    assert.match(
+      item,
+      /height:\s*auto/,
+      'and grows with its well and label rather than a fixed 64px'
+    );
+    assert.doesNotMatch(
+      item,
+      /position\s*:/,
+      "the item declares no position, so it is never the pip's containing block"
+    );
     const well = ruleBody(css, 'fabricate-app-nav-well');
     assert.match(well, /position:\s*relative/, "the well is the pip's containing block");
     assert.match(well, /height:\s*44px/, 'each item is a 44px icon well');
@@ -831,8 +940,8 @@ describe('FabricateAppRoot (mounted, against a real player registry)', () => {
     assert.match(
       well,
       /width:\s*min\(44px,\s*100%\)/,
-      'a well that cannot shrink below 44px inside a 60px rail puts a visible horizontal '
-        + 'scrollbar in it once a thin classic scrollbar takes its ~12px'
+      'a well that cannot shrink below 44px inside a 60px rail puts a visible horizontal ' +
+        'scrollbar in it once a thin classic scrollbar takes its ~12px'
     );
     assert.match(ruleBody(css, 'fabricate-app-nav-label'), /font-size:\s*10px/, 'labels are 10px');
     assert.match(
@@ -856,19 +965,21 @@ describe('FabricateAppRoot (mounted, against a real player registry)', () => {
       'the pip is positioned against the icon well, never against the whole item'
     );
     const sheet = readStylesheet();
-    const pipRule = /\.fabricate-nav \.fabricate-app-nav-count\s*\{([^}]*)\}/.exec(sheet)?.[1] ?? '';
+    const pipRule =
+      /\.fabricate-nav \.fabricate-app-nav-count\s*\{([^}]*)\}/.exec(sheet)?.[1] ?? '';
     assert.match(pipRule, /top:\s*-3px/, 'the pip overhangs the top edge of the well');
     assert.match(pipRule, /right:\s*-3px/, 'and its right edge, clear of the glyph');
     assert.match(
       pipRule,
-      /box-shadow:\s*0 0 0 2px var\(--fab-surface-soft\),\s*0 0 0 2px var\(--fab-bg-1\)/,
-      'a 2px ring in the rail ground separates the pip from the well it overhangs'
+      /box-shadow:\s*0 0 0 2px var\(--fab-bg-1\)\s*;/,
+      'a single 2px ring in the rail ground separates the pip from the well it overhangs'
     );
+    assert.doesNotMatch(pipRule, /--fab-surface-soft/, "the pip's ring is not the soft surface");
     assert.match(pipRule, /min-width:\s*16px/, 'the pip is at least 16px');
   });
 });
 
-/** The shell's invalidation-domain routing, mounted (issue 1078 part B1). */
+/** The shell's invalidation-domain routing, mounted. */
 describe('FabricateAppRoot invalidation-domain routing (mounted)', () => {
   /** The stores THIS component owns. `gathering` belongs to `GatheringView`. */
   const SHELL_STORES = [
@@ -894,8 +1005,8 @@ describe('FabricateAppRoot invalidation-domain routing (mounted)', () => {
       off(name, id) {
         handlers.get(name)?.delete(id);
       },
-      callAll(name, payload) {
-        for (const fn of [...(handlers.get(name)?.values() ?? [])]) fn(payload);
+      callAll(name, ...args) {
+        for (const fn of [...(handlers.get(name)?.values() ?? [])]) fn(...args);
       },
       count: (name) => handlers.get(name)?.size ?? 0,
     };
@@ -948,7 +1059,7 @@ describe('FabricateAppRoot invalidation-domain routing (mounted)', () => {
       showAlchemy: false,
       onSelectTab: () => {},
       services: { ...services, ...serviceOverrides },
-      extensionSurfaces: deriveExtensionSurfaces(registry, { experimentalFeaturesEnabled: true }),
+      extensionSurfaces: deriveExtensionSurfaces(registry),
       playerExtensions: registry,
     });
     // Reset AFTER mount: the shell's own start-up reads must not be counted as routing.
@@ -1040,8 +1151,86 @@ describe('FabricateAppRoot invalidation-domain routing (mounted)', () => {
     assert.deepEqual(loads, [], 'a closed shell cannot keep refreshing the Journal');
   });
 
+  const runFlag = { flags: { fabricate: { fabricate: { craftingRuns: { active: {} } } } } };
+
+  /** Run `body` with a `foundry.utils.hasProperty` the run-flag filter can read a diff through. */
+  async function withHasProperty(body) {
+    const hasProperty = (object, path) =>
+      path.split('.').reduce((node, key) => (node == null ? node : node[key]), object) !==
+      undefined;
+    const prior = Object.getOwnPropertyDescriptor(globalThis, 'foundry');
+    const value = { ...prior?.value, utils: { ...prior?.value?.utils, hasProperty } };
+    Object.defineProperty(globalThis, 'foundry', { value, configurable: true, writable: true });
+    try {
+      await body();
+    } finally {
+      if (prior) Object.defineProperty(globalThis, 'foundry', prior);
+      else delete globalThis.foundry;
+    }
+  }
+
+  it("quietly refreshes the Crafting tab when the selected crafting actor's run flags change", async () =>
+    withHasProperty(async () => {
+      const calls = await mountWithSpies({ getSelectedActorId: () => 'actor-J' });
+      const fire = (actorId, changes) => hooks.callAll('updateActor', { id: actorId }, changes);
+
+      fire('actor-1', runFlag);
+      assert.equal(calls.crafting, 1, 'the selected crafting actor reloads the Crafting tab');
+      assert.equal(calls.journal, 0, 'and not the Journal, which lists another actor');
+      calls.crafting = 0;
+      fire('actor-J', runFlag);
+      assert.equal(calls.journal, 1, 'the Journal reloads for its own actor');
+      assert.equal(calls.crafting, 0, 'and the Crafting tab does not');
+      calls.journal = 0;
+      fire('actor-2', runFlag);
+      fire('actor-1', { system: { attributes: { hp: { value: 3 } } } });
+      assert.equal(
+        calls.crafting + calls.journal,
+        0,
+        'another actor or a non-run change is ignored'
+      );
+
+      await harness.remount();
+      assert.equal(hooks.count('updateActor'), 0, 'unmount removes both listeners');
+    }));
+
+  it('each store reloads quietly for its OWN selected actor, read when the hook fires', async () =>
+    withHasProperty(async () => {
+      const loads = [];
+      let journalActor = 'actor-J';
+      let craftingActor = 'actor-C';
+      await mountWithSpies({
+        getSelectedActorId: () => journalActor,
+        getSelectedCraftingActorId: () => craftingActor,
+        journal: {
+          navCount: 0,
+          loadedOnce: true,
+          load: (...args) => {
+            loads.push(['journal', ...args]);
+          },
+        },
+        crafting: {
+          load: (...args) => {
+            loads.push(['crafting', ...args]);
+          },
+        },
+      });
+      const fire = (id) => hooks.callAll('updateActor', { id }, runFlag);
+      loads.length = 0;
+      fire('actor-J');
+      assert.deepEqual(loads, [['journal', true]]);
+      loads.length = 0;
+      fire('actor-C');
+      assert.deepEqual(loads, [['crafting', true]]);
+      loads.length = 0;
+      craftingActor = 'actor-Z';
+      journalActor = 'actor-C';
+      fire('actor-C');
+      assert.deepEqual(loads, [['journal', true]], 'selection read at fire time');
+    }));
+
   it('quietly rebuilds the Journal when the run authority reports its refusal lifted', async () => {
-    // M25: the listing captures the authority's availability as it builds.
+    // The listing captures the authority's availability as it builds.
     const restoredHook = 'fabricate.journalRunAuthorityRestored';
     const loads = [];
     const services = fakeServices();
@@ -1164,8 +1353,8 @@ describe('FabricateAppRoot companion disposal (mounted)', () => {
     assert.deepEqual(
       calls.cleanups,
       [{ tabId: 'board', connected: true }],
-      'the {#if activeRoute} branch destroys the host, and destroy_effect removes its DOM '
-        + 'BEFORE running teardowns, so without the shell disposing first this ran detached'
+      'the {#if activeRoute} branch destroys the host, and destroy_effect removes its DOM ' +
+        'BEFORE running teardowns, so without the shell disposing first this ran detached'
     );
     assert.ok(!root.querySelector('[data-player-extension-mounted]'), 'and the target is gone');
   });
@@ -1273,8 +1462,8 @@ describe('FabricateAppRoot companion context stability (mounted)', () => {
     assert.equal(
       calls.mounts.length,
       1,
-      "another companion registering must not churn an unrelated live panel's scroll position, "
-        + 'focus and in-flight state'
+      "another companion registering must not churn an unrelated live panel's scroll position, " +
+        'focus and in-flight state'
     );
     assert.deepEqual(calls.cleanups, []);
   });

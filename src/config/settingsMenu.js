@@ -3,10 +3,8 @@
  * window.
  *
  * Foundry's `registerMenu` always instantiates and renders an `ApplicationV2`, so
- * "just run this action" is expressed by overriding `render()`. That shape was first
- * written for the "Repair Item Data" button; issue 1024 adds a second one, so it is
- * extracted here and `repairItemData.js` is converted onto it in the same change —
- * extracting a primitive obliges converting the existing site.
+ * "just run this action" is expressed by overriding `render()`. The "Repair Item Data" button and
+ * the player-character types menu both open through it.
  *
  * Note precisely what `restricted: true` does. `registerMenu` never checks it;
  * `SettingsConfig._prepareCategoryData` hides the entry from users lacking

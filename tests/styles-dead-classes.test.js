@@ -1,4 +1,4 @@
-/** `styles/fabricate.css` may not carry a rule block that matches nothing (issue 1498). */
+/** `styles/fabricate.css` may not carry a rule block that matches nothing. */
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
@@ -19,7 +19,7 @@ const SHEET = 'styles/fabricate.css';
 const blockSite = (block) =>
   `${physicalSite(SHEET, block.line)}-${locateStylesheetLine(block.endLine).line}`;
 
-/** The one exemption, and it is temporary (issue 1480). */
+/** The one exemption, and it is temporary. */
 const AVAILABILITY_MENU_PREFIX = 'manager-availability-';
 
 /** The chat-card block prefixes, whose every declared class must be live. See the file header. */
@@ -87,7 +87,7 @@ test('the Foundry core allow-list names only classes the sheet still styles', ()
   );
 });
 
-test('the issue 1480 exemption is doing exactly one job', () => {
+test('the availability-menu exemption is doing exactly one job', () => {
   const withoutExemption = deadRuleBlocks(css, live);
   const exempted = withoutExemption.filter((block) =>
     block.deadClasses.every((name) => exempt(name))
@@ -102,6 +102,6 @@ test('the issue 1480 exemption is doing exactly one job', () => {
   assert.ok(
     exempted.length > 0,
     'the availability-menu rules are gone, so the exemption is dead weight: delete' +
-      ' AVAILABILITY_MENU_PREFIX and this test with it (see issue 1480)'
+      ' AVAILABILITY_MENU_PREFIX and this test with it'
   );
 });

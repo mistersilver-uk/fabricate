@@ -105,7 +105,7 @@ export function createSvelteModuleCompiler(prefix = 'fabricate-svelte-') {
         }
         seen.add(importedPath);
         // A rune module is compiled rather than copied, and still walked: its own plain imports
-        // have to be copied in too (issue 1673).
+        // have to be copied in too.
         if (importedPath.endsWith('.svelte.js')) compile(importedPath);
         else copyPlain(importedPath);
         pending.push(importedPath);

@@ -1,6 +1,5 @@
 /**
- * Tests for compendium drop handling in Recipe Manager (Phase 1 + Phase 2). Phase 1 -- Single item
- * drop UUID resolution: 1. World sidebar item ({ uuid }) returns the uuid unchanged 2. Compendium
+ * Tests for compendium drop handling in Recipe Manager. Single-item drop UUID resolution: 1. World sidebar item ({ uuid }) returns the uuid unchanged 2. Compendium
  * item ({ pack, id }) returns "Compendium.{pack}.{id}" 3. Both uuid and pack+id present: uuid wins
  * 4. Empty object {} returns null 5. pack present but id missing returns null 6. id present but
  * pack missing returns null 7. null returns null 8. undefined returns null
@@ -45,6 +44,7 @@ globalThis.fromUuid = async () => null;
 
 const { resolveDropUuid, resolveDropData, folderIdFromDropData } = await import('../src/ui/svelte/util/dropUtils.js');
 const { CraftingSystemManager } = await import('../src/systems/CraftingSystemManager.js');
+const { COMPONENT_FACTS } = await import('../src/systems/manager/collaborators.js');
 
 // Helpers
 
@@ -65,11 +65,34 @@ function buildManager(systems = []) {
     mgr.systems.set(sys.id, mgr._normalizeSystem(sys));
   }
   mgr.initialized = true;
-  mgr.save = async () => {};
+  recordSaves(mgr);
   return mgr;
 }
 
-// Phase 1: resolveDropUuid unit tests (8 cases)
+/** Replace a manager's `save` with a stub that records each change it is given (`null` when a
+ * caller passes none, which is a whole-corpus write). */
+function recordSaves(mgr) {
+  const saves = [];
+  mgr.save = async (change) => { saves.push(change ?? null); };
+  return saves;
+}
+
+/** A metadata refresh names the systems it touched and the component domains. */
+function assertRefreshSave(save, ...systems) {
+  assert.ok(save?.batch instanceof Set, 'a refresh saves a named batch, never the whole corpus');
+  assert.equal(save.batch.size, systems.length, 'the batch holds exactly the touched systems');
+  for (const system of systems) assert.ok(save.batch.has(system), 'the batch holds the touched system');
+  assert.deepEqual(save.domains, COMPONENT_FACTS);
+}
+
+/** An import names the one system it filled and the component domains, never the whole corpus. */
+function assertImportSave(save, system) {
+  assert.ok(save, 'an import never saves the whole corpus');
+  assert.equal(save.put, system, 'the put names the system the items went into');
+  assert.deepEqual(save.domains, COMPONENT_FACTS);
+}
+
+// resolveDropUuid unit tests (8 cases)
 
 test('resolveDropUuid — world sidebar item with uuid returns uuid', () => {
   assert.equal(resolveDropUuid({ uuid: 'Item.abc123' }), 'Item.abc123');
@@ -109,7 +132,7 @@ test('resolveDropUuid — undefined returns null', () => {
   assert.equal(resolveDropUuid(undefined), null);
 });
 
-// Phase 1 integration: onDropItem callback behaviour (tests 9-10) Simulate the callback logic
+// onDropItem callback behaviour (tests 9-10) Simulate the callback logic
 // inline — avoids importing the full Svelte app class
 
 function buildOnDropItem({ addItemFromUuid, refresh, warnFn }) {
@@ -158,7 +181,7 @@ test('onDropItem — invalid drop calls warn and does NOT call addItemFromUuid',
   assert.equal(warned, true);
 });
 
-// Phase 2: Bulk compendium pack drop detection (test 11)
+// Bulk compendium pack drop detection (test 11)
 
 test('bulk pack drop — Foundry v13 { type: "Compendium", collection: "world.pack-name" } is detected', () => {
   // This mirrors the detection logic in SvelteRecipeManagerApp.onDropItem
@@ -174,7 +197,7 @@ test('bulk pack drop — single compendium item with uuid is NOT detected as bul
   assert.equal(isBulkPackDrop, false);
 });
 
-// Phase 2: CraftingSystemManager.addItemsFromPack (tests 13-17)
+// CraftingSystemManager.addItemsFromPack (tests 13-17)
 
 test('addItemsFromPack — imports all Item documents from a mock pack', async () => {
   const mgr = buildManager([{ id: 'sys1', name: 'System One', items: [] }]);
@@ -314,7 +337,7 @@ test('addItemsFromPack — throws for unknown packId', async () => {
   );
 });
 
-// Issue 1086: bulk import write amplification. `save()` replaces the WHOLE `craftingSystems` world
+// Bulk import write amplification. `save()` replaces the whole `craftingSystems` world
 // setting, so a per-item save makes a bulk import quadratic in corpus size.
 
 /**
@@ -323,9 +346,10 @@ test('addItemsFromPack — throws for unknown packId', async () => {
  * WHAT the flush actually carried.
  */
 function countCorpusWrites(mgr, systemId) {
-  const record = { calls: 0, componentNamesAtLastWrite: [] };
-  mgr.save = async () => {
+  const record = { calls: 0, saves: [], componentNamesAtLastWrite: [] };
+  mgr.save = async (change) => {
     record.calls += 1;
+    record.saves.push(change ?? null);
     record.componentNamesAtLastWrite = (mgr.getSystem(systemId)?.components || []).map(c => c.name);
   };
   return record;
@@ -363,6 +387,8 @@ test('addItemsFromPack — issues ONE corpus write for the whole batch, whatever
     smallWrites.calls,
     'the corpus write count must be independent of the number of imported items'
   );
+  assertImportSave(smallWrites.saves[0], small.getSystem('sys1'));
+  assertImportSave(largeWrites.saves[0], large.getSystem('sys1'));
   assert.equal(
     largeWrites.componentNamesAtLastWrite.length,
     30,
@@ -382,6 +408,7 @@ test('addItemFromUuid — a single-item caller still writes per call (positive c
   // what makes the `calls === 1` above a statement about batching rather than an
   // artefact of a stub that never increments.
   assert.equal(writes.calls, 4, 'each single-item import persists immediately, one write each');
+  for (const save of writes.saves) assertImportSave(save, mgr.getSystem('sys1'));
   assert.equal(mgr.getSystem('sys1').components.length, 4);
 });
 
@@ -425,6 +452,7 @@ test('addItemsFromPack — a mid-batch failure flushes the items already importe
   globalThis.fromUuid = async () => null;
 
   assert.equal(writes.calls, 1, 'the partial batch is flushed by exactly one write');
+  assertImportSave(writes.saves[0], mgr.getSystem('sys1'));
   assert.deepEqual(
     writes.componentNamesAtLastWrite,
     ['Item 1', 'Item 2', 'Item 3'],
@@ -574,7 +602,7 @@ test('addItemFromUuid — exact match with differing metadata overwrites name/im
   assert.equal(result.item.img, 'ore2.png');
   assert.equal(result.item.description, 'Smelts into sturdy ingots.');
   // The component claimed only the Item's own uuid, and a re-registration adds no
-  // compendium-source claim (issue 2217).
+  // compendium-source claim.
   assert.equal(result.item.originItemUuid, 'Compendium.world.pack.item-a');
   assert.deepEqual(result.item.aliasItemUuids, []);
   // System should still have only one item
@@ -609,7 +637,7 @@ test('addItemFromUuid — adds a component beside one claiming its broken canoni
     return null;
   };
 
-  // A source that does not resolve matches only a component claiming its own uuid (issue 2246).
+  // A source that does not resolve matches only a component claiming its own uuid.
   const before = structuredClone(mgr.getSystem('sys1').components[0]);
 
   const result = await mgr.addItemFromUuid('sys1', 'Item.world-azuryt');
@@ -721,7 +749,7 @@ test('addItemFromUuid — aliasItemUuids accumulates without duplicates', async 
 });
 
 test('addItemFromUuid — source-chain overwrite with fromUuid returning null keeps existing metadata', async () => {
-  // Issue 3: when fromUuid returns null during the fallback/source-chain overwrite path,
+  // When fromUuid returns null during the fallback/source-chain overwrite path,
   // the existing item keeps its current name and img.
   const mgr = buildManager([{
     id: 'sys1',
@@ -991,8 +1019,7 @@ test('refreshComponentMetadataForUpdatedItem — editing a clone does NOT rewrit
       { id: 'comp-talonvine', name: 'Talonvine', registeredItemUuid: 'Item.y8qq6t1F9YwRh8HH' }
     ]
   }]);
-  let saveCount = 0;
-  mgr.save = async () => { saveCount++; };
+  const saves = recordSaves(mgr);
 
   const result = await mgr.refreshComponentMetadataForUpdatedItem(
     {
@@ -1011,7 +1038,8 @@ test('refreshComponentMetadataForUpdatedItem — editing a clone does NOT rewrit
     'Moonsilver Weed',
     'the original component must not be renamed by editing its clone'
   );
-  assert.equal(saveCount, 1);
+  assert.equal(saves.length, 1);
+  assertRefreshSave(saves[0], mgr.getSystem('sys1'));
 });
 
 test('createItem — rejects a duplicate source reference already used by another component', async () => {
@@ -1163,7 +1191,7 @@ test('replaceItemSource — rejects changing a component to a source reference a
   }]);
 
   // Resolved per uuid, and the dropped copy keeps the entry's name: a renamed copy would be a
-  // derivative, which claims no compendium source and is accepted (issue 2217).
+  // derivative, which claims no compendium source and is accepted.
   globalThis.fromUuid = async (uuid) => {
     if (uuid === 'Compendium.source.items.iron-ore') {
       return { documentName: 'Item', name: 'Iron Ore' };
@@ -1196,10 +1224,9 @@ test('refreshComponentMetadataForUpdatedItem — updates component image for dir
       registeredItemUuid: 'Item.herb'
     }]
   }]);
-  let saveCount = 0;
+  const saves = recordSaves(mgr);
   let notifyCount = 0;
   const previousHooks = globalThis.Hooks;
-  mgr.save = async () => { saveCount++; };
   globalThis.Hooks = {
     callAll: (hookName) => {
       if (hookName === 'fabricate.craftingSystemsChanged') notifyCount++;
@@ -1214,7 +1241,8 @@ test('refreshComponentMetadataForUpdatedItem — updates component image for dir
 
     assert.equal(result.updated, 1);
     assert.equal(mgr.getSystem('sys1').components[0].img, 'icons/herb-new.webp');
-    assert.equal(saveCount, 1);
+    assert.equal(saves.length, 1);
+    assertRefreshSave(saves[0], mgr.getSystem('sys1'));
     assert.equal(notifyCount, 1);
   } finally {
     globalThis.Hooks = previousHooks;
@@ -1232,8 +1260,7 @@ test('refreshComponentMetadataForUpdatedItem — updates component name for dire
       registeredItemUuid: 'Item.herb'
     }]
   }]);
-  let saveCount = 0;
-  mgr.save = async () => { saveCount++; };
+  const saves = recordSaves(mgr);
 
   const result = await mgr.refreshComponentMetadataForUpdatedItem(
     { uuid: 'Item.herb', name: 'Fresh Herb', img: 'icons/herb.webp' },
@@ -1242,7 +1269,8 @@ test('refreshComponentMetadataForUpdatedItem — updates component name for dire
 
   assert.equal(result.updated, 1);
   assert.equal(mgr.getSystem('sys1').components[0].name, 'Fresh Herb');
-  assert.equal(saveCount, 1);
+  assert.equal(saves.length, 1);
+  assertRefreshSave(saves[0], mgr.getSystem('sys1'));
 });
 
 test('refreshComponentMetadataForUpdatedItem — updates component image when the compendium entry it records is edited, not an owned copy of it', async () => {
@@ -1257,10 +1285,9 @@ test('refreshComponentMetadataForUpdatedItem — updates component image when th
       originItemUuid: 'Compendium.source.items.iron-ore'
     }]
   }]);
-  let saveCount = 0;
-  mgr.save = async () => { saveCount++; };
+  const saves = recordSaves(mgr);
 
-  // An actor-owned copy is a sibling of the linked source, not the linked source (issue 2217).
+  // An actor-owned copy is a sibling of the linked source, not the linked source.
   const owned = await mgr.refreshComponentMetadataForUpdatedItem(
     {
       uuid: 'Actor.actor-1.Item.ore-copy',
@@ -1272,7 +1299,7 @@ test('refreshComponentMetadataForUpdatedItem — updates component image when th
 
   assert.equal(owned.updated, 0);
   assert.equal(mgr.getSystem('sys1').components[0].img, 'icons/ore-old.webp');
-  assert.equal(saveCount, 0);
+  assert.equal(saves.length, 0);
 
   const result = await mgr.refreshComponentMetadataForUpdatedItem(
     { uuid: 'Compendium.source.items.iron-ore', img: 'icons/ore-new.webp' },
@@ -1281,10 +1308,11 @@ test('refreshComponentMetadataForUpdatedItem — updates component image when th
 
   assert.equal(result.updated, 1);
   assert.equal(mgr.getSystem('sys1').components[0].img, 'icons/ore-new.webp');
-  assert.equal(saveCount, 1);
+  assert.equal(saves.length, 1);
+  assertRefreshSave(saves[0], mgr.getSystem('sys1'));
 });
 
-// Issue 2217: the Items below share a compendium source with a component's source Item without
+// The Items below share a compendium source with a component's source Item without
 // being it, so editing one refreshes only a component that claims the edited Item's own uuid.
 const REFRESH_SIBLINGS = [
   ['a derivative', { uuid: 'Item.ore-derivative' }],
@@ -1373,8 +1401,7 @@ test('refreshComponentMetadataForUpdatedItem — updates component description f
       registeredItemUuid: 'Item.herb'
     }]
   }]);
-  let saveCount = 0;
-  mgr.save = async () => { saveCount++; };
+  const saves = recordSaves(mgr);
 
   const result = await mgr.refreshComponentMetadataForUpdatedItem(
     {
@@ -1387,10 +1414,11 @@ test('refreshComponentMetadataForUpdatedItem — updates component description f
 
   assert.equal(result.updated, 1);
   assert.equal(mgr.getSystem('sys1').components[0].description, 'Bright green leaves.');
-  assert.equal(saveCount, 1);
+  assert.equal(saves.length, 1);
+  assertRefreshSave(saves[0], mgr.getSystem('sys1'));
 });
 
-test('refreshComponentMetadataForUpdatedItem — RESOLVES the edited description, not just normalizes it (issue 800)', async () => {
+test('refreshComponentMetadataForUpdatedItem — RESOLVES the edited description, not just normalizes it', async () => {
   // Item-sync is the second of exactly two triggers that refresh a stored description.
   const mgr = buildManager([{
     id: 'sys1',
@@ -1403,7 +1431,7 @@ test('refreshComponentMetadataForUpdatedItem — RESOLVES the edited description
       registeredItemUuid: 'Item.supplies'
     }]
   }]);
-  mgr.save = async () => {};
+  const saves = recordSaves(mgr);
   mgr._enrichToHtml = async (raw) =>
     raw.replaceAll('@UUID[Item.pouch]', '<a class="content-link">Component Pouch</a>');
   const raw = 'Includes @UUID[Item.pouch] and a mortar.';
@@ -1418,6 +1446,8 @@ test('refreshComponentMetadataForUpdatedItem — RESOLVES the edited description
     mgr.getSystem('sys1').components[0].description,
     'Includes Component Pouch and a mortar.'
   );
+  assert.equal(saves.length, 1);
+  assertRefreshSave(saves[0], mgr.getSystem('sys1'));
 });
 
 test('refreshComponentMetadataForUpdatedItem — clears component description when the compendium entry it records is edited, not an owned copy of it', async () => {
@@ -1433,8 +1463,7 @@ test('refreshComponentMetadataForUpdatedItem — clears component description wh
       originItemUuid: 'Compendium.source.items.iron-ore'
     }]
   }]);
-  let saveCount = 0;
-  mgr.save = async () => { saveCount++; };
+  const saves = recordSaves(mgr);
 
   const owned = await mgr.refreshComponentMetadataForUpdatedItem(
     {
@@ -1448,7 +1477,7 @@ test('refreshComponentMetadataForUpdatedItem — clears component description wh
 
   assert.equal(owned.updated, 0);
   assert.equal(mgr.getSystem('sys1').components[0].description, 'Old ore description.');
-  assert.equal(saveCount, 0);
+  assert.equal(saves.length, 0);
 
   const result = await mgr.refreshComponentMetadataForUpdatedItem(
     {
@@ -1461,7 +1490,8 @@ test('refreshComponentMetadataForUpdatedItem — clears component description wh
 
   assert.equal(result.updated, 1);
   assert.equal(mgr.getSystem('sys1').components[0].description, '');
-  assert.equal(saveCount, 1);
+  assert.equal(saves.length, 1);
+  assertRefreshSave(saves[0], mgr.getSystem('sys1'));
 });
 
 test('refreshComponentMetadataForUpdatedItem — ignores updates without synced metadata changes', async () => {
@@ -1475,8 +1505,7 @@ test('refreshComponentMetadataForUpdatedItem — ignores updates without synced 
       registeredItemUuid: 'Item.herb'
     }]
   }]);
-  let saveCount = 0;
-  mgr.save = async () => { saveCount++; };
+  const saves = recordSaves(mgr);
 
   const result = await mgr.refreshComponentMetadataForUpdatedItem(
     { uuid: 'Item.herb', img: 'icons/herb-new.webp' },
@@ -1485,7 +1514,7 @@ test('refreshComponentMetadataForUpdatedItem — ignores updates without synced 
 
   assert.equal(result.updated, 0);
   assert.equal(mgr.getSystem('sys1').components[0].img, 'icons/herb-old.webp');
-  assert.equal(saveCount, 0);
+  assert.equal(saves.length, 0);
 });
 
 test('refreshComponentMetadataForUpdatedItem — skips save when matched metadata is unchanged', async () => {
@@ -1499,8 +1528,7 @@ test('refreshComponentMetadataForUpdatedItem — skips save when matched metadat
       registeredItemUuid: 'Item.herb'
     }]
   }]);
-  let saveCount = 0;
-  mgr.save = async () => { saveCount++; };
+  const saves = recordSaves(mgr);
 
   const result = await mgr.refreshComponentMetadataForUpdatedItem(
     { uuid: 'Item.herb', img: 'icons/herb.webp' },
@@ -1509,7 +1537,7 @@ test('refreshComponentMetadataForUpdatedItem — skips save when matched metadat
 
   assert.equal(result.updated, 0);
   assert.equal(mgr.getSystem('sys1').components[0].img, 'icons/herb.webp');
-  assert.equal(saveCount, 0);
+  assert.equal(saves.length, 0);
 });
 
 // Defect 2: resolveDropData unit tests
@@ -2149,7 +2177,7 @@ test('onDropItem integration — Folder with no Items shows info notification an
   assert.equal(infos[0].params.name, 'Empty Folder');
 });
 
-// T-297: DropNoSystemSelected — warn when no system is selected
+// DropNoSystemSelected: warn when no system is selected
 
 test('onDropItem integration — single item drop with no system selected shows DropNoSystemSelected warning', async () => {
   const addCalls = [];

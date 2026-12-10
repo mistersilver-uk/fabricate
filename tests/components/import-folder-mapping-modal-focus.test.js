@@ -22,6 +22,8 @@ const harness = createMountedComponentHarness({
     'src/ui/model/matchFolderVocabulary.js',
     'src/ui/svelte/actions/dismissOnOutsideClick.js',
     'src/ui/svelte/actions/portal.js',
+    'src/ui/svelte/util/modalFocus.js',
+    'src/ui/svelte/actions/scrim.js',
     'src/ui/svelte/actions/anchoredPopover.js',
     'src/ui/svelte/util/overlayBounds.js',
     'src/ui/svelte/util/iconPickerPopover.js',
@@ -30,19 +32,21 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/util/appLocalizer.js',
     'src/ui/svelte/util/overlayHost.js',
     'src/ui/svelte/util/essenceIcons.js',
+    'src/ui/labelInName.js',
     'src/ui/svelte/util/foundryIconVocabulary.js',
   'src/ui/svelte/util/foundryIconCatalogue.js',
   'src/ui/svelte/util/foundryIconCatalogue.json'
   ],
   compiledModules: [
-    // THE APP'S ONE SELECT AND ITS WHOLE COMPILED CLOSURE (issue 1510), spread rather than copied.
+    'src/ui/svelte/components/Well.svelte',
+    // The app's one select and its whole compiled closure, spread rather than copied.
     ...SELECT_COMPILED_MODULES,
     'src/ui/svelte/components/Chip.svelte',
     'src/ui/svelte/components/SelectionCheckbox.svelte',
     'src/ui/svelte/components/IconPicker.svelte',
     'src/ui/svelte/components/Modal.svelte',
     'src/ui/svelte/apps/manager/InlineVocabularyAdd.svelte',
-    // Issue 2512: each row's tags are the set picker's token run.
+    // Each row's tags are the set picker's token run.
     'src/ui/svelte/components/Kicker.svelte',
     'src/ui/svelte/components/Avatar.svelte',
     'src/ui/svelte/components/SetPicker.svelte',
@@ -50,7 +54,8 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/components/SearchablePopoverPanel.svelte',
     'src/ui/svelte/components/EmptyState.svelte',
     'src/ui/svelte/components/Field.svelte',
-    // THE manager's labelled push-button (issue 1118). Skip, New, the footer pair and InlineVocabularyAdd`s Add all render it.
+    // The manager's labelled push-button. Skip, New, the footer pair and InlineVocabularyAdd`s Add
+    // all render it.
     'src/ui/svelte/components/Button.svelte',
     'src/ui/svelte/components/IconButton.svelte',
     'src/ui/svelte/apps/manager/ImportFolderMappingModal.svelte'

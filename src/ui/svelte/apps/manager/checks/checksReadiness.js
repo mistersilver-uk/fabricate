@@ -45,7 +45,7 @@ export const CHECK_READINESS_ISSUE_IDS = Object.freeze([
   'retiredPlaceholderBreaksFormula',
   'retiredPlaceholderInFormula',
   'freeTextCountingFormula',
-  // Advantage (issue 2007)
+  // Advantage
   'advantageKeepNoDie',
   'advantageKeepAfterReference',
   'advantageBonusInvalid',
@@ -74,7 +74,7 @@ export const CHECK_READINESS_ISSUE_IDS = Object.freeze([
   'otherwiseTierMissing',
   'multipleOtherwiseTiers',
   'progressiveUnderUnsupported',
-  // Success-counting pools (issue 2004)
+  // Success-counting pools
   'countPoolInvalid',
   'countThresholdInvalid',
   'countFaceBeyondDie',
@@ -85,7 +85,7 @@ export const CHECK_READINESS_ISSUE_IDS = Object.freeze([
   'countPoolTooLarge',
   'countFaceMissing',
   'countTriggerGroupUnreachable',
-  // Additional dice (issue 2008)
+  // Additional dice
   'countAdditionalDiceSourceMissing',
   'countAdditionalDicePathInvalid',
   'countAdditionalDiceMacroInvalid',
@@ -465,7 +465,7 @@ function recipeTierReadiness(result, tiers) {
  * The base, every set tier adjustment and every named override record suit the target's
  * adjustment kind. A faulted base is flagged as `baseAdjustment` rather than named, so the copy
  * layer names it in the reader's language; a faulted override is a component's or a gathering
- * task's kept value (issue 2078), named beside the tiers in the same sentence.
+ * task's kept value, named beside the tiers in the same sentence.
  */
 function adjustmentKindReadiness(
   result,
@@ -509,7 +509,7 @@ const raise = (issues, id, severity, data) => pushIssue(issues, id, severity, da
 
 export { countCeilingIssues, literalBaseDice } from './countReadiness.js';
 
-/** The count required-rows the Difficulty card states (issue 2006), through this registry. */
+/** The count required-rows the Difficulty card states, through this registry. */
 export function countRequiredReadiness(result, evaluation, { tiers, literal }) {
   countRequiredRows(result, evaluation, { tiers, literal, raise });
 }
@@ -578,7 +578,7 @@ function formulaReadiness(check, evaluation, options) {
 }
 
 /**
- * A summing formula whose die counts successes (issue 2006): a warning, never gating, whose data
+ * A summing formula whose die counts successes: a warning, never gating, whose data
  * carries the Convert plan the row and the roll section's notice offer the action from.
  */
 function countingFormulaReadiness(result, check, { mode, activity, components, gatheringTasks }) {
@@ -591,7 +591,7 @@ function countingFormulaReadiness(result, check, { mode, activity, components, g
 }
 
 /**
- * The authored advantage rule's own readiness (issue 2007), read the same way the Studio's note
+ * The authored advantage rule's own readiness, read the same way the Studio's note
  * reads it: `keep` against `keepGroupOf`'s proof, `bonus` against the Studio's grammar. Inert
  * under `off` and for a counting check, whose advantage reads only the count keys.
  */
@@ -671,7 +671,7 @@ function routedTierReadiness(check) {
  * @param {?{name: string, rollData: object}} [options.previewActor] The Preview-as character,
  *   whose unreadable target value raises a `transient` warning naming them.
  * @param {object[]} [options.components] Every component; `activity: 'salvage'` grades each
- *   salvage-enabled one's kept override (issue 2078).
+ *   salvage-enabled one's kept override.
  * @param {object[]} [options.gatheringTasks] Every gathering task; `activity: 'gathering'`
  *   grades each routed one's kept override the same way.
  * @returns {{ checks: CheckReadinessCheck[], issues: CheckReadinessIssue[],

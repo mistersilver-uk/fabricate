@@ -1,6 +1,5 @@
 /**
- * The manager root's compiled temp tree, DERIVED from the root's own static import closure (issue
- * 1669).
+ * The manager root's compiled temp tree, derived from the root's own static import closure.
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
@@ -138,7 +137,7 @@ export async function importCompiledComponent(tempRoot, sourcePath) {
 }
 
 /**
- * THE CLOSURE CHECK, kept after the derivation replaced the hand list (issue 1362, issue 1669).
+ * The closure check: every component the derivation reaches is compiled.
  *
  * @param {Set<string>} compiledSveltePaths Every component `compileManagerTree` wrote.
  * @param {string} [rootPath] The mounted root, repo-relative.

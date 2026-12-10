@@ -1,4 +1,4 @@
-/** Fixtures and rendered-geometry readers for `manager-layout-tools.js` (issue 1670). */
+/** Fixtures and rendered-geometry readers for `manager-layout-tools.js`. */
 
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -141,7 +141,7 @@ export async function readRenderedToolGeometry(width, view) {
 export const { CHECKS_VIEWS, CHECKS_REDIRECT_VIEW } =
   await import('../../src/ui/svelte/apps/manager/checks/checksNav.js');
 
-// The Difficulty card and the recipe-tier list beneath it (issue 1096 follow-up, "The roll").
+// The Difficulty card and the recipe-tier list beneath it ("The roll").
 export async function checksRollEdges(page, tiersWrapperClass) {
   const difficultyCard = `
     <section class="fabricate-card is-flush manager-checks-card" data-check-difficulty-card>
@@ -237,7 +237,7 @@ export async function checksRollEdges(page, tiersWrapperClass) {
 }
 
 // The Modifiers card and its "How they combine" combination-rule grid, in the studio's flush card
-// or the bare shared shell: the option cards are the primitive's in both (issue 2467).
+// or the bare shared shell: the option cards are the primitive's in both.
 export async function modifiersCombinationRuleMetrics(page, cardWrapperClass) {
   const card = `
     <section class="${cardWrapperClass}" data-crafting-modifier-catalogue="crafting">
@@ -279,9 +279,10 @@ const bandStripPath = resolve(
   __dirname,
   '../../src/ui/svelte/components/ThresholdBandStrip.svelte'
 );
+// The band paint the routed editor and the action editor both draw with.
 const checkEditorPath = resolve(
   __dirname,
-  '../../src/ui/svelte/apps/manager/checks/CraftingCheckEditor.svelte'
+  '../../src/ui/svelte/apps/manager/checks/checkBandModel.js'
 );
 const bandStripScoped = scopedComponentCss(bandStripPath);
 export const checkEditorSource = readFileSync(checkEditorPath, 'utf8');
@@ -315,13 +316,13 @@ export function bandStripFixture(body) {
 
 export const AUTHORITY_PROBES = ['primary', 'danger'];
 
-// ── The Checks rail's CONTROL TYPE SCALE (issue 1097 follow-up) ────────────────────────────
+// ── The Checks rail's control type scale ────────────────────────────
 export const CHECKS_RAIL_FOUNDRY_CSS = readFileSync(
   resolve(__dirname, '../fixtures/foundry-core-min.css'),
   'utf8'
 );
 
-// ── The bounds steppers must render "Unbounded" in full (issue 1096) ───────────────────────
+// ── The bounds steppers must render "Unbounded" in full ───────────────────────
 export const MODIFIER_BOUNDS_ROW_WIDTHS = [1280, 1120, 960, 831, 680];
 
 export function withStepperHash(markup) {
@@ -331,7 +332,7 @@ export function withStepperHash(markup) {
   );
 }
 
-// ── The simulator's rolled readout and the odds row (issue 1097) ──
+// ── The simulator's rolled readout and the odds row ──
 export const previewScoped = scopedComponentCss(
   resolve(__dirname, '../../src/ui/svelte/apps/manager/checks/CheckOutcomePreview.svelte')
 );

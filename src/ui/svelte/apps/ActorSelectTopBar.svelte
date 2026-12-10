@@ -1,5 +1,4 @@
 <!-- Svelte 5 runes mode -->
-<!-- ratchet-exempt(comment-share): deleting the low-comment ComponentEditorRoot (issue 1779) lifted this directory over the cap without adding a comment line; issue 2184 condenses the directory and removes this marker -->
 <!--
   ActorSelectTopBar is the shared, content-width actor-selection bar above all
   unified-window tabs. Its left side is a portrait + caret trigger that opens a
@@ -7,30 +6,15 @@
   carries gathering-only context (current weather + time-of-day) and is empty on
   other tabs.
 
-  The picker is `SearchablePopover` (issue 1475), and this is that primitive's
-  FIRST player-window caller. It hand-rolled the same widget for its whole life —
-  `aria-haspopup="dialog"`, a search field over a `role="listbox"` of
-  `role="option"` rows, single selection, close-on-choose, dismiss-on-outside-click
-  — and could not adopt the shared one until three things landed: issue 1464
-  re-rooted the primitive's class family at `fabricate-picker` /
-  `fabricate-picker-popover` (it used to hang off `.fabricate-manager`, so the panel
-  drew entirely unstyled out here), issue 1466 replaced its hard-coded
-  `closest('.fabricate-manager')` portal host with `resolveOverlayHost`, whose root
-  set includes `fabricate-app`, and issue 1473 corrected the register that still
-  asserted both were blocking.
+  The picker is `SearchablePopover`, whose panel is portaled into the player window's
+  ApplicationV2 frame (`.fabricate-app`) and placed against its trigger by the primitive's own
+  layout pass, so no popover rules live in this file. `tests/components/overlay-portal-host-position.test.js`
+  measures that landing in a real browser, because the markup is identical whether the portal lands or not.
 
-  THE PANEL IS PORTALED NOW, not absolutely positioned inside this bar. It is
-  appended to the player window's ApplicationV2 frame (`.fabricate-app`) and placed
-  against its trigger by the primitive's own layout pass, so the popover rules that
-  used to live in this file's scoped block are gone rather than rewritten — the
-  primitive paints them. `tests/components/overlay-portal-host-position.test.js`
-  measures that landing in a real browser, because the markup is identical whether
-  the portal lands or not.
-
-  What stays here is the TRIGGER's chrome, which is this bar's own: a 40px portrait
-  in a 64px bar, not the primitive's 32px manager-row portrait. Those rules are
-  `:global()` because the button is `SearchablePopover`'s element now — see the
-  style block, which states each repair's specificity.
+  The trigger is drawn through `Button` (`triggerButton`), so its box, hover, disabled and focus
+  faces are the library's. What stays here is its layout inside the 64px bar: the width cap, the
+  start-aligned row and the label's ellipsis. Those rules are `:global()` because the button is
+  `SearchablePopover`'s element now.
 
   All selection state lives in the shared `store` (services.actorBar); this
   component only renders it and calls back into it.
@@ -168,16 +152,13 @@
     }))
   );
 
-  // TWO reasons, and the PRIMITIVE routes between them now (issue 1373). This used to hold a
-  // `hasActors` ternary in each of the two strings below, which reimplemented at one call site
-  // the distinction `openspec/specs/design-system/spec.md` requires of every empty state —
-  // "distinguishes an unfiltered emptiness from a filtered one" — and reimplemented it on a
-  // proxy predicate. `hasActors` answers whether the SELECTABLE SET is empty; what the panel
-  // is actually in is decided by whether the SEARCH filtered a non-empty list to nothing, and
-  // the two agree here only because `actorOptions` is derived from `selectableActors`. Every
-  // other picker in the app had no such ternary at all and told a GM who typed `zzz` that
-  // nothing was defined. So the predicate moved onto `SearchablePopover` and this site keeps
-  // only its two SENTENCES, which are the part that is genuinely this surface's.
+  // Two reasons, and the primitive routes between them. The design-system spec
+  // (`openspec/specs/design-system/spec.md`) requires every empty state to distinguish an
+  // unfiltered emptiness from a filtered one. Whether the selectable set is empty is not the
+  // same question as whether a search filtered a non-empty list to nothing, so a `hasActors`
+  // check at this call site would answer the wrong one. `SearchablePopover` owns that
+  // predicate and this site supplies only its two sentences, which are specific to this
+  // surface.
   //
   // `emptyHint` is the zero-actor reason. It stays defensive rather than reachable: the
   // trigger is `disabled` with no actors, so the panel cannot be opened to read it.
@@ -223,6 +204,7 @@
     pickerClass="actor-bar-picker"
     popoverClass="actor-bar-popover"
     triggerClass="actor-bar-trigger"
+    triggerButton={{ role: 'neutral', size: '38' }}
     valueClass="actor-bar-trigger-label"
     {triggerImg}
     triggerIcon={FALLBACK_PORTRAIT_ICON}
@@ -324,10 +306,10 @@
     padding: var(--fab-space-2) var(--fab-space-3);
     min-height: 64px;
     border-bottom: 1px solid var(--fab-border);
-    background: var(--fab-surface-soft);
+    background: var(--fab-bg-1);
     color: var(--fab-text);
-    /* No overflow:hidden. The picker panel no longer renders in place — it is portaled to
-       `.fabricate-app` (issue 1475) — but the bar's children still manage their own
+    /* No overflow:hidden. The picker panel does not render in place — it is portaled to
+       `.fabricate-app` — and the bar's children manage their own
        horizontal overflow via min-width:0 + ellipsis, and a clip here would cut the
        trigger's focus ring. */
   }
@@ -348,55 +330,11 @@
      in as a repair. `.actor-bar-picker` is the class this component hands the primitive's own
      root, so the anchor is local rather than borrowed. */
   :global(.actor-bar-picker .actor-bar-trigger) {
-    box-sizing: border-box;
-    display: inline-flex;
-    align-items: center;
     justify-content: flex-start;
     gap: var(--fab-space-3);
     max-width: 260px;
-    /* height:auto + min-height override Foundry's fixed global button height, so
-       the 40px portrait is contained instead of overflowing a short button. */
-    height: auto;
-    min-height: 52px;
-    padding: var(--fab-space-chip) var(--fab-space-3);
-    border: 1px solid var(--fab-border);
-    border-radius: 11px;
-    background: var(--fab-surface);
-    color: var(--fab-text);
-    cursor: pointer;
   }
 
-  :global(.actor-bar-picker .actor-bar-trigger:disabled) {
-    cursor: default;
-    opacity: 0.6;
-  }
-
-  :global(.actor-bar-picker .actor-bar-trigger:hover:not(:disabled)) {
-    background: var(--fab-surface-raised);
-  }
-
-  :global(.actor-bar-picker .actor-bar-trigger:focus-visible) {
-    outline: 2px solid var(--fab-accent);
-    outline-offset: 2px;
-  }
-
-  /* THE PORTRAIT IS THE PRIMITIVE'S NOW, AT THE PRIMITIVE'S SCALE, and that is a deliberate
-     visual change rather than an oversight. The bar drew a 40px `.actor-bar-portrait` tile;
-     `styles/fabricate.css` draws `.fabricate-picker .manager-travel-portrait` at 32px, and it is
-     the same tile the panel's option rows use — so overriding it here would have made the trigger
-     and the rows below it disagree, and would have kept a 40px control height the design system
-     retired (this file held its last one, and this conversion removed it).
-     `ChecksRightMenu`'s preview-actor picker is the other actor picker in the
-     corpus and already presents exactly this way.
-
-     The same reasoning settles the portrait-LESS state. The primitive frames `triggerImg` in the
-     tile and renders `triggerIcon` as a bare glyph, in the trigger and in the rows alike, so
-     leaving it bare keeps one control reading one way in both of its states.
-
-     Both of the trigger's direct glyphs — the chevron and that fallback portrait — take the muted
-     colour below. It replaces `.actor-bar-trigger-caret`, whose wrapper `<span>` the primitive
-     does not render, and carries the colour the deleted `.actor-bar-portrait` gave the glyph; both
-     were `var(--fab-text-muted)`, so one rule answers for both. */
   :global(.actor-bar-picker .actor-bar-trigger > i) {
     flex: 0 0 auto;
     color: var(--fab-text-muted);

@@ -1,11 +1,14 @@
 /**
- * The shared component-, tool- and essence-reference walk (issues 1363, 1654): ONE enumeration of
+ * The shared component-, tool- and essence-reference walk: one enumeration of
  * every position in the persisted corpus naming such an id, shared by the `1.30.0` migration and
  * copy-mode import. KEY-AWARE and IDEMPOTENT given the disjoint-image map
  * `worldScopeEntityGrouping.js` enforces; KEY-POSITION rewriting is for an essence id alone.
  */
 
 import { isPlainObject } from '../utils/scalars.js';
+
+import { rewriteIterativeComponentRuleReferences } from './iterativeComponentRuleReferences.js';
+import { rewriteIterativeMaterialReferences } from './iterativeMaterialReferences.js';
 
 /**
  * Every leaf position the walk rewrites, with array indices collapsed to `[]`. A HAND-MAINTAINED
@@ -27,9 +30,13 @@ export const WORLD_SCOPE_REFERENCE_SITES = Object.freeze([
   'systems[].tools[].repairRequirements[].options[].match.componentId',
   'systems[].tools[].repairRequirements[].options[].alternatives[].componentId',
   'systems[].tools[].repairRequirements[].options[].alternatives[].match.componentId',
+  'systems[].iterative.actions[].materials[].options[].match.componentId',
+  'systems[].iterative.componentRules[].componentId',
   // --- recipes[] ---
   'recipes[].toolIds[]',
+  'recipes[].toolAlternatives[].toolIds[]',
   'recipes[].ingredientSets[].toolIds[]',
+  'recipes[].ingredientSets[].toolAlternatives[].toolIds[]',
   'recipes[].ingredientSets[].ingredientGroups[].options[].componentId',
   'recipes[].ingredientSets[].ingredientGroups[].options[].match.componentId',
   'recipes[].ingredientSets[].ingredientGroups[].options[].alternatives[].componentId',
@@ -39,7 +46,9 @@ export const WORLD_SCOPE_REFERENCE_SITES = Object.freeze([
   'recipes[].resultGroups[].results[].alternatives[].componentId',
   'recipes[].resultGroups[].results[].alternatives[].systemItemId',
   'recipes[].steps[].toolIds[]',
+  'recipes[].steps[].toolAlternatives[].toolIds[]',
   'recipes[].steps[].ingredientSets[].toolIds[]',
+  'recipes[].steps[].ingredientSets[].toolAlternatives[].toolIds[]',
   'recipes[].steps[].ingredientSets[].ingredientGroups[].options[].componentId',
   'recipes[].steps[].ingredientSets[].ingredientGroups[].options[].match.componentId',
   'recipes[].steps[].ingredientSets[].ingredientGroups[].options[].alternatives[].componentId',
@@ -150,7 +159,7 @@ export const WORLD_SCOPE_DEFENSIVE_SITES = Object.freeze([
 ]);
 
 /**
- * Every position the walk rewrites given an essence remapper (issue 1654), in the same
+ * Every position the walk rewrites given an essence remapper, in the same
  * mechanically-guarded style. Two spellings, because an essence id is the one class rewritten in KEY
  * position: `…essences{}` names the CONTAINER, since naming a key would pin one world's authored id.
  */
@@ -201,8 +210,15 @@ const identity = (value) => value;
 
 /** Rewrite a `toolIds[]` array in place. */
 function rewriteToolIds(container, remapTool) {
-  if (!isPlainObject(container) || !Array.isArray(container.toolIds)) return;
-  container.toolIds = container.toolIds.map((id) => remapTool(id));
+  if (!isPlainObject(container)) return;
+  if (Array.isArray(container.toolIds)) {
+    container.toolIds = container.toolIds.map((id) => remapTool(id));
+  }
+  for (const group of Array.isArray(container.toolAlternatives) ? container.toolAlternatives : []) {
+    if (isPlainObject(group) && Array.isArray(group.toolIds)) {
+      group.toolIds = group.toolIds.map((id) => remapTool(id));
+    }
+  }
 }
 
 /**
@@ -256,7 +272,7 @@ export function rewriteEssenceQuantityMap(container, { remapEssence = identity }
   container.essences = Object.fromEntries(merged);
 }
 
-/** Rewrite one result reference in place, a choice group's members included (issue 1773). */
+/** Rewrite one result reference in place, a choice group's members included. */
 function rewriteResultRef(result, remapComponent) {
   if (!isPlainObject(result)) return;
   if ('componentId' in result) result.componentId = remapComponent(result.componentId);
@@ -279,8 +295,8 @@ function rewriteIngredientSet(
   for (const group of arrayOf(set.ingredientGroups)) {
     for (const option of arrayOf(group?.options)) rewriteIngredientRef(option, refRemappers);
   }
-  // Flat `ingredients[]` alias: dropped by `IngredientSet.toJSON` at issue 1135, but for an older
-  // export or a legacy flat-authored set it is the set's ONLY ingredient data.
+  // Flat `ingredients[]` alias: dropped by `IngredientSet.toJSON`, but for an older
+  // export or a legacy flat-authored set it is the set's only ingredient data.
   for (const ingredient of arrayOf(set.ingredients)) {
     rewriteIngredientRef(ingredient, refRemappers);
   }
@@ -425,6 +441,8 @@ export function rewriteSystemReferences(
   for (const tool of arrayOf(system.tools)) {
     rewriteToolReferences(tool, { remapComponent, remapEssence });
   }
+  rewriteIterativeMaterialReferences(system, remapComponent);
+  rewriteIterativeComponentRuleReferences(system, remapComponent);
 }
 
 /**

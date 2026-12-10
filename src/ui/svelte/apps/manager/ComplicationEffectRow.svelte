@@ -1,5 +1,5 @@
 <!--
-  One authoring row for a complication's conditions and effects (issue 1286): control, glyph, title,
+  One authoring row for a complication's conditions and effects: control, glyph, title,
   detail, with a `children` slot for the input strip REVEALED once the row is on. The complications
   section renders this shape six times in one card, and SonarCloud reads `.svelte` and fails new
   code above 3% duplication. String props are PRE-LOCALIZED, on the `ToggleCard` precedent.
@@ -70,8 +70,8 @@
     {#if detail}<span class="fab-complication-effect-detail">{detail}</span>{/if}
   </span>
   {#if control === 'switch'}
-    <!-- `aria-pressed` on a plain button is the house switch pattern; the repo uses no
-         `role="switch"` anywhere and `StatusToggle` records that rule explicitly. -->
+    <!-- This row keeps `aria-pressed`: it stages an edit the Save applies, which is the
+         `pressed` half of the design-system `semantics` rule. -->
     <StatusToggle {on} ariaLabel={accessibleName} {disabled} onclick={() => onToggle(!on)} />
   {/if}
   {#if headAction}<span class="fab-complication-effect-head-action">{@render headAction()}</span
@@ -109,11 +109,7 @@
     background: none;
   }
 
-  /* An EFFECT keeps its raised fill on or off, and its head centres — see the header.
-
-     The fill is the ramp step at this row's INDEX in the prototype rather than the token that
-     matches its value; `ComponentComplicationsSection`'s `.fab-complication-card` note records
-     why a by-value re-map flattens the section instead of deepening it. */
+  /* An EFFECT keeps its raised fill on or off, and its head centres — see the header. */
   .fab-complication-effect.is-form-effect {
     padding: var(--fab-space-3);
     border-radius: 9px;

@@ -13,9 +13,10 @@
   import ComponentSalvageCard from './component/ComponentSalvageCard.svelte';
   import ComponentDifficultyCard from './component/ComponentDifficultyCard.svelte';
   import ComponentRulesValidationTab from './component/ComponentRulesValidationTab.svelte';
-  // The progressive-complications section (issue 1286). It owns its own visibility gate, so it is
+  // The progressive-complications section. It owns its own visibility gate, so it is
   // placed unconditionally rather than behind a second predicate that could drift out of step.
   import ComponentComplicationsSection from './component/ComponentComplicationsSection.svelte';
+  import IterativeStartingCountersCard from './component/IterativeStartingCountersCard.svelte';
   import { fromValue } from '../../components/pickerRowKinds.js';
   import { withAddedResult } from '../../components/resultRows.js';
   import {
@@ -27,6 +28,7 @@
   import {
     carriedComponentEssences,
     clampComponentEssenceQuantity,
+    essenceMapFromRows,
   } from '../../util/componentEditor.js';
   import {
     buildComponentCategoryOptions,
@@ -59,15 +61,15 @@
     // the four brief presentations project from. No new persisted token.
     salvageCheckEnabled = false,
     // `salvageCraftingCheck.simple.tiers` — the DC preset source in EVERY resolution mode, routed
-    // included (decision 7, case 5). There is no `.routed.tiers` sibling.
+    // included. There is no `.routed.tiers` sibling.
     salvageCheckTiers = [],
     salvageCheckDc = 0,
     // The active salvage check sub-object, whose `evaluation` decides which override is edited,
-    // and the Preview-as roster and lookup its Player sees line resolves with (issue 2005).
+    // and the Preview-as roster and lookup its Player sees line resolves with.
     salvageCheckConfig = null,
     previewActors = [],
     resolvePreviewCharacter = () => null,
-    // The SYSTEM's check-modifier catalogue and the SALVAGE check's selection over it (issue 1095).
+    // The system's check-modifier catalogue and the salvage check's selection over it.
     // The picker renders only under `bySubject` and only over a non-empty catalogue.
     // `salvageModifierMaxPicks` is NOT coerced on the way here; `resolveMaxModifierPicks` owns
     // what absence means.
@@ -78,7 +80,7 @@
     // component has authored no pick.
     salvageModifierDefaultIds = [],
     componentOptions = [],
-    // Which activities THIS system resolves progressively (issue 1286), as
+    // Which activities this system resolves progressively, as
     // `{ crafting, salvage, gathering }`. `null` means "derive what this view knows", which is the
     // salvage axis alone — crafting and gathering live on the system record, not on the component.
     complicationActivities = null,
@@ -96,7 +98,7 @@
     showDifficulty = false,
     difficulty = null,
     onDifficultyChange = () => {},
-    // The four source actions are DECLARED NOWHERE (issue 1371): the source Item is world-scope
+    // The four source actions are declared nowhere: the source Item is world-scope
     // data, authored on the world Component entry. The root still passing them is harmless, since
     // Svelte 5 drops a prop no destructuring names.
     onSave = () => {},
@@ -114,11 +116,12 @@
     scope = null,
     actions = null,
     systemId = '',
+    iterative = null,
     // The deep link, through the banner's own exit. Called with the ROUTE TOKEN and the entity id.
     onOpenWorldEntry = () => {},
   } = $props();
 
-  // Minted per instance (issue 1510), because the salvage routing rows' captions name their own
+  // Minted per instance, because the salvage routing rows' captions name their own
   // triggers by id and two editors can be open at once — a fixed literal would name both.
   const instanceId = $props.id();
 
@@ -173,7 +176,7 @@
     )
   );
 
-  // THE ESSENCE SECTION'S INHERIT CHOICE (M31): the category machinery above, over the world record's
+  // The essence section's inherit choice: the category machinery above, over the world record's
   // `essences` section — persisted switch off the world join, offer withheld while the world authored
   // nothing, three-valued staged flag, and a LOCK drawing the steppers read-only over the WORLD map.
   // `worldEssenceMap` is what a locked card shows and what an override is seeded from.
@@ -208,7 +211,7 @@
   // Deep clone of `component.salvage` so edits never mutate the upstream card. Unedited fields are
   // preserved and spread back through `buildUpdates`, so a save never drops them.
   let salvageDraft = $state(cloneSalvage(null));
-  // The COMPLICATIONS draft (issue 1286): a top-level sibling of `salvage`, never part of it.
+  // The complications draft: a top-level sibling of `salvage`, never part of it.
   // Nesting it would be the aggregate-boundary violation `componentComplications.js` states, and
   // `updates.salvage` would carry it onto a system whose salvage feature is off.
   let complicationsDraft = $state([]);
@@ -236,20 +239,20 @@
         .sort()
         .join(','),
       // `category` is NOT a salvage field, so it takes its own term. An authored field missing from
-      // the signature means the editor never re-emits its draft, so Save never sees it (issue 676).
+      // the signature means the editor never re-emits its draft, so Save never sees it.
       categoryDraft,
       // The staged INHERIT half, THREE-valued: `null` (untouched) and a staged value equal to the
       // persisted one are different states.
       String(categoryInheritDraft),
-      // And the essence switch's staged half, three-valued for the same reason (M31).
+      // And the essence switch's staged half, three-valued for the same reason.
       String(essenceInheritDraft),
       essenceDraft
         .map((opt) => `${opt.id}:${opt.quantity}`)
         .sort()
         .join(','),
       showSalvage ? salvageSignature() : '',
-      // Its OWN term, like `category`. Omit it and the issue-651 failure returns verbatim: the GM
-      // authors a complication, nothing is dirty, and the edit is discarded on exit.
+      // Its own term, like `category`: omit it and a complication edit after the first leaves the
+      // draft summary stale.
       complicationsSignature(),
       dirty ? 'dirty' : 'clean',
     ].join('')
@@ -336,7 +339,7 @@
   );
 
   // THE EFFECTIVE CONTRIBUTION: the world map's total while the section is (staged) inheriting,
-  // the draft's otherwise — what the validation check and the rail both answer for (M31).
+  // the draft's otherwise — what the validation check and the rail both answer for.
   const essenceTotal = $derived(
     essenceLocked
       ? Object.values(worldEssenceMap).reduce((total, quantity) => total + quantity, 0)
@@ -369,14 +372,12 @@
     {
       id: 'rules',
       icon: 'fas fa-cube',
-      labelKey: 'FABRICATE.Admin.Manager.Component.TabRules',
-      label: 'Component rules',
+      label: text('FABRICATE.Admin.Manager.Component.TabRules', 'Component rules'),
     },
     {
       id: 'validation',
       icon: 'fas fa-clipboard-check',
-      labelKey: 'FABRICATE.Admin.Manager.Component.TabValidation',
-      label: 'Validation',
+      label: text('FABRICATE.Admin.Manager.Component.TabValidation', 'Validation'),
     },
   ]);
   const badges = $derived({ validation: validation.badge });
@@ -392,7 +393,7 @@
     if (route) activeTab = route.id;
     announceValidationOutcome({
       root: editorRoot,
-      routeLabel: route ? text(route.labelKey, route.label) : '',
+      routeLabel: route ? route.label : '',
       focus: () => focusValidationTarget(editorRoot, focusTarget),
       fallbackPanel: tabPanel,
       announce: (sentence) => {
@@ -412,7 +413,7 @@
       { category: categoryLabel(worldCategory) }
     )
   );
-  // The one control's option list (issue 1510), mapped beside this file.
+  // The one control's option list, mapped beside this file.
   const categorySelectOptions = $derived(
     buildComponentCategoryOptions(
       categoryInheritOffered ? INHERIT_OPTION : '',
@@ -437,7 +438,7 @@
   }
 
   /**
-   * Stage the essence switch (M31); nothing is written here. Going to OVERRIDE seeds the value draft
+   * Stage the essence switch; nothing is written here. Going to override seeds the value draft
    * from the WORLD map the locked card showed, so no tile moves; going back to INHERIT leaves that
    * draft standing as the dormant override. `nextInherit` is the NEXT value, never a toggle.
    */
@@ -452,7 +453,7 @@
   }
 
   const worldTagsApplied = $derived(worldTags.filter((tag) => !worldMutedTags.includes(tag)));
-  // THE `How players see it` RAIL (M27): `WorldComponentEntryPreviewRail` draws it on both screens
+  // The `How players see it` rail: `WorldComponentEntryPreviewRail` draws it on both screens
   // and this editor supplies only the scope and the data. BOTH FACT GROUPS ARE NARROWED TO THIS
   // SYSTEM — the world projection's `requiredBy` and `producedBy` are world-wide, and a rail on a
   // system's rules listing another system's recipes would be a wrong list, not a long one.
@@ -505,7 +506,7 @@
       .filter((option) => option.checked && !worldTagsApplied.includes(option.tag))
       .map((option) => option.tag),
   ]);
-  // THE ESSENCES THIS SYSTEM RESOLVES, as the rail draws them (M31): the world map while the
+  // The essences this system resolves, as the rail draws them: the world map while the
   // staged choice is inherit, the draft otherwise.
   const railEssences = $derived(
     componentEssenceChips(
@@ -541,10 +542,10 @@
       id: option.id,
       name: option.name,
       icon: option.icon,
-      // The essence's own `--fab-tag-*` colour key (M29), carried for the reason `enabled` is: a
+      // The essence's own `--fab-tag-*` colour key, carried for the reason `enabled` is: a
       // field the clone drops can never reach the card.
       colorToken: option.colorToken,
-      // Carried, or the offer filter below would treat every disabled essence as enabled (1036).
+      // Carried, or the offer filter below would treat every disabled essence as enabled.
       enabled: option.enabled !== false,
       quantity: clampComponentEssenceQuantity(option.quantity),
     }));
@@ -556,7 +557,7 @@
     const source = salvage && typeof salvage === 'object' ? salvage : {};
     return {
       ...source,
-      // The component's own check-modifier pick (issue 1095). `null` for ABSENT rather than `[]`,
+      // The component's own check-modifier pick. `null` for absent rather than `[]`,
       // because an authored empty array is a real pick of zero and a DIFFERENT roll.
       checkModifierIds: Array.isArray(source.checkModifierIds)
         ? [...source.checkModifierIds]
@@ -565,11 +566,11 @@
       adjustmentOverride: source.adjustmentOverride ?? null,
       // Normalizes the DIRTY-CHECK BASELINE, so System default after a count override cleans.
       successesOverride: source.successesOverride ?? null,
-      // Default FALSE, matching `_normalizeSalvage` (issue 676). Do NOT copy the `!== false` shape
+      // Default false, matching `_normalizeSalvage`. Do not copy the `!== false` shape
       // of `allowPlayerResultReorder` below: that would flip every component in every world to
       // salvageable. It also normalizes the DIRTY-CHECK BASELINE, so toggling off then on cleans.
       enabled: source.enabled === true,
-      // Default TRUE (issue 651), matching the model; `...source` preserves a persisted value, so
+      // Default true, matching the model; `...source` preserves a persisted value, so
       // this covers the ABSENT key only. Its load-bearing job is the DIRTY-CHECK BASELINE: absent,
       // it leaves a never-toggled component stuck dirty once toggled off and back on.
       allowPlayerResultReorder: source.allowPlayerResultReorder !== false,
@@ -599,11 +600,11 @@
   }
 
   // The dirty-check allowlist: every AUTHORED salvage field must appear here or Save never enables
-  // for it and the edit is discarded on exit (issue 651). Taking a salvage OBJECT rather than having
+  // for it and the edit is discarded on exit. Taking a salvage object rather than having
   // `isDirty()` build a matching literal keeps ONE list rather than two kept in sync.
   function salvageSignatureOf(salvage) {
     return JSON.stringify({
-      // The per-component salvage gate (issue 676); omit it and the 651 failure returns here.
+      // The per-component salvage gate; omit it and toggling the gate never enables Save.
       enabled: salvage.enabled,
       resultGroups: salvage.resultGroups,
       outcomeRouting: salvage.outcomeRouting,
@@ -611,7 +612,7 @@
       adjustmentOverride: salvage.adjustmentOverride,
       successesOverride: salvage.successesOverride,
       allowPlayerResultReorder: salvage.allowPlayerResultReorder,
-      // Omit this and the issue-651 bug returns verbatim for the modifier pick.
+      // Omit this and a modifier pick authors nothing dirty, so the edit is discarded on exit.
       checkModifierIds: salvage.checkModifierIds,
     });
   }
@@ -621,7 +622,7 @@
   }
 
   /**
-   * Deep-clone the persisted complications into an editable draft (issue 1286). STRUCTURAL, not
+   * Deep-clone the persisted complications into an editable draft. Structural, not
    * shallow: `when` / `rollCondition` / `effectRoll` are nested objects a shallow copy would share
    * with the upstream card. Absent normalizes to `[]` so an add-then-remove does not stay dirty.
    */
@@ -671,7 +672,7 @@
 
   function isDirty() {
     if (!component) return false;
-    // THE INHERIT FLAG IS A DRAFT FIELD LIKE ANY OTHER; omit it and the issue-651 failure returns.
+    // The inherit flag is a draft field like any other; omit it and a toggle never enables Save.
     if (categoryInheritDirty) return true;
     if (essenceInheritDirty) return true;
     if (categoryDraft !== normalizeComponentCategory(component?.category)) return true;
@@ -696,12 +697,7 @@
    * the draft, the baseline the rows as DRAWN — or an untouched save differs from its own baseline.
    */
   function essenceMapFrom(rows) {
-    const essences = carriedComponentEssences(component?.essences, essenceOptions);
-    for (const option of Array.isArray(rows) ? rows : []) {
-      const quantity = clampComponentEssenceQuantity(option.quantity);
-      if (quantity > 0 && option.id) essences[option.id] = quantity;
-    }
-    return essences;
+    return essenceMapFromRows(rows, carriedComponentEssences(component?.essences, essenceOptions));
   }
 
   /**
@@ -728,7 +724,7 @@
       // must be DELETED, never written as `null` — `null` would read as "not an array" and inherit.
       if (!Array.isArray(salvageDraft.checkModifierIds)) delete updates.salvage.checkModifierIds;
     }
-    // A TOP-LEVEL sibling of `salvage` (issue 1286), always emitted and always an array:
+    // A top-level sibling of `salvage`, always emitted and always an array:
     // `authoredComplications` normalizes an authored `[]` to ABSENT, which is how a GM removes the
     // key. Omitting the field here would make that deletion unsaveable.
     updates.complications = complicationsDraft;
@@ -749,7 +745,7 @@
     };
   }
 
-  // The ONE essence write path (issue 772). `Stepper` emits the clamped ABSOLUTE value for both its
+  // The one essence write path. `Stepper` emits the clamped absolute value for both its
   // adjuncts and a typed entry; the clamp stays here regardless, because the save reads the draft.
   function setEssenceQuantity(essenceId, rawValue) {
     const quantity = clampComponentEssenceQuantity(rawValue);
@@ -767,7 +763,7 @@
   const salvageHasGroups = $derived(salvageDraft.resultGroups.length > 0);
   const salvageProgressive = $derived(salvageResolutionMode === 'progressive');
   const salvageRouted = $derived(salvageResolutionMode === 'routed');
-  // Simple mode caps authoring at ONE success result group (issue 764), mirroring the recipe editor.
+  // Simple mode caps authoring at one success result group, mirroring the recipe editor.
   // The cap counts SUCCESS groups so a legacy failure group neither wedges the editor nor hides the
   // Add control. The invariant itself is the `_normalizeSalvage` clamp; this is UX only.
   const salvageSimpleMode = $derived(salvageResolutionMode === 'simple');
@@ -781,8 +777,8 @@
     salvageCheckEnabled && (salvageResolutionMode === 'simple' || salvageRouted)
   );
 
-  // RULING A (issue 676): what collapses when salvage is OFF is the chrome that only means something
-  // once salvage RUNS — mode, DC, routing, reorder. The result-group editor stays usable, because
+  // What collapses when salvage is off is the chrome that only means something
+  // once salvage runs — mode, DC, routing, reorder. The result-group editor stays usable, because
   // `data-add-salvage-group` lives inside it and collapsing it would leave `resultGroups` unable to
   // reach 1 and the toggle disabled forever.
   const salvageShowChrome = $derived(salvageEnabled);
@@ -826,7 +822,7 @@
     });
   }
 
-  // Defence in depth behind the normalizer clamp (issue 676). Unfloored, enable-at-one-group then
+  // Defence in depth behind the normalizer clamp. Unfloored, enable-at-one-group then
   // delete-that-group persisted `{enabled: true, resultGroups: []}`, violating Component Requirement
   // 5 and disabling the toggle that would undo it. Forcing `enabled: false` in the SAME staged
   // `setSalvage` keeps the correction inside `isDirty()` / `draftSignature` so Save sees it.
@@ -907,7 +903,7 @@
 
   // Reorder is the AUTHORING act in progressive mode — the list order is the spend order. Clamped
   // at the ends rather than wrapping. The list owns both inputs, the announcement and the transient
-  // drag state (issue 1512), and that state stays outside the draft, so picking a row up and
+  // drag state, and that state stays outside the draft, so picking a row up and
   // dropping it where it started still cannot mark the editor dirty.
   function moveSalvageStage(from, to) {
     if (!salvageStageGroup) return;
@@ -919,7 +915,7 @@
     updateSalvageGroupResults(salvageStageGroup.id, () => results);
   }
 
-  // The routing rows' shared option list (issue 1510), under the same numbered group fallback the
+  // The routing rows' shared option list, under the same numbered group fallback the
   // group headers use.
   const salvageRouteOptions = $derived(
     buildSalvageRouteOptions(
@@ -944,7 +940,7 @@
     return componentOptions.find((option) => option.id === componentId)?.name || '';
   }
 
-  // The adder's option list (issue 676). `icon` is the fallback for a component whose linked item
+  // The adder's option list. `icon` is the fallback for a component whose linked item
   // has no art: `SearchablePopover` renders a raw `<img>` only when `img` is truthy.
   const salvageAdderOptions = $derived(
     (componentOptions || []).map((option) => ({
@@ -960,25 +956,6 @@
       entry.tag === tag ? { ...entry, checked: checked === true } : entry
     );
     tagDraft = next;
-  }
-
-  // No caller left. Deleting it would strip the only reader of the two TagsEdit ApplyTag /
-  // RemoveTag lang keys, orphaning both and failing the lang-keys-no-orphans ratchet, which
-  // may not be grown. lang/en.json is outside this change's owned paths, so the helper is
-  // suppressed rather than deleted; issue 926 removes the code and the keys together.
-  // (Do not spell those keys with their leading namespace here: the orphan scanner treats a
-  // dotted key literal in a COMMENT as a reference, and a partial one covers a whole subtree.)
-  // eslint-disable-next-line no-unused-vars
-  function toggleTagLabel(tag, checked) {
-    return checked
-      ? text('FABRICATE.Admin.Manager.Component.TagsEdit.RemoveTag', 'Remove {name}').replace(
-          '{name}',
-          tag
-        )
-      : text('FABRICATE.Admin.Manager.Component.TagsEdit.ApplyTag', 'Apply {name}').replace(
-          '{name}',
-          tag
-        );
   }
 
   // A throw is a failure exactly as a `false` return is, so both mark the draft failed in their own
@@ -1012,7 +989,7 @@
         // `categoryInheriting` before the store republishes the membership record, so the select
         // would snap to the OLD state and back one publish later.
       }
-      // THE ESSENCE SWITCH, SAME ORDER, SAME REASONS (M31); not cleared here either.
+      // The essence switch, same order, same reasons; not cleared here either.
       if (essenceInheritDirty) {
         const inherited = await actions?.setSectionInherited?.(
           component.id,
@@ -1036,7 +1013,7 @@
 </script>
 
 <!--
-  THE WORLD ENTRY'S PAGE FRAME (M27): a content column beside a 326px rail with its own scroller and
+  The world entry's page frame: a content column beside a 326px rail with its own scroller and
   left hairline. This route's `<main>` IS that frame rather than a second grid, and every rule that
   paints the shared rail is keyed on the frame's class.
 -->
@@ -1050,7 +1027,7 @@
     {#if issueAnnouncement}{issueAnnouncement}{/if}
   </div>
   <!--
-    THE FORM IS THE FRAME'S CONTENT COLUMN (M26), wearing the column class beside its own.
+    The form is the frame's content column, wearing the column class beside its own.
     `manager-component-edit-view` is the form the header's Save submits BY ID, pinned by the smoke
     walk and the layout guards; the column class is what the frame's rules are keyed on.
   -->
@@ -1066,8 +1043,7 @@
       {activeTab}
       {badges}
       onSelect={(tab) => (activeTab = tab)}
-      ariaLabelKey="FABRICATE.Admin.Manager.Component.TabsLabel"
-      ariaLabel="Component rules sections"
+      ariaLabel={text('FABRICATE.Admin.Manager.Component.TabsLabel', 'Component rules sections')}
       idStem="component-rules"
       tabDataAttr="data-component-edit-tab"
       badgeDataAttr="data-component-edit-tab-badge"
@@ -1088,7 +1064,7 @@
       </div>
     {/if}
 
-    <!-- The scrolling panel (M26): the tab body scrolls under the strip, carrying the inset, and is
+    <!-- The scrolling panel: the tab body scrolls under the strip, carrying the inset, and is
          the tab panel the strip's `aria-controls` names. -->
     <div
       class="manager-component-entry-panel"
@@ -1128,14 +1104,6 @@
           onToggleTag={toggleTag}
         />
 
-        <!--
-        THE PROGRESSIVE DC CARD, DECLARED ONCE AND RENDERED IN ONE OF TWO PLACES. `component.difficulty`
-        is ONE component-level scalar THREE engines read — progressive recipes, salvage and gathering
-        — so the root gates the card on `componentDifficultyAxisProgressive`, true on any of them. A
-        progressive-salvage system draws it closing the stage list; every other system, which the
-        smoke harness drives, draws it after the salvage card. A `{#snippet}`, so
-        `data-component-edit-section="difficulty"` resolves to exactly one element.
-      -->
         {#snippet difficultyCard()}
           <ComponentDifficultyCard {text} {difficulty} {saving} {onDifficultyChange} />
         {/snippet}
@@ -1214,16 +1182,16 @@
           />
         {/if}
 
-        <!-- The DC card's own placement; see the snippet's declaration. -->
+        <!-- The DC card after salvage, unless a progressive stage list closes with it. -->
         {#if showDifficulty && !(showSalvage && salvageProgressive)}
           {@render difficultyCard()}
         {/if}
 
-        <!-- COMPLICATIONS (issue 1286), last in the body and after Salvage, since it is a
-         consequence of how this component's stages resolve. It has no reference counterpart and is
-         left unrestyled per `rebuild-spec.md` D10, pending a maintainer ruling. Placed
-         UNCONDITIONALLY: the section owns its own gate, and restating that predicate here is how the
-         two drift apart. -->
+        <IterativeStartingCountersCard {iterative} {component} {text} />
+        <!-- Complications, last in the body and after Salvage, since they are a
+         consequence of how this component's stages resolve. The section has no reference
+         counterpart and is left unrestyled. Placed unconditionally: the section owns its own
+         gate, and restating that predicate here is how the two drift apart. -->
         <ComponentComplicationsSection
           complications={complicationsDraft}
           activityProgressive={complicationActivityProgressive}
@@ -1248,7 +1216,7 @@
   </form>
 
   <!--
-    THE `How players see it` RAIL — THE WORLD ENTRY'S OWN RAIL, at the system scope (M27); only the
+    The `How players see it` rail — the world entry's own rail, at the system scope; only the
     scope sentence differs. It is the SECOND GRID COLUMN and a sibling of the form, never a child:
     the rail scrolls independently, and a preview nested inside a `<form>` would be submitted with it.
     `linked` reads the WORLD record's source link, because that decides whether a player sees art.

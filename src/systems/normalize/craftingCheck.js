@@ -1,5 +1,5 @@
 /**
- * The crafting-check, trigger and crit normalizers (issue 1698): free pure functions the
+ * The crafting-check, trigger and crit normalizers: free pure functions the
  * `CraftingSystemManager` delegates to, so the crafting, salvage and gathering checks keep
  * sharing one derivation. Internal to that aggregate — a private continuation of the
  * `_normalizeSystem` chokepoint, reached only through the manager, so nothing else imports it.
@@ -15,6 +15,7 @@ import {
   normalizeNullableAdjustment,
   normalizeNullableSuccesses,
 } from './checkEvaluation.js';
+import { normalizeCheckName } from './checkName.js';
 
 export function normalizeCraftingCheck(check = {}, validCatalogueIds = null) {
   const outcomes = Array.isArray(check?.outcomes) ? check.outcomes : [];
@@ -41,22 +42,22 @@ export function normalizeCraftingCheck(check = {}, validCatalogueIds = null) {
         (check?.consumption?.breakToolsOnFail ?? check?.consumption?.consumeCatalystsOnFail) ===
         true,
     },
-    // The ORTHOGONAL produce/do-not-produce axis (issue 1098). A sibling of
+    // The orthogonal produce/do-not-produce axis. A sibling of
     // `consumption`, not a member of it: consumption answers what a failed check
-    // COSTS, this answers what it PRODUCES.
+    // costs, this answers what it produces.
     failureResultPolicy: normalizeFailureResultPolicy(check?.failureResultPolicy),
     progressive: normalizeProgressiveCraftingCheck(check?.progressive),
     outcomes: normalizedOutcomes.length > 0 ? [...new Set(normalizedOutcomes)] : ['fail', 'pass'],
-    routed: normalizeRoutedCraftingCheck(check?.routed),
+    routed: normalizeRoutedCraftingCheck(check?.routed, { keepName: true }),
     simple: normalizeSimpleCraftingCheck(check?.simple),
-    // Crafting's SELECTION over the system-level library (issues 770, 1055, 1095, 1117): the
+    // Crafting's selection over the system-level library: the
     // library itself is `system.modifiers`, and what stays here is which entries this activity
     // applies and how they combine. Absent → the `addAll` default with an empty id set.
     ...normalizeCheckModifierSelection(check, validCatalogueIds),
   };
 }
 
-/** Normalize ONE activity check's selection over the system catalogue (issue 1095). ONE
+/** Normalize one activity check's selection over the system catalogue. One
  * derivation, three callers, each an allowlist rebuild. `defaultModifierPolicy` is validated
  * through the resolver's own `normalizeModifierPolicy` so the authoring surface and the engine
  * cannot disagree, and `maxModifierPicks` PRESERVES ABSENCE, so a check never asked the
@@ -66,7 +67,7 @@ export function normalizeCheckModifierSelection(check, validIds) {
   const defaultModifierIds = (
     Array.isArray(check?.defaultModifierIds) ? check.defaultModifierIds : []
   ).filter((id) => {
-    // `!(validIds instanceof Set)` is the UNKNOWN-basis sentinel (issue 1308): a caller that
+    // `!(validIds instanceof Set)` is the unknown-basis sentinel: a caller that
     // cannot vouch for the modifier library passes `null` and nothing is pruned. The old
     // `new Set()` default was the omitted-argument form of the Valid Id Basis failure.
     if (typeof id !== 'string' || seenDefaults.has(id)) return false;
@@ -109,13 +110,13 @@ export function normalizeSimpleCraftingCheck(simple = {}) {
 
 // Progressive crafting check: a roll formula whose total is the value progressive awarding
 // spends against result difficulties — no DC and no recipe tiers; `thresholdMode` is read only as
-// a counting check's per-die test (issue 2067). This allowlist literal is SHARED by the crafting,
+// a counting check's per-die test. This allowlist literal is shared by the crafting,
 // salvage and gathering checks, so a key omitted here is dropped from all three on every normalize.
 export function normalizeProgressiveCraftingCheck(progressive = {}) {
   const source = !progressive || typeof progressive !== 'object' ? {} : progressive;
   const rollFormula = typeof source.rollFormula === 'string' ? source.rollFormula : '';
-  // The Checks Studio's PREVIEW SANDBOX (issue 1097). Emitted here because this literal is an
-  // allowlist rebuild, and ABSENCE-PRESERVING, because an absent experiment is not an empty one.
+  // The Checks Studio's preview sandbox. Emitted here because this literal is an
+  // allowlist rebuild, and absence-preserving, because an absent experiment is not an empty one.
   // NO RUNTIME PATH READS IT, deliberately: it is scratch state rather than configuration, and
   // nothing validates it either.
   const preview = normalizePreviewSandbox(source.preview);
@@ -137,7 +138,7 @@ export function normalizeProgressiveCraftingCheck(progressive = {}) {
 }
 
 /** Whether the roll prompt shows the situational-bonus field: true unless explicitly false. A
- * display flag only; `allowsSituationalModifier` stays the authority gate (issue 2005). */
+ * display flag only; `allowsSituationalModifier` stays the authority gate. */
 function normalizeSituationalBonusOffer(offer) {
   return offer !== false;
 }
@@ -154,9 +155,9 @@ export function normalizeSimpleTier(tier) {
   };
 }
 
-/** Convert a check's legacy per-die crit list into unified trigger objects (issue 419). A crit
+/** Convert a check's legacy per-die crit list into unified trigger objects. A crit
  * is kept only when its canonicalized die appears as a plain, unmodified `NdS` group in the
- * formula, and the trigger's `groupId` is the index of the FIRST matching term, so a
+ * formula, and the trigger's `groupId` is the index of the first matching term, so a
  * duplicate-die formula targets the first group only. */
 export function convertDiceCritsToTriggers(crits, rollFormula) {
   const list = Array.isArray(crits) ? crits : [];
@@ -189,8 +190,8 @@ export function convertDiceCritsToTriggers(crits, rollFormula) {
         // state), so the disposition maps directly.
         outcome: crit.success === true ? 'success' : 'failure',
         breakTools: crit.breakTools === true,
-        // A legacy crit had no stepping effect, but the key must be present so a
-        // converted trigger re-normalizes to itself (issue 975).
+        // A legacy crit carries no stepping effect, but the key must be present so the trigger
+        // it yields re-normalizes to itself.
         tierStep: normalizeTierStep(),
       };
     })
@@ -221,8 +222,9 @@ function clampCritRaw(die, raw) {
 // Structured routed-mode crafting check: a check type (relative DC offsets or fixed value
 // ranges), a shared roll expression, and TWO independent outcome-tier lists — one per type — so
 // editing a tier in one mode never affects the other. Kept alongside the legacy `outcomes`
-// string list rather than replacing it.
-export function normalizeRoutedCraftingCheck(routed = {}) {
+// string list rather than replacing it. Only the crafting check passes `keepName`: its Check Name
+// is crafting-only, so salvage and gathering drop it.
+export function normalizeRoutedCraftingCheck(routed = {}, { keepName = false } = {}) {
   const source = !routed || typeof routed !== 'object' ? {} : routed;
   const relative = Array.isArray(source.relativeOutcomes) ? source.relativeOutcomes : [];
   const fixed = Array.isArray(source.fixedOutcomes) ? source.fixedOutcomes : [];
@@ -238,7 +240,9 @@ export function normalizeRoutedCraftingCheck(routed = {}) {
     rollFormula = source.rollExpression;
   }
   const type = source.type === 'fixed' ? 'fixed' : 'relative';
+  const name = keepName ? normalizeCheckName(source.name) : '';
   return {
+    ...(name && { name }),
     type,
     rollFormula,
     evaluation: normalizeCheckEvaluation(source.evaluation),
@@ -246,8 +250,8 @@ export function normalizeRoutedCraftingCheck(routed = {}) {
     advantage: normalizeCheckAdvantage(source.advantage),
     dc: Number.isFinite(dc) ? Math.trunc(dc) : 15,
     thresholdMode: source.thresholdMode === 'exceed' ? 'exceed' : 'meet',
-    // WHERE THE DC COMES FROM, on the routed slot too (issue 1096): a routed RELATIVE check is
-    // bands offset from a DC, so it has one by construction. ABSENCE-PRESERVING — anything not
+    // Where the DC comes from, on the routed slot too: a routed relative check is
+    // bands offset from a DC, so it has one by construction. Absence-preserving — anything not
     // exactly `dynamic` reads `static`, and `macroUuid` is kept whatever the mode.
     dcMode: source.dcMode === 'dynamic' ? 'dynamic' : 'static',
     macroUuid: source.macroUuid || null,
@@ -256,7 +260,7 @@ export function normalizeRoutedCraftingCheck(routed = {}) {
       .map((outcome) => normalizeRoutedOutcome(outcome, 'relative'))
       .filter(Boolean),
     fixedOutcomes: fixed.map((outcome) => normalizeRoutedOutcome(outcome, 'fixed')).filter(Boolean),
-    // The legacy `natStepping` boolean (issue 975) converts to a pair of
+    // The legacy `natStepping` boolean converts to a pair of
     // tier-stepping triggers on read and is dropped from the output, so the
     // conversion runs once and the key never round-trips.
     checkBreakage: normalizeUnifiedTriggers(rollFormula, source.diceCrits, source.checkBreakage, {
@@ -291,7 +295,7 @@ export function normalizeRoutedOutcome(outcome, kind) {
   };
 }
 
-/** Normalize the unified per-check trigger list (issue 419), migrating legacy data on read:
+/** Normalize the unified per-check trigger list, migrating legacy data on read:
  * `diceCrits` become `diceGroup` triggers and a routed `natStepping` becomes the tier-stepping
  * pair, concatenated as `[...crits, ...natStep, ...authored]`. Idempotent. */
 export function normalizeUnifiedTriggers(rollFormula, diceCrits, checkBreakage, legacyRouted = {}) {
@@ -306,8 +310,8 @@ export function normalizeUnifiedTriggers(rollFormula, diceCrits, checkBreakage, 
 }
 
 /** Convert a routed check's legacy `natStepping: true` into the tier-stepping trigger pair
- * (issue 975), emitted only when stepping was live. The shape is load-bearing: stable literal
- * ids (a re-mint on every read would reach chat), EXPLICIT `outcome`/`breakTools` so the legacy
+ * emitted only when stepping is on. The shape is load-bearing: stable literal
+ * ids (a re-mint on every read would reach chat), explicit `outcome`/`breakTools` so the legacy
  * break-only test cannot misread it, and `allDice` so a headless roll fails open. */
 export function convertNatSteppingToTriggers(natStepping, rollFormula, type) {
   if (natStepping !== true || type === 'fixed') return [];
@@ -358,7 +362,7 @@ export function normalizeUnifiedTrigger(trigger) {
   };
 }
 
-/** Normalize a trigger's `tierStep` effect (issue 975), flat rather than a discriminated union
+/** Normalize a trigger's `tierStep` effect, flat rather than a discriminated union
  * so switching mode never destroys the other mode's operand. `steps` is the step MAGNITUDE,
  * clamped to an integer `>= 1`, and `tierId` is preserved VERBATIM even when it names no tier. */
 export function normalizeTierStep(input = {}) {
@@ -433,9 +437,9 @@ export function normalizeSalvageCraftingCheck(check = {}, validCatalogueIds = nu
         (normalizedCheck.consumption?.breakToolsOnFail ??
           normalizedCheck.consumption?.consumeCatalystsOnFail) === true,
     },
-    // The ORTHOGONAL produce/do-not-produce axis (issue 1098), a NEW CAPABILITY on salvage
+    // The orthogonal produce/do-not-produce axis, a capability on salvage
     // rather than a gate on an existing one. See `_normalizeSalvage` for the reserved
-    // `role: 'failure'` group it makes live, which the engine selects BY ROLE.
+    // `role: 'failure'` group it makes live, which the engine selects by role.
     failureResultPolicy: normalizeFailureResultPolicy(normalizedCheck.failureResultPolicy),
     // Salvage reuses the crafting check sub-object shapes so the Checks-tab editors are shared.
     // The default DC is the sub-object's `dc`; a per-component override lives on
@@ -444,8 +448,7 @@ export function normalizeSalvageCraftingCheck(check = {}, validCatalogueIds = nu
     routed: normalizeRoutedCraftingCheck(normalizedCheck.routed),
     progressive: normalizeProgressiveCraftingCheck(normalizedCheck.progressive),
     outcomes: normalizedOutcomes.length > 0 ? [...new Set(normalizedOutcomes)] : ['fail', 'pass'],
-    // Salvage's OWN selection over the system catalogue (issue 1095). New here: before
-    // this change salvage had no modifier seam at all and the engine passed no context.
+    // Salvage's own selection over the system catalogue.
     // Shares one derivation with crafting and gathering, so the three cannot drift.
     ...normalizeCheckModifierSelection(normalizedCheck, validCatalogueIds),
   };
@@ -459,14 +462,13 @@ export function normalizeGatheringCraftingCheck(check = {}, validCatalogueIds = 
   const source = !check || typeof check !== 'object' ? {} : check;
   return {
     enabled: source.enabled === true,
-    // The ORTHOGONAL produce/do-not-produce axis (issue 1098). Gathering has no consumption
-    // block, so this is its ONLY failure axis — and the path it governs ships DORMANT pending
-    // issue 683, with the shape landing now so the capability is complete when 683 flips it.
+    // The orthogonal produce/do-not-produce axis. Gathering has no consumption
+    // block, so this is its only failure axis, and the path it governs ships dormant.
     failureResultPolicy: normalizeFailureResultPolicy(source.failureResultPolicy),
     progressive: normalizeProgressiveCraftingCheck(source.progressive),
     routed: normalizeRoutedCraftingCheck(source.routed),
-    // Gathering's OWN selection over the system catalogue (issue 1095), applying to the
-    // FORMULA-ROLLED modes only: `d100` rolls no authored formula. The selection is persisted
+    // Gathering's own selection over the system catalogue, applying to the
+    // formula-rolled modes only: `d100` rolls no authored formula. The selection is persisted
     // regardless of the current mode so switching never destroys it.
     ...normalizeCheckModifierSelection(source, validCatalogueIds),
   };

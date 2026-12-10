@@ -1,5 +1,5 @@
 /**
- * `EssenceBulkEditPanel` mounted, in isolation (issue 1036) — criteria 11 and 17.
+ * `EssenceBulkEditPanel` mounted, in isolation.
  * The panel is where the maintainer's binding decision lands: *"Warn the GM about the impact
  * of the delete in the bulk edit sidebar and use the Arm/Confirm delete pattern on the bulk
  * delete button."* That DEVIATES from the foundry-and-architecture.md carve-out reserving
@@ -17,9 +17,14 @@ import {
   SELECT_COMPILED_MODULES,
   createMountedComponentHarness,
 } from '../helpers/svelte-component-harness.js';
-import { createEssenceBulkDraft, toBulkEssenceEdit } from '../../src/ui/model/essenceBulkEditModel.js';
+import {
+  createEssenceBulkDraft,
+  setBulkEssenceIcon,
+  toBulkEssenceEdit,
+} from '../../src/ui/model/essenceBulkEditModel.js';
 import { makeEssenceRow } from '../helpers/makeEssenceRow.js';
 import { FOUNDRY_BRIDGE_RAW_MODULES, LOCALIZE_OR_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
+import { installKeyedI18n, localized, mentions, rendered } from '../helpers/localizedCopy.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
 
@@ -27,15 +32,16 @@ const harness = createMountedComponentHarness({
   repoRoot,
   tmpPrefix: 'fabricate-essence-bulk-panel-',
   rawModules: [
-    // Issue 1504: the raw closure the shared `<Select>` reaches through `SearchablePopover`.
+    // The raw closure the shared `<Select>` reaches through `SearchablePopover`.
     ...SEARCHABLE_POPOVER_RAW_MODULES,
     ...FOUNDRY_BRIDGE_RAW_MODULES,
     ...LOCALIZE_OR_RAW_MODULES,
     'src/ui/svelte/util/listReorderAnnouncement.js',
-    // `BulkDeleteCard`'s shared focus/announce ordering rule (issue 1157).
+    // `BulkDeleteCard`'s shared focus/announce ordering rule.
     'src/ui/svelte/util/announceAfterFocus.js',
     'src/ui/svelte/util/managerColorTokens.js',
     'src/ui/svelte/util/essenceIcons.js',
+    'src/ui/labelInName.js',
     'src/ui/svelte/util/foundryIconVocabulary.js',
   'src/ui/svelte/util/foundryIconCatalogue.js',
   'src/ui/svelte/util/foundryIconCatalogue.json',
@@ -54,11 +60,11 @@ const harness = createMountedComponentHarness({
   compiledModules: [
     'src/ui/svelte/components/Callout.svelte',
     'src/ui/svelte/components/ArmedDangerButton.svelte',
-    // The shared bulk-delete card (issue 1132). The panel renders its delete block through it,
+    // The shared bulk-delete card. The panel renders its delete block through it,
     // so it is a STATIC import of the component under test; omitting it HANGS this suite as
     // `# cancelled` rather than failing it.
     'src/ui/svelte/apps/manager/BulkDeleteCard.svelte',
-    // Issue 1504: the shared `<Select>`'s whole compiled closure.
+    // The shared `<Select>`'s whole compiled closure.
     ...SELECT_COMPILED_MODULES,
     'src/ui/svelte/components/InspectorCard.svelte',
     'src/ui/svelte/apps/manager/BulkEditPanelShell.svelte',
@@ -68,6 +74,7 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/apps/manager/BulkEditSelect.svelte',
     'src/ui/svelte/components/SegmentedControl.svelte',
     'src/ui/svelte/components/IconPicker.svelte',
+    'src/ui/svelte/components/TintSwatches.svelte',
     'src/ui/svelte/components/TintPicker.svelte',
     'src/ui/svelte/apps/manager/essences/EssenceBulkEditPanel.svelte',
   ],
@@ -117,6 +124,10 @@ function props(rows, extra = {}) {
   };
 }
 
+const BULK = 'FABRICATE.Admin.Manager.Essence.BulkEdit';
+let restoreI18n;
+const bulkText = (name, data) => rendered(`${BULK}.${name}`, data);
+
 const impactRowEl = (root, name) => root.querySelector(`[data-essence-bulk-impact-row="${name}"]`);
 
 const impactRow = (root, name) => impactRowEl(root, name).textContent.trim();
@@ -128,23 +139,31 @@ const applyButton = (root) => root.querySelector('[data-essence-bulk-apply]');
 
 before(async () => {
   await harness.setup();
+  restoreI18n = installKeyedI18n({ fillSlots: true });
 });
 
-after(() => harness.teardown());
+after(() => {
+  restoreI18n();
+  harness.teardown();
+});
 
-describe('1036/17 EssenceBulkEditPanel — the delete impact statement', () => {
+describe('EssenceBulkEditPanel — the delete impact statement', () => {
   it('reports three numbers that are three different questions', async () => {
     const root = await harness.mount(props(SELECTION));
 
-    assert.match(impactRow(root, 'essences'), /^4\b/, 'all 4 selected are deletable');
-    assert.match(
+    assert.equal(
+      impactRow(root, 'essences'),
+      bulkText('ImpactEssences', { count: 4 }),
+      'all 4 selected are deletable'
+    );
+    assert.equal(
       impactRow(root, 'components'),
-      /^4\b/,
+      bulkText('ImpactComponents', { count: 4 }),
       'comp-a…comp-d over the whole selection — a SUM of the per-essence counts would say 5'
     );
-    assert.match(
+    assert.equal(
       impactRow(root, 'recipes'),
-      /^3\b/,
+      bulkText('ImpactRecipes', { count: 3 }),
       'r1, r2 and r3 — a SUM would say 6 before an operation that rewrites 3'
     );
     harness.remount();
@@ -153,10 +172,14 @@ describe('1036/17 EssenceBulkEditPanel — the delete impact statement', () => {
   it('counts carrying components over the WHOLE selection as a distinct-carrier union', async () => {
     // A component carrying two selected essences counts ONCE.
     const root = await harness.mount(props([SELECTION[0], SELECTION[1]]));
-    assert.match(impactRow(root, 'essences'), /^2\b/, 'both are deletable');
-    assert.match(
+    assert.equal(
+      impactRow(root, 'essences'),
+      bulkText('ImpactEssences', { count: 2 }),
+      'both are deletable'
+    );
+    assert.equal(
       impactRow(root, 'components'),
-      /^4\b/,
+      bulkText('ImpactComponents', { count: 4 }),
       'comp-a…comp-d, comp-b unioned once — a SUM would say 5'
     );
 
@@ -166,9 +189,9 @@ describe('1036/17 EssenceBulkEditPanel — the delete impact statement', () => {
       !impactRowEl(root, 'components'),
       'a zero-carrier selection states nothing about carriers, rather than stating a nought'
     );
-    assert.match(
+    assert.equal(
       impactRow(root, 'essences'),
-      /^2\b/,
+      bulkText('ImpactEssences', { count: 2 }),
       'while the SUBJECT row still renders — a card that states nothing has lost the pairing the arm depends on'
     );
     harness.remount();
@@ -180,9 +203,8 @@ describe('1036/17 EssenceBulkEditPanel — the delete impact statement', () => {
       root.querySelector('[data-essence-bulk-impact]'),
       'the statement is present with the button still idle'
     );
-    assert.match(
-      deleteButton(root).textContent,
-      /Delete 4 essences/,
+    assert.ok(
+      deleteButton(root).textContent.includes(bulkText('Delete', { count: SELECTION.length })),
       'and the idle button already names the count it will act on'
     );
     harness.remount();
@@ -190,15 +212,15 @@ describe('1036/17 EssenceBulkEditPanel — the delete impact statement', () => {
 
   it('RECOMPUTES when the selection changes', async () => {
     const root = await harness.mount(props(SELECTION));
-    assert.match(impactRow(root, 'recipes'), /^3\b/);
+    assert.equal(impactRow(root, 'recipes'), bulkText('ImpactRecipes', { count: 3 }));
 
     // Drop `fire` and `earth`: `water` is carried by comp-b/c/d, and `air` names only r2.
     await harness.setProps(props([SELECTION[1], SELECTION[3]]));
-    assert.match(impactRow(root, 'essences'), /^2\b/);
-    assert.match(impactRow(root, 'components'), /^3\b/);
-    assert.match(
+    assert.equal(impactRow(root, 'essences'), bulkText('ImpactEssences', { count: 2 }));
+    assert.equal(impactRow(root, 'components'), bulkText('ImpactComponents', { count: 3 }));
+    assert.equal(
       impactRow(root, 'recipes'),
-      /^1\b/,
+      localized(`${BULK}.ImpactRecipesOne`),
       'a latched statement would still be reporting the previous selection'
     );
     harness.remount();
@@ -212,9 +234,9 @@ describe('1036/17 EssenceBulkEditPanel — the delete impact statement', () => {
       !carried.querySelector('[data-essence-bulk-blocked]'),
       'no member is skipped, so nothing is called out'
     );
-    assert.match(
+    assert.equal(
       impactRow(carried, 'essences'),
-      /^4\b/,
+      bulkText('ImpactEssences', { count: 4 }),
       'all four delete, including the carried pair'
     );
     harness.remount();
@@ -227,13 +249,17 @@ describe('1036/17 EssenceBulkEditPanel — the delete impact statement', () => {
       false,
       'a carried essence is deletable, so the button is live'
     );
-    assert.match(impactRow(root, 'essences'), /^1\b/);
-    assert.match(impactRow(root, 'components'), /^2\b/, 'comp-a and comp-b, stated as impact');
+    assert.equal(impactRow(root, 'essences'), localized(`${BULK}.ImpactEssencesOne`));
+    assert.equal(
+      impactRow(root, 'components'),
+      bulkText('ImpactComponents', { count: 2 }),
+      'comp-a and comp-b, stated as impact'
+    );
     harness.remount();
   });
 });
 
-describe('1036/copy EssenceBulkEditPanel — the impact statement agrees at count 1', () => {
+describe('EssenceBulkEditPanel — the impact statement agrees at count 1', () => {
   // The shipped defect (View Lab frame `manager-essences-bulk-delete-armed`): every number
   // in the impact statement read a bare plural noun against `{count}` — "1 essence
   // definitions", "1 components carry", "1 recipes" — because the panel had no `…One` sibling
@@ -256,19 +282,23 @@ describe('1036/copy EssenceBulkEditPanel — the impact statement agrees at coun
 
     assert.equal(
       impactRow(root, 'essences'),
-      '1 essence definition will be deleted.',
+      localized(`${BULK}.ImpactEssencesOne`),
       'not "1 essence definitions"'
     );
     assert.equal(
       impactRow(root, 'components'),
-      '1 component carries one or more of the selected essences.',
+      localized(`${BULK}.ImpactComponentsOne`),
       'not "1 components carry"'
     );
-    assert.equal(impactRow(root, 'recipes'), '1 recipe will be rewritten.', 'not "1 recipes"');
+    assert.equal(
+      impactRow(root, 'recipes'),
+      localized(`${BULK}.ImpactRecipesOne`),
+      'not "1 recipes"'
+    );
 
-    assert.match(
+    assert.equal(
       deleteButton(root).getAttribute('aria-label'),
-      /^Delete 1 essence definition$/,
+      localized(`${BULK}.DeleteAriaOne`),
       'the idle button\'s consequence sentence, not "1 essence definitions"'
     );
     harness.remount();
@@ -279,21 +309,18 @@ describe('1036/copy EssenceBulkEditPanel — the impact statement agrees at coun
     // still read as the ordinary plural, so the fix above is a real branch, not a rename.
     const root = await harness.mount(props(SELECTION));
 
-    assert.equal(impactRow(root, 'essences'), '4 essence definitions will be deleted.');
+    assert.equal(impactRow(root, 'essences'), bulkText('ImpactEssences', { count: 4 }));
+    assert.equal(impactRow(root, 'components'), bulkText('ImpactComponents', { count: 4 }));
+    assert.equal(impactRow(root, 'recipes'), bulkText('ImpactRecipes', { count: 3 }));
+    // The idle name and the visible face each read their own key, with the same count.
     assert.equal(
-      impactRow(root, 'components'),
-      '4 components carry one or more of the selected essences.'
+      deleteButton(root).getAttribute('aria-label'),
+      bulkText('DeleteAria', { count: SELECTION.length })
     );
-    assert.equal(impactRow(root, 'recipes'), '3 recipes will be rewritten.');
-    // WCAG 2.5.3 Label in Name (issue 1132): the idle name is now the visible label verbatim.
-    // It shipped as "Delete 4 essence definitions" beside a button reading "Delete 4 essences",
-    // so a speech-input user could not activate the idle face of a destructive control. The
-    // word "definitions" moved into the impact row above, where the count already lives.
-    assert.equal(deleteButton(root).getAttribute('aria-label'), 'Delete 4 essences');
     assert.equal(
       deleteButton(root).querySelector('span').textContent.trim(),
-      'Delete 4 essences',
-      'and the two faces are the same string, so the relation cannot drift'
+      bulkText('Delete', { count: SELECTION.length }),
+      'and the visible face is the count-bearing label'
     );
     harness.remount();
   });
@@ -307,7 +334,7 @@ describe('1036/copy EssenceBulkEditPanel — the impact statement agrees at coun
     const root = await harness.mount(props(ONE_OF_EACH, { deleteArmed: true }));
     assert.equal(
       deleteButton(root).getAttribute('aria-label'),
-      'Confirm delete — 1 essence definition(s) will be deleted and 1 recipe(s) rewritten'
+      bulkText('DeleteConfirmAria', { count: 1, recipes: 1 })
     );
     harness.remount();
   });
@@ -316,7 +343,7 @@ describe('1036/copy EssenceBulkEditPanel — the impact statement agrees at coun
     const root = await harness.mount(props(SELECTION, { deleteArmed: true }));
     assert.equal(
       deleteButton(root).getAttribute('aria-label'),
-      'Confirm delete — 4 essence definition(s) will be deleted and 3 recipe(s) rewritten'
+      bulkText('DeleteConfirmAria', { count: SELECTION.length, recipes: 3 })
     );
     harness.remount();
   });
@@ -327,16 +354,17 @@ describe('1036/copy EssenceBulkEditPanel — the impact statement agrees at coun
     const button = deleteButton(root);
     const visible = button.querySelector('span').textContent.trim();
 
-    assert.equal(visible, 'Confirm delete');
-    assert.ok(
-      button.getAttribute('aria-label').startsWith(visible),
-      `"${button.getAttribute('aria-label')}" must open with "${visible}"`
+    assert.equal(visible, localized(`${BULK}.DeleteConfirm`));
+    assert.equal(
+      button.getAttribute('aria-label'),
+      bulkText('DeleteConfirmAria', { count: SELECTION.length, recipes: 3 }),
+      'the armed name is its own key, carrying both counts'
     );
     harness.remount();
   });
 });
 
-describe('1036/11 EssenceBulkEditPanel — the armed delete', () => {
+describe('EssenceBulkEditPanel — the armed delete', () => {
   it('takes TWO clicks, and the first writes nothing', async () => {
     const armed = [];
     const deleted = [];
@@ -362,9 +390,8 @@ describe('1036/11 EssenceBulkEditPanel — the armed delete', () => {
     await harness.setProps(
       props(SELECTION, { deleteArmed: true, onDelete: (ids) => deleted.push(ids) })
     );
-    assert.match(
-      deleteButton(root).textContent,
-      /Confirm/,
+    assert.ok(
+      mentions(deleteButton(root).textContent, `${BULK}.DeleteConfirm`),
       'the armed state is stated in WORDS, so it survives greyscale'
     );
 
@@ -386,9 +413,9 @@ describe('1036/11 EssenceBulkEditPanel — the armed delete', () => {
     const button = deleteButton(root);
     assert.equal(button.tagName, 'BUTTON');
     assert.equal(button.getAttribute('type'), 'button', 'and never submits a host form');
-    assert.match(
+    assert.equal(
       button.getAttribute('aria-label'),
-      /4 essences/,
+      bulkText('DeleteAria', { count: SELECTION.length }),
       'the consequence sentence is on the control, not only in the panel body'
     );
     harness.remount();
@@ -412,7 +439,7 @@ describe('1036/11 EssenceBulkEditPanel — the armed delete', () => {
     harness.remount();
   });
 
-  it("rides the shell's dock under Apply (maintainer ruling 2026-10-14)", async () => {
+  it("rides the shell's dock under Apply", async () => {
     const root = await harness.mount(props(SELECTION));
     const dock = root.querySelector(':scope [data-essence-bulk-panel] .fab-bulk-edit-dock');
     assert.ok(Boolean(dock), 'the shell renders no dock');
@@ -428,7 +455,23 @@ describe('1036/11 EssenceBulkEditPanel — the armed delete', () => {
   });
 });
 
-describe('1036/10 EssenceBulkEditPanel — the staged axes', () => {
+describe('EssenceBulkEditPanel — in-flight delete', () => {
+  it('goes inert while the armed delete is being confirmed, as it does for an apply', async () => {
+    const staged = setBulkEssenceIcon(createEssenceBulkDraft(), 'icons/svg/fire.svg');
+    const root = await harness.mount(props(SELECTION, { draft: staged, deleteArmed: true }));
+    const iconReset = () => root.querySelector('[data-essence-bulk-icon-reset]');
+    assert.equal(iconReset().disabled, false, 'the control: a staged axis is live while idle');
+    assert.equal(applyButton(root).disabled, false, 'and so is Apply');
+
+    await harness.setProps(props(SELECTION, { draft: staged, deleting: true }));
+
+    assert.equal(iconReset().disabled, true, 'an axis cannot be re-staged under a running delete');
+    assert.equal(applyButton(root).disabled, true, 'and Apply cannot race the delete');
+    harness.remount();
+  });
+});
+
+describe('EssenceBulkEditPanel — the staged axes', () => {
   it('gates Apply on something being staged, including the two falsy-but-real values', async () => {
     const drafts = [];
     const root = await harness.mount(
@@ -470,7 +513,7 @@ describe('1036/10 EssenceBulkEditPanel — the staged axes', () => {
     harness.remount();
   });
 
-  it('stages a real colour token without naming it in the section sub-hint (maintainer feedback)', async () => {
+  it('stages a real colour token without naming it in the section sub-hint', async () => {
     // No colour-NAME copy in the essence editor.
     // colour combinations" — the palette cell (`[data-manager-color-token].is-selected`)
     // already marks which token is staged, so the sub-hint states the generic fact instead
@@ -492,8 +535,8 @@ describe('1036/10 EssenceBulkEditPanel — the staged axes', () => {
     const subhint = root.querySelector('[data-essence-bulk-colour-state]');
     assert.ok(subhint, 'the colour section carries a sub-hint');
     assert.equal(
-      subhint.textContent.includes('Rose'),
-      false,
+      subhint.textContent.trim(),
+      localized(`${BULK}.ColourStaged`),
       'the visible sub-hint never names the staged colour'
     );
     assert.ok(
@@ -506,8 +549,8 @@ describe('1036/10 EssenceBulkEditPanel — the staged axes', () => {
   });
 });
 
-describe('1371 r19 EssenceBulkEditPanel — the colour axis and the world catalogue', () => {
-  // M29 draws every system-scope essence in the colour the world Essence Catalogue gave it.
+describe('EssenceBulkEditPanel — the colour axis and the world catalogue', () => {
+  // A system-scope essence is drawn in the colour the world Essence Catalogue gave it.
 
   it('WITHHOLDS the colour axis when the world corpus holds the selection, and says why', async () => {
     const root = await harness.mount(
@@ -518,16 +561,21 @@ describe('1371 r19 EssenceBulkEditPanel — the colour axis and the world catalo
     assert.ok(!root.querySelector('[data-essence-bulk-colour-reset]'), 'and no axis reset');
     const note = root.querySelector('[data-essence-bulk-colour-world]');
     assert.ok(note, 'the absence is STATED in place rather than left to be inferred');
-    assert.ok(
-      note.textContent.includes('Essence Catalogue'),
+    assert.equal(
+      note.textContent.trim(),
+      localized(`${BULK}.ColourWorldNote`),
       'and it names where the colour is edited instead'
     );
-    // AND THE AXIS KEEPS ITS HEADING (issue 1371 r21-store4). Withholding the control is not
+    // AND THE AXIS KEEPS ITS HEADING. Withholding the control is not
     // withholding the axis: the rail reads Icon / Colour / Status, and a bare note between two
     // headed sections left a GM unable to tell whether the panel had a colour axis at all.
     assert.deepEqual(
       [...root.querySelectorAll('.fab-bulk-edit-label')].map((label) => label.textContent.trim()),
-      ['Icon', 'Colour', 'Status'],
+      [
+        localized('FABRICATE.Admin.Manager.Essence.Icon'),
+        localized('FABRICATE.Admin.Manager.Essence.Colour.Label'),
+        localized('FABRICATE.Admin.Manager.Essence.Status.Label'),
+      ],
       'the rail still reads Icon / Colour / Status, with the note where the control would be'
     );
     // NON-VACUITY: the two axes this panel still owns are untouched.
@@ -556,22 +604,24 @@ describe('1371 r19 EssenceBulkEditPanel — the colour axis and the world catalo
   });
 
   it('names the CONDITION rather than the whole selection, because the gate is ANY', async () => {
-    // UX round 6, finding 5. The gate is `some(worldDefined)`.
-    // copy — "Colour comes from the Essence Catalogue and is shared by every system" — made a
-    // false statement about most of the set and told the GM nothing about which essence caused
-    // the axis to go.
+    // The gate is `some(worldDefined)`, so a blanket copy — "Colour comes from the Essence
+    // Catalogue and is shared by every system" — would make a false statement about most of the
+    // set and tell the GM nothing about which essence caused the axis to go.
     const root = await harness.mount(
       props([{ ...SELECTION[0], worldDefined: true }, SELECTION[1]])
     );
 
     const note = root.querySelector('[data-essence-bulk-colour-world]').textContent;
-    assert.match(note, /One or more of the selected essences/);
-    assert.ok(note.includes('Essence Catalogue'), 'and it still names where colour IS edited');
+    assert.equal(
+      note.trim(),
+      localized(`${BULK}.ColourWorldNote`),
+      'the condition-worded note, which still names where colour IS edited'
+    );
     harness.remount();
   });
 
   it('CLEARS a colour staged before the selection grew, so Apply and the write agree with the screen', async () => {
-    // Reviewer round 6, finding 3. Withholding the control did not disarm the instruction.
+    // Withholding the control disarms the staged instruction.
     const drafts = [];
     let live = createEssenceBulkDraft();
     const root = await harness.mount({

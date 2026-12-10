@@ -1,4 +1,4 @@
-/** `BulkDeleteCard` mounted, in isolation (issue 1132). */
+/** `BulkDeleteCard` mounted, in isolation. */
 import { after, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
@@ -13,12 +13,12 @@ const CARD_PATH = 'src/ui/svelte/apps/manager/BulkDeleteCard.svelte';
 const harness = createMountedComponentHarness({
   repoRoot,
   tmpPrefix: 'fabricate-bulk-delete-card-',
-  // The card's ONE shared leaf (issue 1157).
+  // The card's one shared leaf.
   rawModules: ['src/ui/svelte/util/announceAfterFocus.js'],
   compiledModules: [
     'src/ui/svelte/components/Button.svelte',
     'src/ui/svelte/components/ArmedDangerButton.svelte',
-    // The shared card shell (issue 1427). The card's root element is an `<InspectorCard>`
+    // The shared card shell. The card's root element is an `<InspectorCard>`
     // now, so omitting it makes the harness's own closure validator throw in `before()`.
     'src/ui/svelte/components/InspectorCard.svelte',
     CARD_PATH,
@@ -52,8 +52,8 @@ function props(overrides = {}) {
 }
 
 /**
- * Wait past the delay the outcome sentence spends queued behind the focus utterance
- * (issue 1157), then flush the render that state write schedules.
+ * Wait past the delay the outcome sentence spends queued behind the focus utterance,
+ * then flush the render that state write schedules.
  */
 async function settleAnnouncement() {
   await new Promise((resolve) => setTimeout(resolve, ANNOUNCE_AFTER_FOCUS_MS + 40));
@@ -71,7 +71,7 @@ before(async () => {
 
 after(() => harness.teardown());
 
-describe('1132 BulkDeleteCard — the impact statement', () => {
+describe('BulkDeleteCard — the impact statement', () => {
   it('renders every row it is given, with its key as the hook VALUE', async () => {
     // The per-row hook is VALUED, not bare.
     const root = await harness.mount(props());
@@ -156,7 +156,7 @@ describe('1132 BulkDeleteCard — the impact statement', () => {
   });
 });
 
-describe('1132 BulkDeleteCard — the accessibility wiring', () => {
+describe('BulkDeleteCard — the accessibility wiring', () => {
   it('associates the impact list with the control, by an id DERIVED from the token', async () => {
     // Proximity is not association. And the id cannot be a literal.
     const root = await harness.mount(props());
@@ -229,7 +229,11 @@ describe('1132 BulkDeleteCard — the accessibility wiring', () => {
     assert.match(live(root).textContent, /Activate again/);
 
     await harness.setProps({ ...cancelled, armed: true, busy: true });
-    assert.equal(live(root).textContent.trim(), '', 'the region is emptied while the write runs');
+    assert.equal(
+      live(root).textContent.trim(),
+      'Deleting…',
+      'the region swaps the armed sentence for the busy label while the write runs'
+    );
 
     await harness.setProps({ ...cancelled, armed: false, busy: false });
     assert.equal(
@@ -249,22 +253,21 @@ describe('1132 BulkDeleteCard — the accessibility wiring', () => {
     // The disable is what moves focus away in a real browser.
     document.body.focus();
     // ANTI-VACUITY, asserted before the claim it bounds.
-    assert.notEqual(document.activeElement, button(root), 'the write really did drop focus');
+    assert.ok(document.activeElement !== button(root), 'the write really did drop focus');
 
     await harness.setProps(
       props({ armed: false, busy: false, outcomeAnnouncement: 'Failed to delete the selected recipes.' })
     );
 
-    // ── AND IN THAT ORDER (issue 1157, review round) ────────────────────────────────
+    // ── And in that order ────────────────────────────────
     // The focus move comes FIRST and the sentence is queued BEHIND it. A `polite` region is
     // queued speech and NVDA and JAWS both cancel queued speech on a focus change, so the
     // original order — write the sentence, then move focus — is an announcement the GM may
     // never hear. That is not observable here (no engine in this repo runs a screen reader),
     // but the ORDER is, and it is what the shared rule in `util/announceAfterFocus.js` fixes.
     await Promise.resolve();
-    assert.equal(
-      document.activeElement,
-      button(root),
+    assert.ok(
+      document.activeElement === button(root),
       'and the GM is put back on the control they were using, not left on <body>'
     );
     assert.equal(
@@ -278,7 +281,7 @@ describe('1132 BulkDeleteCard — the accessibility wiring', () => {
     harness.remount();
   });
 
-  // ── …BUT ONLY FROM `<body>` (issue 1157) ─────────────────────────────────────────
+  // ── …but only from `<body>` ─────────────────────────────────────────
   it('leaves focus alone when the GM moved it somewhere else during the write', async () => {
     const root = await harness.mount(props({ armed: true }));
     button(root).focus();
@@ -374,7 +377,7 @@ describe('1132 BulkDeleteCard — the accessibility wiring', () => {
   });
 });
 
-describe('1132 BulkDeleteCard — the two-step arm', () => {
+describe('BulkDeleteCard — the two-step arm', () => {
   it('takes TWO clicks, and the first writes nothing', async () => {
     const armed = [];
     const confirmed = [];
@@ -410,7 +413,7 @@ describe('1132 BulkDeleteCard — the two-step arm', () => {
   });
 });
 
-describe('1132 BulkDeleteCard — the busy face', () => {
+describe('BulkDeleteCard — the busy face', () => {
   it('shows the in-progress label, aria-disabled and focusable, while the caller is writing', async () => {
     const root = await harness.mount(props({ armed: true, busy: true }));
 
@@ -425,9 +428,22 @@ describe('1132 BulkDeleteCard — the busy face', () => {
     );
     assert.equal(
       live(root).textContent.trim(),
-      '',
-      'while the armed announcement is cleared — "activate again" stops being true once the write starts'
+      'Deleting…',
+      'while the armed announcement gives way to the busy label — "activate again" stops being true once the write starts'
     );
+    harness.remount();
+  });
+
+  it('announces the busy label on the busy edge, because a name change under focus is not reliably spoken', async () => {
+    const root = await harness.mount(props({ armed: true }));
+    assert.match(live(root).textContent, /Activate again/, 'pre-condition: the arm was announced');
+
+    await harness.setProps(props({ armed: true, busy: true }));
+    assert.equal(live(root).textContent.trim(), 'Deleting…');
+    assert.ok(!button(root).contains(live(root)), 'in the region outside the control');
+
+    await harness.setProps(props({ armed: false, busy: false }));
+    assert.equal(live(root).textContent.trim(), '', 'and falls silent once the write is over');
     harness.remount();
   });
 

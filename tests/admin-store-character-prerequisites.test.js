@@ -1,4 +1,4 @@
-/** Coverage for the character prerequisite library CRUD in adminStore (issue 544). */
+/** Coverage for the character prerequisite library CRUD in adminStore. */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { get } from 'svelte/store';
@@ -56,6 +56,12 @@ describe('adminStore character prerequisites (system-owned)', () => {
   // case below goes through `storeFor`, which selects one. This is the case that holds it.
   it('adds a prerequisite with NO crafting system selected', async () => {
     const services = createServices();
+    assert.equal(
+      services.getSetting('lastManagedCraftingSystem'),
+      '',
+      'pins the double, not the store: a supplied settings record is its only source, with no sys1 ' +
+        'fallback (the store still adopts allSystems[0] on refresh)'
+    );
     const store = createAdminStore(services);
     await store.refresh();
     const added = await store.addCharacterPrerequisite({ name: 'Unselected' });
@@ -152,8 +158,8 @@ describe('adminStore character prerequisites (system-owned)', () => {
   });
 });
 
-// The delete CONFIRMATION (issue 1308).
-describe('adminStore character prerequisite delete confirmation (issue 1308)', () => {
+// The delete confirmation.
+describe('adminStore character prerequisite delete confirmation', () => {
   function servicesWithConfirm(confirmed, seen = []) {
     const services = createServices({
       prerequisites: [{ id: 'p1', name: 'Expert', path: 'a', op: 'gte', value: 2 }],

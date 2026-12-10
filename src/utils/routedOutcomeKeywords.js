@@ -89,7 +89,7 @@ export function routedOutcomeTierRows(routed) {
     }));
 }
 
-/** Chosen by the activity's failure-result policy (issue 1098, decision 7). */
+/** Chosen by the activity's failure-result policy. */
 export function routedTierOptionsForPolicy(routed, failureResultPolicy) {
   return permitsFailureResults(failureResultPolicy)
     ? routedOutcomeTierOptions(routed)
@@ -100,13 +100,6 @@ export function routedHasOutcomeTiers(routed) {
   if (!routed) return false;
   const tiers = routed.type === 'fixed' ? routed.fixedOutcomes : routed.relativeOutcomes;
   return Array.isArray(tiers) && tiers.some((tier) => tier?.id);
-}
-
-/** Counted by id, exactly as {@link routedHasOutcomeTiers} tests. */
-export function routedOutcomeTierCount(routed) {
-  if (!routed) return 0;
-  const tiers = routed.type === 'fixed' ? routed.fixedOutcomes : routed.relativeOutcomes;
-  return (Array.isArray(tiers) ? tiers : []).filter((tier) => tier?.id).length;
 }
 
 /** The recipe editor's "Check tier" options, from the active crafting-check mode. */

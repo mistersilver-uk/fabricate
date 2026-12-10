@@ -362,7 +362,7 @@ test('a valid library pre-roll failure aborts the real runner before its main ro
   }
 });
 
-// The count rule (issue 2007) adds its dice to the pool whatever the modifier destination.
+// The count rule adds its dice to the pool whatever the modifier destination.
 test('a count check offers its count rule, and adds its die to the pool', async () => {
   const dice = installCountDice({ faces: [9, 9, 9] });
   const prompts = [];
@@ -570,7 +570,7 @@ for (const [name, runner] of Object.entries(formulaRunners)) {
 }
 
 test('keep-one advantage keeps the lowest die when the sum must come in under its target', async () => {
-  // The shared term-bearing double (issue 2007): the EVALUATED roll's `_formula` is read, because
+  // The shared term-bearing double: the evaluated roll's `_formula` is read, because
   // the keep transform will act on the constructed Roll's terms rather than on the string.
   const decide = async (advantage, direction) => {
     let rolled = null;

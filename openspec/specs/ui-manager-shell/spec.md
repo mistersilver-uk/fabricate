@@ -23,8 +23,8 @@ Header hierarchy:
 
 Selected-system rail:
 
-- `GM management` is the first visible label in the expanded rail.
-- The rail's crafting-system card is a **selector**, not a caption: an uppercase micro-label, a real `<select>` listing every crafting system, and an `All crafting systems` link back to the system library.
+- `GM management` is the first visible label in the expanded rail, drawn as a `Kicker` at its default rung.
+- The rail's crafting-system card is a **selector**, not a caption, drawn as a `Well`: a `Kicker` micro-label, a real `<select>` listing every crafting system, and an `All crafting systems` link back to the system library.
   The GM can switch system from the rail without a round trip through the system library.
 - A compact collapse control sits at the top-right of that card, aligned with the `Crafting system` micro-label.
   The Tool library and Tool editor use this same shared rail branch; they never suppress the selector or collapse control.
@@ -32,7 +32,7 @@ Selected-system rail:
 - The rail does not repeat the product name or a "workspace" caption; the rail's own `GM management` section label already says what the rail is.
 - Rail count badges are **bare mono numerals**, right-aligned in the nav row — not bordered pills.
   They carry tabular figures so a count changing width (9 → 10) cannot move the row beside it.
-- The 56px collapsed rail hides the crafting-system card's label, selector, return link and card chrome, plus the section label and count numerals.
+- The 56px collapsed rail draws the crafting-system card without its `Well`, and hides the card's label, selector and return link, plus the section label and count numerals.
   Its collapse control remains as the icon-strip expand control, so the rail is never trapped closed.
 
 Narrow (stacked) layout:
@@ -56,17 +56,15 @@ Selected-system navigation:
 - Feature-scoped left-nav items are visible only when their feature is enabled or otherwise available for the selected system.
 - Feature-scoped routes that have been implemented must be enabled navigation controls, not disabled placeholders.
   If a route is still planned only, it may remain in the placeholder/deferred-view set.
-- The Manager V2 selected-system `Crafting` nav group (recipes, crafting settings, access, books & scrolls, recipe item editor) is **unconditional**: it renders whenever a crafting system is selected, regardless of `fabricate.experimentalFeatures` (issue 745, the v1.3 headline).
-  The only experimental-gated selected-system rail item is `Graph`: it renders as a disabled planned rail item with the `Soon` treatment **only** while `fabricate.experimentalFeatures` is enabled, and cannot become the active route until its v2 route content is implemented (#442).
+- The Manager V2 selected-system `Crafting` nav group (recipes, crafting settings, access, books & scrolls, recipe item editor) is **unconditional**: it renders whenever a crafting system is selected, regardless of `fabricate.experimentalFeatures`.
+  The only experimental-gated selected-system rail item is `Graph`: it renders as a disabled planned rail item with the `Soon` treatment **only** while `fabricate.experimentalFeatures` is enabled, and cannot become the active route until its v2 route content is implemented.
   There is no `Recipes` placeholder rail item and no `Rules` rail item; the deferred-placeholder set is `graph` alone, shown only under the experimental toggle.
   The top-level `Checks` rail item — an expandable nav GROUP whose Crafting / Salvage / Gathering / Validation entries are rail CHILDREN owning the routes `CHECKS_VIEWS` declares, not tabs inside one view — and the `Tags & Categories` rail item are fully implemented and **not** experimental-gated.
-  The one other experimental-gated rail entry is the world `Downtime` group, which is not a selected-system entry at all; see `ui-extension-points/spec.md` §Downtime Preview and Premium Extension, Experimental gate.
   "Sub-tab" names the five SECTIONS inside an activity route and must not be reused for these children.
   When `Recipes` is the active route, its `recipe-edit` subroute is treated as part of the Recipes route for navigation, breadcrumb (`Crafting` then `Recipes` then `Edit recipe`), and left-nav active-state purposes — the same sibling-subroute relationship the Essences route has with `essence-edit`.
 - Every collapsible rail group — `Crafting`, `Checks`, `Gathering`, world `Travel`, and world `Downtime` — obeys ONE disclosure rule, and no group's disclosure depends on any other group's state.
   World Travel and World Parties own SEPARATE tab state, and neither can move the other's selection.
   One variable served both while Travel was a selected-system route, which is why opening Parties used to reach into the Gathering route's own active tab.
-  The rule governs a group that renders; whether the world `Downtime` group renders at all is the separate experimental gate below.
   A group is expanded when the GM expanded it OR when the current view belongs to that group, and a group owning the current view is LOCKED open, because collapsing it would hide the screen the GM is standing on.
   That lock is the only exception to "any group collapses in any state", and it is stated on the control rather than enforced silently: a locked disclosure renders genuinely `disabled`, carries `aria-disabled`, and carries a tooltip saying the section stays open while the GM is on one of its pages.
   A control that accepts the click and does nothing is forbidden — that behaviour is indistinguishable from a broken chevron.
@@ -83,20 +81,34 @@ Selected-system navigation:
   The expanded submenu (built by `buildCraftingNavItems`) always contains `Recipes` and `Settings`, plus a **mode-conditional** entry derived from the system's `visibilityMode` (via `craftingEffect`): `Access` appears only in `restricted` mode (`showAccess`), and `Books & Scrolls` appears only in `item` and `knowledge` modes (`showBooksScrolls`); `global` mode shows neither.
   The submenu also contains a `Knowledge` entry whose gate is deliberately wider than the others': it is shown when `craftingEffect` grants `Books & Scrolls` OR the system's `resolutionMode` is `alchemy`, because `learnRecipeOnCraft` writes learned recipes under every visibility mode and under `global` alchemy they are the sole reveal source.
   A system can offer more than one mode-conditional entry at once: a `restricted` system whose `resolutionMode` is `alchemy` shows `Recipes`, `Access`, `Knowledge` and `Settings`.
+  For a system whose `resolutionMode` is `iterative`, the submenu also contains `Counters`, `Actions` and `Sessions` directly after `Recipes`, so it reads Recipes, Counters, Actions, Sessions, then the mode-conditional visibility entries, then Settings, then Validation.
+  `Counters` and `Actions` show the library's Counter and Crafting Action counts as their badges, and neither count joins the parent row's badge; `Sessions` counts its every-session effects, statuses and Action Adjustments, and its circumstances while they are on, among the terms `sessionsCount` sums, and that count too stays out of the parent row's badge.
+  `Actions` owns both the browser and the Crafting Action editor route, so the highlight survives editing.
   When the active Crafting route's owning entry is not in that submenu for the selected system, the manager redirects to the first mode-conditional entry the system does offer — `Access`, then `Books & Scrolls`, then `Knowledge`, in rail order — and to `Recipes` when it offers none.
   Because the `Knowledge` entry's gate is wider than the `Books & Scrolls` one, a `global` system whose `resolutionMode` is `alchemy` redirects to `Knowledge` rather than to `Recipes`.
+  A Counters, Actions, action-editor, Sessions or Validation route in a system that is not iterative redirects by the same precedence, to `Access`, then `Books & Scrolls`, then `Knowledge`, and to `Recipes` when it offers none.
+  An action-editor route whose action is not in the library redirects to `Actions`.
+  For a system whose `resolutionMode` is `iterative`, the submenu ends with a `Validation` entry.
+  It opens the same validation report view as the System Overview page's Validation tab, drawn without that page's tab strip, and the report's `blocksSystem` note renders there too.
+  Its badge is a rail issue marker counting blocking issues only, named "N blocking issues", absent at zero and excluded from the parent row's badge.
+  The System Overview row's badge still counts critical plus warning issues.
+  The Counters, Actions, Crafting Action editor, Sessions and Validation routes are full width and render no inspector.
+  The Sessions route's header reads "Sessions" with the lede the `ui-system-studio` Sessions Screen requirement gives, "What changes between sessions in {system}: …", its breadcrumbs end Crafting, then Sessions, and it has no header buttons.
+  The Validation route's header reads "Validation", its breadcrumbs end Crafting, then Validation, it has no header buttons, and its report scrolls inside the route.
   The target is resolved from `buildCraftingNavItems` with the same arguments the rail renders from, so the rail and the router cannot disagree about what is available.
   The availability test is taken over the entry that OWNS the active route rather than over the route id, so `Recipes`, `recipe-edit` and `Settings` are never redirected and `recipe-item-edit` follows its `Books & Scrolls` parent.
   This reconciliation is what makes both a crafting-system scope change and a `visibilityMode` edit safe: neither may leave the GM rendering a mode-conditional entry the selected system no longer offers, with no rail entry to return to it.
   The submenu sits inside the same soft grouped container the Gathering group uses, and it carries Gathering-parity accessibility: `aria-expanded`/`aria-controls`/`aria-current`, distinct expand and collapse labels, and unique `manager-nav-crafting` / `manager-crafting-submenu` / `manager-crafting-nav-<id>` ids.
   Route exit from any Crafting child route runs through the Manager confirm-discard route-exit guard.
   The reconciliation above is a read-time normalization rather than a navigation, so it does not itself invoke that guard; it does not weaken it either, because every in-app navigation path reaching the reconciliation has already passed the guard — a scope change maps an editor route to its browser and prompts before the switch, and a `visibilityMode` edit is reachable only from the unconditional `Settings` entry.
-  The stated exception is a cross-client republish of the selected system: another connected GM's `visibilityMode` edit replicates to this client and re-projects the selected system, so the reconciliation can redirect away from the dirty `recipe-item-edit` editor — the only Crafting editor whose owning entry (`Books & Scrolls`) is mode-conditional; `Recipes`, `recipe-edit` and `Settings` are unconditional and are never caught — and discard its unsaved draft with no prompt.
-  The redirect still wins over that draft, because withholding it for a dirty `recipe-item-edit` would leave the GM on exactly the entry-less route this reconciliation exists to prevent.
+  The stated exception is a cross-client republish of the selected system: another connected GM's `visibilityMode` edit replicates to this client and re-projects the selected system, so the reconciliation can redirect away from the dirty `recipe-item-edit` editor — a Crafting editor whose owning entry (`Books & Scrolls`) is mode-conditional; `Recipes`, `recipe-edit` and `Settings` are unconditional and are never caught — and discard its unsaved draft with no prompt.
+  The `Actions` entry is mode-conditional on `resolutionMode`, so `iterative-action-edit` joins `recipe-item-edit` as a Crafting editor the reconciliation can redirect away from, discarding its unsaved draft with no prompt after a cross-client republish.
+  The redirect still wins over either draft, because withholding it for a dirty `recipe-item-edit` or `iterative-action-edit` would leave the GM on exactly the entry-less route this reconciliation exists to prevent.
 - The `Crafting` group's `Settings` sub-route (`crafting-settings`, component `CraftingSettingsView`) is a real system-settings page, not a placeholder.
-  It hosts the system-level crafting rules that used to live on the System Overview page: the recipe **resolution mode** card, the salvage **resolution mode** card (only when `features.salvage`), and the **Recipe Visibility** card — a single radio-card selector for the flat `visibilityMode` enum (`global` / `restricted` / `item` / `knowledge`) written through `setVisibilityMode`, paired with a `CraftingEffectPanel` that summarizes what the chosen mode enables.
+  It hosts the system-level crafting rules that used to live on the System Overview page, in one column with no context panel: the recipe **resolution mode** card, the **Recipe Visibility** card — a single radio-card selector for the flat `visibilityMode` enum (`global` / `restricted` / `item` / `knowledge`) written through `setVisibilityMode` — the salvage **resolution mode** card, the **Crafting check** summary (in an `iterative` system) and **Features**.
+  Leaving it with a staged resolution mode runs its route-exit guard; a Features toggle keeps the staged mode and raises no prompt, and the Crafting check summary's Open Checks is a navigation the guard covers.
   The Recipe Visibility control no longer lives on the System Overview page, and it authors the flat `visibilityMode` rather than the legacy `listMode` + `knowledge.mode` pair.
-  Because the `Crafting` nav group is unconditional (issue 745), these controls are reachable for every selected system, independent of `fabricate.experimentalFeatures`.
+  Because the `Crafting` nav group is unconditional, these controls are reachable for every selected system, independent of `fabricate.experimentalFeatures`.
   Per-recipe-item use and learn caps are NOT on this page — each recipe item's caps are authored in its `recipe-item-edit` tabbed editor (or the quick-limit toggle in the `ItemPageInspector` aside).
 - The selected-system Gathering rail item shows an expand/collapse control instead of an environment count.
   Activating the parent item opens the Environments browser by default and expands the submenu **only when the active route is outside Gathering**; when a Gathering child page or Gathering edit subroute is already active, activating the parent item must not navigate away from the current Gathering page.
@@ -108,18 +120,21 @@ Selected-system navigation:
 - The selected-system `Tools` rail item is a top-level entry rendered between `Essences` and `Gathering`.
   It is always visible when a crafting system is selected and is not gated by the gathering or essences feature flags, because tools are a cross-cutting crafting concept that will be referenced by recipes, salvage, and gathering tasks alike.
 - After every selected-system navigation entry, including placeholders such as Graph, the rail
-  always exposes a localized `WORLD` / `every system` presentation group containing a direct
+  always exposes a localized `WORLD` / `every system` presentation group, its `WORLD` heading a `Kicker`, containing a direct
   `Parties` destination with the total world-party count, and directly beneath it a direct
   `Currency` destination with the configured world currency-unit count.
-  Both are UNGATED: neither is hidden by a feature flag, by the experimental gate, or by any
+  Both are UNGATED: neither is hidden by a feature flag or by any
   crafting system's own toggles, and `Currency` in particular stays reachable when every system
   has currency switched off, because a GM authors the world's coins before a system opts in.
   World remains available with no system
   selected and across selected-system capability changes; the heading changes no aggregate ownership.
-- `Travel` is a WORLD group, not a selected-system one (issue 1282).
+- `Travel` is a WORLD group, not a selected-system one.
   It sits inside the World navigation section beside `Parties` and `Currency`, and like them it is
   UNGATED: it is not hidden by any crafting system's toggles and stays reachable with no system
   selected, because a GM authors the world's geography before a system opts in.
+  It is labelled **Realms & travel**: its visible label, accessible name and breadcrumb
+  crumb, with toggles reading "Expand Realms & travel" and "Collapse Realms & travel"; its ids,
+  `data-world-nav-item` (`travel`), children and routes keep the `travel` token.
   Its children are `Realms` and `Map Region Links`, and it starts collapsed.
   Activating Travel from outside a child expands it and opens Realms; activating it from either child
   preserves that child.
@@ -226,9 +241,11 @@ Every manager browse surface renders inside one mutually exclusive route branch,
 The filter bar's state MUST therefore outlive the surface: search term, filter axes, sort key and direction, page index and page size are **preserved across the trip that unmounts the surface**, and the GM returns to the list exactly as they left it.
 
 The trip differs by surface and each kind counts.
-Where an editor route exists the trip is the editor round-trip — the system library, the environment library, the gathering task and encounter libraries, the three studios, and the world scoped-entity catalogues.
+Where an editor route exists the trip is the editor round-trip — the system library, the environment library, the gathering task and encounter libraries, the three studios, the world scoped-entity catalogues, and the Counters and Actions libraries.
 Where no editor exists the trip is leaving the route or switching a sub-tab, which unmounts the surface just as completely: the tool library, the six vocabulary panels, the Knowledge roster, the grant-access rosters, World Travel's realm list and a realm row's environment pickers.
-For the vocabulary panels that trip is leaving the route alone, because neither vocabulary route has a sub-tab to switch (issue 1915).
+For the vocabulary panels that trip is leaving the route alone, because neither vocabulary route has a sub-tab to switch.
+
+The Counters and Actions libraries hold their search, filters, page, page size and view mode in the shell's `createBrowserListState`, so they survive the Crafting Action editor round trip, and they are never persisted.
 
 The state is owned by the **manager shell**, never by the surface and never by an intermediate component between the two.
 An intermediate is unmounted by the same trip, so state held one level up is destroyed by the very transition it would exist to survive.
@@ -242,6 +259,7 @@ Because both routes render all three vocabularies at once, sequential focus trav
 Where a surface resets its filters on a genuine crafting-system change, the remembered system id MUST live beside the filters it guards.
 A sentinel held by the surface re-initialises when the surface remounts, so returning from an editor reads as a system switch and clears the state the lift exists to preserve — a lift whose sentinel stays behind is inert.
 The same rule governs a page-to-the-selection guard, which otherwise pages away from the restored page.
+The tool library is scoped to one crafting system's membership, so a genuine crafting-system switch clears its search term and membership cohort, returns to the first page, and keeps its sort key, sort direction and page size as cross-system preferences.
 
 This state MUST NOT live in the store the list renders from, for the reason `design-system/spec.md` states for row disclosure state: every persisted edit refreshes that store, and a refresh must never be able to reset the GM's filter bar.
 

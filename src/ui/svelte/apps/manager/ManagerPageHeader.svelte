@@ -1,8 +1,8 @@
 <!-- Svelte 5 runes mode -->
 <!--
   The manager's page header, drawn by `PageHeader`: the breadcrumb trail `headerBreadcrumbs.js`
-  derives, the eyebrow, one of eight identity headings and the trailing action group, plus the
-  Tool library's own second header (issues 1720 and 1777).
+  derives, the eyebrow, one of nine identity headings and the trailing action group, plus the
+  Tool library's own second header.
 
   Props:
   | prop | values | default | contract |
@@ -18,7 +18,7 @@
   Invariants:
   - Two `<header>` elements under no wrapper, so the shell's own children are unchanged — pinned
     by the DOM census in `tests/components/manager-header-mounted.js`.
-  - The identity heading is keyed on `header.headingVariant` alone; the order the eight variants
+  - The identity heading is keyed on `header.headingVariant` alone; the order the nine variants
     are tested in is stated once, in `headerModel.svelte.js`.
 -->
 <script>
@@ -27,6 +27,8 @@
   import ManagerHeaderActions from './ManagerHeaderActions.svelte';
   import PageHeader from '../../components/PageHeader.svelte';
   import { headerBreadcrumbs } from './headerBreadcrumbs.js';
+  import { iterativeStatusChip } from './iterative/iterativeStatusCopy.js';
+  import { recipeHeaderChip } from './recipes/recipeStatusPills.js';
 
   let {
     header,
@@ -55,8 +57,29 @@
     worldToolEntryName = '',
     worldToolEntrySubtitle = '',
     environmentDraftForDisplay = null,
+    iterativeRoute = null,
     ...rest
   } = $props();
+
+  // The iterative editors state the active runs, so the store's memo is watched while one is open.
+  $effect(() => iterativeRoute?.watchRuns?.(currentView));
+
+  // An iterative recipe's status, by the rule its library row follows; `null` outside iterative.
+  const recipeStatus = $derived(
+    header.headingVariant === 'recipe-edit'
+      ? recipeHeaderChip(
+          iterativeRoute?.recipeHeaderStatus?.(recipeDraft) ?? null,
+          recipeDraft,
+          text
+        )
+      : null
+  );
+  // A Crafting Action's status, from the same table: Ready, else its blocking count.
+  const actionStatus = $derived.by(() => {
+    if (header.headingVariant !== 'iterative-action-edit') return null;
+    const count = iterativeRoute?.actionHeading?.issueCount ?? 0;
+    return iterativeStatusChip(count === 0 ? { id: 'ready' } : { id: 'blocking', count }, text);
+  });
 
   const crumbs = $derived(
     headerBreadcrumbs({
@@ -70,11 +93,12 @@
       recipeDraft,
       componentForEdit,
       essenceEditName,
+      iterativeRoute,
     })
   );
 
-  // The Tool library's trail, from its root (issue 1328) and with no `Crafting` crumb, because the
-  // rail holds Tool Rules outside that group (issue 1373).
+  // The Tool library's trail, from its root and with no `Crafting` crumb, because the
+  // rail holds Tool Rules outside that group.
   const toolLibraryCrumbs = $derived([
     {
       label: text('FABRICATE.Admin.Manager.Nav.Systems', 'Crafting Systems'),
@@ -100,10 +124,18 @@
             </h1>
             <p class="manager-subtitle" data-recipe-edit-subline>{header.subtitle}</p>
           </div>
+          {#if recipeStatus}
+            <Chip
+              density="header"
+              tone={recipeStatus.tone}
+              icon={recipeStatus.icon}
+              data-recipe-edit-status={recipeStatus.id}>{recipeStatus.label}</Chip
+            >
+          {/if}
         </div>
       {:else if header.headingVariant === 'component-edit'}
-        <!-- The component editor's identity header, which must match the recipe editor's
-             exactly, so it reuses that block's classes wholesale (issue 676). -->
+        <!-- The component editor's identity header reuses the recipe editor's block classes
+             wholesale; its subline is clamped to one line, where the recipe's wraps. -->
         <div class="manager-recipe-edit-heading" data-component-edit-heading>
           <Medallion art={componentForEdit.img} alt="" icon="fas fa-cube" size={38} />
           <div class="manager-recipe-edit-heading-copy">
@@ -112,6 +144,28 @@
             </h1>
             <p class="manager-subtitle" data-component-edit-subline>{header.subtitle}</p>
           </div>
+        </div>
+      {:else if header.headingVariant === 'iterative-action-edit'}
+        <!-- The Crafting Action editor's identity header, from the same block: the action's
+             glyph, its name and the "Action in <system> · ..." lede. -->
+        <div class="manager-recipe-edit-heading" data-iterative-action-heading>
+          <Medallion icon={iterativeRoute.actionHeading.icon} size={38} glyph={15} />
+          <div class="manager-recipe-edit-heading-copy">
+            <h1 class="manager-title" title={iterativeRoute.actionHeading.name}>
+              {iterativeRoute.actionHeading.name ||
+                text('FABRICATE.Admin.Manager.Iterative.UnnamedAction', 'New action')}
+            </h1>
+            <p class="manager-subtitle" data-iterative-action-subline>{header.subtitle}</p>
+          </div>
+          <!-- The recipe editor's chip, in the same slot and at the same rung. -->
+          {#if actionStatus}
+            <Chip
+              density="header"
+              tone={actionStatus.tone}
+              icon={actionStatus.icon}
+              data-iterative-action-pill={actionStatus.id}>{actionStatus.label}</Chip
+            >
+          {/if}
         </div>
       {:else if header.headingVariant === 'downtime-artwork'}
         <!-- A companion's drill-down identity, drawn in core's header from the recipe editor's
@@ -131,7 +185,7 @@
         </div>
       {:else if header.headingVariant === 'world-essence-entry'}
         <!-- The essence's own identity header, from the recipe editor's block. `tint` recolours
-             the glyph alone since issue 1506 and resolves to the accent when unset; `glyph` is
+             the glyph alone and resolves to the accent when unset; `glyph` is
              the art ladder's 15 at the 38 rung. -->
         <div class="manager-recipe-edit-heading" data-world-essence-entry-heading>
           <Medallion
@@ -162,11 +216,11 @@
           </div>
         </div>
       {:else if header.headingVariant === 'world-component-entry'}
-        <!-- The component's own identity header, the twin of the two above (issue 1371). The
+        <!-- The component's own identity header, the twin of the two above. The
              medallion falls back to the glyph when the entry links no Item. -->
         <div class="manager-recipe-edit-heading" data-world-component-entry-heading>
-          <!-- The `glyph-chip` variant is the borderless face `proto:5375` draws, which no other
-               prop can ask for (issue 1371). -->
+          <!-- The `glyph-chip` variant is the borderless face the prototype draws, which no other
+               prop can ask for. -->
           <Medallion
             art={worldComponentEntryImage}
             alt=""
@@ -206,24 +260,24 @@
         </div>
       {:else if header.headingVariant === 'default'}
         <h1 class="manager-title">{header.title}</h1>
-        <p class="manager-subtitle">{header.subtitle}</p>
+        {#if header.subtitle}<p class="manager-subtitle">{header.subtitle}</p>{/if}
       {/if}
       {#if currentView === 'environment-edit' && environmentDraftForDisplay}
-        <div class="manager-environment-header-pills" data-environment-status-pills>
+        <div class="manager-environment-header-pills" data-environment-status-chips>
           <Chip
             tone={environmentDraftForDisplay.enabled === false ? 'neutral' : 'active'}
-            data-status-pill="active"
+            data-environment-status="active"
           >
             {environmentDraftForDisplay.enabled === false
               ? text('FABRICATE.Admin.Manager.StatusOff', 'Off')
               : text('FABRICATE.Admin.Manager.StatusOn', 'On')}
           </Chip>
-          <Chip tone="info" data-status-pill="selection">
+          <Chip tone="info" data-environment-status="selection">
             {environmentDraftForDisplay.selectionMode === 'blind'
               ? text('FABRICATE.Admin.Manager.EnvironmentEditor.Overview.Blind', 'Blind')
               : text('FABRICATE.Admin.Manager.EnvironmentEditor.Overview.Targeted', 'Targeted')}
           </Chip>
-          <Chip tone="info" data-status-pill="composition">
+          <Chip tone="info" data-environment-status="composition">
             {environmentDraftForDisplay.compositionMode === 'manual'
               ? text('FABRICATE.Admin.Manager.EnvironmentEditor.Composition.Manual', 'Manual')
               : text(
@@ -235,7 +289,7 @@
       {/if}
     {/snippet}
     {#snippet actions()}
-      <ManagerHeaderActions {header} {text} {currentView} {...rest} />
+      <ManagerHeaderActions {header} {text} {currentView} {iterativeRoute} {...rest} />
     {/snippet}
   </PageHeader>
 {/if}

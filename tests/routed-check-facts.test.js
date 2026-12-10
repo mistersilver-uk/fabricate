@@ -1,5 +1,5 @@
 /**
- * `routedCheckFacts` (issue 2513): the tiers, evaluation and gaps the recipe editor reads off a
+ * `routedCheckFacts`: the tiers, evaluation and gaps the recipe editor reads off a
  * routed check, and the roll-under direction `routedMinimum` takes from that evaluation.
  */
 import assert from 'node:assert/strict';

@@ -1,7 +1,7 @@
 <!-- Svelte 5 runes mode -->
 <!--
   EnvironmentCard draws one gathering environment in the player Environments column as a
-  selectable ListRow (issue 1778): the 64px thumb leads, the selection-mode summary, the realm
+  selectable ListRow: the 64px thumb leads, the selection-mode summary, the realm
   alert and the danger (risk) level are badges after the name, the biomes are meta and the
   description is the row's content. An available environment is the row's one button; a locked
   teaser is the row's inert form, a listitem with no control, named by its own label.
@@ -70,7 +70,7 @@
     localize('FABRICATE.App.Gathering.Detail.Pips.Danger', { value: dangerLabel })
   );
 
-  // The control's name is the visible name, then every state the row only draws (issue 1778).
+  // The control's name is the visible name, then every state the row only draws.
   const accessibleName = $derived(
     [name, showDiscovered && discoveredLabel, blind && blindLabel, dangerAria]
       .filter(Boolean)
@@ -101,8 +101,11 @@
 
 {#snippet badges()}
   {#if showDiscovered}
-    <span class="gathering-env-card-discovered" aria-label={discoveredLabel} title={discoveredLabel}
-      >({discoveredTaskCount}/{composedTaskCount})</span
+    <span
+      class="gathering-env-card-discovered"
+      role="img"
+      aria-label={discoveredLabel}
+      title={discoveredLabel}>({discoveredTaskCount}/{composedTaskCount})</span
     >
   {/if}
   {#if blind}
@@ -119,7 +122,7 @@
       >
     </span>
   {/if}
-  <span class={`gathering-env-card-event ${dangerRiskClass}`} aria-label={dangerAria}>
+  <span class={`gathering-env-card-event ${dangerRiskClass}`} role="img" aria-label={dangerAria}>
     <i class="fas fa-skull" aria-hidden="true"></i>
     <span class="gathering-env-card-event-label">{dangerLabel}</span>
   </span>

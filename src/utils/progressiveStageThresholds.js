@@ -1,5 +1,5 @@
 /**
- * Cumulative progressive stage thresholds (issue 651): the "reached at ≥N" number a player needs,
+ * Cumulative progressive stage thresholds: the "reached at ≥N" number a player needs,
  * derived from the same inputs the award loop spends. NOT a running sum — that is correct only for
  * `awardMode: 'equal'`, and `exceed`, `partial` and a skipped invalid cost each break it — so this
  * takes `awardMode` plus the caller's real `costFor` and is pinned by an oracle test against

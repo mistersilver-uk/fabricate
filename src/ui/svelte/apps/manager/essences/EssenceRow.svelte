@@ -24,6 +24,7 @@
 -->
 <script>
   import Chip from '../../../components/Chip.svelte';
+  import Kicker from '../../../components/Kicker.svelte';
   import LibraryCard from '../library/LibraryCard.svelte';
   import Medallion from '../../../components/Medallion.svelte';
   import SelectionCheckbox from '../../../components/SelectionCheckbox.svelte';
@@ -141,8 +142,8 @@
   });
 </script>
 
-<!-- The tile carries the essence's own colour. `Medallion.tint` recolours the glyph and, since
-     issue 1506, nothing else; unset resolves to the accent, which is the shipped render. -->
+<!-- The tile carries the essence's own colour. `Medallion.tint` recolours the glyph and nothing
+     else; unset resolves to the accent, which is the shipped render. -->
 {#snippet medallionTile()}
   <Medallion
     icon={essence.icon || 'fas fa-mortar-pestle'}
@@ -224,11 +225,11 @@
       data-essence-usage-components
     >
       <span class="manager-essence-usage-value">{componentStat.value}</span>
-      <span class="manager-essence-usage-label">{componentStat.unit}</span>
+      <Kicker as="span">{componentStat.unit}</Kicker>
     </span>
     <span class="manager-essence-usage-stat" data-essence-usage-recipes>
       <span class="manager-essence-usage-value">{recipeStat.value}</span>
-      <span class="manager-essence-usage-label">{recipeStat.unit}</span>
+      <Kicker as="span">{recipeStat.unit}</Kicker>
     </span>
   </span>
 {/snippet}
@@ -268,7 +269,7 @@
 <!--
   THE ROW'S EDIT CONTROL, LABELLED IN THE LIST AND ICON-ONLY IN THE GRID CARD: the words say which
   layer it opens, where an unlabelled pencil beside a world-shared name reads as "edit the essence".
-  The labelled form is a `Button` (maintainer ruling, 2026-10-20), its arrow a child because `icon`
+  The labelled form is a `Button`, its arrow a child because `icon`
   draws first; both carry the `data-essence-edit` hook the smoke, View Lab and tests reach it by.
 -->
 {#snippet editButton(labelled = false)}
@@ -276,11 +277,9 @@
     <Button
       class="manager-essence-edit is-labelled"
       data-essence-edit={essence.id}
-      aria-label={format(
-        'FABRICATE.Admin.Manager.Essence.EditRulesNamed',
-        'Edit rules for {name}',
-        { name: essence.name }
-      )}
+      ariaLabel={format('FABRICATE.Admin.Manager.Essence.EditRulesNamed', 'Edit rules for {name}', {
+        name: essence.name,
+      })}
       onclick={(event) => {
         event.stopPropagation();
         onEdit(essence.id);
@@ -508,14 +507,6 @@
     font-size: 0.72rem;
     font-weight: 500;
     font-variant-numeric: tabular-nums;
-  }
-
-  .manager-essence-usage-label {
-    color: var(--fab-text-subtle);
-    font-size: 0.46rem;
-    font-weight: 600;
-    letter-spacing: 0.07em;
-    text-transform: uppercase;
   }
 
   /* A disabled essence is DIMMED as well as pilled — the pill is what carries the state,

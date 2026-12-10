@@ -1,6 +1,6 @@
 /**
- * Equivalence pin for terminal gathering-attempt resolution (issue 1700) over the unchanged
- * `GatheringEngine`: the 4-mode x 3-entry-path matrix, plus the closing cells the delta names.
+ * Equivalence pin for terminal gathering-attempt resolution over the
+ * `GatheringEngine`: the 4-mode x 3-entry-path matrix, plus the closing cells.
  */
 
 import test from 'node:test';
@@ -269,7 +269,7 @@ test('executeVersionedStage refuses a missing reference before delegating to mat
 
 // Persist-failure policy: the same falsy `completeRun`/`createTerminalRun` return is handled
 // three different, deliberately disagreeing, ways per path. Wrong refactor this fails: unifying
-// them into one shared refusal, which is exactly the deviation the delta rejects (DE-H1).
+// them into one shared refusal, which would change the per-path behaviour pinned here.
 test('persist failure: matured legacy collects the throw into processWorldTime errors', async () => {
   const fixture = modeFixture('routed', { timeRequirement: { minutes: 1 } });
   const result = await runRealGatheringAttempt({

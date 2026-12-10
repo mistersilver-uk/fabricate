@@ -1,6 +1,6 @@
 /**
  * adminStoreInternals — the file-private helpers `adminStore` shares with the pure GM
- * browser projection modules extracted beside it (issue 1090).
+ * browser projection modules extracted beside it.
  *
  * This module exists for exactly one reason: each helper here is called by BOTH the
  * retained store and one of the extracted projections. A copy on each side would be a
@@ -18,6 +18,7 @@
  * rather than failing it).
  */
 import { Tool } from '../../../models/Tool.js';
+import { randomId } from '../../../utils/randomId.js';
 
 /**
  * Deep-copy a plain JSON-safe value, passing `null` and `undefined` through unchanged.
@@ -33,23 +34,11 @@ export function clonePlain(value) {
   return JSON.parse(JSON.stringify(value));
 }
 
-// Module-scope id fallback for the normalizer helpers (which run before the store
-// closure's services-aware _randomID exists). Prefers Foundry's randomID, then the
-// Web Crypto UUID; the last resort is a time + counter id (no PRNG) so we never
-// rely on Math.random for identity.
-let _fallbackIdCounter = 0;
 /**
  * @returns {string} a fresh id, never derived from `Math.random`.
  */
 export function fallbackRandomID() {
-  if (typeof globalThis.foundry?.utils?.randomID === 'function') {
-    return globalThis.foundry.utils.randomID();
-  }
-  if (typeof globalThis.crypto?.randomUUID === 'function') {
-    return globalThis.crypto.randomUUID().replace(/-/g, '').slice(0, 16);
-  }
-  _fallbackIdCounter += 1;
-  return `id-${Date.now().toString(36)}-${_fallbackIdCounter.toString(36)}`;
+  return randomId();
 }
 
 /**
@@ -107,4 +96,16 @@ export function reorderListByIndex(list, fromIndex, toIndex) {
   const [moved] = next.splice(from, 1);
   next.splice(to, 0, moved);
   return next;
+}
+
+/** Whether a patched field is unset: `null`, `undefined` or the empty string. */
+export const isUnset = (value) => [null, undefined, ''].includes(value);
+
+/** The `id` of every entry of `list`. */
+export const idsOf = (list) => list.map((entry) => entry.id);
+
+/** The list `key` of `library` for a write, or `null` when it is held as authored and is not one. */
+export function listOf(library, key) {
+  if (library[key] == null) return [];
+  return Array.isArray(library[key]) ? library[key] : null;
 }

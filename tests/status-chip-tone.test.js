@@ -1,5 +1,5 @@
 /**
- * THE TONE MAP IS TOTAL, AND EVERY VALUE IT NAMES IS A TONE `Chip` ACTUALLY PAINTS (issue 1506).
+ * THE TONE MAP IS TOTAL, AND EVERY VALUE IT NAMES IS A TONE `Chip` ACTUALLY PAINTS.
  */
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';

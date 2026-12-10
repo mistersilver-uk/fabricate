@@ -18,6 +18,7 @@
   import Button from '../../../components/Button.svelte';
   import Callout from '../../../components/Callout.svelte';
   import ToggleCard from '../../../components/ToggleCard.svelte';
+  import { uniqueRowKeys } from '../../../components/resultRows.js';
   import { rendersBare, setDisplayName, withSoleEntry } from './setDrafts.js';
   import { buildRoutingModel } from './recipeRoutingModel.js';
   import { assignCandidates, inboundChips } from './resultSetSources.js';
@@ -55,19 +56,23 @@
     // Progressive systems award this group's results in order; forwarded to the group card.
     progressive = false,
     // Whether this scope is the recipe, or the TERMINAL step of a multi-step recipe. Only a
-    // terminal scope must produce, so an empty group elsewhere is legal (issue 1907). Defaults
+    // terminal scope must produce, so an empty group elsewhere is legal. Defaults
     // true so a caller with no step concept keeps today's danger-toned empty panel.
     isTerminalStep = true,
     onAssignIngredientSet = () => {},
     onChange = () => {},
     // Deep link from a progressive row's difficulty badge to the component editor.
     onOpenComponent = () => {},
+    // The system's vocabularies a progressive stage's complication sentence names.
+    macroOptions = [],
+    complicationTriggerOptions = [],
     // The failure-results callout's link to the Checks tab, drawn while the policy forbids them.
     onOpenChecks = () => {},
     idPrefix = '',
   } = $props();
 
   const groups = $derived(Array.isArray(resultGroups) ? resultGroups : []);
+  const groupKeys = $derived(uniqueRowKeys(groups));
   const sets = $derived(Array.isArray(ingredientSets) ? ingredientSets : []);
   const tierOptions = $derived(Array.isArray(outcomeTierOptions) ? outcomeTierOptions : []);
 
@@ -295,6 +300,8 @@
         {progressive}
         {isTerminalStep}
         {onOpenComponent}
+        {macroOptions}
+        {complicationTriggerOptions}
         onChange={(nextGroup) => onChange(withSoleEntry(groups, nextGroup))}
       />
     </div>
@@ -324,7 +331,7 @@
     <!-- Results has NO OR relationship between groups: the producing one is chosen at craft
          time by routing, so no OR divider sits between them. -->
     <ul class="manager-recipe-result-groups">
-      {#each groups as group, index (group?.id || index)}
+      {#each groups as group, index (groupKeys[index])}
         <li class="manager-recipe-result-group-item">
           <RecipeResultGroupCard
             {group}
@@ -336,6 +343,8 @@
             {progressive}
             {isTerminalStep}
             {onOpenComponent}
+            {macroOptions}
+            {complicationTriggerOptions}
             sources={rows[index].sources}
             candidates={rows[index].candidates}
             assigned={rows[index].assigned}

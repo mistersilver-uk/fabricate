@@ -372,6 +372,14 @@
       "length": null
     },
     {
+      "name": "journalRunReconciliation",
+      "enumerable": true,
+      "writable": true,
+      "configurable": true,
+      "accessor": false,
+      "length": null
+    },
+    {
       "name": "ready",
       "enumerable": true,
       "writable": true,
@@ -405,6 +413,14 @@
     },
     {
       "name": "salvageRunManager",
+      "enumerable": true,
+      "writable": true,
+      "configurable": true,
+      "accessor": false,
+      "length": null
+    },
+    {
+      "name": "sessionAdjustments",
       "enumerable": true,
       "writable": true,
       "configurable": true,
@@ -663,6 +679,14 @@
     },
     {
       "name": "_worldCurrencySeams",
+      "enumerable": false,
+      "writable": true,
+      "configurable": true,
+      "accessor": false,
+      "length": 0
+    },
+    {
+      "name": "adjustCraftingSessions",
       "enumerable": false,
       "writable": true,
       "configurable": true,
@@ -1286,6 +1310,14 @@
       "length": 1
     },
     {
+      "name": "reconcileUncertainJournalRun",
+      "enumerable": false,
+      "writable": true,
+      "configurable": true,
+      "accessor": false,
+      "length": 1
+    },
+    {
       "name": "registerSettings",
       "enumerable": false,
       "writable": true,
@@ -1518,6 +1550,14 @@
       "length": 0
     },
     {
+      "name": "takeCraftingAction",
+      "enumerable": false,
+      "writable": true,
+      "configurable": true,
+      "accessor": false,
+      "length": 0
+    },
+    {
       "name": "toggleFavouriteRecipe",
       "enumerable": false,
       "writable": true,
@@ -1664,6 +1704,8 @@
     "richStateDepletesThroughWriter": true,
     "createSettingSharesUpdateSettingListener": true,
     "journalPageDeleteSharesCreateRefresh": true,
+    "registeredReleaseSelectsCommittedUnder14": true,
+    "registeredReleaseMeasuresUnder13": true,
     "userConnectedSharesUpdateUserBootstrap": true
   },
   "compositionLog": [
@@ -1909,6 +1951,10 @@
     "craftingRuns": [
       4242
     ],
+    "iterativeRests": [
+      "probe-actor",
+      "probe-actor"
+    ],
     "salvage": [
       4242,
       4343
@@ -1931,8 +1977,16 @@
     "refresh",
     "refresh",
     "bootstrap",
+    "rest-scan",
+    "bootstrap",
+    "rest-scan",
     "bootstrap"
   ],
+  "restScanGate": {
+    "activeGm": 1,
+    "assistantGm": 0,
+    "player": 0
+  },
   "environmentRunCleanup": [
     [
       "removeRunsForSystem",

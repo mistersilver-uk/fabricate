@@ -1,12 +1,12 @@
 /**
- * Guard: Prettier must actually reach `.svelte` components. Issue 946 found a THIRD, more general
- * way back that the guards below used to miss entirely: appending `--ignore-path <a file that
- * ignores *.svelte>` to the `format:check` SCRIPT ITSELF (issue 923).
+ * Guard: Prettier must actually reach `.svelte` components. A more general way for it not to is
+ * appending `--ignore-path <a file that ignores *.svelte>` to the `format:check` script
+ * itself, so the guards below pin the script by argv equality.
  */
 
 /**
- * Issue 1168: this file's runtime is governed by the `--test-timeout` on the `test` script in
- * `package.json`, and CANNOT be narrowed to just this file with a `describe`/`it` `{ timeout }`
+ * This file's runtime is governed by the `--test-timeout` on the `test` script in
+ * `package.json`, and cannot be narrowed to just this file with a `describe`/`it` `{ timeout }`
  * option — that was tried and measured to not work, not assumed.
  */
 import { describe, it } from 'node:test';
@@ -34,7 +34,7 @@ const components = listSvelteComponents(path.join(repoRoot, 'src'));
 const packageJson = JSON.parse(readFileSync(path.join(repoRoot, 'package.json'), 'utf8'));
 
 // `format` and `format:check` run the base-comparing gate, which hands Prettier's CLI
-// `PRETTIER_GATE_ARGS`: the file scope both share (issue 1660).
+// `PRETTIER_GATE_ARGS`: the file scope both share.
 const GATE_SCRIPT = 'scripts/format-check.mjs';
 const GATE_TARGETS = ['.'];
 const FORMAT_ARGV = ['node', GATE_SCRIPT, '--write'];
@@ -114,6 +114,7 @@ function formatCheckReport(result, before, after) {
     );
   }
 
+  if (result.error) report.push(`The Prettier process did not run to completion: ${result.error}`);
   report.push(`${result.stdout}${result.stderr}`);
   return report.join('\n\n');
 }
@@ -184,7 +185,7 @@ describe('Prettier covers Svelte components', () => {
 
   // Both globs, not just the checked one: `format` writing a scope that `format:check` does not
   // verify lets an unformatted component through CI, and the reverse makes `npm run format` unable
-  // to fix what CI rejects (issue 946).
+  // to fix what CI rejects.
   it('pins the format and format:check scripts by argv equality', () => {
     assertGateArgv(packageJson, 'format', FORMAT_ARGV);
     assertGateArgv(packageJson, 'format:check', FORMAT_CHECK_ARGV);
@@ -193,7 +194,7 @@ describe('Prettier covers Svelte components', () => {
 });
 
 describe('the argv pin actually fails on the reported hole', () => {
-  // Reproduces the issue 946 defect without touching the real package.json: appending a decoy
+  // Reproduces the reported hole without touching the real package.json: appending a decoy
   // --ignore-path leaves `command.includes(componentGlob)` true (the substring is untouched) but
   // must break an equality pin on the parsed argv, because the appended flag is now an extra
   // array element the expected argv does not have.
@@ -206,9 +207,9 @@ describe('the argv pin actually fails on the reported hole', () => {
     assert.ok(
       withDecoyIgnorePath.scripts['format:check'].includes(GATE_SCRIPT),
       'the decoy command must still contain the substring a naive check would look for — that is' +
-        ' exactly what the old substring-only assertion could not see past. (It used to look for' +
-        ' the component glob; the scope is the repository root since issue #1660, so the' +
-        ' stand-in for "the command still looks right" is the gate script.)'
+        ' exactly what a substring-only assertion could not see past. (The scope is the' +
+        ' repository root, so the stand-in for "the command still looks right" is the gate' +
+        ' script.)'
     );
     assert.throws(
       () => assertGateArgv(withDecoyIgnorePath, 'format:check', FORMAT_CHECK_ARGV),
@@ -219,7 +220,7 @@ describe('the argv pin actually fails on the reported hole', () => {
 
   it('fails when the corpus target is removed from the script', () => {
     // A gate with nothing to run exits 0 having looked at no file at all, which is the same silent
-    // success issue 946 reported by a different route.
+    // success the decoy-ignore-path hole produces by a different route.
     const withoutTarget = {
       scripts: {
         'format:check': packageJson.scripts['format:check'].replace(` ${GATE_SCRIPT}`, ''),
@@ -240,8 +241,9 @@ describe('the argv pin actually fails on the reported hole', () => {
 
 describe('format:check actually reaches the component corpus when executed', () => {
   // The execution half of the fix: run the REAL, pinned arguments the gate hands Prettier's real
-  // CLI entry point (PATH-free — see `runPrettierCheck`), not a reconstruction through the Node API
-  // (issue 946). Exit 1 lists format debt, which the gate compares with base; exit 2 is no verdict.
+  // CLI entry point (PATH-free — see `runPrettierCheck`), not a reconstruction through the Node
+  // API.
+  // Exit 1 lists format debt, which the gate compares with base; exit 2 is no verdict.
   it('inspects the real component corpus, not a reconstruction of it', () => {
     // Listed immediately either side of the invocation, deliberately rather than reusing the
     // module-level `components`: that binding is computed at load and separated from this run by

@@ -3,11 +3,23 @@ import { authoredCheckModifierIds } from '../utils/checkModifierPicks.js';
 import { buildRecipeActivationIssue } from '../utils/recipeActivationMessages.js';
 import { GENERAL_RECIPE_CATEGORY, normalizeRecipeCategory } from '../utils/recipeCategories.js';
 import { normalizeRoutedName, isReservedRoutedName } from '../utils/routedOutcomeKeywords.js';
+import { arrayOrEmpty, cloneJson } from '../utils/scalars.js';
 
 import { Ingredient } from './Ingredient.js';
 import { IngredientSet } from './IngredientSet.js';
+import {
+  normalizeRecipeIterative,
+  producedWhenEntry,
+  resultGroupRequired,
+  stepIterativeEntry,
+} from './iterativeStepConfig.js';
 import { isEmptyArray, isNull, omitReconstructibleDefaults } from './reconstructibleDefaults.js';
 import { Result } from './Result.js';
+import {
+  allToolIdsOf,
+  normalizeToolAlternatives,
+  toolAlternativesEntry,
+} from './toolAlternatives.js';
 
 /** The fallback recipe image, in the model so systems and UI share it without a layering break. */
 export const DEFAULT_RECIPE_IMAGE = 'icons/sundries/documents/blueprint-recipe-alchemical.webp';
@@ -28,8 +40,8 @@ function isDefaultTeaser(teaser) {
 }
 
 /**
- * Serialized recipe fields the `Recipe` constructor rebuilds to EXACTLY this value when the key is
- * absent, so emitting them is pure payload weight (issue 1087).
+ * Serialized recipe fields the `Recipe` constructor rebuilds to exactly this value when the key is
+ * absent, so emitting them is pure payload weight.
  */
 export const RECIPE_OMITTED_WHEN_DEFAULT = {
   description: (value) => value === '',
@@ -50,6 +62,7 @@ export const RECIPE_OMITTED_WHEN_DEFAULT = {
   access: (value) => value?.characterIds?.length === 0 && value?.playerIds?.length === 0,
   steps: isEmptyArray,
   toolIds: isEmptyArray,
+  toolAlternatives: isEmptyArray,
   timeRequirement: isNull,
   isVariable: (value) => value === false,
   transferEffects: (value) => value === false,
@@ -74,6 +87,7 @@ function serializeResultGroup(group) {
     name: group.name,
     ...(group.role === 'failure' && { role: 'failure' }),
     ...(checkOutcomeIds.length > 0 && { checkOutcomeIds }),
+    ...(group.producedWhen && { producedWhen: cloneJson(group.producedWhen) }),
     results: (group.results || []).map((result) => (result.toJSON ? result.toJSON() : result)),
   };
 }
@@ -113,8 +127,11 @@ export class Recipe {
 
     // Derived from the shape when absent; a reserved `role: 'failure'` group keeps it Simple.
     this.complex = typeof data.complex === 'boolean' ? data.complex : this._deriveComplex(data);
+    const iterative = normalizeRecipeIterative(data.iterative, { hasSteps: this.steps.length > 0 });
+    if (iterative) this.iterative = iterative;
 
     this.toolIds = this._normalizeToolIds(data.toolIds);
+    this.toolAlternatives = normalizeToolAlternatives(data.toolAlternatives);
 
     // The implicit single step's duration.
     this.timeRequirement = this._normalizeTimeRequirement(data.timeRequirement);
@@ -134,7 +151,7 @@ export class Recipe {
       typeof data.minSuccessOutcomeId === 'string' && data.minSuccessOutcomeId.trim()
         ? data.minSuccessOutcomeId.trim()
         : null;
-    // Honoured only under the system's `bySubject` combination rule (issues 770, 1055).
+    // Honoured only under the system's `bySubject` combination rule.
     this.craftingModifier = this._normalizeCraftingModifier(data.craftingModifier);
     this.teaser = this._normalizeTeaser(data.teaser);
 
@@ -150,7 +167,7 @@ export class Recipe {
     this.importSource = this._normalizeImportSource(data.importSource);
   }
 
-  /** To `{ modifierIds } | null` (issues 770, 1055). */
+  /** To `{ modifierIds } | null`. */
   _normalizeCraftingModifier(craftingModifier) {
     if (!craftingModifier || typeof craftingModifier !== 'object') return null;
     // The authored-ness of the set is decided HERE, before any filtering.
@@ -197,10 +214,9 @@ export class Recipe {
       Object.keys(firstSet?.essences || {}).length === 0;
 
     const hasNoTools =
-      (this.toolIds?.length || 0) === 0 &&
+      allToolIdsOf(this).length === 0 &&
       this.ingredientSets.every(
-        (set) =>
-          !ingredientSetToolsAreActive(craftingSystem, set) || (set.toolIds?.length || 0) === 0
+        (set) => !ingredientSetToolsAreActive(craftingSystem, set) || allToolIdsOf(set).length === 0
       );
     const hasNoVariableOutput = !this.isVariable;
     const hasNoEffectTransfer = !this.transferEffects;
@@ -211,10 +227,11 @@ export class Recipe {
   /**
    * Structure plus completeness (the sets and groups a craft needs). Without `Roll`, or under a
    * `progressive` system, whose award drops every formula (`ResolutionModeService`),
-   * `Result.validate` reports nothing about a rolled amount.
+   * `Result.validate` reports nothing about a rolled amount. Under `iterative` a step before the
+   * last may have no result group (`resultGroupRequired`).
    */
-  validate({ Roll, progressive = false } = {}) {
-    return this._validate({ requireComplete: true, Roll: progressive ? null : Roll });
+  validate({ Roll, progressive = false, iterative = false } = {}) {
+    return this._validate({ requireComplete: true, Roll: progressive ? null : Roll, iterative });
   }
 
   /** Structure only, waiving completeness. */
@@ -222,8 +239,8 @@ export class Recipe {
     return this._validate({ requireComplete: false, Roll: progressive ? null : Roll });
   }
 
-  _validate({ requireComplete = true, Roll } = {}) {
-    // Coded issues (issue 595): a stable `code` plus id-free params and a `location` phrase
+  _validate({ requireComplete = true, Roll, iterative = false } = {}) {
+    // Coded issues: a stable `code` plus id-free params and a `location` phrase
     // (`Recipe` or `Step "<label>"`), so the UI localizes every failure without ids. An uncoded
     // string passes through as `{ code: null }`.
     const issues = [];
@@ -239,22 +256,7 @@ export class Recipe {
     }
 
     if (hasSteps) {
-      for (const [stepIndex, step] of this.steps.entries()) {
-        const stepLabel = this._entityLabel(step, stepIndex);
-        if (
-          requireComplete &&
-          (!Array.isArray(step.ingredientSets) || step.ingredientSets.length === 0)
-        ) {
-          issues.push(buildRecipeActivationIssue('stepMissingIngredientSet', { step: stepLabel }));
-        }
-        if (
-          requireComplete &&
-          (!Array.isArray(step.resultGroups) || step.resultGroups.length === 0)
-        ) {
-          issues.push(buildRecipeActivationIssue('stepMissingResultGroup', { step: stepLabel }));
-        }
-        this._validateTimeRequirement(step.timeRequirement, `Step "${stepLabel}"`, issues);
-      }
+      this._validateSteps(issues, { requireComplete, iterative });
     } else {
       this._validateTimeRequirement(this.timeRequirement, 'Recipe', issues);
       for (const [setIndex, ingredientSet] of this.ingredientSets.entries()) {
@@ -327,7 +329,22 @@ export class Recipe {
     };
   }
 
-  /** The authored `name`, else a 1-based position (issue 595). */
+  /** Each explicit step's time requirement and, when complete, its sets and the groups it requires. */
+  _validateSteps(issues, { requireComplete, iterative }) {
+    for (const [stepIndex, step] of this.steps.entries()) {
+      const stepLabel = this._entityLabel(step, stepIndex);
+      if (requireComplete && arrayOrEmpty(step.ingredientSets).length === 0) {
+        issues.push(buildRecipeActivationIssue('stepMissingIngredientSet', { step: stepLabel }));
+      }
+      const groupRequired = resultGroupRequired(stepIndex, this.steps.length, iterative);
+      if (requireComplete && groupRequired && arrayOrEmpty(step.resultGroups).length === 0) {
+        issues.push(buildRecipeActivationIssue('stepMissingResultGroup', { step: stepLabel }));
+      }
+      this._validateTimeRequirement(step.timeRequirement, `Step "${stepLabel}"`, issues);
+    }
+  }
+
+  /** The authored `name`, else a 1-based position. */
   _entityLabel(entity, index) {
     const name = typeof entity?.name === 'string' ? entity.name.trim() : '';
     return name || String(index + 1);
@@ -335,7 +352,7 @@ export class Recipe {
 
   /**
    * One result-validation scope per step, or a single `Recipe` scope when there are none.
-   * `requireResults` marks the terminal scope, the only one that must award something (issue 1907).
+   * `requireResults` marks the terminal scope, the only one that must award something.
    */
   _resultContainers() {
     const { resultGroups, resultSelection } = this;
@@ -350,7 +367,7 @@ export class Recipe {
     }));
   }
 
-  /** Unique ids, non-empty contents and valid results, per `requireResults` (issue 1907). */
+  /** Unique ids, non-empty contents and valid results, per `requireResults`. */
   _validateResultGroups(
     resultGroups,
     location,
@@ -368,8 +385,8 @@ export class Recipe {
       }
       resultGroupIds.add(group.id);
       if (!Array.isArray(group.results) || group.results.length === 0) {
-        // Exempt: the alchemy Simple failure group (`role: 'failure'`, issue 554) and any group
-        // on a non-terminal step (issue 1907).
+        // Exempt: the alchemy Simple failure group (`role: 'failure'`) and any group
+        // on a non-terminal step.
         if (requireComplete && requireResults && group.role !== 'failure') {
           issues.push(
             buildRecipeActivationIssue('resultGroupEmpty', { location, group: groupLabel })
@@ -410,7 +427,7 @@ export class Recipe {
   ) {
     if (!requireComplete) return;
     const provider = resultSelection?.provider;
-    // Only a legacy provider routes by ResultGroup.name; no current mode has one (issue 554).
+    // Only a legacy provider routes by ResultGroup.name; no current mode has one.
     if (!['ingredientSet', 'check'].includes(provider)) return;
 
     // The shared keyword set, so the model and ResolutionModeService never drift.
@@ -462,10 +479,16 @@ export class Recipe {
         ingredientSets: (step.ingredientSets || []).map((set) => (set.toJSON ? set.toJSON() : set)),
         resultGroups: (step.resultGroups || []).map(serializeResultGroup),
         toolIds: Array.isArray(step.toolIds) ? [...step.toolIds] : [],
+        ...toolAlternativesEntry(step.toolAlternatives),
+        ...(step.iterative && { iterative: cloneJson(step.iterative) }),
       })),
       ingredientSets: this.ingredientSets.map((s) => s.toJSON()),
       resultGroups: this.resultGroups.map(serializeResultGroup),
       toolIds: [...this.toolIds],
+      toolAlternatives: this.toolAlternatives.map((group) => ({
+        ...group,
+        toolIds: [...group.toolIds],
+      })),
       timeRequirement: this.timeRequirement,
       isVariable: this.isVariable,
       transferEffects: this.transferEffects,
@@ -475,6 +498,7 @@ export class Recipe {
       minSuccessOutcomeId: this.minSuccessOutcomeId,
       craftingModifier: this.craftingModifier,
       teaser: this.teaser,
+      ...(this.iterative && { iterative: cloneJson(this.iterative) }),
       metadata: this.metadata,
       importSource: this.importSource,
     });
@@ -539,7 +563,7 @@ export class Recipe {
 
   _normalizeResultSelection(resultSelection) {
     if (!resultSelection || typeof resultSelection !== 'object') return null;
-    // Retired per recipe (issue 554): no live mode carries a `resultSelection`, so this only
+    // No live mode carries a `resultSelection`, so this only
     // round-trips a legacy `ingredientSet` or `check` provider.
     const VALID_PROVIDERS = ['ingredientSet', 'check'];
     const provider = String(resultSelection.provider || '').trim();
@@ -556,6 +580,7 @@ export class Recipe {
         ...(group?.role === 'failure' && { role: 'failure' }),
         // The routed-check outcome tiers that produce this group.
         checkOutcomeIds: this._normalizeIdList(group?.checkOutcomeIds),
+        ...producedWhenEntry(group?.producedWhen),
         results: (group?.results || []).map((r) => (r instanceof Result ? r : Result.fromJSON(r))),
       }));
     }
@@ -608,12 +633,14 @@ export class Recipe {
       ),
       resultGroups: this._normalizeResultGroups(step),
       toolIds: this._normalizeToolIds(step.toolIds),
+      ...toolAlternativesEntry(step.toolAlternatives),
       timeRequirement: this._normalizeTimeRequirement(step.timeRequirement),
       outcomeRouting:
         step.outcomeRouting && typeof step.outcomeRouting === 'object'
           ? { ...step.outcomeRouting }
           : null,
       resultSelection: this._normalizeResultSelection(step.resultSelection),
+      ...stepIterativeEntry(step.iterative),
     };
   }
 
@@ -623,7 +650,7 @@ export class Recipe {
     for (const unit of ['minutes', 'hours', 'days', 'months', 'years']) {
       const value = Number(timeRequirement?.[unit] || 0);
       if (!Number.isFinite(value) || value < 0) {
-        // `location` is a pre-composed, id-free context phrase (issue 595).
+        // `location` is a pre-composed, id-free context phrase.
         issues.push(buildRecipeActivationIssue('timeRequirementInvalid', { location, unit }));
       }
     }
@@ -703,9 +730,11 @@ export class Recipe {
         ingredientSets: this.ingredientSets,
         resultGroups: this.resultGroups,
         toolIds: this.toolIds || [],
+        ...toolAlternativesEntry(this.toolAlternatives),
         timeRequirement: this.timeRequirement || null,
         outcomeRouting: this.outcomeRouting || null,
         resultSelection: this.resultSelection || null,
+        ...(this.iterative?.step && { iterative: this.iterative.step }),
       },
     ];
   }

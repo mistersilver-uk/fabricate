@@ -16,11 +16,12 @@ import {
 } from './svelte/util/importFolderGroups.js';
 import { isPlayerCharacterActor } from '../config/playerCharacterTypes.js';
 import { buildKnowledgeSnapshot, recipeItemCaps } from '../systems/knowledgeSnapshot.js';
+import { worldRunsOrSupplyChanged } from '../systems/runFlagInvalidation.js';
 import { managerExtensions } from './managerExtensions.js';
-// The title bar's companion signal reports the MODULE, so it reads BOTH registries (issue
-// 1198). This is a second subscription to the player registry from a different application,
+// The title bar's companion signal reports the module, so it reads both registries.
+// This is a second subscription to the player registry from a different application,
 // which is not the failure "one subscriber per registry" guards against: that rule exists
-// because two subscribers WITHIN ONE WINDOW can disagree about what that window renders.
+// because two subscribers within one window can disagree about what that window renders.
 import { playerExtensions } from './playerExtensions.js';
 import {
   deleteOwnedRecipeItem,
@@ -233,7 +234,7 @@ export class SvelteCraftingSystemManagerApp extends SvelteApplicationMixin(
       services: {
         importSingleManagedItemFromDrop,
         ...Object.fromEntries(COMPONENT_SERVICE_KEYS.map((key) => [key, this._services[key]])),
-        // Folder-aware bulk-import (issue 771): resolve a folder / whole-pack drop into
+        // Folder-aware bulk-import: resolve a folder / whole-pack drop into
         // per-folder groups the mapping modal seeds from. Returns null for every drop
         // that should keep today's one-shot behavior (single item, no real folders, an
         // unresolved/empty/non-Item folder) so `dropComponent` falls through to
@@ -292,7 +293,7 @@ export class SvelteCraftingSystemManagerApp extends SvelteApplicationMixin(
         },
         // Commit the mapping modal's per-folder decisions: import each non-skipped folder's items,
         // then apply that folder's category and tags to the imported set through the shared
-        // set-apply primitive. The whole run costs one `craftingSystems` write (issue 1086).
+        // set-apply primitive. The whole run costs one `craftingSystems` write.
         commitImportFolderMapping: async (systemId, decisions) => {
           const systemManager = game.fabricate.getCraftingSystemManager();
           if (!systemId) {
@@ -372,7 +373,7 @@ export class SvelteCraftingSystemManagerApp extends SvelteApplicationMixin(
             // One unmapped decision — no category, no tags — is exactly this flat folder
             // import, so it delegates to the shared commit loop rather than carrying a
             // second copy of it, which gives the plain folder drop the single batched
-            // `craftingSystems` write the mapping commit has (issue 1086).
+            // `craftingSystems` write the mapping commit has.
             const summary = await applyFolderImportDecisions(systemManager, systemId, [
               { itemUuids },
             ]);
@@ -555,7 +556,7 @@ export class SvelteCraftingSystemManagerApp extends SvelteApplicationMixin(
     };
   }
 
-  // The GM Knowledge surface's Foundry edge (issue 785). The projection is in
+  // The GM Knowledge surface's Foundry edge. The projection is in
   // `systems/knowledgeSnapshot.js` and the writes in `knowledge/knowledgeTargets.js`.
   _recipeVisibilityService() {
     return game?.fabricate?.getRecipeVisibilityService?.() ?? null;
@@ -612,7 +613,7 @@ export class SvelteCraftingSystemManagerApp extends SvelteApplicationMixin(
   // `actor.ownership`, name and img — but `updateActor` is NOISY (every HP tick
   // fires it), so it is key-filtered on the `changed` diff. (`noHook` on core's
   // ownership dialog gates only the `pre*` hooks, so `updateActor` does fire.)
-  // The Knowledge surface (issue 785) adds the item hooks. Nothing re-rendered on a
+  // The Knowledge surface adds the item hooks. Nothing re-rendered on a
   // learn/expend/delete before it: `onFabricateDataChanged` hooks only
   // `craftingSystemsChanged` / `recipesChanged`, and `updateActor` is key-filtered.
   // `knowledgeActive` inside the store makes the noisy `updateItem` hook free while
@@ -629,26 +630,29 @@ export class SvelteCraftingSystemManagerApp extends SvelteApplicationMixin(
     if (this._userHooks) return;
     const reproject = () => this._adminStore?.refreshAccessRosters?.();
     const reprojectKnowledge = () => this._adminStore?.scheduleKnowledgeRefresh?.();
-    // `scheduleKnowledgeRefresh` is a TOTAL no-op unless the Knowledge surface is open, so
-    // before this the learned-recipe index the Recipe Studio's delete card counts through
-    // was rebuilt only by a full `refresh()`. With the studio open, a player learning from
-    // a scroll left the card understating "Will be forgotten by N characters" (issue 1132,
-    // review round). Marking is deliberately all this does: `updateActor` fires for EVERY
-    // module's flag writes, so rebuilding the index here would be a world walk per foreign
-    // write, and republishing to make it visible would re-derive the whole manager on the
-    // same cadence. The store rebuilds on the next read that needs it.
+    // `scheduleKnowledgeRefresh` is a total no-op unless the Knowledge surface is open, so
+    // the learned-recipe index the Recipe Studio's delete card counts through would otherwise be
+    // rebuilt only by a full `refresh()`. With the studio open, a player learning from a scroll
+    // would leave the card understating "Will be forgotten by N characters". Marking is
+    // deliberately all this does: `updateActor` fires for every module's flag writes, so rebuilding
+    // the index here would be a world walk per foreign write, and republishing to make it visible
+    // would re-derive the whole manager on the same cadence. The store rebuilds on the next read
+    // that needs it.
     const markLearnerIndexStale = () => this._adminStore?.markLearnedRecipeIndexStale?.();
+    const reprojectRuns = () => this._adminStore?.iterative?.scheduleActiveRunsRefresh?.();
     const reprojectOnActorCrud = () => {
       reproject();
+      reprojectRuns();
       markLearnerIndexStale();
       reprojectKnowledge();
     };
-    const reprojectOnRelevantActorChange = (_actor, changed) => {
+    const reprojectOnRelevantActorChange = (actor, changed) => {
       const diff = changed || {};
       // `ownership` also moves the WRITABLE-actor set the index is built over, so it marks
       // the index stale as well as re-projecting the access rosters.
       if ('ownership' in diff) markLearnerIndexStale();
       if ('ownership' in diff || 'name' in diff || 'img' in diff) reproject();
+      if (worldRunsOrSupplyChanged(actor, diff)) reprojectRuns();
       // Learned recipes, usage counts and learn counts all live under `flags`.
       if ('flags' in diff) {
         markLearnerIndexStale();

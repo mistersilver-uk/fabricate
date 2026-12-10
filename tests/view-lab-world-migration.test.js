@@ -15,7 +15,18 @@ import {
 } from '../src/systems/checkModifierResolver.js';
 import { resolveComponentScope } from '../src/systems/componentScope.js';
 import { composeStartupPassList } from '../src/systems/startupPassComposition.js';
+
+import { settingsKey } from './view-lab/foundry/installFoundryShim.js';
+import { buildLabActors } from './view-lab/world/labActors.js';
 import { buildLabContent, LAB_SYSTEM_IDS } from './view-lab/world/labContent.js';
+import {
+  labLocalizer,
+  LONG_TRAVEL_LABEL,
+  LONG_TRAVEL_LABEL_KEY,
+  seedSettings,
+  stripAuthoredWorldComponents,
+  stripTools,
+} from './view-lab/world/labWorld.js';
 
 /**
  * Run the real startup migration pass over the lab fixtures, exactly as a lab build does.
@@ -49,7 +60,7 @@ const labSystem = (systems, id) => systems.find((system) => system.id === id);
 test('the startup migration pass does not rewrite any lab system’s crafting check', async () => {
   const { before, after } = await migrateLabWorld();
 
-  // ONE EXEMPTION, and it is the point of a migration rather than an accident (issue 1095, C13).
+  // ONE EXEMPTION, and it is the point of a migration rather than an accident.
   const withoutRelocatedCatalogue = (check) => {
     if (!check || typeof check !== 'object') return check;
     const { checkModifiers, ...rest } = check;
@@ -82,7 +93,7 @@ test('the startup migration pass does not rewrite any lab system’s crafting ch
 });
 
 // The positive half of the exemption above: the relocation the lab build exercises is asserted to
-// have HAPPENED, end to end (issue 1095).
+// have HAPPENED, end to end.
 test('the startup migration pass MERGES both lab libraries into the world library', async () => {
   const { before, after } = await migrateLabWorld();
   const seeded = labSystem(before.craftingSystems, LAB_SYSTEM_IDS.HERBALISM);
@@ -94,12 +105,11 @@ test('the startup migration pass MERGES both lab libraries into the world librar
     'the fixture must go on authoring the catalogue at the PRE-1.22.0 location, or the lab ' +
       'build stops exercising the migration and this assertion proves nothing'
   );
-  const seededGatheringConfig =
-    before.gatheringConfig?.systems?.[LAB_SYSTEM_IDS.HERBALISM] ?? {};
+  const seededGatheringConfig = before.gatheringConfig?.systems?.[LAB_SYSTEM_IDS.HERBALISM] ?? {};
   const seededGathering = seededGatheringConfig.characterModifiers ?? [];
 
   // NO COLLISION IN THE LAB WORLD, deliberately: the two libraries authored the same id for two
-  // different expressions, which is precisely the duplication issue 1117 removes, and a fixture
+  // different expressions, which is a duplication, and a fixture
   // that kept it would model the defect AND fire the one-time rename notice on every lab build.
   const seededIds = seeded.craftingCheck.checkModifiers.map((entry) => entry.id);
   assert.deepEqual(
@@ -107,10 +117,9 @@ test('the startup migration pass MERGES both lab libraries into the world librar
     [],
     'the lab fixtures must author DISTINCT ids across the two libraries'
   );
-  // The destination moved again in issue 1308: `1.23.0` still merges the two into ONE library, but
-  // `1.28.0` then lifts that library off the crafting system into the `characterLibraries` world
-  // setting, so the lab build now exercises THREE hops and the merged order is asserted where it
-  // finally lands.
+  // `1.23.0` merges the two into ONE library, and `1.28.0` then lifts that library off the
+  // crafting system into the `characterLibraries` world setting, so the lab build exercises
+  // THREE hops and the merged order is asserted where it finally lands.
   assert.equal(migrated?.modifiers, undefined, 'the per-system copy is shed by 1.28.0');
   // Scoped to THIS system's ids, because the world library is a union across every lab system —
   // which is the whole point of the 1.28.0 move.
@@ -203,12 +212,9 @@ function localizeLang(key, data) {
 function toleratedWarningPatterns() {
   const source = readFileSync(DRIVER_PATH, 'utf8');
   const start = source.indexOf('const TOLERATED_WARNINGS = [');
-  assert.ok(
-    start !== -1,
-    '`scripts/lib/viewLabCases.js` no longer declares TOLERATED_WARNINGS'
-  );
+  assert.ok(start !== -1, '`scripts/lib/viewLabCases.js` does not declare TOLERATED_WARNINGS');
   const end = source.indexOf('\n];', start);
-  assert.ok(end > start, 'the TOLERATED_WARNINGS declaration is no longer a closed array literal');
+  assert.ok(end > start, 'the TOLERATED_WARNINGS declaration is not a closed array literal');
   const patterns = source
     .slice(start, end)
     .split('\n')
@@ -268,15 +274,15 @@ test('the capture driver tolerates the two warnings a lab build really emits', a
   assert.equal(
     notice.severity,
     'warn',
-    'the world-scope notice no longer reaches the capture gate, so its entry in ' +
-      '`TOLERATED_WARNINGS` is now dead and should be deleted rather than left standing'
+    'the world-scope notice does not reach the capture gate, so its entry in ' +
+      '`TOLERATED_WARNINGS` is dead and should be deleted rather than left standing'
   );
   const omissions = labStartupOmissionWarnings(after);
   assert.equal(
     omissions.length,
     1,
-    'the lab world no longer withholds a startup pass, so the second entry in ' +
-      '`TOLERATED_WARNINGS` is now dead and should be deleted rather than left standing'
+    'the lab world does not withhold a startup pass, so the second entry in ' +
+      '`TOLERATED_WARNINGS` is dead and should be deleted rather than left standing'
   );
 
   // ONE pattern per message, not "at least one".
@@ -322,15 +328,15 @@ test('no tolerated pattern matches a warning the capture gate exists to catch', 
 });
 
 // The two world-scope states the essence work is judged on, MEASURED after the migration rather
-// than read off the fixture seeds (issue 1371 r20-store3). This block exists because a review round
-// concluded the opposite from the seeds alone.
+// than read off the fixture seeds.
 
 /**
  * The lab's THREE world-scope payloads through the same startup pass, seeded exactly as
  * `labWorld.js` seeds them.
  */
-async function migrateLabWorldScopes() {
+async function migrateLabWorldScopes(shape = () => {}) {
   const content = buildLabContent();
+  shape(content);
   const store = new Map(
     Object.entries(
       structuredClone({
@@ -369,6 +375,8 @@ async function migrateLabWorldScopes() {
     componentScope: store.get('componentScope'),
     essenceScope: store.get('essenceScope'),
     craftingSystems: store.get('craftingSystems'),
+    recipes: store.get('recipes'),
+    toolScope: store.get('toolScope'),
   };
 }
 
@@ -388,9 +396,10 @@ test('every lab essence is WORLD-KNOWN after the pass, so the bulk Colour axis i
 });
 
 test('the lab resolves an essence map for `sm-iron-ingot` that its OWN row does not carry', async () => {
-  // The r19 overlay — the rules list and its inspector drawing what the system RESOLVES rather than
-  // the persisted row — is invisible in a freshly migrated world, because `1.32.0` elects each
-  // world map FROM a system's own row and marks that system inheriting only when the two are equal.
+  // The resolved view — the rules list and its inspector drawing what the system RESOLVES rather
+  // than the persisted row — is invisible in a freshly migrated world, because `1.32.0` elects
+  // each world map FROM a system's own row and marks that system inheriting only when the two
+  // are equal.
   const { componentScope, craftingSystems } = await migrateLabWorldScopes();
   const smithing = labSystem(craftingSystems, LAB_SYSTEM_IDS.SMITHING);
   const persisted = smithing.components.find((row) => row.id === 'sm-iron-ingot');
@@ -404,7 +413,11 @@ test('the lab resolves an essence map for `sm-iron-ingot` that its OWN row does 
     [persisted]
   );
 
-  assert.deepEqual(persisted.essences, { earth: 2, fire: 1 }, 'the row the authoring accessor gives');
+  assert.deepEqual(
+    persisted.essences,
+    { earth: 2, fire: 1 },
+    'the row the authoring accessor gives'
+  );
   assert.deepEqual(
     resolved.essences,
     { earth: 2, fire: 1, air: 1 },
@@ -435,9 +448,7 @@ test('and the divergence reaches NO essence demand this system makes', async () 
     }
     for (const value of Object.values(node)) walk(value);
   };
-  walk(
-    content.recipes.filter((recipe) => recipe.craftingSystemId === LAB_SYSTEM_IDS.SMITHING)
-  );
+  walk(content.recipes.filter((recipe) => recipe.craftingSystemId === LAB_SYSTEM_IDS.SMITHING));
 
   assert.ok(demanded.size > 0, 'the walk found no essence demand at all, so this is vacuous');
   assert.ok(
@@ -450,4 +461,73 @@ test('and the divergence reaches NO essence demand this system makes', async () 
     ),
     'and the system does define it, so the tile has a name and an icon to draw'
   );
+});
+
+// Each world-shaping flag `buildLabWorld` takes, asserted by the world it produces. A flag
+// that quietly stopped shaping the world would otherwise surface as a layout-guard error in an
+// unrelated case. The shaping functions are the ones
+// `buildLabWorld` calls, and the worlds are measured AFTER the startup pass, as the lab renders them.
+
+/** Every tool id a recipe, however deeply nested, still names. */
+function toolIdsNamed(node, found = new Set()) {
+  if (Array.isArray(node)) {
+    for (const entry of node) toolIdsNamed(entry, found);
+  } else if (node && typeof node === 'object') {
+    for (const [key, value] of Object.entries(node)) {
+      if (key === 'toolIds' && Array.isArray(value)) {
+        for (const id of value) found.add(id);
+      } else toolIdsNamed(value, found);
+    }
+  }
+  return found;
+}
+
+test('noTools builds a world with no Tool in any system, recipe or world scope', async () => {
+  const control = await migrateLabWorldScopes();
+  assert.ok(control.toolScope.entities.length > 0, 'the default world has world Tools to remove');
+  assert.ok(toolIdsNamed(control.recipes).size > 0, 'and recipes that name them');
+
+  const shaped = await migrateLabWorldScopes(stripTools);
+  assert.deepEqual(shaped.toolScope.entities, [], 'no world Tool survives the pass');
+  assert.deepEqual([...toolIdsNamed(shaped.recipes)], [], 'no recipe names a Tool');
+  for (const system of shaped.craftingSystems) {
+    assert.deepEqual(system.tools ?? [], [], `${system.id} still carries a Tool`);
+  }
+});
+
+test('noAuthoredWorldComponents drops the fixture records and keeps the migration’s lifted ones', async () => {
+  const authored = buildLabContent().componentScope.entities.map((entity) => entity.id);
+  assert.ok(authored.length > 0, 'the fixture authors world components for the flag to drop');
+
+  const control = await migrateLabWorldScopes();
+  const controlIds = new Set(control.componentScope.entities.map((entity) => entity.id));
+  for (const id of authored) assert.ok(controlIds.has(id), `${id} is in the default world`);
+
+  const shaped = await migrateLabWorldScopes(stripAuthoredWorldComponents);
+  const shapedIds = new Set(shaped.componentScope.entities.map((entity) => entity.id));
+  for (const id of authored) assert.ok(!shapedIds.has(id), `${id} survived the flag`);
+  // The flag does NOT empty the catalogue by itself: the migration lifts one record per system component.
+  assert.ok(shapedIds.size > 0, 'the migration still lifts the systems’ own components');
+});
+
+test('noParties seeds an empty party list, and the default world seeds several', () => {
+  const content = buildLabContent();
+  const actors = buildLabActors(content);
+  const partiesOf = (noParties) =>
+    seedSettings(content, actors, null, true, noParties).get(
+      settingsKey('fabricate', 'gatheringParties')
+    );
+  assert.ok(partiesOf(false).length > 1, 'the default world seeds a searchable party list');
+  assert.deepEqual(partiesOf(true), []);
+});
+
+test('longTravelLabels lengthens the one travel tab label and leaves every other string alone', () => {
+  const shipped = (key) => (key === LONG_TRAVEL_LABEL_KEY ? 'Map Region Links' : `shipped:${key}`);
+  const long = labLocalizer(shipped, true);
+  const plain = labLocalizer(shipped, false);
+
+  assert.equal(long(LONG_TRAVEL_LABEL_KEY), LONG_TRAVEL_LABEL);
+  assert.ok(LONG_TRAVEL_LABEL.length > shipped(LONG_TRAVEL_LABEL_KEY).length);
+  assert.equal(plain(LONG_TRAVEL_LABEL_KEY), shipped(LONG_TRAVEL_LABEL_KEY));
+  assert.equal(long('FABRICATE.Other'), shipped('FABRICATE.Other'));
 });

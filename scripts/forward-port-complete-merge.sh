@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Completing a CONFLICTED forward-port from a supplied resolution (issue #1439).
+# Completing a conflicted forward-port from a supplied resolution.
 #
 # `.github/workflows/forward-port.yml` merges `release` into `main` at step 8, and again inside the
 # push retry when `main` moved mid-run. Until now a conflict there ended the job with a generic

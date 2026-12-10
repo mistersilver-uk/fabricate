@@ -66,9 +66,7 @@ import {
   normalizeNullableAdjustment,
   normalizeNullableSuccesses,
 } from '../../../systems/normalize/checkEvaluation.js';
-import { Result } from '../../../models/Result.js';
 import { Tool } from '../../../models/Tool.js';
-import { summarizeModeChange } from '../../../systems/migrateRecipeForModeChange.js';
 import { DEFAULT_GATHERING_EVENT_IMG } from '../../../gatheringImageDefaults.js';
 import { DEFAULT_GATHERING_TASK_IMG } from '../../gatheringTaskDefaults.js';
 import { evaluateSystemValidation } from '../../../systems/systemValidation.js';
@@ -85,7 +83,6 @@ import {
   permitsFailureResults,
 } from '../../../utils/failureResultPolicy.js';
 import { normalizeRoutedName } from '../../../utils/routedOutcomeKeywords.js';
-import { diceEngine } from '../../../utils/rollFormulaRollability.js';
 import { REVISION_SCOPES } from '../../../systems/revisionTokens.js';
 import {
   seedToolRepairRequirements as _seedToolRepairRequirements,
@@ -103,6 +100,7 @@ import {
   buildItemCards as _buildItemCards,
   republishHydratedItemCards as _republishHydratedItemCards,
 } from './adminComponentRowProjection.js';
+import { createCraftingSettingsActions } from './adminCraftingSettingsActions.js';
 import {
   applyGatheringConditionUpdate as _applyGatheringConditionUpdate,
   normalizeGatheringConditionId as _normalizeGatheringConditionId,
@@ -110,6 +108,7 @@ import {
   normalizeGatheringConditionOptions as _normalizeGatheringConditionOptions,
   seedGatheringConditionOptions as _seedGatheringConditionOptions,
 } from './adminGatheringConditionOptions.js';
+import { createIterativeLibrarySection } from './adminIterativeLibrarySection.js';
 import {
   buildRecipeList as _buildRecipeList,
   withoutDerivedRecipeProjectionFields,
@@ -122,16 +121,18 @@ import {
 } from './adminStoreInternals.js';
 import { createEnvironmentDraftSection } from './adminEnvironmentDraftSection.js';
 import { createToolDraftSection } from './adminToolDraftSection.js';
+import { validateGatheringResultGroups } from './adminGatheringResultValidation.js';
 import {
   createCurrencySection,
   emptyWorldCurrencyState,
 } from './adminCurrencySection.js';
 import { createKnowledgeSection } from './adminKnowledgeSection.js';
+import { componentDeleteDialogContent } from './componentDeleteDialogCopy.js';
+import { multiStepToggleAllowed } from './multiStepDisableConfirm.js';
 import {
   buildSelectedSystemViewData as _buildSelectedSystemViewData,
   enrichRecipeItemLibrary as _enrichRecipeItemLibrary,
 } from './adminSystemInspectorProjection.js';
-import { modeChangeConfirmContent } from './modeChangeConfirm.js';
 import { createWorldScopeActions } from './worldScopeActions.js';
 import {
   buildWorldScopeState as _buildWorldScopeState,

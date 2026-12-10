@@ -3,19 +3,16 @@ import { describe, it, before, after, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
-import {
-  FOUNDRY_BRIDGE_RAW_MODULES,
-  LOCALIZE_OR_RAW_MODULES,
-} from '../helpers/foundryBridgeModules.js';
+import { APP_LOCALIZER_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
 
 const harness = createMountedComponentHarness({
   repoRoot,
   tmpPrefix: 'fabricate-editor-tabs-family-',
-  rawModules: [...FOUNDRY_BRIDGE_RAW_MODULES, ...LOCALIZE_OR_RAW_MODULES],
+  rawModules: APP_LOCALIZER_RAW_MODULES,
   compiledModules: [
-    // The manager's ONE chip (issue 883).
+    // The manager's ONE chip.
     'src/ui/svelte/components/Chip.svelte',
     'src/ui/svelte/components/EditorTabs.svelte',
   ],
@@ -27,8 +24,8 @@ after(() => harness.teardown());
 afterEach(() => harness.remount());
 
 const TABS = [
-  { id: 'roll', icon: 'fas fa-dice-d20', labelKey: 'x.Roll', label: 'The roll' },
-  { id: 'outcomes', icon: 'fas fa-list', labelKey: 'x.Outcomes', label: 'Outcomes' },
+  { id: 'roll', icon: 'fas fa-dice-d20', label: 'The roll' },
+  { id: 'outcomes', icon: 'fas fa-list', label: 'Outcomes' },
 ];
 
 /** The classes the strip authors on an element, in order, without Svelte's scoping class. */
@@ -58,7 +55,7 @@ function marksOn(button) {
   }));
 }
 
-describe('EditorTabs emits the namespace root its rules are anchored on (issue 1509)', () => {
+describe('EditorTabs emits the namespace root its rules are anchored on', () => {
   /* THE ONE ASSERTION IN THIS REPOSITORY THAT READS THE RENDERED ROOT. */
   it('writes `fabricate-tabs` on the tablist, ahead of the caller`s container class', async () => {
     const root = await harness.mount({ tabs: TABS, activeTab: 'roll' });
@@ -105,7 +102,7 @@ describe('EditorTabs emits the namespace root its rules are anchored on (issue 1
   });
 });
 
-describe('EditorTabs draws the Rail Marker Family (issue 1429)', () => {
+describe('EditorTabs draws the Rail Marker Family', () => {
   it('draws a record count as a bare numeral and NOT as a chip', async () => {
     const root = await harness.mount({
       tabs: TABS,
@@ -302,8 +299,8 @@ describe('EditorTabs draws the Rail Marker Family (issue 1429)', () => {
   });
 });
 
-/** THE PASS MARK IS A LABEL (issue 1372, maintainer parity round 8). */
-describe('EditorTabs takes no glyph from a caller (issue 1372)', () => {
+/** The pass mark is a label. */
+describe('EditorTabs takes no glyph from a caller', () => {
   it('draws a tick as the ISSUE chip label, in the same box a count uses', async () => {
     const root = await harness.mount({
       tabs: TABS,
@@ -368,9 +365,10 @@ describe('EditorTabs takes no glyph from a caller (issue 1372)', () => {
     );
   });
 
-  it('draws the premium padlock from `tierGated` alone, never as a mark (issue 1779)', async () => {
+  it('draws the premium padlock from `tierGated` alone, never as a mark', async () => {
     const root = await harness.mount({
       tabs: [{ ...TABS[0], tierGated: true }, TABS[1]],
+      annotated: true,
       activeTab: 'roll',
       badges: { outcomes: { vehicle: 'premium', label: 'PREMIUM' } },
     });
@@ -403,13 +401,12 @@ describe('EditorTabs takes no glyph from a caller (issue 1372)', () => {
   });
 });
 
-describe('EditorTabs names the Validation tab`s toned counts (issue 1522)', () => {
+describe('EditorTabs names the Validation tab`s toned counts', () => {
   const VALIDATION = [
     ...TABS,
     {
       id: 'validation',
       icon: 'fas fa-clipboard-check',
-      labelKey: 'x.Validation',
       label: 'Validation',
     },
   ];
@@ -434,6 +431,41 @@ describe('EditorTabs names the Validation tab`s toned counts (issue 1522)', () =
     );
   });
 
+  it('localizes the names through the app localizer, and calls no game.i18n without one', async () => {
+    const blocking = { validation: { label: '1', tone: 'danger' } };
+    const asked = [];
+    const shipped = globalThis.game.i18n.localize;
+    globalThis.game.i18n.localize = (key) => {
+      asked.push(key);
+      return key;
+    };
+    try {
+      assert.equal(
+        await nameFor(blocking),
+        'Validation, 1 blocking',
+        'the English, with no localizer'
+      );
+      assert.deepEqual(asked, [], 'and no game.i18n call');
+    } finally {
+      globalThis.game.i18n.localize = shipped;
+    }
+    harness.remount();
+    const { APP_LOCALIZER } = await harness.loadRawModule('src/ui/svelte/util/appLocalizer.js');
+    const copy = {
+      'FABRICATE.Admin.Manager.Validation.TabBlockingOne': '{count} bloquant',
+      'FABRICATE.Admin.Manager.Validation.TabNameWithIssues': '{label} : {issues}',
+    };
+    const context = new Map([[APP_LOCALIZER, (key) => copy[key] ?? key]]);
+    const root = await harness.mount(
+      { tabs: VALIDATION, activeTab: 'roll', badges: blocking },
+      { context }
+    );
+    assert.equal(
+      buttonFor(root, 'validation').getAttribute('aria-label'),
+      'Validation : 1 bloquant'
+    );
+  });
+
   it('leaves a clean tab, another tab and a self-naming mark as they were', async () => {
     assert.equal(await nameFor({}), null, 'no marks, no name');
     const root = await harness.mount({
@@ -446,5 +478,131 @@ describe('EditorTabs names the Validation tab`s toned counts (issue 1522)', () =
     });
     assert.equal(buttonFor(root, 'outcomes').getAttribute('aria-label'), null);
     assert.equal(buttonFor(root, 'validation').getAttribute('aria-label'), null);
+  });
+});
+
+describe('EditorTabs names what a record count counts', () => {
+  const nameOf = async (badges, tabs = TABS) => {
+    const root = await harness.mount({ tabs, activeTab: 'roll', badges });
+    return buttonFor(root, 'outcomes').getAttribute('aria-label');
+  };
+
+  it('composes the tab name from its label and the count mark`s unit', async () => {
+    const root = await harness.mount({
+      tabs: TABS,
+      activeTab: 'roll',
+      badges: { outcomes: { vehicle: 'count', label: 3, name: '3 outcomes' } },
+    });
+    const button = buttonFor(root, 'outcomes');
+    assert.equal(button.getAttribute('aria-label'), 'Outcomes, 3 outcomes');
+    assert.deepEqual(
+      marksOn(button).map((mark) => [mark.count, mark.text, mark.name]),
+      [[true, '3', null]],
+      'the numeral stays the bare visible mark and takes no label of its own'
+    );
+  });
+
+  it('keeps a named dot beside the named count in the one tab name', async () => {
+    assert.equal(
+      await nameOf({
+        outcomes: [
+          { vehicle: 'count', label: 3, name: '3 outcomes' },
+          { vehicle: 'dot', name: '1 issue' },
+        ],
+      }),
+      'Outcomes, 3 outcomes, 1 issue'
+    );
+  });
+
+  it('joins the label and the unit through a localizable template', async () => {
+    const { APP_LOCALIZER } = await harness.loadRawModule('src/ui/svelte/util/appLocalizer.js');
+    const copy = { 'FABRICATE.Admin.Manager.TabCounts.TabNameWithCounts': '{label} : {counts}' };
+    const context = new Map([[APP_LOCALIZER, (key) => copy[key] ?? key]]);
+    const root = await harness.mount(
+      {
+        tabs: TABS,
+        activeTab: 'roll',
+        badges: { outcomes: { vehicle: 'count', label: 3, name: '3 outcomes' } },
+      },
+      { context }
+    );
+    assert.equal(buttonFor(root, 'outcomes').getAttribute('aria-label'), 'Outcomes : 3 outcomes');
+  });
+
+  it('keeps a named issue chip beside the named count in the one tab name', async () => {
+    assert.equal(
+      await nameOf({
+        outcomes: [
+          { vehicle: 'count', label: 3, name: '3 outcomes' },
+          { label: '2', tone: 'warning', name: '2 warnings' },
+        ],
+      }),
+      'Outcomes, 3 outcomes, 2 warnings'
+    );
+  });
+
+  it('leaves an unnamed count, an undrawn zero and a tab`s own name as they were', async () => {
+    assert.equal(await nameOf({ outcomes: { vehicle: 'count', label: 3 } }), null);
+    assert.equal(
+      await nameOf({ outcomes: { vehicle: 'count', label: 0, name: '0 outcomes' } }),
+      null,
+      'a suppressed zero draws nothing, so it names nothing'
+    );
+    assert.equal(
+      await nameOf({
+        outcomes: { vehicle: 'count', label: 0, name: '0 outcomes', suppressZero: false },
+      }),
+      'Outcomes, 0 outcomes'
+    );
+    const root = await harness.mount({
+      tabs: [{ ...TABS[1], ariaLabel: 'Outcomes tab' }],
+      activeTab: 'outcomes',
+      annotated: true,
+      badges: { outcomes: { vehicle: 'count', label: 3, name: '3 outcomes' } },
+    });
+    assert.equal(buttonFor(root, 'outcomes').getAttribute('aria-label'), 'Outcomes tab');
+  });
+});
+
+describe('EditorTabs names a tab by its own count', () => {
+  const COUNTED = [TABS[0], { ...TABS[1], count: 2 }];
+  const localized = async () => {
+    const { APP_LOCALIZER } = await harness.loadRawModule('src/ui/svelte/util/appLocalizer.js');
+    const copy = { 'FABRICATE.Admin.Manager.TabCounts.TabNameWithCounts': '{label} : {counts}' };
+    return new Map([[APP_LOCALIZER, (key) => copy[key] ?? key]]);
+  };
+
+  it('joins the label and its own count through no lang key, under a localizer that rewrites the template', async () => {
+    const root = await harness.mount(
+      { tabs: COUNTED, activeTab: 'roll' },
+      { context: await localized() }
+    );
+    assert.equal(buttonFor(root, 'outcomes').getAttribute('aria-label'), 'Outcomes, 2');
+  });
+
+  it('joins a named mark after the own count, through the localizable template', async () => {
+    const badges = { outcomes: { vehicle: 'dot', name: '1 issue' } };
+    let root = await harness.mount({ tabs: COUNTED, activeTab: 'roll', badges });
+    assert.equal(buttonFor(root, 'outcomes').getAttribute('aria-label'), 'Outcomes, 2, 1 issue');
+    harness.remount();
+    root = await harness.mount(
+      { tabs: COUNTED, activeTab: 'roll', badges },
+      { context: await localized() }
+    );
+    assert.equal(buttonFor(root, 'outcomes').getAttribute('aria-label'), 'Outcomes, 2 : 1 issue');
+  });
+
+  it('yields to an annotated tab’s own name, which leaves the hidden numeral out of it', async () => {
+    const root = await harness.mount({
+      tabs: [TABS[0], { ...COUNTED[1], ariaLabel: 'Outcomes tab' }],
+      activeTab: 'roll',
+      annotated: true,
+    });
+    const button = buttonFor(root, 'outcomes');
+    assert.equal(button.getAttribute('aria-label'), 'Outcomes tab');
+    assert.equal(
+      button.querySelector('.manager-editor-tab-count').getAttribute('aria-hidden'),
+      'true'
+    );
   });
 });

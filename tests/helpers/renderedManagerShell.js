@@ -1,6 +1,5 @@
 /**
- * The manager shell a RENDERED (real-Chromium) suite ships product markup into (issue 1371
- * r18-list).
+ * The manager shell a rendered (real-Chromium) suite ships product markup into.
  */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -9,12 +8,14 @@ import { resolve } from 'node:path';
 import { compile } from 'svelte/compiler';
 
 import { borrowBrowser } from './layout-harness.js';
+import { deriveManagerModuleClosure } from './manager/managerCompile.js';
+import { styleSourcesOf } from './splitComponentStyles.js';
 
-/** Every scoped `<style>` block in a harness's compiled tree, in manifest order. */
+/** Every scoped `<style>` block in a harness's compiled tree, a split component's parts included. */
 export function collectScopedCss({ repoRoot, compiledModules }) {
   const parts = [];
   const hashes = [];
-  for (const modulePath of compiledModules) {
+  for (const modulePath of new Set(compiledModules.flatMap(styleSourcesOf))) {
     const filename = resolve(repoRoot, modulePath);
     const { css } = compile(readFileSync(filename, 'utf8'), { filename, css: 'external' });
     if (!css?.code) continue;
@@ -25,6 +26,10 @@ export function collectScopedCss({ repoRoot, compiledModules }) {
   return { css: parts.join('\n'), hashes, blocks: parts.length };
 }
 
+/** Every scoped block in the whole compiled manager tree. */
+export const managerTreeScopedCss = (repoRoot) =>
+  collectScopedCss({ repoRoot, compiledModules: deriveManagerModuleClosure().components }).css;
+
 /**
  * The rendered markup inside the manager shell it ships in.
  *
@@ -34,6 +39,9 @@ export function collectScopedCss({ repoRoot, compiledModules }) {
  * @param {string} options.scopedCss the tree's scoped blocks, from `collectScopedCss`.
  * @param {string} [options.chrome] rules laid before the module sheet; `''` for none.
  * @param {string} [options.control] rules laid after every sheet; `''` for the honest page.
+ * @param {string} [options.header] the page header's inner markup.
+ * @param {string} [options.rail] the rail's markup, an empty `nav` by default.
+ * @param {string} [options.bodyClass] extra `manager-body` classes, e.g. `is-rail-collapsed`.
  */
 export function managerShellPage({
   fabricateCss,
@@ -44,6 +52,9 @@ export function managerShellPage({
   control = '',
   hostWidth = 1280,
   hostHeight = 720,
+  header = '',
+  rail = '<nav class="manager-rail"></nav>',
+  bodyClass = '',
 }) {
   return `<!doctype html><html><head><meta charset="utf-8">
     <style>${chrome}</style>
@@ -59,9 +70,9 @@ export function managerShellPage({
       <div class="probe-host">
         <div class="fabricate fabricate-manager" data-fabricate-theme="dark" data-manager-view="${view}">
           <div class="manager-titlebar"></div>
-          <header class="fabricate-page-header manager-header"></header>
-          <div class="manager-body">
-            <nav class="manager-rail"></nav>
+          <header class="fabricate-page-header manager-header">${header}</header>
+          <div class="manager-body ${bodyClass}">
+            ${rail}
             ${productMarkup}
           </div>
         </div>
@@ -70,11 +81,9 @@ export function managerShellPage({
 }
 
 /**
- * THE SHARED EDITOR FRAME'S RENDERED CONTRACT (issue 1371 r18-frame, maintainer ruling M32). The
- * world Component entry and the system component rules editor stand on ONE frame —
- * `manager-component-entry-page` / `-column` / `-panel` — and the maintainer's fourth live test
- * ruled on it as one thing: "the tab bar doesn't span the whole central rail and neither does the
- * scroll area".
+ * The shared editor frame's rendered contract. The world Component entry and the system component
+ * rules editor stand on one frame — `manager-component-entry-page` / `-column` / `-panel` — and
+ * the tab bar and the scroll area both span the whole central column.
  */
 
 /** The frame's boxes, read IN THE PAGE. */
@@ -101,8 +110,7 @@ export function measureEntryFrame() {
     strip: box(strip),
     firstTab: box(firstTab),
     firstTabContent: box(firstTab.firstElementChild),
-    // THE CASCADE FACT the harvested-chrome arms are non-vacuous on (issue 1371 r20-entry3, Foundry
-    // review round 6).
+    // The cascade fact the harvested-chrome arms are non-vacuous on.
     firstTabJustify: getComputedStyle(firstTab).justifyContent,
     panel: box(panel),
     panelInner: {
@@ -127,7 +135,7 @@ export function measureEntryFrame() {
 /**
  * The shipped CONTENT inset re-declared: the strip's `0 var(--fab-space-5)` and the panel's
  * `var(--fab-space-4) var(--fab-space-5) 40px` — the reference's own 22px transcribed to the
- * 20px rung, and the arrangement the maintainer's M32 frame shows: tabs and cards starting 20px
+ * 20px rung, and the arrangement it produces: tabs and cards starting 20px
  * inside a column whose only edge-to-edge mark is a one-pixel hairline.
  */
 export const ENTRY_FRAME_CONTENT_INSET_CONTROL = `
@@ -137,13 +145,13 @@ export const ENTRY_FRAME_CONTENT_INSET_CONTROL = `
 
 /**
  * The rail un-stretched from the frame's row — sized to its content rather than to the row — the
- * geometry the maintainer's M26 frame showed. Keyed on the frame, so it reddens both consumers.
+ * geometry that leaves the border ending short. Keyed on the frame, so it reddens both consumers.
  */
 export const ENTRY_FRAME_UNSTRETCHED_RAIL_CONTROL = `
   .fabricate-manager .manager-component-entry-page { align-items: start !important; }
 `;
 
-/** The frame's own container NARROWED below its stacking threshold (issue 1371 r19-entry2). */
+/** The frame's own container narrowed below its stacking threshold. */
 export const ENTRY_FRAME_STACKED_ARRANGEMENT = `
   .probe-host { width: 900px !important; }
   .fabricate-manager .manager-main { height: 520px !important; max-height: 520px !important; }
@@ -198,7 +206,7 @@ export const ENTRY_FRAME_CHECKS = Object.freeze([
     },
   ],
   [
-    'runs the column edge to edge: its box is the pane’s box up to the rail (M26)',
+    'runs the column edge to edge: its box is the pane’s box up to the rail',
     ({ honest: { main, column, rail } }) => {
       assert.ok(
         same(column.left, main.left),
@@ -219,7 +227,7 @@ export const ENTRY_FRAME_CHECKS = Object.freeze([
     },
   ],
   [
-    'runs the strip’s hairline from the column’s left edge to the rail’s divider, and the panel’s box is the column’s below it (M26, M32)',
+    'runs the strip’s hairline from the column’s left edge to the rail’s divider, and the panel’s box is the column’s below it',
     ({ honest: { column, strip, panel, rail } }) => {
       assert.ok(
         same(strip.left, column.left),
@@ -252,7 +260,7 @@ export const ENTRY_FRAME_CHECKS = Object.freeze([
     },
   ],
   [
-    'begins the tab bar at the column’s edge: the first tab’s box starts where the column starts (M32)',
+    'begins the tab bar at the column’s edge: the first tab’s box starts where the column starts',
     ({ honest: { column, firstTab } }) => {
       assert.ok(
         same(firstTab.left, column.left),
@@ -261,7 +269,7 @@ export const ENTRY_FRAME_CHECKS = Object.freeze([
     },
   ],
   [
-    'insets every card inside the panel by the catalogue’s gutter, which is where the tab’s own label begins (M32)',
+    'insets every card inside the panel by the catalogue’s gutter, which is where the tab’s own label begins',
     ({ honest: { panelInner, cards, gutter, firstTabContent } }) => {
       assert.ok(cards.length > 0, 'the panel holds cards to measure');
       assert.ok(
@@ -285,7 +293,7 @@ export const ENTRY_FRAME_CHECKS = Object.freeze([
     },
   ],
   [
-    'runs the rail’s left hairline the full height of the pane (M26)',
+    'runs the rail’s left hairline the full height of the pane',
     ({ honest: { main, rail, railBorderLeft, railBorderStyle } }) => {
       assert.equal(railBorderStyle, 'solid');
       assert.equal(railBorderLeft, 1, `the rail’s left border resolved to ${railBorderLeft}px`);
@@ -304,12 +312,10 @@ export const ENTRY_FRAME_CHECKS = Object.freeze([
     },
   ],
   [
-    'keeps BOTH halves when it stacks over a pane of a definite height: each keeps its content, the tab strip stays in the column, and the frame scrolls (M26, M32)',
+    'keeps BOTH halves when it stacks over a pane of a definite height: each keeps its content, the tab strip stays in the column, and the frame scrolls',
     ({ stacked: { main, column, strip, rail, frameScrolls } }) => {
-      // WHY THIS CHECK EXISTS ────────────────────────────────────────────────────────────── The
-      // frame stacks below `@container fabricate-manager (max-width: 960px)`, and until r19-entry2
-      // nothing measured the stacked side on either consumer — this suite's own comment said so, as
-      // a reason to stay wide.
+      // The frame stacks below `@container fabricate-manager (max-width: 960px)`, so the
+      // stacked side needs its own measurement on both consumers.
       const height = ({ top, bottom }) => bottom - top;
       // The precondition: this arrangement really is the stacked one. Without it every assertion
       // below is also true of the two-column frame, and the check would prove nothing.
@@ -346,8 +352,8 @@ export const ENTRY_FRAME_CHECKS = Object.freeze([
   [
     'CONTROL: with the shipped content inset re-declared, the tab bar and the cards move inside the column again',
     ({ inset }) => {
-      // The M32 photograph: tabs and cards 20px inside a column whose only edge-to-edge mark is
-      // the hairline. Proves the two M32 measurements above can fail.
+      // Tabs and cards 20px inside a column whose only edge-to-edge mark is the hairline.
+      // Proves the two inset measurements above can fail.
       assert.ok(
         inset.firstTab.left - inset.column.left > 16,
         `under the control the tab bar still starts ${inset.firstTab.left - inset.column.left}px inside the column — the measurement cannot see the inset`
@@ -361,7 +367,7 @@ export const ENTRY_FRAME_CHECKS = Object.freeze([
   [
     'CONTROL: with the rail un-stretched from the row, its hairline stops short again',
     ({ unstretched }) => {
-      // The M26 photograph: a rail sized to its content, so the border ends in mid-air with the
+      // A rail sized to its content, so the border ends in mid-air with the
       // pane's foot below it. Proves the full-height assertion can fail.
       assert.ok(
         unstretched.main.bottom - unstretched.rail.bottom > 40,

@@ -1,12 +1,12 @@
 /**
- * The executed display input of a success-counting check (issue 2006): assembled from the roll's
+ * The executed display input of a success-counting check: assembled from the roll's
  * own execution values for a caller that reports its visibility, handed to the result card and
  * box beside that visibility, and never persisted or re-derived from the live check or actor.
  */
 import { benefitSign, destinationFor, preRollBenefit } from './checkModifierRouter.js';
 import { countThresholdSource } from './countCheck.js';
 
-const SOURCES = Object.freeze(['tool', 'library', 'situational', 'advantage']);
+const SOURCES = Object.freeze(['tool', 'circumstance', 'library', 'situational', 'advantage']);
 
 /**
  * Each source's settled benefit on the pool and on the threshold, `{ pool, threshold }` lists of
@@ -54,7 +54,7 @@ export function countRollReport(options, { decision, evaluation, placement }) {
  * `{ countDisplay }` for a graded count roll that reported its visibility, else nothing: the
  * projected dice, the totals, the required count it was graded against (null where none applies)
  * and the resolved pool and threshold with their settled terms. A roll that bought dice adds
- * `bought`, the original dice they added, and the Resource name (issue 2008).
+ * `bought`, the original dice they added, and the Resource name.
  */
 export function reportedCountDisplay(rolled, required) {
   if (!rolled || !Object.hasOwn(rolled, 'rollMode')) return {};

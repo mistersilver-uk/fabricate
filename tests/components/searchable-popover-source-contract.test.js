@@ -8,15 +8,13 @@
  * matches before a hyphen and would count every one of them; the factory's
  * `classTokenPattern` terminates `(?![\w-])` and does not. The family is broader still:
  */
-import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
+import test from 'node:test';
 
 import { parse } from 'svelte/compiler';
 
 import { measureImporters } from '../../scripts/lib/componentImporters.js';
-import { repoRoot } from '../helpers/sourceScan.js';
-import { declaredPropNames } from '../helpers/sveltePropsDeclaration.js';
 import {
   SOURCES,
   callSitesIn,
@@ -24,6 +22,8 @@ import {
   definePrimitiveAdoptionContract,
   walkTemplate,
 } from '../helpers/primitiveAdoptionContract.js';
+import { repoRoot } from '../helpers/sourceScan.js';
+import { declaredPropNames } from '../helpers/sveltePropsDeclaration.js';
 
 const POPOVER_PATH = 'src/ui/svelte/components/SearchablePopover.svelte';
 const PANEL_PATH = 'src/ui/svelte/components/SearchablePopoverPanel.svelte';
@@ -67,9 +67,8 @@ const popover = definePrimitiveAdoptionContract({
   primitive: POPOVER_PATH,
   contractClass: 'manager-travel-picker',
   allowlist: RAW_ALLOWLIST,
-  // 23 call sites in 22 components as issue 1503 lands (21 in 20 before it; the two pickers
-  // joined), and 24 in 23 as issue 1504 composes `components/Select.svelte` over it. Both
-  // figures are the `<SearchablePopover>` component NODES this factory parses, not `grep` hits.
+  // The call-site count is the `<SearchablePopover>` component nodes this factory parses, not
+  // `grep` hits.
   callSiteFloor: 16,
   fileFloor: 13,
   // Declared boolean props with a `false` default.
@@ -80,12 +79,12 @@ const popover = definePrimitiveAdoptionContract({
     'compactOptionRows',
     'disabled',
     'triggerAriaDisabled',
-    // Issue 1503. `IconPicker` writes it as `ignoreScrollWithin={true}` rather than bare.
+    // `IconPicker` writes it as `ignoreScrollWithin={true}` rather than bare.
     'ignoreScrollWithin',
-    // Issue 1513's two, and they have DIFFERENT callers.
+    // The two multi-select props, and they have different callers.
     'multiple',
     'stayOpen',
-    // Issue 2459's grid-form capabilities, both passed bare by `TintPicker`.
+    // The grid-form capabilities, both passed bare by `TintPicker`.
     'squareTiles',
     'keyHints',
   ]),
@@ -113,7 +112,7 @@ const popover = definePrimitiveAdoptionContract({
 
 /**
  * The accessible name a `trigger` SNIPPET writes on the element that receives the primitive's
- * spread, or null (issue 1503).
+ * spread, or null.
  *
  * @param {{snippetSource: (name: string) => string|null}} site an adoption call site.
  * @returns {string|null} the verbatim `aria-label` attribute source, or null.
@@ -128,8 +127,11 @@ function snippetTriggerName(site) {
       if (found || (node.type !== 'RegularElement' && node.type !== 'Component')) return;
       const attributes = node.attributes ?? [];
       if (attributes.every((attribute) => attribute.type !== 'SpreadAttribute')) return;
+      // `Button` and `IconButton` take their name as `ariaLabel` and write it.
+      const named = node.type === 'Component' && ['Button', 'IconButton'].includes(node.name);
+      const naming = named ? ['aria-label', 'ariaLabel'] : ['aria-label'];
       const label = attributes.find(
-        (attribute) => attribute.type === 'Attribute' && attribute.name === 'aria-label'
+        (attribute) => attribute.type === 'Attribute' && naming.includes(attribute.name)
       );
       if (label) found = snippet.slice(label.start, label.end);
     }
@@ -137,19 +139,19 @@ function snippetTriggerName(site) {
   return found;
 }
 
-/** ISSUE 1513'S TWO CAPABILITIES ARE DEFAULT-OFF, AND THAT IS ASSERTED AS A CONJUNCTION. */
+/** The two multi-select capabilities are default-off, asserted as a conjunction. */
 const MULTI_SELECT_ADOPTERS = Object.freeze([
-  // `SetPicker` (issue 1782) is the set-picking adopter: the crafting sources bar and the
-  // recipe-item contents tab, the two files issue 1513 converted onto `multiple` and `stayOpen`,
-  // reach the panel through it rather than passing either prop themselves.
+  // `SetPicker` is the set-picking adopter: the crafting sources bar and the recipe-item
+  // contents tab reach the panel through it rather than passing `multiple` or `stayOpen`
+  // themselves.
   'src/ui/svelte/components/SetPicker.svelte',
-  // The Journal's run-type filter (issue 1644): a multi-select over the four kinds by maintainer
-  // ruling 2026-10-05, applying each choice as it is made with no query field.
+  // The Journal's run-type filter: a multi-select over the four kinds, applying each choice as
+  // it is made with no query field.
   'src/ui/svelte/apps/journal/JournalKindFilter.svelte',
-  // The requirement row's tag adder (issue 2430): each choice writes one add or one remove at
+  // The requirement row's tag adder: each choice writes one add or one remove at
   // once, so its held tags are announced selected through `multiple` rather than `SetPicker`.
   'src/ui/svelte/components/PickerRow.svelte',
-  // The routing line's Assign (issue 2512): each choice assigns or unassigns one source at once,
+  // The routing line's Assign: each choice assigns or unassigns one source at once,
   // so a set's assigned sources are announced selected through `multiple`.
   'src/ui/svelte/components/RouteSources.svelte',
 ]);
@@ -214,16 +216,17 @@ function propsBlock() {
   return source.slice(start, end + closer.length);
 }
 
-/** The destructure's digest (issues 1719, 1507). */
-// Re-derived at issue 1782, which added `source`, `loading` and `error` after `options`, and at
-// issue 2459, which added `squareTiles` after `columns`, `keyHints` and `footerAction` after
-// `footer`, and `anchor` (default `undefined`, so its presence is the mode) after `bounds`.
-const PROPS_BLOCK_DIGEST = '7452c440d73141452e983d1231bc4b63fc64d39b25941d68f0ae76dc9170d824';
-const PROPS_BLOCK_NAMES = 66;
+/** The destructure's digest. */
+// The digest covers the destructure in order: `source`, `loading` and `error` follow `options`,
+// `squareTiles` follows `columns`, `keyHints` and `footerAction` follow `footer`, `anchor`
+// (default `undefined`, so its presence is the mode) follows `bounds`, and `measureContentWidth`
+// (default `undefined`) follows `measureListMetrics`.
+const PROPS_BLOCK_DIGEST = 'ee5420500620fb735fe71a88c2bcd99bd3124f3a0d8ad8915f5cc9a5dd396ea5';
+const PROPS_BLOCK_NAMES = 67;
 
 test('the declared prop surface is byte-identical to the pre-decomposition block', () => {
-  // Why a digest and not a list. The decomposition at issue 1719 moved two thirds of this
-  // component out of it, and the one thing it must not have moved is what its 24 importers pass:
+  // Why a digest and not a list. The decomposition moved two thirds of this
+  // component out of it, and the one thing it must not have moved is what its importers pass:
   // a name, an order or a default silently changed here is a behaviour change at every one of
   // them, and the mounted suites would keep passing because they pass their props by name. A
   // names-only assertion cannot see a changed default and a sorted one cannot see a reordering,
@@ -244,7 +247,7 @@ test('the declared prop surface is byte-identical to the pre-decomposition block
   );
 });
 
-// `SetPicker` forwards its `trigger` snippet to this primitive as a prop (issue 1782), so a snippet
+// `SetPicker` forwards its `trigger` snippet to this primitive as a prop, so a snippet
 // handed to a `<SetPicker>` never appears at a `<SearchablePopover>` node and is read at its own.
 const setPickerSites = componentCallSites('SetPicker');
 
@@ -255,8 +258,8 @@ test('the snippet-trigger naming route reads the element the spread lands on', (
     snippetSites.length,
     4,
     `${snippetSites.length} call sites hand the primitive a \`trigger\` snippet; four do — ` +
-      "`IconPicker`, `EssenceSourceSelector`, `ComponentSalvageCard`'s salvage adder (issue " +
-      "1516) and `RouteSources`' Assign (issue 2512). A different number means the route has " +
+      "`IconPicker`, `EssenceSourceSelector`, `ComponentSalvageCard`'s salvage adder " +
+      "and `RouteSources`' Assign. A different number means the route has " +
       'gained or lost a caller and the figures in this file need re-measuring.'
   );
   const setPickerSnippetSites = setPickerSites.filter((site) => site.snippetSource('trigger'));
@@ -334,9 +337,9 @@ test('the snippet-trigger naming route reads the element the spread lands on', (
 });
 
 test('the anchor the picker hands its panel is what the panel positions against', () => {
-  // One chain across two files (issue 1719). The picker owns the trigger element and the panel owns
+  // One chain across two files. The picker owns the trigger element and the panel owns
   // the attachment, so the fact `anchoredPopover` is measured against the trigger — not the picker
-  // root, and not a `triggerButton` options object — is now two spellings that have to agree. A
+  // root, and not a `triggerButton` options object — is two spellings that have to agree. A
   // mounted assertion cannot see the difference: happy-dom returns a zero-valued
   // `getBoundingClientRect` for either node, so the panel lands at the same place when it is wrong.
   const picker = SOURCES[POPOVER_PATH] ?? '';
@@ -345,7 +348,7 @@ test('the anchor the picker hands its panel is what the panel positions against'
     picker,
     /anchor=\{anchorNode\(\) \?\? triggerElement \?\? pickerRoot\}/,
     `${POPOVER_PATH} no longer hands the panel a caller's anchor first, then the trigger element, ` +
-      'falling back to its own root (issue 2459)'
+      'falling back to its own root'
   );
   assert.match(
     panel,
@@ -371,7 +374,7 @@ const isTintForwardingSite = (site) =>
   site.attribute('anchor') === '{anchor}' &&
   site.attribute('trigger') === '{trigger}';
 
-/** What an `anchor` call site passes that the anchored shape refuses (issue 2459). */
+/** What an `anchor` call site passes that the anchored shape refuses. */
 function anchorSiteRefusals(site) {
   if (!site.attribute('anchor')) return [];
   const refused = [];
@@ -465,7 +468,7 @@ const tintPickerSites = componentCallSites('TintPicker');
 const TINT_PICKER_PROPS = new Set(declaredPropNames(SOURCES[TINT_PICKER_PATH] ?? ''));
 const RETIRED_TINT_PROPS = ['manageDismiss', 'onDismiss', 'registerPopoverNode'];
 
-/** What a `<TintPicker>` site passes that the forwarded popover refuses (issue 2459). */
+/** What a `<TintPicker>` site passes that the forwarded popover refuses. */
 function tintPickerSiteRefusals(site) {
   const refused = [];
   const bindsOpen = (site.node.attributes ?? []).some(
@@ -524,12 +527,12 @@ test('a tint picker site opens its popover by an anchor it binds or by a named t
     [],
     'a <TintPicker> popover is opened by a caller-bound anchor or by a named trigger snippet, ' +
       'and passes only the props TintPicker declares; it declares no rest, so an unknown prop ' +
-      `is silently dropped. ${RETIRED_TINT_PROPS.join(', ')} retired at issue 2459, when the ` +
-      'panel became the picker grid form and stopped positioning or dismissing through its caller'
+      `is silently dropped. ${RETIRED_TINT_PROPS.join(', ')} are not TintPicker props: ` +
+      'the picker grid neither positions nor dismisses through its caller'
   );
 });
 
-/** What a `squareTiles` call site passes that the square-tile shape refuses (issue 2459). */
+/** What a `squareTiles` call site passes that the square-tile shape refuses. */
 function squareTileSiteRefusals(site) {
   const passed = (name) => site.attribute(name) && site.attribute(name) !== name.concat('={false}');
   if (!passed('squareTiles')) return [];
@@ -577,7 +580,7 @@ test('every popover names its trigger and the panel that opens', () => {
   const unnamed = [];
   for (const site of popover.callSites) {
     // The trigger is named by `ariaLabel` or by a visible `triggerLabel`. An `anchor` site renders
-    // no trigger, so the caller's own control is named where it is drawn (issue 2459).
+    // no trigger, so the caller's own control is named where it is drawn.
     const triggerName =
       site.attribute('anchor') ??
       site.attribute('ariaLabel') ??

@@ -1,7 +1,6 @@
 /**
- * A time-of-day option's optional `startHour` (issue 2431; gathering-and-harvesting requirements
- * 25 to 27): one shared normalizer, defaults resolved on read and never stored, and the service
- * and manager-store normalizers in parity.
+ * A time-of-day option's optional `startHour`: one shared normalizer, defaults resolved on read
+ * and never stored, and the service and manager-store normalizers in parity.
  */
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';

@@ -79,7 +79,7 @@ export function responsiveLayout(containerSelector, gridSelector) {
 }
 
 /**
- * A case list with each case's `themeVariants` expanded after it (issue 2151): the same case under
+ * A case list with each case's `themeVariants` expanded after it: the same case under
  * another Fabricate palette, id-suffixed with the palette and keyed to its base by `baseCaseId`.
  * An unknown palette throws, so a variant cannot silently render the default one.
  */

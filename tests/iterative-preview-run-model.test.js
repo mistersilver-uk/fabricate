@@ -1,0 +1,315 @@
+/**
+ * The recipe editor Preview's running-face reads: the check controls, the
+ * latest press as an idle line, a Result or a Refusal, and the step's attempts, as
+ * `iterativePreviewModel` carries them, over the forge library with the real `lang/en.json`.
+ */
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+
+import {
+  createDryRun,
+  dryRunRefusal,
+  dryRunTerms,
+  refuseDryRun,
+  startDryRunStep,
+  takeDryRunAction,
+  withDryRunGate,
+} from '../src/ui/svelte/apps/manager/recipe/iterative/preview/iterativeDryRun.js';
+import { iterativePreviewModel } from '../src/ui/svelte/apps/manager/recipe/iterative/preview/iterativePreviewModel.js';
+import { previewCheckPlan } from '../src/ui/svelte/apps/manager/recipe/iterative/preview/previewCheck.js';
+import { previewCheckControls } from '../src/ui/svelte/apps/manager/recipe/iterative/preview/previewRunModel.js';
+
+import { installFoundryUtilsEnv } from './helpers/foundryEnv.js';
+import { forgeLibrary, forgeRecipe, ROUTED_CHECK } from './helpers/iterativeCommandWorld.js';
+import { createLangBackedI18n } from './helpers/langBackedI18n.js';
+import { repoRoot } from './helpers/sourceScan.js';
+
+installFoundryUtilsEnv();
+const LANG = createLangBackedI18n(repoRoot);
+const localize = (key, data) => (data ? LANG.format(key, data) : LANG.localize(key));
+
+const IDRIN = Object.freeze({ id: 'idrin', name: 'Idrin', getRollData: () => ({}) });
+const HIT = Object.freeze({ success: true, outcomeId: 'hit', value: 14 });
+const MISS = Object.freeze({ success: false, outcomeId: 'miss', value: 3 });
+const COMPONENTS = [
+  { id: 'blade', name: 'Blade' },
+  { id: 'slag', name: 'Slag' },
+];
+
+/** Forge's library, with a `free` action that opens no session. */
+function library() {
+  const lib = forgeLibrary();
+  lib.actions.push({
+    id: 'free',
+    label: 'Free swing',
+    categories: [],
+    usesSession: false,
+    availability: { combine: 'all', rules: [] },
+    costs: [],
+    check: 'none',
+    effects: [],
+  });
+  return lib;
+}
+
+const system = (routed = structuredClone(ROUTED_CHECK), check = null) => ({
+  id: 'forge',
+  name: 'Forge',
+  resolutionMode: 'iterative',
+  components: COMPONENTS,
+  craftingCheck: { routed, consumption: {} },
+  iterative: { ...library(), ...(check && { check }) },
+});
+
+/** A running dry run of a one-step Forge recipe, and the model of any state of it. */
+function world({ actor = IDRIN, actorName = actor?.name ?? '', routed, check } = {}) {
+  const sys = system(routed, check);
+  const draft = forgeRecipe({ steps: 1 }).toJSON();
+  const terms = dryRunTerms(draft, sys);
+  const plan = previewCheckPlan({ terms, system: sys, actor });
+  const model = (dryRun) =>
+    iterativePreviewModel({
+      dryRun: withDryRunGate(dryRun, { system: sys, recipe: draft, prerequisites: null }),
+      system: sys,
+      plan,
+      actorName,
+      localize,
+      currencyUnits: () => [],
+      taughtName: () => null,
+    });
+  const ready = createDryRun({ terms, actor, seed: 7, Twister: null });
+  return { ready, running: startDryRunStep(ready), model };
+}
+
+describe('the check controls', () => {
+  it('offer Roll for the character and Choose, and no outcome control', () => {
+    const { running, model } = world();
+    assert.deepEqual(model(running).checks, {
+      modeLabel: 'How the check is decided',
+      modes: [
+        { value: 'roll', label: 'Roll for Idrin' },
+        { value: 'choose', label: 'Choose the outcome' },
+      ],
+    });
+  });
+
+  it('are offered while any one rolling plan has a choosable tier, and not while the check is off', () => {
+    const { running, model } = world();
+    const read = model(running);
+    assert.deepEqual(Object.keys(read.checks), ['modeLabel', 'modes']);
+    const off = world({ check: { enabled: false } });
+    assert.equal(off.model(off.running).checks, null);
+  });
+
+  it('offer Choose when only one of the plan and the others has a choosable tier', () => {
+    const planOf = (routed) => {
+      const sys = system(routed);
+      const terms = dryRunTerms(forgeRecipe({ steps: 1 }).toJSON(), sys);
+      return previewCheckPlan({ terms, system: sys, actor: IDRIN });
+    };
+    const usable = planOf(structuredClone(ROUTED_CHECK));
+    const unusable = planOf({ ...ROUTED_CHECK, rollFormula: '' });
+    const args = { actor: IDRIN, actorName: 'Idrin', localize };
+    assert.notEqual(previewCheckControls({ plan: unusable, others: [usable], ...args }), null);
+    assert.notEqual(previewCheckControls({ plan: usable, others: [unusable], ...args }), null);
+    assert.equal(previewCheckControls({ plan: unusable, others: [unusable], ...args }), null);
+    assert.equal(
+      previewCheckControls({ plan: usable, others: [usable], ...args, off: true }),
+      null
+    );
+  });
+
+  it('read "Roll the check" with No actor or an unnamed one, and are absent with no usable check', () => {
+    const none = world({ actor: null });
+    assert.equal(none.model(none.running).checks.modes[0].label, 'Roll the check');
+    const unnamed = world({ actorName: '' });
+    assert.equal(unnamed.model(unnamed.running).checks.modes[0].label, 'Roll the check');
+    const unusable = world({ routed: { ...ROUTED_CHECK, rollFormula: '' } });
+    assert.equal(unusable.model(unusable.running).checks, null);
+  });
+
+  it('are absent while the terms check is off, so Choose mode is not offered', () => {
+    const off = world({ check: { enabled: false } });
+    assert.equal(off.model(off.running).checks, null);
+  });
+});
+
+describe('the latest press', () => {
+  it('reads nothing before a step starts, idle after it starts, and so only on the running face', () => {
+    const { ready, running, model } = world();
+    assert.equal(model(ready).last, null);
+    assert.deepEqual(model(running).last, {
+      state: 'idle',
+      check: 'none',
+      text: 'Take an action to see its result here.',
+    });
+    const ended = takeDryRunAction(takeDryRunAction(running, 'blast', null), 'blast', null);
+    assert.equal(ended.phase, 'ended');
+    assert.equal(model(ended).last, null, 'the ended face has no Last session');
+  });
+
+  it('states a no-check press as an info Result carrying its ledger row', () => {
+    const { running, model } = world();
+    const built = model(takeDryRunAction(running, 'stoke', null));
+    assert.deepEqual(
+      { ...built.last, ledger: null },
+      {
+        state: 'result',
+        check: 'none',
+        tone: 'info',
+        icon: 'fas fa-hand-back-fist',
+        title: 'Session 1 · Stoke',
+        detail: 'Stoke rolls no check, so its effects apply every session.',
+        raw: null,
+        chosen: '',
+        against: '',
+        checkOff: null,
+        outcome: null,
+        ledger: null,
+      }
+    );
+    assert.ok(built.last.ledger === built.attempts.rows[0], 'the newest row is its ledger');
+    assert.equal(built.last.ledger.actionId, 'stoke');
+  });
+
+  it('states a chosen hit as a success Result and a chosen miss as a warning one', () => {
+    const { running, model } = world();
+    const choose = (check) =>
+      model(takeDryRunAction(running, 'hammer', check, { checkResult: { mode: 'chosen' } })).last;
+    const hit = choose(HIT);
+    assert.deepEqual(
+      [hit.check, hit.tone, hit.icon, hit.title, hit.detail, hit.raw, hit.chosen],
+      [
+        'chosen',
+        'success',
+        'fas fa-dice-d20',
+        'Session 1 · Hammer',
+        'Hit, counts as success.',
+        null,
+        'Outcome chosen: Hit',
+      ]
+    );
+    assert.deepEqual(hit.outcome, { label: 'Hit', tone: 'positive' });
+    const miss = choose(MISS);
+    assert.deepEqual(miss.outcome, { label: 'Miss', tone: 'danger' });
+    assert.deepEqual(
+      [miss.check, miss.tone, miss.icon, miss.detail, miss.chosen],
+      ['chosen', 'warning', 'fas fa-dice-d20', 'Miss, counts as failure.', 'Outcome chosen: Miss']
+    );
+  });
+
+  it('keeps a rolled check’s raw result, and names no chosen outcome for it', () => {
+    const { running, model } = world();
+    const raw = { total: 14, formula: '1d20' };
+    const { last } = model(
+      takeDryRunAction(running, 'hammer', HIT, { checkResult: { mode: 'rolled', raw } })
+    );
+    assert.deepEqual(
+      [last.check, last.tone, last.raw, last.chosen],
+      ['rolled', 'success', raw, '']
+    );
+  });
+
+  it('words what a rolled check was measured against beside its raw result', () => {
+    const { running, model } = world();
+    const against = (kind) => {
+      const checkResult = { mode: 'rolled', raw: {}, against: kind };
+      return model(takeDryRunAction(running, 'hammer', HIT, { checkResult })).last.against;
+    };
+    assert.equal(
+      against({ kind: 'over', target: 14, comparison: 'meet' }),
+      'Against DC 14, meet or beat'
+    );
+    assert.equal(against({ kind: 'count', required: 2 }), 'Needed 2 successes');
+    assert.equal(against({ kind: 'count', required: 1 }), 'Needed 1 success');
+    const under = { kind: 'under', target: 14, attr: '@dex', value: 12 };
+    assert.equal(
+      against({ ...under, adjustment: { kind: 'add', value: 2 } }),
+      'Rolled under @dex 12 + 2 = 14'
+    );
+    assert.equal(
+      against({ ...under, target: 10, adjustment: { kind: 'add', value: -2 } }),
+      'Rolled under @dex 12 − 2 = 10'
+    );
+    assert.equal(
+      against({ ...under, target: 24, adjustment: { kind: 'multiply', value: 2 } }),
+      'Rolled under @dex 12 × 2 = 24'
+    );
+  });
+
+  it('states a landed press as a check-off Result with no value and the check-off sentence', () => {
+    const { running, model } = world({ check: { enabled: false } });
+    const landed = { success: true, outcomeId: 'hit', value: null, landed: true };
+    const { last } = model(
+      takeDryRunAction(running, 'hammer', landed, { checkResult: { mode: 'landed' } })
+    );
+    assert.deepEqual(
+      [last.check, last.tone, last.detail, last.checkOff, last.raw, last.against],
+      [
+        'landed',
+        'success',
+        'The crafting check is off, so every session succeeds.',
+        { value: '—', label: 'Check off' },
+        null,
+        '',
+      ]
+    );
+  });
+
+  it('titles a free action by its name alone, and a later session by its number', () => {
+    const { running, model } = world();
+    const free = model(takeDryRunAction(running, 'free', null)).last;
+    assert.equal(free.title, 'Free swing');
+    const second = model(takeDryRunAction(takeDryRunAction(running, 'stoke', null), 'stoke', null));
+    assert.equal(second.last.title, 'Session 2 · Stoke');
+    assert.equal(second.last.ledger.attempt, 2, 'the ledger is the newest row, not the first');
+  });
+
+  it('states a refusal in the GM’s words, as a danger Notice that changes no session', () => {
+    const { running, model } = world();
+    const refused = model(
+      refuseDryRun(running, dryRunRefusal('expression-invalid', { counterId: 'heat' }))
+    );
+    assert.deepEqual(
+      [refused.last.state, refused.last.check, refused.last.tone, refused.last.icon],
+      ['refusal', 'none', 'danger', 'fas fa-ban']
+    );
+    assert.equal(refused.last.title, 'Couldn’t take that action');
+    assert.equal(
+      refused.last.detail,
+      'One of this action’s amounts doesn’t work out. Fix it in the recipe or the system. Nothing was spent and the session wasn’t counted.'
+    );
+    assert.deepEqual(refused.attempts.rows, []);
+  });
+});
+
+describe('the attempts', () => {
+  it('list the step’s presses newest first with the counted attempts, and no earlier ones', () => {
+    const { running, model } = world();
+    const twice = takeDryRunAction(takeDryRunAction(running, 'stoke', null), 'stoke', null);
+    const { attempts } = model(twice);
+    assert.deepEqual(
+      attempts.rows.map((row) => [row.attempt, row.sessionNumber, row.action]),
+      [
+        [2, 2, 'Stoke'],
+        [1, 1, 'Stoke'],
+      ]
+    );
+    assert.equal(attempts.compacted, 0);
+    const compacted = { ...twice, state: { ...twice.state, compacted: { attempts: 3 } } };
+    assert.equal(model(compacted).attempts.compacted, 3);
+  });
+
+  it('read a no-check press as no check, and a checked one by its tier and value', () => {
+    const { running, model } = world();
+    const pressed = takeDryRunAction(takeDryRunAction(running, 'stoke', null), 'hammer', HIT, {
+      checkResult: { mode: 'chosen' },
+    });
+    const [hammer, stoke] = model(pressed).attempts.rows;
+    assert.deepEqual(
+      [hammer.check.private, hammer.check.outcome, hammer.check.value, hammer.check.success],
+      [false, 'Hit', 14, true]
+    );
+    assert.deepEqual([stoke.check.private, stoke.check.outcome], [false, null]);
+  });
+});

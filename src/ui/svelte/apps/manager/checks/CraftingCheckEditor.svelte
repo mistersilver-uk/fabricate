@@ -10,22 +10,29 @@
   generated secret id, a success toggle and, under `checkDriven`, a break-tools toggle.
 
   Controlled; range parsing lives in `utils/craftingCheckExpression.js`. Outside summed roll-over
-  against a fixed DC (issue 2005, ruling R2) the strip is a read-only picture from
+  against a fixed DC the strip is a read-only picture from
   `checkBandModel.js`, and each row edits the field its evaluation reads through `CheckOutcomeRow`:
-  a counting check's (issue 2006) are `Extra successes`, drawn in net successes.
+  a counting check's are `Extra successes`, drawn in net successes.
 -->
 <script>
   import { localize } from '../../../util/foundryBridge.js';
   import { findRangeConflicts } from '../../../../../utils/craftingCheckExpression.js';
   import { normalizeCheckEvaluation } from '../../../../../systems/normalize/checkEvaluation.js';
   import { activeCheckEvaluation } from '../../../../../systems/checkTarget.js';
-  import { routedOutcomeOrder } from '../../../../../systems/checkRouting.js';
+  import { randomId as newId } from '../../../../../utils/randomId.js';
+  import { routedOutcomeOrder, usesRoutedCheck } from '../../../../../systems/checkRouting.js';
   import RadioCardGroup from '../../../components/RadioCardGroup.svelte';
   import Button from '../../../components/Button.svelte';
   import ThresholdBandStrip from '../../../components/ThresholdBandStrip.svelte';
-  import { bandToneFor, bandsAreEditable, describeBandsUnavailable } from './checkBandModel.js';
+  import {
+    bandToneFor,
+    bandsAreEditable,
+    describeBandsUnavailable,
+    paintBandTone,
+  } from './checkBandModel.js';
   import { readonlyBandPicture } from './readonlyBandPicture.js';
   import CheckDcMacroCard from './CheckDcMacroCard.svelte';
+  import CheckNameCard from './CheckNameCard.svelte';
   import CheckOutcomeRow from './CheckOutcomeRow.svelte';
   import CheckDifficultyCard from './CheckDifficultyCard.svelte';
   import CheckFormulaFields from './CheckFormulaFields.svelte';
@@ -42,27 +49,25 @@
   import { previewRecordSelectOptions } from './checksSelectOptions.js';
   import { previewTierAdjustment } from './checkAdjustmentLabel.js';
 
-  // `showTiers` (default true) renders the per-recipe tier table, relative type only;
-  // salvage/gathering reuse this editor with it off, having no records to pick a tier from.
-  // `breakageAuthority` gates the per-outcome break-tools pills on `checkDriven`. `resolutionMode`
-  // is the SYSTEM crafting mode, passed only by the crafting-tab instance, and scopes the
-  // fixed-type DC hiding to `routedByCheck + fixed`. `section` selects which cards render, so the
-  // studio's strip hosts the SAME editor rather than a per-section fork.
-  //
-  // `previewLabel` names the record the bands are drawn against. ONE selection, not two: the strip
-  // and the simulator's readout must never describe different records, so the state is the
-  // route's and this control reports upward.
+  // `showTiers` (default true) renders the per-recipe tier table, relative type only; salvage and
+  // gathering turn it off, having no records to pick a tier from. `showName` draws the crafting-only
+  // Name card. `breakageAuthority` gates the per-outcome break-tools pills on `checkDriven`.
+  // `resolutionMode` is the SYSTEM crafting mode, passed only by the crafting-tab instance, and
+  // scopes the fixed-type DC hiding to `routedByCheck + fixed`. `section` selects which cards
+  // render, so the studio's strip hosts the SAME editor rather than a per-section fork.
+  // `previewLabel` names the record the bands are drawn against: the strip and the simulator's
+  // readout read the route's one selection, which this control reports upward.
   let {
     value = null,
     showTiers = true,
+    showName = false,
     breakageAuthority = 'toolSpecific',
     resolutionMode = null,
     section = '',
     foundrySystemId = '',
-    // The activity's own word for what a check is rolled for: hard-coding one is how a gathering
-    // screen comes to talk about recipes.
-    recordNoun = 'recipe',
-    recordNounPlural = 'Recipes',
+    // The activity's own word for what a check is rolled for, so gathering never says recipe.
+    recordNoun = text('FABRICATE.Admin.Manager.Checks.RecordNoun.Crafting', 'recipe'),
+    recordNounPlural = text('FABRICATE.Admin.Manager.Checks.RecordNoun.CraftingPlural', 'Recipes'),
     // The check modifiers this check APPLIES and the rule combining them, from the same
     // derivation the Modifiers section counts from rather than a second opinion.
     appliedModifiers = [],
@@ -79,8 +84,10 @@
     previewModifierTotal = 0,
     trackMin = null,
     trackMax = null,
-    // The preview's `{ placement, odds }` a counting Formula card composes from (issue 2006).
+    // The preview's `{ placement, odds }` a counting Formula card composes from.
     countPreview = null,
+    // An iterative check's copy: `{ tiers, difficultyLead, formulaLead }`.
+    tierCopy = null,
     onSelectPreviewRecord = () => {},
     onChange = () => {},
   } = $props();
@@ -97,7 +104,7 @@
   // resolution mode and their fixed checks keep a DC — and `routedByCheck` alone is not either, a
   // relative routed check being DEFINED by its DC.
   // `tests/components/crafting-check-anchor-gate.test.js` pins all four corners.
-  const bandsAreAbsolute = $derived(resolutionMode === 'routedByCheck' && type === 'fixed');
+  const bandsAreAbsolute = $derived(usesRoutedCheck(resolutionMode) && type === 'fixed');
   // Outcome options for the `CheckTriggers` outcomeTier condition, from the ACTIVE list.
   const breakageOutcomeOptions = $derived(
     outcomes.map((outcome) => ({ id: outcome.id, name: outcome.name }))
@@ -108,13 +115,8 @@
     return translated && translated !== key ? translated : fallback;
   }
 
-  function newId() {
-    const random = globalThis.foundry?.utils?.randomID;
-    return typeof random === 'function' ? random() : Math.random().toString(36).slice(2, 12);
-  }
-
   const TYPE_OPTIONS = $derived(
-    checkTypeOptions(text, { record: recordNoun, records: recordNounPlural })
+    checkTypeOptions(text, { record: recordNoun, records: recordNounPlural, tierCopy })
   );
 
   const type = $derived(value?.type === 'fixed' ? 'fixed' : 'relative');
@@ -245,30 +247,11 @@
     onSelectPreviewRecord(id);
   }
 
-  // THE RAMP IS BOUNDED BY THE BAND NAME'S CONTRAST, and is mixed into an OPAQUE base for that
-  // reason: each band carries its tier's NAME as normal-size text, so WCAG AA wants 4.5:1, and
-  // a TRANSLUCENT surface token makes the mix percentage double as an opacity, dropping the
-  // ink to 1.74:1. Each tone brings its OWN ink rather than one `--fab-text`, which is what
-  // buys the headroom: measured across five tones, seven palettes and every band count the
-  // floor is 7.12:1 — see the AA gate in tests/components/manager-layout.test.js.
-  const BAND_TONE_MIX = 26;
-  const BAND_TONE_BASE = 'var(--fab-bg-0)';
-
-  function bandFill(tone) {
-    return `color-mix(in oklab, var(--fab-${tone}) ${BAND_TONE_MIX}%, ${BAND_TONE_BASE})`;
-  }
-
-  // The read-only picture (issues 2005, 2006), painted with this editor's fill.
+  // The read-only picture, painted with the shared band ramp.
   const previewedTier = $derived(
     recipeTiers.find((tier) => tier.id === selectedPreviewRecordId) ?? null
   );
-  const paintBand = (band, tone, range) => ({
-    ...band,
-    range,
-    color: bandFill(tone),
-    ink: `var(--fab-${tone}-text)`,
-    swatch: `var(--fab-${tone})`,
-  });
+  const paintBand = (band, tone, range) => ({ ...band, range, ...paintBandTone(tone) });
   const picture = $derived(
     readonlyBandPicture(
       {
@@ -330,15 +313,7 @@
     ordered.forEach((row, position) => {
       toneByIndex[row.index] = bandToneFor(position, ordered.length);
     });
-    return rows.map((row) => {
-      const tone = toneByIndex[row.index];
-      return {
-        ...row,
-        color: bandFill(tone),
-        ink: `var(--fab-${tone}-text)`,
-        swatch: `var(--fab-${tone})`,
-      };
-    });
+    return rows.map((row) => ({ ...row, ...paintBandTone(toneByIndex[row.index]) }));
   });
   const bandStripBands = $derived(editableBands ? editableBandsList : readonlyBands);
 
@@ -393,8 +368,7 @@
       </div>
       <div class="manager-checks-card-body">
         <RadioCardGroup
-          legendKey="FABRICATE.Admin.Manager.Checks.Crafting.TypeTitle"
-          legend="Check type"
+          legend={text('FABRICATE.Admin.Manager.Checks.Crafting.TypeTitle', 'Check type')}
           options={TYPE_OPTIONS}
           value={type}
           groupName="crafting-check-type"
@@ -407,6 +381,7 @@
   {/if}
 
   {#if shows('roll')}
+    {#if showName}<CheckNameCard {value} {text} {onChange} />{/if}
     <InspectorCard flush class="manager-checks-card" data-roll-formula-card="">
       <div class="manager-checks-card-head">
         <div>
@@ -414,12 +389,13 @@
             {text('FABRICATE.Admin.Manager.Checks.Crafting.FormulaTitle', 'Formula')}
           </h3>
           <p class="manager-checks-card-description">
-            {formulaCardLead(
-              evaluation,
-              text,
-              'FABRICATE.Admin.Manager.Checks.Crafting.FormulaLead',
-              'Rolled once per attempt. Modifiers from the Modifiers tab are applied by the check; they never appear in the formula.'
-            )}
+            {tierCopy?.formulaLead ||
+              formulaCardLead(
+                evaluation,
+                text,
+                'FABRICATE.Admin.Manager.Checks.Crafting.FormulaLead',
+                'Rolled once per attempt. Modifiers from the Modifiers tab are applied by the check; they never appear in the formula.'
+              )}
           </p>
         </div>
       </div>
@@ -454,9 +430,11 @@
         thresholdMode={value?.thresholdMode || 'meet'}
         dcMode={value?.dcMode || 'static'}
         {recordNoun}
+        offersTiers={showTiers}
         {evaluation}
         character={previewCharacter}
         countTiers={type === 'fixed' ? null : showTiers ? recipeTiers : []}
+        description={tierCopy?.difficultyLead}
         onChange={emit}
       />
     {/if}
@@ -487,6 +465,7 @@
         tiers={value?.tiers || []}
         defaultDc={value?.dc ?? 0}
         {evaluation}
+        {...tierCopy?.tiers}
         onChange={(tiers) => emit({ tiers })}
       />
     </InspectorCard>

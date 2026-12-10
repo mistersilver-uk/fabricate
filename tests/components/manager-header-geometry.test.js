@@ -1,11 +1,12 @@
 /*
  * The Manager page header's four geometry contracts, measured in a real engine.
- *  0. `PageHeader` draws its library specimen (issue 2257 E4, D1, D2): the trail row, the 22px
+ *  0. `PageHeader` draws its library specimen: the trail row, the 22px
  *     title, the 12px/1.6 subtitle and 38px actions at the top of the title block.
  *  1. The `Unsaved` chip takes the geometry of the buttons it sits beside in full: height,
  *     corner, type size and inline padding. A chip matching only one of the four reads as a
  *     further control drawn wrong.
- *  2. A long identity subtitle or title truncates on one line, so the action cluster never wraps.
+ *  2. A long identity subtitle or title truncates on one line, so the action cluster never wraps,
+ *     except the recipe editor's subline, which wraps without moving the actions.
  *  3. The Premium advert gives way first: it compacts, then goes, so the heading keeps 320px and
  *     `Add from catalogue` stays on screen and on one row at every manager width.
  */
@@ -71,7 +72,11 @@ const LONG_SUBTITLE =
  * @param {string} [title]
  * @returns {string}
  */
-function header(subtitle, title = 'Nimithernian Institute for the Arcane') {
+function header(
+  subtitle,
+  title = 'Nimithernian Institute for the Arcane',
+  sublineHook = 'data-downtime-chrome-subline'
+) {
   return `
 <header class="fabricate-page-header manager-header">
   <nav class="manager-breadcrumbs"><span>World</span></nav>
@@ -80,7 +85,7 @@ function header(subtitle, title = 'Nimithernian Institute for the Arcane') {
       <span class="fab-medallion" style="width:44px;height:44px"></span>
       <div class="manager-recipe-edit-heading-copy">
         <h1 class="manager-title">${title}</h1>
-        <p class="manager-subtitle" data-downtime-chrome-subline>${subtitle}</p>
+        <p class="manager-subtitle" ${sublineHook}>${subtitle}</p>
       </div>
     </div>
   </div>
@@ -105,8 +110,8 @@ function header(subtitle, title = 'Nimithernian Institute for the Arcane') {
  * @param {string} subtitle
  * @returns {string}
  */
-function pageFor(subtitle, title) {
-  return pageAround(header(subtitle, title));
+function pageFor(subtitle, title, sublineHook) {
+  return pageAround(header(subtitle, title, sublineHook));
 }
 
 /**
@@ -140,13 +145,14 @@ function pageAround(markup, { width = 1040, extraCss = '', view = '' } = {}) {
  * Measure one composed header.
  *
  * @param {string} subtitle
+ * @param {{title?: string, sublineHook?: string}} [heading] the title, and the subline's hook
  * @returns {Promise<object>}
  */
-async function measure(subtitle, title) {
+async function measure(subtitle, { title, sublineHook } = {}) {
   const browser = await borrowBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
-    await page.setContent(pageFor(subtitle, title), { waitUntil: 'load' });
+    await page.setContent(pageFor(subtitle, title, sublineHook), { waitUntil: 'load' });
     return await page.evaluate(() => {
       const round = (element) => Math.round(element.getBoundingClientRect().height);
       const chip = document.querySelector('.manager-chip');
@@ -190,7 +196,7 @@ async function measure(subtitle, title) {
 
 /**
  * The two shipped clusters that stand a state chip beside buttons: the page header's at 38 (its
- * `header` density, issue 2257 D10) and an edit card's at 34 (`action`). `is-primary` widens its
+ * `header` density) and an edit card's at 34 (`action`). `is-primary` widens its
  * own inline padding, so only the ghost composition compares that figure.
  */
 const CHIP_CLUSTERS = [
@@ -324,11 +330,21 @@ test('a long identity subtitle truncates rather than wrapping the action cluster
   );
 });
 
+test('the recipe editor’s subline wraps whole, and the action cluster stays on one row', async () => {
+  const measured = await measure(LONG_SUBTITLE, { sublineHook: 'data-recipe-edit-subline' });
+  assert.ok(
+    measured.sublineHeight > Math.ceil(measured.sublineLine) + 1,
+    `the subline stayed on one ${measured.sublineHeight}px line`
+  );
+  assert.equal(measured.sublineOverflows, false, 'nothing of the subline is cut');
+  assert.equal(new Set(measured.actionTops).size, 1, 'the action cluster stays on one row');
+});
+
 test('a long identity TITLE does not wrap the action cluster either', () =>
-  measure(
-    'Training · 8 days total',
-    'The Most Serene and Ancient Nimithernian Institute for the Study of the Arcane Arts and Allied Disciplines'
-  ).then((measured) => {
+  measure('Training · 8 days total', {
+    title:
+      'The Most Serene and Ancient Nimithernian Institute for the Study of the Arcane Arts and Allied Disciplines',
+  }).then((measured) => {
     // **A SEPARATE CASE, AND IT HAD TO BE.** The subtitle clamp above fixes the reported defect
     // on its own -- driven mutation proved that the header's two `flex` rules changed nothing
     // for it -- and they are not therefore redundant: they are what a long TITLE needs.
@@ -340,14 +356,17 @@ test('a long identity TITLE does not wrap the action cluster either', () =>
     );
   }));
 
-// ── The Premium crafting-icons advert (issue 2220) ─────────────────────────────────────────────
+// ── The Premium crafting-icons advert ──────────────────────────────────────────────────────────
 
 const PREMIUM_AD = 'src/ui/svelte/apps/manager/ManagerPremiumIconsAd.svelte';
 const premiumAdCss = scopedComponentCss(resolve(repoRoot, PREMIUM_AD));
 const premiumAdHarness = createMountedComponentHarness({
   repoRoot,
   tmpPrefix: 'fabricate-premium-ad-geometry-',
-  rawModules: ['src/ui/svelte/apps/manager/premiumIconsAdModel.js'],
+  rawModules: [
+    'src/ui/svelte/apps/manager/premiumIconsAdModel.js',
+    'src/ui/svelte/util/appLocalizer.js',
+  ],
   compiledModules: [
     'src/ui/svelte/components/Button.svelte',
     'src/ui/svelte/components/IconButton.svelte',
@@ -469,7 +488,7 @@ for (const { width, face } of ADVERT_WIDTHS) {
   });
 }
 
-// ── The specimen's frame (issue 2257 E4, D1, D2) ───────────────────────────────────────────────
+// ── The specimen's frame ───────────────────────────────────────────────────────────────────────
 
 const PAGE_HEADER = 'src/ui/svelte/components/PageHeader.svelte';
 const pageHeaderHarness = createMountedComponentHarness({
@@ -480,7 +499,7 @@ const pageHeaderHarness = createMountedComponentHarness({
   componentPath: PAGE_HEADER,
 });
 
-/** The classes `Button size="38"` writes, which every header action file passes (D10). */
+/** The classes `Button size="38"` writes, which every header action file passes. */
 const HEADER_BUTTON = 'fabricate-button is-size-38';
 
 /** Each caller that renders `PageHeader`, with the route its own CSS is scoped under. */
@@ -629,7 +648,7 @@ for (const caller of SPECIMEN_CALLERS) {
       const measured = await measureSpecimen(specimenMarkup, caller);
 
       assert.deepEqual(measured.padding, [16, 16, 16, 16], 'the frame pads 16 on every side');
-      assert.deepEqual(measured.rule, [0, 1], 'bordered by its 1px bottom rule (D1)');
+      assert.deepEqual(measured.rule, [0, 1], 'bordered by its 1px bottom rule');
       assert.equal(measured.ruleColor, measured.ink.border, 'the rule takes the border ink');
       assert.equal(measured.columnGap, 16, 'the heading and the actions sit 16 apart');
 

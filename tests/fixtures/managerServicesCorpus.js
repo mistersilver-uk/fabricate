@@ -1,13 +1,22 @@
 /**
  * The recording fake world both shells' service bags are driven against, plus the per-key
- * disposition table the equivalence oracle reads. Frozen from the pin commit onwards (issue 1674).
+ * disposition table the equivalence oracle reads. Frozen from the pin commit onwards.
  */
 import assert from 'node:assert/strict';
 
 import { byCodePoint } from '../helpers/codePointOrder.js';
 
 
+const STRONG = Object.freeze({
+  id: 'strong',
+  name: 'Strong',
+  path: 'abilities.str',
+  op: 'gte',
+  value: 12,
+});
+
 export const MANAGER_SERVICE_KEYS = Object.freeze([
+  'adjustCraftingSessions',
   'choiceDialog',
   'confirmDialog',
   'copyToClipboard',
@@ -17,10 +26,13 @@ export const MANAGER_SERVICE_KEYS = Object.freeze([
   'eraseLearnedRecipe',
   'expendRecipeItemUse',
   'getAccessCharacterActors',
+  'getActiveIterativeRuns',
+  'getActiveRunCountsBySystem',
   'getActorOptions',
   'getActorRollData',
   'getActorUuidsInSceneRegion',
   'getCharacterLibrariesStore',
+  'getCharacterPrerequisiteLibrary',
   'getComponentScopeStore',
   'getCraftingSystemManager',
   'getCurrencyConfigStore',
@@ -34,14 +46,17 @@ export const MANAGER_SERVICE_KEYS = Object.freeze([
   'getKnowledgeSnapshot',
   'getModuleVersion',
   'getPlayerCharacterActors',
+  'getRecipeAttemptRoster',
   'getRecipeManager',
   'getSceneOptions',
   'getScriptMacros',
+  'getSessionSupplyRoster',
   'getSetting',
   'getToolScopeStore',
   'getVocabularyScopeStore',
   'getWorldActors',
   'getWorldItemOptions',
+  'getWorldTime',
   'getWorldTimeComponents',
   'getWorldUsers',
   'isFabricateReady',
@@ -180,10 +195,12 @@ export const PLAYER_SERVICE_KEYS = Object.freeze([
   'localize',
   'navigateToCraftingRecipe',
   'navigateToJournalRun',
+  'newAttemptId',
   'notify',
   'offerReleaseForRefusal',
   'progressiveOrderRevertMessage',
   'reconcileJournalRunAuthority',
+  'reconcileUncertainJournalRun',
   'restockGatheringNode',
   'salvageComponent',
   'salvageComponents',
@@ -335,6 +352,7 @@ function knowledgeActors(record) {
           'recipe-other-system': { learnedAt: 15 },
           'recipe-unresolvable': { learnedAt: 16 },
         },
+        sessionSupply: { 'sys-1': { available: 4, accruedThrough: 100 } },
       },
     },
   });
@@ -508,7 +526,11 @@ export function buildManagerWorld(options = {}) {
   const handles = {
     craftingSystemManager: {
       initialized: true,
-      getSystem: (id) => (id === 'sys-1' ? { id, recipeItemDefinitions: definitions } : null),
+      // `characterPrerequisites` is the legacy copy the start refusal unions with the world library.
+      getSystem: (id) =>
+        id === 'sys-1'
+          ? { id, recipeItemDefinitions: definitions, characterPrerequisites: [STRONG] }
+          : null,
       getSystems: () => [{ id: 'sys-import', name: 'Imported' }],
     },
     recipeManager: {
@@ -524,6 +546,21 @@ export function buildManagerWorld(options = {}) {
         return known[id] ?? null;
       },
       importRecipes: async (data, overwrite) => record('recipeManager.importRecipes', data, overwrite),
+    },
+    // One active iterative run, on the first actor only, for `getActiveIterativeRuns`.
+    craftingRunManager: {
+      getActiveRuns: (actor) =>
+        actor === actorDocuments[0]
+          ? [
+              {
+                id: 'run-forge',
+                recipeId: 'recipe-alpha',
+                craftingSystemId: 'sys-1',
+                termsSnapshot: { iterative: { actions: [{ id: 'strike' }, { id: 'stoke' }] } },
+              },
+              { id: 'run-plain', recipeId: 'recipe-beta', craftingSystemId: 'sys-1' },
+            ]
+          : [],
     },
     gatheringEnvironmentStore: { kind: 'gatheringEnvironmentStore' },
     gatheringPartyStore: { kind: 'gatheringPartyStore' },
@@ -543,6 +580,7 @@ export function buildManagerWorld(options = {}) {
     ready: true,
     getCraftingSystemManager: () => handles.craftingSystemManager,
     getRecipeManager: () => handles.recipeManager,
+    getCraftingRunManager: () => handles.craftingRunManager,
     getGatheringEnvironmentStore: () => handles.gatheringEnvironmentStore,
     getGatheringPartyStore: () => handles.gatheringPartyStore,
     getCurrencyConfigStore: () => handles.currencyConfigStore,
@@ -560,6 +598,11 @@ export function buildManagerWorld(options = {}) {
     getWorldTimeComponents() {
       return { ...this.worldClock };
     },
+    getWorldTime: () => 3600,
+    adjustCraftingSessions: async (request) => {
+      record('fabricate.adjustCraftingSessions', request);
+      return { success: true, results: [], requestId: request.requestId, retry: null };
+    },
     gathering: { setConditions: async (conditions) => record('gathering.setConditions', conditions) },
     resetActorKnowledge: async (actorId, systemId) => {
       record('fabricate.resetActorKnowledge', actorId, systemId);
@@ -574,7 +617,11 @@ export function buildManagerWorld(options = {}) {
     },
   };
 
-  const actors = actorCollection ?? { contents: actorDocuments, get: (id) => actorDocuments.find((a) => a.id === id) ?? null };
+  const actors = actorCollection ?? {
+    contents: actorDocuments,
+    get: (id) => actorDocuments.find((a) => a.id === id) ?? null,
+    [Symbol.iterator]: () => actorDocuments[Symbol.iterator](),
+  };
 
   const game = {
     fabricate: fabricate ? facade : undefined,
@@ -669,7 +716,12 @@ export function buildManagerWorld(options = {}) {
   };
 
   const foundry = {
-    utils: { deepClone: (value) => (value === null || typeof value !== 'object' ? value : { ...value }) },
+    utils: {
+      deepClone: (value) => (value === null || typeof value !== 'object' ? value : { ...value }),
+      ...(saveDataToFile && {
+        saveDataToFile: (json, mime, filename) => record('saveDataToFile', json, mime, filename),
+      }),
+    },
     applications: {
       api: { DialogV2: dialogV2 },
       apps: filePicker ? { FilePicker: { implementation: filePickerClass } } : {},
@@ -695,7 +747,7 @@ export function buildManagerWorld(options = {}) {
     },
   };
 
-  return { game, notifications, foundry, journal, record, handles, scenes, users, items, definitions, resolveUuid, saveDataToFile };
+  return { game, notifications, foundry, journal, record, handles, scenes, users, items, definitions, resolveUuid, saveDataToFile, filePickerClass };
 }
 
 /**
@@ -753,15 +805,28 @@ export function installWorld(world) {
     },
     revokeObjectURL: (url) => world.record('URL.revokeObjectURL', url),
   });
-  if (world.saveDataToFile) {
-    set('saveDataToFile', (json, mime, filename) =>
-      world.record('saveDataToFile', json, mime, filename)
-    );
-  } else {
-    set('saveDataToFile', undefined);
-  }
+  // Foundry's V13 back-compat aliases: every read logs a compatibility warning, so the
+  // getter journals it. Each resolves even where the canonical class is absent, so a ladder rung
+  // that still reads the alias is visible rather than masked by an undefined answer.
+  const aliases = new Map();
+  const alias = (name, resolve) => {
+    aliases.set(name, Object.getOwnPropertyDescriptor(globalThis, name));
+    Object.defineProperty(globalThis, name, {
+      configurable: true,
+      get() {
+        world.record(`compat.${name}`);
+        return resolve();
+      },
+    });
+  };
+  alias('FilePicker', () => world.filePickerClass);
+  alias('saveDataToFile', () => world.foundry.utils.saveDataToFile);
 
   return () => {
+    for (const [name, descriptor] of aliases) {
+      if (descriptor) Object.defineProperty(globalThis, name, descriptor);
+      else delete globalThis[name];
+    }
     for (const [name, { had, value }] of saved) {
       if (had) globalThis[name] = value;
       else delete globalThis[name];
@@ -904,24 +969,26 @@ export function buildPlayerWorld() {
     i18n: { localize: (key) => `[${key}]`, format: (key, data) => `[${key}:${JSON.stringify(data)}]` },
     settings: { get: () => false, set: async () => {} },
   };
+  const foundry = { utils: { randomID: () => 'attemptId000000a' } };
 
-  return { game, journal, record, facade };
+  return { game, foundry, journal, record, facade };
 }
 
 /** Install the player world's globals and return the restore. */
 export function installPlayerWorld(world) {
-  const saved = [
-    ['game', 'game' in globalThis, globalThis.game],
-    ['ui', 'ui' in globalThis, globalThis.ui],
-  ];
-  globalThis.game = world.game;
-  globalThis.ui = {
-    notifications: {
-      info: (message) => world.record('notify.info', message),
-      warn: (message) => world.record('notify.warn', message),
-      error: (message) => world.record('notify.error', message),
+  const installed = {
+    game: world.game,
+    foundry: world.foundry,
+    ui: {
+      notifications: {
+        info: (message) => world.record('notify.info', message),
+        warn: (message) => world.record('notify.warn', message),
+        error: (message) => world.record('notify.error', message),
+      },
     },
   };
+  const saved = Object.keys(installed).map((name) => [name, name in globalThis, globalThis[name]]);
+  for (const [name, value] of Object.entries(installed)) globalThis[name] = value;
   return () => {
     for (const [name, had, value] of saved) {
       if (had) globalThis[name] = value;

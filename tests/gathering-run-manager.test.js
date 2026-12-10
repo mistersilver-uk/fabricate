@@ -123,13 +123,16 @@ test('GatheringRunManager reconstructs applying versioned journals only within o
       { effectId: 'economy', kind: 'commitGatheringEconomy', planned: { phase: 'waitingStart' } }
     ]
   });
-  const leaveEconomyApplying = async (run, operationId) => {
-    let current = await runs.updateExecutionJournal(
-      actor,
-      run.id,
-      { type: 'effectApplying', effectId: 'blind' },
-      { expectedRevision: run.runRevision, executionOperationId: operationId }
-    );
+  // `createRun` persists the plan with its first effect already applying; a terminal plan does not.
+  const leaveEconomyApplying = async (run, operationId, { carried = false } = {}) => {
+    let current = carried
+      ? run
+      : await runs.updateExecutionJournal(
+          actor,
+          run.id,
+          { type: 'effectApplying', effectId: 'blind' },
+          { expectedRevision: run.runRevision, executionOperationId: operationId }
+        );
     current = await runs.updateExecutionJournal(
       actor,
       run.id,
@@ -149,7 +152,7 @@ test('GatheringRunManager reconstructs applying versioned journals only within o
     runData({ lifecycleVersion: 1 }),
     { executionPlan: plan('active-operation') }
   );
-  await leaveEconomyApplying(active, 'active-operation');
+  await leaveEconomyApplying(active, 'active-operation', { carried: true });
   const history = await runs.createTerminalRun(
     actor,
     runData({ taskId: 'history-task', lifecycleVersion: 1 }),
@@ -768,7 +771,7 @@ test('GatheringRunManager completes terminal runs newest-first and caps history 
   assert.ok(history.every(run => Number.isFinite(run.completedAtWorldTime)));
 });
 
-// The V13 write list for one create-then-complete (issue 1842 characterisation).
+// The V13 write list for one create-then-complete.
 function acknowledgedWriteGolden(run) {
   const terminal = { ...run, status: 'succeeded', completedAtWorldTime: 1000 };
   return [

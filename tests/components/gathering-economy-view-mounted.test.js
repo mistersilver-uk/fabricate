@@ -21,7 +21,10 @@ import {
   selectOptionValues,
   selectTriggerText,
 } from '../helpers/select-control.js';
-import { FOUNDRY_BRIDGE_RAW_MODULES, LOCALIZE_OR_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
+import {
+  FOUNDRY_BRIDGE_RAW_MODULES,
+  LOCALIZE_OR_RAW_MODULES,
+} from '../helpers/foundryBridgeModules.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
 
@@ -85,8 +88,8 @@ function makeServices(initialEconomy, actors = []) {
 
 async function mountView(props) {
   target = document.createElement('div');
-  // THE APPLICATION ROOT, and it is load-bearing since issue 1510 (issue 1504's rule, arriving
-  // at this suite). The regeneration controls are the shared `<Select>` now, and
+  // THE APPLICATION ROOT, and it is load-bearing.
+  // The regeneration controls are the shared `<Select>`, and
   // `SearchablePopover` PORTALS its panel to the nearest `.fabricate-manager` or
   // `.fabricate-app` — falling back to `<body>` with a console error when it finds neither. This
   // view's production host is the manager, so the mount target says so; without the class every
@@ -111,8 +114,8 @@ describe('GatheringEconomyView (GM economy panel) mounted behavior', () => {
     tempRoot = mkdtempSync(join(tmpdir(), 'fabricate-economy-view-'));
     symlinkSync(resolve(repoRoot, 'node_modules'), join(tempRoot, 'node_modules'), 'junction');
 
-    // `stepperLabels.js` is the shared adjunct-name derivation the view's Steppers import
-    // (issue 1050); omitting it leaves the compiled component with an unresolvable import.
+    // `stepperLabels.js` is the shared adjunct-name derivation the view's Steppers import;
+    // omitting it leaves the compiled component with an unresolvable import.
     for (const modulePath of [
       ...FOUNDRY_BRIDGE_RAW_MODULES,
       ...LOCALIZE_OR_RAW_MODULES,
@@ -121,20 +124,24 @@ describe('GatheringEconomyView (GM economy panel) mounted behavior', () => {
     ]) {
       writeRawModule(modulePath);
     }
-    // Issue 1504: the raw closure the shared `<Select>` reaches through `SearchablePopover`.
+    // The raw closure the shared `<Select>` reaches through `SearchablePopover`.
     for (const modulePath of SEARCHABLE_POPOVER_RAW_MODULES) writeRawModule(modulePath);
 
     for (const paginationModule of PAGINATION_COMPILED_MODULES) {
       writeCompiledSvelte(paginationModule);
     }
-    // Issue 1504: the shared `<Select>`'s whole compiled closure, spread rather than copied.
+    // The shared `<Select>`'s whole compiled closure, spread rather than copied.
     for (const selectModule of SELECT_COMPILED_MODULES) {
       writeCompiledSvelte(selectModule);
     }
     writeCompiledSvelte('src/ui/svelte/components/Stepper.svelte');
+    writeCompiledSvelte('src/ui/svelte/components/Chip.svelte');
     writeCompiledSvelte('src/ui/svelte/components/RadioCardGroup.svelte');
     writeCompiledSvelte('src/ui/svelte/components/Medallion.svelte');
-    // The manager's ONE labelled push-button (issue 1118).
+    for (const module of ['InspectorCard', 'Kicker', 'SearchField', 'Well']) {
+      writeCompiledSvelte(`src/ui/svelte/components/${module}.svelte`);
+    }
+    // The manager's ONE labelled push-button.
     writeCompiledSvelte('src/ui/svelte/components/IconButton.svelte');
     writeCompiledSvelte('src/ui/svelte/apps/manager/GatheringEconomyView.svelte');
     const mod = await import(
@@ -164,7 +171,7 @@ describe('GatheringEconomyView (GM economy panel) mounted behavior', () => {
       .sort();
     assert.deepEqual(values, ['nodes', 'stamina']);
     // No pill active and the muted no-limit hint is shown.
-    assert.equal(target.querySelector('[data-economy-mode-option].is-active'), null);
+    assert.ok(target.querySelector('[data-economy-mode-option].is-active') === null);
     options.forEach((o) => assert.equal(o.getAttribute('aria-pressed'), 'false'));
     assert.ok(target.querySelector('[data-economy-no-limit-hint]'));
     unmount(mounted);
@@ -180,7 +187,7 @@ describe('GatheringEconomyView (GM economy panel) mounted behavior', () => {
     });
     await mountView({ services, systemId: 'sys-1' });
 
-    assert.equal(target.querySelector('[data-gathering-resolution-mode]'), null);
+    assert.ok(target.querySelector('[data-gathering-resolution-mode]') === null);
     assert.ok(target.querySelector('[data-economy-mode-card]'));
 
     target.querySelector('[data-economy-mode-option="nodes"]').click();
@@ -212,7 +219,7 @@ describe('GatheringEconomyView (GM economy panel) mounted behavior', () => {
     assert.ok(target.querySelector('[data-economy-regen-card]'));
     assert.ok(target.querySelector('[data-economy-nodes-note]'));
     // No empty-state hint when at least one is on.
-    assert.equal(target.querySelector('[data-economy-no-limit-hint]'), null);
+    assert.ok(target.querySelector('[data-economy-no-limit-hint]') === null);
     unmount(mounted);
     mounted = null;
     target.remove();
@@ -250,9 +257,7 @@ describe('GatheringEconomyView (GM economy panel) mounted behavior', () => {
   });
 
   it('persists config edits and reveals regen + actor controls when stamina is enabled', async () => {
-    const actors = [
-      actor(),
-    ];
+    const actors = [actor()];
     const { services, calls } = makeServices(
       {
         stamina: { enabled: true, regen: { policy: 'overTime', unit: 'hours', amount: '2' } },
@@ -267,7 +272,7 @@ describe('GatheringEconomyView (GM economy panel) mounted behavior', () => {
     const amountInput = target.querySelector('[data-economy-regen-amount]');
     assert.ok(amountInput);
     assert.equal(amountInput.getAttribute('type'), 'text'); // single number-or-formula expression
-    assert.equal(target.querySelector('[data-economy-regen-formula]'), null); // separate formula field removed
+    assert.ok(target.querySelector('[data-economy-regen-formula]') === null); // separate formula field removed
     assert.equal(target.querySelectorAll('[data-economy-actor-id]').length, 1);
 
     // The amount field accepts a formula expression and persists it verbatim.
@@ -340,9 +345,8 @@ describe('GatheringEconomyView (GM economy panel) mounted behavior', () => {
     assert.equal(calls.setStamina[0].maxOverride, 15);
     assert.equal(calls.setStamina[0].current, 3);
     // No per-row save buttons remain.
-    assert.equal(
-      target.querySelector('[data-economy-actor-id="a1"] .manager-economy-actor-save'),
-      null
+    assert.ok(
+      target.querySelector('[data-economy-actor-id="a1"] .manager-economy-actor-save') === null
     );
     unmount(mounted);
     mounted = null;
@@ -394,7 +398,7 @@ describe('GatheringEconomyView (GM economy panel) mounted behavior', () => {
     );
     assert.ok(unrolledRoll.classList.contains('is-roll-needed'));
     assert.ok(unrolledRoll.querySelector('.fa-dice-d20'));
-    // Its hint, not its name, is the tooltip (issue 2541): the name says the verb, the hint how.
+    // Its hint, not its name, is the tooltip: the name says the verb, the hint how.
     assert.equal(
       unrolledRoll.getAttribute('data-tooltip-text'),
       'Roll this character’s pool from the max/start expressions'
@@ -414,6 +418,30 @@ describe('GatheringEconomyView (GM economy panel) mounted behavior', () => {
     assert.equal(
       rolledRoll.getAttribute('data-tooltip-text'),
       'Re-roll this character’s pool from the max/start expressions'
+    );
+    unmount(mounted);
+    mounted = null;
+    target.remove();
+  });
+
+  it('draws the economy as one card holding a well per character', async () => {
+    const { services } = makeServices(
+      { stamina: { enabled: true, regen: { policy: 'none' } }, nodes: { enabled: false } },
+      [actor(), actor({ actorId: 'a2', name: 'Borin' })]
+    );
+    await mountView({ services, systemId: 'sys-1' });
+    const card = target.querySelector('[data-economy-mode-card]');
+    assert.ok(card.classList.contains('fabricate-card'), 'the economy is a card');
+    assert.ok(!card.parentElement.closest('.fabricate-card'), 'a card never holds a card');
+    const rows = card.querySelectorAll('[data-economy-actor-id]');
+    assert.equal(rows.length, 2);
+    for (const row of rows) {
+      assert.ok(row.classList.contains('fab-well'), 'each character is a well');
+      assert.ok(!row.parentElement.closest('.fab-well'), 'a well never holds a well');
+    }
+    assert.ok(
+      Boolean(card.querySelector('[data-economy-actor-search]')?.closest('.fabricate-search')),
+      'the character search is the shared search field'
     );
     unmount(mounted);
     mounted = null;
@@ -443,11 +471,9 @@ describe('GatheringEconomyView (GM economy panel) mounted behavior', () => {
     mounted = null;
     target.remove();
   });
-  // ── Issue 1050: the two migrated cells ─────────────────────────────────────────────
+  // ── The two stepper cells ──────────────────────────────────────────────────────
   it('clears the max override to null, never hands Current a null, and still steps from the keyboard', async () => {
-    const actors = [
-      actor({ max: 5, maxOverride: 5 }),
-    ];
+    const actors = [actor({ max: 5, maxOverride: 5 })];
     const { services, calls } = makeServices(
       { stamina: { enabled: true, regen: { policy: 'none' } }, nodes: { enabled: false } },
       actors
@@ -500,10 +526,9 @@ describe('GatheringEconomyView (GM economy panel) mounted behavior', () => {
   });
 
   it('offers the regeneration policy and unit as the app’s own lists, named by their captions', async () => {
-    // FIRST COVERAGE OF BOTH CONTROLS (issue 1510). `[data-economy-regen-policy]` and
-    // `[data-economy-regen-unit]` had no mounted assertion at all before this change: the regen
-    // card's amount field was covered and the two selects beside it were not, so a conversion
-    // could have reordered, relabelled or unnamed either of them and nothing would have said so.
+    // BOTH REGEN SELECTS. `[data-economy-regen-policy]` and `[data-economy-regen-unit]` sit
+    // beside the regen card's amount field, and are asserted here so a conversion cannot
+    // reorder, relabel or unname either of them without a failure.
     const { services } = makeServices(
       {
         stamina: { enabled: true, regen: { policy: 'overTime', unit: 'hours', amount: '2' } },

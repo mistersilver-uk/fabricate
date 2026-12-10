@@ -1,5 +1,5 @@
 /**
- * The ordered row, mounted (issue 1512): the obligations only a rendered tree can show — state
+ * The ordered row, mounted: the obligations only a rendered tree can show — state
  * keyed by record id across a reordered round-trip, a retained `hidden`/`inert` body that keeps
  * what was typed, a move that follows the row with focus before it announces, both affordances in
  * every mode disabled at the ends, the dragging row, and always-open drawing no opened row.
@@ -22,7 +22,11 @@ const repoRoot = resolve(import.meta.dirname, '../..');
 const harness = createMountedComponentHarness({
   repoRoot,
   tmpPrefix: 'fabricate-sortable-list-',
-  rawModules: [...FOUNDRY_BRIDGE_RAW_MODULES, 'src/ui/svelte/util/listReorderAnnouncement.js'],
+  rawModules: [
+    ...FOUNDRY_BRIDGE_RAW_MODULES,
+    'src/ui/svelte/util/listReorderAnnouncement.js',
+    'src/ui/svelte/util/appLocalizer.js',
+  ],
   compiledModules: [
     'src/ui/svelte/components/IconButton.svelte',
     'src/ui/svelte/components/RowDisclosure.svelte',
@@ -247,7 +251,7 @@ describe('SortableList — disclosure state is keyed by record id', () => {
   });
 });
 
-describe('SortableList — a collapsed body is retained and inert (maintainer ruling)', () => {
+describe('SortableList — a collapsed body is retained and inert', () => {
   it('keeps the body in the DOM, hidden and inert, with its controls out of the tab order', async () => {
     const target = await harness.mount({
       items: ITEMS,
@@ -277,7 +281,7 @@ describe('SortableList — a collapsed body is retained and inert (maintainer ru
   });
 
   it('holds what was typed into it across a collapse and re-expand', async () => {
-    // The whole reason the ruling went this way: unmounting discards uncommitted field state.
+    // Unmounting a collapsed body would discard uncommitted field state.
     const target = await harness.mount({
       items: ITEMS,
       itemLabel,
@@ -365,6 +369,74 @@ describe('SortableList — reorder answers both inputs', () => {
       'and the announcement names the row, read BEFORE the caller round-tripped the array'
     );
     assert.match(region.textContent, /(position 2 of 3|"position":"2")/u, 'with its new position');
+  });
+
+  it('follows the row that moved when two rows share an id, from the grip and from the rocker', async () => {
+    const twins = [
+      { id: 'dup', key: 'k1', name: 'First twin' },
+      { id: 'dup', key: 'k2', name: 'Second twin' },
+      { id: 'solo', key: 'k3', name: 'Solo' },
+    ];
+    let items = [...twins];
+    const roundTrip = (from, to) => {
+      const next = [...items];
+      const [moved] = next.splice(from, 1);
+      next.splice(to, 0, moved);
+      items = next;
+      harness.component.$set({ items });
+    };
+    const target = await harness.mount({
+      items,
+      itemLabel,
+      row: rowSnippet,
+      itemKey: (item) => item.key,
+      onReorder: roundTrip,
+    });
+    const focusedRow = () =>
+      globalThis.document.activeElement.closest('.fabricate-sortable-list-row');
+
+    press(gripOf(rowsOf(target)[1]), 'ArrowDown');
+    flushSync();
+    assert.ok(
+      focusedRow() === rowsOf(target)[2],
+      'the second twin moved to the end and its own grip has focus, not the first twin`s'
+    );
+
+    rowsOf(target)[0].querySelector('[data-sortable-move="down"]').click();
+    flushSync();
+    assert.ok(
+      focusedRow() === rowsOf(target)[1] &&
+        globalThis.document.activeElement.getAttribute('data-sortable-move') === 'down',
+      'the first twin moved down past an identical id and its pressed chevron has focus'
+    );
+  });
+
+  it('follows the row to the position it was moved to when the caller rebuilds the record', async () => {
+    let items = [
+      { id: 'dup', key: 'k1', name: 'First twin' },
+      { id: 'dup', key: 'k2', name: 'Second twin' },
+    ];
+    const target = await harness.mount({
+      items,
+      itemLabel,
+      row: rowSnippet,
+      itemKey: (item) => item.key,
+      onReorder: (from, to) => {
+        const next = [...items];
+        const [moved] = next.splice(from, 1);
+        next.splice(to, 0, { ...moved });
+        items = next;
+        harness.component.$set({ items });
+      },
+    });
+
+    press(gripOf(rowsOf(target)[0]), 'ArrowDown');
+    flushSync();
+    assert.ok(
+      globalThis.document.activeElement.closest('.fabricate-sortable-list-row') ===
+        rowsOf(target)[1],
+      'a rebuilt record is found by the position the move asked for, not by the first id match'
+    );
   });
 
   it('has focus already on the moved grip at the moment the region`s text changes', async () => {
@@ -590,7 +662,7 @@ describe('SortableList — the rocker and the delete are the list`s own trailing
     const remove = row.querySelector('[data-sortable-remove]');
     assert.ok(Boolean(remove), 'the list draws the delete itself');
     assert.equal(remove.getAttribute('data-caller-remove'), 'b', 'carrying the caller`s own hook');
-    assert.ok(!remove.hasAttribute('title'), 'a caller `title` is retired (issue 2541)');
+    assert.ok(!remove.hasAttribute('title'), 'a caller `title` does not reach the remove button');
     assert.equal(
       remove.getAttribute('data-tooltip-text'),
       remove.getAttribute('aria-label'),
@@ -649,7 +721,7 @@ describe('SortableList — the list names itself and its drag source is the grip
   });
 });
 
-describe('SortableList — the caller speaks through the list, and only the grip drags (issue 2381)', () => {
+describe('SortableList — the caller speaks through the list, and only the grip drags', () => {
   const regionOf = (target) => target.querySelector('[data-sortable-list-status]');
   const spokenIn = (target) => regionOf(target).textContent.trim();
 
@@ -833,7 +905,7 @@ describe('SortableList — the caller speaks through the list, and only the grip
   });
 
   it('keeps one present, empty region on a list that does not order', async () => {
-    // Characterization pin: already true before issue 2381.
+    // Characterization pin.
     const target = await harness.mount({
       items: ITEMS,
       itemLabel,

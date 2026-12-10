@@ -1,4 +1,4 @@
-/** Numeric steppers show no native spinner arrows (maintainer round, issue 1036). */
+/** Numeric steppers show no native spinner arrows. */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -48,7 +48,7 @@ function namesASpecificControl(selector) {
   );
 }
 
-describe('numeric steppers suppress the native spinner (issue 1036)', () => {
+describe('numeric steppers suppress the native spinner', () => {
   it('suppresses the spinner on the shared Stepper primitive', () => {
     const spinner = ruleBody(
       stepperSource,
@@ -85,10 +85,10 @@ describe('numeric steppers suppress the native spinner (issue 1036)', () => {
       1,
       'the one shared numericField snippet is the component\'s only number input'
     );
-    // Issue 2005: the only text input is the opt-in formatted field, a spinbutton with its own keys.
+    // The only text input is the opt-in formatted field, a spinbutton with its own keys.
     const numberField = /<input\b[^>]*\btype="number"[^>]*>/.exec(markup)?.[0] ?? '';
     assert.ok(
-      (markup.match(/type="text"\s+inputmode="decimal"\s+role="spinbutton"/g) ?? []).length
+      (markup.match(/type="text"\s+inputmode=\{[^}]+\}\s+role="spinbutton"/g) ?? []).length
         === (markup.match(/type="text"/g) ?? []).length,
       'it does not drift to a text input, which would remove native keyboard stepping'
     );
@@ -105,13 +105,11 @@ describe('numeric steppers suppress the native spinner (issue 1036)', () => {
     );
   });
 
-  // The component editor's essence quantity field and the two gathering rule limit fields
-  // each had their own copy of this suppression, because each hand-rolled its own −/+ pair
-  // around a bare `type="number"`. Issue 1050 folded all three onto the shared `Stepper`,
-  // so the declarations they pinned are GONE — the primitive's own rule above is the single
-  // remaining one, and a per-surface assertion here would now only re-pin dead CSS.
+  // The component editor's essence quantity field and the two gathering rule limit fields render
+  // through the shared `Stepper`, so the primitive's own rule above is the single suppression, and
+  // a per-surface assertion here would only re-pin dead CSS.
 
-  // ── THE REPO-WIDE SCAN (issue 1050) ────────────────────────────────────────────────
+  // ── the repo-wide scan ────────────────────────────────────────────────
   const sources = collectSvelteSources();
   const scannedPaths = Object.keys(sources);
   const bareFieldCounts = new Map(
@@ -170,13 +168,13 @@ describe('numeric steppers suppress the native spinner (issue 1036)', () => {
     );
     assert.ok(
       !selectors.some((selector) => selector.includes('manager-currency-subunit-amount')),
-      'R2 (the currency sub-unit amount) keeps its native spinner: it is a bare field in a chip '
+      'the currency sub-unit amount keeps its native spinner: it is a bare field in a chip '
         + 'with no other pointer-driven stepping affordance'
     );
   });
 
-  it('suppresses the ChanceSlider spinner, which is R1 earning the iff a different way', () => {
-    // R1 is the one field allowed to keep a bare input AND lose its arrows.
+  it('suppresses the ChanceSlider spinner, the one bare field that loses its arrows', () => {
+    // The ChanceSlider number field is the one field that keeps a bare input and loses its arrows.
     const rule = ruleBody(
       globalCss,
       String.raw`\.fabricate-slider \.manager-drop-rate-percent input\[type="number"\]::-webkit-outer-spin-button`
@@ -187,7 +185,7 @@ describe('numeric steppers suppress the native spinner (issue 1036)', () => {
       readFileSync(resolve(repoRoot, 'src/ui/svelte/components/ChanceSlider.svelte'), 'utf8'),
       /onkeydown=\{handleNumberKeydown\}/,
       'and keeps its own keydown handler, which is what stops the suppression removing keyboard '
-        + 'stepping — the difference between R1 and the regression #1037 refused to ship'
+        + 'stepping — the difference from a bare field that loses its arrows with no stepping'
     );
   });
 });

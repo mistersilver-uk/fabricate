@@ -1,9 +1,10 @@
 /**
- * The published `Button` on Fabricate's real Svelte runtime (issue 2452), through a fresh seam
- * registered with the adapter's own table, under the Fabricate window root it needs: the one
- * native button it draws at each visual role, a press and its `onclick`, an update that keeps the
- * node and its focus, the native `disabled`, every refusal the entry adds, its required root, and a
- * button in a published `EmptyState`'s content slot; then its two `aria` keys, read off the button.
+ * The published `Button` on Fabricate's real Svelte runtime, through a fresh seam
+ * registered with the adapter's own table, under a Fabricate window root: the one native button
+ * it draws at each visual role, a press and its `onclick`, an update that keeps the node and its
+ * focus, the native `disabled`, every refusal the entry adds, the standalone style root it is drawn
+ * under in a companion's own shell, and a button in a published `EmptyState`'s content
+ * slot; then its two `aria` keys, read off the button.
  * The `type` and the mark for keyboard focus are read here because the component writes both on a
  * `svelte:element`, where the static gates see the mark and not the type.
  * Limit: happy-dom moves no focus when a focused button is disabled and activates no button from
@@ -28,6 +29,7 @@ import {
   recordEscapes,
   settle,
   shippedSeam,
+  standaloneRootIn,
 } from '../helpers/publishedComponentModules.js';
 import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
 
@@ -151,7 +153,7 @@ describe('the published Button', () => {
   }
 
   it('writes no role class for a role outside its set, and is-full-width for fullWidth alone', async () => {
-    const unknown = mountButton({ role: 'accent' });
+    const unknown = mountButton({ role: 'success' });
     const wide = mountButton({ role: 'primary', fullWidth: true });
     await settle();
     assert.deepEqual(authoredClasses(unknown.button()), FAMILY);
@@ -163,22 +165,22 @@ describe('the published Button', () => {
     wide.handle.destroy();
   });
 
-  it('draws a label of markup as text, and a label of white space as a button with no name', async () => {
+  it('draws a label of markup as text, and refuses a label of white space, which names nothing', async () => {
     const marked = mountButton({ children: '<b>x</b>' });
-    const blank = mountButton({ children: ' ' });
     await settle();
     assert.equal(marked.button().textContent, '<b>x</b>');
     assert.ok(!marked.target.querySelector('b'), 'never parsed as markup');
-    assert.equal(blank.button().textContent, ' ', 'accepted, and drawn as passed');
     marked.handle.destroy();
-    blank.handle.destroy();
+    assertRefused({ children: ' ' }, 'Button requires a non-empty "children"');
   });
 
-  it('lands a rest data attribute on the button itself', async () => {
-    const { handle, button } = mountButton({ 'data-acme-id': 'clear', 'data-acme-open': true });
+  it('lands a rest data attribute on the button itself, data-locked among them', async () => {
+    const rest = { 'data-acme-id': 'clear', 'data-acme-open': true, 'data-locked': '' };
+    const { handle, button } = mountButton(rest);
     await settle();
     assert.equal(button().getAttribute('data-acme-id'), 'clear');
     assert.ok(button().hasAttribute('data-acme-open'));
+    assert.equal(button().getAttribute('data-locked'), '', 'the button carries no tooltip to pin');
     assert.equal(button().getAttribute('data-keyboard-focus'), 'true', 'its own mark stays');
     handle.destroy();
   });
@@ -203,13 +205,26 @@ describe('a press on the published Button', () => {
     node.focus();
     assert.ok(document.activeElement === node, 'the button takes focus');
     const next = recorder();
-    assert.equal(handle.update({ children: 'Filters cleared', onclick: next.record }), true);
+    const children = 'Filters cleared';
+    assert.equal(handle.update({ children, onclick: next.record }), true);
     await settle();
     assert.ok(button() === node, 'the same button node');
-    assert.equal(node.textContent, 'Filters cleared');
+    assert.equal(node.textContent, children);
     assert.ok(document.activeElement === node, 'focus stays on it');
     node.click();
     assert.deepEqual([calls, next.calls], [[], [[]]], 'the earlier function is not called again');
+    handle.destroy();
+  });
+
+  it('refuses an update to a label of white space, even beside an ariaLabel (M9), and keeps the earlier props', async () => {
+    const { handle, button } = mountButton();
+    await settle();
+    assert.throws(() => handle.update({ children: ' ', ariaLabel: 'Clear all', onclick() {} }), {
+      name: 'TypeError',
+      message: `${REFUSAL}Button requires a non-empty "children"`,
+    });
+    await settle();
+    assert.equal(button().textContent, LABEL, 'the earlier props stay rendered');
     handle.destroy();
   });
 
@@ -228,15 +243,16 @@ describe('a press on the published Button', () => {
   });
 
   it('keeps the same button when onclick updates its own label', async () => {
+    const children = 'Projects: 1';
     const held = mountButton({
-      onclick: () => held.handle.update({ children: 'Projects: 1', onclick() {} }),
+      onclick: () => held.handle.update({ children, onclick() {} }),
     });
     await settle();
     const node = held.button();
     node.click();
     await settle();
     assert.ok(held.button() === node, 'the same node');
-    assert.equal(node.textContent, 'Projects: 1');
+    assert.equal(node.textContent, children);
     held.handle.destroy();
     assert.deepEqual(reports, []);
   });
@@ -329,20 +345,7 @@ describe('the published Button, disabled', () => {
 });
 
 describe('what the published Button refuses', () => {
-  for (const key of [
-    'tag',
-    'href',
-    'target',
-    'rel',
-    'type',
-    'size',
-    'icon',
-    'busy',
-    'class',
-    'element',
-    'title',
-    'aria-label',
-  ]) {
+  for (const key of ['tag', 'href', 'target', 'rel', 'class', 'element', 'title', 'aria-label']) {
     it(`refuses ${key}, which it does not publish (M13)`, () => {
       assertRefused({ [key]: 'x' }, `"${key}" is not a data attribute`);
     });
@@ -653,16 +656,16 @@ describe('an aria key on the published Button', () => {
   }
 });
 
-describe('the published Button and its required root', () => {
-  it('refuses a companion’s own shell (M16), and renders nothing', () => {
+describe('the published Button and its root', () => {
+  it('draws inside one standalone style root in a companion’s own shell, and destroy leaves it empty', async () => {
     const target = companionTarget(targets);
-    assert.throws(
-      () => ui().mount('Button', { target, props: { children: LABEL, onclick() {} } }),
-      {
-        name: 'TypeError',
-        message: `${REFUSAL}Button needs a Fabricate window ancestor`,
-      }
-    );
+    const handle = ui().mount('Button', { target, props: { children: LABEL, onclick() {} } });
+    await settle();
+    const button = standaloneRootIn(target).firstElementChild;
+    assert.equal(button.localName, 'button');
+    assert.equal(button.getAttribute('type'), 'button');
+    assert.deepEqual(authoredClasses(button), FAMILY);
+    handle.destroy();
     assert.equal(target.childNodes.length, 0);
   });
 
@@ -693,12 +696,13 @@ describe('the published Button and its required root', () => {
     const target = fabricateTarget(targets);
     const { panel, inner } = panelWithSlot(seam, target);
     const press = recorder();
-    const props = { role: 'primary', children: 'New project', onclick: press.record };
+    const children = 'New project';
+    const props = { role: 'primary', children, onclick: press.record };
     const button = seam.mount('Button', { target: inner, props });
     await settle();
     const drawn = inner.querySelector('button');
     assert.ok(target.querySelector('.manager-empty').contains(drawn), 'inside the panel');
-    assert.equal(drawn.textContent, 'New project');
+    assert.equal(drawn.textContent, children);
     drawn.click();
     assert.deepEqual(press.calls, [[]]);
     panel.destroy();
@@ -708,15 +712,14 @@ describe('the published Button and its required root', () => {
     assert.deepEqual(reports, []);
   });
 
-  it('is refused in the content slot of an EmptyState that sits in no Fabricate window (M16)', async () => {
+  it('draws under a standalone style root of its own in the content slot of an EmptyState in no Fabricate window', async () => {
     const seam = ui();
     const { panel, inner } = panelWithSlot(seam, companionTarget(targets));
     await settle();
-    assert.throws(
-      () => seam.mount('Button', { target: inner, props: { children: LABEL, onclick() {} } }),
-      { name: 'TypeError', message: `${REFUSAL}Button needs a Fabricate window ancestor` }
-    );
-    assert.equal(inner.childNodes.length, 0);
+    seam.mount('Button', { target: inner, props: { children: LABEL, onclick() {} } });
+    await settle();
+    assert.equal(standaloneRootIn(inner).firstElementChild.localName, 'button');
     panel.destroy();
+    assert.equal(inner.childNodes.length, 0, 'the nested root left with the panel');
   });
 });

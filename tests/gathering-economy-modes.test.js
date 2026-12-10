@@ -191,7 +191,7 @@ describe('gathering economy — stamina regeneration over world time', () => {
     assert.equal(second.current, 10);
   });
 
-  it('freezes the anchor without gain when world time runs backwards (issue 403)', async () => {
+  it('freezes the anchor without gain when world time runs backwards', async () => {
     const { service } = makeRichState({ config: staminaConfig() });
     const actor = makeFakeActor();
     // `setActorStamina` on an actor with no prior pool omits `lastRegenWorldTime`
@@ -207,7 +207,7 @@ describe('gathering economy — stamina regeneration over world time', () => {
     assert.equal(staminaAnchor(actor), 10 * HOUR, 'the rewind writes no actor state — the anchor is frozen');
   });
 
-  it('grants no free stamina across a rewind then fast-forward, and stays live afterwards (issue 403)', async () => {
+  it('grants no free stamina across a rewind then fast-forward, and stays live afterwards', async () => {
     const { service } = makeRichState({ config: staminaConfig() });
     const actor = makeFakeActor();
     await service.setActorStamina(actor, { systemId: SYSTEM, current: 4, max: 100 });
@@ -366,7 +366,7 @@ describe('gathering economy — node respawn over world time', () => {
     assert.equal(env.nodeRuntime['task-node'].current, 1); // unchanged, no crash
   });
 
-  it('freezes the anchor without gain when world time runs backwards (overTime, issue 403)', async () => {
+  it('freezes the anchor without gain when world time runs backwards (overTime)', async () => {
     const { service, env } = nodeService({ respawn: { policy: 'overTime', gainMode: 'guaranteed', intervalSeconds: HOUR }, current: 0, max: 5 });
     await service.respawnNodes({ environment: env, worldTime: 10 * HOUR }); // seeds the anchor at 10h
     const back = await service.respawnNodes({ environment: env, worldTime: 2 * HOUR }); // time goes backwards
@@ -375,7 +375,7 @@ describe('gathering economy — node respawn over world time', () => {
     assert.equal(env.nodeRuntime['task-node'].respawn.lastEvaluatedWorldTime, 10 * HOUR); // frozen, ahead of now
   });
 
-  it('grants no free nodes across a rewind then fast-forward, and stays live afterwards (issue 403)', async () => {
+  it('grants no free nodes across a rewind then fast-forward, and stays live afterwards', async () => {
     const { service, env } = nodeService({ respawn: { policy: 'overTime', gainMode: 'guaranteed', intervalSeconds: HOUR }, current: 1, max: 5 });
     await service.respawnNodes({ environment: env, worldTime: 10 * HOUR }); // seed at 10h
     await service.respawnNodes({ environment: env, worldTime: 2 * HOUR }); // rewind
@@ -496,8 +496,8 @@ describe('gathering economy — per-environment node pools (library tasks)', () 
     assert.equal(env.nodeRuntime['lib-1'].current, 2);
   });
 
-  it('seeds a null respawn anchor at the current world time instead of granting a full restock (issue 403)', async () => {
-    // `_mergeNodeConfigState` rewrites the anchor through `numberOrNullStrict`, so a library-backed
+  it('seeds a null respawn anchor at the current world time instead of granting a full restock', async () => {
+    // `_mergeNodeConfigState` rewrites the anchor through `numberOrNull`, so a library-backed
     // pool that has never been evaluated presents `null` — the NORMAL production shape.
     const { service, env } = libService({
       task: LIB_TASK({ nodes: { enabled: true, max: 3, current: 3, depletionTiming: 'onStart', respawn: { policy: 'overTime', gainMode: 'guaranteed', intervalSeconds: HOUR } } }),
@@ -513,7 +513,7 @@ describe('gathering economy — per-environment node pools (library tasks)', () 
     assert.equal(env.nodeRuntime['lib-1'].current, 2, '+2 intervals after the seed');
   });
 
-  it('a backward tick never truncates a pool whose stored count exceeds the library max (issue 403)', async () => {
+  it('a backward tick never truncates a pool whose stored count exceeds the library max', async () => {
     // The reported "rewinding reduced my node count" defect: the clamp in `_mergeNodeConfigState`
     // rode along on the persisted re-anchor.
     const { service, env } = libService({
@@ -563,7 +563,7 @@ describe('gathering economy — per-environment node pools (library tasks)', () 
     assert.equal(composed.nodes.current, 1, 'current cannot exceed the lowered library cap');
   });
 
-  // --- nonRegenerating (permanently depletable) pools (issue 301) -------------
+  // --- nonRegenerating (permanently depletable) pools -------------
 
   const NONREGEN = { policy: 'nonRegenerating' };
 
@@ -675,9 +675,9 @@ describe('gathering economy — per-environment node pools (library tasks)', () 
 });
 
 describe('gathering economy — cost modifiers and flag gating', () => {
-  // The modifier library is SYSTEM-owned (issue 1117), so the fixture declares it once here
+  // The modifier library is system-owned, so the fixture declares it once here
   // and hands it to `_effectiveStaminaCost` through the `system` argument that method
-  // already takes — the gathering config carries no library at all any more.
+  // already takes — the gathering config carries no library at all.
   const COST_LIBRARY = [{ id: 'str', label: 'Str', expression: '@abilities.str.mod' }];
   const costSystem = { id: SYSTEM, modifiers: COST_LIBRARY };
   function costConfig(mode = 'stamina') {
@@ -738,7 +738,7 @@ describe('gathering economy — cost modifiers and flag gating', () => {
     assert.equal(floored, 0); // never negative
   });
 
-  it('issue 299: stamina cost stays additive even when a stray mode field is present', async () => {
+  it('stamina cost stays additive even when a stray mode field is present', async () => {
     // A stray `mode` field on a stamina reference is ignored: the signed
     // contribution is always summed onto the base, never used as a factor.
     const { service } = makeRichState({ config: costConfig(), evaluateExpression: () => 5 });
@@ -750,7 +750,7 @@ describe('gathering economy — cost modifiers and flag gating', () => {
     assert.equal(cost, 5); // 10 - 5 (additive), NOT 10 * 0.95 = 9.5
   });
 
-  it('issue 299: stamina cost stays additive under a multiplicative system default', async () => {
+  it('stamina cost stays additive under a multiplicative system default', async () => {
     const config = costConfig();
     config.systems[SYSTEM].rules = { dropModifierMode: 'multiplicative' };
     const { service } = makeRichState({ config, evaluateExpression: () => 5 });
@@ -1116,11 +1116,11 @@ describe('gathering economy — per-character max override', () => {
   });
 });
 
-// Issue 904: the routed check's effective DC is "the task's dcOverride when finite, else the routed
+// The routed check's effective DC is "the task's dcOverride when finite, else the routed
 // check's own dc" (openspec spec.md, §System routed check resolution requirement 1), implemented by
 // GatheringEngine#_resolveGatheringRoutedDc reading `task?.dcOverride` off the COMPOSED runtime
 // task.
-describe('gathering economy — library task dcOverride composition (issue 904)', () => {
+describe('gathering economy — library task dcOverride composition', () => {
   const LIB_TASK = (overrides = {}) => ({ id: 'lib-dc', name: 'Mine', ...overrides });
 
   function composedTask(overrides = {}) {

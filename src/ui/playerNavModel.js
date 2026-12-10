@@ -1,7 +1,7 @@
 // Every derivation the player window's nav rail needs. A UI-FREE LEAF, and it must stay one: no
 // Svelte, Foundry or store import, and `localize` is a parameter rather than reached for. Three
 // callers need the same answers — the shell, the application host, the View Lab harness — and each
-// deriving its own was three mirrors of one contract (issue 1198).
+// deriving its own would be three mirrors of one contract.
 
 // A colon rather than a slash, which reads as a path. The composed key is safe in a `data-` value,
 // in a query parameter and as an HTML `id`; selection is by ATTRIBUTE, never by id, because an id
@@ -9,19 +9,6 @@
 export const EXTENSION_ROUTE_PREFIX = 'ext';
 
 const ROUTE_KEY_SEGMENTS = 3;
-
-// The player Downtime experimental gate (issue 1257), and it is TEMPORARY: delete it, the predicate
-// below and their readers when the Downtime Studio ships. DELIBERATELY separate from
-// `managerExtensions.js`'s `WORLD_DOWNTIME_SURFACE_ID` though both spell `downtime` — the two
-// registries hold separate namespaces, and one shared string would make a divergence read as a typo.
-export const PLAYER_DOWNTIME_SURFACE_ID = 'downtime';
-
-// True of every surface BUT the gated one: a read of the one id Core names, never an allowlist, so
-// Core still never enumerates the ids it will ACCEPT. The gate defaults to SHUT, so a caller that
-// forgets to state it withholds an unreleased surface rather than advertising it.
-export function isPlayerSurfaceAvailable(surfaceId, { experimentalFeaturesEnabled = false } = {}) {
-  return surfaceId !== PLAYER_DOWNTIME_SURFACE_ID || experimentalFeaturesEnabled === true;
-}
 
 // The only Core entry carrying a live count badge, which the shell pushes in.
 const JOURNAL_TAB_ID = 'journal';
@@ -50,18 +37,11 @@ export function isCoreTabId(id) {
   return typeof id === 'string' && id !== '' && parseRouteKey(id) === null;
 }
 
-// The ONE snapshot the host and the View Lab harness both build from, so the lab cannot drift, and
-// therefore where the experimental gate is applied: a surface withheld here reaches neither rail nor
-// panel. The gate is read at derivation time and never cached, so it takes effect on the next
-// snapshot and NEVER mid-mount — resolving a route away under a player would discard a mounted
-// companion's work. `isOfferedTab` in `SvelteFabricateApp.svelte.js` repeats it against the registry.
-export function deriveExtensionSurfaces(registry, { experimentalFeaturesEnabled = false } = {}) {
+// The ONE snapshot the host and the View Lab harness both build from, so the lab cannot drift.
+export function deriveExtensionSurfaces(registry) {
   const surfaceIds = registry?.listPlayerNavSurfaceIds?.() ?? [];
   const surfaces = [];
   for (const surfaceId of surfaceIds) {
-    // Dropped, never a placeholder: the player window carries no premium signal in any state, so
-    // an absent companion and a withheld one look identical from the rail.
-    if (!isPlayerSurfaceAvailable(surfaceId, { experimentalFeaturesEnabled })) continue;
     const provider = registry?.getPlayerNavProvider?.(surfaceId) ?? null;
     // Skipped here is what keeps every downstream caller free of a null check.
     if (!provider) continue;

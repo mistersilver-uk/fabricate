@@ -1,6 +1,6 @@
 /**
- * The GM-facing picker for the additional player-character actor types (issue 1024): a
- * `registerMenu` button opening a DialogV2 over the types the world declares. Enumeration is LAZY
+ * The GM-facing picker for the additional player-character actor types: a
+ * `registerMenu` button opening a DialogV2 over the types the world declares. Enumeration is lazy
  * because `CONFIG.Actor.typeLabels` is seeded after `init`, and types come from the merged
  * `game.documentTypes.Actor`, never the manifest field. The markup is bounded by `cleanHTML` and by
  * DialogV2 injecting it into its own `<form>`: no nested `<form>`, no `<fieldset disabled>`, NO

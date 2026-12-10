@@ -1,16 +1,7 @@
-import test from 'node:test';
 import assert from 'node:assert/strict';
+import test from 'node:test';
 
-import {
-  CraftingLifecycleExecutionError,
-  CraftingLifecycleExecutor,
-} from '../src/systems/CraftingLifecycleExecutor.js';
-import { CraftingFizzleExecutor } from '../src/systems/CraftingFizzleExecutor.js';
-import { CraftingEngine } from '../src/systems/CraftingEngine.js';
-import { GatheringEngine } from '../src/systems/GatheringEngine.js';
-import { CraftingRunManager } from '../src/systems/CraftingRunManager.js';
-import { craftingStepHistoryEvidence } from '../src/systems/CraftingRunManager.js';
-import { historyEvidenceFields } from '../src/systems/runHistoryEvidence.js';
+import { promptJournalStageCheck } from '../src/bootstrap/journalOperations.js';
 import { IngredientSet } from '../src/models/IngredientSet.js';
 import { Recipe } from '../src/models/Recipe.js';
 import {
@@ -18,16 +9,27 @@ import {
   evaluatePreparedRunCheck,
   postCheckRollHandoff,
 } from '../src/systems/checkRoll.js';
+import { CraftingEngine } from '../src/systems/CraftingEngine.js';
+import { CraftingFizzleExecutor } from '../src/systems/CraftingFizzleExecutor.js';
+import {
+  CraftingLifecycleExecutionError,
+  CraftingLifecycleExecutor,
+} from '../src/systems/CraftingLifecycleExecutor.js';
+import { CraftingRunManager, craftingStepHistoryEvidence  } from '../src/systems/CraftingRunManager.js';
+import { GatheringEngine } from '../src/systems/GatheringEngine.js';
 import { transitionExecutionJournal } from '../src/systems/runExecutionJournal.js';
-import { promptJournalStageCheck } from '../src/bootstrap/journalOperations.js';
+import { historyEvidenceFields } from '../src/systems/runHistoryEvidence.js';
+import { isTerminalRunStatus, normalizeRevision } from '../src/systems/runLifecycleState.js';
 import { buildSinglePromptData } from '../src/ui/svelte/apps/crafting/rollPrompt.js';
 import { rollPromptTarget } from '../src/ui/svelte/apps/crafting/rollPromptTarget.js';
+
 import { installCountDice } from './helpers/countEngineDice.js';
 import { countEvaluation } from './helpers/countFixtures.js';
+import { createPersistedCraftingHistory, mergeHistoryFlag } from './helpers/journal-fixtures.js';
+import { hasJournalStep, journalSteps } from './helpers/journal-transitions.js';
+import { gatheringFixture } from './helpers/real-gathering-attempt.js';
 import { stubPromptSurface } from './helpers/rollPromptDialogStub.js';
 import { installCoreDie } from './helpers/termBearingRoll.js';
-import { createPersistedCraftingHistory, mergeHistoryFlag } from './helpers/journal-fixtures.js';
-import { gatheringFixture } from './helpers/real-gathering-attempt.js';
 
 test('both history allowlists retain only executed check evaluation metadata', () => {
   const executed = {
@@ -195,12 +197,8 @@ for (const mode of ['simple', 'routedByIngredients']) {
 function fakeRunManager(run, events) {
   return {
     invalidateCache() {},
-    getActiveRun() {
-      return structuredClone(run);
-    },
-    getRun() {
-      return structuredClone(run);
-    },
+    getActiveRun: () => structuredClone(run),
+    getRun: () => structuredClone(run),
     async setStepSelectionPlan(_actor, _runId, _stepIndex, selection, { expectedRevision }) {
       assert.equal(expectedRevision, run.runRevision);
       events.push('selection');
@@ -210,7 +208,12 @@ function fakeRunManager(run, events) {
     },
     async updateExecutionJournal(_actor, _runId, transition, { expectedRevision }) {
       assert.equal(expectedRevision, run.runRevision);
-      events.push(`journal:${transition.type}${transition.effectId ? `:${transition.effectId}` : ''}`);
+      const steps = Array.isArray(transition) ? transition : [transition];
+      events.push(
+        `journal:${steps
+          .map((step) => `${step.type}${step.effectId ? `:${step.effectId}` : ''}`)
+          .join('+')}`
+      );
       run.executionJournal = transitionExecutionJournal(run.executionJournal, transition);
       run.runRevision += 1;
       return structuredClone(run);
@@ -268,15 +271,13 @@ test('CraftingLifecycleExecutor persists each journal phase around its effect se
 
   assert.deepEqual(events, [
     'selection',
-    'journal:plan',
-    'journal:effectApplying:consume',
+    'journal:plan+effectApplying:consume',
     'effect:19',
-    'journal:effectApplied:consume',
-    'journal:commit',
+    'journal:effectApplied:consume+commit',
   ]);
   assert.deepEqual(result.outcome, { success: true, consumed: 2 });
   assert.equal(run.executionJournal.status, 'committed');
-  assert.equal(run.runRevision, 5);
+  assert.equal(run.runRevision, 3);
 });
 
 test('CraftingLifecycleExecutor resumes an applied prefix without invoking it twice', async () => {
@@ -338,8 +339,7 @@ test('CraftingLifecycleExecutor resumes an applied prefix without invoking it tw
   assert.deepEqual(events, [
     'journal:effectApplying:award',
     'effect:award',
-    'journal:effectApplied:award',
-    'journal:commit',
+    'journal:effectApplied:award+commit',
   ]);
   assert.deepEqual(result.outcome, { success: true, created: 1 });
   assert.equal(run.executionJournal.status, 'committed');
@@ -710,7 +710,7 @@ test('CraftingEngine versioned start commits the stage: locked plan, spent input
   const persisted = runManager.getActiveRun(actor, started.runId);
   assert.equal(persisted.lifecycleVersion, 1);
   assert.equal(persisted.completionMode, 'worldTime');
-  // D-026/D-028: the start IS the stage start, so it spends and locks rather than deferring.
+  // The start is the stage start, so it spends and locks rather than deferring.
   assert.equal(persisted.steps[0].preparedConsumption.selectedIngredientSetId, 'set-1');
   assert.equal(persisted.executionJournal.status, 'committed');
   assert.deepEqual(
@@ -723,9 +723,8 @@ test('CraftingEngine versioned start commits the stage: locked plan, spent input
   });
 });
 
-// An untimed first stage COMMITS at run start like every other first stage (issue 1648, M24): the
-// carve-out that returned success without spending is what left the maintainer seven active runs
-// that had taken nothing.
+// An untimed first stage commits at run start like every other first stage: returning success
+// without spending would leave an active run that has taken nothing.
 test('CraftingEngine commits an immediate stage at start and reads readiness from the commit', async () => {
   const { engine, recipe, runManager } = setupEngineFixture();
   makeCurrentStageImmediate(recipe);
@@ -759,8 +758,7 @@ test('CraftingEngine commits an immediate stage at start and reads readiness fro
   assert.notEqual(persisted.status, 'waitingTime');
 });
 
-// M24: an unresolved stage input must not produce an ACTIVE run that has taken nothing (issue
-// 1648).
+// An unresolved stage input must not produce an active run that has taken nothing.
 test('CraftingEngine refuses a second start against stock only one craft can have', async () => {
   const { engine, recipe, recipeManager, runManager } = setupEngineFixture();
   const set = new IngredientSet({ id: 'set-1', ingredientGroups: [
@@ -1044,6 +1042,89 @@ test('CraftingEngine routes ordinary versioned entry and cancellation through au
   ]);
 });
 
+test('CraftingEngine sends a legacy cancel to the authority and executes it under the claim', async () => {
+  const { engine, recipe, runManager } = setupEngineFixture();
+  const actor = new FakeActor('crafter');
+  const source = new FakeActor('source');
+  const requests = [];
+  engine.installVersionedRunAuthority({
+    requestCancel: async (request) => {
+      requests.push([request.runId, request.expectedRevision]);
+      return { success: true, requested: true };
+    },
+    consumeExecutionGrant: async () => ({ operationId: 'legacy-cancel' }),
+  });
+  const cancel = (runId) =>
+    engine.cancelVersionedRun({ actor, runId, expectedRevision: 0, executionGrant: 'grant' });
+  const legacy = await runManager.createRun(actor, recipe, [source], 'user-1');
+
+  assert.equal((await engine.cancelCraft(actor, [source], legacy.id)).requested, true);
+  assert.deepEqual(requests, [[legacy.id, 0]], 'the requesting client reverses nothing locally');
+  assert.equal(runManager.getActiveRun(actor, legacy.id).status, 'inProgress');
+
+  const settling = await runManager.createRun(actor, recipe, [source], 'user-1');
+  settling.steps[0].historySettlement = { consumption: 'pending' };
+  await runManager.updateRun(actor, settling);
+  const unsettled = await cancel(settling.id);
+  assert.equal(unsettled.success, false, 'an invoked settlement is refused, not thrown');
+  assert.equal(runManager.getActiveRun(actor, settling.id).status, 'inProgress');
+
+  const cancelled = await cancel(legacy.id);
+  assert.equal(cancelled.success, true, JSON.stringify(cancelled));
+  const archived = runManager.getRun(actor, legacy.id);
+  assert.equal(archived.status, 'cancelled');
+  assert.equal(Object.hasOwn(archived, 'runRevision'), false, 'the run gains no revision');
+
+  // An archived run lingering in `active` is never cancelled, so nothing is restored twice.
+  const container = actor.flags.fabricate['fabricate.craftingRuns'];
+  container.active[legacy.id] = { ...archived, status: 'inProgress' };
+  runManager.invalidateCache(actor.id);
+  const twin = await cancel(legacy.id);
+  assert.deepEqual(twin, { success: false, reason: 'run-not-found' }, 'reason-only, so it localizes');
+});
+
+test('CraftingEngine refuses a cancel that would restore onto an actor outside its sources', async () => {
+  const { engine, recipe, runManager } = setupEngineFixture();
+  const actor = new FakeActor('crafter');
+  const source = new FakeActor('source');
+  const stranger = new FakeActor('stranger');
+  const created = [];
+  for (const target of [actor, source, stranger]) {
+    target.createEmbeddedDocuments = async (_type, data) => {
+      created.push([target.id, ...data.map((entry) => entry.name)]);
+      return data;
+    };
+  }
+  const originalFromUuidSync = globalThis.fromUuidSync;
+  Object.assign(globalThis, {
+    fromUuidSync: (uuid) => [actor, source, stranger].find((a) => a.uuid === uuid) ?? null,
+  });
+  try {
+    engine.installVersionedRunAuthority({ consumeExecutionGrant: async () => ({ operationId: 'op' }) });
+    const preparedRun = async (actorUuid) => {
+      const run = await runManager.createRun(actor, recipe, [source], 'user-1');
+      await runManager.markStepPrepared(actor, run, 0, { selectedIngredientSetId: 'set-1',
+        currencySpends: [], consumedSummary: [{ actorUuid, quantity: 2, name: 'Herb' }] });
+      return run;
+    };
+    const cancel = (run) =>
+      engine.cancelVersionedRun({ actor, runId: run.id, expectedRevision: 0, executionGrant: 'grant' });
+
+    const foreign = await preparedRun(stranger.uuid);
+    const refused = await cancel(foreign);
+    assert.equal(refused.success, false);
+    assert.equal(refused.message, 'This craft names a source this character cannot restore to.');
+    assert.deepEqual(created, [], 'nothing is restored');
+    assert.equal(runManager.getActiveRun(actor, foreign.id).status, 'inProgress', 'the run stays active');
+
+    // A recorded source is a permitted target, so the same shape restores onto it.
+    assert.equal((await cancel(await preparedRun(source.uuid))).success, true);
+    assert.deepEqual(created, [['source', 'Herb']]);
+  } finally {
+    Object.assign(globalThis, { fromUuidSync: originalFromUuidSync });
+  }
+});
+
 test('CraftingEngine routes versioned alchemy before local matching or consumption', async () => {
   const { engine } = setupEngineFixture();
   const actor = new FakeActor('alchemist');
@@ -1158,7 +1239,7 @@ test('CraftingEngine refuses stale route and singleton intent until both materia
   const set = new IngredientSet({ id: 'set-1', ingredientGroups: ['a', 'b'].map((id) => ({
     id, options: [{ quantity: 1, match: { type: 'component', componentId: id } }],
   })) });
-  // A run's FIRST stage commits at start (M24), so an unstarted stage whose selections can still be
+  // A run's first stage commits at start, so an unstarted stage whose selections can still be
   // repaired is a LATER stage of a multi-step recipe.
   const opener = new IngredientSet({ id: 'set-0', ingredientGroups: [] });
   recipe.getExecutionSteps = () => [
@@ -1264,8 +1345,8 @@ for (const scenario of ['delete-veto', 'update-refusal', 'prefix-then-veto', 'do
     }));
     let awards = 0;
     engine._createResultItems = async () => { awards += 1; return { items: [], resolutionMeta: null }; };
-    // The stage is UNTIMED and consumption now happens at its START (D-026/D-028, M24), so the
-    // vetoed write is reached by the start call rather than by a later execute.
+    // The stage is untimed and consumption happens at its start, so the vetoed write is reached
+    // by the start call rather than by a later execute.
     const start = () => startReadyVersionedRun({ engine, recipe, actor, source,
       selectionPlan: { selectedIngredientSetId: set.id } });
     const resolvingAuthority = () => engine.installVersionedRunAuthority({
@@ -1303,8 +1384,8 @@ for (const scenario of ['delete-veto', 'update-refusal', 'prefix-then-veto', 'do
       assert.deepEqual(writes, ids, 'ambiguous batches never replay');
       assert.equal(awards, 0);
     } else {
-      // NOTHING was written — the veto/refusal reached no document and no receipt was retained — so
-      // the run this start created goes with the refusal (issue 1648).
+      // Nothing was written — the veto/refusal reached no document and no receipt was retained —
+      // so the run this start created goes with the refusal.
       const refused = await start();
       assert.equal(refused.success, false, 'a throw during the start commit is a refusal');
       assert.ok(refused.message, 'and it says something');
@@ -1318,8 +1399,8 @@ for (const scenario of ['delete-veto', 'update-refusal', 'prefix-then-veto', 'do
 }
 
 /**
- * A stack-path guard refusal reaches no database at all, so it is the one failure the engine KNOWS
- * wrote nothing (issue 1648).
+ * A stack-path guard refusal reaches no database at all, so it is the one failure the engine knows
+ * wrote nothing.
  */
 test('a definite write refusal abandons its plan instead of demanding recovery', async () => {
   const { engine, recipe, recipeManager, runManager } = setupEngineFixture();
@@ -1398,8 +1479,8 @@ test('abandoning a plan is refused once an effect has applied', () => {
 });
 
 /**
- * D-026 moved the SPEND to stage start; it did not repeal the GM's `consumeIngredientsOnFail`
- * (issue 1648).
+ * The spend happens at stage start, and the GM's `consumeIngredientsOnFail` policy still decides
+ * whether a failed check keeps it.
  */
 for (const consumeIngredientsOnFail of [false, true]) {
   test(`a failed versioned check returns its start-time spend when the policy forbids consumption (policy=${consumeIngredientsOnFail})`, async () => {
@@ -1520,7 +1601,7 @@ test('CraftingEngine executes a matured v1 stage with only its trusted check res
   assert.equal(runManager.getRunHistory(actor)[0].runRevision, committedRevision);
 });
 
-// Issue 1644: the crafting detail marks the tier a roll routed through from the craft result.
+// The crafting detail marks the tier a roll routed through from the craft result.
 test('CraftingEngine records a successful stage outcome id on the craft result, a failed one none', async () => {
   for (const [success, expected] of [[true, 'tier-fine'], [false, undefined]]) {
     const { engine } = setupEngineFixture();
@@ -1712,12 +1793,7 @@ test('CraftingEngine resumes a real persisted consumption prefix with hydrated p
   const updateJournal = runManager.updateExecutionJournal.bind(runManager);
   let interrupted = false;
   runManager.updateExecutionJournal = async (...args) => {
-    const transition = args[2];
-    if (
-      !interrupted &&
-      transition?.type === 'effectApplying' &&
-      transition.effectId === 'award-results'
-    ) {
+    if (!interrupted && hasJournalStep(args[2], 'effectApplying', 'award-results')) {
       interrupted = true;
       throw new Error('simulated process stop between effects');
     }
@@ -1842,8 +1918,7 @@ test('CraftingEngine resumes a real persisted consumption prefix with hydrated p
   game.time.worldTime += 120;
   const freshUpdateJournal = freshManager.updateExecutionJournal.bind(freshManager);
   freshManager.updateExecutionJournal = async (...args) => {
-    const transition = args[2];
-    if (transition?.type === 'effectApplying' && transition.effectId === 'record-recipe-use') {
+    if (hasJournalStep(args[2], 'effectApplying', 'record-recipe-use')) {
       throw new Error('simulated process stop after finalization');
     }
     return freshUpdateJournal(...args);
@@ -2156,7 +2231,7 @@ function boundDecision(publicPrompt, bonus) {
   return { bonus, allowsSituationalModifier: publicPrompt.allowsSituationalModifier === true };
 }
 
-test('a prepared offer-false check still applies a decision bonus of 2 (issue 2005)', async () => {
+test('a prepared offer-false check still applies a decision bonus of 2', async () => {
   const rolled = [];
   const originalRoll = globalThis.Roll;
   globalThis.Roll = class OfferRoll {
@@ -2331,7 +2406,7 @@ test('the versioned crafting descriptor refuses its target before the Tool roll 
     assert.deepEqual({ dc, target, targetSource }, { dc: null, target: 16, targetSource: 'attribute' });
     assert.equal(privateEvaluation.flavor, 'Sun Tea — Crafting check', 'the Target is named at roll time');
     assert.deepEqual([publicPrompt.target, publicPrompt.direction], [16, 'over']);
-    assert.equal(publicPrompt.targetSource, 'attribute', 'the prompt names a target, not a DC (QE4)');
+    assert.equal(publicPrompt.targetSource, 'attribute', 'the prompt names a target, not a DC');
     const surface = stubPromptSurface(() => null);
     try {
       await promptJournalStageCheck(publicPrompt);
@@ -2628,7 +2703,7 @@ test('versioned Journal preparation freezes modifier contributions across actor 
       this.dice = [];
     }
     static replaceFormulaData(formula, data, { missing = '0' } = {}) {
-      return formula.replace(/@([\w.]+)/g, (_match, path) => {
+      return formula.replaceAll(/@([\w.]+)/g, (_match, path) => {
         const value = path.split('.').reduce((entry, key) => entry?.[key], data);
         return value === undefined ? missing : String(value);
       });
@@ -2797,6 +2872,52 @@ test('CraftingEngine world-time execution keeps an input stage blocked with zero
   assert.deepEqual(journal.intent, { stepIndex: 0, recipeId: 'recipe-1', trigger: 'start' });
 });
 
+test('CraftingEngine world-time execution keeps a set essence or set Tool stage blocked with zero journal effects', async () => {
+  const cases = [
+    ['essences', { essences: { solar: 3 } }, undefined],
+    ['tools', { name: 'Forged', toolIds: ['hammer'] }, { resolutionMode: 'routedByIngredients' }],
+  ];
+  for (const [blocker, setFields, system] of cases) {
+    const { engine, ingredientSet, runManager } = setupEngineFixture();
+    game.fabricate.getCraftingSystemManager = () => ({ getSystem: () => system });
+    const actor = new FakeActor(`crafter-${blocker}`);
+    const source = new FakeActor('source');
+    engine.installVersionedRunAuthority({
+      consumeExecutionGrant: async () => ({
+        operationId: 'operation',
+        resolvedCheckResult: { success: true, outcome: null, value: null, data: {} },
+      }),
+    });
+    const started = await engine.startVersionedRun({
+      viewer: game.user,
+      actor,
+      sourceActors: [source],
+      recipeId: 'recipe-1',
+      completionMode: 'worldTime',
+      selectionPlan: { selectedIngredientSetId: 'set-1' },
+      executionGrant: 'start-grant',
+    });
+    ingredientSet.ingredients = [];
+    Object.assign(ingredientSet, setFields);
+    game.time.worldTime = 1120;
+
+    const result = await engine.executeVersionedStage({
+      actor,
+      componentSourceActors: [source],
+      runId: started.runId,
+      expectedRevision: started.runRevision,
+      trigger: 'worldTime',
+      executionGrant: 'execute-grant',
+    });
+
+    assert.equal(result.automaticBlocked, true, blocker);
+    assert.equal(result.blocker, blocker);
+    runManager.invalidateCache();
+    const journal = runManager.getActiveRun(actor, started.runId).executionJournal;
+    assert.deepEqual(journal.intent, { stepIndex: 0, recipeId: 'recipe-1', trigger: 'start' }, blocker);
+  }
+});
+
 test('CraftingEngine delegates due world-time runs to authority without pre-mutating revisions', async () => {
   const { engine, runManager } = setupEngineFixture();
   const actor = new FakeActor('auto-crafter');
@@ -2866,4 +2987,295 @@ test('CraftingEngine bounds world-time jump continuation by the remaining finite
   );
   assert.equal(results.length, 3);
   assert.equal(requests.every((request) => request.trigger === 'worldTime'), true);
+});
+
+const stageEffects = (events, ids, { failAt = null } = {}) =>
+  ids.map((effectId) => ({
+    effectId,
+    kind: effectId,
+    planned: null,
+    apply: async () => {
+      events.push(`effect:${effectId}`);
+      if (failAt === effectId) throw new Error(`seam ${effectId} threw`);
+      return { id: effectId };
+    },
+  }));
+
+async function runStage({ run, events, effects, hydrate, outcome = { ok: true }, wrap = null }) {
+  const manager = fakeRunManager(run, events);
+  if (wrap) wrap(manager);
+  const executor = new CraftingLifecycleExecutor({
+    runManager: manager,
+    consumeExecutionGrant: async () => ({ operationId: 'operation-batch' }),
+  });
+  return executor.execute({
+    actor: { id: 'actor-1' },
+    runId: run.id,
+    expectedRevision: run.runRevision,
+    requestId: 'request-batch',
+    executionGrant: 'grant',
+    operation: { intent: { stepIndex: 0 }, effects, hydrate, outcome },
+  });
+}
+
+test('a crafting stage of N effects persists N + 1 journal writes', async () => {
+  const events = [];
+  const run = versionedRun();
+  await runStage({ run, events, effects: stageEffects(events, ['a', 'b', 'c']) });
+
+  assert.deepEqual(events, [
+    'journal:plan+effectApplying:a',
+    'effect:a',
+    'journal:effectApplied:a+effectApplying:b',
+    'effect:b',
+    'journal:effectApplied:b+effectApplying:c',
+    'effect:c',
+    'journal:effectApplied:c+commit',
+  ]);
+  assert.equal(run.runRevision, 4, 'one revision per write');
+  assert.equal(run.executionJournal.status, 'committed');
+});
+
+test('a stage with a hydrate step plans alone, so a failed hydrate leaves a resumable plan', async () => {
+  const events = [];
+  const run = versionedRun();
+  await assert.rejects(
+    runStage({
+      run,
+      events,
+      effects: stageEffects(events, ['a']),
+      hydrate: async () => {
+        throw new Error('hydrate failed');
+      },
+    }),
+    /hydrate failed/
+  );
+  assert.deepEqual(events, ['journal:plan']);
+  assert.deepEqual(run.executionJournal.effects.map((effect) => effect.phase), ['planned']);
+});
+
+test('a rejected write carrying a receipt persists that receipt alone and the retry resumes', async () => {
+  const events = [];
+  const run = versionedRun();
+  await assert.rejects(
+    runStage({
+      run,
+      events,
+      effects: stageEffects(events, ['a', 'b']),
+      wrap: (manager) => {
+        const update = manager.updateExecutionJournal;
+        manager.updateExecutionJournal = async (...args) => {
+          if (hasJournalStep(args[2], 'effectApplying', 'b') && !manager.rejected) {
+            manager.rejected = true;
+            throw new Error('write lost');
+          }
+          return update(...args);
+        };
+      },
+    }),
+    /write lost/
+  );
+  assert.deepEqual(
+    run.executionJournal.effects.map((effect) => effect.phase),
+    ['applied', 'planned']
+  );
+  assert.equal(run.executionJournal.status, 'planned');
+
+  const resumed = [];
+  await runStage({
+    run: { ...run, runRevision: run.runRevision },
+    events: resumed,
+    effects: stageEffects(resumed, ['a', 'b']),
+  });
+  assert.deepEqual(resumed, [
+    'journal:effectApplying:b',
+    'effect:b',
+    'journal:effectApplied:b+commit',
+  ]);
+});
+
+test('a receipt that cannot be persisted even alone marks recovery required', async () => {
+  const events = [];
+  const run = versionedRun();
+  await assert.rejects(
+    runStage({
+      run,
+      events,
+      effects: stageEffects(events, ['a', 'b']),
+      wrap: (manager) => {
+        const update = manager.updateExecutionJournal;
+        manager.updateExecutionJournal = async (...args) => {
+          if (hasJournalStep(args[2], 'effectApplied', 'a')) throw new Error('storage down');
+          return update(...args);
+        };
+      },
+    }),
+    { code: 'RECOVERY_REQUIRED' }
+  );
+  assert.equal(run.executionJournal.status, 'recoveryRequired');
+});
+
+test('a throwing seam marks recovery as before, with no queued receipt to lose', async () => {
+  const events = [];
+  const run = versionedRun();
+  await assert.rejects(
+    runStage({ run, events, effects: stageEffects(events, ['a', 'b'], { failAt: 'b' }) }),
+    { code: 'RECOVERY_REQUIRED' }
+  );
+  assert.equal(run.executionJournal.status, 'recoveryRequired');
+  assert.deepEqual(
+    run.executionJournal.effects.map((effect) => effect.phase),
+    ['applied', 'applying']
+  );
+});
+
+test('a throwing outcome persists the last receipt before it surfaces and a retry resumes', async () => {
+  const events = [];
+  const run = versionedRun();
+  await assert.rejects(
+    runStage({
+      run,
+      events,
+      effects: stageEffects(events, ['a']),
+      outcome: () => {
+        throw new Error('outcome threw');
+      },
+    }),
+    /outcome threw/
+  );
+  assert.deepEqual(run.executionJournal.effects.map((effect) => effect.phase), ['applied']);
+  assert.equal(run.executionJournal.status, 'planned');
+  assert.deepEqual(events.at(-1), 'journal:effectApplied:a');
+});
+
+/** A write of `effectApplying(effectId)` that rejects after another writer raced the stored run. */
+const racedRejection = (effectId, race) => (args) => {
+  if (!hasJournalStep(args[2], 'effectApplying', effectId)) return false;
+  race();
+  return true;
+};
+
+test('a rejected batched write that raced the run re-reads it before the salvage write', async () => {
+  const events = [];
+  const run = versionedRun();
+  let rejectWrite = racedRejection('b', () => {
+    run.runRevision += 1;
+  });
+  await assert.rejects(
+    runStage({
+      run,
+      events,
+      effects: stageEffects(events, ['a', 'b']),
+      wrap: (manager) => {
+        const update = manager.updateExecutionJournal;
+        manager.updateExecutionJournal = async (...args) => {
+          if (rejectWrite(args)) {
+            rejectWrite = () => false;
+            throw new Error('write lost');
+          }
+          return update(...args);
+        };
+      },
+    }),
+    /write lost/
+  );
+  assert.deepEqual(run.executionJournal.effects.map((effect) => effect.phase), ['applied', 'planned']);
+  assert.equal(events.at(-1), 'journal:effectApplied:a');
+});
+
+function fizzleHarness() {
+  setupEngineFixture();
+  const actor = new FakeActor('fizzle-batch');
+  const manager = new CraftingRunManager();
+  const events = [];
+  const plan = manager.planVersionedFizzle.bind(manager);
+  manager.planVersionedFizzle = async (...args) => {
+    const run = await plan(...args);
+    events.push(`plan:${run.executionJournal.effects.map((effect) => effect.phase).join(',')}`);
+    return run;
+  };
+  const update = manager.updateExecutionJournal.bind(manager);
+  manager.updateExecutionJournal = async (...args) => {
+    const label = journalSteps(args[2]).map((step) => `${step.type}${step.effectId ? `:${step.effectId}` : ''}`);
+    events.push(`journal:${label.join('+')}`);
+    return update(...args);
+  };
+  const executor = new CraftingFizzleExecutor({
+    runManager: manager,
+    consumeExecutionGrant: async () => ({ operationId: 'fizzle-operation' }),
+  });
+  const execute = (effects) =>
+    executor.execute({
+      actor,
+      requestId: 'fizzle-batch',
+      executionGrant: 'grant',
+      details: { craftingSystemId: 'alchemy' },
+      effects,
+      outcome: { success: false, disposition: 'no-match' },
+    });
+  const journal = () => {
+    manager.invalidateCache(actor.id);
+    return manager.getRunHistory(actor)[0].executionJournal;
+  };
+  return { actor, manager, events, execute, journal };
+}
+
+test('a fizzle of N effects persists N + 1 journal writes, its plan carrying the first applying', async () => {
+  const { events, execute, journal } = fizzleHarness();
+  await execute(stageEffects(events, ['a', 'b', 'c']));
+
+  assert.deepEqual(events, [
+    'plan:applying,planned,planned',
+    'effect:a',
+    'journal:effectApplied:a+effectApplying:b',
+    'effect:b',
+    'journal:effectApplied:b+effectApplying:c',
+    'effect:c',
+    'journal:effectApplied:c+commit',
+  ]);
+  assert.equal(journal().status, 'committed');
+});
+
+test('a fizzle whose stored first effect is applying requires recovery without its seam', async () => {
+  const { actor, manager, events, execute, journal } = fizzleHarness();
+  await manager.planVersionedFizzle(actor, {
+    craftingSystemId: 'alchemy',
+    operationId: 'fizzle-operation',
+    requestId: 'fizzle-batch',
+    beginFirstEffect: true,
+    effects: ['a', 'b'].map((effectId) => ({ effectId, kind: effectId, planned: null })),
+  });
+
+  await assert.rejects(execute(stageEffects(events, ['a', 'b'])), { code: 'RECOVERY_REQUIRED' });
+  assert.equal(events.some((event) => event.startsWith('effect:')), false, 'no seam is invoked');
+  assert.equal(journal().status, 'recoveryRequired');
+});
+
+test('a rejected batched fizzle write that raced the record re-reads it before the salvage write', async () => {
+  const { actor, manager, events, execute, journal } = fizzleHarness();
+  const write = manager.updateExecutionJournal;
+  let rejectWrite = racedRejection('b', () => {
+    actor.flags.fabricate['fabricate.craftingRuns'].history[0].runRevision += 1;
+  });
+  manager.updateExecutionJournal = async (...args) => {
+    if (rejectWrite(args)) {
+      rejectWrite = () => false;
+      throw new Error('write lost');
+    }
+    return write(...args);
+  };
+
+  await assert.rejects(execute(stageEffects(events, ['a', 'b'])), /write lost/);
+  assert.deepEqual(journal().effects.map((effect) => effect.phase), ['applied', 'planned']);
+  assert.equal(journal().status, 'planned');
+});
+
+test('a stored revision normalises to a non-negative safe integer, else 0', () => {
+  const cases = [[-1, 0], [1.5, 0], ['3', 3], [NaN, 0], [2 ** 60, 0], [null, 0]];
+  assert.deepEqual(cases.map(([given]) => normalizeRevision(given)), cases.map(([, want]) => want));
+});
+
+test('only succeeded, failed and cancelled are terminal run statuses', () => {
+  const statuses = ['succeeded', 'failed', 'cancelled', 'paused', 'waiting', 'inProgress', 'ready', '', null];
+  assert.deepEqual(statuses.filter(isTerminalRunStatus), ['succeeded', 'failed', 'cancelled']);
 });

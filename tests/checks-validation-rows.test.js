@@ -28,8 +28,8 @@ describe('CHECK_TO_ISSUES', () => {
   });
 });
 
-// THE COMPLETENESS GUARD (issue 2106 review): a check id in neither map fails silently GREEN,
-// exactly the `progressiveHigherIsBetter` defect this round found — `checksValidationRowStates`
+// The completeness guard: a check id in neither map fails silently green,
+// exactly the `progressiveHigherIsBetter` defect — `checksValidationRowStates`
 // falls through to `issueRowStatus(null)`, which used to be masked by `ChecksValidationTab`'s
 // `passRow` fallback rather than caught here. `CHECK_TICK_LABELS` is the tick-id source of truth
 // `tests/checks-readiness.test.js` already proves exhaustive against the evaluator's own branches.
@@ -53,13 +53,13 @@ describe('every check id is mapped to an owning issue, or explicitly never fails
       unmapped,
       [],
       'these ids own no issue and are not declared exempt, so an unsatisfied check would ' +
-        'fall through to a bare warn cross with no issue text, or — before issue 2106\'s review ' +
-        'fix — render a false-green pass: ' + unmapped.join(', ')
+        'fall through to a bare warn cross with no issue text, or, before the completeness guard, ' +
+        'render a false-green pass: ' + unmapped.join(', ')
     );
   });
 });
 
-// The behaviour issue 2083 rules on: a fault reads once, as its issue, at that issue's severity;
+// The behaviour: a fault reads once, as its issue, at that issue's severity;
 // the checklist line keeps its tick/cross on the SAME row rather than adding a second one.
 describe('checksValidationRowStates', () => {
   it('merges a failing check with the issue it owns into ONE row', () => {
@@ -93,7 +93,7 @@ describe('checksValidationRowStates', () => {
     ]);
   });
 
-  // A check that can fail two independent ways at once (issue 975): both are real, distinct
+  // A check that can fail two independent ways at once: both are real, distinct
   // faults, so both must still be reported — one merged onto the check, one on its own.
   it('claims only the first of two simultaneous owners, and keeps the second as its own row', () => {
     const dangling = issue('danglingTierStepTarget', 'warning');
@@ -118,7 +118,7 @@ describe('checksValidationRowStates', () => {
     });
   });
 
-  // THE FALSE-GREEN REGRESSION (issue 2106 review): an unsatisfied check with NO claimed issue —
+  // The false-green regression: an unsatisfied check with no claimed issue —
   // whether `CHECK_TO_ISSUES` names an owner the readiness result did not actually raise, or an id
   // has no owner at all — must never read `pass`. Before this fix `ChecksValidationTab`'s
   // `issue ? issueRow(...) : passRow(...)` sent every unclaimed row through `passRow`, which
@@ -131,7 +131,7 @@ describe('checksValidationRowStates', () => {
     ]);
   });
 
-  // THE REGRESSION THIS ISSUE FIXES: success-counting checks (issue 2004) can fail up to seven
+  // The regression this suite guards: success-counting checks can fail up to seven
   // ways at once, and before this fix each one drew a generic warning checklist row AND its own
   // issue row — fourteen rows, double-counted, for seven real faults.
   it('draws exactly one row per fault, however many success-counting checks fail at once', () => {
@@ -157,7 +157,7 @@ describe('checksValidationRowStates', () => {
   });
 });
 
-describe('allChecksDetail (issue 2084)', () => {
+describe('allChecksDetail', () => {
   const text = (_key, fallback) => fallback;
   const pool = { die: 10, base: '6', threshold: '8', required: 2 };
   const detail = (check) => allChecksDetail({ authoredMode: 'Simple', check }, text);

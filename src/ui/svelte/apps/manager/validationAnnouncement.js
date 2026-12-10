@@ -1,5 +1,5 @@
 /**
- * The ANNOUNCEMENT half of a validation row action (issue 1517). Its fallback, sentence and
+ * The announcement half of a validation row action. Its fallback, sentence and
  * focus-then-announce ordering are `openspec/specs/design-system/spec.md`'s "Validation is one
  * screen everywhere", enforced by `util/announceAfterFocus.js`. Its own: the region is CLEARED
  * before the move and written after it, since a live region announces a CHANGE and a repeat would

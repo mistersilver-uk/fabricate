@@ -8,11 +8,13 @@
   creates carries an id and its kind's empty subject (`KindAdder`), and focus moves to its
   name field; on a gathering task it names the picked component. An empty group or an unnamed item
   is gated at the save path (`Recipe.validate`), not here, and on a non-terminal step an empty group
-  is a finished state rather than a draft (issue 1907).
+  is a finished state rather than a draft.
 
   Invariants:
-  - Rows are keyed by item id, because a row's Fixed | Rolled state is per instance — pinned by
-    `tests/components/recipe-result-card-mounted.test.js`.
+  - Rows, flat and staged, are keyed by `uniqueRowKeys`: an id's first occurrence by the id, a
+    duplicate or id-less row by a unique stand-in, because a row's Fixed | Rolled state is per
+    instance. Deleting the first of two rows sharing an id hands its instance to the survivor —
+    pinned by `tests/components/recipe-result-card-mounted.test.js`.
   - A row's amount error is the save path's own floor, `quantityFormulaErrors` (`resultRows.js`).
 -->
 <script>
@@ -22,12 +24,20 @@
   import { emptyResult, fromValue } from '../../../components/pickerRowKinds.js';
   import { newDraftId as newId } from '../../../util/draftId.js';
   import { createPendingFocus } from '../../../util/pendingFocus.js';
-  import { componentCatalogue, withAddedResult } from '../../../components/resultRows.js';
+  import {
+    componentCatalogue,
+    uniqueRowKeys,
+    withAddedResult,
+  } from '../../../components/resultRows.js';
   import KindAdder from '../../../components/KindAdder.svelte';
   import RouteSources from '../../../components/RouteSources.svelte';
   import SearchablePopover from '../../../components/SearchablePopover.svelte';
   import SetCard from '../../../components/SetCard.svelte';
   import ProgressiveStageList from '../ProgressiveStageList.svelte';
+  import {
+    complicationMacroNames,
+    complicationTriggerLabels,
+  } from '../complicationVocabularies.js';
   import { defaultSetName } from './setDrafts.js';
 
   let {
@@ -65,13 +75,19 @@
     // budget down the list — so each row grows a reorder affordance. Other modes render as-is.
     progressive = false,
     // Whether this card's scope is the recipe, or the terminal step of a multi-step recipe. Only
-    // a terminal scope must produce, so an empty group elsewhere is authored intent (issue 1907).
+    // a terminal scope must produce, so an empty group elsewhere is authored intent.
     isTerminalStep = true,
     onChange = () => {},
     onRemove = () => {},
     // Deep link from a progressive row's read-only difficulty badge to the component editor.
     onOpenComponent = () => {},
+    // The system's script macros and check triggers, which a stage's complication sentence names.
+    macroOptions = [],
+    complicationTriggerOptions = [],
   } = $props();
+
+  const macroNames = $derived(complicationMacroNames(macroOptions));
+  const triggerLabels = $derived(complicationTriggerLabels(complicationTriggerOptions, 'crafting'));
 
   // THE CONTROL HALF of the validation row action. An unrouted-result-set warning is about THIS
   // set's routing, so the card is the destination and `recipeReadiness.js` addresses it as
@@ -80,8 +96,9 @@
   const validationTarget = $derived(group?.id ? `result-group-${group.id}` : undefined);
 
   const results = $derived(Array.isArray(group?.results) ? group.results : []);
+  const rowKeys = $derived(uniqueRowKeys(results));
 
-  // A splice emits the reordered group; the drag and keyboard halves are the list's (issue 1512).
+  // A splice emits the reordered group; the drag and keyboard halves are the list's.
   function reorderItem(from, to) {
     if (from === to || from < 0 || to < 0 || from >= results.length || to >= results.length) return;
     const next = results.slice();
@@ -90,8 +107,8 @@
     onChange({ ...group, results: next });
   }
 
-  // Both halves of reorder are the list's now (issue 1512), and so are the read-the-name-first
-  // rule this file established, the focus move and the polite live region.
+  // Both halves of reorder belong to the list, and so do the read-the-name-first
+  // rule, the focus move and the polite live region.
   const componentOf = (item) =>
     (componentOptions || []).find((option) => option.id === item?.componentId);
 
@@ -284,11 +301,12 @@
       </p>
     </div>
   {:else if progressive}
-    <!-- Progressive is the shared ordered stage list (issues 1512, 2511). `removeData` keeps
+    <!-- Progressive is the shared ordered stage list. `removeData` keeps
          `data-recipe-remove="result-item"`, the hook the mounted suites and the smoke harness
          address a stage's delete by. -->
     <ProgressiveStageList
       items={results}
+      itemKey={(_item, index) => rowKeys[index]}
       {componentOptions}
       activity="crafting"
       {kinds}
@@ -308,6 +326,8 @@
       editLabel={localizeOr('FABRICATE.Admin.Manager.Recipe.EditDifficulty', 'Edit')}
       editTitle={openComponentHint}
       editAriaLabel={(item) => `${openComponentHint} — ${componentOf(item)?.name}`}
+      {macroNames}
+      {triggerLabels}
       adderClass="fabricate-set-card-adder"
       onItemChange={(item, index, value) => updateItem(index, fromValue(item, value))}
       onReorder={(from, to) => reorderItem(from, to)}
@@ -317,7 +337,7 @@
     />
   {:else}
     <div class="manager-recipe-ingredient-set-groups">
-      {#each results as item, index (item?.id || index)}
+      {#each results as item, index (rowKeys[index])}
         <ChoiceGroup
           side="result"
           group={item}
@@ -331,7 +351,7 @@
   {/if}
 {/snippet}
 
-<!-- The adder follows the empty message (issue 1512): a footer of a list that is not rendered
+<!-- The adder follows the empty message: a footer of a list that is not rendered
      cannot render, so at zero results and on every non-progressive set it is the card's adder. -->
 {#snippet adderSlot()}{@render resultAdder()}{/snippet}
 

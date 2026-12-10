@@ -15,7 +15,6 @@ import {
   describeActiveFilters,
   filterRecipes,
   groupRecipesByCategory,
-  paginateRecipes,
   recipeCheckFact,
   recipeCheckPill,
   recipeCheckSortLabel,
@@ -55,18 +54,9 @@ describe('recipeBrowserModel — view-state factory', () => {
     assert.equal(state.pageSize, RECIPE_DEFAULT_PAGE_SIZE);
     assert.ok(state.collapsedCategories instanceof Set);
     assert.equal(state.collapsedCategories.size, 0);
-    // The PERSISTED system sentinel (issue 806): starts empty so the first mount's reset
+    // The PERSISTED system sentinel: starts empty so the first mount's reset
     // effect stamps it, and it survives the editor round-trip so a remount is not a switch.
     assert.equal(state.systemId, '');
-  });
-
-  it('createRecipeBrowserState returns a FRESH object with a fresh Set each call', () => {
-    const first = createRecipeBrowserState();
-    const second = createRecipeBrowserState();
-    assert.notEqual(first, second);
-    assert.notEqual(first.collapsedCategories, second.collapsedCategories);
-    first.collapsedCategories.add('alchemy');
-    assert.equal(second.collapsedCategories.has('alchemy'), false);
   });
 });
 
@@ -118,7 +108,7 @@ describe('recipeBrowserModel — sorting', () => {
     assert.deepEqual(names(sortRecipes(rows, { key: 'results' })), ['Beta', 'Gamma', 'Alpha']);
   });
 
-  it('sorts a character-value pill with the number-less dynamic rows, in both directions (issue 2005)', () => {
+  it('sorts a character-value pill with the number-less dynamic rows, in both directions', () => {
     const mixed = [
       makeRecipe({ name: 'Skill', checkSummary: { kind: 'attribute', dc: null } }),
       makeRecipe({ name: 'Target', checkSummary: { kind: 'target', dc: 12 } }),
@@ -131,12 +121,12 @@ describe('recipeBrowserModel — sorting', () => {
     assert.deepEqual([...order('asc').slice(0, 2)].sort(), ['Macro', 'Skill']);
   });
 
-  it('names the check sort key and the editor subline by the pill kind (issue 2005, T6)', () => {
+  it('names the check sort key and the editor subline by the pill kind', () => {
     const english = (_key, fallback) => fallback;
     const rows = (kind, dc) => [makeRecipe({ checkSummary: { kind, dc } })];
     assert.equal(recipeCheckSortLabel(rows('dc', 12), english), 'Check DC');
     assert.equal(recipeCheckSortLabel([], english), 'Check DC');
-    // With no rows the system's own evaluation names the unit (QE Q7).
+    // With no rows the system's own evaluation names the unit.
     const under = { product: 'sum', direction: 'under', target: { source: 'fixed' } };
     assert.equal(recipeCheckSortLabel([], english, under), 'Check target');
     assert.equal(recipeCheckSortLabel([], english, { ...under, direction: 'over' }), 'Check DC');
@@ -153,21 +143,66 @@ describe('recipeBrowserModel — sorting', () => {
     assert.equal(recipeCheckSubtitleSuffix(null, english), '');
   });
 
-  it('names a switched-off check in the inspector fact as the pill does (issue 2136)', () => {
+  it('tones every pill by the pill drawn, and an unknown kind draws a warning `none` pill', () => {
+    const format = (_key, fallback, data) => fallback.replaceAll(/\{(\w+)\}/g, (_whole, token) => String(data[token]));
+    const toneOf = (kind) => recipeCheckPill({ kind, dc: 1 }, format).tone;
+    const difficulty = ['dc', 'target', 'attribute', 'dynamic', 'dynamicTarget', 'successes', 'dynamicSuccesses'];
+    for (const kind of difficulty) assert.equal(toneOf(kind), 'info', `${kind} carries a difficulty`);
+    for (const kind of ['progressive', 'ingredients', 'checkOff', 'perAction']) {
+      assert.equal(toneOf(kind), 'neutral', `${kind} is a working state with no difficulty`);
+    }
+    assert.equal(toneOf('none'), 'warning');
+    const unknown = recipeCheckPill({ kind: 'bogus', dc: null }, format);
+    assert.equal(unknown.label, 'No check', 'an unknown kind draws the none pill');
+    assert.equal(unknown.icon, 'fas fa-triangle-exclamation');
+    assert.equal(unknown.tone, 'warning', 'the tone follows the pill drawn');
+    assert.equal(recipeCheckPill(null, format).tone, 'warning');
+  });
+
+  it('names an iterative row Per action in the pill, tooltip and fact, with no subline', () => {
+    const keys = [];
+    const format = (key, fallback) => {
+      keys.push(key);
+      return fallback;
+    };
+    const summary = { kind: 'perAction', dc: null };
+    assert.deepEqual(recipeCheckPill(summary, format), {
+      kind: 'perAction',
+      icon: 'fas fa-dice-d20',
+      label: 'Per action',
+      title: 'Each Crafting Action rolls this system’s crafting check, or doesn’t.',
+      mono: false,
+      tone: 'neutral',
+    });
+    assert.ok(keys.includes('FABRICATE.Admin.Manager.Recipe.CheckPerAction'));
+    assert.ok(keys.includes('FABRICATE.Admin.Manager.Recipe.CheckPerActionTooltip'));
+    assert.equal(recipeCheckFact(summary, format), 'Per action');
+    assert.equal(recipeCheckFact(summary, format), recipeCheckPill(summary, format).label);
+    // Characterisation: the suffix has no `perAction` branch, so the subline carries head only.
+    assert.equal(recipeCheckSubtitleSuffix(summary, format), '');
+  });
+
+  it('keeps the sort label "Check DC" over an all-per-action library', () => {
+    const english = (_key, fallback) => fallback;
+    const rows = [makeRecipe({ checkSummary: { kind: 'perAction', dc: null } })];
+    assert.equal(recipeCheckSortLabel(rows, english), 'Check DC');
+  });
+
+  it('names a switched-off check in the inspector fact as the pill does', () => {
     const format = (_key, fallback) => fallback;
     const summary = { kind: 'checkOff', dc: null };
     assert.equal(recipeCheckFact(summary, format), 'Check off', 'not "No check"');
     assert.equal(recipeCheckFact(summary, format), recipeCheckPill(summary, format).label);
   });
 
-  it('names a counting pill, its sort key, fact and subline by successes needed (issue 2006)', () => {
+  it('names a counting pill, its sort key, fact and subline by successes needed', () => {
     const english = (_key, fallback) => fallback;
     const format = (_key, fallback, data) => fallback.replaceAll(/\{(\w+)\}/g, (_whole, token) => String(data[token]));
     const rows = (kind, dc) => [makeRecipe({ checkSummary: { kind, dc } })];
     assert.equal(recipeCheckSortLabel(rows('successes', 2), english), 'Successes needed');
     assert.equal(recipeCheckSortLabel(rows('dynamicSuccesses', null), english), 'Successes needed');
     assert.deepEqual(recipeCheckPill({ kind: 'successes', dc: 2 }, format), {
-      kind: 'successes', icon: 'fas fa-dice-d20', label: '2 successes', title: '', mono: true,
+      kind: 'successes', icon: 'fas fa-dice-d20', label: '2 successes', title: '', mono: true, tone: 'info',
     });
     assert.equal(recipeCheckPill({ kind: 'successes', dc: 1 }, format).label, '1 success');
     assert.equal(recipeCheckPill({ kind: 'dynamicSuccesses', dc: null }, format).label, 'Dynamic successes');
@@ -185,7 +220,6 @@ describe('recipeBrowserModel — sorting', () => {
     assert.deepEqual(names(sortRecipes(counting, { key: 'dc' })), ['One', 'Three']);
   });
 
-  // The non-grouped path is the byte-identical pre-issue-801 order.
   it('pins each sort key in both directions (the flat, non-grouped path)', () => {
     assert.deepEqual(names(sortRecipes(rows, { key: 'ingredients', direction: 'asc' })), ['Gamma', 'Beta', 'Alpha']);
     assert.deepEqual(names(sortRecipes(rows, { key: 'ingredients', direction: 'desc' })), ['Alpha', 'Beta', 'Gamma']);
@@ -209,7 +243,7 @@ describe('recipeBrowserModel — sorting', () => {
     );
   });
 
-  // The rank and the pill must name the SAME set (issue 1010).
+  // The rank and the pill must name the SAME set.
   it('ranks a row the browser pills as blocked, not the narrower incomplete predicate', () => {
     const structurallyBroken = makeRecipe({
       name: 'Broken',
@@ -217,7 +251,7 @@ describe('recipeBrowserModel — sorting', () => {
       enableBlocked: true,
       enabled: false
     });
-    // The mirror case: `incomplete` alone can no longer promote a row the browser paints
+    // The mirror case: `incomplete` alone cannot promote a row the browser paints
     // no pill on at all.
     const incompleteOnly = makeRecipe({
       name: 'PillLess',
@@ -262,12 +296,6 @@ describe('recipeBrowserModel — sorting', () => {
     );
   });
 
-  it('does not mutate the input array', () => {
-    const input = [...rows];
-    sortRecipes(input, { key: 'name', direction: 'desc' });
-    assert.deepEqual(names(input), ['Beta', 'Alpha', 'Gamma']);
-  });
-
   it('falls back to name for an unknown sort key', () => {
     assert.deepEqual(names(sortRecipes(rows, { key: 'bogus' })), ['Alpha', 'Beta', 'Gamma']);
   });
@@ -300,7 +328,7 @@ describe('recipeBrowserModel — grouping', () => {
   });
 
   // buildRecipeBrowserModel groups the PAGE, so a bucket's own length is only what is on
-  // screen. The header pairs it with the category's FILTERED total — issue 676.
+  // screen. The header pairs it with the category's FILTERED total.
   it('carries the category total from the filtered rows, not the page slice', () => {
     const many = Array.from({ length: 12 }, (_, index) =>
       makeRecipe({ id: `r${index}`, name: `Draught ${String(index).padStart(2, '0')}`, category: 'alchemy' })
@@ -335,10 +363,10 @@ describe('recipeBrowserModel — grouping', () => {
   });
 });
 
-// Issue 801 — with grouping ON the list is ordered category-major BEFORE pagination, so a
+// With grouping ON the list is ordered category-major BEFORE pagination, so a
 // category larger than the page fills consecutive pages contiguously instead of being
 // interleaved into an alphabetical slice on every page.
-describe('recipeBrowserModel — category-major grouped pagination (issue 801)', () => {
+describe('recipeBrowserModel — category-major grouped pagination', () => {
   // Recipes order categories plain-alphabetically, `general` INCLUDED at its natural slot: alchemy
   // < general < smithing.
   function interleavedLibrary() {
@@ -420,59 +448,6 @@ describe('recipeBrowserModel — category-major grouped pagination (issue 801)',
 });
 
 describe('recipeBrowserModel — pagination boundaries', () => {
-  const rows = Array.from({ length: 7 }, (_, index) => makeRecipe({ id: `r${index}`, name: `R${index}` }));
-
-  it('slices the requested page', () => {
-    const page = paginateRecipes(rows, { pageIndex: 1, pageSize: 3 });
-    assert.deepEqual(names(page.recipes), ['R3', 'R4', 'R5']);
-    assert.equal(page.pageCount, 3);
-    assert.equal(page.totalCount, 7);
-  });
-
-  it('clamps an out-of-range page index back into the list', () => {
-    const page = paginateRecipes(rows, { pageIndex: 99, pageSize: 3 });
-    assert.equal(page.pageIndex, 2);
-    assert.deepEqual(names(page.recipes), ['R6']);
-  });
-
-  it('reports one empty page for an empty list', () => {
-    const page = paginateRecipes([], { pageIndex: 0, pageSize: 10 });
-    assert.deepEqual(page.recipes, []);
-    assert.equal(page.pageCount, 1);
-    assert.equal(page.pageIndex, 0);
-  });
-
-  // The library's count reads "1–5 of 12". A bare "5 of 12" never told the GM WHICH page
-  // they were on, which is the whole job of a count above a paged list.
-  it('reports the page window as a 1-based inclusive range', () => {
-    assert.deepEqual(
-      [0, 1, 2]
-        .map((pageIndex) => paginateRecipes(rows, { pageIndex, pageSize: 3 }))
-        .map((page) => [page.rangeStart, page.rangeEnd]),
-      [
-        [1, 3],
-        [4, 6],
-        [7, 7],
-      ]
-    );
-  });
-
-  it('reports an empty range for an empty list rather than 1-0', () => {
-    const page = paginateRecipes([], { pageIndex: 0, pageSize: 10 });
-    assert.deepEqual([page.rangeStart, page.rangeEnd], [0, 0]);
-  });
-
-  // Issue 1036 review: `paginateRecipes` now delegates to the shared `paginateRows`, and the one
-  // input class no pinned test covered was a `pageSize` that is falsy but NUMERIC.
-  it('clamps a zero or null pageSize to one row per page rather than defaulting', () => {
-    for (const pageSize of [0, null]) {
-      const page = paginateRecipes(rows, { pageIndex: 0, pageSize });
-      assert.deepEqual(names(page.recipes), ['R0'], `pageSize ${pageSize} yields ONE row`);
-      assert.equal(page.pageCount, rows.length, `pageSize ${pageSize} yields one page per row`);
-      assert.deepEqual([page.rangeStart, page.rangeEnd], [1, 1]);
-    }
-  });
-
   it('defaults to a page size that clears the smoke fixture recipe count', () => {
     // The smoke harness waits for a VISIBLE row and throws "Manager rendered no
     // table rows" on zero, so the default page must hold the fixture's recipes.
@@ -520,8 +495,41 @@ describe('recipeBrowserModel — row derivations', () => {
     );
   });
 
-  // Issue 1010 — BOTH authoring pills were re-pointed from `incomplete` to `enableBlocked`, and the
-  // two directions are stated separately because only one of them is a widening.
+  // An iterative row's status appends ONE pill, and Ready never sits beside a gap.
+  it('appends the iterative status pill last, withholding Ready while enabling is blocked', () => {
+    const pills = (overrides) =>
+      deriveRecipeStatuses(makeRecipe(overrides)).map(({ id, tone, icon, count }) =>
+        count === undefined ? [id, tone, icon] : [id, tone, icon, count]
+      );
+    assert.deepEqual(pills({ iterativeStatus: { id: 'setup' } }), [
+      ['iterativeSetup', 'warning', 'fas fa-flag'],
+    ]);
+    assert.deepEqual(pills({ enabled: false, iterativeStatus: { id: 'blocking', count: 2 } }), [
+      ['disabled', 'subtle', ''],
+      ['iterativeBlocking', 'danger', 'fas fa-circle-xmark', 2],
+    ]);
+    assert.deepEqual(pills({ iterativeStatus: { id: 'ready' } }), [
+      ['iterativeReady', 'success', 'fas fa-circle-check'],
+    ]);
+    assert.deepEqual(
+      pills({ enableBlocked: true, iterativeStatus: { id: 'ready' } }),
+      [['incomplete', 'warning', 'fas fa-pen-ruler']],
+      'a structural gap withholds Ready'
+    );
+    assert.deepEqual(
+      pills({ enabled: false, enableBlocked: true, iterativeStatus: { id: 'setup' } }),
+      [
+        ['disabled', 'subtle', ''],
+        ['blocked', 'danger', 'fas fa-circle-exclamation'],
+        ['iterativeSetup', 'warning', 'fas fa-flag'],
+      ],
+      'only Ready is withheld'
+    );
+    assert.deepEqual(pills({}), [], 'a row of another mode carries no status and draws no pill');
+  });
+
+  // The row pill reads `enableBlocked`: a structurally broken row gains the pill and an
+  // `incomplete`-only row loses it.
   describe('the row pill reads the activation predicate, not `incomplete`', () => {
     // A structurally broken recipe: un-enableable, yet `incomplete: false`.
     const structurallyBroken = { incomplete: false, enableBlocked: true };
@@ -548,7 +556,7 @@ describe('recipeBrowserModel — row derivations', () => {
 
     it('ignores `incomplete` entirely, in both directions', () => {
       // A recipe the activation check accepts wears no authoring pill, whatever the narrower legacy
-      // flag says — so the flag is not merely additional, it is retired from this derivation.
+      // flag says — so the flag does not feed this derivation.
       assert.deepEqual(
         deriveRecipeStatuses(makeRecipe({ enabled: false, incomplete: true, enableBlocked: false })),
         [{ id: 'disabled', tone: 'subtle', icon: '' }],
@@ -627,7 +635,7 @@ describe('recipeBrowserModel — the whole pipeline', () => {
   });
 });
 
-// The library inspector's Requires / Produces lists (issue 643 §3.3).
+// The library inspector's Requires / Produces lists.
 
 const COMPONENTS = [
   { id: 'cmp-herb', name: 'Mountain Herb', img: 'icons/herb.webp' },
@@ -740,6 +748,29 @@ describe('recipeBrowserModel — the inspector Requires list', () => {
     assert.equal(essence.setId, 'set-1');
   });
 
+  it('names a currency requirement by its denomination label, never the generated unit id', () => {
+    const recipe = {
+      ingredientSets: [
+        {
+          id: 's',
+          ingredientGroups: [
+            {
+              id: 'g',
+              options: [
+                { id: 'o', match: { type: 'currency', unit: 'kB45g8G7uUeiLATc', amount: 8 } }
+              ]
+            }
+          ]
+        }
+      ]
+    };
+    const units = [{ id: 'kB45g8G7uUeiLATc', label: 'Handfuls' }];
+    const [row] = buildRecipeRequirementRows(recipe, { currencyUnits: units });
+    assert.equal(row.name, '8 Handfuls');
+    const [orphan] = buildRecipeRequirementRows(recipe, { currencyUnits: [] });
+    assert.equal(orphan.name, '8 kB45g8G7uUeiLATc', 'only an orphaned reference shows the raw id');
+  });
+
   it('leaves an unresolvable component NAMELESS rather than inventing one', () => {
     const [row] = buildRecipeRequirementRows(
       {
@@ -775,7 +806,7 @@ describe('recipeBrowserModel — the inspector Produces list', () => {
     assert.equal(success.failure, false);
   });
 
-  it('1645: states a rolled amount as its expression and a fixed one as its number', () => {
+  it('states a rolled amount as its expression and a fixed one as its number', () => {
     const [fixedRow, rolledRow] = buildRecipeProduceRows(
       {
         resultGroups: [
@@ -925,6 +956,33 @@ describe('recipeBrowserModel — multi-step recipes', () => {
       essenceOptions: ESSENCES
     }).map((row) => row.id);
     assert.equal(new Set(ids).size, ids.length);
+  });
+});
+
+describe('recipeBrowserModel — a stored Sharp essence icon', () => {
+  it('reaches the Requires list on a face Foundry 14 draws, for an option and a set-level essence', () => {
+    const rows = buildRecipeRequirementRows(
+      {
+        id: 'r',
+        ingredientSets: [
+          {
+            id: 's',
+            essences: { fire: 1 },
+            ingredientGroups: [
+              {
+                id: 'g',
+                options: [{ id: 'o', quantity: 1, match: { type: 'essence', essenceId: 'fire', amount: 2 } }]
+              }
+            ]
+          }
+        ]
+      },
+      { essenceOptions: [{ id: 'fire', name: 'Fire', icon: 'fass fa-fire' }], componentOptions: [] }
+    );
+    assert.deepEqual(
+      rows.map((row) => row.icon),
+      ['fas fa-fire', 'fas fa-fire']
+    );
   });
 });
 

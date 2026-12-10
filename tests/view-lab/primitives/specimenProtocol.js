@@ -3,7 +3,7 @@
  * specimen iframe), shared so a rename cannot hang the handshake. Order: the iframe posts READY,
  * the parent replies ASSIGN with the row, the iframe posts MOUNTED once (counted), then RESIZE any
  * number of times, or ERROR instead of MOUNTED. Both ends target `location.origin`. A fixture with
- * an `act` asks for a turn before acting and ends it after (issue 2339), and later answers RECHECK.
+ * an `act` asks for a turn before acting and ends it after, and later answers RECHECK.
  */
 
 /** The iframe's module has run and is listening for its assignment. */

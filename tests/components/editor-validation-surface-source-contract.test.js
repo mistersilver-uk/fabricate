@@ -1,10 +1,11 @@
-/** The END STATE of the editor validation surface's adoption, pinned in source (issue 1444). */
+/** The END STATE of the editor validation surface's adoption, pinned in source. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { parse } from 'svelte/compiler';
 
+import { byCodePoint } from '../helpers/codePointOrder.js';
 import {
   SOURCES,
   definePrimitiveAdoptionContract,
@@ -281,30 +282,29 @@ test('the sites hooking the row action are exactly the listed tabs, and none res
   const withLabel = rendered
     .filter(([, attributes]) => attributes.has('viewLabel'))
     .map(([file]) => file);
+  // Both sides in code-point order, so the pin does not depend on the file system's listing order.
   assert.deepEqual(
-    withHook,
+    withHook.toSorted(byCodePoint),
     [
+      'src/ui/svelte/apps/manager/SystemOverviewView.svelte',
       'src/ui/svelte/apps/manager/component/ComponentRulesValidationTab.svelte',
       'src/ui/svelte/apps/manager/environment/EnvironmentValidationTab.svelte',
       'src/ui/svelte/apps/manager/gathering-task/GatheringTaskValidationTab.svelte',
       'src/ui/svelte/apps/manager/recipe/RecipeValidationTab.svelte',
       'src/ui/svelte/apps/manager/recipe-item/RecipeItemValidationTab.svelte',
       'src/ui/svelte/apps/manager/scoped/ScopedValidationTab.svelte',
-    ],
-    'the set of sites hooking the row action changed. THIS PIN MOVED DELIBERATELY at issue ' +
-      '1517, TWICE: first the recipe-item tab hooking its own route and `ScopedValidationTab` ' +
-      'FORWARDING the prop on behalf of the essence and Tool validation tabs, which reach the ' +
-      'surface only through it, and then the environment tab, whose adoption made this prop ' +
-      'ordinary rather than a recipe-editor habit. That last one is the ' +
-      'arrival the previous wording said was welcome; its hook value carries the `data-` prefix ' +
-      'because the surface uses the prop as the WHOLE attribute name. Issue 1522 added the ' +
-      'Component Rules tab, whose rows route to its Rules tab, and the gathering task tab, whose ' +
-      'rows route to Overview or Results. This pin is here so that ' +
+    ].toSorted(byCodePoint),
+    'the set of sites hooking the row action changed. The recipe-item tab hooks its ' +
+      'own route and `ScopedValidationTab` FORWARDS the prop on behalf of the essence and Tool ' +
+      'validation tabs, which reach the surface only through it; the environment tab hooks it ' +
+      'too, its hook value carrying the `data-` prefix because the surface uses the prop as the ' +
+      'WHOLE attribute name. The Component Rules tab routes its rows to its Rules tab, and the ' +
+      'gathering task tab routes its rows to Overview or Results. This pin is here so that ' +
       'a further arrival is a deliberate edit rather than something a reviewer has to notice.'
   );
   assert.deepEqual(
     withLabel,
-    // THE ONE FORWARDING SHELL, and it is not a call site (issue 1517). It declares `viewLabel`
+    // THE ONE FORWARDING SHELL, and it is not a call site. It declares `viewLabel`
     // with NO default of its own and passes it straight through, so an essence or Tool tab that
     // says nothing forwards `undefined` and the surface applies its own key. Nothing is restated
     // and nothing is overridden; the shell exists so that a site which one day needs a different
@@ -419,7 +419,7 @@ test("the View button's name is a translatable key, in a shared namespace, resol
   // reads. One producer routes at eleven sites, and this is the one place a default name for
   // every surface that renders this primitive can be installed.
   assert.equal(
-    expressionAttribute(button, 'aria-label', source)?.replaceAll(/\s+/gu, ' '),
+    expressionAttribute(button, 'ariaLabel', source)?.replaceAll(/\s+/gu, ' '),
     'localize(VIEW_NAMED_LABEL, { action: localize(rowVerb(row)), subject: row.title, })',
     "the row action must name itself by its row's title, AND by the verb it visibly renders. " +
       '`action` is fed from the same expression as the visible child on purpose: hard-coding ' +
@@ -428,7 +428,7 @@ test("the View button's name is a translatable key, in a shared namespace, resol
       'label-in-name failure and is unreachable for a speech-input user. Composing the resolved ' +
       'verb makes containment true by construction.'
   );
-  // One verb per row: a row's own action (issue 2006) in place of View, else the `??` chain.
+  // One verb per row: a row's own action in place of View, else the `??` chain.
   assert.match(
     source,
     /const rowVerb = \(row\) => row\?\.action\?\.labelKey \?\? row\?\.viewLabel \?\? viewLabel;/u,
@@ -485,4 +485,98 @@ test('the shipped name pattern still has somewhere to put the visible verb', () 
         'another, and `{action}` is what keeps the accessible name containing the visible label.'
     );
   }
+});
+
+/**
+ * The top-level `const <name> = …` initialisers of one component's instance script, from the AST.
+ *
+ * @param {string} file repo-relative component path
+ * @returns {Map<string, object>}
+ */
+function topLevelConstants(file) {
+  const declared = new Map();
+  for (const node of parse(SOURCES[file], { modern: true, filename: file }).instance?.content
+    ?.body ?? []) {
+    if (node.type !== 'VariableDeclaration') continue;
+    for (const declarator of node.declarations) {
+      if (declarator.id?.type === 'Identifier' && declarator.init) {
+        declared.set(declarator.id.name, declarator.init);
+      }
+    }
+  }
+  return declared;
+}
+
+/**
+ * The keys of a literal object, or of the one the call (`Object.freeze({…})`) wraps.
+ *
+ * @param {object|undefined} initialiser
+ * @returns {{keys: string[], values: unknown[]}}
+ */
+function literalEntries(initialiser) {
+  const literal = initialiser?.type === 'CallExpression' ? initialiser.arguments[0] : initialiser;
+  assert.equal(literal?.type, 'ObjectExpression', 'expected an object literal');
+  return {
+    keys: literal.properties.map((property) => property.key?.name),
+    values: literal.properties.map((property) => property.value?.value),
+  };
+}
+
+test('each row status draws the Chip tone of its severity, and STATUS_TONES covers every status the icons do', () => {
+  const surface = topLevelConstants(SURFACE_PATH);
+  const tones = literalEntries(surface.get('STATUS_TONES'));
+  const icons = literalEntries(surface.get('statusIcons'));
+  assert.deepEqual(
+    tones.keys,
+    icons.keys,
+    'a status with an icon but no tone would draw a neutral chip in one mode, which is the ' +
+      'defect the paired maps prevent'
+  );
+  assert.deepEqual(
+    Object.fromEntries(tones.keys.map((key, index) => [key, tones.values[index]])),
+    { pass: 'positive', warn: 'warning', block: 'danger' },
+    'pass, warn and block are the positive, warning and danger tones'
+  );
+
+  const chipTones = parse(SOURCES['src/ui/svelte/components/Chip.svelte'], {
+    modern: true,
+    filename: 'Chip.svelte',
+  })
+    .instance.content.body.flatMap((node) =>
+      node.type === 'VariableDeclaration' ? node.declarations : []
+    )
+    .find((declarator) => declarator.id?.name === 'TONES');
+  const closed = new Set(chipTones.init.arguments[0].elements.map((element) => element.value));
+  for (const tone of tones.values) {
+    assert.ok(closed.has(tone), `${tone} is not one of Chip's TONES, so Chip would drop it`);
+  }
+});
+
+test('the row pill is passed its tone, and the group label is a span Kicker beside its icon', () => {
+  const chips = [];
+  const kickers = [];
+  walkTemplate(
+    parse(SOURCES[SURFACE_PATH], { modern: true, filename: SURFACE_PATH }).fragment,
+    (node) => {
+      if (node.type !== 'Component') return;
+      if (node.name === 'Chip') chips.push(node);
+      if (node.name === 'Kicker') kickers.push(node);
+    }
+  );
+  assert.equal(chips.length, 1, 'the row status pill is the one Chip this surface draws');
+  const toneAttribute = chips[0].attributes.find((attribute) => attribute.name === 'tone');
+  assert.equal(
+    SOURCES[SURFACE_PATH].slice(
+      toneAttribute?.value?.expression?.start,
+      toneAttribute?.value?.expression?.end
+    ),
+    'STATUS_TONES[row.status]',
+    'the pill takes its tone from the frozen status map, not from a class the Chip sheet loses to'
+  );
+  assert.equal(kickers.length, 1, 'the group label text is one Kicker');
+  assert.equal(
+    kickers[0].attributes.find((attribute) => attribute.name === 'as')?.value?.[0]?.data,
+    'span',
+    'the Kicker is `as="span"` so it nests inside the label paragraph beside the icon'
+  );
 });

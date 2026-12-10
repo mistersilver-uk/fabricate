@@ -1,5 +1,5 @@
 /**
- * Issue 2218: a component import registers a World Component the target system holds. A real
+ * A component import registers a World Component the target system holds. A real
  * manager and a real component scope store run over a counting settings seam; documents resolve
  * per uuid, and a pack document under both spellings of its uuid, as in core.
  */

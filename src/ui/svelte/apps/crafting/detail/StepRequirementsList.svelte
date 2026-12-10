@@ -1,8 +1,8 @@
 <!-- Svelte 5 runes mode -->
 <!--
   StepRequirementsList renders an explicit multi-step (`simple`-mode) recipe's
-  per-step required materials as a static preview — NOT a live run tracker. Issue
-  765: a stepped recipe stores its ingredient sets on `steps[]`, so the browse
+  per-step required materials as a static preview — not a live run tracker. A
+  stepped recipe stores its ingredient sets on `steps[]`, so the browse
   detail body reads `recipe.steps` (projected by CraftingListingBuilder) and shows
   each step's materials in order.
 
@@ -13,22 +13,23 @@
   outside this list. `simple` mode enforces exactly one ingredient set per step, so
   each step has exactly one IoTable.
 
-  This is deliberately distinct from ProgressiveStageList (which carries
-  player-reorder + per-stage status semantics irrelevant to a read-only preview):
-  there are no drag/keyboard/reorder affordances here.
+  This is deliberately distinct from ProgressiveBody (which carries player-reorder
+  + per-stage status semantics irrelevant to a read-only preview): there are no
+  drag/keyboard/reorder affordances here.
 -->
 <script>
   import { localize } from '../../../util/foundryBridge.js';
   import { formatTimeRequirementCompact } from '../../../util/recipeDuration.js';
+  import InspectorCard from '../../../components/InspectorCard.svelte';
   import IoTable from './IoTable.svelte';
 
   let {
     steps = [],
-    // The requirement rail's interaction state (issue 917). ONLY the step the engine
+    // The requirement rail's interaction state. Only the step the engine
     // would execute next receives it; every other step renders an inert preview,
     // because an allocation authored against a step the engine is not on would be
     // dropped engine-side anyway and the rail must not imply otherwise. Which step is
-    // INTERACTIVE and which step the recomputed craftability DESCRIBES are separate
+    // interactive and which step the recomputed craftability describes are separate
     // questions with separate answers, so they read separate ids below.
     rail = {},
     activeStepId = null,
@@ -66,7 +67,9 @@
   }
 
   function railFor(step) {
-    return isActiveStep(step) ? rail : { readOnly: true };
+    return isActiveStep(step)
+      ? { ...rail, inProgress: rail.readOnly === true }
+      : { readOnly: true };
   }
 </script>
 
@@ -85,30 +88,36 @@
           name: step.label,
         })}
       >
-        <p class="crafting-step-label" data-recipe-step-label>
-          <span class="crafting-step-ordinal" aria-hidden="true">{index + 1}</span>
-          <span class="crafting-step-name">{step.label}</span>
-          {#if step.duration}
-            <span
-              class="crafting-step-duration"
-              data-recipe-step-duration
-              title={durationTitle}
-              aria-label={`${durationTitle}: ${formatTimeRequirementCompact(step.duration)}`}
-            >
-              <i class="fas fa-clock" aria-hidden="true"></i>
-              <span>{formatTimeRequirementCompact(step.duration)}</span>
-            </span>
-          {/if}
-        </p>
-        <!-- INPUTS ONLY: result={null} suppresses IoTable's Output group. Intermediate
+        <InspectorCard>
+          <div class="crafting-step-body">
+            <p class="crafting-step-label" data-recipe-step-label>
+              <span class="crafting-step-ordinal" aria-hidden="true">{index + 1}</span>
+              <span class="crafting-step-name">{step.label}</span>
+              {#if step.duration}
+                <span
+                  class="crafting-step-duration"
+                  data-recipe-step-duration
+                  role="img"
+                  title={durationTitle}
+                  aria-label={`${durationTitle}: ${formatTimeRequirementCompact(step.duration)}`}
+                >
+                  <i class="fas fa-clock" aria-hidden="true"></i>
+                  <span>{formatTimeRequirementCompact(step.duration)}</span>
+                </span>
+              {/if}
+            </p>
+            <!-- INPUTS ONLY: result={null} suppresses IoTable's Output group. Intermediate
              step yields are not shown; the terminal PRODUCES row is rendered once by
              SimpleRecipeBody. -->
-        <IoTable
-          craftability={craftabilityFor(step)}
-          result={null}
-          idPrefix={`fabricate-req-step-${step.id ?? index}`}
-          {...railFor(step)}
-        />
+            <IoTable
+              craftability={craftabilityFor(step)}
+              result={null}
+              idPrefix={`fabricate-req-step-${step.id ?? index}`}
+              nested
+              {...railFor(step)}
+            />
+          </div>
+        </InspectorCard>
       </li>
     {/each}
   </ol>
@@ -140,14 +149,10 @@
     counter-reset: crafting-step;
   }
 
-  .crafting-step {
+  .crafting-step-body {
     display: flex;
     flex-direction: column;
     gap: var(--fab-space-chip);
-    padding: var(--fab-space-3);
-    border: 1px solid var(--fab-border);
-    border-radius: 9px;
-    background: var(--fab-surface-soft);
   }
 
   /* NOT a kicker, and deliberately OUT OF SCOPE for the conversion. This label is the only

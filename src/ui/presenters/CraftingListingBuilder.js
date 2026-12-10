@@ -18,15 +18,15 @@
  * `teaserState.hiddenFields`, surfacing only a generic name/img and a `discovery`
  * browse status so no ingredient/result/check detail leaks.
  *
- * ## Two phases, and why the split is a shape change rather than a cache (issue 1075)
+ * ## Two phases, and why the split is a shape change rather than a cache
  *
  * The read API is SUMMARY then DETAIL, and the two are separate methods because they have
  * genuinely different costs and genuinely different audiences of consumer.
  *
  * - {@link CraftingListingBuilder#buildListing} answers "what may this viewer browse?" for
- *   the whole visible corpus and returns issue 1091 summaries. It performs ZERO exact
- *   craftability evaluations, at any corpus size: material availability comes from issue 1077's
- *   indexed projection over ONE per-pass inventory snapshot. Everything the browser list
+ *   the whole visible corpus and returns summaries. It performs zero exact
+ *   craftability evaluations, at any corpus size: material availability comes from the
+ *   indexed projection over one per-pass inventory snapshot. Everything the browser list
  *   filters, sorts and paginates on — name, id, browse status, system, category — is on a
  *   summary, so the page window is chosen before any expensive work happens.
  * - {@link CraftingListingBuilder#buildRecipeDetail} answers "what does the inspector show
@@ -38,21 +38,20 @@
  * `1 + setCount + stepSetCount` exact evaluations PER RECIPE for rows nobody would see.
  *
  * The two phases disagree about material availability BY DESIGN, and that is stated here
- * rather than discovered: the summary's answer is issue 1077's documented upper bound (contended
+ * rather than discovered: the summary's answer is the documented upper bound (contended
  * sets are counted for both, so it can say "looks makeable" where exact evaluation refuses),
  * while the detail — and the craft guard behind it — stay exact. A row is a promise about
  * what is worth opening, never a promise about what will craft.
  */
 
-import { buildCheckModifierContext } from '../../systems/checkModifierResolver.js';
-import { activeCheckEvaluation, actorRollData, isFixedSumOver } from '../../systems/checkTarget.js';
-import { countFormulaValues, resolvePool } from '../../systems/countEvaluation.js';
+import { resolveCharacterPrerequisiteLibrary } from '../../systems/characterLibraries.js';
+import { activeCheckEvaluation, isFixedSumOver } from '../../systems/checkTarget.js';
 import { craftingCheckRefuses, memoizedRollData } from '../../systems/craftingCheckRefusal.js';
 import { buildPassInventorySnapshot } from '../../systems/passInventorySnapshot.js';
 import { hasActiveCheck } from '../../systems/salvageCheckUsability.js';
 import { resolvedComponentsFor } from '../../systems/scopedEntityReads.js';
 import { activeRunStepState, buildStepRecipeView } from '../../systems/stepRecipeView.js';
-// The player-visible per-stage complication forecast (issue 1286), attached to the stage
+// The player-visible per-stage complication forecast, attached to the stage
 // rows this builder already publishes. An import-free leaf, on the same grounds as
 // `progressiveStageThresholds` beneath it.
 import { attachStageComplications } from '../../utils/progressiveStageComplications.js';
@@ -70,7 +69,9 @@ import {
   CRAFTING_BROWSE_STATUS,
   deriveBrowseStatus,
 } from './craftingBrowseStatus.js';
+import { countFormulaDisplay, sumFormulaDisplay } from './craftingFormulaDisplay.js';
 import { heldToolBonus } from './heldToolBonus.js';
+import * as iterativeFace from './iterative/iterativeCraftingFace.js';
 import { resultOutputRows, resultSignature, taughtNameReader } from './resultOutputRows.js';
 import { SUMMARY_AUDIENCE, projectRecipeSummary } from './summaryProjection.js';
 import { createToolReadySetsProbe } from './summaryToolPresence.js';
@@ -88,23 +89,22 @@ const RESOLUTION_MODE_LABEL_KEYS = {
   routedByCheck: 'FABRICATE.Admin.SystemSettings.ResolutionRoutedByCheck',
   progressive: 'FABRICATE.Admin.SystemSettings.ResolutionProgressive',
   alchemy: 'FABRICATE.Admin.SystemSettings.ResolutionAlchemy',
+  iterative: 'FABRICATE.Admin.SystemSettings.ResolutionIterative',
 };
 
 /**
  * The browse-status vocabulary the player Crafting list keys its callout on, re-exported
- * from the import-free leaf that now owns it (issue 1091).
+ * from the import-free leaf that owns it.
  *
- * It moved because issue 1091's summary projection needs the SAME vocabulary and the same
- * precedence rule, and could not take them from here without dragging this whole builder
- * into every consumer's graph — which is exactly why `craftingStore.svelte.js` already
- * kept a private copy. One vocabulary, one owner, and this re-export so nothing that
- * imported it from the builder has to move.
+ * The summary projection needs the same vocabulary and the same precedence rule, and
+ * cannot take them from here without dragging this whole builder into every consumer's
+ * graph. One vocabulary, one owner, and this re-export so nothing that imports it from
+ * the builder has to move.
  */
 export { CRAFTING_BROWSE_STATUS } from './craftingBrowseStatus.js';
 
 const DEFAULT_TEASER_HIDDEN_FIELDS = ['ingredients', 'results', 'description'];
 const UNKNOWN_COMPONENT_KEY = 'FABRICATE.Labels.UnknownComponent';
-const COUNT_FORMULA_KEY = 'FABRICATE.Check.CountRoll.Pool';
 const TIME_REQUIREMENT_FIELDS = ['minutes', 'hours', 'days', 'months', 'years'];
 
 /**
@@ -130,7 +130,7 @@ export class CraftingListingBuilder {
    * @param {object} deps.craftingSystemManager - System/component library reads.
    * @param {object} [deps.craftingRunManager] - `CraftingRunManager`, read ONLY through
    *   its synchronous `findActiveRunForRecipe` so the projection can name the step a
-   *   run is actually parked on (issue 917). A constructor dependency rather than an
+   *   run is actually parked on. A constructor dependency rather than an
    *   import, mirroring `GatheringListingBuilder`'s `runManager`. Omitted (null) every
    *   recipe reports `activeStepIndex: 0` — today's behaviour.
    * @param {Function} [deps.getViewer] - Fallback viewer accessor when `buildListing` omits one.
@@ -140,7 +140,7 @@ export class CraftingListingBuilder {
    *   system exposes no recipes to a non-GM viewer. Defaults to never-blocked.
    * @param {Function} [deps.resolveComponentForItem] - `(item, components, systemId) =>
    *   component|null`, the item-identity resolution the per-pass inventory snapshot tallies
-   *   held stacks with (issue 1075). INJECTED rather than imported for two reasons: item
+   *   held stacks with. Injected rather than imported for two reasons: item
    *   identity is not this builder's concern, and the real resolver drags a four-module
    *   matcher graph the mounted-component harness would then have to copy alongside every
    *   crafting suite. Omitted, the snapshot resolves no components, so every summary reports
@@ -179,12 +179,12 @@ export class CraftingListingBuilder {
   }
 
   /**
-   * SUMMARY PHASE — the paged browse query (issue 1075).
+   * Summary phase — the paged browse query.
    *
-   * Every recipe the viewer may browse, projected into issue 1091's canonical summary. The cost
+   * Every recipe the viewer may browse, projected into its canonical summary. The cost
    * is one corpus-wide visibility pass, one inventory snapshot, and one cheap projection per
    * visible recipe; `evaluateCraftability` and `resolveIngredientSelection` are invoked
-   * ZERO times, which is asserted by counter rather than left as a review note.
+   * zero times, which is asserted by counter rather than left as a review note.
    *
    * The caller filters, sorts and paginates these, then asks {@link buildRecipeDetail} for
    * the one recipe it is about to render an inspector for.
@@ -220,7 +220,7 @@ export class CraftingListingBuilder {
 
     // ONE snapshot for the pass, discarded on return: its per-system tallies are memoised, so
     // N summaries of one system walk the inventory once. It carries the visible recipes' legacy
-    // book links (issue 1228) so it is a complete pass snapshot, never a tallies-only half.
+    // book links so it is a complete pass snapshot, never a tallies-only half.
     const snapshot = this._passSnapshot(
       craftingActor,
       knowledgeSources,
@@ -233,6 +233,11 @@ export class CraftingListingBuilder {
       recipeManager: this.recipeManager,
       craftSources,
       craftingActor,
+    });
+    const iterativeRowFlags = iterativeFace.rowFlagsReader({
+      craftingActor,
+      runManager: this.craftingRunManager,
+      resolveDefinitions: resolveCharacterPrerequisiteLibrary,
     });
     for (const entry of visibleEntries) {
       const recipe = entry?.recipe;
@@ -248,6 +253,7 @@ export class CraftingListingBuilder {
           knowledgeSources,
           readRollData,
           toolReadySetsOf,
+          iterativeRowFlags,
         })
       );
     }
@@ -268,7 +274,7 @@ export class CraftingListingBuilder {
   }
 
   /**
-   * DETAIL PHASE — the exact rich model for ONE recipe (issue 1075).
+   * Detail phase — the exact rich model for one recipe.
    *
    * Structurally the same projection the pre-split `buildListing` ran over the whole corpus,
    * now asked for one recipe at a time. Exact per-set craftability, ingredient assignment,
@@ -334,12 +340,12 @@ export class CraftingListingBuilder {
       }) ??
       {};
     // `=== false` rather than `!== true`: the shipped access results for a visible recipe
-    // always carry `visible: true`, but a hand-built fixture (and every pre-1075 caller that
-    // passes an entry's `access` straight through) carries only a `reason`. Reading an
+    // always carry `visible: true`, but a hand-built fixture (or a caller passing
+    // a reason-only `access` straight through) carries only a `reason`. Reading an
     // absent flag as "not visible" would blank the inspector for every one of those.
     if (resolvedAccess.visible === false) return null;
 
-    return this._buildRecipeModel({
+    const model = this._buildRecipeModel({
       recipe: target,
       access: resolvedAccess,
       isGM,
@@ -353,6 +359,24 @@ export class CraftingListingBuilder {
         knowledgeSources,
       }),
     });
+    return this._withIterativeFace(model, { recipe: target, isGM, craftingActor });
+  }
+
+  /**
+   * An iterative recipe's goal and workpiece, read from the actor's first active run of it;
+   * every other model, and a redacted teaser, passes through unread and unchanged.
+   * @private
+   */
+  _withIterativeFace(model, { recipe, isGM, craftingActor }) {
+    if (model?.modeToken !== 'iterative' || model.redaction?.redacted) return model;
+    const system = this.craftingSystemManager?.getSystem?.(recipe.craftingSystemId) ?? null;
+    const run = craftingActor
+      ? (this.craftingRunManager?.findActiveRunForRecipe?.(craftingActor, recipe.id) ?? null)
+      : null;
+    const definitions = run || !craftingActor ? [] : resolveCharacterPrerequisiteLibrary(system);
+    const components = resolvedComponentsFor(system);
+    const face = { recipe, system, run, gm: isGM, actor: craftingActor, definitions, components };
+    return iterativeFace.withPrerequisiteStatus(model, face, this.localize);
   }
 
   /**
@@ -361,11 +385,11 @@ export class CraftingListingBuilder {
    * A per-pass VALUE, never a field: `inventorySnapshot`'s invalidation rule is that no
    * snapshot outlives the synchronous pass that built it, because nothing mints a revision
    * token when a player's `actor.items` changes and a stale inventory read would feed the
-   * craftability and knowledge gates. issue 1078 owns the item-side generation that would ever
-   * permit retention.
+   * craftability and knowledge gates. Retention would need an item-side revision token, which
+   * nothing mints.
    *
-   * Built through the shared {@link buildPassInventorySnapshot} since issue 1228, so this
-   * builder and `RecipeVisibilityService` produce the SAME kind of value rather than two
+   * Built through the shared {@link buildPassInventorySnapshot}, so this
+   * builder and `RecipeVisibilityService` produce the same kind of value rather than two
    * half-snapshots with disjoint collaborators.
    * @private
    */
@@ -379,7 +403,7 @@ export class CraftingListingBuilder {
   }
 
   /**
-   * Project one visible recipe into its issue 1091 summary.
+   * Project one visible recipe into its summary.
    *
    * A redacted teaser skips `exhausted` and Tools: its status is `discovery` regardless.
    * `favourite` is always `false`: favourites are a per-viewer client setting the store
@@ -395,6 +419,7 @@ export class CraftingListingBuilder {
     knowledgeSources,
     readRollData,
     toolReadySetsOf,
+    iterativeRowFlags = () => ({}),
   }) {
     const redacted = !isGM && stringOrEmpty(access?.reason) === 'teaser';
     const system = this.craftingSystemManager?.getSystem?.(recipe.craftingSystemId) ?? null;
@@ -413,6 +438,7 @@ export class CraftingListingBuilder {
         ? null
         : toolReadySetsOf(this._stepRecipeView(recipe, this._firstStep(recipe))),
       favourite: false,
+      ...(!redacted && iterativeRowFlags(recipe, system)),
       localize: this.localize,
     });
   }
@@ -434,13 +460,12 @@ export class CraftingListingBuilder {
    * Whether this recipe's book knowledge is exhausted.
    *
    * The already-evaluated `access.knowledge` is handed BACK to the service, which answers
-   * from it when it carries evidence and rescans only when it does not (issue 1077). Passing
+   * from it when it carries evidence and rescans only when it does not. Passing
    * it rather than branching here keeps one owner for the exhaustion rule: a listing that
-   * re-derived "owned some, all spent" locally would be a second copy of a per-book cap rule
-   * that has already changed once (issue 511).
+   * re-derived "owned some, all spent" locally would be a second copy of a per-book cap rule.
    *
-   * The pass snapshot goes with it (issue 1228), because "the visibility pass already
-   * collected this set" is only true for the modes that EVALUATE knowledge. A `global`- or
+   * The pass snapshot goes with it, because "the visibility pass already
+   * collected this set" is only true for the modes that evaluate knowledge. A `global`- or
    * `restricted`-visibility system leaves `access.knowledge` null, so a recipe of one that
    * also carries a book reference takes the service's rescan branch — once per visible row,
    * over the whole inventory, on the main player screen — and the snapshot is what bounds it.
@@ -489,8 +514,8 @@ export class CraftingListingBuilder {
     const base = {
       id: stringOrNull(recipe.id),
       name: stringOrEmpty(recipe.name),
-      // A recipe's icon is its OWN `img` and nothing else (`data-models` Recipe requirement 16,
-      // issues 884 and 887), through `resolveRecipeImage` so Foundry's item-bag sentinel never
+      // A recipe's icon is its own `img` and nothing else (`data-models` Recipe image requirement),
+      // through `resolveRecipeImage` so Foundry's item-bag sentinel never
       // renders (`tests/recipe-prompt-img.test.js`); an import-free leaf, unlike `models/Recipe.js`.
       img: stringOrNull(resolveRecipeImage(recipe)),
       systemId: stringOrNull(recipe.craftingSystemId),
@@ -520,7 +545,7 @@ export class CraftingListingBuilder {
     const firstStep = this._firstStep(recipe);
     const firstStepSets = Array.isArray(firstStep?.ingredientSets) ? firstStep.ingredientSets : [];
 
-    // Where the actor's active run has this recipe parked (issue 917). The
+    // Where the actor's active run has this recipe parked. The
     // projection below deliberately keeps reading the FIRST step: a routed or
     // progressive multi-step recipe surfaces no `steps[]` at all, so re-pointing the
     // top-level rail mid-run would silently swap the requirements under the player.
@@ -560,7 +585,7 @@ export class CraftingListingBuilder {
     // Book-knowledge exhaustion. `getVisibleRecipes` has ALREADY collected this recipe's
     // owned copies and filtered them by their own books' caps, so when it handed back a
     // knowledge result the answer is two numbers on that result rather than a second
-    // corpus-wide candidate walk (issue 1077). The rescan remains for the modes that
+    // corpus-wide candidate walk. The rescan remains for the modes that
     // produce no knowledge result at all — a `global`-mode or teaser recipe never evaluates
     // knowledge, and dropping its exhausted state would silently retire the badge.
     const exhausted =
@@ -577,7 +602,7 @@ export class CraftingListingBuilder {
       blockingReasons,
       ingredientSets,
       defaultSetId,
-      // Multi-step run position (issue 917). `activeStepId` names the step the engine
+      // Multi-step run position. `activeStepId` names the step the engine
       // would execute for this actor's active run; `displayedStepId` names the step
       // whose sets `ingredientSets` above projects. When they differ the requirement
       // rail must render read-only — what is shown does not drive the craft the
@@ -590,7 +615,7 @@ export class CraftingListingBuilder {
       displayedStepId: stringOrNull(firstStep?.id),
       activeStepTimeGateArmed: activeStep.timeGateArmed,
       // How many execution steps this recipe runs; `steps[]` above is `simple`-only and cannot
-      // answer it. A body branches on `> 1` to follow {@link _productStep} (issue 1907). It
+      // answer it. A body branches on `> 1` to follow {@link _productStep}. It
       // counts AUTHORED steps and ignores `features.multiStepRecipes`, so a collapsed chain
       // still headlines its terminal product, unlike the Journal run model's `multiStep`.
       stepCount: this._executionSteps(recipe).length,
@@ -606,9 +631,9 @@ export class CraftingListingBuilder {
       // entry carries the step's label, its per-set craftability (tool union applied)
       // and the components it produces. See Multi-Step Recipe Presentation.
       steps: this._buildSteps({ recipe, system, mode, craftSources, craftingActor, taughtName }),
-      // The ordered stage list (progressive only; [] otherwise) — the F1 fix.
+      // The ordered stage list (progressive only; [] otherwise).
       progressiveStages: this._buildProgressiveStages({ recipe, system, mode }),
-      // GM policy: may this player reorder the stages? Default true (issue 651).
+      // GM policy: may this player reorder the stages? Default true.
       allowPlayerResultReorder: recipe.allowPlayerResultReorder !== false,
       // The award mode the stage thresholds are derived from. Surfaced because a
       // threshold is a property of a stage's POSITION, so reordering invalidates the
@@ -726,7 +751,7 @@ export class CraftingListingBuilder {
   _evaluateSet({ recipe, set, step = null, craftSources, craftingActor }) {
     if (typeof this.recipeManager?.evaluateCraftability !== 'function') return null;
     // A shallow copy preserves the recipe's data fields (craftingSystemId, …) and the IngredientSet instance methods, while narrowing the
-    // evaluation to this one set and applying the owning step's tool union (D1) —
+    // evaluation to this one set and applying the owning step's tool union —
     // evaluateCraftability reads recipe data only (never recipe prototype methods),
     // so the copy is sufficient. When no step is supplied (single-step callers) it
     // defaults to the first execution step, preserving current behaviour.
@@ -739,12 +764,12 @@ export class CraftingListingBuilder {
 
   /**
    * The recipe narrowed to one execution step, through the SHARED
-   * {@link buildStepRecipeView} the engine also uses (issue 917) — the read side and
+   * {@link buildStepRecipeView} the engine also uses — the read side and
    * the write side previously carried private twins of this projection and must not
    * drift. The tool ids are the UNION of recipe-level and step-level ids (deduped
    * downstream by `RecipeManager.getToolsForSet`); the union — NOT a step-else-recipe
    * fallback — is what the engine consumes at craft time, so the projection must
-   * evaluate against the same tool set or the tile would disagree with the craft (D1).
+   * evaluate against the same tool set or the tile would disagree with the craft.
    * @private
    */
   _stepRecipeView(recipe, step) {
@@ -753,8 +778,8 @@ export class CraftingListingBuilder {
 
   /**
    * The execution step this actor's active run has the recipe parked on, plus
-   * whether that step's world-time gate is already armed (issue 917). Both come from
-   * the SHARED {@link activeRunStepState}, which performs exactly the reads
+   * whether that step's world-time gate is already armed. Both come from
+   * the shared {@link activeRunStepState}, which performs exactly the reads
    * `CraftingEngine.craft` performs before it resolves the step it will execute.
    *
    * `step` is null when the index names no execution step (a run left pointing past
@@ -797,7 +822,7 @@ export class CraftingListingBuilder {
    * @private
    */
   _buildDuration({ recipe, system, mode }) {
-    if (system?.requirements?.time?.enabled === false) return null;
+    if (system?.requirements?.time?.enabled === false || mode === 'iterative') return null;
     const authoredSteps = Array.isArray(recipe?.steps) ? recipe.steps : [];
     if (authoredSteps.length === 0) return this._durationOrNull(recipe?.timeRequirement);
     if (mode !== 'simple' || authoredSteps.length <= 1) return null;
@@ -851,7 +876,7 @@ export class CraftingListingBuilder {
     return this.localize('FABRICATE.App.Crafting.Detail.StepFallback', { index: index + 1 });
   }
 
-  /** The shared rule (issue 1091), so this detail and the summary row cannot disagree. */
+  /** The shared rule, so this detail and the summary row cannot disagree. */
   _browseStatus({ reason, canCraftMaterials, exhausted, refused }) {
     return deriveBrowseStatus({
       reason,
@@ -952,19 +977,21 @@ export class CraftingListingBuilder {
       : mode === 'routedByIngredients'
         ? usable
         : usable && checksEnabled;
-    const { appliedModifiers, ...formula } =
-      evaluation.product === 'count'
-        ? this._countFormulaDisplay(config, evaluation, craftingActor)
-        : this._sumFormulaDisplay({ rollFormula, craftingActor, system, recipe, evaluation });
+    const display = evaluation.product === 'count' ? countFormulaDisplay : sumFormulaDisplay;
+    const read = { config, rollFormula, craftingActor, system, recipe, evaluation };
+    const { appliedModifiers, ...formula } = display(read, {
+      localize: this.localize,
+      resolveCheckFormula: this._resolveCheckFormula,
+    });
     // A routed fixed check (routedByCheck, or alchemy tiered) matches by value
     // range, not DC, so it has no meaningful DC — null it so the player card hides
     // its DC chip (its `hasDc` gate).
     const routedFixed =
       (mode === 'routedByCheck' || (mode === 'alchemy' && alchemyCheckMode === 'tiered')) &&
       config.type === 'fixed';
-    // Resolve the displayed DC AFTER the issue 765 suppression guard above; see `_chipDc`.
+    // Resolve the displayed DC after the suppression guard above; see `_chipDc`.
     const dc = this._chipDc(config, recipe, routedFixed, evaluation);
-    // Only the pass/fail slot names one target: a routed or progressive check has none (R1).
+    // Only the pass/fail slot names one target: a routed or progressive check has none.
     const target =
       config === checks.simple &&
       describeCheckTarget({
@@ -986,68 +1013,6 @@ export class CraftingListingBuilder {
       optional: !mandatory,
       mandatory,
       usable,
-    };
-  }
-
-  /**
-   * A summed check's authored formula and its display resolved for the acting character.
-   * @private
-   */
-  _sumFormulaDisplay({ rollFormula, craftingActor, system, recipe, evaluation }) {
-    // Resolve the formula's @-placeholders against the acting character for display
-    // (e.g. "1d20 + 3 + 2"). `resolvedFormula` is null when not attempted (no actor /
-    // no dice engine), so the UI falls back to the raw formula; `formulaResolved` is
-    // false when the formula does not reduce to a number for this actor (error state).
-    const resolution =
-      rollFormula.length > 0 && craftingActor
-        ? // The SAME check-modifier context the engine rolls with (issues 770, 1055, 1095), for
-          // the CRAFTING activity: the selection is per activity, so the listed formula and the
-          // applied modifiers agree with the roll (`resolution-modes/spec.md` requirement 71).
-          this._resolveCheckFormula(
-            rollFormula,
-            craftingActor,
-            buildCheckModifierContext(system, 'crafting', recipe),
-            evaluation
-          )
-        : null;
-    return {
-      rollFormula: rollFormula.length > 0 ? rollFormula : null,
-      resolvedFormula: resolution?.display ?? null,
-      formulaResolved: resolution ? resolution.resolved === true : null,
-      appliedModifiers: resolution?.modifiers ?? [],
-    };
-  }
-
-  /**
-   * A count check's formula line in place of its inert retained formula: the authored pool and
-   * threshold, each bracketed when read from the character, else null when either is blank; and
-   * for the acting character the pool resolved and floored, or `false` when a value cannot be read.
-   * @private
-   */
-  _countFormulaDisplay(config, evaluation, craftingActor) {
-    const { pool, direction } = evaluation;
-    const comparison = config.thresholdMode;
-    const line = (values) => this.localize(COUNT_FORMULA_KEY, countFormulaValues(values));
-    const base = pool.base.trim();
-    const threshold = pool.threshold.trim();
-    const bracketed = (text, number) => (number.test(text) ? text : `(${text})`);
-    const rollFormula =
-      base && threshold
-        ? line({
-            dice: bracketed(base, /^\d+$/),
-            die: pool.die,
-            direction,
-            comparison,
-            threshold: bracketed(threshold, /^[+-]?\d+(?:\.\d+)?$/),
-          })
-        : null;
-    if (!craftingActor) return { rollFormula, resolvedFormula: null, formulaResolved: null };
-    const rollData = actorRollData(craftingActor);
-    const resolved = resolvePool({ evaluation, thresholdMode: comparison, rollData });
-    return {
-      rollFormula,
-      resolvedFormula: resolved.ok ? line(resolved.policy) : null,
-      formulaResolved: resolved.ok,
     };
   }
 
@@ -1212,7 +1177,7 @@ export class CraftingListingBuilder {
   /**
    * The step a PRODUCT read resolves against: the terminal step once a recipe runs more than one,
    * which is the step the collapse path already treats as product-bearing (its editor write-through
-   * and its atomic chain), so a legal empty non-terminal step (issue 1907) never drives a product
+   * and its atomic chain), so a legal empty non-terminal step never drives a product
    * surface. One rule, shared by
    * the headline row and the `routedByCheck` tier table, because they must not disagree.
    * @private
@@ -1236,11 +1201,11 @@ export class CraftingListingBuilder {
    * The ORDERED stage list a progressive recipe shows the player, built from the AUTHORED
    * result group — deliberately bypassing the award loop.
    *
-   * This is the F1 fix. Browsing has no roll, so this builder passes `checkResult: null`;
+   * Browsing has no roll, so this builder passes `checkResult: null`;
    * `_resolveProgressiveResultGroups` then derives `initialRemaining: Number(null || 0)`
-   * → 0, every stage costs at least 1, and `awarded` is ALWAYS `[]`. A progressive recipe
-   * therefore showed the player an empty output list — a pre-existing bug, and a
-   * precondition for this feature: a stage list cannot be added to a surface with no data.
+   * → 0, every stage costs at least 1, and `awarded` is always `[]`. The award loop would
+   * therefore show the player an empty output list, and a stage list cannot be added to a
+   * surface with no data.
    * Routing this through the award loop with a fake budget would be the wrong fix; the
    * player is being shown what the recipe CAN produce, not what one roll did produce.
    *
@@ -1313,7 +1278,7 @@ export class CraftingListingBuilder {
     // complication fired.
     //
     // Identity-preserving, so a recipe whose result components author no player-visible
-    // complication publishes the stage rows it published before issue 1286.
+    // complication publishes its stage rows unchanged.
     return attachStageComplications(stages, {
       componentById: byId,
       activity: 'crafting',

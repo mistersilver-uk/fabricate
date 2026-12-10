@@ -1,7 +1,7 @@
 <!-- Svelte 5 runes mode -->
 <!--
   The ordered progressive stage list the Recipe Studio and the Component Studio's salvage editor
-  both draw (issue 2511): a numbered, always-open, removable `SortableList` whose every row is a
+  both draw: a numbered, always-open, removable `SortableList` whose every row is a
   quantity-less `PickerRow` ending in the stage component's read-only DC and an `Edit ↗` deep link,
   over that component's `StageComplicationList` for the one activity this list authors.
 
@@ -20,6 +20,7 @@
   | `dcLabel` / `dcUnsetLabel` / `editLabel` / `editTitle` | strings | `''` | the caller's own copy |
   | `editAriaLabel(item)` | function | `() => ''` | the Edit link's accessible name |
   | `macroNames` / `triggerLabels` | `Map` | `undefined` | passed to `StageComplicationList` |
+  | `itemKey(item, index)` | function | `undefined` | `SortableList`'s render key, for stages that may share an id |
   | `adderClass` | string | `''` | the class of the footer `<li>` around `adder` |
 
   Snippets:
@@ -68,6 +69,7 @@
     editAriaLabel = () => '',
     macroNames = undefined,
     triggerLabels = undefined,
+    itemKey = undefined,
     adder = undefined,
     adderClass = '',
     onItemChange = () => {},
@@ -99,6 +101,7 @@
 
 <SortableList
   {items}
+  {itemKey}
   {itemLabel}
   numbered
   alwaysOpen
@@ -115,7 +118,7 @@
   footer={adder ? stageAdder : undefined}
 >
   {#snippet row(item, index)}
-    <!-- No amount (issue 676): a progressive award spends one entry at a time, so "two of X" is
+    <!-- No amount: a progressive award spends one entry at a time, so "two of X" is
          authored by listing X twice. The clear stays, so a stage swaps its component in place. -->
     <PickerRow
       value={toValue(item)}

@@ -1,4 +1,4 @@
-/** The manager page header: its trail, identity heading and action ladder, per route (issue 1720). */
+/** The manager page header: its trail, identity heading and action ladder, per route. */
 
 import { afterEach, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
@@ -45,7 +45,7 @@ const { mountDowntimeManager, mountManager, openRecipeEditor } = createManagerMo
   },
 });
 
-// ── The page header's rendered DOM, pinned per reachable state (issue 1720) ──────────────────
+// ── The page header's rendered DOM, pinned per reachable state ───────────────────────────────
 // The walk, the delta and the literal writer are `tests/helpers/domCensus.js`, shared with the
 // nav rail's census.
 const CENSUS_REGENERATE =
@@ -68,7 +68,7 @@ async function settleHeader() {
 const managerView = () => target.querySelector('.fabricate-manager').dataset.managerView;
 
 /**
- * The one `<header>` on screen, found by `PageHeader`'s root (issue 1777). The Tool Studio route
+ * The one `<header>` on screen, found by `PageHeader`'s root. The Tool Studio route
  * draws its own through the same primitive, so the selector reaches both and the count is what
  * says which.
  */
@@ -81,7 +81,7 @@ function headerCensus(host) {
 }
 
 /**
- * The page header's D10 frame, checked per state so a census regeneration cannot accept its loss:
+ * The page header's frame, checked per state so a census regeneration cannot accept its loss:
  * the trail is the header's own child, and its actions and action chips stand on the 38 rung.
  *
  * @returns {{buttons: number, chips: number}} how many controls the state put on the rung
@@ -285,8 +285,8 @@ async function mountCompanionDowntime() {
 /** A save the store never answers, which is how the saving state holds still to be pinned. */
 const NEVER_SETTLES = () => new Promise(() => {});
 
-/** The Premium advert's three gates: the experimental toggle, no companion, no dismissal. */
-const ADVERT_GATE_OPEN = Object.freeze({ experimentalFeaturesEnabled: true });
+/** The advert needs no experimental setting, so its cases mount with it off. */
+const ADVERT_SETTING_OFF = Object.freeze({ experimentalFeaturesEnabled: false });
 const DISMISSED_WORLD = Object.freeze({
   getSetting: (key) => key === 'premiumIconsAdDismissed',
   setSetting: async () => {},
@@ -307,6 +307,29 @@ const TASK_INVALID = () => ({
 });
 
 const hook = (selector, why) => assert.ok(Boolean(target.querySelector(selector)), why);
+
+const ITERATIVE_SYSTEM = Object.freeze({
+  systemCraftingModes: {
+    alchemy: {
+      resolutionMode: 'iterative',
+      visibilityMode: 'global',
+      iterative: {
+        version: 2,
+        counters: [{ id: 'heat', label: 'Heat', limit: 'none' }],
+        actions: [],
+      },
+    },
+  },
+});
+
+/** Mount an iterative system and open one of its Crafting entries. */
+async function openIterativeRoute(entry) {
+  mountManager([], ITERATIVE_SYSTEM);
+  craftingParent().click();
+  await settleHeader();
+  craftingSubitem(entry).click();
+  await settleHeader();
+}
 
 /** The heading is what distinguishes the states one route reaches through its own tab strip. */
 const titled = (expected, why) =>
@@ -518,7 +541,7 @@ const CENSUS_STATES = {
       target.querySelector('[aria-label="Edit Quiet Cavern"]').click();
       await settleHeader();
     },
-    prove: () => hook('[data-environment-status-pills]', 'the editor drew no status pills'),
+    prove: () => hook('[data-environment-status-chips]', 'the editor drew no status chips'),
   },
   'the gathering task editor, dirty and valid, whose Save carries an empty title': {
     view: 'gathering-task-edit',
@@ -687,7 +710,7 @@ const CENSUS_STATES = {
   'Component Rules with the Premium crafting-icons advert leading its group': {
     view: 'components',
     open: async () => {
-      mountManager([], ADVERT_GATE_OPEN);
+      mountManager([], ADVERT_SETTING_OFF);
       navButton('Component Rules').click();
       await settleHeader();
     },
@@ -696,7 +719,7 @@ const CENSUS_STATES = {
   'the world Component catalogue, whose group opens for the advert alone': {
     view: 'world-components',
     open: async () => {
-      mountManager([], ADVERT_GATE_OPEN);
+      mountManager([], ADVERT_SETTING_OFF);
       await openWorldComponentCatalogue();
     },
     prove: () => hook('[data-premium-icons-ad]', 'the advert did not render'),
@@ -704,11 +727,60 @@ const CENSUS_STATES = {
   'the world Component catalogue with the gate on and the advert dismissed: no group': {
     view: 'world-components',
     open: async () => {
-      mountManager([], ADVERT_GATE_OPEN, DISMISSED_WORLD);
+      mountManager([], ADVERT_SETTING_OFF, DISMISSED_WORLD);
       await openWorldComponentCatalogue();
     },
     prove: () =>
       assert.ok(!target.querySelector('.manager-header-actions'), 'the dismissed group rendered'),
+  },
+  'Crafting > Counters, an iterative system whose header creates a counter': {
+    view: 'iterative-counters',
+    open: async () => {
+      await openIterativeRoute('Counters');
+    },
+    prove: () => hook('[data-iterative-new-counter]', 'the New counter action did not render'),
+  },
+  'Crafting > Actions, an iterative system whose header creates an action': {
+    view: 'iterative-actions',
+    open: async () => {
+      await openIterativeRoute('Actions');
+    },
+    prove: () => hook('[data-iterative-new-action]', 'the New action action did not render'),
+  },
+  'the Crafting Action editor, a new draft with the unsaved chip and a ready pill': {
+    view: 'iterative-action-edit',
+    open: async () => {
+      await openIterativeRoute('Actions');
+      target.querySelector('[data-iterative-new-action]').click();
+      await settleHeader();
+    },
+    prove: () => hook('[data-iterative-action-pill="ready"]', 'the readiness pill did not render'),
+  },
+  'Crafting > Sessions, an iterative system whose header has no buttons': {
+    view: 'iterative-sessions',
+    open: async () => {
+      await openIterativeRoute('Sessions');
+    },
+    prove: () => {
+      hook('[data-iterative-sessions]', 'the Sessions screen did not render');
+      assert.ok(
+        !target.querySelector('.manager-header-actions')?.querySelector('button'),
+        'the header drew a button'
+      );
+    },
+  },
+  'Crafting > Validation, an iterative system whose header has no buttons': {
+    view: 'iterative-validation',
+    open: async () => {
+      await openIterativeRoute('Validation');
+    },
+    prove: () => {
+      hook('[data-system-overview]', 'the Validation report did not render');
+      assert.ok(
+        !target.querySelector('.manager-header-actions')?.querySelector('button'),
+        'the header drew a button'
+      );
+    },
   },
 };
 
@@ -759,7 +831,7 @@ const HEADER_CENSUS = Object.freeze({
       "+ 2 p class=\"manager-subtitle\" | Manage recipes for the selected crafting system.",
       "+ 1 div aria-label=\"Recipe actions\" class=\"manager-header-actions\" role=\"group\"",
       "- 3 span | Create",
-      "+ 3 span | Create recipe",
+      "+ 3 span | New recipe",
     ],
     "the recipe editor, clean, whose heading names the record rather than the route": [
       "- 2 button aria-current=\"page\" data-keyboard-focus=\"true\" type=\"button\" | Crafting Systems",
@@ -828,7 +900,8 @@ const HEADER_CENSUS = Object.freeze({
       "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
       "- 3 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
       "- 3 span | Export",
-      "+ 2 span class=\"manager-chip is-warning is-truncated is-header svelte-1vupdsz\" title=\"Unsaved\" | Unsaved",
+      "+ 2 span class=\"manager-chip is-warning is-truncated is-header svelte-13kzmru\" title=\"Unsaved\"",
+      "+ 3 span class=\"manager-chip-label svelte-1vupdsz\" | Unsaved",
       "+ 2 button class=\"fabricate-button is-ghost is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
       "+ 3 i aria-hidden=\"true\" class=\"fas fa-arrow-left\"",
       "+ 3 span | Back to recipes",
@@ -870,7 +943,8 @@ const HEADER_CENSUS = Object.freeze({
       "- 2 button class=\"fabricate-button is-primary is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
       "- 3 i aria-hidden=\"true\" class=\"fas fa-plus\"",
       "- 3 span | Create",
-      "+ 2 span class=\"manager-chip is-warning is-truncated is-header svelte-1vupdsz\" title=\"Unsaved\" | Unsaved",
+      "+ 2 span class=\"manager-chip is-warning is-truncated is-header svelte-13kzmru\" title=\"Unsaved\"",
+      "+ 3 span class=\"manager-chip-label svelte-1vupdsz\" | Unsaved",
       "+ 2 button class=\"fabricate-button is-ghost is-size-38\" data-keyboard-focus=\"true\" disabled=\"\" type=\"button\"",
       "+ 3 i aria-hidden=\"true\" class=\"fas fa-arrow-left\"",
       "+ 3 span | Back to recipes",
@@ -907,7 +981,8 @@ const HEADER_CENSUS = Object.freeze({
       "- 2 button class=\"fabricate-button is-primary is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
       "- 3 i aria-hidden=\"true\" class=\"fas fa-plus\"",
       "- 3 span | Create",
-      "+ 2 span class=\"manager-chip is-warning is-truncated is-header svelte-1vupdsz\" data-recipe-item-dirty=\"true\" title=\"Unsaved\" | Unsaved",
+      "+ 2 span class=\"manager-chip is-warning is-truncated is-header svelte-13kzmru\" data-recipe-item-dirty=\"true\" title=\"Unsaved\"",
+      "+ 3 span class=\"manager-chip-label svelte-1vupdsz\" | Unsaved",
       "+ 2 button class=\"fabricate-button is-ghost is-size-38\" data-keyboard-focus=\"true\" data-recipe-item-back=\"true\" type=\"button\"",
       "+ 3 i aria-hidden=\"true\" class=\"fas fa-arrow-left\"",
       "+ 3 span | Back to Books & Scrolls",
@@ -940,6 +1015,24 @@ const HEADER_CENSUS = Object.freeze({
       "+ 2 h1 class=\"manager-title\" | Component Rules",
       "+ 2 p class=\"manager-subtitle\" | Component rules in Alchemy · Simple salvage · the world category resolves in; tags, essences, salvage and overrides are this system’s own.",
       "+ 1 div aria-label=\"Component actions\" class=\"manager-header-actions\" role=\"group\"",
+      "+ 2 div aria-label=\"Crafting icons\" class=\"manager-premium-icons-ad svelte-1h1bhxu\" data-premium-icons-ad=\"\" role=\"group\"",
+      "+ 3 div aria-hidden=\"true\" class=\"manager-premium-icons-ad-icons svelte-1h1bhxu\"",
+      "+ 4 span class=\"manager-premium-icons-ad-icon is-relic-stone svelte-1h1bhxu\"",
+      "+ 4 span class=\"manager-premium-icons-ad-icon is-relic-blood svelte-1h1bhxu\"",
+      "+ 4 span class=\"manager-premium-icons-ad-icon is-relic-entropy svelte-1h1bhxu\"",
+      "+ 4 span class=\"manager-premium-icons-ad-icon is-relic-verdant svelte-1h1bhxu\"",
+      "+ 4 span class=\"manager-premium-icons-ad-icon is-relic-catalyst svelte-1h1bhxu\"",
+      "+ 4 span class=\"manager-premium-icons-ad-icon is-relic-formula svelte-1h1bhxu\"",
+      "+ 3 div class=\"manager-premium-icons-ad-copy svelte-1h1bhxu\"",
+      "+ 4 div class=\"manager-premium-icons-ad-heading svelte-1h1bhxu\"",
+      "+ 5 span class=\"manager-premium-icons-ad-title svelte-1h1bhxu\" | Crafting icons",
+      "+ 5 span class=\"manager-premium-icons-ad-badge svelte-1h1bhxu\" | PREMIUM",
+      "+ 4 span class=\"manager-premium-icons-ad-subline svelte-1h1bhxu\" | For components and essences, with Downtime",
+      "+ 3 a class=\"fabricate-button\" data-keyboard-focus=\"true\" data-premium-icons-ad-link=\"true\" href=\"https://www.patreon.com/c/mistersilver\" rel=\"noopener noreferrer\" target=\"_blank\" title=\"Opens Fabricate Premium on Patreon in a new tab\"",
+      "+ 4 span | Get Premium",
+      "+ 4 i aria-hidden=\"true\" class=\"fas fa-arrow-up-right-from-square\"",
+      "+ 3 button aria-label=\"Hide Premium suggestion\" class=\"fabricate-icon-button is-size-24 is-ghost\" data-keyboard-focus=\"true\" data-premium-icons-ad-dismiss=\"\" data-tooltip-text=\"Hide Premium suggestion\" type=\"button\"",
+      "+ 4 i aria-hidden=\"true\" class=\"fas fa-xmark\"",
       "+ 2 button class=\"fabricate-button is-primary is-size-38\" data-component-add-from-catalogue=\"true\" data-keyboard-focus=\"true\" type=\"button\"",
       "- 3 span | Create",
       "+ 3 span | Add from catalogue",
@@ -1011,7 +1104,7 @@ const HEADER_CENSUS = Object.freeze({
       "+ 4 h1 class=\"manager-title\" title=\"Iron Ore\" | Iron Ore",
       "+ 4 p class=\"manager-subtitle\" data-component-edit-subline=\"\" | Alchemy rules · Reagent · Simple",
       "+ 1 div aria-label=\"Component actions\" class=\"manager-header-actions\" role=\"group\"",
-      "+ 2 span class=\"manager-chip is-warning is-header svelte-1vupdsz\" data-component-edit-dirty=\"\" | Unsaved",
+      "+ 2 span class=\"manager-chip is-warning is-header svelte-13kzmru\" data-component-edit-dirty=\"\" | Unsaved",
       "+ 2 button class=\"fabricate-button is-ghost is-size-38\" data-component-edit-back=\"\" data-keyboard-focus=\"true\" type=\"button\"",
       "+ 3 i aria-hidden=\"true\" class=\"fas fa-arrow-left\"",
       "+ 3 span | Back",
@@ -1155,7 +1248,7 @@ const HEADER_CENSUS = Object.freeze({
       "+ 2 h1 class=\"manager-title\" | Edit essence",
       "+ 2 p class=\"manager-subtitle\" | Update identity, icon, and source linkage for this essence.",
       "+ 1 div aria-label=\"Essence actions\" class=\"manager-header-actions\" role=\"group\"",
-      "+ 2 span class=\"manager-chip is-warning is-header svelte-1vupdsz\" data-essence-edit-dirty=\"\" | Unsaved",
+      "+ 2 span class=\"manager-chip is-warning is-header svelte-13kzmru\" data-essence-edit-dirty=\"\" | Unsaved",
       "+ 2 button class=\"fabricate-button is-ghost is-size-38\" data-essence-edit-back=\"\" data-keyboard-focus=\"true\" type=\"button\"",
       "+ 3 i aria-hidden=\"true\" class=\"fas fa-arrow-left\"",
       "+ 3 span | Back",
@@ -1256,7 +1349,7 @@ const HEADER_CENSUS = Object.freeze({
       "+ 2 h1 class=\"manager-title\" | Crafting check",
       "+ 2 p class=\"manager-subtitle\" | Configure how crafting, salvage, and gathering attempts are checked for the selected crafting system.",
       "+ 1 div aria-label=\"Checks actions\" class=\"manager-header-actions\" role=\"group\"",
-      "+ 2 span class=\"manager-chip is-warning is-header svelte-1vupdsz\" | Unsaved",
+      "+ 2 span class=\"manager-chip is-warning is-header svelte-13kzmru\" | Unsaved",
       "+ 2 button class=\"fabricate-button is-primary is-size-38\" data-checks-save=\"true\" data-keyboard-focus=\"true\" type=\"button\"",
       "+ 3 i aria-hidden=\"true\" class=\"fas fa-save\"",
       "+ 3 span | Save checks",
@@ -1366,10 +1459,10 @@ const HEADER_CENSUS = Object.freeze({
       "- 3 span | Create",
       "+ 2 h1 class=\"manager-title\" | Edit environment",
       "+ 2 p class=\"manager-subtitle\" | Edit scene linkage, identity, tasks, events, tools, and validation for the selected environment.",
-      "+ 2 div class=\"manager-environment-header-pills\" data-environment-status-pills=\"\"",
-      "+ 3 span class=\"manager-chip is-neutral svelte-1vupdsz\" data-status-pill=\"active\" | Off",
-      "+ 3 span class=\"manager-chip is-info svelte-1vupdsz\" data-status-pill=\"selection\" | Blind",
-      "+ 3 span class=\"manager-chip is-info svelte-1vupdsz\" data-status-pill=\"composition\" | Automatic",
+      "+ 2 div class=\"manager-environment-header-pills\" data-environment-status-chips=\"\"",
+      "+ 3 span class=\"manager-chip is-neutral svelte-13kzmru\" data-environment-status=\"active\" | Off",
+      "+ 3 span class=\"manager-chip is-info svelte-13kzmru\" data-environment-status=\"selection\" | Blind",
+      "+ 3 span class=\"manager-chip is-info svelte-13kzmru\" data-environment-status=\"composition\" | Automatic",
       "+ 1 div aria-label=\"Environment actions\" class=\"manager-header-actions\" role=\"group\"",
       "+ 2 button class=\"fabricate-button is-ghost is-size-38\" data-environment-edit-back=\"true\" data-keyboard-focus=\"true\" type=\"button\"",
       "+ 3 i aria-hidden=\"true\" class=\"fas fa-arrow-left\"",
@@ -1409,7 +1502,7 @@ const HEADER_CENSUS = Object.freeze({
       "+ 2 h1 class=\"manager-title\" | Edit gathering task",
       "+ 2 p class=\"manager-subtitle\" | Edit identity, availability, resolution, and results for the selected gathering task.",
       "+ 1 div aria-label=\"Environment actions\" class=\"manager-header-actions\" role=\"group\"",
-      "+ 2 span class=\"manager-chip is-warning is-header svelte-1vupdsz\" | Unsaved",
+      "+ 2 span class=\"manager-chip is-warning is-header svelte-13kzmru\" | Unsaved",
       "+ 2 button class=\"fabricate-button is-ghost is-size-38\" data-gathering-task-back=\"true\" data-keyboard-focus=\"true\" type=\"button\"",
       "+ 3 i aria-hidden=\"true\" class=\"fas fa-arrow-left\"",
       "+ 3 span | Back to task library",
@@ -1448,7 +1541,7 @@ const HEADER_CENSUS = Object.freeze({
       "+ 2 h1 class=\"manager-title\" | Edit gathering task",
       "+ 2 p class=\"manager-subtitle\" | Edit identity, availability, resolution, and results for the selected gathering task.",
       "+ 1 div aria-label=\"Environment actions\" class=\"manager-header-actions\" role=\"group\"",
-      "+ 2 span class=\"manager-chip is-warning is-header svelte-1vupdsz\" | Unsaved",
+      "+ 2 span class=\"manager-chip is-warning is-header svelte-13kzmru\" | Unsaved",
       "+ 2 button class=\"fabricate-button is-ghost is-size-38\" data-gathering-task-back=\"true\" data-keyboard-focus=\"true\" type=\"button\"",
       "+ 3 i aria-hidden=\"true\" class=\"fas fa-arrow-left\"",
       "+ 3 span | Back to task library",
@@ -1487,7 +1580,7 @@ const HEADER_CENSUS = Object.freeze({
       "+ 2 h1 class=\"manager-title\" | Edit gathering event",
       "+ 2 p class=\"manager-subtitle\" | Edit identity, availability, danger, and modifiers for the selected event.",
       "+ 1 div aria-label=\"Environment actions\" class=\"manager-header-actions\" role=\"group\"",
-      "+ 2 span class=\"manager-chip is-warning is-header svelte-1vupdsz\" | Unsaved",
+      "+ 2 span class=\"manager-chip is-warning is-header svelte-13kzmru\" | Unsaved",
       "+ 2 button class=\"fabricate-button is-ghost is-size-38\" data-gathering-event-back=\"true\" data-keyboard-focus=\"true\" type=\"button\"",
       "+ 3 i aria-hidden=\"true\" class=\"fas fa-arrow-left\"",
       "+ 3 span | Back to event library",
@@ -1576,7 +1669,7 @@ const HEADER_CENSUS = Object.freeze({
       "- 2 button aria-current=\"page\" data-keyboard-focus=\"true\" type=\"button\" | Crafting Systems",
       "+ 2 button data-breadcrumb-world=\"\" data-keyboard-focus=\"true\" type=\"button\" | World",
       "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
-      "+ 2 span | Travel",
+      "+ 2 span | Realms & travel",
       "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
       "+ 2 span aria-current=\"page\" data-breadcrumb-world-travel-tab=\"realms\" | Realms",
       "- 2 div class=\"manager-page-kicker\"",
@@ -1600,7 +1693,7 @@ const HEADER_CENSUS = Object.freeze({
       "- 2 button aria-current=\"page\" data-keyboard-focus=\"true\" type=\"button\" | Crafting Systems",
       "+ 2 button data-breadcrumb-world=\"\" data-keyboard-focus=\"true\" type=\"button\" | World",
       "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
-      "+ 2 span | Travel",
+      "+ 2 span | Realms & travel",
       "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
       "+ 2 span aria-current=\"page\" data-breadcrumb-world-travel-tab=\"map\" | Map Region Links",
       "- 2 div class=\"manager-page-kicker\"",
@@ -1877,14 +1970,15 @@ const HEADER_CENSUS = Object.freeze({
       "+ 4 h1 class=\"manager-title\" title=\"Marn the Quartermaster\" | Marn the Quartermaster",
       "+ 4 p class=\"manager-subtitle\" data-downtime-chrome-subline=\"\" | Crew member · two projects in flight",
       "+ 1 div aria-label=\"Crew member actions\" class=\"manager-header-actions\" role=\"group\"",
-      "+ 2 span class=\"manager-chip is-warning is-truncated is-header svelte-1vupdsz\" data-downtime-chrome-status=\"true\" title=\"Unsaved\" | Unsaved",
-      "+ 2 button class=\"fabricate-button fab-manager-button is-size-38 is-ghost\" data-manager-header-action=\"back\" type=\"button\"",
+      "+ 2 span class=\"manager-chip is-warning is-truncated is-header svelte-13kzmru\" data-downtime-chrome-status=\"true\" title=\"Unsaved\"",
+      "+ 3 span class=\"manager-chip-label svelte-1vupdsz\" | Unsaved",
+      "+ 2 button class=\"fabricate-button is-size-38 is-ghost\" data-manager-header-action=\"back\" type=\"button\"",
       "+ 3 i aria-hidden=\"true\" class=\"fas fa-arrow-left\"",
       "+ 3 span | Back to crew",
-      "+ 2 a class=\"fabricate-button fab-manager-button is-size-38\" data-manager-header-action=\"guide\" href=\"https://example.invalid/guide\" rel=\"noopener noreferrer\" target=\"_blank\"",
+      "+ 2 a class=\"fabricate-button is-size-38\" data-manager-header-action=\"guide\" href=\"https://example.invalid/guide\" rel=\"noopener noreferrer\" target=\"_blank\"",
       "+ 3 i aria-hidden=\"true\" class=\"fas fa-book\"",
       "+ 3 span | Guide",
-      "+ 2 button class=\"fabricate-button fab-manager-button is-size-38 is-primary\" data-manager-header-action=\"save\" disabled=\"\" type=\"button\"",
+      "+ 2 button class=\"fabricate-button is-size-38 is-primary\" data-manager-header-action=\"save\" disabled=\"\" type=\"button\"",
       "+ 3 span | Save",
     ],
     "Component Rules with the Premium crafting-icons advert leading its group": [
@@ -1994,6 +2088,152 @@ const HEADER_CENSUS = Object.freeze({
       "+ 2 h1 class=\"manager-title\" | Component catalogue",
       "+ 2 p class=\"manager-subtitle\" | One component per source item — identity only. Crafting behaviour lives in each system's own component rules.",
     ],
+    "Crafting > Counters, an iterative system whose header creates a counter": [
+      "- 2 button aria-current=\"page\" data-keyboard-focus=\"true\" type=\"button\" | Crafting Systems",
+      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | Crafting Systems",
+      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
+      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | Alchemy",
+      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
+      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | Crafting",
+      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
+      "+ 2 span aria-current=\"page\" | Counters",
+      "- 2 div class=\"manager-page-kicker\"",
+      "- 3 p class=\"fab-kicker svelte-q4je4u\" data-page-kicker=\"\" | Browse",
+      "- 2 h1 class=\"manager-title\" | Crafting systems",
+      "- 2 p class=\"manager-subtitle\" | Select a row to view counts and enabled features.",
+      "- 1 div aria-label=\"System actions\" class=\"manager-header-actions\" role=\"group\"",
+      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-import-system=\"true\" type=\"button\"",
+      "- 3 i aria-hidden=\"true\" class=\"fas fa-file-import\"",
+      "- 3 span | Import",
+      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
+      "- 3 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
+      "- 3 span | Export",
+      "- 2 button class=\"fabricate-button is-primary is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
+      "+ 2 h1 class=\"manager-title\" | Counters",
+      "+ 2 p class=\"manager-subtitle\" | The numbers every Alchemy workpiece can track. Recipes choose which ones they use.",
+      "+ 1 div aria-label=\"Counter and action actions\" class=\"manager-header-actions\" role=\"group\"",
+      "+ 2 button class=\"fabricate-button is-primary is-size-38\" data-iterative-new-counter=\"true\" data-keyboard-focus=\"true\" type=\"button\" | New counter",
+      "- 3 span | Create",
+    ],
+    "Crafting > Actions, an iterative system whose header creates an action": [
+      "- 2 button aria-current=\"page\" data-keyboard-focus=\"true\" type=\"button\" | Crafting Systems",
+      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | Crafting Systems",
+      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
+      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | Alchemy",
+      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
+      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | Crafting",
+      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
+      "+ 2 span aria-current=\"page\" | Actions",
+      "- 2 div class=\"manager-page-kicker\"",
+      "- 3 p class=\"fab-kicker svelte-q4je4u\" data-page-kicker=\"\" | Browse",
+      "- 2 h1 class=\"manager-title\" | Crafting systems",
+      "- 2 p class=\"manager-subtitle\" | Select a row to view counts and enabled features.",
+      "- 1 div aria-label=\"System actions\" class=\"manager-header-actions\" role=\"group\"",
+      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-import-system=\"true\" type=\"button\"",
+      "- 3 i aria-hidden=\"true\" class=\"fas fa-file-import\"",
+      "- 3 span | Import",
+      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
+      "- 3 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
+      "- 3 span | Export",
+      "- 2 button class=\"fabricate-button is-primary is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
+      "+ 2 h1 class=\"manager-title\" | Actions",
+      "+ 2 p class=\"manager-subtitle\" | The choices players make at the workbench. Every action is offered in every Alchemy session, subject to its prerequisites.",
+      "+ 1 div aria-label=\"Counter and action actions\" class=\"manager-header-actions\" role=\"group\"",
+      "+ 2 button class=\"fabricate-button is-primary is-size-38\" data-iterative-new-action=\"true\" data-keyboard-focus=\"true\" type=\"button\" | New action",
+      "- 3 span | Create",
+    ],
+    "the Crafting Action editor, a new draft with the unsaved chip and a ready pill": [
+      "- 2 button aria-current=\"page\" data-keyboard-focus=\"true\" type=\"button\" | Crafting Systems",
+      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | Crafting Systems",
+      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
+      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | Alchemy",
+      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
+      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | Crafting",
+      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
+      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | Actions",
+      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
+      "+ 2 span aria-current=\"page\" title=\"New action\" | New action",
+      "- 2 div class=\"manager-page-kicker\"",
+      "- 3 p class=\"fab-kicker svelte-q4je4u\" data-page-kicker=\"\" | Browse",
+      "- 2 h1 class=\"manager-title\" | Crafting systems",
+      "- 2 p class=\"manager-subtitle\" | Select a row to view counts and enabled features.",
+      "- 1 div aria-label=\"System actions\" class=\"manager-header-actions\" role=\"group\"",
+      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-import-system=\"true\" type=\"button\"",
+      "- 3 i aria-hidden=\"true\" class=\"fas fa-file-import\"",
+      "- 3 span | Import",
+      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
+      "- 3 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
+      "- 3 span | Export",
+      "- 2 button class=\"fabricate-button is-primary is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
+      "- 3 i aria-hidden=\"true\" class=\"fas fa-plus\"",
+      "- 3 span | Create",
+      "+ 2 div class=\"manager-recipe-edit-heading\" data-iterative-action-heading=\"\"",
+      "+ 3 span class=\"fab-medallion svelte-1jh7cl8\" data-medallion=\"glyph\" style=\"width: 38px; height: 38px; --fab-medallion-glyph: 15px;\"",
+      "+ 4 i aria-hidden=\"true\" class=\"fas fa-hand-back-fist svelte-1jh7cl8\"",
+      "+ 3 div class=\"manager-recipe-edit-heading-copy\"",
+      "+ 4 h1 class=\"manager-title\" title=\"\" | New action",
+      "+ 4 p class=\"manager-subtitle\" data-iterative-action-subline=\"\" | Action in Alchemy · no check · 0 effects",
+      "+ 3 span class=\"manager-chip is-positive is-header svelte-13kzmru\" data-iterative-action-pill=\"ready\" | Ready",
+      "+ 4 i aria-hidden=\"true\" class=\"fas fa-circle-check svelte-1vupdsz\"",
+      "+ 1 div aria-label=\"Counter and action actions\" class=\"manager-header-actions\" role=\"group\"",
+      "+ 2 span class=\"manager-chip is-warning is-truncated is-header svelte-13kzmru\" data-iterative-action-dirty=\"true\"",
+      "+ 3 span class=\"manager-chip-label svelte-1vupdsz\" | Unsaved",
+      "+ 2 button class=\"fabricate-button is-ghost is-size-38\" data-iterative-action-back=\"true\" data-keyboard-focus=\"true\" type=\"button\" | Back to actions",
+      "+ 3 i aria-hidden=\"true\" class=\"fas fa-arrow-left\"",
+      "+ 2 button class=\"fabricate-button is-ghost is-size-38\" data-iterative-action-duplicate=\"true\" data-keyboard-focus=\"true\" disabled=\"\" type=\"button\" | Duplicate",
+      "+ 3 i aria-hidden=\"true\" class=\"fas fa-copy\"",
+      "+ 2 button class=\"fabricate-button is-primary is-size-38\" data-iterative-action-save=\"true\" data-keyboard-focus=\"true\" type=\"button\" | Save action",
+      "+ 3 i aria-hidden=\"true\" class=\"fas fa-save\"",
+    ],
+    "Crafting > Sessions, an iterative system whose header has no buttons": [
+      "- 2 button aria-current=\"page\" data-keyboard-focus=\"true\" type=\"button\" | Crafting Systems",
+      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | Crafting Systems",
+      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
+      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | Alchemy",
+      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
+      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | Crafting",
+      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
+      "+ 2 span aria-current=\"page\" | Sessions",
+      "- 2 div class=\"manager-page-kicker\"",
+      "- 3 p class=\"fab-kicker svelte-q4je4u\" data-page-kicker=\"\" | Browse",
+      "- 2 h1 class=\"manager-title\" | Crafting systems",
+      "- 2 p class=\"manager-subtitle\" | Select a row to view counts and enabled features.",
+      "+ 2 h1 class=\"manager-title\" | Sessions",
+      "+ 2 p class=\"manager-subtitle\" | What changes between sessions in Alchemy: where sessions come from, the circumstance each is worked in, effects after every session, and statuses and adjustments that actions share.",
+      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-import-system=\"true\" type=\"button\"",
+      "- 3 i aria-hidden=\"true\" class=\"fas fa-file-import\"",
+      "- 3 span | Import",
+      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
+      "- 3 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
+      "- 3 span | Export",
+      "- 2 button class=\"fabricate-button is-primary is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
+      "- 3 i aria-hidden=\"true\" class=\"fas fa-plus\"",
+      "- 3 span | Create",
+    ],
+    "Crafting > Validation, an iterative system whose header has no buttons": [
+      "- 2 button aria-current=\"page\" data-keyboard-focus=\"true\" type=\"button\" | Crafting Systems",
+      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | Crafting Systems",
+      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
+      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | Alchemy",
+      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
+      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | Crafting",
+      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
+      "+ 2 span aria-current=\"page\" | Validation",
+      "- 2 div class=\"manager-page-kicker\"",
+      "- 3 p class=\"fab-kicker svelte-q4je4u\" data-page-kicker=\"\" | Browse",
+      "- 2 h1 class=\"manager-title\" | Crafting systems",
+      "- 2 p class=\"manager-subtitle\" | Select a row to view counts and enabled features.",
+      "+ 2 h1 class=\"manager-title\" | Validation",
+      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-import-system=\"true\" type=\"button\"",
+      "- 3 i aria-hidden=\"true\" class=\"fas fa-file-import\"",
+      "- 3 span | Import",
+      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
+      "- 3 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
+      "- 3 span | Export",
+      "- 2 button class=\"fabricate-button is-primary is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
+      "- 3 i aria-hidden=\"true\" class=\"fas fa-plus\"",
+      "- 3 span | Create",
+    ],
   },
   /* header-census:end */
 });
@@ -2055,8 +2295,8 @@ export function registerHeaderCases() {
     assert.deepEqual(
       observed,
       HEADER_CENSUS,
-      'the page header’s emitted DOM moved. This change is behaviour-preserving, so the expected ' +
-        'answer is that nothing did. If it moved deliberately, re-derive the literal with ' +
+      'the page header’s emitted DOM moved. The expected answer is that nothing did. If it ' +
+        'moved deliberately, re-derive the literal with ' +
         `${CENSUS_REGENERATE} and say in the commit what moved and why.`
     );
   });
@@ -2070,7 +2310,7 @@ const headerActions = () => target.querySelector('.manager-header-actions');
 /** Mount with the advert's gates open over `services`, on Component Rules. */
 async function mountComponentRulesAdvert(services = {}, rootProps = {}) {
   useShippedLocalization();
-  mountManager([], ADVERT_GATE_OPEN, services, rootProps);
+  mountManager([], ADVERT_SETTING_OFF, services, rootProps);
   navButton('Component Rules').click();
   await settleHeader();
 }
@@ -2090,7 +2330,7 @@ function recordingSettings(answer = async () => {}) {
   };
 }
 
-/** The Premium crafting-icons advert (issue 2220), on the two routes that carry it. */
+/** The Premium crafting-icons advert, on the two routes that carry it. */
 function registerPremiumIconsAdCases() {
   it('leads the Component Rules group, before Add from catalogue, as a labelled group', async () => {
     await mountComponentRulesAdvert();
@@ -2129,7 +2369,7 @@ function registerPremiumIconsAdCases() {
 
   it('holds the world Component catalogue group alone, without the systems actions', async () => {
     useShippedLocalization();
-    mountManager([], ADVERT_GATE_OPEN);
+    mountManager([], ADVERT_SETTING_OFF);
     await openWorldComponentCatalogue();
     assert.equal(managerView(), 'world-components');
     const group = headerActions();
@@ -2157,7 +2397,7 @@ function registerPremiumIconsAdCases() {
   it('moves focus into the catalogue when the advert was alone in its group', async () => {
     const { services } = recordingSettings();
     useShippedLocalization();
-    mountManager([], ADVERT_GATE_OPEN, services);
+    mountManager([], ADVERT_SETTING_OFF, services);
     await openWorldComponentCatalogue();
     advert().querySelector('[data-premium-icons-ad-dismiss]').click();
     await settleHeader();
@@ -2213,16 +2453,16 @@ function registerPremiumIconsAdCases() {
     }
   });
 
-  it('withholds the advert on both routes with the experimental gate shut', async () => {
+  it('shows the advert on both routes with the experimental setting off', async () => {
     useShippedLocalization();
-    mountManager();
+    mountManager([], { experimentalFeaturesEnabled: false });
     navButton('Component Rules').click();
     await settleHeader();
     assert.equal(managerView(), 'components');
-    assert.ok(!advert(), 'Component Rules showed the advert with the gate shut');
+    assert.ok(Boolean(advert()), 'Component Rules hid the advert with the setting off');
     await openWorldComponentCatalogue();
     assert.equal(managerView(), 'world-components');
-    assert.ok(!advert(), 'the catalogue showed the advert with the gate shut');
+    assert.ok(Boolean(advert()), 'the catalogue hid the advert with the setting off');
   });
 
   it('withholds the advert once a Premium surface is registered, before or after mount', async () => {

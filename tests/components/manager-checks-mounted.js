@@ -17,8 +17,12 @@ import {
   settleRouteExit,
   compareStrings,
 } from './manager-mounted-shared.js';
-// A converted control's value is read off its trigger rather than off a `.value` (issue 1510).
-import { assertSelectHasResolvedName, selectTriggerText } from '../helpers/select-control.js';
+// A converted control's value is read off its trigger rather than off a `.value`.
+import {
+  assertPreviewRecordCaptions,
+  assertSelectHasResolvedName,
+  selectTriggerText,
+} from '../helpers/select-control.js';
 
 let Component;
 let ChecksRightMenuComponent;
@@ -97,7 +101,7 @@ export function registerChecksCases() {
     await tick();
     flushSync();
 
-    // Activating the group PARENT redirects to the first available child (issue 1096).
+    // Activating the group parent redirects to the first available child.
     assert.equal(target.querySelector('.fabricate-manager').dataset.managerView, 'checks-crafting');
     assert.deepEqual(
       Array.from(target.querySelectorAll('[data-checks-nav-item]')).map((button) =>
@@ -117,17 +121,15 @@ export function registerChecksCases() {
       craftingPanel.querySelector('[data-simple-check-editor]'),
       'alchemy crafting shows the simple check editor'
     );
-    assert.equal(
-      target.querySelector('.manager-header-actions [data-checks-create]'),
-      null,
+    assert.ok(
+      target.querySelector('.manager-header-actions [data-checks-create]') === null,
       'a singleton check has no create action'
     );
     const craftingHelp = target.querySelector('[data-checks-help="crafting"]');
     assert.ok(craftingHelp, 'Crafting tab shows its docs links');
-    // NOT an explainer card any more (issue 1096). The maintainer removed the
-    // `ABOUT CRAFTING CHECKS` card outright — the prototype's rail opens on a
-    // documentation / quickstart PAIR and nothing else — so what this hook now names is
-    // that pair. The links themselves are what the assertions below are really about.
+    // The Crafting rail help is not an explainer card: the rail opens on a documentation /
+    // quickstart pair and nothing else, so this hook names that pair. The links themselves are
+    // what the assertions below are really about.
     assert.ok(
       craftingHelp.classList.contains('manager-checks-rail-links'),
       'the rail opens on the documentation/quickstart link pair'
@@ -157,9 +159,8 @@ export function registerChecksCases() {
       salvagePanel.querySelector('[data-simple-check-editor]'),
       'salvage simple mode shows the simple check editor'
     );
-    assert.equal(
-      salvagePanel.querySelector('[data-dc-mode-option]'),
-      null,
+    assert.ok(
+      salvagePanel.querySelector('[data-dc-mode-option]') === null,
       'salvage hides the recipe-specific DC source section'
     );
     assert.ok(
@@ -209,7 +210,7 @@ export function registerChecksCases() {
       ),
       'the crafting section lists the roll-formula readiness check'
     );
-    // The Validation route DOES have a rail now (issue 1096).
+    // The Validation route has a rail.
     assert.ok(
       target.querySelector('[data-checks-help="validation"]'),
       'Validation keeps the documentation pair'
@@ -266,14 +267,13 @@ export function registerChecksCases() {
       ['Crafting', 'Gathering', 'Validation'],
       'the Salvage tab is dropped when salvage is off'
     );
-    assert.equal(
-      target.querySelector('[data-checks-nav-item="salvage"]'),
-      null,
+    assert.ok(
+      target.querySelector('[data-checks-nav-item="salvage"]') === null,
       'no salvage tab button renders'
     );
   });
 
-  it('keeps the rail’s THREE badge-column markers pairwise distinguishable (issue 1096)', async () => {
+  it('keeps the rail’s THREE badge-column markers pairwise distinguishable', async () => {
     // A record count, an issue count and an unsaved marker share one column.
     target = document.createElement('div');
     document.body.appendChild(target);
@@ -335,7 +335,7 @@ export function registerChecksCases() {
     );
   });
 
-  it('gives the section strip’s warning dot a TEXT accessible name (issue 1096)', async () => {
+  it('gives the section strip’s warning dot a TEXT accessible name', async () => {
     // The frames show "The roll ●" — a colour-and-shape-only signal.
     target = document.createElement('div');
     document.body.appendChild(target);
@@ -393,17 +393,15 @@ export function registerChecksCases() {
       target.querySelector('[data-checks-turn-on]'),
       'and offers the turn-this-check-on button'
     );
-    assert.equal(
-      target.querySelector('[data-alchemy-none-readonly]'),
-      null,
+    assert.ok(
+      target.querySelector('[data-alchemy-none-readonly]') === null,
       'the retired read-only notice is gone — it named a mode the selector no longer offers'
     );
     // The switch is LIVE and reads off, which is the whole point.
     const toggle = target.querySelector('[data-checks-active-toggle]');
     assert.ok(toggle, 'the Active toggle renders and is operable');
-    assert.equal(
-      target.querySelector('[data-checks-active-required]'),
-      null,
+    assert.ok(
+      target.querySelector('[data-checks-active-required]') === null,
       'and carries no "cannot be turned off" hint'
     );
 
@@ -451,14 +449,13 @@ export function registerChecksCases() {
       target.querySelector('[data-checks-active-toggle]'),
       'Simple mode is OPTIONAL — it offers a live Active toggle'
     );
-    assert.equal(
-      target.querySelector('[data-checks-active-required]'),
-      null,
+    assert.ok(
+      target.querySelector('[data-checks-active-required]') === null,
       'and no longer claims the mode requires the check'
     );
   });
 
-  it('Checks: alchemy checkMode=tiered renders the selector above the routed editor and cannot be disabled (issue 554)', async () => {
+  it('Checks: alchemy checkMode=tiered renders the selector above the routed editor and cannot be disabled', async () => {
     await mountChecksWithAlchemyCheckMode('tiered');
     assert.ok(
       target.querySelector('[data-checks-panel="crafting"] [data-crafting-alchemy-checkmode]'),
@@ -468,9 +465,8 @@ export function registerChecksCases() {
       target.querySelector('[data-checks-panel="crafting"] [data-crafting-check-editor]'),
       'Tiered mode renders the routed outcome-tier editor below the selector'
     );
-    assert.equal(
-      target.querySelector('[data-checks-active-toggle]'),
-      null,
+    assert.ok(
+      target.querySelector('[data-checks-active-toggle]') === null,
       'Tiered mode is mandatory — no operable Active toggle'
     );
     const locked = target.querySelector('[data-checks-active-locked]');
@@ -552,7 +548,7 @@ export function registerChecksCases() {
     );
   });
 
-  it('Checks: alchemy behaviour flags render as toggles reflecting stored values and persist via saveAlchemyConfig (issue 713)', async () => {
+  it('Checks: alchemy behaviour flags render as toggles reflecting stored values and persist via saveAlchemyConfig', async () => {
     const calls = [];
     target = document.createElement('div');
     document.body.appendChild(target);
@@ -582,9 +578,8 @@ export function registerChecksCases() {
     assert.equal(consume.getAttribute('aria-pressed'), 'true');
     assert.equal(history.getAttribute('aria-pressed'), 'false');
     // The consumption-policy card is alchemy-exclusive-off.
-    assert.equal(
-      target.querySelector('[data-checks-panel="crafting"] [data-failure-consumption]'),
-      null,
+    assert.ok(
+      target.querySelector('[data-checks-panel="crafting"] [data-failure-consumption]') === null,
       'the failure consumption policy card is not shown in alchemy mode'
     );
 
@@ -602,7 +597,7 @@ export function registerChecksCases() {
     });
   });
 
-  it('Checks: failure consumption policy renders two toggles reflecting stored values and persists via saveCraftingCheckConsumption (issue 712)', async () => {
+  it('Checks: failure consumption policy renders two toggles reflecting stored values and persists via saveCraftingCheckConsumption', async () => {
     const calls = [];
     target = document.createElement('div');
     document.body.appendChild(target);
@@ -638,9 +633,8 @@ export function registerChecksCases() {
     assert.equal(consume.getAttribute('aria-pressed'), 'false');
     assert.equal(breakTools.getAttribute('aria-pressed'), 'true');
     // The alchemy behaviour card is not shown outside alchemy mode.
-    assert.equal(
-      target.querySelector('[data-checks-panel="crafting"] [data-alchemy-behaviour]'),
-      null,
+    assert.ok(
+      target.querySelector('[data-checks-panel="crafting"] [data-alchemy-behaviour]') === null,
       'the alchemy behaviour card is not shown in non-alchemy crafting mode'
     );
 
@@ -651,10 +645,8 @@ export function registerChecksCases() {
     assert.ok(saved, 'toggling persists through saveCraftingCheckConsumption');
     assert.deepEqual(saved[1], { consumeIngredientsOnFail: true });
 
-    // ── The prototype's own SHAPE for this screen (issue 1096) ──────────────────────
-    // Both flags are TOP-LEVEL cards. The `Failure consumption policy` card that used to
-    // wrap them was invented here — the structural parity pass reported it as an extra
-    // card, and the exemption that excused it has been overruled rather than reworded.
+    // ── The prototype's own SHAPE for this screen ───────────────────────────────────
+    // No `Failure consumption policy` card wraps the two flags; they are top-level cards.
     assert.ok(
       !target.querySelector(
         '[data-checks-panel="crafting"] .fabricate-card [data-recipe-section="failure-consume-ingredients"]'
@@ -807,8 +799,21 @@ export function registerChecksCases() {
     assert.equal(rows.length, 1, 'the persisted tier is rendered');
     assert.equal(rows[0].getAttribute('data-outcome-id'), 'seed1');
     assert.equal(rows[0].querySelector('[data-outcome-name]').value, 'Hit');
+    // A tier name clipped at narrow widths reads in full on hover, and follows a rename.
+    const nameField = rows[0].querySelector('[data-outcome-name]');
+    assert.equal(nameField.getAttribute('title'), 'Hit', 'the title is the tier name');
+    setInputValue(nameField, 'Critical hit');
+    flushSync();
+    assert.equal(
+      target.querySelector('[data-outcome-name]').getAttribute('title'),
+      'Critical hit',
+      'the title follows the rename'
+    );
+    // Restore the name, so the editor is clean again for the save-state assertions below.
+    setInputValue(target.querySelector('[data-outcome-name]'), 'Hit');
+    flushSync();
 
-    // The formula field lives on The roll, the tier rows on Outcomes (issue 1096).
+    // The formula field lives on The roll, the tier rows on Outcomes.
     await openChecksSection('roll');
     // The editor is seeded from the selected system's persisted routed config
     // (legacy `rollExpression` migrates to the shared `rollFormula` field).
@@ -885,17 +890,15 @@ export function registerChecksCases() {
       'routedByIngredients renders the simple pass/fail editor'
     );
     // It is NOT the routed tier editor: no relative/fixed toggle.
-    assert.equal(
-      craftingPanel.querySelector('[data-crafting-check-editor]'),
-      null,
+    assert.ok(
+      craftingPanel.querySelector('[data-crafting-check-editor]') === null,
       'the routed tier editor is not rendered for routedByIngredients'
     );
-    assert.equal(
-      craftingPanel.querySelector('[data-check-type-option]'),
-      null,
+    assert.ok(
+      craftingPanel.querySelector('[data-check-type-option]') === null,
       'no relative/fixed type toggle'
     );
-    assert.equal(craftingPanel.querySelector('[data-outcome-row]'), null, 'no outcome-tiers table');
+    assert.ok(craftingPanel.querySelector('[data-outcome-row]') === null, 'no outcome-tiers table');
     // The DC + static/dynamic DC source are shown (pass/fail gate uses the DC).
     assert.ok(
       craftingPanel.querySelector('[data-dc-mode-option]'),
@@ -1048,7 +1051,7 @@ export function registerChecksCases() {
     const saved = calls.find((call) => call[0] === 'saveSalvageCheckProgressive');
     assert.ok(saved, 'Save persists the salvage progressive config through the store');
     assert.equal(saved[1].awardMode, 'exceed', 'the new award mode is sent');
-    // Issue 651 retired the system-level reorder flag.
+    // The system-level reorder flag is not sent.
     assert.equal(
       saved[1].allowPlayerReorder,
       undefined,
@@ -1066,7 +1069,7 @@ export function registerChecksCases() {
   });
 
   it('Checks carries the progressive PREVIEW SANDBOX through the draft and into the save', async () => {
-    // The THIRD allowlist rebuild the progressive block passes through (issue 1097). The
+    // The progressive block passes through an allowlist rebuild. The
     // manager's normalizer and the store's projection are graded in
     // `tests/progressive-preview-sandbox.test.js`; what this suite grades through the mounted
     // root is `cloneProgressiveCheck`, whose whitelist would otherwise hold the GM's experiment
@@ -1160,14 +1163,12 @@ export function registerChecksCases() {
       panel.hasAttribute('data-gathering-d100-readonly'),
       'd100 mode renders the read-only card'
     );
-    assert.equal(
-      panel.querySelector('[data-progressive-check-editor]'),
-      null,
+    assert.ok(
+      panel.querySelector('[data-progressive-check-editor]') === null,
       'd100 mode renders no progressive editor'
     );
-    assert.equal(
-      panel.querySelector('[data-crafting-check-editor]'),
-      null,
+    assert.ok(
+      panel.querySelector('[data-crafting-check-editor]') === null,
       'd100 mode renders no routed editor'
     );
     // d100 is the fixed roll: the Active card shows the read-only note, no toggle.
@@ -1175,9 +1176,8 @@ export function registerChecksCases() {
       target.querySelector('[data-checks-active="gathering"] [data-checks-active-required]'),
       'd100 gathering shows the read-only required hint'
     );
-    assert.equal(
-      target.querySelector('[data-checks-active="gathering"] [data-checks-active-toggle]'),
-      null,
+    assert.ok(
+      target.querySelector('[data-checks-active="gathering"] [data-checks-active-toggle]') === null,
       'd100 gathering offers no Active toggle'
     );
   });
@@ -1244,7 +1244,7 @@ export function registerChecksCases() {
     const saved = calls.find((call) => call[0] === 'saveGatheringCheckProgressive');
     assert.ok(saved, 'Save persists the gathering progressive config through the store');
     assert.equal(saved[1].awardMode, 'exceed', 'the new award mode is sent');
-    // Issue 651 retired the system-level reorder flag.
+    // The system-level reorder flag is not sent.
     assert.equal(
       saved[1].allowPlayerReorder,
       undefined,
@@ -1293,9 +1293,8 @@ export function registerChecksCases() {
     assert.ok(editor, 'routed gathering shows the crafting check editor');
     // Routed gathering reuses the crafting editor with recipe tiers hidden
     // (showTiers={false}), like routed salvage.
-    assert.equal(
-      editor.querySelector('[data-routed-tiers]'),
-      null,
+    assert.ok(
+      editor.querySelector('[data-routed-tiers]') === null,
       'routed gathering hides the recipe tiers card'
     );
     assert.equal(panel.querySelector('[data-check-roll-formula]').value, '2d6');
@@ -1341,8 +1340,8 @@ export function registerChecksCases() {
       '[data-checks-active="crafting"] [data-checks-active-toggle]'
     );
     assert.ok(toggle, 'optional crafting check shows the Active toggle');
-    assert.equal(target.querySelector('[data-checks-active-required]'), null);
-    assert.equal(target.querySelector('[data-crafting-check-editor]'), null);
+    assert.ok(target.querySelector('[data-checks-active-required]') === null);
+    assert.ok(target.querySelector('[data-crafting-check-editor]') === null);
 
     // IT STAGES rather than persisting on click. Every Active switch in the studio now goes
     // through the shared stage → `Save checks` → applied lifecycle, so one affordance does not
@@ -1396,17 +1395,16 @@ export function registerChecksCases() {
     assert.equal(target.querySelector('[data-check-dc]').value, '14');
     assert.ok(target.querySelector('[data-threshold-mode]'), 'the comparison control renders');
     assert.ok(target.querySelector('[data-check-triggers]'), 'the unified trigger editor renders');
-    assert.equal(target.querySelector('[data-crit-group]'), null, 'the old crit table is gone');
+    assert.ok(target.querySelector('[data-crit-group]') === null, 'the old crit table is gone');
     // Relative checks expose recipe tiers (DC overrides); fixed checks do not.
     assert.ok(
       target.querySelector('[data-routed-tiers]'),
       'relative mode shows the recipe tiers card'
     );
 
-    // NO COLUMN HEADER ROW (issue 1096). The tier list is the prototype's flex list.
-    assert.equal(
-      target.querySelector('.manager-checks-outcome-head'),
-      null,
+    // No column header row. The tier list is the prototype's flex list.
+    assert.ok(
+      target.querySelector('.manager-checks-outcome-head') === null,
       'the tier list carries no column-header row'
     );
     assert.ok(
@@ -1419,9 +1417,8 @@ export function registerChecksCases() {
       'the name field names itself'
     );
     assert.ok(target.querySelector('[data-outcome-dc]'), 'relative tiers expose a DC field');
-    assert.equal(
-      target.querySelector('[data-outcome-start]'),
-      null,
+    assert.ok(
+      target.querySelector('[data-outcome-start]') === null,
       'relative tiers do not expose a fixed range'
     );
 
@@ -1430,10 +1427,9 @@ export function registerChecksCases() {
     assert.equal(row.getAttribute('data-outcome-id'), 'a1b2c3d4ef');
     assert.ok(!row.textContent.includes('a1b2c3'), 'the secret id is not displayed');
 
-    // A SEGMENTED TOGGLE, not a pill that swaps its own label on click (issue 1096). The
-    // pill showed only the state the tier was IN, so a GM could not tell whether the word
-    // was a reading or the verb that would change it. Both options are on screen now, and
-    // the lit one is the current state.
+    // A segmented toggle, not a pill that swaps its own label on click: a pill shows only the
+    // state the tier is in, so a GM cannot tell whether the word is a reading or the verb that
+    // would change it. Both options are on screen, and the lit one is the current state.
     const successToggle = target.querySelector('[data-outcome-success]');
     assert.ok(
       successToggle.classList.contains('manager-segmented'),
@@ -1453,9 +1449,8 @@ export function registerChecksCases() {
     );
     assert.ok(litSegment.classList.contains('is-danger'), 'the failure segment takes the red tint');
     // The per-outcome break-tools pill is hidden under toolSpecific authority.
-    assert.equal(
-      target.querySelector('[data-outcome-break]'),
-      null,
+    assert.ok(
+      target.querySelector('[data-outcome-break]') === null,
       'the per-outcome break column is hidden under toolSpecific'
     );
     // The radio, not the label: `SegmentedControl` renders real radios and commits on their
@@ -1475,9 +1470,8 @@ export function registerChecksCases() {
     target.querySelector('[data-check-type-option="fixed"] input').click();
     assert.equal(emitted.at(-1).type, 'fixed', 'switching type emits the new type');
 
-    // The card's ONE add control, the dashed one at the foot of the list. The head carried a
-    // second `[data-add-outcome]` doing the same thing; it was removed on the maintainer's
-    // instruction, so this asserts through the control that survived.
+    // The card's one add control is the dashed one at the foot of the list; the head has no
+    // second `[data-add-outcome]`, so this asserts through the control at the foot.
     target.querySelector('[data-add-outcome-tier]').click();
     assert.equal(emitted.at(-1).relativeOutcomes.length, 2, 'adding appends a relative tier');
     assert.ok(emitted.at(-1).relativeOutcomes.at(-1).id, 'a new tier is given a generated id');
@@ -1491,7 +1485,7 @@ export function registerChecksCases() {
     );
   });
 
-  // ── The ZERO state must offer the way out of itself (issue 1097 follow-up) ─────────────
+  // ── The zero state must offer the way out of itself ───────────────────────────────────
   for (const [type, key] of [
     ['relative', 'relativeOutcomes'],
     ['fixed', 'fixedOutcomes'],
@@ -1520,9 +1514,8 @@ export function registerChecksCases() {
         Boolean(target.querySelector('[data-outcomes-empty]')),
         'the empty state states the absence'
       );
-      assert.equal(
-        target.querySelector('.manager-checks-tier-list'),
-        null,
+      assert.ok(
+        target.querySelector('.manager-checks-tier-list') === null,
         'and there is no list, which is exactly what used to take the add control with it'
       );
       const add = target.querySelector('[data-add-outcome-tier]');
@@ -1536,14 +1529,12 @@ export function registerChecksCases() {
       // invited a GM to drag a band edge on a strip that has no edges. Asserted by ABSENCE
       // because presence is what shipped — a test that only checked the empty sentence and the
       // add control passed with both lies on screen beside them.
-      assert.equal(
-        target.querySelector('[data-outcome-band-strip]'),
-        null,
+      assert.ok(
+        target.querySelector('[data-outcome-band-strip]') === null,
         'a strip with no bands claims a gap or overlap between tiers that do not exist'
       );
-      assert.equal(
-        target.querySelector('[data-outcome-band-strip-hint]'),
-        null,
+      assert.ok(
+        target.querySelector('[data-outcome-band-strip-hint]') === null,
         'and the drag hint names an affordance the zero state does not offer'
       );
 
@@ -1573,16 +1564,14 @@ export function registerChecksCases() {
     flushSync();
 
     assert.ok(target.querySelector('[data-outcome-start]'), 'fixed tiers expose a range');
-    assert.equal(target.querySelector('[data-outcome-dc]'), null, 'fixed tiers hide the DC field');
-    assert.equal(
-      target.querySelector('[data-expression-range]'),
-      null,
+    assert.ok(target.querySelector('[data-outcome-dc]') === null, 'fixed tiers hide the DC field');
+    assert.ok(
+      target.querySelector('[data-expression-range]') === null,
       'no value range is computed (the roll may reference actor data)'
     );
     // Inline textual validation moved to the Checks Validation tab.
-    assert.equal(
-      target.querySelector('[data-checks-validation]'),
-      null,
+    assert.ok(
+      target.querySelector('[data-checks-validation]') === null,
       'the editor no longer renders inline validation messages'
     );
     assert.equal(
@@ -1610,9 +1599,8 @@ export function registerChecksCases() {
 
     // The unnamed-tier (and no-Success) messages are surfaced by the Checks
     // Validation tab now; the editor itself renders no inline validation list.
-    assert.equal(
-      target.querySelector('[data-checks-validation]'),
-      null,
+    assert.ok(
+      target.querySelector('[data-checks-validation]') === null,
       'the editor no longer renders the inline unnamed-tier validation message'
     );
   });
@@ -1667,14 +1655,14 @@ export function registerChecksCases() {
     assert.ok(target.querySelector('[data-simple-check-editor]'));
     // DC + comparison sit on the formula line.
     assert.equal(target.querySelector('[data-check-dc]').value, '12');
-    // The comparison is a SEGMENTED CONTROL now (issue 1096), not a <select>.
+    // The comparison is a segmented control, not a <select>.
     assert.ok(
       target.querySelector('[data-threshold-mode-option="meet"]').classList.contains('is-active'),
       'the meet-or-exceed segment is the lit one'
     );
 
     // The old crit table is replaced by the always-rendered unified trigger editor.
-    assert.equal(target.querySelector('[data-crit-group]'), null, 'the old crit table is gone');
+    assert.ok(target.querySelector('[data-crit-group]') === null, 'the old crit table is gone');
     const triggers = target.querySelector('[data-check-triggers]');
     assert.ok(triggers, 'the unified trigger editor renders');
     assert.equal(triggers.querySelectorAll('[data-trigger]').length, 2, 'both triggers render');
@@ -1702,7 +1690,7 @@ export function registerChecksCases() {
 
     // Static mode shows the tiers table (no macro drop zone).
     assert.equal(target.querySelector('[data-tier-name]').value, 'Hard');
-    assert.equal(target.querySelector('[data-check-macro-dropzone]'), null);
+    assert.ok(target.querySelector('[data-check-macro-dropzone]') === null);
 
     target.querySelector('[data-add-tier]').click();
     assert.equal(emitted.at(-1).tiers.length, 2);
@@ -1737,7 +1725,7 @@ export function registerChecksCases() {
     flushSync();
     assert.ok(target.querySelector('[data-dynamic-dc]'));
     assert.ok(target.querySelector('[data-check-macro-dropzone]'), 'shows the macro drop zone');
-    assert.equal(target.querySelector('[data-tier-name]'), null, 'no tiers table in dynamic mode');
+    assert.ok(target.querySelector('[data-tier-name]') === null, 'no tiers table in dynamic mode');
     // The threshold is shared, so it is shown in both modes.
     assert.ok(target.querySelector('[data-check-dc]'));
   });
@@ -1787,12 +1775,12 @@ export function registerChecksCases() {
     assert.ok(target.querySelector('[data-progressive-check-editor]'));
     // Formula field is shared, but the DC + comparison are hidden (no threshold).
     assert.ok(target.querySelector('[data-check-roll-formula]'), 'the formula field renders');
-    assert.equal(target.querySelector('[data-check-dc]'), null, 'no DC field');
-    assert.equal(target.querySelector('[data-threshold-mode]'), null, 'no comparison control');
+    assert.ok(target.querySelector('[data-check-dc]') === null, 'no DC field');
+    assert.ok(target.querySelector('[data-threshold-mode]') === null, 'no comparison control');
     // No DC-source radios, recipe tiers, or macro drop zone.
-    assert.equal(target.querySelector('[data-dc-mode-option]'), null);
-    assert.equal(target.querySelector('[data-tier-name]'), null);
-    assert.equal(target.querySelector('[data-check-macro-dropzone]'), null);
+    assert.ok(target.querySelector('[data-dc-mode-option]') === null);
+    assert.ok(target.querySelector('[data-tier-name]') === null);
+    assert.ok(target.querySelector('[data-check-macro-dropzone]') === null);
 
     // The unified trigger list renders. In the progressive (numeric) context the
     // outcome toggle is relabelled award-all/award-none rather than success/failure.
@@ -1841,7 +1829,7 @@ export function registerChecksCases() {
     );
   });
 
-  // Tool-breakage authority UI (issue 419 recombine). Each editor accepts a
+  // Tool-breakage authority UI. Each editor accepts a
   // `breakageAuthority` prop and ALWAYS renders the unified CheckTriggers editor; the
   // per-trigger break-tools pill (and the routed per-outcome break column) is shown
   // ONLY under `checkDriven`. Mount an editor with a given authority and return the
@@ -1863,8 +1851,8 @@ export function registerChecksCases() {
     return emitted;
   }
 
-  // The outcome toggle and the tier-step mode control are SegmentedControls (issue
-  // 975): the real control is the visually hidden radio, the `<label>` segment is only
+  // The outcome toggle and the tier-step mode control are SegmentedControls:
+  // the real control is the visually hidden radio, the `<label>` segment is only
   // the styled surface. Set `.checked`, then dispatch a bubbling `change`.
   function chooseSegment(root, optionDataAttr, value) {
     const radio = root.querySelector(`[${optionDataAttr}="${value}"] input[type="radio"]`);
@@ -1875,7 +1863,7 @@ export function registerChecksCases() {
     return radio;
   }
 
-  // A trigger's controls sit behind a disclosure (issue 1096).
+  // A trigger's controls sit behind a disclosure.
   function openTrigger(root, id) {
     const disclosure = root.querySelector(`:scope [data-trigger="${id}"] [data-rule-row-disclosure]`);
     assert.ok(Boolean(disclosure), `the head of trigger ${id} renders`);
@@ -2006,9 +1994,8 @@ export function registerChecksCases() {
 
   it('routed check editor: shows the per-outcome break-tools column only under checkDriven', () => {
     mountCheckEditor(CraftingCheckEditorComponent, routedBreakageValue, 'toolSpecific');
-    assert.equal(
-      target.querySelector('[data-outcome-break]'),
-      null,
+    assert.ok(
+      target.querySelector('[data-outcome-break]') === null,
       'the per-outcome break-tools pill is hidden under toolSpecific'
     );
 
@@ -2101,7 +2088,7 @@ export function registerChecksCases() {
     );
   });
 
-  // `activity` is a PROP now (issue 1096): the four activities became rail routes.
+  // `activity` is a prop: the four activities are rail routes.
   function mountChecksView(props, section = '') {
     target = document.createElement('div');
     document.body.appendChild(target);
@@ -2144,9 +2131,8 @@ export function registerChecksCases() {
     );
 
     // Gathering is an opt-in feature: with it off.
-    assert.equal(
-      target.querySelector('[data-checks-nav-item="gathering"]'),
-      null,
+    assert.ok(
+      target.querySelector('[data-checks-nav-item="gathering"]') === null,
       'the gathering tab is hidden when the gathering feature is off'
     );
   });
@@ -2158,7 +2144,7 @@ export function registerChecksCases() {
       gatheringResolutionMode: 'routed',
       gatheringCheckRouted: routedBreakageValue,
     });
-    // The feature GATE moved out of this view and into the rail model (issue 1096).
+    // The feature gate lives in the rail model, not in this view.
     assert.ok(
       !target.querySelector('[data-checks-nav-item="gathering"]'),
       'the four activities are rail children now; this view renders one of them'
@@ -2179,7 +2165,7 @@ export function registerChecksCases() {
     );
   });
 
-  it('checks view: the modifier card renders when the check is usable and emits SELECTION edits (issues 770, 1117)', () => {
+  it('checks view: the modifier card renders when the check is usable and emits SELECTION edits', () => {
     const patches = [];
     mountChecksView(
       {
@@ -2194,7 +2180,7 @@ export function registerChecksCases() {
     );
     const card = target.querySelector('[data-crafting-modifier-catalogue]');
     assert.ok(card, 'the modifier card renders in the crafting stack when a formula is authored');
-    // THE RULE GRID IS ITS OWN CARD since issue 1096's parity round.
+    // The rule grid is its own card.
     const ruleCard = target.querySelector('[data-crafting-modifier-policy-card]');
     assert.ok(ruleCard, 'the combination rule renders as its own card beside the library');
     // The policy radio-cards reflect the passed default policy.
@@ -2210,7 +2196,7 @@ export function registerChecksCases() {
       patches.some((p) => p.defaultModifierPolicy === 'addAll'),
       'selecting a policy radio emits defaultModifierPolicy'
     );
-    // The Phase-2 "Player picks" policy renders as a fourth radio and emits (issue 770 P2).
+    // The "Player picks" policy renders as a fourth radio and emits.
     const playerPicksOption = ruleCard.querySelector(
       '[data-crafting-modifier-policy-option="playerPicks"] input'
     );
@@ -2221,7 +2207,7 @@ export function registerChecksCases() {
       patches.some((p) => p.defaultModifierPolicy === 'playerPicks'),
       'selecting playerPicks emits defaultModifierPolicy'
     );
-    // NO ENTRY AUTHORING, ON ANY ACTIVITY (issue 1117). The library is authored once.
+    // No entry authoring, on any activity. The library is authored once.
     for (const editorHook of [
       '[data-crafting-modifier-add]',
       '[data-crafting-modifier-field="expression"]',
@@ -2243,7 +2229,7 @@ export function registerChecksCases() {
       card.querySelector('[data-crafting-modifier-readonly="expression"]').textContent.trim(),
       '@abilities.med.mod'
     );
-    // The eligibility state is authored PER ROW (issue 1095).
+    // The eligibility state is authored per row.
     const eligibility = card.querySelector('[data-crafting-modifier-eligibility="med"]');
     assert.ok(eligibility, 'each catalogue row carries its own eligibility control');
     assert.equal(eligibility.tagName, 'BUTTON', 'the accessible CONTROL is the pill itself');
@@ -2267,12 +2253,12 @@ export function registerChecksCases() {
     );
   });
 
-  // Every choice group in the Checks editors now renders through the shared
-  // RadioCardGroup primitive (issue 855), which only draws the icon tile when the
+  // Every choice group in the Checks editors renders through the shared
+  // RadioCardGroup primitive, which only draws the icon tile when the
   // option supplies an `icon`. An option list that loses its icons still renders,
   // still emits, and still passes every behavioural test above — the card just goes
   // blank. Walk the four remaining groups and assert the tile per option.
-  it('checks view: every check choice group renders an icon tile per option (issue 855)', () => {
+  it('checks view: every check choice group renders an icon tile per option', () => {
     const groups = [
       {
         props: { resolutionMode: 'routedByCheck', craftingCheck: routedBreakageValue },
@@ -2323,9 +2309,9 @@ export function registerChecksCases() {
     }
   });
 
-  // The check-modifier RULE group is rendered through the shared RadioCardGroup primitive
-  // (issues 855, 1055), and its hook attributes are a hand-maintained mirror:
-  it('checks view: the modifier rule group keeps its capture-harness hooks and shows an icon per option (issues 855, 1055)', () => {
+  // The check-modifier RULE group is rendered through the shared RadioCardGroup primitive,
+  // and its hook attributes are a hand-maintained mirror.
+  it('checks view: the modifier rule group keeps its capture-harness hooks and shows an icon per option', () => {
     mountChecksView(
       {
         resolutionMode: 'simple',
@@ -2362,7 +2348,7 @@ export function registerChecksCases() {
       true,
       'the passed rule is pinned on the radio-cards'
     );
-    // The maintainer asked for TWO columns, and the count is the layout.
+    // The rule group is two columns, and the count is the layout.
     assert.match(
       group.querySelector('.manager-resolution-mode-options').getAttribute('style') || '',
       /--manager-radio-card-columns:\s*2/,
@@ -2370,7 +2356,7 @@ export function registerChecksCases() {
     );
   });
 
-  // The pick cap (issue 1055). `data-crafting-modifier-max-picks` carries the READING —
+  // The pick cap. `data-crafting-modifier-max-picks` carries the reading —
   // `"unlimited"` or the integer as a string — so the View Lab and the smoke harness can
   // both assert which of the two states is on screen without parsing the input.
   it('checks view: the pick cap renders only under a SELECTING rule, and states unlimited as a blank field', () => {
@@ -2417,7 +2403,7 @@ export function registerChecksCases() {
   });
 
   // CLEARING the field is a real edit.
-  it('checks view: emptying the pick-cap Stepper patches a null cap, not an omission (issue 1055)', () => {
+  it('checks view: emptying the pick-cap Stepper patches a null cap, not an omission', () => {
     const patches = [];
     mountChecksView(
       {
@@ -2481,11 +2467,10 @@ export function registerChecksCases() {
     }
   });
 
-  // Retargeted from "the card is hidden when the check has no formula" (issue 770). The
-  // card is now rendered in that state ON PURPOSE (issue 1055 criterion 10): hiding it
+  // The card renders on purpose when the check has no formula: hiding it
   // reported nothing about a catalogue that reaches no roll, which is the defect the
-  // card must state rather than conceal. It stamps WHICH of the three causes applies.
-  it('checks view: the modifier catalogue card renders an inert notice naming the cause when the check has no formula (issue 1055)', () => {
+  // card must state rather than conceal. It stamps which cause applies.
+  it('checks view: the modifier catalogue card renders an inert notice naming the cause when the check has no formula', () => {
     // A non-empty catalogue is part of the fixture, not incidental.
     mountChecksView(
       {
@@ -2507,7 +2492,7 @@ export function registerChecksCases() {
   });
 
   // The other half of that gate, and the reason it exists.
-  it('checks view: an EMPTY catalogue shows no inert notice even when the cause applies (issue 1055)', () => {
+  it('checks view: an EMPTY catalogue shows no inert notice even when the cause applies', () => {
     const props = { resolutionMode: 'simple', craftingCheckSimple: { rollFormula: '' } };
     mountChecksView({ ...props, modifiers: [] }, 'modifiers');
     assert.ok(
@@ -2539,11 +2524,9 @@ export function registerChecksCases() {
     );
   });
 
-  // Issue 1094 retired the THIRD cause. `noPlaceholder`.
-  it('checks view: the inert cause discriminates no-check from no-formula (issues 1055, 1094)', () => {
+  it('checks view: the inert cause discriminates no-check from no-formula', () => {
     // Every case below carries a non-empty catalogue: the notice is gated on one.
     const catalogue = [{ id: 'med', label: 'Medicine', expression: '@abilities.med.mod' }];
-    // ALCHEMY `none` NO LONGER APPEARS HERE. It used to be this test's `noCheck` case.
     for (const { props, cause } of [
       {
         props: { resolutionMode: 'simple', craftingCheckSimple: { rollFormula: '  ' } },
@@ -2624,7 +2607,7 @@ export function registerChecksCases() {
     );
   });
 
-  it('checks view: an unstamped system shows the rule the ENGINE would apply, not a blank group (issue 1055)', () => {
+  it('checks view: an unstamped system shows the rule the ENGINE would apply, not a blank group', () => {
     mountChecksView(
       {
         resolutionMode: 'simple',
@@ -2646,7 +2629,7 @@ export function registerChecksCases() {
   });
 
   // What marking an entry MEANS depends on the rule.
-  it('checks view: the default-set intro follows the combination rule (issue 1055)', () => {
+  it('checks view: the default-set intro follows the combination rule', () => {
     const introText = (craftingDefaultModifierPolicy) => {
       mountChecksView(
         {
@@ -2684,7 +2667,7 @@ export function registerChecksCases() {
   });
 
   it('the routed editor renders the tier-step row in BOTH tier types', () => {
-    // The check-wide natural-stepping boolean and its card are gone (issue 975):
+    // The tier step is a per-trigger control, not a check-wide boolean.
     mountCheckEditor(CraftingCheckEditorComponent, routedBreakageValue, 'toolSpecific');
     assert.ok(
       openTrigger(target, 'c1').querySelector('[data-trigger-tier-step]'),
@@ -2707,10 +2690,8 @@ export function registerChecksCases() {
   });
 
   it('offers tier stepping on routed crafting, salvage AND gathering', () => {
-    // The old toggle was absent for gathering entirely; the per-trigger effect is not.
-    // One ROUTE at a time now (issue 1096): the view renders the activity the router hands
-    // it, so the three activities are three mounts rather than three clicks. The claim is
-    // unchanged — every one of them offers the per-trigger tier step.
+    // The view renders the one activity the router hands it, so the three activities are three
+    // mounts rather than three clicks. Every one of them offers the per-trigger tier step.
     for (const activity of ['crafting', 'salvage', 'gathering']) {
       mountChecksView(
         {
@@ -2837,9 +2818,8 @@ export function registerChecksCases() {
         target.querySelector('[data-simple-check-editor]'),
         `${mode} mode shows the simple check editor`
       );
-      assert.equal(
-        target.querySelector('[data-crafting-check-editor]'),
-        null,
+      assert.ok(
+        target.querySelector('[data-crafting-check-editor]') === null,
         'not the routed editor'
       );
 
@@ -2873,7 +2853,7 @@ export function registerChecksCases() {
     });
   }
 
-  // The manager root's crafting-modifier WIRING (issue 1055).
+  // The manager root's crafting-modifier wiring.
   const MODIFIER_CATALOGUE = [
     { id: 'med', label: 'Medicine', expression: '@abilities.med.mod' },
     { id: 'alch', label: 'Alchemy', expression: '@abilities.alch.mod' },
@@ -2895,7 +2875,7 @@ export function registerChecksCases() {
     craftingCheck: modifierRuleSystemCheck(defaultModifierPolicy, maxModifierPicks),
   });
 
-  it('root: the Checks card’s rule radio tracks the SYSTEM’s defaultModifierPolicy (issue 1055)', async () => {
+  it('root: the Checks card’s rule radio tracks the SYSTEM’s defaultModifierPolicy', async () => {
     for (const policy of ['highest', 'bySubject', 'playerPicks']) {
       mountManager([], modifierRuleSystem(policy));
       navButton('Checks').click();
@@ -2917,7 +2897,7 @@ export function registerChecksCases() {
     }
   });
 
-  it('root: the Checks card’s pick cap tracks the SYSTEM’s maxModifierPicks (issue 1055)', async () => {
+  it('root: the Checks card’s pick cap tracks the SYSTEM’s maxModifierPicks', async () => {
     for (const [maxModifierPicks, reading] of [
       [2, '2'],
       [undefined, 'unlimited'],
@@ -2941,7 +2921,7 @@ export function registerChecksCases() {
     }
   });
 
-  // THE CROSS-COPY, END TO END (issues 1308, 1311).
+  // The cross-copy, end to end.
   it('root: copying a modifier lands on Character prerequisites with the new entry open', async () => {
     const { calls } = await mountWorldRulesDestination(
       {
@@ -2979,9 +2959,8 @@ export function registerChecksCases() {
       target.querySelector('[data-world-prerequisites-page]'),
       'the copy NAVIGATES to the destination page'
     );
-    assert.equal(
-      target.querySelector('[data-world-modifiers-page]'),
-      null,
+    assert.ok(
+      target.querySelector('[data-world-modifiers-page]') === null,
       'and leaves the source page behind'
     );
     assert.match(
@@ -2992,7 +2971,7 @@ export function registerChecksCases() {
     );
   });
 
-  it('root: only a bySubject system’s recipe editor offers the modifier picker (issue 1055)', async () => {
+  it('root: only a bySubject system’s recipe editor offers the modifier picker', async () => {
     for (const [policy, picker] of [
       ['bySubject', true],
       ['addAll', false],
@@ -3021,7 +3000,7 @@ export function registerChecksCases() {
     }
   });
 
-  it('root: the recipe picker’s cap hint tracks the SYSTEM’s maxModifierPicks (issue 1055)', async () => {
+  it('root: the recipe picker’s cap hint tracks the SYSTEM’s maxModifierPicks', async () => {
     // Custom set + a cap of 1, so the picker is at its cap and reports `reached`.
     const editor = await openRecipeEditor([], {
       ...modifierRuleSystem('bySubject', 1),
@@ -3052,7 +3031,7 @@ export function registerChecksCases() {
 
   // The View Lab's own `expectSelector`s, run against the mounted root.
 
-  it('root: the Checks card satisfies manager-checks-crafting-modifiers’ own selector (issue 1055)', async () => {
+  it('root: the Checks card satisfies manager-checks-crafting-modifiers’ own selector', async () => {
     const selector = labCaseSelector('manager-checks-crafting-modifiers');
     mountManager([], modifierRuleSystem('playerPicks'));
     navButton('Checks').click();
@@ -3090,7 +3069,7 @@ export function registerChecksCases() {
     return system;
   };
 
-  it('root: the pick cap drives manager-checks-crafting-modifier-max-picks’ warning selector (issue 2000)', async () => {
+  it('root: the pick cap drives manager-checks-crafting-modifier-max-picks’ warning selector', async () => {
     const selector = labCaseSelector('manager-checks-crafting-modifier-max-picks');
     mountManager([], transformedModifierSystem('addAll'));
     checksStore.saveCraftingCheckModifiers = (patch) => {
@@ -3169,7 +3148,7 @@ export function registerChecksCases() {
     assert.ok(!target.querySelector(selector), 'a cap with no transformed entry is not the frame');
   });
 
-  it('root: Validation satisfies manager-checks-validation-average-unavailable’s own selector (issue 2000)', async () => {
+  it('root: Validation satisfies manager-checks-validation-average-unavailable’s own selector', async () => {
     const selector = labCaseSelector('manager-checks-validation-average-unavailable');
     const openValidation = async (system) => {
       mountManager([], system);
@@ -3199,7 +3178,7 @@ export function registerChecksCases() {
     assert.ok(!target.querySelector(selector), 'addAll must not satisfy the warning frame');
   });
 
-  it('root: the recipe picker satisfies manager-recipe-edit-crafting-modifier-custom-set’s own selector (issue 1055)', async () => {
+  it('root: the recipe picker satisfies manager-recipe-edit-crafting-modifier-custom-set’s own selector', async () => {
     const selector = labCaseSelector('manager-recipe-edit-crafting-modifier-custom-set');
     const custom = { craftingModifier: { modifierIds: ['med', 'alch'] } };
     const unbounded = await openRecipeEditor([], {
@@ -3233,7 +3212,7 @@ export function registerChecksCases() {
     );
   });
 
-  // ── Issue 1096, revision 2: the seven behaviours whose mutations SURVIVED ─────────────
+  // ── Mounting the Checks route ────────────────────────────────────────────────────────
 
 
   async function mountChecks(calls = [], storeOptions = {}) {
@@ -3429,6 +3408,124 @@ export function registerChecksCases() {
     assert.match(locked.getAttribute('aria-label'), /Check is on — locked by the resolution mode/);
   });
 
+  it('reads the digest counts in their singular at exactly 1 and their plural otherwise', () => {
+    const outcomes = (count) =>
+      Array.from({ length: count }, (_, index) => ({
+        id: `o${index}`,
+        name: `Tier ${index}`,
+        success: true,
+        dc: index,
+      }));
+    const cases = [
+      [
+        1,
+        {
+          outcomes: '1 outcome tier, 1 counts as success',
+          triggers: '1 trigger active',
+          modifiers: '1 check modifier applies',
+        },
+      ],
+      [
+        2,
+        {
+          outcomes: '2 outcome tiers, 2 count as success',
+          triggers: '2 triggers active',
+          modifiers: '2 check modifiers apply',
+        },
+      ],
+    ];
+    for (const [count, rows] of cases) {
+      target = document.createElement('div');
+      document.body.appendChild(target);
+      mounted = mount(ChecksRightMenuComponent, {
+        target,
+        props: {
+          activeTab: 'crafting',
+          activeCheck: { type: 'relative', relativeOutcomes: outcomes(count) },
+          outcomeCount: count,
+          triggerCount: count,
+          modifierCount: count,
+        },
+      });
+      flushSync();
+      for (const [id, expected] of Object.entries(rows)) {
+        const row = target.querySelector(`[data-checks-digest-row="${id}"]`);
+        assert.ok(Boolean(row), `the ${id} digest row renders at ${count}`);
+        assert.equal(
+          row.querySelector('.manager-checks-rail-row-text').textContent.trim(),
+          expected
+        );
+      }
+      unmount(mounted);
+      mounted = null;
+      target.remove();
+      target = null;
+    }
+  });
+
+  const OFF_SIMPLE = {
+    alchemyResolutionMode: 'simple',
+    craftingCheck: { enabled: false, simple: { rollFormula: '1d20', dc: 12 } },
+  };
+  /** @type {Array<[string, object, string, number]>} name, options, activity, expected captions */
+  const CAPTION_ROUTES = [
+    ['simple', { alchemyResolutionMode: 'simple' }, 'crafting', 1],
+    ['routed', routedCraftingOptions('1d20'), 'crafting', 1],
+    ['check off', OFF_SIMPLE, 'crafting', 0],
+    [
+      'progressive sandbox',
+      {
+        salvageResolutionMode: 'progressive',
+        salvageCraftingCheck: {
+          enabled: true,
+          progressive: { awardMode: 'equal', rollFormula: '1d20' },
+        },
+      },
+      'salvage',
+      0,
+    ],
+  ];
+  for (const [routeName, options, activity, expected] of CAPTION_ROUTES) {
+    it(`captions the rail record selector on the ${routeName} route only where it renders`, async () => {
+      await mountChecks([], options);
+      await openChecksActivity(activity);
+      assert.ok(Boolean(target.querySelector('[data-checks-rail]')), 'the rail renders');
+      assertPreviewRecordCaptions(target, expected);
+    });
+  }
+
+  it('keeps the caption over an empty record trigger when no records are offered', () => {
+    target = document.createElement('div');
+    document.body.appendChild(target);
+    mounted = mount(ChecksRightMenuComponent, {
+      target,
+      props: { activeTab: 'crafting', previewRecords: [] },
+    });
+    flushSync();
+    assertPreviewRecordCaptions(target, 1);
+  });
+
+  it('wraps only the OFF digest row', async () => {
+    await mountChecks([], OFF_SIMPLE);
+    await openChecksActivity('crafting');
+    assert.ok(
+      target.querySelector('[data-checks-digest-row="off"]').classList.contains('is-wrapping'),
+      'the off row wraps'
+    );
+    unmount(mounted);
+    mounted = null;
+    target.remove();
+    target = null;
+    await mountChecks([], routedCraftingOptions('1d20'));
+    await openChecksActivity('crafting');
+    const rows = [...target.querySelectorAll('[data-checks-digest-row]')];
+    assert.ok(rows.length >= 2, 'the on digest states several rows');
+    assert.ok(
+      rows.every((row) => !row.classList.contains('is-wrapping')),
+      'no other digest row wraps'
+    );
+  });
+
   it('opens the section a digest row describes, and offers nothing to press on an absence', async () => {
     // The digest rows grew the prototype's trailing chevron.
     await mountChecks([], routedCraftingOptions('1d20'));
@@ -3511,19 +3608,16 @@ export function registerChecksCases() {
     // fact about the space the histogram beneath it walked, so it is derived rather than
     // stated — a fixed "20" beside a 2d6 check would be a claim about a check that does not
     // roll a d20.
-    // IT READS THE PANEL, NOT THE FORMULA (issue 1097). This assertion used to expect
-    // `all 6 faces` for `2d6 + @prof`, off a regex that finds the first `NdS` in the AUTHORED
-    // string. That was the only derivation available while the panel was a slot; now that the
-    // panel is real it ABSTAINS on `2d6` — eleven outcomes on a triangular distribution are
-    // not six uniform faces — and prints "chances are listed for a single die only". A
-    // heading reading `all 6 faces` directly above that sentence is a contradiction on one
-    // screen, which is the exact defect class this change exists to remove. The regex is kept
+    // It reads the panel, not the formula. A regex that finds the first `NdS` in the authored
+    // string would give `all 6 faces` for `2d6 + @prof`, but the panel abstains on `2d6` —
+    // eleven outcomes on a triangular distribution are not six uniform faces — and prints
+    // "chances are listed for a single die only". A heading reading `all 6 faces` directly
+    // above that sentence would contradict it on one screen. The regex is kept
     // as the fallback for a rail mounted without a view-model and is unreachable here.
     await mountChecks([], routedCraftingOptions('1d20 + @prof'));
     await openChecksActivity('crafting');
-    // This suite installs no dice engine.
-    // want of one. That is exactly the condition the arms below measure, and the POSITIVE
-    // arm — a real d20 check whose heading reads `all 20 faces` — is asserted in
+    // This suite installs no dice engine. That is exactly the condition the arms below measure,
+    // and the positive arm — a real d20 check whose heading reads `all 20 faces` — is asserted in
     // `tests/components/check-preview-mounted.test.js`, which does install one.
     for (const formula of ['1d20 + @prof', '2d6 + @prof', '@prof']) {
       await mountChecks([], routedCraftingOptions(formula));
@@ -3581,7 +3675,7 @@ export function registerChecksCases() {
     assert.match(detailOf('salvage'), /Routed by check/, 'and the salvage row the same one');
   });
 
-  it('names the pool a counting check rolls in the ALL CHECKS rail, never its retained formula (issue 2084)', async () => {
+  it('names the pool a counting check rolls in the ALL CHECKS rail, never its retained formula', async () => {
     await mountChecks([], {
       ...routedCraftingOptions('1d20'),
       salvageResolutionMode: 'routed',
@@ -3708,8 +3802,8 @@ export function registerChecksCases() {
     );
 
   it('explains the open section’s warning dot IN the panel, as an amber notice first', async () => {
-    // The dot's legend (DN8). Without it the only route to the sentence is to leave for
-    // Validation and deep-link back. Issue 2082: every issue is a titled amber notice.
+    // The dot's legend. Without it the only route to the sentence is to leave for
+    // Validation and deep-link back. Every issue is a titled amber notice.
     await mountChecks([], routedCraftingOptions(''));
     await openChecksActivity('crafting');
     const notice = target.querySelector('[data-checks-section-notice="noRollFormula"]');
@@ -3758,7 +3852,7 @@ export function registerChecksCases() {
 
   it('sorts a section’s blocking notices above its warnings, as Validation orders its rows', async () => {
     // A refused placement raises the warning `noRollFormula` BEFORE the critical it causes.
-    // Advantage is off: a keep rule cannot keep a die multiplied by a reference (issue 2007).
+    // Advantage is off: a keep rule cannot keep a die multiplied by a reference.
     const options = routedCraftingOptions('1d20 * @craftingmod');
     options.craftingCheck.routed.advantage = { mode: 'off' };
     await mountChecks([], options);
@@ -3839,22 +3933,22 @@ export function registerChecksCases() {
     ]) {
       assert.ok(target.querySelector(present), `an activity route renders ${present}`);
     }
-    // Preview-as was a PRE-ROLL SLOT under issue 1096.
+    // Preview-as holds the actor picker and the record selector.
     const previewAs = target.querySelector('[data-checks-preview-as]');
     const actorPicker = previewAs.querySelector('[data-checks-preview-actor]');
     const recordSelect = previewAs.querySelector('[data-checks-preview-record]');
     assert.ok(actorPicker, 'the actor picker is a real control now that a simulator reads it');
     assert.ok(recordSelect, 'so is the record selector');
-    // The record control is the shared `<Select>` since issue 1510, so its hook has to land on the
-    // TRIGGER for the same reason the actor picker's does.
+    // The record control is the shared `<Select>`, so its hook has to land on the
+    // trigger for the same reason the actor picker's does.
     assert.equal(recordSelect.tagName, 'BUTTON', 'and its hook is on the picker trigger too');
     assert.equal(
       assertSelectHasResolvedName(target, '[data-checks-preview-record]'),
-      'Preview against record',
-      'and the screen-reader-only caption it lost is its own name at route level'
+      'Preview against',
+      'and the visible caption above it is its own name at route level'
     );
-    // The actor control is a `SearchablePopover` rather than a `<select>` (the issue 1097
-    // follow-up): the list is filtered to player characters and searched, because a world's
+    // The actor control is a `SearchablePopover` rather than a `<select>`: the list is filtered
+    // to player characters and searched, because a world's
     // actor directory is mostly bestiary. Its options exist only while it is open, so what
     // is pinned from here is that the hook lands on the TRIGGER — the View Lab's five checks
     // simulator cases open it through exactly this selector, and a hook that moved to a
@@ -4068,6 +4162,40 @@ export function registerChecksCases() {
     assert.ok(
       target.querySelector('[data-checks-nav-dirty="crafting"]'),
       'and the activity is still marked unsaved, because the baseline was not moved'
+    );
+  });
+
+  it('stays on the Checks route with the draft intact when navigation chooses Keep editing', async () => {
+    const calls = [];
+    await mountChecks(calls, {
+      alchemyResolutionMode: 'simple',
+      confirmDiscardChecksResult: 'cancel',
+    });
+    await openChecksActivity('crafting');
+    setInputValue(target.querySelector('[data-check-roll-formula]'), '1d20 + 7');
+    await tick();
+    flushSync();
+
+    navButton('Component Rules').click();
+    await settleRouteExit();
+    assert.ok(
+      calls.some((call) => call[0] === 'confirmDiscardDirtyChecksDraft'),
+      'a dirty draft prompts on the way out'
+    );
+    assert.equal(
+      target.querySelector('.fabricate-manager').dataset.managerView,
+      'checks-crafting',
+      'Keep editing leaves the GM on the studio'
+    );
+    assert.equal(
+      target.querySelector('[data-check-roll-formula]').value,
+      '1d20 + 7',
+      'the edited formula survives'
+    );
+    assert.equal(
+      calls.filter((call) => call[0] === 'saveCraftingCheckSimple').length,
+      0,
+      'Keep editing saves nothing'
     );
   });
 

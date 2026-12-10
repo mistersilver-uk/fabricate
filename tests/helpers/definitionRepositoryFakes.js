@@ -1,4 +1,4 @@
-/** Test doubles for the crafting-definition persistence seam (issue 1089). */
+/** Test doubles for the crafting-definition persistence seam. */
 
 import { CraftingDefinitionRepository } from '../../src/systems/CraftingDefinitionRepository.js';
 
@@ -83,7 +83,7 @@ export class CountingDefinitionRepository extends CraftingDefinitionRepository {
 }
 
 /**
- * A repository shaped like the document-backed candidate in #1079: one stored record per document,
+ * A repository shaped like the document-backed candidate: one stored record per document,
  * addressed by id, with no whole-corpus value anywhere.
  */
 export class DocumentShapedDefinitionRepository extends CraftingDefinitionRepository {

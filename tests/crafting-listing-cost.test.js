@@ -1,5 +1,5 @@
 /**
- * The cost guards for the crafting summary/detail split (issue 1075, under #1070). The two zeroes
+ * The cost guards for the crafting summary/detail split. The two zeroes
  * are NOT independent evidence, and saying so is the honest framing.
  */
 
@@ -217,7 +217,7 @@ describe('first-page cost is bounded by the PAGE, not the corpus', () => {
     });
   }
 
-  it('is INDEPENDENT of corpus size, which is the actual criterion', () => {
+  it('is INDEPENDENT of corpus size, which is what the cost guard checks', () => {
     // A bound that held at one corpus size and grew at another would be a coincidence.
     const counts = [500, 2000].map((corpusSize) => {
       const { builder, counters, craftingActor } = millWorld({ corpusSize });

@@ -1,4 +1,4 @@
-/** The SHARED subject check-modifier picker, MOUNTED (issue 1095). */
+/** The SHARED subject check-modifier picker, MOUNTED. */
 import { after, afterEach, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
@@ -44,8 +44,8 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/components/Field.svelte',
     'src/ui/svelte/components/SelectionCheckbox.svelte',
     'src/ui/svelte/components/ModifierPillSelect.svelte',
-    // `SearchablePopover` and the two primitives IT renders (issue 1458). The add menu is
-    // the shared picker now, so this tree reaches all three; an omission does not fail this
+    // `SearchablePopover` and the two primitives IT renders. The add menu is
+    // the shared picker, so this tree reaches all three; an omission does not fail this
     // suite, it cancels every test in it.
     'src/ui/svelte/components/Button.svelte',
     'src/ui/svelte/components/SearchablePopover.svelte',
@@ -243,9 +243,8 @@ describe('SubjectModifierPicker (mounted)', () => {
       (node) => node.textContent.includes('Pick check modifiers')
     );
     assert.ok(Boolean(visible), 'the sentence still renders for sighted users');
-    assert.notEqual(
-      visible.closest('[aria-hidden="true"]'),
-      null,
+    assert.ok(
+      visible.closest('[aria-hidden="true"]') !== null,
       'and is out of the accessibility tree, so the control is announced once'
     );
   });
@@ -280,7 +279,7 @@ describe('SubjectModifierPicker (mounted)', () => {
     );
   });
 
-  // ── the activity's MARK bounds what this record may pick (issue 1608) ───────
+  // ── the activity's MARK bounds what this record may pick ────────────────────
   const MARKED_TWO = ['med', 'alch'];
 
   /** The ids the add menu offers — where the narrowed OFFER shows. The panel is portaled. */
@@ -292,7 +291,7 @@ describe('SubjectModifierPicker (mounted)', () => {
     );
   }
 
-  it('offers ONLY the modifiers the activity marks selectable (issue 1608)', async () => {
+  it('offers ONLY the modifiers the activity marks selectable', async () => {
     const { target } = await mount({ selectedIds: [], inheritedIds: MARKED_TWO });
     assert.deepEqual(
       await offeredIds(target),
@@ -313,7 +312,7 @@ describe('SubjectModifierPicker (mounted)', () => {
     );
   });
 
-  it('renders no chip for a pick the activity no longer marks, and keeps it in the record (issue 1608)', async () => {
+  it('renders no chip for a pick the activity no longer marks, and keeps it in the record', async () => {
     const { target, emitted } = await mount({
       // `herb` was picked while it was marked; the activity has since un-marked it.
       selectedIds: ['med', 'herb'],
@@ -334,7 +333,7 @@ describe('SubjectModifierPicker (mounted)', () => {
     );
   });
 
-  it('states how many picks the activity no longer marks, and says nothing when none (issue 1608)', async () => {
+  it('states how many picks the activity no longer marks, and says nothing when none', async () => {
     const { target: quiet } = await mount({ selectedIds: ['med'], inheritedIds: MARKED_TWO });
     assert.ok(
       !quiet.querySelector('[data-subject-modifier-suppressed]'),
@@ -361,7 +360,91 @@ describe('SubjectModifierPicker (mounted)', () => {
     );
   });
 
-  it('says the picks are HIDDEN rather than absent when the activity marks NONE of them (issue 1608)', async () => {
+  it('counts a pick naming a deleted modifier apart, and never promises it returns', async () => {
+    const { target } = await mount({ selectedIds: ['med', 'gone'], inheritedIds: MARKED_TWO });
+    const missing = target.querySelector('[data-subject-modifier-missing]');
+    assert.equal(missing?.getAttribute('data-subject-modifier-missing'), '1');
+    assert.match(missing.textContent, /no longer exists in the Modifiers library/);
+    assert.match(missing.textContent, /turn off Pick check modifiers and turn it on again/);
+    assert.ok(
+      !target.querySelector('[data-subject-modifier-suppressed]'),
+      'a deleted modifier is not an un-marked one, so the return-promising note stays away'
+    );
+    assert.ok(
+      !/returns?\b/i.test(target.querySelector('[data-subject-modifier-picker]').textContent),
+      'no sentence on screen says the deleted pick comes back'
+    );
+    harness.remount();
+
+    // the un-marked case keeps its copy and count, beside a deleted pick
+    const { target: mixed } = await mount({
+      selectedIds: ['med', 'herb', 'gone'],
+      inheritedIds: MARKED_TWO,
+    });
+    assert.equal(
+      mixed
+        .querySelector('[data-subject-modifier-suppressed]')
+        ?.getAttribute('data-subject-modifier-suppressed'),
+      '1'
+    );
+    assert.equal(
+      mixed
+        .querySelector('[data-subject-modifier-missing]')
+        ?.getAttribute('data-subject-modifier-missing'),
+      '1'
+    );
+    const describedBy = mixed
+      .querySelector('[data-modifier-pill-select]')
+      .getAttribute('aria-describedby');
+    assert.match(
+      describedBy,
+      new RegExp(mixed.querySelector('[data-subject-modifier-missing]').id)
+    );
+    harness.remount();
+
+    // only deleted picks: the placeholder must not claim they are kept and return
+    const { target: only } = await mount({ selectedIds: ['gone'], inheritedIds: MARKED_TWO });
+    assert.ok(
+      !/hidden/i.test(only.querySelector('.manager-availability-any').textContent),
+      'the all-hidden placeholder promises a return, which a deleted pick cannot keep'
+    );
+    assert.ok(Boolean(only.querySelector('[data-subject-modifier-missing]')));
+  });
+
+  it('shows both notes, and not the all-hidden placeholder, for an un-marked pick beside a deleted one', async () => {
+    const { target } = await mount({ selectedIds: ['herb', 'gone'], inheritedIds: MARKED_TWO });
+    assert.equal(
+      target
+        .querySelector('[data-subject-modifier-suppressed]')
+        ?.getAttribute('data-subject-modifier-suppressed'),
+      '1'
+    );
+    assert.equal(
+      target
+        .querySelector('[data-subject-modifier-missing]')
+        ?.getAttribute('data-subject-modifier-missing'),
+      '1'
+    );
+    assert.ok(
+      !/hidden because|currently hidden/i.test(
+        target.querySelector('.manager-availability-any').textContent
+      ),
+      'the placeholder does not promise the deleted pick returns'
+    );
+  });
+
+  it('says how many picks name deleted modifiers in the plural', async () => {
+    const { target } = await mount({
+      selectedIds: ['med', 'gone', 'gone2'],
+      inheritedIds: MARKED_TWO,
+    });
+    const missing = target.querySelector('[data-subject-modifier-missing]');
+    assert.equal(missing.getAttribute('data-subject-modifier-missing'), '2');
+    // this harness's localizer echoes the key and its data rather than interpolating
+    assert.match(missing.textContent, /CraftingModifierMissing:\{"count":2\}/);
+  });
+
+  it('says the picks are HIDDEN rather than absent when the activity marks NONE of them', async () => {
     // THE ZERO POINT of the suppression cohort: the activity marks nothing.
     const { target } = await mount({ selectedIds: ['med', 'alch'], inheritedIds: [] });
     const placeholder = target.querySelector('.manager-availability-any').textContent.trim();
@@ -408,7 +491,7 @@ describe('SubjectModifierPicker (mounted)', () => {
     );
   });
 
-  it('counts ELIGIBLE picks against the cap, so a suppressed one frees no slot it took (issue 1608)', async () => {
+  it('counts ELIGIBLE picks against the cap, so a suppressed one frees no slot it took', async () => {
     // Counting the STORED list would read two and deaden the Add menu against a chip that
     // is not on screen to remove.
     const { target } = await mount({

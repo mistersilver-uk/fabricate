@@ -18,6 +18,7 @@
   import KindAdder from '../../../components/KindAdder.svelte';
   import SetCard from '../../../components/SetCard.svelte';
   import { localizeOr } from '../../../util/localizeOr.js';
+  import { uniqueRowKeys } from '../../../components/resultRows.js';
   import { newDraftId as newId } from '../../../util/draftId.js';
   import { createPendingFocus } from '../../../util/pendingFocus.js';
   import {
@@ -43,6 +44,9 @@
     // Threaded straight through to every choice group: the note beside its `Any one of` pill, and
     // empty everywhere but the Tool repair set.
     anyOneOfHint = '',
+    // A snippet `(option, onChange)` drawn beneath each ingredient row, `onChange(nextOption)`
+    // replacing that option; `null` draws none.
+    optionDetail = null,
     onChange = () => {},
     onRemove = () => {},
     onDuplicate = () => {},
@@ -57,6 +61,7 @@
   const displayName = $derived(set?.name?.trim() ? set.name : defaultName);
 
   const groups = $derived(Array.isArray(set?.ingredientGroups) ? set.ingredientGroups : []);
+  const groupKeys = $derived(uniqueRowKeys(groups));
 
   // The kind select's own subset, essence gated on the UNFILTERED roster (see the import note).
   const kinds = $derived(
@@ -161,7 +166,15 @@
     <!-- Requirements stack with no invented "AND" dividers: the tab intro already says they
          are AND'd. -->
     <div class="manager-recipe-ingredient-set-groups">
-      {#each groups as group, index (group?.id || index)}
+      {#each groups as group, index (groupKeys[index])}
+        {#snippet detailOf(option, at)}
+          {@render optionDetail(option, (next) =>
+            updateGroup(index, {
+              ...group,
+              options: group.options.map((held, i) => (i === at ? next : held)),
+            })
+          )}
+        {/snippet}
         <ChoiceGroup
           {group}
           {componentOptions}
@@ -172,6 +185,7 @@
           {currencyEnabled}
           {essenceOptions}
           {anyOneOfHint}
+          optionDetail={optionDetail ? detailOf : null}
           onChange={(nextGroup) => updateGroup(index, nextGroup)}
           onRemove={() => removeGroup(index)}
         />

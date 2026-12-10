@@ -1,5 +1,5 @@
 /**
- * How the PR capture names a design-library unit (issue 2413): the target key grammar, and the
+ * How the PR capture names a design-library unit: the target key grammar, and the
  * `library.html` region scanner that both the selection and the capture read the library with.
  * Dependency-free, so the `select` job can load it with no packages installed.
  */

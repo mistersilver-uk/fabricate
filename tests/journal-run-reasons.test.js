@@ -9,13 +9,18 @@ import { join, dirname } from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
+import * as ITERATIVE_REFUSALS from '../src/systems/iterative/iterativeRefusals.js';
+import { STAGE_BLOCKERS } from '../src/systems/stageReadiness.js';
 import {
   JOURNAL_RUN_REASON_KEYS,
+  REDACTED_REASON_KEYS,
   isResolvedFailureOutcome,
+  journalRedactedRefusal,
   journalRefusalMessage,
   journalRunReasonMessage,
   resolvedFailureMessage,
-} from '../src/ui/svelte/util/journalRunReasons.js';
+} from '../src/ui/presenters/journalRunReasons.js';
+import { runStateNotice } from '../src/ui/svelte/apps/journal/runStateNotice.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -27,12 +32,23 @@ const AUTHORITY_SOURCE_DIR = 'src/systems';
 const AUTHORITY_SOURCE_PATTERN = /^journalRun[A-Za-z]*\.js$/;
 
 // The EDGES that also mint a refusal a player reads. Named explicitly, because no glob over the
-// authority modules reaches them and every reason minted here was unmapped until issue 1648.
+// authority modules reaches them.
 const EDGE_SOURCES = [
   'src/bootstrap/journalOperations.js',
   'src/systems/alchemyStartSelection.js',
   'src/systems/journalPreparedCheck.js',
   'src/ui/SvelteFabricateApp.svelte.js',
+  'src/systems/iterative/IterativeAttemptExecutor.js',
+  'src/systems/iterative/iterativeRefusals.js',
+  'src/systems/iterative/iterativeAttemptCheck.js',
+  'src/systems/iterative/attemptPrerequisites.js',
+  'src/systems/iterative/iterativeJournalOperation.js',
+  'src/systems/iterative/iterativeCraftGate.js',
+  'src/systems/iterative/iterativeStepStart.js',
+  'src/systems/iterative/attemptMaterials.js',
+  'src/systems/iterative/sessionSupply.js',
+  'src/systems/iterative/iterativeRestSettlement.js',
+  'src/systems/sessionAdjustAuthority.js',
 ];
 
 function authoritySources() {
@@ -53,9 +69,41 @@ function authoritySources() {
 // and every code the authority returns is kebab-case with at least one hyphen.
 const REASON_LINE = /\breason\b|unavailable\(|failure\(/;
 const REASON_LITERAL = /'([a-z][a-z0-9]*(?:-[a-z0-9]+)+)'/g;
+// The builders and the describe envelope carry a code without the word `reason` on the line.
+const BUILDER_LINE = /\brefusalReply\(|\brefuse\(|\bblocked:/;
+// The evaluator keeps its own reasons, and the refusals home holds the codes.
+const HOME_EXEMPT = new Set(['expression.js', 'iterativeRefusals.js']);
+
+// The iterative codes are frozen groups of values, not `reason` lines, so every group is unioned in,
+// bar the expression vocabulary the Manager UI reads through `expressionReason`.
+const EXPRESSION_VOCABULARIES = ['ITERATIVE_CONTRIBUTION_REFUSALS'];
+const iterativeGroups = Object.entries(ITERATIVE_REFUSALS).filter(
+  ([, value]) => value !== null && typeof value === 'object' && Object.isFrozen(value)
+);
+
+// The lines of an iterative module that spell a refusal code; `TRANSIENT_REST_REFUSALS` keeps the
+// authority's own codes.
+function strayCodeLines(name, text) {
+  const stray = [];
+  let authority = false;
+  for (const [index, line] of text.split(/\r?\n/).entries()) {
+    if (name === 'iterativeRestScan.js') {
+      if (line.includes('TRANSIENT_REST_REFUSALS = ')) authority = true;
+      else if (authority && line.includes(')')) authority = false;
+    }
+    if (authority || !(REASON_LINE.test(line) || BUILDER_LINE.test(line))) continue;
+    const camel = /'(recoveryRequired|executionInProgress)'/.test(line);
+    if (camel || [...line.matchAll(REASON_LITERAL)].length > 0) stray.push(`${name}:${index + 1}`);
+  }
+  return stray;
+}
 
 function authorityReasons() {
-  const found = new Set();
+  const found = new Set(
+    iterativeGroups
+      .filter(([name]) => !EXPRESSION_VOCABULARIES.includes(name))
+      .flatMap(([, group]) => Object.values(group))
+  );
   for (const source of authoritySources()) {
     for (const line of readFileSync(join(ROOT, source), 'utf8').split(/\r?\n/)) {
       if (!REASON_LINE.test(line)) continue;
@@ -88,6 +136,36 @@ describe('journal run reason vocabulary', () => {
     assert.ok(reasons.has('command-timeout'));
     assert.ok(reasons.has('source-owner-required'));
     assert.ok(reasons.has('authority-unavailable'), 'the edge refusal is derived too');
+  });
+
+  it('unions every frozen group the iterative refusals export, bar the named expression vocabulary', () => {
+    const names = iterativeGroups.map(([name]) => name);
+    assert.ok(names.length >= 8, `expected the refusal groups, got ${names.join(', ')}`);
+    const reasons = authorityReasons();
+    for (const [name, group] of iterativeGroups) {
+      const unioned = Object.values(group).every((code) => reasons.has(code));
+      assert.equal(unioned, !EXPRESSION_VOCABULARIES.includes(name), name);
+    }
+    assert.ok(reasons.has('gm-required') && reasons.has('recoveryRequired'));
+  });
+
+  it('flags a code spelled at a builder call or a describe envelope', () => {
+    const flagged = (line) => strayCodeLines('probe.js', line).length;
+    assert.equal(flagged("return refusalReply('x-y');"), 1);
+    assert.equal(flagged("return refuse('recoveryRequired');"), 1);
+    assert.equal(flagged("return { required: false, blocked: 'stale-run' };"), 1);
+    assert.equal(flagged('return refusalReply(RUN.staleRun);'), 0);
+  });
+
+  it('keeps every iterative refusal code in iterativeRefusals.js', () => {
+    const dir = join(ROOT, 'src/systems/iterative');
+    const names = readdirSync(dir).filter((name) => name.endsWith('.js'));
+    assert.ok(names.includes('iterativeRefusals.js') && names.length > 20);
+    const stray = names
+      .filter((name) => !HOME_EXEMPT.has(name))
+      // ratchet-exempt(source-pin): the drift guard for where refusal codes may be written
+      .flatMap((name) => strayCodeLines(name, readFileSync(join(dir, name), 'utf8')));
+    assert.deepEqual(stray, [], 'mint refusal codes in iterativeRefusals.js, not at the site');
   });
 
   it('maps every reason the authority can return', () => {
@@ -149,7 +227,7 @@ describe('journal run reason vocabulary', () => {
     for (const text of words) assert.doesNotMatch(text, /\bthis run\b/i, text);
   });
 
-  // Issue 1648, M15: the two causes must not be conflated, so each maps to its own distinct
+  // The two causes must not be conflated, so each maps to its own distinct
   // sentence — an unmade choice is not worded as "complete the current stage requirements".
   it('words an unmade choice apart from a known material shortfall', () => {
     const choiceText = journalRunReasonMessage('choiceRequired', localizeFromLang);
@@ -159,9 +237,9 @@ describe('journal run reason vocabulary', () => {
     assert.notEqual(choiceText, materialsText);
   });
 
-  // Issue 1648, F5. `choiceRequired` fires for an unmade ROUTE, an unmade OPTION pick and an unmade
-  // ESSENCE allocation, and its one sentence named only the first — so a player on a single-route
-  // stage was told to choose a route that has one value while the real gap was an allocation.
+  // `choiceRequired` fires for an unmade route, an unmade option pick and an unmade
+  // essence allocation, so its sentence must not name a route — a player on a single-route
+  // stage would be told to choose a route that has one value while the real gap is an allocation.
   it('gives the route decision its own code and stops the other choices naming a route', () => {
     const routeText = journalRunReasonMessage('routeRequired', localizeFromLang);
     const choiceText = journalRunReasonMessage('choiceRequired', localizeFromLang);
@@ -175,17 +253,16 @@ describe('journal run reason vocabulary', () => {
     );
   });
 
-  // Issue 1648, U4. `SelectionRequired` is reached only for a physical shortfall, and its old
-  // sentence — "Complete the current stage requirements first." — was an instruction to go and
-  // CHOOSE, which is the one thing that cannot help someone who is short of Iron.
+  // `SelectionRequired` is reached only for a physical shortfall, so its sentence must not be
+  // "Complete the current stage requirements first." — an instruction to go and
+  // choose, which is the one thing that cannot help someone who is short of Iron.
   it('tells a player short of materials to acquire them, not to make a choice', () => {
     const materialsText = journalRunReasonMessage('selectionRequired', localizeFromLang);
     assert.match(materialsText, /acquire/i, 'it names the act that fixes it');
     assert.doesNotMatch(materialsText, /^Complete the current stage requirements/i);
   });
 
-  // Issue 1648, D-029/M19. The badge and the filter tab are one vocabulary, and the maintainer's
-  // consequence note is explicit that they must not diverge.
+  // The badge and the filter tab are one vocabulary, and they must not diverge.
   it('keeps the merged badge and the merged filter tab on one word', () => {
     assert.equal(
       langLeaf('FABRICATE.App.Journal.Filters.Status.InProgress'),
@@ -194,6 +271,34 @@ describe('journal run reason vocabulary', () => {
     assert.equal(langLeaf('FABRICATE.App.Journal.Status.inProgress'), 'In progress');
     assert.equal(langLeaf('FABRICATE.App.Journal.Status.waiting'), undefined, 'the retired badge word is removed');
     assert.equal(langLeaf('FABRICATE.App.Journal.Filters.Status.Waiting'), undefined, 'and so is the retired tab word');
+  });
+
+  it('words every Iterative Attempt refusal without a placeholder, saying nothing was spent', () => {
+    const START_REFUSALS = new Set(['iterative-not-ready', 'recipe-prerequisite-unmet']);
+    const keys = Object.entries(JOURNAL_RUN_REASON_KEYS).filter(([, key]) =>
+      key.startsWith('FABRICATE.App.Journal.Reason.Iterative')
+    );
+    assert.equal(
+      keys.length,
+      20,
+      'positive control: every Iterative Attempt, material and supply sentence was read'
+    );
+    for (const [reason, key] of keys) {
+      const text = langLeaf(key);
+      assert.doesNotMatch(text, /\{/, reason);
+      if (reason === 'check-mismatch') assert.match(text, /workpiece is unchanged/, reason);
+      else assert.match(text, /Nothing was spent/, reason);
+      // Every attempt refusal also says the session was not counted; a start refusal has none.
+      if (START_REFUSALS.has(reason)) assert.doesNotMatch(text, /session/, reason);
+      else assert.match(text, /the session wasn’t counted\.$/, reason);
+    }
+    const refusals = [
+      ...Object.values(ITERATIVE_REFUSALS.ITERATIVE_ATTEMPT_REFUSALS),
+      ...Object.values(ITERATIVE_REFUSALS.ITERATIVE_SUPPLY_REFUSALS),
+    ];
+    for (const reason of refusals) {
+      assert.ok(JOURNAL_RUN_REASON_KEYS[reason], `${reason} is mapped`);
+    }
   });
 
   it('never lets a raw slug reach a player', () => {
@@ -231,8 +336,79 @@ describe('journalRefusalMessage chain', () => {
   });
 });
 
-// Issue 1648: a failed CHECK is an outcome, and reporting it as a refusal told the player
-// "Something went wrong while crafting.
+// A viewer the recipe is hidden from is told why a stage waits, never what it holds.
+describe('redacted reason wording', () => {
+  const redacted = { redacted: true };
+  const notice = (run) => runStateNotice(run, localizeFromLang);
+  const hiddenRun = (disabledReason, extra = {}) => ({
+    redacted: true, actions: { disabledReason, execute: false, beginStep: false }, ...extra,
+  });
+
+  it('words each overlaid code for a redacted viewer and leaves the shared text alone', () => {
+    assert.deepEqual(Object.keys(REDACTED_REASON_KEYS), ['routeRequired', 'choiceRequired',
+      'awardChoicePending', 'toolRequired', 'selectionRequired', 'essenceRequired']);
+    for (const [code, key] of Object.entries(REDACTED_REASON_KEYS)) {
+      assert.equal(typeof langLeaf(key), 'string', `${key} is a shipped string`);
+      assert.equal(journalRunReasonMessage(code, localizeFromLang, redacted), langLeaf(key), code);
+      const shared = langLeaf(JOURNAL_RUN_REASON_KEYS[code]);
+      assert.equal(journalRunReasonMessage(code, localizeFromLang), shared, `${code} unchanged`);
+      assert.notEqual(shared, langLeaf(key), `${code} is reworded`);
+    }
+    for (const code of ['currencyRequired', 'routeUnavailable', 'sourcesUnavailable', 'stageNotStarted'])
+      assert.equal(journalRunReasonMessage(code, localizeFromLang, redacted),
+        langLeaf(JOURNAL_RUN_REASON_KEYS[code]), `${code} asks for no pick, so it stays shared`);
+  });
+
+  it('carries no placeholder through which a route, material or tool could be named', () => {
+    const keys = [...Object.values(REDACTED_REASON_KEYS),
+      'FABRICATE.App.Journal.Actions.RedactedBeginStepPrompt',
+      'FABRICATE.App.Journal.Notice.RedactedChoiceTitle',
+      'FABRICATE.App.Journal.Notice.RedactedChoiceDetail'];
+    for (const key of keys) assert.doesNotMatch(langLeaf(key), /[{}]/, key);
+  });
+
+  it('reports a redacted refusal by its code and never by the engine sentence', () => {
+    const tool = { success: false, message: 'Missing required tool (Qzx-Tool)', blocker: 'toolRequired' };
+    assert.equal(journalRedactedRefusal(tool, localizeFromLang, 'Generic.'),
+      langLeaf(REDACTED_REASON_KEYS.toolRequired));
+    assert.equal(journalRedactedRefusal({ message: 'Qzx', reason: 'ledger-missing' }, localizeFromLang, 'Generic.'),
+      langLeaf(JOURNAL_RUN_REASON_KEYS['ledger-missing']));
+    assert.equal(journalRedactedRefusal({ message: 'Missing Qzx Ore' }, localizeFromLang, ' Generic. '), 'Generic.');
+    assert.equal(journalRedactedRefusal(null, localizeFromLang, undefined), '');
+  });
+
+  it('raises the withheld-pick notice for a redacted route or option pick', () => {
+    for (const code of [STAGE_BLOCKERS.route, STAGE_BLOCKERS.choice]) {
+      const withheld = notice(hiddenRun(code));
+      assert.equal(withheld.tone, 'info', code);
+      assert.equal(withheld.blocking, false);
+      assert.equal(withheld.title, langLeaf('FABRICATE.App.Journal.Notice.RedactedChoiceTitle'));
+      assert.equal(withheld.detail, langLeaf('FABRICATE.App.Journal.Notice.RedactedChoiceDetail'));
+      assert.deepEqual(withheld.hooks, { 'data-journal-awaiting-choice': 'true',
+        'data-journal-choice-withheld': 'true' });
+      const paused = notice(hiddenRun(code, { pauseState: { pausedAt: 1 } }));
+      assert.equal(paused.hooks['data-journal-paused'], 'true', 'the paused hook rides along');
+    }
+    assert.equal(notice(hiddenRun('stageNotStarted')), null, 'an unbegun stage is ordinary play');
+    assert.equal(notice({ ...hiddenRun('routeRequired'), redacted: false }), null,
+      'a visible run is asked through its own awaitingChoice notice');
+    assert.equal(notice({ ...hiddenRun('routeRequired'), redacted: false, awaitingChoice: true }).title,
+      langLeaf('FABRICATE.App.Journal.Notice.ChoiceTitle'));
+  });
+
+  it('titles a redacted shortfall banner in redacted words', () => {
+    for (const code of ['selectionRequired', 'essenceRequired', 'toolRequired']) {
+      const banner = notice(hiddenRun(code));
+      assert.equal(banner.hooks['data-journal-action-blocker'], code);
+      assert.equal(banner.title, langLeaf(REDACTED_REASON_KEYS[code]), code);
+      assert.equal(notice({ ...hiddenRun(code), redacted: false }).title,
+        langLeaf(JOURNAL_RUN_REASON_KEYS[code]), `${code} visible title unchanged`);
+    }
+  });
+});
+
+// A failed check is an outcome, and reporting it as a refusal would tell the player
+// "Something went wrong while crafting."
 describe('isResolvedFailureOutcome', () => {
   it('answers true only for a disposition a stage that RAN can mint', () => {
     assert.equal(isResolvedFailureOutcome({ success: false, disposition: 'failed' }), true);

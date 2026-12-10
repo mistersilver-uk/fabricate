@@ -3,7 +3,7 @@
   IoTable is the recipe detail's material-economy region and the composition root for the
   requirement surface: the slot rail with its single open chooser (the group's alternatives as
   tiles, then its held-stack picker or the shared essence pool when it has either) and the
-  consumption-plan panel, followed by three `DataTable`s (issue 1782): the legacy set-level essences,
+  consumption-plan panel, followed by three `DataTable`s: the legacy set-level essences,
   the tools and the produced outputs, each bounded and unpaged.
 
   Legacy set-level `ingredientSet.essences` are threshold-only and never consumed, so they
@@ -23,6 +23,8 @@
   import { statusChipTone } from '../../../util/statusChipTone.js';
   import { countText } from '../../../util/craftingQuantityReading.js';
   import Chip from '../../../components/Chip.svelte';
+  import Kicker from '../../../components/Kicker.svelte';
+  import { TOOL_ANY_ONE_OF_KEY, toolAlternativeChip } from '../../../util/toolAlternativeChip.js';
   import IngredientOptionSelector from './IngredientOptionSelector.svelte';
   import RequirementRail from './RequirementRail.svelte';
   import EssencePoolPanel from './EssencePoolPanel.svelte';
@@ -44,6 +46,8 @@
     openSlotId = null,
     // A later step's rail, or one whose time gate is armed, is inert preview.
     readOnly = false,
+    // True when the read-only rail is the active step's own (a run is in progress).
+    inProgress = false,
     announcement = '',
     onOpenSlot = null,
     onPickForMe = null,
@@ -54,6 +58,8 @@
     formatList = localeFormatList,
     // DOM id namespace, so several rails (a multi-step list) never collide.
     idPrefix = 'fabricate-req',
+    // True inside a step's card, so the plan draws as a well one level down.
+    nested = false,
   } = $props();
 
   const slots = $derived(buildRequirementSlots(craftability, { chosenGroupIds }));
@@ -137,7 +143,30 @@
 {/snippet}
 
 {#snippet toolCell(tool, column)}
-  {#if column.key === 'name'}
+  {#if column.key === 'name' && tool.alternatives?.length > 1}
+    <!-- An any-one-of requirement: each alternative, and which of them the crafter holds. -->
+    <span class="crafting-io-tool-group" data-io-tool-group>
+      <Kicker as="span">{localize(TOOL_ANY_ONE_OF_KEY)}</Kicker>
+      <ul class="crafting-io-tool-options">
+        {#each tool.alternatives as option, optionIndex (`${option.name}-${optionIndex}`)}
+          {@const chip = toolAlternativeChip(option, localize)}
+          <li
+            class="crafting-io-tool-option"
+            data-io-tool-option
+            data-io-held={option.available ? 'true' : 'false'}
+          >
+            {@render identity(
+              resolveCraftingArt(option.img),
+              option.name,
+              'crafting-io-tool-label',
+              'crafting-io-name'
+            )}
+            <Chip density="list" tone={statusChipTone(chip.status)}>{chip.label}</Chip>
+          </li>
+        {/each}
+      </ul>
+    </span>
+  {:else if column.key === 'name'}
     {@render identity(
       resolveCraftingArt(tool.img),
       tool.name,
@@ -159,7 +188,7 @@
 {#snippet outputCell(item, column)}
   {#if item.kind === 'group'}
     {#if column.key === 'name'}
-      <!-- A choice group (issue 1773): who chooses and how many, over its alternatives. -->
+      <!-- A choice group: who chooses and how many, over its alternatives. -->
       <Well label={item.name}>
         <ul class="crafting-io-outputs">
           {#each item.members as member, memberIndex (member.name + memberIndex)}
@@ -205,6 +234,7 @@
         {slots}
         {openSlotId}
         {readOnly}
+        {inProgress}
         {announcement}
         {panelId}
         choices={ingredientChoices}
@@ -213,11 +243,12 @@
         {onPickForMe}
         chooser={openStacks.length > 0 || poolOpen ? chooser : null}
       />
-      <ConsumptionPlanPanel {plan} {overshoots} {formatList} />
+      <ConsumptionPlanPanel {plan} {overshoots} {formatList} {nested} />
     </div>
   {/if}
 
   {#if essences.length > 0}
+    <!-- DataTable has no frameless form, so inside a nested step card this table keeps its own frame. -->
     <DataTable
       data-io-group="essences"
       heading={localize('FABRICATE.App.Crafting.Io.Essences')}
@@ -230,6 +261,7 @@
   {/if}
 
   {#if tools.length > 0}
+    <!-- DataTable has no frameless form, so inside a nested step card this table keeps its own frame. -->
     <DataTable
       data-io-group="tools"
       heading={localize('FABRICATE.App.Crafting.Io.Tools')}
@@ -242,6 +274,7 @@
   {/if}
 
   {#if outputs.length > 0}
+    <!-- DataTable has no frameless form, so inside a nested step card this table keeps its own frame. -->
     <DataTable
       data-io-group="outputs"
       heading={localize('FABRICATE.App.Crafting.Io.Output')}
@@ -281,6 +314,31 @@
     min-width: 0;
     display: inline-flex;
     align-items: center;
+    gap: var(--fab-space-2);
+  }
+
+  /* An any-one-of Tool: its eyebrow over one line per alternative, each with the crafter's hold. */
+  .crafting-io-tool-group {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--fab-space-chip);
+  }
+
+  .crafting-io-tool-options {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: var(--fab-space-chip);
+  }
+
+  .crafting-io-tool-option {
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
     gap: var(--fab-space-2);
   }
 

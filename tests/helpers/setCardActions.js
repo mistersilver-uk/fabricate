@@ -1,5 +1,5 @@
 /**
- * Drives a mounted `SetCard`'s kebab (issue 2512): open it, and choose the portalled item a caller
+ * Drives a mounted `SetCard`'s kebab: open it, and choose the portalled item a caller
  * stamped with `hook`, a selector such as `[data-recipe-remove="result-set"]`.
  */
 import assert from 'node:assert/strict';

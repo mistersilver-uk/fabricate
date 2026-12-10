@@ -95,8 +95,7 @@ export function countRecipeTagPlaceholders(recipe, tagUsage) {
 
 /**
  * Roll {@link countRecipeTagPlaceholders} up over a whole recipe cohort into a plain record, so the
- * count can be computed ONCE where the recipes are cheap to walk and read everywhere else as data
- * (issue 1081).
+ * count can be computed once where the recipes are cheap to walk and read everywhere else as data.
  */
 export function countRecipeTagPlaceholderUsage(recipes) {
   const tagUsage = new Map();

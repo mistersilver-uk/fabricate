@@ -1,6 +1,6 @@
 /**
- * DRIVING A LISTBOX FROM THE KEYBOARD, once, for every picker that has one (issue 1503).
- * `openspec/specs/design-system/spec.md` requires a listbox to keep DOM focus on ONE element and
+ * Driving a listbox from the keyboard, once, for every picker that has one.
+ * `openspec/specs/design-system/spec.md` requires a listbox to keep DOM focus on one element and
  * drive selection with `aria-activedescendant`.
  */
 

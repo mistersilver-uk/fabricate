@@ -1,5 +1,5 @@
 /**
- * Phase E's rolled result amount (issue 1516): a forge whose one result the GM puts on Rolled in the
+ * Phase E's rolled result amount: a forge whose one result the GM puts on Rolled in the
  * recipe editor, and whose token's salvage result is put on Rolled in the component editor, crafted,
  * gathered and salvaged with d4s set to manual entry, so an award that rolled interactively would
  * open a RollResolver. Each editor's refusals, the awards and the roll on their cards, a rolled
@@ -17,6 +17,7 @@ import {
   seedChatCardForge,
   withinTime,
 } from '../pageOps/chatCardCrafts.mjs';
+import { cleanupRegister } from '../pageOps/iterativeForge.mjs';
 import { clickSegment, openManagerRecipeEditor } from '../pageOps/managerViews.mjs';
 import {
   closeOpenApplications,
@@ -26,7 +27,7 @@ import {
 
 const ROLLED_FORGE = Object.freeze({
   name: 'Smoke Rolled Amount Forge',
-  description: 'Issue 1516: a result amount rolled from an expression.',
+  description: 'A result amount rolled from an expression.',
   tokenName: 'Smoke Rolled Token',
   charmName: 'Smoke Rolled Charm',
   // One for the craft, one the refused craft must leave, one to salvage and one the refused
@@ -410,7 +411,7 @@ async function authorTaskFormula(page, { systemId, taskId, taskName }) {
     .locator('.fabricate-manager[data-manager-view="gathering-task-edit"]')
     .first()
     .waitFor({ state: 'visible', timeout: 5000 });
-  // The result sets are the Results tab's (issue 1522); the editor opens on Overview.
+  // The result sets are the Results tab's; the editor opens on Overview.
   await page.locator('.fabricate-manager [data-gathering-task-tab="results"]').first().click();
   const row = page.locator(TASK_RESULT_ROW).first();
   await row.scrollIntoViewIfNeeded();
@@ -783,23 +784,21 @@ async function proveVetoedSalvage(ctx, forge, shard) {
 export async function runRolledAmountCards(ctx) {
   const { page } = ctx;
   const { cleanup, craftingSetup, executionFixtures } = ctx.shared;
-  process.stdout.write('  Proving a rolled result amount (#1516)...\n');
+  process.stdout.write('  Proving a rolled result amount...\n');
   await dismissStandingPrompts(page);
   let forge;
   let snapshot;
+  const register = cleanupRegister(cleanup);
   try {
     snapshot = await snapshotWorld(page);
     forge = {
       ...ROLLED_FORGE,
-      ...(await seedChatCardForge(page, cleanup.crafterId, ROLLED_FORGE)),
+      ...(await seedChatCardForge(page, cleanup.crafterId, ROLLED_FORGE, register)),
     };
   } catch (error) {
     ctx.results.steps.push({ step: 'rolled-amount-seed', passed: false, error: error.message });
     return;
   }
-  cleanup.executionSystemIds = [...(cleanup.executionSystemIds || []), forge.systemId];
-  cleanup.executionItemIds = [...(cleanup.executionItemIds || []), ...forge.itemIds];
-  cleanup.recipeIds = [...(cleanup.recipeIds || []), forge.recipeId];
   try {
     const gather = executionFixtures?.gather
       ? { ...executionFixtures.gather, systemId: craftingSetup.systemId }
@@ -826,7 +825,7 @@ export async function runRolledAmountCards(ctx) {
     let shard = null;
     await runStep(ctx, 'definite-refusal-seed', async () => {
       shard = await seedRefusalShard(page, forge, cleanup.crafterId);
-      cleanup.executionItemIds = [...(cleanup.executionItemIds || []), shard.worldItemId];
+      register('item', [shard.worldItemId]);
       return {};
     });
     if (shard) {

@@ -12,58 +12,51 @@ A system-agnostic crafting and gathering module for Foundry Virtual Tabletop.
 {: .fs-6 .fw-300 }
 
 Fabricate works with any game system.
-It is not tied to D&D 5e, Pathfinder, or any single ruleset.
-GMs can create as many independent crafting systems as they like, with their own recipes, ingredients, tools, essences, gathering environments, tasks, and events.
-You should be able to create almost any crafting system you can imagine with Fabricate (at least, that's the hope)!
+A GM builds as many independent crafting systems as the world needs, each with its own recipes, components, essences, tools, checks and gathering environments.
+Players do everything else in one Fabricate window.
+They craft, brew in the **Alchemy** tab, gather, salvage components and follow every run in the **Journal**.
 
-Players conduct the whole loop in a single Fabricate window.
-They brew and experiment with unknown ingredient combinations from the **Alchemy Workbench**, break items down for parts through **Salvage**, collect materials in the **Gathering** tab, and track every run in the **Journal**.
-Then, they browse recipes, pick a character or characters to source the materials from, roll any required crafting checks, and craft all in the **Crafting tab**.
+## Where to start
+
+- **You are a GM and have just installed Fabricate.**
+  Follow the [Quickstart]({% link help/quickstart.md %}) to a first recipe that a player can craft.
+- **You are a player.**
+  Read the [Player App]({% link player-app/index.md %}) for what each tab of the Fabricate window does.
+- **Something is not behaving.**
+  Find the symptom in [Troubleshooting]({% link help/troubleshooting.md %}).
 
 {% include screenshot.html case="fabricate-app-shell" caption="The player window, with the recipe browser, the selected recipe, and the shopping list side by side." %}
 
-GMs author single or multi-step recipes in the Crafting Admin panel across the overview, ingredients, results, tools, and validation tabs, with an access or books and scrolls tab appearing according to the system's recipe visibility mode.
+A GM builds everything in the Crafting Admin panel.
+The GM opens it with **Manage Crafting Systems** in the **Items** sidebar.
+Players open their window with **Craft Item**.
 
 {% include screenshot.html case="manager-default-selection" caption="The Crafting Admin panel, where a GM manages every crafting system in the world." %}
 
----
-
-## What can Fabricate do?
+## Find what you want to do
 
 <!-- markdownlint-disable markdownlint-sentences-per-line -->
 
-| Feature                            | Description                                                                                                                                                                                                  |
-|:-----------------------------------|:-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| **System-Agnostic**                | Works with any Foundry game system, with no dependency on a specific ruleset                                                                                                                                 |
-| **Crafting Systems**               | Define independent systems with their own component libraries, essences, and rules                                                                                                                           |
-| **Player Crafting**                | Browse recipes, choose an actor and component sources, roll checks, and craft from the Crafting tab                                                                                                          |
-| **Recipe Authoring**               | Author complete recipes in the GM admin panel, with tabs for overview, ingredients, results, tools, and validation, plus an access or books and scrolls tab according to the system's recipe visibility mode |
-| **Resolution Modes**               | Simple, routed by ingredients, routed by check, progressive, and alchemy crafting with optional and mandatory skill checks, depending on the resolution mode                                                 |
-| **Multi-Step Recipes**             | Chain steps that must be completed in sequence, with optional time gates                                                                                                                                     |
-| **Tools**                          | Required-but-reusable, breakable prerequisites shared across crafting, gathering, and salvage                                                                                                                |
-| **Salvage**                        | Players break components down into their constituent parts                                                                                                                                                   |
-| **Gathering Environments**         | GM-authored places where characters can gather components to craft with                                                                                                                                      |
-| **Shopping List**                  | Queue recipes in the Crafting tab and see one consolidated list of the materials you still need                                                                                                              |
-| **Journal**                        | Player-facing tab to monitor crafting, gathering, and salvage runs and continue crafting runs                                                                                                                |
-| **Canvas Interactables**           | Place Tools and Gathering Tasks as Scene Regions players activate by walking a token in                                                                                                                      |
-| **Essences**                       | Abstract properties on items for flexible ingredient matching                                                                                                                                                |
-| **Visibility & Knowledge**         | Control which recipes players can see, learn, or unlock, with recipe books and scrolls that teach them                                                                                                       |
-| **Effect Transfer**                | Transfer active effects from ingredients to crafted items                                                                                                                                                    |
-| **Import & Export**                | Back up a whole crafting system or move it between worlds as a JSON file (and a compendium for the items - manual for now)                                                                                   |
-| **Macro Integration**              | Customise crafting checks, property generation, and success/failure hooks                                                                                                                                    |
-| **Alchemy Workbench**              | Hide recipes and let players discover formulas by experimentation                                                                                                                                            |
-| **Recipe Graph**                   | Planned feature. Visualise recipe dependencies as an interactive graph in the GM admin panel                                                                                                                 |
-| **Handling Huge Crafting Systems** | Fabricate can handle crafting systems with thousands of components and recipes, as well as actor inventories with hundreds of items/item stacks without slowing down                                          |
+| I want to | Read |
+|:----------|:-----|
+| Create a crafting system, switch its optional features on, or move it to another world | [Crafting Systems]({% link crafting-systems/index.md %}) |
+| Write a recipe and choose how recipes resolve | [Crafting]({% link crafting/index.md %}), then [Recipes]({% link crafting/recipes/index.md %}) |
+| Let players discover a recipe by experimenting with ingredients | [Alchemy Mode]({% link crafting/recipes/alchemy.md %}) |
+| Let players break items down into components | [Salvage]({% link components/salvage.md %}) |
+| Decide which recipes players can see, grant them, or teach them with books and scrolls | [Settings]({% link crafting/settings.md %}), [Access]({% link crafting/access.md %}), [Books & Scrolls]({% link crafting/books-scrolls.md %}) and [Knowledge]({% link crafting/knowledge.md %}) |
+| Add the items that recipes use, and group them | [Components]({% link components/index.md %}) and [Tags & Categories]({% link tags-categories.md %}) |
+| Let recipes ask for a quality, such as Fire, instead of one item | [Essences]({% link essences/index.md %}) |
+| Require a reusable item that wears out | [Tools]({% link tools.md %}) |
+| Make an attempt depend on a roll | [Checks]({% link checks/index.md %}) and [Expressions]({% link expressions.md %}) |
+| Let characters gather materials from places | [Gathering]({% link gathering/index.md %}), then [Canvas Interactables]({% link canvas-interactables.md %}) to place it on a scene |
+| Set up parties, realms, currency or downtime | [World]({% link world/index.md %}) |
+| Script Fabricate from a macro or another module | [API Reference]({% link api/index.md %}) |
+| See how Fabricate protects your worlds | [Technical Details]({% link technical/index.md %}) |
 
 <!-- markdownlint-enable markdownlint-sentences-per-line -->
 
+The [Help]({% link help/index.md %}) section holds the Quickstart, Troubleshooting and short how-to guides for tasks such as recipe discovery, degrading tools and effect transfer.
+A recipe graph is planned and not yet available, as [Graph]({% link graph.md %}) explains.
+
 {: .tip }
-> Use the **search bar** in the sidebar to quickly find settings, configuration options, and examples across the documentation.
-
-## Get help
-
-Visit the [Help]({% link help/index.md %}) page for:
-
-- A [Quickstart]({% link help/quickstart.md %}) guide for installation and your first Gathering Environment.
-- The [Troubleshooting]({% link help/troubleshooting.md %}) guide for solutions to common issues.
-- A set of [How-To Guides]({% link help/how-to/index.md %}) covering common tasks like recipe discovery, degrading tools, and effect transfer.
+> Use the **search bar** in the sidebar to find a setting, an option or an example anywhere in the docs.

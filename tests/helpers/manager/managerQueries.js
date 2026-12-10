@@ -1,6 +1,6 @@
 /**
- * The manager root's locators, and the settle sequences around them (issue 1669, extracted from
- * `tests/components/manager-mounted.test.js`).
+ * The manager root's locators, and the settle sequences around them, shared by the manager mount
+ * suites.
  */
 import assert from 'node:assert/strict';
 import { flushSync, tick } from 'svelte';
@@ -21,7 +21,7 @@ export async function act(element) {
   flushSync();
 }
 
-// Every recorded store call EXCEPT the route-scoped search clear (issue 1462).
+// Every recorded store call except the route-scoped search clear.
 function callsWithoutRouteScopedClear(calls) {
   return calls.filter((call) => call[0] !== 'clearLibrarySearches');
 }
@@ -39,7 +39,7 @@ async function settleDowntimeProvider() {
   flushSync();
 }
 
-/** Wait for a sentence that is QUEUED BEHIND A FOCUS UTTERANCE (issue 1157). */
+/** Wait for a sentence that is queued behind a focus utterance. */
 async function waitForQueuedAnnouncement() {
   await new Promise((resolve) => setTimeout(resolve, ANNOUNCE_AFTER_FOCUS_MS + 40));
   await tick();
@@ -99,7 +99,7 @@ export {
  * @returns {object} The locators, under the names the suites already use.
  */
 export function createManagerQueries(getTarget) {
-  // AN EXACT LABEL MATCH, SCOPED TO ONE RAIL SECTION (issue 1362).
+  // An exact label match, scoped to one rail section.
   function railButton(labelText, { world }) {
     const selector = world
       ? '.manager-nav-button.manager-world-nav-item'
@@ -123,9 +123,9 @@ export function createManagerQueries(getTarget) {
     return railButton(labelText, { world: true });
   }
 
-  // Checks Studio navigation (issue 1096). The four activities stopped being TABS inside one view
-  // and became rail ROUTES, and the five SECTIONS of each route are what the strip across the pane
-  // switches now.
+  // Checks Studio navigation: the four Checks children (crafting, salvage, gathering,
+  // validation) are rail routes, and the sections of each route are what the strip across the
+  // pane switches.
   async function openChecksActivity(activity) {
     const child = getTarget().querySelector(`[data-checks-nav-item="${activity}"]`);
     assert.ok(child, `the Checks rail should offer a ${activity} child`);
@@ -145,8 +145,8 @@ export function createManagerQueries(getTarget) {
   }
 
   function gatheringToggle() {
-    // Target the Gathering group's toggle specifically: the Crafting group (unconditional
-    // as of issue 745) also renders a `.manager-nav-toggle`, ahead of Gathering in the rail.
+    // Target the Gathering group's toggle specifically: the Crafting group also renders a
+    // `.manager-nav-toggle`, ahead of Gathering in the rail.
     return getTarget().querySelector('#manager-nav-gathering + .manager-nav-toggle');
   }
 
@@ -154,7 +154,7 @@ export function createManagerQueries(getTarget) {
     return getTarget().querySelector(`#manager-world-nav-${id}`);
   }
 
-  /** Run one browse row's overflow command (issue 1515). */
+  /** Open one browse row's overflow menu and return its panel. */
   async function openRowMenu(rowSelector) {
     const trigger = getTarget().querySelector(`${rowSelector} .fabricate-icon-button[aria-haspopup="menu"]`);
     assert.ok(Boolean(trigger), `${rowSelector} renders no overflow menu trigger`);
@@ -186,8 +186,8 @@ export function createManagerQueries(getTarget) {
     await act(item);
   }
 
-  // The three reads every Downtime seam case makes, named once. `downtimeTabIds` is CORE-FALLBACK
-  // ONLY (issue 1213).
+  // The three reads every Downtime seam case makes, named once. `downtimeTabIds` is core-fallback
+  // only.
   function downtimeTabIds() {
     return Array.from(getTarget().querySelectorAll('[data-downtime-tab]')).map(
       (tab) => tab.dataset.downtimeTab
@@ -209,7 +209,7 @@ export function createManagerQueries(getTarget) {
   const railToggleControl = () => getTarget().querySelector('[data-manager-rail-toggle]');
 
   /**
-   * Every claim the Downtime rail lock makes about the collapse control, in one place (issue 1213).
+   * Every claim the Downtime rail lock makes about the collapse control, in one place.
    *
    * @param {() => Array<Array<unknown>>} railWrites reads the `managerRailCollapsed` writes so far.
    */
@@ -270,18 +270,19 @@ export function createManagerQueries(getTarget) {
   }
 
   function managerSubtitle() {
-    return getTarget().querySelector('.manager-header .manager-subtitle').textContent.trim();
+    // An empty lede draws no subtitle, which reads as no text.
+    return getTarget().querySelector('.manager-header .manager-subtitle')?.textContent.trim() ?? '';
   }
 
-  // World > Travel's rail group (issue 1282). The parent moved into the World section; the two
-  // destination sub-items kept their ids, because neither ever named a crafting system.
+  // World > Travel's rail group. The parent sits in the World section; the two destination
+  // sub-items carry ids that never name a crafting system.
   function worldTravelItem(id) {
     return getTarget().querySelector(
       id === 'travel' ? '#manager-world-nav-travel' : `#manager-travel-nav-${id}`
     );
   }
 
-  // The gated Crafting nav group (issue 511) nests Recipes as a sub-route.
+  // The gated Crafting nav group nests Recipes as a sub-route.
   function craftingParent() {
     return navButton('Crafting');
   }
@@ -292,7 +293,7 @@ export function createManagerQueries(getTarget) {
     );
   }
 
-  // The Crafting sub-entries currently carrying BOTH halves of the active treatment (issue 1151).
+  // The Crafting sub-entries currently carrying both halves of the active treatment.
   function activeCraftingSubitemIds() {
     return Array.from(getTarget().querySelectorAll('#manager-crafting-submenu .manager-nav-subitem'))
       .filter(
@@ -302,7 +303,7 @@ export function createManagerQueries(getTarget) {
       .map((button) => button.id.replace('manager-crafting-nav-', ''));
   }
 
-  // The ONE scope-switch driver for the route-reconciliation cases (issue 1151): choose the system
+  // The one scope-switch driver for the route-reconciliation cases: choose the system
   // on the scope Select, settle, and report the rendered route.
   async function switchScopeSystemTo(systemId) {
     chooseSelectOption(getTarget(), '[data-manager-scope-select]', systemId);
@@ -312,8 +313,8 @@ export function createManagerQueries(getTarget) {
   }
 
   /**
-   * The three numbers one vocabulary is counted by since issue 1915 retired the tabs: the nav
-   * rail's badge, which is the WHOLE screen's vocabulary; the panel's own entry chip; and the rows
+   * The three numbers one vocabulary is counted by: the nav
+   * rail's badge, which is the whole screen's vocabulary; the panel's own entry chip; and the rows
    * it actually renders, reserved row included. The rail badge is deliberately not per-kind - it
    * is the sum, and a per-panel assertion that quoted it would be asserting a different number.
    *
@@ -331,7 +332,7 @@ export function createManagerQueries(getTarget) {
   }
 
   /**
-   * The manager's Back verb, asserted on the route that renders it (issue 1118).
+   * The manager's Back verb, asserted on the route that renders it.
    *
    * @param {string} hook the control's own `data-*` attribute selector
    * @param {string} route the `currentView` it renders on, named in the failure message

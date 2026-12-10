@@ -1,4 +1,4 @@
-/** Issue 651 — 1.18.0 retirement of the system-level progressive `allowPlayerReorder`. */
+/** 1.18.0 retirement of the system-level progressive `allowPlayerReorder`. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 

@@ -1,4 +1,4 @@
-/** Every mount of a Component Rules card supplies each prop the card declares (issue 1522). */
+/** Every mount of a Component Rules card supplies each prop the card declares. */
 import { describe } from 'node:test';
 
 import { defineStructureContract } from '../helpers/structureContract.js';
@@ -16,6 +16,7 @@ describe('the component rules editor threads every card prop', () => {
     [VIEW, 'ComponentSalvageCard'],
     [VIEW, 'ComponentDifficultyCard'],
     [VIEW, 'ComponentRulesValidationTab'],
+    [VIEW, 'IterativeStartingCountersCard'],
     [SALVAGE_CARD, 'ComponentSalvageStages'],
   ]) {
     defineStructureContract(`${host} supplies every prop <${component}> declares`, host, {

@@ -1,4 +1,4 @@
-/* === THE APP'S ONE SELECT (issue 1504) === `components/Select.svelte` composes `SearchablePopover` with the query field suppressed, so every element these rules paint is one THAT primitive renders and every class they hang from is one `Select` hands it through a `*Class` prop. */
+/* === the app's one select === `components/Select.svelte` composes `SearchablePopover` with the query field suppressed, so every element these rules paint is one that primitive renders and every class they hang from is one `Select` hands it through a `*Class` prop. */
 
 /* THE FOUNDRY HOST RESET IS THE FIRST DECLARATIONS, and each answers a core rule rather than a preference. */
 .fabricate-select-trigger {
@@ -33,7 +33,7 @@
   font-weight: 500;
 }
 
-/* 11.5px at the weight of the sort-direction `Button` sharing its `FilterBar` row (issue 2257 D8), as literals: `--fab-manager-recipe-control-font` is declared only inside `.fabricate-manager`, so a player surface reading it would fall back to inheritance. */
+/* 11.5px at the weight of the sort-direction `Button` sharing its `FilterBar` row, as literals: `--fab-manager-recipe-control-font` is declared only inside `.fabricate-manager`, so a player surface reading it would fall back to inheritance. */
 .fabricate-select .fabricate-select-trigger-toolbar {
   min-height: 34px;
   border-radius: 9px;
@@ -42,9 +42,10 @@
   font-weight: 600;
 }
 
-/* THE FOCUS TREATMENT, and why it is written at three compounds. `.fabricate button:focus` and `.fabricate button:focus-visible` reach this button at (0,2,1) — the first strips Foundry's orange ring, the second restores a 2px accent OUTSET outline — and the specimen's focus state is "border to accent-border, no glow" (issue 1511). */
+/* Keyboard focus: the module's 2px accent ring, 2px clear (4px reach), beside the accent edge, which alone clears 3:1 against neither the unfocused edge nor the ground. */
 .fabricate-select .fabricate-select-trigger:focus-visible {
-  outline: none;
+  outline: 2px solid var(--fab-accent);
+  outline-offset: 2px;
   border-color: var(--fab-accent-border);
 }
 
@@ -83,7 +84,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* The leading glyph and the chevron are both quiet, as the specimen draws them, and at its 12px (`.k-field .i`) on every rung rather than at the rung's type (ruling 2026-09-28). */
+/* The leading glyph and the chevron are both quiet, as the specimen draws them, and at its 12px (`.k-field .i`) on every rung rather than at the rung's type. */
 .fabricate-select-trigger > i {
   flex: none;
   color: var(--fab-text-subtle);
@@ -94,12 +95,21 @@
   margin-inline-start: auto;
 }
 
+/* `fill`: the picker root takes its slot's width and the trigger the root's, so a choice never changes the trigger's width. */
+.fabricate-picker.fabricate-select-fill {
+  width: 100%;
+}
+
+.fabricate-select-fill > .fabricate-select-trigger {
+  width: 100%;
+}
+
 /* THE PANEL. The specimen corners the option list at 11px, as `.fabricate-picker-popover.manager-travel-popover` does, which also floors it at 240px. */
 .fabricate-picker-popover.fabricate-select-popover {
   border-radius: 11px;
 }
 
-/* THE BAND IS RESTATED HERE AS THE UNMEASURED FALLBACK, AND ONLY AS THAT (issue 1520). */
+/* The band is restated here as the unmeasured fallback, and only as that. */
 .fabricate-picker-popover.fabricate-select-popover-form {
   min-width: 240px;
   max-width: 340px;
@@ -115,9 +125,15 @@
   max-width: 320px;
 }
 
-/* THE ROW. `align-items: flex-start` rather than the shared row's `center`, and that is the whole geometry of a ticked-and-hinted row: with a hint the row is two lines, and a centred tick would float between them instead of sitting on the line it marks. */
+/* THE ROW. `align-items: flex-start` rather than the shared row's `center`, and that is the whole geometry of a ticked-and-hinted row: with a hint the row is two lines, and a centred tick would float between them instead of sitting on the line it marks. `flex-shrink: 0` keeps a row its own height when the list overflows, so the list scrolls rather than squeezing a two-line row below its content and letting the hint spill into the row beneath. */
 .fabricate-select-popover .fabricate-select-option {
+  flex-shrink: 0;
   align-items: flex-start;
+}
+
+/* A row of one line centres its tick and label in the row, so a taller trailing chip, the badge or the reason, cannot leave them riding the top edge. */
+.fabricate-select-popover .fabricate-select-option:has(> .fabricate-select-label) {
+  align-items: center;
 }
 
 /* The selected row keeps a FILL as well as the tick, because the tick is an 11px glyph in a scanned column and the fill is what the eye finds first. */
@@ -199,7 +215,7 @@
   margin-inline-start: auto;
 }
 
-/* THE LABELLED FORM. `.fabricate-field` and its first-child `> span` caption are already declared in this sheet, so the column, its gap and the caption's kicker treatment are inherited rather than restated. The note inks muted, a recorded correction of the specimen's subtle `k-hint` that clears 4.5:1 on every ground (issue 2315). */
+/* The labelled form. `.fabricate-field` and its first-child `> span` caption are already declared in this sheet, so the column, its gap and the caption's kicker treatment are inherited rather than restated. The note inks muted, a recorded correction of the specimen's subtle `k-hint` that clears 4.5:1 on every ground. */
 .fabricate-select-note {
   color: var(--fab-text-muted);
   font-size: 10.5px;
@@ -207,14 +223,16 @@
   line-height: 1.5;
 }
 
-.fabricate-select-error {
+/* The published typeahead's error message shares the select's. */
+.fabricate-select-error,
+.fabricate-typeahead-error {
   color: var(--fab-danger-text);
   font-size: 10.5px;
   font-weight: 400;
   line-height: 1.5;
 }
 
-/* The standalone roll-prompt host (`overlayHost.js`): a companion or macro prompt opened while no Fabricate window is open. A zero-size fixed layer, so it lifts the modal it hosts above Foundry's windows without blocking the page around it. */
+/* The standalone overlay layer (`overlayHost.js`). The roll prompt's own layer, for a companion or macro prompt opened while no Fabricate window is open, is a zero-size fixed layer, so it lifts the modal it hosts above Foundry's windows without blocking the page around it. The published seam's shared layer also spans the viewport and takes no pointer, through inline styles `overlayHost.js` sets, so a panel placed from either edge lands where it was measured. */
 .fabricate.fabricate-standalone-overlay {
   position: fixed;
   top: 0;
@@ -224,7 +242,13 @@
   color-scheme: dark;
 }
 
-/* The recipe row's collapse ladder (issue 643 §8). Drop order is fixed: (1) description, (2) I/O + steps readout, (3) check pill — and NEVER the lock, enable or edit controls (issue 1010). */
+/* The standalone style root (`publishedComponentStandaloneRoot.js`): the display: contents element a published component is drawn in where its target has no Fabricate root. It states the Fabricate window's ink and dark scheme and paints no ground, so the companion supplies one. */
+.fabricate.fabricate-standalone-root {
+  color: var(--fab-text);
+  color-scheme: dark;
+}
+
+/* The recipe row's collapse ladder. Drop order is fixed: (1) description, (2) I/O + steps readout, (3) check pill — and never the lock, enable or edit controls. */
 @container fabricate-recipes (max-width: 714px) {
   .fabricate-manager .manager-recipe-row .manager-recipe-description {
     display: none;
@@ -243,7 +267,7 @@
       var(--fab-manager-recipe-col-status) var(--fab-manager-recipe-col-edit) var(--fab-manager-recipe-col-select);
   }
 
-  /* Re-place the header labels onto the tracks this rung left (issue 1010): the template is rewritten here but the placements are authored outside every container query, so without these CHECK sits over the lock, STATUS over status + edit, and EDIT lands on the appended SELECT column. */
+  /* Re-place the header labels onto the tracks this rung left: the template is rewritten here but the placements are authored outside every container query, so without these check sits over the lock, status over status + edit, and edit lands on the appended select column. */
   .fabricate-manager .manager-recipe-head-cell.is-check {
     grid-column: 1;
   }

@@ -1,7 +1,7 @@
 /**
- * The module sheet and every component style against the published `Stepper` (issue 2452): every
+ * The module sheet and every component style against the published `Stepper`: every
  * selector outside its own file that names one of its classes or `data-stepper-*` hooks, and every
- * bare `input` rule its number field can take, each of which a published stepper either cannot
+ * bare `input` rule its number or formatted field can take, each of which a published stepper either cannot
  * match or sits under a pinned ancestor of, but the module rules pinned by their written text. The
  * existing bare-button census already covers its two buttons.
  * Limit: the census takes on trust that no extension target sits under a pinned ancestor, and
@@ -21,6 +21,7 @@ import {
 import {
   byName,
   everyStylesheet,
+  gatedRoot,
   isComponent,
   selectorsWithRules,
   writtenSelector,
@@ -29,29 +30,38 @@ import {
 const STEPPER = 'src/ui/svelte/components/Stepper.svelte';
 const STEPPER_CLASSES = new Set(['fab-stepper', 'fab-stepper-input', 'fab-stepper-adjunct']);
 
-/** The nine selectors outside `Stepper.svelte` that name a part of it: five `:not()` exemptions, and four under a pinned ancestor. */
+/** The twenty selectors outside `Stepper.svelte` that name a part of it: seventeen `:not()` exemptions, and three under a pinned ancestor. */
 const STEPPER_SELECTORS = Object.freeze([
   'src/ui/svelte/apps/manager/BulkStagingInset.svelte: :global(.fab-bulk-inset .fab-bulk-inset-row.is-stepper .fab-stepper)',
   'src/ui/svelte/apps/manager/BulkStagingInset.svelte: :global(.fab-bulk-inset .fab-bulk-inset-row.is-stepper .fab-stepper-input)',
-  "src/ui/svelte/apps/manager/component/CheckOverrideField.svelte: :global(.manager-salvage-dc-controls .fab-stepper:has(input[aria-invalid='true']))",
-  "src/ui/svelte/apps/manager/gathering-task/GatheringTaskCheckOverrideCard.svelte: :global(.manager-task-dc-row .fab-stepper:has(input[aria-invalid='true']))",
+  // The Manager's text-field baseline and its disabled face, which exclude the field without adding specificity.
+  'styles/fabricate-manager-shell.css: .fabricate-manager input[type="text"]:not(:where(.fab-stepper-input))',
+  'styles/fabricate-manager-shell.css: .fabricate-manager input[type="text"]:not(:where(.fab-stepper-input)):disabled',
   'styles/fabricate-manager-checks-modifiers.css: .fabricate-rule-row .fabricate-rule-row-body .fabricate-field input:not(.fab-stepper-input):not([type="radio"]):not([type="range"])',
-  // The same selector list, written twice in the sheet: the field rule and its `:hover` pair.
+  // The same selector list, written twice in the sheet: the field chrome's edge rule and its height rule.
   "styles/fabricate-manager-library.css: .fabricate-field.fabricate-field input:not(.fab-stepper-input, [data-recipe-option-formula]):not([type='radio'], [type='checkbox'], [type='search']):not([type='range'])",
   "styles/fabricate-manager-library.css: .fabricate-field.fabricate-field input:not(.fab-stepper-input, [data-recipe-option-formula]):not([type='radio'], [type='checkbox'], [type='search']):not([type='range'])",
+  // The field's disabled face, which keeps the same exclusion.
+  "styles/fabricate-manager-library.css: .fabricate-field.fabricate-field input:not(.fab-stepper-input, [data-recipe-option-formula]):not([type='radio'], [type='checkbox'], [type='search']):not([type='range']):disabled",
+  // The published field's form rules, which keep the same exclusion.
+  "styles/fabricate-manager-library.css: .fabricate-field.fabricate-field.is-size-26 input:not(.fab-stepper-input, [data-recipe-option-formula]):not([type='radio'], [type='checkbox'], [type='search']):not([type='range'])",
+  "styles/fabricate-manager-library.css: .fabricate-field.fabricate-field.is-size-28 input:not(.fab-stepper-input, [data-recipe-option-formula]):not([type='radio'], [type='checkbox'], [type='search']):not([type='range'])",
+  "styles/fabricate-manager-library.css: .fabricate-field.fabricate-field.is-size-30 input:not(.fab-stepper-input, [data-recipe-option-formula]):not([type='radio'], [type='checkbox'], [type='search']):not([type='range'])",
+  "styles/fabricate-manager-library.css: .fabricate-field.fabricate-field.is-size-34 input:not(.fab-stepper-input, [data-recipe-option-formula]):not([type='radio'], [type='checkbox'], [type='search']):not([type='range'])",
+  "styles/fabricate-manager-library.css: .fabricate-field.fabricate-field.is-face-serif input:not(.fab-stepper-input, [data-recipe-option-formula]):not([type='radio'], [type='checkbox'], [type='search']):not([type='range'])",
+  "styles/fabricate-manager-library.css: .fabricate-field.fabricate-field.is-face-mono input:not(.fab-stepper-input, [data-recipe-option-formula]):not([type='radio'], [type='checkbox'], [type='search']):not([type='range'])",
+  "styles/fabricate-manager-library.css: .fabricate-field.fabricate-field.is-readonly input:not(.fab-stepper-input, [data-recipe-option-formula]):not([type='radio'], [type='checkbox'], [type='search']):not([type='range'])[readonly]",
+  "styles/fabricate-manager-library.css: .fabricate-field.fabricate-field.is-invalid input:not(.fab-stepper-input, [data-recipe-option-formula]):not([type='radio'], [type='checkbox'], [type='search']):not([type='range'])[aria-invalid='true']",
+  "styles/fabricate-manager-library.css: .fabricate-field.fabricate-field.is-align-center input:not(.fab-stepper-input, [data-recipe-option-formula]):not([type='radio'], [type='checkbox'], [type='search']):not([type='range'])",
+  "styles/fabricate-manager-library.css: .fabricate-field.fabricate-field.is-align-end input:not(.fab-stepper-input, [data-recipe-option-formula]):not([type='radio'], [type='checkbox'], [type='search']):not([type='range'])",
   'styles/fabricate-manager-tool-editor-environments.css: .fabricate-manager .manager-tool-inline-fields .manager-recipe-field input:not(.fab-stepper-input)',
   'styles/fabricate-manager-tool-editor-environments.css: .fabricate-manager [data-salvage-dc-override] .fab-stepper',
 ]);
 
 /** The classes and hooks under which a rule redraws a stepper of Fabricate's own; no extension target sits in one. */
-const STEPPER_ANCESTORS = new Set([
-  'fab-bulk-inset',
-  'manager-salvage-dc-controls',
-  'manager-task-dc-row',
-  'data-salvage-dc-override',
-]);
+const STEPPER_ANCESTORS = new Set(['fab-bulk-inset', 'data-salvage-dc-override']);
 
-/** The module rules a bare `input` compound reaches a published stepper's number field through, as written. */
+/** The module rules a bare `input` compound reaches a published stepper's number or formatted field through, as written. */
 const BARE_INPUT_RULES = Object.freeze([
   'styles/fabricate-base.css: .fabricate input:focus',
   'styles/fabricate-base.css: .fabricate input:focus-visible',
@@ -73,25 +83,31 @@ const BARE_INPUT_ANCESTORS = new Set([
   'fabricate-search',
   'fabricate-slider',
   'form-group',
+  // ListRow's unpublished `asideControls`: no published seam writes it.
+  'is-aside-controls',
+  'manager-checks-trigger-step-operand',
   'manager-checks-trigger-value',
   'manager-component-entry-alias-field',
   'manager-condition-add',
   'manager-condition-modifier-value',
+  'manager-drop-count-editor',
   'manager-drop-editor-card',
+  'manager-drop-quantity-cell',
   'manager-drop-rate-percent',
   'manager-environment-drop-adjustment-input',
   'manager-gathering-event-edit-view',
   'manager-gathering-task-edit-view',
   'manager-prerequisite-path-input',
-  'manager-salvage-dc-controls',
-  'manager-task-dc-row',
+  'manager-recipe-option-search',
   'manager-tool-label-field',
   'manager-tool-prerequisite-row',
-  'manager-tools-authority-segments',
   'manager-vocabulary-form',
 ]);
 
-/** The attributes the published number field can carry, so a compound requiring another cannot match it. */
+/** The `type` values of the published field: `number`, and `text` in the formatted mode `format` opens. */
+const FIELD_TYPES = new Set(['number', 'text']);
+
+/** The attributes the published field can carry, so a compound requiring another cannot match it. */
 const FIELD_ATTRIBUTES = new Set([
   'type',
   'class',
@@ -99,8 +115,18 @@ const FIELD_ATTRIBUTES = new Set([
   'min',
   'max',
   'step',
+  'disabled',
+  'placeholder',
+  'inputmode',
+  'role',
+  'style',
   'aria-label',
+  'aria-valuemin',
+  'aria-valuemax',
+  'aria-valuenow',
+  'aria-valuetext',
   'data-stepper-input',
+  'data-stepper-endpoint',
   'data-validation-focused',
 ]);
 
@@ -172,25 +198,31 @@ const negatesType = (part) =>
     (inner) => inner.type === 'AttributeSelector' && inner.name === 'type' && !inner.matcher
   );
 
-/** Whether a `:not()` holds the field's own class alone, which the published number field always carries. */
-const negatesField = (part) =>
-  negatesAlone(
-    part,
-    (inner) => inner.type === 'ClassSelector' && inner.name === 'fab-stepper-input'
-  );
+/** Whether a simple selector is the field's own class, bare or alone inside a `:where()`. */
+const isFieldClass = (inner) =>
+  (inner.type === 'ClassSelector' && inner.name === 'fab-stepper-input') ||
+  (inner.type === 'PseudoClassSelector' &&
+    inner.name === 'where' &&
+    inner.args?.children.length === 1 &&
+    inner.args.children[0].children.length === 1 &&
+    inner.args.children[0].children[0].selectors.length === 1 &&
+    isFieldClass(inner.args.children[0].children[0].selectors[0]));
+
+/** Whether a `:not()` holds the field's own class alone, which the published field always carries. */
+const negatesField = (part) => negatesAlone(part, isFieldClass);
 
 /**
- * Whether a `type` matcher requires a type other than `number`: only `=` and `~=` name a whole
- * value, and the attribute's value is matched without case, so a prefix, suffix, substring or
- * dash matcher may still take `number`.
+ * Whether a `type` matcher requires a type other than `number` or `text`: only `=` and `~=` name a
+ * whole value, and the attribute's value is matched without case, so a prefix, suffix, substring
+ * or dash matcher may still take either.
  */
 const refusesNumber = (part) =>
-  ['=', '~='].includes(part.matcher) && unquoted(part.value).toLowerCase() !== 'number';
+  ['=', '~='].includes(part.matcher) && !FIELD_TYPES.has(unquoted(part.value).toLowerCase());
 
 /**
- * Whether an `input` compound cannot match the published number field: it requires an attribute
- * the field never carries, a `type` other than `number`, no `type`, no `fab-stepper-input`, or
- * `:disabled`, which no published key writes.
+ * Whether an `input` compound cannot match the published field: it requires an attribute
+ * the field never carries, a `type` other than `number` or `text`, no `type`, or no
+ * `fab-stepper-input`.
  */
 function unmatchable(compound) {
   return compound.selectors.some((part) => {
@@ -200,7 +232,7 @@ function unmatchable(compound) {
       return name === 'type' && refusesNumber(part);
     }
     if (part.type !== 'PseudoClassSelector') return false;
-    return part.name === 'disabled' || negatesType(part) || negatesField(part);
+    return negatesType(part) || negatesField(part);
   });
 }
 
@@ -263,7 +295,7 @@ const writtenOf = (census) => census.map(({ written }) => written).sort(byName);
 const reachingOf = (census) => census.filter(({ safe }) => !safe);
 
 describe('the module sheet and every component style against the published Stepper', () => {
-  it('names a part of the stepper outside its own file in nine selectors, none of which a published stepper takes', () => {
+  it('names a part of the stepper outside its own file in twenty selectors, none of which a published stepper takes', () => {
     const census = stepperSelectors(everyStylesheet());
     assert.deepEqual(writtenOf(census), [...STEPPER_SELECTORS].sort(byName));
     assert.deepEqual(
@@ -280,7 +312,7 @@ describe('the module sheet and every component style against the published Stepp
     }
   });
 
-  it('reaches a published number field through the seven module rules a bare input takes, and no other', () => {
+  it('reaches a published number or formatted field through the seven module rules a bare input takes, and no other', () => {
     const census = shippedBareInputs();
     assert.deepEqual(writtenOf(reachingOf(census)), [...BARE_INPUT_RULES].sort(byName));
     const inPartials = census.filter(({ written }) => written.startsWith('styles/')).length;
@@ -295,21 +327,32 @@ describe('the module sheet and every component style against the published Stepp
 
   it('publishes no key that would reopen either census', () => {
     assert.deepEqual(
-      [Object.keys(entryNamed('Stepper').props), entryNamed('Stepper').root],
+      [Object.keys(entryNamed('Stepper').props), gatedRoot(entryNamed('Stepper'))],
       [
         [
           'value',
           'min',
           'max',
           'step',
+          'disabled',
+          'allowUnset',
+          'fill',
+          'density',
+          'placeholder',
+          'format',
+          'stops',
+          'nullLabel',
           'ariaLabel',
           'decrementLabel',
           'incrementLabel',
           'onChange',
+          'decrementTooltip',
+          'incrementTooltip',
+          'size',
         ],
         'fabricate',
       ],
-      'a published disabled, placeholder, orientation, density, fill, attribute or wider root reopens them'
+      'a published orientation, input attribute, input id or wider root reopens them'
     );
   });
 });
@@ -322,7 +365,8 @@ describe('the stepper census, synthetic', () => {
 
   for (const selector of [
     '.a input:not(.fab-stepper-input)',
-    '.manager-task-dc-row .fab-stepper',
+    '.a input:not(:where(.fab-stepper-input))',
+    '.fab-bulk-inset .fab-stepper',
     '.x [data-salvage-dc-override] .fab-stepper-adjunct',
   ]) {
     it(`admits ${selector}, which a published stepper cannot take`, () => {
@@ -335,7 +379,7 @@ describe('the stepper census, synthetic', () => {
     '.fab-stepper-adjunct',
     '[data-stepper-input]',
     '.a:has(.fab-stepper)',
-    '.fab-stepper .manager-task-dc-row',
+    '.fab-stepper .fab-bulk-inset',
   ]) {
     it(`refuses ${selector}, which nothing keeps off a published stepper`, () => {
       assert.deepEqual(reachingIn(`${selector} { gap: 0 }`), [`sheet.css: ${selector}`]);
@@ -343,16 +387,16 @@ describe('the stepper census, synthetic', () => {
   }
 
   for (const selector of [
-    '.a input[type="text"]',
+    '.a input[type="url"]',
     '.a input:not([type])',
-    '.a input:disabled',
     '.a input[data-recipe-field]',
     '.host-row input',
     '.host-row :is(input, textarea)',
     '.a input.manager-name',
-    '.a input[type~="text"]',
+    '.a input[type~="url"]',
     '.a input:not([type], .b)',
     '.a input:not(.fab-stepper-input)',
+    '.a input[type="text"]:not(:where(.fab-stepper-input))',
   ]) {
     it(`admits the bare input rule ${selector}`, () => {
       assert.deepEqual(inputsIn(`${selector} { gap: 0 }`), []);
@@ -361,7 +405,11 @@ describe('the stepper census, synthetic', () => {
 
   for (const selector of [
     '.a input',
+    '.a input:disabled',
+    '.a input[disabled]',
     '.a input[type="number"]',
+    '.a input[type="text"]',
+    '.a input[type~="text"]',
     '.a input:is([type="text"], [type="number"])',
     '.a :is(input, textarea)',
     '.a input.fab-stepper-input',
@@ -376,6 +424,8 @@ describe('the stepper census, synthetic', () => {
     '.a input:not(.b [type])',
     '.a input:not(.fab-stepper-input:focus)',
     '.a input:not(.b .fab-stepper-input)',
+    '.a input:not(:where(.b .fab-stepper-input))',
+    '.a input:not(:where(.b))',
   ]) {
     it(`refuses the bare input rule ${selector}`, () => {
       assert.deepEqual(inputsIn(`${selector} { gap: 0 }`), [`sheet.css: ${selector}`]);

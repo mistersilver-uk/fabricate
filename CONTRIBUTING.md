@@ -54,8 +54,10 @@ Not required for `npm test`, `npm run build`, or `npm run dev`.
 Its glob enumerates a fixed set of test directories (see the `test` script in `package.json`).
 A test placed in a directory the glob does not list is NOT gated, even though it passes when run directly with `node --test <file>`.
 When adding a test in a new directory, add that directory to the `test` script and confirm the total count rises under `npm test`.
-A mounted-component test that references a `.svelte` (or imported module) missing from its harness allowlist does not fail — it hangs and is reported as `# cancelled`, so after adding/rendering a component confirm `# cancelled 0`, not just `# fail 0` (see the implementer skill).
-The unit-test bar is `# cancelled 0` as well as `# fail 0`: a parallel run under machine load (a concurrent `npm ci` in another worktree, for instance) produces cancellations that read like failures, so on any cancellation re-run with `--test-concurrency=1` and account for the delta before diagnosing a real break.
+A mounted-component test that references a `.svelte` (or imported module) missing from its harness allowlist does not report `# fail` — it hangs and is reported as `# cancelled`, so after adding/rendering a component confirm `# cancelled 0`, not just `# fail 0` (see the implementer skill).
+The unit-test bar is `# cancelled 0` as well as `# fail 0`, and a cancelled test is a failure: `node --test` reports `# fail 0` beside `# cancelled N` and exits 1 when a suite's `before` hook cannot start.
+The usual causes are a Chromium revision that does not match the pinned Playwright, and a component missing from a harness allowlist.
+Run `npx playwright install chromium` and check the allowlists before any re-run.
 
 ## How releases work
 
@@ -100,6 +102,8 @@ Which route you take depends on what is currently soaking in early access.
 
 - If a version **carrying features** is soaking, promoting it early would ship those features, so the hotfix is cut on its own line from the public tag, carries only the fix, and goes straight to public through its own channel — the soaking version and any unreleased `main` work stay behind.
 - If a **patch** is soaking, it carries only fixes by construction, so you promote it first and cut a further hotfix on top only if one is still needed.
+- If **nothing** is soaking, no stable version above the public one exists, so the fix lands on `release` through a reviewed pull request and ships through early access like any other stable version.
+A hotfix line cut then could never mint, because semantic-release caps it below the lowest release-line version above its base, and there is none.
 
 A hotfix line accepts fixes only, is never offered to the private cohorts (its own channel keeps no cohort), and is brought back into the release line and then `main` so neither loses the fix.
 That bring-back into `release` must itself be a reviewed pull request based on `release`, because the forward-port that carries it onward has no other evidence of its provenance and will otherwise refuse it.
@@ -459,25 +463,33 @@ The module root `.fabricate` carries one **paired block** for the player app and
 ```
 
 Write the element list **flat**, not as `.fabricate :is(a, button, …):focus`.
-`:is()` takes the specificity of its most specific argument — `[tabindex]` here — so the `:is()` form is 0,3,0 and would newly beat every per-component ring in the sheet, which is exactly what the ladder below keeps it from doing.
+`:is()` takes the specificity of its most specific argument — `[tabindex]` here — so the `:is()` form is 0,3,0 and would newly outrank every other focus rule in the sheet's own layer, which is exactly what the ladder below keeps it from doing.
 
 `:focus` vs `:focus-visible` is load-bearing.
 Handle `:focus-visible` **explicitly**.
 A button lands in the `:focus-visible` state after a sibling/panel re-render — for example the player nav's tab panel swapping content on click.
 A `:focus:not(:focus-visible)` rule alone strips the ring on a plain mouse click but leaves it in exactly that "clicked-away, panel re-rendered" state, which is the symptom that originally got reported.
 
-**Specificity ladder.**
-Keep the block at **single root-class** specificity so per-component focus rings still win:
+**Cascade layers come before specificity.**
+Foundry loads the module stylesheet into a cascade layer (`layer(modules)`; `tests/view-lab/cascade.css` mirrors it), while Svelte's `css: 'injected'` scoped styles land **unlayered**.
+The cascade resolves layers first: an unlayered author declaration beats every layered one **at any specificity**, and specificity only arbitrates between rules in the same layer.
+So a `styles/fabricate.css` rule can never beat a scoped rule that sets the same property, however many classes it stacks; only a rule inside the component (or `!important`) can.
 
-| Selector | Specificity | Role |
-| --- | --- | --- |
-| `.fabricate button:focus-visible` | 0,2,1 | module default — strips/repaints Foundry's ring |
-| `.fabricate-button:focus-visible` | 0,2,0 | shared-primitive family ring — global sheet, below the module default |
-| `.some-widget:focus-visible` (scoped Svelte, `+ .svelte-hash`) | 0,3,0 | per-component ring (custom offset, inset, color) |
-| `.fabricate.fabricate-app button:focus-visible` | 0,3,1 | ❌ clobbers the per-component ring |
+The shared browser fixtures load the sheet the way the product does — `tests/helpers/renderedPageHead.js` and `tests/helpers/staticComponentPage.js` wrap it in `@layer modules {…}` and inject each component's scoped CSS unlayered.
+A fixture that loads the sheet unlayered (about 20 still do, tracked in issue 1316) models neither, so there a global rule can appear to beat a scoped one and a rule that is inert in the product measures as live.
+When the two disagree, the layered fixture and real Foundry are right.
 
-Using the doubled root class (`.fabricate.fabricate-app …`) raises the module default to 0,3,1, which overrides component-scoped rings (e.g. gathering rows that intentionally use `outline-offset: -2px`).
-Use the single class (`.fabricate …`) — matching how `.fabricate-interactables-manager` and the other three blocks issue 1520 owns are written — so component rings at 0,3,0 stay authoritative.
+Within one layer, keep the block at **single root-class** specificity so the module default stays below the shared-primitive family rings:
+
+| Selector | Layer | Specificity | Role |
+| --- | --- | --- | --- |
+| `.fabricate button:focus-visible` | `modules` | 0,2,1 | module default — strips/repaints Foundry's ring |
+| `.fabricate-button:focus-visible` | `modules` | 0,2,0 | shared-primitive family ring — global sheet, below the module default |
+| `.some-widget:focus-visible` (scoped Svelte, `+ .svelte-hash`) | unlayered | 0,3,0 | per-component ring (custom offset, inset, color) — wins over every row above by layer, not by specificity |
+| `.fabricate.fabricate-app button:focus-visible` | `modules` | 0,3,1 | ❌ outranks the 0,2,x rows in its own layer; it loses to the scoped ring in the product but beats it in an unlayered fixture |
+
+Using the doubled root class (`.fabricate.fabricate-app …`) raises the module default to 0,3,1, which overrides component-scoped rings in any context where the layer is absent (an unlayered fixture, a dev build) and the shared-primitive rings (0,2,0) everywhere.
+Use the single class (`.fabricate …`) — matching how `.fabricate-interactables-manager` and the other three blocks issue 1520 owns are written.
 
 **Checklist when adding/auditing a control or surface:**
 
@@ -485,7 +497,7 @@ Use the single class (`.fabricate …`) — matching how `.fabricate-interactabl
 - Shared primitive under `components/`? Its family declares its own paired focus block in the global sheet, at family-root specificity (0,2,0) so the module default still wins where it applies.
 A primitive rooted at the class it emits cannot assume it is inside an area, and a repaint without the strip lays the accent ring over Foundry's orange outline in any host carrying no Fabricate root at all.
 - Don't add scoped `:focus`/`:focus-visible` CSS in a component to fight Foundry — the module block already handles it.
-Reserve scoped focus CSS for genuinely per-widget rings, and keep them at component specificity (0,3,0) so the module default doesn't fight them.
+Reserve scoped focus CSS for genuinely per-widget rings, and keep them in the component's own scoped block, which is unlayered and so already wins over the module default.
 - Custom-content button clipping? Apply the layout fix in Instance 1.
 - Verify both in real Foundry (`npm run test:foundry`) — Foundry's global cascade is not reproduced by compiled-source inspection or unit tests.
 
@@ -532,6 +544,22 @@ A `merge:` prefix fails `commitlint` (`merge` is not an allowed type); `commitli
 For a `--no-ff` integration merge, title it `chore: merge <x> into <y>` (or keep the default `Merge branch …` message). `git commit --amend -m "chore: …"` preserves both parents if a merge message needs fixing; re-run `npx commitlint --from=main --to=HEAD`, then `git push --force-with-lease`.
 - GitHub issue, PR, and comment bodies are written as normal prose with no manual line wrapping — one line per paragraph, and let GitHub soft-wrap.
 Do not hard-wrap at a fixed column, and do not apply the one-sentence-per-line rule here (GitHub renders single newlines as spaces, but unwrapped source is cleaner to read and edit).
+
+### PR size and merging
+
+Keep each PR at or under 1,200 changed lines (added plus deleted, generated fixtures and lockfiles excluded), and slice larger work vertically into PRs that each ship a working behaviour, recording any merge order in the PR body.
+
+Maintainers merge, never while a review round is open, and only through `scripts/merge-pr-safely.mjs`, which merges only when the merge guard finds no reason to refuse; agents never run it.
+
+```bash
+node scripts/merge-pr-safely.mjs --pr <n> --expect-head <sha> [--method squash|merge|rebase] [--repo <owner>/<name>] [--dry-run]
+```
+
+It authenticates as your own `gh` session (`gh auth login` or `GH_TOKEN`), never takes a token as an argument, and calls only `gh api` REST endpoints.
+It refuses, listing every applicable reason code, when `--expect-head` is missing, the PR is not open, is a draft or is not mergeable, the head is not `--expect-head`, the base branch is not an ancestor of the head, a check run or legacy status on the head is not green, a required check has no run or status, the head has no check run, or any `gh` call fails.
+Keep a PR with an open review round at draft, which is how the guard holds it.
+Otherwise it merges with the expected head as `sha`, so GitHub refuses a head that moved in between.
+`--dry-run` reports the decision without merging, and a refusal never merges.
 
 ## Linting & formatting
 
@@ -590,6 +618,10 @@ So when Sonar reports something, first check whether `npm run lint` covers that 
 The ones that bite in practice: `Math.random()` for an id or token (`S2245`, a MEDIUM vulnerability — use `crypto.randomUUID()` / `crypto.getRandomValues()` / `foundry.utils.randomID()`), and spawning a bare command name resolved through `PATH` such as `spawnSync('git', …)` (`S4036` — read the data from stdin, or pass a fixed executable path, rather than searching `PATH`).
 For GitHub Actions workflows the gate adds its own rules: no `${{ inputs.* }}` / `${{ github.* }}` interpolated into a `run:` block (`S7630` — pass them through `env:` and reference `$VAR`); declare `permissions:` at the **job** level on any new job (`S8264`); and SHA-pin third-party actions such as `aws-actions/*` (`S7637`; `actions/*` are allowlisted).
 A **composite action** (`.github/actions/release-setup/action.yml`) has **no `secrets`/`vars` context** — only `inputs`/`env`/`github`/`runner`/`steps`/`job` — so a `${{ vars.* }}` / `${{ secrets.* }}` moved into one resolves to an empty string silently; declare those as `inputs` the caller passes explicitly.
+
+When a mechanical check such as a grep is the acceptance for a change, prove it live before trusting a clean result.
+A pattern with a dead alternative, or a glob that matched no files, passes vacuously.
+Run `node scripts/assert-pattern-live.mjs 'foo|bar' $(git ls-files 'src/**/*.js')`, which fails naming each top-level `|` alternative that matches no line, and fails when given no files.
 
 ### Markdown linting (markdownlint)
 
@@ -713,16 +745,21 @@ Fix the code, or, when the regression is legitimate, record why at the site with
 `lang-orphan` alone takes no marker, because `lang/en.json` cannot carry a comment, so an orphaned key is wired up or deleted.
 The marker sits on the offending line or in the comment lines right above it, and a family that measures a whole file or unit, such as `file-size` or `comment-share`, also accepts it in the file's head comment.
 A marker with an empty reason fails, and a reviewer reads every marker a diff adds.
+In the look-alike and token-role design-system gates a reasoned marker also excuses a site the base already had, so their carried counts hold only real offenders.
 A new `ratchet-exempt(design-system)` marker must also be added to `tests/components/design-system-exempt-allowlist.test.js` with its reason and the file's marker count, or that test fails.
+The look-alike and token-role design-system gates accept no marker in a file absent at base: a new file meets those gates outright.
 A shrink never fails: it is reported as a `shrank` diagnostic, and the next change is compared with the smaller figure.
 
 A stale `origin/main` can give a false positive: run `git fetch origin main`.
 When a ratchet names code you did not touch, your local `origin/main` usually predates the commit your branch started from, so the comparison counts other people's changes as yours.
 Locally, with no `origin/main` and no `RATCHET_BASE`, the ratchets skip and name that fix; in CI they fail instead, and `RATCHET_BASE=none` is the explicit opt-out the beta and release jobs use.
 
-## The View Lab (Foundry-free window captures)
+## The View Lab (window captures without a Foundry container)
 
-The View Lab renders whole Fabricate application windows in Chromium — the real app roots, the real stores, production `styles/fabricate.css` at its production cascade layer — with no Foundry, no Docker, and no world.
+The View Lab renders whole Fabricate application windows in Chromium — the real app roots, the real stores, production `styles/fabricate.css` at its production cascade layer — with no Foundry container, no Docker, and no world.
+It does need Foundry's own window chrome, harvested from the licensed release archive as described below.
+The CI `capture` job has that chrome for same-repo PRs.
+A session without it, which includes any cloud session, cannot render frames and takes them from CI instead.
 It exists because PR screenshot evidence should not cost a container boot and a twenty-minute walk.
 
 Every frame also passes a computed census (`scripts/lib/viewLabComputedCensus.js`) before its screenshot: a painted control or art tile at a ladder height must draw its band's corner, and no mono text may compute above weight 500.
@@ -941,7 +978,7 @@ Pass `--base origin/main` every time rather than trusting an empty plan.
 - Publishing patches the PR body, which fires an `edited` workflow run whose payload SHAs are frozen at that moment.
 That `edited` run's `lint-commits` can fail with "Invalid revision range", and its skipped jobs pollute the status contexts.
 Never rerun the `edited` run: let it settle, then fully rerun the original PUSH run so a fresh green result lands **last** in every context.
-- Judge PR state by the newest result per context (`gh pr view --json statusCheckRollup`), not the flat `gh pr checks` listing, which mixes the stale `edited`-run rows in with the fresh push-run rows.
+- Judge PR state by the newest result per check on the exact head (`gh api 'repos/{owner}/{repo}/commits/<sha>/check-runs?filter=latest&per_page=100'`), not a flat listing of every run, which mixes the stale `edited`-run rows in with the fresh push-run rows.
 
 ### Screenshot source
 
@@ -966,6 +1003,9 @@ There is **no `SCREENSHOTS_NEEDED:` text bypass**.
 
 An image the View Lab capture job published automatically only counts when it sits inside that job's own managed block in the PR body (`<!-- fabricate:screenshots:start -->` … `<!-- fabricate:screenshots:end -->`).
 Its case id and head SHA, read back from its published S3 URL (`<prefix>/<pr>/<head-sha>/<caseId>.png`), must match this PR's current head and one of the changed views.
+The publisher and the check find managed blocks alike: a marker counts only on a line of its own outside a closed code fence, and each start marker opens one block that closes at the first end marker before the next start marker.
+A block with no end marker runs to the next start marker or to the next `#` or `##` heading after its own Screenshots heading; a setext or indented heading does not end it.
+The publisher replaces the first block and deletes every later one, keeping any text between them, and the check masks every block, so no frame in a block counts as hand-supplied.
 An image in a Screenshots section that is NOT inside that managed block satisfies the check outright, with no matching applied — that is what keeps the maintainer-pasted path and the fork path working, since a drag-and-dropped GitHub attachment carries no case id and no head SHA.
 
 A failing check names which problem it is, via a distinct `::error::<code>` prefix: `no-screenshots-section`, `capture-run-not-found`, `capture-run-failed`, `capture-published-nothing`, `no-frames-for-this-head`, `no-frames-for-changed-views`, `capture-cancelled`, `capture-did-not-conclude`, or `pull-request-read-failed`.
@@ -1036,11 +1076,15 @@ The route depends on what is currently soaking in early access (the **Hotfix iso
 A soaking **minor or major** carries features, so promoting it would ship them — cut a **hotfix line** from the public tag instead (route 1).
 A soaking **patch** carries only `fix`/`perf` commits by construction, so promoting it leaks no feature work — **promote the soak first** (route 2), then cut a hotfix on top only if one is still needed.
 The trade when you promote the soak is that you ship a patch that has **not completed its soak**: it leaks no *feature* work, but it forgoes *soak time* — choose it knowingly.
+When **nothing** is soaking, no stable version above the public one exists, so land the fix on `release` through a reviewed pull request (route 3).
+It mints the next patch there and ships through early access, then the release promotion moves it to public.
+Do not cut a hotfix line in this case: semantic-release caps a hotfix line below the lowest release-line version above its base, so with none its range is empty and it fails with `EINVALIDNEXTVERSION`.
 
 **Pre-flight.**
 Before cutting a hotfix line, run `git ls-remote --tags origin | node scripts/hotfix-preflight.mjs v<base>` (for example `v1.4.0`).
 It computes the next patch tag and **refuses** when that tag already appears in the piped remote-tag listing — a signal that a patch is soaking, so route 2 applies.
-The tool never runs `git` itself; you pipe the tag listing in, and an empty or malformed listing is treated as unverifiable and refused.
+It also **refuses** when no stable tag above the base exists — nothing is soaking, so route 3 applies.
+The tool never runs `git` itself; you pipe the tag listing in, and an empty or malformed listing, or one without the base tag, is treated as unverifiable and refused.
 This is defense-in-depth: semantic-release also refuses the collision (`EINVALIDNEXTVERSION`), but the pre-flight refuses earlier, before the branch is cut, and more legibly.
 
 **Route 1 — cut a hotfix line.**

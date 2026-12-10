@@ -3,12 +3,11 @@
   The count that appears under a gathering rule row when its selection mode is `limitedDrops`:
   how many successful drops are granted, or how many triggered events are applied.
 
-  Extracted in issue 1050 because those two are ONE control written twice in
-  `CraftingSystemManagerRoot` — same `.manager-rule-stepper` wrapper, same `fill` Stepper, same
+  The two limits are one control — same `.manager-rule-stepper` wrapper, same `fill` Stepper, same
   `min={1}`, same one-key patch — differing only in which rules field they read and write and in
-  which four authored strings name them. Migrating them onto `Stepper` turned two copies of a
-  hand-rolled −/+ pair into two near-identical 19-line call sites, which is the shape the repo's
-  one-implementation-per-meaning rule forbids and SonarCloud's new-code duplication gate measures.
+  which four authored strings name them, so it is written once rather than as two near-identical
+  call sites, the shape the repo's one-implementation-per-meaning rule forbids and SonarCloud's
+  new-code duplication gate measures.
 
   `rule` is the rules field itself (`rewardLimit` / `eventLimit`), so it is both the value's key
   and the `data-*` marker the manager contract and the mounted suite resolve against. A third

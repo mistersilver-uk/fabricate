@@ -1,10 +1,11 @@
 /**
  * What the manager's page header says on one route: its eyebrow, title, lede, action-group name,
- * identity-heading variant, action family and whether the Premium advert shows, one derivation each
- * (issue 1720). Every input is a thunk, so the shell's `$derived` values are read inside this
+ * identity-heading variant, action family and whether the Premium advert shows, one derivation each.
+ * Every input is a thunk, so the shell's `$derived` values are read inside this
  * module's own `$derived.by` rather than captured once at construction.
  */
 import { interpolate } from './checks/checksCopy.js';
+import { iterativeHeaderCopy, iterativeHeadingVariant } from './iterative/iterativeHeaderCopy.js';
 import { PREMIUM_ICONS_AD_DISMISSED_KEY, isPremiumIconsAdVisible } from './premiumIconsAdModel.js';
 import { componentListSubtitle } from './scoped/componentScoped.js';
 
@@ -22,7 +23,7 @@ const SUBTITLE_KEYS = {
     'FABRICATE.Admin.Manager.Recipe.Subtitle',
     'Manage recipes for the selected crafting system.',
   ],
-  // The lede states the outcome rather than the mechanism (issue 1515).
+  // The lede states the outcome rather than the mechanism.
   'crafting-settings': [
     'FABRICATE.Admin.Manager.Crafting.Settings.Subtitle',
     'Control how players get access to the recipes in this system.',
@@ -31,7 +32,7 @@ const SUBTITLE_KEYS = {
     'FABRICATE.Admin.Manager.Access.Hint',
     'Grant individual recipes to specific characters or players. Only granted recipes are visible to them.',
   ],
-  // The one sentence on the system library telling a GM what to do with it (issue 1515).
+  // The one sentence on the system library telling a GM what to do with it.
   systems: [
     'FABRICATE.Admin.Manager.SystemLibraryHint',
     'Select a row to view counts and enabled features.',
@@ -78,7 +79,11 @@ const SUBTITLE_KEYS = {
   ],
 };
 
-/** The routes whose header actions the crafting family owns, in the order the ladder tests them. */
+/**
+ * The routes whose header actions the crafting family owns, in the order the ladder tests them;
+ * Sessions and Validation are among them so the systems browser's actions stay off them, and they
+ * draw none of their own.
+ */
 const CRAFTING_ACTION_VIEWS = [
   'recipes',
   'recipe-edit',
@@ -89,6 +94,11 @@ const CRAFTING_ACTION_VIEWS = [
   'tags',
   'essences',
   'essence-edit',
+  'iterative-counters',
+  'iterative-actions',
+  'iterative-action-edit',
+  'iterative-sessions',
+  'iterative-validation',
 ];
 
 /** The same, for the gathering family; they also share one action-group name. */
@@ -102,7 +112,7 @@ const GATHERING_ACTION_VIEWS = [
 /** The routes whose eyebrow names the selected crafting system rather than a fixed word. */
 const SYSTEM_NAMED_KICKER_VIEWS = ['access', 'crafting-settings', 'environments'];
 
-/** The page header's eyebrow, one per route (issue 1515); the empty string draws none. */
+/** The page header's eyebrow, one per route; the empty string draws none. */
 function viewKicker({ currentView, selectedSystem, text }) {
   if (currentView === 'systems') return text('FABRICATE.Admin.Manager.Browse', 'Browse');
   if (currentView === 'world')
@@ -196,7 +206,7 @@ function viewTitle({
     return text('FABRICATE.Admin.Manager.Environment.Tasks.EditTitle', 'Edit gathering task');
   if (currentView === 'gathering-event-edit')
     return text('FABRICATE.Admin.Manager.Environment.Events.EditTitle', 'Edit gathering event');
-  // The record, not the route (issue 1515).
+  // The record, not the route.
   if (currentView === 'system-edit')
     return (
       selectedSystem?.name || text('FABRICATE.Admin.Manager.SystemEdit.Nav', 'System Overview')
@@ -341,7 +351,6 @@ function viewSubtitle(inputs) {
   } = inputs;
   if (isWorldScopedRoute) return worldScopedSubtitle(inputs);
   if (currentView === 'recipe-edit') return recipeEditSubtitle();
-  // Issue 1371, parity round 4.
   if (currentView === 'components')
     return componentListSubtitle(
       { systemName: selectedSystem?.name || '', salvageModeLabel: componentSalvageModeLabel },
@@ -353,7 +362,7 @@ function viewSubtitle(inputs) {
       'FABRICATE.Admin.Manager.Component.EditSubtitle',
       'Update tags, essences, and source linkage for this component.'
     );
-  // The lede states the screen's three facts (issue 1372): what the list holds, and what
+  // The lede states the screen's three facts: what the list holds, and what
   // disabling actually stops.
   if (currentView === 'essences')
     return interpolate(
@@ -397,7 +406,7 @@ function viewSubtitle(inputs) {
       'FABRICATE.Admin.Manager.Checks.Subtitle',
       'Configure how crafting, salvage, and gathering attempts are checked for the selected crafting system.'
     );
-  // Per tab, from the rail's own record — see `gatheringTabPageTitle` (issue 1515).
+  // Per tab, from the rail's own record — see `gatheringTabPageTitle`.
   if (currentView === 'environments')
     return (
       gatheringTabPageHint ||
@@ -474,6 +483,7 @@ function headingVariantFor({
   downtimeHeaderArtwork,
   essenceRulesMode,
   isWorldDowntimeRoute,
+  iterativeRoute,
   recipeDraft,
   worldComponentEntryRecord,
   worldEssenceEntryRecord,
@@ -481,6 +491,8 @@ function headingVariantFor({
 }) {
   if (currentView === 'recipe-edit' && recipeDraft) return 'recipe-edit';
   if (currentView === 'component-edit' && componentForEdit) return 'component-edit';
+  const iterativeVariant = iterativeHeadingVariant({ currentView, iterativeRoute });
+  if (iterativeVariant) return iterativeVariant;
   if (isWorldDowntimeRoute && downtimeHeaderArtwork) return 'downtime-artwork';
   if (worldEssenceEntryRecord) return 'world-essence-entry';
   if (currentView === 'essence-edit' && essenceRulesMode) return 'essence-edit-rules';
@@ -553,10 +565,13 @@ export function createHeaderModel({ route, state } = {}) {
     }
   }
 
+  const iterativeCopy = $derived.by(() => iterativeHeaderCopy(inputs()));
   const kicker = $derived.by(() => viewKicker(inputs()));
-  const title = $derived.by(() => viewTitle(inputs()));
-  const subtitle = $derived.by(() => viewSubtitle(inputs()));
-  const actionsLabel = $derived.by(() => headerActionsLabel(inputs()));
+  const title = $derived.by(() => iterativeCopy?.title ?? viewTitle(inputs()));
+  const subtitle = $derived.by(() => iterativeCopy?.subtitle ?? viewSubtitle(inputs()));
+  const actionsLabel = $derived.by(
+    () => iterativeCopy?.actionsLabel ?? headerActionsLabel(inputs())
+  );
   const headingVariant = $derived.by(() => headingVariantFor(inputs()));
   const actionsFamily = $derived.by(() => actionsFamilyFor({ ...inputs(), premiumIconsAdVisible }));
 

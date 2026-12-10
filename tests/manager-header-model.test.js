@@ -1,8 +1,7 @@
 /**
- * What the manager's page header says on every route (issue 1720). The expected answers below are
+ * What the manager's page header says on every route. The expected answers below are
  * transcribed from the shell's own `viewKicker`, `viewTitle`, `viewSubtitle` and
- * `headerActionsLabel` as they stood at `b581be315`, before the move, so this is an oracle rather
- * than a re-reading of the module it tests.
+ * `headerActionsLabel`, so this is an oracle rather than a re-reading of the module it tests.
  *
  * The localizer here answers with the key, which is the fact this suite owns: a route wearing its
  * sibling's key renders plausible copy and is invisible to a string assertion. The rendered
@@ -24,6 +23,11 @@ import {
   activeChecksTab,
   isChecksRoute,
 } from '../src/ui/svelte/apps/manager/checks/checksNav.js';
+import { iterativeHeaderCopy } from '../src/ui/svelte/apps/manager/iterative/iterativeHeaderCopy.js';
+import { recipeEditSubtitle } from '../src/ui/svelte/apps/manager/recipe/recipeEditSubtitle.js';
+import { resolutionModeLabel } from '../src/ui/svelte/apps/manager/resolutionModeOptions.js';
+
+import { shippedString } from './helpers/manager/managerLocalization.js';
 
 const MODULE_PATH = 'src/ui/svelte/apps/manager/headerModel.svelte.js';
 
@@ -42,6 +46,7 @@ const SYSTEM_ACTIONS = 'FABRICATE.Admin.Manager.SystemActions';
 const COMPONENT_ACTIONS = 'FABRICATE.Admin.Manager.Component.Actions';
 const ESSENCE_ACTIONS = 'FABRICATE.Admin.Manager.Essence.Actions';
 const ENVIRONMENT_ACTIONS = 'FABRICATE.Admin.Manager.Environment.Actions';
+const ITERATIVE_ACTIONS = 'FABRICATE.Admin.Manager.Iterative.HeaderActions';
 
 /** The sentinels the fixture injects for the four answers that never reach the localizer. */
 const SYSTEM_NAME = 'Alchemy';
@@ -208,9 +213,9 @@ const ROUTES = Object.freeze({
     kicker: '',
     title: 'FABRICATE.Admin.Manager.Scoped.ComponentCatalogueTitle',
     subtitle: 'FABRICATE.Admin.Manager.Scoped.ComponentCatalogueSubtitle',
-    // Named for the Premium advert, the one thing its group can hold (issue 2220).
+    // Named for the Premium advert, the one thing its group can hold.
     actionsLabel: 'FABRICATE.Admin.Manager.Scoped.ComponentCatalogueActions',
-    actionsFamily: 'none',
+    actionsFamily: 'world',
   },
   'world-component-entry': {
     kicker: '',
@@ -325,9 +330,44 @@ const ROUTES = Object.freeze({
     actionsLabel: 'FABRICATE.Admin.Manager.Checks.Actions',
     actionsFamily: 'crafting',
   },
+  'iterative-counters': {
+    kicker: '',
+    title: 'FABRICATE.Admin.Manager.Iterative.CountersTitle',
+    subtitle: 'FABRICATE.Admin.Manager.Iterative.CountersSubtitle',
+    actionsLabel: ITERATIVE_ACTIONS,
+    actionsFamily: 'crafting',
+  },
+  'iterative-actions': {
+    kicker: '',
+    title: 'FABRICATE.Admin.Manager.Iterative.ActionsTitle',
+    subtitle: 'FABRICATE.Admin.Manager.Iterative.ActionsSubtitle',
+    actionsLabel: ITERATIVE_ACTIONS,
+    actionsFamily: 'crafting',
+  },
+  'iterative-action-edit': {
+    kicker: '',
+    title: 'FABRICATE.Admin.Manager.Iterative.ActionEditTitle',
+    subtitle: 'FABRICATE.Admin.Manager.Iterative.ActionSubtitleNoCheck',
+    actionsLabel: ITERATIVE_ACTIONS,
+    actionsFamily: 'crafting',
+  },
+  'iterative-sessions': {
+    kicker: '',
+    title: 'FABRICATE.Admin.Manager.Iterative.Sessions.Title',
+    subtitle: 'FABRICATE.Admin.Manager.Iterative.Sessions.Subtitle',
+    actionsLabel: SYSTEM_ACTIONS,
+    actionsFamily: 'crafting',
+  },
+  'iterative-validation': {
+    kicker: '',
+    title: 'FABRICATE.Admin.Manager.Nav.Validation',
+    subtitle: '',
+    actionsLabel: SYSTEM_ACTIONS,
+    actionsFamily: 'crafting',
+  },
 });
 
-/** The eight identity headings, each against the one record or draft that selects it. */
+/** The nine identity headings, each against the one record or draft that selects it. */
 const HEADING_VARIANTS = [
   ['recipe-edit', { recipeDraft: { name: 'Elixir' } }, 'recipe-edit'],
   ['component-edit', { componentForEdit: { name: 'Vial' } }, 'component-edit'],
@@ -336,6 +376,12 @@ const HEADING_VARIANTS = [
   ['essence-edit', { essenceRulesMode: true }, 'essence-edit-rules'],
   ['world-component-entry', { worldComponentEntryRecord: { id: 'vial' } }, 'world-component-entry'],
   ['world-tool-entry', { worldToolEntryRecord: { id: 'pick' } }, 'world-tool-entry'],
+  [
+    'iterative-action-edit',
+    { iterativeRoute: { actionHeading: { name: 'Stoke', effectCount: 0 } } },
+    'iterative-action-edit',
+  ],
+  ['iterative-action-edit', {}, 'default'],
   ['recipes', {}, 'default'],
   ['tool-edit', {}, 'none'],
 ];
@@ -368,6 +414,7 @@ describe('headerModel', () => {
         gatheringTabPageHint: '',
         worldRulesPageTitle: WORLD_RULES_TITLE,
         recipeDraft: null,
+        iterativeRoute: null,
         componentForEdit: null,
         componentSalvageModeLabel: 'Manual',
         showEssenceSourceUi: false,
@@ -385,7 +432,6 @@ describe('headerModel', () => {
         allSystems: [],
         selectedCharacterPrerequisites: [],
         selectedSystemModifiers: [],
-        experimentalFeaturesEnabled: false,
         premiumInstalled: false,
         services: null,
         ...overrides,
@@ -415,14 +461,14 @@ describe('headerModel', () => {
         downtimeHeaderArtwork: read('downtimeHeaderArtwork'),
         enabledPartyCount: read('enabledPartyCount'),
         essenceRulesMode: read('essenceRulesMode'),
-        experimentalFeaturesEnabled: read('experimentalFeaturesEnabled'),
         format: () => (key) => key,
         gatheringTabPageHint: read('gatheringTabPageHint'),
         gatheringTabPageTitle: read('gatheringTabPageTitle'),
+        iterativeRoute: read('iterativeRoute'),
         playerCharacterUuids: read('playerCharacterUuids'),
         premiumInstalled: read('premiumInstalled'),
         recipeDraft: read('recipeDraft'),
-        recipeEditSubtitle: () => () => RECIPE_SUBLINE,
+        recipeEditSubtitle: () => inputs.get('recipeEditSubtitle') ?? (() => RECIPE_SUBLINE),
         selectedCharacterPrerequisites: read('selectedCharacterPrerequisites'),
         selectedCurrencyUnits: read('selectedCurrencyUnits'),
         selectedSystem: read('selectedSystem'),
@@ -492,8 +538,8 @@ describe('headerModel', () => {
     const family = (view) => openModel(view).model.actionsFamily;
     assert.deepEqual(
       WORLD_SCOPED_VIEWS.map(family),
-      ['none', 'world', 'world', 'world', 'none', 'world', 'none'],
-      'the three entry editors and the essence catalogue are the re-admitted four'
+      ['world', 'world', 'world', 'world', 'none', 'world', 'none'],
+      'the three entry editors and the essence catalogue are the re-admitted four, and the component catalogue opens for the advert'
     );
   });
 
@@ -596,6 +642,179 @@ describe('headerModel', () => {
     assert.equal(model.headingVariant, 'default', 'and closes again when the draft is dropped');
   });
 
+  it('states an iterative recipe’s mode and its step count in the editor subline', () => {
+    const english = (_key, fallback) => fallback;
+    const subline = (mode, steps) => {
+      const recipe = { name: 'Etched Sword', category: 'Forging', steps };
+      const compose = () =>
+        recipeEditSubtitle({
+          recipe,
+          mode,
+          checkSummary: { kind: 'dc', dc: 12 },
+          text: english,
+          localize: (key) => key,
+        });
+      return openModel('recipe-edit', { recipeDraft: recipe, recipeEditSubtitle: compose }).model
+        .subtitle;
+    };
+    const twoSteps = [{ id: 's1' }, { id: 's2' }];
+    assert.equal(
+      subline('iterative', twoSteps),
+      'Forging · Iterative · 2 steps, each worked over sessions'
+    );
+    assert.equal(subline('iterative', []), 'Forging · Iterative', 'a single step states no count');
+    assert.equal(subline('iterative', [{ id: 's1' }]), 'Forging · Iterative');
+    assert.equal(
+      subline('routedByCheck', twoSteps),
+      'Forging · Routed by check · DC 12',
+      'every other mode keeps its check and states no step count'
+    );
+    assert.equal(resolutionModeLabel('iterative', english), 'Iterative');
+    assert.equal(resolutionModeLabel(undefined, english), 'Simple');
+  });
+
+  it('words the action editor lede by whether the action rolls and how many effects it has', () => {
+    const lede = (actionHeading) =>
+      openModel('iterative-action-edit', { iterativeRoute: { actionHeading } }).model.subtitle;
+    const key = (name) => `FABRICATE.Admin.Manager.Iterative.${name}`;
+    assert.equal(lede({ rollsCheck: true, effectCount: 3 }), key('ActionSubtitleRolls'));
+    assert.equal(lede({ rollsCheck: true, effectCount: 1 }), key('ActionSubtitleRollsOne'));
+    assert.equal(lede({ rollsCheck: false, effectCount: 0 }), key('ActionSubtitleNoCheck'));
+    assert.equal(lede({ rollsCheck: false, effectCount: 1 }), key('ActionSubtitleNoCheckOne'));
+  });
+
+  it('heads Recipes in an iterative system with the mode’s lede, and every other route as before', () => {
+    const iterativeSystem = { name: SYSTEM_NAME, resolutionMode: 'iterative' };
+    const { model } = openModel('recipes', { selectedSystem: iterativeSystem });
+    assert.deepEqual(answersOf(model), {
+      ...ROUTES.recipes,
+      subtitle: 'FABRICATE.Admin.Manager.Iterative.RecipesSubtitle',
+      headingVariant: 'default',
+    });
+    for (const view of Object.keys(ROUTES)) {
+      if (
+        ['recipes', 'crafting-settings', 'checks-crafting', CHECKS_REDIRECT_VIEW].includes(view)
+      ) {
+        continue;
+      }
+      assert.deepEqual(
+        answersOf(openModel(view, { selectedSystem: iterativeSystem }).model),
+        answersOf(openModel(view).model),
+        `${view} says the same in an iterative system`
+      );
+    }
+  });
+
+  it('heads Crafting Settings in an iterative system with its lede alone', () => {
+    const iterativeSystem = { name: SYSTEM_NAME, resolutionMode: 'iterative' };
+    const { model } = openModel('crafting-settings', { selectedSystem: iterativeSystem });
+    assert.deepEqual(answersOf(model), {
+      ...ROUTES['crafting-settings'],
+      subtitle: 'FABRICATE.Admin.Manager.Iterative.CraftingSettingsSubtitle',
+      headingVariant: 'default',
+    });
+    const copy = (resolutionMode) =>
+      iterativeHeaderCopy({
+        currentView: 'crafting-settings',
+        selectedSystem: { name: 'Ironworks', resolutionMode },
+        text: (key, fallback) => fallback,
+      });
+    assert.deepEqual(copy('iterative'), {
+      subtitle:
+        'How crafting resolves in Ironworks, who can see recipes, how salvage works, and which features it uses.',
+    });
+    assert.equal(copy('simple'), null, 'another mode keeps the shipped lede');
+  });
+
+  it('heads Checks › Crafting in an iterative system with its per-session lede alone', () => {
+    const iterativeSystem = { name: SYSTEM_NAME, resolutionMode: 'iterative' };
+    for (const view of ['checks-crafting', CHECKS_REDIRECT_VIEW]) {
+      assert.deepEqual(answersOf(openModel(view, { selectedSystem: iterativeSystem }).model), {
+        ...ROUTES[view],
+        subtitle: 'FABRICATE.Admin.Manager.Checks.Iterative.Subtitle',
+        headingVariant: 'default',
+      });
+    }
+    const copy = (resolutionMode, checksActiveTab = 'crafting') =>
+      iterativeHeaderCopy({
+        currentView: `checks-${checksActiveTab}`,
+        isChecksRoute: true,
+        checksActiveTab,
+        selectedSystem: { name: 'Ironworks', resolutionMode },
+        text: (key, fallback) => fallback,
+      });
+    assert.deepEqual(copy('iterative'), {
+      subtitle: 'Configure how crafting sessions are checked in Ironworks.',
+    });
+    assert.equal(copy('routedByCheck'), null, 'another mode keeps the shipped lede');
+    for (const tab of ['salvage', 'gathering', 'validation']) {
+      assert.equal(copy('iterative', tab), null, `${tab} keeps the shipped lede`);
+    }
+  });
+
+  it('ranks the circumstances clause second in the Sessions lede, on or off', () => {
+    const lede = (circumstances) =>
+      iterativeHeaderCopy({
+        currentView: 'iterative-sessions',
+        selectedSystem: {
+          name: 'Ironworks',
+          resolutionMode: 'iterative',
+          iterative: { circumstances },
+        },
+        text: (key, fallback) => fallback,
+      }).subtitle;
+    const expected =
+      'What changes between sessions in Ironworks: where sessions come from, the circumstance each is worked in, effects after every session, and statuses and adjustments that actions share.';
+    assert.equal(lede({ enabled: true, list: [] }), expected);
+    assert.equal(
+      lede({ enabled: false, list: [] }),
+      expected,
+      'the lede names what the screen holds'
+    );
+  });
+
+  it('names the modifiers in one clause with the statuses, in the shipped copy too', () => {
+    const lede = (text) =>
+      iterativeHeaderCopy({
+        currentView: 'iterative-sessions',
+        selectedSystem: { name: 'Ironworks', resolutionMode: 'iterative', iterative: {} },
+        text,
+      }).subtitle;
+    const shipped = (key) => shippedString(key);
+    for (const subtitle of [lede((_key, fallback) => fallback), lede(shipped)]) {
+      assert.match(subtitle, /, and statuses and adjustments that actions share\.$/);
+      assert.ok(!subtitle.includes('modifiers that actions share, and'), subtitle);
+      assert.ok(!subtitle.includes('statuses that actions share,'), subtitle);
+    }
+  });
+
+  it('words the iterative Recipes lede with the system’s name', () => {
+    const copy = (resolutionMode) =>
+      iterativeHeaderCopy({
+        currentView: 'recipes',
+        selectedSystem: { name: 'Ironworks', resolutionMode },
+        text: (key, fallback) => fallback,
+      });
+    assert.deepEqual(copy('iterative'), {
+      title: 'Recipes',
+      subtitle:
+        'Every recipe in Ironworks resolves as Iterative: each step is worked over sessions.',
+      actionsLabel: 'Recipe actions',
+    });
+    assert.equal(copy('routedByCheck'), null, 'another mode keeps the shipped copy');
+  });
+
+  it('opens the action editor heading when its draft appears, and closes it when it goes', () => {
+    const { model, inputs } = openModel('iterative-action-edit');
+    assert.equal(model.headingVariant, 'default');
+    inputs.set('iterativeRoute', { actionHeading: { name: 'Stoke' } });
+    flushSync();
+    assert.equal(model.headingVariant, 'iterative-action-edit');
+    inputs.set('iterativeRoute', { actionHeading: null });
+    flushSync();
+    assert.equal(model.headingVariant, 'default');
+  });
+
   it('shows the Premium advert live, and once dismissed hides it for every route', () => {
     const writes = [];
     const services = {
@@ -604,10 +823,7 @@ describe('headerModel', () => {
         writes.push(args);
       },
     };
-    const { model, inputs } = openModel('world-components', {
-      experimentalFeaturesEnabled: true,
-      services,
-    });
+    const { model, inputs } = openModel('world-components', { services });
     assert.equal(model.premiumIconsAdVisible, true);
     assert.equal(model.actionsFamily, 'world', 'the advert reopens the catalogue group');
 
@@ -633,7 +849,7 @@ describe('headerModel', () => {
 
   it('starts dismissed in a world whose setting already says so', () => {
     const services = { getSetting: (key) => key === 'premiumIconsAdDismissed' };
-    const { model } = openModel('components', { experimentalFeaturesEnabled: true, services });
+    const { model } = openModel('components', { services });
     assert.equal(model.premiumIconsAdVisible, false);
   });
 

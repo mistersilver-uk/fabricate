@@ -1,7 +1,8 @@
-/** The per-stage complication band on the shared progressive stage list (issue 1286, PR 2). */
+/** The per-stage complication band on the shared progressive stage list. */
 import { describe, it, before, after, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
+import { installKeyedI18n, rendered } from '../helpers/localizedCopy.js';
 import {
   createMountedComponentHarness,
   CRAFTING_APP_RAW_MODULES,
@@ -10,7 +11,7 @@ import {
 
 const repoRoot = resolve(import.meta.dirname, '../..');
 
-// Mounted through the salvage body, the one caller that draws both tenses (issue 2381).
+// Mounted through the salvage body, the one caller that draws both tenses.
 const harness = createMountedComponentHarness({
   repoRoot,
   tmpPrefix: 'fabricate-stage-complications-',
@@ -26,9 +27,19 @@ const harness = createMountedComponentHarness({
   rootClass: 'fabricate-app',
 });
 
-before(() => harness.setup());
-after(() => harness.teardown());
+let restoreI18n;
+before(async () => {
+  await harness.setup();
+  restoreI18n = installKeyedI18n({ fillSlots: true });
+});
+after(() => {
+  restoreI18n();
+  harness.teardown();
+});
 afterEach(() => harness.remount());
+
+const COMPLICATIONS = 'FABRICATE.App.Complications';
+const complicationText = (name, data = {}) => rendered(`${COMPLICATIONS}.${name}`, data);
 
 /** One player-visible complication, exactly as the two builders publish it. */
 const complication = (overrides = {}) => ({
@@ -74,7 +85,7 @@ const tenseOf = (root, id) =>
   bandIn(root, id).getAttribute('data-progressive-stage-complication-tense');
 const badgeIn = (root, id) => bandIn(root, id).querySelectorAll('.manager-chip')[0];
 
-describe('the per-stage complication band (issue 1286)', () => {
+describe('the per-stage complication band', () => {
   // ── The row flip is gated on CONTENT ───────────────────────────────────────────
 
   it('flips ONLY the row that has content, never every row in the list', async () => {
@@ -133,14 +144,14 @@ describe('the per-stage complication band (issue 1286)', () => {
   it('forecasts before a resolution, in the future tense', async () => {
     const root = await mount();
     assert.equal(tenseOf(root, 's2'), 'forecast');
-    assert.equal(badgeIn(root, 's2').textContent.trim(), 'This can go wrong');
+    assert.equal(badgeIn(root, 's2').textContent.trim(), complicationText('Forecast'));
   });
 
   it('reads in the PAST tense once the roll is spent — the prototype’s own bug', async () => {
     // The prototype derives `fired` from a stage being short.
     const root = await mount({ tense: 'resolved' });
     assert.equal(tenseOf(root, 's2'), 'resolved');
-    assert.equal(badgeIn(root, 's2').textContent.trim(), "This didn't happen");
+    assert.equal(badgeIn(root, 's2').textContent.trim(), complicationText('NotFired'));
   });
 
   it('marks the occurrence the record named, and tones the band with it', async () => {
@@ -150,14 +161,14 @@ describe('the per-stage complication band (issue 1286)', () => {
     });
     assert.equal(tenseOf(root, 's2'), 'fired');
     assert.ok(bandIn(root, 's2').classList.contains('is-fired'), 'the band’s own fill changes');
-    assert.equal(badgeIn(root, 's2').textContent.trim(), 'This happened');
+    assert.equal(badgeIn(root, 's2').textContent.trim(), complicationText('Fired'));
   });
 
   it('never claims fired on a forecast, whatever the row happens to carry', async () => {
     // Crafting is forecast-only: it passes `forecast` always.
     const root = await mount({ stages: stages([complication({ fired: true })]) });
     assert.equal(tenseOf(root, 's2'), 'forecast');
-    assert.equal(badgeIn(root, 's2').textContent.trim(), 'This can go wrong');
+    assert.equal(badgeIn(root, 's2').textContent.trim(), complicationText('Forecast'));
   });
 
   // ── Severity is ONE vocabulary, and the tense never touches it ───────────────────
@@ -183,8 +194,8 @@ describe('the per-stage complication band (issue 1286)', () => {
     const root = await mount();
     const chips = [...bandIn(root, 's2').querySelectorAll('.manager-chip')];
     assert.equal(chips.length, 2);
-    assert.equal(chips[0].textContent.trim(), 'This can go wrong');
-    assert.equal(chips.at(-1).textContent.trim(), 'Severe');
+    assert.equal(chips[0].textContent.trim(), complicationText('Forecast'));
+    assert.equal(chips.at(-1).textContent.trim(), complicationText('SeveritySevere'));
   });
 
   // ── The disclosure the band exists to make ──────────────────────────────────────
@@ -198,15 +209,19 @@ describe('the per-stage complication band (issue 1286)', () => {
       'one-line clipping would remove the disclosure at roughly sixty characters'
     );
     assert.match(body.getAttribute('style') || '', /--fab-complication-body-lines:\s*3/);
-    assert.equal(body.getAttribute('title'), complication().description, 'the full string stays reachable');
+    assert.equal(
+      body.getAttribute('title'),
+      complication().description,
+      'the full string stays reachable'
+    );
   });
 
   it('never shows the player a trigger sentence', async () => {
     // The body slot is TYPED on the shared row.
-    const root = await mount({
-      stages: stages([complication({ description: 'A cloud of dust.' })]),
-    });
-    assert.doesNotMatch(bandIn(root, 's2').textContent, /When|1d20|rolls/);
+    const description = 'A cloud of dust.';
+    const root = await mount({ stages: stages([complication({ description })]) });
+    const body = bandIn(root, 's2').querySelector('.fab-complication-row-body');
+    assert.equal(body.textContent.trim(), description, 'the body is the description alone');
   });
 
   // ── Multiplicity ────────────────────────────────────────────────────────────────
@@ -227,7 +242,7 @@ describe('the per-stage complication band (issue 1286)', () => {
     const more = band.querySelector('[data-progressive-stage-complication-more]');
     assert.ok(more, 'the overflow is stated rather than silently dropped');
     assert.equal(more.dataset.progressiveStageComplicationMore, '2');
-    assert.equal(more.textContent.trim(), '+2 more');
+    assert.equal(more.textContent.trim(), complicationText('More', { count: 2 }));
     assert.equal(
       more.getAttribute('title'),
       'The vessel shatters, Scalding steam',
@@ -253,7 +268,7 @@ describe('the per-stage complication band (issue 1286)', () => {
       'fired',
       'the band answers "did anything happen here?"; the badge answers "did THIS one?"'
     );
-    assert.equal(badgeIn(root, 's2').textContent.trim(), "This didn't happen");
+    assert.equal(badgeIn(root, 's2').textContent.trim(), complicationText('NotFired'));
   });
 
   // ── What the band must NOT grow ─────────────────────────────────────────────────

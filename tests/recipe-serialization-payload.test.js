@@ -1,4 +1,4 @@
-/** Serialized recipe payload contract (issue 1087). */
+/** Serialized recipe payload contract. */
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -58,6 +58,7 @@ function maximalRecipe() {
       },
     ],
     toolIds: ['tool-1'],
+    toolAlternatives: [{ id: 'alt-1', toolIds: ['tool-1', 'tool-2'] }],
     timeRequirement: { minutes: 30, hours: 1, days: 0, months: 0, years: 0 },
     isVariable: true,
     transferEffects: true,
@@ -95,9 +96,9 @@ function minimalRecipe() {
   });
 }
 
-// The retired write alias
+// The flat results alias on write
 
-test('1087: toJSON no longer emits the flat top-level results alias', () => {
+test('toJSON emits no flat top-level results alias', () => {
   const json = maximalRecipe().toJSON();
 
   assert.ok(!('results' in json), 'the alias is not written');
@@ -108,8 +109,8 @@ test('1087: toJSON no longer emits the flat top-level results alias', () => {
   );
 });
 
-test('1087: a legacy payload carrying ONLY the flat alias round-trips with no result lost', () => {
-  // THE READ PATH, which is the half that never changes.
+test('a legacy payload carrying ONLY the flat alias round-trips with no result lost', () => {
+  // The read path, which is the half that never changes.
   const legacy = {
     id: 'r-legacy',
     name: 'Legacy Flat',
@@ -144,7 +145,7 @@ test('1087: a legacy payload carrying ONLY the flat alias round-trips with no re
   assert.ok(!('results' in restored.toJSON()), 'having been rewritten as canonical groups');
 });
 
-test('1087: a legacy payload carrying BOTH shapes keeps the canonical groups, not the alias', () => {
+test('a legacy payload carrying BOTH shapes keeps the canonical groups, not the alias', () => {
   // A payload written by any shipped version to date carries both. The alias is a FALLBACK,
   // so a stale or hand-edited one must not be able to overwrite the authored groups.
   const both = {
@@ -168,7 +169,7 @@ test('1087: a legacy payload carrying BOTH shapes keeps the canonical groups, no
 
 // The omitted defaults — mechanical guard over the hand-maintained table
 
-test('1087: every RECIPE_OMITTED_WHEN_DEFAULT key is a field toJSON can actually emit', () => {
+test('every RECIPE_OMITTED_WHEN_DEFAULT key is a field toJSON can actually emit', () => {
   // Catches a typo'd or renamed key, which would otherwise sit in the table forever matching
   // nothing and quietly saving no bytes.
   const emitted = new Set(Object.keys(maximalRecipe().toJSON()));
@@ -177,7 +178,7 @@ test('1087: every RECIPE_OMITTED_WHEN_DEFAULT key is a field toJSON can actually
   assert.deepEqual(unmatched, [], 'each table key must name a real serialized field');
 });
 
-test('1087: a fully defaulted recipe omits every key in the table', () => {
+test('a fully defaulted recipe omits every key in the table', () => {
   // Catches a predicate that disagrees with the constructor's default and therefore never
   // fires — the failure mode that costs the payload saving without any visible symptom.
   const json = minimalRecipe().toJSON();
@@ -186,7 +187,7 @@ test('1087: a fully defaulted recipe omits every key in the table', () => {
   assert.deepEqual(stillEmitted, [], 'no default-valued field reaches the payload');
 });
 
-test('1087: a fully defaulted recipe emits EXACTLY the un-omittable field set', () => {
+test('a fully defaulted recipe emits EXACTLY the un-omittable field set', () => {
   // The table-driven assertions above are both scoped BY the table, so neither can see a key
   // DELETED from it: the field silently returns to every payload and the guards stay green.
   assert.deepEqual(Object.keys(minimalRecipe().toJSON()).sort((a, b) => a.localeCompare(b)), [
@@ -200,14 +201,14 @@ test('1087: a fully defaulted recipe emits EXACTLY the un-omittable field set', 
   ]);
 });
 
-test('1087: a defaulted recipe rebuilds every omitted field to the value that was omitted', () => {
+test('a defaulted recipe rebuilds every omitted field to the value that was omitted', () => {
   // The other direction: a predicate that fires on a value the constructor does NOT rebuild
   // is silent data loss on the next save. Deep equality over the whole model catches it.
   const original = minimalRecipe();
   assert.deepEqual(Recipe.fromJSON(original.toJSON()), original);
 });
 
-test('1087: a maximal recipe round-trips deep-equal through fromJSON(toJSON(r))', () => {
+test('a maximal recipe round-trips deep-equal through fromJSON(toJSON(r))', () => {
   const original = maximalRecipe();
   assert.deepEqual(Recipe.fromJSON(original.toJSON()), original);
   assert.deepEqual(
@@ -217,7 +218,7 @@ test('1087: a maximal recipe round-trips deep-equal through fromJSON(toJSON(r))'
   );
 });
 
-test('1087: the defaults the table omits are exactly the documented ones', () => {
+test('the defaults the table omits are exactly the documented ones', () => {
   const json = minimalRecipe().toJSON();
   const restored = Recipe.fromJSON(json);
 
@@ -236,7 +237,7 @@ test('1087: the defaults the table omits are exactly the documented ones', () =>
   assert.equal(restored.importSource, null);
 });
 
-test('1087: complex and metadata are NEVER omitted, because absence does not rebuild them', () => {
+test('complex and metadata are NEVER omitted, because absence does not rebuild them', () => {
   // `complex` absent is DERIVED, not defaulted: two result groups derive `true`, so omitting a
   // stored `false` would flip the authoring mode.
   const derivesComplex = new Recipe({
@@ -260,7 +261,7 @@ test('1087: complex and metadata are NEVER omitted, because absence does not reb
   );
 });
 
-test('1087: enabled: true is still emitted, because a live reader tests it for truthiness', () => {
+test('enabled: true is emitted, because a live reader tests it for truthiness', () => {
   // `SignatureValidator.validateSystem` scopes its alchemy-collision scan with
   // `recipes.filter((recipe) => recipe?.enabled)` over payloads that
   // `CraftingSystemManager._assertNoAlchemySignatureCollisions` and
@@ -277,10 +278,10 @@ test('1087: enabled: true is still emitted, because a live reader tests it for t
 // Measured reduction on a fixed corpus
 
 /**
- * The payload shape written before this change: the current one plus the flat alias plus every
- * field the table now omits.
+ * The legacy payload shape: the current one plus the flat alias plus every field the table
+ * omits.
  */
-function preRetirementPayload(recipe) {
+function legacyPayload(recipe) {
   const payload = { ...recipe.toJSON() };
   for (const key of Object.keys(RECIPE_OMITTED_WHEN_DEFAULT)) {
     if (!(key in payload)) payload[key] = recipe[key];
@@ -289,7 +290,7 @@ function preRetirementPayload(recipe) {
   return payload;
 }
 
-test('1087: a representative corpus serializes at least 30% smaller than the pre-retirement shape', () => {
+test('a representative corpus serializes at least 30% smaller than the legacy shape', () => {
   const corpus = Array.from(
     { length: 200 },
     (_, index) =>
@@ -322,7 +323,7 @@ test('1087: a representative corpus serializes at least 30% smaller than the pre
   );
 
   const after = JSON.stringify(corpus.map((recipe) => recipe.toJSON())).length;
-  const before = JSON.stringify(corpus.map((recipe) => preRetirementPayload(recipe))).length;
+  const before = JSON.stringify(corpus.map((recipe) => legacyPayload(recipe))).length;
   const reduction = 1 - after / before;
 
   assert.ok(

@@ -93,15 +93,15 @@ export function createLedgerRetry({ listLedgers, writeState }) {
     return ledgers.length === 1 ? ledgers[0] : null;
   }
 
-  /** Persist state, retrying once against the ledger that replaced a deleted one. */
-  async function writeLedgerState(ledger, state) {
+  /** Persist state and its `retention` plan, retrying once on a deleted ledger's replacement. */
+  async function writeLedgerState(ledger, state, retention) {
     try {
-      await writeState(ledger, state);
+      await writeState(ledger, state, retention);
       return ledger;
     } catch (error) {
       const replacement = await replacementLedger(ledger);
       if (!replacement) throw error;
-      await writeState(replacement, state);
+      await writeState(replacement, state, retention);
       return replacement;
     }
   }
@@ -213,7 +213,7 @@ export function createJournalRunLedgerProvisioner({
  * Name a RETAINED claim well enough for a GM to decide about it: the exact token
  * `reconcileJournalRunAuthority` requires, and the recorded refusal that left it behind. The
  * request id is opaque, so the recorded response is the only thing that says what was
- * interrupted (issue 1648).
+ * interrupted.
  *
  * @param {{claimId?: unknown, requestId?: unknown, acquiredAt?: unknown}} claim
  * @param {{requests: Record<string, object>}} state The normalised ledger state.

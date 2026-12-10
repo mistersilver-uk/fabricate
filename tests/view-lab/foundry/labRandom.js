@@ -10,7 +10,7 @@ export const LAB_EPOCH_MS = 1_780_315_200_000;
  * @param {number} seed Initial state.
  * @returns {() => number} A `Math.random`-shaped generator.
  */
-function mulberry32(seed) {
+export function mulberry32(seed) {
   let state = seed >>> 0;
   return () => {
     state = (state + 0x6d_2b_79_f5) >>> 0;
@@ -19,6 +19,26 @@ function mulberry32(seed) {
     t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
     return ((t ^ (t >>> 14)) >>> 0) / 4_294_967_296;
   };
+}
+
+/**
+ * The lab's `foundry.dice.MersenneTwister`: one independent seeded stream per instance, which never
+ * draws from the shared `Math.random` stream the lab `Roll` reads.
+ */
+export class LabMersenneTwister {
+  #next;
+
+  constructor(seed) {
+    this.seed(seed);
+  }
+
+  seed(seed) {
+    this.#next = mulberry32((seed ?? Date.now()) >>> 0);
+  }
+
+  random() {
+    return this.#next();
+  }
 }
 
 const ID_ALPHABET = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';

@@ -7,7 +7,6 @@ import { pathToFileURL } from 'node:url';
 import { compile } from 'svelte/compiler';
 import { flushSync, mount, tick, unmount } from '../../node_modules/svelte/src/index-client.js';
 import { setupDOM, teardownDOM } from '../helpers/svelte-dom.js';
-import { rewriteClientImports } from '../helpers/rewriteClientImports.js';
 import { choosePageSize, pageSizeValues } from '../helpers/page-size-control.js';
 import { assertViewErrorTreatment } from '../helpers/playerViewStateAssertions.js';
 // The raw `.js` closure of `SearchablePopover`.
@@ -19,6 +18,8 @@ import {
   SEARCHABLE_POPOVER_RAW_MODULES,
   PAGINATION_COMPILED_MODULES,
   SELECT_COMPILED_MODULES,
+  STATUS_TONE_RAW_MODULES,
+  createSvelteCompiler,
 } from '../helpers/svelte-component-harness.js';
 import { FOUNDRY_BRIDGE_RAW_MODULES, LOCALIZE_OR_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
 import { NON_PHRASING_CONTENT } from '../helpers/listRowContract.js';
@@ -31,18 +32,7 @@ let mounted;
 let target;
 
 
-function writeCompiledSvelte(sourcePath) {
-  const source = readFileSync(resolve(repoRoot, sourcePath), 'utf8');
-  const compiled = compile(source, {
-    filename: sourcePath,
-    generate: 'client',
-    dev: true,
-    css: 'injected'
-  });
-  const destination = join(tempRoot, `${sourcePath}.js`);
-  mkdirSync(dirname(destination), { recursive: true });
-  writeFileSync(destination, rewriteClientImports(compiled.js.code));
-}
+const { writeCompiledSvelte } = createSvelteCompiler(repoRoot, () => tempRoot);
 
 function environment(overrides = {}) {
   return {
@@ -76,7 +66,7 @@ function makeServices(result, { reject = false } = {}) {
 
 async function mountView(services) {
   target = document.createElement('div');
-  // THE MOUNT TARGET IS THE PLAYER APPLICATION ROOT (issue 1504, decision YY). `GatheringView`
+  // THE MOUNT TARGET IS THE PLAYER APPLICATION ROOT. `GatheringView`
   // renders a picker, which resolves its portal host by walking up to the nearest Fabricate
   // application root, and the only root this view has in production is `fabricate-app`. Mounted
   // into a bare `<div>` the panel lands on `<body>`, out of reach of every `target.querySelector`
@@ -106,11 +96,11 @@ describe('GatheringView mounted behavior', () => {
     tempRoot = mkdtempSync(join(tmpdir(), 'fabricate-gathering-'));
     symlinkSync(resolve(repoRoot, 'node_modules'), join(tempRoot, 'node_modules'), 'junction');
 
-    // Issue 1648: the authority-refusal wording GatheringView reads. A module the
+    // The authority-refusal wording GatheringView reads. A module the
     // compiled tree imports but the temp tree lacks CANCELS this suite.
-    const reasonsDestination = join(tempRoot, 'src/ui/svelte/util/journalRunReasons.js');
+    const reasonsDestination = join(tempRoot, 'src/ui/presenters/journalRunReasons.js');
     mkdirSync(dirname(reasonsDestination), { recursive: true });
-    writeFileSync(reasonsDestination, readFileSync(resolve(repoRoot, 'src/ui/svelte/util/journalRunReasons.js'), 'utf8'));
+    writeFileSync(reasonsDestination, readFileSync(resolve(repoRoot, 'src/ui/presenters/journalRunReasons.js'), 'utf8'));
 
     // The retained-claim release a refused Attempt offers a GM, and its notice wording.
     for (const modulePath of [
@@ -122,10 +112,11 @@ describe('GatheringView mounted behavior', () => {
       writeFileSync(recoveryDestination, readFileSync(resolve(repoRoot, modulePath), 'utf8'));
     }
 
-    // Issue 2008: GatheringView words an additional-dice notice through the prompt presenter.
+    // GatheringView words an additional-dice notice through the prompt presenter.
     for (const modulePath of [
       ...FOUNDRY_BRIDGE_RAW_MODULES,
       ...LOCALIZE_OR_RAW_MODULES,
+      ...STATUS_TONE_RAW_MODULES,
       ...ADDITIONAL_DICE_NOTICE_RAW_MODULES,
       ...CHECK_TARGET_RAW_MODULES,
       'src/systems/countEvaluation.js',
@@ -172,7 +163,7 @@ describe('GatheringView mounted behavior', () => {
     const sceneImagesDestination = join(tempRoot, 'src/ui/svelte/util/sceneImages.js');
     mkdirSync(dirname(sceneImagesDestination), { recursive: true });
     writeFileSync(sceneImagesDestination, readFileSync(resolve(repoRoot, 'src/ui/svelte/util/sceneImages.js'), 'utf8'));
-    // The linked-scene image the environment card and the centre header share (issue 1518).
+    // The linked-scene image the environment card and the centre header share.
     const linkedSceneImage = 'src/ui/svelte/apps/gathering/linkedSceneImage.js';
     mkdirSync(dirname(join(tempRoot, linkedSceneImage)), { recursive: true });
     writeFileSync(join(tempRoot, linkedSceneImage), readFileSync(resolve(repoRoot, linkedSceneImage), 'utf8'));
@@ -186,7 +177,7 @@ describe('GatheringView mounted behavior', () => {
     writeFileSync(foundryCalendarDestination, readFileSync(resolve(repoRoot, 'src/systems/foundryCalendar.js'), 'utf8'));
 
     // GatheringView routes its crafting-data subscription through the invalidation-domain
-    // taxonomy (issue 1078 part B1). The module imports nothing, so this one entry closes the
+    // taxonomy. The module imports nothing, so this one entry closes the
     // graph; omitting it HANGS this suite (# cancelled) rather than failing it.
     const invalidationDomainsDestination = join(tempRoot, 'src/systems/invalidationDomains.js');
     mkdirSync(dirname(invalidationDomainsDestination), { recursive: true });
@@ -200,9 +191,9 @@ describe('GatheringView mounted behavior', () => {
     for (const paginationModule of PAGINATION_COMPILED_MODULES) {
       writeCompiledSvelte(paginationModule);
     }
-    // Issue 1504: the raw closure the shared `<Select>` reaches through `SearchablePopover`.
-    // Issue 2053: the attempt buttons record the window a roll prompt opens in.
-    // Issue 1782: the drop-rate ramp the chance bar's `BandedBar` reads its fills from.
+    // The raw closure the shared `<Select>` reaches through `SearchablePopover`.
+    // The attempt buttons record the window a roll prompt opens in.
+    // The drop-rate ramp the chance bar's `BandedBar` reads its fills from.
     for (const rawModule of [
       ...SEARCHABLE_POPOVER_RAW_MODULES,
       'src/ui/svelte/util/rollPromptOrigin.js',
@@ -212,7 +203,7 @@ describe('GatheringView mounted behavior', () => {
       mkdirSync(dirname(rawDestination), { recursive: true });
       writeFileSync(rawDestination, readFileSync(resolve(repoRoot, rawModule), 'utf8'));
     }
-    // Issue 1504: the shared `<Select>`'s whole compiled closure, spread rather than copied.
+    // The shared `<Select>`'s whole compiled closure, spread rather than copied.
     for (const selectModule of SELECT_COMPILED_MODULES) {
       writeCompiledSvelte(selectModule);
     }
@@ -220,7 +211,7 @@ describe('GatheringView mounted behavior', () => {
     writeCompiledSvelte('src/ui/svelte/apps/gathering/EnvironmentCard.svelte');
     writeCompiledSvelte('src/ui/svelte/apps/gathering/GatheringEnvironmentList.svelte');
     // GatheringView now renders the center-column detail tree.
-    // `ChanceBar` is a single-row `BandedBar` over the shared `FillBar` (issue 1782).
+    // `ChanceBar` is a single-row `BandedBar` over the shared `FillBar`.
     for (const instrument of [
       'src/ui/svelte/components/FillBar.svelte',
       'src/ui/svelte/components/BandedBar.svelte',
@@ -233,7 +224,7 @@ describe('GatheringView mounted behavior', () => {
     writeCompiledSvelte('src/ui/svelte/apps/gathering/GatheringTaskRow.svelte');
     writeCompiledSvelte('src/ui/svelte/apps/gathering/GatheringEventRow.svelte');
     writeCompiledSvelte('src/ui/svelte/apps/gathering/GatheringEventDetail.svelte');
-    // The tab strip and the shared EditorTabs it renders (issue 1518).
+    // The tab strip and the shared EditorTabs it renders.
     for (const tabStrip of [
       'src/ui/svelte/apps/gathering/GatheringDetailTabs.svelte',
       'src/ui/svelte/components/EditorTabs.svelte',
@@ -272,7 +263,10 @@ describe('GatheringView mounted behavior', () => {
   it('transitions from loading to a populated 3-column layout', async () => {
     await mountView(makeServices(listing([environment()])));
 
-    assert.equal(target.querySelector('[data-gathering-state="loading"]'), null, 'loading state cleared');
+    assert.ok(
+      target.querySelector('[data-gathering-state="loading"]') === null,
+      'loading state cleared'
+    );
     assert.ok(target.querySelector('[data-gathering-state="populated"]'), 'populated layout shown');
     assert.ok(target.querySelector('.gathering-view-column-center'), 'center column present');
     assert.ok(target.querySelector('.gathering-view-column-right'), 'right column present');
@@ -280,7 +274,7 @@ describe('GatheringView mounted behavior', () => {
   });
 
   it('announces the loading root as busy, and does not once the view is ready', async () => {
-    // Asserted on the RENDERED DOM (issue 1514).
+    // Asserted on the RENDERED DOM.
     await mountView({ listGatheringForActor: () => new Promise(() => {}) });
 
     const loadingRoot = target.querySelector('[data-gathering-state="loading"]');
@@ -307,7 +301,7 @@ describe('GatheringView mounted behavior', () => {
     await mountView(makeServices({ visible: true, selectedActorId: null, environments: [] }));
 
     assert.ok(target.querySelector('[data-gathering-state="empty"]'), 'no-actor renders empty state');
-    assert.equal(target.querySelector('[data-gathering-state="populated"]'), null);
+    assert.ok(target.querySelector('[data-gathering-state="populated"]') === null);
   });
 
   it('shows the error state when the service rejects', async () => {
@@ -358,9 +352,8 @@ describe('GatheringView mounted behavior', () => {
     assert.ok(thumbWrap, 'locked card has the relative thumb wrapper');
     assert.ok(thumbWrap.contains(overlay), 'lock overlay sits within the thumb container (over the image)');
     assert.ok(overlay.querySelector('.fa-lock'), 'overlay carries the lock icon');
-    assert.equal(
-      lockedCard.querySelector('.gathering-env-card-lock'),
-      null,
+    assert.ok(
+      lockedCard.querySelector('.gathering-env-card-lock') === null,
       'no separate lock chip element remains (the old .gathering-env-card-lock chip is gone)'
     );
 
@@ -373,7 +366,7 @@ describe('GatheringView mounted behavior', () => {
     );
   });
 
-  // Issue 1778: an available environment is the selectable list row's one button.
+  // An available environment is the selectable list row's one button.
   it('draws an available environment as one list-row button named by its name and drawn states', async () => {
     await mountView(makeServices(listing([
       environment({
@@ -478,14 +471,17 @@ describe('GatheringView mounted behavior', () => {
     assert.ok(alert.querySelector('.fa-location-dot'), 'chip carries the location icon');
     assert.equal(alert.getAttribute('title'), 'No party realm set.', 'tooltip is the full reason message');
 
-    // The alert is one of the row's badges, beside the danger pip (issue 1778).
+    // The alert is one of the row's badges, beside the danger pip.
     const badges = realmCard.querySelector('.fabricate-list-row-badges');
     assert.ok(badges.contains(alert), 'alert is a badge after the name');
     assert.equal(alert.nextElementSibling, badges.querySelector('.gathering-env-card-event'), 'before the danger pip');
 
     // A normal (in-realm/open) environment shows no realm alert.
     const openCard = target.querySelector('[data-environment-id="env-open"]');
-    assert.equal(openCard.querySelector('.gathering-env-card-realm-alert'), null, 'open env has no realm alert');
+    assert.ok(
+      openCard.querySelector('.gathering-env-card-realm-alert') === null,
+      'open env has no realm alert'
+    );
   });
 
   it('renders a literal customColor hex in the chip --fab-chip-color, distinct from the token path', async () => {
@@ -543,9 +539,8 @@ describe('GatheringView mounted behavior', () => {
     assert.ok(twoTagCard.querySelector('.gathering-env-card-chips'), 'chip row container present');
 
     const noTagCard = target.querySelector('[data-environment-id="env-no-tags"]');
-    assert.equal(
-      noTagCard.querySelector('.gathering-env-card-chips'),
-      null,
+    assert.ok(
+      noTagCard.querySelector('.gathering-env-card-chips') === null,
       'empty biomeTags renders no chip row (the {#if biomeTags.length > 0} empty branch)'
     );
     assert.equal(noTagCard.querySelectorAll('.gathering-env-card-chip').length, 0, 'no chips when biomeTags is empty');
@@ -593,10 +588,16 @@ describe('GatheringView mounted behavior', () => {
     assert.ok(blindCard.textContent.includes('(1/3)'), 'suffix renders the counts');
 
     const neverCard = target.querySelector('[data-environment-id="env-blind-never"]');
-    assert.equal(neverCard.querySelector('.gathering-env-card-discovered'), null, 'reveal never hides suffix');
+    assert.ok(
+      neverCard.querySelector('.gathering-env-card-discovered') === null,
+      'reveal never hides suffix'
+    );
 
     const targetedCard = target.querySelector('[data-environment-id="env-targeted"]');
-    assert.equal(targetedCard.querySelector('.gathering-env-card-discovered'), null, 'targeted hides suffix');
+    assert.ok(
+      targetedCard.querySelector('.gathering-env-card-discovered') === null,
+      'targeted hides suffix'
+    );
   });
 
   it('auto-selects the first non-locked environment after load', async () => {
@@ -630,7 +631,7 @@ describe('GatheringView mounted behavior', () => {
     assert.equal(openCard.getAttribute('data-selected'), 'true', 'first selectable env is auto-selected');
   });
 
-  // Issue 1778: selection is the row's pressed state, which ListRow draws; the card paints none.
+  // Selection is the row's pressed state, which ListRow draws; the card paints none.
   it('marks the selected card pressed and leaves its selection look to the list row', async () => {
     await mountView(makeServices(listing([environment({ id: 'env-a', name: 'Alpha' })])));
 
@@ -665,9 +666,8 @@ describe('GatheringView mounted behavior', () => {
     assert.ok(head.compareDocumentPosition(desc) & 4, 'beneath the name');
 
     const bareCard = target.querySelector('[data-environment-id="env-no-desc"]');
-    assert.equal(
-      bareCard.querySelector('.gathering-env-card-description'),
-      null,
+    assert.ok(
+      bareCard.querySelector('.gathering-env-card-description') === null,
       'description element omitted entirely when description is empty'
     );
   });
@@ -956,7 +956,10 @@ describe('GatheringView mounted behavior', () => {
 
     target.querySelector('[data-pagination-next]').click();
     flushSync();
-    assert.equal(target.querySelector('[data-environment-id="env-0"]'), null, 'selected card is off the visible page');
+    assert.ok(
+      target.querySelector('[data-environment-id="env-0"]') === null,
+      'selected card is off the visible page'
+    );
 
     target.querySelector('[data-pagination-prev]').click();
     flushSync();
@@ -979,9 +982,8 @@ describe('GatheringView mounted behavior', () => {
     typeSearch('Environment 3');
     const survivors = Array.from(target.querySelectorAll('[data-environment-id]')).map(card => card.getAttribute('data-environment-id'));
     assert.deepEqual(survivors, ['env-3'], 'the single matching card is visible after the page reset');
-    assert.equal(
-      target.querySelector('[data-pagination-prev]'),
-      null,
+    assert.ok(
+      target.querySelector('[data-pagination-prev]') === null,
       'page reset to 0 — the prev control is gone (single filtered page)'
     );
   });
@@ -1026,7 +1028,10 @@ describe('GatheringView mounted behavior', () => {
 
     // Search only matches Alpha, so env-b leaves the DOM entirely.
     typeSearch('Alpha');
-    assert.equal(target.querySelector('[data-environment-id="env-b"]'), null, 'selected card is filtered out of the DOM');
+    assert.ok(
+      target.querySelector('[data-environment-id="env-b"]') === null,
+      'selected card is filtered out of the DOM'
+    );
 
     // Clearing the search brings env-b back with its selection intact (selectedId retained).
     typeSearch('');
@@ -1038,7 +1043,10 @@ describe('GatheringView mounted behavior', () => {
   it('hides the pager footer at exactly 6 environments and shows it with two pages at 7', async () => {
     // At <= 6 the footer is hidden (showPagination = totalCount > minPageSize, minPageSize 6).
     await mountView(makeServices(listing(manyEnvironments(6))));
-    assert.equal(target.querySelector('.fabricate-pagination'), null, 'no pager footer at exactly 6 environments');
+    assert.ok(
+      target.querySelector('.fabricate-pagination') === null,
+      'no pager footer at exactly 6 environments'
+    );
 
     // afterEach unmounts the first mount; remount with 7 to cross the boundary.
     unmount(mounted);

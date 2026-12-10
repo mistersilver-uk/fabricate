@@ -1,6 +1,6 @@
 /**
- * `CurrencyConfigStore` — the persistence shell over the `currencyConfig` WORLD setting (issue
- * 1278). What this suite pins is the shell's own contract, and the one policy decision inside it:
+ * `CurrencyConfigStore` — the persistence shell over the `currencyConfig` WORLD setting. What
+ * this suite pins is the shell's own contract, and the one policy decision inside it:
  * persistence is NOT gated on profile validity.
  */
 import { describe, it } from 'node:test';
@@ -44,7 +44,7 @@ describe('CurrencyConfigStore', () => {
 
   it('never carries an `enabled` flag, because participation is per crafting system', async () => {
     // The world owns the ladder; `requirements.currency.enabled` on a crafting system owns whether
-    // that system participates (issue 1278).
+    // that system participates.
     const { store, persisted } = makeStore({ enabled: true, units: [] });
     assert.equal('enabled' in store.get(), false);
 
@@ -115,7 +115,7 @@ describe('CurrencyConfigStore', () => {
   });
 
   it('resolves a LEGACY provider config forward rather than leaving it unreadable', async () => {
-    // A pre-1278 world could carry `provider: 'system'` with a `systemAdapter`.
+    // An older world could carry `provider: 'system'` with a `systemAdapter`.
     const { store } = makeStore({ provider: 'system', systemAdapter: 'pf2e' });
     const config = store.get();
 

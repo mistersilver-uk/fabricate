@@ -1,4 +1,4 @@
-/** Per-category icon persistence (issue 689). */
+/** Per-category icon persistence. */
 
 /** The icon shown for a category that has no persisted icon of its own. */
 export const DEFAULT_CATEGORY_ICON = 'fas fa-folder';

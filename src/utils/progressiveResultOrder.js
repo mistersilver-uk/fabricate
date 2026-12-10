@@ -1,5 +1,5 @@
 /**
- * Progressive result ordering (issue 651) — pure reconciliation of a player's stored stage order
+ * Progressive result ordering — pure reconciliation of a player's stored stage order
  * against the GM's authored result list.
  */
 

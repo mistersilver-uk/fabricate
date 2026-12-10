@@ -5,8 +5,8 @@
   a result at all. What a failed attempt COSTS is the consumption axis, beside this card.
 
   The `perRecord` label is PER-ACTIVITY, the nouns arriving as props. THE INERT NOTE states WHY
-  the policy has no reach in `routedByIngredients`, `progressive` or gathering's dormant routed
-  path, rather than rendering a control that quietly does nothing — and the control stays ENABLED
+  the policy has no reach in `routedByIngredients`, `progressive` or a gathering d100 task,
+  rather than rendering a control that quietly does nothing — and the control stays ENABLED
   there, disabling it destroying the distinction between "this system forbids failure results"
   and "this mode cannot express them" for a value persisted per ACTIVITY.
 -->
@@ -14,6 +14,8 @@
   import { localize } from '../../../util/foundryBridge.js';
   import Callout from '../../../components/Callout.svelte';
   import RadioCardGroup from '../../../components/RadioCardGroup.svelte';
+  import { localizeOr } from '../../../util/localizeOr.js';
+  import { latestRequestHold } from '../../../util/latestRequestHold.js';
   import InspectorCard from '../../../components/InspectorCard.svelte';
 
   let {
@@ -22,14 +24,19 @@
     // Keys the radio group name, so three cards on three routes never share a DOM group.
     activity = 'crafting',
     // The activity's singular record noun, already localized by the caller.
-    recordNoun = 'recipe',
+    recordNoun = text('FABRICATE.Admin.Manager.Checks.RecordNoun.Crafting', 'recipe'),
     // The plural of that noun, for the `always` card's "records without one" sentence.
-    recordNounPlural = 'Recipes',
+    recordNounPlural = text('FABRICATE.Admin.Manager.Checks.RecordNoun.CraftingPlural', 'Recipes'),
     // A stated reason the policy is inert in the CURRENT mode, or '' when it applies,
     // pre-localized by the caller, which is the surface that knows the mode.
     inertNote = '',
     onChange = () => {},
   } = $props();
+
+  let pendingValue = $state('');
+  // Drawn chosen while the latest save is in flight, then whatever the saved system says.
+  const holdValue = latestRequestHold((held) => (pendingValue = held));
+  const choose = (next) => holdValue(next, () => onChange(next));
 
   function text(key, fallback) {
     const translated = localize(key);
@@ -104,14 +111,16 @@
     <Callout tone="info" text={inertNote} data-failure-result-policy-inert />
   {/if}
   <RadioCardGroup
-    legendKey="FABRICATE.Admin.Manager.Checks.FailureResults.Heading"
-    legend="Produce a result on a failed check"
+    legend={localizeOr(
+      'FABRICATE.Admin.Manager.Checks.FailureResults.Heading',
+      'Produce a result on a failed check'
+    )}
     {options}
-    {value}
+    value={pendingValue || value}
     groupName={`checks-${activity}-failure-result-policy`}
     columns={1}
     data-failure-result-policy-group
     optionDataAttr="data-failure-result-policy-option"
-    onChange={(next) => onChange(next)}
+    onChange={choose}
   />
 </InspectorCard>

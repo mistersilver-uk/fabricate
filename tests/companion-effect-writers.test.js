@@ -1,5 +1,5 @@
 /**
- * The marker-capable reward writer primitives the companion effect path builds on (issue 1954):
+ * The marker-capable reward writer primitives the companion effect path builds on:
  * each is judged by the returned document's `_source`, never by an acknowledgement alone.
  */
 

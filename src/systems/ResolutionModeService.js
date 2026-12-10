@@ -14,6 +14,7 @@ import {
   routedSuccessTierOptions,
 } from '../utils/routedOutcomeKeywords.js';
 
+import { iterativeStepModeIssues } from './iterative/iterativeReadiness.js';
 import { hasActiveCheck } from './salvageCheckUsability.js';
 import { resolvedComponentsFor } from './scopedEntityReads.js';
 
@@ -30,7 +31,7 @@ function emptyProgressiveMeta() {
 
 /**
  * The active progressive check block's trigger ids: every id it owns, and the ones this roll
- * matched on condition alone, whatever the trigger's effects (issue 1286). A `when.checkTrigger`
+ * matched on condition alone, whatever the trigger's effects. A `when.checkTrigger`
  * names a trigger id, never a boolean, and a clause naming another activity's trigger is inert.
  * An `outcomeTier` condition never matches a progressive roll, whose outcome is `null`. Shared by
  * all three engines so none imports another.
@@ -108,13 +109,13 @@ export class ResolutionModeService {
     return isMissKeyword(name);
   }
 
-  /** The authored name, else the 1-based position; never an id (issue 595). */
+  /** The authored name, else the 1-based position; never an id. */
   _entityLabel(entity, index) {
     const name = typeof entity?.name === 'string' ? entity.name.trim() : '';
     return name || String(index + 1);
   }
 
-  /** The authored name, else a name-free phrase; never an id (issue 611). */
+  /** The authored name, else a name-free phrase; never an id. */
   _salvageComponentLabel(component) {
     const name = typeof component?.name === 'string' ? component.name.trim() : '';
     return name || 'this component';
@@ -147,8 +148,7 @@ export class ResolutionModeService {
   }
 
   /** A progressive stage awards one COMPONENT by its difficulty, so a choice group, a result of
-   *  another kind, or one whose component has no positive difficulty is a misconfiguration
-   *  (issue 1773). */
+   *  another kind, or one whose component has no positive difficulty is a misconfiguration. */
   _progressiveResultIssues(system, results) {
     return results.flatMap((result, index) => {
       if (Array.isArray(result?.alternatives)) {
@@ -171,7 +171,7 @@ export class ResolutionModeService {
    * are waived so an authoring shell can persist; reference-integrity checks always apply.
    */
   validateRecipe(recipe, { requireComplete = true } = {}) {
-    // Issues carry a `code` and id-free params (issue 595); `errors` keeps the English messages.
+    // Issues carry a `code` and id-free params; `errors` keeps the English messages.
     const issues = [];
     const plain = (message) => {
       issues.push({ code: null, params: {}, message });
@@ -255,43 +255,54 @@ export class ResolutionModeService {
     }
 
     if (mode === 'alchemy') {
-      // Exactly one ingredient set; group cardinality follows `alchemy.checkMode`.
-      const setsTop = Array.isArray(recipe.ingredientSets) ? recipe.ingredientSets : [];
-      const groupsTop = Array.isArray(recipe.resultGroups) ? recipe.resultGroups : [];
-      if (requireComplete && setsTop.length === 0)
-        plain('Alchemy recipe must have at least 1 ingredient set');
-      if (requireComplete && setsTop.length > 1)
-        plain('Alchemy recipe must have exactly 1 ingredient set');
-      // No explicit steps allowed
-      const explicitSteps =
-        typeof recipe.getExecutionSteps === 'function' ? recipe.getExecutionSteps() : [];
-      const hasExplicitSteps =
-        explicitSteps.length > 1 ||
-        (explicitSteps.length === 1 && explicitSteps[0]?.id !== 'implicit-step');
-      if (hasExplicitSteps) plain('Alchemy recipe must not have explicit steps');
-
-      const checkMode = system?.alchemy?.checkMode || 'none';
-      if (checkMode === 'tiered') {
-        // Tiered validates like `routedByCheck`, labelled by recipe name or position 1; tier
-        // assignment completeness is a system-level warning.
-        if (requireComplete && groupsTop.length === 0)
-          plain('Alchemy recipe must have at least 1 result group');
-        this._validateRoutedGroupNames(groupsTop, this._entityLabel(recipe, 0), issues);
-      } else {
-        // One success group; the reserved failure group may be absent after a None→Simple flip.
-        const successGroups = groupsTop.filter((group) => group?.role !== 'failure');
-        if (requireComplete && successGroups.length === 0)
-          plain('Alchemy recipe must have at least 1 result group');
-        if (requireComplete && successGroups.length > 1)
-          plain('Alchemy recipe must have exactly 1 result group');
-      }
+      issues.push(...this._alchemyRecipeIssues(recipe, system, requireComplete));
     }
+    if (mode === 'iterative') issues.push(...iterativeStepModeIssues(steps, { requireComplete }));
 
     return {
       valid: issues.length === 0,
       errors: issues.map((issue) => issue.message),
       issues,
     };
+  }
+
+  /** An alchemy recipe's issues: exactly one ingredient set and no explicit steps, with group
+   *  cardinality following `alchemy.checkMode`. */
+  _alchemyRecipeIssues(recipe, system, requireComplete) {
+    const issues = [];
+    const plain = (message) => {
+      issues.push({ code: null, params: {}, message });
+    };
+    const setsTop = Array.isArray(recipe.ingredientSets) ? recipe.ingredientSets : [];
+    const groupsTop = Array.isArray(recipe.resultGroups) ? recipe.resultGroups : [];
+    if (requireComplete && setsTop.length === 0)
+      plain('Alchemy recipe must have at least 1 ingredient set');
+    if (requireComplete && setsTop.length > 1)
+      plain('Alchemy recipe must have exactly 1 ingredient set');
+    // No explicit steps allowed
+    const explicitSteps =
+      typeof recipe.getExecutionSteps === 'function' ? recipe.getExecutionSteps() : [];
+    const hasExplicitSteps =
+      explicitSteps.length > 1 ||
+      (explicitSteps.length === 1 && explicitSteps[0]?.id !== 'implicit-step');
+    if (hasExplicitSteps) plain('Alchemy recipe must not have explicit steps');
+
+    const checkMode = system?.alchemy?.checkMode || 'none';
+    if (checkMode === 'tiered') {
+      // Tiered validates like `routedByCheck`, labelled by recipe name or position 1; tier
+      // assignment completeness is a system-level warning.
+      if (requireComplete && groupsTop.length === 0)
+        plain('Alchemy recipe must have at least 1 result group');
+      this._validateRoutedGroupNames(groupsTop, this._entityLabel(recipe, 0), issues);
+    } else {
+      // One success group; the reserved failure group may be absent after a None→Simple flip.
+      const successGroups = groupsTop.filter((group) => group?.role !== 'failure');
+      if (requireComplete && successGroups.length === 0)
+        plain('Alchemy recipe must have at least 1 result group');
+      if (requireComplete && successGroups.length > 1)
+        plain('Alchemy recipe must have exactly 1 result group');
+    }
+    return issues;
   }
 
   validateSalvage(component, system) {
@@ -318,7 +329,7 @@ export class ResolutionModeService {
       : [];
 
     if (mode === 'simple') {
-      // Exactly one success group; a reserved failure group is tolerated (issue 764).
+      // Exactly one success group; a reserved failure group is tolerated.
       const successGroups = groups.filter((group) => group?.role !== 'failure');
       if (successGroups.length !== 1) {
         errors.push(
@@ -377,7 +388,7 @@ export class ResolutionModeService {
       if (results.length === 0) {
         errors.push(`Salvage for "${componentLabel}" requires ordered results in progressive mode`);
       }
-      // Report a result by 1-based position, never its id (issue 611).
+      // Report a result by 1-based position, never its id.
       for (const [resultIndex, result] of results.entries()) {
         const difficulty = this._getDifficulty(system, result?.componentId || result?.systemItemId);
         if (!Number.isFinite(difficulty) || difficulty < 1) {
@@ -396,7 +407,7 @@ export class ResolutionModeService {
 
   /**
    * The routed-check tier an outcome name resolves to. A `success: false` tier resolves only
-   * when `failureResultPolicy` permits results on failure (issue 1098), and the returned
+   * when `failureResultPolicy` permits results on failure, and the returned
    * `success` flag keeps a failing tier from ever routing as `disposition: 'success'`.
    */
   _resolveRoutedTierId(system, outcome) {
@@ -442,6 +453,10 @@ export class ResolutionModeService {
     }
     if (mode === 'alchemy') {
       return this._resolveAlchemyResultGroups({ recipe, checkResult, allGroups });
+    }
+    if (mode === 'iterative') {
+      const group = allGroups.find((entry) => entry.id === selectedResultGroupId);
+      return { groups: group ? [group] : [], meta: { disposition: group ? 'success' : 'none' } };
     }
 
     return {
@@ -542,7 +557,7 @@ export class ResolutionModeService {
   /**
    * A failed check yields the reserved `role: 'failure'` group when present, else nothing; no
    * check or a pass yields the single success group. Under `failureResultPolicy: 'never'` the
-   * failure group is never looked up and the disposition is still `'fail'` (issue 1098).
+   * failure group is never looked up and the disposition is still `'fail'`.
    */
   _resolveSimpleResultGroups({ checkResult, allGroups, system }) {
     if (checkResult?.success === false) {
@@ -568,7 +583,7 @@ export class ResolutionModeService {
       return this._resolveRoutedByCheckResultGroups({ checkResult, system, allGroups });
     }
     if (checkMode === 'simple' && checkResult?.success === false) {
-      // Policy-gated as in `_resolveSimpleResultGroups` (issue 1098).
+      // Policy-gated as in `_resolveSimpleResultGroups`.
       if (!activityPermitsFailureResults(system, 'crafting')) {
         return { groups: [], meta: { disposition: 'fail' } };
       }
@@ -584,7 +599,7 @@ export class ResolutionModeService {
 
   /**
    * The ordered stage occurrences a progressive award spends down, one per occurrence in fire
-   * order (issue 1286), through the same `_orderProgressiveResults` the award uses so the two
+   * order, through the same `_orderProgressiveResults` the award uses so the two
    * cannot disagree. Pure. Published because `meta` cannot say which stages were `unreached`.
    * Empty for a non-progressive mode or a recipe authoring no group.
    */
@@ -608,7 +623,7 @@ export class ResolutionModeService {
   /**
    * The one definition of progressive order: the executing user's stored order, unless the
    * recipe sets `allowPlayerResultReorder: false`. One flat id list covers every step, which
-   * assumes result ids are unique across steps (issue 651 D6). Returns the input `===` when
+   * assumes result ids are unique across steps. Returns the input `===` when
    * nothing moved, which threshold recomputation relies on.
    */
   _orderProgressiveResults(recipe, authored) {
@@ -621,8 +636,8 @@ export class ResolutionModeService {
 
   /**
    * Spend the check `value` down the ordered difficulties by `awardMode`; order is applied here,
-   * never in `resolveProgressiveAward` (issue 651 D0). Pure and never a complication firing site:
-   * it runs up to three times per craft, the first before consumption (issue 1286). `meta`'s five
+   * never in `resolveProgressiveAward`. Pure and never a complication firing site:
+   * it runs up to three times per craft, the first before consumption. `meta`'s five
    * facts derive the buckets: `full` is `awardedResultIds` minus `partialResultId`, `halted` the
    * stage that stopped the loop, `skipped` every invalid cost, and the rest `unreached`.
    */
@@ -645,7 +660,7 @@ export class ResolutionModeService {
       });
 
     // Each awarded entry is one item: `quantity: 1` and no `quantityFormula`, so a rolled amount
-    // never applies here, even to a legacy `quantity > 1` (issue 1645).
+    // never applies here, even to a legacy `quantity > 1`.
     return {
       groups: [
         {

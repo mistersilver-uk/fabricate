@@ -1,12 +1,15 @@
+// ratchet-exempt(file-size): one import for the journal's authored tool list to read any-one-of Tool groups beside single Tools; no logic was added.
+import { allToolIdsOf } from '../../models/toolAlternatives.js';
 import { completesAsTimePasses } from '../../systems/automaticStageBlocker.js';
 import { resolveActiveCraftingCheckFormula } from '../../systems/checkModifierResolver.js';
 import { craftingStepHistoryEvidence } from '../../systems/CraftingRunManager.js';
+import { gatheringRunNeedsPlayerCheck } from '../../systems/gatheringD100Check.js';
 import {
   actorToOption,
   idOf,
   isBlindWaitingTaskId,
-  normalizeList,
-  numberOrNull,
+  iterableToArray,
+  laxNumberOrNull,
   plainObjectOrNull,
   stringOrEmpty,
   stringOrNull,
@@ -26,7 +29,11 @@ import {
   taskCountRequired,
   withCountBotch,
 } from '../../systems/runJournalOutcomeBands.js';
-import { getRunLifecycleContract } from '../../systems/runLifecycleState.js';
+import {
+  getRunLifecycleContract,
+  isTerminalRunStatus,
+  normalizeRevision,
+} from '../../systems/runLifecycleState.js';
 import { resolveRunRecipe } from '../../systems/runTerms.js';
 import { resolvedComponentsFor, resolvedEssencesFor } from '../../systems/scopedEntityReads.js';
 import {
@@ -34,17 +41,18 @@ import {
   classifyStageReadiness,
   ingredientKind,
   isChoiceBlocker,
-  missingGroupBlocker,
   resolveStageToolStates,
   scopedEssenceAllocation,
   selectedIngredientItems,
   stageSelectionInputsComplete,
-  unfundedEssenceGroupIds,
 } from '../../systems/stageReadiness.js';
 import { activityPermitsFailureResults } from '../../utils/failureResultPolicy.js';
 import { cloneJson } from '../../utils/scalars.js';
 import { resolveRecipeImage } from '../svelte/util/craftingImageDefaults.js';
+import { essenceIconOrNull } from '../svelte/util/essenceIcons.js';
 
+import { materialStock } from './iterative/iterativeMaterialStock.js';
+import { iterativeRunFields } from './iterative/iterativeRunPresentation.js';
 import {
   activeModeLabelKey,
   executedTargetFields,
@@ -65,28 +73,41 @@ import {
   inFlightAwardJournal,
   stepAwardEvidence,
 } from './runAwardChoiceProjection.js';
-import { choiceAvailability, missingGroupId } from './runJournalChoiceAvailability.js';
-import { SAFE_EXECUTION_EFFECT_KINDS } from './runJournalEffectKinds.js';
+import { durationToSeconds, runActions, stageStartState } from './runJournalActions.js';
+import {
+  acquisitionShortfallCount,
+  choiceAvailability,
+  missingGroupId,
+  safeMissingGroup,
+  startedStageItems,
+  unchosenRouteAvailability,
+} from './runJournalChoiceAvailability.js';
+import { d100PreviewEntries } from './runJournalD100Preview.js';
+import { SAFE_EXECUTION_EFFECT_KINDS, effectReceiptRows } from './runJournalEffectKinds.js';
 import {
   ingredientNeed,
   ingredientOptionName,
   ingredientOverrideIndex,
   selectedIngredientIndex,
 } from './runJournalIngredientOptions.js';
+import { nativeRecoveryProjection } from './runJournalNativeRecovery.js';
+import { craftingStageModels } from './runJournalRedactedStage.js';
+import { normalizePauseState } from './runRevisionFields.js';
+import { runStageAnchor } from './runStageAnchor.js';
+import { craftingFailureReason, stepFailureText } from './stepFailureText.js';
 
 const DEFAULT_RUN_IMAGE = 'icons/svg/item-bag.svg';
 const DEFAULT_GATHERING_IMAGE = 'icons/containers/bags/pouch-leather-brown-green.webp';
 // Generic player-facing label for a blind gathering run, shared with the
 // gathering listing so both surfaces say the same thing.
 const BLIND_TASK_LABEL_KEY = 'FABRICATE.Gathering.BlindTaskLabel';
-const DAY_SECONDS = 24 * 60 * 60;
 
-/** What a surface states about a ROLLED amount, or null for a fixed one (issue 1645): an award's
- *  recorded roll BESIDE the real quantity it produced, an authored expression INSTEAD of a number no
- *  actor-free surface can know. The roll is read, never re-rolled. */
+/** What a surface states about a rolled amount, or null for a fixed one: an award's
+ *  recorded roll beside the real quantity it produced, an authored expression instead of a number
+ *  no actor-free surface can know. The roll is read, never re-rolled. */
 function rolledAmountLabel(source, localize) {
   const rolled = plainObjectOrNull(source?.rolled);
-  const total = numberOrNull(rolled?.total);
+  const total = laxNumberOrNull(rolled?.total);
   if (stringOrNull(rolled?.formula) && total !== null) {
     return localize('FABRICATE.App.Journal.RolledAmount', { formula: rolled.formula, total });
   }
@@ -101,13 +122,12 @@ function gatheringActualAwards(run) {
     if (run.historySettlement?.awards === 'pending') return null;
     // Older failure normalization erased these refs; an empty list cannot prove zero.
     return run.status === 'failed' &&
-      normalizeList(run.createdResults).length === 0 &&
+      iterableToArray(run.createdResults).length === 0 &&
       run.historySettlement?.awards !== 'complete'
       ? null
       : run.createdResults;
   }
-  if (run.checkResult?.blind === true) return null;
-  const effects = normalizeList(run.executionJournal?.effects).filter(
+  const effects = iterableToArray(run.executionJournal?.effects).filter(
     (effect) => effect?.effectId === 'results' && effect?.kind === 'createGatheredResults'
   );
   if (effects.length !== 1 || effects[0].phase !== 'applied') return null;
@@ -116,12 +136,12 @@ function gatheringActualAwards(run) {
 
 function historicalStepAttempted(step, run, index) {
   if (['succeeded', 'failed'].includes(step?.status) || step?.lastCheckResult) return true;
-  // Consumption alone is not an attempt: a stage START spends its inputs (D-026) and a
-  // cancel hands them back, so only a RESOLVED stage records `consumedIngredients`.
+  // Consumption alone is not an attempt: a stage start spends its inputs and a
+  // cancel hands them back, so only a resolved stage records `consumedIngredients`.
   if (
-    normalizeList(step?.consumedIngredients).length > 0 ||
-    normalizeList(step?.createdResults).length > 0 ||
-    normalizeList(step?.usedTools).length > 0
+    iterableToArray(step?.consumedIngredients).length > 0 ||
+    iterableToArray(step?.createdResults).length > 0 ||
+    iterableToArray(step?.usedTools).length > 0
   ) {
     return true;
   }
@@ -129,12 +149,11 @@ function historicalStepAttempted(step, run, index) {
   // A stage START commits inputs; it does not attempt the stage. Only a resolution does,
   // and a cancelled run returns what its start spent.
   if (run?.executionJournal?.intent?.trigger === 'start') return false;
-  return normalizeList(run?.executionJournal?.effects).some(
+  return iterableToArray(run?.executionJournal?.effects).some(
     (effect) => effect?.phase === 'applied'
   );
 }
 
-const TERMINAL_STATUSES = new Set(['succeeded', 'failed', 'cancelled']);
 const EXECUTION_JOURNAL_STATUSES = new Set(['planned', 'committed', 'recoveryRequired']);
 const EXECUTION_EFFECT_PHASES = new Set(['planned', 'applying', 'applied']);
 
@@ -164,29 +183,6 @@ function dedupeRunModelsById(models, phase) {
     deduped.push(model);
   }
   return deduped;
-}
-
-/**
- * Convert a recipe/step `timeRequirement` (`{minutes,hours,days,months,years}`)
- * into a non-negative second count. Mirrors `CraftingRunManager._durationToSeconds`
- * (months = 30 days, years = 365 days) so the projection's required-time read
- * matches the gate the engine arms.
- */
-function durationToSeconds(timeRequirement = null) {
-  if (!timeRequirement || typeof timeRequirement !== 'object') return 0;
-  const minutes = Number(timeRequirement.minutes || 0);
-  const hours = Number(timeRequirement.hours || 0);
-  const days = Number(timeRequirement.days || 0);
-  const months = Number(timeRequirement.months || 0);
-  const years = Number(timeRequirement.years || 0);
-  return Math.max(
-    0,
-    minutes * 60 +
-      hours * 60 * 60 +
-      days * DAY_SECONDS +
-      months * 30 * DAY_SECONDS +
-      years * 365 * DAY_SECONDS
-  );
 }
 
 /**
@@ -230,11 +226,11 @@ export class RunJournalBuilder {
    * @param {Function} [deps.getSystem] `(systemId) => system|null`.
    * @param {Function} [deps.getTool] `(systemId, toolId) => { name, img }|null`.
    * @param {Function} [deps.getGatheringBlindSecret] `(runId) => { taskId, snapshot }|null`
-   *   — the GM-owned blind-run store (issue 901), read for a GM viewer's preview and
+   *   — the GM-owned blind-run store, read for a GM viewer's preview and
    *   ignored for every other viewer.
    * @param {Function} [deps.isGatheringIdentityHidden] `({actor, viewer, environmentId, taskId})
-   *   => boolean` — D-027: whether run history must still name a blind gathering task
-   *   generically. Answered from the environment's reveal policy and the PERSISTED reveal
+   *   => boolean` — whether run history must still name a blind gathering task
+   *   generically. Answered from the environment's reveal policy and the persisted reveal
    *   state, never from actor ownership; unwired it discloses, because a builder with no
    *   reveal source cannot tell a blind environment from a plain one.
    * @param {Function} [deps.getGatheringTask] `(environmentId, taskId) => { name, img }|null`
@@ -249,8 +245,9 @@ export class RunJournalBuilder {
    * @param {Function} [deps.resolveComponentForItem] `(item, components, systemId) =>
    *   component|null`. A SNAPSHOT collaborator, not a builder one: this builder never calls
    *   it. It is supplied so the per-pass snapshot built here is the same complete value the
-   *   crafting and visibility passes build (issue 1228) rather than a half of one — see
+   *   crafting and visibility passes build rather than a half of one — see
    *   `passInventorySnapshot`'s header for what a half-snapshot does to each consumer.
+   * @param {Function} [deps.gatheringToolsMissing] `({actor, run}) => boolean`: execute would refuse the run for a Tool.
    * @param {Function} [deps.getDismissedRunKeys] `({actorUuid, viewerId}) => Iterable<string>`.
    * @param {Function} [deps.getJournalActionAvailability] `() => {available, reason}`.
    * @param {Function} [deps.getComponentSourceActors] `({actor, run}) => object[]`.
@@ -283,6 +280,8 @@ export class RunJournalBuilder {
     affordCurrency = null,
     affordCurrencySpends = null,
     getAwardChoiceClaimability = null,
+    gatheringToolsMissing = null,
+    isActiveGM = null,
   } = {}) {
     this._craftingRunManager = craftingRunManager;
     this._salvageRunManager = salvageRunManager;
@@ -318,6 +317,9 @@ export class RunJournalBuilder {
     this._affordCurrencySpends =
       typeof affordCurrencySpends === 'function' ? affordCurrencySpends : null;
     this._awardChoiceClaimability = getAwardChoiceClaimability ?? (() => () => null);
+    this._gatheringToolsMissing =
+      typeof gatheringToolsMissing === 'function' ? gatheringToolsMissing : () => false;
+    this._isActiveGM = typeof isActiveGM === 'function' ? isActiveGM : () => false;
   }
 
   /**
@@ -346,12 +348,12 @@ export class RunJournalBuilder {
     }
 
     // Crafting runs and their recipes are resolved ONCE for the whole pass, then reused by
-    // both phases (issue 1228). Redaction asks the visibility service about every one of them,
+    // both phases. Redaction asks the visibility service about every one of them,
     // and on an `item`-visibility-mode system that question re-enumerated the actor's whole
     // inventory PER RUN. One snapshot answers all of them; it needs the recipes anyway, for
     // their legacy book links.
-    const activeCraftingRuns = normalizeList(this._craftingRunManager?.getActiveRuns?.(actor));
-    const historyCraftingRuns = normalizeList(this._craftingRunManager?.getRunHistory?.(actor));
+    const activeCraftingRuns = iterableToArray(this._craftingRunManager?.getActiveRuns?.(actor));
+    const historyCraftingRuns = iterableToArray(this._craftingRunManager?.getRunHistory?.(actor));
     const recipesByRunId = this._craftingRunRecipes([
       ...activeCraftingRuns,
       ...historyCraftingRuns,
@@ -442,7 +444,7 @@ export class RunJournalBuilder {
     authority = null,
   }) {
     const actorUuid = this._actorUuid(actor);
-    const runs = normalizeList(
+    const runs = iterableToArray(
       craftingRuns ??
         (terminal
           ? this._craftingRunManager?.getRunHistory?.(actor)
@@ -485,7 +487,7 @@ export class RunJournalBuilder {
       })
     );
 
-    const salvage = normalizeList(
+    const salvage = iterableToArray(
       terminal
         ? this._salvageRunManager?.getRunHistory?.(actor)
         : this._salvageRunManager?.getActiveRuns?.(actor)
@@ -502,7 +504,7 @@ export class RunJournalBuilder {
       })
     );
 
-    const gathering = normalizeList(
+    const gathering = iterableToArray(
       terminal
         ? this._gatheringRunSource?.getRunHistory?.(actor)
         : this._gatheringRunSource?.getActiveRuns?.(actor)
@@ -530,8 +532,8 @@ export class RunJournalBuilder {
   // ---------------------------------------------------------------------------
 
   /**
-   * Resolve a crafting run's icon: the recipe's OWN `img`, per `data-models/spec.md`
-   * `## Recipe` requirement 16.
+   * Resolve a crafting run's icon: the recipe's own `img`, per the `data-models/spec.md`
+   * `## Recipe` image requirement.
    *
    * `resolveRecipeImage` keeps the item-bag sentinel treated as "no image", so a run
    * still falls back to the blueprint and never to the bag.
@@ -548,8 +550,8 @@ export class RunJournalBuilder {
     viewer,
     worldTime,
     terminal,
-    // Always supplied by `_buildRunModels`, which resolves the pass's recipes once (issue
-    // 1228) rather than letting each run model perform its own lookup. `null` is a genuinely
+    // Always supplied by `_buildRunModels`, which resolves the pass's recipes once
+    // rather than letting each run model perform its own lookup. `null` is a genuinely
     // unresolvable recipe — an edited or deleted id — and is projected, not re-queried.
     recipe = null,
     snapshot = null,
@@ -568,12 +570,12 @@ export class RunJournalBuilder {
     const redacted = viewer?.isGM !== true && (!recipe || access?.visible === false);
     const historyEntitled = viewer?.isGM === true || access?.visible === true;
 
-    const runSteps = normalizeList(run.steps);
+    const runSteps = iterableToArray(run.steps);
     const recipeSteps =
       recipe && typeof recipe.getExecutionSteps === 'function' ? recipe.getExecutionSteps() : [];
     const stepCount = runSteps.length;
     const currentStepIndex =
-      run.currentStepIndex == null ? null : numberOrNull(run.currentStepIndex);
+      run.currentStepIndex == null ? null : laxNumberOrNull(run.currentStepIndex);
     const status = stringOrNull(run.status) || 'inProgress';
     const activeStep =
       !terminal && Number.isFinite(currentStepIndex) ? runSteps[currentStepIndex] : null;
@@ -588,43 +590,41 @@ export class RunJournalBuilder {
 
     const systemId = stringOrNull(run.craftingSystemId);
     const availability =
-      redacted || terminal
+      terminal || (redacted && !recipe)
         ? null
         : this._stageAvailability({ actor, run, recipe, fallback: snapshot });
-    const steps = redacted
-      ? []
-      : runSteps.map((runStep, index) =>
-          this._craftingStepModel({
-            runStep,
-            recipeStep: recipeSteps[index] ?? null,
-            system,
-            recipe,
-            index,
-            systemId,
-            actor,
-            run,
-            availability,
-            isCurrent: !terminal && index === currentStepIndex,
-            terminal,
-            historyEntitled,
-            entitledHistory,
-          })
-        );
-    const currentStep =
-      activeStep && Number.isFinite(currentStepIndex) ? (steps[currentStepIndex] ?? null) : null;
+    const { steps, currentStep, readiness } = craftingStageModels({
+      buildStep: (args) => this._craftingStepModel(args),
+      redacted,
+      runSteps,
+      recipeSteps,
+      currentStepIndex,
+      activeStep,
+      shared: {
+        system,
+        recipe,
+        systemId,
+        actor,
+        run,
+        availability,
+        terminal,
+        historyEntitled,
+        entitledHistory,
+      },
+    });
 
     const derivedStatus = this._deriveCraftingStatus({ status, activeStep, worldTime, run });
-    // Active browsing follows the enabled multi-step feature. A terminal account
-    // follows actual recorded attempts, independently of later authoring changes.
-    const multiStepFeatureEnabled = system?.features?.multiStepRecipes === true;
+    // A live run follows the multi-step feature, except in iterative; a terminal one, its attempts.
+    const followsSteps =
+      system?.features?.multiStepRecipes === true || system?.resolutionMode === 'iterative';
     const multiStep = terminal
       ? steps.filter((step) => step.attempted).length > 1
-      : multiStepFeatureEnabled && Array.isArray(recipe?.steps) && recipe.steps.length > 1;
-    const failureReason = redacted ? null : this._craftingFailureReason(runSteps);
-    // The step whose name annotates the label: the active step for a live run,
-    // else the final step for a terminal run.
+      : followsSteps && Array.isArray(recipe?.steps) && recipe.steps.length > 1;
+    const failureReason = redacted ? null : craftingFailureReason(runSteps, this.localize);
+    // The label's step: the active one for a live run, else the one a terminal run ended on.
+    const endedIndex = runStageAnchor({ steps });
     const labelStep = terminal
-      ? runSteps[stepCount - 1]
+      ? runSteps[endedIndex]
       : Number.isFinite(currentStepIndex)
         ? runSteps[currentStepIndex]
         : runSteps[0];
@@ -638,8 +638,8 @@ export class RunJournalBuilder {
       derivedStatus,
       timeGate: activeStep?.timeGate,
       hasPlayerCheck,
-      selectionAvailability: this._awardHeld(run, actor, currentStep?.selectionAvailability),
-      stageStart: this._stageStartState({
+      selectionAvailability: this._awardHeld(run, actor, readiness),
+      stageStart: stageStartState({
         activeStep,
         recipeStep: recipeSteps[currentStepIndex],
         system,
@@ -682,25 +682,26 @@ export class RunJournalBuilder {
         !redacted && multiStep
           ? this._stepLabel({
               stepCount,
-              currentStepIndex,
-              terminal,
+              currentStepIndex: terminal ? endedIndex : currentStepIndex,
               stepName: stringOrEmpty(labelStep?.stepName),
             })
           : '',
       steps,
       currentStep,
       timeGate: plainObjectOrNull(activeStep?.timeGate),
-      startedAt: numberOrNull(run.startedAt),
-      updatedAt: numberOrNull(run.updatedAt),
-      finishedAt: numberOrNull(run.finishedAt),
+      startedAt: laxNumberOrNull(run.startedAt),
+      updatedAt: laxNumberOrNull(run.updatedAt),
+      finishedAt: laxNumberOrNull(run.finishedAt),
       structureLabel: this.localize(
         multiStep
           ? 'FABRICATE.App.Journal.Structure.MultiStep'
           : 'FABRICATE.App.Journal.Structure.SingleStep'
       ),
-      resolutionModeLabel: terminal
-        ? this._historicalModeLabel(steps)
-        : this._resolutionModeLabel(recipe, system),
+      resolutionModeLabel: redacted
+        ? ''
+        : terminal
+          ? this._historicalModeLabel(steps)
+          : this._resolutionModeLabel(recipe, system),
       recipeId: redacted ? null : stringOrNull(run.recipeId),
       taskId: null,
       flavor: '',
@@ -714,15 +715,15 @@ export class RunJournalBuilder {
       // `manualAdvance` states what the run TYPE needs, not what the viewer may do:
       // a crafting run always advances on a click, where gathering and salvage
       // auto-resolve off the world-time hook. Redaction must NOT suppress it
-      // (issue 966) — nothing ever finishes a crafting run on its own, so a
+      // — nothing ever finishes a crafting run on its own, so a
       // redacted run with `false` here is a permanent zombie holding consumed
       // ingredients. The advance itself is authorized downstream by
       // `resolveAdvanceSources`, which owns the ownership check.
       manualAdvance: true,
-      // A player may cancel their own in-progress craft (issue 848) only on an OWNED
-      // actor (the engine writes items with no GM relay) and only while the run is
-      // live. Redaction is deliberately NOT a condition (issue 966): a crafter who
-      // cannot see what they started still gets to abandon it. `refundOnCancel`
+      // A player may cancel their own in-progress craft only on an owned actor (the
+      // request is owner-scoped; the active GM executes it under the command authority) and only
+      // while the run is live. Redaction is deliberately not a condition: a crafter
+      // who cannot see what they started still gets to abandon it. `refundOnCancel`
       // mirrors the owning system's `features.refundOnPlayerCancel` (default ON) so
       // the UI can tell the player whether inputs will be returned before they confirm.
       canCancel: lifecycleProjection.actions.cancel,
@@ -730,7 +731,7 @@ export class RunJournalBuilder {
     };
   }
 
-  /** `_craftingRunModel` with the run's award choices for this viewer (issue 1773). */
+  /** `_craftingRunModel` with the run's award choices for this viewer. */
   _withAwardChoices(args) {
     const { run, actor, viewer, authority, recipe, access } = args;
     const model = this._craftingRunModel(args);
@@ -753,7 +754,23 @@ export class RunJournalBuilder {
       claimability,
     });
     const bolt = completesAsTimePasses({ run, recipe, getSystem: this._getSystem, claimability });
-    return { ...model, ...fields, completesAsTimePasses: bolt };
+    const iterative = iterativeRunFields({
+      ...args,
+      model,
+      system,
+      localize,
+      checkLabel: this._checkLabel({ system, recipe }),
+      mapResult: (result) => this._mapResult(result, stringOrNull(run.craftingSystemId)),
+      currencyUnits,
+      materialStock: materialStock({
+        snapshot: () => this._stageAvailability({ ...args, fallback: args.snapshot }).snapshot,
+        system,
+        affords: (match) => this._affordCurrency?.({ actor, recipe, match }) === true,
+        affordsTogether: (spends) =>
+          this._affordsCurrencySpends({ actor, recipe, selection: { currencySpends: spends } }),
+      }),
+    });
+    return { ...model, ...fields, completesAsTimePasses: bolt, ...iterative };
   }
 
   /** The current stage's readiness, held while an earlier stage owes a claimable pick. */
@@ -782,12 +799,12 @@ export class RunJournalBuilder {
     const status = stringOrNull(run.status) || 'failed';
     const consumed =
       getRunLifecycleContract(run) === 'current'
-        ? normalizeList(run.executionJournal?.effects).flatMap((effect) =>
+        ? iterableToArray(run.executionJournal?.effects).flatMap((effect) =>
             effect.kind === 'consumeAlchemyItems' && effect.phase === 'applied'
-              ? normalizeList(effect.receipt?.items)
+              ? iterableToArray(effect.receipt?.items)
               : []
           )
-        : normalizeList(run.consumedIngredients);
+        : iterableToArray(run.consumedIngredients);
     return {
       id: stringOrNull(run.id),
       ...this._runLifecycleProjection({
@@ -820,9 +837,9 @@ export class RunJournalBuilder {
       steps: [],
       currentStep: null,
       timeGate: null,
-      startedAt: numberOrNull(run.startedAt),
-      updatedAt: numberOrNull(run.updatedAt),
-      finishedAt: numberOrNull(run.finishedAt),
+      startedAt: laxNumberOrNull(run.startedAt),
+      updatedAt: laxNumberOrNull(run.updatedAt),
+      finishedAt: laxNumberOrNull(run.finishedAt),
       structureLabel: '',
       resolutionModeLabel: this.localize(journalModeLabelKey('alchemy')),
       recipeId: null,
@@ -838,7 +855,7 @@ export class RunJournalBuilder {
       createdResultsRecorded:
         historyEntitled &&
         (run.historySettlement?.awards === 'complete' ||
-          normalizeList(run.executionJournal?.effects).some(
+          iterableToArray(run.executionJournal?.effects).some(
             (effect) =>
               effect.kind === 'awardResults' &&
               effect.phase === 'applied' &&
@@ -860,12 +877,10 @@ export class RunJournalBuilder {
    * @private
    */
   _deriveCraftingStatus({ status, activeStep, worldTime, run = null }) {
-    if (TERMINAL_STATUSES.has(status)) return status;
+    if (isTerminalRunStatus(status)) return status;
     if (run?.pauseState) return 'paused';
-    const availableAt = numberOrNull(activeStep?.timeGate?.availableAt);
-    if (availableAt !== null) {
-      return availableAt <= worldTime ? 'ready' : 'waiting';
-    }
+    const availableAt = laxNumberOrNull(activeStep?.timeGate?.availableAt);
+    if (availableAt !== null) return availableAt <= worldTime ? 'ready' : 'waiting';
     return 'inProgress';
   }
 
@@ -886,7 +901,7 @@ export class RunJournalBuilder {
   }) {
     const evidence = historyEntitled ? craftingStepHistoryEvidence(runStep) : {};
     // The engine's own order: resolve the selection, THEN ask about tools excluding the items that
-    // selection will spend, because one Item cannot be both (issue 1648, F4). `probeTools` is
+    // selection will spend, because one Item cannot be both. `probeTools` is
     // called synchronously from inside `_selectionAvailability`, so its answer is readable here.
     let toolStates = null;
     const probeTools = ({ ingredientSet = null, excludedItems = null } = {}) => {
@@ -950,26 +965,26 @@ export class RunJournalBuilder {
       lastCheckResult: this._stepCheckResult(runStep, system, recipe),
       // Requirements retain their authored identity; consumption retains physical receipts.
       // Only entitled consumption receives the separate historical metadata enrichment.
-      requirements: normalizeList(runStep?.requirements).map((entry) =>
+      requirements: iterableToArray(runStep?.requirements).map((entry) =>
         this._mapResult(entry, systemId)
       ),
       consumedIngredients: consumed.map((entry) =>
         this._mapResult(entry, systemId, !historyEntitled)
       ),
-      createdResults: normalizeList(historyEntitled ? runStep?.createdResults : null).map((entry) =>
-        this._mapResult(entry, systemId)
+      createdResults: iterableToArray(historyEntitled ? runStep?.createdResults : null).map(
+        (entry) => this._mapResult(entry, systemId)
       ),
       createdResultsRecorded:
         historyEntitled &&
         Array.isArray(runStep?.createdResults) &&
         !['pending', 'uncertain'].includes(runStep.historySettlement?.awards),
-      usedTools: normalizeList(historyEntitled ? runStep?.usedTools : null).map((entry) =>
+      usedTools: iterableToArray(historyEntitled ? runStep?.usedTools : null).map((entry) =>
         this._historicalTool(entry, systemId)
       ),
-      // A stage that has started spent its inputs and locked its choice (D-026/D-028).
+      // A stage that has started spent its inputs and locked its choice.
       stageStarted: Boolean(runStep?.preparedConsumption),
-      // ...and what it ACTUALLY spent, so the view never re-probes an inventory the stage
-      // already emptied (issue 1648, M21).
+      // ...and what it actually spent, so the view never re-probes an inventory the stage
+      // already emptied.
       consumptionRecord: this._stageConsumptionRecord({ runStep, systemId, isCurrent }),
       selectionPlan: cloneJson(runStep?.selectionPlan) ?? null,
       selectedRequirementSnapshot: historyEntitled
@@ -1002,7 +1017,7 @@ export class RunJournalBuilder {
 
   /** A stage's recorded consumption, enriched from earlier terminal evidence when entitled. */
   _stageConsumedIngredients({ runStep, run, systemId, historyEntitled, entitledHistory }) {
-    if (!historyEntitled) return normalizeList(runStep?.consumedIngredients);
+    if (!historyEntitled) return iterableToArray(runStep?.consumedIngredients);
     return enrichHistoricalConsumption(runStep, {
       earlierItems: historicalItemSources(
         entitledHistory,
@@ -1015,32 +1030,32 @@ export class RunJournalBuilder {
   }
 
   /**
-   * The START-TIME CONSUMPTION RECEIPT of a stage that has begun (issue 1648, M21).
+   * The start-time consumption receipt of a stage that has begun.
    *
    * A started stage's materials are gone, so the live held/needed probe that describes an
-   * OPEN stage describes nothing about a started one — it reported `0/0` against an essence
-   * the stage had already spent. This reads `preparedConsumption` instead, which
-   * `markStepStarted` writes at the moment of the commit, and it is NEVER derived from the
+   * open stage describes nothing about a started one — it would read `0/0` against an essence
+   * the stage has already spent. This reads `preparedConsumption` instead, which
+   * `markStepStarted` writes at the moment of the commit, and it is never derived from the
    * authored requirement snapshot: a synthesised record would restate the intent as though
    * it were the receipt.
    *
-   * `consumedSummary` carries every physical item the stage consumed on ONE footing —
+   * `consumedSummary` carries every physical item the stage consumed on one footing —
    * fixed components, tag-matched items and essence carriers alike — and `essenceSpend`
    * carries the per-carrier contributions the terminal screen already renders. A row whose
    * quantity was never captured keeps a null quantity, which the view reports as unrecorded
    * rather than filling in from the requirement it was matched against.
    *
-   * Scoped to the CURRENT stage of a live run, which is the only surface that reads it: a
+   * Scoped to the current stage of a live run, which is the only surface that reads it: a
    * terminal run's record is already projected as `consumedIngredients` under the history
    * entitlement rule, and widening it here would route recorded evidence around that rule.
    *
    * `currencySpends` rides with them: a stage whose only requirement was a price recorded its
-   * settlement here and nowhere the live view read, so the whole started branch rendered blank
-   * (issue 1648, QE2-3).
+   * settlement here and nowhere the live view reads, so the whole started branch would render
+   * blank without it.
    *
-   * The catalogue fallback is NOT gated on history entitlement, and that is deliberate rather than
-   * an omission (issue 1648, QE2-7). `consumedIngredients` passes `!historyEntitled` as
-   * `resolveMetadata` because an ENTITLED viewer's rows are enriched separately, from earlier
+   * The catalogue fallback is not gated on history entitlement, and that is deliberate rather than
+   * an omission. `consumedIngredients` passes `!historyEntitled` as
+   * `resolveMetadata` because an entitled viewer's rows are enriched separately, from earlier
    * terminal evidence; this record has no such enrichment, so the same argument would strip an
    * entitled viewer's own receipt of names it is plainly entitled to.
    *
@@ -1052,13 +1067,13 @@ export class RunJournalBuilder {
     const prepared = isCurrent ? plainObjectOrNull(runStep?.preparedConsumption) : null;
     if (!prepared) return null;
     return {
-      materials: normalizeList(prepared.consumedSummary).map((entry) =>
+      materials: iterableToArray(prepared.consumedSummary).map((entry) =>
         this._mapResult(entry, systemId)
       ),
       essence: craftingStepHistoryEvidence(prepared).essenceSpend ?? null,
-      currencySpends: normalizeList(prepared.currencySpends).map((spend) => ({
+      currencySpends: iterableToArray(prepared.currencySpends).map((spend) => ({
         unit: stringOrEmpty(spend?.unit),
-        amount: numberOrNull(spend?.amount),
+        amount: laxNumberOrNull(spend?.amount),
       })),
     };
   }
@@ -1086,14 +1101,14 @@ export class RunJournalBuilder {
       success: true,
       // Its inputs are spent and its choice is locked, but tools are never consumed and are
       // re-validated live at resolve time: one sold during the wait still refuses the stage.
-      blocker: normalizeList(toolStates).some((tool) => tool?.available !== true)
+      blocker: iterableToArray(toolStates).some((tool) => tool?.available !== true)
         ? STAGE_BLOCKERS.tool
         : null,
       awaitingChoice: false,
       knownMaterialShortfall: false,
       missingGroups: [],
       choices: [],
-      requirements: normalizeList(ingredientSet.ingredientGroups).map((group) =>
+      requirements: iterableToArray(ingredientSet.ingredientGroups).map((group) =>
         this._requirementPresentation({
           group,
           recipe,
@@ -1125,7 +1140,7 @@ export class RunJournalBuilder {
       stageIndex: index,
       mode: 'routedByIngredients',
       presentation: 'routes',
-      routes: normalizeList(recipeStep?.ingredientSets).map((set) => ({
+      routes: iterableToArray(recipeStep?.ingredientSets).map((set) => ({
         id: stringOrNull(set?.id),
         name: stringOrEmpty(set?.name),
         entries:
@@ -1144,13 +1159,13 @@ export class RunJournalBuilder {
     return {
       source: 'preview',
       stageIndex: index,
-      routes: normalizeList(recipeStep?.ingredientSets).map((set) => ({
+      routes: iterableToArray(recipeStep?.ingredientSets).map((set) => ({
         id: stringOrNull(set?.id),
         name: stringOrEmpty(set?.name),
-        groups: normalizeList(set?.ingredientGroups).map((group) => ({
+        groups: iterableToArray(set?.ingredientGroups).map((group) => ({
           id: stringOrNull(group?.id),
           name: stringOrEmpty(group?.name),
-          options: normalizeList(group?.options).map((option, optionIndex) => {
+          options: iterableToArray(group?.options).map((option, optionIndex) => {
             const { id, kind, name, img, icon, colorToken, need } =
               this._ingredientOptionPresentation({
                 group,
@@ -1204,7 +1219,7 @@ export class RunJournalBuilder {
       ...base,
       presentation: 'entries',
       entries: groups.flatMap((group) =>
-        normalizeList(group?.results).map((result, resultIndex) =>
+        iterableToArray(group?.results).map((result, resultIndex) =>
           this._yieldEntry(result, systemId, resultIndex, 100)
         )
       ),
@@ -1220,7 +1235,7 @@ export class RunJournalBuilder {
       if (!ingredientSet) return null;
     }
     try {
-      return normalizeList(
+      return iterableToArray(
         resolve.call(this._resolutionModeService, {
           recipe,
           step: recipeStep,
@@ -1240,7 +1255,7 @@ export class RunJournalBuilder {
     );
     if (!selectedId) return null;
     return (
-      normalizeList(recipeStep?.ingredientSets).find(
+      iterableToArray(recipeStep?.ingredientSets).find(
         (ingredientSet) => stringOrNull(ingredientSet?.id) === selectedId
       ) ?? null
     );
@@ -1252,8 +1267,8 @@ export class RunJournalBuilder {
     const routed = plainObjectOrNull(system?.craftingCheck?.routed) ?? {};
     const outcomes =
       routed.type === 'fixed'
-        ? normalizeList(routed.fixedOutcomes)
-        : normalizeList(routed.relativeOutcomes);
+        ? iterableToArray(routed.fixedOutcomes)
+        : iterableToArray(routed.relativeOutcomes);
     const permitsFailure = activityPermitsFailureResults(system, 'crafting');
     const systemId = stringOrNull(recipe.craftingSystemId);
     const dc = journalCheckAnchor({ config: routed, recipe, mode });
@@ -1269,8 +1284,8 @@ export class RunJournalBuilder {
                 step: recipeStep,
                 checkResult: { success: !fail, outcome: stringOrNull(outcome?.name) },
               });
-        const results = normalizeList(resolved?.groups).flatMap((group) =>
-          normalizeList(group?.results)
+        const results = iterableToArray(resolved?.groups).flatMap((group) =>
+          iterableToArray(group?.results)
         );
         return {
           id: stringOrNull(outcome?.id) || `tier-${index + 1}`,
@@ -1294,7 +1309,7 @@ export class RunJournalBuilder {
     try {
       return {
         awardMode: stringOrNull(system?.craftingCheck?.progressive?.awardMode) || 'equal',
-        stages: normalizeList(
+        stages: iterableToArray(
           occurrences.call(this._resolutionModeService, { recipe, step: recipeStep })
         ).map((occurrence, index) => {
           const componentId = stringOrNull(occurrence?.componentId);
@@ -1310,7 +1325,7 @@ export class RunJournalBuilder {
             icon: stringOrNull(component?.icon),
             tint: stringOrNull(component?.tint ?? component?.colorToken),
             quantity: '×1',
-            cost: numberOrNull(component?.difficulty),
+            cost: laxNumberOrNull(component?.difficulty),
           });
         }),
       };
@@ -1328,7 +1343,7 @@ export class RunJournalBuilder {
   _stageAvailability({ actor, run, recipe, fallback }) {
     let sourceActors;
     try {
-      sourceActors = normalizeList(this._getComponentSourceActors({ actor, run }));
+      sourceActors = iterableToArray(this._getComponentSourceActors({ actor, run }));
     } catch {
       sourceActors = [];
     }
@@ -1336,13 +1351,13 @@ export class RunJournalBuilder {
     // inventory that is not its own, and the engine refuses it outright ("The crafting component
     // sources changed after the run started"). The resolver falls back to the crafting actor, so
     // an absent source is invisible in the resolved list and has to be found by comparing what the
-    // run RECORDED against what resolved (issue 1648, F5).
+    // run recorded against what resolved.
     const resolved = new Set(
       (sourceActors.length > 0 ? sourceActors : actor ? [actor] : []).map((source) =>
         stringOrNull(source?.uuid)
       )
     );
-    const sourcesUnresolvable = normalizeList(run?.componentSourceActorUuids).some(
+    const sourcesUnresolvable = iterableToArray(run?.componentSourceActorUuids).some(
       (uuid) => !resolved.has(stringOrNull(uuid))
     );
     if (sourceActors.length === 0) {
@@ -1370,7 +1385,7 @@ export class RunJournalBuilder {
     probeTools = () => null,
   }) {
     const plan = runStep?.selectionPlan;
-    const sets = normalizeList(recipeStep?.ingredientSets);
+    const sets = iterableToArray(recipeStep?.ingredientSets);
     // One authored route is not a choice, so a stage that has not chosen yet still reads as
     // the only route it could take rather than as a stale selection.
     const setId =
@@ -1418,7 +1433,7 @@ export class RunJournalBuilder {
       essenceAllocation,
     });
     const system = this._getSystem(stringOrNull(recipe?.craftingSystemId));
-    const choices = normalizeList(ingredientSet.ingredientGroups).map((group) =>
+    const choices = iterableToArray(ingredientSet.ingredientGroups).map((group) =>
       this._choiceAvailability({
         group,
         ingredientSet,
@@ -1453,12 +1468,12 @@ export class RunJournalBuilder {
     const readiness = classifyStageReadiness({
       selection,
       inputsComplete: stageSelectionInputsComplete(ingredientSet, plan, runStep?.stepId),
-      toolsAvailable: normalizeList(toolStates).every((tool) => tool?.available === true),
+      toolsAvailable: iterableToArray(toolStates).every((tool) => tool?.available === true),
       currencyAffordable: this._affordsCurrencySpends({ actor, recipe, selection }),
     });
     // An unresolvable source set means every verdict above was reached against the wrong
     // inventory, so it reports itself rather than whichever shortfall that inventory happened to
-    // show (issue 1648, F5).
+    // show.
     const blocker = sourcesUnresolvable ? 'sourcesUnavailable' : readiness.blocker;
     return {
       selectedIngredientSetId: setId,
@@ -1468,9 +1483,9 @@ export class RunJournalBuilder {
       blocker,
       awaitingChoice: isChoiceBlocker(blocker),
       knownMaterialShortfall: blocker === STAGE_BLOCKERS.material,
-      missingGroups: normalizeList(selection?.missingGroups).map(safeMissingGroup),
+      missingGroups: iterableToArray(selection?.missingGroups).map(safeMissingGroup),
       choices,
-      requirements: normalizeList(ingredientSet.ingredientGroups).map((group) =>
+      requirements: iterableToArray(ingredientSet.ingredientGroups).map((group) =>
         this._requirementPresentation({
           group,
           recipe,
@@ -1514,14 +1529,14 @@ export class RunJournalBuilder {
   }
 
   /**
-   * Whether the actor can afford the selection's currency AS A SET. The resolver's own probe is
-   * PER OPTION, so two currency ingredients each affordable alone but not together resolved as
-   * success and were then refused by the engine's aggregate gate (issue 1648, F2). `true` when
+   * Whether the actor can afford the selection's currency as a set. The resolver's own probe is
+   * per option, so two currency ingredients each affordable alone but not together would resolve
+   * as success and then be refused by the engine's aggregate gate. `true` when
    * nothing can answer, which is the predicate's stated meaning for an unanswerable input.
    * @private
    */
   _affordsCurrencySpends({ actor, recipe, selection }) {
-    const currencySpends = normalizeList(selection?.currencySpends);
+    const currencySpends = iterableToArray(selection?.currencySpends);
     if (currencySpends.length === 0 || !this._affordCurrencySpends) return true;
     try {
       return this._affordCurrencySpends({ actor, recipe, currencySpends }) !== false;
@@ -1541,7 +1556,7 @@ export class RunJournalBuilder {
   }) {
     // The shared resolver treats invalid overrides as absent for legacy callers.
     // Persisted Journal intent must instead remain blocked until explicitly replaced.
-    const invalidGroups = normalizeList(ingredientSet.ingredientGroups).filter(
+    const invalidGroups = iterableToArray(ingredientSet.ingredientGroups).filter(
       (group) => ingredientOverrideIndex(group, optionOverrides) === null
     );
     if (invalidGroups.length > 0 && !editFeasibility) {
@@ -1632,8 +1647,8 @@ export class RunJournalBuilder {
   _requirementPresentation({ group, recipe, items, optionOverrides, selection, system, choice }) {
     const groupId = stringOrNull(group?.id);
     const selectedOptionIndex = selectedIngredientIndex(group, optionOverrides, selection);
-    const option = normalizeList(group?.options)[selectedOptionIndex] ?? null;
-    const selectedMissing = normalizeList(selection?.missingGroups).some(
+    const option = iterableToArray(group?.options)[selectedOptionIndex] ?? null;
+    const selectedMissing = iterableToArray(selection?.missingGroups).some(
       (missing) => missingGroupId(missing) === groupId
     );
     const presentation =
@@ -1678,7 +1693,7 @@ export class RunJournalBuilder {
         stringOrNull(component?.img) ||
         (kind === 'item' ? stringOrNull(candidates[0]?.img) : null) ||
         (kind === 'tag' ? stringOrNull(candidates[0]?.img) : null),
-      icon: stringOrNull(definition?.icon),
+      icon: essenceIconOrNull(definition?.icon),
       colorToken: stringOrNull(definition?.colorToken),
       need: ingredientNeed(option),
       available: available === true,
@@ -1714,27 +1729,27 @@ export class RunJournalBuilder {
       resolvedEssencesFor(system).map((definition) => [stringOrNull(definition?.id), definition])
     );
     return {
-      requirements: normalizeList(pool.requirements).map((requirement) => {
+      requirements: iterableToArray(pool.requirements).map((requirement) => {
         const definition = definitions.get(stringOrNull(requirement?.essenceId));
         return {
           groupId: stringOrNull(requirement?.groupId),
           essenceId: stringOrNull(requirement?.essenceId),
           name: stringOrEmpty(definition?.name) || stringOrEmpty(requirement?.essenceId),
-          icon: stringOrNull(definition?.icon),
+          icon: essenceIconOrNull(definition?.icon),
           colorToken: stringOrNull(definition?.colorToken),
-          need: numberOrNull(requirement?.need) ?? 0,
-          delivered: numberOrNull(requirement?.delivered) ?? 0,
-          owned: numberOrNull(requirement?.owned) ?? 0,
+          need: laxNumberOrNull(requirement?.need) ?? 0,
+          delivered: laxNumberOrNull(requirement?.delivered) ?? 0,
+          owned: laxNumberOrNull(requirement?.owned) ?? 0,
           satisfied: requirement?.satisfied === true,
         };
       }),
-      carriers: normalizeList(pool.carriers).map((carrier) => ({
+      carriers: iterableToArray(pool.carriers).map((carrier) => ({
         itemKey: stringOrNull(carrier?.itemKey),
         name: stringOrNull(carrier?.item?.name),
         img: stringOrNull(carrier?.item?.img),
         perUnit: cloneJson(carrier?.perUnit) ?? {},
-        ownedUnits: numberOrNull(carrier?.ownedUnits) ?? 0,
-        allocatedUnits: numberOrNull(carrier?.allocatedUnits) ?? 0,
+        ownedUnits: laxNumberOrNull(carrier?.ownedUnits) ?? 0,
+        allocatedUnits: laxNumberOrNull(carrier?.allocatedUnits) ?? 0,
       })),
       allocation: cloneJson(pool.allocation) ?? {},
       suggested: cloneJson(pool.suggested) ?? {},
@@ -1762,17 +1777,17 @@ export class RunJournalBuilder {
         requiredSeconds: recordedNumber(runStep?.timeGate?.requiredSeconds),
         tools: [],
         checkLabel: null,
-        failureText: stringOrNull(runStep?.failureReason),
+        failureText: stepFailureText(runStep?.failureReason, this.localize),
       };
     }
     // Every authored tool, with its artwork: a step has REQUIRED tools and nothing else, so
-    // there is no "primary" one to elect (issue 1648).
+    // there is no "primary" one to elect.
     const systemId = stringOrNull(recipe?.craftingSystemId);
-    // A live stage reports whether each tool is HELD (issue 1648): a tool it lacks refuses the
+    // A live stage reports whether each tool is held: a tool it lacks refuses the
     // stage. An authored-only view has no held state to resolve and keeps the authored list.
     const tools =
       toolStates ??
-      normalizeList(recipeStep?.toolIds)
+      iterableToArray(allToolIdsOf(recipeStep))
         .map((toolId) => this._getTool(systemId, toolId))
         .filter((tool) => stringOrEmpty(tool?.name))
         .map((tool) => ({
@@ -1780,10 +1795,10 @@ export class RunJournalBuilder {
           name: stringOrEmpty(tool.name),
           img: stringOrNull(tool.img),
         }));
+    const leading = system?.resolutionMode === 'iterative' ? null : recipeStep?.timeRequirement;
     const requiredSeconds =
-      numberOrNull(runStep?.timeGate?.requiredSeconds) ??
-      durationToSeconds(recipeStep?.timeRequirement);
-    const failureReason = stringOrNull(runStep?.failureReason);
+      laxNumberOrNull(runStep?.timeGate?.requiredSeconds) ?? durationToSeconds(leading);
+    const failureReason = stepFailureText(runStep?.failureReason, this.localize);
     return {
       requiredSeconds: requiredSeconds > 0 ? requiredSeconds : null,
       tools,
@@ -1856,11 +1871,6 @@ export class RunJournalBuilder {
     return check.requiresCheck ? 'unknown' : 'none';
   }
 
-  _craftingFailureReason(runSteps) {
-    const failed = normalizeList(runSteps).find((step) => step?.status === 'failed');
-    return stringOrNull(failed?.failureReason);
-  }
-
   // Captures win over display fallbacks. Already enriched consumption disables further
   // lookups so conflicting evidence cannot silently regain a weaker catalogue label.
   _mapResult(result, systemId = null, resolveMetadata = true) {
@@ -1887,7 +1897,7 @@ export class RunJournalBuilder {
       quantity: quantity !== null && quantity >= 0 ? quantity : null,
       name,
       img,
-      // Omitted for a fixed amount, so every fixed projection is unchanged (issue 1645).
+      // Omitted for a fixed amount, so every fixed projection is unchanged.
       ...(amountLabel && { amountLabel }),
     };
   }
@@ -1919,19 +1929,17 @@ export class RunJournalBuilder {
 
   _craftingResults(runSteps, redacted, systemId = null) {
     if (redacted) return { createdResults: [], createdResultCount: 0 };
-    const createdResults = normalizeList(runSteps).flatMap((step) =>
-      normalizeList(step?.createdResults).map((result) => this._mapResult(result, systemId))
+    const createdResults = iterableToArray(runSteps).flatMap((step) =>
+      iterableToArray(step?.createdResults).map((result) => this._mapResult(result, systemId))
     );
     return { createdResults, createdResultCount: createdResults.length };
   }
 
-  _stepLabel({ stepCount, currentStepIndex, terminal, stepName = '' }) {
+  _stepLabel({ stepCount, currentStepIndex, stepName = '' }) {
     if (stepCount <= 0) return '';
-    const displayIndex = terminal
-      ? stepCount
-      : Number.isFinite(currentStepIndex)
-        ? Math.min(stepCount, currentStepIndex + 1)
-        : 1;
+    const displayIndex = Number.isFinite(currentStepIndex)
+      ? Math.min(stepCount, currentStepIndex + 1)
+      : 1;
     const name = stringOrEmpty(stepName).trim();
     if (name) {
       return this.localize('FABRICATE.App.Journal.Step.LabelNamed', {
@@ -1968,7 +1976,7 @@ export class RunJournalBuilder {
    * @private
    */
   _craftingAccess({ recipe, actor, viewer, snapshot = null }) {
-    // The GM bypass must precede the missing-recipe guard (issue 738): a recipe that
+    // The GM bypass must precede the missing-recipe guard: a recipe that
     // no longer resolves (edited id / deleted) still has a run whose persisted step
     // snapshots (requirements, roll, consumed items) the GM must see — collapsing it
     // to a redacted empty card hid a GM's own history. A non-GM viewer still cannot
@@ -1981,7 +1989,7 @@ export class RunJournalBuilder {
         recipe,
         viewer,
         craftingActor: actor,
-        // The per-pass snapshot (issue 1228). A pure read optimisation for the knowledge
+        // The per-pass snapshot. A pure read optimisation for the knowledge
         // branches — omit it and this is byte-for-byte what it was, at one whole inventory
         // walk per run.
         snapshot,
@@ -2015,14 +2023,7 @@ export class RunJournalBuilder {
     const system = this._getSystem(stringOrNull(run.craftingSystemId));
     const status = stringOrNull(run.status) || (terminal ? 'succeeded' : 'inProgress');
     const timeGate = plainObjectOrNull(run.timeGate);
-    const startedAt =
-      runType === 'gathering' ? numberOrNull(run.startedAtWorldTime) : numberOrNull(run.startedAt);
-    const updatedAt =
-      runType === 'gathering' ? numberOrNull(run.updatedAtWorldTime) : numberOrNull(run.updatedAt);
-    const finishedAt =
-      runType === 'gathering'
-        ? numberOrNull(run.completedAtWorldTime)
-        : numberOrNull(run.finishedAt);
+    const { startedAt, updatedAt, finishedAt } = passthroughTimes(run, runType);
 
     const gatheringContext =
       runType === 'gathering' ? this._gatheringRunDisplayTask({ run, viewer, actor }) : null;
@@ -2040,7 +2041,7 @@ export class RunJournalBuilder {
       fallbackTitle: stringOrEmpty(run.label) || stringOrEmpty(run.taskId),
     });
     const hasPlayerCheck =
-      runType === 'gathering' ? this._gatheringRunHasPlayerCheck(gatheringContext) : false;
+      runType === 'gathering' ? this._gatheringRunHasPlayerCheck(gatheringContext, run) : false;
 
     const derivedStatus = this._derivePassthroughStatus({ status, timeGate, worldTime, run });
     return {
@@ -2055,6 +2056,12 @@ export class RunJournalBuilder {
         derivedStatus,
         timeGate,
         hasPlayerCheck,
+        selectionAvailability: this._gatheringToolBlocker({
+          run,
+          actor,
+          live: !terminal && !withheld,
+          context: gatheringContext,
+        }),
         entitled: !gatheringContext?.blind || viewer?.isGM === true,
         evidenceEntitled: historyEntitled && (!gatheringContext?.blind || viewer?.isGM === true),
         authority,
@@ -2086,7 +2093,7 @@ export class RunJournalBuilder {
       ...(historyEntitled && historyEvidenceFields(run)),
       consumedIngredients:
         historyEntitled && runType === 'salvage'
-          ? normalizeList(run.consumedComponents).map((entry) =>
+          ? iterableToArray(run.consumedComponents).map((entry) =>
               this._mapResult(entry, run.craftingSystemId, false)
             )
           : [],
@@ -2138,7 +2145,7 @@ export class RunJournalBuilder {
   /**
    * Resolve a gathering run's display identity.
    *
-   * Three cases (issue 901):
+   * Three cases:
    *
    * - A plain run names its task and resolves to that task's authored name/image,
    *   exactly as before.
@@ -2171,9 +2178,20 @@ export class RunJournalBuilder {
     }
   }
 
-  _gatheringRunHasPlayerCheck({ task } = {}) {
-    const resolutionMode = stringOrNull(task?.resolutionMode) || 'd100';
-    return resolutionMode !== 'straight';
+  /** The Tool blocker of a live gathering run; a blind or withheld row reports none. */
+  _gatheringToolBlocker({ run, actor, live, context }) {
+    const missing =
+      live && context && !context.blind && this._gatheringToolsMissing({ actor, run });
+    return missing === true ? { blocker: STAGE_BLOCKERS.tool } : null;
+  }
+
+  // An absent mode is d100, as authored tasks default; a task the viewer cannot see counts as
+  // prompting, so its selector stays hidden.
+  _gatheringRunHasPlayerCheck(context, run) {
+    const task = context?.task;
+    if (!task) return true;
+    const resolutionMode = stringOrNull(task.resolutionMode) || 'd100';
+    return gatheringRunNeedsPlayerCheck({ task: { ...task, resolutionMode }, run });
   }
 
   /**
@@ -2187,7 +2205,7 @@ export class RunJournalBuilder {
     const environmentId = stringOrNull(run.environmentId);
     const blind = isBlindWaitingTaskId(run.taskId) || run.taskId === 'blind';
     if (!blind) {
-      // D-027. A GM-executed blind run persists the REAL task id, so the marker above cannot
+      // A GM-executed blind run persists the real task id, so the marker above cannot
       // answer whether this viewer may be told it; the reveal policy does, and owning the actor
       // entitles nobody. `identityHidden` withholds the whole row, because — unlike a marked
       // record, which redacted itself at write time — this one names the task throughout.
@@ -2226,14 +2244,19 @@ export class RunJournalBuilder {
         mode === 'straight'
           ? this._straightYieldEntries(context.task, stringOrNull(run.craftingSystemId))
           : mode === 'd100'
-            ? this._d100YieldEntries(context.task, run, stringOrNull(run.craftingSystemId))
+            ? d100PreviewEntries({
+                task: context.task,
+                run,
+                entryFor: (row, index, chance) =>
+                  this._yieldEntry(row, stringOrNull(run.craftingSystemId), index, chance),
+              })
             : [],
       roll: this._gatheringActualRoll(run),
       tiers:
         mode === 'routed'
           ? this._routedYieldTiers(context.task, system, stringOrNull(run.craftingSystemId))
           : [],
-      // A roll-under or character-value ladder states its own selection rule (issue 2005).
+      // A roll-under or character-value ladder states its own selection rule.
       ...(mode === 'routed' && this._ladderRuleField(system?.gatheringCraftingCheck?.routed)),
     };
   }
@@ -2296,29 +2319,11 @@ export class RunJournalBuilder {
   }
 
   _straightYieldEntries(task, systemId) {
-    return normalizeList(task?.resultGroups).flatMap((group) =>
-      normalizeList(group?.results).map((result, index) =>
+    return iterableToArray(task?.resultGroups).flatMap((group) =>
+      iterableToArray(group?.results).map((result, index) =>
         this._yieldEntry(result, systemId, index, 100)
       )
     );
-  }
-
-  _d100YieldEntries(task, run, systemId) {
-    const evaluatedRows = Array.isArray(run?.checkResult?.itemRows)
-      ? run.checkResult.itemRows
-      : normalizeList(run?.checkResult?.items);
-    const actualById = new Map(
-      evaluatedRows
-        .filter((item) => stringOrNull(item?.id))
-        .map((item) => [stringOrNull(item.id), item])
-    );
-    return normalizeList(task?.dropRows ?? task?.itemDrops)
-      .filter((row) => row?.enabled !== false)
-      .map((row, index) => {
-        const actual = actualById.get(stringOrNull(row?.id));
-        const chance = numberOrNull(actual?.finalDropRate) ?? numberOrNull(row?.dropRate) ?? 0;
-        return this._yieldEntry(row, systemId, index, Math.min(100, Math.max(0, chance)));
-      });
   }
 
   _yieldEntry(result, systemId, index, chance) {
@@ -2334,7 +2339,7 @@ export class RunJournalBuilder {
       icon: stringOrNull(result?.icon),
       tint: stringOrNull(result?.tint ?? result?.colorToken),
       // The expression rides BESIDE the number: an absent `qty` reads as "not recorded" instead.
-      qty: numberOrNull(result?.quantity) ?? 1,
+      qty: laxNumberOrNull(result?.quantity) ?? 1,
       amountLabel: mapped.amountLabel ?? null,
       chance,
     });
@@ -2350,10 +2355,10 @@ export class RunJournalBuilder {
     const routed = plainObjectOrNull(system?.gatheringCraftingCheck?.routed) ?? {};
     const outcomes =
       routed.type === 'fixed'
-        ? normalizeList(routed.fixedOutcomes)
-        : normalizeList(routed.relativeOutcomes);
+        ? iterableToArray(routed.fixedOutcomes)
+        : iterableToArray(routed.relativeOutcomes);
     const groupsByName = new Map();
-    for (const group of normalizeList(task?.resultGroups)) {
+    for (const group of iterableToArray(task?.resultGroups)) {
       const name = normalizeName(group?.name);
       groupsByName.set(name, [...(groupsByName.get(name) ?? []), group]);
     }
@@ -2362,7 +2367,7 @@ export class RunJournalBuilder {
       const fail = outcome?.success !== true;
       const groups = groupsByName.get(normalizeName(outcome?.name)) ?? [];
       const results =
-        fail && !permitFailure ? [] : groups.flatMap((group) => normalizeList(group?.results));
+        fail && !permitFailure ? [] : groups.flatMap((group) => iterableToArray(group?.results));
       return {
         id: stringOrNull(outcome?.id) || `tier-${index + 1}`,
         name: stringOrEmpty(outcome?.name).trim(),
@@ -2379,7 +2384,7 @@ export class RunJournalBuilder {
 
   _tierYield(result, systemId, index) {
     const mapped = this._mapResult(result, systemId);
-    const quantity = mapped.amountLabel ?? numberOrNull(result?.quantity) ?? 1;
+    const quantity = mapped.amountLabel ?? laxNumberOrNull(result?.quantity) ?? 1;
     return compactPresentation({
       id:
         stringOrNull(result?.id) ||
@@ -2419,19 +2424,17 @@ export class RunJournalBuilder {
    * @private
    */
   _passthroughResults(createdResults, systemId = null) {
-    const results = normalizeList(createdResults).map((result) =>
+    const results = iterableToArray(createdResults).map((result) =>
       this._mapResult(result, systemId)
     );
     return { createdResults: results, createdResultCount: results.length };
   }
 
   _derivePassthroughStatus({ status, timeGate, worldTime, run = null }) {
-    if (TERMINAL_STATUSES.has(status)) return status;
+    if (isTerminalRunStatus(status)) return status;
     if (run?.pauseState) return 'paused';
-    const availableAt = numberOrNull(timeGate?.availableAt);
-    if (availableAt !== null) {
-      return availableAt <= worldTime ? 'ready' : 'waiting';
-    }
+    const availableAt = laxNumberOrNull(timeGate?.availableAt);
+    if (availableAt !== null) return availableAt <= worldTime ? 'ready' : 'waiting';
     return 'inProgress';
   }
 
@@ -2489,12 +2492,8 @@ export class RunJournalBuilder {
     authority = null,
   }) {
     const lifecycleContract = getRunLifecycleContract(run);
-    const recoveryEvidence =
-      this._recoveryEvidence(
-        inFlightAwardJournal(run) ?? run?.executionJournal,
-        evidenceEntitled,
-        stringOrNull(run?.craftingSystemId)
-      ) ?? this._nativeRecoveryEvidence(run, evidenceEntitled);
+    const recovery = this._recoveryProjection({ run, runType, terminal, evidenceEntitled });
+    const { recoveryEvidence } = recovery;
     const blockedReason = terminal
       ? null
       : this._mutationBlockedReason({
@@ -2512,15 +2511,15 @@ export class RunJournalBuilder {
       recoveryEvidence?.required === true || recoveryEvidence?.status === 'planned';
     const mutableCurrent = current && live && owner && authoritative && !executionBlocked;
     const executableType = runType === 'crafting' || runType === 'gathering';
-    const craftingStage = current && live && runType === 'crafting';
     // The one cause this stage is refused for, as the engine's own commands classify it.
-    const stageBlocker = craftingStage ? (selectionAvailability?.blocker ?? null) : null;
+    const stageBlocker =
+      current && live && executableType ? (selectionAvailability?.blocker ?? null) : null;
     const materialBlocked = stageBlocker !== null && !isChoiceBlocker(stageBlocker);
     // A stage with its own start is not resolvable until the player has begun it: the roll
-    // is withheld rather than offered and then refused (M13/M15).
+    // is withheld rather than offered and then refused.
     const awaitingStageStart = current && live && stageStart?.required === true;
     // Waiting on the player's own pick — a route, an option or an essence allocation — rather
-    // than on the clock or on stock (M10). It is reported only where they can act on it: their
+    // than on the clock or on stock. It is reported only where they can act on it: their
     // own live current-contract crafting stage, unpaused and unlocked, because a paused or
     // started stage holds the choices it made.
     const choiceRequired =
@@ -2534,7 +2533,7 @@ export class RunJournalBuilder {
       derivedStatus !== 'paused' &&
       !materialBlocked &&
       !awaitingStageStart &&
-      !choiceRequired;
+      !isChoiceBlocker(stageBlocker);
     const legacyExecute =
       lifecycleContract === 'legacy' &&
       live &&
@@ -2546,9 +2545,10 @@ export class RunJournalBuilder {
     return {
       ...runIdentityFields({ run, runType, actorUuid, activityKind, lifecycleContract }),
       recoveryEvidence,
+      gmReconciliation: recovery.gmReconciliation,
       awaitingChoice: choiceRequired,
       stageStart: projectedStageStart(stageStart),
-      actions: this._runActions({
+      actions: runActions({
         run,
         runType,
         terminal,
@@ -2567,6 +2567,7 @@ export class RunJournalBuilder {
         awaitingStageStart,
         blockedReason,
         recoveryClaim,
+        reconcileUncertain: recovery.reconcileUncertain,
       }),
     };
   }
@@ -2582,88 +2583,12 @@ export class RunJournalBuilder {
    * never to a player.
    *
    * A run carrying uncertain evidence of its own reports `recoveryRequired` rather than that
-   * reason string, and that is the run a GM opens first (issue 1648, M27).
+   * reason string, and that is the run a GM opens first.
    * @private
    * @returns {object|null}
    */
   _offeredRecoveryClaim({ live, authority }) {
     return live ? (authority?.retained ?? null) : null;
-  }
-
-  /** What this viewer may do to this run, and the one code that says why they may not. */
-  /**
-   * Whether the live stage still has its own start, and whether it has taken it. A
-   * zero-duration stage has no waiting window, so it never has one to take.
-   * @private
-   * @returns {{needed: boolean, locked: boolean, started: boolean, required: boolean}|null}
-   */
-  _stageStartState({ activeStep, recipeStep, system }) {
-    if (!activeStep) return null;
-    const needed =
-      durationToSeconds(recipeStep?.timeRequirement) > 0 &&
-      system?.requirements?.time?.enabled !== false;
-    // `locked` is the D-028 commit; `started` also covers a stage armed before it shipped,
-    // which cannot be begun again even though its plan was never locked.
-    const locked = Boolean(activeStep.preparedConsumption);
-    const started = locked || Boolean(activeStep.timeGate);
-    return { needed, locked, started, required: needed && !started };
-  }
-
-  _runActions({
-    run,
-    runType,
-    terminal,
-    derivedStatus,
-    timeGate,
-    hasPlayerCheck,
-    stageStart,
-    entitled,
-    paused,
-    mutableCurrent,
-    executableType,
-    legacyExecute,
-    legacyCancel,
-    readyToExecute,
-    stageBlocker,
-    awaitingStageStart,
-    blockedReason,
-    recoveryClaim,
-  }) {
-    // The stage-start boundary is a SEPARATE fact from whether the begin control is
-    // enabled (M15). `atStageStart` alone decides which control renders — the begin
-    // decision, not the ordinary primary — so gating `beginStep` on the player's own
-    // unmade choice can never also make the control disappear and hand back an
-    // enabled primary that the command refuses.
-    const atStageStart =
-      mutableCurrent && runType === 'crafting' && !paused && awaitingStageStart && entitled;
-    return {
-      execute: legacyExecute || (mutableCurrent && !paused && executableType && readyToExecute),
-      pause:
-        mutableCurrent &&
-        executableType &&
-        !paused &&
-        run?.status === 'waitingTime' &&
-        Boolean(timeGate),
-      resume: mutableCurrent && executableType && paused,
-      setCompletionMode:
-        mutableCurrent &&
-        executableType &&
-        !paused &&
-        derivedStatus === 'waiting' &&
-        Boolean(timeGate) &&
-        !hasPlayerCheck,
-      atStageStart,
-      // Offered only where `beginVersionedStage` would commit the stage: `stageBlocker` carries
-      // every cause that command refuses on, so none of them is offered and then refused.
-      beginStep: atStageStart && stageBlocker === null,
-      setSelection:
-        mutableCurrent && runType === 'crafting' && entitled && stageStart?.locked !== true,
-      cancel: legacyCancel || (mutableCurrent && executableType),
-      dismiss: terminal,
-      disabledReason:
-        blockedReason ?? stageBlocker ?? (awaitingStageStart ? 'stageNotStarted' : null),
-      ...(recoveryClaim && { recoveryClaim }),
-    };
   }
 
   _mutationBlockedReason({ lifecycleContract, recoveryEvidence, actor, authority }) {
@@ -2682,7 +2607,7 @@ export class RunJournalBuilder {
     const rawStatus = stringOrNull(journal.status);
     if (!EXECUTION_JOURNAL_STATUSES.has(rawStatus)) return null;
     const status = rawStatus;
-    const effects = normalizeList(journal.effects).map((effect, index) => ({
+    const effects = iterableToArray(journal.effects).map((effect, index) => ({
       index,
       kind: entitled && SAFE_EXECUTION_EFFECT_KINDS.has(effect?.kind) ? effect.kind : 'other',
       phase: EXECUTION_EFFECT_PHASES.has(effect?.phase) ? effect.phase : 'unknown',
@@ -2702,45 +2627,21 @@ export class RunJournalBuilder {
     };
   }
 
-  _nativeRecoveryEvidence(run, entitled) {
-    if (getRunLifecycleContract(run) !== 'legacy') return null;
-    const owner = run.historySettlement ? run : run.steps?.[run.currentStepIndex];
-    const settlement = owner?.historySettlement;
-    if (Object.values(settlement ?? {}).every((state) => !['pending', 'uncertain'].includes(state)))
-      return null;
-    const required = Object.values(settlement).includes('uncertain');
-    const effects = ['consumption', 'awards']
-      .filter((key) => settlement[key])
-      .map((key, index) => ({
-        index,
-        kind: key === 'consumption' ? 'consumeItems' : 'awardItems',
-        phase: {
-          complete: 'applied',
-          pending: 'applying',
-          uncertain: 'applying',
-          notApplicable: 'notApplicable',
-        }[settlement[key]],
-        hasReceipt: true,
-        receipt: entitled
-          ? this._receiptProjection(
-              key === 'consumption'
-                ? normalizeList(owner.consumedIngredients ?? owner.consumedComponents)
-                : [owner.createdResults, owner.currencyCredits, owner.knowledgeGrants].flatMap(
-                    normalizeList
-                  ),
-              run.craftingSystemId,
-              { resolveMetadata: false }
-            )
-          : null,
-      }));
-    return {
-      status: required ? 'recoveryRequired' : 'planned',
-      required,
-      appliedEffectCount: effects.filter((effect) => effect.phase === 'applied').length,
-      effectCount: effects.length,
-      effects,
-      uncertainEffectIndex: effects.find((effect) => effect.phase === 'applying')?.index ?? null,
-    };
+  /** The versioned journal's evidence, else the native settlement's, plus Native Reconciliation. */
+  _recoveryProjection({ run, runType, terminal, evidenceEntitled }) {
+    const systemId = stringOrNull(run?.craftingSystemId);
+    const native = nativeRecoveryProjection({
+      run,
+      runType,
+      live: !terminal,
+      entitled: evidenceEntitled,
+      activeGM: this._isActiveGM() === true,
+      project: (entries) =>
+        this._receiptProjection(entries, run.craftingSystemId, { resolveMetadata: false }),
+    });
+    const journal = inFlightAwardJournal(run) ?? run?.executionJournal;
+    const versioned = this._recoveryEvidence(journal, evidenceEntitled, systemId);
+    return { ...native, recoveryEvidence: versioned ?? native.recoveryEvidence };
   }
 
   _nativeHistoryEntitled({ actor, viewer, run }) {
@@ -2756,33 +2657,11 @@ export class RunJournalBuilder {
   }
 
   _safeEffectReceipt(effect, systemId) {
-    const receipt = effect?.receipt;
-    if (!receipt || typeof receipt !== 'object') return null;
-    let entries = [];
-    if (receipt.uncertain === true) entries = normalizeList(receipt.confirmed);
-    else if (
-      [
-        'consumeIngredients',
-        'consumeAlchemyExtras',
-        'consumeItems',
-        'consumeAlchemyItems',
-      ].includes(effect.kind)
-    ) {
-      entries = normalizeList(receipt.items);
-    } else if (['awardResults', 'awardItems'].includes(effect.kind)) {
-      entries = normalizeList(receipt.results);
-    } else if (effect.kind === 'createGatheredResults') {
-      entries = normalizeList(receipt);
-    } else if (['awardRewards', 'awardChoice'].includes(effect.kind)) {
-      entries = [receipt.createdResults, receipt.currencyCredits, receipt.knowledgeGrants].flatMap(
-        normalizeList
-      );
-    }
-    const spends = effect.kind === 'spendCurrency' ? normalizeList(receipt.settledSpends) : [];
-    return this._receiptProjection(entries, systemId, { spends });
+    const rows = effectReceiptRows(effect);
+    return rows && this._receiptProjection(rows.entries, systemId, { spends: rows.spends });
   }
 
-  /** A receipt's rows by shape (issue 1773): Item receipts as items, a spend or a credit as a
+  /** A receipt's rows by shape: Item receipts as items, a spend or a credit as a
    *  currency row and a grant as a grant row, so a reconciling GM sees what a reward step paid. */
   _receiptProjection(entries, systemId, { spends = [], resolveMetadata = true } = {}) {
     const { items, currencyCredits, knowledgeGrants } = splitHistoryReceipts(entries);
@@ -2795,23 +2674,20 @@ export class RunJournalBuilder {
       items: items.map((entry) => this._mapResult(entry, systemId, resolveMetadata)),
       currencies: [...spends, ...currencyCredits].map((entry) => ({
         unit: stringOrEmpty(entry?.unit),
-        amount: numberOrNull(entry?.amount),
+        amount: laxNumberOrNull(entry?.amount),
       })),
       ...(grants.length > 0 && { grants }),
     };
   }
 }
 
-function normalizeRevision(value) {
-  const revision = Number(value);
-  return Number.isSafeInteger(revision) && revision >= 0 ? revision : 0;
-}
-
-function normalizePauseState(value) {
-  const pausedAt = Number(value?.pausedAt);
-  const remainingSeconds = Number(value?.remainingSeconds);
-  if (!Number.isFinite(pausedAt) || !Number.isFinite(remainingSeconds)) return null;
-  return { pausedAt, remainingSeconds: Math.max(0, remainingSeconds) };
+function passthroughTimes(run, runType) {
+  const gathering = runType === 'gathering';
+  return {
+    startedAt: laxNumberOrNull(gathering ? run.startedAtWorldTime : run.startedAt),
+    updatedAt: laxNumberOrNull(gathering ? run.updatedAtWorldTime : run.updatedAt),
+    finishedAt: laxNumberOrNull(gathering ? run.completedAtWorldTime : run.finishedAt),
+  };
 }
 
 function safePrimitive(value) {
@@ -2852,65 +2728,11 @@ function runIdentityFields({ run, runType, actorUuid, activityKind, lifecycleCon
 }
 
 /**
- * The stage's answer when its route resolves to no authored set: none has been chosen, or the
- * one that was has gone. An unstarted stage waits on a pick — a ROUTE pick specifically, which
- * is the one cause the "choose this stage's route" sentence was ever right about (issue 1648,
- * F5) — while a started one has no pick left to make and reports the recipe edit instead.
- */
-/**
  * Whether the current stage has begun, independently of whether this viewer may act on it. A
- * surface that reads `actions.atStageStart` for the FACT loses it whenever the authority is
- * refusing, the viewer is not the owner, or the run needs recovery (issue 1648, UX2-2).
+ * surface that reads `actions.atStageStart` for the fact loses it whenever the authority is
+ * refusing, the viewer is not the owner, or the run needs recovery.
  */
 function projectedStageStart(stageStart) {
   if (stageStart === null || stageStart === undefined) return null;
   return { required: stageStart.required === true, started: stageStart.started === true };
-}
-
-/** The consumed items a started stage has not fully removed, for the tool exclusion. */
-function startedStageItems(runStep, items) {
-  const uuids = new Set(
-    normalizeList(runStep?.preparedConsumption?.consumedSummary)
-      .map((entry) => stringOrNull(entry?.itemUuid))
-      .filter(Boolean)
-  );
-  return new Set(items.filter((item) => uuids.has(stringOrNull(item?.uuid))));
-}
-
-function unchosenRouteAvailability(setId, routes, started = false) {
-  return {
-    success: false,
-    blocker: started ? 'routeUnavailable' : STAGE_BLOCKERS.route,
-    knownMaterialShortfall: false,
-    awaitingChoice: !started,
-    selectedIngredientSetId: setId,
-    routes,
-    staleRoute: true,
-    missingGroups: [],
-    choices: [],
-    requirements: [],
-    essencePool: null,
-  };
-}
-
-/**
- * A route's own count of what the player would have to ACQUIRE to take it, used to rank the
- * alternatives. Essence and currency gaps count too: every one of them refuses the stage.
- */
-function acquisitionShortfallCount(selection) {
-  const unfunded = unfundedEssenceGroupIds(selection?.essencePool);
-  return normalizeList(selection?.missingGroups).filter(
-    (group) => missingGroupBlocker(group, unfunded) !== STAGE_BLOCKERS.choice
-  ).length;
-}
-
-function safeMissingGroup(group) {
-  const id = missingGroupId(group);
-  return {
-    id,
-    name: stringOrEmpty(group?.group?.name ?? group?.name),
-    ingredientId: stringOrNull(group?.ingredient?.id),
-    need: numberOrNull(group?.need),
-    have: numberOrNull(group?.have),
-  };
 }

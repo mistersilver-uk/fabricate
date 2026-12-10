@@ -1,5 +1,5 @@
 /**
- * The one list pipeline behind the GM libraries (issue 1688): filter → sort → paginate → group,
+ * The one list pipeline behind the GM libraries: filter → sort → paginate → group,
  * shaped per entity by a frozen adapter literal naming its row-collection key, sort keys and value
  * readers, ordered filter axes, and how it derives and orders categories.
  */

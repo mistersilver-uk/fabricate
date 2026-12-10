@@ -1,5 +1,5 @@
 <!--
-  The GM recipe library (issue 643): filter bar, collapsible category groups, rich rows, pager,
+  The GM recipe library: filter bar, collapsible category groups, rich rows, pager,
   with the shell's own `.manager-inspector` column carrying the selected-recipe inspector. All
   list mechanics — filter, sort, group, paginate and the per-row derivations — live in the pure
   `recipeBrowserModel.js`; this component only renders.
@@ -37,8 +37,13 @@
     buildRecipeBrowserModel,
     createRecipeBrowserState,
     deriveRecipeIo,
-    deriveRecipeStatuses,
   } from '../../../model/recipeBrowserModel.js';
+  import { statusPills } from './recipes/recipeStatusPills.js';
+  import {
+    filterChipLabel,
+    iterativeSetupNotice,
+    sortLabelOf,
+  } from './recipes/recipeBrowserLabels.js';
   import IconButton from '../../components/IconButton.svelte';
   import Notice from '../../components/Notice.svelte';
   import SearchField from '../../components/SearchField.svelte';
@@ -53,6 +58,7 @@
     selectedSystemId = '',
     showRecipeCategories = false,
     resolutionMode = 'simple',
+    iterativeSetupCount = 0,
     // The system's crafting-check evaluation, which names the check sort key with no rows.
     checkEvaluation = null,
     onSearchChange = () => {},
@@ -60,11 +66,11 @@
     onEditRecipe = () => {},
     onToggleEnabled = () => {},
     onToggleLocked = () => {},
-    // Told AFTER the toolbar's Clear has emptied the selection (issue 1157). The clear stays this
+    // Told after the toolbar's Clear has emptied the selection. The clear stays this
     // browser's, but the FEEDBACK cannot be: emptying the selection unmounts the bulk panel and
     // the Clear button that was pressed. Optional, so a standalone mount clears as it did.
     onSelectionCleared = null,
-    // The filter / sort / group / paginate view-state (issue 643), lifted by the manager root as
+    // The filter / sort / group / paginate view-state, lifted by the manager root as
     // a single `$state` object and bound here so it survives the editor round-trip. Unbound — the
     // isolated mounted tests — the local fallback below keeps every control reactive.
     browserState = $bindable(null),
@@ -77,13 +83,13 @@
 
   // A category names a vocabulary the new system does not share; status and lock are preferences
   // and are not reset. The search term is the store's to clear, on a switch and on leaving this
-  // route alike (issue 1462), because an active term changes counts on screens with no search box.
+  // route alike, because an active term changes counts on screens with no search box.
   const list = createBrowserListState({
     state: () => ui,
     resetAxes: { categoryFilter: 'all', pageIndex: 0 },
     onSystemSwitch: () => {
       ui.collapsedCategories = new Set();
-      // The selection is scoped to this system; the root drops the staged draft at zero (issue 1010).
+      // The selection is scoped to this system; the root drops the staged draft at zero.
       selection.reset();
     },
   });
@@ -91,18 +97,21 @@
     list.syncSystem(selectedSystemId);
   });
 
-  // The blocked-enable flash. This view CLAIMS the refusal message through the store's `onBlocked`
-  // sink, so the store SUPPRESSES its own Foundry notification and the GM is not told twice; the
-  // error is never surfaced from inside this component, which is what keeps that seam stubbable.
-  // TWO PARTS since issue 1515, because `Notice` draws a `title` over a quieter `detail`, and each
-  // half is built from its own material rather than cut at a colon a translation may move.
+  // The blocked-enable flash: this view claims the refusal through the store's `onBlocked` sink, so
+  // the store suppresses its own Foundry notification and never surfaces the error from here.
+  // Two parts: `Notice` draws a `title` over a quieter `detail`.
   let flashTitle = $state('');
   let flashDetail = $state('');
 
-  // A REFUSAL COUNTER, WHICH THE SHARED NOTICE MAKES NECESSARY (issue 1515): clearing the term and
-  // setting it again is ONE batched update, so the `{#if}` never goes false and a dismissed
-  // instance survives, making the second refusal silent. Keying on a rising counter fixes that.
+  // A rising counter keys the notice: clearing the term and setting it again is ONE batched
+  // update, so a dismissed instance would survive and make the second refusal silent.
   let flashToken = $state(0);
+
+  // Dismissing removes the focused control, which drops focus to <body> where Foundry's Escape
+  // closes every open window, so focus goes to the search field first.
+  let noticeSlot = null;
+  const focusSearchField = () =>
+    noticeSlot?.parentElement?.querySelector('[data-recipe-toolbar] input[type="search"]')?.focus();
 
   function handleToggleEnabled(recipe) {
     flashTitle = '';
@@ -138,7 +147,7 @@
     if (model.pageIndex !== ui.pageIndex) ui.pageIndex = model.pageIndex;
   });
 
-  // Bulk selection (issue 1010). `pageIds` is the set of RENDERED row ids, NOT `model.page`: with
+  // Bulk selection. `pageIds` is the set of rendered row ids, not `model.page`: with
   // grouping on, a COLLAPSED group renders no rows at all, so a naive page list would let the
   // tri-state box select rows the GM cannot see. `filteredIds` is the whole filtered set, which
   // the results link reaches and the page box deliberately cannot.
@@ -195,33 +204,18 @@
     { value: 'locked', label: text('FABRICATE.Admin.Manager.Recipe.LockedLabel', 'Locked') },
   ]);
 
-  const SORT_LABELS = {
-    name: ['FABRICATE.Admin.Manager.Recipe.SortName', 'Name'],
-    attention: ['FABRICATE.Admin.Manager.Recipe.SortAttention', 'Needs attention'],
-    ingredients: ['FABRICATE.Admin.Manager.Recipe.SortIngredients', 'Ingredients'],
-    results: ['FABRICATE.Admin.Manager.Recipe.SortResults', 'Results'],
-  };
-
-  const FILTER_CHIP_LABELS = {
-    status: ['FABRICATE.Admin.Manager.Recipe.ChipStatus', 'Status: {value}'],
-    lock: ['FABRICATE.Admin.Manager.Recipe.ChipLock', 'Lock: {value}'],
-    category: ['FABRICATE.Admin.Manager.Recipe.ChipCategory', 'Category: {value}'],
-    search: ['FABRICATE.Admin.Manager.Recipe.ChipSearch', 'Search: {value}'],
-  };
-
   function sortLabel(key) {
-    // A roll-under or character-value check sorts by its Target, never a DC (issue 2005).
+    // A roll-under or character-value check sorts by its Target, never a DC.
     if (key === 'dc') return recipeCheckSortLabel(recipes, text, checkEvaluation);
-    const [labelKey, fallback] = SORT_LABELS[key] || SORT_LABELS.name;
-    return text(labelKey, fallback);
+    return sortLabelOf(key, text);
   }
 
-  function chipLabel(chip) {
-    const [labelKey, fallback] = FILTER_CHIP_LABELS[chip.id];
-    const value =
-      chip.id === 'category' ? getRecipeCategoryLabel(chip.value, localize) : chip.value;
-    return format(labelKey, fallback, { value });
-  }
+  const chipLabel = (chip) => filterChipLabel(chip, format, categoryLabel);
+
+  // Counted over the system's roster by the store, so a search does not shrink it.
+  const setupNotice = $derived(
+    resolutionMode === 'iterative' ? iterativeSetupNotice(iterativeSetupCount, text, format) : null
+  );
 
   function clearChip(chipId) {
     if (chipId === 'status') ui.statusFilter = 'all';
@@ -241,8 +235,7 @@
     return getRecipeCategoryLabel(category, localize);
   }
 
-  // The toolbar's two lists, each label carried verbatim from the `<option>` text it replaced
-  // (issue 1510).
+  // The toolbar's two lists, each label carried verbatim from the `<option>` text it replaced.
   const categorySelectOptions = $derived([
     { value: 'all', label: text('FABRICATE.Admin.Manager.Recipe.CategoryAll', 'All categories') },
     ...(recipeCategories || []).map((category) => ({
@@ -258,7 +251,7 @@
     return `manager-recipe-group-${category || 'all'}`;
   }
 
-  // The header says BOTH numbers, because either alone lies (issue 676): the model groups the
+  // The header says both numbers, because either alone lies: the model groups the
   // PAGE, so `model.filtered` over-counts and the page alone under-counts. A partially-shown group
   // reads "25 of 282 recipes" against `group.total`, the category's size across the FILTERED list;
   // a group shown WHOLE says it once, and the plural agrees with the TOTAL.
@@ -291,24 +284,7 @@
     ui.collapsedCategories = next;
   }
 
-  // The four row states. Both authoring states read ONE predicate, `recipe.enableBlocked` (issue
-  // 1010), so the pilled rows, the bulk panel's pre-flight count and the set-apply write are the
-  // same set by construction.
-  const STATUS_LABELS = {
-    disabled: ['FABRICATE.Admin.Manager.StatusDisabled', 'Disabled'],
-    locked: ['FABRICATE.Admin.Manager.Recipe.LockedLabel', 'Locked'],
-    blocked: ['FABRICATE.Admin.Manager.Recipe.CantEnable', "Can't enable"],
-    incomplete: ['FABRICATE.Admin.Manager.Recipe.Incomplete', 'Incomplete'],
-  };
-
-  function statusPills(recipe) {
-    return deriveRecipeStatuses(recipe).map((pill) => {
-      const [labelKey, fallback] = STATUS_LABELS[pill.id];
-      return { ...pill, label: text(labelKey, fallback) };
-    });
-  }
-
-  // The I/O readout (issue 643 §9): always "N in"; "N out" ONLY in simple and progressive — a
+  // The I/O readout: always "N in"; "N out" only in simple and progressive — a
   // tier- or set-keyed mode has no single outputs number, so it reports the RESULT-GROUP count
   // with a routing glyph instead.
   function groupsText(count) {
@@ -351,21 +327,17 @@
 -->
 <main class="manager-main" aria-label={text('FABRICATE.Admin.Manager.Nav.Recipes', 'Recipes')}>
   <!--
-    THE BLOCKED-ENABLE NOTICE (issue 1515). It REPLACES the Foundry notification, so it is the only
+    The blocked-enable notice. It replaces the Foundry notification, so it is the only
     place a GM is told why the switch did not move, and it does not auto-hide.
     `openspec/specs/design-system/spec.md` routes a `role="alert"` strip to a BLOCKING notice and
     fixes its position; this route has no page header, so that is the content region's first child.
-    THE SLOT IS UNCONDITIONAL AND THE NOTICE INSIDE IT IS NOT: a CONDITIONAL direct child of
-    `.manager-main` would move the collapsing `minmax(0, 1fr)` between children, which is what
-    `assertOneTrackPerGridChild` names. An empty slot is a zero-height `auto` row.
+    THE SLOT IS UNCONDITIONAL AND THE NOTICE INSIDE IT IS NOT: a conditional direct child of
+    `.manager-main` would move the collapsing `minmax(0, 1fr)` (`assertOneTrackPerGridChild`).
   -->
-  <div class="manager-recipe-notice">
+  <div class="manager-recipe-notice" bind:this={noticeSlot}>
     {#key flashToken}
       {#if flashTitle}
-        <!-- NO `icon`, DELIBERATELY (issue 1515): `Notice` ships a per-tone default glyph and the
-             danger tone's default IS the specimen's danger mark, so passing one here re-stated the
-             primitive's own choice from a call site. The prop stays for the two accent callers
-             whose glyph the specimen does not declare. -->
+        <!-- No `icon`: the danger tone's default glyph is the specimen's danger mark. -->
         <Notice
           blocking
           tone="danger"
@@ -373,15 +345,24 @@
           detail={flashDetail}
           dismissable
           dismissLabel={text('FABRICATE.Admin.Manager.Recipe.DismissFlash', 'Dismiss')}
+          onDismiss={focusSearchField}
           data-recipe-flash=""
         />
       {/if}
     {/key}
+    {#if setupNotice}
+      <Notice
+        tone="warning"
+        icon="fas fa-flag"
+        title={setupNotice.title}
+        detail={setupNotice.detail}
+        data-iterative-setup-notice=""
+      />
+    {/if}
   </div>
 
-  <!-- `tabindex="-1"` makes this landmark a FOCUS TARGET without making it a tab stop (issue
-       1157) — see the twin note in `EssenceBrowserView`. The manager root addresses it through
-       `data-recipe-toolbar`. -->
+  <!-- `tabindex="-1"` makes this landmark a focus target without making it a tab stop — see the
+       twin note in `EssenceBrowserView`. The manager root addresses it through `data-recipe-toolbar`. -->
   <FilterBar
     class="manager-recipe-toolbar"
     tabindex="-1"
@@ -428,8 +409,8 @@
       />
     </div>
 
-    <!-- Row two carries the category FILTER with the two VIEW controls on one tighter row (issue
-      643), separated by a rule and each titled by a micro-label that never wraps. -->
+    <!-- Row two carries the category filter with the two view controls on one tighter row,
+      separated by a rule and each titled by a micro-label that never wraps. -->
     <div class="manager-recipe-filter-row is-secondary">
       {#if showRecipeCategories}
         <!-- Bare: the `aria-label` is the trigger's accessible name. Category names are distinct
@@ -479,7 +460,7 @@
         <Button
           class="manager-recipe-sort-direction"
           data-recipe-sort-direction={ui.sortDirection}
-          aria-label={text(
+          ariaLabel={text(
             'FABRICATE.Admin.Manager.Recipe.ToggleSortDirection',
             'Toggle sort direction'
           )}
@@ -529,7 +510,7 @@
     </div>
 
     <!--
-      The multi-select row is the LAST row of THIS toolbar (issue 1010), not a sticky bar of its
+      The multi-select row is the last row of this toolbar, not a sticky bar of its
       own, so it inherits the toolbar's metrics rather than declaring a second register. Every prop
       below is an OVERRIDE: the primitive's row class and five `data-*` hooks default to the
       Component Studio's strings, so both browsers would otherwise answer to one set.
@@ -580,7 +561,7 @@
       </EmptyState>
     {:else}
       <div class="manager-recipes-table">
-        <!-- The column header sits ABOVE the whole list (issue 643) and shares the cluster's fixed
+        <!-- The column header sits above the whole list and shares the cluster's fixed
           column template with every row, so the labels line up. `aria-hidden`, because the rows
           carry their own labels, and hidden at the stacked breakpoint. -->
         <div class="manager-recipe-table-head" aria-hidden="true">
@@ -621,7 +602,7 @@
                   {@const io = ioReadout(recipe)}
                   {@const check = checkPill(recipe)}
                   <!-- `.is-bulk-selected` is a DIFFERENT question from `.is-selected`, and a row
-                    can carry both (issue 1010). -->
+                    can carry both. -->
                   <li
                     class={`manager-recipe-row ${isSelectedRecipe(recipe) ? 'is-selected' : ''} ${recipe.enabled === false ? 'is-off' : ''}`}
                     class:is-bulk-selected={bulkSelectedIds.has(recipe.id)}
@@ -643,12 +624,13 @@
                       <span class="manager-system-copy">
                         <span class="manager-recipe-name-row">
                           <span class="manager-system-name" title={recipe.name}>{recipe.name}</span>
-                          {#each statusPills(recipe) as pill (pill.id)}
+                          {#each statusPills(recipe, { text, format }) as pill (pill.id)}
                             <Chip
                               tone={statusChipTone(pill.tone)}
                               icon={pill.icon}
                               truncate
-                              title={pill.label}>{pill.label}</Chip
+                              title={pill.label}
+                              data-recipe-status={pill.id}>{pill.label}</Chip
                             >
                           {/each}
                         </span>
@@ -685,11 +667,11 @@
                         </span>
                       </span>
 
-                      <!-- The DC is the archetypal numeric in this row, so the pill takes the mono
-                           face (`is-mono`, tabular figures) when it carries a number. The word-only
-                           kinds stay in the UI face. -->
+                      <!-- A number takes the mono face (`is-mono`, tabular figures); the word-only
+                           kinds stay in the UI face. `tone` is the pill's, never this sheet's. -->
                       <Chip
                         class={`manager-recipe-check is-${check.kind}`}
+                        tone={statusChipTone(check.tone)}
                         mono={check.mono}
                         icon={check.icon}
                         data-recipe-check={check.kind}
@@ -733,7 +715,7 @@
                         />
                       </span>
 
-                      <!-- The row's single Edit affordance (issue 643); Duplicate and Delete stay
+                      <!-- The row's single Edit affordance; Duplicate and Delete stay
                         inspector-only, or the row reads as a toolbar. -->
                       <IconButton
                         class="manager-recipe-edit"
@@ -748,7 +730,7 @@
                       />
 
                       <!--
-                        The bulk selection box (issue 1010), INSIDE this cluster as its last cell:
+                        The bulk selection box, inside this cluster as its last cell:
                         a row-level sibling would leave the appended select track nothing to place,
                         and trailing placement is what lets it be APPENDED at all, since the column
                         header's four explicit `grid-column` placements would break on a prepend.

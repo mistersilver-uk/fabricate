@@ -1,4 +1,4 @@
-/** The ONE authoredness rule for a subject's check-modifier pick (issue 1095). */
+/** The authoredness rule for a subject's check-modifier pick. */
 
 /**
  * Coerce an authored id list to trimmed, non-empty, de-duplicated STRINGS, preserving authored

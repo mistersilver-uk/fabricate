@@ -64,6 +64,9 @@ const COPY = Object.freeze({
     'FABRICATE.Admin.Manager.Checks.Simulator.CountsFailure',
     'Counts as a failure · result set bound to this tier',
   ],
+  // An iterative action applies its effects by outcome, so its tier binds no result set.
+  iterativeSuccess: ['FABRICATE.Admin.Manager.Checks.Iterative.CountsSuccess', 'Counts as success'],
+  iterativeFailure: ['FABRICATE.Admin.Manager.Checks.Iterative.CountsFailure', 'Counts as failure'],
   noTiers: ['FABRICATE.Admin.Manager.Checks.Simulator.NoTiers', 'No tiers configured'],
   noTiersDetail: [
     'FABRICATE.Admin.Manager.Checks.Simulator.NoTiersDetail',
@@ -122,7 +125,7 @@ const NOTES = Object.freeze({
   ],
 });
 
-/** The Preview stepper's note, by why its bound is what it is (issue 2008). */
+/** The Preview stepper's note, by why its bound is what it is. */
 const ADDITIONAL_DICE_NOTES = Object.freeze({
   path: [
     'FABRICATE.Admin.Manager.Checks.Simulator.AdditionalDice.NotePath',
@@ -154,7 +157,7 @@ const ADDITIONAL_DICE_NOTES = Object.freeze({
   ],
 });
 
-/** The forced note by runner kind, then by the forced disposition (R5). */
+/** The forced note by runner kind, then by the forced disposition. */
 const FORCED_NOTES = Object.freeze({
   passFail: {
     success: [
@@ -424,9 +427,15 @@ function outcomeDetail(facts, text) {
   return say(text, facts.botch ? COPY.netBelowZero : COPY.nothing);
 }
 
-/** A routed card: the tier and, for a fixed DC, whether it counts as a success. */
+/** Whether the tier counts as a success; an iterative check's tier binds no result set. */
+function countsDetail({ iterative, success }, text) {
+  if (iterative) return say(text, success ? COPY.iterativeSuccess : COPY.iterativeFailure);
+  return say(text, success ? COPY.countsSuccess : COPY.countsFailure);
+}
+
+/** A routed card: the tier and, for a fixed DC or an iterative check, whether it counts. */
 function routedCard(facts, text) {
-  const { plan, result, success, family } = facts;
+  const { plan, result, success, family, iterative } = facts;
   if (!result.outcome) {
     const tiers =
       plan.args?.type === 'fixed' ? plan.args.fixedOutcomes : plan.args?.relativeOutcomes;
@@ -434,14 +443,15 @@ function routedCard(facts, text) {
       return [say(text, COPY.noTiers), say(text, COPY.noTiersDetail), false];
     }
     // A result no tier caught still passed or failed, which is what the card states.
-    return [say(text, success ? COPY.success : COPY.failure), outcomeDetail(facts, text), success];
+    const detail = iterative ? countsDetail(facts, text) : outcomeDetail(facts, text);
+    return [say(text, success ? COPY.success : COPY.failure), detail, success];
   }
   const title = facts.botch ? say(text, COPY.botch) : result.outcome;
-  if (family !== 'fixedOver') return [title, outcomeDetail(facts, text), success];
-  return [title, say(text, success ? COPY.countsSuccess : COPY.countsFailure), success];
+  if (family !== 'fixedOver' && !iterative) return [title, outcomeDetail(facts, text), success];
+  return [title, countsDetail(facts, text), success];
 }
 
-/** A progressive card: what the value bought down the sandbox order (R8). */
+/** A progressive card: what the value bought down the sandbox order. */
 function progressiveCard({ award, result }, text) {
   if (!award) {
     // A forced success spends MAX_SAFE_INTEGER, which is every result rather than a number.
@@ -599,7 +609,7 @@ function fixedOverRows(facts, card, text) {
   return rows.filter(Boolean);
 }
 
-/** Every other evaluation lists one row, plus a tool row only when the roll breaks tools (R3). */
+/** Every other evaluation lists one row, plus a tool row only when the roll breaks tools. */
 function singleRow(facts, card, text) {
   const first = facts.success
     ? producedRow(card.title, text)
@@ -613,7 +623,7 @@ function singleRow(facts, card, text) {
   return [first, brokenToolsRow(facts, text)].filter(Boolean);
 }
 
-/** One row per awarded result, "Result 1", "Result 2"…, or that nothing was recovered (R8). */
+/** One row per awarded result, "Result 1", "Result 2"…, or that nothing was recovered. */
 function progressiveRows({ award }, text) {
   if (!award) return [];
   if (award.awarded.length === 0) {
@@ -632,6 +642,9 @@ function progressiveRows({ award }, text) {
 /** The "What happens" rows the rolled result leads to, from the activity's own policies. */
 function readoutRows(facts, card, text) {
   if (facts.plan.kind === 'progressive') return progressiveRows(facts, text);
+  // An iterative action produces no result set, consumes no ingredients and has no On failure
+  // policy, so only a tool a trigger or tier breaks is left to say.
+  if (facts.iterative) return [brokenToolsRow(facts, text)].filter(Boolean);
   if (facts.family === 'fixedOver') return fixedOverRows(facts, card, text);
   return singleRow(facts, card, text);
 }
@@ -694,7 +707,7 @@ function additionalDiceBound(rule, character) {
 
 /**
  * The Preview's additional-dice stepper, `{ limit, note: { kind, text } }`, or null unless the
- * counting check allows additional dice. It feeds the simulated roll only (issue 2008).
+ * counting check allows additional dice. It feeds the simulated roll only.
  */
 function previewAdditionalDice(plan, character, text) {
   const rule = plan.evaluation.pool?.additionalDice;
@@ -710,7 +723,8 @@ function previewAdditionalDice(plan, character, text) {
  * The simulator readout. `resolved` is false for a formula that does not reduce for the actor;
  * `abstention` withholds the roll, the target and the margin, stating why instead. `consumption`
  * is the activity's own `{ consumeOnFail, breakToolsOnFail }`, `sandbox` a progressive check's
- * `{ difficulties, awardMode }` and `character` the Preview-as `previewCharacter`, or null.
+ * `{ difficulties, awardMode }` and `character` the Preview-as `previewCharacter`, or null. An
+ * `iterative` check counts its tier as a success or failure only, under its own `waitingHint`.
  */
 export function buildReadoutModel(
   {
@@ -727,6 +741,8 @@ export function buildReadoutModel(
     failureResultPolicy = 'perRecord',
     consumption = {},
     sandbox = null,
+    iterative = false,
+    waitingHint = '',
   },
   text
 ) {
@@ -745,9 +761,9 @@ export function buildReadoutModel(
       : null,
     result,
     rollLabel: rolling ? say(text, COPY.rolling) : rollLabel(result, activityLabel, text),
-    waitingHint: say(text, COPY.waiting, { record: noun }),
+    waitingHint: waitingHint || say(text, COPY.waiting, { record: noun }),
     additionalDice: previewAdditionalDice(plan, character, text),
-    ...rolledReadout({ ...input, consumption, sandbox }, text),
+    ...rolledReadout({ ...input, consumption, sandbox, iterative }, text),
   };
 }
 

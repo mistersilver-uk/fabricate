@@ -22,6 +22,7 @@
 <script>
   import IconFactRow from '../IconFactRow.svelte';
   import Chip from '../../../components/Chip.svelte';
+  import Callout from '../../../components/Callout.svelte';
   import InventoryItemCard from '../../inventory/InventoryItemCard.svelte';
   import { localize } from '../../../util/foundryBridge.js';
   import { buildEssencePreviewRow } from '../../../util/essencePreviewRow.js';
@@ -141,15 +142,18 @@
     {/each}
   </ul>
 
-  <!-- Both callers are editors whose preview recomputes on every keystroke, so both say so. -->
-  <aside class="manager-essence-preview-live" data-essence-preview-live>
-    <i class="fas fa-circle-check" aria-hidden="true"></i>
-    <span
-      >{text(
+  <!-- Both callers are editors whose preview recomputes on every keystroke, so both say so. The
+       aside keeps the note's complementary semantics, which the Callout's own root cannot carry. -->
+  <aside>
+    <Callout
+      tone="info"
+      icon="fas fa-circle-check"
+      text={text(
         'FABRICATE.Admin.Manager.Essence.Preview.LiveUpdate',
         'This preview updates live as you edit.'
-      )}</span
-    >
+      )}
+      data-essence-preview-live=""
+    />
   </aside>
 </aside>
 
@@ -187,7 +191,7 @@
 
   /* The mounted card stretches across its grid cell, so the cap keeps the thumbnail from
      stretching to the rail's width and reading as a hero image. The card keeps its name to one
-     line itself (issue 1778), so the two samples stand the same height. */
+     line itself, so the two samples stand the same height. */
   .manager-essence-preview-card {
     max-width: 132px;
   }
@@ -205,17 +209,5 @@
      dimming only reinforces them, exactly as the library row's Disabled pill does. */
   .manager-essence-preview-rules li[data-essence-preview-suppressed='true'] {
     opacity: 0.72;
-  }
-
-  .manager-essence-preview-live {
-    display: flex;
-    align-items: flex-start;
-    gap: var(--fab-space-2);
-    padding: var(--fab-space-3);
-    border: 1px solid var(--fab-border);
-    border-radius: 9px;
-    background: var(--fab-overlay-light-03);
-    color: var(--fab-text-muted);
-    font-size: 0.7rem;
   }
 </style>

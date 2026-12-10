@@ -1,10 +1,10 @@
-/** The two scoped-entity list shells, MOUNTED (issue 1380, epic 1357). */
+/** The scoped-entity list frame and catalogue shell, mounted. */
 import assert from 'node:assert/strict';
 import { after, afterEach, before, describe, it } from 'node:test';
 import { resolve } from 'node:path';
 
 import { createRawSnippet } from '../../node_modules/svelte/src/index-client.js';
-// Issue 1504: a converted control is a shared `<Select>`.
+// A converted control is a shared `<Select>`.
 import { choosePageSize } from '../helpers/page-size-control.js';
 import { chooseSelectOption, openSelectPanel } from '../helpers/select-control.js';
 import {
@@ -23,28 +23,28 @@ import {
 const repoRoot = resolve(import.meta.dirname, '../..');
 
 const SCOPED_RAW_MODULES = [
-  // Issue 1506: the one tone map the converted status pills read at a dynamic site.
+  // The one tone map the converted status pills read at a dynamic site.
   ...STATUS_TONE_RAW_MODULES,
-  // Issue 1504: the raw closure the shared `<Select>` reaches through `SearchablePopover`.
+  // The raw closure the shared `<Select>` reaches through `SearchablePopover`.
   ...SEARCHABLE_POPOVER_RAW_MODULES,
   ...FOUNDRY_BRIDGE_RAW_MODULES,
   ...LOCALIZE_OR_RAW_MODULES,
   'src/ui/svelte/apps/manager/scoped/scopedStudio.js',
   'src/ui/svelte/stores/worldScopeProjection.js',
-  // Issue 1392 (epic 1357, PR 7a): `worldScopeProjection.js` counts the World Vocabulary's
-  // per-entry references now, so its own static closure reaches the vocabulary core and the
-  // shipped counter. The harness validates this closure and names the miss, unlike the
-  // hand-rolled trees elsewhere.
+  // `worldScopeProjection.js` counts the World Vocabulary's per-entry references, so its own
+  // static closure reaches the vocabulary core and the shipped counter. The harness validates
+  // this closure and names the miss, unlike the hand-rolled trees elsewhere.
   'src/systems/worldVocabulary.js',
   'src/ui/model/vocabularyUsage.js',
   'src/utils/componentCategories.js',
-  // #1663: the ONE implementation behind both category shims; imports nothing.
+  // The one implementation behind both category shims; imports nothing.
   'src/utils/categoryNormalization.js',
   'src/utils/recipeCategories.js',
   'src/systems/componentScope.js',
   'src/systems/essenceScope.js',
   'src/systems/toolScope.js',
   'src/systems/scopedDefinitions.js',
+  'src/systems/SettingsBackedStore.js',
   'src/systems/scopedDefinitionStore.js',
   'src/utils/scalars.js',
   'src/systems/worldScopeEntityGrouping.js',
@@ -52,8 +52,9 @@ const SCOPED_RAW_MODULES = [
   'src/utils/sourceReferenceUnion.js',
   'src/ui/model/browserPagination.js',
   'src/utils/bulkSelectionModel.js',
+  'src/ui/svelte/util/announceAfterFocus.js',
   'src/ui/model/scopedEntityListModel.js',
-  // The frame's lifted view-state (issue 1438). Omitting a declared dependency here
+  // The frame's lifted view-state. Omitting a declared dependency here
   // THROWS in `before()`, which reports its tests as `# cancelled`, never `# fail`.
   'src/ui/model/managerBrowserViewState.js',
 ];
@@ -65,13 +66,14 @@ const FRAME_MODULES = [
   'src/ui/svelte/components/StatusToggle.svelte',
   'src/ui/svelte/components/Medallion.svelte',
   ...PAGINATION_COMPILED_MODULES,
-  // Select's own compiled closure (issue 1504) is spread beside this list wherever it is used
+  // Select's own compiled closure is spread beside this list wherever it is used
   // (`...FRAME_MODULES, ...SELECT_COMPILED_MODULES`), not folded in here.
   'src/ui/svelte/components/SelectionCheckbox.svelte',
   'src/ui/svelte/components/SearchField.svelte',
   'src/ui/svelte/components/FilterBar.svelte',
   'src/ui/svelte/apps/manager/scoped/EntityListInspectorFrame.svelte',
-  // THE MEMBERSHIP FILTER IS A SEGMENTED TRACK SINCE ISSUE 1373, not a `<select>`.
+  'src/ui/svelte/apps/manager/scoped/EmptiedSelectionAnnouncer.svelte',
+  // The membership filter is a segmented track, not a `<select>`.
   'src/ui/svelte/components/SegmentedControl.svelte',
 ];
 
@@ -80,41 +82,22 @@ const catalogueHarness = createMountedComponentHarness({
   tmpPrefix: 'fabricate-scoped-catalogue-',
   rawModules: SCOPED_RAW_MODULES,
   compiledModules: [
+    'src/ui/svelte/components/Kicker.svelte',
     ...FRAME_MODULES,
     ...SELECT_COMPILED_MODULES,
     'src/ui/svelte/components/ArmedDangerButton.svelte',
     'src/ui/svelte/apps/manager/scoped/MembershipActions.svelte',
     'src/ui/svelte/apps/manager/scoped/SystemRulesRoster.svelte',
-    // The world-default cards render through the fact row (issue 1521).
+    // The world-default cards render through the fact row.
     'src/ui/svelte/apps/manager/IconFactRow.svelte',
     'src/ui/svelte/apps/manager/scoped/EntityCatalogueShell.svelte',
   ],
   componentPath: 'src/ui/svelte/apps/manager/scoped/EntityCatalogueShell.svelte',
 });
 
-const rulesHarness = createMountedComponentHarness({
-  repoRoot,
-  tmpPrefix: 'fabricate-scoped-rules-',
-  rawModules: SCOPED_RAW_MODULES,
-  compiledModules: [
-    ...FRAME_MODULES,
-    ...SELECT_COMPILED_MODULES,
-    'src/ui/svelte/apps/manager/scoped/InheritRow.svelte',
-    'src/ui/svelte/apps/manager/scoped/EntityRulesListShell.svelte',
-  ],
-  componentPath: 'src/ui/svelte/apps/manager/scoped/EntityRulesListShell.svelte',
-});
-
 // ── FIXTURES ────────────────────────────────────────────────────────────────────────────────
 
-/**
- * One identity record, shaped as its type's lifted identity fields actually are.
- *
- * @param {string} entityType
- * @param {number} index
- * @param {object} [overrides]
- * @returns {object}
- */
+/** One identity record, shaped as its type's lifted identity fields actually are. */
 function entityOf(entityType, index, overrides = {}) {
   const base = {
     id: `${entityType}-${index}`,
@@ -213,51 +196,24 @@ function catalogueProps(entityType, overrides = {}) {
       onBreak: 'Falls back to nothing happens.',
       prerequisites: 'Falls back to anyone may use it.',
       bonus: 'Falls back to no check bonus.',
-      essences: 'Falls back to no essence values.', // issue 1371 r18 (M31)
+      essences: 'Falls back to no essence values.',
     },
     inspectorBody: markerSnippet('data-lane-inspector-body'),
     ...overrides,
   };
 }
 
-function rulesProps(entityType, overrides = {}) {
-  return {
-    scope: scopeOf(entityType),
-    actions: {},
-    systems: ROSTER,
-    systemId: 'sys-a',
-    systemName: 'Mythwright Forge',
-    hookValue: `${entityType}s`,
-    title: 'Rules',
-    subtitle: 'This system only.',
-    icon: 'fas fa-cubes-stacked',
-    emptyTitle: 'Nothing here yet',
-    emptyHint: 'Add one from the world catalogue.',
-    sectionNotes: {
-      category: 'Falls back to General.',
-      effectSource: 'Falls back to no effect source.',
-      macro: 'Falls back to no macro.',
-      breakage: 'Falls back to never breaks.',
-      onBreak: 'Falls back to nothing happens.',
-      prerequisites: 'Falls back to anyone may use it.',
-      bonus: 'Falls back to no check bonus.',
-      essences: 'Falls back to no essence values.', // issue 1371 r18 (M31)
-    },
-    ...overrides,
-  };
-}
-
 const rows = (root) => [...root.querySelectorAll('[data-scoped-list-row]')];
 
-// ── AC-2 · ENTITY-TYPE DIFFERENTIATION ──────────────────────────────────────────────────────
+// ── entity-type differentiation ──────────────────────────────────────────────────────
 
-describe('the rules-list shell differentiates by entity type from ONE props factory', () => {
-  before(() => rulesHarness.setup());
-  after(() => rulesHarness.teardown());
-  afterEach(() => rulesHarness.remount());
+describe('the catalogue shell differentiates by entity type from ONE props factory', () => {
+  before(() => catalogueHarness.setup());
+  after(() => catalogueHarness.teardown());
+  afterEach(() => catalogueHarness.remount());
 
   it('an ESSENCE renders rows, NO source badge, its own glyph and its colour tint', async () => {
-    const root = await rulesHarness.mount(rulesProps('essence'));
+    const root = await catalogueHarness.mount(catalogueProps('essence'));
     // THE POSITIVE CONTROL FOR THE NEGATIVE BELOW. A shell rendering nothing at all satisfies
     // "zero source badges" perfectly.
     assert.ok(rows(root).length >= 1, 'the essence mount rendered no rows at all');
@@ -282,7 +238,7 @@ describe('the rules-list shell differentiates by entity type from ONE props fact
 
   for (const entityType of ['component', 'tool']) {
     it(`a ${entityType.toUpperCase()} renders one source badge per row and resolves img`, async () => {
-      const root = await rulesHarness.mount(rulesProps(entityType));
+      const root = await catalogueHarness.mount(catalogueProps(entityType));
       const listRows = rows(root);
       // `>= 3`, NOT `>= 1`. The badge assertion below depends on the fixture rotating all three
       // source-link fields, which needs three rows — it gets them only from `scopeOf`'s default
@@ -325,9 +281,9 @@ describe('the catalogue shell labels the inherit counts the descriptor declares'
   afterEach(() => catalogueHarness.remount());
 
   const EXPECTED = {
-    component: ['category', 'essences'], // issue 1371 r18 (M31): the world record's second section
+    component: ['category', 'essences'], // the world record's second section
     essence: ['effectSource', 'macro'],
-    // FOUR since `1.31.0` (issue 1373).
+    // A tool lane has four sections.
     tool: ['breakage', 'onBreak', 'prerequisites', 'bonus'],
   };
   const LABELS = {
@@ -338,7 +294,7 @@ describe('the catalogue shell labels the inherit counts the descriptor declares'
     onBreak: 'On break',
     prerequisites: 'Prerequisites',
     bonus: 'Check bonus',
-    essences: 'Essence values', // issue 1371 r18 (M31)
+    essences: 'Essence values',
   };
 
   for (const [entityType, sections] of Object.entries(EXPECTED)) {
@@ -356,12 +312,12 @@ describe('the catalogue shell labels the inherit counts the descriptor declares'
         cells.map((cell) => cell.getAttribute('data-scoped-list-inherit-count')),
         sections
       );
-      // THE CARD TITLE IS THE LANE'S, WITH `scopedSectionLabel` AS THE FALLBACK (issue 1372).
-      // The prototype's world-default cards title themselves after the VALUE the default
-      // resolves to — `Effects from Ember Brand` — and put the inherit arithmetic underneath
-      // (`essences.png`). So a lane that supplies `sectionTitles` decides the words, and this
-      // harness supplies none: what it measures is that the FALLBACK is still the one shared
-      // section-name list, which is the property this case was written for.
+      // The card title is the lane's, with `scopedSectionLabel` as the fallback.
+      // World-default cards title themselves after the value the default
+      // resolves to — `Effects from Ember Brand` — and put the inherit arithmetic underneath.
+      // A lane that supplies `sectionTitles` decides the words, and this
+      // harness supplies none: what it measures is that the fallback is the one shared
+      // section-name list.
       assert.deepEqual(
         cells.map((cell) => cell.querySelector('strong').textContent.trim()),
         sections.map((section) => LABELS[section])
@@ -391,10 +347,7 @@ describe('the catalogue shell labels the inherit counts the descriptor declares'
   }
 
   it('heads the world-defaults stack once, whatever the section count', async () => {
-    // ── A REVERSAL, AND THE PROTOTYPE IS THE REASON ────────────────────────────────────────────
-    // This case used to assert the opposite: NO group head above a one-section entity, on the
-    // reading that a header and a divider around a single number cost more than the number. That
-    // held while the region was a run of `label · N inheriting` lines with no other chrome.
+    // ── the world-defaults stack takes one group head ──────────────────────────────────────────
     for (const entityType of ['component', 'essence', 'tool']) {
       const props = catalogueProps(entityType);
       const root = await catalogueHarness.mount({
@@ -446,12 +399,10 @@ describe("the composed selection toolbar wears the frame's own clothes", () => {
   it('passes the row class and all five hook names, and inherits no studio default', async () => {
     const root = await catalogueHarness.mount(catalogueProps('component'));
 
-    // ── AT REST THE REGISTER IS NOT ON THE SCREEN AT ALL (issue 1373, round 4) ────────────────
-    // It used to render unconditionally, so a resting catalogue carried a select-all box in its
-    // filter row. `proto:1970` draws no selection affordance in that row in any state and
-    // `proto:591` gates the whole band on `selActive`, so the register is a state the screen
-    // enters. A GM opens it from a ROW's own box, which is the design's entry point too
-    // (`proto:603`) and is asserted below rather than assumed.
+    // ── at rest the register is not on the screen at all ──────────────────────────────────────
+    // A resting catalogue carries no select-all box in its filter row: the selection band renders
+    // only once something is selected. A GM opens it from a row's own box, which is asserted
+    // below rather than assumed.
     assert.ok(
       !root.querySelector('[data-scoped-list-selection-toolbar]'),
       'the selection band renders before anything is selected, so the resting filter row still ' +
@@ -519,7 +470,7 @@ describe("the composed selection toolbar wears the frame's own clothes", () => {
   });
 
   it('points at the inspector rather than restating what the panel there offers', async () => {
-    // `proto:594`. The band and the bulk panel BOTH state the count.
+    // The band and the bulk panel both state the count.
     const root = await catalogueHarness.mount(
       catalogueProps('component', { bulk: markerSnippet('data-lane-bulk-body') })
     );
@@ -545,23 +496,15 @@ describe("the composed selection toolbar wears the frame's own clothes", () => {
   });
 });
 
-// ── AC-3(b) · THE SNIPPET CONTRACT, CAPTURED FROM A RENDER ───────────────────────────────────
+// ── the snippet contract, captured from a render ───────────────────────────────────
 
 describe('every snippet is invoked with the documented parameters', () => {
   before(() => catalogueHarness.setup());
   after(() => catalogueHarness.teardown());
   afterEach(() => catalogueHarness.remount());
 
-  // `clearSelection` joined the set at issue 1373's maintainer feedback round.
-  const CTX_KEYS = [
-    'scope',
-    'systems',
-    'systemId',
-    'selected',
-    'member',
-    'systemRow',
-    'clearSelection',
-  ];
+  // `clearSelection` is part of the documented snippet context.
+  const CTX_KEYS = ['scope', 'systems', 'selected', 'clearSelection'];
 
   it('rowMeta and inspectorBody receive (entry, ctx) with exactly the documented ctx keys', async () => {
     const seen = [];
@@ -582,9 +525,6 @@ describe('every snippet is invoked with the documented parameters', () => {
         'the ctx key set is part of the contract: a lane reaches a conditionally present field ' +
           'through ctx.scope rather than through a new shell prop'
       );
-      assert.equal(ctx.systemId, '', 'world scope addresses no system');
-      assert.equal(ctx.systemRow, null);
-      assert.equal(ctx.member, false);
     }
   });
 
@@ -600,8 +540,6 @@ describe('every snippet is invoked with the documented parameters', () => {
     assert.deepEqual(ids, ['component-1']);
     assert.deepEqual(Object.keys(ctx).sort(), [...CTX_KEYS].sort());
     assert.equal(ctx.selected, false, 'a bulk body addresses no single row');
-    assert.equal(ctx.member, false);
-    assert.equal(ctx.systemRow, null);
     // AND THE ONE CALLABLE KEY ACTUALLY CLEARS. Asserted as an EFFECT rather than as a typeof:
     assert.equal(typeof ctx.clearSelection, 'function', 'the bulk body can reach the set owner');
     ctx.clearSelection();
@@ -632,63 +570,7 @@ describe('every snippet is invoked with the documented parameters', () => {
   });
 });
 
-// ── AC-4 · THE INHERIT ROW SET AND ITS NOTES ────────────────────────────────────────────────
-
-describe('the rules list draws one inherit row per inheritable section, with its note', () => {
-  before(() => rulesHarness.setup());
-  after(() => rulesHarness.teardown());
-  afterEach(() => rulesHarness.remount());
-
-  const EXPECTED = {
-    component: ['category', 'essences'], // issue 1371 r18 (M31): the world record's second section
-    essence: ['effectSource', 'macro'],
-    // FOUR since `1.31.0` (issue 1373). The row set is derived from the descriptor rather than
-    // listed, so this moves with `TOOL_SECTIONS` and nothing else had to change.
-    tool: ['breakage', 'onBreak', 'prerequisites', 'bonus'],
-  };
-
-  for (const [entityType, sections] of Object.entries(EXPECTED)) {
-    it(`draws ${sections.length} row(s) for a ${entityType}, from the same props`, async () => {
-      const root = await rulesHarness.mount(rulesProps(entityType));
-      const firstRow = rows(root)[0];
-      assert.deepEqual(
-        [...firstRow.querySelectorAll('[data-scoped-inherit-row]')].map((node) =>
-          node.getAttribute('data-scoped-inherit-row')
-        ),
-        sections
-      );
-      assert.equal(
-        firstRow.querySelectorAll('[data-scoped-inherit-row="repairRequirements"]').length,
-        0,
-        'a SEEDED section has no live parent to fall back to, so it draws no switch'
-      );
-    });
-  }
-
-  it('renders a NON-EMPTY note on every row the shell supplied one for', async () => {
-    // A bare row-count criterion passes over every note empty.
-    // list says "Effect source · Inherited" and never says what is being inherited.
-    const root = await rulesHarness.mount(rulesProps('tool'));
-    const notes = [...rows(root)[0].querySelectorAll('[data-scoped-inherit-note]')];
-    assert.equal(notes.length, 4, 'all four tool sections were given a note');
-    for (const note of notes) {
-      assert.ok(note.textContent.trim().length > 0);
-    }
-  });
-
-  it('writes the NEXT inherit value through the action family', async () => {
-    const calls = [];
-    const root = await rulesHarness.mount(
-      rulesProps('tool', {
-        actions: { setSectionInherited: (...args) => calls.push(args) },
-      })
-    );
-    rows(root)[0].querySelector('[data-scoped-inherit-toggle="breakage"]').click();
-    assert.deepEqual(calls, [['tool-0', 'sys-a', 'breakage', false]]);
-  });
-});
-
-// ── AC-6 · ROWS COME FROM THE PROJECTION'S JOIN ─────────────────────────────────────────────
+// ── rows come from the projection's join ─────────────────────────────────────────────
 
 describe('the per-system rows come from the join, never from the roster prop', () => {
   before(() => catalogueHarness.setup());
@@ -767,7 +649,7 @@ describe('the per-system rows come from the join, never from the roster prop', (
   });
 });
 
-// ── AC-7 · THREE NO-CONTENT STATES ──────────────────────────────────────────────────────────
+// ── three no-content states ──────────────────────────────────────────────────────────
 
 describe('a list has three no-content states, each its own treatment', () => {
   before(() => catalogueHarness.setup());
@@ -875,7 +757,7 @@ describe('a list has three no-content states, each its own treatment', () => {
   });
 });
 
-// ── AC-16 · THE LIST STATE MACHINE ──────────────────────────────────────────────────────────
+// ── the list state machine ──────────────────────────────────────────────────────────
 
 describe('the shells own the list state machine', () => {
   before(() => catalogueHarness.setup());
@@ -916,9 +798,9 @@ describe('the shells own the list state machine', () => {
     assert.equal(inspector.getAttribute('tabindex'), '-1');
     root.querySelector('[data-scoped-list-inspect="component-1"]').click();
     await catalogueHarness.setProps({});
-    assert.equal(
-      root.ownerDocument.activeElement,
-      root.querySelector('[data-scoped-list-inspector]')
+    assert.ok(
+      root.ownerDocument.activeElement === root.querySelector('[data-scoped-list-inspector]'),
+      'focus is on the inspector'
     );
   });
 
@@ -967,8 +849,8 @@ describe('the shells own the list state machine', () => {
     const root = await catalogueHarness.mount(
       catalogueProps('component', { scope: scopeOf('component', { count: 5 }) })
     );
-    // A row's own box first, because the band that carries `All` renders only under a selection
-    // (issue 1373, round 4). See the case above.
+    // A row's own box first, because the band that carries `All` renders only under a selection.
+    // See the case above.
     root.querySelector('[data-scoped-list-select="component-0"]').click();
     await catalogueHarness.setProps({});
     root.querySelector('[data-scoped-list-select-all-page]').click();
@@ -1002,10 +884,10 @@ describe('the shells own the list state machine', () => {
     assert.ok(!armToken(), 'a filter change left the control armed');
 
     await arm();
-    // `systems`, not the `name-desc` this asked for before issue 1504. A native `<select>` set
+    // `systems` is a real second sort key. A native `<select>` set
     // to a value it does not offer falls back to the empty string and still fires `change`, so
-    // this step used to disarm the control by staging a sort key that does not exist. The
-    // converted control offers what it offers, and `systems` is the real second key.
+    // staging a sort key that does not exist would disarm the control for the wrong reason. The
+    // converted control offers only the keys it lists.
     chooseSelectOption(root, '[data-scoped-list-sort]', 'systems');
     await catalogueHarness.setProps({});
     assert.ok(!armToken(), 'a sort change left the control armed');
@@ -1022,7 +904,7 @@ describe('the shells own the list state machine', () => {
   });
 });
 
-// ── AC-17 · THE CLAMP, AND WHAT THE FOOTER READS ────────────────────────────────────────────
+// ── the clamp, and what the footer reads ────────────────────────────────────────────
 
 describe('the page index is clamped and the footer reads the clamped value', () => {
   before(() => catalogueHarness.setup());
@@ -1046,10 +928,10 @@ describe('the page index is clamped and the footer reads the clamped value', () 
 
     // ── (1) CLAMPED INTO A CORPUS THAT IS STILL MULTI-PAGE, where the FOOTER is the observation.
     // 15 rows at the ten-row default page size is two pages, so the bar renders and states the
-    // clamped index directly. This half is here because the foot pager is `multiPageOnly` since
-    // issue 1372: the shorter-corpus case below no longer draws one, and a clamp gate that only
-    // ever measured the no-footer case would stop covering the footer-reads-the-clamped-value
-    // half of `ui-world-scope/spec.md`'s list-shell requirement 13 altogether.
+    // clamped index directly. This half is here because the foot pager is `multiPageOnly`:
+    // the shorter-corpus case below draws none, and a clamp gate that only ever measured the
+    // no-footer case would not cover the footer-reads-the-clamped-value half of the
+    // `## Scoped entity list shells` page-clamp requirement in `ui-world-scope/spec.md`.
     await catalogueHarness.setProps({ scope: scopeOf('component', { count: 15 }) });
     assert.equal(
       rows(root).length,
@@ -1109,11 +991,10 @@ describe('the page index is clamped and the footer reads the clamped value', () 
   });
 
   it('HIDES the pagination footer at one page of rows and restores it at two', async () => {
-    // THE MAINTAINER'S RULING, IN BOTH DIRECTIONS (issue 1372, parity round 4). The prototype's
-    // catalogue draws no foot pager under its six rows (`essences.png`), and this shipped a
-    // full-width `Showing 1–6 of 6 · Page 1 of 1 · Per page 25` band there — a control with no
-    // reachable second state. `design-system/spec.md`'s browse recipe now permits exactly that
-    // suppression and requires the bar back the moment a second page exists.
+    // The footer is hidden at one page and returns at two. A one-page catalogue draws no
+    // foot pager: a `Showing 1–6 of 6 · Page 1 of 1 · Per page 25` band there would be a
+    // control with no reachable second state. `design-system/spec.md`'s browse recipe permits
+    // exactly that suppression and requires the bar back the moment a second page exists.
     const root = await catalogueHarness.mount(catalogueProps('component'));
     assert.equal(
       rows(root).length,
@@ -1126,10 +1007,8 @@ describe('the page index is clamped and the footer reads the clamped value', () 
         '"Page 1 of 1" states nothing the rows do not'
     );
 
-    // ELEVEN, WHICH IS THE MAINTAINER'S OWN PAIR (issue 1373, feedback round 2). The window was
-    // twenty-five, so an eleven-tool world catalogue was one page and drew no bar at all - twelve
-    // tools as one unbounded scroll. Three must still show none and eleven must now show one, and
-    // this case is where both halves of that ruling are stated against one mount.
+    // Three rows show no bar and eleven show one, since eleven rows are two pages at the default
+    // window. This case states both halves against one mount.
     await catalogueHarness.setProps({ scope: scopeOf('component', { count: 11 }) });
     assert.ok(
       Boolean(root.querySelector('[data-pagination-summary]')),
@@ -1200,11 +1079,9 @@ describe('the owner can drive the inspected row at any time', () => {
 
 // ── THE OUTWARD CALLBACKS, WHICH ARE THE HALF THE CONSUMING LANES WIRE ──────────────────────
 
-describe('every callback the shells expose is actually invoked', () => {
-  // THIS PR SHIPS NO SCREEN, so its outward API is four callbacks and nothing else exercises
-  // them. Pinning the prop NAMES and the snippet invocations leaves the callbacks unmeasured,
-  // and one edit to the row action handler silently turns every pen and globe on every row of
-  // every scoped list into decoration while both shells stay green.
+describe('every callback the catalogue shell exposes is actually invoked', () => {
+  // Pinning the prop names leaves the callbacks unmeasured: a broken row action handler would
+  // turn every pen on every row into decoration while the shell stayed green.
   describe('catalogue', () => {
     before(() => catalogueHarness.setup());
     after(() => catalogueHarness.teardown());
@@ -1228,28 +1105,6 @@ describe('every callback the shells expose is actually invoked', () => {
       assert.ok(Boolean(pen), 'the row renders no open-entry action at all');
       pen.click();
       assert.deepEqual(opened, ['component-1']);
-    });
-  });
-
-  describe('rules list', () => {
-    before(() => rulesHarness.setup());
-    after(() => rulesHarness.teardown());
-    afterEach(() => rulesHarness.remount());
-
-    it('calls onSelect, onOpenEditor and onOpenWorldEntry with the entity id', async () => {
-      const calls = { select: [], editor: [], world: [] };
-      const root = await rulesHarness.mount(
-        rulesProps('tool', {
-          onSelect: (id) => calls.select.push(id),
-          onOpenEditor: (id) => calls.editor.push(id),
-          onOpenWorldEntry: (id) => calls.world.push(id),
-        })
-      );
-      const row = rows(root)[2];
-      row.querySelector('[data-scoped-list-inspect="tool-2"]').click();
-      row.querySelector('[data-scoped-list-action="open-editor"]').click();
-      row.querySelector('[data-scoped-list-action="open-world-entry"]').click();
-      assert.deepEqual(calls, { select: ['tool-2'], editor: ['tool-2'], world: ['tool-2'] });
     });
   });
 });
@@ -1298,7 +1153,7 @@ describe('the catalogue offers no copy-from it cannot complete', () => {
   });
 });
 
-// ── AC-16(e), THE PAGE HALF ────────────────────────────────────────────────────────────────
+// ── the page half ────────────────────────────────────────────────────────────────
 
 describe('a PAGE change disarms too, which the other four cases do not reach', () => {
   before(() => catalogueHarness.setup());
@@ -1367,8 +1222,7 @@ describe('QE PROBE: the route-exit guard case the spec names', () => {
   });
 });
 
-// THE LANE FILTER'S FIRST GATE (issue 1504)
-describe('EntityListInspectorFrame lane filters (issue 1504)', () => {
+describe('EntityListInspectorFrame lane filters', () => {
   before(catalogueHarness.setup);
   after(catalogueHarness.teardown);
   afterEach(catalogueHarness.remount);

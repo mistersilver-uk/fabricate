@@ -69,6 +69,23 @@
   },
   {
     "spec": "<Stepper>",
+    "cap": "toolbar · size 34",
+    "draws": ".k-step",
+    "path": "src/ui/svelte/components/Stepper.svelte",
+    "undrawn": {
+      "Decrease": "the minus button’s accessible name; the drawing draws its glyph",
+      "Increase": "the plus button’s accessible name; the drawing draws its glyph"
+    },
+    "props": {
+      "decrementLabel": "Decrease",
+      "incrementLabel": "Increase",
+      "value": 2,
+      "size": "34",
+      "ariaLabel": "Quantity, toolbar rung"
+    }
+  },
+  {
+    "spec": "<Stepper>",
     "cap": "vertical · in a 48px slot",
     "draws": ".k-step",
     "path": "src/ui/svelte/components/Stepper.svelte",
@@ -82,6 +99,45 @@
       "value": 4,
       "orientation": "vertical",
       "ariaLabel": "Duration in hours"
+    }
+  },
+  {
+    "spec": "<Stepper>",
+    "cap": "invalid",
+    "draws": ".k-step",
+    "path": "src/ui/svelte/components/Stepper.svelte",
+    "undrawn": {
+      "Decrease": "the minus button’s accessible name; the drawing draws its glyph",
+      "Increase": "the plus button’s accessible name; the drawing draws its glyph"
+    },
+    "props": {
+      "decrementLabel": "Decrease",
+      "incrementLabel": "Increase",
+      "value": 2,
+      "ariaLabel": "Quantity, invalid",
+      "inputProps": {
+        "aria-invalid": "true"
+      }
+    }
+  },
+  {
+    "spec": "<Stepper>",
+    "cap": "invalid · vertical",
+    "draws": ".k-step",
+    "path": "src/ui/svelte/components/Stepper.svelte",
+    "undrawn": {
+      "Decrease": "the minus button’s accessible name; the drawing draws its glyph",
+      "Increase": "the plus button’s accessible name; the drawing draws its glyph"
+    },
+    "props": {
+      "decrementLabel": "Decrease",
+      "incrementLabel": "Increase",
+      "value": 4,
+      "orientation": "vertical",
+      "ariaLabel": "Duration in hours, invalid",
+      "inputProps": {
+        "aria-invalid": "true"
+      }
     }
   },
   {
@@ -301,7 +357,7 @@
   },
   {
     "spec": "<Button> <IconButton>",
-    "cap": "icon 24 · a dense row’s control, issue 1648",
+    "cap": "icon 24 · a dense row’s control",
     "draws": "button",
     "path": "src/ui/svelte/components/IconButton.svelte",
     "props": {
@@ -368,6 +424,17 @@
     "content": ["Alternative"]
   },
   {
+    "spec": "<Button> <IconButton>",
+    "cap": "30 · a trigger beside inline selects",
+    "draws": ".k-btn",
+    "path": "src/ui/svelte/components/Button.svelte",
+    "props": {
+      "role": "neutral",
+      "size": "30"
+    },
+    "content": ["Any action"]
+  },
+  {
     "spec": "<ArmedDangerButton>",
     "cap": "arm, then confirm — three faces",
     "draws": ".k-btn",
@@ -397,6 +464,18 @@
       "busy": true,
       "busyLabel": "Deleting…",
       "busyIcon": "fas fa-clock"
+    }
+  },
+  {
+    "spec": "<ArmedDangerButton>",
+    "cap": "armed while disabled — the disabled face",
+    "draws": ".k-btn",
+    "path": "src/ui/svelte/components/ArmedDangerButton.svelte",
+    "props": {
+      "armed": true,
+      "disabled": true,
+      "armedLabel": "Confirm delete",
+      "armedAriaLabel": "Confirm delete"
     }
   },
   {
@@ -441,7 +520,7 @@
   },
   {
     "spec": "<Toggle>",
-    "cap": "on · with its reading — 28 of 37 shipped sites",
+    "cap": "on · with its reading — most shipped sites",
     "draws": ":scope > div",
     "path": "src/ui/svelte/components/StatusToggle.svelte",
     "undrawn": {
@@ -591,6 +670,87 @@
   },
   {
     "spec": "<Segmented>",
+    "cap": "info · solid",
+    "draws": ".k-seg",
+    "path": "src/ui/svelte/components/SegmentedControl.svelte",
+    "undrawn": {
+      "fixed": "an option’s value, not its words",
+      "rolled": "an option’s value, not its words",
+      "Value mode": "the group’s accessible name; the drawing draws no name"
+    },
+    "props": {
+      "options": [
+        {
+          "value": "fixed",
+          "label": "Fixed"
+        },
+        {
+          "value": "rolled",
+          "label": "Rolled"
+        }
+      ],
+      "value": "fixed",
+      "groupName": "pl-info",
+      "ariaLabel": "Value mode",
+      "tone": "info"
+    }
+  },
+  {
+    "spec": "<Segmented>",
+    "cap": "compact · bg-1 well",
+    "draws": ".k-seg",
+    "path": "src/ui/svelte/components/SegmentedControl.svelte",
+    "undrawn": {
+      "warn": "an option’s value, not its words",
+      "fail": "an option’s value, not its words",
+      "On fail": "the group’s accessible name; the drawing draws no name"
+    },
+    "props": {
+      "options": [
+        {
+          "value": "warn",
+          "label": "Warn"
+        },
+        {
+          "value": "fail",
+          "label": "Fail"
+        }
+      ],
+      "value": "warn",
+      "groupName": "pl-compact",
+      "ariaLabel": "On fail",
+      "density": "compact"
+    }
+  },
+  {
+    "spec": "<Segmented>",
+    "cap": "field · bg-1 well",
+    "draws": ".k-seg",
+    "path": "src/ui/svelte/components/SegmentedControl.svelte",
+    "undrawn": {
+      "minor": "an option’s value, not its words",
+      "major": "an option’s value, not its words",
+      "Severity": "the group’s accessible name; the drawing draws no name"
+    },
+    "props": {
+      "options": [
+        {
+          "value": "minor",
+          "label": "Minor"
+        },
+        {
+          "value": "major",
+          "label": "Major"
+        }
+      ],
+      "value": "minor",
+      "groupName": "pl-field",
+      "ariaLabel": "Severity",
+      "density": "field"
+    }
+  },
+  {
+    "spec": "<Segmented>",
     "cap": "fill",
     "draws": ".k-seg",
     "path": "src/ui/svelte/components/SegmentedControl.svelte",
@@ -635,21 +795,21 @@
       "options": [
         {
           "value": "breakable",
-          "fallback": "Breakable",
+          "label": "Breakable",
           "icon": "fas fa-hammer",
-          "descFallback": "The tool can break based on the crafting check result."
+          "description": "The tool can break based on the crafting check result."
         },
         {
           "value": "immune",
-          "fallback": "Immune",
+          "label": "Immune",
           "icon": "fas fa-lock",
-          "descFallback": "The tool never breaks, whatever the check returns."
+          "description": "The tool never breaks, whatever the check returns."
         },
         {
           "value": "degrading",
-          "fallback": "Degrading",
+          "label": "Degrading",
           "icon": "fas fa-star",
-          "descFallback": "Quality drops with each failed check."
+          "description": "Quality drops with each failed check."
         }
       ],
       "disabledOptions": [
@@ -679,15 +839,51 @@
       "options": [
         {
           "value": "breakable",
-          "fallback": "Breakable",
+          "label": "Breakable",
           "icon": "fas fa-hammer",
-          "descFallback": "The active check may break this Tool."
+          "description": "The active check may break this Tool."
         },
         {
           "value": "immune",
-          "fallback": "Immune",
+          "label": "Immune",
           "icon": "fas fa-lock",
-          "descFallback": "This Tool ignores check-driven breakage."
+          "description": "This Tool ignores check-driven breakage."
+        }
+      ]
+    }
+  },
+  {
+    "spec": "<OptionCards>",
+    "cap": "row — badge and example",
+    "draws": ":scope > div",
+    "path": "src/ui/svelte/components/RadioCardGroup.svelte",
+    "undrawn": {
+      "Pace": "the group’s legend, which the shipped group requires; the drawing draws none",
+      "careful": "an option’s value, not its words",
+      "quick": "an option’s value, not its words"
+    },
+    "props": {
+      "legend": "Pace",
+      "groupName": "pl-pace",
+      "value": "careful",
+      "columns": 2,
+      "layout": "row",
+      "options": [
+        {
+          "value": "careful",
+          "label": "Careful",
+          "description": "Take extra time over each step.",
+          "example": "For example, one extra day per stage.",
+          "badge": {
+            "label": "Slower",
+            "tone": "warning"
+          }
+        },
+        {
+          "value": "quick",
+          "label": "Quick",
+          "description": "Finish each step in a single day.",
+          "example": "For example, three days for three stages."
         }
       ]
     }
@@ -822,6 +1018,75 @@
           "value": "Ironvale",
           "readonly": true,
           "aria-invalid": "true"
+        }
+      }
+    ]
+  },
+  {
+    "spec": "<Field> <Select> <Search>",
+    "draws": ".k-lbl",
+    "path": "src/ui/svelte/components/Field.svelte",
+    "props": {
+      "as": "label",
+      "type": "number",
+      "align": "center"
+    },
+    "content": [
+      {
+        "tag": "span",
+        "text": "Threshold"
+      },
+      {
+        "tag": "input",
+        "attrs": {
+          "type": "number",
+          "value": "1250",
+          "readonly": true
+        }
+      }
+    ]
+  },
+  {
+    "spec": "<Field> <Select> <Search>",
+    "draws": ".k-lbl",
+    "path": "src/ui/svelte/components/Field.svelte",
+    "props": {
+      "as": "label",
+      "readOnly": true
+    },
+    "content": [
+      {
+        "tag": "span",
+        "text": "Standing"
+      },
+      {
+        "tag": "input",
+        "attrs": {
+          "type": "text",
+          "value": "Honoured",
+          "readonly": true
+        }
+      }
+    ]
+  },
+  {
+    "spec": "<Field> <Select> <Search>",
+    "draws": ".k-lbl",
+    "path": "src/ui/svelte/components/Field.svelte",
+    "props": {
+      "as": "label"
+    },
+    "content": [
+      {
+        "tag": "span",
+        "text": "Locked"
+      },
+      {
+        "tag": "input",
+        "attrs": {
+          "type": "text",
+          "value": "Frontier Outpost",
+          "disabled": true
         }
       }
     ]
@@ -1153,6 +1418,69 @@
         "enabled": true
       },
       "armed": true
+    }
+  },
+  {
+    "spec": "<RunActionBar>",
+    "cap": "worked through its cards — no primary and no pause",
+    "draws": ":scope > div",
+    "path": "src/ui/svelte/components/RunActionBar.svelte",
+    "undrawn": {
+      "Forge a Longsword": "the run’s name, the cancel’s fallback name, which its own aria-label replaces"
+    },
+    "props": {
+      "run": {
+        "id": "iw-run-longsword"
+      },
+      "runLabel": "Forge a Longsword",
+      "cancel": {
+        "ariaLabel": "Cancel this workpiece"
+      },
+      "pause": null,
+      "primary": null
+    }
+  },
+  {
+    "spec": "<RunActionBar>",
+    "cap": "resting — no primary, no pause and no cancel",
+    "draws": ":scope > div",
+    "path": "src/ui/svelte/components/RunActionBar.svelte",
+    "undrawn": {
+      "Forge a Longsword": "the run’s name, the cancel’s fallback name, which its own aria-label replaces"
+    },
+    "props": {
+      "run": {
+        "id": "iw-run-longsword"
+      },
+      "runLabel": "Forge a Longsword",
+      "cancel": null,
+      "pause": null,
+      "primary": null
+    }
+  },
+  {
+    "spec": "<RunActionBar>",
+    "cap": "a step done — begin is the one primary, and still no pause",
+    "draws": ":scope > div",
+    "path": "src/ui/svelte/components/RunActionBar.svelte",
+    "undrawn": {
+      "Forge a Longsword": "the run’s name, the cancel’s fallback name, which its own aria-label replaces"
+    },
+    "props": {
+      "run": {
+        "id": "iw-run-longsword"
+      },
+      "runLabel": "Forge a Longsword",
+      "cancel": {
+        "ariaLabel": "Cancel this workpiece"
+      },
+      "pause": null,
+      "primary": null,
+      "begin": {
+        "enabled": true,
+        "label": "Start step 2",
+        "icon": "fas fa-play"
+      }
     }
   }
 ]

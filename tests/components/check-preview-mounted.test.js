@@ -1,4 +1,4 @@
-/** The Checks Studio's simulator, odds histogram and previewed record, MOUNTED (issue 1097). */
+/** The Checks Studio's simulator, odds histogram and previewed record, mounted. */
 import { describe, it, before, after, afterEach, beforeEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -10,8 +10,10 @@ import {
   CHECKS_TREE_COMPILED_MODULES,
   CHECKS_TREE_RAW_MODULES,
 } from '../helpers/checksHarnessModules.js';
+import { assertWell } from '../helpers/containerLevels.js';
 import { installCountDice } from '../helpers/countEngineDice.js';
-// The three record controls are driven by open-then-click on a portaled panel (issue 1510).
+import { installFixedFaceRoll } from '../helpers/fixedFaceRoll.js';
+// The three record controls are driven by open-then-click on a portaled panel.
 import {
   assertSelectHasResolvedName,
   chooseSelectOption,
@@ -35,9 +37,10 @@ const harness = createMountedComponentHarness({
     ...CHECKS_TREE_COMPILED_MODULES,
     'src/ui/svelte/components/ItemDropZone.svelte',
     'src/ui/svelte/components/SegmentedControl.svelte',
-    // The three cards issue 1096 split out of the editors this route mounts.
+    // The three cards split out of the editors this route mounts.
     'src/ui/svelte/apps/manager/checks/CheckModeCallout.svelte',
     'src/ui/svelte/apps/manager/checks/CheckDcMacroCard.svelte',
+    'src/ui/svelte/apps/manager/checks/CheckNameCard.svelte',
     'src/ui/svelte/apps/manager/checks/CheckDifficultyCard.svelte',
     'src/ui/svelte/apps/manager/checks/CheckFormulaFields.svelte',
     'src/ui/svelte/apps/manager/checks/CheckRecipeTiers.svelte',
@@ -58,87 +61,13 @@ const WORLD_ACTORS = [
   { id: 'balehound', name: 'Balehound', type: 'npc', getRollData: () => ({ prof: 9 }) },
 ];
 
-/** A `Roll` that always rolls the same face — a preview must be reproducible in a test. */
-function installRoll(face) {
-  globalThis.Roll = class {
-    static replaceFormulaData(formula, data = {}, { missing = 'NaN' } = {}) {
-      return String(formula).replaceAll(/@([\w.]+)/g, (_match, path) => {
-        const value = String(path)
-          .split('.')
-          .reduce((current, part) => (current == null ? undefined : current[part]), data);
-        return value === undefined || value === null ? missing : String(value);
-      });
-    }
-
-    static validate(formula) {
-      return !/NaN|@/.test(String(formula));
-    }
-
-    static parse(formula, data = {}) {
-      const replaced = globalThis.Roll.replaceFormulaData(formula, data, { missing: '0' });
-      const match = /(\d*)d(\d+)/i.exec(replaced);
-      if (!match) throw new SyntaxError(`no die in ${replaced}`);
-      const faces = Number(match[2]);
-      const modifier = /^(cs(?:[<>=]+\d+)?|cf(?:[<>=]+\d+)?|even|odd|df(?:[<>=]+\d+)?|sf(?:[<>=]+\d+)?|ms(?:[<>=]+\d+)?)/i.exec(
-        replaced.slice(match.index + match[0].length)
-      )?.[0];
-      return [
-        {
-          faces,
-          number: match[1] === '' ? 1 : Number(match[1]),
-          denomination: `d${faces}`,
-          modifiers: modifier ? [modifier] : [],
-          isDeterministic: false,
-        },
-        ...[...replaced.replaceAll(/\[[^\]]*]/g, '').matchAll(/(\d+)/g)].slice(1).flatMap(() => [
-          { class: 'OperatorTerm', isDeterministic: true },
-          { class: 'NumericTerm', isDeterministic: true },
-        ]),
-      ];
-    }
-
-    constructor(formula, data = {}) {
-      this.formula = String(formula);
-      this.data = data;
-      this.dice = [];
-    }
-
-    async evaluate() {
-      const resolved = globalThis.Roll.replaceFormulaData(this.formula, this.data, {
-        missing: '0',
-      });
-      const masked = resolved.replaceAll(/\[[^\]]*]/g, '');
-      const rolled = masked.replaceAll(/(\d*)d(\d+)/gi, (_match, count, sides) => {
-        const number = count === '' ? 1 : Number(count);
-        this.dice.push({
-          number,
-          faces: Number(sides),
-          total: face * number,
-          results: Array.from({ length: number }, () => ({ result: face, active: true })),
-        });
-        return String(face * number);
-      });
-      let total = 0;
-      for (const [, sign, value] of rolled.matchAll(/([+-]?)\s*(\d+)/g)) {
-        total += (sign === '-' ? -1 : 1) * Number(value);
-      }
-      this.total = total;
-      return this;
-    }
-
-    async toMessage() {
-      assert.fail('the preview posted a chat message');
-    }
-  };
-}
-
 before(async () => {
   await harness.setup();
   globalThis.game.actors = {
     contents: WORLD_ACTORS,
     get: (id) => WORLD_ACTORS.find((a) => a.id === id),
   };
-  installRoll(9);
+  installFixedFaceRoll(9);
 });
 after(() => {
   delete globalThis.Roll;
@@ -200,7 +129,7 @@ async function rollAndSettle(root) {
   }
 }
 
-// The three converted record controls, each by the hook that rode onto its trigger (issue 1510).
+// The three converted record controls, each by the hook that rode onto its trigger.
 const RAIL_RECORD = '[data-checks-preview-record]';
 const CARD_RECORD = '[data-preview-against-select]';
 const SIMPLE_RECORD = '[data-simple-band-record]';
@@ -211,12 +140,7 @@ async function choose(root, triggerSelector, value) {
   await settle();
 }
 
-/**
- * Pick an actor in the "Preview as" control the way a GM does.
- *
- * @param {HTMLElement} root The mounted tree.
- * @param {string} actorId The actor id, or `no-actor`.
- */
+/** Picks an actor (or `no-actor`) in the "Preview as" control the way a GM does. */
 async function choosePreviewActor(root, actorId) {
   const trigger = root.querySelector('[data-checks-preview-actor]');
   assert.ok(Boolean(trigger), 'the "Preview as" control renders');
@@ -228,7 +152,7 @@ async function choosePreviewActor(root, actorId) {
   await settle();
 }
 
-describe('the Preview-as control (issue 1096 shipped it as a SLOT; this fills it)', () => {
+describe('the Preview-as control', () => {
   it('offers the PLAYER CHARACTERS only, behind an explicit "No actor" option', async () => {
     // This inverts what the control shipped as. It listed `game.actors` unfiltered.
     const root = await mountChecks();
@@ -270,7 +194,7 @@ describe('the Preview-as control (issue 1096 shipped it as a SLOT; this fills it
     // missing rule: `fabricate-button is-primary` matches no rule stating a type size, so the
     // label took Foundry's 14px app base while every converted button in the studio read at
     // the primitive's 11.52px. The tripled `fabricate-button` root the type-scale rule keys on is
-    // `Button`'s since issue 2540, so the root on this element IS the conversion.
+    // `Button`'s, so the root on this element IS the conversion.
     const root = await mountChecks();
     const roll = root.querySelector('[data-checks-simulator-roll]');
     assert.equal(roll.tagName, 'BUTTON', 'it is one button, not a button inside a button');
@@ -300,8 +224,8 @@ describe('the Preview-as control (issue 1096 shipped it as a SLOT; this fills it
     const root = await mountChecks();
     assert.equal(
       assertSelectHasResolvedName(root, RAIL_RECORD),
-      'Preview against record',
-      'the screen-reader-only caption it had is the trigger’s own name now'
+      'Preview against',
+      'the visible caption above the trigger is its own name now'
     );
     assert.deepEqual(selectOptionLabels(root, RAIL_RECORD), [
       'Default · DC 12',
@@ -449,7 +373,7 @@ describe('the outcome-preview readout', () => {
   });
 });
 
-describe('the evaluation reaches the stack, the editors and the preview (issue 2005)', () => {
+describe('the evaluation reaches the stack, the editors and the preview', () => {
   const underFixed = { product: 'sum', direction: 'under', target: { source: 'fixed' } };
   const attribute = {
     product: 'sum',
@@ -468,6 +392,40 @@ describe('the evaluation reaches the stack, the editors and the preview (issue 2
       ],
       ['under', 'attribute', 'multiply']
     );
+  });
+
+  it('draws the Name field on an iterative system’s crafting check only', async () => {
+    const card = (root) => root.querySelector('[data-check-name-card]');
+    const iterative = await mountChecks({ resolutionMode: 'iterative' });
+    assert.ok(iterative.querySelector(':scope [data-checks-panel="crafting"] [data-roll-formula-card]'));
+    assert.ok(card(iterative), 'an iterative crafting check offers a Name');
+    harness.remount();
+    const routedByCheck = await mountChecks();
+    assert.ok(
+      routedByCheck.querySelector(':scope [data-checks-panel="crafting"] [data-roll-formula-card]')
+    );
+    assert.ok(!card(routedByCheck), 'a routedByCheck crafting check offers none');
+    harness.remount();
+    const salvage = await mountChecks({
+      activity: 'salvage',
+      salvageResolutionMode: 'routed',
+      salvageCheckRouted: ROUTED_CHECK,
+      activation: { salvage: { enabled: true, optional: false } },
+      features: { salvage: true },
+    });
+    assert.ok(salvage.querySelector(':scope [data-checks-panel="salvage"] [data-roll-formula-card]'));
+    assert.ok(!card(salvage), 'the salvage check offers none');
+    harness.remount();
+    const gathering = await mountChecks({
+      activity: 'gathering',
+      gatheringResolutionMode: 'routed',
+      gatheringCheckRouted: ROUTED_CHECK,
+      activation: { gathering: { enabled: true, optional: false } },
+    });
+    assert.ok(
+      gathering.querySelector(':scope [data-checks-panel="gathering"] [data-roll-formula-card]')
+    );
+    assert.ok(!card(gathering), 'the gathering check offers none');
   });
 
   it('states the authored evaluation on the salvage stack too', async () => {
@@ -637,8 +595,8 @@ describe('the odds histogram', () => {
   });
 
   it('enumerates the faces, and the rail heading names that space rather than guessing it', async () => {
-    // The `all N faces` adjunct is issue 1096's heading slot and its fallback is a REGEX over
-    // the authored formula. Since issue 1118 the formula that is ROLLED can carry a check
+    // The `all N faces` adjunct is the heading slot and its fallback is a regex over
+    // the authored formula. The formula that is rolled can carry a check
     // modifier's die the authored one does not, so the adjunct reads the enumerator's own
     // answer where there is one — a heading naming a domain the panel beneath it refuses to
     // chart is the same class of lie the histogram itself is guarded against.
@@ -667,7 +625,7 @@ describe('the odds histogram', () => {
       root.querySelector('[data-checks-odds-state]').getAttribute('data-checks-odds-state'),
       'not-enumerable'
     );
-    assert.equal(root.querySelector('[data-checks-odds-domain]'), null);
+    assert.ok(root.querySelector('[data-checks-odds-domain]') === null);
   });
 
   it('renders every bar through the shipped FillBar rather than a sixth hand-rolled one', async () => {
@@ -677,7 +635,7 @@ describe('the odds histogram', () => {
     assert.ok(bars.length > 0, 'there are bars');
     for (const bar of bars) {
       assert.ok(bar.classList.contains('fab-fill-bar'), 'each bar IS the shared primitive');
-      // A histogram's tracks are hidden; its names and percentages are not (issue 1782).
+      // A histogram's tracks are hidden; its names and percentages are not.
       assert.equal(bar.getAttribute('aria-hidden'), 'true', 'the track is decorative');
       assert.ok(!bar.closest('[role="meter"]'), 'several rows are not a meter');
       const fill = bar.querySelector('.fab-fill-bar-fill');
@@ -818,13 +776,7 @@ describe('the progressive PREVIEW SANDBOX', () => {
     checkBreakage: { triggers: [] },
   };
 
-  /**
-   * Mount the crafting route in progressive mode.
-   *
-   * @param {?object} preview The check's sandbox block, or null for none.
-   * @param {object} [props] Extra props.
-   * @returns {Promise<object>} The mounted root.
-   */
+  /** Mounts the crafting route in progressive mode, with `preview` as the sandbox block or none. */
   function mountProgressive(preview, props = {}) {
     return mountChecks({
       resolutionMode: 'progressive',
@@ -907,7 +859,7 @@ describe('the progressive PREVIEW SANDBOX', () => {
   // The field's "keeps the GM's own text" guard is NOT graded here.
 });
 
-describe('roll-under preview, odds and readiness (issue 2003)', () => {
+describe('roll-under preview, odds and readiness', () => {
   // Sera's `@prof + 9` is 12; the tiers route at or under 12 (Regular) and 6 (Hard).
   const UNDER_ROUTED = {
     ...ROUTED_CHECK,
@@ -988,7 +940,7 @@ describe('roll-under preview, odds and readiness (issue 2003)', () => {
   });
 
   it('reads no target, margin or note for a roll landing on Otherwise', async () => {
-    installRoll(15);
+    installFixedFaceRoll(15);
     try {
       const root = await mountChecks({ craftingCheck: UNDER_ROUTED });
       await choosePreviewActor(root, 'sera');
@@ -1005,7 +957,7 @@ describe('roll-under preview, odds and readiness (issue 2003)', () => {
         'a 15 is over every threshold, and Otherwise has no target to measure a margin from'
       );
     } finally {
-      installRoll(9);
+      installFixedFaceRoll(9);
     }
   });
 
@@ -1144,7 +1096,7 @@ describe('roll-under preview, odds and readiness (issue 2003)', () => {
   });
 });
 
-describe('the rolled readout, per check type and mode (issue 2080)', () => {
+describe('the rolled readout, per check type and mode', () => {
   const simple = (check, props = {}) =>
     mountChecks({ resolutionMode: 'simple', craftingCheck: null, craftingCheckSimple: check, ...props });
   const rolledAs = async (root, actor = 'sera') => {
@@ -1200,7 +1152,10 @@ describe('the rolled readout, per check type and mode (issue 2080)', () => {
     assert.ok(icon.classList.contains('is-ink-success'), 'the card icon is the inked shared tile');
     assert.ok(Boolean(icon.querySelector('i.fa-circle-check')));
     const title = readout.querySelector('[data-checks-simulator-band-name]');
-    assert.deepEqual(declaredOn(title, 'font-family'), ['var(--fab-font-serif)'], 'named in serif (M16)');
+    assert.deepEqual(declaredOn(title, 'font-family'), ['var(--fab-font-serif)'], 'named in serif');
+    const band = readout.querySelector('[data-checks-simulator-band]');
+    assertWell(band, 'the result', { tone: '', inCard: true });
+    assert.equal(declaredOn(title, 'color').at(-1), 'var(--fab-success-text)', 'success ink');
   });
 
   it('lists the failure policy, ingredients and tools from crafting’s own policies on a failure', async () => {
@@ -1216,6 +1171,8 @@ describe('the rolled readout, per check type and mode (issue 2080)', () => {
       ['ingredients', 'Ingredients consumed', 'policy on'],
       ['tools', 'Tools survive', 'policy off'],
     ]);
+    const failTitle = document.querySelector('[data-checks-simulator-band-name]');
+    assert.equal(declaredOn(failTitle, 'color').at(-1), 'var(--fab-danger-text)', 'failure ink');
     harness.remount();
     const authored = await simple(failing, {
       craftingFailureResultPolicy: 'never',
@@ -1235,7 +1192,7 @@ describe('the rolled readout, per check type and mode (issue 2080)', () => {
     ]);
   });
 
-  it('reads salvage’s own item consumption and tool policy, never crafting’s (M11)', async () => {
+  it('reads salvage’s own item consumption and tool policy, never crafting’s', async () => {
     const root = await mountChecks({
       activity: 'salvage',
       salvageResolutionMode: 'simple',
@@ -1261,7 +1218,7 @@ describe('the rolled readout, per check type and mode (issue 2080)', () => {
     ]);
   });
 
-  it('lists no ingredients or tool policy for gathering, only tools a trigger breaks (M11)', async () => {
+  it('lists no ingredients or tool policy for gathering, only tools a trigger breaks', async () => {
     const gathering = (check, props = {}) =>
       mountChecks({
         activity: 'gathering',
@@ -1312,7 +1269,7 @@ describe('the rolled readout, per check type and mode (issue 2080)', () => {
     );
   });
 
-  it('announces from one polite region that exists before the first roll (F10)', async () => {
+  it('announces from one polite region that exists before the first roll', async () => {
     const root = await simple(SIMPLE_CHECK);
     await choosePreviewActor(root, 'sera');
     const live = root.querySelector('[data-checks-simulator-live]');
@@ -1324,7 +1281,7 @@ describe('the rolled readout, per check type and mode (issue 2080)', () => {
     assert.ok(!live.querySelector('[aria-live]'), 'no region nests inside it');
   });
 
-  it('keeps the Roll button focusable while rolling, marked busy (F11, issue 2540)', async () => {
+  it('keeps the Roll button focusable while rolling, marked busy', async () => {
     let release;
     const gate = new Promise((resolveGate) => {
       release = resolveGate;
@@ -1369,7 +1326,7 @@ describe('the rolled readout, per check type and mode (issue 2080)', () => {
     ]);
   });
 
-  it('notes a pass/fail outcome a trigger forced, either way (M17b)', async () => {
+  it('notes a pass/fail outcome a trigger forced, either way', async () => {
     const rescued = await rolledAs(
       await simple(withTriggers({ ...SIMPLE_CHECK, dc: 15 }, [forceTrigger('success')]))
     );
@@ -1383,7 +1340,7 @@ describe('the rolled readout, per check type and mode (issue 2080)', () => {
     assert.deepEqual([sunk.card[1], sunk.note], ['Failure', ['forced', 'Trigger fired — automatic failure.']]);
   });
 
-  it('notes a routed outcome a trigger forced to the worst failing tier (M17b)', async () => {
+  it('notes a routed outcome a trigger forced to the worst failing tier', async () => {
     const forced = await rolledAs(
       await mountChecks({ craftingCheck: withTriggers(ROUTED_CHECK, [forceTrigger('failure')]) })
     );
@@ -1416,7 +1373,7 @@ describe('the rolled readout, per check type and mode (issue 2080)', () => {
     const progressive = (check) =>
       mountChecks({ resolutionMode: 'progressive', craftingCheck: null, craftingCheckProgressive: check });
 
-    it('spends the rolled value down the sandbox order, one row per awarded result (R8)', async () => {
+    it('spends the rolled value down the sandbox order, one row per awarded result', async () => {
       const readout = await rolledAs(await progressive({ ...PROGRESSIVE, preview: { difficulties: [6, 9] } }));
       assert.deepEqual(readout, {
         medallion: ['9', 'd20'],
@@ -1437,7 +1394,7 @@ describe('the rolled readout, per check type and mode (issue 2080)', () => {
       ]);
     });
 
-    it('notes a forced award either way, in progressive terms (M17b)', async () => {
+    it('notes a forced award either way, in progressive terms', async () => {
       const check = (outcome) =>
         withTriggers({ ...PROGRESSIVE, preview: { difficulties: [6, 9] } }, [forceTrigger(outcome)]);
       const all = await rolledAs(await progressive(check('success')));
@@ -1482,7 +1439,7 @@ describe('the rolled readout, per check type and mode (issue 2080)', () => {
       target: { source: 'attribute', expression, adjustmentKind: 'add', baseAdjustment: 0 },
     });
 
-    it('reads a fixed roll-under failure by its total, raw faces, margin and note (M7)', async () => {
+    it('reads a fixed roll-under failure by its total, raw faces, margin and note', async () => {
       const root = await simple({ ...SIMPLE_CHECK, rollFormula: '1d20', dc: 8, evaluation: underFixed });
       assert.deepEqual(await rolledAs(root, null), {
         medallion: ['9', 'total'],
@@ -1508,7 +1465,7 @@ describe('the rolled readout, per check type and mode (issue 2080)', () => {
       });
     });
 
-    it('reads an added character value over, with no raw, and notes the margin over (R4)', async () => {
+    it('reads an added character value over, with no raw, and notes the margin over', async () => {
       const root = await simple({ ...SIMPLE_CHECK, evaluation: attribute('over', '@prof + 8') });
       const readout = await rolledAs(root);
       assert.deepEqual([readout.medallion, readout.breakdown, readout.line, readout.note], [
@@ -1536,7 +1493,7 @@ describe('the rolled readout, per check type and mode (issue 2080)', () => {
   });
 });
 
-describe('the Preview’s additional-dice stepper (issue 2008)', () => {
+describe('the Preview’s additional-dice stepper', () => {
   const PATH = 'system.resources.momentum.value';
   const calls = { updates: [], macros: [] };
   const balance = (id, name, resources = {}) => ({
@@ -1702,7 +1659,7 @@ describe('the Preview’s additional-dice stepper (issue 2008)', () => {
   });
 });
 
-describe('the character value’s reading under the Preview-as picker (issue 2465)', () => {
+describe('the character value’s reading under the Preview-as picker', () => {
   /** A second player character with a proficiency, so a pick between two changes the number. */
   const NINE = { id: 'nine', name: 'Nine', type: 'character', getRollData: () => ({ prof: 9 }) };
   const attribute = {

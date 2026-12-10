@@ -1,5 +1,5 @@
 /**
- * Alchemy check-mode INTEGRATION tests (issue 554): drive `craftAlchemy` → the REAL `craft()`
+ * Alchemy check-mode integration tests: drive `craftAlchemy` → the real `craft()`
  * pipeline with REALISTIC owned/duplicate-source items (uuid ≠ component source ref; provenance in
  * `_stats.duplicateSource`, matching `alchemy-mode.test.js`) and a REAL `ResolutionModeService`.
  */
@@ -190,7 +190,7 @@ function makeMatcher(comps) {
   };
 }
 
-function setup({ checkMode, resultGroups, learnOnCraft = true, consumeOnFail = true, routed = null, chatOutput = false }) {
+function setup({ checkMode, resultGroups, learnOnCraft = true, consumeOnFail = true, routed = null, failureResultPolicy = null, chatOutput = false }) {
   const comps = components();
   const recipe = alchemyRecipe(resultGroups);
   const system = {
@@ -198,7 +198,7 @@ function setup({ checkMode, resultGroups, learnOnCraft = true, consumeOnFail = t
     resolutionMode: 'alchemy',
     features: { essences: false, chatOutput },
     alchemy: { checkMode, learnOnCraft, consumeOnFail, showAttemptHistoryToPlayers: false },
-    craftingCheck: routed ? { routed } : {},
+    craftingCheck: { ...(routed && { routed }), ...(failureResultPolicy && { failureResultPolicy }) },
     components: comps,
     managedItems: comps,
   };
@@ -268,8 +268,7 @@ function successAndFailureGroups() {
 }
 
 async function brew(engine, validator, inputs, options = {}) {
-  // The collector hands craftAlchemy pre-bucketed `{ item, componentId }` records
-  // (issue 572); build them through the production resolver, system-scoped.
+  // The collector hands craftAlchemy pre-bucketed `{ item, componentId }` records; build them through the production resolver, system-scoped.
   const submitted = toAlchemyRecords(inputs.submitted, components(), 'sys-a');
   return engine.craftAlchemy(inputs.crafter, [inputs.actor], submitted, {
     craftingSystemId: 'sys-a',
@@ -322,7 +321,7 @@ test('Simple FAIL routes past the fizzle into the failure group: consumes, produ
   assert.deepEqual(visibility.learned, ['brew'], 'a matched fail is still a discovery');
 });
 
-test('Simple FAIL with an EMPTY failure group consumes + learns but produces nothing (still produced-on-failure)', async () => {
+test('Simple FAIL with an EMPTY failure group consumes + learns but produces nothing (plain failed)', async () => {
   const { engine, validator, visibility } = setup({
     checkMode: 'simple',
     resultGroups: [
@@ -333,8 +332,37 @@ test('Simple FAIL with an EMPTY failure group consumes + learns but produces not
   engine._runCraftingCheck = async () => ({ success: false, outcome: 'fail', value: 4, data: {} });
   const inputs = brewInputs();
   const result = await brew(engine, validator, inputs);
-  assert.equal(result.disposition, 'produced-on-failure');
+  assert.equal(result.disposition, 'failed');
   assert.equal(result.results, null, 'an empty failure group produces no items');
+  assert.equal(inputs.owned._deleted, true, 'still consumes');
+  assert.deepEqual(visibility.learned, ['brew'], 'still learns');
+});
+
+test('Simple FAIL with NO failure group consumes + learns but produces nothing (plain failed)', async () => {
+  const { engine, validator, visibility } = setup({
+    checkMode: 'simple',
+    resultGroups: [{ id: 'rg-ok', name: 'On success', results: [{ id: 'r-ok', componentId: 'potion', quantity: 1 }] }],
+  });
+  engine._runCraftingCheck = async () => ({ success: false, outcome: 'fail', value: 4, data: {} });
+  const inputs = brewInputs();
+  const result = await brew(engine, validator, inputs);
+  assert.equal(result.disposition, 'failed');
+  assert.equal(result.results, null, 'an absent failure group produces no items');
+  assert.equal(inputs.owned._deleted, true, 'still consumes');
+  assert.deepEqual(visibility.learned, ['brew'], 'still learns');
+});
+
+test('Simple FAIL under failureResultPolicy never consumes + learns but produces nothing (plain failed)', async () => {
+  const { engine, validator, visibility } = setup({
+    checkMode: 'simple',
+    failureResultPolicy: 'never',
+    resultGroups: successAndFailureGroups(),
+  });
+  engine._runCraftingCheck = async () => ({ success: false, outcome: 'fail', value: 4, data: {} });
+  const inputs = brewInputs();
+  const result = await brew(engine, validator, inputs);
+  assert.equal(result.disposition, 'failed');
+  assert.equal(result.results, null, 'a refused failure group produces no items');
   assert.equal(inputs.owned._deleted, true, 'still consumes');
   assert.deepEqual(visibility.learned, ['brew'], 'still learns');
 });
@@ -369,7 +397,7 @@ test('Simple FAIL with learnOnCraft=false consumes + produces but does NOT learn
 
 // Tiered: a success outcome routes to its assigned tier group
 
-// Brew is NEVER gated by visibility (issue 563): exercise the REAL
+// Brew is never gated by visibility: exercise the real
 // RecipeVisibilityService.guardCraftStart (not the {craftable:true} stub) so a NON-revealed recipe
 // under every mode still succeeds + produces for a non-GM.
 

@@ -1,7 +1,6 @@
 /**
- * The `check-screenshots` gate's composed decision (issue 1133). THE MUTATION MAP IS THE ACCEPTANCE
- * BAR -------------------------------------- Each of the 62 mutations below must flip the named
- * test to FAIL.
+ * The `check-screenshots` gate's composed decision. Each lettered case pins one
+ * direction of the verdict, so a mutation of the gate that inverts it fails that case.
  */
 
 import assert from 'node:assert/strict';
@@ -29,13 +28,23 @@ import {
 } from '../scripts/lib/viewLabCases.js';
 import {
   VIEW_RECIPES,
+  buildCappedScreenshotBlock,
   explainScreenshotEvidenceFailure,
   hasScreenshotEvidence,
   hasUiChanges,
   isExemptByLabel,
   main,
+  mapChangedFilesToViews,
+  upsertScreenshotsBlock,
   validateChangedFilesForCheck,
 } from '../scripts/ui-pr-screenshot-evidence.mjs';
+import { byCodePoint } from './helpers/codePointOrder.js';
+import {
+  compactListGroups,
+  embeddedCaseIds,
+  realCaseIds,
+  uploadedFrames,
+} from './helpers/screenshot-capped-frames.js';
 import {
   BLOCK_END,
   BLOCK_START,
@@ -46,6 +55,7 @@ import {
   makeGateClock,
   makeGhFake,
   managedScreenshotBlock,
+  publishedFrameMarkdown,
   runPreservingExitCode,
   workflowRun,
   writeGateCliInputs,
@@ -339,6 +349,32 @@ describe('decideScreenshotGate', () => {
     );
   });
 
+  it('(f4) fails a cancelled capture whose live head could not be read, rather than passing it as superseded', async () => {
+    // The failed read's stderr is non-empty and differs from HEAD, so a read that handed it back as
+    // the head would pass this head as superseded.
+    const gh = makeGhFake({
+      runs: [workflowRun({ conclusion: 'cancelled' })],
+      headOidFails: 'HTTP 502: Bad Gateway',
+      body: '',
+    });
+    const clock = makeGateClock({ start: 0, step: 1000 });
+
+    let decision;
+    const captured = await captureConsole(async () => {
+      decision = await decide({ gh, clock });
+    });
+
+    assertFailedWith(decision, GATE_CODES.CAPTURE_CANCELLED);
+    assert.ok(
+      gh.calls.some((args) => args.includes('headRefOid')),
+      'the cancelled run must have asked for the live head'
+    );
+    assert.ok(
+      captured.warn.some((line) => line.includes('Could not read headRefOid')),
+      'the failed head read is warned about'
+    );
+  });
+
   it('(g1) fails on the deadline when the capture never concludes and the clock advances', async () => {
     const gh = makeGhFake({ runs: [workflowRun({ status: 'in_progress', conclusion: null })] });
     const clock = makeGateClock({ start: 0, step: 10_000 });
@@ -570,7 +606,7 @@ describe('decideScreenshotGate', () => {
   it('(j) tolerates a queue longer than the capture timeout, because the anchor is job start', async () => {
     // Against a gate-start anchor this is a guaranteed fail, and against a `run_started_at` anchor
     // populated DURING the queued phase it is too — which is what makes it discriminate rather than
-    // pass under either reading (issue 1594).
+    // pass under either reading.
     const runStartedAtMs = 60_000;
     const step = 5 * 60_000;
     const mutantDeadline = runStartedAtMs + CAPTURE_TIMEOUT_MS + SLACK_MS;
@@ -637,7 +673,7 @@ describe('decideScreenshotGate', () => {
     assert.notEqual(
       decision.code,
       GATE_CODES.NO_SCREENSHOTS_SECTION,
-      'blaming the author for the producer not having appeared is the red this change removes'
+      'blaming the author for the producer not having appeared is a false red the gate must not raise'
     );
   });
 
@@ -915,8 +951,8 @@ describe('decideScreenshotGate', () => {
 
   it('(z1) codes a body it could not read, instead of dying with a bare message', async () => {
     // The body read runs on EVERY awaited run — twice on a cancelled one — so it is the most
-    // exercised `gh` call in the module, and it used to throw past the adapter: on a rate-limited
-    // `gh pr view` the required check printed `Failed to read body for pull request #1133: HTTP
+    // exercised `gh` call in the module. Unguarded, a rate-limited `gh pr view` throws past the
+    // adapter and the required check prints `Failed to read body for pull request <number>: HTTP
     // 403…` with no `::error::<code>` at all.
     const gh = makeGhFake({ runs: [workflowRun({})], body: '' });
     const runGh = (args) => {
@@ -1328,7 +1364,7 @@ describe('the check command adapter', () => {
   });
 
   it('(p10) reads an EMPTY --head-sha as “cannot judge head”, and reds the same body once one is supplied', async (t) => {
-    // The two r5 fixes INTERACT here: `--head-sha ''` now parses as a value, and
+    // The two fixes interact here: `--head-sha ''` parses as a value, and
     // `framesForThisHead` reads an empty head as "cannot judge", so the staleness rule switches
     // itself off and a body carrying the PREVIOUS head's block passes.
     const paths = cliInputs(t, { body: bodyWithBlock({ headSha: PREVIOUS_HEAD }) });
@@ -1549,6 +1585,7 @@ test('the gate and the producer arm on the same predicate, and an armed gate sel
     'src/ui/svelte/apps/manager/CraftingSystemManagerRoot.svelte',
     'styles/fabricate.css',
     'src/ui/model/componentBrowserModel.js',
+    'src/utils/bulkSelectionModel.js',
     'src/ui/svelte/util/foundryIconCatalogue.json',
     'scripts/lib/viewLabCases.js',
     REGISTRY_PATH,
@@ -1587,7 +1624,7 @@ test('the gate and the producer arm on the same predicate, and an armed gate sel
   );
 });
 
-describe('design-library frames are not application evidence (issue 2413)', () => {
+describe('design-library frames are not application evidence', () => {
   const CDN = 'https://cdn.example.test/pr-screenshots';
   const LIBRARY_FRAME = '3-0-stepper.png';
   // Both published key shapes: revision-addressed, and the legacy one with no head segment.
@@ -1653,4 +1690,378 @@ describe('design-library frames are not application evidence (issue 2413)', () =
       assert.doesNotMatch(decision.message, /3-0-stepper/);
     });
   }
+});
+
+test('CONTRIBUTING lists every failing gate code, and only those', () => {
+  const lead = 'A failing check names which problem it is';
+  const lines = readFileSync(new URL('../CONTRIBUTING.md', import.meta.url), 'utf8')
+    .split('\n')
+    .filter((line) => line.startsWith(lead));
+  assert.equal(lines.length, 1, `CONTRIBUTING.md must state "${lead}" on exactly one line`);
+  // A code is a bare lowercase token, so the `::error::<code>` prefix on the same line is not one.
+  const listed = [...lines[0].matchAll(/`([a-z][a-z-]*)`/g)].map(([, code]) => code);
+  const failing = Object.values(GATE_CODES).filter((code) => code !== GATE_CODES.SUPERSEDED);
+  assert.deepEqual(
+    [...new Set(listed)].sort(byCodePoint),
+    [...failing].sort(byCodePoint),
+    'the gate codes CONTRIBUTING.md lists have drifted from GATE_CODES'
+  );
+});
+
+describe('one managed block per body, read the way the publisher writes it', () => {
+  const HUMAN_URL = 'https://github.test/attachments/human';
+  const HUMAN_SECTION = `## Screenshots\n\n![by hand](${HUMAN_URL})\n`;
+  const stale = (headSha) =>
+    managedScreenshotBlock({ prNumber: PR, caseIds: EXPECTED_CASE_IDS, headSha });
+  const unterminated = (headSha) => stale(headSha).replace(`\n${BLOCK_END}`, '');
+  const decideOn = (body) =>
+    decide({
+      gh: makeGhFake({}),
+      clock: makeGateClock({}),
+      body,
+      awaitCapture: false,
+      captureEligible: false,
+    });
+
+  it('reads a long run of container markers in linear time', () => {
+    const hostile = `${'- '.repeat(5000)}x\n${' '.repeat(20_000)}>\n${'> '.repeat(5000)}\n`;
+    const started = Date.now();
+    parseScreenshotEvidenceImages(`${hostile}\n${unterminated(PREVIOUS_HEAD)}\n`, { prNumber: PR });
+    assert.ok(Date.now() - started < 2000, 'a hostile body must not stall the scanner');
+  });
+
+  it('reads an unterminated block as the block, up to the next top-level heading', () => {
+    const body = `Intro.\n\n${unterminated(PREVIOUS_HEAD)}\n\n## Notes\n\nKept.\n\n${HUMAN_SECTION}`;
+    const parsed = parseScreenshotEvidenceImages(body, { prNumber: PR });
+    assert.deepEqual(
+      parsed.inBlock.map((frame) => frame.caseId),
+      EXPECTED_CASE_IDS
+    );
+    assert.deepEqual(parsed.outsideBlock, [HUMAN_URL]);
+    assert.equal(parsed.hasManagedBlock, true);
+  });
+
+  it('fails an unterminated stale block for this head instead of passing it as hand-supplied', async () => {
+    const decision = await decideOn(`Intro.\n\n${unterminated(PREVIOUS_HEAD)}\n`);
+    assertFailedWith(decision, GATE_CODES.NO_FRAMES_FOR_THIS_HEAD);
+  });
+
+  it('masks two blocks as one, so no frame of the second counts as outside it', async () => {
+    const body = `Intro.\n\n${stale(PREVIOUS_HEAD)}\n\n${stale(NEXT_HEAD)}\n`;
+    assert.deepEqual(parseScreenshotEvidenceImages(body, { prNumber: PR }).outsideBlock, []);
+    assertFailedWith(await decideOn(body), GATE_CODES.NO_FRAMES_FOR_THIS_HEAD);
+  });
+
+  it('keeps a stray end marker from turning two publishes into a pass on stale frames', async () => {
+    let body = `Intro.\n\n${BLOCK_END}\n\n## Testing\n\nRan.\n`;
+    for (const headSha of [PREVIOUS_HEAD, NEXT_HEAD]) {
+      const frames = publishedFrameMarkdown({ prNumber: PR, caseIds: EXPECTED_CASE_IDS, headSha });
+      body = upsertScreenshotsBlock(body, frames);
+    }
+    assert.equal(body.split(BLOCK_START).length - 1, 1, body);
+    const decision = await decideOn(body);
+    assertFailedWith(decision, GATE_CODES.NO_FRAMES_FOR_THIS_HEAD);
+    assert.match(decision.message, new RegExp(NEXT_HEAD));
+  });
+
+  it('fails a complete block followed by an unterminated stale one, not passing it as hand-supplied', async () => {
+    const body = `${stale(PREVIOUS_HEAD)}\n\n${unterminated(NEXT_HEAD)}\n\n## Notes\n\nKept.\n`;
+    assert.deepEqual(parseScreenshotEvidenceImages(body, { prNumber: PR }).outsideBlock, []);
+    assertFailedWith(await decideOn(body), GATE_CODES.NO_FRAMES_FOR_THIS_HEAD);
+  });
+
+  it('ends an unterminated block at the next start marker, so what follows that block is read', () => {
+    const human = `### Screenshots\n\n![by hand](${HUMAN_URL})\n`;
+    const body = `${unterminated(PREVIOUS_HEAD)}\n\n${BLOCK_START}\n${BLOCK_END}\n\n${human}`;
+    assert.deepEqual(parseScreenshotEvidenceImages(body, { prNumber: PR }).outsideBlock, [
+      HUMAN_URL,
+    ]);
+  });
+
+  it('fails closed on a block a fence hides, rather than counting its frames as hand-supplied', async () => {
+    const body = `\`\`\`md\n${stale(PREVIOUS_HEAD)}\n\`\`\`\n`;
+    assert.deepEqual(parseScreenshotEvidenceImages(body, { prNumber: PR }).outsideBlock, []);
+    assert.equal((await decideOn(body)).exitCode, 1);
+  });
+
+  it('names a missing end marker when the block carries no frame it can identify', async () => {
+    const library = `![pr-${PR} Library](https://cdn.example.test/pr-screenshots/${PR}/${HEAD}/library/1.png)`;
+    const decision = await decideOn(`${BLOCK_START}\n## Screenshots\n\n${library}\n`);
+    assertFailedWith(decision, GATE_CODES.NO_SCREENSHOTS_SECTION);
+    assert.match(decision.message, /no end marker/);
+  });
+
+  it('still counts hand-supplied images below a marker quoted in prose', async () => {
+    const body = `Quotes \`${BLOCK_START}\` in passing.\n\n${HUMAN_SECTION}`;
+    assert.deepEqual(parseScreenshotEvidenceImages(body, { prNumber: PR }).outsideBlock, [
+      HUMAN_URL,
+    ]);
+    assert.equal((await decideOn(body)).exitCode, 0);
+  });
+
+  /** Bodies the publisher must replace one block in and the gate must read one block out of. */
+  const EDGE_BODIES = Object.freeze({
+    'a stray end above': `Intro.\n\n${BLOCK_END}\n\n${stale(PREVIOUS_HEAD)}\n`,
+    'two blocks': `${stale(PREVIOUS_HEAD)}\n\n${stale(NEXT_HEAD)}\n`,
+    'an unterminated block': `Intro.\n\n${unterminated(PREVIOUS_HEAD)}\n`,
+    'a marker quoted inline': `Quotes \`${BLOCK_START}\`.\n\n${stale(PREVIOUS_HEAD)}\n`,
+    'markers in a code fence': `\`\`\`md\n${BLOCK_START}\n${BLOCK_END}\n\`\`\`\n\n${stale(PREVIOUS_HEAD)}\n`,
+    'CRLF line endings': `${stale(PREVIOUS_HEAD)}\n`.replaceAll('\n', '\r\n'),
+    'a stray end below': `${stale(PREVIOUS_HEAD)}\n\n## Testing\n\nRan.\n\n${BLOCK_END}\n`,
+    'a complete block, then an unterminated one': `${stale(PREVIOUS_HEAD)}\n\n${unterminated(NEXT_HEAD)}\n`,
+    'a fence opened on a list item': `1. \`\`\`bash\n   npm test\n   \`\`\`\n\n${stale(PREVIOUS_HEAD)}\n\n\`\`\`\nlater\n\`\`\`\n`,
+    'an unclosed fence': `\`\`\`js\nnever closed\n\n${stale(PREVIOUS_HEAD)}\n`,
+  });
+
+  for (const [shape, body] of Object.entries(EDGE_BODIES)) {
+    it(`reads what the publisher wrote as the one block, in a body with ${shape}`, () => {
+      const frames = publishedFrameMarkdown({
+        prNumber: PR,
+        caseIds: ['probe-case'],
+        headSha: HEAD,
+      });
+      const published = upsertScreenshotsBlock(`${body}\n${HUMAN_SECTION}`, frames);
+      const parsed = parseScreenshotEvidenceImages(published, { prNumber: PR });
+      assert.deepEqual(
+        parsed.inBlock.map((frame) => frame.caseId),
+        ['probe-case'],
+        published
+      );
+      assert.deepEqual(parsed.outsideBlock, [HUMAN_URL], published);
+    });
+  }
+});
+
+/** The Tool Studio's own views: the recipes `toolStudio.js`, a file no other recipe names, maps to. */
+const TOOL_STUDIO_VIEW_IDS = mapChangedFilesToViews([
+  'src/ui/svelte/apps/manager/tools/toolStudio.js',
+]).map((view) => view.id);
+
+const ENVIRONMENT_EDITOR_FRAMES = Object.freeze({
+  cases: [
+    'manager-environment-edit-placeholder',
+    'manager-environment-edit-events',
+    'manager-environment-validation',
+  ],
+  views: ['manager-environments'],
+});
+
+/**
+ * Render modules that are not themselves `.svelte` files, each with the exact View Lab cases and
+ * gate views a change to it alone selects: a representative frame per
+ * screen it feeds, never the shell's whole set.
+ */
+const MODULE_FRAMES = Object.freeze({
+  'src/ui/model/browserGroupCounts.js': {
+    cases: [
+      'manager-recipes-grouped-continuation',
+      'manager-components-grouped-continuation',
+      'manager-essences-normal',
+    ],
+    views: ['manager-recipes-grouped-continuation', 'manager-components-grouped-continuation'],
+  },
+  'src/ui/model/browserPagination.js': {
+    cases: [
+      'manager-recipes-grouped-continuation',
+      'manager-components-grouped-continuation',
+      'world-tool-catalogue-page-two',
+      'world-component-catalogue-bulk',
+    ],
+    views: ['manager-recipes-grouped-continuation', 'manager-components-grouped-continuation'],
+  },
+  'src/ui/model/complicationSummary.js': {
+    cases: [
+      'manager-component-complications-collapsed',
+      'manager-component-complications-salvage-stage-strip',
+      'manager-recipe-complications-stage-strip',
+    ],
+    views: ['manager-component-edit'],
+  },
+  'src/ui/model/componentBulkEditModel.js': {
+    cases: [
+      'manager-components-bulk-edit',
+      'manager-components-bulk-edit-unstaged',
+      'manager-components-bulk-edit-progressive',
+    ],
+    views: [
+      'manager-components-bulk-edit',
+      'manager-components-bulk-edit-unstaged',
+      'manager-components-bulk-edit-progressive',
+    ],
+  },
+  'src/ui/model/matchFolderVocabulary.js': {
+    cases: ['manager-import-folder-mapping'],
+    views: ['manager-import-folder-mapping'],
+  },
+  'src/ui/model/recipeAccessRoster.js': {
+    cases: ['manager-recipe-edit-access-rail', 'manager-recipe-edit-access-inspector'],
+    views: ['manager-recipe-edit-access-rail', 'manager-access-view'],
+  },
+  'src/ui/model/vocabularyCascade.js': {
+    cases: ['manager-tags-categories-normal', 'manager-tags-categories-stacked'],
+    views: ['manager-tags-categories'],
+  },
+  'src/ui/model/vocabularyUsage.js': {
+    cases: [
+      'manager-tags-categories-normal',
+      'manager-tags-categories-tags-tab',
+      'world-vocabulary-tags',
+      'manager-recipe-edit-tag-picker',
+    ],
+    views: ['manager-tags-categories', 'manager-tags-categories-tags-tab'],
+  },
+  'src/ui/model/environmentComposition.js': ENVIRONMENT_EDITOR_FRAMES,
+  'src/ui/model/environmentValidation.js': ENVIRONMENT_EDITOR_FRAMES,
+  'src/ui/svelte/stores/adminEnvironmentDraftSection.js': ENVIRONMENT_EDITOR_FRAMES,
+  'src/ui/svelte/stores/adminEnvironmentWriteActions.js': ENVIRONMENT_EDITOR_FRAMES,
+  'src/ui/svelte/stores/adminCurrencySection.js': {
+    cases: [
+      'currency-actor-property',
+      'currency-macro',
+      'currency-actor-inventory',
+      'manager-world-currency-subunit-expanded',
+    ],
+    views: ['manager-currency'],
+  },
+  'src/ui/svelte/stores/adminToolDraftSection.js': {
+    cases: [
+      'manager-tool-editor-dirty-1280x720',
+      'manager-tool-editor-save-failed',
+      'manager-tool-parity-03-breakage-1280x720',
+      'manager-tool-parity-05-validation-1280x720',
+    ],
+    views: TOOL_STUDIO_VIEW_IDS,
+  },
+  'src/ui/svelte/stores/adminKnowledgeSection.js': {
+    cases: [
+      'manager-knowledge-scope-switch',
+      'manager-knowledge-loading',
+      'manager-knowledge-error',
+    ],
+    views: ['manager-knowledge', 'manager-knowledge-delete-armed'],
+  },
+  'src/ui/svelte/apps/manager/browserListState.svelte.js': {
+    cases: [
+      'manager-default-selection',
+      'manager-environments-browse-normal',
+      'manager-gathering-tasks-browse-normal',
+      'manager-gathering-events-normal',
+      'manager-tool-parity-01-library-1280x720',
+      'manager-components-normal',
+      'manager-essences-normal',
+      'manager-recipes-normal',
+    ],
+    views: [
+      'manager-systems',
+      'manager-environments',
+      'manager-gathering-tasks',
+      'manager-gathering-events',
+      'manager-components-grouped-continuation',
+      'manager-essences',
+      'manager-recipes-grouped-continuation',
+      ...TOOL_STUDIO_VIEW_IDS,
+    ],
+  },
+  'src/ui/svelte/apps/manager/bulkSelection.svelte.js': {
+    cases: [
+      'manager-components-bulk-edit',
+      'manager-essences-bulk-edit',
+      'manager-recipes-bulk-edit',
+    ],
+    views: [
+      'manager-components-bulk-edit',
+      'manager-components-bulk-edit-unstaged',
+      'manager-essences',
+      'manager-recipes-bulk-edit',
+      'manager-recipes-bulk-edit-unstaged',
+    ],
+  },
+});
+
+/** A module selects a representative frame per screen it feeds; this many is a whole surface. */
+const MODULE_FRAME_CEILING = 8;
+
+/** The shells whose selections a module must not inherit wholesale. */
+const SHELL_FILES = Object.freeze([
+  'src/ui/svelte/apps/manager/CraftingSystemManagerRoot.svelte',
+  'src/ui/svelte/stores/adminStore.js',
+]);
+
+describe('a render module selects the frames that draw it', () => {
+  const sorted = (ids) => [...ids].sort(byCodePoint);
+  const shellSelections = SHELL_FILES.map((file) =>
+    mapChangedFilesToCases([file]).map((viewCase) => viewCase.id)
+  );
+
+  for (const [path, expected] of Object.entries(MODULE_FRAMES)) {
+    it(`${path} selects its own cases and views, and arms the gate`, () => {
+      assert.ok(hasUiChanges([path]), `${path} no longer arms the gate, so this row is moot`);
+      const cases = mapChangedFilesToCases([path]).map((viewCase) => viewCase.id);
+      assert.ok(cases.length <= MODULE_FRAME_CEILING, `${cases.length} cases is a whole surface`);
+      for (const [index, shell] of shellSelections.entries()) {
+        assert.ok(
+          shell.some((id) => !cases.includes(id)),
+          `${path} inherits every frame ${SHELL_FILES[index]} selects`
+        );
+      }
+      assert.deepEqual(sorted(cases), sorted(expected.cases));
+      const views = mapChangedFilesToViews([path]).map((view) => view.id);
+      assert.deepEqual(sorted(views), sorted(expected.views));
+    });
+  }
+});
+
+describe('a capped screenshot block', () => {
+  /** 1,200 published frames for a head: unrelated filler, then this PR's selected cases. */
+  function cappedBody(headSha, { primaryCases = EXPECTED_CASE_IDS } = {}) {
+    const ids = [
+      ...realCaseIds(1200 - EXPECTED_CASE_IDS.length, { exclude: EXPECTED_CASE_IDS }),
+      ...EXPECTED_CASE_IDS,
+    ];
+    const result = buildCappedScreenshotBlock({
+      prNumber: PR,
+      uploaded: uploadedFrames({ prNumber: PR, headSha, ids }),
+      currentBody: 'Some description.',
+      primaryCases,
+      indexUrl: `https://cdn.example.test/pr-screenshots/${PR}/${headSha}/index.html`,
+    });
+    assert.ok(result.embedded < 1200, 'the fixture must actually be capped');
+    return result.body;
+  }
+
+  it('passes for this head exactly as a full block does', async () => {
+    const body = cappedBody(HEAD);
+    assert.ok(embeddedCaseIds(body, PR).includes(EXPECTED_CASE_IDS[0]));
+    const decision = await decide({ gh: makeGhFake({}), clock: makeGateClock({}), body });
+    assert.equal(decision.exitCode, 0, decision.message);
+  });
+
+  it('fails a capped block whose embedded frames were drawn for another head', async () => {
+    const body = cappedBody(PREVIOUS_HEAD);
+    const gh = makeGhFake({ runs: [workflowRun({})], body });
+    const decision = await decide({ gh, clock: makeGateClock({ start: 0, step: 1000 }), body });
+    assertFailedWith(decision, GATE_CODES.NO_FRAMES_FOR_THIS_HEAD);
+  });
+
+  it('never reads a compact-list id as a frame: an image-less block fails', async () => {
+    const unordered = cappedBody(HEAD, { primaryCases: [] });
+    const list = unordered.slice(
+      unordered.indexOf('**Only in the linked set**'),
+      unordered.indexOf(BLOCK_END)
+    );
+    const listOnly = upsertScreenshotsBlock('Some description.', list.trimEnd());
+    const listed = compactListGroups(listOnly).flatMap((group) => group.ids);
+    assert.ok(
+      EXPECTED_CASE_IDS.every((id) => listed.includes(id)),
+      'the selected cases are only listed'
+    );
+    assert.deepEqual(embeddedCaseIds(listOnly, PR), []);
+    const gh = makeGhFake({ runs: [workflowRun({})], body: listOnly });
+    const decision = await decide({
+      gh,
+      clock: makeGateClock({ start: 0, step: 1000 }),
+      body: listOnly,
+    });
+    assertFailedWith(decision, GATE_CODES.CAPTURE_PUBLISHED_NOTHING);
+  });
 });

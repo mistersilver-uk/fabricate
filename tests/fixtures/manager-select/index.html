@@ -6,8 +6,8 @@
     <!--
       Served by `tests/components/manager-select-conversion-rendered.test.js` from a Vite dev
       server, so `mount.js` can import the REAL `.svelte` components through the real Svelte
-      plugin (issue 1510). Same reason `tests/fixtures/player-select/index.html` records for
-      issue 1511: every question this fixture answers is about what a component's SCRIPT does at
+      plugin. Same reason `tests/fixtures/player-select/index.html` records:
+      every question this fixture answers is about what a component's SCRIPT does at
       runtime, or about a cascade happy-dom does not compute.
 
         - THE CAPTION CLICK. A `<label>` forwards a click on its caption into the control it
@@ -53,7 +53,8 @@
         rather than trusting it.
       */
       body {
-        font-family: Arial, sans-serif;
+        --font-body: Arial, sans-serif;
+        font-family: var(--font-body);
       }
 
       /*

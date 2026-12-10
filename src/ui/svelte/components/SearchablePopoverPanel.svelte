@@ -15,14 +15,14 @@
     is the query field element, two-way because the parent's `inlineSearchTrigger` branch writes the
     same cell; `query` is the query value. `optionsList` is private — every reader of it moved here.
   - The compact presentation's rules root on this panel, so they live in this file's scoped block.
-  - The parent computes the one `status` (issue 1782): an error renders an alert and a wait with no
+  - The parent computes the one `status`: an error renders an alert and a wait with no
     row a loading line, either replacing the list, while a refinement keeps the rows under
     `aria-busy`. The header, query row and footer stay, so a footer commit is reachable in every
     state, and the polite live region is mounted for the panel's whole life, changing only its text.
 -->
 <script>
   import { anchoredPopover } from '../actions/anchoredPopover.js';
-  import { activeOptionId, squareTileName } from '../util/listboxNavigation.js';
+  import { activeOptionId, panelTabExit, squareTileName } from '../util/listboxNavigation.js';
   import { pickerCopy } from '../util/pickerOptionModel.js';
   import Button from './Button.svelte';
   import Chip from './Chip.svelte';
@@ -42,6 +42,7 @@
     bounds = undefined,
     ignoreScrollWithin = false,
     measureListMetrics = undefined,
+    measureContentWidth = undefined,
     popoverTitle = '',
     showFilteredCount = false,
     filteredCount = '',
@@ -118,6 +119,7 @@
       horizontalAlign,
       minWidth,
       maxWidth,
+      ...(measureContentWidth?.({ popover }) ?? {}),
       ...(measureListMetrics?.({
         popover,
         list: optionsList,
@@ -133,9 +135,14 @@
   onmousedown={keepFocusOnHolder}
   onkeydown={(event) => {
     if (event.key === 'Escape') {
+      event.preventDefault();
       stop(event);
       close();
+      return;
     }
+    const exit = panelTabExit(event, popover);
+    if (exit === 'back') event.preventDefault();
+    if (exit) close({ moveOn: exit === 'forward' });
   }}
 >
   {#snippet optionRow(option, index)}
@@ -235,6 +242,9 @@
       bind:this={optionsList}
       class={`manager-travel-popover-options ${listClass}`}
       role="listbox"
+      tabindex="-1"
+      data-keyboard-focus="true"
+      data-popover-list=""
       id={listId}
       aria-label={dialogNameAttribute}
       aria-labelledby={dialogNamedBy}
@@ -307,7 +317,7 @@
   .manager-travel-popover-title {
     min-width: 0;
     color: var(--fab-text-subtle);
-    font-family: var(--font-primary);
+    font-family: var(--font-body, var(--font-primary, sans-serif));
     font-size: 8px;
     font-weight: 700;
     letter-spacing: 0.1em;
@@ -457,7 +467,7 @@
   }
 
   .manager-travel-popover.is-compact-option-rows .manager-travel-option {
-    font-family: var(--font-primary);
+    font-family: var(--font-body, var(--font-primary, sans-serif));
     font-size: 11.5px;
     font-weight: 500;
   }

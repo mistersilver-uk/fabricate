@@ -75,12 +75,12 @@ function claimsAny(definition, uuids) {
 }
 
 /** A snapshot's registered and origin uuids: the claims a find-existing may match, since an alias
- * it records is a compendium source that does not resolve (issue 2246). */
+ * it records is a compendium source that does not resolve. */
 function primaryClaims(snapshot) {
   return [snapshot?.registeredItemUuid, snapshot?.originItemUuid].filter(Boolean);
 }
 
-// Whether a durable id naming `named` is an inherited marker (issues 2217, 2246): `named` claims
+// Whether a durable id naming `named` is an inherited marker: `named` claims
 // none of the uuids in `own`, and the source is a clone, or its compendium source is not one of
 // `snapshot`'s primary claims (a derivative, or a source that does not resolve) and `named` does
 // not carry its stored name. A clone's name is not read.
@@ -93,7 +93,7 @@ function isInheritedMarker(named, source, snapshot, own) {
   return !name || name !== normalizeMatchName(named.name);
 }
 
-/** The definition a registration source already has (issue 2217): a durable id its flags carry,
+/** The definition a registration source already has: a durable id its flags carry,
  * then a claim on its own uuid, then any reference in `claimed`, by default `snapshot`'s registered
  * and origin uuids. A durable id is skipped when `isInheritedMarker` holds for the one it names. */
 export function findRegisteredDefinition(
@@ -116,7 +116,7 @@ export function findRegisteredDefinition(
   );
 }
 
-/** A re-registration neither adds nor releases a compendium-source claim (issue 2217): when
+/** A re-registration neither adds nor releases a compendium-source claim: when
  * `existing` claims the source's own uuid, a claim it lacks is withheld from `snapshot` and one it
  * holds stays as an alias once the origin moves off it. Any other pairing answers `snapshot`. */
 export function settleCompendiumClaim(snapshot, existing, source) {
@@ -228,7 +228,7 @@ export function resolveComponentForItem(item, components, systemId) {
   return findBySourceRefs(getDefinitionIndex(candidates), itemRefs);
 }
 
-/** The Tool analogue of {@link resolveComponentForItem} (issue 561). */
+/** The Tool analogue of {@link resolveComponentForItem}. */
 export function resolveToolForItem(item, tools, systemId) {
   if (!item || typeof item !== 'object') return null;
   const candidates = Array.isArray(tools) ? tools : [];
@@ -249,14 +249,43 @@ export function resolveToolForItem(item, tools, systemId) {
   return findBySourceRefs(getDefinitionIndex(candidates), itemRefs);
 }
 
+/**
+ * Whether `item` durably belongs to a DIFFERENT live definition than `tool`: it resolves to another
+ * Tool of the system, or its stamped `componentId` names a Component other than the one `tool` is
+ * linked to, unless the item is also a source of `tool`. A stamp that resolves to nothing, a
+ * deleted Tool or Component, is no claim. The name fallback consults this so a display name never
+ * overrides what an item is stamped as.
+ */
+export function itemBelongsToAnotherDefinition(item, tool, tools, systemId, components = []) {
+  if (!item || typeof item !== 'object' || !tool) return false;
+  const otherTool = resolveToolForItem(item, tools, systemId);
+  if (otherTool != null && otherTool.id !== tool.id) {
+    // Two Tools registered on one source Item are both that Item: the stamp picks one, the
+    // source references still name the other.
+    const refs = getItemSourceReferences(item);
+    return refs.length === 0 || findBySourceRefs(getDefinitionIndex([tool]), refs) == null;
+  }
+  const library = Array.isArray(components) ? components : [];
+  if (library.length === 0) return false;
+  const claimed = durableClaimedComponent(item, library, systemId);
+  return claimed != null && claimed.id !== tool.componentId;
+}
+
 export function itemResolvesToTool(item, tool, tools, systemId) {
   if (!tool || tool.id == null) return false;
   const resolved = resolveToolForItem(item, tools, systemId);
   return resolved != null && resolved.id === tool.id;
 }
 
-/** The narrow durable-identity gate for destructive tool selection (issue 561). */
-export function itemIsToolByDurableIdentity(item, tool, tools, systemId) {
+/**
+ * The narrow durable-identity gate for destructive tool selection: only evidence that survives a
+ * copy, a rename and a stack merge. The Tool's own `toolId` stamp and source references decide
+ * first; a Tool linked to a library Component (`tool.componentId`) is also the item that IS that
+ * Component, by its stamped `componentId` role or its own uuid and compendium source. The
+ * transitive `_stats.duplicateSource` and the name never count here, because this gate lets an
+ * item be worn out, destroyed or replaced.
+ */
+export function itemIsToolByDurableIdentity(item, tool, tools, systemId, components = []) {
   if (!item || typeof item !== 'object') return false;
   if (!tool || tool.id == null) return false;
   const candidates = Array.isArray(tools) ? tools : [];
@@ -273,9 +302,25 @@ export function itemIsToolByDurableIdentity(item, tool, tools, systemId) {
   if (durable) return durable.id === tool.id;
 
   const itemRefs = getItemIdentityReferences(item);
+  if (itemRefs.length > 0) {
+    const resolved = findBySourceRefs(getDefinitionIndex(candidates), itemRefs);
+    if (resolved != null) return resolved.id === tool.id;
+  }
+
+  return itemIsLinkedComponentByDurableIdentity(item, tool, components, systemId);
+}
+
+/** Whether `item` durably IS the library Component `tool` is linked to. */
+function itemIsLinkedComponentByDurableIdentity(item, tool, components, systemId) {
+  if (tool.componentId == null) return false;
+  const library = Array.isArray(components) ? components : [];
+  if (library.length === 0) return false;
+  const claimed = durableClaimedComponent(item, library, systemId);
+  if (claimed) return claimed.id === tool.componentId;
+  const itemRefs = getItemIdentityReferences(item);
   if (itemRefs.length === 0) return false;
-  const resolved = findBySourceRefs(getDefinitionIndex(candidates), itemRefs);
-  return resolved != null && resolved.id === tool.id;
+  const resolved = findBySourceRefs(getDefinitionIndex(library), itemRefs);
+  return resolved != null && resolved.id === tool.componentId;
 }
 
 export function itemResolvesToComponent(

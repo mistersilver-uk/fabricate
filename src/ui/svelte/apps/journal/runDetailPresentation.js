@@ -1,13 +1,13 @@
 /**
  * The Journal detail's pure display helpers: item and tier naming, quantity and roll wording,
- * the recovery effect phases, and the personalised gathering-chance overlay.
+ * the recovery effect phases, the personalised gathering-chance overlay and the guidance key.
  *
  * Extracted from `RunDetail.svelte` so the component keeps its reactive state and markup and
  * nothing else; `localize` is injected so this module stays UI-free.
  */
 import { formatNet, formatSignedStep } from '../../../../utils/checkAdjustmentFormat.js';
 
-// The selection-rule hint a roll-under or character-value ladder states (issue 2005).
+// The selection-rule hint a roll-under or character-value ladder states.
 const LADDER_RULE_KEYS = Object.freeze({
   under: 'FABRICATE.App.Journal.Yields.RoutedRuleUnder',
   underStrict: 'FABRICATE.App.Journal.Yields.RoutedRuleUnderStrict',
@@ -54,6 +54,7 @@ function personalizedChance(drop) {
   return Math.min(100, Math.max(0, raw <= 1 ? raw * 100 : raw));
 }
 
+/** Each entry the breakdown prices, with that drop's own chance and the engine's roll threshold. */
 export function applyPersonalizedDrops(entries, breakdown) {
   const byId = new Map(
     (Array.isArray(breakdown?.drops) ? breakdown.drops : []).map((drop) => [
@@ -62,8 +63,10 @@ export function applyPersonalizedDrops(entries, breakdown) {
     ])
   );
   return entries.map((entry) => {
-    const chance = personalizedChance(byId.get(String(entry?.id ?? '')));
-    return chance == null ? entry : { ...entry, chance };
+    const drop = byId.get(String(entry?.id ?? ''));
+    const chance = personalizedChance(drop);
+    if (chance == null) return entry;
+    return { ...entry, chance, threshold: Number.isFinite(drop.threshold) ? drop.threshold : null };
   });
 }
 
@@ -84,8 +87,8 @@ export function formatGradedRoll({ formula, total, value, target, margin }, loca
 }
 
 /**
- * A count roll's line (issue 2006): `{net} successes, {required} needed`, its net alone where no
- * required count was recorded, a botch's net with no required count (issue 2133), or the
+ * A count roll's line: `{net} successes, {required} needed`, its net alone where no
+ * required count was recorded, a botch's net with no required count, or the
  * zero-pool sentence for a pool that rolled nothing.
  */
 export function formatCountRoll({ net, required, zeroPool }, localize) {
@@ -107,7 +110,7 @@ export function formatCountRoll({ net, required, zeroPool }, localize) {
 
 /**
  * The recorded roll, preferring the resolved formula and total over a bare value. Outside
- * sum/over/fixed it names the executed target and margin, never a DC (issue 2005), and a count
+ * sum/over/fixed it names the executed target and margin, never a DC, and a count
  * its net successes.
  */
 export function formatRoll(check, localize) {
@@ -143,4 +146,40 @@ export function effectPhaseText(phase, localize) {
       notApplicable: 'FABRICATE.App.Journal.History.NotApplicable',
     }[phase]
   );
+}
+
+/** The lang key of the run detail's "what to expect" guidance, from the run and the viewed stage. */
+export function runGuidanceKey(
+  run,
+  {
+    terminal,
+    workpiece,
+    viewedIsCurrent,
+    viewedIndex,
+    currentIndex,
+    currentHasCheck,
+    confirmedNoCheck,
+  }
+) {
+  if (run?.recoveryEvidence?.required) return 'FABRICATE.App.Journal.WhatToExpect.Recovery';
+  if (terminal) return 'FABRICATE.App.Journal.WhatToExpect.Terminal';
+  if (workpiece) return 'FABRICATE.App.Journal.WhatToExpect.Iterative';
+  if (!viewedIsCurrent)
+    return viewedIndex < currentIndex
+      ? 'FABRICATE.App.Journal.WhatToExpect.Past'
+      : 'FABRICATE.App.Journal.WhatToExpect.Future';
+  if (run?.pauseState) return 'FABRICATE.App.Journal.WhatToExpect.Paused';
+  if (run?.activityKind === 'gathering' || run?.runType === 'gathering')
+    return run?.lifecycleContract === 'current'
+      ? 'FABRICATE.App.Journal.WhatToExpect.GatheringManual'
+      : 'FABRICATE.App.Journal.WhatToExpect.Gathering';
+  if (run?.runType === 'salvage') return 'FABRICATE.App.Journal.WhatToExpect.Salvage';
+  if (run?.redacted) return 'FABRICATE.App.Journal.WhatToExpect.Protected';
+  if (run?.lifecycleContract === 'current' && !currentHasCheck && confirmedNoCheck)
+    return run?.multiStep
+      ? 'FABRICATE.App.Journal.WhatToExpect.CraftingNoCheck'
+      : 'FABRICATE.App.Journal.WhatToExpect.CraftingSingleStepNoCheck';
+  return run?.multiStep
+    ? 'FABRICATE.App.Journal.WhatToExpect.Crafting'
+    : 'FABRICATE.App.Journal.WhatToExpect.CraftingSingleStep';
 }

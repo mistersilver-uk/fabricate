@@ -44,6 +44,7 @@ import { GatheringRealmStore } from '../systems/GatheringRealmStore.js';
 import { GatheringRichStateService } from '../systems/GatheringRichStateService.js';
 import { GatheringRunManager } from '../systems/GatheringRunManager.js';
 import { installGatheringJournalRunAuthority } from '../systems/journalRunCommands.js';
+import { createJournalRunReconciliation } from '../systems/journalRunReconciliation.js';
 import { Pf2eInventoryCoinAdapter } from '../systems/Pf2eInventoryCoinAdapter.js';
 import { registerRecipeItemLearningHook } from '../systems/RecipeItemLearningHook.js';
 import { RecipeManager } from '../systems/RecipeManager.js';
@@ -81,10 +82,13 @@ import {
   setGatheringEngine,
 } from './gatheringRuntime.js';
 import { applyItemStackQuantityPathSetting } from './hooks.js';
+import { createFoundryRollDie } from './iterativeRollDie.js';
+import { isActiveJournalGM } from './journalFacade.js';
 import {
   createJournalAuthorityForFabricate,
   createJournalCommandsForFabricate,
 } from './journalOperations.js';
+import { createSessionAdjustmentsForFabricate } from './sessionAdjustments.js';
 import {
   applyComplicationDelivery,
   applyGatheringBlindStart,
@@ -94,7 +98,7 @@ import {
 /** The single-writer gate every timed world-time resume is fenced with. */
 const isPrimaryGM = () => game.users?.activeGM?.id === game.user?.id;
 
-/** Open the outer startup span (issue 1073); an absent `performance` degrades to a no-op. */
+/** Open the outer startup span; an absent `performance` degrades to a no-op. */
 function beginStartup(fabricate) {
   console.log('Fabricate | Initializing...');
 
@@ -119,21 +123,21 @@ async function runMigrationPass(fabricate) {
 
 /** The world-scope stores, loaded before both managers derive their id basis from them. */
 function buildWorldStores(fabricate) {
-  // Currency first (issue 1278): the recipe manager and crafting engine both take it.
+  // Currency first: the recipe manager and crafting engine both take it.
   fabricate.currencyConfigStore = new CurrencyConfigStore({
     getSetting,
     setSetting,
     randomID: () => foundry.utils.randomID(),
   });
   fabricate.currencyConfigStore.load();
-  // Before both managers (issue 1308): `CraftingSystemManager` derives its Valid Id Basis from it.
+  // Before both managers: `CraftingSystemManager` derives its Valid Id Basis from it.
   fabricate.characterLibrariesStore = new CharacterLibrariesStore({
     getSetting,
     setSetting,
     randomID: () => foundry.utils.randomID(),
   });
   fabricate.characterLibrariesStore.load();
-  // After migrations, before both managers (issue 1359). Silent when wrong: `load()` is guarded, so
+  // After migrations, before both managers. Silent when wrong: `load()` is guarded, so
   // a mis-order yields an unseeded store and a `null` Valid Id Basis that prunes every world
   // reference. `tests/scoped-definition-read-and-basis.test.js` pins the source order.
   fabricate.componentScopeStore = createComponentScopeStore({ getSetting, setSetting });
@@ -142,13 +146,14 @@ function buildWorldStores(fabricate) {
   fabricate.essenceScopeStore.load();
   fabricate.toolScopeStore = createToolScopeStore({ getSetting, setSetting });
   fabricate.toolScopeStore.load();
-  // Issue 1392. It feeds no prune basis, so it needs only `registerSettings()`; a mis-order shows
-  // an unseeded store and a rail badge of 0. Kept beside the three above for the order assertion.
+  // The world vocabulary store feeds no prune basis, so it needs only `registerSettings()`; a
+  // mis-order shows an unseeded store and a rail badge of 0. Kept beside the three above
+  // for the order assertion.
   fabricate.worldVocabularyStore = createWorldVocabularyStore({ getSetting, setSetting });
   fabricate.worldVocabularyStore.load();
-  // The world identity drift audit (issue 1370), once per session on the active GM (not `isGM`).
+  // The world identity drift audit, once per session on the active GM (not `isGM`).
   // Drift is not a migration event, so it is not in the migration notice slot. Console only, since
-  // a toast read as an alarm for a harmless state; the level is § Migration Notices' (issue 1737).
+  // a toast read as an alarm for a harmless state; the level is § Migration Notices'.
   if (game.users?.activeGM?.id === game.user?.id) {
     const worldIdentityDrift = reportWorldIdentityDrift(readPersistedCraftingSystems(), {
       components: fabricate.componentScopeStore.corpus(),
@@ -168,12 +173,12 @@ function buildCoreManagers(fabricate) {
     currencyConfigStore: fabricate.currencyConfigStore,
   });
   // Both enricher seams default to pass-throughs for happy-dom; production resolves only because
-  // they are wired here (issue 800).
+  // they are wired here.
   fabricate.craftingSystemManager = new CraftingSystemManager(fabricate.recipeManager, {
     enrichToHtml: (raw, options) => enrichToHtml(raw, options),
     primeEnricherCache: (rawTexts) => primeEnricherCache(rawTexts),
   });
-  // Load-bearing (issue 656): the managers default to a fail-open `() => true`, and this real check
+  // Load-bearing: the managers default to a fail-open `() => true`, and this real check
   // is what limits every timed resume write to one client.
   fabricate.craftingRunManager = new CraftingRunManager({ isPrimaryGM });
   fabricate.salvageRunManager = new SalvageRunManager({ isPrimaryGM });
@@ -185,7 +190,7 @@ function buildCoreManagers(fabricate) {
     fabricate.recipeManager,
     fabricate.craftingSystemManager,
     undefined,
-    // The inventory snapshot's resolver, shared by every production snapshot (issue 1228).
+    // The inventory snapshot's resolver, shared by every production snapshot.
     findMatchingComponent
   );
   fabricate.resolutionModeService = new ResolutionModeService(fabricate.craftingSystemManager, {
@@ -196,7 +201,7 @@ function buildCoreManagers(fabricate) {
     adapters: new Map([['pf2e', new Pf2eInventoryCoinAdapter()]]),
   });
   fabricate.actorPropertyCoinSpender = new ActorPropertyCoinSpender();
-  // The gathering persistence seams, so the public API persists the authoring bundle (issue 699).
+  // The gathering persistence seams, so the public API persists the authoring bundle.
   // The stores are built after this importer, so each resolves lazily.
   fabricate.compendiumImporter = new CompendiumImporter(
     fabricate.craftingSystemManager,
@@ -216,7 +221,7 @@ function buildCoreManagers(fabricate) {
       setSetting: (key, value) => setSetting(key, value),
       isGM: () => game.user?.isGM === true,
       activeRunRecipeIds: () => activeRunRecipeIds(fabricate.craftingRunManager, game.actors),
-      // Delegators over the field (issue 1364): the merge fails closed on an absent store, so a
+      // Delegators over the field: the merge fails closed on an absent store, so a
       // captured still-undefined value would merge nothing and report success.
       componentScopeStore: scopeStoreDelegate(() => fabricate.componentScopeStore),
       essenceScopeStore: scopeStoreDelegate(() => fabricate.essenceScopeStore),
@@ -235,11 +240,22 @@ function buildCoreManagers(fabricate) {
       getCraftingSystem: (systemId) => fabricate.craftingSystemManager.getSystem(systemId),
       resolveItemUuid: (uuid) => fromUuid(uuid),
       currencyConfigStore: fabricate.currencyConfigStore,
+      rollDie: createFoundryRollDie(),
     }
   );
   const journalAuthority = createJournalAuthorityForFabricate(fabricate);
   fabricate.journalRunCommands = createJournalCommandsForFabricate(fabricate, journalAuthority);
+  fabricate.journalRunReconciliation = createJournalRunReconciliation({
+    isActiveGM: isActiveJournalGM,
+    currentUser: () => game.user,
+    resolveActor: (uuid) => fromUuid(uuid),
+    runManagers: { crafting: fabricate.craftingRunManager, salvage: fabricate.salvageRunManager },
+  });
   fabricate.companionOperations = createCompanionOperationsForFabricate({
+    authority: journalAuthority,
+  });
+  fabricate.sessionAdjustments = createSessionAdjustmentsForFabricate({
+    fabricate,
     authority: journalAuthority,
   });
 }
@@ -254,7 +270,7 @@ async function loadPersistedData(fabricate) {
 
 /** The gathering world stores and the current-realm resolver. */
 function buildGatheringStores(fabricate) {
-  // First (issue 1282): the environment store validates realm references against it.
+  // First: the environment store validates realm references against it.
   fabricate.gatheringRealmStore = new GatheringRealmStore({
     getSetting,
     setSetting,
@@ -285,7 +301,7 @@ function buildGatheringStores(fabricate) {
   fabricate.gatheringLocationService = new GatheringLocationService({
     partyStore: fabricate.gatheringPartyStore,
     travelStore: fabricate.gatheringRealmStore,
-    // The marker's Scene Regions on ANY scene, not this client's canvas (issue 1912).
+    // The marker's Scene Regions on any scene, not this client's canvas.
     senseSceneRegions: (travelActorUuid) => {
       const resolve = globalThis.fromUuidSync;
       if (typeof resolve !== 'function' || !travelActorUuid) return [];
@@ -329,7 +345,7 @@ function buildGatheringServices(fabricate) {
     evaluateExpression: evaluateGatheringExpression,
     // Resolved per call, so a mid-session calendar change is picked up; else the Earth table.
     secondsPerUnit: (unit) => secondsPerUnitFromCalendar(unit, game.time?.calendar ?? null),
-    // Interactable-scoped nodes (issue 302); the write routes through the active GM.
+    // Interactable-scoped nodes; the write routes through the active GM.
     resolveRegionBehavior: (ref) => resolveInteractableBehaviorByRef(ref),
     writeInteractableBehavior: (ref, patch) => writeInteractableBehaviorNode(ref, patch),
   });
@@ -351,7 +367,7 @@ async function buildGatheringEngine(fabricate) {
       isActorSelectable: ({ actor, viewer }) => isGatheringActorSelectableByUser(actor, viewer),
       isGamePaused: isCurrentWorldPaused,
       sceneAccess: createGatheringSceneAccess({
-        // The REQUESTING viewer's scene, not this client's (issue 1912).
+        // The requesting viewer's scene, not this client's.
         getCurrentScene: (viewer) =>
           resolveViewerScene({
             viewer,
@@ -390,7 +406,7 @@ async function buildGatheringEngine(fabricate) {
       locationResolver: fabricate.gatheringLocationService,
       travelStore: fabricate.gatheringRealmStore,
       localize: localizeGathering,
-      // Scoped-node respawn (issue 302); the `system.node` write routes through the active GM.
+      // Scoped-node respawn; the `system.node` write routes through the active GM.
       scenes: () => game.scenes ?? null,
       applyInteractableBehaviorUpdate: (ref, update) =>
         applyInteractableBehaviorUpdate({
@@ -411,7 +427,7 @@ async function buildGatheringEngine(fabricate) {
 
 /** The blind-run and complication relays, both routed through the active GM. */
 function installRelays(fabricate) {
-  // A blind run's secret state is a GM-only world setting (issue 901): an integrity boundary, not
+  // A blind run's secret state is a GM-only world setting: an integrity boundary, not
   // secrecy. A player can read it but cannot forge the task their run yields.
   fabricate.gatheringBlindRunStore = new GatheringBlindRunStore({
     getSetting,
@@ -436,7 +452,7 @@ function installRelays(fabricate) {
     nowWorldTime: () => Number(game.time?.worldTime || 0),
   });
   // The blind draw must be out of the player's reach, so a player's blind timed start relays to the
-  // active GM (issue 983), who re-runs the attempt with the requesting user as the viewer.
+  // active GM, who re-runs the attempt with the requesting user as the viewer.
   fabricate.gatheringBlindStartWriter = createGatheringBlindStartWriter({
     isActiveGM: () => game.user?.id === game.users?.activeGM?.id,
     hasActiveGM: () => !!game.users?.activeGM,
@@ -454,7 +470,7 @@ function installRelays(fabricate) {
     relayStart: (args) => fabricate.gatheringBlindStartWriter.start(args),
   });
   // A complication's GM card and macro run on the GM, since a macro carries its client's authority.
-  // The relay carries addressing only; the GM re-reads the authored complication (issue 1286).
+  // The relay carries addressing only; the GM re-reads the authored complication.
   fabricate.complicationDeliveryWriter = createComplicationDeliveryWriter({
     isActiveGM: () => game.user?.id === game.users?.activeGM?.id,
     hasActiveGM: () => !!game.users?.activeGM,
@@ -484,7 +500,7 @@ function installRelays(fabricate) {
 
 /** Housekeeping that drops entries naming deleted content, then the item hooks. */
 async function runStartupPasses(fabricate) {
-  // Each pass is guarded (issue 970), so a refused actor write never withholds `fabricate.ready`.
+  // Each pass is guarded, so a refused actor write never withholds `fabricate.ready`.
   // Composed after both `initialize()` calls, so its id sets derive from this boot's corpus.
   fabricate._startupMarks.begin(STARTUP_PHASES.STARTUP_MAINTENANCE);
   await runStartupMaintenance(

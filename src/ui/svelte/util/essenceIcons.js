@@ -6,7 +6,7 @@ import {
 
 export const DEFAULT_ESSENCE_ICON = 'fas fa-mortar-pestle';
 
-// The whole colour vocabulary an essence may be given (issue 917): there is no custom-hex entry,
+// The whole colour vocabulary an essence may be given: there is no custom-hex entry,
 // because a free hex cannot be guaranteed legible against all seven themes. It mirrors the preset
 // list the manager's colour picker renders.
 export const ESSENCE_COLOR_TOKENS = Object.freeze([
@@ -35,30 +35,39 @@ const FOUNDRY_14_MAJOR = 14;
 const UNDETERMINED_FOUNDRY_MAJOR = null;
 const BACKSLASH = '\\';
 
-const STYLE_PREFIXES = Object.freeze(new Set([
+// The face prefixes an essence icon may keep. Foundry 14 ships no Sharp webfonts and Foundry 13
+// does, so a vocabulary both can draw is the classic faces; `SHARP_PREFIX_FACES` maps older Sharp
+// data onto them.
+export const ESSENCE_ICON_STYLE_PREFIXES = Object.freeze(new Set([
   'fas',
   'far',
   'fal',
   'fat',
   'fad',
   'fab',
-  'fass',
-  'fasr',
-  'fasl',
-  'fast',
-  'fasds',
-  'fasdr',
-  'fasdl',
-  'fasdt',
   'fa-solid',
   'fa-regular',
   'fa-light',
   'fa-thin',
   'fa-duotone',
-  'fa-brands',
-  'fa-sharp',
-  'fa-sharp-duotone'
+  'fa-brands'
 ]));
+
+// Sharp solid, regular, light and thin land on the classic weight; every Sharp duotone lands on
+// the one duotone face.
+const SHARP_PREFIX_FACES = Object.freeze({
+  fass: 'fas',
+  fasr: 'far',
+  fasl: 'fal',
+  fast: 'fat',
+  fasds: 'fad',
+  fasdr: 'fad',
+  fasdl: 'fad',
+  fasdt: 'fad'
+});
+const SHARP_DUOTONE_FAMILY_TOKEN = 'fa-sharp-duotone';
+
+const sharpFaceFor = token => (Object.hasOwn(SHARP_PREFIX_FACES, token) ? SHARP_PREFIX_FACES[token] : '');
 
 const NON_ICON_TOKENS = Object.freeze(new Set([
   'fa',
@@ -245,8 +254,12 @@ function humanizeIconName(iconName) {
 function normalizePrefix(prefix) {
   const trimmed = String(prefix || '').trim();
   if (!trimmed) return DEFAULT_ICON_PREFIX;
-  return PREFIX_ALIASES[trimmed] || (STYLE_PREFIXES.has(trimmed) ? trimmed : DEFAULT_ICON_PREFIX);
+  return sharpFaceFor(trimmed)
+    || PREFIX_ALIASES[trimmed]
+    || (ESSENCE_ICON_STYLE_PREFIXES.has(trimmed) ? trimmed : DEFAULT_ICON_PREFIX);
 }
+
+let foundryReleaseReader = null;
 
 /**
  * The Foundry generation this client is running, or `null` when the client cannot say.
@@ -258,14 +271,34 @@ function normalizePrefix(prefix) {
  * of names its font cannot draw, each rendering as a blank square, any of which a GM can persist
  * into world data. The rule is: WHEN IN DOUBT, MEASURE; when the measurement is empty, fall back
  * to the committed catalogue.
+ * The release is read through the reader `registerFoundryRelease` holds, called on every read and
+ * never cached; with no reader, or a reader that answers nothing or throws, the answer is `null`.
  */
 function currentFoundryMajor() {
-  const generation = Number(globalThis.game?.release?.generation);
+  let release;
+  try {
+    release = foundryReleaseReader?.();
+  } catch {
+    return UNDETERMINED_FOUNDRY_MAJOR;
+  }
+  const generation = Number(release?.generation);
   if (Number.isInteger(generation) && generation > 0) return generation;
 
-  const version = String(globalThis.game?.version ?? globalThis.game?.release?.version ?? '').trim();
+  const version = String(release?.version ?? '').trim();
   const major = Number.parseInt(version.split('.', 1)[0], 10);
   return Number.isInteger(major) && major > 0 ? major : UNDETERMINED_FOUNDRY_MAJOR;
+}
+
+/**
+ * Register the function answering this client's Foundry release (`game.release`), or `null` to
+ * clear it. `src/main.js` registers a lazy reader at evaluation, because `game` is not yet the
+ * `Game` then; this module never reads `game` itself.
+ */
+export function registerFoundryRelease(reader) {
+  if (reader !== null && typeof reader !== 'function') {
+    throw new TypeError('registerFoundryRelease takes a function or null');
+  }
+  foundryReleaseReader = reader;
 }
 
 /**
@@ -637,7 +670,8 @@ export function getEssenceAllIconOptions() {
 
 export function getEssenceIconPrefix(iconClass) {
   const tokens = String(iconClass || '').trim().split(/\s+/).filter(Boolean);
-  const prefix = tokens.find(token => STYLE_PREFIXES.has(token));
+  if (tokens.includes(SHARP_DUOTONE_FAMILY_TOKEN)) return SHARP_PREFIX_FACES.fasds;
+  const prefix = tokens.find(token => ESSENCE_ICON_STYLE_PREFIXES.has(token) || sharpFaceFor(token));
   return normalizePrefix(prefix);
 }
 
@@ -651,6 +685,11 @@ export function normalizeEssenceIcon(iconClass) {
   const prefix = getEssenceIconPrefix(iconClass);
   const iconName = getEssenceIconName(iconClass);
   return iconName ? `${prefix} fa-${iconName}` : DEFAULT_ESSENCE_ICON;
+}
+
+/** The normalised icon class of a stored essence icon, or `null` when none was authored. */
+export function essenceIconOrNull(iconClass) {
+  return String(iconClass ?? '').trim() ? normalizeEssenceIcon(iconClass) : null;
 }
 
 export function buildEssenceIconOptions(iconDefinitions = null) {

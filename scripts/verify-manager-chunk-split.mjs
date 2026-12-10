@@ -1,4 +1,4 @@
-/** Build-output gate for issue #150. */
+/** Build-output gate for the manager chunk split. */
 import { readdirSync, readFileSync, existsSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';

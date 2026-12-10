@@ -1,5 +1,5 @@
 /**
- * THE CONVERTED SITES READ THEIR TONE THROUGH THE MAP, AND ONE CHIP WEARS THE PLATE (issue 1506).
+ * The converted sites read their tone through the map, and one chip wears the plate.
  */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -23,12 +23,8 @@ const COMPONENTS = toRepositoryPaths(repoRoot, COMPONENT_FILES).map((path, index
 /** The corpus: every component that imports the map. */
 const MAP_READERS = COMPONENTS.filter(({ source }) => source.includes(MAP_MODULE));
 
-/** THE CONVERTED SITES, COUNTED, so the clause below cannot pass over nothing. */
-// #1648 replaces HistoryRow's mapped status chip with a labeled outcome glyph. #1518 moves the
-// option selector's two option chips onto the chooser's alternatives. #1644 draws the held-stack
-// picker through the shared candidate list, whose reading replaces its count chip. #1778 draws the
-// ingredient routes' hand-painted status pill as a mapped chip.
-const MAPPED_TONE_SITES = 23;
+/** The converted sites, counted, so the clause below cannot pass over nothing. */
+const MAPPED_TONE_SITES = 26;
 
 /** The one shipped chip that asks for the flat plate. */
 const OUTLINED_CHIP = 'src/ui/svelte/apps/manager/component/ComponentIdentityStrip.svelte';
@@ -58,15 +54,15 @@ function dynamicToneOf(tag) {
   return null;
 }
 
-describe('1506 the tone map — its landed domain', () => {
-  it('is read by the eighteen files retaining mapped status chips', () => {
+describe('the tone map — its landed domain', () => {
+  it('is read by the nineteen files retaining mapped status chips', () => {
     assert.equal(
       MAP_READERS.length,
-      18,
+      19,
       'the number of files importing the tone map moved. A file JOINING it is a later phase ' +
         'converting more sites and this pin moves with it; a file LEAVING it is a converted ' +
-        'site that must be checked for retired chips or a projected tone bound directly, which ' +
-        'renders untoned and fails nothing else. Found: ' +
+        'site that must be checked for chips that bypass the map or a projected tone bound ' +
+        'directly, which renders untoned and fails nothing else. Found: ' +
         MAP_READERS.map(({ path }) => path).join(', ')
     );
   });
@@ -111,7 +107,7 @@ describe('1506 the tone map — its landed domain', () => {
   });
 });
 
-describe('1506 the outlined emphasis — an exact census', () => {
+describe('the outlined emphasis — an exact census', () => {
   it('ships on exactly ONE chip in `src/`, and it is the identity strip', () => {
     const sites = [];
     for (const { path, source } of COMPONENTS) {
@@ -123,7 +119,7 @@ describe('1506 the outlined emphasis — an exact census', () => {
       sites,
       [OUTLINED_CHIP],
       'the flat `--fab-bg-1` plate has exactly one caller, and a second one is almost certainly ' +
-        "a badge carrying the RETIRED pill's prop of the same name forward — a value this chip " +
+        "a badge carrying a pill's prop of the same name forward — a value this chip " +
         'recognises and draws as the opposite face, silently. The shipped pair for that face is ' +
         '`tone="secondary" density="list"`'
     );
@@ -157,7 +153,7 @@ const declaresShrinkProtection = (source) =>
       );
     });
 
-describe('1506 the journal run chip — its shrink protection is restated per caller', () => {
+describe('the journal run chip — its shrink protection is restated per caller', () => {
   it('is declared by every file that renders it, and by no other', () => {
     const callers = COMPONENTS.filter(({ source }) => source.includes(`class="${RUN_CHIP_CLASS}"`));
     assert.equal(
@@ -174,7 +170,7 @@ describe('1506 the journal run chip — its shrink protection is restated per ca
       missing,
       [],
       'a journal row renders the status chip without restating `flex: 0 0 auto` for it. The ' +
-        'retired pill carried that on itself; the shared chip carries no flex at all, so the ' +
+        'hand-painted pill carries that on itself; the shared chip carries no flex at all, so the ' +
         'chip gives up width to a name beside it that was meant to absorb the squeeze. Position ' +
         'stays with the caller, which is exactly why each caller has to say it'
     );
@@ -209,23 +205,23 @@ describe('1506 the journal run chip — its shrink protection is restated per ca
   });
 });
 
-/** THE ICON-ONLY CHIP CARRIES A NAME (issue 1506). */
-describe('1506 the icon-only chip — the accessible name it must carry', () => {
-  it('ships with an `aria-label` at every one of its call sites', () => {
+/** The icon-only chip carries a name. */
+describe('the icon-only chip — the accessible name it must carry', () => {
+  it('ships with an `ariaLabel` at every one of its call sites', () => {
     const sites = [];
     const unnamed = [];
     for (const { path, source } of COMPONENTS) {
       for (const tag of openingTagsNamed(source, 'Chip')) {
         if (!/(?:^|\s)iconOnly(?![\w-])/.test(tag)) continue;
         sites.push(path);
-        if (!/(?:^|\s)aria-label=/.test(tag)) unnamed.push(path);
+        if (!/(?:^|\s)ariaLabel=/.test(tag)) unnamed.push(path);
       }
     }
 
     assert.deepEqual(
       unnamed,
       [],
-      'an icon-only chip ships with no `aria-label`. Its glyph is `aria-hidden` and its label is ' +
+      'an icon-only chip ships with no `ariaLabel`. Its glyph is `aria-hidden` and its label is ' +
         'suppressed, so it is announced as nothing at all — and a `title` is a tooltip rather ' +
         'than a name, which is precisely the defect this face was converted to stop reproducing'
     );

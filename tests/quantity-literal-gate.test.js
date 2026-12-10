@@ -1,6 +1,6 @@
 /**
- * Regression gate: no module under `src/**` may re-hardcode the dnd5e/pf2e item stack-quantity path
- * (issue 1024, #853 proposal 1).
+ * Regression gate: no module under `src/**` may re-hardcode the dnd5e/pf2e item stack-quantity
+ * path.
  */
 
 import { describe, it } from 'node:test';
@@ -177,6 +177,7 @@ describe('src/** carries no hardcoded item stack-quantity path', () => {
       'src/main.js',
       'src/systems/CraftingEngine.js',
       'src/models/IngredientSet.js',
+      'src/models/toolAlternatives.js',
       'src/config/stackQuantityPathPresets.js',
       // A `.svelte` path, so that dropping `.svelte` from `SCANNED_EXTENSIONS` reds this test
       // rather than silently halving the corpus.

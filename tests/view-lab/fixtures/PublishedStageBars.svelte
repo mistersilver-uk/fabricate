@@ -1,5 +1,5 @@
 <!--
-  A View Lab specimen, not a Fabricate surface (issue 2455). It mounts three `StageBars` through
+  A View Lab specimen, not a Fabricate surface. It mounts three `StageBars` through
   the page-session seam `game.fabricate.api.ui` binds, as a companion does, each beneath the text
   the companion draws to name it. Every word is a companion's final text, so none is localized.
   `tests/view-lab/mount.js` mounts it for `?specimen=published-stage-bars` only.

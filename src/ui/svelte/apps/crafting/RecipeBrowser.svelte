@@ -58,7 +58,7 @@
   const systemCaptionId = `${instanceId}-system-filter`;
 
   /**
-   * THE PANEL'S CEILING FOR A FULL-WIDTH TRIGGER (issue 1511).
+   * The panel's ceiling for a full-width trigger.
    *
    * The `inline` rung's own band tops out at 240px and this trigger spans the browse column, so
    * without a ceiling of its own each filter would drop a list narrower than the control it drops
@@ -66,7 +66,7 @@
    * `clamp(max(triggerWidth, minWidth), minWidth, maxWidth)` and is bounded again by the overlay
    * host's own width, so a generous ceiling costs nothing: the panel still tracks the trigger.
    *
-   * ONE FIGURE FOR THE WIDEST REACHABLE TRIGGER, measured rather than guessed. The browse column
+   * One figure for the widest reachable trigger, measured rather than guessed. The browse column
    * is `minmax(280px, 1fr)` of a 1fr/1.5fr/1fr grid that reflows to a single column at the
    * container's 960px breakpoint, so the two ends of the range are 280px at the column minimum
    * and 906px in the reflowed single column at the supported 1024px window floor. Past the
@@ -74,13 +74,12 @@
    * a 3376px container's left column at 946px - so the ceiling is set above BOTH rather than at
    * either, which is why it is one generous number and not a breakpoint-shaped pair.
    *
-   * AND NO FLOOR, WHICH REVIEW ROUND 1 MADE WORTH SAYING. `Select.svelte`'s band docblock states
+   * And no floor. `Select.svelte`'s band docblock states
    * when an `inline` caller owes its panel a `minWidth`: when the widest option label needs more
    * than the panel's resolved width less the row's chrome. These two are the two call sites of
    * the six that cannot owe one, because their trigger spans the browse column and the panel
    * resolves from the trigger - at the 280px column minimum a ticked row still leaves 228px for a
-   * category or system name, against the 44px the inventory sort had. The sibling sorts each
-   * needed a floor and the participation selector needed a whole band.
+   * category or system name.
    */
   const FILTER_PANEL_MAX_WIDTH = 1024;
 
@@ -140,10 +139,9 @@
         </button>
       </div>
       {#if categories.length > 0}
-        <!-- A `<span>` RATHER THAN THE `<label>` THIS WAS (issue 1511). The wrapper keeps its
-             class and its column layout; what it stops being is a click target. A `<label>`
-             forwards a caption click into the control it wraps, and the control is now a
-             `<button>` toggling a portaled panel whose outside-click dismissal listens on
+        <!-- A `<span>` rather than a `<label>`. The wrapper is a column layout and is not a click
+             target. A `<label>` forwards a caption click into the control it wraps, and the
+             control is a `<button>` toggling a portaled panel whose outside-click dismissal listens on
              `mousedown` while it is open - so with the list open the caption's own mousedown
              dismisses it and the forwarded click re-opens it, and the caption could never close
              the list. The trigger is named by that caption through `aria-labelledby`, which is
@@ -206,19 +204,16 @@
       />
     </div>
   {:else}
-    <!-- HAND-ROLLED, AND DEFERRED RATHER THAN CONVERTED (issue 1514). Four of this tab's
-         one-line empties are `EmptyState note` now. This one is not, and the reason is a
-         property of that variant rather than of this site: `note` declares
-         `place-items: start` and `text-align: left` on ITSELF, so a caller cannot restore a
-         centred line through a wrapper. ATTEMPTED AND MEASURED, not predicted: in the View Lab
-         at the default window this sentence is a full-width centred 13px line 48.25px tall
-         standing in for the whole 322.84px recipe column, and routed through `note` it became a
-         125.27px left-aligned 10px line 26px tall in the top-left corner of it. `filtered`
-         centres but keeps the dashed panel, which is the box the frame-move rule forbids. So it
-         goes to the geometry-and-gaps register with the measurement, and a centred one-line
-         form is what would close it. It is the same refusal `InventoryGrid` took one phase
-         earlier at the same rendered shape, and it carries its filtered/zero distinction the
-         same way — in the TEXT, through the ternary below, not in a variant on the box. -->
+    <!-- Hand-rolled rather than `EmptyState note`, which the tab's other one-line empties use.
+         The reason is a property of that variant rather than of this site: `note` declares
+         `place-items: start` and `text-align: left` on itself, so a caller cannot restore a
+         centred line through a wrapper. Here the sentence is a full-width centred 13px line
+         standing in for the whole recipe column, and routed through `note` it would be a
+         left-aligned 10px line in the top-left corner of it. `filtered` centres but keeps the
+         dashed panel, which is the box the frame-move rule forbids. A centred one-line form
+         would close it. `InventoryGrid` makes the same choice at the same rendered shape, and
+         it carries its filtered/zero distinction the same way — in the text, through the
+         ternary below, not in a variant on the box. -->
     <p class="crafting-browser-empty" data-crafting-browser-empty>
       {isFiltering
         ? localize('FABRICATE.App.Crafting.Browser.NoMatches')
@@ -312,7 +307,7 @@
     color: var(--fab-text-muted);
   }
 
-  /* The filter triggers' width and fill are this column's (issue 1511): a `<button>` trigger hugs
+  /* The filter triggers' width and fill are this column's: a `<button>` trigger hugs
      its value, so it spans the column, and keeps `--fab-surface` rather than the rung's fill.
      Ancestor-qualified, so the pager's own trigger is not reached. */
   .crafting-browser-filter-category :global(.fabricate-select-trigger),

@@ -2,8 +2,8 @@
 <!--
   The player window's companion mount host.
 
-  It owns ONE thing: the lifecycle of a registered player navigation provider's mount into a
-  Core-owned target (issue 1198). It does not own which provider is live, which tab is
+  It owns one thing: the lifecycle of a registered player navigation provider's mount into a
+  Core-owned target. It does not own which provider is live, which tab is
   active, or what happens after a fault — all three belong to `FabricateAppRoot`, which is
   the player window's single subscriber and the only component that can move the nav rail as
   well as the panel. This host takes `provider`, `surfaceId` and `tabId` as props for exactly
@@ -11,9 +11,7 @@
 
   Its element is a BARE div and deliberately declares nothing but its own height: no padding,
   no background, no scroller (`.fabricate-app-content` already scrolls, and a second scroller
-  produces a nested double scroll) and no `container-type` (which implies `contain: layout`
-  and would silently make this element the containing block for a companion's fixed-position
-  popovers). A companion that wants container queries declares one on its own root, whose
+  produces a nested double scroll) and no `container-type`. A companion that wants container queries declares one on its own root, whose
   inline size is this element's.
 -->
 <script>

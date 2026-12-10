@@ -16,15 +16,15 @@
   import Button from '../../../components/Button.svelte';
   import Medallion from '../../../components/Medallion.svelte';
   import Chip from '../../../components/Chip.svelte';
-  import InspectorCard from '../../../components/InspectorCard.svelte';
   import Rail from '../../../components/Rail.svelte';
+  import Well from '../../../components/Well.svelte';
   import InspectorPanel from '../InspectorPanel.svelte';
   import SystemRulesRoster from '../scoped/SystemRulesRoster.svelte';
   import { localize } from '../../../util/foundryBridge.js';
   import { statusChipTone } from '../../../util/statusChipTone.js';
   import { essenceColourName, essenceShortValueName } from '../scoped/essenceScoped.js';
   import { projectEssenceOnCraftCards } from './essenceStudio.js';
-  import { resolveMacroName } from '../../../../model/macroReference.js';
+  import { watchMacroName } from '../../../../model/macroReference.js';
 
   let {
     essence = null,
@@ -97,12 +97,11 @@
     Array.isArray(essence?.componentUsageItems) ? essence.componentUsageItems : []
   );
 
-  // Resolved cancellably through the SAME leaf the editor uses: selecting another essence mid
-  // lookup is ordinary here, so the `cancelled` latch stops the previous macro landing on it.
+  // The SAME leaf the editor uses, followed through renames; picking another essence cancels the read.
   let macroName = $state('');
   $effect(() => {
     const uuid = essence?.propertyMacroUuid || '';
-    return resolveMacroName(uuid, ({ name: resolved }) => {
+    return watchMacroName(uuid, ({ name: resolved }) => {
       macroName = resolved;
     });
   });
@@ -143,7 +142,7 @@
     return item?.img || 'icons/svg/item-bag.svg';
   }
 
-  // Delete's consequence sits in the content above the foot and describes the verb (issue 2498).
+  // Delete's consequence sits in the content above the foot and describes the verb.
   const uid = $props.id();
   const deleteNoteId = `${uid}-delete-note`;
   const deleteNote = $derived.by(() => {
@@ -212,10 +211,12 @@
   counted and named, and that key needs the roster size and the system's name here — both further
   props. The two keys collapse into one the moment the inspector holds those values.
 -->
-  <InspectorCard class="manager-essence-shared" data-essence-section="shared">
-    <p class="manager-kicker">
-      {text('FABRICATE.Admin.Manager.Essence.SharedDefinition', 'Shared definition')}
-    </p>
+  <Well
+    tone="info"
+    label={text('FABRICATE.Admin.Manager.Essence.SharedDefinition', 'Shared definition')}
+    class="manager-essence-shared"
+    data-essence-section="shared"
+  >
     <p class="manager-muted">
       {text(
         'FABRICATE.Admin.Manager.Essence.SharedDefinitionNote',
@@ -237,7 +238,7 @@
       >
       <i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i>
     </button>
-  </InspectorCard>
+  </Well>
 
   <!-- Two stats, two questions: components CARRY the essence and recipes REQUIRE it, and neither
      number is derivable from the other. -->
@@ -364,6 +365,7 @@
     {#if usageItems.length > 0}
       <div
         class="manager-essence-usage-grid"
+        role="group"
         aria-label={text(
           'FABRICATE.Admin.Manager.Essence.ComponentUsageGrid',
           'Components using this essence'
@@ -408,7 +410,7 @@
       <Button
         role="danger"
         fullWidth
-        aria-label={format('FABRICATE.Admin.Manager.Essence.DeleteNamed', 'Delete {name}', {
+        ariaLabel={format('FABRICATE.Admin.Manager.Essence.DeleteNamed', 'Delete {name}', {
           name: essence.name,
         })}
         aria-describedby={deleteNote ? deleteNoteId : undefined}
@@ -426,40 +428,32 @@
   /* No stat-grid block here: the classes joined the sibling selector lists in
      `styles/fabricate.css` instead, so there is one shape and one definition. */
 
-  /* The shared-definition block is INFO-toned, the one panel on the rail that is an explanation
-     rather than a control. It reuses the inspector card's geometry and restates only the tint.
-
-     `:global()` AND CHAINED, for the reason `ItemPageInspector` states: the class rides a `class`
-     prop onto an element THIS component does not write, so it carries no `svelte-<hash>`, and
-     `.fabricate-card` is chained so the selector stays at (0,2,0). */
-  :global(.fabricate-card.manager-essence-shared) {
-    border-color: var(--fab-info-border);
-    background: var(--fab-info-soft);
+  /* The shared definition is an info-toned `Well`, which inks its own label; its muted body falls
+     short on that fill, so it takes the secondary, and its link takes the accent's readable ink
+     because it LEAVES the screen. The class is doubled so each rule outranks the
+     shared `.manager-muted` and `.manager-link-button` it recolours. */
+  :global(.manager-essence-shared.manager-essence-shared .manager-muted) {
+    color: var(--fab-text-secondary);
   }
 
-  /* Colour only: `.manager-link-button` owns the shape and paints muted, and this link takes the
-     accent because it LEAVES the screen. Compounded through `.fabricate-card` so the rule
-     is (0,3,0) and beats the global outright rather than tying and being decided by injection order.
-     WHOLLY `:global()`, not a global ancestor with a scoped descendant — the form that looks right
-     and quietly changes the cascade — because the ANCESTOR is what stopped matching. */
-  :global(.fabricate-card.manager-essence-shared .manager-essence-shared-link) {
-    color: var(--fab-accent);
+  :global(.manager-essence-shared.manager-essence-shared .manager-essence-shared-link) {
+    color: var(--fab-accent-text);
     font-weight: 600;
   }
 
-  :global(.fabricate-card.manager-essence-shared .manager-essence-shared-link:hover) {
+  :global(.manager-essence-shared.manager-essence-shared .manager-essence-shared-link:hover) {
     color: var(--fab-text);
   }
 
-  :global(.fabricate-card.manager-essence-shared .manager-essence-shared-link i) {
+  :global(.manager-essence-shared.manager-essence-shared .manager-essence-shared-link i) {
     font-size: 0.6rem;
   }
 
-  /* THE META LINE under the inspected name, at the world catalogue caption's own size and colour,
-     so a GM reading one rail and then the other sees one treatment. */
+  /* THE META LINE under the inspected name, at the world catalogue caption's size, in the muted
+     ink that clears 4.5:1 on the inspector's bg-2. */
   .manager-essence-inspector-meta {
     margin: 0;
-    color: var(--fab-text-subtle);
+    color: var(--fab-text-muted);
     font-size: 0.66rem;
   }
 

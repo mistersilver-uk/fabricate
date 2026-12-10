@@ -1,7 +1,7 @@
 /**
  * Guard: the Svelte compiler-warning gate must actually reach every component, and must actually
  * fail on a warning. The sweep stops finding components (a moved root, a walker that lost its
- * recursion) (issue 924).
+ * recursion).
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
@@ -36,7 +36,7 @@ const packageJson = JSON.parse(readFileSync(path.join(repoRoot, 'package.json'),
 const workflow = readFileSync(path.join(repoRoot, '.github/workflows/ci.yml'), 'utf8');
 const viteConfigSource = readFileSync(path.join(repoRoot, 'vite.config.js'), 'utf8');
 
-/** A component that warns, and one that does not (issue 924). */
+/** A component that warns, and one that does not. */
 const WARNING_COMPONENT = '<ul><li role="button" tabindex="0">warns</li></ul>\n';
 const CLEAN_COMPONENT = '<ul><li>clean</li></ul>\n';
 
@@ -90,7 +90,7 @@ describe('the Svelte compiler-warning gate covers every component', () => {
       result.warnings,
       [],
       `the bar is zero — ${formatWarningSummary(result)}. Fix the code rather than widening` +
-        ' the gate; see the issue 924 findings for why each class here was a real defect.'
+        ' the gate.'
     );
   });
 });
@@ -169,7 +169,7 @@ describe('the gate is wired into CI and into npm', () => {
     assert.equal(packageJson.scripts?.[sweepNpmScript], `node ${sweepScript}`);
   });
 
-  // `lint` and `format:check` are globs over the repository since issue #1660, so these two files
+  // `lint` and `format:check` are globs over the repository, so these two files
   // are covered by default rather than by being named.
   it('keeps its own scripts/ files inside the lint and format gates, and clean', async () => {
     const eslint = new ESLint();
@@ -215,8 +215,7 @@ describe('the sweep and onwarn cannot drift apart on compiler options', () => {
     );
   });
 
-  // The ONE way the "never config drift" claim can fail, and it is outside `compilerOptions` (issue
-  // 924).
+  // The ONE way the "never config drift" claim can fail, and it is outside `compilerOptions`.
   it('leaves emitCss at its default on both surfaces that can set it', () => {
     assert.ok(
       !Object.hasOwn(svelteConfig, 'emitCss') && !Object.hasOwn(svelteConfig.vitePlugin ?? {}, 'emitCss'),
@@ -248,8 +247,7 @@ describe('the sweep and onwarn cannot drift apart on compiler options', () => {
   });
 
   // The prose claim that `compare-svelte-render.mjs`'s `css: 'external'` override cannot move the
-  // warning set, converted into evidence. Two things have to be shown, and the first is the one the
-  // original version of this test missed (issue 924).
+  // warning set, converted into evidence. Two things have to be shown.
   describe('the one permitted css override is warning-neutral', () => {
     const codesOf = (source, options) =>
       compileComponent(source, 'Probe.svelte', options)

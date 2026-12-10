@@ -1,5 +1,5 @@
 /**
- * The manager page header's breadcrumb trail as `PageHeader` crumbs (issue 1777): the world root or
+ * The manager page header's breadcrumb trail as `PageHeader` crumbs: the world root or
  * the crafting-system root, then one chain per route. A crumb is `{ label, onSelect? }` plus its
  * `data-*` hooks and `title`, and is a control only when pressing it leaves the screen the GM is
  * on: the Gathering group is a span on `environments` and a button in its editors.
@@ -48,7 +48,7 @@ function worldTravelCrumbs({ text, worldTravelTab }) {
       ? text('FABRICATE.Admin.Manager.Travel.Tabs.MapLinks', 'Map Region Links')
       : text('FABRICATE.Admin.Manager.Travel.Tabs.Realms', 'Realms');
   return [
-    here(text('FABRICATE.Admin.Manager.World.TravelNav', 'Travel')),
+    here(text('FABRICATE.Admin.Manager.World.TravelNav', 'Realms & travel')),
     here(tab, { 'data-breadcrumb-world-travel-tab': worldTravelTab }),
   ];
 }
@@ -126,6 +126,23 @@ const ROUTE_CRUMBS = Object.freeze({
   access: craftingScreen('FABRICATE.Admin.Manager.Nav.Access', 'Access'),
   'books-scrolls': craftingScreen('FABRICATE.Admin.Manager.Nav.BooksScrolls', 'Books & Scrolls'),
   knowledge: craftingScreen('FABRICATE.Admin.Manager.Nav.Knowledge', 'Knowledge'),
+  'iterative-counters': craftingScreen('FABRICATE.Admin.Manager.Nav.Counters', 'Counters'),
+  'iterative-actions': craftingScreen('FABRICATE.Admin.Manager.Nav.Actions', 'Actions'),
+  'iterative-sessions': craftingScreen('FABRICATE.Admin.Manager.Nav.Sessions', 'Sessions'),
+  'iterative-validation': craftingScreen('FABRICATE.Admin.Manager.Nav.Validation', 'Validation'),
+  'iterative-action-edit': (input) => [
+    crafting(input),
+    link(
+      input.text('FABRICATE.Admin.Manager.Nav.Actions', 'Actions'),
+      input.iterativeRoute?.backToActions
+    ),
+    recordLeaf(
+      input.iterativeRoute?.actionHeading?.name ||
+        (input.iterativeRoute?.isNewAction
+          ? input.text('FABRICATE.Admin.Manager.Iterative.UnnamedAction', 'New action')
+          : input.text('FABRICATE.Admin.Manager.Iterative.ActionEditBreadcrumb', 'Edit action'))
+    ),
+  ],
   'recipe-item-edit': (input) => [
     crafting(input),
     link(

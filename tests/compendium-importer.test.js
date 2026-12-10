@@ -1,4 +1,4 @@
-/** Tests for T-097: CompendiumImporter service. */
+/** Tests for the CompendiumImporter service. */
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -76,7 +76,7 @@ function makeMockSystemManager({ systems = [], createdSystems = [], updatedSyste
   };
 }
 
-// STATEFUL recipe-manager double (issue 775): a real backing store so the prune assertions are
+// Stateful recipe-manager double: a real backing store so the prune assertions are
 // non-vacuous — `getRecipes({craftingSystemId})` returns the persisted set and `deleteRecipe`
 // actually removes from it.
 function makeMockRecipeManager({
@@ -138,7 +138,7 @@ function makeMockRecipeManager({
       deleteRecipeOptions.push(options);
       store.delete(id);
     },
-    // One bulk actor-flag cleanup pass the importer runs after a prune batch (F1).
+    // One bulk actor-flag cleanup pass the importer runs after a prune batch.
     cleanupOrphanedRecipeFlags: async () => {
       cleanupCalls.push(Date.now());
     },
@@ -155,7 +155,7 @@ function makeMockRecipeManager({
 
 // Tests
 
-test('T-097: successful import creates system and recipes', async () => {
+test('successful import creates system and recipes', async () => {
   globalThis.fromUuid = async (uuid) => uuid === 'Compendium.source.items.iron-ore' ? {} : null;
 
   const createdSystems = [];
@@ -177,7 +177,7 @@ test('T-097: successful import creates system and recipes', async () => {
   assert.equal(summary.recipes.errors.length, 0, 'No recipe errors');
 });
 
-test('T-097: exact UUID match retains UUID, method=exact', async () => {
+test('exact UUID match retains UUID, method=exact', async () => {
   globalThis.fromUuid = async (uuid) => uuid === 'Compendium.source.items.iron-ore' ? { id: 'found' } : null;
 
   const createdSystems = [];
@@ -270,7 +270,7 @@ test('exact match preserves baked img and does not overwrite an authored descrip
   globalThis.fromUuid = async () => null;
 });
 
-test('T-097: source+name match remaps UUID, old UUID added to fallbacks', async () => {
+test('source+name match remaps UUID, old UUID added to fallbacks', async () => {
   // fromUuid fails for the original UUID (stale)
   globalThis.fromUuid = async () => null;
 
@@ -313,7 +313,7 @@ test('T-097: source+name match remaps UUID, old UUID added to fallbacks', async 
   globalThis.fromUuid = async () => null;
 });
 
-test('T-097: unresolved component reported correctly', async () => {
+test('unresolved component reported correctly', async () => {
   globalThis.fromUuid = async () => null;
   globalThis.game = { ...globalThis.game, packs: [] };
 
@@ -330,7 +330,7 @@ test('T-097: unresolved component reported correctly', async () => {
   assert.equal(summary.components.unresolved[0].originItemUuid, 'Compendium.source.items.iron-ore');
 });
 
-test('T-097: fallback IDs retained on re-import when retainFallbackIds=true', async () => {
+test('fallback IDs retained on re-import when retainFallbackIds=true', async () => {
   globalThis.fromUuid = async () => null;
   globalThis.game = { ...globalThis.game, packs: [] };
 
@@ -375,7 +375,7 @@ test('T-097: fallback IDs retained on re-import when retainFallbackIds=true', as
     'Existing fallback ID should be retained on re-import');
 });
 
-test('T-097: additional fallback IDs merged from options', async () => {
+test('additional fallback IDs merged from options', async () => {
   globalThis.fromUuid = async (uuid) => uuid === 'Compendium.source.items.iron-ore' ? {} : null;
   globalThis.game = { ...globalThis.game, packs: [] };
 
@@ -399,7 +399,7 @@ test('T-097: additional fallback IDs merged from options', async () => {
     'Additional fallback 2 should be merged');
 });
 
-test('T-097: overwriteExisting:false skips existing system', async () => {
+test('overwriteExisting:false skips existing system', async () => {
   const existingSystem = { id: 'test-system', name: 'Test System', items: [] };
   const createdSystems = [];
   const systemManager = makeMockSystemManager({ systems: [existingSystem], createdSystems });
@@ -416,7 +416,7 @@ test('T-097: overwriteExisting:false skips existing system', async () => {
   assert.equal(summary.collisions[0].resolution, 'skipped');
 });
 
-test('T-097: __SYSTEM_ID__ placeholder replaced in all recipes', async () => {
+test('__SYSTEM_ID__ placeholder replaced in all recipes', async () => {
   globalThis.fromUuid = async (uuid) => uuid === 'Compendium.source.items.iron-ore' ? {} : null;
 
   const createdRecipes = [];
@@ -442,7 +442,7 @@ test('T-097: __SYSTEM_ID__ placeholder replaced in all recipes', async () => {
   }
 });
 
-test('T-097: existing recipe generates collision entry when skipped', async () => {
+test('existing recipe generates collision entry when skipped', async () => {
   globalThis.fromUuid = async (uuid) => uuid === 'Compendium.source.items.iron-ore' ? {} : null;
 
   const systemManager = makeMockSystemManager();
@@ -592,7 +592,7 @@ test('import accepts gathering task drops with valid component or item UUID targ
   assert.equal(createdSystems.length, 1);
 });
 
-test('T-097: invalid pack data (missing system) throws error', async () => {
+test('invalid pack data (missing system) throws error', async () => {
   const systemManager = makeMockSystemManager();
   const recipeManager = makeMockRecipeManager();
   const importer = new CompendiumImporter(systemManager, recipeManager);
@@ -606,7 +606,7 @@ test('T-097: invalid pack data (missing system) throws error', async () => {
   );
 });
 
-test('T-097: null pack data throws error', async () => {
+test('null pack data throws error', async () => {
   const systemManager = makeMockSystemManager();
   const recipeManager = makeMockRecipeManager();
   const importer = new CompendiumImporter(systemManager, recipeManager);
@@ -620,7 +620,7 @@ test('T-097: null pack data throws error', async () => {
   );
 });
 
-// 492 — gathering authoring import (F1 replace-by-system-id, F3 GM gate, refs)
+// Gathering authoring import (replace-by-system-id, GM gate, refs)
 
 // Minimal env-store double: persists whatever the importer's replace-by-system-id
 // merge writes (the merge logic lives in the importer, not the store).
@@ -647,7 +647,7 @@ function makeSettingsDouble(initial = {}) {
   };
 }
 
-test('#492 F1: importing system B keeps system A environments; overwrite does not duplicate B', async () => {
+test('importing system B keeps system A environments; overwrite does not duplicate B', async () => {
   globalThis.fromUuid = async () => null;
   globalThis.game = { ...globalThis.game, packs: [], user: { isGM: true } };
 
@@ -684,7 +684,7 @@ test('#492 F1: importing system B keeps system A environments; overwrite does no
   assert.equal(all.length, 2, 'still exactly two environments');
 });
 
-test('#492 F3: a non-GM import fails fast before any world-scope write', async () => {
+test('a non-GM import fails fast before any world-scope write', async () => {
   globalThis.fromUuid = async () => null;
 
   const createdSystems = [];
@@ -705,7 +705,7 @@ test('#492 F3: a non-GM import fails fast before any world-scope write', async (
   assert.equal(settings._map.size, 0, 'no gatheringConfig written');
 });
 
-test('#492: unresolved component source items fold into unresolvedReferences', async () => {
+test('unresolved component source items fold into unresolvedReferences', async () => {
   globalThis.fromUuid = async () => null; // source item absent
   globalThis.game = { ...globalThis.game, packs: [], user: { isGM: true } };
 
@@ -724,7 +724,7 @@ test('#492: unresolved component source items fold into unresolvedReferences', a
 // 700 — component source-reference field upcast (pre-1.16.0 legacy names)
 
 // A component carrying ONLY the pre-1.16.0 field names, mirroring an export
-// produced before issue 560's rename.
+// produced before the source-field rename.
 function makeLegacyComponent(overrides = {}) {
   return {
     id: 'legacy-comp',
@@ -736,7 +736,7 @@ function makeLegacyComponent(overrides = {}) {
   };
 }
 
-test('#700: a legacy-named component upcasts alias uuids and takes the resolution path', async () => {
+test('a legacy-named component upcasts alias uuids and takes the resolution path', async () => {
   // Source item resolves exactly, so the component is remapped (method=exact) —
   // proving the legacy component reached resolution rather than the id-less exit.
   globalThis.fromUuid = async (uuid) => uuid === 'Compendium.source.items.iron-ore' ? { id: 'found' } : null;
@@ -766,7 +766,7 @@ test('#700: a legacy-named component upcasts alias uuids and takes the resolutio
   assert.equal(summary.components.remapped[0].componentId, 'legacy-comp');
 });
 
-test('#700: an unresolvable legacy source ref yields a SOURCE_ITEM unresolvedReferences entry', async () => {
+test('an unresolvable legacy source ref yields a SOURCE_ITEM unresolvedReferences entry', async () => {
   globalThis.fromUuid = async () => null; // source item absent
   globalThis.game = { ...globalThis.game, packs: [], user: { isGM: true } };
 
@@ -797,7 +797,7 @@ test('#700: an unresolvable legacy source ref yields a SOURCE_ITEM unresolvedRef
   assert.ok(!('fallbackItemIds' in comp));
 });
 
-test('#700: new names win when both legacy and renamed source fields are present', async () => {
+test('new names win when both legacy and renamed source fields are present', async () => {
   globalThis.fromUuid = async () => null;
   globalThis.game = { ...globalThis.game, packs: [], user: { isGM: true } };
 
@@ -848,7 +848,7 @@ function makeImportRecipe(id, overrides = {}) {
   };
 }
 
-test('#776: batched import flushes exactly one recipeManager.save() for a multi-recipe import', async () => {
+test('batched import flushes exactly one recipeManager.save() for a multi-recipe import', async () => {
   resetGame();
   globalThis.fromUuid = async () => null;
 
@@ -870,7 +870,7 @@ test('#776: batched import flushes exactly one recipeManager.save() for a multi-
   }
 });
 
-test('#776: an all-skipped / empty recipe phase writes nothing (no batch save)', async () => {
+test('an all-skipped / empty recipe phase writes nothing (no batch save)', async () => {
   resetGame();
   globalThis.fromUuid = async () => null;
 
@@ -884,7 +884,7 @@ test('#776: an all-skipped / empty recipe phase writes nothing (no batch save)',
   assert.equal(saveCalls.length, 0, 'zero recipes persisted means zero writes, matching the unbatched behaviour');
 });
 
-test('#776: composite overwrite=true fixture preserves counts and ordered collisions', async () => {
+test('composite overwrite=true fixture preserves counts and ordered collisions', async () => {
   resetGame();
   globalThis.fromUuid = async () => null;
 
@@ -924,7 +924,7 @@ test('#776: composite overwrite=true fixture preserves counts and ordered collis
   assert.equal(saveCalls.length, 1, 'the batch still flushes once');
 });
 
-test('#776: composite overwrite=false fixture skips the existing recipe and reports the collision', async () => {
+test('composite overwrite=false fixture skips the existing recipe and reports the collision', async () => {
   resetGame();
   globalThis.fromUuid = async () => null;
 
@@ -954,7 +954,7 @@ test('#776: composite overwrite=false fixture skips the existing recipe and repo
   assert.equal(saveCalls.length, 1, 'the one new recipe is persisted by the single batch save');
 });
 
-test('#776: a mid-loop recipe throw still yields exactly one save and isolates the failure', async () => {
+test('a mid-loop recipe throw still yields exactly one save and isolates the failure', async () => {
   resetGame();
   globalThis.fromUuid = async () => null;
 
@@ -978,7 +978,7 @@ test('#776: a mid-loop recipe throw still yields exactly one save and isolates t
   assert.equal(saveCalls.length, 1, 'the loop always reaches the single batch save despite the mid-loop throw');
 });
 
-test('#776: the per-run pack lookup is method-local and re-derived on a second import (no stale cache)', async () => {
+test('the per-run pack lookup is method-local and re-derived on a second import (no stale cache)', async () => {
   let getIndexCalls = 0;
   const pack = {
     documentName: 'Item',
@@ -1002,7 +1002,7 @@ test('#776: the per-run pack lookup is method-local and re-derived on a second i
   assert.equal(getIndexCalls, 2, 'run 2 re-invokes getIndex, so the lookup did not leak across runs');
 });
 
-test('#776: the pack lookup resolves a source+name match with a single getIndex per pack', async () => {
+test('the pack lookup resolves a source+name match with a single getIndex per pack', async () => {
   let getIndexCalls = 0;
   const pack = {
     documentName: 'Item',
@@ -1041,7 +1041,7 @@ test('#776: the pack lookup resolves a source+name match with a single getIndex 
   }
 });
 
-test('#776: default progress reporter degrades safely for stub / undefined / throwing handles', () => {
+test('default progress reporter degrades safely for stub / undefined / throwing handles', () => {
   const savedUi = globalThis.ui;
   try {
     // 1. info returns undefined (the existing test-stub shape).
@@ -1086,7 +1086,7 @@ test('#776: default progress reporter degrades safely for stub / undefined / thr
   }
 });
 
-test('#776: default progress reporter opens one toast and drives it to pct:1', () => {
+test('default progress reporter opens one toast and drives it to pct:1', () => {
   const savedUi = globalThis.ui;
   try {
     const infoCalls = [];
@@ -1125,7 +1125,7 @@ test('#776: default progress reporter opens one toast and drives it to pct:1', (
   }
 });
 
-test('#776: import emits progress at phase boundaries, ticks through recipes, and completes at pct:1', async () => {
+test('import emits progress at phase boundaries, ticks through recipes, and completes at pct:1', async () => {
   resetGame();
   globalThis.fromUuid = async () => null;
 
@@ -1170,7 +1170,7 @@ function makeRejectingSystemManager(bootError) {
   };
 }
 
-test('#794: a throw after the pct:0 start emit dismisses the toast and re-throws the original error unchanged', async () => {
+test('a throw after the pct:0 start emit dismisses the toast and re-throws the original error unchanged', async () => {
   resetGame();
   globalThis.fromUuid = async () => null;
 
@@ -1208,7 +1208,7 @@ test('#794: a throw after the pct:0 start emit dismisses the toast and re-throws
   }
 });
 
-test('#794: a removal throw during dismissal does not mask the original import error', async () => {
+test('a removal throw during dismissal does not mask the original import error', async () => {
   resetGame();
   globalThis.fromUuid = async () => null;
 
@@ -1251,7 +1251,7 @@ test('#794: a removal throw during dismissal does not mask the original import e
   }
 });
 
-test('#794: reporter dismiss() is a no-op on the completed (pct:1) path and when never started', () => {
+test('reporter dismiss() is a no-op on the completed (pct:1) path and when never started', () => {
   const savedUi = globalThis.ui;
   try {
     const removeCalls = [];
@@ -1281,7 +1281,7 @@ test('#794: reporter dismiss() is a no-op on the completed (pct:1) path and when
   }
 });
 
-test('#794: reporter dismiss() removes an incomplete toast exactly once across repeated calls', () => {
+test('reporter dismiss() removes an incomplete toast exactly once across repeated calls', () => {
   const savedUi = globalThis.ui;
   try {
     const removeCalls = [];
@@ -1305,7 +1305,7 @@ test('#794: reporter dismiss() removes an incomplete toast exactly once across r
   }
 });
 
-test('#794: reporter dismiss() degrades safely for undefined / remove-less / throwing handles', () => {
+test('reporter dismiss() degrades safely for undefined / remove-less / throwing handles', () => {
   const savedUi = globalThis.ui;
   try {
     // 1. info returns undefined: started, but there is no handle to remove.
@@ -1344,7 +1344,7 @@ test('#794: reporter dismiss() degrades safely for undefined / remove-less / thr
   }
 });
 
-test('#776: the default progress reporter opens a FRESH toast on each run of a reused importer', async () => {
+test('the default progress reporter opens a FRESH toast on each run of a reused importer', async () => {
   resetGame();
   globalThis.fromUuid = async () => null;
 
@@ -1383,7 +1383,7 @@ test('#776: the default progress reporter opens a FRESH toast on each run of a r
   }
 });
 
-test('#776: a nonzero run where every recipe is skipped writes nothing (imported=0 gate)', async () => {
+test('a nonzero run where every recipe is skipped writes nothing (imported=0 gate)', async () => {
   resetGame();
   globalThis.fromUuid = async () => null;
 
@@ -1439,7 +1439,7 @@ function makeOverwriteScenario({ systemId = 'test-system', persistedRecipes = []
   return { importer, packData, recipeManager, recorders, systemId };
 }
 
-test('#775 Q1: unprovenanced and foreign-provenance orphans are reported, never deleted', async () => {
+test('unprovenanced and foreign-provenance orphans are reported, never deleted', async () => {
   resetGame();
   globalThis.fromUuid = async () => null;
 
@@ -1469,7 +1469,7 @@ test('#775 Q1: unprovenanced and foreign-provenance orphans are reported, never 
   assert.deepEqual(remainingIds, ['from-other-pack', 'gm-authored']);
 });
 
-test('#775 Q2: pruning is idempotent — a second identical reinstall prunes nothing more', async () => {
+test('pruning is idempotent — a second identical reinstall prunes nothing more', async () => {
   resetGame();
   globalThis.fromUuid = async () => null;
 
@@ -1489,7 +1489,7 @@ test('#775 Q2: pruning is idempotent — a second identical reinstall prunes not
     { recipeId: 'drop', recipeName: 'Drop', disposition: 'pruned', reason: 'provenanceMatched' }
   ]);
   assert.deepEqual(recorders.deletedRecipeIds, ['drop']);
-  // F1 guard: the prune delete uses the batch-fold option shape.
+  // The prune delete uses the batch-fold option shape.
   assert.deepEqual(recorders.deleteRecipeOptions, [PRUNE_DELETE_OPTIONS]);
   assert.equal(recipeManager.getRecipe('drop'), null, 'the pruned recipe is gone from the map');
   assert.ok(recipeManager.getRecipe('keep'), 'the payload-present provenance-matched recipe survives');
@@ -1500,7 +1500,7 @@ test('#775 Q2: pruning is idempotent — a second identical reinstall prunes not
   assert.deepEqual(recorders.deletedRecipeIds, ['drop'], 'no further deleteRecipe calls');
 });
 
-test('#775 Q4: a payload recipe whose overwrite throws is never pruned (absent-set is ALL payload ids)', async () => {
+test('a payload recipe whose overwrite throws is never pruned (absent-set is ALL payload ids)', async () => {
   resetGame();
   globalThis.fromUuid = async () => null;
 
@@ -1526,7 +1526,7 @@ test('#775 Q4: a payload recipe whose overwrite throws is never pruned (absent-s
   assert.ok(recipeManager.getRecipe('r-throwme'), 'it remains persisted');
 });
 
-test('#775 Q6: the importer re-stamps a stale/foreign inbound importSource to the pack id', async () => {
+test('the importer re-stamps a stale/foreign inbound importSource to the pack id', async () => {
   resetGame();
   globalThis.fromUuid = async () => null;
 
@@ -1552,7 +1552,7 @@ test('#775 Q6: the importer re-stamps a stale/foreign inbound importSource to th
   assert.equal(typeof createdRecipes[0].importSource.importedAt, 'number');
 });
 
-test('#775 Q8: a copy-mode / fresh-system import never enters the prune path (no existing system)', async () => {
+test('a copy-mode / fresh-system import never enters the prune path (no existing system)', async () => {
   resetGame();
   globalThis.fromUuid = async () => null;
 
@@ -1570,7 +1570,7 @@ test('#775 Q8: a copy-mode / fresh-system import never enters the prune path (no
   assert.equal(deletedRecipeIds.length, 0);
 });
 
-test('#775 Q8b: an existing system imported WITHOUT overwrite never enters the prune path (early skip)', async () => {
+test('an existing system imported WITHOUT overwrite never enters the prune path (early skip)', async () => {
   resetGame();
   globalThis.fromUuid = async () => null;
 
@@ -1589,7 +1589,7 @@ test('#775 Q8b: an existing system imported WITHOUT overwrite never enters the p
   assert.equal(deletedRecipeIds.length, 0);
 });
 
-test('#775 Q10: an overwrite that imports nothing and prunes nothing issues zero saves', async () => {
+test('an overwrite that imports nothing and prunes nothing issues zero saves', async () => {
   resetGame();
   globalThis.fromUuid = async () => null;
 
@@ -1608,7 +1608,7 @@ test('#775 Q10: an overwrite that imports nothing and prunes nothing issues zero
   assert.equal(recorders.cleanupCalls.length, 0, 'no bulk flag cleanup when nothing was pruned');
 });
 
-test('#775 Q11 + prune-only reinstall: imported:0 & pruned>0 writes once, runs one bulk cleanup, and reports the pruned count', async () => {
+test('prune-only reinstall: imported:0 & pruned>0 writes once, runs one bulk cleanup, and reports the pruned count', async () => {
   resetGame();
   globalThis.fromUuid = async () => null;
 
@@ -1628,12 +1628,12 @@ test('#775 Q11 + prune-only reinstall: imported:0 & pruned>0 writes once, runs o
   assert.equal(summary.recipes.pruned, 2, 'both provenance-matched dropped recipes are pruned');
   assert.equal(recorders.saveCalls.length, 1, 'the widened gate persists the prune-only reinstall exactly once');
   assert.equal(recorders.cleanupCalls.length, 1, 'exactly one bulk actor-flag cleanup pass for the whole prune batch');
-  // Q11: the change notification carries the pruned count.
+  // The change notification carries the pruned count.
   assert.equal(recorders.notifyDetails.length, 1);
   assert.equal(recorders.notifyDetails[0].pruned, 2, 'notifyRecipesChanged details carry the pruned count');
 });
 
-test('#775 Q5: the reporter’s stale Mythwright ids — reported-only while unprovenanced, auto-pruned once provenance-stamped', async () => {
+test('the reporter’s stale Mythwright ids — reported-only while unprovenanced, auto-pruned once provenance-stamped', async () => {
   resetGame();
   globalThis.fromUuid = async () => null;
 
@@ -1658,7 +1658,7 @@ test('#775 Q5: the reporter’s stale Mythwright ids — reported-only while unp
     recipes: [makeImportRecipe('myRcpSmeltIronIngot1'), makeImportRecipe('myRcpRefineSteelIngt')]
   });
 
-  // Reinstall #1 (D2 report-only limb): the payload no longer ships the two ids, but
+  // First reinstall (report-only limb): the payload no longer ships the two ids, but
   // they are still unprovenanced legacy rows, so they are reported-only, never removed.
   const first = await importer.importFromPackData(dropAllPack, { overwriteExisting: true });
   assert.equal(first.recipes.pruned, 0, 'reinstall #1 prunes nothing (the stale ids are unprovenanced)');

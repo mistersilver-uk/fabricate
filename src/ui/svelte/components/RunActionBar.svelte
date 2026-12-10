@@ -1,4 +1,7 @@
-<!-- Run actions use caller-owned eligibility and a deliberate two-step cancellation. -->
+<!-- Run actions use caller-owned eligibility and a deliberate two-step cancellation. `primary: null`
+     draws no primary, `pause: null` draws neither pause nor resume whatever the run's pause state,
+     keeping `begin` and `completion`, and `cancel: null` draws neither the cancel nor its armed
+     decision; `tests/components/run-primitives-mounted.test.js`. -->
 <script>
   import SegmentedControl from './SegmentedControl.svelte';
   import IconButton from './IconButton.svelte';
@@ -30,7 +33,11 @@
     armedRunId = nextRunId;
   });
 
-  const paused = $derived(run?.paused === true || Boolean(run?.pauseState));
+  const decided = $derived(armed && cancel !== null);
+  $effect(() => {
+    if (cancel === null) armed = false;
+  });
+  const paused = $derived(pause !== null && (run?.paused === true || Boolean(run?.pauseState)));
   const busy = $derived(primary?.busy === true || run?.busy === true);
   const primaryEnabled = $derived(primary?.enabled === true);
   const primaryLabel = $derived(busy ? primary?.busyLabel || primary?.label : primary?.label);
@@ -42,14 +49,14 @@
     armed = false;
   }
 
-  // Arming REPLACES the control row, so a keyboard user was dropped onto `<body>` and a screen
-  // reader was told nothing (issue 1648, UX2-7). Focus lands on the NON-destructive default and
-  // the pair announces itself as a group; `Escape` disarms, as it does for any confirmation. The
-  // handler is on the two BUTTONS rather than on the group: focus is always on one of them while
+  // Arming replaces the control row, so without a focus move a keyboard user would be dropped
+  // onto `<body>` and a screen reader told nothing. Focus lands on the non-destructive default
+  // and the pair announces itself as a group; `Escape` disarms, as it does for any confirmation.
+  // The handler is on the two buttons rather than on the group: focus is always on one of them while
   // the confirmation is up, and a keydown listener on a non-interactive div is an a11y defect.
   let keepControl = $state(null);
   $effect(() => {
-    if (armed) keepControl?.focus?.();
+    if (decided) keepControl?.focus?.();
   });
   function disarmOnEscape(event) {
     if (event.key !== 'Escape') return;
@@ -59,55 +66,56 @@
 </script>
 
 <div class="fab-run-action-bar" data-run-action-bar aria-busy={busy || undefined}>
-  {#if armed}
+  {#if decided}
     <div
       class="fab-run-cancel-decision"
       data-run-cancel-decision
       role="group"
-      aria-label={cancel.confirmLabel}
+      aria-label={cancel?.confirmLabel}
     >
       <Button
-        icon={cancel.icon || 'fas fa-ban'}
+        icon={cancel?.icon || 'fas fa-ban'}
         role="danger"
         class="fab-run-action-control"
         data-run-action="cancel-confirm"
         onkeydown={disarmOnEscape}
         onclick={confirmCancel}
       >
-        {cancel.confirmLabel}
+        {cancel?.confirmLabel}
       </Button>
       <Button
         class="fab-run-action-control"
         data-run-action="cancel-keep"
         bind:element={keepControl}
         onkeydown={disarmOnEscape}
-        onclick={() => (armed = false)}>{cancel.keepLabel}</Button
+        onclick={() => (armed = false)}>{cancel?.keepLabel}</Button
       >
     </div>
-    <!-- Same shape as the begin side: the prompt is a SIBLING of the decision, rendered after
-         it. Inside the decision the sentence wrapped ABOVE the two buttons and left them
-         left-aligned under it, which the maintainer rejected on both sides of the bar
-         (issue 1648, M16 then M26). -->
-    {#if cancel.prompt}
+    <!-- Same shape as the begin side: the prompt is a sibling of the decision, rendered after
+         it, because inside the decision the sentence would wrap above the two buttons and
+         leave them left-aligned under it. -->
+    {#if cancel?.prompt}
       <p class="fab-run-cancel-prompt" data-run-cancel-prompt>{cancel.prompt}</p>
     {/if}
   {:else}
-    <IconButton
-      class="fab-run-action-control fab-run-action-cancel"
-      ariaLabel={cancel.ariaLabel || runLabel}
-      icon={cancel.icon || 'fas fa-ban'}
-      disabled={busy || cancel.disabled === true}
-      data-run-action="cancel-arm"
-      tooltip={cancel.title || undefined}
-      onclick={() => (armed = true)}
-    />
+    {#if cancel !== null}
+      <IconButton
+        class="fab-run-action-control fab-run-action-cancel"
+        ariaLabel={cancel?.ariaLabel || runLabel}
+        icon={cancel?.icon || 'fas fa-ban'}
+        disabled={busy || cancel?.disabled === true}
+        data-run-action="cancel-arm"
+        tooltip={cancel?.title || undefined}
+        onclick={() => (armed = true)}
+      />
+    {/if}
 
     {#if paused}
       <Button
         icon={resume.icon || 'fas fa-play'}
         class="fab-run-action-control is-resume"
         data-run-action="resume"
-        aria-label={resume.ariaLabel || undefined}
+        ariaLabel={resume.ariaLabel || undefined}
         title={resume.title || undefined}
         disabled={busy || resume.disabled === true}
         onclick={onResume}
@@ -115,17 +123,19 @@
         {resume.label}
       </Button>
     {:else}
-      <Button
-        icon={pause.icon || 'fas fa-pause'}
-        class="fab-run-action-control"
-        data-run-action="pause"
-        aria-label={pause.ariaLabel || undefined}
-        title={pause.reason || pause.title || undefined}
-        disabled={!pauseEnabled}
-        onclick={onPause}
-      >
-        {pause.label}
-      </Button>
+      {#if pause !== null}
+        <Button
+          icon={pause.icon || 'fas fa-pause'}
+          class="fab-run-action-control"
+          data-run-action="pause"
+          ariaLabel={pause.ariaLabel || undefined}
+          title={pause.reason || pause.title || undefined}
+          disabled={!pauseEnabled}
+          onclick={onPause}
+        >
+          {pause.label}
+        </Button>
+      {/if}
 
       {#if completion}
         <div class="fab-run-action-completion" data-run-completion>
@@ -156,14 +166,14 @@
             {busy ? begin.busyLabel || begin.label : begin.label}
           </Button>
         </div>
-        <!-- The prompt is a SIBLING of the decision, not a child of it. Inside the decision it
-             wrapped above the button and left the controls bunched at the left; as its own
+        <!-- The prompt is a sibling of the decision, not a child of it. Inside the decision it
+             would wrap above the button and leave the controls bunched at the left; as its own
              full-width row it reads as a callout under a single line of controls, which is
-             where an irreversible act should explain itself (issue 1648, M16). -->
+             where an irreversible act should explain itself. -->
         {#if begin.prompt}
           <p class="fab-run-begin-prompt" data-run-begin-prompt>{begin.prompt}</p>
         {/if}
-      {:else}
+      {:else if primary !== null}
         <Button
           icon={primary?.icon || ''}
           role={primaryEnabled ? 'primary' : 'neutral'}
@@ -239,7 +249,7 @@
      controls read left to right and the irreversible one is the end of that sentence.
      `margin-left: auto` eats the free space rather than a spacer element, so the row still
      collapses correctly when the bar is narrow. Both decisions take it, so beginning and
-     cancelling read the same way (issue 1648, M16 and M26). */
+     cancelling read the same way. */
   .fab-run-begin-decision,
   .fab-run-cancel-decision {
     margin-left: auto;

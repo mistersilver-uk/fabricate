@@ -3,7 +3,9 @@ import { resolve } from 'node:path';
 import { describe, it, before, after, afterEach } from 'node:test';
 
 import { flushSync } from '../../node_modules/svelte/src/index-client.js';
+import { assertWell } from '../helpers/containerLevels.js';
 import { LOCALIZE_OR_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
+import { managerText, withKeyedI18n } from '../helpers/recipeEditCopy.js';
 import {
   SEARCHABLE_POPOVER_RAW_MODULES,
   TYPEAHEAD_RUNE_MODULES,
@@ -22,19 +24,21 @@ const harness = createMountedComponentHarness({
     ...SEARCHABLE_POPOVER_RAW_MODULES,
     ...LOCALIZE_OR_RAW_MODULES,
     // The Limits tab's "Character prerequisites to learn" picker imports the pure
-    // prerequisite engine (issue 544).
+    // prerequisite engine.
     'src/systems/characterPrerequisites.js',
   ],
   compiledModules: [
-    // The manager's ONE chip (issue 883). A `.svelte` the tree renders but the harness
+    'src/ui/svelte/components/Kicker.svelte',
+    'src/ui/svelte/components/Well.svelte',
+    // The manager's one chip. A `.svelte` the tree renders but the harness
     // omits HANGS the suite (# cancelled) rather than failing it.
     'src/ui/svelte/components/Chip.svelte',
-    // The shared no-state primitive (issue 785). A `.svelte` the tree renders but
+    // The shared no-state primitive. A `.svelte` the tree renders but
     // the harness omits HANGS the suite (# cancelled) rather than failing it.
     'src/ui/svelte/components/EmptyState.svelte',
     'src/ui/svelte/components/SegmentedControl.svelte',
     'src/ui/svelte/components/StatusToggle.svelte',
-    // Both fields are the shared typeahead, whose field is the search (issue 1782).
+    // Both fields are the shared typeahead, whose field is the search.
     'src/ui/svelte/components/Field.svelte',
     'src/ui/svelte/components/SearchField.svelte',
     'src/ui/svelte/components/Typeahead.svelte',
@@ -42,6 +46,8 @@ const harness = createMountedComponentHarness({
   ],
   componentPath: 'src/ui/svelte/apps/manager/recipe-item/RecipeItemLimitsTab.svelte',
 });
+withKeyedI18n(harness);
+const LIMITS = 'RecipeItem.Limits.';
 
 function itemDraft(overrides = {}) {
   return {
@@ -70,13 +76,13 @@ describe('RecipeItemLimitsTab (mounted)', () => {
   it('renders only the item Uses card in item mode', async () => {
     const root = await harness.mount({ recipeItem: itemDraft(), visibilityMode: 'item' });
     assert.ok(root.querySelector('[data-recipe-item-limits-card="item"]'));
-    assert.equal(root.querySelector('[data-recipe-item-limits-card="knowledge"]'), null);
+    assert.ok(root.querySelector('[data-recipe-item-limits-card="knowledge"]') === null);
   });
 
   it('renders only the knowledge Learning card in knowledge mode', async () => {
     const root = await harness.mount({ recipeItem: learnDraft(), visibilityMode: 'knowledge' });
     assert.ok(root.querySelector('[data-recipe-item-limits-card="knowledge"]'));
-    assert.equal(root.querySelector('[data-recipe-item-limits-card="item"]'), null);
+    assert.ok(root.querySelector('[data-recipe-item-limits-card="item"]') === null);
   });
 
   // Set a typeahead's term (bubbling input event) then click the matching suggestion.
@@ -90,7 +96,7 @@ describe('RecipeItemLimitsTab (mounted)', () => {
     option.click();
   }
 
-  it('adds a learning prerequisite via the typeahead, then appends a second (issue 544)', async () => {
+  it('adds a learning prerequisite via the typeahead, then appends a second', async () => {
     const patches = [];
     const props = {
       recipeItem: learnDraft({ limitLearning: true }),
@@ -136,9 +142,8 @@ describe('RecipeItemLimitsTab (mounted)', () => {
     search2.value = 'expert';
     search2.dispatchEvent(new globalThis.Event('input', { bubbles: true }));
     flushSync();
-    assert.equal(
-      root.querySelector('[data-recipe-item-character-prereq-option="p1"]'),
-      null,
+    assert.ok(
+      root.querySelector('[data-recipe-item-character-prereq-option="p1"]') === null,
       'an already-selected prereq is not offered again'
     );
   });
@@ -163,21 +168,20 @@ describe('RecipeItemLimitsTab (mounted)', () => {
       visibilityMode: 'knowledge',
       characterPrerequisites: [],
     });
-    assert.equal(
-      root.querySelector('[data-recipe-item-character-prereq-search]'),
-      null,
+    assert.ok(
+      root.querySelector('[data-recipe-item-character-prereq-search]') === null,
       'no search input when the library is empty'
     );
     const empty = root.querySelector('[data-recipe-item-character-prereq-empty]');
-    assert.ok(empty && empty.textContent.trim().length > 0, 'a real muted empty note is rendered');
-    assert.equal(
-      root.querySelector('[data-recipe-item-character-prereq-chips]'),
-      null,
+    assert.ok(empty, 'a real muted empty note is rendered');
+    assert.ok(empty.textContent.includes(managerText(`${LIMITS}CharacterPrerequisitesNone`)));
+    assert.ok(
+      root.querySelector('[data-recipe-item-character-prereq-chips]') === null,
       'no chips when nothing selected'
     );
   });
 
-  it('adds and removes Required Knowledge via the typeahead + pill (issue 544)', async () => {
+  it('adds and removes Required Knowledge via the typeahead + pill', async () => {
     const patches = [];
     const props = {
       recipeItem: learnDraft({ limitLearning: true }),
@@ -250,9 +254,8 @@ describe('RecipeItemLimitsTab (mounted)', () => {
       cpChip.querySelector('i.fa-hat-wizard'),
       'the character-prereq chip uses the prereq’s own icon'
     );
-    assert.equal(
-      cpChip.querySelector('i.fa-user-check'),
-      null,
+    assert.ok(
+      cpChip.querySelector('i.fa-user-check') === null,
       'no generic fallback icon when the prereq has its own'
     );
   });
@@ -280,13 +283,13 @@ describe('RecipeItemLimitsTab (mounted)', () => {
       linkedRecipes: [],
       availableRecipes: [],
     });
-    assert.equal(
-      root.querySelector('[data-recipe-item-required-knowledge-search]'),
-      null,
+    assert.ok(
+      root.querySelector('[data-recipe-item-required-knowledge-search]') === null,
       'no search input with no options'
     );
     const empty = root.querySelector('[data-recipe-item-required-knowledge-empty]');
-    assert.ok(empty && empty.textContent.trim().length > 0, 'a real muted empty note is rendered');
+    assert.ok(empty, 'a real muted empty note is rendered');
+    assert.ok(empty.textContent.includes(managerText(`${LIMITS}RequiredKnowledgeEmpty`)));
   });
 
   it('exposes combobox semantics on the typeahead inputs', async () => {
@@ -333,8 +336,8 @@ describe('RecipeItemLimitsTab (mounted)', () => {
 
   /** Both typeaheads, each with a matching term and the caption its column names it by. */
   const LIMITS_FIELDS = Object.freeze([
-    ['[data-recipe-item-required-knowledge-search]', 'alloy', 'Required Knowledge'],
-    ['[data-recipe-item-character-prereq-search]', 'expert', 'Learning prerequisites'],
+    ['[data-recipe-item-required-knowledge-search]', 'alloy', `${LIMITS}RequiredKnowledge`],
+    ['[data-recipe-item-character-prereq-search]', 'expert', `${LIMITS}LearningPrerequisites`],
   ]);
 
   function mountBothFields() {
@@ -353,7 +356,7 @@ describe('RecipeItemLimitsTab (mounted)', () => {
     flushSync();
   }
 
-  it('says "No matches" only while a query matches nothing (issue 1782)', async () => {
+  it('says "No matches" only while a query matches nothing', async () => {
     const root = await mountBothFields();
     const note = () => root.querySelector('.fabricate-typeahead-list[role="status"]');
     for (const [selector, term] of LIMITS_FIELDS) {
@@ -364,7 +367,11 @@ describe('RecipeItemLimitsTab (mounted)', () => {
       typeInto(field, term);
       assert.ok(!note() && root.querySelector('[role="listbox"]'), `${selector}: a match lists`);
       typeInto(field, 'zzz');
-      assert.equal(note()?.textContent.trim(), 'No matches', `${selector}: a miss says so`);
+      assert.equal(
+        note()?.textContent.trim(),
+        managerText(`${LIMITS}SearchNoMatches`),
+        `${selector}: a miss says so`
+      );
       assert.ok(!root.querySelector('[role="listbox"]'), `${selector}: and lists nothing`);
       typeInto(field, '');
       field.dispatchEvent(new globalThis.FocusEvent('blur'));
@@ -372,12 +379,16 @@ describe('RecipeItemLimitsTab (mounted)', () => {
     }
   });
 
-  it('names each field and its list by its own column caption (issue 1782)', async () => {
+  it('names each field and its list by its own column caption', async () => {
     const root = await mountBothFields();
     for (const [selector, term, caption] of LIMITS_FIELDS) {
       const field = root.querySelector(selector);
       const id = field.getAttribute('aria-labelledby');
-      assert.equal(root.querySelector(`[id="${id}"]`)?.textContent.trim(), caption, selector);
+      assert.equal(
+        root.querySelector(`[id="${id}"]`)?.textContent.trim(),
+        managerText(caption),
+        selector
+      );
       typeInto(field, term);
       assert.equal(root.querySelector('[role="listbox"]').getAttribute('aria-labelledby'), id);
       typeInto(field, '');
@@ -432,14 +443,12 @@ describe('RecipeItemLimitsTab (mounted)', () => {
       linkedRecipes: [{ id: 'r1', name: 'Alloy Bronze' }],
       characterPrerequisites: [{ id: 'p1', name: 'Expert', path: 'x', op: 'gte', value: 1 }],
     });
-    assert.equal(
-      root.querySelector('[data-recipe-item-required-knowledge-search]'),
-      null,
+    assert.ok(
+      root.querySelector('[data-recipe-item-required-knowledge-search]') === null,
       'Required Knowledge is hidden when the toggle is off'
     );
-    assert.equal(
-      root.querySelector('[data-recipe-item-character-prereq-search]'),
-      null,
+    assert.ok(
+      root.querySelector('[data-recipe-item-character-prereq-search]') === null,
       'Learning prerequisites are hidden when the toggle is off'
     );
   });
@@ -471,16 +480,15 @@ describe('RecipeItemLimitsTab (mounted)', () => {
       visibilityMode: 'item',
       onPatch: (p) => patches.push(p),
     });
-    assert.equal(
-      root.querySelector('[data-recipe-item-uses-stepper]'),
-      null,
+    assert.ok(
+      root.querySelector('[data-recipe-item-uses-stepper]') === null,
       'uses detail hidden while limited-use is off'
     );
     root.querySelector('[data-recipe-item-limit-uses]').click();
     assert.deepEqual(patches, [{ caps: { item: { limitUses: true } } }]);
   });
 
-  it('seeds learnsAllowed: 1 in the SAME patch when Limited learning is toggled on with no count (issue 544)', async () => {
+  it('seeds learnsAllowed: 1 in the SAME patch when Limited learning is toggled on with no count', async () => {
     const patches = [];
     const root = await harness.mount({
       recipeItem: learnDraft({ limitLearning: false, learnsAllowed: undefined }),
@@ -572,14 +580,26 @@ describe('RecipeItemLimitsTab (mounted)', () => {
       recipeItem: learnDraft({ limitLearning: true, learnScope: 'total', learnsAllowed: 4 }),
       visibilityMode: 'knowledge',
     });
-    const totalText = total.querySelector('[data-recipe-item-learn-explain]').textContent;
-    assert.match(totalText, /total/i);
-    assert.match(totalText, /4/);
+    const explain = total.querySelector('[data-recipe-item-learn-explain]');
+    assertWell(explain, 'the learning explanation', { tone: 'info' });
+    assert.ok(Boolean(explain.querySelector('i.fa-circle-info')), 'its glyph names it a note');
+    const totalText = explain.textContent;
+    assert.ok(
+      totalText.includes(
+        managerText(`${LIMITS}ExplainTotal`, { recipes: `4 ${managerText(`${LIMITS}Recipes`)}` })
+      )
+    );
     harness.remount();
     const perCopy = await harness.mount({
       recipeItem: learnDraft({ limitLearning: true, learnScope: 'perInstance', learnsAllowed: 2 }),
       visibilityMode: 'knowledge',
     });
-    assert.match(perCopy.querySelector('[data-recipe-item-learn-explain]').textContent, /copy/i);
+    assert.ok(
+      perCopy.querySelector('[data-recipe-item-learn-explain]').textContent.includes(
+        managerText(`${LIMITS}ExplainPerCopy`, {
+          recipes: `2 ${managerText(`${LIMITS}Recipes`)}`,
+        })
+      )
+    );
   });
 });

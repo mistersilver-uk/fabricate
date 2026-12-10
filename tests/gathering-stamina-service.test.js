@@ -1,5 +1,5 @@
 /**
- * Focused unit coverage for `GatheringStaminaService` (issue 376) — the per-actor stamina subsystem
+ * Focused unit coverage for `GatheringStaminaService` — the per-actor stamina subsystem
  * extracted from `GatheringRichStateService`.
  */
 
@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 
 import { GatheringStaminaService } from '../src/systems/GatheringStaminaService.js';
 import { FakeActor } from './helpers/run-manager-fakes.js';
-import { deletedKey, forEachDeletionForm, recordWrite } from './helpers/forcedDeletion.js';
+import { applyFaithfulWrite, forEachDeletionForm, recordWrite } from './helpers/forcedDeletion.js';
 
 const HOUR = 3600;
 
@@ -167,7 +167,7 @@ test('regenerateActorStamina adds per-interval amount and advances the anchor', 
   assert.equal(next.lastRegenWorldTime, 3 * HOUR, 'anchor advanced by consumed intervals');
 });
 
-// issue 403: `lastRegenWorldTime` is an ACCRUAL anchor and is monotonic non-decreasing.
+// `lastRegenWorldTime` is an accrual anchor and is monotonic non-decreasing.
 test('regenerateActorStamina freezes the anchor without gain when time runs backwards', async () => {
   const { service } = makeService({
     economy: { stamina: { enabled: true, max: '40', regen: { policy: 'overTime', unit: 'hours', amount: '2' } } },
@@ -215,7 +215,7 @@ test('regenerateActorStamina no-ops when regen is off or the pool is unmateriali
   assert.equal(await noPool.service.regenerateActorStamina({ actor: makeFakeActor(), systemId: 'sys', worldTime: HOUR }), null);
 });
 
-// persistence: cleared keys must not resurrect (issue 1648). `writeState` persists through
+// persistence: cleared keys must not resurrect. `writeState` persists through
 // `Actor#setFlag` (`src/systems/gatheringRichStateInternals.js`), and Foundry's `setFlag` writes
 // via `Document#update`, whose recursive merge NEVER removes a key that is merely absent from the
 // written payload.
@@ -231,20 +231,14 @@ class MergingStaminaActor extends FakeActor {
 
   /**
    * Foundry's flattened-path `Document#update`, reduced to what the service uses: a dotted path
-   * below the `flags` root, deleting on a `-=` LAST segment or a forced-deletion operator.
+   * below the `flags` root.
    */
   async update(patch) {
     recordWrite(this.updateCalls, patch);
     for (const [path, value] of Object.entries(patch)) {
       const segments = path.split('.');
       assert.equal(segments.shift(), 'flags', 'stamina deletions address the flags root');
-      const leaf = segments.pop();
-      let node = this._flags;
-      for (const segment of segments) node = node?.[segment];
-      if (!node || typeof node !== 'object') continue;
-      const deleted = deletedKey(leaf, value);
-      if (deleted !== null) delete node[deleted];
-      else node[leaf] = value;
+      applyFaithfulWrite(this._flags, segments.join('.'), value);
     }
     return this;
   }
@@ -345,7 +339,7 @@ forEachDeletionForm('rewriting a legacy provider:external pool deletes the retir
   assert.equal(makeService().service.getActorStamina(actor, 'sys').maxReadOnly, false);
 });
 
-// The V13 update list for one rewrite retiring two fields at once (issue 1842 characterisation).
+// The V13 update list for one rewrite retiring two fields at once.
 const RETIRE_TWO_GOLDEN = [
   {
     'flags.fabricate.gatheringState.stamina.sys.-=provider': null,

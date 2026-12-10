@@ -1,16 +1,13 @@
-/** The END STATE of the `.fabricate-field` conversion, pinned in source (issue 1428). */
+/** The END STATE of the `.fabricate-field` conversion, pinned in source. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import {
-  SOURCES,
-  definePrimitiveAdoptionContract,
-} from '../helpers/primitiveAdoptionContract.js';
+import { SOURCES, definePrimitiveAdoptionContract } from '../helpers/primitiveAdoptionContract.js';
 
 /** The primitive whose adoption this file pins. */
 const FIELD_PATH = 'src/ui/svelte/components/Field.svelte';
 
-/** No component writes a raw `.fabricate-field`, and the empty array is the claim (issue 1777). */
+/** No component writes a raw `.fabricate-field`, and the empty array is the claim. */
 const RAW_FIELD_ALLOWLIST = Object.freeze([]);
 
 const { callSites } = definePrimitiveAdoptionContract({

@@ -9,13 +9,13 @@
   hidden under dynamic. One that throws, returns a non-number or is missing falls back to the
   anchor and never throws mid-craft: a throw inside the engine is a CONSUMING failure, so this
   card's copy promises what `CraftingEngine._resolveSimpleCheckDc` guarantees. Under a character
-  value (issue 2005) the macro receives the target already computed from it instead.
+  value the macro receives the target already computed from it instead.
 -->
 <script>
   import { localize } from '../../../util/foundryBridge.js';
   import { resolveDropData } from '../../../util/dropUtils.js';
-  // The shared macro-name resolver, which owns the `fromUuid` indirection and the latch.
-  import { resolveMacroName } from '../../../../model/macroReference.js';
+  // The shared macro-name watcher: owns `fromUuid`, the latch and the re-read on a rename or delete.
+  import { watchMacroName } from '../../../../model/macroReference.js';
   import ItemDropZone from '../../../components/ItemDropZone.svelte';
   import InspectorCard from '../../../components/InspectorCard.svelte';
 
@@ -31,7 +31,7 @@
   $effect(() => {
     resolvedMacroName = '';
     resolvedMacroMissing = false;
-    return resolveMacroName(macroUuid, ({ name, missing }) => {
+    return watchMacroName(macroUuid, ({ name, missing }) => {
       resolvedMacroName = name;
       resolvedMacroMissing = missing;
     });

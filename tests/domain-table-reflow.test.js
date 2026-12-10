@@ -1,6 +1,5 @@
 /**
- * DOMAIN.md CARRIES NO COLUMN PADDING, AND THE TRANSFORM THAT REMOVED IT LOSES NOTHING (issue
- * #1661).
+ * DOMAIN.md carries no column padding, and the transform that removes it loses nothing.
  */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -18,9 +17,13 @@ import {
 
 const REPOSITORY_ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DOMAIN = readFileSync(path.join(REPOSITORY_ROOT, 'DOMAIN.md'), 'utf8');
+const ITERATIVE = readFileSync(path.join(REPOSITORY_ROOT, 'docs/domain/iterative.md'), 'utf8');
 
-/** The size `DOMAIN.md` must stay under, in bytes. */
-const MAXIMUM_BYTES = 120 * 1024;
+/** The size `DOMAIN.md` must stay under, in bytes: the iterative-mode glossary lives in `docs/domain/iterative.md`, so DOMAIN.md keeps its remaining headroom for new cross-mode terms. */
+const MAXIMUM_BYTES = 123 * 1024;
+
+/** The size `docs/domain/iterative.md` must stay under, in bytes: the moved glossary was 5.6 KB. */
+const ITERATIVE_MAXIMUM_BYTES = 16 * 1024;
 
 /** The file's real size on disk. `String#length` counts UTF-16 units, and 77 lines here are
  * not ASCII — em dashes, arrows, ellipses — so the two disagree by a few hundred bytes. */
@@ -31,13 +34,13 @@ const TABLE_ROWS = DOMAIN.split('\n').filter((line) => isTableRow(line));
 
 test('DOMAIN.md is the corpus these assertions think it is', () => {
   // A guard over a file that stopped having tables — or stopped being read — reports success
-  // forever. 21 rows in one table.
+  // forever. 29 rows in one table.
   // The count is exact because two looser ones are close enough to be mistaken for it:
-  // `line.startsWith('|')` answers 118 and `/^\s*\|/` answers 128. The difference is 107 lines of
+  // `line.startsWith('|')` answers 119 and `/^\s*\|/` answers 130. The difference is 108 lines of
   // an ASCII tree of the world-settings layout, which `isTableRow` excludes because they do not
   // CLOSE with a pipe. A floor above the real corpus fails forever and invites lowering until it
   // passes, at which point it measures nothing, so this is an exact equality.
-  assert.equal(TABLE_ROWS.length, 21, 'the DOMAIN.md table corpus changed size');
+  assert.equal(TABLE_ROWS.length, 29, 'the DOMAIN.md table corpus changed size');
   assert.ok(DOMAIN.length > 60_000, 'DOMAIN.md is far smaller than any version of this document');
 });
 
@@ -65,6 +68,22 @@ test('DOMAIN.md stays under its size ceiling', () => {
     `DOMAIN.md is ${Math.round(DOMAIN_BYTES / 1024)} KB, over the ${MAXIMUM_BYTES / 1024} KB ` +
       'ceiling. If the document has genuinely grown, raise the ceiling deliberately; if a table ' +
       'was re-padded, the assertion above will say so too.'
+  );
+});
+
+test('docs/domain/iterative.md carries no table padding and stays under its size ceiling', () => {
+  assert.deepEqual(
+    paddedRows(ITERATIVE).map(({ number }) => number),
+    [],
+    'run `npm run format:tables -- docs/domain/iterative.md` to re-emit the padded rows'
+  );
+  assert.equal(reflowTables(ITERATIVE), ITERATIVE);
+  const bytes = Buffer.byteLength(ITERATIVE, 'utf8');
+  assert.ok(bytes > 3000, 'the iterative glossary file is far smaller than the entries it holds');
+  assert.ok(
+    bytes <= ITERATIVE_MAXIMUM_BYTES,
+    `docs/domain/iterative.md is ${bytes} bytes, over the ${ITERATIVE_MAXIMUM_BYTES / 1024} KB ` +
+      'ceiling. Raise the ceiling deliberately if the glossary has genuinely grown.'
   );
 });
 

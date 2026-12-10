@@ -1,6 +1,6 @@
 /**
  * Resolve a recipe's `access` grant ids into displayable player / character rows for the editor's
- * READ-ONLY context rail (issue 643 §4b). Two rules: an unresolvable id is dropped from DISPLAY and
+ * read-only context rail. Two rules: an unresolvable id is dropped from display and
  * never persisted away, because rendering must not mutate the grant; and characters resolve over
  * EVERY world actor rather than the player-character roster, because the runtime predicate applies
  * no type filter and the narrower roster would under-report access. Pure and dependency-free.

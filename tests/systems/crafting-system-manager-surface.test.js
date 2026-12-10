@@ -1,8 +1,7 @@
 /**
- * The `CraftingSystemManager` surface, frozen at `b904771fd` before issue 1923 moved any cluster:
+ * The `CraftingSystemManager` surface, frozen exactly:
  * every public method's name, arity, `async`-ness and parameter shape, and a subset of the private
- * members reached from outside the class, plus the two members issue 2218 added. Recorded
- * literally, never derived at run time.
+ * members reached from outside the class. Recorded literally, never derived at run time.
  */
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';

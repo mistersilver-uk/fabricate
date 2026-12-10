@@ -1,14 +1,14 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  The structured pool a counting check rolls instead of a typed formula (issue 2006): die, base
+  The structured pool a counting check rolls instead of a typed formula: die, base
   pool, success threshold and per-die test, explode, cancel, where bonuses land and the zero-pool
-  rule, then the composed roll and its expected successes, then the additional-dice group (issue 2008).
+  rule, then the composed roll and its expected successes, then the additional-dice group.
 
   Props:
   | prop | values | default | contract |
   | --- | --- | --- | --- |
   | `evaluation` | normalized evaluation | — | Every control writes `{ evaluation }` with one pool field changed. |
-  | `thresholdMode` | `'meet'` \| `'exceed'` \| `null` | `null` | Under count it is the per-die test, edited only here, on every slot (issue 2067); `null` offers no test. |
+  | `thresholdMode` | `'meet'` \| `'exceed'` \| `null` | `null` | Under count it is the per-die test, edited only here, on every slot; `null` offers no test. |
   | `character` | `{ name, rollData, readStored }` \| `null` | `null` | The Preview-as actor the value fields and the actor line read. |
   | `modifiers` | `[{ id, name, icon }]` | `[]` | The applied modifiers, drawn as chips on the term they move. |
   | `placement` / `odds` | placement plan / odds model \| `null` | `null` | The preview's own placement and odds model; the reading is the odds panel's expected net. |

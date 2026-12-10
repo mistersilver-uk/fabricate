@@ -1,6 +1,6 @@
 /**
  * `CraftingSystemManager.deleteRecipes` — the batched recipe delete and the cascade every
- * GM-initiated recipe deletion routes through (issue 1132).
+ * GM-initiated recipe deletion routes through.
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
@@ -12,6 +12,9 @@ import { describeRecipeDeleteImpact } from '../src/utils/recipeDeleteImpact.js';
 installFoundryEnv();
 
 const { SETTING_KEYS } = await import('../src/config/settings.js');
+const { findByRecipeId, getDefinitionIndex, readDefinitionRevision } = await import(
+  '../src/utils/definitionIndex.js'
+);
 const { Recipe } = await import('../src/models/Recipe.js');
 const { RecipeManager } = await import('../src/systems/RecipeManager.js');
 const { CraftingSystemManager } = await import('../src/systems/CraftingSystemManager.js');
@@ -117,8 +120,7 @@ function makeFixture({
 } = {}) {
   hookCalls.length = 0;
   const env = installFoundryEnv({ actors, canModifySettings });
-  // THE SETTINGS SEAM TAKES A SNAPSHOT, WHICH IS WHAT MAKES "PERSISTED" MEAN ANYTHING HERE (issue
-  // 1132).
+  // The settings seam takes a snapshot, which is what makes "persisted" mean anything here.
   const realSet = globalThis.game.settings.set.bind(globalThis.game.settings);
   globalThis.game.settings.set = (namespace, key, value) =>
     realSet(namespace, key, value === undefined ? value : JSON.parse(JSON.stringify(value)));
@@ -145,7 +147,7 @@ function makeFixture({
   // `env.settings` is a bare `Map`, so seeding the LIVE system objects directly would let a
   // reader that walks the "persisted" array see `_deleteRecipeSet`'s in-memory mutations
   // whether or not `save()` had actually run, which is exactly the hole this fixture exists
-  // to close (issue 1132, review round 2).
+  // to close.
   env.settings.set(
     SETTING_KEYS.CRAFTING_SYSTEMS,
     JSON.parse(JSON.stringify([...manager.systems.values()]))
@@ -365,7 +367,7 @@ describe('CraftingSystemManager.deleteRecipes — the membership prune', () => {
 
     assert.equal(stated.recipeItemsAffected, 1, 'the book does stop containing it');
     assert.equal(result.recipeItemsRewritten, 0, 'and no definition is rewritten');
-    // THE NUMBER THE GM IS SHOWN, RETURNED BY THE WRITE (issue 1132).
+    // The number the GM is shown, returned by the write.
     assert.equal(
       result.recipeItemsAffected,
       stated.recipeItemsAffected,
@@ -440,6 +442,70 @@ describe('CraftingSystemManager.deleteRecipes — a refused world write', () => 
       'and no membership was rewritten'
     );
     assert.equal(hookCalls.length, 0, 'nothing was announced');
+  });
+});
+
+describe('CraftingSystemManager.deleteRecipes — the retained definition index', () => {
+  const bookIds = (definitions, recipeId) =>
+    findByRecipeId(getDefinitionIndex(definitions), recipeId).map((definition) => definition.id);
+
+  it('serves the pruned membership, not the pre-prune buckets', async () => {
+    const fixture = makeFixture({
+      system: systemData({
+        definitions: [bookDefinition('book-a', ['r1', 'r3']), bookDefinition('book-b', ['r1'])],
+      }),
+    });
+    const definitions = fixture.manager.getSystem(SYSTEM_ID).recipeItemDefinitions;
+    assert.deepEqual(bookIds(definitions, 'r1'), ['book-a', 'book-b'], 'the index is warm');
+
+    await fixture.manager.deleteRecipes(SYSTEM_ID, ['r1']);
+
+    assert.equal(fixture.manager.getSystem(SYSTEM_ID).recipeItemDefinitions, definitions);
+    assert.deepEqual(bookIds(definitions, 'r1'), []);
+    assert.deepEqual(bookIds(definitions, 'r3'), ['book-a']);
+    assert.equal(readDefinitionRevision(definitions), 1, 'one advance for one prune');
+  });
+
+  it('advances nothing when the prune rewrites nothing', async () => {
+    const fixture = makeFixture({
+      system: systemData({ definitions: [bookDefinition('book-a', ['r2'])] }),
+    });
+    const definitions = fixture.manager.getSystem(SYSTEM_ID).recipeItemDefinitions;
+    const before = readDefinitionRevision(definitions);
+
+    await fixture.manager.deleteRecipes(SYSTEM_ID, ['r1']);
+
+    assert.equal(readDefinitionRevision(definitions), before);
+    assert.deepEqual(bookIds(definitions, 'r2'), ['book-a']);
+  });
+
+  it('serves the restored membership after a refused systems write, advancing on the prune and the rollback', async () => {
+    const fixture = makeFixture({
+      system: systemData({ definitions: [bookDefinition('book-a', ['r1', 'r3'])] }),
+    });
+    const definitions = fixture.manager.getSystem(SYSTEM_ID).recipeItemDefinitions;
+    assert.deepEqual(bookIds(definitions, 'r1'), ['book-a']);
+    const before = readDefinitionRevision(definitions);
+
+    // A reader that lands mid-save rebuilds the index from the pruned arrays; the rollback must
+    // still invalidate it.
+    const midSave = [];
+    const realSet = game.settings.set;
+    game.settings.set = async (namespace, key, value) => {
+      if (key !== SETTING_KEYS.CRAFTING_SYSTEMS) return realSet(namespace, key, value);
+      midSave.push(bookIds(definitions, 'r1'));
+      throw new Error('systems write refused');
+    };
+
+    await assert.rejects(
+      () => fixture.manager.deleteRecipes(SYSTEM_ID, ['r1']),
+      /systems write refused/
+    );
+
+    assert.deepEqual(midSave, [[]], 'the mid-save reader saw the pruned membership');
+    assert.deepEqual(definitions[0].recipeIds, ['r1', 'r3']);
+    assert.deepEqual(bookIds(definitions, 'r1'), ['book-a'], 'the restored bucket is served');
+    assert.equal(readDefinitionRevision(definitions), before + 2);
   });
 });
 

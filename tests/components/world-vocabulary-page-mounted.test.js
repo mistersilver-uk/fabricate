@@ -1,7 +1,6 @@
-/** Mounted coverage for the world Tags & Categories screen (issue 1392, epic 1357, PR 7a). */
+/** Mounted coverage for the world Tags & Categories screen. */
 import { describe, it, before, after, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 import { flushSync } from '../../node_modules/svelte/src/index-client.js';
@@ -17,31 +16,13 @@ import {
   selectTriggerText,
 } from '../helpers/select-control.js';
 import { FOUNDRY_BRIDGE_RAW_MODULES, LOCALIZE_OR_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
+import { installKeyedI18n, rendered } from '../helpers/localizedCopy.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
 
-/** Localize out of the SHIPPED `lang/en.json` rather than out of a fixture label map. */
-function installShippedLocalizer() {
-  const labels = {};
-  const walk = (node, prefix) => {
-    for (const [key, value] of Object.entries(node)) {
-      const path = prefix ? `${prefix}.${key}` : key;
-      if (typeof value === 'string') labels[path] = value;
-      else if (value && typeof value === 'object') walk(value, path);
-    }
-  };
-  walk(JSON.parse(readFileSync(resolve(repoRoot, 'lang/en.json'), 'utf8')), '');
-  assert.ok(
-    Object.keys(labels).length > 1000,
-    'the lang flattening found almost nothing, so every copy assertion below would pass on a key'
-  );
-  globalThis.game = {
-    i18n: {
-      localize: (key) => labels[key] ?? key,
-      format: (key, data) => `${key}:${JSON.stringify(data)}`,
-    },
-  };
-}
+const WORLD_VOCABULARY = 'FABRICATE.Admin.Manager.Scoped.WorldVocabulary';
+/** One panel's shipped string, `group` being its lang group under the world vocabulary root. */
+const panelCopy = (group, field, data = {}) => rendered(`${WORLD_VOCABULARY}.${group}.${field}`, data);
 
 const harness = createMountedComponentHarness({
   repoRoot,
@@ -55,12 +36,13 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/util/appLocalizer.js',
     'src/ui/svelte/util/overlayHost.js',
     'src/ui/svelte/util/essenceIcons.js',
+    'src/ui/labelInName.js',
     'src/ui/svelte/util/foundryIconVocabulary.js',
     'src/ui/svelte/util/foundryIconCatalogue.js',
     'src/ui/svelte/util/foundryIconCatalogue.json',
     'src/ui/svelte/actions/dismissOnOutsideClick.js',
     'src/ui/svelte/actions/portal.js',
-    // IconPicker positions its panel through the shared action (issue 1500).
+    // IconPicker positions its panel through the shared action.
     'src/ui/svelte/actions/anchoredPopover.js',
     'src/ui/svelte/util/overlayBounds.js',
     'src/ui/model/managerBrowserViewState.js',
@@ -68,13 +50,13 @@ const harness = createMountedComponentHarness({
     // not fail a test: it HANGS the whole file behind one ERR_MODULE_NOT_FOUND, which
     // `node --test` reports as `# cancelled`.
     'src/ui/svelte/apps/manager/scoped/worldVocabularyStudio.js',
-    // The shared shell's own pure leaf (issue 1915), imported by the studio AND by the panel, and
+    // The shared shell's own pure leaf, imported by the studio AND by the panel, and
     // the scalar helper its `inputNormalizer` folds tags with.
     'src/ui/svelte/apps/manager/vocabularyShell.js',
     'src/utils/scalars.js',
     'src/systems/worldVocabulary.js',
     'src/utils/componentCategories.js',
-    // #1663: the ONE implementation behind both category shims; imports nothing.
+    // The ONE implementation behind both category shims; imports nothing.
     'src/utils/categoryNormalization.js',
     'src/utils/recipeCategories.js',
   ],
@@ -129,13 +111,24 @@ const panelSelector = (kind) => `[data-vocabulary-panel="${kind}"]`;
 const categoryCard = (root, id) =>
   root.querySelector(`${panelSelector('componentCategories')} [data-component-category-id="${id}"]`);
 
+/** The fixture row `id` of one vocabulary kind, so an expectation reads the test's own input. */
+const fixtureRow = (kind, id) => vocabulary()[kind].find((entry) => entry.id === id);
+
+/** The confirm sentence's own slots for a fixture row, as the panel fills them. */
+const confirmSlots = ({ name, totalUsage }, extra = {}) => ({ name, count: String(totalUsage), ...extra });
+
 describe('the world Tags & Categories screen', () => {
+  let restoreCopy;
   before(async () => {
     await harness.setup();
-    // AFTER `setup()`, which installs its own two-label stub.
-    installShippedLocalizer();
+    // AFTER `setup()`, which installs its own two-label stub. The studio localizes first and
+    // fills each `{slot}` itself.
+    restoreCopy = installKeyedI18n({ fillSlots: true });
   });
-  after(() => harness.teardown());
+  after(() => {
+    restoreCopy();
+    harness.teardown();
+  });
   afterEach(() => harness.remount());
 
   it('renders one child of <main>, an accessible name, and all three panels', async () => {
@@ -144,7 +137,7 @@ describe('the world Tags & Categories screen', () => {
     assert.ok(Boolean(main), 'the page renders its own route hook');
     assert.equal(
       main.getAttribute('aria-label'),
-      'Tags & Categories',
+      rendered('FABRICATE.Admin.Manager.Scoped.VocabularyTitle'),
       'the released full-width main keeps the accessible name the placeholder supplied'
     );
     // ONE CHILD, because `.manager-main` is `grid-template-rows: minmax(0, 1fr)` on this route:
@@ -253,23 +246,35 @@ describe('the world Tags & Categories screen', () => {
       root.querySelector('[data-vocabulary-cancel-remove]').click();
       flushSync();
     }
-    // THE UNSUBSTITUTED-TOKEN GUARD. `confirmSentence` merges the row's own tokens over `{name}`
-    // and `{count}`; a kind whose sentence names a token the row does not carry renders the
-    // literal brace, which is the only symptom a GM would ever see.
-    for (const sentence of sentences) {
-      assert.equal(
-        sentence.includes('{'),
-        false,
-        `an unsubstituted token survived into a rendered confirm sentence: ${sentence}`
-      );
-    }
-    const [categorySentence, tagSentence] = sentences;
-    assert.ok(categorySentence.includes(' 0 '), 'the category confirm states its reference count');
-    assert.ok(
-      categorySentence.includes(' 2 ') && categorySentence.includes(' 4 '),
-      `the category confirm states the affected defaults AND the inheriting systems: ${categorySentence}`
-    );
-    assert.ok(tagSentence.includes(' 1 '), 'the tag confirm states the world components affected');
+    // `confirmSentence` merges the row's own tokens over `{name}` and `{count}`, and the cascade
+    // clause is substituted from the row's tokens before it lands in `{cascade}`; a token left
+    // unfilled would break the equality.
+    const curios = fixtureRow('componentCategories', 'curios');
+    const herb = fixtureRow('componentTags', 'herb');
+    const potions = fixtureRow('recipeCategories', 'potions');
+    const { defaults, inheriting } = curios.confirmTokens;
+    assert.deepEqual(sentences, [
+      panelCopy(
+        'ComponentCategories',
+        'RemoveConfirm',
+        confirmSlots(curios, {
+          cascade: panelCopy('ComponentCategories', 'CascadeSome', {
+            defaults: String(defaults),
+            inheriting: String(inheriting),
+          }),
+        })
+      ),
+      panelCopy(
+        'ComponentTags',
+        'RemoveConfirm',
+        confirmSlots(herb, {
+          cascade: panelCopy('ComponentTags', 'CascadeSome', {
+            components: String(herb.confirmTokens.components),
+          }),
+        })
+      ),
+      panelCopy('RecipeCategories', 'RemoveConfirm', confirmSlots(potions)),
+    ]);
   });
 
   it('gives each panel its own row hook, input id and sort label id', async () => {
@@ -349,7 +354,11 @@ describe('the world Tags & Categories screen', () => {
     flushSync();
     const status = root.querySelector('[data-vocabulary-status]');
     assert.equal(status, before, 'the SAME element is filled, never a replacement one');
-    assert.ok(status.textContent.trim().length > 0, 'a refused deletion is stated on the page');
+    assert.equal(
+      status.textContent.trim(),
+      rendered(`${WORLD_VOCABULARY}.RemoveFailed`),
+      'a refused deletion is stated on the page'
+    );
   });
 
   it('states the reference count ALONE when a deletion rewrites nothing', async () => {
@@ -360,12 +369,16 @@ describe('the world Tags & Categories screen', () => {
     const copy = root
       .querySelector('[data-vocabulary-confirm="reagent"] .manager-vocabulary-confirm-copy')
       .textContent.trim();
-    assert.ok(copy.includes('3'), 'it still states the reference count');
-    assert.equal(copy.includes('{'), false, 'and every token is substituted');
     assert.equal(
-      / 0 /.test(copy),
-      false,
-      `a row that rewrites nothing must not state a zero: ${copy}`
+      copy,
+      panelCopy(
+        'ComponentCategories',
+        'RemoveConfirm',
+        confirmSlots(fixtureRow('componentCategories', 'reagent'), {
+          cascade: panelCopy('ComponentCategories', 'CascadeNone'),
+        })
+      ),
+      'the reference count, then the clause for a deletion that rewrites nothing, never a zero'
     );
   });
 
@@ -396,9 +409,10 @@ describe('the world Tags & Categories screen', () => {
     type('HERB');
     const blockedHint = panel.querySelector('.manager-vocabulary-hint');
     assert.ok(Boolean(blockedHint), 'the add form states a hint');
-    assert.ok(
-      blockedHint.textContent.toLowerCase().includes('already'),
-      `a duplicate is refused before submit: ${blockedHint.textContent}`
+    assert.equal(
+      blockedHint.textContent.trim(),
+      panelCopy('ComponentTags', 'DuplicateFeedback'),
+      'a duplicate is refused before submit'
     );
     panel.querySelector('[data-inline-vocabulary-add]')?.dispatchEvent(
       new globalThis.Event('submit', { bubbles: true, cancelable: true })
@@ -433,18 +447,20 @@ describe('the world Tags & Categories screen', () => {
         },
       })
     );
-    const titles = ['componentCategories', 'componentTags', 'recipeCategories'].map((kind) =>
-      root.querySelector(`${panelSelector(kind)} .manager-empty`)?.textContent.trim()
-    );
-    for (const title of titles) {
-      assert.ok(title && title.length > 0, 'every empty panel states something');
+    const empties = [
+      ['componentCategories', 'ComponentCategories'],
+      ['componentTags', 'ComponentTags'],
+      ['recipeCategories', 'RecipeCategories'],
+    ].map(([kind, group]) => {
+      const empty = root.querySelector(`${panelSelector(kind)} .manager-empty`);
+      return [
+        [empty?.querySelector('h3')?.textContent, empty?.querySelector('p')?.textContent],
+        [panelCopy(group, 'EmptyTitle'), panelCopy(group, 'EmptyHint')],
+      ];
+    });
+    for (const [drawn, expected] of empties) {
+      assert.deepEqual(drawn, expected, 'each empty panel states its OWN title and hint');
     }
-    assert.equal(
-      new Set(titles).size,
-      3,
-      'and each states its OWN copy — three identical empty states would mean the per-kind ' +
-        'lang table had collapsed to one entry'
-    );
   });
 
   it('states a search MISS with the query the GM typed', async () => {
@@ -457,8 +473,11 @@ describe('the world Tags & Categories screen', () => {
 
     const miss = panel.querySelector('.manager-empty');
     assert.ok(Boolean(miss), 'a query with no surviving rows renders the search-miss state');
-    assert.ok(miss.textContent.includes('zzz'), `the query is substituted: ${miss.textContent}`);
-    assert.equal(miss.textContent.includes('{query}'), false);
+    assert.equal(
+      miss.textContent.trim(),
+      panelCopy('ComponentCategories', 'SearchMiss', { query: search.value }),
+      'the query is substituted'
+    );
     assert.equal(
       panel.querySelectorAll('[data-component-category-id]').length,
       0,
@@ -470,7 +489,10 @@ describe('the world Tags & Categories screen', () => {
     const root = await harness.mount(mountProps());
     const panel = root.querySelector(panelSelector('componentCategories'));
     const sort = `${panelSelector('componentCategories')} [data-vocabulary-sort]`;
-    assert.equal(assertSelectHasResolvedName(root, sort), 'Sort by');
+    assert.equal(
+      assertSelectHasResolvedName(root, sort),
+      rendered('FABRICATE.Admin.Manager.Scoped.List.SortByLabel')
+    );
     assert.equal(root.querySelector(sort).getAttribute('data-select-size'), 'toolbar');
     assert.ok(
       openSelectPanel(root, sort).classList.contains('fabricate-select-popover-ticked'),
@@ -478,7 +500,10 @@ describe('the world Tags & Categories screen', () => {
     );
     assert.deepEqual(selectOptionValues(root, sort), ['name', 'references']);
     chooseSelectOption(root, sort, 'references');
-    assert.equal(selectTriggerText(root, sort), 'References');
+    assert.equal(
+      selectTriggerText(root, sort),
+      rendered('FABRICATE.Admin.Manager.TagsCategories.References')
+    );
 
     const namesNow = () =>
       [...panel.querySelectorAll('[data-component-category-id] .manager-vocabulary-main strong')].map(

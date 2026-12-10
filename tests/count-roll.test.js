@@ -282,7 +282,7 @@ test('eight d10 explode tens and cancel ones, and a negative net stays negative'
   assert.equal(negative.result, '-3', 'never clamped at zero');
 });
 
-test('an overlapping face counts zero with both marks and is not styled as a failure (MC2)', async () => {
+test('an overlapping face counts zero with both marks and is not styled as a failure', async () => {
   const dice = countDice({ faces: [1, 4] });
   const policy = settledPolicy({ die: 6, base: '2', threshold: '1', cancel: cancelRule(WORST) });
   const roll = await dice.CountRoll.fromPolicy(policy).evaluate();
@@ -520,7 +520,7 @@ test('render and toMessage on an unevaluated roll take the count path', async ()
   assert.equal(message.content, '2', 'the message content is the net');
 });
 
-test('after reload a player sees the count description, tooltip totals equal the net (F10)', async () => {
+test('after reload a player sees the count description, tooltip totals equal the net', async () => {
   const dice = countDice({ faces: [9, 1, 8, 10, 4] });
   const policy = settledPolicy({
     die: 10,
@@ -707,7 +707,7 @@ test("the roll prompt's rule line names the same face rules as the chat card", a
   assert.equal(surface.views.length, cases.length);
 });
 
-test('the replay policy keeps the bought original dice only when some were bought (issue 2008)', async () => {
+test('the replay policy keeps the bought original dice only when some were bought', async () => {
   const dice = countDice({ faces: [11, 15, 8] });
   const policy = settledPolicy({ die: 20, base: '3', threshold: '10', direction: 'under' });
   const bought = dice.CountRoll.fromPolicy({ ...policy, bought: 1 });

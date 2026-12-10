@@ -10,7 +10,7 @@ import {
   templatesOf,
   workingTree,
 } from './helpers/designSystemRatchet.js';
-import { attributeText, walkElements } from './helpers/svelteTemplateScan.js';
+import { attributeText, elementTag, walkElements } from './helpers/svelteTemplateScan.js';
 
 /**
  * Foundry decides whether a keypress belongs to the focused element or to its own bindings by
@@ -20,7 +20,7 @@ import { attributeText, walkElements } from './helpers/svelteTemplateScan.js';
 /** Foundry's `hasFocus` recognises these by TAG NAME alone, so they need no declaration. */
 const SELF_DECLARING_TAGS = new Set(['input', 'select', 'textarea']);
 
-/** The working tree's templates, parsed once for every clause in this file (issue 1497). */
+/** The working tree's templates, parsed once for every clause in this file. */
 function templates() {
   const tree = workingTree(TEMPLATE_CORPUS);
   return templatesOf(tree.readFile, tree.listFiles());
@@ -46,7 +46,7 @@ function focusPopulations(corpus = templates()) {
   const roving = [];
   for (const { file, source, ast } of corpus) {
     walkElements(ast.fragment, (element, inForm) => {
-      const tag = element.name.toLowerCase();
+      const tag = elementTag(element) ?? element.name.toLowerCase();
       const declared = attributeText(source, element, DECLARATION);
       const tabindex = attributeText(source, element, 'tabindex');
       const roleText = attributeText(source, element, 'role');
@@ -80,7 +80,7 @@ function focusPopulations(corpus = templates()) {
       }
 
       // (b) a button Foundry does not recognise, because it has no form.
-      if (element.type === 'RegularElement' && tag === 'button' && !inForm) {
+      if (elementTag(element) === 'button' && !inForm) {
         formlessButtons.push(target);
       }
     });
@@ -89,8 +89,7 @@ function focusPopulations(corpus = templates()) {
 }
 
 /**
- * The undeclared members of a population — the debt, as opposed to the compliant sites (issue
- * 1497).
+ * The undeclared members of a population — the debt, as opposed to the compliant sites.
  *
  * @returns {Array<{declared: string|null}>} The members that do not declare themselves focused.
  */
@@ -119,6 +118,28 @@ describe('design system: a programmatic focus target declares itself focused to 
       targets.length >= 20,
       `the walk reached ${targets.length} focus targets. A walk that reaches an empty or ` +
         'truncated set passes every assertion below while proving nothing.'
+    );
+  });
+
+  it('reads a static `<svelte:element this="button">` as a button, in a form or outside one', () => {
+    const markup =
+      '<svelte:element this="button" tabindex="-1"></svelte:element>\n' +
+      '<form><svelte:element this="button" tabindex="-1"></svelte:element></form>\n' +
+      '<svelte:element this={tag} tabindex="-1"></svelte:element>\n' +
+      '<Button tabindex="-1" />';
+    const { negativeOne, formlessButtons } = focusPopulations(
+      templatesOf(() => markup, ['src/ui/svelte/Probe.svelte'])
+    );
+
+    assert.deepEqual(
+      formlessButtons.map((target) => target.line),
+      [1],
+      'a static button tag outside a form is a formless button; a component is not'
+    );
+    assert.deepEqual(
+      negativeOne.map((target) => target.line),
+      [1, 3, 4],
+      'a static button inside a form is recognised by Foundry and is no focus target'
     );
   });
 
@@ -168,9 +189,9 @@ describe('design system: a programmatic focus target declares itself focused to 
     );
   });
 
-  // THE TWO POPULATIONS THE `tabindex="-1"` CLAUSE NEVER REACHED. `tabindex="-1"` is only ONE of
-  // the three ways an element in this corpus can hold focus, and it is the rarest: 42 elements, all
-  // compliant (issue 1497).
+  // The two populations the `tabindex="-1"` clause does not reach. `tabindex="-1"` is only ONE of
+  // the three ways an element in this corpus can hold focus, and it is the rarest, with every
+  // element compliant.
   it('the roving-tabindex sites stay outside clause (a) by construction', () => {
     const { roving, roleZero } = focusPopulations();
     assert.ok(
@@ -194,9 +215,9 @@ describe('design system: a programmatic focus target declares itself focused to 
     const { roleZero } = focusPopulations();
 
     assert.ok(
-      roleZero.length >= 7,
+      roleZero.length >= 6,
       `only ${roleZero.length} elements carry both a static \`tabindex="0"\` and an interactive ` +
-        'role, against the 7 this tree holds. An absence check over an empty population passes ' +
+        'role, against the 6 this tree holds. An absence check over an empty population passes ' +
         'forever.'
     );
 
@@ -219,8 +240,8 @@ describe('design system: a programmatic focus target declares itself focused to 
 
     // A floor on the walk's reach: lower it only by the formless buttons a change deletes.
     assert.ok(
-      formlessButtons.length >= 147,
-      `only ${formlessButtons.length} buttons outside a form reached the walk, against the 147 ` +
+      formlessButtons.length >= 141,
+      `only ${formlessButtons.length} buttons outside a form reached the walk, against the 141 ` +
         'this tree holds'
     );
     assert.ok(

@@ -36,6 +36,10 @@ const EXPECTED = {
     tone: 'danger',
     labelKey: 'FABRICATE.App.Crafting.Status.CheckUnrollable',
   },
+  [CRAFTING_BROWSE_STATUS.PREREQUISITES_UNMET]: {
+    tone: 'warning',
+    labelKey: 'FABRICATE.App.Crafting.Status.RequirementsUnmet',
+  },
 };
 
 describe('craftingRecipeStatus', () => {
@@ -54,7 +58,7 @@ describe('craftingRecipeStatus', () => {
     assert.equal(descriptor.labelKey, 'FABRICATE.App.Crafting.Status.Unknown');
   });
 
-  it('reads a check that cannot roll as uncraftable, as missing materials does (issue 2139)', () => {
+  it('reads a check that cannot roll as uncraftable, as missing materials does', () => {
     const tone = (status) => craftingRecipeStatus(status).tone;
     assert.equal(tone(CRAFTING_BROWSE_STATUS.CHECK_UNROLLABLE), 'danger');
     assert.equal(

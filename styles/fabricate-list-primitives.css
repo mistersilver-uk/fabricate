@@ -1,4 +1,4 @@
-/* THE VISUALLY-HIDDEN UTILITY, declared ONCE for the whole module (issue 1501). */
+/* The visually-hidden utility, declared once for the whole module. */
 .fabricate .visually-hidden {
   position: absolute;
   width: 1px;
@@ -11,7 +11,7 @@
   border: 0;
 }
 
-/* The filter bar: one wrapping flex row, bordered, on --fab-bg-1 at radius 9 (issue 2546). */
+/* The filter bar: one wrapping flex row, bordered, on --fab-bg-1 at radius 9. */
 .fabricate-filter-bar.fabricate-filter-bar {
   display: flex;
   flex-wrap: wrap;
@@ -39,7 +39,7 @@
 }
 
 .fabricate-manager .manager-environments-toolbar {
-  max-height: 100px;
+  max-height: 112px;
   align-content: flex-start;
   overflow-y: auto;
 }
@@ -75,7 +75,7 @@
   font-weight: 700;
 }
 
-/* THE SHELL IS THE BOX (issue 1782, maintainer ruling 2): the library's form rung — 38 / radius 9 / `--fab-surface-soft` / 500 12.5px — with the glyph IN FLOW at the kit's 12px, 8px before a borderless input that stretches to the shell's height. `:not(.is-compact)` keeps every declaration off the four ruled compact sites, which keep their shipped box below. */
+/* The shell is the box: the library's form rung — 38 / radius 9 / `--fab-surface-soft` / 500 12.5px — with the glyph in flow at the kit's 12px, 8px before a borderless input that stretches to the shell's height. `:not(.is-compact)` keeps every declaration off the four ruled compact sites, which keep their shipped box below. */
 .fabricate-search.fabricate-search:not(.is-compact) {
   box-sizing: border-box;
   display: flex;
@@ -131,6 +131,33 @@
   outline: none;
 }
 
+/* SearchField's published densities: the default shell at `Select`'s `toolbar` and `inline` heights, each at its radius band. */
+.fabricate-search.fabricate-search:not(.is-compact).is-density-toolbar {
+  height: 34px;
+}
+
+.fabricate-search.fabricate-search:not(.is-compact).is-density-inline {
+  height: 30px;
+  border-radius: 7px;
+}
+
+/* The trailing count, in the placeholder's muted ink, which clears 4.5:1 on the soft shell; past half the shell it ends in an ellipsis, while its region still holds the whole text. */
+.fabricate-search.fabricate-search:not(.is-compact) > .fabricate-search-count {
+  flex: none;
+  min-width: 0;
+  max-width: 50%;
+  overflow: hidden;
+  color: var(--fab-text-muted);
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The empty region stays in the tree, so a first count is announced, and gives back the gap before it. */
+.fabricate-search.fabricate-search:not(.is-compact) > .fabricate-search-count:empty {
+  margin-inline-start: calc(-1 * var(--fab-space-2));
+}
+
 /* THE COMPACT EXCEPTION'S BOX, unchanged from the shipped pill: `:where()` keeps it at the (0,2,1) the base rule had. */
 .fabricate-search.fabricate-search:where(.is-compact) input {
   width: 100%;
@@ -145,19 +172,19 @@
   background: var(--fab-bg-1);
 }
 
-/* THE SEARCH FAMILY'S STRIP HALF, for the reason spelled out on `.fabricate-button:focus`: core's `input:focus` paints an orange outline and a 4px glow that the module reset removes inside every Fabricate window, and this family now renders in hosts that have no Fabricate root at all (issue 1508). */
+/* The search family's strip half, for the reason spelled out on `.fabricate-button:focus`: core's `input:focus` paints an orange outline and a 4px glow that the module reset removes inside every Fabricate window, and this family now renders in hosts that have no Fabricate root at all. */
 .fabricate-search input:focus {
   outline: none;
   box-shadow: none;
 }
 
-/* THE COMPACT SEARCH'S OWN KEYBOARD RING (the default shell lights its border instead). Declarations copied verbatim from the module's text-field ring (`.fabricate :is(input, textarea):where(…):focus-visible`), which is (0,2,1) too and sits earlier, so this changes nothing wherever a Fabricate root is an ancestor; what it is FOR is the bare host, where a primitive leaning on the module ring would render none (issue 1508). */
+/* The compact search's own keyboard ring (the default shell lights its border instead). Declarations copied verbatim from the module's text-field ring (`.fabricate :is(input, textarea):where(…):focus-visible`), which is (0,2,1) too and sits earlier, so this changes nothing wherever a Fabricate root is an ancestor; what it is for is the bare host, where a primitive leaning on the module ring would render none. */
 .fabricate-search:where(.is-compact) input:focus-visible {
   outline: 1px solid var(--fab-accent);
   outline-offset: -1px;
 }
 
-/* THE FILTERS' FLOOR (issue 1510). The trigger is sized to its VALUE, so without a floor each
+/* The filters' floor. The trigger is sized to its value, so without a floor each
    bar re-measures as the GM chooses — 144 is the widest caption-to-chevron measurement, 92px of
    label plus 48.4px of trigger chrome rounded up to the next multiple of 8, which pins all of them
    and still resolves every panel to the `toolbar` band's own 160px floor. The `toolbar` rung paints
@@ -170,7 +197,7 @@
   min-width: 144px;
 }
 
-/* THE TYPEAHEAD'S LIST (issue 1782), re-rooted at the class it writes from `.fabricate-manager .manager-tag-suggestions`, doubled to keep that (0,2,0). No offsets here: `typeaheadPanel` portals the list to the application root and writes its placement inline, at the popover family's stacking level. */
+/* The typeahead's list, re-rooted at the class it writes from `.fabricate-manager .manager-tag-suggestions`, doubled to keep that (0,2,0). No offsets here: `typeaheadPanel` portals the list to the application root and writes its placement inline, at the popover family's stacking level. */
 .fabricate-typeahead-list.fabricate-typeahead-list {
   position: absolute;
   z-index: 4000;
@@ -219,6 +246,82 @@
   text-align: center;
 }
 
+/* The data form, the one the seam publishes: every rule below hangs on a class only the data form writes. The column holds the field, then its error line; its status region is clipped. */
+.fabricate-typeahead-control {
+  display: grid;
+  flex: 1 1 auto;
+  gap: var(--fab-space-1);
+  min-width: 0;
+}
+
+/* The error state, `Select`'s danger fill, and its danger edge while the input does not hold focus, so the lit border still marks focus; the placeholder takes the secondary ink, which clears 4.5:1 on that fill. */
+.fabricate-search.fabricate-search.fabricate-typeahead.is-invalid:not(.is-compact) {
+  background: var(--fab-danger-soft);
+}
+
+.fabricate-search.fabricate-search.fabricate-typeahead.is-invalid:not(.is-compact, :focus-within) {
+  border-color: var(--fab-danger-border);
+}
+
+.fabricate-search.fabricate-search.fabricate-typeahead.is-invalid:not(.is-compact) input:not(:focus-visible)::placeholder {
+  color: var(--fab-text-secondary);
+}
+
+/* An option: an optional glyph, the label over an optional detail, both wrapping, and the current option's tick at the trailing edge; its type is `Select`'s option label, stated here because the list is drawn in whatever host the seam picks, and its height, face and transition undo Foundry core's `button` rule, so a two-line row grows to hold its lines. */
+.fabricate-typeahead-option.fabricate-typeahead-option.fabricate-typeahead-option-rich {
+  grid-template-columns: minmax(0, 1fr) auto;
+  height: auto;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.4;
+  transition: none;
+}
+
+/* The current option takes `Select`'s chosen fill beside its tick, which stays its shape under forced colours. */
+.fabricate-typeahead-option.fabricate-typeahead-option.fabricate-typeahead-option-rich.is-current {
+  background: var(--fab-surface-active);
+}
+
+.fabricate-typeahead-option.fabricate-typeahead-option.fabricate-typeahead-option-rich.has-icon {
+  grid-template-columns: 16px minmax(0, 1fr) auto;
+}
+
+.fabricate-typeahead-option-lines {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* The detail takes the secondary ink, which clears 4.5:1 under the hover fill, where the muted ink does not. */
+.fabricate-typeahead-option-detail {
+  color: var(--fab-text-secondary);
+  font-size: 10.5px;
+  line-height: 1.4;
+}
+
+.fabricate-typeahead-option-tick {
+  display: inline-flex;
+  align-items: center;
+  align-self: start;
+  height: 1.4em;
+  color: var(--fab-accent);
+  font-size: 11px;
+}
+
+/* The data form's note takes the muted ink, which clears 4.5:1 on the panel. */
+.fabricate-typeahead-list.is-data-form .fabricate-typeahead-note {
+  color: var(--fab-text-muted);
+}
+
+/* Under forced colours the cursor's ring is the system highlight, so it stays apart from the tick. */
+@media (forced-colors: active) {
+  .fabricate-typeahead-option.fabricate-typeahead-option.fabricate-typeahead-option-rich[aria-selected='true'] {
+    outline-color: Highlight;
+  }
+}
+
 .fabricate-manager .manager-selected-tag-row {
   display: flex;
   align-items: center;
@@ -227,7 +330,7 @@
   min-width: 0;
 }
 
-/* Three classes, not two. `Chip.svelte` declares `padding`, `border` and `background` in a scoped block that compiles to `.manager-chip.svelte-<hash>` — also two classes — and is injected AFTER this sheet, so a two-class form here would tie and lose on source order (issue 883). */
+/* Three classes, not two. `ChipFrame.svelte` declares `padding`, `border` and `background` in a scoped block that compiles to `.manager-chip.svelte-<hash>` — also two classes — and is injected after this sheet, so a two-class form here would tie and lose on source order. */
 .fabricate-manager .manager-chip.manager-selected-tag-pill {
   padding-right: var(--fab-space-1);
   border-color: var(--fab-success-border);
@@ -265,7 +368,7 @@
   pointer-events: none;
 }
 
-/* Chained to (0,4,0) in issue 1118 and spelled on the tripled root since issue 2540, for the reason `.fabricate-button.fabricate-button.fabricate-button.manager-checks-card-head-link` gives verbatim: a bare `.manager-clear-filters` is (0,2,0) and loses OUTRIGHT to the primitive's (0,3,0) control, which would have taken this button's 30px floor to 34px, its 0.78rem to 0.72rem and its compact padding to the standard control's — six times over, in six browser toolbars. */
+/* Chained to (0,4,0) and spelled on the tripled root, for the reason `.fabricate-button.fabricate-button.fabricate-button.manager-checks-card-head-link` gives verbatim: a bare `.manager-clear-filters` is (0,2,0) and loses outright to the primitive's (0,3,0) control, which would have taken this button's 30px floor to 34px, its 0.78rem to 0.72rem and its compact padding to the standard control's — six times over, in six browser toolbars. */
 .fabricate-button.fabricate-button.fabricate-button.manager-clear-filters {
   margin-left: auto;
   padding: 0 var(--fab-space-2);
@@ -300,7 +403,7 @@
   box-shadow: none;
 }
 
-/* THE PAGER'S OWN KEYBOARD RING. Now that this family is rooted at the class `Pagination.svelte` emits rather than at an application root, it renders in areas whose own bare-element ring it can no longer assume — `design-system/spec.md` puts that chrome on the primitive (issues 1502, 1501, 1511, 1510, 1357). */
+/* The pager's own keyboard ring. Now that this family is rooted at the class `Pagination.svelte` emits rather than at an application root, it renders in areas whose own bare-element ring it can no longer assume — `design-system/spec.md` puts that chrome on the primitive. */
 .fabricate-pagination button:focus-visible {
   outline: 2px solid var(--fab-accent);
   outline-offset: 2px;
@@ -386,7 +489,7 @@
   white-space: nowrap;
 }
 
-/* ListRow dense: the library's inline image / name / quantity form, at the ListRow dense specimen's geometry (issue 1648). */
+/* ListRow dense: the library's inline image / name / quantity form, at the ListRow dense specimen's geometry. */
 .fabricate-list-row {
   display: flex;
   align-items: center;
@@ -396,7 +499,7 @@
   border: 1px solid var(--fab-border);
   border-radius: 9px;
   background: var(--fab-bg-1);
-  color: var(--fab-text-subtle);
+  color: var(--fab-text-muted);
   font-size: 10.5px;
 }
 
@@ -404,7 +507,7 @@
   min-width: 0;
   flex: 1 1 auto;
   color: var(--fab-text);
-  font-family: var(--font-primary, sans-serif);
+  font-family: var(--font-body, var(--font-primary, sans-serif));
   font-size: 12px;
   font-weight: 600;
   overflow-wrap: anywhere;
@@ -436,6 +539,7 @@
 .fabricate-list-row.is-positive {
   border-color: var(--fab-success-border);
   background: var(--fab-success-soft);
+  color: var(--fab-text-secondary);
 }
 
 .fabricate-list-row.is-muted {
@@ -443,10 +547,10 @@
 }
 
 .fabricate-list-row.is-muted .fabricate-list-row-name {
-  color: var(--fab-text-subtle);
+  color: var(--fab-text-muted);
 }
 
-/* ListRow's selectable form (issue 1778), on selectors the dense row never carries: one native button whose `::after` covers the row, `trailing` beside it and `aside` beneath it. At the dense density the form insets space-1/space-2 with a space-1 line gap. */
+/* ListRow's selectable form, on selectors the dense row never carries: one native button whose `::after` covers the row, `trailing` beside it and `aside` beneath it. At the dense density the form insets space-1/space-2 with a space-1 line gap. */
 .fabricate-list-row.is-form {
   position: relative;
   isolation: isolate;
@@ -465,7 +569,6 @@
   flex: 0 0 auto;
   max-width: 40%;
   text-align: end;
-  color: var(--fab-text-muted);
 }
 
 .fabricate-list-row.is-default {
@@ -546,6 +649,14 @@
   outline: none;
 }
 
+/* `chevron`: the open button's last mark, at the row's end, saying the row opens. */
+.fabricate-list-row > .fabricate-list-row-open > .fabricate-list-row-chevron {
+  flex: 0 0 auto;
+  margin-inline-start: auto;
+  color: var(--fab-text-muted);
+  font-size: 11px;
+}
+
 .fabricate-list-row > .fabricate-list-row-open:focus-visible::after {
   inset: 0;
   outline: 2px solid var(--fab-accent);
@@ -595,6 +706,20 @@
   min-width: 0;
 }
 
+/* `asideControls`: the aside is no stacking context of its own, so its controls, and the whole box of a `radiogroup`, rise above the overlay and take their own clicks; a click between two radios presses neither, while its chips and text still open the row. */
+.fabricate-list-row.is-aside-controls > .fabricate-list-row-aside {
+  z-index: auto;
+}
+
+.fabricate-list-row.is-aside-controls > .fabricate-list-row-aside button,
+.fabricate-list-row.is-aside-controls > .fabricate-list-row-aside input,
+.fabricate-list-row.is-aside-controls > .fabricate-list-row-aside a[href],
+.fabricate-list-row.is-aside-controls > .fabricate-list-row-aside [role='radiogroup'] {
+  position: relative;
+  z-index: 2;
+  pointer-events: auto;
+}
+
 /* An untruncated name takes its text's width, so its badges follow it and wrap beneath a name that fills the line. */
 .fabricate-list-row:not(.is-truncated) .fabricate-list-row-head > .fabricate-list-row-name {
   flex: 0 1 auto;
@@ -613,30 +738,55 @@
 .fabricate-list-row.is-danger {
   border-color: var(--fab-danger-border);
   background: var(--fab-danger-soft);
+  color: var(--fab-text-secondary);
 }
 
-.fabricate-list-row:has(> .fabricate-list-row-open[aria-pressed='true']) {
+.fabricate-list-row.is-accent {
+  border-color: var(--fab-accent-border);
+  background: var(--fab-accent-soft);
+  color: var(--fab-text-secondary);
+}
+
+.fabricate-list-row:has(> .fabricate-list-row-open[aria-pressed='true']),
+.fabricate-list-row.is-selected-face {
   border-color: var(--fab-accent-border);
 }
 
-.fabricate-list-row.is-danger:has(> .fabricate-list-row-open[aria-pressed='true']) {
+.fabricate-list-row.is-danger:has(> .fabricate-list-row-open[aria-pressed='true']),
+.fabricate-list-row.is-danger.is-selected-face {
   box-shadow: inset 0 0 0 1px var(--fab-accent-border);
 }
 
-/* A selected row is a fill behind the edge, the multi-select rule; a danger row keeps its ground and takes the ring. */
-.fabricate-list-row:not(.is-danger):has(> .fabricate-list-row-open[aria-pressed='true']) {
+/* A selected row is a fill behind the edge, the multi-select rule, whether pressed or read-only (`is-selected-face`); a danger row keeps its ground and takes the ring. The lighter washes ink secondary because muted falls under 4.5:1 on them. */
+.fabricate-list-row:not(.is-danger):has(> .fabricate-list-row-open[aria-pressed='true']),
+.fabricate-list-row.is-selected-face:not(.is-danger) {
   background: var(--fab-surface-active);
+  color: var(--fab-text-secondary);
 }
 
-.fabricate-list-row:not(.is-danger):has(> .fabricate-list-row-open:enabled:hover:not([aria-pressed='true'])) {
+.fabricate-list-row:not(.is-danger):has(> .fabricate-list-row-open:enabled:hover:not([aria-pressed='true'], [aria-disabled='true'])) {
   background: var(--fab-surface-raised);
+  color: var(--fab-text-secondary);
 }
 
 .fabricate-list-row:has(> .fabricate-list-row-open:disabled) {
   opacity: 0.62;
 }
 
-/* THE DATA TABLE (issue 1782): records compared down columns, under a caption that states the heading and the count. Rooted at the class `DataTable.svelte` writes, so it paints in the manager and the player window alike; the drop rules card restates its frame through its own card class. */
+/* `frame="none"` (dense only): the row drops its own box, keeping padding, anatomy and ink, so a caller frames and divides a list of them. Last among the face blocks so it wins at equal specificity; it deliberately loses to the higher-specificity selected and hover washes, so a selected row keeps its wash. */
+.fabricate-list-row.is-frameless {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+/* A busy row's button keeps focus and refuses a press, so it shows the progress cursor and, by the hover rule's `aria-disabled` exclusion, no hover wash. */
+.fabricate-list-row.is-busy > .fabricate-list-row-open:enabled {
+  cursor: progress;
+}
+
+/* The data table: records compared down columns, under a caption that states the heading and the count. Rooted at the class `DataTable.svelte` writes, so it paints in the manager and the player window alike; the drop rules card restates its frame through its own card class. */
 .fabricate-data-table {
   display: flex;
   flex-direction: column;
@@ -696,7 +846,7 @@
 }
 
 .fabricate-data-table .fabricate-data-table-count {
-  color: var(--fab-text-subtle);
+  color: var(--fab-text-muted);
   font-family: var(--fab-font-mono);
   font-size: 10.5px;
   font-weight: 500;

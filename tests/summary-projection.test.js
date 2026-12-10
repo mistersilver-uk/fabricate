@@ -1,4 +1,4 @@
-/** The canonical recipe and component summary projections (issue 1091, under #1070). */
+/** The canonical recipe and component summary projections. */
 
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
@@ -180,6 +180,15 @@ describe('summary shape — one documented shape per entity', () => {
     }
     assert.equal(gm.audience, SUMMARY_AUDIENCE.GM);
     assert.equal(player.audience, SUMMARY_AUDIENCE.PLAYER);
+  });
+
+  it('carries the caller’s in-progress reading, and never on a redacted teaser', () => {
+    const recipe = makeRecipe();
+    const at = (access, inProgress) =>
+      projectRecipeSummary({ recipe, system: SYSTEM, access, inProgress }).inProgress;
+    assert.equal(at(VISIBLE_ACCESS, true), true);
+    assert.equal(at(VISIBLE_ACCESS, undefined), false, 'absent reads as not in progress');
+    assert.equal(at(TEASER_ACCESS, true), false, 'a teaser discloses no run of it');
   });
 
   it('emits exactly the manifest keys for a component summary, with no audience axis', () => {
@@ -436,7 +445,7 @@ describe('the cheap-availability rule, defined once', () => {
     assert.equal(availability.optimistic, true, 'the upper-bound marker is part of the shape');
   });
 
-  it('carries #1077 optimism forward: available where exact evaluation would refuse', () => {
+  it('carries optimism forward: available where exact evaluation would refuse', () => {
     // Two groups each needing 2x Iron against 3 held units. No assignment satisfies both, so exact
     // evaluation says no and this rule says yes.
     const contended = makeRecipe({
@@ -764,7 +773,7 @@ describe('browse-status precedence', () => {
     ],
   ];
 
-  it('resolves a check that cannot roll over a material shortfall, which gathering can clear (issue 2139)', () => {
+  it('resolves a check that cannot roll over a material shortfall, which gathering can clear', () => {
     assert.equal(
       deriveBrowseStatus({ materialsAvailable: false, checkRefused: true }),
       CRAFTING_BROWSE_STATUS.CHECK_UNROLLABLE

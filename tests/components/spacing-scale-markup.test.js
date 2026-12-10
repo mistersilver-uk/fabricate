@@ -1,5 +1,5 @@
 /**
- * Spacing set in MARKUP is on the scale (issue 1523): a `style` attribute, a `style:` directive or
+ * Spacing set in markup is on the scale: a `style` attribute, a `style:` directive or
  * a component's `--custom` prop in every Svelte template. A spacing property, or a custom property
  * a spacing declaration reads, is classified as a `<style>` block's is in
  * `spacing-scale-ratchet.test.js`. A value computed at runtime cannot be read, so it is listed as a

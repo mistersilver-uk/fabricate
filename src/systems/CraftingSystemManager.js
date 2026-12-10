@@ -65,6 +65,7 @@ import {
   replaceItemSource,
   resolveImportedComponentSourceData,
 } from './manager/itemSources.js';
+import { prepareModeChange } from './manager/resolutionModeChange.js';
 import {
   resolveStoreCorpus as _resolveStoreCorpus,
   resolveStoreSeam as _resolveStoreSeam,
@@ -159,10 +160,10 @@ import {
   extractSourceDescription,
   rawSourceDescription,
 } from './sourceIdentitySnapshots.js';
-import { WHOLE_CORPUS_ID_BASIS } from './startupMaintenance.js';
+import { componentIdsBySystem, WHOLE_CORPUS_ID_BASIS } from './startupMaintenance.js';
 import { hasPendingWorldScopeRekey } from './worldScopeRekeyPending.js';
 
-/** The Valid Id Basis for one world-scope entity type (issue 1359): the world roster unioned with
+/** The Valid Id Basis for one world-scope entity type: the world roster unioned with
  * the system's in-system array, or `null` when neither can vouch. The world half counts when
  * `isSeeded('entities')`, the legacy half only when non-empty, and membership is not filtered:
  * an absent membership record is a refusal, never a prune. */
@@ -183,8 +184,8 @@ function _vocabularyBasis(vocabulary) {
 }
 
 /** The Valid Id Basis for one library: the world list unioned with the system's legacy copy, or
- * `null` when neither can vouch. Per library, and a legacy copy counts only when non-empty,
- * because pre-1308 saves emitted empty arrays that would license a full prune. */
+ * `null` when neither can vouch. Per library, and a legacy copy counts only when non-empty, because
+ * saves from before the 1.28.0 migration emitted empty arrays that would license a full prune. */
 function _libraryBasis(store, key, readWorld, legacy) {
   const seeded = store?.isSeeded?.(key) === true;
   const legacyList = Array.isArray(legacy) && legacy.length > 0 ? legacy : null;
@@ -205,20 +206,8 @@ function _idSet(...lists) {
   return ids;
 }
 
-const PASS_FAIL_CARRIED_FIELDS = Object.freeze([
-  'dc',
-  'thresholdMode',
-  'tiers',
-  'dcMode',
-  'macroUuid',
-  'checkBreakage',
-  'evaluation',
-  'offerSituationalBonus',
-  'advantage',
-]);
-
 export class CraftingSystemManager {
-  /** `seams` injects the Foundry-facing collaborators (issue 800), each defaulting to a safe
+  /** `seams` injects the Foundry-facing collaborators, each defaulting to a safe
    * pass-through; `enrichToHtml` passes through because `enrichHTML` cannot run under happy-dom. */
   constructor(recipeManager, seams = {}) {
     this.recipeManager = recipeManager;
@@ -240,12 +229,12 @@ export class CraftingSystemManager {
     this._isActiveGM =
       seams.isActiveGM ??
       (() => globalThis.game?.users?.activeGM?.id === globalThis.game?.user?.id);
-    // The world character libraries (issue 1308), the source of two pruned id sets. Optional: a
+    // The world character libraries, the source of two pruned id sets. Optional: a
     // fixture injecting none gets an unknown basis and prunes nothing (`_characterLibraryBasis`).
     this._characterLibrariesStore =
       seams.characterLibrariesStore ??
       (() => globalThis.game?.fabricate?.getCharacterLibrariesStore?.() ?? null);
-    // The three world-scope entity stores (issue 1359), optional like the above. Each defaults to
+    // The three world-scope entity stores, optional like the above. Each defaults to
     // a lazy getter, and the accessors are not `_requireReady()`-gated, because optional
     // chaining absorbs an absent accessor but not a throw.
     this._componentScopeStore =
@@ -289,7 +278,7 @@ export class CraftingSystemManager {
     };
   }
 
-  /** The Valid Id Basis for one system's world-scope pruning (issue 1359) plus the icon-map
+  /** The Valid Id Basis for one system's world-scope pruning plus the icon-map
    * vocabularies, `null` for each basis not known complete. No caller may default one to
    * `new Set()`: `validEssenceIds` is `Set|null` and the `instanceof Set` test depends on it.
    * `createItem` and `updateItem` bypass `_normalizeSystem` and read the same basis here. */
@@ -311,7 +300,7 @@ export class CraftingSystemManager {
     };
   }
 
-  /** The read union for one system's components (issue 1359): world components it is a member
+  /** The read union for one system's components: world components it is a member
    * of, unioned with its in-system array, world winning on id collision (`## CraftingSystem`
    * requirement 36 keeps that array authoritative). Memoized on (world corpus, system array). */
   resolveScopedComponents(system) {
@@ -335,7 +324,7 @@ export class CraftingSystemManager {
     return resolveScopedEntityRead(record, _resolveStoreCorpus(seam), field);
   }
 
-  /** The default repository, the one place the crafting-system backend is chosen (issue 1089). */
+  /** The default repository, the one place the crafting-system backend is chosen. */
   _buildDefaultRepository() {
     return new SettingsCraftingDefinitionRepository({
       settingKey: SETTING_KEYS.CRAFTING_SYSTEMS,
@@ -347,7 +336,7 @@ export class CraftingSystemManager {
 
   async initialize() {
     if (this.initialized) return;
-    // `loadAll()` returns already-normalized systems (issue 1089).
+    // `loadAll()` returns already-normalized systems.
     for (const normalized of await this._repository.loadAll()) {
       this.systems.set(normalized.id, normalized);
     }
@@ -378,13 +367,13 @@ export class CraftingSystemManager {
     return isSafeFlagKeySegment(systemId) ? `roles.${systemId}.componentId` : null;
   }
 
-  /** The tool identity flag key `roles.<systemId>.toolId` (issue 561), or `null` for an unsafe id;
+  /** The tool identity flag key `roles.<systemId>.toolId`, or `null` for an unsafe id;
    * a sibling of the component leaf, so clearing one never touches the other. */
   _toolRoleFlagKey(systemId) {
     return isSafeFlagKeySegment(systemId) ? `roles.${systemId}.toolId` : null;
   }
 
-  /** The recipe-item identity flag key `roles.<systemId>.recipeItemDefinitionId` (issue 567), or
+  /** The recipe-item identity flag key `roles.<systemId>.recipeItemDefinitionId`, or
    * `null` for an unsafe id; the third sibling leaf. */
   _recipeItemRoleFlagKey(systemId) {
     return isSafeFlagKeySegment(systemId) ? `roles.${systemId}.recipeItemDefinitionId` : null;
@@ -449,7 +438,7 @@ export class CraftingSystemManager {
     return normalizeAlchemyConfig(config, resolutionMode);
   }
 
-  /** The failure-result policy (issue 1098): may a failed check produce a result at all. One
+  /** The failure-result policy: may a failed check produce a result at all. One
    * derivation for three whitelist rebuilds, so no activity drops the key on save. New systems
    * default to `perRecord`; upgraded worlds get `never` from the `1.25.0` seed migration. */
   _normalizeFailureResultPolicy(value) {
@@ -480,8 +469,8 @@ export class CraftingSystemManager {
     return convertDiceCritsToTriggers(crits, rollFormula);
   }
 
-  _normalizeRoutedCraftingCheck(routed) {
-    return normalizeRoutedCraftingCheck(routed);
+  _normalizeRoutedCraftingCheck(routed, options) {
+    return normalizeRoutedCraftingCheck(routed, options);
   }
 
   _normalizeRoutedOutcome(outcome, kind) {
@@ -557,7 +546,7 @@ export class CraftingSystemManager {
   }
 
   // Thin delegators to the Foundry-free normalizer (`src/utils/plainTextDescription.js`); they
-  // never resolve, which is the async `_enrichToHtml` seam at ingestion (issue 800).
+  // never resolve, which is the async `_enrichToHtml` seam at ingestion.
   _plainTextDescription(value) {
     return plainTextDescription(value);
   }
@@ -566,7 +555,7 @@ export class CraftingSystemManager {
     return descriptionTextCandidate(value, seen);
   }
 
-  /** The snapshot cluster's collaborators (issue 1699), rebuilt per call because suites patch
+  /** The snapshot cluster's collaborators, rebuilt per call because suites patch
    * these methods on constructed instances. */
   _sourceSnapshotCollaborators() {
     return sourceSnapshotCollaborators(this);
@@ -650,16 +639,16 @@ export class CraftingSystemManager {
     return normalizeCurrencyRequirement(currency);
   }
 
-  /** Persist a crafting-system mutation through the repository (issue 1089). Argument-less
+  /** Persist a crafting-system mutation through the repository. Argument-less
    * `save()` is the whole-corpus write; other sites name what they touched, scoping the revision
-   * advance (issue 1078). No `domains` means every domain; a `batch` may key them per record.
-   * World identities register first (issue 2554); resolves to the registration receipt. */
+   * advance. No `domains` means every domain; a `batch` may key them per record.
+   * World identities register first; resolves to the registration receipt. */
   async save(change = null) {
     const registration = await registerWorldScopeIdentities(
       worldScopeIdentityCollaborators(this),
       change
     );
-    // The systems-scope revision advance (issue 1076), announced once at this chokepoint; a
+    // The systems-scope revision advance, announced once at this chokepoint; a
     // whole-corpus save advances every system.
     const touched = this._savedSystemIds(change);
     this._advanceSystemRevision(...touched);
@@ -693,7 +682,7 @@ export class CraftingSystemManager {
   }
 
   /** Re-read the persisted setting into the map: the non-persisting refresh for a change
-   * replicated from another client. {@link corpusDelta} (issues 1076, 1078) advances only changed
+   * replicated from another client. {@link corpusDelta} advances only changed
    * systems and preserves container identity for the retained indexes; a reordering replaces the
    * map and advances every system. */
   reload() {
@@ -713,7 +702,7 @@ export class CraftingSystemManager {
     if (delta.reordered) {
       this.systems = next;
       this._advanceSystemRevision(...next.keys());
-      // Attributable to no record, so to no fact class (issue 1078).
+      // Attributable to no record, so to no fact class.
       this._advanceFactScopes([], ...next.keys());
       return true;
     }
@@ -752,7 +741,7 @@ export class CraftingSystemManager {
 
   /**
    * A system's recipes, enabled and disabled: half of the `{getSystem, getRecipesForSystem,
-   * getComponentsForSystem}` contract {@link SignatureValidator} expects (issue 1072). Unfiltered,
+   * getComponentsForSystem}` contract {@link SignatureValidator} expects. Unfiltered,
    * since filtering on `enabled` is the validator's job.
    */
   getRecipesForSystem(systemId) {
@@ -761,29 +750,29 @@ export class CraftingSystemManager {
   }
 
   /**
-   * A system's managed components, the other half of the {@link SignatureValidator} contract
-   * (issue 1072). Returns the live array, so callers must not mutate it. Answers through the read
-   * union (issue 1370): an absent, unloaded, empty or unreadable world half returns
+   * A system's managed components, the other half of the {@link SignatureValidator} contract.
+   * Returns the live array, so callers must not mutate it. Answers through the read
+   * union: an absent, unloaded, empty or unreadable world half returns
    * `system.components` itself, a present one a memoized union with stable identity.
    */
   getComponentsForSystem(systemId) {
     return this.resolveScopedComponents(this.getSystem(systemId));
   }
 
-  /** A system's essence definitions, as a defensive copy (issue 1370): the copy is a shipped
+  /** A system's essence definitions, as a defensive copy: the copy is a shipped
    * contract, so callers may sort or splice the answer. */
   getEssenceDefinitions(systemId) {
     return [...this.resolveScopedEssences(this.getSystem(systemId))];
   }
 
-  /** A system's tool library, the twin of {@link getComponentsForSystem} (issue 1370), returning
+  /** A system's tool library, the twin of {@link getComponentsForSystem}, returning
    * the live array when there is no world half. */
   getToolsForSystem(systemId) {
     return this.resolveScopedTools(this.getSystem(systemId));
   }
 
-  /** One essence definition by id from the retained `byId` facet of {@link module:definitionIndex}
-   * (issue 1076); first insert wins, so a duplicate id resolves to the first definition. */
+  /** One essence definition by id from the retained `byId` facet of {@link module:definitionIndex};
+   * first insert wins, so a duplicate id resolves to the first definition. */
   getEssenceDefinition(systemId, essenceId) {
     const system = this.getSystem(systemId);
     if (!system || !essenceId) return null;
@@ -817,7 +806,7 @@ export class CraftingSystemManager {
   }
 
   /** The authoring and browse accessor for a system's managed items, deliberately on the
-   * persisted record (issue 1370): a merged read row would offer edits no writer can save.
+   * persisted record: a merged read row would offer edits no writer can save.
    * {@link getComponentsForSystem} is the read accessor. */
   getItems(systemId, search = '') {
     const system = this.getSystem(systemId);
@@ -869,7 +858,7 @@ export class CraftingSystemManager {
   }
 
   /**
-   * Register a first-class Tool directly from an Item uuid (issue 561), with no component import:
+   * Register a first-class Tool directly from an Item uuid, with no component import:
    * resolve the Item, build its source snapshot, push a `componentId: null` tool and stamp
    * `roles[systemId].toolId` like the sibling `*FromUuid` methods. GM-gated, skips the flag write
    * for an unsafe id, and saves.
@@ -929,7 +918,7 @@ export class CraftingSystemManager {
     };
   }
 
-  // Update a recipe item definition's caps and enable state (issue 511); identity is owned by
+  // Update a recipe item definition's caps and enable state; identity is owned by
   // the linking flow. `item`/`learn` partials merge over the current caps and the block is
   // re-normalized by `_normalizeRecipeItemCaps`.
   async updateRecipeItemDefinition(systemId, recipeItemId, patch = {}) {
@@ -944,8 +933,8 @@ export class CraftingSystemManager {
       definition.enabled = patch.enabled !== false;
     }
 
-    // Book membership (issue 511): replace the contained-recipe id set. This is the single choke
-    // point for the membership-basis marker (issue 1011); the Contents tab, `adminStore` and the
+    // Book membership: replace the contained-recipe id set. This is the single choke
+    // point for the membership-basis marker; the Contents tab, `adminStore` and the
     // bulk book axis land here without re-running `_normalizeSystem`, so a marker set elsewhere
     // would leave the writer and its peers disagreeing.
     if (Object.prototype.hasOwnProperty.call(patch, 'recipeIds')) {
@@ -954,7 +943,7 @@ export class CraftingSystemManager {
       this._seedMembershipFromLegacyScalars(system);
       definition.recipeIds = this._normalizeMembershipRecipeIds(patch.recipeIds);
       system.membershipResolvesByRecipeIds = true;
-      // `recipeIds` backs the reverse index and was rewritten in place (issue 1076).
+      // `recipeIds` backs the reverse index and was rewritten in place.
       advanceDefinitionRevision(system.recipeItemDefinitions);
     }
 
@@ -989,10 +978,10 @@ export class CraftingSystemManager {
   }
 
   /**
-   * Carry a system's legacy scalar membership onto `recipeItemDefinitions[].recipeIds` in memory
-   * (issue 1011), run by the write that first sets `membershipResolvesByRecipeIds`; a no-op after.
+   * Carry a system's legacy scalar membership onto `recipeItemDefinitions[].recipeIds` in memory,
+   * run by the write that first sets `membershipResolvesByRecipeIds`; a no-op after.
    * It is `migrateInvertRecipeItemLink`'s push half without its delete half, resolving through
-   * `resolveLegacyMembershipDefinition` (issue 1155) like every legacy reader, so membership does
+   * `resolveLegacyMembershipDefinition` like every legacy reader, so membership does
    * not change as the basis switches.
    */
   _seedMembershipFromLegacyScalars(system) {
@@ -1021,7 +1010,7 @@ export class CraftingSystemManager {
       definition.recipeIds.push(recipeId);
       seeded = true;
     }
-    // Seeded in place, so the reverse index rebuilds on the next read (issue 1076).
+    // Seeded in place, so the reverse index rebuilds on the next read.
     if (seeded) advanceDefinitionRevision(definitions);
     return seeded;
   }
@@ -1042,7 +1031,7 @@ export class CraftingSystemManager {
     return { byId, bySource };
   }
 
-  // Merge a caps patch keeping legacy/new mirror pairs consistent (issue 511): a patch setting one
+  // Merge a caps patch keeping legacy/new mirror pairs consistent: a patch setting one
   // member drops the stale sibling, which would otherwise win in the normalizer, so
   // `_normalizeRecipeItemCaps` re-derives it.
   _mergeCapsSection(base = {}, patch = {}, mirrorPairs = []) {
@@ -1113,10 +1102,11 @@ export class CraftingSystemManager {
       this._assertNoAlchemySignatureCollisions(merged);
     }
 
-    // Move the check config between the `simple` and `routed` slots when the mode crosses the
-    // `routedByIngredients` boundary, before the first persist; fills only an unauthored slot.
     if (resolutionModeChanged) {
-      this._reconcileCraftingCheckSlotsForModeChange(merged, fromMode, toMode);
+      prepareModeChange(merged, fromMode, toMode, {
+        runManager: this._getCraftingRunManager(),
+        actors: globalThis.game?.actors,
+      });
     }
 
     // Persist first so recipe migration and validation read the new mode.
@@ -1130,8 +1120,7 @@ export class CraftingSystemManager {
     }
 
     // Mode change: disable invalid salvage configs (routing gaps, missing progressive check) and
-    // persist again if anything changed. Simple-mode group counts are clamped, not disabled
-    // (issue 764).
+    // persist again if anything changed. Simple-mode group counts are clamped, not disabled.
     const oldMode = current.salvageResolutionMode || 'simple';
     const disabledComponents = this._disableInvalidSalvageConfigs(merged, oldMode);
     if (disabledComponents.length > 0) {
@@ -1142,8 +1131,7 @@ export class CraftingSystemManager {
       );
     }
 
-    // Disclose by name the components whose surplus Simple-mode groups the clamp dropped
-    // (issue 764), since the clamp itself is silent.
+    // Name the components whose surplus Simple-mode groups the silent clamp dropped.
     const droppedSalvageComponents = this._detectDroppedSimpleSalvageGroups(mergedInput, merged);
     if (droppedSalvageComponents.length > 0) {
       const names = droppedSalvageComponents.join(', ');
@@ -1172,41 +1160,8 @@ export class CraftingSystemManager {
     return merged;
   }
 
-  /** Move the check config between the `simple` and `routed` slots when a mode crosses the
-   * `routedByIngredients` boundary, like the 1.10.0 migration; only an unauthored destination is
-   * filled. `dcMode`/`macroUuid` travel too (issue 1096). */
-  _reconcileCraftingCheckSlotsForModeChange(merged, fromMode, toMode) {
-    const check = merged?.craftingCheck;
-    if (!check || typeof check !== 'object') return;
-
-    if (toMode === 'routedByIngredients' && fromMode !== 'routedByIngredients') {
-      this._copyPassFailCheckFields(check.routed, check.simple);
-    } else if (fromMode === 'routedByIngredients' && toMode === 'routedByCheck') {
-      this._copyPassFailCheckFields(check.simple, check.routed);
-    }
-  }
-
-  /** Copy the pass/fail check fields to a destination only when it has no `rollFormula` and the
-   * source does, including `dcMode`/`macroUuid` (issue 1096), the evaluation, the offer and the
-   * advantage rule. */
-  _copyPassFailCheckFields(source, destination) {
-    if (!source || typeof source !== 'object' || !destination || typeof destination !== 'object') {
-      return;
-    }
-    const sourceFormula = typeof source.rollFormula === 'string' ? source.rollFormula.trim() : '';
-    if (sourceFormula.length === 0) return;
-    const destFormula =
-      typeof destination.rollFormula === 'string' ? destination.rollFormula.trim() : '';
-    if (destFormula.length > 0) return;
-
-    destination.rollFormula = source.rollFormula;
-    for (const key of PASS_FAIL_CARRIED_FIELDS) {
-      if (key in source) destination[key] = structuredClone(source[key]);
-    }
-  }
-
   /** Migrate a system's recipes to a changed mode: migratable ones in place, the rest deleted, one
-   * notification per outcome. Deletions are collected and deleted as one set (issue 1132), and
+   * notification per outcome. Deletions are collected and deleted as one set, and
    * the live `merged` system is passed because `updateSystem` saves again after. */
   async _migrateRecipesForModeChange(systemId, fromMode, toMode, system) {
     const affectedRecipes = this.recipeManager.getRecipes({ craftingSystemId: systemId });
@@ -1271,7 +1226,7 @@ export class CraftingSystemManager {
     const recipeJson = recipes.map((recipe) =>
       typeof recipe?.toJSON === 'function' ? recipe.toJSON() : recipe
     );
-    // Not repointed at the read union (issue 1370): this validates the proposed, unsaved record.
+    // Not repointed at the read union: this validates the proposed, unsaved record.
     // `CraftingEngine` checks the union at craft time; both agree while `## CraftingSystem`
     // requirement 36 keeps the union's row set equal to the in-system array's.
     const components = Array.isArray(system.components) ? system.components : []; // ratchet-exempt(world-scope): pre-persist
@@ -1342,7 +1297,7 @@ export class CraftingSystemManager {
     );
   }
 
-  // The recipes a book contains: its `recipeIds[]` (issue 511), falling back to the legacy
+  // The recipes a book contains: its `recipeIds[]`, falling back to the legacy
   // reverse ref only while `membershipResolvesByRecipeIds` is unset.
   _getRecipeObjectsReferencingRecipeItemDefinition(systemId, definition) {
     if (!definition || !this.recipeManager?.getRecipes) return [];
@@ -1355,7 +1310,7 @@ export class CraftingSystemManager {
     }
 
     // Once the marker is set an empty `recipeIds` is an empty book, and stale reverse refs must
-    // not resurrect membership. The marker is read, never inferred from the arrays (issue 1011).
+    // not resurrect membership. The marker is read, never inferred from the arrays.
     if (this.getSystem(systemId)?.membershipResolvesByRecipeIds === true) return [];
 
     const definitionId = String(definition.id || '').trim();
@@ -1370,8 +1325,8 @@ export class CraftingSystemManager {
     });
   }
 
-  // The definitions of `systemId` containing `recipeId` (issue 511), by the shared rule in
-  // `utils/recipeItemMembership.js` (issue 1155). `{ id: recipeId }` stands in for an unresolvable
+  // The definitions of `systemId` containing `recipeId`, by the shared rule in
+  // `utils/recipeItemMembership.js`. `{ id: recipeId }` stands in for an unresolvable
   // recipe, so a stale id still answers from the definitions listing it.
   getRecipeItemDefinitionsContaining(systemId, recipeId) {
     const system = this.getSystem(systemId);
@@ -1421,7 +1376,7 @@ export class CraftingSystemManager {
     return leftRefs.length === rightRefs.length && leftRefs.every((ref) => rightRefs.includes(ref));
   }
 
-  /** The stamping and repair cluster's collaborators (issue 1699), rebuilt per call because suites
+  /** The stamping and repair cluster's collaborators, rebuilt per call because suites
    * patch them after construction; world collections arrive as thunks, keeping the service free of
    * Foundry globals. */
   _sourceIdentityCollaborators() {
@@ -1543,7 +1498,7 @@ export class CraftingSystemManager {
 
   /**
    * Delete a set of recipes and everything the deletion reaches in at most one `recipes` write, one
-   * `craftingSystems` write and one actor-flag clean-up (issue 1132). It lives here because only
+   * `craftingSystems` write and one actor-flag clean-up. It lives here because only
    * this manager owns `craftingSystems`; every GM-initiated delete routes through the shared body,
    * as component deletes route through `_deleteComponentSet`.
    *
@@ -1600,7 +1555,7 @@ export class CraftingSystemManager {
   }
 
   /** Whether a recipe references the component in any ingredient set or result, via the shared
-   * leaf (issue 1129) the strip and the admin store's usage projection also use. */
+   * leaf the strip and the admin store's usage projection also use. */
   _recipeReferencesComponent(recipe, itemId) {
     return recipeReferencesComponent(recipe, itemId);
   }
@@ -1661,7 +1616,7 @@ export class CraftingSystemManager {
   }
 
   /** Components whose surplus Simple-mode salvage success groups the `_normalizeSalvage` clamp
-   * dropped (issue 764), for `updateSystem` to disclose; a dropped failure group is not counted. */
+   * dropped, for `updateSystem` to disclose; a dropped failure group is not counted. */
   _detectDroppedSimpleSalvageGroups(inputSystem, normalizedSystem) {
     if (normalizedSystem?.salvageResolutionMode !== 'simple') return [];
     const rawItems = Array.isArray(inputSystem?.components) // ratchet-exempt(world-scope): writer
@@ -1743,20 +1698,19 @@ export class CraftingSystemManager {
   }
 
   /**
-   * Reconcile the GM's crafting preferences against the live corpus, gated on the Valid Id Basis
-   * (issue 1226): a corpus-derived whole-value replacement, and `progressiveResultOrder` is a
+   * Reconcile the GM's crafting preferences against the live corpus, gated on the Valid Id Basis:
+   * a corpus-derived whole-value replacement, and `progressiveResultOrder` is a
    * replicated `user`-scope write. `targeted: null` is the preference exemption named by
    * `data-models/spec.md`: a stale preference is bounded and self-healing, so no targeted prune
-   * writes here. Component ids are passed, or every `salvage:<componentId>` key would be dropped;
-   * `MUTATION_CLEANUP_ENTITY_KINDS` declares the union because one map holds both key scopes.
+   * writes here. The per-system component ids are passed, or every
+   * `salvage:<systemId>:<componentId>` key would be dropped; `MUTATION_CLEANUP_ENTITY_KINDS`
+   * declares the union because one map holds both key scopes.
    */
   async _cleanupCraftingPreferences({ subject = 'a crafting-system change' } = {}) {
     const systems = this.getSystems();
     const validSystemIds = new Set(systems.map((system) => system.id));
     const validRecipeIds = new Set(this.recipeManager.getRecipes({}).map((recipe) => recipe.id));
-    const validComponentIds = new Set(
-      systems.flatMap((system) => (system.components || []).map((component) => component.id)) // ratchet-exempt(world-scope): destructive-basis
-    );
+    const validSalvageComponentsBySystem = componentIdsBySystem(systems);
     await runGatedMutationCleanup({
       passes: [
         {
@@ -1766,13 +1720,13 @@ export class CraftingSystemManager {
               resolveGatheringActor: (actorId) => game.actors?.get?.(actorId) ?? null,
               isSelectableGatheringActor: (actor) =>
                 isGatheringActorSelectableByUser(actor, game.user),
-              validComponentIds,
+              validSalvageComponentsBySystem,
             }),
           targeted: null,
         },
       ],
       subject,
-      // The one mutation-time pass pruning against component ids (issue 1363); the startup door
+      // The one mutation-time pass pruning against component ids; the startup door
       // asks the same in `composeStartupPassList`, through the same collaborator.
       basis: {
         ...WHOLE_CORPUS_ID_BASIS,

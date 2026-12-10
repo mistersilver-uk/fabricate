@@ -29,7 +29,7 @@ export class InteractableBrowserApp extends SvelteApplicationMixin(
 
   static DEFAULT_OPTIONS = {
     id: 'fabricate-interactable-browser',
-    // `fabricate-app` is the shared area class, adopted at the FRAME (issue 1520): `resolveOverlayHost`
+    // `fabricate-app` is the shared area class, adopted at the frame: `resolveOverlayHost`
     // needs a positioned ancestor, and the frame is the only one outside the clipped
     // `.window-content`. The size floor is not this class — it is on `fabricate-app-window`.
     classes: ['fabricate', 'fabricate-interactable-browser-app', 'fabricate-app'],

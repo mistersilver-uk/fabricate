@@ -4,11 +4,17 @@
 
 import {
   ANCHORED_POPOVER_SOURCES,
+  BROWSER_GROUP_COUNTS_MATCH,
+  BROWSER_PAGINATION_MATCH,
   COMPONENT_EDITOR_MATCHES,
   GATHERING_ROUTE_MODEL_PATTERN,
   GATHERING_TASK_EDITOR_PATTERN,
+  VOCABULARY_USAGE_MATCH,
 } from './caseConstants.js';
 import { choosePageSize, managerCase, previewAsActor } from './caseFactories.js';
+
+/** Category and tag deletion's cascade planning, which these frames' delete controls drive. */
+const VOCABULARY_CASCADE_MATCH = /^src\/ui\/model\/vocabularyCascade\.js$/;
 
 const AUTHOR_TRANSFORMED_MODIFIER = Object.freeze([
   { selector: '#manager-world-nav-rules', press: 'Enter' },
@@ -25,7 +31,7 @@ const AUTHOR_TRANSFORMED_MODIFIER = Object.freeze([
   { selector: '[data-world-modifier-done="hb-mod-luck"]' },
 ]);
 
-/** A second library modifier made transformed, so ranking leaves two out at once (issue 2082). */
+/** A second library modifier made transformed, so ranking leaves two out at once. */
 const AUTHOR_SECOND_TRANSFORMED_MODIFIER = Object.freeze([
   { selector: '[data-world-modifier="hb-mod-tools"] [data-toggle-modifier]' },
   {
@@ -40,7 +46,7 @@ const AUTHOR_SECOND_TRANSFORMED_MODIFIER = Object.freeze([
 ]);
 
 /*
- * The roll-under Studio parity states (issue 2005), one per approved-prototype frame that depicts
+ * The roll-under Studio parity states, one per approved-prototype frame that depicts
  * a surface the roll-under authoring changes. Each fixture reproduces its frame's content where the
  * lab can: the same tier names and numbers, and a formula with the frame's range where the frame's
  * own dice cannot be authored (a roll-under refuses 3d6, so `1d20` stands in at the same average).
@@ -109,7 +115,7 @@ const parityCase = ({ id, label, frame, query = {}, steps, expectSelector }) =>
   });
 
 /*
- * The roll-under preview states (issue 2003): the Studio's odds panel, simulator readout,
+ * The roll-under preview states: the Studio's odds panel, simulator readout,
  * abstention and readiness for roll-under and character-value checks, each on the frame it answers.
  */
 const UNDER_FIXED_STEPS = Object.freeze([
@@ -192,7 +198,7 @@ const underCase = ({ id, label, frame, query = {}, steps, expectView, expectSele
   });
 
 /*
- * The success-counting preview states (issue 2004): the odds panel, simulator readout, abstention,
+ * The success-counting preview states: the odds panel, simulator readout, abstention,
  * readiness and Validation rows for a count check, seeded onto Karrun Forgecraft through the lab's
  * `checkPreviewState`, each on the prototype frame it answers.
  */
@@ -217,8 +223,8 @@ const countCase = ({ id, label, frame, state = 'dice-pool', nav = 'crafting', st
   });
 
 /*
- * The success-counting authoring states (issue 2006), one per row of its reachable-state capture
- * matrix and on the prototype frame each answers. Each opens on one of issue 2004's seeded pools
+ * The success-counting authoring states, one per row of its reachable-state capture
+ * matrix and on the prototype frame each answers. Each opens on one of the seeded counting pools
  * or a summing check, and authors the state it claims through the Studio's own controls.
  */
 const authoringCase = ({
@@ -247,14 +253,14 @@ const authoringCase = ({
 const COUNTING = '.fabricate-manager:has([data-check-product-option="count"].is-active)';
 
 /*
- * Issue 2008's additional-dice group on issue 2004's `dice-pool-faults` crafting pool, which pays
+ * The additional-dice group on the seeded `dice-pool-faults` crafting pool, which pays
  * one die from a stored Momentum (`tests/view-lab/world/labCheckPreviews.js`): Idrin holds 2,
  * Brenna's is set by an active effect and Vosk has none. Each state is authored by steps.
  */
 const ADDITIONAL_DICE = '[data-check-additional-dice-group]';
 const SHOW_ADDITIONAL_DICE = Object.freeze({ selector: ADDITIONAL_DICE, scroll: true });
 const ADDITIONAL_DICE_PATH = '[data-check-additional-dice-path]';
-/** Each macro zone fills its well, so two wells side by side end level (issue 2466). */
+/** Each macro zone fills its well, so two wells side by side end level. */
 const MACRO_ZONES_FILL = Object.freeze({
   controls: ['read', 'spend'].map((slot) => ({
     selector: `[data-check-additional-dice-${slot}-macro]`,
@@ -292,7 +298,7 @@ const additionalDiceValidationCase = ({ steps, issue, expectSelector, ...rest })
 const EXPLODE_ROW = Object.freeze({ selector: '[data-check-count-row-explode]', scroll: true });
 
 /*
- * The rolled readout states (issue 2080): each rolled state of the prototype parity matrix, rolled
+ * The rolled readout states: each rolled state of the prototype parity matrix, rolled
  * once. The lab's d20 shows 20 first, so each DC or target is chosen to land its named outcome.
  */
 const IDRIN = Object.freeze(previewAsActor('lab-actor-idrin'));
@@ -318,7 +324,7 @@ const FIXED_RANGES = Object.freeze([
   ...parityType('[data-outcome-end]', 2, '30'),
   { selector: `${nthMatch('[data-outcome-row]', 2)} [data-outcome-success-option="success"]` },
 ]);
-/** Four fixed bands (issue 2082): Spoiled 1–10 overlaps Flawed 8–15, and Sound 16–20 leaves 21–24 before Fine. */
+/** Four fixed bands: Spoiled 1–10 overlaps Flawed 8–15, and Sound 16–20 leaves 21–24 before Fine. */
 const FIXED_BANDS = Object.freeze([
   { selector: '#checks-section-outcomes' },
   { selector: '[data-check-type-option="fixed"]' },
@@ -339,8 +345,8 @@ const FIXED_BANDS = Object.freeze([
   { selector: `${nthMatch('[data-outcome-row]', 3)} [data-outcome-success-option="success"]` },
 ]);
 /*
- * The advantage rule's Studio states (issue 2007), authored through the Formula card's own
- * controls on a summing crafting check, or on issue 2004's seeded counting pool.
+ * The advantage rule's Studio states, authored through the Formula card's own
+ * controls on a summing crafting check, or on the seeded counting pool.
  */
 const ADVANTAGE_SOURCES = Object.freeze([
   /^src\/ui\/svelte\/apps\/manager\/checks\/(CheckPromptOptions\.svelte|CheckOptionGroup\.svelte|checkAdvantageCopy\.js)$/,
@@ -400,6 +406,22 @@ const rolledCase = ({
     ...rest,
   });
 
+const ITERATIVE_LANDING = '[data-iterative-check-landing]';
+/** One Checks › Crafting frame of the iterative Ironworks in check `state`. */
+const iterativeChecksCase = ({ id, label, state, steps = [], ...rest }) =>
+  managerCase({
+    id,
+    label: `Manager — Checks crafting, iterative, ${label}`,
+    reaches: 'beyond',
+    smokeLabels: [],
+    query: { system: 'lab-ironworks', iterative: state },
+    steps: [...PARITY_NAV, ...steps],
+    expectView: 'checks-crafting',
+    kinds: ['manager', 'checks', 'iterative'],
+    sourceMatches: PARITY_SOURCES,
+    ...rest,
+  });
+
 export const CASES = Object.freeze([
   managerCase({
     id: 'manager-checks-gathering',
@@ -430,7 +452,7 @@ export const CASES = Object.freeze([
       /^src\/ui\/svelte\/apps\/manager\/.*Check/,
     ],
   }),
-  // The retired-placeholder readiness split (issue 1094).
+  // The retired-placeholder readiness split.
   managerCase({
     id: 'manager-checks-validation-retired-placeholder',
     label: 'Manager — Checks validation retired placeholder',
@@ -455,7 +477,7 @@ export const CASES = Object.freeze([
       /^src\/ui\/svelte\/apps\/manager\/.*Check/,
     ],
   }),
-  // The transformed-modifier average warning (issue 2000).
+  // The transformed-modifier average warning.
   managerCase({
     id: 'manager-checks-validation-average-unavailable',
     label: 'Manager — Checks validation modifier average unavailable',
@@ -529,7 +551,7 @@ export const CASES = Object.freeze([
       { selector: '[data-outcome-name]', fill: '' },
     ],
     expectView: 'checks-crafting',
-    // The dot and the notice explaining it, first in the pane (issue 2082).
+    // The dot and the notice explaining it, first in the pane.
     expectSelector:
       '.fabricate-manager:has([role="tabpanel"] > [data-checks-section-notices="outcomes"]:first-child' +
       ' > [data-checks-section-notice="unnamedOutcome"][data-notice-tone="warning"])' +
@@ -540,14 +562,14 @@ export const CASES = Object.freeze([
     ],
     kinds: ['manager', 'checks'],
   }),
-  // Every readiness issue opens its section as a titled amber notice, blocking first (issue 2082).
+  // Every readiness issue opens its section as a titled amber notice, blocking first.
   managerCase({
     id: 'manager-checks-roll-notices',
     label: 'Manager — Checks roll section notices, blocking first',
     reaches: 'beyond',
     smokeLabels: [],
     // A refused placement raises the warning `noRollFormula` BEFORE the critical it causes, so the order is the sort's.
-    // Advantage is switched off first: a keep rule cannot keep a die multiplied by a reference (issue 2007).
+    // Advantage is switched off first: a keep rule cannot keep a die multiplied by a reference.
     query: { system: 'lab-herbalism' },
     steps: [
       'Checks',
@@ -705,7 +727,7 @@ export const CASES = Object.freeze([
     sourceMatches: [/^src\/ui\/svelte\/apps\/manager\/checks\//],
     kinds: ['manager', 'checks'],
   }),
-  // The first open-panel frame in the checks studio (issue 1510), and the only way to photograph a
+  // The first open-panel frame in the checks studio, and the only way to photograph a
   // converted control's own subject: the list exists only while the panel is open, and an open panel
   // cannot double as this route's closed-state frame. Its list is ticked and it opens from inside a
   // trigger card the walk has to author first, which no other panel frame draws.
@@ -755,8 +777,7 @@ export const CASES = Object.freeze([
     id: 'manager-checks-alchemy-behaviour',
     label: 'Manager — Checks alchemy behaviour',
     // Beyond the smoke: the alchemy behaviour card gained its fourth switch, "break tools on a
-    // failed brew", sharing the crafting consumption policy rather than a separate flag (issue
-    // 2100, maintainer ruling "add switch, keep old default").
+    // failed brew", sharing the crafting consumption policy rather than a separate flag.
     reaches: 'beyond',
     smokeLabels: [],
     query: { system: 'lab-alchemy' },
@@ -800,7 +821,7 @@ export const CASES = Object.freeze([
   managerCase({
     id: 'manager-checks-gathering-on-failure',
     label: 'Manager — Checks gathering on failure',
-    // The activity with no consumption block, plus the dormancy notice and the read-only `task.failureOutcome` reference.
+    // The activity with no consumption block, plus the neutral failure policy note and the read-only `task.failureOutcome` reference.
     reaches: 'beyond',
     smokeLabels: [],
     query: { system: 'lab-herbalism' },
@@ -827,7 +848,7 @@ export const CASES = Object.freeze([
   managerCase({
     id: 'manager-recipe-edit-results-failure-tier',
     label: 'Manager — Recipe edit results failure tier',
-    // Decision 7's only frame: reachable because `lab-runework`'s crafting check authors `failureResultPolicy: 'always'`.
+    // The failure-result policy frame, reachable because `lab-runework`'s crafting check authors `failureResultPolicy: 'always'`.
     reaches: 'beyond',
     smokeLabels: [],
     query: { system: 'lab-runework' },
@@ -860,11 +881,11 @@ export const CASES = Object.freeze([
       { selector: '#manager-checks-nav-crafting' },
       { selector: '#checks-section-modifiers' },
       { selector: '[data-crafting-modifier-max-picks-input]', fill: '' },
-      // Re-anchored (issue 1095 review).
+      // Re-anchored.
       { selector: '[data-crafting-modifier-max-picks]', scroll: true },
     ],
     expectView: 'checks-crafting',
-    // Two things at once on the `How they combine` card, which issue 1096's parity round split out of the catalogue card.
+    // Two things at once on the `How they combine` card, which is split out of the catalogue card.
     expectSelector:
       '.fabricate-manager [data-crafting-modifier-policy-card]' +
       ':has([data-crafting-modifier-policy-option="bySubject"])' +
@@ -906,7 +927,7 @@ export const CASES = Object.freeze([
       /^src\/ui\/svelte\/apps\/manager\/.*Check/,
     ],
   }),
-  // A long name ellipsises beside a whole counting expression and an in-row Selectable control (issue 2044).
+  // A long name ellipsises beside a whole counting expression and an in-row Selectable control.
   managerCase({
     id: 'manager-checks-crafting-modifier-long-name',
     label: 'Manager — Checks crafting modifier long name',
@@ -922,7 +943,7 @@ export const CASES = Object.freeze([
       { selector: '[data-crafting-modifier-row="hb-mod-luck"]', scroll: true },
     ],
     expectView: 'checks-crafting',
-    // The title is the state: before issue 2044 the name had none and pushed the control out.
+    // The title is the state: the selector requires the title attribute to carry the long name.
     expectSelector:
       '.fabricate-manager [data-crafting-modifier-row="hb-mod-luck"]' +
       ':has([data-crafting-modifier-readonly="label"][title^="Lucky find with a deliberately long"])' +
@@ -933,7 +954,7 @@ export const CASES = Object.freeze([
       /^src\/ui\/svelte\/apps\/manager\/ModifierLibraryRow\.svelte$/,
     ],
   }),
-  // The narrow twin: a short name beside a long expression, and both controls inside their rows (issue 2044).
+  // The narrow twin: a short name beside a long expression, and both controls inside their rows.
   managerCase({
     id: 'manager-checks-crafting-modifier-long-expression-narrow',
     label: 'Manager — Checks crafting modifier long expression, narrow',
@@ -974,7 +995,7 @@ export const CASES = Object.freeze([
       /^src\/ui\/svelte\/apps\/manager\/ModifierLibraryRow\.svelte$/,
     ],
   }),
-  // Two modifiers sharing one fault, so the notice's detail names both and must wrap (issue 2082).
+  // Two modifiers sharing one fault, so the notice's detail names both and must wrap.
   managerCase({
     id: 'manager-checks-crafting-modifiers-multi-name-notice',
     label: 'Manager — Checks modifiers notice naming two modifiers',
@@ -1008,7 +1029,7 @@ export const CASES = Object.freeze([
     // Beyond the smoke: the walk never opens a system carrying a catalogue on this tab.
     reaches: 'beyond',
     smokeLabels: [],
-    // The crafting rows, and since issue 1117 what they show is the absence of an editor.
+    // The crafting rows, and what they show is the absence of an editor.
     query: { system: 'lab-herbalism' },
     steps: [
       'Checks',
@@ -1032,7 +1053,7 @@ export const CASES = Object.freeze([
     sourceMatches: [
       /^src\/ui\/svelte\/apps\/manager\/checks\//,
       /^src\/ui\/svelte\/apps\/manager\/.*Check/,
-      // The entry row sits outside `checks/` since issue 1373 moved it into a component the Tool Studio also calls.
+      // The entry row sits outside `checks/` because it is a component the Tool Studio also calls.
       /^src\/ui\/svelte\/apps\/manager\/ModifierLibraryRow\.svelte$/,
     ],
   }),
@@ -1061,14 +1082,14 @@ export const CASES = Object.freeze([
     sourceMatches: [
       /^src\/ui\/svelte\/apps\/manager\/checks\//,
       /^src\/ui\/svelte\/apps\/manager\/.*Check/,
-      // The entry row sits outside `checks/` since issue 1373 moved it into a component the Tool Studio also calls.
+      // The entry row sits outside `checks/` because it is a component the Tool Studio also calls.
       /^src\/ui\/svelte\/apps\/manager\/ModifierLibraryRow\.svelte$/,
     ],
   }),
   managerCase({
     id: 'manager-checks-gathering-modifiers',
     label: 'Manager — Checks gathering modifiers',
-    // Beyond the smoke, and the only frame of the dormancy notice against a populated catalogue.
+    // Beyond the smoke, and the only frame of the live gathering modifier note against a populated catalogue.
     reaches: 'beyond',
     smokeLabels: [],
     query: { system: 'lab-herbalism' },
@@ -1080,7 +1101,7 @@ export const CASES = Object.freeze([
     ],
     expectView: 'checks-gathering',
     // The gathering card's two unique notices are stated against real rows here rather than an empty catalogue,
-    // and the section's own readiness notice sits above them, off the frame (issue 2082).
+    // and the section's own readiness notice sits above them, off the frame.
     expectSelector:
       '.fabricate-manager:has([data-checks-section-notice="modifiersInertNoModifierSupport"][data-notice-tone="warning"])' +
       ' [data-crafting-modifier-catalogue="gathering"]' +
@@ -1092,7 +1113,7 @@ export const CASES = Object.freeze([
       GATHERING_ROUTE_MODEL_PATTERN,
       /^src\/ui\/svelte\/apps\/manager\/checks\//,
       /^src\/ui\/svelte\/apps\/manager\/.*Check/,
-      // The entry row sits outside `checks/` since issue 1373 moved it into a component the Tool Studio also calls.
+      // The entry row sits outside `checks/` because it is a component the Tool Studio also calls.
       /^src\/ui\/svelte\/apps\/manager\/ModifierLibraryRow\.svelte$/,
     ],
   }),
@@ -1146,7 +1167,7 @@ export const CASES = Object.freeze([
         selector:
           '[data-gathering-task-id="hb-task-slowbloom"] .fabricate-icon-button[aria-label^="Edit"]',
       },
-      // The pick is a Requirements card (issue 1522).
+      // The pick is a Requirements card.
       { selector: '[data-gathering-task-tab="requirements"]' },
       { selector: '[data-gathering-task-check-modifiers]', scroll: true },
     ],
@@ -1156,6 +1177,121 @@ export const CASES = Object.freeze([
       '.fabricate-manager [data-gathering-task-check-modifiers] ' +
       '[data-subject-modifier-picker="gathering-check-modifier"] ' +
       '[data-subject-modifier-inherited]',
+    kinds: ['manager', 'environments'],
+    sourceMatches: [
+      GATHERING_ROUTE_MODEL_PATTERN,
+      /^src\/ui\/svelte\/apps\/manager\/SubjectModifierPicker\.svelte$/,
+      GATHERING_TASK_EDITOR_PATTERN,
+    ],
+  }),
+  // The suppressed-pick note on the two hosts: the authored pick stays, one entry is un-marked.
+  managerCase({
+    id: 'manager-component-edit-salvage-modifier-suppressed',
+    label: 'Manager — Component edit salvage modifier suppressed pick',
+    reaches: 'beyond',
+    smokeLabels: [],
+    query: { system: 'lab-herbalism', subjectModifierPicks: 'suppressed' },
+    steps: [
+      'Checks',
+      { selector: '#manager-checks-nav-salvage' },
+      { selector: '#checks-section-modifiers' },
+      { selector: '[data-crafting-modifier-policy-option="bySubject"] input' },
+      // Un-marks `hb-mod-tools`, one of the alembic's two authored picks.
+      { selector: '[data-crafting-modifier-eligibility-input="hb-mod-tools"]' },
+      { selector: '#manager-nav-component-rules' },
+      {
+        selector:
+          '.manager-component-row[data-component-id="hb-cracked-alembic"] ' +
+          '[data-component-edit]',
+      },
+      { selector: '[data-subject-modifier-picker="salvage-check-modifier"]', scroll: true },
+    ],
+    expectView: 'component-edit',
+    // The count, not merely the note: a click that toggled nothing leaves both picks eligible and no note.
+    expectSelector:
+      '.fabricate-manager [data-subject-modifier-picker="salvage-check-modifier"] ' +
+      '[data-subject-modifier-suppressed="1"]',
+    expectContained: [
+      {
+        container: '[data-component-edit-panel]',
+        target: '[data-subject-modifier-suppressed]',
+      },
+    ],
+    kinds: ['manager', 'components'],
+    sourceMatches: [
+      /^src\/ui\/svelte\/apps\/manager\/SubjectModifierPicker\.svelte$/,
+      ...COMPONENT_EDITOR_MATCHES,
+    ],
+  }),
+  // The deleted-modifier note: the second authored pick names a modifier no longer in the library.
+  managerCase({
+    id: 'manager-component-edit-salvage-modifier-missing',
+    label: 'Manager — Component edit salvage modifier deleted pick',
+    reaches: 'beyond',
+    smokeLabels: [],
+    query: { system: 'lab-herbalism', subjectModifierPicks: 'missing' },
+    steps: [
+      'Checks',
+      { selector: '#manager-checks-nav-salvage' },
+      { selector: '#checks-section-modifiers' },
+      { selector: '[data-crafting-modifier-policy-option="bySubject"] input' },
+      { selector: '#manager-nav-component-rules' },
+      {
+        selector:
+          '.manager-component-row[data-component-id="hb-cracked-alembic"] ' +
+          '[data-component-edit]',
+      },
+      { selector: '[data-subject-modifier-picker="salvage-check-modifier"]', scroll: true },
+    ],
+    expectView: 'component-edit',
+    expectSelector:
+      '.fabricate-manager [data-subject-modifier-picker="salvage-check-modifier"] ' +
+      '[data-subject-modifier-missing="1"]',
+    expectContained: [
+      {
+        container: '[data-component-edit-panel]',
+        target: '[data-subject-modifier-missing]',
+      },
+    ],
+    kinds: ['manager', 'components'],
+    sourceMatches: [
+      /^src\/ui\/svelte\/apps\/manager\/SubjectModifierPicker\.svelte$/,
+      ...COMPONENT_EDITOR_MATCHES,
+    ],
+  }),
+  managerCase({
+    id: 'manager-gathering-task-edit-modifier-suppressed',
+    label: 'Manager — Gathering task edit modifier suppressed pick',
+    reaches: 'beyond',
+    smokeLabels: [],
+    query: { system: 'lab-herbalism', subjectModifierPicks: 'suppressed' },
+    steps: [
+      'Checks',
+      { selector: '#manager-checks-nav-gathering' },
+      { selector: '#checks-section-modifiers' },
+      { selector: '[data-crafting-modifier-policy-option="bySubject"] input' },
+      // Un-marks `hb-mod-tools`, one of the task's two authored picks.
+      { selector: '[data-crafting-modifier-eligibility-input="hb-mod-tools"]' },
+      'Gathering',
+      { selector: '#manager-gathering-nav-tasks' },
+      {
+        selector:
+          '[data-gathering-task-id="hb-task-slowbloom"] .fabricate-icon-button[aria-label^="Edit"]',
+      },
+      { selector: '[data-gathering-task-tab="requirements"]' },
+      { selector: '[data-gathering-task-check-modifiers]', scroll: true },
+    ],
+    expectView: 'gathering-task-edit',
+    expectSelector:
+      '.fabricate-manager [data-gathering-task-check-modifiers] ' +
+      '[data-subject-modifier-picker="gathering-check-modifier"] ' +
+      '[data-subject-modifier-suppressed="1"]',
+    expectContained: [
+      {
+        container: '[data-gathering-task-editor]',
+        target: '[data-subject-modifier-suppressed]',
+      },
+    ],
     kinds: ['manager', 'environments'],
     sourceMatches: [
       GATHERING_ROUTE_MODEL_PATTERN,
@@ -1178,7 +1314,7 @@ export const CASES = Object.freeze([
       { selector: '[data-crafting-modifier-policy]', scroll: true },
     ],
     expectView: 'checks-crafting',
-    // Re-pointed at the rule card (issue 1096's parity round).
+    // Re-pointed at the rule card.
     expectSelector:
       '.fabricate-manager [data-crafting-modifier-policy-card] [data-crafting-modifier-policy]',
     position: { width: 1000, height: 720 },
@@ -1220,9 +1356,11 @@ export const CASES = Object.freeze([
     sourceMatches: [
       /^src\/ui\/svelte\/apps\/manager\/Component/,
       /^src\/ui\/svelte\/apps\/manager\/components?\//,
+      BROWSER_GROUP_COUNTS_MATCH,
+      BROWSER_PAGINATION_MATCH,
     ],
   }),
-  // THE THREE VOCABULARY FRAMES, all three kept through issue 1915's convergence. `-tags-tab` is
+  // The three vocabulary frames. `-tags-tab` is
   // retained under its old id for golden and evidence-map stability; there is no tab to open any
   // more, so it now selects the TAG panel's sort control instead.
   managerCase({
@@ -1235,7 +1373,7 @@ export const CASES = Object.freeze([
     expectView: 'tags',
     // Like-for-like with `world-vocabulary`: one shell, two frames, the same frame.
     position: { width: 1280, height: 1000 },
-    // Each panel's trailing delete control, measured inside ITS OWN panel (issue 1915).
+    // Each panel's trailing delete control, measured inside ITS OWN panel.
     expectContained: [
       {
         container: '[data-vocabulary-panel="recipeCategories"]',
@@ -1255,6 +1393,8 @@ export const CASES = Object.freeze([
       /^src\/ui\/svelte\/apps\/manager\/TagsCategories/,
       /^src\/ui\/svelte\/apps\/manager\/(VocabularyShell|VocabularyShellPanel|VocabularyPanel|InlineVocabularyAdd)\.svelte$/,
       /^src\/ui\/svelte\/apps\/manager\/(vocabularyShell|systemVocabularyStudio)\.js$/,
+      VOCABULARY_USAGE_MATCH,
+      VOCABULARY_CASCADE_MATCH,
     ],
   }),
   managerCase({
@@ -1279,6 +1419,7 @@ export const CASES = Object.freeze([
       /^src\/ui\/svelte\/apps\/manager\/TagsCategories/,
       /^src\/ui\/svelte\/apps\/manager\/(VocabularyShell|VocabularyShellPanel|VocabularyPanel|InlineVocabularyAdd)\.svelte$/,
       /^src\/ui\/svelte\/apps\/manager\/(vocabularyShell|systemVocabularyStudio)\.js$/,
+      VOCABULARY_USAGE_MATCH,
     ],
   }),
   managerCase({
@@ -1320,6 +1461,7 @@ export const CASES = Object.freeze([
       /^src\/ui\/svelte\/apps\/manager\/TagsCategories/,
       /^src\/ui\/svelte\/apps\/manager\/(VocabularyShell|VocabularyShellPanel|VocabularyPanel|InlineVocabularyAdd)\.svelte$/,
       /^src\/ui\/svelte\/apps\/manager\/(vocabularyShell|systemVocabularyStudio)\.js$/,
+      VOCABULARY_CASCADE_MATCH,
     ],
   }),
   parityCase({
@@ -1630,7 +1772,7 @@ export const CASES = Object.freeze([
       ':has([data-checks-section-notice="progressiveUnderUnsupported"])' +
       ':has([data-checks-odds-reason="progressive-under-unsupported"])',
   }),
-  // The false-green regression (issue 2106 review): `progressiveHigherIsBetter` had no owning
+  // The false-green regression: `progressiveHigherIsBetter` had no owning
   // issue, so the Validation tab showed both this blocker AND a pass tick for the same check.
   underCase({
     id: 'manager-checks-under-progressive-validation',
@@ -1794,7 +1936,7 @@ export const CASES = Object.freeze([
     steps: IDRIN,
     expectSelector: `${READOUT}:has([data-checks-simulator-band="failure"]) [data-checks-simulator-fact="tools"]`,
   }),
-  // Issue 2087: the routed gathering roll-under target, a literal character value of 14 added to
+  // The routed gathering roll-under target, a literal character value of 14 added to
   // a -2 base, resolving to 12 for every previewed actor.
   rolledCase({
     id: 'manager-checks-under-attribute-add',
@@ -1998,7 +2140,7 @@ export const CASES = Object.freeze([
     expectSelector:
       '.fabricate-manager [data-checks-simulator-readout][data-checks-simulator-botch]:has([data-checks-simulator-margin="botch"]) [data-checks-simulator-total="-3"]',
   }),
-  // Issue 1782: a one-outcome chart is the single-row meter, drawn in the histogram's band row.
+  // A one-outcome chart is the single-row meter, drawn in the histogram's band row.
   countCase({
     id: 'manager-checks-count-botch-odds',
     label: 'a botch-only odds chart',
@@ -2038,7 +2180,7 @@ export const CASES = Object.freeze([
   rolledCase({
     id: 'manager-checks-count-botch-rescued',
     label: 'a botch rescued by a trigger',
-    frame: 'ruling 3',
+    frame: 'rescued botch',
     state: 'dice-pool-rescued',
     nav: 'gathering',
     steps: [],
@@ -2069,8 +2211,8 @@ export const CASES = Object.freeze([
       ':has([data-checks-section-notice="countRequiredExceedsBasePool"])' +
       ':has([data-checks-section-notice="countTierWithoutSuccesses"])',
   }),
-  // The worst realistic roll pile-up at the declared floor, blocking notices first (issue 2082);
-  // a tier with no successes needed blocks since issue 2006, so it sorts before the face warning.
+  // The worst realistic roll pile-up at the declared floor, blocking notices first;
+  // a tier with no successes needed blocks, so it sorts before the face warning.
   countCase({
     id: 'manager-checks-roll-notices-floor',
     label: 'four pool notices stacked at 1024x640',
@@ -2276,7 +2418,7 @@ export const CASES = Object.freeze([
     label: 'a progressive pool testing each die by exceed, with no difficulty card',
     frame: '09',
     state: 'dice-pool-extended',
-    // A progressive pool has the same per-die test as every other slot (issue 2067).
+    // A progressive pool has the same per-die test as every other slot.
     steps: [
       { selector: '[data-check-count-test-option="exceed"]' },
       { selector: '[data-check-count-fields]', scroll: true },
@@ -2738,5 +2880,185 @@ export const CASES = Object.freeze([
       ':has-text("advantage still applies only to 1d20")',
     kinds: ['manager', 'checks'],
     sourceMatches: ADVANTAGE_VALIDATION_SOURCES,
+  }),
+  // Checks › Crafting for an iterative system, on Ironworks in each check state.
+  iterativeChecksCase({
+    id: 'manager-checks-iterative-roll',
+    label: 'difficulty tiers with their usage',
+    state: 'checkTiered',
+    steps: [{ selector: '[data-routed-tiers]', scroll: true }],
+    expectSelector: '[data-routed-tiers] [data-tier-row] [data-tier-usage]',
+  }),
+  iterativeChecksCase({
+    id: 'manager-checks-iterative-no-tiers',
+    label: 'no difficulty tiers',
+    state: 'checkNoTiers',
+    steps: [{ selector: '[data-routed-tiers]', scroll: true }],
+    expectSelector: '[data-routed-tiers] [data-tiers-empty]',
+    expectCenterHit: '[data-routed-tiers] [data-add-tier]',
+  }),
+  // The no-tiers line in the card lede's type, iterative at 880 and routed at 1280 and 880.
+  iterativeChecksCase({
+    id: 'manager-checks-iterative-no-tiers-narrow',
+    label: 'no difficulty tiers at 880px',
+    state: 'checkNoTiers',
+    steps: [{ selector: '[data-routed-tiers]', scroll: true }],
+    expectSelector: '[data-routed-tiers]:has([data-add-tier]) [data-tiers-empty]',
+    position: { width: 880, height: 820 },
+    kinds: ['manager', 'checks', 'iterative', 'responsive'],
+  }),
+  ...[
+    { suffix: '', width: 1280 },
+    { suffix: '-narrow', width: 880 },
+  ].map(({ suffix, width }) =>
+    managerCase({
+      id: `manager-checks-routed-no-tiers${suffix}`,
+      label: `Manager — Checks crafting, routed, no difficulty tiers${suffix ? ' at 880px' : ''}`,
+      reaches: 'beyond',
+      smokeLabels: [],
+      query: { system: 'lab-runework' },
+      steps: [...PARITY_NAV, { selector: '[data-routed-tiers]', scroll: true }],
+      expectView: 'checks-crafting',
+      expectSelector: '[data-routed-tiers] [data-tiers-empty]',
+      position: { width, height: 820 },
+      kinds: suffix ? ['manager', 'checks', 'responsive'] : ['manager', 'checks'],
+      sourceMatches: PARITY_SOURCES,
+    })
+  ),
+  iterativeChecksCase({
+    id: 'manager-checks-iterative-name',
+    label: 'the check name',
+    state: 'checkNamed',
+    steps: [{ selector: '[data-check-name-card]', scroll: true }],
+    expectSelector: '[data-check-name-card] input[data-check-name]',
+    expectCenterHit: '[data-check-name-card] input[data-check-name]',
+  }),
+  iterativeChecksCase({
+    id: 'manager-checks-iterative-callout',
+    label: 'the mode callout',
+    state: 'checkTiered',
+    expectSelector: '[data-checks-mode-fact="difficulty"]',
+  }),
+  iterativeChecksCase({
+    id: 'manager-checks-iterative-outcomes',
+    label: 'outcomes',
+    state: 'checkTiered',
+    steps: [{ selector: '#checks-section-outcomes' }],
+    expectSelector: '[data-checks-pane-head="outcomes"]',
+  }),
+  iterativeChecksCase({
+    id: 'manager-checks-iterative-sections',
+    label: 'sections without On failure',
+    state: 'checkTiered',
+    // Positive and post-change only: Modifiers is the fourth and LAST section once On failure goes.
+    expectSelector:
+      '[data-checks-sections] > [data-checks-section-button="modifiers"]:nth-child(4):last-child',
+  }),
+  iterativeChecksCase({
+    id: 'manager-checks-iterative-landing-on',
+    label: 'landing disabled while the check is on',
+    state: 'checkTiered',
+    expectSelector: `${ITERATIVE_LANDING} button[aria-haspopup="listbox"]:disabled`,
+    expectCenterHit: `${ITERATIVE_LANDING} button[aria-haspopup="listbox"]`,
+  }),
+  iterativeChecksCase({
+    id: 'manager-checks-iterative-off',
+    label: 'check off',
+    state: 'checkOff',
+    expectSelector:
+      '.fabricate-manager:has([data-checks-digest-row="off"].is-wrapping)' +
+      ' [data-checks-panel="crafting"][data-checks-off][data-iterative-check-off] [data-checks-off-empty]',
+    expectCenterHit: '[data-checks-turn-on]',
+  }),
+  iterativeChecksCase({
+    id: 'manager-checks-iterative-landing-open',
+    label: 'landing picker open',
+    state: 'checkOff',
+    steps: [{ selector: `${ITERATIVE_LANDING} button[aria-haspopup="listbox"]` }],
+    expectSelector: `${ITERATIVE_LANDING} [aria-expanded="true"]`,
+    expectCenterHit: '.fabricate-select-popover [data-popover-option="great"]',
+  }),
+  iterativeChecksCase({
+    id: 'manager-checks-iterative-landing-unknown',
+    label: 'landing unknown',
+    state: 'checkOffNoLanding',
+    expectSelector:
+      '[data-checks-off] .fab-notice[role="alert"][data-iterative-check-landing-unknown]',
+  }),
+  iterativeChecksCase({
+    id: 'manager-checks-iterative-preview-against',
+    label: 'preview against a difficulty tier',
+    state: 'checkTiered',
+    steps: [{ selector: '[data-checks-preview-record]' }],
+    expectSelector:
+      '[data-checks-preview-as]:has([data-checks-preview-record-caption])' +
+      ' [data-checks-preview-record][aria-expanded="true"]',
+    expectCenterHit: '.fabricate-select-popover [data-popover-option="delicate"]',
+  }),
+  // The Preview as note with no actor chosen, whose closing "0." keeps a word beside it.
+  ...[
+    { suffix: '', width: 1280 },
+    { suffix: '-narrow', width: 880 },
+  ].map(({ suffix, width }) =>
+    iterativeChecksCase({
+      id: `manager-checks-iterative-preview-as-note${suffix}`,
+      label: `the Preview as note with no actor${suffix ? ' at 880px' : ''}`,
+      state: 'checkTiered',
+      steps: [{ selector: '[data-checks-preview-actor-summary]', scroll: true }],
+      // Both rail-scoped; the narrow one roots at the manager so each iterative case owns its selector.
+      expectSelector: `${suffix ? '.fabricate-manager ' : ''}[data-checks-rail] [data-checks-preview-as] [data-checks-preview-actor-summary]`,
+      position: { width, height: 820 },
+      kinds: suffix
+        ? ['manager', 'checks', 'iterative', 'responsive']
+        : ['manager', 'checks', 'iterative'],
+    })
+  ),
+  iterativeChecksCase({
+    id: 'manager-checks-iterative-test-roll',
+    label: 'a test roll and its chances',
+    state: 'checkTiered',
+    steps: [...parityPreview(1), ...ROLL_PREVIEW],
+    expectSelector: '[data-checks-simulator-readout] [data-checks-simulator-band]',
+  }),
+  // The evaluation states of the iterative check, each with a surface only it draws.
+  iterativeChecksCase({
+    id: 'manager-checks-iterative-adjust',
+    label: 'a character-value Difficulty Adjustment per tier',
+    state: 'checkAdjust',
+    steps: [{ selector: '[data-routed-tiers]', scroll: true }],
+    expectSelector: '[data-routed-tiers] [data-tier-row="delicate"] input[data-tier-adjustment]',
+  }),
+  iterativeChecksCase({
+    id: 'manager-checks-iterative-count',
+    label: 'successes needed per tier, one unset',
+    state: 'checkCount',
+    steps: [{ selector: '[data-routed-tiers]', scroll: true }],
+    expectSelector:
+      '[data-routed-tiers] [data-tier-row="open"] [data-tier-successes-missing]' +
+      ' ~ .manager-checks-tier-stepper input[data-tier-successes]',
+  }),
+  iterativeChecksCase({
+    id: 'manager-checks-iterative-under',
+    label: 'a roll-under evaluation',
+    state: 'checkUnder',
+    expectSelector: '[data-checks-evaluation-direction="under"] [data-routed-tiers] [data-tier-dc]',
+  }),
+  // The rail at the 1024x640 declared floor, stacked under the ≤1120 restack.
+  iterativeChecksCase({
+    id: 'manager-checks-iterative-tiered-narrow',
+    label: 'tiered, narrow, with the Preview against caption',
+    state: 'checkTiered',
+    expectSelector:
+      '[data-checks-preview-as]:has([data-checks-preview-record-caption]) [data-checks-preview-record]',
+    position: { width: 1024, height: 640 },
+    kinds: ['manager', 'checks', 'iterative', 'responsive'],
+  }),
+  iterativeChecksCase({
+    id: 'manager-checks-iterative-off-narrow',
+    label: 'check off, narrow, with the digest sentence wrapped',
+    state: 'checkOff',
+    expectSelector: '[data-checks-digest-row="off"].is-wrapping',
+    position: { width: 1024, height: 640 },
+    kinds: ['manager', 'checks', 'iterative', 'responsive'],
   }),
 ]);

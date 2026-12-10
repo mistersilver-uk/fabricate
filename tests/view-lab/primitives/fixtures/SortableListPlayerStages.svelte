@@ -1,4 +1,4 @@
-<!-- A progressive recipe's stage list, as `ProgressiveBody` wires `SortableList` (issue 2381). -->
+<!-- A progressive recipe's stage list, as `ProgressiveBody` wires `SortableList`. -->
 <script>
   import ProgressiveStageBand from '../../../../src/ui/svelte/apps/crafting/detail/ProgressiveStageBand.svelte';
   import ProgressiveStageRow, {

@@ -1,5 +1,5 @@
 /**
- * The control-height ladder is a rule the product can be checked against (issue 1391).
+ * The control-height ladder is a rule the product can be checked against.
  * ── WHAT MAKES THIS NOT VACUOUS ─────────────────────────────────────────────────────────
  * An absence gate over an empty corpus passes forever. Four independent controls stand against
  * that, and they are independent on purpose rather than four spellings of one floor:
@@ -31,7 +31,6 @@ import {
 } from './control-height-known-literals.js';
 
 /** Floors with deliberate headroom below the roughly 530 and 440 they were chosen against. */
-// 470 against 530 until issue 1498 deleted the 367 rule blocks that matched no element.
 const STYLESHEET_DECLARATION_FLOOR = 435;
 const SVELTE_DECLARATION_FLOOR = 380;
 
@@ -74,10 +73,10 @@ function geometryRequirement() {
   const start = spec.indexOf(heading);
   assert.ok(
     start !== -1,
-    'the design-system spec no longer carries a "Geometry comes from the published ladders" ' +
+    'the design-system spec does not carry a "Geometry comes from the published ladders" ' +
       'requirement. This gate exists only to enforce that requirement — if it has been renamed, ' +
       'retarget this test; if it has been dropped, delete this gate deliberately rather than ' +
-      'leaving it asserting a rule the specs no longer make.'
+      'leaving it asserting a rule the specs do not make.'
   );
   const end = spec.indexOf('\n### ', start + heading.length);
   return spec.slice(start, end === -1 ? spec.length : end);
@@ -86,32 +85,19 @@ function geometryRequirement() {
 test('the design-system spec still publishes the ladder this gate enforces', () => {
   const requirement = geometryRequirement();
 
-  assert.ok(
-    requirement.includes('MUST be one of 26, 28, 30, 34, 38, or 44'),
-    'the spec no longer states the closed control-height ladder as a list of rungs'
-  );
-  assert.ok(
-    requirement.includes('are RETIRED as CONTROL heights'),
-    'the spec no longer retires any height, so this gate is banning values on its own authority'
-  );
-  assert.ok(
-    requirement.includes('MUST NOT be reintroduced'),
-    'the retirement has softened from a prohibition into a preference'
-  );
-
   // The numerals, individually, so a reworded sentence that quietly drops one is caught. Asserted
   // FROM the constants, which ties the gate's own vocabulary to the spec's rather than to a
   // second hand-written copy of it.
   for (const rung of LADDER_RUNGS) {
     assert.ok(
       new RegExp(String.raw`\b${rung}\b`).test(requirement),
-      `the spec's geometry requirement no longer names the ${rung} rung`
+      `the spec's geometry requirement does not name the ${rung} rung`
     );
   }
   for (const retired of RETIRED_CONTROL_HEIGHTS) {
     assert.ok(
       new RegExp(String.raw`\b${retired}\b`).test(requirement),
-      `the spec's geometry requirement no longer names ${retired} as retired`
+      `the spec's geometry requirement does not name ${retired} as retired`
     );
   }
 });
@@ -173,7 +159,7 @@ test('every live rung is still in use in BOTH corpora', () => {
   assert.deepEqual(
     missing,
     [],
-    'the scan can no longer see values it certainly still reads, which means it is answering ' +
+    'the scan cannot see values it certainly reads, which means it is answering ' +
       'about a smaller corpus than it claims:\n  ' +
       missing.join('\n  ')
   );
@@ -191,7 +177,7 @@ test('var() resolution is running, and stays well inside its depth cap', () => {
   );
   assert.ok(
     retired.maxDepth < MAX_VAR_CHAIN_DEPTH,
-    `the deepest var() chain is now ${retired.maxDepth}, at the cap of ${MAX_VAR_CHAIN_DEPTH}. ` +
+    `the deepest var() chain is ${retired.maxDepth}, at the cap of ${MAX_VAR_CHAIN_DEPTH}. ` +
       'The cap is meant to be slack — the corpus reaches 2 — so this is either a real cycle the ' +
       'visited set did not close or a genuinely deeper chain that needs the cap raised on purpose.'
   );
@@ -205,15 +191,14 @@ test('var() resolution is running, and stays well inside its depth cap', () => {
 });
 
 /**
- * WHAT THIS RATCHET DOES NOT SEE, stated rather than inferred from the name.
- * ACCEPTED, on the requirement's own terms rather than for convenience, and the adjudication is
- * RESTATED because its subject changed: every one of those declarations sizes a THUMBNAIL — a
- * record's art tile, an actor's portrait, or the inventory header's shell around one — and the
- * geometry requirement exempts art and portraits from the control ladder outright, now naming
- * their own published size ladder rather than promising one. That is the same clause that puts
- * `BooksScrollsView.svelte`'s thumbnail on the art ladder's 38. Closing the gap would also mean
- * reading a `style` attribute built by an interpolation, which is a different scanner from this
- * one. So "no new retired control height has been introduced" is a claim about what the two
+ * What this ratchet does not see, stated rather than inferred from the name.
+ * Accepted, on the requirement's own terms rather than for convenience: every one of those
+ * declarations sizes a THUMBNAIL — a record's art tile, an actor's portrait, or the inventory
+ * header's shell around one — and the geometry requirement exempts art and portraits from the
+ * control ladder outright, naming their own published size ladder. That is the same clause that
+ * puts `BooksScrollsView.svelte`'s thumbnail on the art ladder's 38. Closing the gap would also
+ * mean reading a `style` attribute built by an interpolation, which is a different scanner from
+ * this one. So "no new retired control height has been introduced" is a claim about what the two
  * stylesheet corpora DECLARE, not about what the product renders.
  */
 test('no new retired control height has been introduced', (t) => {

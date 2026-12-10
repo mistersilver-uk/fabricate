@@ -1,12 +1,11 @@
 /**
- * Issue 2008 — a counting pool's additional-dice group, driven through its real controls in the
+ * A counting pool's additional-dice group, driven through its real controls in the
  * simple, routed and progressive editors. Every write is asserted on that editor's own persisted
- * evaluation, with every other key of the record and of the pool kept (AD48, AD49).
+ * evaluation, with every other key of the record and of the pool kept.
  */
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { after, afterEach, before, describe, it } from 'node:test';
+import { after, afterEach, before, beforeEach, describe, it } from 'node:test';
 
 import { tick } from 'svelte';
 
@@ -16,11 +15,13 @@ import {
   CHECK_EDITOR_COMPILED_MODULES,
   CHECK_EDITOR_RAW_MODULES,
 } from '../helpers/checksHarnessModules.js';
+import { installKeyedI18n, localized, rendered } from '../helpers/localizedCopy.js';
+import { installMacroHooks } from '../helpers/macroHooksFake.js';
 import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
-const en = JSON.parse(readFileSync(resolve(repoRoot, 'lang/en.json'), 'utf8'));
-const lookup = (key) => key.split('.').reduce((node, part) => node?.[part], en);
+const DICE = 'FABRICATE.Admin.Manager.Checks.AdditionalDice';
+const EVAL = 'FABRICATE.Admin.Manager.Checks.Evaluation';
 
 const PATH = 'system.resources.momentum.value';
 
@@ -125,6 +126,7 @@ const MACROS = {
 };
 
 const saved = {};
+let restoreI18n;
 const notices = { warn: [], info: [], error: [] };
 const copied = [];
 
@@ -160,13 +162,11 @@ function installGlobals() {
     configurable: true,
     value: { writeText: async (text) => record(copied)(text) },
   });
-  globalThis.game.i18n.localize = (key) => {
-    const value = lookup(key);
-    return typeof value === 'string' ? value : key;
-  };
+  restoreI18n = installKeyedI18n({ fillSlots: true });
 }
 
 function restoreGlobals() {
+  restoreI18n();
   Object.assign(globalThis, saved);
 }
 
@@ -226,7 +226,7 @@ const adjunct = (state, which) =>
 const withoutRecord = (pool) => ({ ...pool, additionalDice: null });
 
 for (const editor of EDITORS) {
-  describe(`the ${editor.name} editor authors additional dice on its own record (AD48, AD49)`, () => {
+  describe(`the ${editor.name} editor authors additional dice on its own record`, () => {
     before(async () => {
       await editor.harness.setup();
       installGlobals();
@@ -296,11 +296,12 @@ describe('the additional-dice group reads, writes and links what pays for the di
   });
 
   it('reads the stored path for the Preview-as character, never its prepared data', async () => {
-    const NO_NUMBER = `Brenna has no stored number at ${PATH}, so they could not buy additional dice.`;
-    const OVERRIDDEN = `An active effect changes Brenna's ${PATH}, so spending it would not lower it. Use a stored value.`;
-    const UNRESOLVED = ['unresolved', 'Unresolved'];
+    const who = { actor: actor(2).name, path: PATH };
+    const NO_NUMBER = rendered(`${DICE}.PathUnresolved`, who);
+    const OVERRIDDEN = rendered(`${DICE}.PathOverridden`, who);
+    const UNRESOLVED = ['unresolved', localized(`${EVAL}.ReadingUnresolved`)];
     const cases = [
-      [null, null, ['muted', 'Choose a character in Preview as to see what this resolves to.']],
+      [null, null, ['muted', localized(`${EVAL}.ValueNoActor`)]],
       // The stored 2, never the prepared 9: the reading alone, and no line beside it.
       [actor(2), ['resolved', '= 2'], null],
       [actor(undefined), UNRESOLVED, ['warning', NO_NUMBER]],
@@ -337,7 +338,7 @@ describe('the additional-dice group reads, writes and links what pays for the di
         input.getAttribute('aria-invalid'),
         sentence?.[0] === 'warning' ? 'true' : 'false'
       );
-      assert.equal(input.getAttribute('aria-label'), 'Path on the crafting character');
+      assert.equal(input.getAttribute('aria-label'), localized(`${DICE}.PathTitle`));
       assert.equal(
         input.getAttribute('data-validation-target'),
         'checks-additional-dice-path',
@@ -353,10 +354,7 @@ describe('the additional-dice group reads, writes and links what pays for the di
     await state.act((root) => type(root.querySelector('[data-check-additional-dice-path]'), ''));
     assert.deepEqual(state.record(), { ...STORED, enabled: true, path: '' });
     assert.equal(line(state).getAttribute('data-check-additional-dice-path-line'), 'danger');
-    assert.equal(
-      line(state).textContent.trim(),
-      'No source set. Players cannot be offered additional dice until one is.'
-    );
+    assert.equal(line(state).textContent.trim(), localized(`${DICE}.PathEmpty`));
     assert.equal(
       state.query('[data-check-additional-dice-path]').getAttribute('aria-invalid'),
       'true'
@@ -371,24 +369,24 @@ describe('the additional-dice group reads, writes and links what pays for the di
   it('writes the Resource name and the most dice per roll, one key at a time', async () => {
     const state = await mountControlled(simple.harness, enabled());
     const name = state.query('[data-check-additional-dice-label]');
-    assert.equal(name.value, 'Momentum');
+    assert.equal(name.value, STORED.label);
     assert.equal(
       state.query(`[id="${name.getAttribute('aria-describedby')}"]`).textContent.trim(),
-      'What players see this resource called. Leave it blank to show the amount alone.'
+      localized(`${DICE}.LabelHint`)
     );
     await state.act(() => type(name, 'Action points'));
     assert.deepEqual(state.record(), { ...STORED, enabled: true, label: 'Action points' });
 
     const max = state.query('[data-check-additional-dice-max]');
     assert.equal(max.value, '3');
-    assert.equal(max.getAttribute('aria-label'), 'Most additional dice per roll');
+    assert.equal(max.getAttribute('aria-label'), localized(`${DICE}.MaxTitle`));
     assert.equal(
       adjunct(state, 'increment').getAttribute('aria-label'),
-      'Increase most additional dice'
+      localized(`${DICE}.MaxIncrease`)
     );
     assert.equal(
       adjunct(state, 'decrement').getAttribute('aria-label'),
-      'Decrease most additional dice'
+      localized(`${DICE}.MaxDecrease`)
     );
     await state.act(() => adjunct(state, 'increment').click());
     assert.deepEqual(state.record(), { ...STORED, enabled: true, label: 'Action points', max: 4 });
@@ -400,7 +398,10 @@ describe('the additional-dice group reads, writes and links what pays for the di
       enabled({ source: 'macro', spendMacroUuid: 'Macro.gone' })
     );
     const zone = (slot) => state.query(`[data-check-additional-dice-${slot}-macro]`);
-    assert.equal(zone('read').querySelector('strong').textContent.trim(), 'Read Momentum');
+    assert.equal(
+      zone('read').querySelector('strong').textContent.trim(),
+      MACROS[STORED.readMacroUuid].name
+    );
     assert.equal(
       zone('read').querySelector('[data-item-drop-zone-uuid]').textContent,
       'Macro.read'
@@ -413,9 +414,11 @@ describe('the additional-dice group reads, writes and links what pays for the di
 
     await state.act(() => fireDrop(zone('spend'), { type: 'Macro', uuid: 'Macro.chat' }));
     assert.equal(state.record().spendMacroUuid, 'Macro.gone', 'a chat macro is refused');
-    assert.deepEqual(notices.warn, [
-      'That macro is not a script macro, so Fabricate cannot run it. Change its type to Script and drop it again.',
-    ]);
+    assert.deepEqual(notices.warn, [localized(`${DICE}.MacroNotScript`)]);
+
+    await state.act(() => fireDrop(zone('spend'), { type: 'Macro', uuid: 'Macro.nowhere' }));
+    assert.equal(state.record().spendMacroUuid, 'Macro.gone', 'an unknown macro is refused');
+    assert.equal(notices.warn.at(-1), localized(`${DICE}.MacroUnresolved`));
 
     await state.act(() => fireDrop(zone('spend'), { type: 'Macro', uuid: 'Macro.other' }));
     assert.deepEqual(state.record(), {
@@ -425,19 +428,149 @@ describe('the additional-dice group reads, writes and links what pays for the di
       spendMacroUuid: 'Macro.other',
     });
 
-    await state.act(() =>
-      zone('spend').querySelector('[aria-label="Copy spend macro uuid"]').click()
-    );
+    const named = (slot, key) =>
+      zone(slot).querySelector(`[aria-label="${localized(`${DICE}.${key}`)}"]`);
+    assert.ok(!named('spend', 'CopyReadMacro'), 'each well names its own slot');
+    await state.act(() => named('spend', 'CopySpendMacro').click());
     assert.deepEqual(copied, ['Macro.other']);
-    assert.deepEqual(notices.info, ['Copied the macro UUID.']);
+    assert.deepEqual(notices.info, [localized(`${DICE}.MacroCopied`)]);
 
-    await state.act(() => zone('read').querySelector('[aria-label="Unlink read macro"]').click());
+    const clipboard = globalThis.navigator.clipboard;
+    const writeText = clipboard.writeText;
+    clipboard.writeText = async () => {
+      throw new Error('denied');
+    };
+    try {
+      await state.act(() => named('spend', 'CopySpendMacro').click());
+    } finally {
+      clipboard.writeText = writeText;
+    }
+    assert.deepEqual(notices.error, [localized(`${DICE}.MacroCopyFailed`)]);
+
+    await state.act(() => named('read', 'UnlinkReadMacro').click());
     assert.equal(state.record().readMacroUuid, '');
-    assert.equal(zone('read').querySelector('strong').textContent.trim(), 'Drop a macro here');
+    assert.equal(
+      zone('read').querySelector('strong').textContent.trim(),
+      localized(`${DICE}.MacroEmpty`)
+    );
     assert.equal(
       zone('read').querySelector('small').textContent.trim(),
-      'Returns what the character can spend'
+      localized(`${DICE}.ReadMacroHint`)
     );
+  });
+});
+
+describe('the additional-dice wells follow a renamed macro', () => {
+  const [simple] = EDITORS;
+  const SLOTS = [
+    { slot: 'read', uuid: 'Macro.read', name: 'Read Momentum' },
+    { slot: 'spend', uuid: 'Macro.spend', name: 'Spend Momentum' },
+  ];
+  let hooks;
+  let before3147;
+  const enabled = (overrides = {}) =>
+    simple.value({ ...STORED, enabled: true, source: 'macro', ...overrides });
+  const well = (state, slot) => state.query(`[data-check-additional-dice-${slot}-macro]`);
+  const fire = async (name, doc, changes = null) => {
+    globalThis.Hooks.callAll(name, doc, changes);
+    await settle();
+  };
+  const renameTo = (uuid, name) => {
+    MACROS[uuid] = { ...MACROS[uuid], uuid, name };
+    return MACROS[uuid];
+  };
+
+  before(async () => {
+    await simple.harness.setup();
+    installGlobals();
+  });
+  after(() => {
+    restoreGlobals();
+    simple.harness.teardown();
+  });
+  beforeEach(() => {
+    hooks = installMacroHooks();
+    before3147 = structuredClone(MACROS);
+  });
+  afterEach(() => {
+    hooks.restore();
+    simple.harness.remount();
+    for (const key of Object.keys(MACROS)) delete MACROS[key];
+    Object.assign(MACROS, before3147);
+  });
+
+  for (const { slot, uuid, name } of SLOTS) {
+    const other = SLOTS.find((entry) => entry.slot !== slot);
+
+    it(`${slot}: shows the renamed macro, writes nothing, and the other well keeps its name`, async () => {
+      const state = await mountControlled(simple.harness, enabled());
+      const before = state.value;
+      assert.equal(hooks.live(), 4);
+      await fire('updateMacro', renameTo(uuid, `${name} 2`), { name: `${name} 2` });
+      assert.equal(well(state, slot).querySelector('strong').textContent.trim(), `${name} 2`);
+      assert.equal(well(state, other.slot).querySelector('strong').textContent.trim(), other.name);
+      assert.equal(state.value, before, 'no onChange');
+    });
+
+    it(`${slot}: reads a deleted macro as missing, ignoring a late rename`, async () => {
+      const state = await mountControlled(simple.harness, enabled());
+      const gone = MACROS[uuid];
+      delete MACROS[uuid];
+      await fire('deleteMacro', { ...gone, uuid });
+      assert.equal(well(state, slot).getAttribute('data-item-drop-state'), 'missing');
+      const late = 'Late';
+      await fire('updateMacro', { uuid, name: late }, { name: late });
+      assert.equal(well(state, slot).getAttribute('data-item-drop-state'), 'missing');
+      assert.ok(!well(state, slot).textContent.includes(name));
+      assert.ok(!well(state, slot).textContent.includes(late));
+    });
+
+    it(`${slot}: drops its subscriptions on unmount`, async () => {
+      const state = await mountControlled(simple.harness, enabled());
+      const before = state.value;
+      assert.equal(hooks.live(), 4);
+      simple.harness.remount();
+      assert.equal(hooks.live(), 0);
+      await fire('updateMacro', renameTo(uuid, 'Gone'), { name: 'Gone' });
+      assert.equal(state.value, before);
+    });
+  }
+
+  it('both wells on one uuid rename together, go missing together, and release all four hooks', async () => {
+    const state = await mountControlled(
+      simple.harness,
+      enabled({ readMacroUuid: 'Macro.read', spendMacroUuid: 'Macro.read' })
+    );
+    assert.equal(hooks.live(), 4);
+    await fire('updateMacro', renameTo('Macro.read', 'Shared 2'), { name: 'Shared 2' });
+    for (const { slot } of SLOTS) {
+      assert.equal(well(state, slot).querySelector('strong').textContent.trim(), 'Shared 2');
+    }
+    const gone = MACROS['Macro.read'];
+    delete MACROS['Macro.read'];
+    await fire('deleteMacro', gone);
+    for (const { slot } of SLOTS) {
+      assert.equal(well(state, slot).getAttribute('data-item-drop-state'), 'missing');
+    }
+    simple.harness.remount();
+    assert.equal(hooks.live(), 0);
+  });
+
+  it('shows the raw uuid in both wells with no fromUuid, and still subscribes', async () => {
+    const resolver = globalThis.fromUuid;
+    delete globalThis.fromUuid;
+    try {
+      const state = await mountControlled(simple.harness, enabled());
+      for (const { slot, uuid } of SLOTS) {
+        assert.equal(
+          well(state, slot).querySelector('[data-item-drop-zone-uuid]').textContent,
+          uuid
+        );
+      }
+      assert.equal(hooks.live(), 4);
+    } finally {
+      Object.assign(globalThis, { fromUuid: resolver });
+    }
   });
 });
 

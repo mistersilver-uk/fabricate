@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 
 import { makeRichState } from './helpers/gathering.js';
 
-// The gathering config no longer carries a modifier library (issue 1117): it moved onto the
+// The gathering config carries no modifier library: it lives on the
 // crafting system, which `makeRichState({ modifiers })` builds and returns as `system`.
 function configFor({ events = [] } = {}) {
   return {
@@ -327,7 +327,7 @@ test('final threshold is clamped to 0..100', async () => {
   assert.equal(result.items[0].finalDropRate, 100);
 });
 
-// --- issue 299: multiplicative drop-chance modifiers (additive/multiplicative toggle) ---
+// --- multiplicative drop-chance modifiers (additive/multiplicative toggle) ---
 
 const MOD_LIBRARY = [
   { id: 'mod', label: 'Mod', icon: 'fa-solid fa-dice', expression: '@mod' }
@@ -353,8 +353,8 @@ async function resolveSingleRow({ service, system }, { dropRate, reference, rule
 function richForMod({ value = 10, rolls } = {}) {
   const opts = { config: configFor(), modifiers: MOD_LIBRARY, evaluateExpression: () => value };
   if (rolls) opts.rolls = rolls;
-  // BOTH halves: the service reads the gathering config, and `composeEnvironment` reads the
-  // modifier library off the system (issue 1117).
+  // Both halves: the service reads the gathering config, and `composeEnvironment` reads the
+  // modifier library off the system.
   return makeRichState(opts);
 }
 
@@ -366,7 +366,7 @@ async function previewDrop({ dropRate, reference, value = 10, rules = {} } = {})
   return previewSingleRow(richForMod({ value }), { dropRate, reference, rules });
 }
 
-test('issue 299: additive baseline unchanged (base 25, +10 => 35)', async () => {
+test('additive baseline unchanged (base 25, +10 => 35)', async () => {
   const drop = await resolveDrop({ dropRate: 25, reference: { id: 'r', modifierId: 'mod', operator: '+' } });
   assert.equal(drop.characterModifierTotal, 10);
   assert.equal(drop.characterModifierFactor, 1);
@@ -374,13 +374,13 @@ test('issue 299: additive baseline unchanged (base 25, +10 => 35)', async () => 
   assert.equal(drop.threshold, 101 - 35);
 });
 
-test('issue 299: additive negative (base 25, -10 => 15)', async () => {
+test('additive negative (base 25, -10 => 15)', async () => {
   const drop = await resolveDrop({ dropRate: 25, reference: { id: 'r', modifierId: 'mod', operator: '-' } });
   assert.equal(drop.characterModifierTotal, -10);
   assert.equal(drop.finalDropRate, 15);
 });
 
-test('issue 299: multiplicative single negative clean (base 20 x0.9 => 18)', async () => {
+test('multiplicative single negative clean (base 20 x0.9 => 18)', async () => {
   const drop = await resolveDrop({
     dropRate: 20,
     rules: { dropModifierMode: 'multiplicative' },
@@ -391,7 +391,7 @@ test('issue 299: multiplicative single negative clean (base 20 x0.9 => 18)', asy
   assert.equal(drop.finalDropRate, 18);
 });
 
-test('issue 299: multiplicative single negative locks rounding (base 25 x0.9 => 23)', async () => {
+test('multiplicative single negative locks rounding (base 25 x0.9 => 23)', async () => {
   const drop = await resolveDrop({
     dropRate: 25,
     rules: { dropModifierMode: 'multiplicative' },
@@ -401,7 +401,7 @@ test('issue 299: multiplicative single negative locks rounding (base 25 x0.9 => 
   assert.equal(drop.finalDropRate, 23);
 });
 
-test('issue 299: multiplicative positive (base 50 x1.2 => 60)', async () => {
+test('multiplicative positive (base 50 x1.2 => 60)', async () => {
   const drop = await resolveDrop({
     dropRate: 50,
     value: 20,
@@ -412,7 +412,7 @@ test('issue 299: multiplicative positive (base 50 x1.2 => 60)', async () => {
   assert.equal(drop.finalDropRate, 60);
 });
 
-test('issue 299: multiplicative system mode applies multiplicatively to every reference (base 20, +10% & -50% => 11)', async () => {
+test('multiplicative system mode applies multiplicatively to every reference (base 20, +10% & -50% => 11)', async () => {
   // Under a multiplicative system mode every character modifier is its own
   // factor that multiplies into the running product: 1.1 * 0.5 = 0.55.
   const { service, system } = makeRichState({
@@ -444,7 +444,7 @@ test('issue 299: multiplicative system mode applies multiplicatively to every re
   assert.equal(drop.finalDropRate, 11);
 });
 
-test('issue 299: system mode always wins; a per-reference mode value is ignored', async () => {
+test('system mode always wins; a per-reference mode value is ignored', async () => {
   // A stray reference `mode:'multiplicative'` is dropped on normalization, so an
   // additive system mode keeps additive math.
   const additive = await resolveDrop({
@@ -469,7 +469,7 @@ test('issue 299: system mode always wins; a per-reference mode value is ignored'
   assert.equal(multiplicative.characterModifierFactor, 1.2);
 });
 
-test('issue 299: effective mode is driven solely by the system default (additive vs multiplicative)', async () => {
+test('effective mode is driven solely by the system default (additive vs multiplicative)', async () => {
   const additive = await resolveDrop({
     dropRate: 25,
     rules: { dropModifierMode: 'additive' },
@@ -485,7 +485,7 @@ test('issue 299: effective mode is driven solely by the system default (additive
   assert.equal(multiplicative.finalDropRate, 18, 'multiplicative system mode scales the base');
 });
 
-test('issue 299: min/max clamps value before factor (value 50 but max 10, - mult => x0.9)', async () => {
+test('min/max clamps value before factor (value 50 but max 10, - mult => x0.9)', async () => {
   const drop = await resolveDrop({
     dropRate: 20,
     value: 50,
@@ -516,7 +516,7 @@ async function previewSingleRow({ service, system }, { dropRate, reference, rule
   return preview.drops[0];
 }
 
-test('issue 299: rounding/clamp boundaries (100 x1.5 => 100 threshold 1)', async () => {
+test('rounding/clamp boundaries (100 x1.5 => 100 threshold 1)', async () => {
   const high = await resolveDrop({
     dropRate: 100,
     value: 50,
@@ -527,7 +527,7 @@ test('issue 299: rounding/clamp boundaries (100 x1.5 => 100 threshold 1)', async
   assert.equal(high.threshold, 1, 'threshold floored at 1');
 });
 
-test('issue 299: rounding/clamp boundaries (1 x0.1 => 0 via preview)', async () => {
+test('rounding/clamp boundaries (1 x0.1 => 0 via preview)', async () => {
   const drop = await previewDrop({
     dropRate: 1,
     value: 90,
@@ -538,7 +538,7 @@ test('issue 299: rounding/clamp boundaries (1 x0.1 => 0 via preview)', async () 
   assert.equal(Math.round(drop.finalChance * 100), 0);
 });
 
-test('issue 299: negative-factor guard (value 150, - mult => factor 0 => 0)', async () => {
+test('negative-factor guard (value 150, - mult => factor 0 => 0)', async () => {
   const drop = await previewDrop({
     dropRate: 80,
     value: 150,
@@ -549,7 +549,7 @@ test('issue 299: negative-factor guard (value 150, - mult => factor 0 => 0)', as
   assert.equal(Math.round(drop.finalChance * 100), 0);
 });
 
-test('issue 299: event drop rate uses the same additive-then-multiplicative aggregation', async () => {
+test('event drop rate uses the same additive-then-multiplicative aggregation', async () => {
   const { service, system } = makeRichState({
     config: configFor(),
     modifiers: MOD_LIBRARY,
@@ -569,7 +569,7 @@ test('issue 299: event drop rate uses the same additive-then-multiplicative aggr
   assert.equal(event.finalDropRate, 18);
 });
 
-test('issue 299: back-compat config/reference with no mode fields is identical to additive baseline', async () => {
+test('back-compat config/reference with no mode fields is identical to additive baseline', async () => {
   // No dropModifierMode in rules, no mode on the reference: pure additive.
   const drop = await resolveDrop({ dropRate: 25, reference: { id: 'r', modifierId: 'mod', operator: '+' } });
   assert.equal(drop.characterModifierTotal, 10);
@@ -577,7 +577,7 @@ test('issue 299: back-compat config/reference with no mode fields is identical t
   assert.equal(drop.finalDropRate, 35);
 });
 
-// --- issue 299 (extended): condition modifiers (weather/time-of-day/biome) honor the mode ---
+// --- condition modifiers (weather/time-of-day/biome) honor the mode ---
 
 // Resolve a single drop row with only condition modifiers (no character modifiers)
 // under the given conditions/biomes. The row is scored on a guaranteed-miss roll.
@@ -618,7 +618,7 @@ async function previewConditionRow({ dropRate, conditionModifiers, conditions = 
   return preview.drops[0];
 }
 
-test('issue 299: additive-only condition modifiers stay byte-identical (conditionModifier unchanged)', async () => {
+test('additive-only condition modifiers stay byte-identical (conditionModifier unchanged)', async () => {
   // base 25 + weather +15 + time -5 = 35; conditionModifier reports the additive total.
   const drop = await resolveConditionRow({
     dropRate: 25,
@@ -632,7 +632,7 @@ test('issue 299: additive-only condition modifiers stay byte-identical (conditio
   assert.equal(drop.finalDropRate, 35);
 });
 
-test('issue 299: multiplicative weather condition (base 20, rain -10% mult => 18)', async () => {
+test('multiplicative weather condition (base 20, rain -10% mult => 18)', async () => {
   const drop = await resolveConditionRow({
     dropRate: 20,
     rules: { dropModifierMode: 'multiplicative' },
@@ -644,7 +644,7 @@ test('issue 299: multiplicative weather condition (base 20, rain -10% mult => 18
   assert.equal(drop.finalDropRate, 18);
 });
 
-test('issue 299: multiplicative time-of-day condition (base 50, night +20% mult => 60)', async () => {
+test('multiplicative time-of-day condition (base 50, night +20% mult => 60)', async () => {
   const drop = await resolveConditionRow({
     dropRate: 50,
     rules: { dropModifierMode: 'multiplicative' },
@@ -654,7 +654,7 @@ test('issue 299: multiplicative time-of-day condition (base 50, night +20% mult 
   assert.equal(drop.finalDropRate, 60);
 });
 
-test('issue 299: additive system mode aggregates biome modifiers additively across policies', async () => {
+test('additive system mode aggregates biome modifiers additively across policies', async () => {
   // Under the (default) additive system mode every active biome modifier is an
   // additive percentage-point delta aggregated by the biome policy.
   const conditionModifiers = {
@@ -698,7 +698,7 @@ test('issue 299: additive system mode aggregates biome modifiers additively acro
   assert.equal(dominant.finalDropRate, 70);
 });
 
-test('issue 299: multiplicative system mode aggregates biome modifiers multiplicatively across policies', async () => {
+test('multiplicative system mode aggregates biome modifiers multiplicatively across policies', async () => {
   // Two multiplicative biomes: cumulative aggregates the signed percents (-10 + -20 = -30 => x0.7).
   const cumulative = await resolveConditionRow({
     dropRate: 100,
@@ -748,7 +748,7 @@ test('issue 299: multiplicative system mode aggregates biome modifiers multiplic
   assert.equal(dominant.finalDropRate, 60);
 });
 
-test('issue 299: under multiplicative mode character + condition modifiers all apply as factors', async () => {
+test('under multiplicative mode character + condition modifiers all apply as factors', async () => {
   // Multiplicative system mode: char +10% (x1.1), weather +5% (x1.05),
   // biome -50% (x0.5) all multiply the base. 20 * 1.1 * 1.05 * 0.5 = 11.55 -> 12.
   const drop = await resolveConditionRow({
@@ -767,7 +767,7 @@ test('issue 299: under multiplicative mode character + condition modifiers all a
   assert.equal(drop.finalDropRate, 12);
 });
 
-test('issue 299: under additive mode character + condition modifiers all apply as deltas', async () => {
+test('under additive mode character + condition modifiers all apply as deltas', async () => {
   // base 20, +10 char, +5 weather, -50 biome (all additive) => 20 + 10 + 5 - 50 = -15 -> clamp 0.
   const drop = await resolveConditionRow({
     dropRate: 60,
@@ -785,7 +785,7 @@ test('issue 299: under additive mode character + condition modifiers all apply a
   assert.equal(drop.finalDropRate, 25);
 });
 
-test('issue 299: a per-entry condition mode value is ignored; system mode wins', async () => {
+test('a per-entry condition mode value is ignored; system mode wins', async () => {
   // System default additive; a stray entry `mode:'multiplicative'` is stripped
   // on normalization, so the weather entry stays additive.
   const additive = await resolveConditionRow({
@@ -809,7 +809,7 @@ test('issue 299: a per-entry condition mode value is ignored; system mode wins',
   assert.equal(multiplicative.conditionModifier, 0);
 });
 
-test('issue 299: preview parity with the rolled result for a multiplicative condition', async () => {
+test('preview parity with the rolled result for a multiplicative condition', async () => {
   const args = {
     dropRate: 20,
     rules: { dropModifierMode: 'multiplicative' },
@@ -830,7 +830,7 @@ test('issue 299: preview parity with the rolled result for a multiplicative cond
   assert.equal(preview.modifiers.biome.factor, 0.5);
 });
 
-test('issue 299: taskSuccessChance reflects a multiplicative condition modifier', async () => {
+test('taskSuccessChance reflects a multiplicative condition modifier', async () => {
   const { service, system } = makeRichState({ config: configFor(), modifiers: [] });
   const composed = environmentWithLibrary(service, system, {
     conditions: { weather: 'rain', timeOfDay: 'day' },
@@ -849,7 +849,7 @@ test('issue 299: taskSuccessChance reflects a multiplicative condition modifier'
   assert.equal(Math.round(chance * 100), 18);
 });
 
-test('issue 299: event path honors a multiplicative condition modifier', async () => {
+test('event path honors a multiplicative condition modifier', async () => {
   const { service, system } = makeRichState({
     config: configFor(),
     modifiers: [],

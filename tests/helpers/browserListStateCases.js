@@ -1,6 +1,6 @@
 /**
- * The manager browsers' crafting-system switch contract, as one parameterised run of cases
- * (issue 1716). Six views share one sentinel over the lifted `systemId`, so the contract is
+ * The manager browsers' crafting-system switch contract, as one parameterised run of cases.
+ * Six views share one sentinel over the lifted `systemId`, so the contract is
  * stated once and instantiated per view.
  *
  * The switch is driven with `harness.setProps({ selectedSystemId })` on a live mount, never a
@@ -19,6 +19,8 @@
  * @property {Record<string, unknown>} preservedAxes the axes the effect deliberately does not
  *   reset. Seeded before the mount, because a page position has to be in range for the clamp
  *   effect to leave it alone.
+ * @property {string} [systemProp] the prop naming the crafting system; `selectedSystemId` unless
+ *   the view reads another.
  * @property {{props: Function, selector: string, typed: string, why: string}} [localDraft] a
  *   component-local draft input the switch must clear, with the props that render it.
  */
@@ -29,7 +31,7 @@ const SWITCHED_TO = 'sys-switched';
 
 /** Register the crafting-system switch cases against one browser view. */
 export function describeBrowserListState(view) {
-  const { harness, resetAxes, preservedAxes } = view;
+  const { harness, resetAxes, preservedAxes, systemProp = 'selectedSystemId' } = view;
   const dirtyAxes = Object.entries(resetAxes).map(([axis, [dirty]]) => [axis, dirty]);
   const restoredAxes = Object.entries(resetAxes).map(([axis, [, restored]]) => [axis, restored]);
 
@@ -49,13 +51,13 @@ export function describeBrowserListState(view) {
 
   const axisValues = (browserState, axes) => axes.map(([axis]) => [axis, browserState[axis]]);
 
-  describe(`${view.label} crafting-system switch (issue 1716)`, () => {
+  describe(`${view.label} crafting-system switch`, () => {
     it('resets the axes the new system does not share, and moves the sentinel', async () => {
       const browserState = liftedState('sys-first');
       await mountSettled({ browserState });
       for (const [axis, dirty] of dirtyAxes) browserState[axis] = dirty;
 
-      await harness.setProps({ selectedSystemId: SWITCHED_TO });
+      await harness.setProps({ [systemProp]: SWITCHED_TO });
 
       assert.deepEqual(
         axisValues(browserState, restoredAxes),
@@ -69,7 +71,7 @@ export function describeBrowserListState(view) {
       const browserState = liftedState('sys-first');
       await mountSettled({ browserState });
 
-      await harness.setProps({ selectedSystemId: SWITCHED_TO });
+      await harness.setProps({ [systemProp]: SWITCHED_TO });
 
       assert.deepEqual(
         Object.fromEntries(Object.keys(preservedAxes).map((axis) => [axis, browserState[axis]])),
@@ -79,7 +81,7 @@ export function describeBrowserListState(view) {
     });
 
     it('does not read an editor round-trip at the same system as a switch', async () => {
-      // Issue 806's shape: the sentinel is persisted on the lifted state precisely so returning
+      // The sentinel is persisted on the lifted state precisely so returning
       // from an editor, which remounts the view, is not mistaken for a system switch.
       const browserState = liftedState('sys-first');
       await mountSettled({ browserState });
@@ -97,16 +99,20 @@ export function describeBrowserListState(view) {
     });
 
     if (view.clampsPage) {
-      it('drops to the first page when the corpus narrows under it', async () => {
-        const browserState = liftedState('sys-first', { pageIndex: 1, pageSize: 2 });
-        await mountSettled({ rowCount: 4, browserState });
-        assert.equal(browserState.pageIndex, 1, 'the control: that page still holds rows');
+      it('clamps to the last valid page when the corpus narrows under it', async () => {
+        const browserState = liftedState('sys-first', { pageIndex: 2, pageSize: 2 });
+        await mountSettled({ rowCount: 6, browserState });
+        assert.equal(browserState.pageIndex, 2, 'the control: that page still holds rows');
 
         await harness.setProps(
-          view.props({ rowCount: 1, selectedSystemId: 'sys-first', browserState })
+          view.props({ rowCount: 3, selectedSystemId: 'sys-first', browserState })
         );
 
-        assert.equal(browserState.pageIndex, 0, 'the page the GM was reading no longer exists');
+        assert.equal(
+          browserState.pageIndex,
+          1,
+          'the page the GM was reading no longer exists, so the last page that holds rows wins'
+        );
       });
     }
 
@@ -122,7 +128,7 @@ export function describeBrowserListState(view) {
         input.dispatchEvent(new globalThis.Event('input', { bubbles: true }));
         assert.equal(root.querySelector(selector).value, typed, 'and it holds what was typed');
 
-        await harness.setProps({ selectedSystemId: SWITCHED_TO });
+        await harness.setProps({ [systemProp]: SWITCHED_TO });
 
         assert.equal(root.querySelector(selector).value, '', why);
       });

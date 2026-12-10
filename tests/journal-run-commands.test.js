@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { describe, it } from 'node:test';
+import { describe, it, mock } from 'node:test';
 import { readFileSync } from 'node:fs';
 import { compileFunction } from 'node:vm';
 import { setGatheringEngine } from '../src/bootstrap/gatheringRuntime.js';
@@ -9,18 +9,26 @@ import { publicAdvantageOffer } from '../src/systems/checkAdvantage.js';
 import { CraftingRunManager } from '../src/systems/CraftingRunManager.js';
 import { CraftingEngine } from '../src/systems/CraftingEngine.js';
 import { GatheringEngine } from '../src/systems/GatheringEngine.js';
+import {
+  createJournalEffectSequence,
+  setJournalWriteProgressSink,
+} from '../src/systems/journalEffectSequence.js';
+import { JOURNAL_RUN_PROGRESS_INTERVAL_MS } from '../src/systems/journalRunReplyWaiter.js';
+import { executePublicGather } from '../src/systems/publicGatheringAttempt.js';
 import { resolveRunRecipe, snapshotRunTerms } from '../src/systems/runTerms.js';
 import { engineWithStationPresence } from '../src/systems/stationPresence.js';
 import { RunJournalBuilder } from '../src/ui/presenters/RunJournalBuilder.js';
 import { resolveAlchemySubmissions } from '../src/utils/alchemySubmissions.js';
 import { resolvedComponentsFor } from '../src/systems/scopedEntityReads.js';
 import {
+  journalLateReplyNotifier,
   promptJournalStageCheck,
   withUnrollableCheckRefusal,
   createJournalCommandsForFabricate,
 } from '../src/bootstrap/journalOperations.js';
 import { createJournalRunAuthority } from '../src/systems/journalRunAuthority.js';
 import { evaluatePreparedRunCheck } from '../src/systems/checkRoll.js';
+import { bootstrapJournalRealms } from './helpers/bootstrapJournalRealms.js';
 import { installCountDice } from './helpers/countEngineDice.js';
 import { preparedCountCheck } from './helpers/countFixtures.js';
 import { mergeHistoryFlag } from './helpers/journal-fixtures.js';
@@ -29,6 +37,7 @@ import { replicatedAuthorityFixture } from './helpers/replicatedJournalAuthority
 import { UNDER_DATA } from './helpers/checkEvidenceFixtures.js';
 
 import {
+  JOURNAL_RUN_COMMAND_TIMEOUT_MS,
   JOURNAL_RUN_SOCKET_KIND,
   createJournalExecutionReconstructor,
   createManagerMutation,
@@ -36,7 +45,6 @@ import {
   journalRunDismissalKey,
   createJournalRunCommandService,
   executePublicCraft,
-  executePublicGather,
   installCraftingJournalRunAuthority,
   installGatheringJournalRunAuthority,
 } from '../src/systems/journalRunCommands.js';
@@ -55,6 +63,7 @@ function commandHarness({
   authority = null,
   now = undefined,
   relay = null,
+  onLateReply = null,
 } = {}) {
   const emitted = [];
   const emissionOptions = [];
@@ -103,6 +112,7 @@ function commandHarness({
     setDismissals,
     promptCheck,
     postRollHandoff,
+    onLateReply,
   });
   return { service, emitted, emissionOptions, actor };
 }
@@ -189,7 +199,7 @@ describe('journal run command protocol', () => {
       assert.equal(evaluated.privateEvaluation.rollFormula, 'PRIVATE_FORMULA');
       assert.equal(evaluated.decision.allowsSituationalModifier, !hidden);
       assert.equal(evaluated.decision.allowAdvantage, !hidden);
-      // The token binds the whole offer the authority enforces (issue 2007).
+      // The token binds the whole offer the authority enforces.
       assert.deepEqual(evaluated.decision.advantageOffer, {
         advantage: !hidden, disadvantage: false, kind: hidden ? null : 'keep', detail: null,
       });
@@ -248,6 +258,42 @@ describe('journal run command protocol', () => {
         engineWithStationPresence, resolveRunRecipe);
   }
 
+  it('describes a takeAction through the iterative describe and keeps the roll redaction', async () => {
+    const calls = [];
+    const descriptor = {
+      required: true,
+      publicPrompt: { label: 'SECRET_RECIPE', allowAdvantage: true, offerSituationalBonus: true },
+      privateEvaluation: { recipeId: 'recipe', actionId: 'hammer' },
+    };
+    const engine = {
+      describeIterativeAttemptCheck: async (args) => {
+        calls.push(['iterative', args.actionId]);
+        return descriptor;
+      },
+      describeVersionedStageCheck: async () => {
+        calls.push(['stage']);
+        return descriptor;
+      },
+    };
+    const fabricate = {
+      craftingEngine: engine,
+      recipeManager: { getRecipe: () => ({ id: 'recipe', craftingSystemId: 'system' }) },
+      recipeVisibilityService: { getVisibleRecipes: () => [] },
+    };
+    const operations = loadCraftingOperations()(fabricate, () => null);
+    const actor = { uuid: 'Actor.a', testUserPermission: () => true };
+    const described = await operations.describeCheck({
+      actor, run: { id: 'run-1' }, sender: { id: 'player', isGM: false },
+      payload: { actionId: 'hammer' }, action: 'takeAction',
+    });
+    await operations.describeCheck({
+      actor, run: { id: 'run-1' }, sender: { id: 'gm', isGM: true }, payload: {}, action: 'execute',
+    });
+    assert.deepEqual(calls, [['iterative', 'hammer'], ['stage']]);
+    assert.equal(described.publicPrompt.label, undefined, 'an unentitled sender reads no subject');
+    assert.equal(described.privateEvaluation.actionId, 'hammer');
+  });
+
   /** An engine whose stage methods record their receiver and the station its Tool consult sees. */
   function stationRecordingEngine() {
     const recipeManager = {
@@ -268,7 +314,7 @@ describe('journal run command protocol', () => {
   }
 
   for (const operation of ['start', 'execute', 'beginStep', 'describeCheck']) {
-    it(`answers a crafting ${operation}'s Tool presence from that command's station only (issue 2265)`, async () => {
+    it(`answers a crafting ${operation}'s Tool presence from that command's station only`, async () => {
       const { engine, recipeManager, calls } = stationRecordingEngine();
       const shared = { engine: Reflect.ownKeys(engine), recipeManager: Reflect.ownKeys(recipeManager) };
       const operations = loadCraftingOperations()({ craftingEngine: engine }, () => null);
@@ -314,7 +360,7 @@ describe('journal run command protocol', () => {
             components: [{ id: 'herb', name: 'Herb' }],
             alchemy: { consumeOnFail: false, showAttemptHistoryToPlayers: false } };
           const runManager = new CraftingRunManager();
-          // Starting a run now prepares and SPENDS its stage (D-026), so the double must
+          // Starting a run prepares and spends its stage, so the double must
           // answer the craftability boundary the real start crosses.
           const engine = new CraftingEngine({ getRecipe: () => recipe,
             canCraft: () => ({ canCraft: true, missing: { ingredients: [], essences: [], tools: [] } }),
@@ -360,7 +406,7 @@ describe('journal run command protocol', () => {
   }
 
   for (const kind of ['matched', 'fizzle']) {
-    it(`prepares a ${kind} alchemy start whose trusted context is plain data (issue 2574)`, async () => {
+    it(`prepares a ${kind} alchemy start whose trusted context is plain data`, async () => {
       const oldGlobals = { game: globalThis.game };
       try {
         // Foundry Documents keep `uuid`, `id` and `parent` on the prototype, so a clone drops them.
@@ -516,7 +562,7 @@ describe('journal run command protocol', () => {
     }
   });
 
-  it('lets only a count check\'s wording keys through a redacted prompt, never its numbers (issue 2004)', async () => {
+  it('lets only a count check\'s wording keys through a redacted prompt, never its numbers', async () => {
     const originalGame = globalThis.game;
     const originalFromUuid = globalThis.fromUuid;
     try {
@@ -564,7 +610,7 @@ describe('journal run command protocol', () => {
 
   /**
    * `source-owner-required` was spelled, localized and vocabulary-tested, but nothing proved it
-   * FIRES (issue 1648, Q-H5): deleting the gate, or making `journalSourcesOwnedBy` return `true`,
+   * FIRES: deleting the gate, or making `journalSourcesOwnedBy` return `true`,
    * left every suite green while a non-GM could consume materials off an actor they do not own.
    */
   it('refuses a craft drawing materials from a source actor the sender does not own', async () => {
@@ -639,6 +685,119 @@ describe('journal run command protocol', () => {
       globalThis.game = originalGame;
       globalThis.fromUuid = originalFromUuid;
     }
+  });
+
+  it('executes a legacy crafting cancel once under the claim and refuses its repeat', async () => {
+    const oldGlobals = { game: globalThis.game, foundry: globalThis.foundry, fromUuid: globalThis.fromUuid };
+    try {
+      let ids = 0;
+      Object.assign(globalThis, {
+        foundry: { utils: { randomID: () => `legacy-${++ids}` } },
+        game: { user: { id: 'gm', isGM: true }, time: { worldTime: 1000 }, fabricate: {} },
+      });
+      const runManager = new CraftingRunManager();
+      const engine = new CraftingEngine({ getRecipe: () => null }, runManager);
+      const operations = loadCraftingOperations()(
+        { craftingRunManager: runManager, craftingEngine: engine }, () => harness.service);
+      const harness = commandHarness({ currentUserId: 'gm', authority: replicatedAuthorityFixture().authority,
+        operations: { crafting: operations } });
+      installCraftingJournalRunAuthority({ engine, service: harness.service });
+      const { service, actor } = harness;
+      const flags = {};
+      const restored = [];
+      Object.assign(actor, { id: 'a', isOwner: true, items: [],
+        getFlag: (scope, key) => flags[scope]?.[key],
+        async setFlag(scope, key, value) {
+          flags[scope] ??= {};
+          flags[scope][key] = mergeHistoryFlag(flags[scope][key], value);
+          return this;
+        },
+        async createEmbeddedDocuments(_type, data) {
+          restored.push(...data);
+          return data.map((entry, index) => ({ ...entry, id: `restored-${index}` }));
+        } });
+      Object.assign(globalThis, { fromUuid: async (uuid) => (uuid === actor.uuid ? actor : null) });
+      const recipe = { id: 'recipe', craftingSystemId: 'system', getExecutionSteps: () => [{ id: 'step' }] };
+      const run = await runManager.createRun(actor, recipe, [actor], 'player');
+      await runManager.markStepPrepared(actor, run, 0, { selectedIngredientSetId: 'set', currencySpends: [],
+        consumedSummary: [{ itemUuid: 'Actor.a.Item.herb', actorUuid: actor.uuid, quantity: 2, name: 'Herb' }] });
+      const cancel = () => service.executeJournalRunCommand({ actorUuid: actor.uuid, runType: 'crafting',
+        runId: run.id, expectedRevision: 0, action: 'cancel', payload: {} });
+
+      const first = await cancel();
+      const second = await cancel();
+
+      assert.equal(first.success, true, JSON.stringify(first));
+      assert.equal(first.cancelled, true);
+      assert.equal(first.refunded, true);
+      assert.equal(second.success, false, JSON.stringify(second));
+      assert.equal(second.reason, 'run-not-found');
+      assert.equal(second.message, null, 'reason-only, so the Journal localizes it');
+      assert.deepEqual(restored.map((entry) => [entry.name, entry.system.quantity]), [['Herb', 2]],
+        'the consumption is restored once');
+      const archived = runManager.getRun(actor, run.id);
+      assert.equal(archived.status, 'cancelled');
+      assert.equal(Object.hasOwn(archived, 'lifecycleVersion'), false, 'the run stays legacy');
+    } finally {
+      Object.assign(globalThis, oldGlobals);
+    }
+  });
+
+  for (const { label, run, runType = 'crafting', action = 'cancel', expectedRevision = 0, reason } of [
+    { label: 'admits a legacy crafting cancel', run: { id: 'run-1' }, reason: null },
+    { label: 'refuses a legacy crafting execute', run: { id: 'run-1' }, action: 'execute',
+      reason: 'unsupported-version' },
+    { label: 'refuses a legacy gathering cancel', run: { id: 'run-1' }, runType: 'gathering',
+      reason: 'unsupported-version' },
+    { label: 'refuses an unsupported-version crafting cancel', run: { id: 'run-1', lifecycleVersion: 2 },
+      reason: 'unsupported-version' },
+    { label: 'refuses a legacy cancel at a revision it never had', run: { id: 'run-1' }, expectedRevision: 1,
+      reason: 'stale-run' },
+  ]) {
+    it(label, async () => {
+      const executed = [];
+      const record = (name) => async () => {
+        executed.push(name);
+        return { success: true };
+      };
+      const operation = { getRun: () => run, execute: record('execute'), cancel: record('cancel') };
+      const { service, actor } = commandHarness({ currentUserId: 'gm', operations: { [runType]: operation } });
+      const response = await service.executeJournalRunCommand({ actorUuid: actor.uuid, runType,
+        runId: run.id, expectedRevision, action, payload: {} });
+      assert.equal(response.reason ?? null, reason, JSON.stringify(response));
+      assert.deepEqual(executed, reason ? [] : [action], 'a refusal reaches no operation');
+    });
+  }
+
+  it('replays a resent version-1 cancel and refuses a fresh one at the old revision', async () => {
+    const run = { id: 'run-1', lifecycleVersion: 1, runRevision: 3, status: 'waiting' };
+    const executed = [];
+    const { service, actor } = commandHarness({
+      currentUserId: 'gm',
+      authority: replicatedAuthorityFixture().authority,
+      operations: {
+        crafting: {
+          getRun: () => run,
+          cancel: async ({ requestId }) => {
+            executed.push(requestId);
+            run.runRevision += 1;
+            return { success: true, cancelled: true, refunded: true, runRevision: run.runRevision };
+          },
+        },
+      },
+    });
+    const request = { kind: JOURNAL_RUN_SOCKET_KIND.REQUEST, sessionId: 'player-tab', actorUuid: actor.uuid,
+      runType: 'crafting', runId: run.id, expectedRevision: 3, action: 'cancel', payload: {} };
+    const send = (requestId) => service.handleSocketMessage({ ...request, requestId }, 'gm');
+
+    const first = await send('cancel-once');
+    const resent = await send('cancel-once');
+    const fresh = await send('cancel-again');
+
+    assert.equal(first.response.success, true, JSON.stringify(first.response));
+    assert.deepEqual(resent.response, first.response, 'the ledger answers the recorded response');
+    assert.equal(fresh.response.reason, 'stale-run');
+    assert.deepEqual(executed, ['cancel-once'], 'nothing is reversed twice');
   });
 
   async function assertAuthoritativeRouteSnapshot(clientSnapshot) {
@@ -849,8 +1008,8 @@ describe('journal run command protocol', () => {
   });
 
   it('never opens a roll prompt for the public craft API, and settles the check itself', async () => {
-    // Issue 1683. `promptCheck` awaits a HUMAN and has no timeout of its own -- `sendCommand` has
-    // one, the prompt does not -- so a macro or script calling `game.fabricate.craft()` hung
+    // `promptCheck` awaits a human and has no timeout of its own -- `sendCommand` has
+    // one, the prompt does not -- so a macro or script calling `game.fabricate.craft()` would hang
     // forever the moment the craft reached a stage with a check.
     let promptCalls = 0;
     const executed = [];
@@ -899,11 +1058,10 @@ describe('journal run command protocol', () => {
   });
 
   it('opens the roll prompt for an interactive public craft, as the crafting screen asks', async () => {
-    // Issue 1780. The player app's Craft button reaches the same `executePublicCraft` as a macro,
-    // through `game.fabricate.craftRecipe({ interactive: true })`. Issue 1683 hard-coded the
-    // execute as non-interactive, and once `main.js` began forwarding the option (issue 1759)
-    // the crafting screen lost its roll dialog: the View Lab's `player-crafting-roll-prompt`
-    // frame went from a standing prompt to a bare crafting tab. The flag is the CALLER's.
+    // The player app's Craft button reaches the same `executePublicCraft` as a macro,
+    // through `game.fabricate.craftRecipe({ interactive: true })`. Executing as non-interactive
+    // would leave the crafting screen without its roll dialog (the View Lab's
+    // `player-crafting-roll-prompt` frame). The flag is the caller's.
     let promptCalls = 0;
     const executed = [];
     const { service } = commandHarness({
@@ -952,9 +1110,9 @@ describe('journal run command protocol', () => {
   });
 
   it('finishes a ready public gather in one call, and leaves a waiting one alone', async () => {
-    // Issue 1759. Issue 1648 gave gathering a versioned lifecycle and `startGatheringAttempt` began
-    // selecting it unconditionally, which routes a READY attempt away from the engine's immediate
-    // resolution and into a started run awaiting execution.
+    // Gathering has a versioned lifecycle and `startGatheringAttempt` selects it unconditionally,
+    // which routes a ready attempt away from the engine's immediate resolution and into a started
+    // run awaiting execution.
     const executed = [];
     const ready = await executePublicGather({
       requestStart: async () => ({
@@ -1021,9 +1179,9 @@ describe('journal run command protocol', () => {
   });
 
   it('forwards the gathering screen\'s interactive flag to a ready public gather', async () => {
-    // Issue 1780, the gathering half: `GatheringView` starts an attempt with `interactive: true`
-    // and expects its roll dialog on a required check. `executePublicGather` hard-coded the
-    // execute as non-interactive, so a ready attempt with a check settled silently.
+    // The gathering half: `GatheringView` starts an attempt with `interactive: true`
+    // and expects its roll dialog on a required check. Executing as non-interactive would
+    // settle a ready attempt with a check silently.
     const executed = [];
     const ready = await executePublicGather({
       requestStart: async () => ({
@@ -1088,6 +1246,45 @@ describe('journal run command protocol', () => {
     assert.equal(settled.authorityUnavailable, true);
   });
 
+  it("keys a station's presentTools on a ready public gather's execute only when supplied", async () => {
+    const station = { systemId: 'survival', componentIds: [], toolIds: ['sickle'] };
+    const payloads = [];
+    for (const presentTools of [station, null]) {
+      await executePublicGather({
+        requestStart: async () => ({
+          accepted: true,
+          requiresExecution: true,
+          canExecuteImmediately: true,
+          runId: 'gather-5',
+          runRevision: 1,
+        }),
+        actor: { uuid: 'Actor.a' },
+        presentTools,
+        executeCommand: async (command) => {
+          payloads.push(command.payload);
+          return { success: true };
+        },
+      });
+    }
+    assert.deepEqual(payloads, [{ trigger: 'manual', presentTools: station }, { trigger: 'manual' }]);
+  });
+
+  it("answers a gathering execute's Tool presence from that command's station only", async () => {
+    const seen = [];
+    const engine = {
+      executeVersionedStage: (args) => {
+        seen.push(args.presentTools ?? null);
+        return { success: true };
+      },
+    };
+    const operations = createGatheringJournalRunOperations({ engine });
+    const station = { systemId: 'survival', componentIds: [], toolIds: ['sickle'] };
+    const command = { actor: { uuid: 'Actor.a' }, run: { id: 'run-1' }, expectedRevision: 1 };
+    await operations.execute({ ...command, payload: { trigger: 'manual', presentTools: station } });
+    await operations.execute({ ...command, payload: { trigger: 'manual' } });
+    assert.deepEqual(seen, [station, null], 'a later station-less command inherits nothing');
+  });
+
   it('executes a ready fully-selected public craft under a second authority request', async () => {
     const commands = [];
     const resultItem = { uuid: 'Item.result' };
@@ -1145,7 +1342,7 @@ describe('journal run command protocol', () => {
     assert.deepEqual(result.results, [resultItem]);
   });
 
-  it('carries a station as its own crafting payload key, only when one is supplied (issue 2265)', async () => {
+  it('carries a station as its own crafting payload key, only when one is supplied', async () => {
     const station = { systemId: 'smithing', componentIds: [], toolIds: ['anvil'] };
     const commands = [];
     const ready = { success: true, runId: 'run-1', runRevision: 2, requiresExecution: true, canExecuteImmediately: true };
@@ -1598,7 +1795,7 @@ describe('journal run command protocol', () => {
     assert.equal(posts, 0);
   });
 
-  it('answers a check refused at describe as roll-unavailable with its sentence (issue 2139)', async () => {
+  it('answers a check refused at describe as roll-unavailable with its sentence', async () => {
     const run = { id: 'run-1', lifecycleVersion: 1, runRevision: 3, status: 'waiting' };
     const message = 'Crafting check cannot roll: the character value its target reads was not found.';
     const { service } = commandHarness({
@@ -1632,7 +1829,7 @@ describe('journal run command protocol', () => {
     await assert.rejects(failing.describeCheck({}), { code: 'STALE_RUN_STAGE' });
   });
 
-  it('the composed crafting and gathering tables both answer a describe refusal (issue 2139)', async () => {
+  it('the composed crafting and gathering tables both answer a describe refusal', async () => {
     const run = { id: 'run-1', lifecycleVersion: 1, runRevision: 3, status: 'waiting' };
     const actor = { uuid: 'Actor.a', id: 'a' };
     const message = 'Crafting check cannot roll: the character value its target reads was not found.';
@@ -1676,6 +1873,7 @@ describe('journal run command protocol', () => {
         assert.deepEqual(response, { success: false, reason: 'roll-unavailable', message }, runType);
       }
     } finally {
+      setJournalWriteProgressSink(null);
       setGatheringEngine(null);
       Object.assign(globalThis, { game, foundry, Hooks, fromUuid });
     }
@@ -1719,7 +1917,7 @@ describe('journal run command protocol', () => {
     }
   });
 
-  it('prompts with the offer captured at prepare, not a config edited after it (issue 2005)', async () => {
+  it('prompts with the offer captured at prepare, not a config edited after it', async () => {
     const run = { id: 'run-1', lifecycleVersion: 1, runRevision: 3, status: 'waiting' };
     const fixture = gatheringFixture({ mode: 'routed' });
     const routed = fixture.system.gatheringCraftingCheck.routed;
@@ -1774,8 +1972,8 @@ describe('journal run command protocol', () => {
   });
 
   /**
-   * QE2-8 reported that `journalStore`'s cancel discriminator now lets the prepare-token RELEASE
-   * fall through to a refresh.
+   * A dismissed roll releases the prepare token once and still answers with the cancelled
+   * refusal, not with the answer of the release command.
    */
   it('keeps a dismissed roll a refusal, and never returns the release command answer', async () => {
     const run = { id: 'released-run', lifecycleVersion: 1, runRevision: 2, status: 'waiting' };
@@ -2337,7 +2535,7 @@ describe('journal run command protocol', () => {
   });
 
   for (const disposition of ['fail', 'botch']) {
-    it(`hands an entitled player a rolled craft's handoff even when it ${disposition}s (issue 2006)`, async () => {
+    it(`hands an entitled player a rolled craft's handoff even when it ${disposition}s`, async () => {
       let posts = 0;
       const run = { id: 'run-1', lifecycleVersion: 1, runRevision: 3, status: 'waiting' };
       const { service } = commandHarness({
@@ -2542,7 +2740,7 @@ describe('journal run command protocol', () => {
     });
   };
 
-  it('hands a visible crafting reply its executed check projection, and a secret one none (issue 2005)', async () => {
+  it('hands a visible crafting reply its executed check projection, and a secret one none', async () => {
     const visible = await evidenceReply();
     assert.equal(visible.check.evidence.target, 14);
     assert.deepEqual(visible.check.visibility, { rollMode: 'publicroll', secret: false });
@@ -2550,7 +2748,7 @@ describe('journal run command protocol', () => {
     assert.ok(!Object.hasOwn(await evidenceReply({ secret: true }), 'check'), 'a secret reply carries no evidence');
   });
 
-  // Issue 1644: the crafting detail marks the tier a shown roll routed through.
+  // The crafting detail marks the tier a shown roll routed through.
   it('hands a shown crafting roll its routed outcome id, and a hidden one none', async () => {
     const outcome = (reply) => reply.checkResult?.data?.outcomeId;
     assert.equal(outcome(await evidenceReply({ outcomeId: 'tier-fine' })), 'tier-fine');
@@ -2567,7 +2765,7 @@ describe('journal run command protocol', () => {
     }
   });
 
-  it('hands a blind roll no evidence, and the roller its own private roll (R8)', async () => {
+  it('hands a blind roll no evidence, and the roller its own private roll', async () => {
     const blind = await evidenceReply({ rollMode: 'blindroll' });
     assert.equal(blind.success, true, 'positive control: the command still succeeds');
     assert.ok(!Object.hasOwn(blind, 'check'), 'the roller never sees a blind roll');
@@ -2576,7 +2774,7 @@ describe('journal run command protocol', () => {
     }
   });
 
-  it('adds no check key for a stage with no rolled check, or for a gathering run (QE8 P3, P4)', async () => {
+  it('adds no check key for a stage with no rolled check, or for a gathering run', async () => {
     const unrolled = await evidenceReply({ required: false });
     assert.equal(unrolled.success, true);
     assert.ok(!Object.hasOwn(unrolled, 'check'), 'no rolled check, no key');
@@ -2585,7 +2783,7 @@ describe('journal run command protocol', () => {
     assert.ok(!Object.hasOwn(gathering, 'check'), 'the projection is a crafting reply field');
   });
 
-  it('hands executed evidence only to an initiator the post-commit entitlement admits (G1)', async () => {
+  it('hands executed evidence only to an initiator the post-commit entitlement admits', async () => {
     const hidden = await evidenceReply({ entitled: false });
     assert.equal(hidden.success, true, 'positive control: the command still succeeds');
     assert.ok(!Object.hasOwn(hidden, 'check'), 'an unentitled initiator receives no evidence');
@@ -2603,7 +2801,7 @@ describe('journal run command protocol', () => {
     assert.ok(!Object.hasOwn(errored, 'check') && !Object.hasOwn(errored, 'rollHandoff'));
   });
 
-  it('never lets a seeded private marker reach an unentitled reply (G1)', async () => {
+  it('never lets a seeded private marker reach an unentitled reply', async () => {
     const data = {
       ...UNDER_DATA,
       resolvedFormula: '3d6 + 7',
@@ -2881,8 +3079,8 @@ describe('journal run pause lifecycle at the real command boundary', () => {
   it(
     'leaves the authority usable for a DIFFERENT run after a real cancel settles',
     withGlobals(async () => {
-      // M25: the maintainer cancelled one of seven runs and every remaining run then reported
-      // `claim-held` with NO claim page on the ledger.
+      // Cancelling one of several runs must not leave every remaining run reporting
+      // `claim-held` with no claim page on the ledger.
       const { authority, commandOn, ledger, runs } = await pauseHarness({ runCount: 2 });
       const [first, second] = runs;
       const observed = [];
@@ -2931,4 +3129,399 @@ describe('journal run pause lifecycle at the real command boundary', () => {
       );
     })
   );
+});
+
+describe('journal run liveness progress and late replies', () => {
+  const command = {
+    actorUuid: 'Actor.a', runType: 'crafting', runId: 'run-1', expectedRevision: 3,
+    action: 'execute', payload: {},
+  };
+  const setup = () => mock.timers.enable({ apis: ['setTimeout', 'setInterval', 'Date'] });
+  const flush = () => new Promise((resolve) => setImmediate(resolve));
+  const heldGm = (holder, onClaim = true) => {
+    let release;
+    const held = new Promise((resolve) => { release = resolve; });
+    const authority = {
+      availability: () => ({ available: true, reason: null }),
+      run: async (request) => {
+        if (onClaim) holder.service.notifyProgress(request);
+        await held;
+        return { success: true };
+      },
+    };
+    return { authority, release: () => release() };
+  };
+  const socketRequest = (id = 'r1') => ({
+    kind: JOURNAL_RUN_SOCKET_KIND.REQUEST, requestId: id, sessionId: 's1', ...command,
+  });
+  const progressKinds = (emitted) =>
+    emitted.filter((m) => m.kind === JOURNAL_RUN_SOCKET_KIND.PROGRESS);
+
+  it('emits progress on claim and on the interval, to the sender only, and never after the reply', async () => {
+    setup();
+    const cleared = mock.method(globalThis, 'clearInterval');
+    try {
+      const holder = {};
+      const gm = heldGm(holder);
+      const harness = commandHarness({ currentUserId: 'gm', authority: gm.authority });
+      holder.service = harness.service;
+      const handled = harness.service.handleSocketMessage(socketRequest(), 'player');
+      await flush();
+      assert.deepEqual(harness.emitted, [
+        { kind: JOURNAL_RUN_SOCKET_KIND.PROGRESS, recipientId: 'player', sessionId: 's1', requestId: 'r1' },
+      ]);
+      assert.deepEqual(harness.emissionOptions[0], { recipients: ['player'] });
+      mock.timers.tick(5000);
+      assert.equal(progressKinds(harness.emitted).length, 2);
+      gm.release();
+      const reply = await handled;
+      assert.equal(harness.emitted.at(-1), reply);
+      mock.timers.tick(20_000);
+      assert.equal(harness.emitted.length, 3, 'nothing is emitted after the reply');
+      assert.equal(cleared.mock.calls.filter((call) => call.arguments[0] != null).length, 1);
+    } finally {
+      cleared.mock.restore();
+      mock.timers.reset();
+    }
+  });
+
+  it('throttles a notify to once per interval and survives an emit that throws', async () => {
+    setup();
+    try {
+      const holder = {};
+      const gm = heldGm(holder);
+      const harness = commandHarness({
+        currentUserId: 'gm',
+        authority: gm.authority,
+        relay: (message) => {
+          if (message.kind === JOURNAL_RUN_SOCKET_KIND.PROGRESS) throw new Error('socket down');
+        },
+      });
+      holder.service = harness.service;
+      const handled = harness.service.handleSocketMessage(socketRequest(), 'player');
+      await flush();
+      harness.service.notifyProgress(socketRequest());
+      mock.timers.tick(4999);
+      harness.service.notifyProgress(socketRequest());
+      assert.equal(progressKinds(harness.emitted).length, 1);
+      mock.timers.tick(1);
+      assert.equal(progressKinds(harness.emitted).length, 2);
+      gm.release();
+      const reply = await handled;
+      assert.equal(reply.response.success, true, 'a throwing emit never fails the command');
+    } finally {
+      mock.timers.reset();
+    }
+  });
+
+  it('emits no progress for a tab that never acquired the claim', async () => {
+    setup();
+    try {
+      const harness = commandHarness({
+        currentUserId: 'gm',
+        authority: { availability: () => ({ available: true }), run: async () => ({ success: false, reason: 'claim-held' }) },
+      });
+      assert.equal(await harness.service.handleSocketMessage(socketRequest(), 'player'), null);
+      mock.timers.tick(20_000);
+      assert.deepEqual(harness.emitted, []);
+    } finally {
+      mock.timers.reset();
+    }
+  });
+
+  it('accepts progress only under the attested GM, recipient and session', async () => {
+    setup();
+    try {
+      const { service, emitted } = commandHarness({ timeoutMs: 15_000 });
+      const outcome = service.executeJournalRunCommand(command);
+      let settled = null;
+      outcome.then((value) => { settled = value; });
+      const { requestId, sessionId } = emitted[0];
+      const good = { kind: JOURNAL_RUN_SOCKET_KIND.PROGRESS, recipientId: 'player', sessionId, requestId };
+      for (const [payload, sender] of [
+        [good, 'other'],
+        [{ ...good, recipientId: 'other' }, 'gm'],
+        [{ ...good, sessionId: 'elsewhere' }, 'gm'],
+        [{ ...good, requestId: 'unknown' }, 'gm'],
+      ]) {
+        mock.timers.tick(3000);
+        assert.equal(service.acceptReply(payload, sender), false);
+      }
+      mock.timers.tick(3000);
+      await flush();
+      assert.deepEqual(settled, { success: false, reason: 'command-timeout' });
+      assert.equal(service.acceptReply(good, 'gm'), false, 'a timed-out request is not revived');
+    } finally {
+      mock.timers.reset();
+    }
+  });
+
+  it('hands a correlated late reply to onLateReply once and stays silent for a check', async () => {
+    setup();
+    try {
+      const late = [];
+      const { service, emitted } = commandHarness({
+        timeoutMs: 15_000,
+        onLateReply: (cmd, response) => {
+          late.push([cmd.action, response]);
+        },
+      });
+      const outcome = service.executeJournalRunCommand(command);
+      const { requestId, sessionId } = emitted[0];
+      mock.timers.tick(15_000);
+      assert.equal((await outcome).reason, 'command-timeout');
+      const reply = {
+        kind: JOURNAL_RUN_SOCKET_KIND.REPLY, recipientId: 'player', sessionId, requestId, ...command,
+        response: { success: true },
+      };
+      assert.equal(service.acceptReply({ ...reply, runId: 'other' }, 'gm'), false);
+      assert.equal(service.acceptReply(reply, 'gm'), true);
+      assert.equal(service.acceptReply(reply, 'gm'), false);
+      assert.deepEqual(late, [['execute', { success: true }]]);
+
+      const check = service.executeJournalRunCommand(command);
+      const second = emitted.at(-1);
+      mock.timers.tick(15_000);
+      await check;
+      const checkReply = { ...reply, requestId: second.requestId, response: { checkRequired: true } };
+      assert.equal(service.acceptReply(checkReply, 'gm'), true, 'a late check is consumed silently');
+      assert.equal(late.length, 1);
+    } finally {
+      mock.timers.reset();
+    }
+  });
+});
+
+describe('the bootstrap composition relays liveness between a GM and a player realm', () => {
+  const { PROGRESS, REPLY } = JOURNAL_RUN_SOCKET_KIND;
+  const compose = (t, duringStart) => {
+    mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 1_000_000 });
+    const realms = bootstrapJournalRealms({
+      startVersionedRun: async ({ requestId }) => {
+        await duringStart(requestId, realms);
+        return { success: true, runId: 'run-1', status: 'waiting', runRevision: 1 };
+      },
+    });
+    t.after(() => {
+      setJournalWriteProgressSink(null);
+      realms.restore();
+      mock.timers.reset();
+    });
+    return realms;
+  };
+
+  it('relays the progress the GM reports on its claim to the waiting player', async (t) => {
+    let atStart;
+    const realms = compose(t, async () => {
+      atStart = [...realms.traffic];
+    });
+    const reply = await realms.start();
+    assert.deepEqual(atStart, [[PROGRESS, true]]);
+    assert.equal(reply.success, true);
+    assert.deepEqual(realms.traffic.at(-1), [REPLY, true]);
+  });
+
+  it('relays a landed run write as progress once the interval has passed', async (t) => {
+    const realms = compose(t, async (requestId) => {
+      const persist = async () => ({ executionJournal: { requestId } });
+      const write = () => createJournalEffectSequence({ persist }).commit({});
+      await write();
+      mock.timers.tick(JOURNAL_RUN_PROGRESS_INTERVAL_MS);
+      await write();
+    });
+    await realms.start();
+    assert.deepEqual(realms.traffic, [[PROGRESS, true], [PROGRESS, true], [REPLY, true]]);
+  });
+
+  it('tells the player a reply that outlived the wait was applied', async (t) => {
+    const realms = compose(t, async () => {
+      mock.timers.tick(JOURNAL_RUN_COMMAND_TIMEOUT_MS);
+    });
+    assert.equal((await realms.start()).reason, 'command-timeout');
+    await realms.handled();
+    assert.deepEqual(realms.traffic.at(-1), [REPLY, true]);
+    assert.deepEqual(realms.notices, [['info', 'FABRICATE.App.Journal.LateReplyApplied']]);
+  });
+});
+
+describe('journalLateReplyNotifier', () => {
+  const stage = (localize = (key) => key) => {
+    const calls = [];
+    const saved = { ui: globalThis.ui, game: globalThis.game };
+    const record = (level) => (text) => {
+      calls.push([level, text]);
+    };
+    Object.assign(globalThis, {
+      ui: { notifications: { info: record('info'), warn: record('warn') } },
+      game: { i18n: { localize } },
+    });
+    return { calls, restore: () => Object.assign(globalThis, saved) };
+  };
+
+  it('tells the player a late success landed and posts its roll handoff once', async () => {
+    const { calls, restore } = stage();
+    const posted = [];
+    try {
+      await journalLateReplyNotifier((handoff) => {
+        posted.push(handoff);
+      })(
+        { action: 'execute' },
+        { success: true, rollHandoff: { id: 'roll' } }
+      );
+    } finally {
+      restore();
+    }
+    assert.deepEqual(calls, [['info', 'FABRICATE.App.Journal.LateReplyApplied']]);
+    assert.deepEqual(posted, [{ id: 'roll' }]);
+  });
+
+  it('warns with the shared refusal wording on a late failure', async () => {
+    const { calls, restore } = stage();
+    try {
+      await journalLateReplyNotifier(() => assert.fail('no handoff on a refusal'))(
+        { action: 'execute' },
+        { success: false, message: 'Not enough comfrey.' }
+      );
+    } finally {
+      restore();
+    }
+    assert.deepEqual(calls, [['warn', 'Not enough comfrey.']]);
+  });
+});
+
+describe('each crafting journal leg answers its own refusal code', () => {
+  const GONE = 'Actor.gone';
+  const SOURCE = 'source-actor-not-found';
+  const UNSUPPORTED = 'unsupported-operation';
+  const describesNoCheck = { describeVersionedStageCheck: async () => ({ required: false }) };
+  const unmatchedAlchemy = { prepareVersionedAlchemyStart: async () => ({ matched: false }) };
+  const ALCHEMY = { activityKind: 'alchemy', craftingSystemId: 'alchemy', submittedItems: [] };
+  const CHOICE = { choiceId: 'choice', picks: [] };
+
+  /** `[leg, action, payload, engine members, source resolutions that succeed, reason]`. */
+  const LEGS = [
+    ['prepareStart: sources', 'start', ALCHEMY, {}, 1, SOURCE],
+    ['prepareStart: engine', 'start', ALCHEMY, {}, Infinity, UNSUPPORTED],
+    ['executeAlchemyFizzle: sources', 'start', ALCHEMY, unmatchedAlchemy, 2, SOURCE],
+    ['executeAlchemyFizzle: engine', 'start', ALCHEMY, unmatchedAlchemy, Infinity, UNSUPPORTED],
+    ['start: sources', 'start', { recipeId: 'recipe' }, {}, 1, SOURCE],
+    ['start: engine', 'start', { recipeId: 'recipe' }, {}, Infinity, UNSUPPORTED],
+    ['execute: sources', 'execute', {}, describesNoCheck, 2, SOURCE],
+    ['execute: engine', 'execute', {}, describesNoCheck, Infinity, UNSUPPORTED],
+    ['beginStep: sources', 'beginStep', {}, {}, 1, SOURCE],
+    ['beginStep: engine', 'beginStep', {}, {}, Infinity, UNSUPPORTED],
+    ['cancel: sources', 'cancel', {}, {}, 1, SOURCE],
+    ['cancel: engine', 'cancel', {}, {}, Infinity, UNSUPPORTED],
+    ['chooseAward: engine', 'chooseAward', CHOICE, {}, Infinity, UNSUPPORTED],
+  ];
+
+  /** The GM command through the composed crafting table; sources fail past `resolvable` reads. */
+  async function legReply({ action, payload, engine, resolvable }) {
+    const run = {
+      id: 'run-1',
+      lifecycleVersion: 1,
+      runRevision: 3,
+      status: 'inProgress',
+      componentSourceActorUuids: [GONE],
+    };
+    const actor = { uuid: 'Actor.a', id: 'a' };
+    const gm = { id: 'gm', isGM: true };
+    let resolved = 0;
+    const saved = { game: globalThis.game, foundry: globalThis.foundry };
+    const { Hooks, fromUuid } = globalThis;
+    Object.assign(globalThis, {
+      game: {
+        user: gm,
+        users: { activeGM: gm, get: (id) => (id === 'gm' ? gm : null) },
+        socket: { emit: () => {} },
+        settings: { get: () => undefined },
+      },
+      foundry: { utils: { randomID: () => 'request-id' } },
+      Hooks: { callAll: () => true },
+      fromUuid: async (uuid) => {
+        if (uuid === actor.uuid) return actor;
+        resolved += 1;
+        if (uuid !== GONE || resolved > resolvable) throw new Error('gone');
+        return actor;
+      },
+    });
+    const authority = {
+      availability: () => ({ available: true, reason: null }),
+      run: async (_request, handler) =>
+        handler({
+          createExecutionGrant: () => ({ grant: true }),
+          issuePrepareToken: () => 'token',
+        }),
+    };
+    try {
+      const service = createJournalCommandsForFabricate(
+        {
+          craftingEngine: { installVersionedRunAuthority: () => {}, ...engine },
+          craftingRunManager: { getRun: () => structuredClone(run), invalidateCache: () => {} },
+          craftingSystemManager: {
+            getSystem: (id) => (id === 'alchemy' ? { id, resolutionMode: 'alchemy' } : null),
+          },
+        },
+        authority
+      );
+      return await service.executeJournalRunCommand(
+        {
+          actorUuid: actor.uuid,
+          runType: 'crafting',
+          runId: run.id,
+          expectedRevision: 3,
+          action,
+          payload: { ...payload, sourceActorUuids: [GONE] },
+        },
+        { interactive: false }
+      );
+    } finally {
+      setJournalWriteProgressSink(null);
+      Object.assign(globalThis, saved, { Hooks, fromUuid });
+    }
+  }
+
+  for (const [leg, action, payload, engine, resolvable, reason] of LEGS) {
+    it(`${leg} answers ${reason}`, async () => {
+      const reply = await legReply({ action, payload, engine, resolvable });
+      assert.deepEqual([reply.success, reply.reason], [false, reason], JSON.stringify(reply));
+    });
+  }
+});
+
+describe('an absent runtime member answers unsupported-operation', () => {
+  const UNSUPPORTED = { success: false, reason: 'unsupported-operation' };
+  const args = {
+    actor: { id: 'a' },
+    run: { id: 'run-1' },
+    runId: 'run-1',
+    payload: {},
+    expectedRevision: 0,
+  };
+  const gathering = () => createGatheringJournalRunOperations({ engine: {}, runManager: {} });
+
+  const CALLERS = [
+    ['the public craft without engine.craft', () => executePublicCraft({ engine: {} })],
+    ['a manager mutation the run manager lacks', () => gathering().pause(args)],
+    ['a gathering start without startVersionedRun', () => gathering().start(args)],
+    ['a gathering execute without executeVersionedStage', () => gathering().execute(args)],
+    ['a gathering cancel without cancelVersionedRun', () => gathering().cancel(args)],
+    [
+      'a gathering check evaluation without evaluatePreparedVersionedCheck',
+      () => gathering().evaluateCheck({ actor: args.actor, privateEvaluation: {}, decision: {} }),
+    ],
+    ['a public gather without requestStart', () => executePublicGather({})],
+  ];
+  for (const [caller, call] of CALLERS) {
+    it(`for ${caller}`, async () => {
+      assert.deepEqual(await call(), UNSUPPORTED);
+    });
+  }
+
+  it('blocks a gathering describe without describeVersionedStageCheck', async () => {
+    assert.deepEqual(await gathering().describeCheck(args), {
+      required: false,
+      blocked: 'unsupported-operation',
+    });
+  });
 });

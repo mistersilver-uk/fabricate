@@ -55,7 +55,7 @@ test('_normalizeComponentDescription does not stringify unknown objects', () => 
   assert.equal(manager._normalizeComponentDescription({ unexpected: 'shape' }), '');
 });
 
-test('_normalizeComponentDescription NORMALIZES stored text and resolves nothing (issue 800)', () => {
+test('_normalizeComponentDescription NORMALIZES stored text and resolves nothing', () => {
   // The synchronous normalizer is reached from `_normalizeComponent` across nine call sites and
   // deliberately stays synchronous: resolution happens only at the async ingestion boundaries.
   const manager = new CraftingSystemManager({ getRecipes: () => [] });
@@ -75,8 +75,7 @@ test('_normalizeComponentDescription NORMALIZES stored text and resolves nothing
   assert.equal(manager._normalizeComponentDescription(labelless), labelless);
 });
 
-// `_extractSourceDescription` is ASYNC since issue 800 — it awaits the `enrichToHtml` seam before
-// normalizing.
+// `_extractSourceDescription` is async: it awaits the `enrichToHtml` seam before normalizing.
 test('_extractSourceDescription skips object fallback text instead of returning object strings', async () => {
   const manager = new CraftingSystemManager({ getRecipes: () => [] });
 
@@ -102,7 +101,7 @@ test('_extractSourceDescription skips object fallback text instead of returning 
   );
 });
 
-// System-wide recipe visibility strategy (issue 511) — caps moved off knowledge
+// System-wide recipe visibility strategy — caps live off knowledge
 
 test('_normalizeRecipeVisibility keeps only strategy fields (mode + dragDropEnabled); caps are gone', () => {
   const manager = new CraftingSystemManager({ getRecipes: () => [] });
@@ -125,7 +124,7 @@ test('_normalizeRecipeVisibility keeps only strategy fields (mode + dragDropEnab
   assert.equal('limitRecipes' in normalized.knowledge.learn, false);
 });
 
-// Flat system-level visibility strategy enum (issue 511, PR-B)
+// Flat system-level visibility strategy enum
 
 test('_normalizeVisibilityMode passes through the four valid modes', () => {
   const manager = new CraftingSystemManager({ getRecipes: () => [] });
@@ -157,7 +156,7 @@ test('_normalizeSystem emits visibilityMode (default knowledge, valid pass-throu
   );
 });
 
-// Per-recipe-item caps (issue 511) — model normalization
+// Per-recipe-item caps — model normalization
 
 test('_normalizeRecipeItemDefinition seeds an uncapped caps block when none is authored', () => {
   const manager = new CraftingSystemManager({ getRecipes: () => [] });
@@ -193,7 +192,7 @@ test('_normalizeRecipeItemDefinition seeds an uncapped caps block when none is a
   assert.equal(def.enabled, true);
 });
 
-// Expanded recipe-item model (issue 511, PR-B) — enabled + whenSpent/learningMode
+// Expanded recipe-item model — enabled + whenSpent/learningMode
 
 test('_normalizeRecipeItemDefinition round-trips enabled:false and defaults it to true', () => {
   const manager = new CraftingSystemManager({ getRecipes: () => [] });
@@ -276,7 +275,7 @@ test('_normalizeRecipeItemCaps defaults learningMode once, prerequisiteIds empty
   assert.equal(bad.learn.learningMode, 'once');
 });
 
-test('_normalizeRecipeItemCaps trims/dedupes prerequisiteIds and folds a legacy single prerequisite (issue 544)', () => {
+test('_normalizeRecipeItemCaps trims/dedupes prerequisiteIds and folds a legacy single prerequisite', () => {
   const manager = new CraftingSystemManager({ getRecipes: () => [] });
 
   // An array is trimmed, String-coerced, de-duplicated, and empties dropped.
@@ -379,7 +378,7 @@ test('_normalizeRecipeItemCaps clears the learn cap when off, defaults it to 1 w
   assert.equal(capOff.learn.learnsAllowed, undefined);
 
   // On with a non-positive/invalid count ⇒ default to 1 (the value the stepper shows);
-  // a "0/undefined" cap is meaningless and would wrongly read as uncapped (issue 544).
+  // a "0/undefined" cap is meaningless and would wrongly read as uncapped.
   const nonPositive = manager._normalizeRecipeItemCaps({
     learn: { limitRecipes: true, maxRecipes: 0 },
   });
@@ -392,7 +391,7 @@ test('_normalizeRecipeItemCaps clears the learn cap when off, defaults it to 1 w
   assert.equal(enabled.learn.maxRecipes, 4);
 });
 
-test('_normalizeRecipeItemCaps defaults learnsAllowed to 1 when Limited learning is on but none is authored (issue 544)', () => {
+test('_normalizeRecipeItemCaps defaults learnsAllowed to 1 when Limited learning is on but none is authored', () => {
   const manager = new CraftingSystemManager({ getRecipes: () => [] });
 
   const onNoCount = manager._normalizeRecipeItemCaps({ learn: { limitLearning: true } });
@@ -505,7 +504,7 @@ test('migrateLegacyRecipeItems reuses one recipe item definition for shared lega
   assert.equal(recipesSaved, true);
 });
 
-// Issue 978. A manager save persisted `containingDefinitions[0]` onto the recipe.
+// A recipeItemId scalar left on a book member is cleared; the alchemy cohort is spared.
 test('migrateLegacyRecipeItems clears a leaked recipeItemId but spares the alchemy cohort', async () => {
   let recipesSaved = false;
   const recipes = [
@@ -704,7 +703,7 @@ test('updateRecipeItemDefinition merges and normalizes a caps patch, persisting 
   assert.equal(stored.caps.item.limitUses, false);
 });
 
-test('updateRecipeItemDefinition defaults an invalid maxRecipes to 1 while the limit is on (issue 544)', async () => {
+test('updateRecipeItemDefinition defaults an invalid maxRecipes to 1 while the limit is on', async () => {
   const manager = new CraftingSystemManager({ getRecipes: () => [] });
   manager.save = async () => {};
   manager.systems.set(

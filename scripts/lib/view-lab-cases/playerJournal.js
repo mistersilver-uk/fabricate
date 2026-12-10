@@ -15,19 +15,19 @@ import { journalBlindRunCases } from './journalBlindRunCases.js';
 import { journalHistoryBatchCases, journalHistoryDataCases } from './journalHistoryCases.js';
 import { journalLifecycleCases } from './journalLifecycleCases.js';
 
-/** A keep rule's footer (issue 2007): each outer button names the die it keeps. */
+/** A keep rule's footer: each outer button names the die it keeps. */
 const KEEP_FOOTER =
   ':has(.manager-modal-footer button[data-action="disadvantage"] .action-note:text-is("keep the worse"))' +
   ':has(.manager-modal-footer button[data-action="advantage"] .action-note:text-is("keep the better"))';
 
-/** The Journal's prepared prompt offering additional dice (issue 2008). */
+/** The Journal's prepared prompt offering additional dice. */
 const JOURNAL_ADDITIONAL_DICE_SOURCES = Object.freeze([
   /^src\/systems\/journalPreparedCheck\.js$/,
   /^src\/systems\/preparedDecisionPolicy\.js$/,
   /^src\/ui\/svelte\/apps\/crafting\/RollPromptAdditionalDice\.svelte$/,
 ]);
 
-/** A routed ladder tier's band (issue 2257 D14): a bare mono figure, named by its tone and inked by it. */
+/** A routed ladder tier's band: a bare mono figure, named by its tone and inked by it. */
 const ROUTED_BAND = (tier, tone, ink) => ({
   selector: `[data-journal-detail] [data-outcome-tier="${tier}"] [data-outcome-band="${tone}"]`,
   styles: `font-size: 10px; border-width: 0; color: var(${ink})`,
@@ -53,7 +53,7 @@ export const CASES = Object.freeze([
     query: { tab: 'alchemy' },
     steps: [],
     kinds: ['player', 'alchemy'],
-    // The alchemy end of the repair `player-inventory` carries (issue 1513): `showSourcesBar`'s third tab.
+    // The alchemy end of the repair `player-inventory` carries: `showSourcesBar`'s third tab.
     sourceMatches: [
       /^src\/ui\/svelte\/apps\/alchemy\//,
       /^src\/ui\/svelte\/apps\/crafting\/ComponentSourcesBar\.svelte$/,
@@ -79,10 +79,41 @@ export const CASES = Object.freeze([
     smokeLabels: [],
     reaches: 'beyond',
     // The alchemy journal state grants the player one recipe, so Known recipes draws a row; choosing
-    // it presses the row and loads the bench, which the bench then matches (issue 1778).
+    // it presses the row and loads the bench, which the bench then matches.
     query: { tab: 'alchemy', journalCaseState: 'alchemy' },
     steps: [{ selector: '[data-alchemy-recipe="al-r-fire"]' }],
     expectSelector: '[data-alchemy-recipe="al-r-fire"].is-selected.is-match',
+    kinds: ['player', 'alchemy'],
+    sourceMatches: [/^src\/ui\/svelte\/apps\/alchemy\//],
+  }),
+  playerCase({
+    id: 'player-alchemy-missing',
+    label: 'Player app — Alchemy still-needed ingredients',
+    smokeLabels: [],
+    reaches: 'beyond',
+    // Taking one ingredient back off the loaded recipe leaves the bench assembling toward it, so the
+    // info well lists what it still needs.
+    query: { tab: 'alchemy', journalCaseState: 'alchemy' },
+    steps: [
+      { selector: '[data-alchemy-recipe="al-r-fire"]' },
+      { selector: '[data-alchemy-chip-remove="al-flask"]' },
+    ],
+    expectSelector: '[data-alchemy-missing] .alchemy-missing-chip',
+    kinds: ['player', 'alchemy'],
+    sourceMatches: [/^src\/ui\/svelte\/apps\/alchemy\//],
+  }),
+  playerCase({
+    id: 'player-alchemy-chip-focus',
+    label: 'Player app — Alchemy bench chip focused',
+    smokeLabels: [],
+    reaches: 'beyond',
+    // Adding through the chip itself leaves focus inside it, which reveals both removes.
+    query: { tab: 'alchemy' },
+    steps: [
+      { selector: '[data-alchemy-inventory-row="al-sulphur"]' },
+      { selector: '[data-alchemy-chip="al-sulphur"]' },
+    ],
+    expectSelector: '.alchemy-chip:focus-within [data-alchemy-chip-remove-one]',
     kinds: ['player', 'alchemy'],
     sourceMatches: [/^src\/ui\/svelte\/apps\/alchemy\//],
   }),
@@ -115,7 +146,7 @@ export const CASES = Object.freeze([
     label: 'Player app — Journal sort list',
     smokeLabels: [],
     reaches: 'beyond',
-    // The panel that has to escape its column (issue 1511).
+    // The panel that has to escape its column.
     query: { tab: 'journal' },
     steps: [{ selector: '[data-journal-sort="active"]' }],
     expectSelector:
@@ -136,7 +167,7 @@ export const CASES = Object.freeze([
     reaches: 'exact',
     query: { tab: 'journal' },
     steps: [],
-    // The Finished list's time is the mono log line, muted on a failed entry too (issue 2257).
+    // The Finished list's time is the mono log line, muted on a failed entry too.
     expectLayout: {
       controls: [
         {
@@ -152,6 +183,19 @@ export const CASES = Object.freeze([
     },
     kinds: ['player', 'journal'],
     sourceMatches: [JOURNAL_SOURCES, /^src\/ui\/svelte\/stores\/journalStore/, PLAYER_VIEW_STATE],
+  }),
+  playerCase({
+    id: 'player-journal-no-crafting-sessions',
+    label: 'Player app — Journal with no iterative system, so only the world clock',
+    smokeLabels: [],
+    reaches: 'beyond',
+    // The default world holds no iterative-mode system, so its top bar draws no sessions chip.
+    query: { tab: 'journal' },
+    steps: [],
+    expectSelector:
+      '.fabricate-app-topbar .fabricate-app-journal-clock:not(:has([data-iterative-supply])) [data-world-clock]',
+    kinds: ['player', 'journal'],
+    sourceMatches: [/^src\/ui\/svelte\/apps\/journal\/JournalTopBarChips\.svelte$/],
   }),
   playerCase({
     id: 'fabricate-journal-craft-detail',
@@ -205,7 +249,7 @@ export const CASES = Object.freeze([
       /^src\/ui\/svelte\/apps\/crafting\/(?:RollPrompt(?:Target|Footer)?\.svelte|rollPrompt(?:Target)?\.js)$/,
     ],
   }),
-  // Issue 2007: the versioned prompt's notes come from the offer the stage check prepared.
+  // The versioned prompt's notes come from the offer the stage check prepared.
   playerCase({
     id: 'player-journal-check-roll-prompt-bonus',
     label: 'Player Journal — versioned check roll prompt offering a bonus die',
@@ -264,7 +308,57 @@ export const CASES = Object.freeze([
       /^src\/ui\/svelte\/apps\/crafting\/(?:RollPrompt(?:Target|Footer)?\.svelte|rollPrompt(?:Target)?\.js)$/,
     ],
   }),
-  // Issue 2006: a Journal-prompted count check opens the same count prompt, its faces named.
+  // A matured gathering run on the Tool-gated Cut Icecap Fronds, whose alembic Brenna lacks.
+  playerCase({
+    id: 'player-journal-gathering-needs-tools',
+    label:
+      'Player Journal — a ready gathering run whose Tool the actor lacks: Cut Icecap Fronds, with Needs tools on its row and in its header and the resolve control disabled',
+    smokeLabels: [],
+    reaches: 'beyond',
+    query: { tab: 'journal', journalCaseState: 'gathering-needs-tools' },
+    steps: [{ selector: '[data-run-id="lab-v1-gathering-needs-tools"]' }],
+    expectTab: 'journal',
+    expectSelector:
+      '.journal-view-container' +
+      ':has([data-run-id="lab-v1-gathering-needs-tools"] [data-run-attention="tools"])' +
+      ':has([data-journal-detail] [data-run-attention="tools"])' +
+      ':has([data-journal-detail] [data-run-action="primary"]:disabled)',
+    kinds: ['player', 'journal', 'gathering'],
+    sourceMatches: [
+      JOURNAL_SOURCES,
+      /^src\/bootstrap\/journalGatheringTools\.js$/,
+      /^src\/ui\/presenters\/RunJournalBuilder\.js$/,
+    ],
+  }),
+  // The same run with the Glass Alembic station active, which supplies the Tool.
+  playerCase({
+    id: 'player-journal-gathering-station-tool',
+    label:
+      'Player Journal — the same Cut Icecap Fronds run with the Glass Alembic station active: the chip Station tool: Glass Alembic in the actor bar, no Needs tools on its row or in its header, and the resolve control enabled',
+    smokeLabels: [],
+    reaches: 'beyond',
+    query: { tab: 'journal', journalCaseState: 'gathering-needs-tools', canvasStation: 'named' },
+    steps: [{ selector: '[data-run-id="lab-v1-gathering-needs-tools"]' }],
+    expectTab: 'journal',
+    expectSelector:
+      '.fabricate-app:has(.actor-bar-tool-chip .actor-bar-condition-label:text-is("Station tool: Glass Alembic"))' +
+      ':has([data-run-id="lab-v1-gathering-needs-tools"])' +
+      ':not(:has([data-run-attention="tools"]))' +
+      ':has([data-journal-detail] [data-run-action="primary"]:not(:disabled))',
+    kinds: ['player', 'journal', 'gathering'],
+    sourceMatches: [
+      JOURNAL_SOURCES,
+      /^src\/bootstrap\/journalGatheringTools\.js$/,
+      /^src\/ui\/SvelteFabricateApp\.svelte\.js$/,
+      /^src\/ui\/playerServices\.js$/,
+      /^src\/ui\/svelte\/apps\/ActorSelectTopBar\.svelte$/,
+      /^src\/gatheringToolRuntime\.js$/,
+      /^src\/systems\/stationPresence\.js$/,
+      /^src\/ui\/presenters\/RunJournalBuilder\.js$/,
+      /^src\/bootstrap\/journalFacade\.js$/,
+    ],
+  }),
+  // A Journal-prompted count check opens the same count prompt, its faces named.
   playerCase({
     id: 'player-journal-check-roll-prompt-count',
     label: 'Player Journal — versioned gathering success-counting check prompt',
@@ -296,7 +390,7 @@ export const CASES = Object.freeze([
       /^src\/ui\/svelte\/apps\/crafting\/(?:RollPrompt(?:Target|Footer)?\.svelte|rollPrompt(?:Target)?\.js)$/,
     ],
   }),
-  // Issue 2008 (frame 30): the entitled prepared count prompt carries the additional-dice control.
+  // The entitled prepared count prompt carries the additional-dice control.
   playerCase({
     id: 'player-journal-check-roll-prompt-count-additional',
     label: 'Player Journal — versioned success-counting check prompt offering additional dice',
@@ -322,10 +416,10 @@ export const CASES = Object.freeze([
     kinds: ['player', 'journal'],
     sourceMatches: JOURNAL_ADDITIONAL_DICE_SOURCES,
   }),
-  // R3: a recipe the player cannot see is redacted, so the prompt states only what can be spent.
+  // A recipe the player cannot see is redacted, so the prompt states only what can be spent.
   playerCase({
     id: 'player-journal-check-roll-prompt-count-additional-secret',
-    label: 'Player Journal — a redacted check prompt offering additional dice (ruling R3)',
+    label: 'Player Journal — a redacted check prompt offering additional dice',
     smokeLabels: [],
     reaches: 'beyond',
     query: {
@@ -350,7 +444,7 @@ export const CASES = Object.freeze([
     kinds: ['player', 'journal'],
     sourceMatches: JOURNAL_ADDITIONAL_DICE_SOURCES,
   }),
-  // Issue 2005 (T6): a fixed roll-under ladder states `≤` bands, in ladder order.
+  // A fixed roll-under ladder states `≤` bands, in ladder order.
   playerCase({
     id: 'player-journal-routed-bands-under',
     label: 'Player Journal — roll-under routed gathering ladder bands',
@@ -367,7 +461,7 @@ export const CASES = Object.freeze([
       '[data-journal-detail] [data-outcome-ladder]' +
       ':has([data-outcome-tier="lab-abundant"] [data-outcome-band]:text-is("≤15"))' +
       ':has([data-outcome-tier="lab-failed"] [data-outcome-band]:text-is(">15"))',
-    // Issue 2257 D14: each band a bare mono figure, inked by its tier.
+    // Each band a bare mono figure, inked by its tier.
     expectLayout: {
       controls: [
         ROUTED_BAND('lab-abundant', 'neutral', '--fab-text-secondary'),
@@ -381,7 +475,7 @@ export const CASES = Object.freeze([
       /^src\/systems\/runJournalOutcomeBands\.js$/,
     ],
   }),
-  // Issue 2005 fix round 1: the crafting ladder, the labelled character-value and Otherwise chips,
+  // The crafting ladder, the labelled character-value and Otherwise chips,
   // and the executed roll-under roll line, each on the surface it changes.
   ...[
     [
@@ -427,7 +521,7 @@ export const CASES = Object.freeze([
     label: 'Player Journal — past stage rolled roll-under, target and margin',
     smokeLabels: [],
     reaches: 'beyond',
-    // Its live check rolls under a character value too, so the header names no DC (issue 2133).
+    // Its live check rolls under a character value too, so the header names no DC.
     query: { tab: 'journal', journalCaseState: 'past-stage-under', rollPromptState: 'under' },
     steps: [
       { selector: '[data-run-id="lab-v1-stage-browser"]' },
@@ -443,7 +537,7 @@ export const CASES = Object.freeze([
       /^src\/ui\/presenters\/(?:RunJournalBuilder|journalCheckText)\.js$/,
     ],
   }),
-  // Issue 2103: a future stage under a roll-under crafting check names its Target, never a DC.
+  // A future stage under a roll-under crafting check names its Target, never a DC.
   playerCase({
     id: 'player-journal-future-stage-under',
     label: 'Player Journal — future stage step label under a roll-under crafting check',
@@ -465,7 +559,7 @@ export const CASES = Object.freeze([
       /^src\/ui\/presenters\/(?:RunJournalBuilder|journalCheckText)\.js$/,
     ],
   }),
-  // Issue 2006: a counting ladder in net successes, its Botch row beside the least demanding tier
+  // A counting ladder in net successes, its Botch row beside the least demanding tier
   // while cancelling is on, and the step's successes-needed label.
   playerCase({
     id: 'player-journal-routed-bands-count',
@@ -502,7 +596,7 @@ export const CASES = Object.freeze([
       /^src\/systems\/runJournalOutcomeBands\.js$/,
     ],
   }),
-  // Issue 2135: tiers authored out of order (Standard 0, Ruined −2, Masterwork +1 from three
+  // Tiers authored out of order (Standard 0, Ruined −2, Masterwork +1 from three
   // needed), so the Botch row sits beside Ruined, the least demanding tier, not at an end.
   playerCase({
     id: 'player-journal-routed-bands-count-unordered',
@@ -533,7 +627,7 @@ export const CASES = Object.freeze([
     ],
   }),
   // The executed count's roll line on a past stage: its net against the required count it cleared,
-  // under a counting check whose header names no DC (issue 2133).
+  // under a counting check whose header names no DC.
   playerCase({
     id: 'player-journal-roll-line-count',
     label: 'Player Journal — past stage that counted successes, net and successes needed',
@@ -560,7 +654,7 @@ export const CASES = Object.freeze([
       /^src\/ui\/svelte\/apps\/journal\/runDetailPresentation\.js$/,
     ],
   }),
-  // Issue 2133: a routed count's line states the check's own two needed, never its total less the
+  // A routed count's line states the check's own two needed, never its total less the
   // margin its matched Masterwork tier recorded.
   playerCase({
     id: 'player-journal-roll-line-routed-count',
@@ -584,7 +678,7 @@ export const CASES = Object.freeze([
       /^src\/ui\/svelte\/apps\/journal\/runDetailPresentation\.js$/,
     ],
   }),
-  // Issue 2366: a pick that went stale leaves its slot on the open face, drawn as the empty ring.
+  // A pick that went stale leaves its slot on the open face, drawn as the empty ring.
   playerCase({
     id: 'fabricate-journal-lifecycle-stale-choice',
     label: 'Player Journal — stale choice',

@@ -1,5 +1,5 @@
 /**
- * Issue 2257 D15: YieldScale's sentence-under-name rows at the gathering column's 274px, measured
+ * YieldScale's sentence-under-name rows at the gathering column's 274px, measured
  * in Chromium with long names: each row is one flex line, a line breaks only at whitespace unless a
  * word is wider than the column, and the reading sits under the name.
  */
@@ -129,7 +129,7 @@ after(async () => {
   await browser?.close();
 });
 
-describe('YieldScale rows at 274px, rendered (issue 2257 D15)', () => {
+describe('YieldScale rows at 274px, rendered', () => {
   it('keeps each row one flex line: the mark, quantity and chance sit inside its body', async () => {
     const rows = await measureRows();
     assert.equal(rows.length, ENTRIES.length);

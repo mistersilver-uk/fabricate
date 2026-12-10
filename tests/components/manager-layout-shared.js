@@ -8,14 +8,14 @@ import { fileURLToPath } from 'node:url';
 import { readStylesheet } from '../../scripts/lib/stylesheetSource.js';
 import { scopedComponentCss, withScopeHash } from '../helpers/scoped-component-css.js';
 import { openLayoutContext } from '../helpers/layout-harness.js';
+import { styleSourcesOf } from '../helpers/splitComponentStyles.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-// The shared chip (issue 883) owns its appearance in its own scoped block for the same
+// The shared chip owns its appearance in its own scoped block for the same
 // reason, so its scale is read out of the component rather than the global sheet.
 const chipPath = resolve(__dirname, '../../src/ui/svelte/components/Chip.svelte');
 export const managerComponentDir = resolve(__dirname, '../../src/ui/svelte/apps/manager');
 export const css = readStylesheet();
-const chipSource = readFileSync(chipPath, 'utf8');
 
 // Only the scoped `<style>` block.
 const STYLE_OPEN = '\n<style>\n';
@@ -26,7 +26,10 @@ export function scopedStyles(componentSource) {
   if (start < 0 || end <= start) return '';
   return componentSource.slice(start + STYLE_OPEN.length, end).replace(/\/\*[\s\S]*?\*\//g, '');
 }
-export const chipStyles = scopedStyles(chipSource);
+// The root's rules live in `ChipFrame`, beside the child rules `Chip` keeps.
+export const chipStyles = styleSourcesOf('src/ui/svelte/components/Chip.svelte')
+  .map((path) => scopedStyles(readFileSync(resolve(__dirname, '../..', path), 'utf8')))
+  .join('\n');
 
 // "This name must not survive" assertions read component SOURCE.
 export function withoutComments(source) {
@@ -34,7 +37,7 @@ export function withoutComments(source) {
 }
 
 const CHAINED_MANAGER_BUTTON = String.raw`\.fabricate-button(?:\.fabricate-button)*`;
-const OPTIONAL_ENABLED_STATE = String.raw`(?::not\(:disabled\))?`;
+const OPTIONAL_ENABLED_STATE = String.raw`(?::not\(:disabled(?:, \.is-unavailable)?\))?`;
 
 function selectorPattern(selector) {
   return selector
@@ -115,7 +118,7 @@ export async function readWorkspaceGrid(width, view, worldTravelTab = '') {
   }
 }
 
-// ── The tool studio is the AUTHORITY for a manager button (issue 1096) ─────────────────────
+// ── The tool studio is the authority for a manager button ─────────────────────
 const managerButtonPath = resolve(__dirname, '../../src/ui/svelte/components/Button.svelte');
 const managerButtonSource = readFileSync(managerButtonPath, 'utf8');
 
@@ -123,7 +126,7 @@ const managerButtonSource = readFileSync(managerButtonPath, 'utf8');
 // `is-${role}`. `warning` emits `is-warning-action` — the sheet declares no
 // `.fabricate-button.is-warning` at all — so a template would hand this harness a class string
 // the product never renders, and the probe would measure a selector that matches nothing
-// while reporting green (issue 1118).
+// while reporting green.
 const managerButtonRoleClasses = (() => {
   const mapping = managerButtonSource.match(/const ROLE_CLASSES = \{([\s\S]*?)\};/);
   assert.ok(mapping, 'Button declares its role-to-class mapping as one named object');

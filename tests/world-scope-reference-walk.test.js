@@ -1,4 +1,5 @@
-/** THE DERIVED MARKER FIXTURE and its completeness closures (issue 1363, criterion 9). */
+// ratchet-exempt(file-size): one `toolAlternatives` site sits beside each of the four `toolIds` sites the walk must reach in its produced recipe and gathering task
+/** THE DERIVED MARKER FIXTURE and its completeness closures. */
 
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -117,10 +118,37 @@ function producedSystem() {
         ],
       },
     ],
+    // One material of each option kind: only the component option names a component.
+    iterative: {
+      version: 2,
+      counters: [],
+      actions: [
+        {
+          id: 'stoke',
+          label: 'Stoke',
+          materials: [
+            {
+              id: 'fuel',
+              options: [
+                { id: 'coal', quantity: 2, match: { type: 'component', componentId: 'comp-1' } },
+                { id: 'coin', quantity: 1, match: { type: 'currency', unit: 'gp', amount: 5 } },
+              ],
+            },
+          ],
+        },
+      ],
+      // A component's starting-counter rules: only the entry's componentId names a component.
+      componentRules: [
+        {
+          componentId: 'comp-1',
+          rules: [{ id: 'warm', counterId: 'heat', op: 'add', amount: '1', per: 'unit' }],
+        },
+      ],
+    },
   });
 }
 
-/** A rolled up-to choice group with repeats, so every group key is emitted (issue 1773). It is
+/** A rolled up-to choice group with repeats, so every group key is emitted. It is
  *  authored before a plain result: the collapsed leaf paths keep the last value, and its carrier's
  *  own `componentId` is null. */
 const choiceGroup = (id) => ({
@@ -141,6 +169,7 @@ function producedRecipe() {
     id: 'is-1',
     name: 'Set',
     toolIds: ['tool-1'],
+    toolAlternatives: [{ id: 'ta-170', toolIds: ['tool-1'] }],
     // `IngredientSet.toJSON` omits an empty per-set quantity map, which would make
     // `recipes[].ingredientSets[].essences{}` unproducible and demote the site to the defensive
     // list; it is populated so the derivation genuinely covers it.
@@ -154,6 +183,10 @@ function producedRecipe() {
             quantity: 1,
             match: { type: 'component', componentId: 'comp-1' },
             alternatives: [{ quantity: 1, match: { type: 'component', componentId: 'comp-1' } }],
+            // A recipe's override names no component of its own: its option's match does.
+            startingCounterRules: [
+              { id: 'warm', counterId: 'heat', op: 'add', amount: '1', per: 'once' },
+            ],
           },
           essenceOption(),
         ],
@@ -168,6 +201,7 @@ function producedRecipe() {
     craftingSystemId: 'sys-1',
     name: 'Recipe',
     toolIds: ['tool-1'],
+    toolAlternatives: [{ id: 'ta-201', toolIds: ['tool-1'] }],
     ingredientSets: [ingredientSet],
     resultGroups,
     steps: [
@@ -175,6 +209,7 @@ function producedRecipe() {
         id: 'step-1',
         name: 'Step',
         toolIds: ['tool-1'],
+        toolAlternatives: [{ id: 'ta-208', toolIds: ['tool-1'] }],
         ingredientSets: [{ ...ingredientSet, id: 'sis-1' }],
         resultGroups: [
           {
@@ -216,6 +251,7 @@ async function producedGatheringConfig(system) {
   const task = await store.addGatheringLibraryTask('sys-1');
   await store.updateGatheringLibraryTask('sys-1', task.id, {
     toolIds: ['tool-1'],
+    toolAlternatives: [{ id: 'ta-249', toolIds: ['tool-1'] }],
     dropRows: [{ id: 'drop-1', componentId: 'comp-1', quantity: 1, dropRate: 50 }],
     resolutionMode: 'straight',
     resultGroups: [
@@ -364,12 +400,12 @@ const { touched, allLeaves } = componentAndToolLeg;
 
 test('the derived corpus is genuinely maximal — the premise every assertion below rests on', () => {
   // ANTI-VACUITY. A derived corpus that produced nothing would make every closure below pass by
-  // reading zero leaves, which is the shape of vacuity this whole criterion exists to refuse.
+  // reading zero leaves, which is the shape of vacuity this suite exists to refuse.
   assert.ok(allLeaves.size > 80, `the marked corpus must be richly populated (${allLeaves.size})`);
   assert.ok(touched.size > 0, 'the walk must have rewritten something');
   const roots = new Set([...allLeaves.keys()].map((path) => path.split(/[.[]/)[0]));
   assert.deepEqual([...roots].sort(), ['gatheringConfig', 'recipes', 'systems']);
-  // A result-side choice group's members name components too (issue 1773).
+  // A result-side choice group's members name components too.
   for (const prefix of ['recipes[].resultGroups[]', 'recipes[].steps[].resultGroups[]']) {
     const site = `${prefix}.results[].alternatives[].componentId`;
     assert.ok(allLeaves.has(site) && touched.has(site), site);
@@ -430,9 +466,9 @@ const ENUMERATED_SITES = new Set([
 ]);
 
 /**
- * Every leaf key name in the derived corpus that is NOT a reference site. Two names no longer fit
- * that one reason and have moved to {@link ESSENCE_LEG_NON_SITE_KEY_NAMES}: both rested on essence
- * ids never being re-keyed, which `1.34.0` retired (issue 1654).
+ * Every leaf key name in the derived corpus that is NOT a reference site. Two names do not fit
+ * that one reason and are listed in {@link ESSENCE_LEG_NON_SITE_KEY_NAMES}: both assume essence
+ * ids are never re-keyed, which does not hold under `1.34.0`.
  */
 const NON_SITE_KEY_NAMES = new Set([
   'alchemy',
@@ -451,16 +487,19 @@ const NON_SITE_KEY_NAMES = new Set([
   'categories',
   'category',
   'chatOutput',
+  'check',
   'chooser',
   'checkBreakable',
   'checkTrigger',
   'cmp',
   'colorToken',
+  'combine',
   'complex',
   'consumeComponentOnFail',
   'consumeIngredientsOnFail',
   'countDice',
   'countEnabled',
+  'counterId',
   'crafting',
   'craftingChecks',
   'craftingSystemId',
@@ -519,9 +558,11 @@ const NON_SITE_KEY_NAMES = new Set([
   'name',
   'offerDisadvantage',
   'offerSituationalBonus',
+  'op',
   'originItemUuid',
   'outcomeRouting',
   'outcomes',
+  'per',
   'propertyMacroUuid',
   'propertyMacros',
   'quantity',
@@ -551,6 +592,8 @@ const NON_SITE_KEY_NAMES = new Set([
   'to',
   'toolBreakagePolicy',
   'type',
+  'unit',
+  'usesSession',
   'value',
   'version',
   'visibility',
@@ -558,7 +601,7 @@ const NON_SITE_KEY_NAMES = new Set([
   'withReplacement',
 ]);
 
-/** The two leaf key names issue 1654 moved out of {@link NON_SITE_KEY_NAMES}. */
+/** The two leaf key names that do not fit {@link NON_SITE_KEY_NAMES}. */
 const ESSENCE_LEG_NON_SITE_KEY_NAMES = new Set(['essences', ESSENCE_KEY]);
 
 const EVALUATION_NON_SITE_KEY_NAMES = new Set([
@@ -622,7 +665,7 @@ test('the KEY-NAME closure: every leaf key in the derived corpus is a site key o
   assert.deepEqual(
     unused.sort(),
     [],
-    'a non-site exclusion for a key the producers no longer emit is dead weight that hides the next one'
+    'a non-site exclusion for a key the producers do not emit is dead weight that hides the next one'
   );
 });
 
@@ -809,7 +852,7 @@ test('every ESSENCE defensive site is genuinely unproducible, leaf and key posit
   assert.ok(WORLD_SCOPE_ESSENCE_DEFENSIVE_SITES.length > 0, 'the exemption list is not vacuous');
 });
 
-// The essence leg's behaviour, where the derived fixture cannot reach (issue 1654)
+// The essence leg's behaviour, where the derived fixture cannot reach
 
 /** `{ essences }` carriers for the two world-scope rows the derived corpus has no producer for. */
 const scopeRows = () => ({
@@ -824,7 +867,7 @@ const scopeRows = () => ({
 
 const MERGE_FLAME_INTO_FIRE = { flame: 'fire' };
 
-test('an ESSENCE remapper defaults to identity, so every pre-1654 caller is byte-identical', () => {
+test('an ESSENCE remapper defaults to identity, so a caller passing none is byte-identical', () => {
   // The premise the whole leg rests on: `rebindCopyComponentIds` and the `1.30.0` pass hand the
   // walk two remappers and no third, and must keep seeing essence ids they never asked to move.
   const before = buildMarkedCorpus();

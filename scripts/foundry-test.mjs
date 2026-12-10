@@ -36,14 +36,14 @@ const CHECKS = Object.freeze({
       Object.freeze({ script: 'foundry-icon-bundle-assert.mjs', timeoutMs: 120_000 })
     ])
   }),
-  // Records the keep-transform corpus's Roll terms from real Foundry (issue #2007).
+  // Records the keep-transform corpus's Roll terms from real Foundry.
   'roll-terms': Object.freeze({
     script: 'foundry-roll-terms-record.mjs',
     timeoutMs: 360_000,
     preflightArgs: null,
     companionScripts: null
   }),
-  // The performance profile (issue #1073).
+  // The performance profile.
   perf: Object.freeze({
     script: 'foundry-perf-run.mjs',
     timeoutMs: null,
@@ -134,7 +134,7 @@ function applyCliArguments(argv) {
     if (arm) process.env[SMOKE_ARM_ENV_VAR] = normalizeSmokeArmName(arm[1]);
     const check = /^--check=(.+)$/.exec(arg);
     if (check) checkName = check[1];
-    // The `perf` fixture axis (issue 1073), forwarded as environment exactly as `--profile` and
+    // The `perf` fixture axis, forwarded as environment exactly as `--profile` and
     // `--arm` are.
     const fixture = /^--fixture=(.+)$/.exec(arg);
     if (fixture) process.env.FOUNDRY_PERF_FIXTURE = fixture[1];

@@ -2,7 +2,7 @@
 <!--
   The condition-modifier cards, each attached modifier a `RuleRow`, and the character-modifier
   search, suggestions and reference rows for one record: a gathering task's drop, or a gathering
-  event. Written once (issue 1707).
+  event. Written once.
 
   `subject` is the record a modifier attaches to, never the persisted condition `kind` this markup
   binds. It picks the hook prefix, feeds the card-copy helpers their `scope`, and gates the

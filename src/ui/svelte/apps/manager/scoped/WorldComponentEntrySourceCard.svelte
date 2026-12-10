@@ -1,7 +1,7 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  The world Component entry's `Source identity` card (issue 1371): a card with a head, not a
-  kickered block (`proto:845-879`) — the uuid well and its two controls, a compact replace target,
+  The world Component entry's `Source identity` card: a card with a head, not a
+  kickered block — the uuid well and its two controls, a compact replace target,
   the alias add row and the alias chips. A separate file because the entry page holds five cards,
   a rail and a buffered draft, and this one carries the most state of the five.
   EVERY WRITE HERE IS IMMEDIATE, NOT BUFFERED: a drop, an unlink and an alias edit rewrite the
@@ -26,7 +26,7 @@
     onCopySourceUuid = () => {},
     onAddAlias = () => {},
     onRemoveAlias = () => {},
-    // THE MERGE ROUTE, WITHHELD WHEN THERE IS NONE. `proto:872-878` puts a `Review & merge`
+    // The merge route is withheld when there is none. The prototype puts a `Review & merge`
     // action in the duplicate band; this repository has no merge screen to route to, and the
     // shipped rule at every other exit on this page — `onUnlink`, `onOpenWorldVocabulary` — is
     // that a call site with no destination renders no dead affordance. The BAND still draws,
@@ -115,7 +115,7 @@
           >
         </Button>
         {#if onUnlinkSource}
-          <!-- `Unlink`, AND THE SENTENCE MOVES TO THE TITLE (`proto:5419-5420`). The control sits
+          <!-- `Unlink` is the label and the sentence is the title. The control sits
                in a 28px cluster beside `Copy`, where a two-word label pushes the uuid well's own
                value column narrower for no gain: the reference labels the act and explains it on
                hover, which is also where a GM asks. -->
@@ -136,7 +136,7 @@
     </div>
   {/if}
 
-  <!-- THE COMPACT PROMPT, never the linked-item summary: `proto:856-861` draws a glyph over a
+  <!-- The compact prompt, never the linked-item summary: the prototype draws a glyph over a
        one-line title and a one-line note, and the art, name and uuid the default form repeats are
        already drawn by the identity card above and the well above this. -->
   <ItemDropZone
@@ -206,7 +206,7 @@
         icon="fas fa-xmark"
         mono
         data-scoped-entry-alias={alias}
-        aria-label={phrase(
+        ariaLabel={phrase(
           'FABRICATE.Admin.Manager.Scoped.Component.AliasRemove',
           'Stop matching {uuid}',
           { uuid: alias }
@@ -222,12 +222,11 @@
   </div>
 
   {#if duplicateCount > 0}
-    <!-- THE BAND IS A `Callout` AND THE ACTION IS ITS SIBLING. Issue 1505 gave the primitive an
-         `actions` snippet and a `<div role="note">` root when one is present, so nesting is legal
-         now; the control stays a sibling here because folding it in would move this screen's
-         frame, which is this screen's own child's work rather than a rebase's. -->
+    <!-- The band is a `Callout` and the action is its sibling. The primitive takes an `actions`
+         snippet and renders a `<div role="note">` root when one is present, so nesting is legal;
+         the control stays a sibling here because folding it in would move this screen's frame. -->
     <div class="manager-component-entry-duplicate">
-      <!-- WARNING STANDS (issue 1505). Re-read against the widened tone union: `duplicateCount`
+      <!-- `warning`, not neutral, under the widened tone union: `duplicateCount`
            is live state on this record that an import would act on, which is the conditional
            hazard warning names rather than a standing note. -->
       <Callout

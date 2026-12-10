@@ -1,4 +1,4 @@
-/** A converted manager button must still be reached by its own component's CSS (issue 1118). */
+/** A converted manager button must still be reached by its own component's CSS. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -65,18 +65,18 @@ const PRIMITIVES = Object.freeze([
     contractClasses: ['fabricate-icon-button'],
     minimumTokens: 10,
   }),
-  // The manager's card shell. Its call sites pass FEWER bespoke tokens than either button's —
-  // 13 across 20 components as issue 1427 lands — because a card's modifier is usually the
-  // only class it carries, so the floor is lower without being weaker.
+  // The manager's card shell. Its call sites pass fewer bespoke tokens than either button's,
+  // because a card's modifier is usually the only class it carries, so the floor is lower
+  // without being weaker.
   Object.freeze({
     tag: 'InspectorCard',
     contractClasses: ['fabricate-card'],
     minimumTokens: 8,
   }),
-  // `<Field>` (issue 1428), and the widest sweep this guard has scanned.
+  // `<Field>`, the widest sweep this guard scans.
   Object.freeze({ tag: 'Field', contractClasses: ['fabricate-field'], minimumTokens: 20 }),
-  // The manager's filter bar and its search field (issue 1039). The bar is the sharpest entry
-  // on this table so far, because its dead rule was LOCATED IN ADVANCE and is still the silent
+  // The manager's filter bar and its search field. The bar is the sharpest entry
+  // on this table, because its dead rule was located in advance and is still the silent
   // kind: `scoped/EntityListInspectorFrame.svelte` states
   // `.manager-scoped-list-toolbar { flex: 0 0 auto }` inside a `display: flex; flex-direction:
   // The bar's floor is 5 rather than the buttons' 20 because a filter bar wears exactly one
@@ -90,7 +90,7 @@ const PRIMITIVES = Object.freeze([
     contractClasses: ['fabricate-search'],
     minimumTokens: 1,
   }),
-  // THE editor validation surface (issue 1444).
+  // The editor validation surface.
   Object.freeze({
     tag: 'EditorValidationSurface',
     contractClasses: [
@@ -100,7 +100,7 @@ const PRIMITIVES = Object.freeze([
     ],
     minimumTokens: 1,
   }),
-  // The manager's searchable picker (issue 1458).
+  // The manager's searchable picker.
   Object.freeze({
     tag: 'SearchablePopover',
     classProps: ['triggerClass', 'popoverClass', 'valueClass', 'pickerClass'],
@@ -114,7 +114,7 @@ const PRIMITIVES = Object.freeze([
     ],
     minimumTokens: 40,
   }),
-  // THE overflow action menu (issue 1477).
+  // The overflow action menu.
   Object.freeze({
     tag: 'ActionMenu',
     classProps: ['class', 'triggerClass', 'menuClass'],
@@ -183,7 +183,7 @@ test('no component scopes a rule onto a class it hands to a shared primitive', (
       const selector = block.split('{', 1)[0];
       if (!selector.includes(hash)) continue;
       // The bespoke-token half, PER COMPOUND and SUBSET-GATED. Both qualifications were
-      // forced by real cases when `IconButton` joined this guard (issue 1422), and a
+      // forced by real cases when `IconButton` joined this guard, and a
       // whole-selector test gets each of them wrong in a different direction:
       for (const { primitive, tokens } of active) {
         for (const compound of compoundsOf(selector)) {

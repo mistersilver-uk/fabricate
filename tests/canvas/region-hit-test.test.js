@@ -1,4 +1,4 @@
-/** Coverage for the V13 Scene Region point-in-region seam (Phase 6). */
+/** Coverage for the V13 Scene Region point-in-region seam. */
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -108,7 +108,7 @@ test('interactableBehaviorsContainingToken returns [] when the token point canno
   assert.deepEqual(interactableBehaviorsContainingToken({ scene, token: {}, isInteractableBehavior: isInteractable }), []);
 });
 
-// --- selectRepromptTokenDoc (issue 332) -------------------------------------
+// --- selectRepromptTokenDoc -------------------------------------
 
 test('selectRepromptTokenDoc returns the first token doc whose actor matches', () => {
   const a = { actorId: 'actor-9' };
@@ -183,7 +183,7 @@ test('tokenDocumentCenter falls back to getCenterPoint, then the placeable centr
   assert.equal(tokenDocumentCenter({}), null);
 });
 
-// regionContainsTokenDocument: the canvas-free signal rule (issue 999). A 100x100 rect anchored at
+// regionContainsTokenDocument: the canvas-free signal rule. A 100x100 rect anchored at
 // (100,100) covers 100..200 on both axes.
 const RECT = { x: 100, y: 100, w: 100, h: 100 };
 const CENTRE_INSIDE = { x: 60, y: 60 };
@@ -237,6 +237,23 @@ test('signal 3 (centre point) alone admits when membership is empty and Foundry 
     { x: 110, y: 110, elevation: 0 },
     'the CENTRE is submitted, not the document top-left'
   );
+});
+
+test('signal 3 never consults token.object, even when a placeable is present', () => {
+  // The shared fake's getCenterPoint cannot lag, so this pins that `object.center` is not read,
+  // not immunity to a lagging getCenterPoint.
+  const staleObject = { center: { x: 900, y: 900 } };
+  const viaGetCenterPoint = rectRegion(RECT);
+  const token = containmentToken(CENTRE_INSIDE, { object: staleObject });
+  assert.equal(regionContainsTokenDocument(viaGetCenterPoint, token), true, 'the stale placeable does not deny');
+  assert.deepEqual(viaGetCenterPoint.testPointCalls[0], { x: 110, y: 110, elevation: 0 });
+
+  // Without getCenterPoint the computed document centre is the source, and still beats the placeable.
+  const viaComputed = rectRegion(RECT);
+  const computedToken = containmentToken(CENTRE_INSIDE, { object: staleObject });
+  delete computedToken.getCenterPoint;
+  assert.equal(regionContainsTokenDocument(viaComputed, computedToken), true);
+  assert.deepEqual(viaComputed.testPointCalls[0], { x: 110, y: 110, elevation: 0 });
 });
 
 test('membership naming a DIFFERENT region falls through, and signal 3 answers both ways', () => {
@@ -327,7 +344,7 @@ test('signal 2 is DEFINITIVE: an outside verdict denies and signal 3 never overr
   assert.equal(region.testPointCalls.length, 0, 'the weaker signal is never consulted');
 });
 
-// --- re-trigger elevation + the pinned scope-outs (issue 999, Phase 3) -------
+// --- re-trigger elevation + the pinned scope-outs -------
 
 /** A rect region carrying one interactable behaviour, for the re-trigger path. */
 function rectRegionWithInteractable(options = {}) {
@@ -379,6 +396,6 @@ test('sceneRegionUuidsContainingToken still submits elevation 0 (travel sensing 
   const token = tokenDoc({ x: 100, y: 100, scene: gridScene(), elevation: 20 });
   const uuids = sceneRegionUuidsContainingToken({ scene: { regions: [region] }, token });
   assert.equal(region.testPointCalls.length, 1, 'the region really was tested');
-  assert.equal(region.testPointCalls[0].elevation, 0, 'realm sensing is unchanged by issue 999');
+  assert.equal(region.testPointCalls[0].elevation, 0, 'realm sensing is unchanged');
   assert.deepEqual(uuids, [region.uuid]);
 });

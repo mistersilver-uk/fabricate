@@ -1,4 +1,4 @@
-/** Unit coverage for the shared interactable SOURCE enumeration (issue 335). */
+/** Unit coverage for the shared interactable source enumeration. */
 
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
@@ -140,7 +140,7 @@ const SOURCE_DEPS = deps({
 const tool = (toolId, systemId = 'sys-smith') => ({ interactableType: 'tool', systemId, toolId });
 const task = (taskId) => ({ interactableType: 'gatheringTask', systemId: 'sys-smith', taskId });
 
-describe('resolveInteractableSourceLabel — `data-models` "Tool" requirement 13 (issue 1624)', () => {
+describe('resolveInteractableSourceLabel — `data-models` "Tool" requirement 13', () => {
   const rows = [
     ['an authored label wins', tool('tool-labelled'), 'Master Hammer'],
     ['an empty label yields the snapshot over the linked component', tool('tool-snapshot'), 'Smith’s Hammer'],

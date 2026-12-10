@@ -1,5 +1,5 @@
 /**
- * Unit coverage for the region-first `InteractableManager` seams (Phase 1c). The PURE routing logic
+ * Unit coverage for the region-first `InteractableManager` seams. The pure routing logic
  * (classification, region-spawn shaping, activation eligibility/validation) is covered in
  * `interactable-resolution.test.js` and `tests/canvas/regions/*`.
  */
@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 
 import { InteractableManager } from '../../src/canvas/InteractableManager.js';
 import { placedBehavior } from '../helpers/interactableFixtures.js';
-import { gridScene, tokenDoc as tokenDocFake } from '../helpers/regionContainmentFakes.js';
+import { gridScene, rectRegion, tokenDoc as tokenDocFake } from '../helpers/regionContainmentFakes.js';
 import { underFoundryGlobalTrap } from '../helpers/foundryGlobalTrap.js';
 
 const GLOBAL_KEYS = ['game', 'Hooks', 'canvas', 'foundry', 'CONFIG', 'ui'];
@@ -318,7 +318,7 @@ test('_spawnInteractableRegion creates a Region (with nested behaviour) + linked
     assert.equal(regionPayload.behaviors[0].system.interactableType, 'tool');
     assert.equal(regionPayload.behaviors[0].system.sourceUuid, 'Fabricate.sysA.tool.tool-1');
     assert.equal(regionPayload.shapes[0].type, 'rectangle');
-    // Issue 533: only a Fabricate-CREATED region is flagged, so only its delete takes the region.
+    // Only a Fabricate-created region is flagged, so only its delete takes the region.
     assert.equal(regionPayload.flags.fabricate.interactableRegion, true);
 
     assert.equal(createdTiles.length, 1, 'one linked Tile created');
@@ -505,6 +505,7 @@ test('(d) dialog cancel → NO region created (abort)', async () => {
  * the scene, and every token document in `scene.tokens` carries that same scene as its `parent`.
  */
 function interactableBehavior({ system, sceneId = 'scene-1', regionId = 'region-1', behaviorId = 'beh-1', testPoint = () => true, tokens = [], gridSize = 100 } = {}) {
+  // An explicit `testPoint: null` builds a region with none; only `undefined` takes the default.
   const scene = gridScene({ id: sceneId, gridSize });
   // `tokens` may be a factory, so a token document can be parented to THIS scene as Foundry does.
   scene.tokens.contents.push(...(typeof tokens === 'function' ? tokens(scene) : tokens));
@@ -823,7 +824,7 @@ function setupValidateAndGrant({
   globalThis.game.socket = { emit: (channel, payload) => emits.push({ channel, payload }) };
   globalThis.game.actors = { get: (id) => (id === 'a1' ? { id: 'a1', testUserPermission: () => canControlActor } : null) };
 
-  const behavior = interactableBehavior({ system, tokens, ...(testPoint ? { testPoint } : {}) });
+  const behavior = interactableBehavior({ system, tokens, ...(testPoint === undefined ? {} : { testPoint }) });
   const region = behavior.parent;
   const scene = region.parent;
   globalThis.game.scenes = { get: (id) => (id === 'scene-1' ? scene : null) };
@@ -915,22 +916,20 @@ test('validateAndGrant notifies LOCALLY (no socket) when the GM requester is den
   }
 });
 
-// Containment re-check (issue 999): it runs on the ACTIVE GM's client, which may not be viewing
+// Containment re-check: it runs on the active GM's client, which may not be viewing
 // the requester's scene, so no token document here has a placeable.
 const CONTAINMENT_RECT = { x: 100, y: 100, w: 100, h: 100 };
 
-/** A region testPoint recording every submitted point on `calls`. */
+/** A region testPoint recording every submitted point on `calls` when given, delegating to the shared rect fake. */
 function recordingRectTestPoint(calls, rect = CONTAINMENT_RECT) {
+  const { testPoint } = rectRegion(rect);
   return (point) => {
-    calls.push(point);
-    const px = Number(point?.x);
-    const py = Number(point?.y);
-    if (!Number.isFinite(px) || !Number.isFinite(py)) return false;
-    return px >= rect.x && px <= rect.x + rect.w && py >= rect.y && py <= rect.y + rect.h;
+    calls?.push(point);
+    return testPoint(point);
   };
 }
 
-test('validateAndGrant ADMITS a token whose CENTRE is inside on a GM client with no rendered canvas (issue 999)', async () => {
+test('validateAndGrant ADMITS a token whose CENTRE is inside on a GM client with no rendered canvas', async () => {
   const saved = snapshotGlobals();
   try {
     // The headline regression: with `tokenDoc.object` null the old code used the top-left anchor,
@@ -951,7 +950,7 @@ test('validateAndGrant ADMITS a token whose CENTRE is inside on a GM client with
   }
 });
 
-test('validateAndGrant DENIES TOKEN_NOT_INSIDE when the token is genuinely outside (issue 999)', async () => {
+test('validateAndGrant DENIES TOKEN_NOT_INSIDE when the token is genuinely outside', async () => {
   const saved = snapshotGlobals();
   try {
     const { manager, emits, request } = setupValidateAndGrant({
@@ -968,7 +967,67 @@ test('validateAndGrant DENIES TOKEN_NOT_INSIDE when the token is genuinely outsi
   }
 });
 
-test('validateAndGrant DENIES when Foundry containment says outside even though the centre is inside (issue 999)', async () => {
+test('validateAndGrant lets testInsideRegion=false deny on a testPoint-less region, with no grant at the call site', async () => {
+  const saved = snapshotGlobals();
+  try {
+    // A `testPoint`-less region only occurs when the fixture asks for it. Signal 2 answers here, so
+    // this pins that the call site does not short-circuit to a grant before the seam runs.
+    const { manager, region, emits, request } = setupValidateAndGrant({
+      testPoint: null,
+      tokens: (scene) => [tokenDocFake({ x: 600, y: 600, scene, actorId: 'a1', insideRegion: false })]
+    });
+    assert.ok(region.testPoint === null, 'the region really has no testPoint');
+
+    const ok = await manager.validateAndGrant(request);
+
+    assert.equal(ok, false);
+    assert.equal(deniedReason(emits), 'TOKEN_NOT_INSIDE');
+  } finally {
+    restoreGlobals(saved);
+  }
+});
+
+test('validateAndGrant ADMITS when a testPoint-less region leaves no signal able to answer (cannot locate => admit)', async () => {
+  const saved = snapshotGlobals();
+  try {
+    // No `testInsideRegion`, no membership and no `testPoint`: the seam's documented posture.
+    const { manager, region, emits, request } = setupValidateAndGrant({
+      testPoint: null,
+      tokens: (scene) => [tokenDocFake({ x: 600, y: 600, scene, actorId: 'a1', insideRegion: 'absent' })]
+    });
+    assert.ok(region.testPoint === null, 'the region really has no testPoint');
+
+    const ok = await manager.validateAndGrant(request);
+
+    assert.equal(ok, true, 'no signal can answer, so the token is admitted');
+    assert.equal(deniedReason(emits), null);
+  } finally {
+    restoreGlobals(saved);
+  }
+});
+
+test('validateAndGrant applies the region elevation band through the shared rect fake', async () => {
+  const saved = snapshotGlobals();
+  try {
+    const banded = { ...CONTAINMENT_RECT, elevationBand: { bottom: 10, top: 30 } };
+    const outOfBand = setupValidateAndGrant({
+      testPoint: recordingRectTestPoint(null, banded),
+      tokens: (scene) => [tokenDocFake({ x: 60, y: 60, scene, actorId: 'a1', elevation: 50 })]
+    });
+    assert.equal(await outOfBand.manager.validateAndGrant(outOfBand.request), false, 'an out-of-band token is denied');
+    assert.equal(deniedReason(outOfBand.emits), 'TOKEN_NOT_INSIDE');
+
+    const inBand = setupValidateAndGrant({
+      testPoint: recordingRectTestPoint(null, banded),
+      tokens: (scene) => [tokenDocFake({ x: 60, y: 60, scene, actorId: 'a1', elevation: 20 })]
+    });
+    assert.equal(await inBand.manager.validateAndGrant(inBand.request), true, 'an in-band token is admitted');
+  } finally {
+    restoreGlobals(saved);
+  }
+});
+
+test('validateAndGrant DENIES when Foundry containment says outside even though the centre is inside', async () => {
   const saved = snapshotGlobals();
   try {
     // `testInsideRegion` knows the footprint, band and level; the centre point is strictly worse
@@ -1003,7 +1062,7 @@ test('validateAndGrant GRANTS when the actor has no token document in the scene 
   }
 });
 
-test('validateAndGrant GRANTS when ANY of the actor’s tokens is inside (issue 999)', async () => {
+test('validateAndGrant GRANTS when ANY of the actor’s tokens is inside', async () => {
   const saved = snapshotGlobals();
   try {
     const { manager, request } = setupValidateAndGrant({
@@ -1020,7 +1079,7 @@ test('validateAndGrant GRANTS when ANY of the actor’s tokens is inside (issue 
   }
 });
 
-test('validateAndGrant never rejects when a containment signal THROWS (issue 999)', async () => {
+test('validateAndGrant never rejects when a containment signal THROWS', async () => {
   const saved = snapshotGlobals();
   try {
     // A throw means "could not determine", not "outside", on either signal.
@@ -1150,7 +1209,7 @@ function buildRepromptScene({ system = TOOL_SYSTEM, regionContains = true, actor
 }
 
 /**
- * Harness for the issue-332 close-reprompt tests: the fake runtime, a non-GM controlling user, the
+ * Harness for the close-reprompt tests: the fake runtime, a non-GM controlling user, the
  * re-prompt scene (active and lookup unless `viewedScene` overrides), and two recorders.
  */
 function setupReprompt(sceneOpts = {}, { viewedScene } = {}) {
@@ -1178,7 +1237,7 @@ function openGatheringGrant(manager) {
   });
 }
 
-test('openGrant arms a one-shot onClose re-prompt for a gathering-task session (issue 332)', () => {
+test('openGrant arms a one-shot onClose re-prompt for a gathering-task session', () => {
   const saved = snapshotGlobals();
   try {
     const { manager, shows } = setupReprompt();
@@ -1190,7 +1249,7 @@ test('openGrant arms a one-shot onClose re-prompt for a gathering-task session (
   }
 });
 
-test('closing the gathering window RE-SHOWS the prompt when the token is STILL inside the region (issue 332)', () => {
+test('closing the gathering window RE-SHOWS the prompt when the token is STILL inside the region', () => {
   const saved = snapshotGlobals();
   try {
     const { manager, shows, prompts } = setupReprompt({ regionContains: true });
@@ -1207,7 +1266,7 @@ test('closing the gathering window RE-SHOWS the prompt when the token is STILL i
   }
 });
 
-test('closing the gathering window does NOT re-show the prompt when the token has LEFT the region (issue 332)', () => {
+test('closing the gathering window does NOT re-show the prompt when the token has LEFT the region', () => {
   const saved = snapshotGlobals();
   try {
     // Token still in the scene but the region no longer contains it.
@@ -1219,7 +1278,7 @@ test('closing the gathering window does NOT re-show the prompt when the token ha
   }
 });
 
-test('closing the gathering window does NOT re-show the prompt when the activating token is GONE (issue 332)', () => {
+test('closing the gathering window does NOT re-show the prompt when the activating token is GONE', () => {
   const saved = snapshotGlobals();
   try {
     // The token for the activating actor no longer exists in the scene.
@@ -1231,7 +1290,7 @@ test('closing the gathering window does NOT re-show the prompt when the activati
   }
 });
 
-test('the close re-prompt is a no-op when the viewed scene is not the originating scene (issue 332)', () => {
+test('the close re-prompt is a no-op when the viewed scene is not the originating scene', () => {
   const saved = snapshotGlobals();
   try {
     // The player navigated to a different scene before closing the window.
@@ -1246,7 +1305,7 @@ test('the close re-prompt is a no-op when the viewed scene is not the originatin
   }
 });
 
-test('the close re-prompt never throws on a malformed ref or missing globals (issue 332)', () => {
+test('the close re-prompt never throws on a malformed ref or missing globals', () => {
   const saved = snapshotGlobals();
   try {
     installFakeFoundry({ isGM: false });
@@ -1261,7 +1320,7 @@ test('the close re-prompt never throws on a malformed ref or missing globals (is
   }
 });
 
-test('the close re-prompt does NOT fire for a token the player does not control (issue 332)', () => {
+test('the close re-prompt does NOT fire for a token the player does not control', () => {
   const saved = snapshotGlobals();
   try {
     // A non-GM user whose token is still inside the region but is NOT owned by this client.
@@ -1278,7 +1337,7 @@ test('the close re-prompt does NOT fire for a token the player does not control 
   }
 });
 
-test('the close re-prompt delegates to the shared _promptForTokenInsideRegion path (issue 332)', () => {
+test('the close re-prompt delegates to the shared _promptForTokenInsideRegion path', () => {
   const saved = snapshotGlobals();
   try {
     const { manager, tokenDoc } = setupReprompt({ regionContains: true });

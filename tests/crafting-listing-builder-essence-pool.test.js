@@ -1,6 +1,5 @@
 /**
- * Issue 917 — the crafting READ side's step scoping and shared essence pool. Three things are
- * pinned here:
+ * The crafting read side's step scoping and shared essence pool.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -118,7 +117,7 @@ function buildRecipeModel({ recipe = forgeRecipe(), craftingRunManager = null, a
     localize: (key) => key,
   });
   const actor = { id: 'actor-1', items: [heldEmberwood()] };
-  // The rich model is the DETAIL phase's output since issue 1075; `buildListing` returns
+  // The rich model is the detail phase's output; `buildListing` returns
   // cheap summaries carrying no essence pool at all.
   return builder.buildRecipeDetail({
     recipe,
@@ -350,7 +349,7 @@ test('a supplied allocation flows through the same seam and steers the pool', ()
   assert.equal(craftability.essencePool.requirements[0].delivered, 0);
 });
 
-// 6. The real crafting slice is wired to the seam above (issue 1933)
+// 6. The real crafting slice is wired to the seam above
 
 /** The real facade over the forge recipe, recording what reaches craftability and `craft`. */
 function forgeFacade({ run = null } = {}) {

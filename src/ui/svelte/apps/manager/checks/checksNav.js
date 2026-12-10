@@ -41,24 +41,31 @@ const TAB_BY_VIEW = Object.freeze({
   'checks-validation': 'validation',
 });
 
+/** Each activity's glyph, shared by the rail, the Validation groups and its rail list. */
+export const ACTIVITY_ICONS = Object.freeze({
+  crafting: 'fas fa-hammer',
+  salvage: 'fas fa-recycle',
+  gathering: 'fas fa-seedling',
+});
+
 const DEFINITIONS = Object.freeze([
   {
     id: 'crafting',
-    icon: 'fas fa-hammer',
+    icon: ACTIVITY_ICONS.crafting,
     labelKey: 'FABRICATE.Admin.Manager.Checks.Tabs.Crafting',
     labelFallback: 'Crafting',
     activity: true,
   },
   {
     id: 'salvage',
-    icon: 'fas fa-recycle',
+    icon: ACTIVITY_ICONS.salvage,
     labelKey: 'FABRICATE.Admin.Manager.Checks.Tabs.Salvage',
     labelFallback: 'Salvage',
     activity: true,
   },
   {
     id: 'gathering',
-    icon: 'fas fa-seedling',
+    icon: ACTIVITY_ICONS.gathering,
     labelKey: 'FABRICATE.Admin.Manager.Checks.Tabs.Gathering',
     labelFallback: 'Gathering',
     activity: true,

@@ -1,5 +1,5 @@
 /**
- * Every per-surface manager suite module is reached by its dispatcher (issue 1512).
+ * Every per-surface manager suite module is reached by its dispatcher.
  * Those modules are plain `.js` outside the `npm test` glob, so a dropped import retires a whole
  * surface's cases silently instead of failing. The dispatchers are read as TEXT and parsed, never
  * imported, because importing one runs the suites it dispatches.
@@ -24,7 +24,7 @@ const MOUNTED_DISPATCHER = 'manager-mounted.test.js';
 const LAYOUT_DISPATCHER = 'manager-layout.test.js';
 
 /** Exact, not a floor: a floor admits a module nothing dispatches as long as the others stay. */
-const MOUNTED_COUNT = 14;
+const MOUNTED_COUNT = 17;
 const LAYOUT_COUNT = 9;
 
 const ENTRY_POINT = /^register[A-Za-z0-9]*Cases$/;

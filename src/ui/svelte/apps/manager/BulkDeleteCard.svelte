@@ -1,5 +1,5 @@
 <!--
-  The manager's one bulk-delete card (issue 1132): the heading, the impact statement, the standing
+  The manager's one bulk-delete card: the heading, the impact statement, the standing
   hint and the armed control that every studio's set delete renders.
 
   Props:
@@ -79,7 +79,7 @@
     announcement = next;
   }
 
-  /** Restore focus after an awaited write left the card mounted, ONLY when focus is nowhere (1157);
+  /** Restore focus after an awaited write left the card mounted, only when focus is nowhere;
       returns whether it MOVED, which decides whether the announcement queues behind it. */
   function restoreFocusToControl() {
     if (typeof document === 'undefined') return false;
@@ -91,7 +91,7 @@
 
   /** Deferred past this flush: the restore runs once the DOM has settled, and focusing a disabled control is a no-op. */
   function speakOutcome(outcome) {
-    announcementTicket += 1;
+    say('');
     const ticket = announcementTicket;
     announceAfterFocusMove(restoreFocusToControl, () => {
       if (ticket === announcementTicket) announcement = outcome;
@@ -103,7 +103,7 @@
     if (busy === true) {
       wasArmed = false;
       announcedOutcome = '';
-      say('');
+      say(busyLabel);
       return;
     }
     if (armed === true) {
@@ -167,8 +167,8 @@
     {onConfirm}
   />
 
-  <!-- Arming changes the accessible name WHILE THE BUTTON HOLDS FOCUS, which is not reliably
-       announced, so a polite region says it — empty on mount, and OUTSIDE the control. -->
+  <!-- Arming and starting the write change the accessible name WHILE THE BUTTON HOLDS FOCUS, which
+       is not reliably announced, so a polite region says both — empty on mount, OUTSIDE the control. -->
   <p id={announceId} class="visually-hidden" aria-live="polite" {...announceHook}>
     {announcement}
   </p>
@@ -177,8 +177,8 @@
 <style>
   /* Theme-root tokens only, per the design-system spec; scoped here so `VIEW_RECIPES` routes. */
 
-  /* The armed button reads at the shared inspector-action label size (1036), BUSY face included.
-     `:global()` AND CHAINED (issue 1427): the class rides the `class` prop onto an element this
+  /* The armed button reads at the shared inspector-action label size, busy face included.
+     `:global()` and chained: the class rides the `class` prop onto an element this
      component does not write. */
   :global(.fabricate-card.fab-bulk-delete-card .fabricate-button) {
     min-height: 34px;

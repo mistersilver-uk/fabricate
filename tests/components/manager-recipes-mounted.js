@@ -4,7 +4,7 @@ import { afterEach, before, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { flushSync, mount, tick, unmount } from 'svelte';
-// Issue 1504: a converted control is a shared `<Select>`.
+// A converted control is a shared `<Select>`.
 import {
   assertSelectHasResolvedName,
   chooseSelectOption,
@@ -97,7 +97,7 @@ export function registerRecipesCases() {
       ],
       onUpdateRecipe: (patch) => emitted.push(patch),
     });
-    // The cell is the shared `<Select>` since issue 1510, so the chosen tier is the trigger's own
+    // The cell is the shared `<Select>`, so the chosen tier is the trigger's own
     // text and the offers are rows in its panel — and the blank Default row takes the primitive's
     // `__unchanged__` handle, because a `data-popover-option` cannot be empty.
     const tier = '[data-recipe-check-tier] [data-recipe-field="checkTierId"]';
@@ -116,7 +116,7 @@ export function registerRecipesCases() {
     assert.deepEqual(emitted.at(-1), { checkTierId: null }, 'Default clears the tier');
   });
 
-  // THE HOST CARRIES `.fabricate-manager` (issue 1510), because the tab's converted select portals
+  // The host carries `.fabricate-manager`, because the tab's converted select portals
   // its panel to the nearest application root and falls back to `<body>` without one — so a bare
   // `<div>` host would put the option list outside the element every assertion here reads.
   function mountRecipeOverview(props) {
@@ -128,8 +128,8 @@ export function registerRecipesCases() {
     return target;
   }
 
-  // The per-recipe visibility card is GONE (issue 643 §2c). It was a legacy surface
-  // editing legacy fields: gated on the superseded `recipeVisibility.listMode`, writing
+  // The per-recipe visibility card is absent. A legacy surface would edit legacy fields,
+  // gated on the superseded `recipeVisibility.listMode`, writing
   // `recipe.visibility { restricted, allowedUserIds }` whose canonical successor is
   // `recipe.access { characterIds, playerIds }` — owned by the Access tab. The
   // assertions below are the REMOVAL contract, not a repoint of the old editor.
@@ -138,19 +138,16 @@ export function registerRecipesCases() {
       recipe: { id: 'r1', visibility: { restricted: true, allowedUserIds: ['u1'] } },
       onUpdateRecipe: () => {},
     });
-    assert.equal(
-      target.querySelector('[data-recipe-section="visibility"]'),
-      null,
+    assert.ok(
+      target.querySelector('[data-recipe-section="visibility"]') === null,
       'the legacy visibility section is deleted, not restyled'
     );
-    assert.equal(
-      target.querySelector('[data-recipe-field="visibility-restricted"]'),
-      null,
+    assert.ok(
+      target.querySelector('[data-recipe-field="visibility-restricted"]') === null,
       'no restrict toggle'
     );
-    assert.equal(
-      target.querySelector('[data-recipe-visibility-users]'),
-      null,
+    assert.ok(
+      target.querySelector('[data-recipe-visibility-users]') === null,
       'no allowed-users allow-list'
     );
   });
@@ -168,9 +165,8 @@ export function registerRecipesCases() {
     });
     const card = target.querySelector('[data-recipe-section="locked-status"]');
     assert.ok(card, 'the Locked status card renders');
-    assert.equal(
-      target.querySelector('[data-recipe-item-locked-image]'),
-      null,
+    assert.ok(
+      target.querySelector('[data-recipe-item-locked-image]') === null,
       'the Locked card is not the recipe-item locked-image affordance'
     );
     // The Locked card is a left-aligned status card (icon + copy + switch).
@@ -183,9 +179,8 @@ export function registerRecipesCases() {
       card.querySelector('[data-recipe-field="locked"]'),
       'the Locked switch renders in the status card'
     );
-    assert.equal(
-      card.querySelector('.manager-task-core-status'),
-      null,
+    assert.ok(
+      card.querySelector('.manager-task-core-status') === null,
       'a card with no image picker must not reuse the media column stack, which centres and 14ch-clamps its copy'
     );
     const toggle = target.querySelector('[data-recipe-field="locked"]');
@@ -233,9 +228,9 @@ export function registerRecipesCases() {
 
     assert.equal(target.querySelector('.fabricate-manager').dataset.managerView, 'recipes');
     assert.equal(target.querySelectorAll('.manager-recipe-row').length, 2);
-    // ONE page header, owned by the shell (issue 643). The library used to render a
-    // second — kicker + "Recipe library" + a second subtitle — directly beneath the
-    // shell's breadcrumb / "Recipes" / subtitle / Create block.
+    // One page header, owned by the shell. The library renders no second header (kicker +
+    // "Recipe library" + a second subtitle) beneath the shell's breadcrumb / "Recipes" /
+    // subtitle / Create block.
     assert.equal(
       target.querySelectorAll('.manager-main .manager-section-header').length,
       0,
@@ -254,18 +249,16 @@ export function registerRecipesCases() {
     assert.ok(disabledRecipeToggle, 'disabled recipe row should render the shared status toggle');
     assert.equal(enabledRecipeToggle.getAttribute('aria-pressed'), 'true');
     assert.equal(disabledRecipeToggle.getAttribute('aria-pressed'), 'false');
-    // No "On"/"Off" TEXT in the row (issue 643): the track colour is the state.
+    // No "On"/"Off" text in the row: the track colour is the state.
     for (const toggle of [enabledRecipeToggle, disabledRecipeToggle]) {
-      assert.equal(
-        toggle.querySelector('.manager-status-toggle-label'),
-        null,
+      assert.ok(
+        toggle.querySelector('.manager-status-toggle-label') === null,
         'the row switch carries no redundant On/Off text'
       );
       assert.ok(toggle.getAttribute('aria-label'), 'the switch is still named for assistive tech');
     }
-    assert.equal(
-      target.querySelector('[data-recipe-id="r2"] .manager-toggle input[type="checkbox"]'),
-      null
+    assert.ok(
+      target.querySelector('[data-recipe-id="r2"] .manager-toggle input[type="checkbox"]') === null
     );
 
     target.querySelector('[data-recipe-id="r2"] .manager-recipe-identity').click();
@@ -278,22 +271,19 @@ export function registerRecipesCases() {
     const r2Blocked = target.querySelector('[data-recipe-id="r2"] .manager-chip.is-danger');
     assert.ok(r2Blocked, "an incomplete, disabled recipe row should say it can't be enabled");
     assert.equal(r2Blocked.textContent.trim(), "Can't enable");
-    assert.equal(
-      target.querySelector('[data-recipe-id="r1"] .manager-chip.is-warning'),
-      null,
+    assert.ok(
+      target.querySelector('[data-recipe-id="r1"] [data-recipe-status].is-warning') === null,
       'a complete recipe row should not render an authoring-state pill'
     );
 
-    assert.equal(
-      target.querySelector('.fabricate-pagination'),
-      null,
+    assert.ok(
+      target.querySelector('.fabricate-pagination') === null,
       'pagination should hide while filtered row count is below the page size'
     );
 
     // The status filter is a segmented control (all / on / off).
-    assert.equal(
-      target.querySelector('[data-recipe-filter-chip="status"]'),
-      null,
+    assert.ok(
+      target.querySelector('[data-recipe-filter-chip="status"]') === null,
       'no active-filter chip should show while every filter is at its default'
     );
     const offSegment = target.querySelector('[data-recipe-status-option="off"] input');
@@ -311,14 +301,13 @@ export function registerRecipesCases() {
     statusChip.querySelector('.manager-recipe-chip-clear').click();
     await tick();
     flushSync();
-    assert.equal(
-      target.querySelector('[data-recipe-filter-chip="status"]'),
-      null,
+    assert.ok(
+      target.querySelector('[data-recipe-filter-chip="status"]') === null,
       'clearing the chip should reset the filter'
     );
     assert.equal(target.querySelectorAll('.manager-recipe-row').length, 2);
 
-    // `Edit recipe` is the POINT of the inspector and its primary action (issue 643).
+    // `Edit recipe` is the point of the inspector and its primary action.
     const inspectorActions = Array.from(
       target.querySelectorAll('.manager-recipe-browser-inspector-actions [data-recipe-action]')
     ).map((button) => button.dataset.recipeAction);
@@ -327,9 +316,9 @@ export function registerRecipesCases() {
       ['duplicate', 'edit', 'delete'],
       'Duplicate (secondary), then Edit (primary), then Delete demoted below it'
     );
-    // The 2x2 stat grid (issue 643, brief §3.3) answers the four questions a GM has
-    // about the recipe they just clicked. Structure and Result-groups restated the row
-    // itself and are gone; Ingredients, Results and the Crafting check replace them.
+    // The 2x2 stat grid answers the four questions a GM has about the recipe they just clicked.
+    // Ingredients, Results and the Crafting check carry them; Structure and Result-groups would
+    // only restate the row itself.
     for (const fact of ['ingredients', 'results', 'steps', 'check']) {
       assert.ok(
         target.querySelector(`[data-recipe-fact="${fact}"]`),
@@ -371,7 +360,7 @@ export function registerRecipesCases() {
 
     target.querySelector('[data-recipe-id="r2"] .fabricate-toggle').click();
 
-    // Duplicate and Delete moved to the inspector (issue 643).
+    // Duplicate and Delete live in the inspector.
     target.querySelector('[data-recipe-id="r2"] .manager-recipe-identity').click();
     flushSync();
     target
@@ -401,14 +390,14 @@ export function registerRecipesCases() {
       'function',
       "the root must forward the row's blocked-message sink to the store — dropping it silently restores the Foundry toast"
     );
-    assert.equal(target.querySelector('[data-recipe-flash]'), null, 'nothing has been refused yet');
+    assert.ok(target.querySelector('[data-recipe-flash]') === null, 'nothing has been refused yet');
     enableCall[3].onBlocked('This recipe has no result groups.');
     flushSync();
     const flash = target.querySelector('[data-recipe-flash]');
     assert.ok(flash, 'the refusal the store pushes back through the sink renders in-window');
     assert.equal(flash.getAttribute('role'), 'alert');
     assert.match(flash.textContent, /This recipe has no result groups\./);
-    // The dismiss control is the shared `<Notice>`'s own as of issue 1515.
+    // The dismiss control is the shared `<Notice>`'s own.
     target.querySelector('[data-notice-dismiss]').click();
     flushSync();
     assert.ok(!target.querySelector('[data-recipe-flash]'), 'the flash is dismissible');
@@ -423,7 +412,7 @@ export function registerRecipesCases() {
       'recipes header should not call exportRecipes'
     );
 
-    // Edit moved to the inspector (issue 643): r2 is already selected above.
+    // Edit lives in the inspector: r2 is already selected above.
     const editButton = target.querySelector(
       '.manager-recipe-browser-inspector [data-recipe-action="edit"]'
     );
@@ -444,9 +433,8 @@ export function registerRecipesCases() {
       'recipe-edit renders the identity card in the central main'
     );
     // The mock system carries no recipeVisibility.knowledge.mode.
-    assert.equal(
-      target.querySelector('.manager-inspector'),
-      null,
+    assert.ok(
+      target.querySelector('.manager-inspector') === null,
       'recipe-edit renders no inspector aside — the rail is deleted and its column released'
     );
     const booksTab = target.querySelector('.manager-main [data-recipe-tab-button="books-scrolls"]');
@@ -480,11 +468,11 @@ export function registerRecipesCases() {
     );
   });
 
-  // Issue 643: the browser's filter / sort / group / paginate state is lifted to the
-  // root so it survives the edit round-trip. Opening the editor unmounts the browser;
-  // without the lift it remounted at defaults, throwing away the view the GM left. The
-  // search term already persisted (it lives in the store); this proves the other controls
-  // now do too — open Edit from the ROW pencil, return, and find the same view.
+  // The browser's filter / sort / group / paginate state is lifted to the root so it survives
+  // the edit round-trip. Opening the editor unmounts the browser; without the lift it would
+  // remount at defaults, throwing away the view the GM left. The search term persists in the
+  // store; this proves the other controls do too — open Edit from the row pencil, return, and
+  // find the same view.
   it('preserves the recipe browser filters and sort across an edit round-trip', async () => {
     const calls = [];
     target = document.createElement('div');
@@ -562,8 +550,8 @@ export function registerRecipesCases() {
     );
   });
 
-  // Issue 806: the category filter AND the current page are lost across the edit
-  // round-trip when the reset sentinel is component-local (it re-fires on the remount).
+  // The category filter and the current page survive the edit round-trip, though a
+  // component-local reset sentinel would re-fire on the remount.
   it('preserves the recipe browser category filter and page across an edit round-trip', async () => {
     const calls = [];
     // Twelve same-category recipes so a page-2 (size 10) view is reachable.
@@ -665,7 +653,7 @@ export function registerRecipesCases() {
     assert.equal(target.querySelector('[data-recipe-count]').textContent.trim(), '1–10 of 12');
   });
 
-  it('names and drives the recipe toolbar’s converted category filter and sort (issue 1510)', async () => {
+  it('names and drives the recipe toolbar’s converted category filter and sort', async () => {
     target = document.createElement('div');
     document.body.appendChild(target);
     mounted = mount(Component, {
@@ -747,20 +735,20 @@ export function registerRecipesCases() {
 
     const createButton = Array.from(
       target.querySelectorAll('.manager-header-actions .fabricate-button')
-    ).find((button) => button.textContent.includes('Create recipe'));
-    assert.ok(createButton, 'recipes header should offer a Create recipe control');
+    ).find((button) => button.textContent.trim() === 'New recipe');
+    assert.ok(createButton, 'recipes header should offer a New recipe control');
     createButton.click();
     await tick();
     flushSync();
 
     assert.ok(
       calls.some((call) => call[0] === 'createRecipe'),
-      'Create recipe should call store.createRecipe'
+      'New recipe should call store.createRecipe'
     );
     assert.equal(
       target.querySelector('.fabricate-manager').dataset.managerView,
       'recipe-edit',
-      'Create recipe should open the recipe-edit route'
+      'New recipe should open the recipe-edit route'
     );
   });
 
@@ -786,7 +774,7 @@ export function registerRecipesCases() {
     await tick();
     flushSync();
 
-    // Select r2, then open the editor from the inspector's Edit action (issue 643).
+    // Select r2, then open the editor from the inspector's Edit action.
     target.querySelector('[data-recipe-id="r2"] .manager-recipe-identity').click();
     await tick();
     flushSync();
@@ -860,7 +848,7 @@ export function registerRecipesCases() {
     );
   });
 
-  it('saves a result’s typed rolled amount through the header Save, quantity untouched (issue 1516)', async () => {
+  it('saves a result’s typed rolled amount through the header Save, quantity untouched', async () => {
     const calls = [];
     const target = await openRecipeEditor(calls, {
       recipeOverrides: {
@@ -894,7 +882,7 @@ export function registerRecipesCases() {
     ]);
   });
 
-  // Issue 1773: the root hands the editor the system's recipes and its learning observability,
+  // The root hands the editor the system's recipes and its learning observability,
   // so a knowledge result is offered exactly where a learned entry can become visible.
   it('offers a knowledge result, naming the system’s recipes, only where learning is observable', async () => {
     const resultKindsFor = async (visibilityMode) => {
@@ -936,7 +924,7 @@ export function registerRecipesCases() {
   });
 
   // The taught recipe resolves against the system's whole roster, never the library's searched rows,
-  // which a search term carries into the editor (issue 1462's class): `recipes` holds r1 and r2.
+  // which a search term carries into the editor: `recipes` holds r1 and r2.
   it('names a taught recipe from the system’s unfiltered roster, which a search does not narrow', async () => {
     const target = await openRecipeEditor([], {
       selectedSystemOverrides: { resolutionMode: 'simple', visibilityMode: 'knowledge' },
@@ -1208,7 +1196,7 @@ export function registerRecipesCases() {
   });
 
   // The shared Select reports a pick of the ticked row as a change, which the native select never
-  // did; choosing the system already in scope must stay a no-op (issue 1777).
+  // did; choosing the system already in scope must stay a no-op.
   it('leaves a dirty recipe editor alone when the GM picks the system already in scope', async () => {
     const calls = [];
     const target = await openRecipeEditor(calls, { confirmDiscardRecipeResult: 'cancel' });
@@ -1233,7 +1221,7 @@ export function registerRecipesCases() {
     assert.equal(target.querySelector('.fabricate-manager').dataset.managerView, 'recipe-edit');
   });
 
-  // The Knowledge surface's ROOT wiring (issue 785). The surface's own behaviour is
+  // The Knowledge surface's root wiring. The surface's own behaviour is
   // covered by tests/components/knowledge-view-mounted.test.js; what only the root
   // can prove is that the sub-item routes, that the shared inspector aside is
   // suppressed (leaving it rendered would hold a dead 300px strip open beside the
@@ -1262,15 +1250,13 @@ export function registerRecipesCases() {
     assert.equal(craftingSubitem('Knowledge').classList.contains('is-active'), true);
     assert.ok(target.querySelector('[data-knowledge-view]'), 'the knowledge surface renders');
     assert.ok(target.querySelector('[data-knowledge-search]'), 'the roster search renders');
-    assert.equal(
-      target.querySelector('.manager-inspector'),
-      null,
+    assert.ok(
+      target.querySelector('.manager-inspector') === null,
       'the shared inspector aside is suppressed for the knowledge route'
     );
     // The page header carries no roster roll-up pill.
-    assert.equal(
-      target.querySelector('[data-knowledge-header-pills]'),
-      null,
+    assert.ok(
+      target.querySelector('[data-knowledge-header-pills]') === null,
       'the knowledge page header renders no roster roll-up pill'
     );
   });
@@ -1377,7 +1363,7 @@ export function registerRecipesCases() {
       target.querySelector('[data-recipe-item-editor]'),
       'the recipe-item editor body renders'
     );
-    // AND THE TRAIL NAMES THE ITEM (issue 1328).
+    // And the trail names the item.
     assert.deepEqual(
       Array.from(target.querySelectorAll('.manager-breadcrumbs > *'))
         .filter((node) => node.tagName.toLowerCase() !== 'i')
@@ -1496,7 +1482,7 @@ export function registerRecipesCases() {
     );
   });
 
-  // Issue 1721: the guard's discard is observable only where navigation then stops, so the
+  // The guard's discard is observable only where navigation then stops, so the
   // refused system switch keeps the discarded editor mounted. A second definition shares ri1's
   // link, so a preview read back off the definitions would name ri1 rather than this one.
   it('restores the baseline and its linked-item preview when the exit guard discards', async () => {
@@ -1556,7 +1542,7 @@ export function registerRecipesCases() {
     assert.equal(previewName(), 'Second Printing', 'the preview is the baseline’s own link');
   });
 
-  // Issue 1721: the inspector's quick limit is a live caps write shaped by the visibility mode.
+  // The inspector's quick limit is a live caps write shaped by the visibility mode.
   for (const [visibilityMode, patch] of [
     ['item', { item: { limitUses: true, maxUses: 1 } }],
     ['knowledge', { learn: { limitLearning: false, learnScope: 'perInstance', learnsAllowed: 1 } }],
@@ -1604,8 +1590,8 @@ export function registerRecipesCases() {
     await tick();
     flushSync();
 
-    // Creation is a drop-zone now (issue 844) — the blank-window create dialog is gone.
-    assert.equal(target.querySelector('[data-books-scrolls-create]'), null, 'no create button');
+    // Creation is a drop-zone; there is no blank-window create dialog.
+    assert.ok(target.querySelector('[data-books-scrolls-create]') === null, 'no create button');
     const dropZone = target.querySelector('[data-books-scrolls-drop-zone]');
     assert.ok(dropZone, 'the Books & Scrolls surface has a creation drop-zone');
 
@@ -1677,10 +1663,11 @@ export function registerRecipesCases() {
     );
   });
 
-  // ── Crafting route reconciliation across a scope switch (issue 1151) ──────────────
+  // ── Crafting route reconciliation across a scope switch ──────────────
   const RESTRICTED_SIMPLE = { visibilityMode: 'restricted', resolutionMode: 'simple' };
   const KNOWLEDGE_SIMPLE = { visibilityMode: 'knowledge', resolutionMode: 'simple' };
   const GLOBAL_ALCHEMY = { visibilityMode: 'global', resolutionMode: 'alchemy' };
+  const KNOWLEDGE_SIMPLE_ALCHEMY = { alchemy: KNOWLEDGE_SIMPLE };
   const KNOWLEDGE_TO_RESTRICTED = { alchemy: KNOWLEDGE_SIMPLE, smithing: RESTRICTED_SIMPLE };
 
   // Mount with per-system modes, open the Crafting group.
@@ -1828,5 +1815,49 @@ export function registerRecipesCases() {
     assert.ok(target.querySelector('[data-books-scrolls-empty]'), 'empty state renders');
     assert.equal(target.querySelectorAll('[data-books-scrolls-item]').length, 0);
     assert.ok(target.textContent.includes('No recipe items yet'));
+  });
+
+  // The Recipes page reads the store's roster count, not the rows a search leaves.
+  it('draws the iterative setup notice from the store’s count, in an iterative system only', async () => {
+    const iterative = { alchemy: { visibilityMode: 'global', resolutionMode: 'iterative' } };
+    await openCraftingEntry([], iterative, 'Recipes', { iterativeSetupCount: 2 });
+    const notice = target.querySelector('[data-iterative-setup-notice]');
+    assert.ok(Boolean(notice), 'the Recipes route draws the notice');
+    assert.ok(Boolean(notice.closest('.manager-recipe-notice')), 'in the unconditional slot');
+    assert.equal(
+      notice.querySelector('.fab-notice-title').textContent.trim(),
+      '2 recipes need iterative setup.'
+    );
+    unmount(mounted);
+    mounted = null;
+    target.remove();
+
+    await openCraftingEntry([], KNOWLEDGE_SIMPLE_ALCHEMY, 'Recipes', { iterativeSetupCount: 2 });
+    assert.ok(
+      !target.querySelector('[data-iterative-setup-notice]'),
+      'a system of another mode draws none'
+    );
+  });
+
+  it('passes the store’s own setup count to the Recipes page, and draws none at zero', async () => {
+    const iterative = { alchemy: { visibilityMode: 'global', resolutionMode: 'iterative' } };
+    // A count no other case seeds, so a hardwired or default prop cannot read as the store's.
+    await openCraftingEntry([], iterative, 'Recipes', { iterativeSetupCount: 3 });
+    assert.equal(
+      target
+        .querySelector('[data-iterative-setup-notice]')
+        ?.querySelector('.fab-notice-title')
+        ?.textContent.trim(),
+      '3 recipes need iterative setup.'
+    );
+    unmount(mounted);
+    mounted = null;
+    target.remove();
+
+    await openCraftingEntry([], iterative, 'Recipes', { iterativeSetupCount: 0 });
+    assert.ok(
+      !target.querySelector('[data-iterative-setup-notice]'),
+      'an iterative system with nothing to set up draws none'
+    );
   });
 }

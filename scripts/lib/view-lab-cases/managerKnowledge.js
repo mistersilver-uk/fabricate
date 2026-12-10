@@ -2,7 +2,11 @@
  * System scope: knowledge, progressive components, the import report and the remaining settings routes.
  */
 
-import { BULK_EDIT_CHROME_PATTERN, COMPONENT_EDITOR_MATCHES } from './caseConstants.js';
+import {
+  BULK_EDIT_CHROME_PATTERN,
+  COMPONENT_BULK_EDIT_MODEL_MATCH,
+  COMPONENT_EDITOR_MATCHES,
+} from './caseConstants.js';
 import { chooseSelectOption, managerCase } from './caseFactories.js';
 
 export const CASES = Object.freeze([
@@ -56,7 +60,7 @@ export const CASES = Object.freeze([
       /^src\/ui\/svelte\/apps\/manager\/KnowledgeView\.svelte$/,
       /^src\/ui\/svelte\/apps\/manager\/knowledge\//,
       /^src\/ui\/SvelteCraftingSystemManagerApp\.svelte\.js$/,
-      // The snapshot projection this frame renders moved out of the shell (issue 1674).
+      // The snapshot projection this frame renders moved out of the shell.
       /^src\/systems\/knowledgeSnapshot\.js$/,
     ],
   }),
@@ -143,7 +147,7 @@ export const CASES = Object.freeze([
   managerCase({
     id: 'manager-knowledge-loading',
     label: 'Manager — Knowledge loading',
-    // `beyond`: the smoke cannot hold the snapshot read in flight (issue 1969).
+    // `beyond`: the smoke cannot hold the snapshot read in flight.
     reaches: 'beyond',
     smokeLabels: [],
     query: { system: 'lab-herbalism', knowledgeLoading: '1' },
@@ -163,7 +167,7 @@ export const CASES = Object.freeze([
   managerCase({
     id: 'manager-knowledge-error',
     label: 'Manager — Knowledge load error',
-    // `beyond`: the smoke cannot make the snapshot read reject (issue 1969).
+    // `beyond`: the smoke cannot make the snapshot read reject.
     reaches: 'beyond',
     smokeLabels: [],
     query: { system: 'lab-herbalism', knowledgeError: '1' },
@@ -208,6 +212,8 @@ export const CASES = Object.freeze([
       { selector: '#manager-nav-component-rules' },
       { selector: 'label:has(input[data-component-select="hb-moonleaf"])' },
       { selector: 'label:has(input[data-component-select="hb-sunroot"])' },
+      // The progressive DC well sits at the panel's foot.
+      { selector: '.manager-component-bulk-dc-row', scroll: true },
     ],
     expectView: 'components',
     position: { width: 1280, height: 900 },
@@ -216,6 +222,7 @@ export const CASES = Object.freeze([
       /^src\/ui\/svelte\/apps\/manager\/Component/,
       /^src\/ui\/svelte\/apps\/manager\/components?\//,
       BULK_EDIT_CHROME_PATTERN,
+      COMPONENT_BULK_EDIT_MODEL_MATCH,
     ],
   }),
   managerCase({
@@ -235,7 +242,7 @@ export const CASES = Object.freeze([
     kinds: ['manager', 'components'],
     sourceMatches: COMPONENT_EDITOR_MATCHES,
   }),
-  // The DC card at its own placement, after the salvage card (issue 1522). The frame above's system
+  // The DC card at its own placement, after the salvage card. The frame above's system
   // reads no DC, so this one borrows a check state that resolves Smithing's recipes progressively.
   managerCase({
     id: 'manager-component-edit-difficulty-card',
@@ -314,7 +321,7 @@ export const CASES = Object.freeze([
       /^src\/ui\/svelte\/apps\/manager\/(?:(CraftingSystemManagerRoot|ManagerHeaderActions|ManagerHeaderCraftingActions|ManagerHeaderGatheringActions|ManagerPageHeader)\.svelte|headerBreadcrumbs\.js)$/,
       /^src\/ui\/svelte\/stores\/adminStore\.js$/,
       /^src\/ui\/svelte\/apps\/manager\/ImportReportModal\.svelte$/,
-      // The prompt, run and report sequence this frame drives (issue 1674).
+      // The prompt, run and report sequence this frame drives.
       /^src\/ui\/managerServices\.js$/,
       /^src\/ui\/svelte\/apps\/manager\/importFlowModel\.svelte\.js$/,
     ],
@@ -334,6 +341,7 @@ export const CASES = Object.freeze([
       /^src\/ui\/svelte\/stores\/adminStore\.js$/,
       /^src\/ui\/svelte\/apps\/manager\/ImportFolderMappingModal\.svelte$/,
       /^src\/ui\/svelte\/apps\/manager\/importFlowModel\.svelte\.js$/,
+      /^src\/ui\/model\/matchFolderVocabulary\.js$/,
     ],
   }),
   managerCase({

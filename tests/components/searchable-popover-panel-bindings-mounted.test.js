@@ -1,6 +1,5 @@
 /**
- * The two capabilities `bind:popover` is the picker's only wire onto the panel it extracted
- * (issue 1719), neither previously asserted by a shipped suite as a named DOM outcome:
+ * `bind:popover` is the picker's only wire onto its panel, and it carries two capabilities:
  *   - the panel is registered as an "inside" node of the picker's `dismissOnOutsideClick`, so a
  *     `mousedown` on the panel's own chrome — which is in another DOM subtree, being portaled —
  *     does not dismiss it. The action listens on `mousedown` in the capture phase at `document`;
@@ -66,7 +65,7 @@ async function openPanel(props = {}) {
   return panel();
 }
 
-describe('1719 the picker holds its panel element', () => {
+describe('the picker holds its panel element', () => {
   before(() => harness.setup());
   after(() => harness.teardown());
 
@@ -117,6 +116,42 @@ describe('1719 the picker holds its panel element', () => {
       'the cursor moved to the first row and nothing scrolled it into view, so a cursor driven ' +
         'below the panel’s fold is invisible to the GM steering it'
     );
+    harness.remount();
+  });
+});
+
+describe('the picker closes a panel whose root leaves the document', () => {
+  before(() => harness.setup());
+  after(() => harness.teardown());
+
+  it('removes the open panel, chooses nothing and moves no focus, and reads closed once back', async () => {
+    const chosen = [];
+    await openPanel({
+      onSelect: (id) => {
+        chosen.push(id);
+      },
+    });
+    assert.ok(Boolean(panel()), 'the panel is open');
+    const root = harness.target.querySelector('.fabricate-picker');
+    const button = trigger();
+    const focused = [];
+    button.focus = () => {
+      focused.push('trigger');
+    };
+    // Registered after the picker's own watch, so it puts the root back before the close's focus
+    // step would run, where a focus restore would find the trigger connected.
+    const putBack = new globalThis.MutationObserver(() => {
+      putBack.disconnect();
+      harness.target.append(root);
+    });
+    putBack.observe(document, { childList: true, subtree: true });
+    root.remove();
+    await settle();
+    assert.ok(!panel(), 'the panel is gone');
+    assert.ok(root.isConnected, 'the root is back');
+    assert.deepEqual(chosen, [], 'nothing is chosen');
+    assert.deepEqual(focused, [], 'no focus is moved');
+    assert.equal(button.getAttribute('aria-expanded'), 'false');
     harness.remount();
   });
 });

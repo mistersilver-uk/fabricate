@@ -1,4 +1,4 @@
-/** Source contract: the manager's on/off switch is written in ONE place (issue 1040). */
+/** Source contract: the manager's on/off switch is written in ONE place. */
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import path from 'node:path';
@@ -7,19 +7,19 @@ import { defineSoleWriterClauses } from './helpers/primitiveSourceContract.js';
 import { collectSources, repoRoot } from './helpers/sourceScan.js';
 import { withoutComments } from './helpers/stepperSourceContract.js';
 
-/** The three sub-element classes only the primitive may write. */
+/** The four sub-element classes only the primitive may write: the name's included. */
 const TREE_CLASSES = Object.freeze([
   'manager-status-toggle-track',
   'manager-status-toggle-knob',
   'manager-status-toggle-label',
+  'manager-status-toggle-name',
 ]);
 
 const PRIMITIVE = 'src/ui/svelte/components/StatusToggle.svelte';
 
 /**
  * The `.svelte` files under `src/` that may write the tree, each with its reason and the exact
- * number of times it writes each class. Issue 1777 converted the last hand-rolled switch, the
- * character-modifier override in `environment/GatheringModifierEditor.svelte`.
+ * number of times it writes each class. Only the primitive itself is listed.
  */
 const TREE_EXCEPTIONS = Object.freeze([
   Object.freeze({
@@ -28,10 +28,11 @@ const TREE_EXCEPTIONS = Object.freeze([
       'manager-status-toggle-track': 1,
       'manager-status-toggle-knob': 1,
       'manager-status-toggle-label': 1,
+      'manager-status-toggle-name': 1,
     }),
     why:
       'the primitive itself, which writes the tree once so that no call site has to remember ' +
-      'it; its docblock names all three classes in prose, which the comment stripping removes',
+      'it; its docblock names the classes in prose, which the comment stripping removes',
   }),
 ]);
 
@@ -99,8 +100,9 @@ test('every recorded exemption is still earned, at the count it was recorded wit
   }
 });
 
-test('no component announces a switch as role="switch"', () => {
-  // The house pattern is `aria-pressed` on a plain control (issue 651).
+test('no component hand-writes role="switch": the primitive\'s semantics option is the one place', () => {
+  // `aria-pressed` on a plain control is the manager's pattern; a press that writes
+  // the setting at once is announced through `StatusToggle`'s `semantics="switch"`, never by hand.
   const positiveControl = COMPONENTS[PRIMITIVE] ?? '';
   assert.ok(
     positiveControl.includes('aria-pressed'),
@@ -113,9 +115,9 @@ test('no component announces a switch as role="switch"', () => {
   assert.deepEqual(
     offenders,
     [],
-    '`aria-pressed` on a plain control is the house switch pattern; `role="switch"` is a second ' +
-      'announcement of the same state that no assistive-technology assertion in this ' +
-      'repository expects:\n  ' + offenders.join('\n  ')
+    'a switch is announced by `<StatusToggle semantics="switch">`; a hand-written ' +
+      '`role="switch"` is a second source of truth for that announcement:\n  ' +
+      offenders.join('\n  ')
   );
 });
 

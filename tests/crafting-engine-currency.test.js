@@ -250,7 +250,7 @@ test('CraftingSystemManager defaults time requirements ON, honouring an explicit
   assert.equal(manager._normalizeRequirements({ time: { enabled: false } }).time.enabled, false);
 });
 
-// Since issue 1278 the crafting system keeps ONLY the participation flag: the ladder, strategy,
+// The crafting system keeps only the participation flag: the ladder, strategy,
 // provider and macros are world scope.
 test('CraftingSystemManager reduces the per-system currency block to the participation flag', () => {
   setupGlobals({});
@@ -313,6 +313,16 @@ test('Pf2eInventoryCoinAdapter spends through removeCoins and never makes its ow
   });
   assert.equal(insufficient.valid, false);
   assert.match(insufficient.message, /insufficient currency/i);
+  assert.equal(insufficient.wroteNothing, true, 'removeCoins answers false before any write');
+
+  const gold = { unit: { id: 'gp', denomination: 'gp' }, amount: 1 };
+  const nameless = await adapter.spend(actor, { unit: { id: '' }, amount: 1 });
+  const unspendable = await adapter.spend({ inventory: { coins: {} } }, gold);
+  for (const refused of [nameless, unspendable]) {
+    assert.equal(refused.valid, false);
+    assert.equal(refused.wroteNothing, true, refused.message);
+  }
+  assert.deepEqual(removeCalls, [{ gp: 3 }], 'neither refusal reached removeCoins');
 });
 
 test('macro mode does not require a denomination on units', async () => {
@@ -597,7 +607,7 @@ test('buildCurrencySpendUpdates stays exact when paying with mixed denominations
   assert.equal(result.updates['system.currency.gp'], 0);
 });
 
-// Resolving a unit from a string a HUMAN wrote (issue 1342).
+// Resolving a unit from a string a human wrote.
 
 /** Three coins whose ids, abbreviations and labels are all distinct, so a hit names its tier. */
 const NAMED_LADDER = [

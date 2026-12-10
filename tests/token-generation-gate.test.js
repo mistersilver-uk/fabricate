@@ -1,4 +1,4 @@
-/** The `--fab-*` namespace is ONE generation, and area scoping is spelled out (issue 1399). */
+/** The `--fab-*` namespace is ONE generation, and area scoping is spelled out. */
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
@@ -79,7 +79,7 @@ const THEME_ROOT_COMPOUND =
 
 /**
  * The prefix every area-scoped property carries. The gate still measures the set from declaration
- * sites (issue 1497), and holds the prefix to that set both ways.
+ * sites, and holds the prefix to that set both ways.
  */
 const AREA_SCOPED_PREFIX = '--fab-manager-';
 
@@ -228,7 +228,7 @@ test('every inline target is declared only at theme root', () => {
   }
 
   // Non-vacuity: seven theme blocks x fourteen tokens, all fourteen from the global sheet — the
-  // Svelte half contributes ZERO today, which is the fact this assertion exists to keep true, so
+  // Svelte half contributes none, which is the fact this assertion exists to keep true, so
   // the floor for that half is the file count in `assertBothCorporaReached` and not this total.
   const total = [...declaring.values()].reduce((sum, rules) => sum + rules.length, 0);
   assert.ok(
@@ -266,9 +266,9 @@ test('every inline target is declared only at theme root', () => {
 });
 
 test('a rule is cited at the line its own selector starts on', () => {
-  // The two assertions above report `file:line`, and until this branch every rule was cited at the
-  // PREVIOUS rule's `}` — in a Svelte file, where `maskNonStyleRegions` blanks the whole template,
-  // at line 1 for every offence in the file (issue 1497).
+  // The two assertions above report `file:line`, so every rule must be cited where its own
+  // selector starts, not at the PREVIOUS rule's `}` — which in a Svelte file, where
+  // `maskNonStyleRegions` blanks the whole template, would be line 1 for every offence.
   const rules = shippedStyleRules();
   const sources = collectWorkingTreeSources([...STYLE_CORPUS_ROOTS], [...STYLE_CORPUS_EXTENSIONS]);
 
@@ -302,7 +302,7 @@ test('a rule is cited at the line its own selector starts on', () => {
 });
 
 /**
- * Every `--fab-*` property whose DECLARATION SITES all sit inside the area (issue 1497), over
+ * Every `--fab-*` property whose DECLARATION SITES all sit inside the area, over
  * `rules`, which default to the working tree's.
  *
  * @returns {{names: string[], sites: Map<string, Array<{file: string, line: number, selector:
@@ -396,9 +396,9 @@ test('the area-scoped set is measured, and the prefix is exactly that set', () =
     ),
     [],
     `a property named \`${AREA_SCOPED_PREFIX}*\` has a declaration site OUTSIDE ` +
-      `\`${AREA_SELECTOR}\`. The name promises area scoping and the tree no longer keeps that ` +
+      `\`${AREA_SELECTOR}\`. The name promises area scoping and the tree breaks that ` +
       'promise, and the consequence is worse than the broken promise: the scanned set is computed ' +
-      'from declaration sites, so this property has just dropped out of it and is now gated by ' +
+      'from declaration sites, so this property drops out of it and is gated by ' +
       'nothing. Either move the stray declaration inside the area, or rename the property.'
   );
 });
@@ -438,9 +438,7 @@ test('an area-scoped property is declared and read only inside its area', () => 
   );
 
   // Non-vacuity, and it is the reason this gate is written against the requirement's own words
-  // rather than against a directory. Measured at issue 1782's search field: 29 rules, after the
-  // data table retired the drop grid's two properties and the search shell retired the two
-  // toolbar search rules that read `--fab-manager-recipe-control-font`.
+  // rather than against a directory. The floor below leaves headroom for removals.
   assert.ok(
     rules.length >= 25,
     `only ${rules.length} sheet rules mention one of the ${names.length} area-scoped properties, ` +
@@ -461,8 +459,9 @@ test('an area-scoped property is declared and read only inside its area', () => 
 
   // EVERY compound, with a boundary, and both halves are load-bearing — see trap 4. A rule whose
   // selector list is `.fabricate-app .oops, .fabricate-manager .ok` reads a manager property from
-  // a player surface under its first compound, which is this change's motivating defect written
-  // as one rule; and `.fabricate-manager-widget` is a different class that merely starts the same.
+  // a player surface under its first compound, which is the defect this gate exists to catch
+  // written as one rule; and `.fabricate-manager-widget` is a different class that merely starts
+  // the same.
   const offences = rules.flatMap((rule) => {
     const outside = compoundsFailing(rule.selector, (compound) => AREA_COMPOUND.test(compound));
     if (outside.length === 0) return [];
@@ -540,7 +539,7 @@ test('no Svelte scoped style reaches an area-scoped property', (t) => {
 });
 
 test('a use shape matches the whole property name and not a longer one starting with it', () => {
-  // BOTH POLARITIES OVER A SYNTHETIC PAIR, because no such pair exists in the corpus today — which
+  // BOTH POLARITIES OVER A SYNTHETIC PAIR, because no such pair exists in the corpus, which
   // is exactly the condition under which an unbounded pattern reads as correct.
   const shorter = '--fab-recipe-col';
   const longer = `${shorter}-io`;
@@ -604,7 +603,7 @@ function areaScopedStringUses(readFile, files) {
 const AREA_STRING_GATE = gateOver([STYLE_CORPUS, MODULE_CORPUS], areaScopedStringUses);
 
 test('no module or template under src/ spells an area-scoped property into a string', (t) => {
-  // The CHANNEL THAT ACTUALLY HAPPENED, generalised (issue 1508).
+  // The channel a property actually leaks through: its name spelled into a string.
   const files = Object.keys(collectWorkingTreeSources(['src'], ['.js', '.svelte']));
   for (const extension of ['.js', '.svelte']) {
     const reached = files.filter((file) => file.endsWith(extension)).length;

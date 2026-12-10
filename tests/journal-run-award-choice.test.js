@@ -1,5 +1,5 @@
 /**
- * Issue 1773 PR4: `chooseAward` through the Journal command service. The edge admits it with a
+ * `chooseAward` through the Journal command service. The edge admits it with a
  * valid payload, authorizes it by actor ownership alone, refuses a settled choice and a
  * non-crafting run, and holds a run that owes a pick out of dismissal; the last tests drive the
  * real engine through the service, as the player and as the GM.
@@ -10,7 +10,13 @@ import test from 'node:test';
 import { createJournalRunCommandService } from '../src/systems/journalRunCommands.js';
 import { serializedOperationResult } from '../src/systems/journalRunReply.js';
 
-import { coin, craftWithGroup, lore, pickGroup } from './helpers/choiceGroupWorld.js';
+import { coin, craftWithGroup, gem, lore, pickGroup } from './helpers/choiceGroupWorld.js';
+import {
+  CAPTURE,
+  chooseAward,
+  installCaptureMacros,
+  macroWorld,
+} from './helpers/iterativeMacroWorld.js';
 
 const USERS = new Map([
   ['player', { id: 'player', isGM: false }],
@@ -94,7 +100,7 @@ const choose = (extra = {}) => ({
   ...extra,
 });
 
-test('1773 PR4: chooseAward is a mutating command, settled by the operation with its payload', async () => {
+test('chooseAward is a mutating command, settled by the operation with its payload', async () => {
   const { commands, calls } = service();
   const reply = await commands.executeJournalRunCommand(choose());
   assert.equal(reply.success, true, reply.reason);
@@ -104,7 +110,7 @@ test('1773 PR4: chooseAward is a mutating command, settled by the operation with
   assert.equal(calls[0].executionGrant.operation, 'chooseAward', 'its grant names the settle');
 });
 
-test('1773 PR4: a malformed chooseAward payload is refused as an invalid command', async () => {
+test('a malformed chooseAward payload is refused as an invalid command', async () => {
   for (const payload of [
     {},
     { choiceId: 'pick' },
@@ -118,7 +124,7 @@ test('1773 PR4: a malformed chooseAward payload is refused as an invalid command
   }
 });
 
-test('1773 PR4: only the actor owner or a GM may settle, and a GM settle reaches the same operation', async () => {
+test('only the actor owner or a GM may settle, and a GM settle reaches the same operation', async () => {
   const { commands, calls } = service();
   const nonOwner = await commands.handleRequest(
     { ...choose(), requestId: 'r1', sessionId: 's' },
@@ -135,14 +141,14 @@ test('1773 PR4: only the actor owner or a GM may settle, and a GM settle reaches
   assert.equal(calls.length, 2);
 });
 
-test('1773 PR4: a gathering run cannot settle an award choice', async () => {
+test('a gathering run cannot settle an award choice', async () => {
   const { commands, calls } = service();
   const reply = await commands.executeJournalRunCommand(choose({ runType: 'gathering' }));
   assert.equal(reply.reason, 'unsupported-operation');
   assert.equal(calls.length, 0);
 });
 
-test('1773 PR4: a settled choice is refused award-choice-settled unless it is the settle replaying', async () => {
+test('a settled choice is refused award-choice-settled unless it is the settle replaying', async () => {
   const settled = owed({ picks: ['coin'], settledAt: 9, outcome: 'awarded' });
   const journal = { status: 'committed', requestId: 'first-settle' };
   const { commands, calls } = service({
@@ -155,7 +161,7 @@ test('1773 PR4: a settled choice is refused award-choice-settled unless it is th
   assert.equal(calls.length, 1);
 });
 
-test('1773 PR4: with no GM connected the settle is refused active-gm-missing and nothing runs', async () => {
+test('with no GM connected the settle is refused active-gm-missing and nothing runs', async () => {
   const { commands, calls, sent } = service({ sender: 'player', gm: 'nobody' });
   const reply = await commands.executeJournalRunCommand(choose());
   assert.equal(reply.reason, 'active-gm-missing');
@@ -163,7 +169,7 @@ test('1773 PR4: with no GM connected the settle is refused active-gm-missing and
   assert.deepEqual(sent, []);
 });
 
-test('1773 PR4: a settle keeps the request id its caller names, so a replay answers from the ledger', async () => {
+test('a settle keeps the request id its caller names, so a replay answers from the ledger', async () => {
   const { commands, sent } = service();
   await commands.executeJournalRunCommand(choose({ requestId: 'caller-settle' }));
   await commands.executeJournalRunCommand(choose());
@@ -171,7 +177,7 @@ test('1773 PR4: a settle keeps the request id its caller names, so a replay answ
   assert.match(sent[1], /^random-/, 'a settle naming none mints its own');
 });
 
-test('1773 PR4: any other command mints its own request ids, so a check follow-up never replays', async () => {
+test('any other command mints its own request ids, so a check follow-up never replays', async () => {
   const sent = [];
   const commands = createJournalRunCommandService({
     authority: {
@@ -202,7 +208,7 @@ test('1773 PR4: any other command mints its own request ids, so a check follow-u
   assert.notEqual(sent[0], sent[1], 'the follow-up is a request of its own');
 });
 
-test('1773 PR4: a run owing a pick cannot be dismissed until it is settled or needs recovery', async () => {
+test('a run owing a pick cannot be dismissed until it is settled or needs recovery', async () => {
   const target = { actorUuid: 'Actor.a', runType: 'crafting', runId: 'run-1' };
   const pending = service();
   assert.equal((await pending.commands.dismissJournalRun(target)).reason, 'award-choice-pending');
@@ -216,7 +222,7 @@ test('1773 PR4: a run owing a pick cannot be dismissed until it is settled or ne
   assert.equal((await service({ run: stuck }).commands.dismissJournalRun(target)).success, true);
 });
 
-test('1773 PR4: the reply names a pick the run still owes, and only then', () => {
+test('the reply names a pick the run still owes, and only then', () => {
   assert.equal(
     serializedOperationResult({ success: true, run: terminalRun() }).awardChoicePending,
     true
@@ -225,7 +231,7 @@ test('1773 PR4: the reply names a pick the run still owes, and only then', () =>
   assert.ok(!('awardChoicePending' in serializedOperationResult({ success: true, run: settled })));
 });
 
-test('1773 PR4: the stage that left a pick answers awardChoicePending through the reply', async () => {
+test('the stage that left a pick answers awardChoicePending through the reply', async () => {
   const { executed } = await craftWithGroup(pickGroup());
   assert.equal(executed.awardChoicePending, true, 'the engine names it');
   assert.equal(serializedOperationResult(executed).awardChoicePending, true, 'the reply keeps it');
@@ -290,7 +296,7 @@ const settleThrough = (commands, world, picks, extra = {}) =>
     extra.senderId ?? 'history-player'
   );
 
-test('1773 PR4 V&A 12: the owner settles through the Journal, once, and the replay awards nothing', async () => {
+test('the owner settles through the Journal, once, and the replay awards nothing', async () => {
   const { gp, learned, record, first, replay, tooMany, settledAgain } = await craftWithGroup(
     pickGroup(),
     {
@@ -332,7 +338,7 @@ test('1773 PR4 V&A 12: the owner settles through the Journal, once, and the repl
   assert.deepEqual(record.steps[0].pendingAwardChoices[0].picks, ['coin', 'lore']);
 });
 
-test('1773 PR4 V&A 12: a GM settles a player run and the credit lands on the run actor', async () => {
+test('a GM settles a player run and the credit lands on the run actor', async () => {
   const group = pickGroup({
     awardStrategy: 'anyOne',
     awardCount: undefined,
@@ -354,4 +360,65 @@ test('1773 PR4 V&A 12: a GM settles a player run and the credit lands on the run
   assert.equal(two.success, false, 'two picks under any one of');
   assert.equal(settled.success, true, settled.message ?? settled.reason);
   assert.equal(gp, 4, "the run actor's purse was credited");
+});
+
+for (const [label, steps, status] of [
+  ['an archived', 1, 'succeeded'],
+  ['an active', 2, 'inProgress'],
+]) {
+  test(`a late pick on ${label} run reads the iterative facts its step ended with`, async () => {
+    const world = macroWorld({ choice: true, steps });
+    assert.equal((await world.start()).success, true);
+    await world.take('blast');
+    await world.take('stoke');
+    const settled = await chooseAward(world, ['gem']);
+    assert.equal(settled.success, true, JSON.stringify(settled));
+    const run = world.manager.getRun(world.actor, world.runId) ?? world.historyRun();
+    assert.equal(run.status, status);
+    const [award, pick] = world.seen;
+    assert.equal(world.seen.length, 2, 'the award, then the pick');
+    assert.deepEqual(pick.iterative, award.iterative);
+    assert.deepEqual(pick.iterative.terminal, {
+      kind: 'success',
+      attempt: 2,
+      resultGroupId: 's0-plain',
+    });
+    assert.equal(pick.context.checkResult, null);
+  });
+}
+
+test('a late pick on the second step reads that step, not the first', async () => {
+  const world = macroWorld({ choice: true, steps: 2 });
+  assert.equal((await world.start()).success, true);
+  await world.take('blast');
+  await world.take('stoke');
+  const first = await chooseAward(world, ['dross']);
+  assert.equal(first.success, true, JSON.stringify(first));
+  const begun = await world.begin();
+  assert.equal(begun.success, true, JSON.stringify(begun));
+  // The counters carry over at heat 4, so one `stoke` ends step 2 on its Plain group.
+  await world.take('stoke');
+  const settled = await chooseAward(world, ['gem']);
+  assert.equal(settled.success, true, JSON.stringify(settled));
+  assert.equal(world.seen.length, 3, 'two step awards, then the pick');
+  const [, award, pick] = world.seen;
+  assert.equal(pick.iterative.terminal.resultGroupId, 's1-plain');
+  assert.deepEqual(pick.iterative, award.iterative);
+});
+
+test('a pick on a non-iterative versioned step hands its macro no iterative key', async () => {
+  const seen = [];
+  const group = pickGroup({ alternatives: [gem({ propertyMacroUuid: CAPTURE }), coin()] });
+  await craftWithGroup(group, {
+    act: async (world) => {
+      world.system.features.propertyMacros = true;
+      const calls = installCaptureMacros();
+      await world.execute();
+      const settled = await world.settle(['gem']);
+      assert.equal(settled.success, true, JSON.stringify(settled));
+      seen.push(...calls);
+    },
+  });
+  assert.equal(seen.length, 1, 'the member macro ran');
+  assert.equal(Object.hasOwn(seen[0].context, 'iterative'), false);
 });

@@ -1,7 +1,7 @@
 /**
- * The Overview tab's four converted select vocabularies, in the shared `<Select>`'s option shape
- * (issue 1510). Every label is carried verbatim from the `<option>` text it replaced — the
- * localized category name, the tier's `name (DC n)` join and its unnamed fallback — so nothing a
+ * The Overview tab's four select vocabularies, in the shared `<Select>`'s option shape, and its
+ * step-mode control's options and hint. Every label keeps the text of the `<option>` it replaced —
+ * the localized category name, the tier's `name (DC n)` join and its unnamed fallback — so nothing a
  * GM reads changes with the control, and each blank row stays first with its exact copy. It lives
  * beside the tab rather than in it because the tab is at its size ledger's ceiling.
  */
@@ -15,9 +15,9 @@ export function buildCategoryOptions(categories, labelFor) {
 }
 
 /**
- * What a recipe's check tier names under the active check's `evaluation` (issue 2005): a DC for
+ * What a recipe's check tier names under the active check's `evaluation`: a DC for
  * summed roll-high against a fixed DC, a Target for roll-under, and an adjustment (`add` or
- * `multiply`) against a character value. A count names its successes needed (issue 2006).
+ * `multiply`) against a character value. A count names its successes needed.
  */
 export function checkTierUnit(evaluation) {
   if (evaluation?.product === 'count') return 'successes';
@@ -72,7 +72,7 @@ export function checkTierDefaultLabel(evaluation, text) {
 }
 
 /**
- * The bulk check-tier axis's words by what a tier names (issue 2005): its hint, its default row's
+ * The bulk check-tier axis's words by what a tier names: its hint, its default row's
  * hint, and a Target, adjustment or count check's own dynamic and no-tier reasons.
  */
 export function bulkCheckTierCopy(evaluation, text) {
@@ -200,4 +200,39 @@ export function buildModifierSetOptions(text) {
       label: text('FABRICATE.Admin.Manager.Recipe.CraftingModifierSetNone', 'No modifiers'),
     },
   ];
+}
+
+/** The step-mode `SegmentedControl`'s two options. */
+export function buildStepModeOptions(text) {
+  return [
+    {
+      value: 'single',
+      icon: 'fas fa-square',
+      label: text('FABRICATE.Admin.Manager.Recipe.SingleStep', 'Single step'),
+    },
+    {
+      value: 'multi',
+      icon: 'fas fa-list-ol',
+      label: text('FABRICATE.Admin.Manager.Recipe.MultiStep', 'Multi-step'),
+    },
+  ];
+}
+
+/** The step-mode hint; an iterative recipe's says how its steps and counters run. */
+export function stepModeHintText(text, iterative, multi) {
+  if (!iterative) {
+    return text(
+      'FABRICATE.Admin.Manager.Recipe.StepModeHint',
+      'A multi-step recipe crafts its ordered steps in sequence, each with its own ingredients, results and tools.'
+    );
+  }
+  return multi
+    ? text(
+        'FABRICATE.Admin.Manager.Recipe.Iterative.StepModeHintMulti',
+        'Steps are worked in order. Each starts when the one before succeeds, and counters carry on between them.'
+      )
+    : text(
+        'FABRICATE.Admin.Manager.Recipe.Iterative.StepModeHintSingle',
+        'One piece of work from start to finish.'
+      );
 }

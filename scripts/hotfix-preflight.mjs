@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/** Pre-flight collision guard for cutting a hotfix line (issue #627, task 3.9). */
+/** Pre-flight collision guard for cutting a hotfix line. */
 import process from 'node:process';
 
 import { readStdin, run } from './lib/hotfixPreflight.js';

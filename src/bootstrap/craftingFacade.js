@@ -6,7 +6,7 @@
 import { isGatheringActorSelectableByUser } from '../config/preferencesCleanup.js';
 import { getSetting, setSetting, SETTING_KEYS } from '../config/settings.js';
 import { resolveAdvanceSources } from '../systems/advanceCraftingSources.js';
-import { resolveCheckFormulaDisplay } from '../systems/checkRoll.js';
+import { postCheckRollHandoff, resolveCheckFormulaDisplay } from '../systems/checkRoll.js';
 import { executePublicCraft } from '../systems/journalRunCommands.js';
 import { executePublicBrew } from '../systems/publicAlchemyBrew.js';
 import { resolveRunRecipe } from '../systems/runTerms.js';
@@ -32,7 +32,7 @@ function createCraftingListingBuilder(facade, recipeManager) {
     recipeVisibility: facade.recipeVisibilityService,
     resolutionModeService: facade.resolutionModeService,
     craftingSystemManager: facade.craftingSystemManager,
-    // Read only to name the step a run is parked on (issue 917); the field is never reassigned.
+    // Read only to name the step a run is parked on; the field is never reassigned.
     craftingRunManager: facade.craftingRunManager,
     localize: (key, data) =>
       data === undefined
@@ -42,7 +42,7 @@ function createCraftingListingBuilder(facade, recipeManager) {
     resolveCheckFormula: (formula, actor, craftingModifier, evaluation) =>
       resolveCheckFormulaDisplay(formula, actor, craftingModifier, undefined, evaluation),
     // The resolver `InventoryListingBuilder` uses, so "looks makeable" and the owned count
-    // cannot disagree (issue 1075).
+    // cannot disagree.
     resolveComponentForItem: findMatchingComponent,
   });
 }
@@ -98,7 +98,7 @@ export const craftingFacade = {
   },
 
   /**
-   * The rich model for one recipe beside `listCraftingForActor`'s summary rows (issue 1075).
+   * The rich model for one recipe beside `listCraftingForActor`'s summary rows.
    * `recipeId` is untrusted: sources and visibility are re-evaluated; a hidden id answers `null`.
    * `presentTools` is the Active Canvas Tool's payload, or null.
    */
@@ -205,7 +205,7 @@ export const craftingFacade = {
       componentSourceActors: sources,
       lifecycleVersion: 1,
       ingredientSetId,
-      // Null keeps default resolution (issue 552) and the allocator's suggestion (issue 917).
+      // Null keeps default resolution and the allocator's suggestion.
       ingredientOptionOverrides,
       ingredientEssenceAllocation,
       interactive,
@@ -214,7 +214,7 @@ export const craftingFacade = {
   },
 
   /**
-   * Takes an `actorId`, never a uuid (issue 675): `CraftingEngine.salvage` checks no ownership, so
+   * Takes an `actorId`, never a uuid: `CraftingEngine.salvage` checks no ownership, so
    * `_resolveCraftingActor` is the only gate, and a uuid would reach `fromUuid()` and throw.
    */
   async salvageComponent({ actorId = null, systemId, componentId, interactive = false } = {}) {
@@ -229,7 +229,7 @@ export const craftingFacade = {
   },
 
   /**
-   * One ingredient set's craftability under in-session overrides (issue 552), through the engine's
+   * One ingredient set's craftability under in-session overrides, through the engine's
    * `evaluateCraftability` seam. Synchronous, for a `$derived`.
    */
   evaluateSelectedSet({
@@ -294,7 +294,7 @@ export const craftingFacade = {
         data === undefined
           ? (game.i18n?.localize?.(key) ?? key)
           : (game.i18n?.format?.(key, data) ?? key),
-      // Unread by the workbench, but its snapshot must match every other pass's (issue 1228).
+      // Unread by the workbench, but its snapshot must match every other pass's.
       resolveComponentForItem: findMatchingComponent,
     });
     return this._alchemyListingBuilder;
@@ -330,6 +330,7 @@ export const craftingFacade = {
     submittedComponentIds = [],
     componentSourceActorIds = null,
     interactive = false,
+    presentTools = null,
   } = {}) {
     this._requireReady();
     const { craftingActor, componentSourceActors } = this._resolveCraftingSources({
@@ -367,11 +368,13 @@ export const craftingFacade = {
           craftingSystemId,
           lifecycleVersion: 1,
           interactive,
+          presentTools,
         }),
       actor: craftingActor,
       sourceActors: sources,
       executeCommand: (command, options) => this.executeJournalRunCommand(command, options),
       interactive,
+      presentTools,
     });
   },
 
@@ -407,7 +410,7 @@ export const craftingFacade = {
 
   /**
    * The one player-triggerable advance boundary. A non-owner gets a "needs owner" message, not a
-   * throw. The recipe comes from the resolved run, never the caller (issue 966).
+   * throw. The recipe comes from the resolved run, never the caller.
    */
   async advanceCraftingRun({ actorId, runId, interactive = false, presentTools = null } = {}) {
     this._requireReady();
@@ -432,7 +435,74 @@ export const craftingFacade = {
     });
   },
 
-  /** `advanceCraftingRun`'s ownership guard (issue 848): the refund writes to the source actors. */
+  /**
+   * One Iterative Attempt through the active-GM authority, owner-scoped as `cancelCraftingRun` is.
+   * A retry resends the same `attemptId` with its original `expectedRevision`, which a supplied id
+   * requires, and is answered from the run's log without paying twice. With `interactive: false`
+   * this call posts a checked non-terminal attempt's roll itself. `materialChoices` picks the
+   * option each Action Material uses.
+   */
+  async takeCraftingAction({
+    actorId,
+    runId,
+    actionId,
+    expectedRevision,
+    attemptId,
+    interactive = false,
+    presentTools = null,
+    materialChoices,
+  } = {}) {
+    this._requireReady();
+    const actor = game.actors?.get(actorId);
+    const run = actor ? (this.craftingRunManager?.getActiveRun(actor, runId) ?? null) : null;
+    if (resolveAdvanceSources({ actor, run, fromUuid: globalThis.fromUuidSync }).blocked) {
+      return {
+        success: false,
+        message: localizeGathering('FABRICATE.App.Journal.Actions.NeedsOwner'),
+      };
+    }
+    const supplied = attemptId !== undefined;
+    if (!run && !supplied) {
+      return { success: false, message: localizeGathering('FABRICATE.App.Journal.Actions.NoRun') };
+    }
+    const validId = typeof attemptId === 'string' && attemptId.length > 0 && attemptId.length <= 64;
+    if (supplied && (!validId || !Number.isInteger(expectedRevision))) {
+      return { success: false, reason: 'invalid-command' };
+    }
+    const id = supplied ? attemptId : foundry.utils.randomID();
+    const reply = await this.executeJournalRunCommand(
+      {
+        action: 'takeAction',
+        runType: 'crafting',
+        actorUuid: actor.uuid,
+        runId,
+        expectedRevision: Number.isInteger(expectedRevision)
+          ? expectedRevision
+          : (run.runRevision ?? 0),
+        payload: {
+          actionId,
+          attemptId: id,
+          ...(presentTools && { presentTools }),
+          ...(materialChoices !== undefined && { materialChoices }),
+        },
+      },
+      { interactive }
+    );
+    if (!interactive && reply?.rollHandoff) await postCheckRollHandoff(reply.rollHandoff);
+    return { ...reply, attemptId: id };
+  },
+
+  /**
+   * GM only: add each signed `delta` to an actor's Session Supply for `systemId`, through the active
+   * GM. A Retry sends the answer's `retry`: the same `requestId` when nothing answered, the failed
+   * rows under a fresh one once rows were answered. See `docs/api/index.md`.
+   */
+  async adjustCraftingSessions({ systemId, requestId, adjustments } = {}) {
+    this._requireReady();
+    return this.sessionAdjustments.submit({ systemId, requestId, adjustments });
+  },
+
+  /** `advanceCraftingRun`'s ownership guard: the refund writes to the source actors. */
   async cancelCraftingRun({ actorId, runId } = {}) {
     this._requireReady();
     const actor = game.actors?.get(actorId);
@@ -501,7 +571,7 @@ export const craftingFacade = {
     });
   },
 
-  /** Through `deleteRecipes` (issue 1132), so this API and the GM studio reach the same things. */
+  /** Through `deleteRecipes`, so this API and the GM studio reach the same things. */
   async deleteRecipe(recipeId) {
     if (!this.ready) {
       throw new Error('Fabricate not initialized');

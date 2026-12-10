@@ -1,4 +1,4 @@
-/** Mounted behaviour of the GM Knowledge surface (issue 785). */
+/** Mounted behaviour of the GM Knowledge surface. */
 import { after, afterEach, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -15,6 +15,7 @@ import {
   FOUNDRY_BRIDGE_RAW_MODULES,
   LOCALIZE_OR_RAW_MODULES,
 } from '../helpers/foundryBridgeModules.js';
+import { assertButtonsHoldTheirLabels } from '../helpers/labelInNameRatchet.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
 const harness = createMountedComponentHarness({
@@ -23,44 +24,46 @@ const harness = createMountedComponentHarness({
   rawModules: [
     ...FOUNDRY_BRIDGE_RAW_MODULES,
     ...LOCALIZE_OR_RAW_MODULES,
+    // The editor tab strip's severity names localize through the app root's context.
+    'src/ui/svelte/util/appLocalizer.js',
     'src/ui/svelte/util/listReorderAnnouncement.js',
     'src/utils/recipeCategories.js',
-    // #1663: the ONE implementation behind both category shims; imports nothing.
+    // The one implementation behind both category shims; imports nothing.
     'src/utils/categoryNormalization.js',
-    // The roster's lifted search term (issue 1438).
+    // The roster's lifted search term.
     'src/ui/model/managerBrowserViewState.js',
     'src/ui/svelte/apps/manager/knowledge/knowledgeStudio.js',
-    // knowledgeStudio resolves a learned recipe's image through the shared chokepoint
-    // (issue 887). It is an import-free leaf, so this one entry suffices — but omitting
+    // knowledgeStudio resolves a learned recipe's image through the shared chokepoint.
+    // It is an import-free leaf, so this one entry suffices — but omitting
     // it HANGS this suite (`# cancelled`) rather than failing it.
     'src/ui/svelte/util/craftingImageDefaults.js',
-    // The companion contract (issue 1289).
+    // The companion contract.
     'src/systems/companionContract.js',
     'src/systems/companionCheckEvaluation.js',
     'src/systems/normalize/checkEvaluation.js',
   ],
   // Both lists are inlined here, following the tool-studio-mounted precedent. A `.svelte` the
   // tree renders but the allowlist omits HANGS this file (reported as `# cancelled`) rather
-  // than failing it — except for `Medallion`, which issue 1506 put on `SHARED_PRIMITIVES`, so
-  // its omission is now the named failure of `mounted-harness-primitive-allowlist.test.js`. It
+  // than failing it — except for `Medallion`, which is on `SHARED_PRIMITIVES`, so
+  // its omission is the named failure of `mounted-harness-primitive-allowlist.test.js`. It
   // is still listed here rather than reached through `CRAFTING_APP_COMPILED_MODULES`, which
   // this suite does not spread.
   compiledModules: [
     'src/ui/svelte/components/Medallion.svelte',
-    // The actor portrait (issue 1506). The roster row and the detail header render it.
+    // The actor portrait. The roster row and the detail header render it.
     'src/ui/svelte/components/Avatar.svelte',
     'src/ui/svelte/components/ArmedDangerButton.svelte',
     'src/ui/svelte/components/EmptyState.svelte',
-    // The detail pane's load-failure notice (issue 1969).
+    // The detail pane's load-failure notice.
     'src/ui/svelte/components/Notice.svelte',
-    // The roster's loading form (issue 2548), over the notice.
+    // The roster's loading form, over the notice.
     'src/ui/svelte/components/ListState.svelte',
-    // The shared standing-statement strip both tab bodies render (issue 785).
+    // The shared standing-statement strip both tab bodies render.
     'src/ui/svelte/components/Callout.svelte',
-    // The shared chip (issue 883). The tab bar's count badge and both row types render it.
+    // The shared chip. The tab bar's count badge and both row types render it.
     'src/ui/svelte/components/Chip.svelte',
-    // THE manager's editor tab strip (issue 1362). `KnowledgeTabs` is a caller of it since
-    // issue 1429 corrected its badge onto the Rail Marker Family's record-count vehicle, so
+    // The manager's editor tab strip. `KnowledgeTabs` is a caller of it, and
+    // its badge is the Rail Marker Family's record-count vehicle, so
     // omitting it HANGS this suite (# cancelled) rather than failing it.
     'src/ui/svelte/components/EditorTabs.svelte',
     'src/ui/svelte/apps/manager/knowledge/KnowledgeTabs.svelte',
@@ -69,10 +72,10 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/apps/manager/knowledge/KnowledgeLearnedRow.svelte',
     'src/ui/svelte/apps/manager/knowledge/KnowledgeRecipeItemsTab.svelte',
     'src/ui/svelte/apps/manager/knowledge/KnowledgeLearnedRecipesTab.svelte',
-    // THE manager's labelled push-button (issue 1118). Both resets and the owned-copy row`s Expend use render it.
+    // The labelled push-button. Both resets and the owned-copy row's Expend use render it.
     'src/ui/svelte/components/Button.svelte',
     'src/ui/svelte/components/SearchField.svelte',
-    // The `Field` the search field's labelled form renders (issue 1782).
+    // The `Field` the search field's labelled form renders.
     'src/ui/svelte/components/Field.svelte',
     'src/ui/svelte/apps/manager/KnowledgeView.svelte',
   ],
@@ -254,6 +257,19 @@ describe('KnowledgeView mounted behaviour', () => {
     assert.equal(panel(target), KNOWLEDGE_TAB_RECIPE_ITEMS, 'a switch lands on the new default');
   });
 
+  it('names what each tab`s record count counts', async () => {
+    const target = await harness.mount(makeProps());
+    const name = (id) =>
+      target.querySelector(`[data-knowledge-tab="${id}"]`).getAttribute('aria-label');
+    assert.equal(name(KNOWLEDGE_TAB_RECIPE_ITEMS), 'Recipe items, 1 recipe item');
+    assert.equal(name(KNOWLEDGE_TAB_LEARNED_RECIPES), 'Learned recipes, 1 learned recipe');
+    const ownedCopies = [rawCopy(), rawCopy({ itemId: 'i2', itemUuid: 'Actor.a1.Item.i2' })];
+    await harness.setProps({
+      knowledge: makeKnowledge({ characters: [rawCharacter({ ownedCopies })] }),
+    });
+    assert.equal(name(KNOWLEDGE_TAB_RECIPE_ITEMS), 'Recipe items, 2 recipe items');
+  });
+
   it('points only the selected tab at its panel', async () => {
     const tab = (target, id) => target.querySelector(`[data-knowledge-tab="${id}"]`);
     const assertSelected = (target, selectedId, otherId) => {
@@ -335,6 +351,8 @@ describe('KnowledgeView mounted behaviour', () => {
       assert.equal(Boolean(row.querySelector('[data-knowledge-inert]')), testCase.inert);
       assert.equal(row.querySelector('[data-knowledge-expend]').disabled, testCase.expendDisabled);
       assert.equal(row.classList.contains('is-spent'), testCase.chip === 'spent');
+      // Expend's name holds its label whether the copy can be spent or not.
+      assertButtonsHoldTheirLabels(assert, row);
     });
   }
 
@@ -347,7 +365,7 @@ describe('KnowledgeView mounted behaviour', () => {
     expend.click();
     assert.deepEqual(expended, [['a1', 'i1']]);
     // Expend is NOT destructive: the row survives.
-    assert.equal(target.ownerDocument.activeElement, expend, 'Expend keeps its own focus');
+    assert.ok(target.ownerDocument.activeElement === expend, 'Expend keeps its own focus');
     // The type pill carries the count for a multi-recipe item.
     // renders a separate "N recipe(s) inside" chip stating the same number twice.
     assert.match(
@@ -368,9 +386,8 @@ describe('KnowledgeView mounted behaviour', () => {
   it('shows the match-tier chip only for the actionable duplicate tier', async () => {
     const durable = await harness.mount(makeProps());
     const durableRow = durable.querySelector('[data-knowledge-copy="i1"]');
-    assert.equal(
-      durableRow.querySelector('[data-knowledge-match-tier]'),
-      null,
+    assert.ok(
+      durableRow.querySelector('[data-knowledge-match-tier]') === null,
       'a durable match is diagnostic, not actionable, so it earns no chip'
     );
     // The tier is still disclosed — in the row's title.
@@ -387,12 +404,13 @@ describe('KnowledgeView mounted behaviour', () => {
     const chip = ambiguous.querySelector('[data-knowledge-match-tier="duplicate"]');
     assert.ok(chip, 'the low-confidence tier the auto-learn gate refuses earns a chip');
     assert.match(chip.getAttribute('title'), /auto-learn refuses/i);
-    assert.equal(chip.getAttribute('aria-label'), chip.getAttribute('title'));
+    // Spoken beside the hidden label, not an `aria-label` on a bare span.
+    assert.equal(chip.querySelector('.manager-chip-name').textContent, chip.getAttribute('title'));
   });
 
   it('raises the party-pool ordering warning only when the hazard is real', async () => {
     const safe = await harness.mount(makeProps());
-    assert.equal(safe.querySelector('[data-knowledge-party-pool-warning]'), null);
+    assert.ok(safe.querySelector('[data-knowledge-party-pool-warning]') === null);
     harness.remount();
 
     const hazardous = await harness.mount(
@@ -464,7 +482,7 @@ describe('KnowledgeView mounted behaviour', () => {
 
     // A refundable row carries the source line alone — no clause, no second sub-label.
     assert.match(owned.textContent, /Learned from Alchemist Cook Book/);
-    assert.equal(owned.querySelector('[data-knowledge-no-refund]'), null);
+    assert.ok(owned.querySelector('[data-knowledge-no-refund]') === null);
 
     // The other three state the reason as ONE icon-led clause inside the source line.
     const clause = (row) => row.querySelector('[data-knowledge-no-refund]');
@@ -495,13 +513,13 @@ describe('KnowledgeView mounted behaviour', () => {
     }
 
     // Nothing anywhere still renders the retired sub-label.
-    assert.equal(target.querySelector('[data-knowledge-frees-no-slot]'), null);
+    assert.ok(target.querySelector('[data-knowledge-frees-no-slot]') === null);
   });
 
   it('shows a per-character fact cluster and hides the zero-valued roll-ups', async () => {
     const quiet = await harness.mount(makeProps());
-    assert.equal(quiet.querySelector('[data-knowledge-fact="other-systems"]'), null);
-    assert.equal(quiet.querySelector('[data-knowledge-fact="orphans"]'), null);
+    assert.ok(quiet.querySelector('[data-knowledge-fact="other-systems"]') === null);
+    assert.ok(quiet.querySelector('[data-knowledge-fact="orphans"]') === null);
     harness.remount();
 
     const noisy = await harness.mount(
@@ -539,7 +557,7 @@ describe('KnowledgeView mounted behaviour', () => {
     const deleteButton = target.querySelector('[data-arm-token="delete:i1"]');
     assert.equal(deleteButton.getAttribute('data-armed'), 'false');
     assert.match(deleteButton.getAttribute('aria-label'), /Delete Alchemist Cook Book/);
-    // `describedBy` is OPTIONAL (issue 1129 added it for the bulk panels' impact list).
+    // `describedBy` is optional (it names the bulk panels' impact list).
     assert.equal(
       deleteButton.hasAttribute('aria-describedby'),
       false,
@@ -562,9 +580,8 @@ describe('KnowledgeView mounted behaviour', () => {
     assert.deepEqual(deleted, [['a1', 'i1']]);
     assert.equal(armedState(target, 'delete:i1'), 'false');
     // A destructive action DOES unmount the row that held focus.
-    assert.equal(
-      target.ownerDocument.activeElement,
-      target.querySelector('[data-knowledge-panel]'),
+    assert.ok(
+      target.ownerDocument.activeElement === target.querySelector('[data-knowledge-panel]'),
       'focus lands on the owning tab panel after a destructive row action'
     );
   });
@@ -652,7 +669,7 @@ describe('KnowledgeView mounted behaviour', () => {
     await harness.setProps({
       knowledge: makeKnowledge({ characters: [rawCharacter({ ownedCopies: [rawCopy()] })] }),
     });
-    assert.equal(target.querySelector('[data-arm-token="delete:i2"]'), null);
+    assert.ok(target.querySelector('[data-arm-token="delete:i2"]') === null);
 
     // It comes back (an undo, an import) — and must NOT still be armed.
     await harness.setProps({
@@ -680,7 +697,52 @@ describe('KnowledgeView mounted behaviour', () => {
     assert.deepEqual(erased, [['a1', 'r1']]);
   });
 
-  // The GM-grant rungs (issue 1289, criterion 16).
+  // `$&`, `` $` `` and `$'` are `String.prototype.replace` replacement patterns: a
+  // label built by `replace` would print the placeholder, or the text around it, for each.
+  const DOLLAR_NAME = "Tome $& $` $' end";
+
+  it('names an owned copy whose name carries $ patterns literally in every label', async () => {
+    const target = await harness.mount(
+      makeProps({
+        knowledge: makeKnowledge({
+          characters: [rawCharacter({ ownedCopies: [rawCopy({ name: DOLLAR_NAME })] })],
+        }),
+      })
+    );
+    const deleteButton = () => target.querySelector('[data-arm-token="delete:i1"]');
+    assert.equal(
+      deleteButton().getAttribute('aria-label'),
+      `Delete ${DOLLAR_NAME} from this character`
+    );
+    assert.equal(
+      target.querySelector('[data-knowledge-expend="i1"]').getAttribute('title'),
+      `Expend use of ${DOLLAR_NAME}`
+    );
+
+    deleteButton().click();
+    await harness.setProps({});
+    assert.equal(
+      deleteButton().getAttribute('aria-label'),
+      `Confirm deleting ${DOLLAR_NAME}. This removes the whole document and cannot be undone.`
+    );
+  });
+
+  it('names a learned recipe whose name carries $ patterns literally in its erase label', async () => {
+    const target = await harness.mount(
+      makeProps({
+        knowledge: makeKnowledge({
+          defaultTab: KNOWLEDGE_TAB_LEARNED_RECIPES,
+          characters: [rawCharacter({ learnedRecipes: [rawLearned({ recipeName: DOLLAR_NAME })] })],
+        }),
+      })
+    );
+    assert.equal(
+      target.querySelector('[data-arm-token="erase:r1"]').getAttribute('aria-label'),
+      `Erase ${DOLLAR_NAME} from this character's memory`
+    );
+  });
+
+  // The GM-grant rungs.
   // All six rows sit on ONE character and are read from ONE mount, because the thing
   // under test is a three-way DISCRIMINANT: a per-case mount would prove each arm
   // fires when it is the only entry, which is exactly the assumption a shared default
@@ -833,7 +895,7 @@ describe('KnowledgeView mounted behaviour', () => {
     assert.match(target.textContent, /No player characters/);
   });
 
-  it('draws a loading panel in both panes and marks the view busy (issue 1969)', async () => {
+  it('draws a loading panel in both panes and marks the view busy', async () => {
     const target = await harness.mount(
       makeProps({ knowledge: projectKnowledgeSnapshot(null, { active: true, loading: true }) })
     );
@@ -841,7 +903,7 @@ describe('KnowledgeView mounted behaviour', () => {
     const view = target.querySelector('[data-knowledge-view]');
     assert.equal(view.getAttribute('aria-busy'), 'true');
     assert.ok(target.querySelector('[data-knowledge-loading]'), 'the detail pane is loading');
-    // The roster's list loading form (issue 2548): a busy region under the kept hook, its status
+    // The roster's list loading form: a busy region under the kept hook, its status
     // line over dense skeleton rows, the roster's rows being the compact kind.
     const roster = target.querySelector(
       ':scope .manager-knowledge-roster [data-knowledge-roster-loading]'
@@ -860,8 +922,8 @@ describe('KnowledgeView mounted behaviour', () => {
     );
     assert.match(target.textContent, /Loading character knowledge\.\.\./);
     assert.doesNotMatch(target.textContent, /No player characters/);
-    assert.equal(target.querySelector('[data-knowledge-no-selection]'), null);
-    assert.equal(target.querySelector('[data-knowledge-error]'), null);
+    assert.ok(target.querySelector('[data-knowledge-no-selection]') === null);
+    assert.ok(target.querySelector('[data-knowledge-error]') === null);
     assert.ok(target.querySelector('[data-knowledge-search]'), 'the search field stays');
   });
 
@@ -886,13 +948,13 @@ describe('KnowledgeView mounted behaviour', () => {
     const target = await harness.mount(makeProps());
 
     assert.equal(target.querySelector('[data-knowledge-view]').hasAttribute('aria-busy'), false);
-    assert.equal(target.querySelector('[data-knowledge-loading]'), null);
-    assert.equal(target.querySelector('[data-knowledge-roster-loading]'), null);
-    assert.equal(target.querySelector('[data-knowledge-error]'), null);
+    assert.ok(target.querySelector('[data-knowledge-loading]') === null);
+    assert.ok(target.querySelector('[data-knowledge-roster-loading]') === null);
+    assert.ok(target.querySelector('[data-knowledge-error]') === null);
   });
 });
 
-// The grant rungs at the LADDER, not the render (issue 1289, criterion 16).
+// The grant rungs at the ladder, not the render.
 const GRANT_LADDER_CASES = [
   // (label, raw) -> (kind, name)
   ['no uuid and no grant is still auto-learn', {}, 'autoLearn', ''],
@@ -1023,7 +1085,6 @@ describe('KnowledgeLearnedRow untrusted-text contract', () => {
     // `String.prototype.replace` interprets `$&`.
     assert.ok(!/\.replace\(/.test(source), 'no replace-based substitution');
     assert.ok(!/localize\([^)]*,/.test(source), 'no format-based substitution');
-    assert.ok(source.includes('.split(`{${name}}`).join('), 'fill substitutes by split/join');
     assert.ok(
       source.includes('<span data-knowledge-source-name>'),
       'the label is rendered as its own text node between the translated fragments'

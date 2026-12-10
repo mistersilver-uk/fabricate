@@ -3,6 +3,10 @@ import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { readFileSync } from 'node:fs';
 import { flushSync, tick } from '../../node_modules/svelte/src/index-client.js';
+import {
+  buildBulkPromptData,
+  waitForPrompt,
+} from '../../src/ui/svelte/apps/crafting/rollPrompt.js';
 
 import {
   CHECK_EVIDENCE_RAW_MODULES,
@@ -10,7 +14,7 @@ import {
   PLAYER_APP_COMPILED_MODULES,
   SEARCHABLE_POPOVER_RAW_MODULES,
   PAGINATION_COMPILED_MODULES,
-  SELECT_COMPILED_MODULES,
+  SEARCHABLE_POPOVER_COMPILED_MODULES,
   STATUS_TONE_RAW_MODULES,
   createMountedComponentHarness,
 } from '../helpers/svelte-component-harness.js';
@@ -33,6 +37,11 @@ import {
 } from '../helpers/foundryBridgeModules.js';
 import { choosePageSize, pageSizeValue, pageSizeValues } from '../helpers/page-size-control.js';
 import { assertIdentityHeader, primaryButtons } from '../helpers/playerDetailHeaderAssertions.js';
+import {
+  ROLL_PROMPT_COMPILED_MODULES,
+  ROLL_PROMPT_PATH,
+  ROLL_PROMPT_RAW_MODULES,
+} from '../helpers/rollPromptHarnessModules.js';
 import { assertWholeHeaderDisclosure } from '../helpers/wholeHeaderDisclosure.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
@@ -46,11 +55,15 @@ const harness = createMountedComponentHarness({
   tmpPrefix: 'fabricate-inventory-view-',
   rawModules: [
     'src/ui/svelte/util/rollPromptOrigin.js',
-    // The salvage action's state the inspector header and panel share (issue 1518).
+    // The real roll prompt host and its closure, for the bulk prompt's own Escape.
+    'src/ui/theme.js',
+    'src/ui/svelte/apps/crafting/rollPromptHost.js',
+    ...ROLL_PROMPT_RAW_MODULES,
+    // The salvage action's state the inspector header and panel share.
     'src/ui/svelte/apps/inventory/detail/salvage/salvageAction.js',
-    // Issue 1506: the one tone map the converted status pills read at a dynamic site.
+    // The one tone map the converted status pills read at a dynamic site.
     ...STATUS_TONE_RAW_MODULES,
-    // Issue 1504: the raw closure the shared `<Select>` reaches through `SearchablePopover`.
+    // The raw closure the shared `<Select>` reaches through `SearchablePopover`.
     ...SEARCHABLE_POPOVER_RAW_MODULES,
     ...FOUNDRY_BRIDGE_RAW_MODULES,
     ...LOCALIZE_OR_RAW_MODULES,
@@ -63,24 +76,24 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/util/bookRecipeBrowse.js',
     'src/ui/svelte/util/disclosurePhrase.js',
     'src/ui/svelte/util/recipeItemAccessBadge.js',
-    // The shared salvage-failure fallback literal (issue 2092), read by SalvageRollSummary.
+    // The shared salvage-failure fallback literal, read by SalvageRollSummary.
     'src/systems/salvageMessages.js',
     // NOTE: `progressiveStageThresholds.js` / `progressiveResultOrder.js` are NOT needed
     // here. The stage row and band import neither; the
     // real importer is `inventoryStore.svelte.js`, which this suite mocks with a POJO.
   ],
   compiledModules: [
-    // The player window's own shared roster (issue 1514), spread rather than listed.
+    // The player window's own shared roster, spread rather than listed.
     ...PLAYER_APP_COMPILED_MODULES,
     ...PAGINATION_COMPILED_MODULES,
-    // Issue 1504: the shared `<Select>`'s whole compiled closure, spread rather than copied.
-    ...SELECT_COMPILED_MODULES,
+    // The searchable popover's compiled closure, spread rather than copied.
+    ...SEARCHABLE_POPOVER_COMPILED_MODULES,
     'src/ui/svelte/components/IconButton.svelte',
     ...MARKS_AND_NOTICES_COMPILED_MODULES,
     'src/ui/svelte/apps/inventory/InventoryItemCard.svelte',
     'src/ui/svelte/apps/inventory/InventoryFilters.svelte',
     'src/ui/svelte/apps/inventory/InventoryGrid.svelte',
-    // The inspector is a thin ROUTER over these bodies (issue 675). A `{#if}` in a
+    // The inspector is a thin router over these bodies. A `{#if}` in a
     // router does NOT keep a branch out of the module graph — the compiled
     // `.svelte.js` carries STATIC imports of every child — so the whole `detail/`
     // tree is listed here even though only one branch renders at a time. An omission
@@ -92,16 +105,17 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/components/SortableList.svelte',
     'src/ui/svelte/apps/crafting/detail/ProgressiveStageRow.svelte',
     'src/ui/svelte/apps/crafting/detail/ProgressiveStageBand.svelte',
-    // The shared complication summary row and the leaf it renders (issue 1286).
+    // The shared complication summary row and the leaf it renders.
     'src/ui/svelte/apps/manager/ComplicationSummaryRow.svelte',
     'src/ui/svelte/components/RowDisclosure.svelte',
     'src/ui/svelte/apps/inventory/detail/salvage/SalvageRollSummary.svelte',
+    'src/ui/svelte/apps/crafting/detail/AwardPill.svelte',
     'src/ui/svelte/apps/crafting/detail/CheckEvidenceRows.svelte',
     'src/ui/svelte/components/DiceTiles.svelte',
     'src/ui/svelte/apps/journal/JournalFactRow.svelte',
     'src/ui/svelte/apps/inventory/detail/salvage/SalvageSimpleBody.svelte',
     'src/ui/svelte/apps/inventory/detail/salvage/SalvageRoutedBody.svelte',
-    // The shared ladder the routed body draws, and the row each recovered result is (issue 1644).
+    // The shared ladder the routed body draws, and the row each recovered result is.
     'src/ui/svelte/components/OutcomeLadder.svelte',
     'src/ui/svelte/components/ListRow.svelte',
     'src/ui/svelte/apps/inventory/detail/salvage/SalvageProgressiveBody.svelte',
@@ -109,28 +123,29 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/apps/inventory/detail/salvage/SalvageToolRequirements.svelte',
     'src/ui/svelte/apps/inventory/detail/InventorySalvagePanel.svelte',
     // The <select> system selector InventoryComponentDetail renders for a multi-system
-    // card (issue 766). A `.svelte` leaf, so it lives in compiledModules — NOT
+    // card. A `.svelte` leaf, so it lives in compiledModules — not
     // CRAFTING_APP_RAW_MODULES; an omission HANGS this suite (# cancelled), never fails.
     'src/ui/svelte/apps/inventory/detail/InventorySystemSelector.svelte',
-    // The Info | Salvage strip (issue 1518).
+    // The Info | Salvage strip.
     'src/ui/svelte/components/EditorTabs.svelte',
-    // The inspector's cross-reference lists (issue 2321).
+    // The inspector's cross-reference lists.
     'src/ui/svelte/components/XrefList.svelte',
     'src/ui/svelte/apps/inventory/detail/InventoryComponentDetail.svelte',
     'src/ui/svelte/apps/inventory/InventoryDetail.svelte',
-    // The bulk tree (issue 859). `InventoryView` renders the panel as a SIBLING of
+    // The bulk tree. `InventoryView` renders the panel as a sibling of
     // `InventoryDetail`, so these are static imports of the view itself; an omission
     // HANGS this suite (# cancelled), and a speculative entry throws outright.
     'src/ui/svelte/apps/inventory/bulk/InventoryBulkRow.svelte',
     'src/ui/svelte/apps/inventory/bulk/InventoryBulkSection.svelte',
-    // The "What could go wrong" group card (issue 1286). `InventoryBulkPanel` imports it
+    // The "What could go wrong" group card. `InventoryBulkPanel` imports it
     // statically, and it renders the shared `ComplicationSummaryRow` already listed above.
     'src/ui/svelte/apps/inventory/bulk/InventoryBulkComplicationGroup.svelte',
     'src/ui/svelte/apps/inventory/bulk/InventoryBulkReport.svelte',
     'src/ui/svelte/apps/inventory/bulk/InventoryBulkPanel.svelte',
     'src/ui/svelte/apps/inventory/InventoryView.svelte',
+    ...ROLL_PROMPT_COMPILED_MODULES,
   ],
-  // THE PRODUCTION HOST IS THE PLAYER WINDOW (issue 1504, decision YY). This tree renders a
+  // The production host is the player window. This tree renders a
   // picker, which resolves its portal host by walking up to the nearest Fabricate application
   // root. `rootClass` IS that host: on the `fabricate-manager` default the panel would portal to
   // a root no production mount of this component can reach, and every `target.querySelector` for
@@ -278,7 +293,7 @@ function makeServices(item, bulk = {}) {
     setPageSize() {},
     load() {},
     tickWorldTime() {},
-    // Bulk salvage / destroy (issue 859). The POJO is not reactive.
+    // Bulk salvage / destroy. The POJO is not reactive.
     bulkSelectedKeys: bulk.selectedKeys ?? [],
     get bulkActive() {
       return (this.bulkSelectedKeys?.length ?? 0) > 0;
@@ -416,9 +431,8 @@ describe('InventoryView (mounted)', () => {
     await settle();
 
     const detail = target.querySelector('[data-inventory-detail="sys:c1"]');
-    assert.equal(
-      detail.querySelector('[data-inventory-section="required"]'),
-      null,
+    assert.ok(
+      detail.querySelector('[data-inventory-section="required"]') === null,
       'no Required for section for a non-tool component'
     );
     // Used By and Produced By still render.
@@ -454,7 +468,7 @@ describe('InventoryView (mounted)', () => {
     assert.ok(card.querySelector('[data-inventory-pip="tool"]'), 'renders a tool pip');
   });
 
-  // Issue 1036: an essence tile renders its glyph in the essence's CHOSEN colour when the
+  // An essence tile renders its glyph in the essence's chosen colour when the
   // definition carries one, by emitting the `--fab-essence-tint` inline custom property the
   // tile's `color: var(--fab-essence-tint, var(--fab-accent))` reads — theme-aware because it
   // resolves through a `--fab-tag-*` token.
@@ -489,7 +503,7 @@ describe('InventoryView (mounted)', () => {
     assert.equal(tile.classList.contains('has-tint'), false);
   });
 
-  // D14: the prototype puts the salvageable and tool badges at ONE slot.
+  // The prototype puts the salvageable and tool badges at one slot.
   it('gives a salvageable tool BOTH corner badges, in one row, distinct elements', async () => {
     const item = makeItem();
     item.isTool = true;
@@ -518,10 +532,10 @@ describe('InventoryView (mounted)', () => {
     await settle();
 
     const card = target.querySelector('[data-inventory-card="sys:c1"]');
-    assert.equal(card.querySelector('[data-inventory-pip="salvageable"]'), null);
+    assert.ok(card.querySelector('[data-inventory-pip="salvageable"]') === null);
   });
 
-  // D14: "Broken" REPLACES the quantity pip; they share one slot and one ternary.
+  // "Broken" replaces the quantity pip; they share one slot and one ternary.
   it('replaces the quantity pip with a Broken pip on a broken tool', async () => {
     const item = makeItem();
     item.broken = true;
@@ -560,7 +574,7 @@ describe('InventoryView (mounted)', () => {
     const detail = target.querySelector('[data-inventory-detail="sys:c1"]');
     const banner = detail.querySelector('[data-inventory-broken-banner]');
     assert.ok(banner, 'renders the broken banner');
-    assert.equal(banner.querySelector('button'), null, 'the banner offers no action');
+    assert.ok(banner.querySelector('button') === null, 'the banner offers no action');
   });
 
   it('shows contributing components when an essence is selected', async () => {
@@ -577,15 +591,14 @@ describe('InventoryView (mounted)', () => {
     );
     assert.match(detail.textContent, /Iron/, 'names the contributing component');
     // An essence has no Produced By section.
-    assert.equal(
-      detail.querySelector('[data-inventory-produced-by]'),
-      null,
+    assert.ok(
+      detail.querySelector('[data-inventory-produced-by]') === null,
       'essence has no produced-by'
     );
   });
 
   it('renders the loading state, announces it busy, and drops the claim once ready', async () => {
-    // THE LOADING BRANCH HAD NO ASSERTION HERE AT ALL before issue 1514.
+    // The loading branch: busy while loading, claim dropped once ready.
     const { services: loadingServices, store: loadingStore } = makeServices(makeItem());
     loadingStore.loading = true;
     loadingStore.loadedOnce = false;
@@ -637,9 +650,8 @@ describe('InventoryView (mounted)', () => {
     await settle();
 
     assert.ok(target.querySelector('[data-inventory-state="empty"]'), 'renders the empty state');
-    assert.equal(
-      target.querySelector('[data-inventory-state="populated"]'),
-      null,
+    assert.ok(
+      target.querySelector('[data-inventory-state="populated"]') === null,
       'no populated grid'
     );
   });
@@ -718,9 +730,8 @@ describe('InventoryView (mounted)', () => {
       'a list that fits one page draws no pager'
     );
     assert.ok(detail.querySelector('[data-inventory-used-by="u0"]'), 'shows the first-page rows');
-    assert.equal(
-      detail.querySelector('[data-inventory-used-by="u7"]'),
-      null,
+    assert.ok(
+      detail.querySelector('[data-inventory-used-by="u7"]') === null,
       'hides the second-page rows'
     );
 
@@ -981,9 +992,8 @@ describe('InventoryView (mounted) — recipe-item books', () => {
     assert.match(detail.textContent, /Forge Breastplate/, 'shows the single recipe name');
     assert.match(detail.textContent, /A sturdy cuirass\./, 'shows the recipe description inline');
     // No accordion for a single recipe.
-    assert.equal(
-      detail.querySelector('[data-inventory-recipe-accordion]'),
-      null,
+    assert.ok(
+      detail.querySelector('[data-inventory-recipe-accordion]') === null,
       'no accordion for one recipe'
     );
 
@@ -1004,7 +1014,7 @@ describe('InventoryView (mounted) — recipe-item books', () => {
 
     const detail = target.querySelector('[data-inventory-recipe-item]');
     // No reveal CTA — the recipe list is shown immediately with per-recipe Learn.
-    assert.equal(detail.querySelector('[data-inventory-read-learn]'), null, 'no reveal CTA');
+    assert.ok(detail.querySelector('[data-inventory-read-learn]') === null, 'no reveal CTA');
     assert.ok(
       detail.querySelector('[data-inventory-learn-recipe="r1"]'),
       'the recipe list is shown'
@@ -1056,7 +1066,7 @@ describe('InventoryView (mounted) — recipe-item books', () => {
     assert.match(learnAll.textContent, /ReadLearnAllRecipes/, 'multi-recipe ⇒ plural CTA');
   });
 
-  it('keeps the learn-all CTA for a Limited-learning book with Recipes-allowed 1 and a single unlearned recipe (issue 544)', async () => {
+  it('keeps the learn-all CTA for a Limited-learning book with Recipes-allowed 1 and a single unlearned recipe', async () => {
     const book = makeBook(
       [{ id: 'r1', name: 'Forge Breastplate', description: '', img: null, learned: false }],
       { uses: null, learning: { max: 1, learned: 0, remaining: 1 } },
@@ -1096,15 +1106,14 @@ describe('InventoryView (mounted) — recipe-item books', () => {
       true,
       'Learn is disabled when the budget is spent'
     );
-    assert.equal(
-      detail.querySelector('[data-inventory-learn-all]'),
-      null,
+    assert.ok(
+      detail.querySelector('[data-inventory-learn-all]') === null,
       'no learn-all convenience when the budget is spent'
     );
     assertIdentityHeader(detail, { primaries: 0 });
   });
 
-  it('renders a DISABLED Learn button (not an enumeration chip) for a requirement-blocked recipe (issue 544)', async () => {
+  it('renders a DISABLED Learn button (not an enumeration chip) for a requirement-blocked recipe', async () => {
     const book = makeBook([
       {
         id: 'r1',
@@ -1129,9 +1138,8 @@ describe('InventoryView (mounted) — recipe-item books', () => {
       'the disabled button explains itself'
     );
     // The per-recipe enumeration chip is gone — requirements live in the book-level chips.
-    assert.equal(
-      detail.querySelector('[data-inventory-learn-blocked="r1"]'),
-      null,
+    assert.ok(
+      detail.querySelector('[data-inventory-learn-blocked="r1"]') === null,
       'no per-recipe enumeration chip'
     );
   });
@@ -1146,9 +1154,8 @@ describe('InventoryView (mounted) — recipe-item books', () => {
 
     const detail = target.querySelector('[data-inventory-recipe-item]');
     assert.ok(detail.querySelector('[data-inventory-learned="r1"]'), 'renders a Learned chip');
-    assert.equal(
-      detail.querySelector('[data-inventory-learn="r1"]'),
-      null,
+    assert.ok(
+      detail.querySelector('[data-inventory-learn="r1"]') === null,
       'no Learn button when learned'
     );
   });
@@ -1182,9 +1189,8 @@ describe('InventoryView (mounted) — recipe-item books', () => {
     assert.ok(detail.querySelector('[data-inventory-recipe-pager]'), 'renders the recipe pager');
 
     // The row description is collapsed until the header is toggled.
-    assert.equal(
-      detail.querySelector('[data-inventory-recipe-body="r1"]'),
-      null,
+    assert.ok(
+      detail.querySelector('[data-inventory-recipe-body="r1"]') === null,
       'description collapsed by default'
     );
     detail
@@ -1296,9 +1302,8 @@ describe('InventoryView (mounted) — recipe-item books', () => {
 
     const detail = target.querySelector('[data-inventory-recipe-item]');
     assert.ok(detail.querySelector('[data-inventory-recipe-accordion]'), 'still an accordion');
-    assert.equal(
-      detail.querySelector('[data-inventory-recipe-search]'),
-      null,
+    assert.ok(
+      detail.querySelector('[data-inventory-recipe-search]') === null,
       'no search for a small book'
     );
   });
@@ -1315,14 +1320,12 @@ describe('InventoryView (mounted) — recipe-item books', () => {
     const detail = target.querySelector('[data-inventory-recipe-item]');
     assert.ok(detail, 'the item-only book still renders in the inventory');
     assert.match(detail.textContent, /Forge Breastplate/, 'it still lists its recipes');
-    assert.equal(
-      detail.querySelector('[data-inventory-learn="r1"]'),
-      null,
+    assert.ok(
+      detail.querySelector('[data-inventory-learn="r1"]') === null,
       'no Learn button in item-only mode'
     );
-    assert.equal(
-      detail.querySelector('[data-inventory-learned="r1"]'),
-      null,
+    assert.ok(
+      detail.querySelector('[data-inventory-learned="r1"]') === null,
       'no Learned chip in item-only mode'
     );
   });
@@ -1345,17 +1348,15 @@ describe('InventoryView (mounted) — recipe-item books', () => {
     assert.ok(badge, 'shows the access badge');
     assert.match(badge.textContent, /NUses/, 'the badge reads the use cap');
     // No reveal CTA and no learn-all convenience in item mode.
-    assert.equal(detail.querySelector('[data-inventory-read-learn]'), null, 'no reveal CTA');
-    assert.equal(
-      detail.querySelector('[data-inventory-learn-all]'),
-      null,
+    assert.ok(detail.querySelector('[data-inventory-read-learn]') === null, 'no reveal CTA');
+    assert.ok(
+      detail.querySelector('[data-inventory-learn-all]') === null,
       'no learn-all in item mode'
     );
 
     // The list is shown immediately with per-recipe Craft (not Learn), wired to navigate.
-    assert.equal(
-      detail.querySelector('[data-inventory-learn="r1"]'),
-      null,
+    assert.ok(
+      detail.querySelector('[data-inventory-learn="r1"]') === null,
       'no Learn button in item mode'
     );
     const craft = detail.querySelector('[data-inventory-craft="r1"]');
@@ -1365,7 +1366,7 @@ describe('InventoryView (mounted) — recipe-item books', () => {
     assert.deepEqual(calls.navigate, ['r1'], 'Craft navigates to the recipe to craft it');
   });
 
-  it('renders book-level "Needs:" requirement chips with names, icons, and met/unmet tone (issue 544)', async () => {
+  it('renders book-level "Needs:" requirement chips with names, icons, and met/unmet tone', async () => {
     const book = makeBook([
       { id: 'r1', name: 'Forge Breastplate', description: '', img: null, learned: false },
     ]);
@@ -1403,7 +1404,7 @@ describe('InventoryView (mounted) — recipe-item books', () => {
     );
     assert.ok(met.classList.contains('is-met'), 'met chip uses the success (met) tone');
     assert.equal(met.getAttribute('data-requirement-met'), 'true');
-    assert.equal(met.querySelector('button'), null, 'requirement chips are read-only');
+    assert.ok(met.querySelector('button') === null, 'requirement chips are read-only');
     // Non-colour state signals: a trailing status glyph + a stateful accessible name.
     assert.ok(
       met.querySelector('i.fa-circle-check[data-requirement-status="met"]'),
@@ -1438,15 +1439,14 @@ describe('InventoryView (mounted) — recipe-item books', () => {
     const target = await harness.mount({ services });
     await settle();
     const detail = target.querySelector('[data-inventory-recipe-item]');
-    assert.equal(
-      detail.querySelector('[data-inventory-requirements]'),
-      null,
+    assert.ok(
+      detail.querySelector('[data-inventory-requirements]') === null,
       'no requirement row without requirements'
     );
   });
 });
 
-// --- Player salvage surface (issue 675) ---------------------------------------
+// --- Player salvage surface ---------------------------------------
 
 const STAGE = '[data-progressive-stage]';
 const MOVE_DOWN = `${STAGE} [data-sortable-move="down"]`;
@@ -1509,7 +1509,6 @@ describe('InventoryView (mounted) — player salvage surface', () => {
   after(harness.teardown);
   afterEach(harness.remount);
 
-  // AC1.
   it('shows the Info | Salvage control for a salvageable component, Info active first', async () => {
     const { services } = salvageServices(salvageItem());
     const target = await harness.mount({ services });
@@ -1525,11 +1524,11 @@ describe('InventoryView (mounted) — player salvage surface', () => {
     // Roving tabindex, per the GatheringDetailTabs precedent.
     assert.equal(info.getAttribute('tabindex'), '0');
     assert.equal(salvage.getAttribute('tabindex'), '-1');
-    assert.equal(target.querySelector('[data-inventory-salvage-panel]'), null, 'Info is the body');
+    assert.ok(target.querySelector('[data-inventory-salvage-panel]') === null, 'Info is the body');
   });
 
-  // AC1. Brokenness is about usability, not salvageability.
-  it('AC1: a BROKEN salvageable tool still gets the Salvage tab, and the broken banner', async () => {
+  // Brokenness is about usability, not salvageability.
+  it('a BROKEN salvageable tool still gets the Salvage tab, and the broken banner', async () => {
     const { services } = salvageServices(salvageItem({}, { broken: true, isTool: true }));
     const target = await harness.mount({ services });
     await settle();
@@ -1544,15 +1543,15 @@ describe('InventoryView (mounted) — player salvage surface', () => {
     );
   });
 
-  it('AC1: a non-salvageable item shows NO tab bar at all', async () => {
+  it('a non-salvageable item shows NO tab bar at all', async () => {
     const item = makeItem();
     item.salvage = null;
     const { services } = salvageServices(item);
     const target = await harness.mount({ services });
     await settle();
 
-    assert.equal(target.querySelector('[role="tablist"]'), null);
-    assert.equal(target.querySelector('[data-inventory-detail-tab="salvage"]'), null);
+    assert.ok(target.querySelector('[role="tablist"]') === null);
+    assert.ok(target.querySelector('[data-inventory-detail-tab="salvage"]') === null);
   });
 
   it('moves focus and selection to the next tab on ArrowRight, through the shared strip', async () => {
@@ -1571,7 +1570,7 @@ describe('InventoryView (mounted) — player salvage surface', () => {
 
     const salvage = target.querySelector('[data-inventory-detail-tab="salvage"]');
     assert.equal(salvage.getAttribute('aria-selected'), 'true', 'selection moved');
-    assert.equal(document.activeElement, salvage, 'and focus moved with it');
+    assert.ok(document.activeElement === salvage, 'and focus moved with it');
     assert.equal(salvage.getAttribute('aria-controls'), 'inventory-detail-panel-salvage');
     assert.ok(
       !target.querySelector('[data-inventory-detail-tab="info"]').hasAttribute('aria-controls'),
@@ -1603,7 +1602,7 @@ describe('InventoryView (mounted) — player salvage surface', () => {
     return target;
   }
 
-  // D5: "no check" and "pass/fail" are ONE mode at two usability states.
+  // "no check" and "pass/fail" are one mode at two usability states.
   it('simple with NO usable check renders the guaranteed body and a "Salvage" footer', async () => {
     const { services } = salvageServices(
       salvageItem({
@@ -1615,12 +1614,11 @@ describe('InventoryView (mounted) — player salvage surface', () => {
 
     assert.ok(target.querySelector('[data-inventory-salvage-body="no-check"]'));
     assert.match(target.textContent, /Guaranteed/);
-    assert.equal(
-      target.querySelector('[data-inventory-salvage-loss-note]'),
-      null,
+    assert.ok(
+      target.querySelector('[data-inventory-salvage-loss-note]') === null,
       'nothing can be lost without a roll'
     );
-    assert.equal(target.querySelector('[data-inventory-salvage-dc]'), null, 'and there is no DC');
+    assert.ok(target.querySelector('[data-inventory-salvage-dc]') === null, 'and there is no DC');
     // The harness localizer echoes keys, so assert the KEY the footer selected.
     assert.match(
       target.querySelector('[data-inventory-salvage-action]').textContent,
@@ -1654,7 +1652,7 @@ describe('InventoryView (mounted) — player salvage surface', () => {
     );
   });
 
-  it('a roll-under salvage states its target, source and rule in place of the DC (issue 2005, R4)', async () => {
+  it('a roll-under salvage states its target, source and rule in place of the DC', async () => {
     const rule =
       'Roll to break this down. The total must stay at or under the target to recover the materials below.';
     const target = {
@@ -1682,7 +1680,7 @@ describe('InventoryView (mounted) — player salvage surface', () => {
     );
   });
 
-  it('a count salvage states its successes-needed rule and line in place of the DC (issue 2006)', async () => {
+  it('a count salvage states its successes-needed rule and line in place of the DC', async () => {
     // The target `salvageCheckTarget` builds for a count check (tests/salvage-check-need.test.js).
     const rule =
       'Roll to break this down. The count must reach the successes needed to recover the materials below.';
@@ -1732,7 +1730,7 @@ describe('InventoryView (mounted) — player salvage surface', () => {
     );
   });
 
-  // AC2, rendering half: the builder decides the numbers, the panel renders `outcome.band`.
+  // The builder decides the numbers, the panel renders `outcome.band`.
   it("routed + fixed renders the presenter's band and NO DC; routed + relative renders thresholds", async () => {
     const fixed = salvageServices(
       salvageItem({
@@ -1761,7 +1759,7 @@ describe('InventoryView (mounted) — player salvage surface', () => {
             band: '10–20',
             results: [{ id: 'r1', componentId: 'c2', name: 'Iron Shard', img: null, quantity: 1 }],
           },
-          // A negative-ended tier reads with the true minus, never `-2–-1` (issue 2152).
+          // A negative-ended tier reads with the true minus, never `-2–-1`.
           {
             id: 'o3',
             name: 'Fumble',
@@ -1780,9 +1778,8 @@ describe('InventoryView (mounted) — player salvage surface', () => {
       target.querySelector('[data-inventory-salvage-body="routed"]').dataset.inventoryRoutedType,
       'fixed'
     );
-    assert.equal(
-      target.querySelector('[data-inventory-salvage-dc]'),
-      null,
+    assert.ok(
+      target.querySelector('[data-inventory-salvage-dc]') === null,
       'a fixed check has no DC'
     );
     const bands = [...target.querySelectorAll('[data-inventory-outcome-band]')];
@@ -1790,13 +1787,12 @@ describe('InventoryView (mounted) — player salvage surface', () => {
       bands.map((node) => node.dataset.inventoryOutcomeBand),
       ['1–9', '10–20', '−2 – −1']
     );
-    assert.equal(target.querySelector('[data-inventory-outcome-threshold]'), null);
-    assert.equal(
-      target.querySelector('[data-inventory-outcome-range]'),
-      null,
+    assert.ok(target.querySelector('[data-inventory-outcome-threshold]') === null);
+    assert.ok(
+      target.querySelector('[data-inventory-outcome-range]') === null,
       'no raw start–end attribute'
     );
-    // Issue 1644: the shared ladder, its hooks carried by per-item props.
+    // The shared ladder, its hooks carried by per-item props.
     const ladder = target.querySelector('[data-inventory-salvage-outcomes]');
     assert.ok(ladder?.matches('[data-outcome-ladder]'), 'the outcomes are the shared ladder');
     assert.ok(
@@ -1861,14 +1857,13 @@ describe('InventoryView (mounted) — player salvage surface', () => {
       threshold.matches('.fab-outcome-tier-heading > [data-outcome-band]'),
       "the tier's band"
     );
-    assert.equal(
-      target.querySelector('[data-inventory-outcome-band]'),
-      null,
+    assert.ok(
+      target.querySelector('[data-inventory-outcome-band]') === null,
       'no band for a relative threshold tier'
     );
   });
 
-  // Issue 2137: a counting check's tier states its net-success band, as the Journal does.
+  // A counting check's tier states its net-success band, as the Journal does.
   it("routed + relative under a counting check renders each tier's band in net successes", async () => {
     const tier = (id, band) => ({
       id,
@@ -1908,10 +1903,10 @@ describe('InventoryView (mounted) — player salvage surface', () => {
     assert.ok(!target.querySelector('[data-inventory-salvage-dc]'), 'a count names no DC');
   });
 
-  // AC2. A routed/progressive salvage with no formula aborts in the engine with a
+  // A routed/progressive salvage with no formula aborts in the engine with a
   // GM-config message and zero mutation, so showing its tiers would put a plausible
   // contract under a footer that ALWAYS fails.
-  it('AC2: a misconfigured salvage renders the config state, no outcomes, and a disabled footer', async () => {
+  it('a misconfigured salvage renders the config state, no outcomes, and a disabled footer', async () => {
     const { services } = salvageServices(
       salvageItem({
         mode: 'routed',
@@ -1924,11 +1919,11 @@ describe('InventoryView (mounted) — player salvage surface', () => {
     const target = await openSalvage(services);
 
     assert.ok(target.querySelector('[data-inventory-salvage-body="misconfigured"]'));
-    assert.equal(target.querySelector('[data-inventory-salvage-outcomes]'), null);
+    assert.ok(target.querySelector('[data-inventory-salvage-outcomes]') === null);
     assert.equal(target.querySelector('[data-inventory-salvage-action]').disabled, true);
   });
 
-  it('issue 764: a Simple multi-group misconfig renders Simple-specific copy and suppresses the banner', async () => {
+  it('a Simple multi-group misconfig renders Simple-specific copy and suppresses the banner', async () => {
     // Threaded end-to-end THROUGH InventoryComponentDetail (prop-threading doctrine).
     const { services } = salvageServices(
       salvageItem({
@@ -1948,15 +1943,14 @@ describe('InventoryView (mounted) — player salvage surface', () => {
       !body.textContent.includes('MisconfiguredRouted'),
       'the routed copy is not rendered for a Simple misconfig'
     );
-    assert.equal(
-      target.querySelector('[data-inventory-salvage-banner]'),
-      null,
+    assert.ok(
+      target.querySelector('[data-inventory-salvage-banner]') === null,
       'the mode banner is suppressed when misconfigured'
     );
     assert.equal(target.querySelector('[data-inventory-salvage-action]').disabled, true);
   });
 
-  // issue 777: required-tool disclosure.
+  // Required-tool disclosure.
   it('renders the Required tools section with a row per required tool', async () => {
     const { services } = salvageServices(
       salvageItem({
@@ -2030,9 +2024,8 @@ describe('InventoryView (mounted) — player salvage surface', () => {
   it('renders no tools section when no tool is required', async () => {
     const { services } = salvageServices(salvageItem({ toolStates: [], toolsAvailable: true }));
     const target = await openSalvage(services);
-    assert.equal(
-      target.querySelector('[data-inventory-salvage-tools]'),
-      null,
+    assert.ok(
+      target.querySelector('[data-inventory-salvage-tools]') === null,
       'no requirement, no section'
     );
   });
@@ -2076,12 +2069,11 @@ describe('InventoryView (mounted) — player salvage surface', () => {
     assert.deepEqual(calls.salvage, ['c1'], 'one gesture, one call - no separate confirm');
   });
 
-  it('AC3: the read-only summary renders only AFTER resolution', async () => {
+  it('the read-only summary renders only AFTER resolution', async () => {
     const { services, store } = salvageServices(salvageItem({ checkUsable: true, dc: 12 }));
     let target = await openSalvage(services);
-    assert.equal(
-      target.querySelector('[data-inventory-salvage-summary]'),
-      null,
+    assert.ok(
+      target.querySelector('[data-inventory-salvage-summary]') === null,
       'no summary before the roll - there is no pre-roll dice box'
     );
 
@@ -2100,7 +2092,7 @@ describe('InventoryView (mounted) — player salvage surface', () => {
     assert.doesNotMatch(target.textContent, /d20/, 'it never invents a formula');
   });
 
-  // Issue 675: the success summary must report the ROLL VALUE ("with a roll of N") when
+  // The success summary must report the roll value ("with a roll of N") when
   // a roll actually happened, and must NOT when it did not (a no-check "Guaranteed"
   // salvage rolled nothing — printing "of 0/null" would be a lie). The connective
   // localizes to its key in the test i18n; only the number is asserted verbatim.
@@ -2136,9 +2128,8 @@ describe('InventoryView (mounted) — player salvage surface', () => {
       rollValue: null,
     };
     target = await openSalvage(guaranteed.services);
-    assert.equal(
-      target.querySelector('[data-inventory-salvage-roll]'),
-      null,
+    assert.ok(
+      target.querySelector('[data-inventory-salvage-roll]') === null,
       'a no-check salvage rolled nothing — no roll phrase'
     );
     assert.doesNotMatch(
@@ -2162,9 +2153,8 @@ describe('InventoryView (mounted) — player salvage surface', () => {
 
     assert.ok(target.querySelector('[data-inventory-salvage-ribbon]'));
     assert.ok(!target.querySelector('[data-inventory-salvage-action]'), 'one-shot: no reroll');
-    assert.equal(
-      target.querySelector('[data-inventory-salvage-depleted]'),
-      null,
+    assert.ok(
+      target.querySelector('[data-inventory-salvage-depleted]') === null,
       'stock remains, so no depleted note'
     );
     target.querySelector('[data-inventory-salvage-again]').click();
@@ -2172,7 +2162,7 @@ describe('InventoryView (mounted) — player salvage surface', () => {
     assert.deepEqual(calls.reset, [true]);
   });
 
-  // Defect 3 (issue 675): salvaging the LAST copy leaves nothing to break down. The
+  // Salvaging the last copy leaves nothing to break down. The
   // ribbon still shows what was recovered, but "Salvage again" must be withheld and
   // the header must read honestly rather than a stale count.
   it('a committed salvage of the LAST copy shows the ribbon but withholds "Salvage again" and reads depleted', async () => {
@@ -2190,9 +2180,8 @@ describe('InventoryView (mounted) — player salvage surface', () => {
       target.querySelector('[data-inventory-salvage-ribbon]'),
       'the result ribbon still shows'
     );
-    assert.equal(
-      target.querySelector('[data-inventory-salvage-again]'),
-      null,
+    assert.ok(
+      target.querySelector('[data-inventory-salvage-again]') === null,
       'nothing left to salvage — no way back to rolling'
     );
     assert.ok(
@@ -2207,8 +2196,7 @@ describe('InventoryView (mounted) — player salvage surface', () => {
     );
   });
 
-  // AC9.
-  it('AC9: a time-gated salvage shows a waiting state with the engine message, no ribbon', async () => {
+  it('a time-gated salvage shows a waiting state with the engine message, no ribbon', async () => {
     const { services, store } = salvageServices(salvageItem());
     store.salvageResult = {
       systemId: 'sys',
@@ -2221,12 +2209,11 @@ describe('InventoryView (mounted) — player salvage surface', () => {
 
     assert.ok(target.querySelector('[data-inventory-salvage-summary="waiting"]'));
     assert.match(target.textContent, /60s remaining/);
-    assert.equal(
-      target.querySelector('[data-inventory-salvage-ribbon]'),
-      null,
+    assert.ok(
+      target.querySelector('[data-inventory-salvage-ribbon]') === null,
       'nothing was awarded'
     );
-    assert.equal(target.querySelector('[data-inventory-salvage-again]'), null);
+    assert.ok(target.querySelector('[data-inventory-salvage-again]') === null);
     assert.equal(
       target.querySelector('[data-inventory-salvage-action]').disabled,
       true,
@@ -2234,8 +2221,7 @@ describe('InventoryView (mounted) — player salvage surface', () => {
     );
   });
 
-  // AC8, rendering half.
-  it('AC8: a progressive salvage renders reorderable stages with a live region', async () => {
+  it('a progressive salvage renders reorderable stages with a live region', async () => {
     const stages = [
       {
         id: 's1',
@@ -2279,25 +2265,24 @@ describe('InventoryView (mounted) — player salvage surface', () => {
     // The opt-in extension the salvage body passes.
     assert.ok(target.querySelector('[data-progressive-stage-state]'), 'renders a state chip');
     // And the one it must NOT: the fixture's authored `quantity: 2` renders nowhere.
-    assert.equal(
-      target.querySelector('[data-progressive-stage-quantity]'),
-      null,
+    assert.ok(
+      target.querySelector('[data-progressive-stage-quantity]') === null,
       'no quantity is rendered — progressive results are quantity-less'
     );
     // No exclude affordance exists: the reconciliation contract guarantees a result is
     // never dropped, and there is nowhere to persist an exclusion.
-    assert.equal(target.querySelector('input[type="checkbox"]'), null, 'no exclude checkbox');
+    assert.ok(target.querySelector('input[type="checkbox"]') === null, 'no exclude checkbox');
 
     // Keyboard reorder routes through the store.
     target.querySelectorAll(MOVE_DOWN)[0].click();
     await settle();
     assert.deepEqual(
-      calls.reorder.map(([index, target, sentence]) => [index, target, sentence ?? '']),
-      [[0, 1, '']],
+      calls.reorder,
+      [[0, 1]],
       'from index 0 to index 1, and no sentence: the list speaks its own move'
     );
 
-    // AC6's live-region half. `salvageOrderAnnouncement` threads five wrapper hops (InventoryView →
+    // The live-region half: `salvageOrderAnnouncement` threads five wrapper hops (InventoryView →
     // InventoryDetail → InventoryComponentDetail → InventorySalvagePanel → SalvageProgressiveBody)
     // into `SortableList`; a prop dropped at any hop defaults to '', so a REAL string is read back.
     await harness.setProps({
@@ -2307,12 +2292,12 @@ describe('InventoryView (mounted) — player salvage surface', () => {
     assert.equal(
       regionAfterList(target).textContent.trim(),
       'Your order was restored.',
-      'the announcement REACHES the live region across every wrapper hop (AC6)'
+      'the announcement REACHES the live region across every wrapper hop'
     );
   });
 
-  // AC8. `canReorder: false` DETACHES the handlers rather than leaving inert rows.
-  it('AC8: allowPlayerResultReorder:false drops the grip and detaches the handlers', async () => {
+  // `canReorder: false` detaches the handlers rather than leaving inert rows.
+  it('allowPlayerResultReorder:false drops the grip and detaches the handlers', async () => {
     const stages = [
       {
         id: 's1',
@@ -2357,7 +2342,7 @@ describe('InventoryView (mounted) — player salvage surface', () => {
     );
   });
 
-  // --- The row's SHAPE (issue 675 fix round) ------------------------------------
+  // --- The row's shape ------------------------------------
 
   const SHAPE_STAGES = [
     {
@@ -2440,7 +2425,7 @@ describe('InventoryView (mounted) — player salvage surface', () => {
   });
 
   it('prints BOTH numbers per stacked row: the component DC and the cumulative reach', async () => {
-    // Issue 675 ruling: progressive CHECKS have no DC.
+    // Progressive checks have no DC.
     const { services } = shapeServices();
     const target = await openSalvage(services);
 
@@ -2467,7 +2452,7 @@ describe('InventoryView (mounted) — player salvage surface', () => {
     );
   });
 
-  // --- The flow banner (issue 675 fix round) -------------------------------------
+  // --- The flow banner -------------------------------------
 
   it('states the flow rule as well as the mode name, and they are not the same claim', async () => {
     const { services } = shapeServices();
@@ -2490,7 +2475,7 @@ describe('InventoryView (mounted) — player salvage surface', () => {
     );
   });
 
-  // --- Reset (issue 675 fix round) ----------------------------------------------
+  // --- Reset ----------------------------------------------
 
   it('offers Reset in the reorder note, and routes it to the store with an announcement', async () => {
     const { services, calls } = shapeServices({ salvageOrderIsCustom: true });
@@ -2535,9 +2520,8 @@ describe('InventoryView (mounted) — player salvage surface', () => {
       })
     );
     const target = await openSalvage(services);
-    assert.equal(
-      target.querySelector('[data-inventory-salvage-reorder-reset]'),
-      null,
+    assert.ok(
+      target.querySelector('[data-inventory-salvage-reorder-reset]') === null,
       'there is no player order to reset — the note itself does not apply'
     );
   });
@@ -2637,13 +2621,12 @@ describe('InventoryView (mounted) — player salvage surface', () => {
     assert.ok(target.querySelector('[data-inventory-salvage-ribbon]'), 'the ribbon is up');
     assert.deepEqual(chipStates(target), ['recovered', 'short', 'unreachable']);
     // The regression this test exists for.
-    assert.equal(
-      target.querySelector('[data-progressive-stage-state="awaiting"]'),
-      null,
+    assert.ok(
+      target.querySelector('[data-progressive-stage-state="awaiting"]') === null,
       'no row still claims to await a roll beneath the success ribbon'
     );
     // The eyebrow reconciles too, rather than emptying out.
-    assert.equal(target.querySelector('[data-inventory-salvage-roll-hint]'), null);
+    assert.ok(target.querySelector('[data-inventory-salvage-roll-hint]') === null);
     assert.equal(
       target.querySelector('[data-inventory-salvage-recovered-count]').textContent.trim(),
       'FABRICATE.App.Inventory.Salvage.RecoveredCount:{"recovered":1,"total":3}',
@@ -2669,8 +2652,8 @@ describe('InventoryView (mounted) — player salvage surface', () => {
     });
     const target = await openSalvage(services);
     assert.deepEqual(chipStates(target), ['resolved', 'resolved', 'unreachable']);
-    assert.equal(target.querySelector('[data-inventory-salvage-recovered-count]'), null);
-    assert.equal(target.querySelector('[data-inventory-salvage-roll-hint]'), null);
+    assert.ok(target.querySelector('[data-inventory-salvage-recovered-count]') === null);
+    assert.ok(target.querySelector('[data-inventory-salvage-roll-hint]') === null);
   });
 
   it('post-roll: reorder is FROZEN — the roll has already been spent down the list', async () => {
@@ -2751,7 +2734,7 @@ describe('InventoryView (mounted) — player salvage surface', () => {
     });
     const target = await openSalvage(services);
     assert.deepEqual(chipStates(target), ['resolved', 'resolved', 'unreachable']);
-    assert.equal(target.querySelector('[data-progressive-stage-state="awaiting"]'), null);
+    assert.ok(target.querySelector('[data-progressive-stage-state="awaiting"]') === null);
   });
 
   it('routed: the rolled tier is marked "Your roll" only AFTER resolution', async () => {
@@ -2784,9 +2767,8 @@ describe('InventoryView (mounted) — player salvage surface', () => {
 
     const before = salvageServices(salvageItem(routed));
     let target = await openSalvage(before.services);
-    assert.equal(
-      target.querySelector('[data-inventory-outcome-your-roll]'),
-      null,
+    assert.ok(
+      target.querySelector('[data-inventory-outcome-your-roll]') === null,
       'no tier is marked before a roll'
     );
 
@@ -2814,7 +2796,7 @@ describe('InventoryView (mounted) — player salvage surface', () => {
     );
   });
 
-  // Issue 2137: a successful count whose net is below the Botch row's floor marks that row, in
+  // A successful count whose net is below the Botch row's floor marks that row, in
   // place of the least demanding tier it routed to; a failed salvage marks no row at all.
   it('routed count: a net below the Botch floor marks the Botch row "Your roll"', async () => {
     const ruined = {
@@ -2871,8 +2853,8 @@ describe('InventoryView (mounted) — player salvage surface', () => {
   });
 });
 
-// The player's per-stage complication band (issue 1286, PR 2).
-describe('InventoryView (mounted) — the per-stage complication band (issue 1286)', () => {
+// The player's per-stage complication band.
+describe('InventoryView (mounted) — the per-stage complication band', () => {
   before(harness.setup);
   after(harness.teardown);
   afterEach(harness.remount);
@@ -2981,7 +2963,7 @@ describe('InventoryView (mounted) — the per-stage complication band (issue 128
   });
 });
 
-describe('InventoryView (mounted) — one card per unified physical stack (issue 766)', () => {
+describe('InventoryView (mounted) — one card per unified physical stack', () => {
   before(harness.setup);
   after(harness.teardown);
   afterEach(harness.remount);
@@ -2992,9 +2974,8 @@ describe('InventoryView (mounted) — one card per unified physical stack (issue
     const target = await harness.mount({ services });
     await settle();
 
-    assert.equal(
-      target.querySelector('[data-inventory-system-selector]'),
-      null,
+    assert.ok(
+      target.querySelector('[data-inventory-system-selector]') === null,
       'no selector node with a single participation'
     );
     const detail = target.querySelector('[data-inventory-detail="sys:c1"]');
@@ -3012,8 +2993,7 @@ describe('InventoryView (mounted) — one card per unified physical stack (issue
     const target = await harness.mount({ services });
     await settle();
 
-    // THE HOOK SURVIVED THE CONVERSION (issue 1511). It was an attribute on the `<select>` and
-    // rides `triggerProps` onto the trigger button now, which is what keeps the smoke's own
+    // The hook rides `triggerProps` onto the trigger button, which is what keeps the smoke's own
     // `[data-inventory-system-select]` visibility wait resolving without Docker to prove it.
     const trigger = target.querySelector('[data-inventory-system-select]');
     assert.ok(Boolean(trigger), 'the selector still answers to its stable hook');
@@ -3205,9 +3185,8 @@ describe('InventoryView (mounted) — one card per unified physical stack (issue
 
     target.querySelector('[data-inventory-detail-tab="salvage"]').click();
     await settle();
-    assert.equal(
-      target.querySelector('[data-inventory-salvage-ribbon]'),
-      null,
+    assert.ok(
+      target.querySelector('[data-inventory-salvage-ribbon]') === null,
       "System A's result must not surface a ribbon while System B is selected"
     );
   });
@@ -3221,8 +3200,6 @@ describe('InventoryDetailHeader (source contract)', () => {
     '.inventory-detail-total',
     '.inventory-chip',
     '.inventory-detail-section',
-    // The bulk section's eyebrow, the leaf's one consumer since both bodies draw `Kicker`.
-    '.inventory-detail-section-title',
     '.inventory-detail-row-name',
   ];
 
@@ -3266,7 +3243,6 @@ describe('InventoryDetailHeader (source contract)', () => {
     for (const leaf of [
       '.inventory-chip',
       '.inventory-detail-section',
-      '.inventory-detail-section-title',
       '.inventory-detail-row-name',
     ]) {
       assert.ok(
@@ -3276,7 +3252,7 @@ describe('InventoryDetailHeader (source contract)', () => {
     }
   });
 
-  // THE ELEVENTH LEAF IS GONE, AND ITS ABSENCE IS ASSERTED (issue 1514).
+  // The eleventh leaf is gone, and its absence is asserted.
   // `.inventory-detail-empty-note` was published here and written by ten markup sites across
   // four files. All ten render `EmptyState note` now, so the rule was deleted with the last of
   // them. Dropping it from the two lists above would leave nothing at all watching it — and a
@@ -3308,8 +3284,8 @@ describe('InventoryDetailHeader (source contract)', () => {
   });
 });
 
-// Bulk salvage / destroy (issue 859).
-describe('InventoryView (mounted) — bulk salvage and destroy (issue 859)', () => {
+// Bulk salvage / destroy.
+describe('InventoryView (mounted) — bulk salvage and destroy', () => {
   before(harness.setup);
   after(harness.teardown);
   afterEach(harness.remount);
@@ -3375,7 +3351,7 @@ describe('InventoryView (mounted) — bulk salvage and destroy (issue 859)', () 
     await settle();
 
     assert.deepEqual(calls.bulkToggle, ['sys:c1'], 'the keyboard gesture is not a second path');
-    assert.ok(!selected, 'and Shift+Enter never also inspects the card (issue 1778)');
+    assert.ok(!selected, 'and Shift+Enter never also inspects the card');
     assert.equal(
       card.getAttribute('aria-keyshortcuts'),
       'Shift+Enter Shift+Space',
@@ -3488,7 +3464,7 @@ describe('InventoryView (mounted) — bulk salvage and destroy (issue 859)', () 
     );
     const bulkEmpty = target.querySelector('[data-inventory-bulk-empty]');
     assert.ok(Boolean(bulkEmpty), 'with the shared empty note');
-    // THE HOOK'S VALUE, NOT JUST ITS PRESENCE (issue 1514).
+    // The hook's value, not just its presence.
     assert.equal(
       bulkEmpty.getAttribute('data-inventory-bulk-empty'),
       'true',
@@ -3534,7 +3510,7 @@ describe('InventoryView (mounted) — bulk salvage and destroy (issue 859)', () 
       'one row per queued item, in run order'
     );
     // The footer stays put and goes BUSY rather than disappearing.
-    // Busy, not disabled (issue 2540): the commit keeps focus and swallows a second press.
+    // Busy, not disabled: the commit keeps focus and swallows a second press.
     const commit = target.querySelector('[data-inventory-bulk-salvage]');
     assert.equal(commit.disabled, false, 'the busy commit keeps its tab stop');
     assert.equal(commit.getAttribute('aria-disabled'), 'true', 'and cannot be pressed twice');
@@ -3621,7 +3597,7 @@ describe('InventoryView (mounted) — bulk salvage and destroy (issue 859)', () 
       ['sys:b', 'subtle'],
       ['sys:c', 'subtle'],
     ]);
-    // The view names the destroy in flight; `Button`'s busy draws no label (issue 2540).
+    // The view names the destroy in flight; `Button`'s busy draws no label.
     const destroy = target.querySelector('[data-inventory-bulk-destroy]');
     assert.equal(destroy.getAttribute('aria-busy'), 'true');
     assert.match(destroy.textContent, /Destroying…|Bulk\.DestroyBusy/u);
@@ -3634,7 +3610,7 @@ describe('InventoryView (mounted) — bulk salvage and destroy (issue 859)', () 
     const target = await harness.mount({ services });
     await settle();
 
-    // The commit stays in the sticky footer: the panel's structure is not this change's to move.
+    // The commit stays in the sticky footer: the panel's structure stays put.
     const preview = target.querySelector('[data-inventory-bulk-panel]');
     assert.deepEqual(
       primaryButtons(preview).map((button) => button.hasAttribute('data-inventory-bulk-salvage')),
@@ -3752,7 +3728,7 @@ describe('InventoryView (mounted) — bulk salvage and destroy (issue 859)', () 
     assert.deepEqual(calls.bulkClear, [true]);
   });
 
-  it('records the window the bulk Salvage came from as its roll prompt origin (issue 2053)', async () => {
+  it('records the window the bulk Salvage came from as its roll prompt origin', async () => {
     const { activeRollPromptOrigin } = await harness.loadRawModule(
       'src/ui/svelte/util/rollPromptOrigin.js'
     );
@@ -3828,19 +3804,61 @@ describe('InventoryView (mounted) — bulk salvage and destroy (issue 859)', () 
     });
     const target = await harness.mount({ services });
     await settle();
+    // Every `Modal` is `.fabricate-modal`, whether or not it is `aria-modal`.
     const modal = document.createElement('div');
-    modal.setAttribute('aria-modal', 'true');
+    modal.className = 'fabricate-modal';
+    modal.tabIndex = -1;
     const field = document.createElement('input');
     modal.append(field);
     target.append(modal);
-    let reachedModal = false;
-    modal.addEventListener('keydown', () => (reachedModal = true));
+    let reached = 0;
+    modal.addEventListener('keydown', () => (reached += 1));
 
     fire(field, 'keydown', { key: 'Escape' });
     await settle();
+    fire(modal, 'keydown', { key: 'Escape' });
+    await settle();
 
     assert.deepEqual(calls.bulkClear, [], 'the selection underneath is kept');
-    assert.equal(reachedModal, true, 'the key reaches the modal');
+    assert.equal(reached, 2, 'the key reaches the modal from the field and from the dialog');
+  });
+
+  it('dismisses the bulk roll prompt once on an Escape on its dialog element and keeps the selection', async () => {
+    const { openRollPromptModal } = await harness.loadRawModule(
+      'src/ui/svelte/apps/crafting/rollPromptHost.js'
+    );
+    const { services, calls } = makeServices(makeItem(), {
+      selectedKeys: ['sys:c1'],
+      entries: [bulkEntry()],
+      salvageable: [bulkEntry()],
+      counts: { selected: 1, salvageable: 1, blocked: 0, atMax: false },
+    });
+    const target = await harness.mount({ services });
+    await settle();
+    target.querySelector('[data-inventory-bulk-salvage]').focus();
+    const view = buildBulkPromptData({
+      count: 1,
+      subjects: [{ name: 'Ore', need: { kind: 'dc', dc: 18 } }],
+    });
+    const noChoice = { options: [], maxPicks: 1, defaultSelectedIds: [] };
+    const loadComponent = () => harness.loadRuneModule(ROLL_PROMPT_PATH);
+    const pending = waitForPrompt(view, false, noChoice, (data) =>
+      openRollPromptModal(data, { loadComponent })
+    );
+    let dialog = null;
+    for (let attempt = 0; attempt < 20 && !dialog; attempt += 1) {
+      await new Promise((done) => setImmediate(done));
+      dialog = document.querySelector('[data-roll-prompt]');
+    }
+    assert.ok(Boolean(dialog), 'the real bulk roll prompt is open');
+
+    dialog.focus();
+    fire(dialog, 'keydown', { key: 'Escape' });
+
+    assert.deepEqual(await pending, { confirmed: false }, 'the prompt is dismissed');
+    await settle();
+    assert.ok(!document.querySelector('[data-roll-prompt]'), 'and its dialog is gone');
+    assert.deepEqual(calls.bulkClear, [], 'the selection underneath is kept');
   });
 
   it('does NOT arm Escape when the selection is empty', async () => {
@@ -3890,7 +3908,7 @@ describe('InventoryView (mounted) — bulk salvage and destroy (issue 859)', () 
 
 // ===========================================================================
 /** THE INVENTORY TAB'S ADOPTION OF THE SHARED PRIMITIVES. */
-describe('Inventory primitive adoption (issue 1514)', () => {
+describe('Inventory primitive adoption', () => {
   before(harness.setup);
   after(harness.teardown);
   afterEach(harness.remount);
@@ -4155,7 +4173,7 @@ describe('Inventory primitive adoption (issue 1514)', () => {
     );
   });
 
-  it('leaves the salvage success ribbon hand-rolled, because a Notice has no children slot', async () => {
+  it('draws the salvage success ribbon as a success card holding every slot', async () => {
     const { services } = salvageServices(salvageItem({}, { totalQuantity: 0 }), {
       salvageResult: {
         systemId: 'sys',
@@ -4174,14 +4192,12 @@ describe('Inventory primitive adoption (issue 1514)', () => {
     assert.ok(Boolean(ribbon), 'the ribbon still reports the result');
     assert.equal(ribbon.getAttribute('role'), 'status', 'and still announces it');
     assert.ok(
-      !ribbon.classList.contains('fab-notice'),
-      '`Notice tone="success"` paints exactly this, and its CONTENT MODEL refuses it: the ' +
-        'trailing slot holds an underlined inline link in one state and a plain span in the ' +
-        'other, and the primitive has one `action` button and NO children slot'
+      ribbon.classList.contains('fabricate-card') && ribbon.classList.contains('is-tone-success'),
+      'the ribbon is the success-toned card, whose children slot holds either trailing state'
     );
     assert.ok(
       Boolean(ribbon.querySelector('[data-inventory-salvage-depleted]')),
-      'and the state with nowhere to go is the depleted one, a span rather than an action'
+      'and the depleted state, a span rather than an action, has its place in it'
     );
   });
 
@@ -4213,49 +4229,16 @@ describe('Inventory primitive adoption (issue 1514)', () => {
     );
   });
 
-  it('leaves the required-tools eyebrow an h4, because a Kicker would drop it and its id', () => {
+  it('draws the required-tools eyebrow as a kicker inside the h4 that names the section', () => {
     const toolsPath = 'src/ui/svelte/apps/inventory/detail/salvage/SalvageToolRequirements.svelte';
     const tools = code(toolsPath);
-    assert.ok(!imports(toolsPath, 'Kicker'), 'it imports no label primitive');
+    assert.ok(imports(toolsPath, 'Kicker'), 'it imports the label primitive');
     assert.match(
       tools,
-      /<h4 class="salvage-tools-title" id="salvage-tools-title">/u,
-      'the measured host set is {p, span, h3} with a SILENT `p` fallback, so converting would ' +
-        'drop this heading out of the outline; and the primitive forwards no `id`, so the ' +
-        'section naming it in `aria-labelledby` would lose its accessible name'
+      /<h4 class="salvage-tools-title" id="salvage-tools-title">\s*<Kicker/u,
+      'the heading keeps its level and its id, and the kicker sits inside it'
     );
-    assert.match(
-      tools,
-      /aria-labelledby="salvage-tools-title"/u,
-      'which is the reader in question'
-    );
-  });
-
-  it('leaves the shell section-eyebrow leaf to the one consumer laying out children', () => {
-    const shell = readFileSync(
-      resolve(repoRoot, 'src/ui/svelte/apps/inventory/detail/InventoryDetailHeader.svelte'),
-      'utf8'
-    );
-    const section = readFileSync(
-      resolve(repoRoot, 'src/ui/svelte/apps/inventory/bulk/InventoryBulkSection.svelte'),
-      'utf8'
-    );
-    assert.ok(
-      shell.includes(':global(:where(.inventory-detail) .inventory-detail-section-title)'),
-      'the published family survives for its one remaining consumer, the bulk section, whose ' +
-        'eyebrow cannot convert without a wrapper of its own'
-    );
-    assert.match(
-      section,
-      /class:has-trailing=\{titleTrailing != null\}/u,
-      'the consumer that cannot convert puts a modifier CLASS on the element `Kicker` would ' +
-        'replace, and the primitive forwards no class and no style'
-    );
-    assert.match(
-      section,
-      /\.inventory-detail-section-title\.has-trailing \{/u,
-      'and the rule that modifier switches on is the flex row the count sits in'
-    );
+    assert.match(tools, /aria-labelledby="salvage-tools-title"/u, 'which the section still reads');
   });
 
   it('leaves the bulk progress track at 4px and the card thumb fluid, both off the ladder', () => {

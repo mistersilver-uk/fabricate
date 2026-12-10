@@ -1,8 +1,8 @@
+// ratchet-exempt(file-size): `SCAN_HELPERS` must name every helper that reads files, and the session-rules harness is one new entry
 /**
- * Bounds the source-text pin sites per test file (issue 1658) against the base commit: a file may
- * not pin more than it did there. Text followed across imports (issue 1933) makes the whole
- * `tests/**` corpus one measurement. Every non-test module that reads files is listed with a
- * reviewed kind, and no helper may become `legacy-scan`.
+ * Bounds the source-text pin sites per test file against the base commit, following text across
+ * imports over the whole `tests/**` corpus. Every non-test module that reads files is listed with
+ * a reviewed kind, and no helper may become `legacy-scan`.
  */
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
@@ -44,14 +44,17 @@ const TEST_MODULE = /\.test\.m?js$/u;
  * hands out raw text that tests pin, and may only be retired, never added.
  */
 const SCAN_HELPERS = Object.freeze({
+  'tests/components/iterative-session-rules-harness.js': 'fixture',
   'tests/components/manager-bulk-mounted.js': 'fixture',
   'tests/components/manager-checks-mounted.js': 'fixture',
   'tests/components/manager-components-mounted.js': 'fixture',
+  'tests/components/manager-crafting-settings-mounted.js': 'fixture',
   'tests/components/manager-downtime-mounted.js': 'fixture',
   'tests/components/manager-environments-mounted.js': 'fixture',
   'tests/components/manager-essences-mounted.js': 'fixture',
   'tests/components/manager-gathering-mounted.js': 'fixture',
   'tests/components/manager-header-mounted.js': 'fixture',
+  'tests/components/manager-iterative-mounted.js': 'fixture',
   'tests/components/manager-layout-browsers.js': 'legacy-scan',
   'tests/components/manager-layout-downtime-fixtures.js': 'legacy-scan',
   'tests/components/manager-layout-gathering-fixtures.js': 'legacy-scan',
@@ -67,11 +70,14 @@ const SCAN_HELPERS = Object.freeze({
   'tests/components/manager-layout-tools.js': 'legacy-scan',
   'tests/components/manager-mounted-shared.js': 'fixture',
   'tests/components/manager-rail-mounted.js': 'fixture',
+  'tests/components/manager-recipe-steps-mounted.js': 'fixture',
   'tests/components/manager-recipes-mounted.js': 'fixture',
   'tests/components/manager-systems-mounted.js': 'fixture',
   'tests/components/manager-tags-mounted.js': 'fixture',
   'tests/components/manager-tools-mounted.js': 'fixture',
   'tests/components/manager-world-scope-mounted.js': 'fixture',
+  'tests/components/recipe-preview-iterative-harness.js': 'fixture',
+  'tests/helpers/accentRingContrast.js': 'corpus',
   'tests/helpers/buttonCascadeProbe.js': 'fixture',
   'tests/helpers/checkEvidenceFixtures.js': 'fixture',
   'tests/helpers/chipTone.js': 'legacy-scan',
@@ -87,24 +93,36 @@ const SCAN_HELPERS = Object.freeze({
   'tests/helpers/inspectorDockGeometry.js': 'fixture',
   'tests/helpers/interactablesSmokeLocators.js': 'legacy-scan',
   'tests/helpers/interactablesWindowContract.js': 'ast',
+  'tests/helpers/iterativeActionEditorHarness.js': 'fixture',
+  'tests/helpers/iterativeJournalListing.js': 'fixture',
+  'tests/helpers/iterativePreviewWorld.js': 'fixture',
+  'tests/helpers/labFixtureLiterals.js': 'ast',
   'tests/helpers/langBackedI18n.js': 'fixture',
+  'tests/helpers/localizedCopy.js': 'fixture',
   'tests/helpers/logicalStylesheet.js': 'corpus',
   'tests/helpers/manager/managerCompile.js': 'fixture',
   'tests/helpers/manager/managerLocalization.js': 'fixture',
+  'tests/helpers/markupBaseline.js': 'fixture',
   'tests/helpers/mergeBaseRatchet.js': 'corpus',
   'tests/helpers/optionCardsMarkup.js': 'ast',
   'tests/helpers/parsedSource.js': 'ast',
   'tests/helpers/primitiveAdoptionContract.js': 'legacy-scan',
   'tests/helpers/primitiveSourceContract.js': 'legacy-scan',
+  'tests/helpers/publishedAxPage.js': 'fixture',
   'tests/helpers/publishedComponentCensus.js': 'ast',
   'tests/helpers/publishedComponentGate.js': 'ast',
   'tests/helpers/publishedComponentPublishable.js': 'ast',
-  'tests/helpers/publishedStageBarsFixture.js': 'ast',
+  'tests/helpers/publishedEntrySeam.js': 'fixture',
+  'tests/helpers/publishedListRowSeam.js': 'fixture',
+  'tests/helpers/publishedStepperFixture.js': 'fixture',
   'tests/helpers/recordedRollParse.js': 'fixture',
+  'tests/helpers/renderedButtonCases.js': 'fixture',
   'tests/helpers/renderedManagerShell.js': 'fixture',
   'tests/helpers/renderedPageHead.js': 'fixture',
   'tests/helpers/scoped-component-css.js': 'fixture',
+  'tests/helpers/langKeyReferences.js': 'corpus',
   'tests/helpers/sourceScan.js': 'corpus',
+  'tests/helpers/standaloneRootMeasurement.js': 'fixture',
   'tests/helpers/staticComponentPage.js': 'fixture',
   'tests/helpers/staticImportGraph.js': 'ast',
   'tests/helpers/stepperSourceContract.js': 'legacy-scan',
@@ -190,7 +208,7 @@ function measureSourcePins(readFile, listFiles) {
   const { siteLines, texts } = analyseCorpus(listFiles(), readFile);
   const entries = [];
   for (const [file, lines] of siteLines) {
-    for (const line of lines) entries.push({ file, id: PIN_ID, lines: [line] });
+    for (const line of lines) entries.push({ file, id: PIN_ID, value: PIN_ID, lines: [line] });
   }
   const self = texts.get(SELF);
   for (const row of self === undefined ? [] : scanHelperRows(self)) {
@@ -210,6 +228,7 @@ const compareSourcePins = (options = {}) =>
     scope: 'corpus',
     headMarkers: false,
     siteMarkers: true,
+    moveAcrossFiles: [PIN_ID],
     ...options,
   });
 
@@ -404,6 +423,26 @@ const PROBES = Object.freeze([
     source: ['export function pins(source) {', "  return source.includes('export const');", '}'],
   },
   {
+    name: 'a local of the same name as another function’s parameter is not a handed-in source',
+    file: 'tests/helpers/thing.js',
+    sites: 0,
+    source: [
+      'export function pins(key) {',
+      '  return key;',
+      '}',
+      'export function other(entries) {',
+      '  let key = entries[0];',
+      "  return key.includes('.');",
+      '}',
+    ],
+  },
+  {
+    name: 'a closure over an outer function’s parameter still counts as handed-in source',
+    file: 'tests/helpers/thing.js',
+    sites: 1,
+    source: ['export function pins(text) {', "  return [1].some(() => text.includes('x'));", '}'],
+  },
+  {
     name: 'the same shape in a behavioural test is membership, not a source pin',
     file: 'tests/thing.test.js',
     sites: 0,
@@ -423,7 +462,7 @@ const READ_TEXT = [
   "export const SOURCE = readFileSync('src/a.js', 'utf8');",
 ];
 
-/** Text crossing a module boundary, one row per export and import form (issue 1933). */
+/** Text crossing a module boundary, one row per export and import form. */
 const CORPUS_PROBES = Object.freeze([
   {
     name: 'an exported source const is a source in the module that imports it',
@@ -729,6 +768,18 @@ test('a new pinning file and a file pinning more both fail against base', () => 
     `tests/c.test.js: ${PIN_ID} is new (2)`,
   ]);
   assert.throws(() => reportComparison(null, result, GUIDANCE), /source-pin: 2 regression/);
+});
+
+test('pins split from one test file into another are not new, and a split that adds one fails', () => {
+  const repo = repoWith(BASE_CORPUS);
+  repo.write({ 'tests/a.test.js': ['export const ok = 1;'], 'tests/c.test.js': PINNING });
+  const result = repo.compare();
+  assert.deepEqual(result.failures, []);
+  assert.deepEqual(result.netted, [
+    `tests/c.test.js: ${PIN_ID} is new (2), offset by a fall of ${PIN_ID} in another file`,
+  ]);
+  repo.write({ 'tests/c.test.js': [...PINNING, "export const also = source.includes('y');"] });
+  assert.deepEqual(repo.compare().failures, [`tests/c.test.js: ${PIN_ID} is new (3)`]);
 });
 
 test('a helper that starts handing out source raises the unchanged test that pins it', () => {

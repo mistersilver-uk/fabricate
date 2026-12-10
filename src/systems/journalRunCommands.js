@@ -1,24 +1,30 @@
 import { settleCardRolls } from './checkCardRolls.js';
+import { JOURNAL_RUN_REFUSALS } from './iterative/iterativeRefusals.js';
 import { settlePromptedCheck } from './journalCheckPrompt.js';
 import {
+  describePreparedJournalCheck,
   evaluatePreparedJournalCheck,
-  withPreparedAdditionalDiceOffer,
   withSpentAdditionalDice,
 } from './journalPreparedCheck.js';
 import { cardOffer, executedCheckFor, withEntitledFacts } from './journalRollFacts.js';
 import {
-  authorizeAwardChoice,
-  awardChoiceDismissalRefusal,
-  validAwardChoicePayload,
-} from './journalRunAwardChoice.js';
-import { serializedOperationResult, terminalRun, validText } from './journalRunReply.js';
-import { decisionAdditionalDice, preparedDecisionPolicy } from './preparedDecisionPolicy.js';
-import { applyGuardedRunMutation } from './runLifecycleState.js';
+  CHECKED_ACTIONS,
+  commandAuthorizer,
+  releasedAction,
+  requestIdFor,
+  validRequest,
+} from './journalRunCommandActions.js';
+import { createJournalRunDismissals } from './journalRunDismissals.js';
+import { serializedOperationResult, validText } from './journalRunReply.js';
+import { createJournalRunProgress, createJournalRunReplyWaiter } from './journalRunReplyWaiter.js';
+import { decisionAdditionalDice } from './preparedDecisionPolicy.js';
+import { applyGuardedRunMutation, commandAdmitsRun } from './runLifecycleState.js';
 
 /** Request/reply discriminators multiplexed on the existing module socket. */
 export const JOURNAL_RUN_SOCKET_KIND = Object.freeze({
   REQUEST: 'fabricate.journalRun.request',
   REPLY: 'fabricate.journalRun.reply',
+  PROGRESS: 'fabricate.journalRun.progress',
 });
 
 /**
@@ -27,18 +33,13 @@ export const JOURNAL_RUN_SOCKET_KIND = Object.freeze({
  * `tests/journal-run-authority.test.js` pins the two together.
  */
 export const JOURNAL_RUN_COMMAND_TIMEOUT_MS = 15_000;
-const DISMISSAL_LIMIT = 500;
-const MUTATING_ACTIONS = new Set([
-  'start',
-  'beginStep',
-  'execute',
-  'pause',
-  'resume',
-  'setCompletionMode',
-  'setSelection',
-  'cancel',
-  'chooseAward',
-]);
+
+export {
+  JOURNAL_RUN_COMMAND_MAX_WAIT_MS,
+  JOURNAL_RUN_PROGRESS_INTERVAL_MS,
+} from './journalRunReplyWaiter.js';
+
+export { journalRunDismissalKey, normalizeJournalRunDismissals } from './journalRunDismissals.js';
 
 function failure(reason, extra = {}) {
   return { success: false, reason, ...extra };
@@ -49,69 +50,7 @@ function currentRevision(run) {
   return Number.isInteger(value) && value >= 0 ? value : 0;
 }
 
-function validRequest(request) {
-  if (!validText(request?.requestId) || !validText(request?.sessionId)) return false;
-  if (!validText(request?.actorUuid) || !validText(request?.runType)) return false;
-  if (!MUTATING_ACTIONS.has(request?.action) && request?.action !== 'releaseCheck') return false;
-  if (request.action !== 'start' && !validText(request?.runId)) return false;
-  if (request.action === 'chooseAward' && !validAwardChoicePayload(request.payload)) return false;
-  return Number.isInteger(request?.expectedRevision) && request.expectedRevision >= 0;
-}
-
-function replyMatches(pending, payload) {
-  return (
-    pending.actorUuid === payload.actorUuid &&
-    pending.runType === payload.runType &&
-    pending.runId === payload.runId &&
-    pending.expectedRevision === payload.expectedRevision
-  );
-}
-
-/**
- * The JSON tuple key hiding one native run per user and world, never deleting actor history;
- * alchemy uses its native `crafting` run type.
- */
-export function journalRunDismissalKey({ actorUuid, runType, runId }) {
-  return JSON.stringify([String(actorUuid ?? ''), String(runType ?? ''), String(runId ?? '')]);
-}
-
-/**
- * Keep valid identity/timestamp entries, bounded to the 500 most recently hidden runs, as a new
- * map for the replacing user-setting write.
- */
-export function normalizeJournalRunDismissals(value) {
-  const entries = Object.entries(value && typeof value === 'object' ? value : {})
-    .filter(([key, hiddenAt]) => {
-      if (!validText(key) || !Number.isFinite(Number(hiddenAt))) return false;
-      try {
-        const tuple = JSON.parse(key);
-        return Array.isArray(tuple) && tuple.length === 3 && tuple.every(validText);
-      } catch {
-        return false;
-      }
-    })
-    .sort((left, right) => Number(right[1]) - Number(left[1]))
-    .slice(0, DISMISSAL_LIMIT);
-  return Object.fromEntries(entries);
-}
-
-/**
- * Only a settle keeps the request id its caller names, so an API caller can replay it from the
- * ledger; any other command mints its own, as a check's follow-up sends must (issue 1773).
- */
-function requestIdFor(command, randomId) {
-  const kept = command.action === 'chooseAward' && validText(command.requestId);
-  return kept ? command.requestId : randomId();
-}
-
-/** A settle spends nothing, so the sender's owner-or-GM check is its whole authorization. */
-function commandAuthorizer(request, operation) {
-  return request.action === 'chooseAward' ? authorizeAwardChoice : operation.authorize;
-}
-
-function operationUnavailable() {
-  return failure('unsupported-operation');
-}
+export const operationUnavailable = () => failure(JOURNAL_RUN_REFUSALS.unsupportedOperation);
 
 /**
  * The refusal every Fabricate edge answers when the journal-run command service is absent, minted
@@ -233,9 +172,9 @@ export async function executePublicCraft({
         ...(options?.presentTools && { presentTools: options.presentTools }),
       },
     },
-    // The caller's flag, never a constant (issue 1780): the crafting UI passes `true` and expects
+    // The caller's flag, never a constant: the crafting UI passes `true` and expects
     // the roll dialog, while a macro omits it and `craftRecipe` defaults it to the non-interactive
-    // route issue 1683 added, so the API never waits on a prompt nobody answers.
+    // route, so the API never waits on a prompt nobody answers.
     { interactive: options?.interactive === true, ...decisionAdditionalDice(options) }
   );
   if (!Array.isArray(settled?.createdResultUuids) || typeof resolveUuid !== 'function') {
@@ -251,49 +190,6 @@ export async function executePublicCraft({
     })
   );
   return { ...settled, results: results.filter(Boolean) };
-}
-
-/**
- * Preserve one-call completion for the public gathering API, as `executePublicCraft` does for
- * crafting: since issue 1648 `startGatheringAttempt` selects the versioned lifecycle, so without
- * this a ready public attempt reported `accepted: true` and awarded nothing. Keyed on
- * `canExecuteImmediately`, the field the command layer's normaliser forwards (it drops the
- * engine's `state: 'ready'`); a waiting or timed attempt is left as it was, since it matures at
- * GM-gated world time. The execution outcome is applied OVER the start result, so an accepted
- * attempt that failed to execute still reads `accepted`. `interactive` is the caller's flag, as
- * in `executePublicCraft`.
- */
-export async function executePublicGather({
-  requestStart,
-  actor,
-  executeCommand = null,
-  interactive = false,
-  additionalDice = 0,
-} = {}) {
-  if (typeof requestStart !== 'function') return operationUnavailable();
-  const started = await requestStart();
-  if (started?.accepted !== true) return started;
-  if (started.requiresExecution !== true || started.canExecuteImmediately !== true) return started;
-  const runId = validText(started.runId) ? started.runId : null;
-  if (!runId) return started;
-  if (typeof executeCommand !== 'function') return executeCommandUnavailable(started);
-  const settled = await executeCommand(
-    {
-      actorUuid: actor?.uuid,
-      runType: 'gathering',
-      runId,
-      // `runRevision`, not `run.runRevision`: the normalised start lifts the revision to the top
-      // level and drops the run document, and an undefined `expectedRevision` is refused as
-      // `invalid-command`.
-      expectedRevision: started.runRevision,
-      action: 'execute',
-      payload: { trigger: 'manual' },
-    },
-    // The caller's flag, for the reason `executePublicCraft` gives (issue 1780): the gathering
-    // screen passes `interactive: true` and expects its roll dialog.
-    { interactive: interactive === true, ...decisionAdditionalDice({ additionalDice }) }
-  );
-  return { ...started, ...settled };
 }
 
 /**
@@ -325,7 +221,7 @@ export function createJournalExecutionReconstructor({
 }
 
 /**
- * Install crafting start, execute and cancel requests through the command service.
+ * Install crafting start, execute, cancel and rest-settlement requests through the command service.
  * Resolved Actor inputs become UUID targets, whose sender ownership is checked by the authority.
  * A station's `presentTools` is a start or execute payload key only when the caller supplied one.
  * @returns {object} The supplied engine with its versioned authority adapter installed.
@@ -407,6 +303,15 @@ export function installCraftingJournalRunAuthority({ engine, service } = {}) {
         payload: {
           sourceActorUuids: actorUuidList(componentSourceActors, componentSourceActorUuids),
         },
+      }),
+    requestSettleRest: ({ actor, runId, expectedRevision }) =>
+      service.executeJournalRunCommand({
+        actorUuid: actor?.uuid,
+        runType: 'crafting',
+        runId,
+        expectedRevision,
+        action: 'settleRest',
+        payload: {},
       }),
     consumeExecutionGrant: (grant, context) => service.consumeExecutionGrant(grant, context),
   });
@@ -526,7 +431,7 @@ export function createGatheringJournalRunOperations({
     describeCheck: ({ actor, run, preparationGrant, requestId }) => {
       const runtime = currentEngine();
       if (typeof runtime?.describeVersionedStageCheck !== 'function') {
-        return { required: false, blocked: 'unsupported-operation' };
+        return { required: false, blocked: JOURNAL_RUN_REFUSALS.unsupportedOperation };
       }
       return runtime.describeVersionedStageCheck({
         actor,
@@ -552,6 +457,7 @@ export function createGatheringJournalRunOperations({
         executionGrant,
         requestId,
         trigger: payload.trigger === 'worldTime' ? 'worldTime' : 'manual',
+        presentTools: payload.presentTools,
       });
     },
     cancel: ({ actor, run, executionGrant, requestId, expectedRevision }) => {
@@ -586,7 +492,10 @@ export function createGatheringJournalRunOperations({
  * @param {Function} deps.resolveUuid Async Actor UUID resolver.
  * @param {Function} deps.emit `(message, options?)` socket adapter, normalizing absent options to `{}`.
  * @param {Function} deps.randomId Secure request/session ID supplier.
- * @param {number} [deps.timeoutMs=15000] Remote-reply timeout, not cancellation of server work.
+ * @param {number} [deps.timeoutMs=15000] Remote silence timeout, restarted by GM progress and
+ * bounded by `JOURNAL_RUN_COMMAND_MAX_WAIT_MS`; never cancellation of server work.
+ * @param {Function|null} [deps.onLateReply] `(command, response)` for a correlated reply that
+ * arrived after the wait gave up.
  * @param {Function|null} [deps.promptCheck] Local safe-descriptor prompt returning a roll decision.
  * @param {Function|null} [deps.postRollHandoff] Post an already evaluated, entitled roll without rerolling.
  * @param {Function|null} [deps.onCheckChanged] Tell the player a re-prepared check differs from the one answered.
@@ -606,6 +515,7 @@ export function createJournalRunCommandService({
   emit,
   randomId,
   timeoutMs = JOURNAL_RUN_COMMAND_TIMEOUT_MS,
+  onLateReply = null,
   promptCheck = null,
   postRollHandoff = null,
   onCheckChanged = null,
@@ -615,7 +525,17 @@ export function createJournalRunCommandService({
   onDismissalsChanged = () => {},
 }) {
   const sessionId = randomId();
-  const pending = new Map();
+  const waiter = createJournalRunReplyWaiter({ timeoutMs, now, onLateReply });
+  const progress = createJournalRunProgress({ emit, kind: JOURNAL_RUN_SOCKET_KIND.PROGRESS, now });
+  const dismissals = createJournalRunDismissals({
+    operations,
+    currentUser,
+    resolveUuid,
+    getDismissals,
+    setDismissals,
+    now,
+    onDismissalsChanged,
+  });
   const currentRealmIsActiveGm = () => {
     const user = currentUser?.();
     return user?.isGM === true && Boolean(user.id) && user.id === activeGM?.()?.id;
@@ -635,11 +555,13 @@ export function createJournalRunCommandService({
       return failure('owner-required');
     }
     const operation = operations[request.runType];
-    if (!operation) return failure('unsupported-operation');
+    if (!operation) return operationUnavailable();
+    const replay = await operation.answerReplay?.({ actor, request, sender });
+    if (replay) return { replay };
     const run =
       request.action === 'start' ? null : await operation.getRun?.({ actor, runId: request.runId });
     if (request.action !== 'start' && !run) return failure('run-not-found');
-    if (run && run.lifecycleVersion !== 1) {
+    if (run && !commandAdmitsRun(run, request)) {
       return failure('unsupported-version');
     }
     const revision = currentRevision(run);
@@ -661,9 +583,10 @@ export function createJournalRunCommandService({
   }
 
   async function executeOperation(request, context, helpers, spent) {
-    const { actor, operation, run } = context;
+    const { actor, operation } = context;
     const binding = {
-      operation: request.action === 'releaseCheck' ? 'execute' : request.action,
+      operation:
+        request.action === 'releaseCheck' ? releasedAction(request.payload) : request.action,
       actorUuid: request.actorUuid,
       runType: request.runType,
       runId: request.runId,
@@ -701,7 +624,7 @@ export function createJournalRunCommandService({
       preparedPayload = prepared?.payload ?? preparedPayload;
       executionOperation = prepared?.executionOperation ?? executionOperation;
     }
-    if (request.action === 'execute' && request.payload?.prepareToken) {
+    if (CHECKED_ACTIONS.has(request.action) && request.payload?.prepareToken) {
       const evaluate = operation.evaluateCheck;
       if (typeof evaluate !== 'function') return failure('check-evaluator-unavailable');
       const { consumePrepareToken } = helpers;
@@ -729,46 +652,24 @@ export function createJournalRunCommandService({
         ...entitlement,
         payload: request.payload ?? {},
       });
-      trustedContext = { operationId: request.requestId, resolvedCheckResult: offered };
-    } else if (request.action === 'execute' && typeof operation.describeCheck === 'function') {
-      const preparationGrant = helpers.createExecutionGrant({
-        ...binding,
-        operation: 'describeCheck',
-        expectedRevision: null,
-      });
-      const descriptor = await operation.describeCheck({
-        actor,
-        run,
-        sender: context.sender,
-        payload: request.payload ?? {},
-        preparationGrant,
-        requestId: request.requestId,
-      });
-      if (descriptor?.blocked) return failure(descriptor.blocked, descriptor.detail);
-      if (descriptor?.required) {
-        const publicPrompt = await withPreparedAdditionalDiceOffer(descriptor, context);
-        const token = helpers.issuePrepareToken(
-          {
-            ...binding,
-            privateEvaluation: descriptor.privateEvaluation,
-            decisionPolicy: preparedDecisionPolicy(publicPrompt),
-          },
-          { expiresAt: now() + 60_000 }
-        );
-        return {
-          success: true,
-          checkRequired: true,
-          promptDescriptor: publicPrompt ?? {},
-          prepareToken: token,
-        };
-      }
-      trustedContext.resolvedCheckResult = {
-        success: true,
-        outcome: null,
-        value: null,
-        data: {},
-        engineEvaluated: true,
+      trustedContext = {
+        operationId: request.requestId,
+        resolvedCheckResult: offered,
+        preparedActionId: privateEvaluation?.actionId,
       };
+    } else if (
+      CHECKED_ACTIONS.has(request.action) &&
+      typeof operation.describeCheck === 'function'
+    ) {
+      const described = await describePreparedJournalCheck({
+        request,
+        context,
+        helpers,
+        binding,
+        now,
+      });
+      if (described.response) return described.response;
+      trustedContext.resolvedCheckResult = described.resolvedCheckResult;
     }
 
     const facts = { trustedContext, responseRollHandoff, secretCheck, privateEvaluation };
@@ -787,7 +688,7 @@ export function createJournalRunCommandService({
     const { binding, preparedPayload, executionOperation, trustedContext } = prepared;
     const { responseRollHandoff, secretCheck, privateEvaluation } = prepared;
     const method = operation[executionOperation];
-    if (typeof method !== 'function') return failure('unsupported-operation');
+    if (typeof method !== 'function') return operationUnavailable();
     if (!currentRealmIsActiveGm()) return failure('active-gm-required');
     const executionBinding =
       request.action === 'start'
@@ -836,7 +737,7 @@ export function createJournalRunCommandService({
     const response = await authority.run(claimed, async (helpers) => {
       // Every lookup occurs after the server-arbitrated claim has been acquired.
       const context = await resolveCommandContext(request, senderId);
-      if (!context.success) return context;
+      if (!context.success) return context.replay ?? context;
       return executeOperation({ ...request, senderId }, context, helpers, spent);
     });
     return withSpentAdditionalDice(response, spent, request.expectedRevision);
@@ -857,7 +758,7 @@ export function createJournalRunCommandService({
   }
 
   async function handleSocketMessage(payload, senderId) {
-    if (payload?.kind === JOURNAL_RUN_SOCKET_KIND.REPLY) {
+    if ([JOURNAL_RUN_SOCKET_KIND.REPLY, JOURNAL_RUN_SOCKET_KIND.PROGRESS].includes(payload?.kind)) {
       return acceptReply(payload, senderId);
     }
     if (payload?.kind !== JOURNAL_RUN_SOCKET_KIND.REQUEST) return null;
@@ -867,7 +768,9 @@ export function createJournalRunCommandService({
       !(await authority.shouldHandleRequest(payload))
     )
       return null;
-    const response = await handleRequest(payload, senderId);
+    const response = await progress.track(payload, senderId, () =>
+      handleRequest(payload, senderId)
+    );
     // A second tab for the same elected GM has the same attested sender id. A tab that lost
     // either boot recovery or this command's claim must stay silent or it can beat the winning
     // tab's eventual settled reply.
@@ -877,18 +780,15 @@ export function createJournalRunCommandService({
     return reply;
   }
 
+  /** A reply or progress counts only from the attested active GM, to this user and session. */
   function acceptReply(payload, senderId) {
     const gm = activeGM?.();
     const user = currentUser?.();
-    if (payload?.kind !== JOURNAL_RUN_SOCKET_KIND.REPLY) return false;
+    const isProgress = payload?.kind === JOURNAL_RUN_SOCKET_KIND.PROGRESS;
+    if (!isProgress && payload?.kind !== JOURNAL_RUN_SOCKET_KIND.REPLY) return false;
     if (!gm?.id || senderId !== gm.id || payload.recipientId !== user?.id) return false;
     if (payload.sessionId !== sessionId) return false;
-    const tracked = pending.get(payload.requestId);
-    if (!tracked || !replyMatches(tracked, payload)) return false;
-    clearTimeout(tracked.timer);
-    pending.delete(payload.requestId);
-    tracked.resolve(payload.response);
-    return true;
+    return isProgress ? waiter.progress(payload) : waiter.reply(payload);
   }
 
   function sendCommand(command) {
@@ -904,21 +804,14 @@ export function createJournalRunCommandService({
       payload: command.payload && typeof command.payload === 'object' ? command.payload : {},
     };
     if (user?.id === gm.id && user?.isGM === true) return handleRequest(request, user.id);
-    return new Promise((resolve) => {
-      const timer = setTimeout(() => {
-        pending.delete(request.requestId);
-        resolve(failure('command-timeout'));
-      }, timeoutMs);
-      pending.set(request.requestId, { ...request, resolve, timer });
-      emit(request);
-    });
+    return waiter.wait(request, () => emit(request));
   }
 
   /**
    * Run one Journal command, resolving a required check on the way. `interactive` is the CALLER'S:
    * the public API defaults it to `false`, because `promptCheck` awaits a human with no timeout of
    * its own, so a non-interactive caller settles the check on the engine's defaults, the route a
-   * player takes after answering (issue 1683), buying only the `additionalDice` it names.
+   * player takes after answering, buying only the `additionalDice` it names.
    */
   async function executeJournalRunCommand(command, options = {}) {
     const { interactive = true } = options;
@@ -936,38 +829,9 @@ export function createJournalRunCommandService({
     return settlePromptedCheck(command, first, seams);
   }
 
-  function getDismissedJournalRunKeys({ actorUuid, viewerId } = {}) {
-    if (viewerId && viewerId !== currentUser?.()?.id) return new Set();
-    const normalized = normalizeJournalRunDismissals(getDismissals());
-    const actorPrefix = JSON.stringify([String(actorUuid ?? '')]).slice(0, -1) + ',';
-    return new Set(Object.keys(normalized).filter((key) => key.startsWith(actorPrefix)));
-  }
-
-  async function dismissJournalRun({ actorUuid, runType, runId } = {}) {
-    const operation = operations[runType];
-    if (!operation || !validText(actorUuid) || !validText(runId))
-      return failure('invalid-dismissal');
-    let actor;
-    try {
-      actor = await resolveUuid(actorUuid);
-    } catch {
-      return failure('actor-not-found');
-    }
-    const run = actor ? await operation.getRun?.({ actor, runId, includeHistory: true }) : null;
-    if (!run) return failure('run-not-found');
-    const refused = terminalRun(run) ? awardChoiceDismissalRefusal(run) : failure('active-run');
-    if (refused) return refused;
-    const key = journalRunDismissalKey({ actorUuid, runType, runId });
-    const next = normalizeJournalRunDismissals({ ...getDismissals(), [key]: now() });
-    await setDismissals(next);
-    onDismissalsChanged({ actorUuid, runType, runId });
-    return { success: true, key };
-  }
-
   return {
     executeJournalRunCommand,
-    dismissJournalRun,
-    getDismissedJournalRunKeys,
+    ...dismissals,
     getJournalRunAuthorityAvailability: () => authority.availability(),
     setupJournalRunAuthority: () => authority.setup(),
     reconcileJournalRunAuthority: (options) => authority.reconcile(options),
@@ -977,5 +841,6 @@ export function createJournalRunCommandService({
     handleRequest,
     handleSocketMessage,
     acceptReply,
+    notifyProgress: progress.notify,
   };
 }

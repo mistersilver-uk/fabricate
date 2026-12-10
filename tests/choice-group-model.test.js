@@ -1,5 +1,5 @@
 /**
- * Issue 1773 PR3: the result-side choice group as persisted, validated, refused under progressive,
+ * The result-side choice group as persisted, validated, refused under progressive,
  * and followed by the reference walks — detection, deletion, import report and copy-mode remap.
  */
 import assert from 'node:assert/strict';
@@ -15,6 +15,7 @@ const { Result } = await import('../src/models/Result.js');
 const { Recipe } = await import('../src/models/Recipe.js');
 const { ResolutionModeService } = await import('../src/systems/ResolutionModeService.js');
 const { versionedResultPlan } = await import('../src/systems/resultKindAward.js');
+const { memberSnapshot } = await import('../src/systems/choiceGroupAward.js');
 const { REFERENCE_KINDS, rebindCopyRecipeIds, resolveImportReferences } =
   await import('../src/systems/importReferenceResolver.js');
 const { recipeReferencesComponent, stripComponentsFromRecipeJson } =
@@ -53,7 +54,7 @@ const baseRecipe = () =>
     ],
   });
 
-test('1773 V&A 1: a pre-change recipe and its award plan re-serialise byte-identically', () => {
+test('a pre-change recipe and its award plan re-serialise byte-identically', () => {
   const recipe = baseRecipe();
   assert.equal(JSON.stringify(recipe.toJSON()), BASE.recipe);
   assert.equal(JSON.stringify(Recipe.fromJSON(JSON.parse(BASE.recipe)).toJSON()), BASE.recipe);
@@ -89,7 +90,7 @@ const CELLS = Object.freeze({
   },
 });
 
-test('1773 V&A 11: a group in each chooser x strategy cell round-trips unchanged', () => {
+test('a group in each chooser x strategy cell round-trips unchanged', () => {
   for (const [cell, payload] of Object.entries(CELLS)) {
     const json = new Result(payload).toJSON();
     assert.deepEqual(new Result(JSON.parse(JSON.stringify(json))).toJSON(), json, cell);
@@ -110,7 +111,7 @@ test('1773 V&A 11: a group in each chooser x strategy cell round-trips unchanged
   ]);
 });
 
-test('1773 V&A 11: switching rolled, up to and repeats to the player chooser writes no repeats', () => {
+test('switching rolled, up to and repeats to the player chooser writes no repeats', () => {
   const json = new Result({ ...CELLS.rolledUpToRepeats, chooser: 'playerChooses' }).toJSON();
   assert.ok(!('withReplacement' in json));
   const anyOne = new Result({ ...CELLS.rolledAnyOne, withReplacement: true }).toJSON();
@@ -118,7 +119,7 @@ test('1773 V&A 11: switching rolled, up to and repeats to the player chooser wri
   assert.equal(new Result(CELLS.rolledUpToRepeats).toJSON().withReplacement, true);
 });
 
-test('1773 V&A 11: each setting persists only in the cell that reads it', () => {
+test('each setting persists only in the cell that reads it', () => {
   const stale = { awardCount: 2, awardCountFormula: '@gone', selectionFormula: '@gone' };
   const anyOne = new Result({ ...CELLS.rolledAnyOne, ...stale }).toJSON();
   assert.ok(!('awardCount' in anyOne) && !('awardCountFormula' in anyOne), 'no count off up to');
@@ -128,7 +129,7 @@ test('1773 V&A 11: each setting persists only in the cell that reads it', () => 
   assert.equal(player.awardCount, 2, 'an up-to group keeps its count');
 });
 
-test('1773: a group unwrapped to a plain result keeps none of its settings', () => {
+test('a group unwrapped to a plain result keeps none of its settings', () => {
   const { alternatives: _members, ...settings } = CELLS.rolledUpToRepeats;
   const json = new Result({ ...settings, componentId: 'ore' }).toJSON();
   for (const key of ['chooser', 'awardStrategy', 'awardCountFormula', 'selectionFormula']) {
@@ -136,7 +137,7 @@ test('1773: a group unwrapped to a plain result keeps none of its settings', () 
   }
 });
 
-test('1773: Result.validate refuses every malformed group', () => {
+test('Result.validate refuses every malformed group', () => {
   const errors = (payload) => new Result(payload).validate().errors.join(' | ');
   assert.match(errors({ id: 'g', alternatives: [member('a')] }), /two or more/);
   assert.match(errors({ id: 'g', alternatives: [member('a'), member('a')] }), /distinct ids/);
@@ -165,7 +166,7 @@ test('1773: Result.validate refuses every malformed group', () => {
   );
 });
 
-test('1773 V&A 8: a progressive result set refuses a choice group', () => {
+test('a progressive result set refuses a choice group', () => {
   const system = {
     id: 'sys',
     resolutionMode: 'progressive',
@@ -199,7 +200,7 @@ const withGroup = (group) =>
     resultGroups: [{ id: 'out', results: [group] }],
   });
 
-test('1773 V&A 16: a deletion detects a member, unwraps a one-member group and drops an empty one', () => {
+test('a deletion detects a member, unwraps a one-member group and drops an empty one', () => {
   const group = { id: 'g', ...CELLS.rolledAnyOne };
   assert.equal(recipeReferencesComponent(withGroup(group), 'comp-a'), true, 'a member is found');
   const strip = (ids) => stripComponentsFromRecipeJson(withGroup(group), new Set(ids));
@@ -227,7 +228,7 @@ test('1773 V&A 16: a deletion detects a member, unwraps a one-member group and d
 
 const knowledge = (id, recipeId) => ({ id, kind: 'knowledge', recipeId, quantity: 1 });
 
-test('1773 V&A 2: copy mode remaps a taught recipe inside alternatives and reports an absent one', async () => {
+test('copy mode remaps a taught recipe inside alternatives and reports an absent one', async () => {
   const payload = () => ({
     system: { components: [{ id: 'comp-a' }], recipeItemDefinitions: [] },
     currencyConfig: { units: [] },
@@ -279,4 +280,17 @@ test('1773 V&A 2: copy mode remaps a taught recipe inside alternatives and repor
       [REFERENCE_KINDS.COMPONENT_LINK, 'comp-x'],
     ]
   );
+});
+
+test('a pending choice snapshots a member macro uuid trimmed and drops a blank one', () => {
+  const group = new Result({
+    id: 'pick',
+    alternatives: [
+      { id: 'a', componentId: 'ore', propertyMacroUuid: '  Macro.a  ' },
+      { id: 'b', componentId: 'slag', propertyMacroUuid: ' '.repeat(3) },
+    ],
+  });
+  const [a, b] = group.alternatives.map(memberSnapshot);
+  assert.equal(a.propertyMacroUuid, 'Macro.a');
+  assert.ok(!('propertyMacroUuid' in b), 'a blank uuid is not snapshotted');
 });

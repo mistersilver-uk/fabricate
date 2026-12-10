@@ -162,10 +162,10 @@ Runtime tasks are composed exclusively from the system task library (via `enable
 It may only be **enabled** when it has at least one composed task source (in automatic mode, a library task that matches or is listed in `forcedTaskIds`, and is not listed in `disabledTaskIds`; in manual mode, an `enabledTaskIds` entry), in either `targeted` or `blind` selection mode.
 A disabled environment with no task source persists fine; enabling it (via the editor toggle or a save with `enabled: true`) is rejected until a task source exists.
 This gates enable, not save.
-3a. **Closed by #1315** (recorded here because #1321 deferred it to that issue): the enable gate no longer carries a mode-blind guard.
+3a. **The enable gate carries no mode-blind guard.**
 It asks each mode its own question — manual for a non-empty `enabledTaskIds`, which is exactly what manual composes, and automatic through `environmentComposesRecord`, which is exactly what automatic composes.
-The two guards it retired both failed permissively: one accepted a non-empty `enabledTaskIds` in automatic mode, which ignores that list, and the other accepted a non-empty `forcedTaskIds` in manual mode, which ignores that list as of #1315.
-Closing them means the gate now refuses some environments it used to accept — an automatic environment whose only matching task is excluded no longer reports a task source — which is the point: it composes nothing.
+A mode-blind gate fails permissively in two ways: it accepts a non-empty `enabledTaskIds` in automatic mode, which ignores that list, and a non-empty `forcedTaskIds` in manual mode, which ignores that list.
+The gate refuses an automatic environment whose only matching task is excluded, because it composes nothing.
 4. If `selectionMode === "blind"`, the environment composes one or more hidden tasks from the system task library (`enabledTaskIds` in manual mode, or the automatic-mode biome match plus `forcedTaskIds`); there is no inline task definition.
 Non-GM listings expose a generic gather action unless a configured reveal state makes one or more tasks visible.
 5. `img` is an optional player-facing environment image independent of any linked scene.
@@ -183,8 +183,10 @@ The region-as-composition-axis vocabulary has been removed.
 Legacy `dangerTags` and `risk` values remain compatibility-read fallback inputs when `dangerLevel` is absent; canonical writes should use `dangerLevel`.
 10a. `risk` may remain as optional player-facing risk evidence for older data, but new matching behavior must not depend on `risk` when `dangerLevel` is present.
 11. Weather and time of day are not environment fields.
-They are global gathering conditions used as **runtime gates** — a Gathering Task or event whose required `weather` / `timeOfDay` values are not satisfied by the current conditions stays in the environment's composition (it still matches by biome/danger) but is **inactive** at runtime: tasks become `visible: true` / `attemptable: false` with a `CONDITIONS_BLOCKED` reason, and events are skipped during d100 event selection.
+They are gathering conditions the GM sets globally (see *Global Gathering Conditions* requirement 15); a validated change sets each configured system's own current where that system offers the tag.
+They act as **runtime gates** through the crafting system's own current condition (`systems[systemId].conditions[kind].current`, inherited from the global value when the system has no persisted `conditions` block) — a Gathering Task or event whose required `weather` / `timeOfDay` values are not satisfied by that system's current conditions stays in the environment's composition (it still matches by biome/danger) but is **inactive** at runtime: tasks become `visible: true` / `attemptable: false` with a `CONDITIONS_BLOCKED` reason, and events are skipped during d100 event selection.
 Matching itself is decided by biome (and, for events, danger) only — geography (`GatheringRealm`) is not a composition axis.
+The public `updateGatheringConditions({ environmentId, conditions })` branch persists an `environment.conditions` value with no vocabulary validation, and composition always overwrites that field with the system current condition, so the write is inert for gating and the listing.
 12. `enabledTaskIds`, `disabledTaskIds`, `enabledEventIds`, and `disabledEventIds` store environment-level composition toggles for reusable library records without rewriting the library definitions.
 12a. `compositionMode` controls reusable task/event composition, and each of the three id lists belongs to exactly one mode.
 In **automatic** mode, the environment composes every library-enabled record matching its biome (and, for events, danger) context, minus the records listed in `disabledTaskIds` / `disabledEventIds`, plus the records listed in `forcedTaskIds` / `forcedEventIds`; stale `enabled*Ids` entries are ignored.
@@ -230,7 +232,7 @@ There are no other strategies and no per-environment configuration of the select
 GM authoring UI for blind environments shows each included task's calculated selection share as `weight / sum(included task weights) * 100`; the displayed percentage is informational and does not change the persisted weight shape.
 17. Reveal behaviour is set at the system level only — the system Gathering Rules `revealPolicy` / `revealScope` apply to every environment.
 Environments do not override them.
-18. `includedRealmIds`, `includedBiomeIds`, `excludedRealmIds`, and `excludedBiomeIds` are optional, opt-in location availability rules evaluated against the party's resolved current realms (see *Location-Aware Gathering*). `includedRealmIds` is the realm membership (multiple `GatheringRealm` ids) authored from World > Travel > Realms / the environment editor.
+18. `includedRealmIds`, `includedBiomeIds`, `excludedRealmIds`, and `excludedBiomeIds` are optional, opt-in location availability rules evaluated against the party's resolved current realms (see *Location-Aware Gathering*). `includedRealmIds` is the realm membership (multiple `GatheringRealm` ids) authored from World > Realms & travel > Realms / the environment editor.
 They are distinct from the inert legacy `region` string: `region` is a free-text tag string, is NOT a `GatheringRealm` id, no longer participates in composition matching, and is not editor-surfaced.
 The legacy `biomes` tag list remains a composition match dimension.
 An environment with none of the location fields (or only empty-after-normalization arrays) is not location-gated and preserves existing behavior.
@@ -261,7 +263,7 @@ The entire realm/travel/availability subsystem is gated by a per-system `gatheri
 When disabled, every runtime gate point — the engine location-block choke point, current-realm resolver, location-aware public API, selected-system Travel navigation, and environment realm selectors — behaves as if no environment is location-gated.
 World Party CRUD remains available.
 In Manager, parties are always reached through world-level `World > Parties`, and realm/map
-authoring through world-level `World > Travel`, which carries the `Realms | Map Region Links`
+authoring through world-level `World > Realms & travel`, which carries the `Realms | Map Region Links`
 tab strip.
 Both are reachable without a selected crafting system, because neither is a property of one.
 Ownership follows the navigation: the party list, the realm library and every Map Region Link are
@@ -281,7 +283,7 @@ GatheringRealm = {
   secret: boolean,    // default false
   biomes: string[],   // terrain/ecology traits from the system biome vocabulary
   sort?: number,
-  sceneMappings?: GatheringRealmSceneMapping[], // bridge to Foundry Scene Regions; member field names NOT renamed; authored via World > Travel > Map Region Links, applied at runtime by live sensing
+  sceneMappings?: GatheringRealmSceneMapping[], // bridge to Foundry Scene Regions; member field names NOT renamed; authored via World > Realms & travel > Map Region Links, applied at runtime by live sensing
   modifiers?: GatheringRealmModifier[],         // reserved for Phase 4 realm modifiers
 }
 ```
@@ -296,7 +298,7 @@ Realm ids are STABLE and must never be re-keyed by a merge or a migration: envir
 5. Secret realms may affect runtime availability, but their identity must not be disclosed to a non-GM viewer until the selected actor has discovered the realm or `GatheringRealmSettings.revealMode === "alwaysVisible"`.
 6. Disabled realms must not satisfy environment availability for non-GM users, except when a GM manual override explicitly includes a disabled realm for diagnostic/preview purposes.
 7. Stale realm ids in environments, party overrides, or discovery flags are ignored at runtime and surfaced to GMs as repair evidence.
-8. `sceneMappings` normalize, validate (unique ids, known enums, finite values), and round-trip; they are authored via World > Travel > Map Region Links (single-valued per scene region, `adminStore.setMapRegionLink`) and are **applied at runtime** by shipped live token-derived sensing.
+8. `sceneMappings` normalize, validate (unique ids, known enums, finite values), and round-trip; they are authored via World > Realms & travel > Map Region Links (single-valued per scene region, `adminStore.setMapRegionLink`) and are **applied at runtime** by shipped live token-derived sensing.
 Because one Foundry Scene Region maps to at most one realm, pointing a region at a realm both attaches it there and detaches it from wherever it was, and the store performs that as a SINGLE write: a read-modify-write loop over the realm list would lose every iteration but the last against a setting-backed store.
 `modifiers` normalize, validate, and round-trip but are **not yet applied at runtime** — realm modifier application (Phase 4) is not shipped.
 The `sceneMappings[].sceneRegionUuid`/`sceneUuid` fields name Foundry `RegionDocument` objects and are **not** renamed.
@@ -344,7 +346,7 @@ The realm library, the reveal mode and the modifier visibility are world scope (
 3. Unknown values are rejected at save/import boundaries and coerced to defaults when read from existing data. `enabled` must be a real boolean when present; only an explicit `true` enables the subsystem, and any non-boolean coerces to `false` on read.
 4. `enabled` decides CONSUMPTION, never authoring, and has exactly three jobs: whether the party's current location gates this system's environment access and availability in the engine, what this system's UI shows, and whether this system's environments offer the realm controls.
 When `false` (the default, including for all migrated systems), every environment in that system behaves as ungated (no location blocking), the location-aware public API returns null/false for it, and the Manager hides its environment realm selectors.
-It does NOT gate authoring: World > Travel and World > Parties stay reachable, current-realm resolution still runs, and Party CRUD remains available.
+It does NOT gate authoring: World > Realms & travel and World > Parties stay reachable, current-realm resolution still runs, and Party CRUD remains available.
 A shared `isGatheringRealmsEnabled(system)` helper is the single source of truth every gate reads.
 5. Because the library is world scope, more than one participating system is no longer ambiguous: there is one honest answer to "which realm is the party in", so the engine reports it rather than giving up.
 
@@ -447,15 +449,15 @@ Known destinations are disclosed safely; secret/undiscovered destinations are su
 
 ### Actor Realm Discovery
 
-Realm discovery is tracked on actor flags under the module flag namespace via the bare key `discoveredGatheringRealms`, with logical shape `{ [systemId]: { [realmId]: { discoveredAt, source, partyId?, sceneUuid?, sceneRegionUuid? } } }` where `source` is one of `manual` | `partyToken` | `import` | `api`.
+Realm discovery is tracked on actor flags under the module flag namespace via the bare key `discoveredGatheringRealms`, with logical shape `{ [realmId]: { discoveredAt, source, partyId?, sceneUuid?, sceneRegionUuid? } }` (world-wide) where `source` is one of `manual` | `partyToken` | `import` | `api`.
 The `sceneUuid`/`sceneRegionUuid` entry members are Foundry-bridge fields and are not renamed.
 
 #### Requirements
 
 1. Discovery is actor-scoped so realm knowledge follows the character across party changes.
-2. Discovery writes must validate that the realm belongs to the referenced crafting system; reads never throw on stale `partyId` references.
+2. Discovery writes must validate that the realm exists in the world realm library; reads never throw on stale `partyId` references.
 3. GM reveal/hide mutators add or remove discovery entries. `partyToken` auto-discovery and player-facing discovery controls are later-phase follow-ups.
-4. Because this is an actor flag (not a world setting), it is not rewritten by the `1.1.0` migration runner: reads accept the legacy `discoveredGatheringRegions` flag as a fallback and writes persist only the new `discoveredGatheringRealms` key, upgrading each actor lazily.
+4. Because this is an actor flag (not a world setting), it is not rewritten by the `1.1.0` migration runner: reads accept the legacy `discoveredGatheringRegions` flag as a fallback, and writes persist only the new `discoveredGatheringRealms` key by forced replacement of the whole flat map, force-deleting a present legacy key in the same update, upgrading each actor lazily (see `data-models`).
 
 ### Reserved Records (Not Yet Applied)
 
@@ -581,10 +583,11 @@ An entry whose normalized id is the lower-cased stringification of a plain objec
 8. Condition option values store stable normalized ids, GM-facing labels, and Font Awesome icon classes, and a time-of-day option may also store a start hour (requirement 25).
 9. Missing per-system weather settings default to enabled, current `clear`, and values `clear`, `cloudy`, `rain`, `storm`, `snow`, `fog`, and `wind` as option records.
 10. Missing per-system time-of-day settings default to enabled, current `day`, and values `dawn`, `day`, `dusk`, and `night` as option records.
-11. Legacy top-level `conditions`, per-system string condition values, and `vocabularies.weather` / `vocabularies.timeOfDay` remain backward-compatible inputs for normalizing missing per-system settings.
+11. Per-system string condition values and `vocabularies.weather` / `vocabularies.timeOfDay` remain backward-compatible inputs for normalizing missing per-system settings.
+Top-level `conditions` is not legacy: it is the **global current condition** the GM sets (requirement 15), and it supplies the current of any system with no persisted `conditions` block.
 12. Deleting a per-system condition value removes it from Gathering Tasks and events in that system only.
 13. Deleting the last value of an enabled per-system condition dimension must be rejected; GMs may disable that dimension instead.
-14. `game.fabricate.gathering.getConditions()` returns current conditions and available tag vocabularies for GM and player-facing callers.
+14. `game.fabricate.gathering.getConditions()` returns the **global** current conditions and available tag vocabularies for GM and player-facing callers.
 15. `game.fabricate.gathering.setWeather(weatherTag)`, `setTimeOfDay(timeOfDayTag)`, and `setConditions({ weather, timeOfDay })` require a GM user, validate tags against the configured vocabularies, persist the setting, dispatch `fabricate.gathering.conditionsUpdated`, and refresh gathering listings.
 A validated change also sets `systems[systemId].conditions[kind].current` for every configured system whose own `values` contain that id, so the global setter drives the per-system current condition the runtime gates on.
 A system whose values do not contain the id keeps its current unchanged; per-system `values` are never modified; `enabled: false` does not exempt a dimension: it is updated on the same values-membership condition, because `enabled` governs runtime gating (requirement 19), not storage.
@@ -714,7 +717,7 @@ There is **no** gathering-scoped tools store; the 0.7.0 migration (`migrateTools
 2. Library tools follow the existing `Tool` validation contract (`src/models/Tool.js`); persistence layer normalisation never rejects, but Save in the editor blocks until every tool passes `Tool.validate()`.
 3. Crafting systems without a `tools` array normalize to `tools: []` on load.
 4. The Manager authors tools into the system-owned library; the same library backs the recipe/step/ingredient-set/salvage tool gate, the canvas interactable browser, and gathering.
-5. The runtime `composeEnvironment` (`GatheringRichStateService`) sources the library from `system.tools` and exposes it as a non-enumerable `__libraryTools` Map keyed by tool id on the composed environment, alongside `__libraryCharacterModifiers` — which since issue 1308 is sourced from the WORLD modifier library through `resolveModifierLibrary`, unioned with any surviving legacy in-system copy.
+5. The runtime `composeEnvironment` (`GatheringRichStateService`) sources the library from `system.tools` and exposes it as a non-enumerable `__libraryTools` Map keyed by tool id on the composed environment, alongside `__libraryCharacterModifiers` — which is sourced from the WORLD modifier library through `resolveModifierLibrary`, unioned with any surviving legacy in-system copy.
 The live registry lookup by crafting-system id that used to serve a caller holding no system is RETIRED: it existed only because the library was per system, and there is nothing system-specific left to look up.
 Gathering runtime consumers resolve task `toolIds` through this map before actor inventory checks, terminal breakage planning, terminal breakage application, and `usedTools` evidence.
 6. The library is per crafting system.
@@ -722,19 +725,19 @@ Tools are not shared across crafting systems.
 
 ## One Library, Two Arithmetics
 
-A WORLD authors modifiers in exactly ONE place (issues 1117 and 1308): the `characterLibraries` world setting's `modifiers[]`, edited in System settings › Modifiers and relocating to a World route in the follow-up change.
-Issue 1095 had left a gathering system with TWO named-modifier libraries in two near-identical shapes; issue 1117 made the shapes one, because "a named actor-driven expression" is one concept and authoring it twice let a GM define Medicine as two unrelated records.
-Issue 1308 then made the LIBRARY one per world rather than one per crafting system, for the same reason at the next scope up: an expression evaluated against the acting character is not a fact about a crafting system, so three systems meant three copies of Medicine that could drift apart.
+A WORLD authors modifiers in exactly ONE place: the `characterLibraries` world setting's `modifiers[]`, edited in System settings › Modifiers and relocating to a World route in the follow-up change.
+A gathering system has ONE named-modifier library shape, because "a named actor-driven expression" is one concept and authoring it twice let a GM define Medicine as two unrelated records.
+The LIBRARY is one per world rather than one per crafting system, for the same reason at the next scope up: an expression evaluated against the acting character is not a fact about a crafting system, so three systems would mean three copies of Medicine that could drift apart.
 
 **What remains distinct is how each CONSUMER reads an entry, and that distinction is real.**
 A **gathering drop-row or event reference** (§Gathering Character Modifiers below) applies to the **d100** path only, is authored per drop row and per event, and contributes a percentage-point delta or a multiplicative factor of the drop chance.
 A **check-modifier selection**, made by `gatheringCraftingCheck`'s own `{defaultModifierPolicy, defaultModifierIds, maxModifierPicks?}` triple over the same library, applies to the **formula-rolled** modes and contributes additive `[Modifiers]` terms on the roll — one flat `+ N` term and one `+ (…)` term per rolling entry; it is inert in `d100` and reports the cause `noModifierSupport` — that mode's check IS the d100 rolled against each drop's chance, and the inert cause names the absent modifier seam rather than claiming the mode rolls nothing.
 The two arithmetics stay incompatible — unifying the LIBRARY does not unify them — so an entry is a shared definition, never a shared application.
 
-**A ROLL-SHAPED expression is legal for BOTH consumers** (issue 1118).
+**A ROLL-SHAPED expression is legal for BOTH consumers**.
 A drop row evaluates the expression and applies the result; a check appends the DICE to its roll formula, so the authored variance survives to the roll.
 The two consumers still read an entry differently — a delta on a chance, against a term in a formula — but neither refuses a roll.
-The blocking `modifierRollExpression` readiness issue issue 1117 raised is RETIRED; the two BOUNDS faults are unaffected, and for a rolling entry they clamp the rolled result rather than a resolved number.
+The blocking `modifierRollExpression` readiness issue is retired; the two BOUNDS faults are unaffected, and for a rolling entry they clamp the rolled result rather than a resolved number.
 
 **The disambiguation is now a naming requirement about SECTIONS, not libraries.**
 The GM-facing section label on a Checks route is **"Check modifiers"** because what that route authors is a selection; the drop-row and event sections keep **"Character modifiers"** because what they author is a reference with its own arithmetic; and the one authoring surface is labelled simply **"Modifiers"**, because it is neither — it is the library both read.
@@ -744,7 +747,7 @@ These formula checks use the shared modifier placement plan, placed by the check
 The separate drop-row and event chance references, the `d100` situational-bonus path, and gathering's absence of numeric Tool bonuses retain their own behavior.
 Both library normalizers preserve `GatheringTask.checkModifierIds`, `resolutionMode` and `resultGroups`, and `_libraryTaskToRuntimeTask` forwards them to the engine.
 An absent task mode defaults to `d100`; the economy's compatibility mode never overrides it.
-Task authoring controls are delivered separately by #1648; progressive remains unavailable as a new authoring option.
+Task authoring controls are delivered separately; progressive remains unavailable as a new authoring option.
 
 ## Gathering Character Modifiers
 
@@ -771,7 +774,7 @@ GatheringCharacterModifierReference = {
 
 ### Requirements
 
-1. References resolve against the ONE WORLD library, `characterLibraries.modifiers` (issues 1117 and 1308), read through `resolveModifierLibrary` — which unions the world library with any surviving legacy in-system copy, so an unmigrated client still resolves every `modifierId`.
+1. References resolve against the ONE WORLD library, `characterLibraries.modifiers`, read through `resolveModifierLibrary` — which unions the world library with any surviving legacy in-system copy, so an unmigrated client still resolves every `modifierId`.
 Neither the gathering config nor the crafting system carries a library of its own: `gatheringConfig.systems[systemId].characterModifiers` is retired by the `1.23.0` migration and `CraftingSystem.modifiers` by the `1.28.0` migration, and both normalizers — allowlist rebuilds — no longer emit their key.
 2. A new WORLD's library is empty, and creating a crafting system does not create one.
 Presets are never seeded automatically.
@@ -1115,7 +1118,7 @@ Nodes authored before this schema may persist a raw `intervalSeconds`, which the
 14. Respawn advances its `lastEvaluatedWorldTime` anchor by exactly the consumed intervals, so a same-tick refresh never re-applies and the fractional remainder accrues toward the next interval.
 That anchor is an accrual anchor (see "World-Time Anchors and Rewind Policy") and is monotonic non-decreasing: a backward world-time delta leaves it untouched and writes no node state at all, so a rewind neither reduces a node count nor re-anchors the pool, and the anchor may legitimately sit ahead of the current world time.
 Because the backward branch performs no write, the library-config reconciliation that rides along on a write — including the clamp of a stored `current` down to the library `max` — does not run on a rewind either.
-This applies identically to a per-environment pool and to an interactable's OWN independent pool (issue 302), which share the same respawn arithmetic.
+This applies identically to a per-environment pool and to an interactable's OWN independent pool, which share the same respawn arithmetic.
 A pool carrying no anchor — a missing value or a persisted `null` — is seeded at the current world time on its first evaluation, granting no backlog, and accrues normally from that instant.
 15. Respawn evaluation is deterministic from persisted state once evaluated.
 16. Respawn must not exceed the task's configured maximum node count unless a GM override explicitly changes the maximum or applies an overstock action.
@@ -1289,7 +1292,7 @@ A pool whose anchor is missing or persisted as `null` is anchored at the current
 Seeding is distinct from re-anchoring: it establishes an anchor that never existed, rather than moving an existing one backward.
 7. A restriction anchor measures a penalty running FROM a recorded instant, such as an interactable's cooldown `lastUsedWorldTime`.
 A restriction anchor that sits ahead of the current world time is measuring a penalty imposed in a discarded timeline, so the rule for this family is the inverse of the accrual rule: clamp it forward to the current world time rather than leave it to re-impose itself.
-The cooldown clamp is specified here for taxonomy completeness and is tracked separately (issue 891); it is not applied by the accrual-anchor behaviour described above.
+The cooldown clamp is specified here for taxonomy completeness and is tracked separately; it is not applied by the accrual-anchor behaviour described above.
 8. A commitment deadline records an absolute maturity instant for work already in flight, and its classification implies no adjustment for a world-time move in either direction, since a rewound world genuinely has not reached that instant yet.
 This family exists for completeness of the taxonomy only.
 A gathering run's `timeGate.availableAt` is named here purely as an illustrative contrast; it is normatively specified in `openspec/specs/recipes-and-steps/spec.md` and `openspec/specs/data-models/spec.md`, and this section asserts no rule over it.
@@ -1299,7 +1302,7 @@ A gathering run's `timeGate.availableAt` is named here purely as an illustrative
 Spent stamina is not refunded, consumed nodes are not restored, attempts completed inside the interval are not reversed, and tools broken inside it are not repaired.
 11. Because a backward tick writes nothing, a rewind also emits no respawn or regeneration signal and performs no persisted document write for the affected pools, including the interactable-scoped pools whose respawn would otherwise write their region behaviour document.
 12. A deliberate large rewind, or an actor imported from a world whose timeline ran further ahead, leaves that pool's accrual anchor ahead of the current world time, and the pool accrues nothing until world time catches up.
-Restoring accrual is a GM remedy rather than something the rewind performs automatically (issue 894).
+Restoring accrual is a GM remedy rather than something the rewind performs automatically.
 
 ## Gathering Risk and Encounters
 
@@ -1624,6 +1627,9 @@ Event redaction follows the effective `eventVisibility` tier for the viewer (§S
 Because a GM viewer always resolves to `full` and a non-GM viewer defaults to `encounterChance`, by default a non-GM viewer of a **targeted** environment receives `events: []` while a GM viewer receives the full list; `[]` is also emitted for locked entries.
 The listing additionally emits the effective `eventVisibility` tier as a field so the player UI can render the appropriate event affordance.
 Event models are informational only: they carry no attempt action and no provider diagnostics.
+12. A task row's `rich.conditions` (`{ weather, timeOfDay }`) is the owning crafting system's current condition — `systems[systemId].conditions[kind].current`, falling back to the global current only when the system has no persisted `conditions` block — the same value the runtime gate and the environment-level `conditions` read, never the global value alone.
+It names no task, weight or drop data and is emitted unchanged on an opaque blind row.
+The same value is recorded as `economyEvidence.conditions` for a new attempt.
 
 ## Tool Usage Semantics
 
@@ -1638,13 +1644,13 @@ Tool usage/breakage semantics for terminal gathering attempts:
 - Gathering tasks do not draw Tools from component source actors; tool presence and terminal tool usage/breakage are both evaluated against the selected acting actor.
 - Terminal tool usage/breakage is applied only after the gathering outcome has resolved to `succeeded` or `failed`.
 - A virtual-present Tool injected by a canvas Tool station (`presentTools`, system-scoped) satisfies the gate without an owned item and is excluded from usage/breakage.
-- A required tool resolves to a first-class per-system library Tool carrying its OWN source references and durable `flags.fabricate.roles[systemId].toolId` identity (issue 561); tool matching resolves the owned item against the Tool's own identity, not through a managed component.
+- A required tool resolves to a first-class per-system library Tool carrying its OWN source references and durable `flags.fabricate.roles[systemId].toolId` identity; tool matching resolves the owned item against the Tool's own identity, not through a managed component.
 - Tool **presence** uses the wide shared matcher (durable `roles[systemId].toolId`, the Tool's own source references, then its snapshot-name fallback), but terminal tool **usage/breakage** applies only to an owned item matching the required tool by **durable-identity matching** per `data-models` (the Tool's own `roles[systemId].toolId`, or the item's own uuid/compendium source — never a transitive `_stats.duplicateSource` reference and never name alone).
 A presence-only match is spared from usage/breakage and recorded as skipped, and where an actor owns both, the durable-identity item is the one used or broken.
 - Under `CraftingSystem.toolBreakage.authority === "checkDriven"`, the active gathering check's `checkBreakage` triggers decide whether **all required Tools with `checkBreakable !== false`** break for the attempt via the single shared evaluator (`evaluateCheckBreakage`), reaching parity with crafting and salvage; each Tool's own `breakage.mode` is ignored.
 This is orthogonal to the realm rule `toolBreakagePolicy` (`failureOnBreak | successDespiteBreak`), which still governs whether a broken tool fails the gather outcome and is applied independently.
 Crafting and gathering route the same trigger + roll through the same evaluator, so the break decision cannot drift between surfaces.
-- **Acknowledged limit (issue 419):** `d100` gathering resolution has no check sub-object, so `checkDriven` `checkBreakage` triggers cannot fire for `d100` gathering attempts; only `progressive`/`routed` gathering checks (which run through the shared Check engine) carry a `checkBreakage` block.
+- **Acknowledged limit:** `d100` gathering resolution has no check sub-object, so `checkDriven` `checkBreakage` triggers cannot fire for `d100` gathering attempts; only `progressive`/`routed` gathering checks (which run through the shared Check engine) carry a `checkBreakage` block.
 A `d100` task's required tools therefore never force-break under `checkDriven`, and because each tool's own mode is also bypassed under that authority, no per-attempt force-break occurs.
 
 ## Gathering Task Tools
@@ -1701,7 +1707,7 @@ A gathering-task interactable defaults to **linked** — a pure `(environment, t
 
 ### Requirements
 
-1. **Task-node link — linked by default, optionally unlinked/independent.** A gathering-task interactable is either linked to the gathering task or unlinked (independent), selected by a `behavior.system.taskNodeLink` discriminator — much like an FVTT token↔actor link. **`linked` (default)** uses the environment's `nodeRuntime[taskId]` as the single source of truth for node counts, depletion, and respawn (`behavior.system.node` is null); activating it reads/decrements that environment node exactly like opening gathering directly, so depletion and respawn follow the task. **`unlinked`** (issue 302) makes the interactable own its OWN independent node pool, carried verbatim on `behavior.system.node` (capacity `max`, live `current`, `depletionTiming`, and respawn policy — including the non-regenerating mode), with an independent lifecycle: depleting the independent pool never touches the environment node and vice-versa.
+1. **Task-node link — linked by default, optionally unlinked/independent.** A gathering-task interactable is either linked to the gathering task or unlinked (independent), selected by a `behavior.system.taskNodeLink` discriminator — much like an FVTT token↔actor link. **`linked` (default)** uses the environment's `nodeRuntime[taskId]` as the single source of truth for node counts, depletion, and respawn (`behavior.system.node` is null); activating it reads/decrements that environment node exactly like opening gathering directly, so depletion and respawn follow the task. **`unlinked`** makes the interactable own its OWN independent node pool, carried verbatim on `behavior.system.node` (capacity `max`, live `current`, `depletionTiming`, and respawn policy — including the non-regenerating mode), with an independent lifecycle: depleting the independent pool never touches the environment node and vice-versa.
 The link is resolved by `GatheringRichStateService._resolveNodeSource({ environment, task, interactableRef })`, which returns the environment branch whenever `interactableRef` is null, the behaviour is `taskNodeLink === 'linked'`, or the behaviour/node cannot be resolved (a safe fallback).
 The link is switchable post-placement and non-destructive — re-linking clears `behavior.system.node` and re-seeding an independent pool reuses any node still carried on the behaviour.
 Only a `gatheringTask` may carry an independent node; a `tool` is always linked with a null node.
@@ -1714,10 +1720,10 @@ The validating GM's token-presence re-check is canvas-independent (it may run ag
 3. **Player-facing depleted state comes from the active node.** Depleted + calendar-aware respawn-ETA state is whatever the active node reports through the normal gathering listing — the environment's `nodeRuntime[taskId]` for a task-linked interactable, or the behaviour's independent `system.node` for an unlinked one.
 The interactable adds nothing to the listing on top of it.
 3a. **Node-driven linked-Tile marker swap (SHIPPED).** When the active node for a gathering task is depleted (`current <= 0`) AND the task/node configures a `depletedBehavior.swapImage`, the linked Tile marker swaps its texture to that image; when the node recharges (respawns above `0`) it flips back to the available image (stashed at `flags.fabricate.markerAvailableImg` on the first swap, restored on recharge).
-The depleted state is read from the **SHARED** `environment.nodeRuntime[taskId]` for a task-linked interactable, or from the behaviour's OWN `system.node.current` for an unlinked one (issue 302; read independently, no env/task resolution).
+The depleted state is read from the **SHARED** `environment.nodeRuntime[taskId]` for a task-linked interactable, or from the behaviour's OWN `system.node.current` for an unlinked one (read independently, no env/task resolution).
 An idempotent, no-throw, active-GM sync (`syncInteractableMarkers` in `src/canvas/regions/interactableMarkerDepletion.js`) reconciles the markers on the `gatheringEnvironments` setting change (gather decrement + world-time respawn) and `canvasReady`; the pure decision is `resolveMarkerImage`.
 The behaviour-schema/linked-visual contract for this is defined in `openspec/specs/data-models/spec.md`.
-3c. **Unlinked-node world-time respawn (issue 302).** On each world-time advance the primary GM scans every scene region behaviour for `fabricate.interactable` gathering tasks that own an independent node (`taskNodeLink === 'unlinked'`) in a nodes-enabled system, advances each `overTime` pool through the same calendar-aware respawn arithmetic the environment pass uses (`nonRegenerating`/`manual` pools never gain), and writes the changed `system.node` back through the active-GM edge — firing `fabricate.gathering.nodeRespawned` with the interactable ref.
+3c. **Unlinked-node world-time respawn.** On each world-time advance the primary GM scans every scene region behaviour for `fabricate.interactable` gathering tasks that own an independent node (`taskNodeLink === 'unlinked'`) in a nodes-enabled system, advances each `overTime` pool through the same calendar-aware respawn arithmetic the environment pass uses (`nonRegenerating`/`manual` pools never gain), and writes the changed `system.node` back through the active-GM edge — firing `fabricate.gathering.nodeRespawned` with the interactable ref.
 This is the unlinked-node sibling of the per-environment `respawnNodes` pass; the two are independent.
 3b. **Concealment vs Lock visibility (SHIPPED).** A **DISABLED** (`state.enabled === false`) OR explicitly **HIDDEN** (`presentation.hidden === true`) gathering-task interactable is **concealed from players**: the on-enter prompt does not fire and the linked Tile marker is hidden (`tile.hidden = true`, GM-only) in the same active-GM reconcile (`resolveMarkerHidden`).
 A **LOCKED** (`state.locked === true`) interactable is **visible** — marker shown, prompt fires — but pressing Interact is **denied** with `FABRICATE.Canvas.Interactable.Denied.Locked`.
@@ -1726,7 +1732,7 @@ The pure rules (`shouldPromptOnEnter` / `resolveMarkerHidden`) and the Interact-
 This is a placement-time decision distinct from the runtime `environment.sceneUuid` gate.
 5. **Timed/waiting-run maturity decrements the same node it gated.** For a timed task started from an interactable, nothing decrements at start (correct for `onSuccess`); at maturity the decrement lands on the same node the attempt gated against.
 A task-linked interactable decrements the **environment** node (`environment.nodeRuntime[taskId]`), identical to a timed task started from the gathering app directly.
-An unlinked node (issue 302) persists its `interactableRef` (`{sceneId, regionId, behaviorId}`) on the waiting-run record and re-resolves it at maturity so the decrement lands on the SAME independent pool; if the behaviour no longer resolves at maturity, `_resolveNodeSource` falls back to the environment branch (the decrement is never dropped).
+An unlinked node persists its `interactableRef` (`{sceneId, regionId, behaviorId}`) on the waiting-run record and re-resolves it at maturity so the decrement lands on the SAME independent pool; if the behaviour no longer resolves at maturity, `_resolveNodeSource` falls back to the environment branch (the decrement is never dropped).
 
 ## Routed Task Resolution
 
@@ -1771,7 +1777,7 @@ threshold/outcome-tier configuration) drives resolution:
    never leaves a rolled task unrouted.
    **Fixed** tiers keep the "outside every range → no tier name" behaviour.
 3. A trigger's `tierStep` effect may then move that rolled tier — routed gathering
-   checks step exactly as crafting and salvage do, in both tier types (issue 975).
+   checks step exactly as crafting and salvage do, in both tier types.
    See `resolution-modes/spec.md` § Routed Tier Stepping for the modes, the
    composition rule and the disposition-preserving constraint.
    The tier NAME that resolves the result group below is the **final** (post-step)
@@ -1788,7 +1794,7 @@ threshold/outcome-tier configuration) drives resolution:
    task whose groups were named for the old tier; reporting it as misconfigured surfaces
    the drift on the first roll and — because a misconfigured outcome becomes a blocked
    start before any commit — costs the player nothing.
-   **A misconfigured outcome never participates in failure awarding** (issue 1098): under
+   **A misconfigured outcome never participates in failure awarding**: under
    `always` the stale "terminal failure" reading would have turned authoring drift into
    failure loot.
 7. A routed task with no system routed `rollFormula` reports a GM-fix-required
@@ -1842,7 +1848,7 @@ Task normalization and composition preserve routed mode and authored result grou
 A policy-permitted failure result requires exactly one normalized-name match.
 No match means the record authors no failure output and produces nothing, including under `always`; multiple matches resolve to `ROUTED_TIER_AMBIGUOUS` misconfiguration.
 Gathering matches group names, never recipe `checkOutcomeIds`.
-The separate task-authoring controls remain owned by #1648.
+The task-authoring controls are separate from this contract.
 
 ### Reserved Keywords
 
@@ -1872,6 +1878,7 @@ path, and a `ResultGroup.name` may not collide with any of them):
 2. `resultGroups` must contain at least one entry.
 3. `ResultGroup.name` values must be unique under trim-normalized, case-insensitive comparison.
 4. `ResultGroup.name` may not collide with any reserved failure keyword.
+5. A straight or routed gathering task's result ids MUST be unique across all of the task's result groups, and the task editor refuses to save such a task that repeats one, because its result rows are addressed by result id.
 
 ## Progressive Task Resolution
 
@@ -2066,7 +2073,7 @@ That redaction applies to what is written as well as to what is read: a persiste
 3a.
 Fabricate exposes location-aware gathering APIs: `getPartyStore()`, `getRealmStore()`, and `getLocationService()` (support seams); the player-callable `getLocationForActor({ actorId | actor, systemId })` returning a redaction-safe current-realm summary; and the GM-only mutators `setPartyRealmOverride({ partyId, systemId, realmIds })`, `clearPartyRealmOverride({ partyId, systemId })`, `revealRealmForActor({ actor | actorId, systemId, realmId, source?, partyId? })`, and `hideRealmForActor({ actor | actorId, systemId, realmId })`.
 The old `*Region*` helper names (`getRegionStore`, `setPartyRegionOverride`, `clearPartyRegionOverride`, `revealRegionForActor`, `hideRegionForActor`) are retained as deprecated delegates that warn once and forward. `getLocationForActor` returns raw realm ids only to GM viewers and routes every realm label through the disclosure-safe model.
-The GM mutators reject non-GM callers, and `revealRealmForActor` validates the realm belongs to the referenced crafting system before writing.
+The GM mutators reject non-GM callers, and `revealRealmForActor` validates that the realm exists in the world realm library before writing; `systemId` only gates whether realms are enabled for that system.
 3b.
 Fabricate exposes a **player-safe selectable-actor listing API** for the unified-window Actor selection bar.
 For the calling user it returns the **player-character** actors — the actor type(s) a system designates as player characters — that the user owns (non-GM) or all such actors (GM), as redaction-safe display records of the form `{ id, uuid, name, img }` and no other actor internals. "Player character" is a CONCEPT whose actor-type set is GM-configurable per world through the predicate `isPlayerCharacterActor`: `'character'` always counts, and a GM may add further actor types the active game system declares (`resolvePlayerCharacterTypes()`) through a settings-menu picker.

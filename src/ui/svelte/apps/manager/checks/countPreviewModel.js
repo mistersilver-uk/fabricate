@@ -106,7 +106,7 @@ function countPlacement(plan, Roll) {
   return planDecisionPlacement({ evaluation, toolContributions, selected }).placementPlan;
 }
 
-/** The Formula inset's placement for a count preview with an actor (issue 2006), else null. */
+/** The Formula inset's placement for a count preview with an actor, else null. */
 export function countPreviewPlacement(plan, { Roll = globalThis.Roll } = {}) {
   if (!plan?.kind || plan.evaluation?.product !== 'count' || !plan.actor) return null;
   return countPlacement(plan, Roll);

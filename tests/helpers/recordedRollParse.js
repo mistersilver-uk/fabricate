@@ -1,6 +1,6 @@
 /**
- * `Roll.parse` output RECORDED from a real Foundry build (14.365), not modelled (issue 1097), and
- * `new Roll(formula, data).terms` recorded from 13.351 and 14.365 (issue 2007).
+ * `Roll.parse` output recorded from a real Foundry build (14.365), not modelled, and
+ * `new Roll(formula, data).terms` recorded from 13.351 and 14.365.
  */
 import { readFileSync } from 'node:fs';
 
@@ -314,7 +314,7 @@ export const RECORDED_ROLL_PARSE_14_365 = Object.freeze({
     threw: false,
     terms: [{ class: 'FunctionTerm', isIntermediate: true, isDeterministic: false }],
   },
-  // A BOUNDED ROLLING CHECK MODIFIER, verbatim from `buildModifierRollFragment` (issue 1118) and
+  // A bounded rolling check modifier, verbatim from `buildModifierRollFragment` and
   // appended by `appendCheckModifierRollTerms`.
   '1d20 + 3[Tools]': {
     threw: false,

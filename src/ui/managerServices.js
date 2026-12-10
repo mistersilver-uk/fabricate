@@ -11,9 +11,14 @@ import { tokenDocumentCenter } from '../canvas/regionHitTest.js';
 import { isPlayerCharacterActor } from '../config/playerCharacterTypes.js';
 import { getSetting, setSetting } from '../config/settings.js';
 import { getTokenSceneUuid } from '../gatheringBootstrapAdapters.js';
+import { resolveCharacterPrerequisiteLibrary } from '../systems/characterLibraries.js';
+import { actorRollData } from '../systems/checkTarget.js';
 import { CompendiumImporter } from '../systems/CompendiumImporter.js';
 import { prepareForImport, validateImportData } from '../systems/CraftingSystemExporter.js';
-import { activeRunRecipeIds } from '../systems/runTerms.js';
+import { unmetRecipePrerequisites } from '../systems/iterative/attemptPrerequisites.js';
+import { actorSupplyRead } from '../systems/iterative/sessionSupply.js';
+import { activeRunCountsBySystem } from '../systems/manager/resolutionModeChange.js';
+import { activeIterativeRuns, activeRunRecipeIds } from '../systems/runTerms.js';
 import { descriptionTextCandidate, plainTextDescription } from '../utils/plainTextDescription.js';
 
 import { choiceDialog, confirmDialog } from './foundryCompat.js';
@@ -112,6 +117,39 @@ function describeAccessActor(actor) {
   };
 }
 
+/** One row of the Sessions table: who the character is, and its raw supply entry and derived anchor. */
+function sessionSupplyRow(actor, systemId) {
+  const { raw, derived } = actorSupplyRead(actor, systemId);
+  const playerName = describeAccessActor(actor).controlledBy[0]?.name ?? '';
+  return {
+    actorId: actor.id,
+    name: actor.name,
+    img: actor.img || '',
+    playerName,
+    entry: raw,
+    derived,
+  };
+}
+
+/** The prerequisite union of the raw system the crafting engine's start refusal reads. */
+const authorityPrerequisites = (systemId) =>
+  resolveCharacterPrerequisiteLibrary(
+    game?.fabricate?.getCraftingSystemManager?.()?.getSystem?.(systemId) ?? null
+  );
+
+/**
+ * One "Who can attempt it" row: the actor as the Access tab describes it, and the recipe
+ * requirements it fails on its live roll data, named from `byId`, as the start refusal judges them.
+ */
+function attemptRosterRow(actor, recipe, definitions, byId) {
+  const rollData = actorRollData(actor);
+  const unmet = unmetRecipePrerequisites({ recipe, definitions, rollData }).map((id) => ({
+    id,
+    name: byId.get(id)?.name || byId.get(id)?.label || id,
+  }));
+  return { ...describeAccessActor(actor), unmet };
+}
+
 /** The module settings seam and the world stores the manager reaches through `game.fabricate`. */
 function worldStoreServices() {
   return {
@@ -119,19 +157,27 @@ function worldStoreServices() {
     setSetting: async (key, value) => setSetting(key, value),
     getCraftingSystemManager: () => game?.fabricate?.getCraftingSystemManager?.() ?? null,
     getRecipeManager: () => game?.fabricate?.getRecipeManager?.() ?? null,
+    getActiveIterativeRuns: () =>
+      activeIterativeRuns(game?.fabricate?.getCraftingRunManager?.() ?? null, game?.actors),
+    getActiveRunCountsBySystem: () =>
+      activeRunCountsBySystem(game?.fabricate?.getCraftingRunManager?.() ?? null, game?.actors),
+    // GM Session Supply adjustments through the active GM; answers carry `requestId` and `retry`.
+    adjustCraftingSessions: (request) =>
+      game?.fabricate?.adjustCraftingSessions?.(request) ??
+      Promise.resolve({ success: false, reason: 'authority-unavailable' }),
     getGatheringEnvironmentStore: () => game?.fabricate?.getGatheringEnvironmentStore?.() ?? null,
     getGatheringPartyStore: () => game?.fabricate?.getGatheringPartyStore?.() ?? null,
     getCurrencyConfigStore: () => game?.fabricate?.getCurrencyConfigStore?.() ?? null,
     getCharacterLibrariesStore: () => game?.fabricate?.getCharacterLibrariesStore?.() ?? null,
-    // The three world-scope entity stores (issue 1364) are also what the Export button hands
+    // The three world-scope entity stores are also what the Export button hands
     // `buildExportPayload`; every parameter after `version` is defaulted, so a slice missing here
     // exports empty from this path alone and nothing reports it.
     getComponentScopeStore: () => game?.fabricate?.getComponentScopeStore?.() ?? null,
     getEssenceScopeStore: () => game?.fabricate?.getEssenceScopeStore?.() ?? null,
     getToolScopeStore: () => game?.fabricate?.getToolScopeStore?.() ?? null,
     // Without this the vocabulary leg is `null` forever and `projectWorldVocabulary` publishes a
-    // legitimate-looking `{available: false, total: 0}`, which no adminStore unit test can see
-    // (issue 1392). `tests/components/manager-contract.test.js` parses this property's AST.
+    // legitimate-looking `{available: false, total: 0}`, which no adminStore unit test can see.
+    // `tests/components/manager-contract.test.js` parses this property's AST.
     getVocabularyScopeStore: () => game?.fabricate?.getVocabularyScopeStore?.() ?? null,
     getGatheringRealmStore: () => game?.fabricate?.getGatheringRealmStore?.() ?? null,
     getGatheringLocationService: () => game?.fabricate?.getGatheringLocationService?.() ?? null,
@@ -189,7 +235,7 @@ function readinessServices() {
 
       const systemListener = (...args) => callback('systems', ...args);
       const recipeListener = (...args) => callback('recipes', ...args);
-      // Issue 1024: the GM who ticks a new player-character actor type is the one
+      // The GM who ticks a new player-character actor type is the one
       // certain to be looking at stale data — the settings sidebar sits over an
       // open manager — so the Access, Knowledge and party rosters must republish.
       const playerCharacterTypeListener = (...args) => callback('playerCharacterTypes', ...args);
@@ -282,13 +328,34 @@ function rosterServices() {
         }))
         .sort((a, b) => a.name.localeCompare(b.name)),
     // The Access tab's grantable Characters roster under `restricted` visibility. Membership is
-    // the shared, GM-configurable predicate (issue 1024), deliberately not on `game.fabricate`.
+    // the shared, GM-configurable predicate, deliberately not on `game.fabricate`.
     getPlayerCharacterActors: () =>
       [...(game.actors?.contents || [])]
         .filter((actor) => isPlayerCharacterActor(actor))
         .map((actor) => describeAccessActor(actor))
         .filter((actor) => actor.id && actor.name)
         .sort((a, b) => a.name.localeCompare(b.name)),
+    // The Sessions table's rows over the same predicate, each actor's raw entry for `systemId`.
+    getSessionSupplyRoster: (systemId) =>
+      [...(game.actors?.contents || [])]
+        .filter((actor) => isPlayerCharacterActor(actor))
+        .map((actor) => sessionSupplyRow(actor, systemId))
+        .filter((row) => row.actorId && row.name)
+        .sort((a, b) => a.name.localeCompare(b.name)),
+    // The Character Prerequisite union the start refusal reads for `systemId`: the world library
+    // and the raw system's legacy copy, which the manager's projection does not carry.
+    getCharacterPrerequisiteLibrary: (systemId) => authorityPrerequisites(systemId),
+    // The Requirements tab's roster over the same predicate, judged against that union on live
+    // roll data, never a cloned roll-data projection.
+    getRecipeAttemptRoster: (systemId, recipe) => {
+      const definitions = authorityPrerequisites(systemId);
+      const byId = new Map(definitions.map((entry) => [entry?.id, entry]));
+      return [...(game.actors?.contents || [])]
+        .filter((actor) => isPlayerCharacterActor(actor))
+        .map((actor) => attemptRosterRow(actor, recipe, definitions, byId))
+        .filter((row) => row.id && row.name)
+        .sort((a, b) => a.name.localeCompare(b.name));
+    },
     // Every world actor, deliberately not the filtered roster above: the runtime access predicate
     // applies no type filter, so resolving the editor's granted ids over the filtered list would
     // drop a grant from display and under-report who has access.
@@ -296,7 +363,7 @@ function rosterServices() {
       Array.from(game.actors?.contents || [], (actor) => describeAccessActor(actor))
         .filter((actor) => actor.id && actor.name)
         .sort((a, b) => a.name.localeCompare(b.name)),
-    // The raw actor documents (issue 1132): `buildLearnedRecipeActorIndex` reads each actor's
+    // The raw actor documents: `buildLearnedRecipeActorIndex` reads each actor's
     // flags and `isOwner`, neither of which survives `describeAccessActor`. Unsorted and
     // unfiltered on purpose, because the shared selector owns the scope.
     //
@@ -313,7 +380,7 @@ function actorProjectionServices() {
   return {
     // Every world actor, each carrying a projected `isPlayerCharacter` so the party member picker
     // narrows without a component importing the predicate. The raw `type` field is deliberately
-    // absent (issue 1024): while it is present, a hardcoded type comparison can grow back.
+    // absent: while it is present, a hardcoded type comparison can grow back.
     getActorOptions: () =>
       Array.from(game.actors?.contents || [], (actor) => ({
         uuid: actor.uuid,
@@ -334,7 +401,7 @@ function actorProjectionServices() {
       return actor.getRollData?.() ?? actor.system ?? {};
     },
     // Game-world Items for linked-Item previews. `description` is part of the projection because
-    // the world Tools Catalogue reads it as the second rung of a Tool's description (issue 1373).
+    // the world Tools Catalogue reads it as the second rung of a Tool's description.
     // It is deliberately not enriched: enrichment is async and per-document, so running it over
     // every Item would put a full pass behind opening a catalogue.
     getWorldItemOptions: () =>
@@ -359,10 +426,10 @@ function actorProjectionServices() {
 function dialogServices() {
   return {
     pickImagePath: async (currentPath = '') => {
+      // Canonical on V13 and V14; `globalThis.FilePicker` is a warning alias until V15.
       const FilePickerClass =
         foundry?.applications?.apps?.FilePicker?.implementation ||
-        foundry?.applications?.apps?.FilePicker ||
-        globalThis.FilePicker;
+        foundry?.applications?.apps?.FilePicker;
       if (!FilePickerClass) {
         ui.notifications.warn(localize('FABRICATE.Admin.Environments.ImagePickerUnavailable'));
         return null;
@@ -399,7 +466,7 @@ function dialogServices() {
     localize: (key, data) => localize(key, data),
     confirmDialog: (options) => confirmDialog(options),
     choiceDialog: (options) => choiceDialog(options),
-    // The component-browser live-description fallback (issue 800), so a compendium-linked
+    // The component-browser live-description fallback, so a compendium-linked
     // component with no stored description renders names rather than raw `@UUID[…]`.
     enrichToHtml: (raw, options) => enrichToHtml(raw, options),
     copyToClipboard: async (text) => {
@@ -410,8 +477,10 @@ function dialogServices() {
       await clipboard.copyPlainText(text);
     },
     downloadFile: async (json, filename) => {
-      if (typeof saveDataToFile === 'function') {
-        saveDataToFile(json, 'application/json', filename);
+      // Canonical on V13 and V14; the bare `saveDataToFile` global is a warning alias until V15.
+      const save = foundry?.utils?.saveDataToFile;
+      if (typeof save === 'function') {
+        save(json, 'application/json', filename);
       } else {
         const blob = new Blob([json], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
@@ -481,7 +550,7 @@ async function runSystemImport({ file, conflictMode }) {
     for (const warning of validation.warnings) ui.notifications.warn(warning);
 
     const mode = conflictMode === 'copy' ? 'copy' : 'keep';
-    // The destination world's entity roster (issue 1364). Copy mode requires it: without it every
+    // The destination world's entity roster. Copy mode requires it: without it every
     // incoming component mints a fresh id and the world doubles every record it already holds.
     const worldEntityIndex = {
       components: game.fabricate.getComponentScopeStore?.()?.listEntities?.() ?? [],
@@ -500,7 +569,7 @@ async function runSystemImport({ file, conflictMode }) {
       activeRunRecipeIds: () =>
         activeRunRecipeIds(game.fabricate.getCraftingRunManager?.(), game.actors),
       // The importer fails closed on an absent seam, so a lazy lookup would make a broken
-      // accessor present as a successful import that merged nothing (issue 1364).
+      // accessor present as a successful import that merged nothing.
       componentScopeStore: game.fabricate.getComponentScopeStore?.() ?? null,
       essenceScopeStore: game.fabricate.getEssenceScopeStore?.() ?? null,
       toolScopeStore: game.fabricate.getToolScopeStore?.() ?? null,
@@ -599,7 +668,7 @@ function importServices(io) {
     },
     // Resolves to the assembled report content for `ImportReportModal` to render, or `null` when
     // there is nothing to report (no dialog API, cancelled, failed, or an existing system that
-    // was skipped). This hands data to the UI, never a hand-escaped HTML string (issue 877).
+    // was skipped). This hands data to the UI, never a hand-escaped HTML string.
     renderSystemImportDialog: async () => {
       const request = await promptSystemImportFile();
       if (!request) return null;
@@ -611,7 +680,7 @@ function importServices(io) {
 }
 
 /**
- * The GM Knowledge surface seam (issue 785). The reads and writes stay at the shell edge, because
+ * The GM Knowledge surface seam. The reads and writes stay at the shell edge, because
  * the roster resolution and the GM gate both need `game`; `adminStore` derives and
  * `knowledgeStudio` projects.
  */
@@ -630,6 +699,7 @@ function worldTimeServices() {
   return {
     getWorldTimeComponents: (worldTime) =>
       game?.fabricate?.getWorldTimeComponents?.(worldTime) ?? null,
+    getWorldTime: () => Number(game?.fabricate?.getWorldTime?.() ?? 0),
   };
 }
 
@@ -641,6 +711,9 @@ export const COMPONENT_SERVICE_KEYS = Object.freeze([
   'getWorldItemOptions',
   'resolveToolSource',
   'getWorldTimeComponents',
+  'confirmDialog',
+  'getCharacterPrerequisiteLibrary',
+  'getRecipeAttemptRoster',
 ]);
 
 /**

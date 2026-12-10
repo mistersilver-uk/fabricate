@@ -19,6 +19,8 @@ import {
   captureToolStudioProduct,
   clickToolTabAndAssertEffect,
   requireSingleLocator,
+  overrideInheritedToolSection,
+  releaseToolLibraryPagerHold,
   resetToolStudioScroll,
   saveToolStudioDraftIfDirty,
   scrollToolEditorPanelToReveal,
@@ -27,10 +29,10 @@ import {
   withSingleToolStoreMutation,
 } from '../pageOps/toolStudio.mjs';
 
-async function waitForToolBreakageAuthority(page, systemId) {
+async function waitForToolBreakageAuthority(page, systemId, expected = 'checkDriven') {
   try {
     await page.waitForFunction(
-      (systemId) => {
+      ({ systemId, expected }) => {
         const persistedAuthority = game.fabricate.getCraftingSystemManager().getSystem(systemId)
           ?.toolBreakage?.authority;
         let projectedAuthority = null;
@@ -41,9 +43,9 @@ async function waitForToolBreakageAuthority(page, systemId) {
         if (typeof unsubscribe === 'function') unsubscribe();
         // eslint-disable-next-line unicorn/no-global-object-property-assignment -- a page handle the walk re-assigns and deletes; defineProperty would freeze it.
         globalThis.__fabricateToolAuthorityObservation = { persistedAuthority, projectedAuthority };
-        return persistedAuthority === 'checkDriven' && projectedAuthority === 'checkDriven';
+        return persistedAuthority === expected && projectedAuthority === expected;
       },
-      systemId,
+      { systemId, expected },
       { timeout: 10_000, polling: 'raf' }
     );
   } catch (error) {
@@ -51,7 +53,7 @@ async function waitForToolBreakageAuthority(page, systemId) {
       () => globalThis.__fabricateToolAuthorityObservation ?? null
     );
     throw new Error(
-      `Tool breakage authority did not settle to checkDriven: ${JSON.stringify(observed)}`,
+      `Tool breakage authority did not settle to ${expected}: ${JSON.stringify(observed)}`,
       { cause: error }
     );
   } finally {
@@ -74,96 +76,50 @@ async function readPersistedToolEnabled(page, systemId, toolId) {
   );
 }
 
-async function waitForToolEnabledState(page, systemId, toolId, expected) {
-  await page.waitForFunction(
-    ({ systemId, toolId, expected }) => {
-      const persisted = game.fabricate
-        .getCraftingSystemManager()
-        .getSystem(systemId)
-        ?.tools?.find((tool) => tool.id === toolId)?.enabled;
-      const rendered = document.querySelector(
-        `.fabricate-manager [data-manager-tool-id="${CSS.escape(toolId)}"] .manager-tools-enabled-toggle`
-      );
-      return persisted === expected && rendered?.getAttribute('aria-pressed') === String(expected);
-    },
-    { systemId, toolId, expected },
-    { timeout: 10_000, polling: 'raf' }
-  );
-}
-
-// Orphaned at #1442, which removed its call site; its contract is still pinned by
-// tests/screenshot-capture-scoping.test.js, so it is exported rather than deleted here.
-export async function withSingleToolClipboardWrite(page, expectedUuid, action) {
-  await page.evaluate(() => {
-    const app = globalThis.__fabricateSmokeManagerApp;
-    const services = app?._services;
-    if (!services?.copyToClipboard) throw new Error('Tool source copy service is unavailable');
-    const notifications = globalThis.ui?.notifications;
-    // eslint-disable-next-line unicorn/no-global-object-property-assignment -- a page handle the walk re-assigns and deletes; defineProperty would freeze it.
-    globalThis.__fabricateToolClipboardProbe = {
-      calls: [],
-      info: [],
-      errors: [],
-      services,
-      notifications,
-      originalCopy: services.copyToClipboard,
-      originalInfo: notifications?.info,
-      originalError: notifications?.error,
-    };
-    services.copyToClipboard = async (text) => {
-      globalThis.__fabricateToolClipboardProbe.calls.push(text);
-    };
-    if (notifications) {
-      notifications.info = (message) => {
-        globalThis.__fabricateToolClipboardProbe.info.push(message);
-      };
-      notifications.error = (message) => {
-        globalThis.__fabricateToolClipboardProbe.errors.push(message);
-      };
-    }
-  });
-  let observed;
+export async function waitForToolEnabledState(page, systemId, toolId, expected) {
   try {
-    await action();
     await page.waitForFunction(
-      () => globalThis.__fabricateToolClipboardProbe?.calls?.length === 1,
-      null,
-      {
-        timeout: 5000,
-      }
+      ({ systemId, toolId, expected }) => {
+        const persisted = game.fabricate
+          .getCraftingSystemManager()
+          .getSystem(systemId)
+          ?.tools?.find((tool) => tool.id === toolId)?.enabled;
+        const rendered = document.querySelector(
+          `.fabricate-manager [data-manager-tool-id="${CSS.escape(toolId)}"] .manager-tools-enabled-toggle`
+        );
+        const ariaPressed = rendered?.getAttribute('aria-pressed') ?? null;
+        // eslint-disable-next-line unicorn/no-global-object-property-assignment -- a page handle the walk re-assigns and deletes; defineProperty would freeze it.
+        globalThis.__fabricateToolEnabledObservation = {
+          persisted: persisted ?? null,
+          ariaPressed,
+          rowCount: document.querySelectorAll(
+            `.fabricate-manager [data-manager-tool-id="${CSS.escape(toolId)}"]`
+          ).length,
+          mutationCalls: globalThis.__fabricateToolMutationProbe?.calls?.length ?? null,
+        };
+        return persisted === expected && ariaPressed === String(expected);
+      },
+      { systemId, toolId, expected },
+      { timeout: 10_000, polling: 'raf' }
     );
-    observed = await page.evaluate(() => ({
-      calls: [...globalThis.__fabricateToolClipboardProbe.calls],
-      info: [...globalThis.__fabricateToolClipboardProbe.info],
-      errors: [...globalThis.__fabricateToolClipboardProbe.errors],
-    }));
+  } catch (error) {
+    const observed = await page
+      .evaluate(() => globalThis.__fabricateToolEnabledObservation ?? null)
+      .catch(() => null);
+    throw new Error(
+      `Tool enabled state did not settle to ${expected}: ${JSON.stringify(observed)}`,
+      { cause: error }
+    );
   } finally {
     await page
       .evaluate(() => {
-        const probe = globalThis.__fabricateToolClipboardProbe;
-        if (!probe) return;
-        probe.services.copyToClipboard = probe.originalCopy;
-        if (probe.notifications) {
-          probe.notifications.info = probe.originalInfo;
-          probe.notifications.error = probe.originalError;
-        }
-        delete globalThis.__fabricateToolClipboardProbe;
+        delete globalThis.__fabricateToolEnabledObservation;
       })
       .catch(() => {});
   }
-  if (JSON.stringify(observed?.calls) !== JSON.stringify([expectedUuid])) {
-    throw new Error(
-      `Tool source Copy UUID wrote the wrong value or count: ${JSON.stringify(observed)}`
-    );
-  }
-  if (observed.info.length !== 1 || observed.errors.length > 0) {
-    throw new Error(
-      `Tool source Copy UUID notification was not one honest success: ${JSON.stringify(observed)}`
-    );
-  }
 }
 
-// The foot pager renders ONLY where there is more than one page (issue 1373).
+// The foot pager renders only where there is more than one page.
 async function assertToolLibraryPagination(
   page,
   { expectedTotal, expectedPage = 1, expectScrollable, expectFooter = true, selectedToolId }
@@ -504,7 +460,7 @@ export async function exerciseToolStudioPointerTargets(ctx, { systemId, recipeNa
       },
     }
   );
-  // `8 shown`, NOT `9 shown` (issue 1373).
+  // `8 shown`, not `9 shown`.
   await manager
     .locator('[data-tool-result-count]')
     .filter({ hasText: '8 shown' })
@@ -543,6 +499,8 @@ export async function exerciseToolStudioPointerTargets(ctx, { systemId, recipeNa
     );
   }
   await replaceToolStudioTools(page, systemId, parityTools);
+  // The Next click above left focus in the pager, which stays mounted until focus leaves it.
+  await releaseToolLibraryPagerHold(page);
   await setManagerWindowSize(page, {
     width: 1214,
     height: 724,
@@ -748,7 +706,7 @@ export async function exerciseToolStudioPointerTargets(ctx, { systemId, recipeNa
   const enabledInSystem = editor.locator('[data-tool-enabled] .fabricate-toggle');
   await assertPointerTarget(page, enabledInSystem, '[data-tool-enabled]', 'Enabled in system');
   // The per-system display label is a `ToolInheritCard` like every other overridable fact on this
-  // tab (issue 1373): blank is the inheriting state, which renders the world name read-only on a
+  // tab: blank is the inheriting state, which renders the world name read-only on a
   // globe row and no field at all, and the switch is what opens this system's own copy.
   const labelCard = editor.locator('[data-tool-rule-card="label"]');
   await labelCard.waitFor({ state: 'visible', timeout: 5000 });
@@ -828,6 +786,9 @@ export async function exerciseToolStudioPointerTargets(ctx, { systemId, recipeNa
     'Tool Requirements tab at 1280px'
   );
   await clickToolTabAndAssertEffect(page, editor, 'breakage', 'Tool Breakage tab at 1280px');
+  // The fixture inherits both from its world record; an inheriting card draws no controls to drive.
+  await overrideInheritedToolSection(editor, 'breakage');
+  await overrideInheritedToolSection(editor, 'onBreak');
   await assertSavedToolStudioCapture(editor, 'Breakage parity');
   await resetToolStudioScroll(page);
   await captureToolStudioProduct(ctx, 'manager-tool-parity-03-breakage-1280x720', wideGeometry);
@@ -1087,14 +1048,7 @@ export async function exerciseToolStudioPointerTargets(ctx, { systemId, recipeNa
     'setToolBreakageAuthority',
     'tool-specific authority restore',
     () => toolSpecific.click(),
-    () =>
-      page.waitForFunction(
-        (id) =>
-          game.fabricate.getCraftingSystemManager().getSystem(id)?.toolBreakage?.authority ===
-          'toolSpecific',
-        systemId,
-        { timeout: 10_000, polling: 'raf' }
-      )
+    () => waitForToolBreakageAuthority(page, systemId, 'toolSpecific')
   );
   await withSingleToolDraftTransition(
     page,
@@ -1127,6 +1081,9 @@ export async function exerciseToolStudioPointerTargets(ctx, { systemId, recipeNa
 
   await tab('requirements').click();
   await editor.locator('[data-tool-requirements-tab]').waitFor({ state: 'visible', timeout: 5000 });
+  // Both sections inherit from the fixture's world record; an inheriting card draws no rows.
+  await overrideInheritedToolSection(editor, 'prerequisites');
+  await overrideInheritedToolSection(editor, 'bonus');
   if ((await editor.locator('[data-tool-prerequisite-row]').count()) !== 5) {
     throw new Error('Tool Studio parity Requirements must render exactly 5 prerequisite rows');
   }
@@ -1304,7 +1261,7 @@ export async function exerciseToolStudioPointerTargets(ctx, { systemId, recipeNa
     .waitFor({ state: 'visible', timeout: 5000 });
   await openManagerRecipeEditor(page, recipeName);
   await page.locator('[data-recipe-tab-button="tools"]').first().click();
-  const recipeToolRow = page.locator(`[data-recipe-tool-id="${fixture.toolId}"]`).first();
+  const recipeToolRow = page.locator(`[data-recipe-group-id="single:${fixture.toolId}"]`).first();
   await recipeToolRow.waitFor({ state: 'visible', timeout: 5000 });
   if ((await recipeToolRow.locator('select, [data-recipe-tool-bonus-mode]').count()) > 0) {
     throw new Error(
@@ -1313,8 +1270,8 @@ export async function exerciseToolStudioPointerTargets(ctx, { systemId, recipeNa
   }
   await assertPointerTarget(
     page,
-    recipeToolRow.locator('[data-recipe-remove="tool"]'),
-    '[data-recipe-remove="tool"]',
+    recipeToolRow.locator('[data-recipe-remove="alternative"]'),
+    '[data-recipe-remove="alternative"]',
     'recipe Tool remove control'
   );
 
@@ -1328,9 +1285,9 @@ export async function exerciseToolStudioPointerTargets(ctx, { systemId, recipeNa
     throw new Error('Recipe Tools policy-removal check unexpectedly dirtied the Recipe draft');
   }
 
-  // The trigger editor is the crafting route's triggers section (issue 1096). The tier-step target
-  // is addressed by the OUTCOME ID the Outcomes section renders, so that id is read first: the
-  // control is the shared `<Select>` since issue 1510 and its rows exist only while it is open.
+  // The trigger editor is the crafting route's triggers section. The tier-step target is addressed
+  // by the outcome id the Outcomes section renders, so that id is read first: the control is the
+  // shared `<Select>`, whose rows exist only while it is open.
   await openChecksActivity(page, 'crafting', 'outcomes');
   const firstOutcomeRow = page.locator('.fabricate-manager [data-outcome-row]').first();
   try {
@@ -1343,8 +1300,8 @@ export async function exerciseToolStudioPointerTargets(ctx, { systemId, recipeNa
   const targetTierId = await firstOutcomeRow.getAttribute('data-outcome-row');
   if (!targetTierId) throw new Error('Crafting check rendered no named outcome tier to step to');
   await openChecksActivity(page, 'crafting', 'triggers');
-  // Tier stepping is a per-trigger effect (issue 975), not the check-wide natural-stepping toggle
-  // this walk used to round-trip, so exercising it means authoring a trigger.
+  // Tier stepping is a per-trigger effect, not the check-wide natural-stepping toggle, so
+  // exercising it means authoring a trigger.
   const checksSave = page.locator('.fabricate-manager [data-checks-save]').first();
   const triggerCard = page.locator('.fabricate-manager [data-check-triggers]').first();
   await triggerCard.waitFor({ state: 'visible', timeout: 5000 });

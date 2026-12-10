@@ -7,6 +7,7 @@ import {
 } from '../../lib/foundrySmokeSignal.js';
 import { captureAlchemyThemes } from '../pageOps/managerViews.mjs';
 import { assertNoScreenshotOverlays, closeOpenApplications } from '../pageOps/pageLifecycle.mjs';
+import { showItemsDirectoryAction } from '../pageOps/sidebarTabs.mjs';
 
 import { runAdvantageChatCards } from './phase-e-advantage-chat-cards.mjs';
 import { runCraftExecutionAsserts, runFullProfileGatherAsserts } from './phase-e-asserts.mjs';
@@ -235,7 +236,7 @@ export async function runPhaseEAlchemyAndJournal(ctx, { appShell }) {
   await screenshot(page, 'post-craft');
   process.stdout.write('  Screenshotted post-craft state.\n');
 
-  // Chat card evidence (issue #752 — evidence for #727's roll-total fix): the API craft above
+  // Chat card evidence: the API craft above
   // posts a crafting result card to chat.
   if (RUN_SCREENSHOT_PHASES) {
     try {
@@ -298,24 +299,24 @@ export async function runPhaseEAlchemyAndJournal(ctx, { appShell }) {
     if (crafter) crafter.sheet.close();
   }, cleanup.crafterId);
 
-  // Issue 2006: the success-counting cards, asserted in every profile and captured with the rest,
+  // The success-counting cards, asserted in every profile and captured with the rest,
   // after the post-craft inventory frame so their tokens and charms never reach it.
   await runCountChatCards(ctx);
-  // Issue 2005: the roll-under cards and the refusal, asserted and captured the same way.
+  // The roll-under cards and the refusal, asserted and captured the same way.
   await runUnderChatCards(ctx);
-  // Issue 1516: a rolled result amount, authored in the editor, crafted, gathered and refused.
+  // A rolled result amount, authored in the editor, crafted, gathered and refused.
   await runRolledAmountCards(ctx);
-  // Issue 1773: currency and knowledge rewards, credited and granted on both craft paths.
+  // Currency and knowledge rewards, credited and granted on both craft paths.
   await runRewardKindCards(ctx);
-  // Issue 1773: a reward the player picks, settled from a second client joined as that player.
+  // A reward the player picks, settled from a second client joined as that player.
   await runAwardChoice(ctx);
-  // Issue 2007: the advantage rule's keep, bonus-die, counting and off cases, likewise.
+  // The advantage rule's keep, bonus-die, counting and off cases, likewise.
   await runAdvantageChatCards(ctx);
 
   // Cheap API crafts, tool breakages, salvage, negative gating, and one guaranteed-success
   // gather — no screenshots, so they run in every profile.
   if (executionFixtures) {
-    process.stdout.write('  Running craft-execution coverage asserts (#489)...\n');
+    process.stdout.write('  Running craft-execution coverage asserts...\n');
     const execSteps = await runCraftExecutionAsserts(page, executionFixtures, cleanup.crafterId);
     for (const step of execSteps) {
       results.steps.push(step);
@@ -328,7 +329,7 @@ export async function runPhaseEAlchemyAndJournal(ctx, { appShell }) {
     // scene-blocked gathers, plus the hazardous "Bramble Snare" event
     // firing — all rely on fixtures seeded only under RUN_SCREENSHOT_PHASES.
     if (RUN_FULL_ONLY_GATHERING_STATES) {
-      process.stdout.write('  Running full-profile gather asserts (#489)...\n');
+      process.stdout.write('  Running full-profile gather asserts...\n');
       const gatherSteps = await runFullProfileGatherAsserts(
         page,
         craftingSetup,
@@ -343,7 +344,7 @@ export async function runPhaseEAlchemyAndJournal(ctx, { appShell }) {
       }
     }
   } else {
-    process.stdout.write('  Skipping #489 execution asserts: fixtures not seeded.\n');
+    process.stdout.write('  Skipping craft-execution asserts: fixtures not seeded.\n');
     results.steps.push({
       step: 'exec-coverage',
       passed: false,
@@ -364,10 +365,7 @@ export async function runPhaseEAlchemyAndJournal(ctx, { appShell }) {
 
     // Re-open the shared Fabricate app via the same "Craft Item" sidebar
     // action used earlier in this phase.
-    const journalItemsTab = page.locator('#sidebar [data-tab="items"]').first();
-    await journalItemsTab.click({ force: true });
-    const journalCraftButton = page.locator('button[data-fabricate-action="craft"]').first();
-    await journalCraftButton.waitFor({ state: 'visible', timeout: 10_000 });
+    const journalCraftButton = await showItemsDirectoryAction(page, 'craft');
     await journalCraftButton.evaluate((button) => button.click());
 
     await appShell.waitFor({ state: 'visible', timeout: 10_000 });

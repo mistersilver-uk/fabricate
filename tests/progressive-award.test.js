@@ -180,7 +180,7 @@ test('zero budget awards nothing in every mode', () => {
   }
 });
 
-// partialResult / haltedResult / skippedResults — the five-bucket stage model (issue 1286).
+// partialResult / haltedResult / skippedResults — the five-bucket stage model.
 
 /** Derive the five buckets the way a consumer must: `full = awarded \ {partialResult}`. */
 function buckets(outcome, ordered) {

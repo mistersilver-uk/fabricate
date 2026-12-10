@@ -1,4 +1,4 @@
-/** ConsumptionPlanPanel (issue 917). */
+/** ConsumptionPlanPanel, mounted. */
 import { describe, it, before, after, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
@@ -27,12 +27,14 @@ const harness = createMountedComponentHarness({
   compiledModules: [
     'src/ui/svelte/components/Medallion.svelte',
     'src/ui/svelte/apps/crafting/detail/EssenceContribution.svelte',
-    // The shared eyebrow (issue 1505). The panel's title is a `<Kicker>` inside the
+    // The shared eyebrow. The panel's title is a `<Kicker>` inside the
     // panel's own flex row, so omitting it HANGS this suite (# cancelled), never fails it.
     'src/ui/svelte/components/Kicker.svelte',
-    // The shared no-state panel (issue 1514). The panel's nothing-planned line is an
+    // The shared no-state panel. The panel's nothing-planned line is an
     // `EmptyState note`, so omitting it fails this suite by name.
     'src/ui/svelte/components/EmptyState.svelte',
+    'src/ui/svelte/components/InspectorCard.svelte',
+    'src/ui/svelte/components/Well.svelte',
     'src/ui/svelte/apps/crafting/detail/ConsumptionPlanPanel.svelte',
   ],
   componentPath: 'src/ui/svelte/apps/crafting/detail/ConsumptionPlanPanel.svelte',
@@ -73,9 +75,23 @@ describe('ConsumptionPlanPanel mounted behavior', () => {
 
   it('states the empty case rather than an empty list', async () => {
     const target = await harness.mount({ plan: buildConsumptionPlan(null) });
-    // The line is an `EmptyState note` since issue 1514.
+    // The line is an `EmptyState note`.
     assert.match(target.querySelector('.manager-empty.is-note').textContent, /ConsumptionPlan\.Empty/);
     assert.ok(!target.querySelector('[data-consumption-pending]'));
+  });
+
+  it('draws the plan on the library card, with no hand-built panel box', async () => {
+    const target = await harness.mount({ plan: buildConsumptionPlan(mixedCraftability()) });
+    const card = target.querySelector('[data-recipe-section="consumption-plan"]');
+    assert.ok(card.classList.contains('fabricate-card'), 'the section root is a Card');
+    assert.ok(card.querySelector(':scope > .consumption-plan [data-consumption-row]'));
+  });
+
+  it('draws the plan as a well when nested inside a card', async () => {
+    const target = await harness.mount({ plan: buildConsumptionPlan(mixedCraftability()), nested: true });
+    const well = target.querySelector('[data-recipe-section="consumption-plan"]');
+    assert.ok(well.classList.contains('fab-well'), 'the section root is a Well');
+    assert.ok(!well.classList.contains('fabricate-card'), 'and not a card');
   });
 
   it('lists one row per planned item, with the quantity that item contributes', async () => {
@@ -205,7 +221,7 @@ describe('ConsumptionPlanPanel mounted behavior', () => {
   });
 });
 
-// Issue 1493 — a currency row states its cost in its NAME and reports nothing else.
+// A currency row states its cost in its name and reports nothing else.
 
 function currencyPlanCraftability(overrides = {}) {
   return {
@@ -228,7 +244,7 @@ function currencyPlanCraftability(overrides = {}) {
   };
 }
 
-describe('ConsumptionPlanPanel currency rows (issue 1493)', () => {
+describe('ConsumptionPlanPanel currency rows', () => {
   before(harness.setup);
   after(harness.teardown);
   afterEach(harness.remount);

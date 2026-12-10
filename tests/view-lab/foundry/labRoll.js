@@ -1,4 +1,4 @@
-/** A real `Roll` constructor for the View Lab (issue 855). */
+/** A real `Roll` constructor for the View Lab. */
 import { evaluateNumericExpression } from '../../../src/systems/checkModifierResolver.js';
 
 import { parseLabTerms } from './labRollParse.js';
@@ -12,7 +12,7 @@ import {
 
 /**
  * `NdS` with an optional keep-highest / keep-lowest modifier, or the native explosion a count Roll
- * writes: `x`/`xo`, bare or with a comparison and face (issue 2004).
+ * writes: `x`/`xo`, bare or with a comparison and face.
  */
 const DIE_TERM = /(\d*)d(\d+)(?:(kh|kl)(\d*)|(xo?)(?:(<=|>=|<|>|=)(\d+))?)?/gi;
 
@@ -149,6 +149,9 @@ export function createLabRoll({ random, replaceFormulaData, validate }) {
     /** The term classes `fromData` revives serialized terms through. */
     static TERM_CLASSES = LAB_TERM_CLASSES;
 
+    /** Set by {@link holdLabRollEvaluation}: every `evaluate` then stays pending for good. */
+    static pending = false;
+
     /**
      * @param {string} formula The roll expression.
      * @param {object} [data] Roll data for `@path` substitution.
@@ -211,6 +214,8 @@ export function createLabRoll({ random, replaceFormulaData, validate }) {
      * @returns {Promise<LabRoll>} This roll.
      */
     async evaluate(_options = {}) {
+      // A promise nothing settles, and no timer, so a held press stays busy and leaks nothing.
+      if (this.constructor.pending) return new Promise(() => {});
       if (this._evaluated) return this;
       // The live formula, so a term mutated in place rolls as mutated, as core's would.
       const masked = this.formula.replaceAll(FLAVOUR_SPAN, '');
@@ -372,4 +377,15 @@ export function createLabRoll({ random, replaceFormulaData, validate }) {
       return parseLabTerms(replaceFormulaData(formula, data, { missing: '0' }));
     }
   };
+}
+
+/**
+ * Holds every asynchronous `evaluate` of `Roll`, and of the count Roll registered over it, pending
+ * for good (the View Lab's `labRollPending` flag): the Preview's busy frame. `evaluateSync`,
+ * `validate` and `replaceFormulaData` are untouched.
+ *
+ * @param {Function} Roll A class `createLabRoll` built.
+ */
+export function holdLabRollEvaluation(Roll) {
+  Roll.pending = true;
 }

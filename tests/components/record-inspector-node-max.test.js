@@ -13,13 +13,13 @@ const harness = createMountedComponentHarness({
     ...FOUNDRY_BRIDGE_RAW_MODULES,
     'src/ui/svelte/util/listReorderAnnouncement.js',
     'src/gatheringImageDefaults.js',
-    // The per-state tone / glyph / copy map (issue 1321).
+    // The per-state tone / glyph / copy map.
     // `CompositionStatePill.svelte`'s own `<script>` so the composition-state vocabulary can
     // be asserted against it. The pill is in `compiledModules` below, so this is a STATIC
     // import of the mounted graph; the map is import-free by design, which is why this chip
     // does not grow a `src/systems/` dependency and this single entry closes the edge.
     'src/ui/svelte/apps/manager/environment/compositionStateMeta.js',
-    // The pool merge the rail and a row's Stepper share (issue 1522).
+    // The pool merge the rail and a row's Stepper share.
     'src/ui/svelte/apps/manager/environment/recordNodePool.js',
   ],
   compiledModules: [
@@ -247,7 +247,7 @@ describe('RecordInspector (mounted)', () => {
     });
   });
 
-  // Issue 1522: the count stays as a fact, and the controls live in the composition row.
+  // The count stays as a fact, and the controls live in the composition row.
   describe('the rail leaf is read-only', () => {
     it('draws the count and no editing control for a regenerating pool with drop rows', async () => {
       const root = await harness.mount({

@@ -1,6 +1,6 @@
 /**
- * The button family's cascade inventory, re-taken after issue 2540 retired the primitive token.
- * Every carrier of the root now matches the tripled root's rung, so a rule that names the root
+ * The button family's cascade inventory.
+ * Every carrier of the root matches the tripled root's rung, so a rule that names the root
  * fewer times and states the same properties can be shadowed on every element it reaches. Each
  * resting (or hovered) rule member naming the root is drawn on the markup its own selector builds,
  * in Chromium, and must win the cascade for at least one longhand it declares: a member winning

@@ -3,15 +3,10 @@
  * definition; the duplication gate forbids a copy.
  */
 
-import {
-  cloneJson,
-  iterableToArray as normalizeList,
-  stringOrEmpty,
-  stringOrNull,
-} from '../utils/scalars.js';
+import { cloneJson, iterableToArray, stringOrEmpty, stringOrNull } from '../utils/scalars.js';
 
 /**
- * The `taskId` prefix an opaque-blind waiting run persists instead of the drawn task (issue 901):
+ * The `taskId` prefix an opaque-blind waiting run persists instead of the drawn task:
  * an owner receives the actor's flags, so the real id lives in the GM-only
  * `fabricate.gatheringBlindRuns` setting. Environment-scoped, keeping one active blind run per
  * blind environment; only an imported id starting `blind:` could collide.
@@ -22,7 +17,8 @@ export function blindWaitingTaskId(environment) {
   return `${BLIND_WAITING_TASK_PREFIX}${stringOrEmpty(environment?.id)}`;
 }
 
-/** Whether a `taskId` is the blind sentinel; false for a pre-901 run, which needs no migration. */
+/** Whether a `taskId` is the blind sentinel; false for a run persisted with a real task id, which
+ * needs no migration. */
 export function isBlindWaitingTaskId(taskId) {
   return typeof taskId === 'string' && taskId.startsWith(BLIND_WAITING_TASK_PREFIX);
 }
@@ -49,16 +45,22 @@ export function mergeCharacterModifierSnapshots(base, environmental) {
   const baseSnapshot = plainObjectOrNull(base) ?? {};
   const environmentalSnapshot = plainObjectOrNull(environmental) ?? {};
   return {
-    rows: normalizeList(baseSnapshot.rows),
-    events: normalizeList(environmentalSnapshot.events),
+    rows: iterableToArray(baseSnapshot.rows),
+    events: iterableToArray(environmentalSnapshot.events),
   };
+}
+
+/** `value` as a list: an array as itself, a truthy scalar as one element, anything else as none. */
+function listOf(value) {
+  if (Array.isArray(value)) return value;
+  return value ? [value] : [];
 }
 
 /** De-duplicated trimmed non-empty strings; a scalar is a one-element list. */
 export function normalizeStringList(value) {
   return [
     ...new Set(
-      normalizeList(Array.isArray(value) ? value : value ? [value] : [])
+      iterableToArray(listOf(value))
         .map((entry) => stringOrEmpty(entry))
         .filter(Boolean)
     ),
@@ -102,7 +104,7 @@ export function sameActorUuid(actor, actorUuid) {
 }
 
 export function normalizeActorList(value) {
-  return normalizeList(value).filter(Boolean);
+  return iterableToArray(value).filter(Boolean);
 }
 
 /** Call an optional collaborator, or resolve `[]` when it is absent. */
@@ -110,7 +112,7 @@ export async function callMaybe(fn, payload) {
   return typeof fn === 'function' ? fn(payload) : [];
 }
 
-/** An interactable ref `{sceneId, regionId, behaviorId}`, or `null` if incomplete (issue 302). */
+/** An interactable ref `{sceneId, regionId, behaviorId}`, or `null` if incomplete. */
 export function normalizeInteractableRef(ref) {
   if (!ref || typeof ref !== 'object') return null;
   const sceneId = stringOrNull(ref.sceneId);
@@ -139,15 +141,15 @@ export function redactRichEvidence(evidence = {}) {
     typeof redacted.characterModifierSnapshot === 'object'
   ) {
     redacted.characterModifierSnapshot = {
-      rows: normalizeList(redacted.characterModifierSnapshot.rows).map((row) => ({
+      rows: iterableToArray(redacted.characterModifierSnapshot.rows).map((row) => ({
         rowId: null,
-        contributions: normalizeList(row?.contributions).map((entry) => ({
+        contributions: iterableToArray(row?.contributions).map((entry) => ({
           contribution: Number(entry?.contribution ?? 0),
         })),
       })),
-      events: normalizeList(redacted.characterModifierSnapshot.events).map((event) => ({
+      events: iterableToArray(redacted.characterModifierSnapshot.events).map((event) => ({
         eventId: null,
-        contributions: normalizeList(event?.contributions).map((entry) => ({
+        contributions: iterableToArray(event?.contributions).map((entry) => ({
           contribution: Number(entry?.contribution ?? 0),
         })),
       })),
@@ -176,8 +178,8 @@ export function stripRuntimeSnapshotFromRun(run) {
 
 export {
   cloneJson,
-  iterableToArray as normalizeList,
-  laxNumberOrNull as numberOrNull,
+  iterableToArray,
+  laxNumberOrNull,
   stringOrEmpty,
   stringOrNull,
 } from '../utils/scalars.js';
@@ -186,7 +188,7 @@ export {
  * receipt; a legacy waiting run recorded none, so its `stamina` stays undefined. */
 export function runStartCommit(run) {
   if (!run) return null;
-  const start = normalizeList(run.executionJournal?.effects).find(
+  const start = iterableToArray(run.executionJournal?.effects).find(
     (effect) => effect?.kind === 'commitGatheringEconomy' && effect.phase === 'applied'
   );
   return start ? { stamina: plainObjectOrNull(start.receipt)?.stamina ?? null } : {};

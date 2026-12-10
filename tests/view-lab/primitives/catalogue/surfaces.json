@@ -82,6 +82,67 @@
   },
   {
     "spec": "<Callout> <Notice> <InfoStrip> <Empty>",
+    "cap": "badge tinted — a state that is a colour, drawn in its authored tint",
+    "draws": ".k-strip",
+    "path": "src/ui/svelte/components/InfoStrip.svelte",
+    "props": {
+      "label": "This session",
+      "badge": {
+        "label": "Good",
+        "tone": "",
+        "tint": "sage"
+      },
+      "facts": [
+        {
+          "icon": "fas fa-forward",
+          "value": "Then Normal"
+        }
+      ]
+    }
+  },
+  {
+    "spec": "<Callout> <Notice> <InfoStrip> <Empty>",
+    "cap": "with note — one muted line between the head and the facts",
+    "draws": ".k-strip",
+    "path": "src/ui/svelte/components/InfoStrip.svelte",
+    "props": {
+      "label": "This session",
+      "badge": {
+        "label": "Good",
+        "tone": "info"
+      },
+      "note": "A hot spot glows.",
+      "facts": [
+        {
+          "icon": "fas fa-forward",
+          "value": "Then Normal"
+        }
+      ]
+    }
+  },
+  {
+    "spec": "<Callout> <Notice> <InfoStrip> <Empty>",
+    "cap": "with detail — a lead line, then a column per detailed fact",
+    "draws": ".k-strip",
+    "path": "src/ui/svelte/components/InfoStrip.svelte",
+    "props": {
+      "label": "Crafting check",
+      "facts": [
+        {
+          "icon": "fas fa-star",
+          "value": "Higher is better",
+          "detail": "The total must meet or beat the target."
+        },
+        {
+          "icon": "fas fa-hammer",
+          "value": "Pass or fail",
+          "detail": "Failure, Success"
+        }
+      ]
+    }
+  },
+  {
+    "spec": "<Callout> <Notice> <InfoStrip> <Empty>",
     "cap": "empty — says what the emptiness means",
     "draws": ".k-empty",
     "path": "src/ui/svelte/components/EmptyState.svelte",
@@ -143,7 +204,7 @@
   },
   {
     "spec": "<Callout> <Notice> <InfoStrip> <Empty>",
-    "cap": "field — inline at the width of a control, 34px high (issue 1649)",
+    "cap": "field — inline at the width of a control, 34px high",
     "draws": ".k-empty",
     "path": "src/ui/svelte/components/EmptyState.svelte",
     "props": {
@@ -154,7 +215,7 @@
   },
   {
     "spec": "<Callout> <Notice> <InfoStrip> <Empty>",
-    "cap": "fill — the whole box of a bounded host (issue 1648)",
+    "cap": "fill — the whole box of a bounded host",
     "draws": ".k-empty",
     "path": "src/ui/svelte/components/EmptyState.svelte",
     "slot": {
@@ -249,6 +310,37 @@
       "controls": "pl-steel-ingot-ingredients",
       "label": "Show the ingredients for Steel Ingot",
       "side": "leading"
+    }
+  },
+  {
+    "spec": "<Disclosure>",
+    "cap": "disclosure card — closed, the head one button",
+    "draws": ":scope > div",
+    "path": "src/ui/svelte/components/Disclosure.svelte",
+    "fixture": "DisclosureCard",
+    "note": "The shipped card in place of its drawing, closed, its head the companion's name and reading.",
+    "props": {},
+    "data": {
+      "headName": "Ironwrights’ Guild",
+      "bodyText": "Holds the forges on the east quay."
+    },
+    "undrawn": {
+      "Holds the forges on the east quay.": "the closed card's body, kept hidden in the page, which the drawing does not show"
+    }
+  },
+  {
+    "spec": "<Disclosure>",
+    "cap": "disclosure card — open, its body under a rule",
+    "draws": ":scope > div",
+    "path": "src/ui/svelte/components/Disclosure.svelte",
+    "fixture": "DisclosureCard",
+    "note": "The same card open, its body shown under the rule.",
+    "props": {
+      "open": true
+    },
+    "data": {
+      "headName": "Saltmarsh Wardens",
+      "bodyText": "Keep the causeway open at low tide."
     }
   }
 ]

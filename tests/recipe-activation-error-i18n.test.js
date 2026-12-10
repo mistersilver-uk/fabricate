@@ -1,6 +1,6 @@
 /**
- * Issue 550: enable-recipe validation errors must be user-facing — localized and free of leaked
- * internal set IDs.
+ * Enable-recipe validation errors must be user-facing — localized and free of leaked internal set
+ * IDs.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -35,7 +35,7 @@ function collidingSystem() {
     id: `grp-${Math.random().toString(36).slice(2)}`,
     options: [{ match: { type: 'component', componentId: 'comp-ember' }, quantity: 1 }],
   });
-  // Enabled — the SignatureValidator scans only enabled recipes (issue 649).
+  // Enabled — the SignatureValidator scans only enabled recipes.
   const recipeA = {
     id: 'r-heal',
     name: 'Healing Potion',
@@ -233,7 +233,7 @@ test('localizeRecipeActivationError returns null for a plain (non-activation) er
 });
 
 // The recipe library draws the refusal in a `<Notice>`, whose specimen wants a title naming what
-// happened over a detail saying why (issue 1515).
+// happened over a detail saying why.
 test('localizeRecipeActivationParts splits the refusal into a title and its reasons', () => {
   const { system, recipes, components } = collidingSystem();
   const { conflicts } = buildValidator(system, recipes, components).validateSystem('sys-alch');
@@ -242,8 +242,7 @@ test('localizeRecipeActivationParts splits the refusal into a title and its reas
 
   const localizeFn = (key, data) => {
     const templates = {
-      'FABRICATE.Admin.Manager.RecipeActivation.CannotEnableTitle':
-        'Cannot enable recipe "{name}"',
+      'FABRICATE.Admin.Manager.RecipeActivation.CannotEnableTitle': 'Cannot enable recipe "{name}"',
       'FABRICATE.Admin.Manager.RecipeActivation.IssueSignatureCollision':
         'Recipe "{recipeA}" and recipe "{recipeB}" share components ({components}).',
     };
@@ -279,4 +278,58 @@ test('RecipeActivationError.message stays a headless English aggregate for conso
   assert.match(err.message, /Overlapping signatures/);
   assert.ok(Array.isArray(err.activationIssues));
   assert.equal(err.recipeName, 'Mana Potion');
+});
+
+test('iterativeNotReady reads One at a count of 1 and Other otherwise, shipped and localized', async () => {
+  const { readFileSync } = await import('node:fs');
+  const lang = JSON.parse(readFileSync(new URL('../lang/en.json', import.meta.url), 'utf8'));
+  const shipped = lang.FABRICATE.Admin.Manager.RecipeActivation;
+  assert.equal(Object.hasOwn(shipped, 'IssueIterativeNotReady'), false, 'the old key is gone');
+  const { buildRecipeActivationIssue } = await import('../src/utils/recipeActivationMessages.js');
+  const english = {
+    1: shipped.IssueIterativeNotReadyOne,
+    2: shipped.IssueIterativeNotReadyOther.replace('{count}', '2'),
+    3: shipped.IssueIterativeNotReadyOther.replace('{count}', '3'),
+  };
+  for (const [count, message] of Object.entries(english)) {
+    const issue = buildRecipeActivationIssue('iterativeNotReady', { count: Number(count) });
+    assert.equal(issue.message, message, `the English message at ${count}`);
+    assert.equal(
+      localizeActivationIssue(issue, (key) => key),
+      message,
+      `the fallback at ${count}`
+    );
+  }
+  assert.match(english[1], /has 1 issue to fix .* lists it\.$/);
+  assert.match(english[2], /has 2 issues to fix .* lists them\.$/);
+
+  const { iterativeActivationIssues } =
+    await import('../src/systems/iterative/iterativeCraftGate.js');
+  const [issue] = iterativeActivationIssues(
+    { resolutionMode: 'iterative', iterative: { version: 2, counters: [], actions: [] } },
+    { id: 'r-nail', name: 'Bent Nail', ingredientSets: [], resultGroups: [] }
+  );
+  const localizeFn = (key, data) => {
+    const templates = {
+      'FABRICATE.Admin.Manager.RecipeActivation.CannotEnable': 'Cannot enable "{name}": {errors}',
+      'FABRICATE.Admin.Manager.RecipeActivation.CannotEnableTitle': 'Cannot enable "{name}"',
+      'FABRICATE.Admin.Manager.RecipeActivation.IssueIterativeNotReadyOne': 'One of {count}',
+      'FABRICATE.Admin.Manager.RecipeActivation.IssueIterativeNotReadyOther': 'Other of {count}',
+    };
+    const t = templates[key];
+    return t
+      ? t.replaceAll(/\{(\w+)\}/g, (m, k) => (data?.[k] == null ? m : String(data[k])))
+      : key;
+  };
+  const error = new RecipeActivationError('Bent Nail', [issue]);
+  assert.equal(
+    localizeRecipeActivationError(error, localizeFn),
+    'Cannot enable "Bent Nail": Other of 2'
+  );
+  assert.deepEqual(localizeRecipeActivationParts(error, localizeFn), {
+    title: 'Cannot enable "Bent Nail"',
+    detail: 'Other of 2',
+  });
+  const one = buildRecipeActivationIssue('iterativeNotReady', { count: 1 });
+  assert.equal(localizeActivationIssue(one, localizeFn), 'One of 1');
 });

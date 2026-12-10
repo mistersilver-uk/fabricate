@@ -1,8 +1,8 @@
 <!-- Svelte 5 runes mode -->
 <!--
   The rail's world section: its heading row, the four world scoped-entity catalogue leaves, the
-  Parties leaf, and the Travel, Rules & Resources and Downtime groups (issue 1717), rendered from
-  `managerWorldNavItems` and drawn by `NavSidebar`'s `rows` (issue 1777).
+  Parties leaf, and the Travel, Rules & Resources and Downtime groups, rendered from
+  `managerWorldNavItems` and drawn by `NavSidebar`'s `rows`.
 
   Props:
   | prop | values | default | contract |
@@ -18,6 +18,7 @@
   `tests/components/manager-world-scope-mounted.js`.
 -->
 <script>
+  import Kicker from '../../components/Kicker.svelte';
   import ManagerWorldDowntimeNavGroup from './ManagerWorldDowntimeNavGroup.svelte';
   import { localize } from '../../util/foundryBridge.js';
   import { managerWorldNavItems } from './managerNavItems.js';
@@ -41,7 +42,7 @@
 <section class="manager-world-nav" data-world-nav-section aria-labelledby="manager-world-heading">
   <div class="manager-world-heading-row">
     <h2 id="manager-world-heading">
-      {text('FABRICATE.Admin.Manager.World.Heading', 'WORLD')}
+      <Kicker as="span">{text('FABRICATE.Admin.Manager.World.Heading', 'WORLD')}</Kicker>
     </h2>
     <span id="manager-world-scope">
       {text('FABRICATE.Admin.Manager.World.Scope', 'every system')}
@@ -51,7 +52,6 @@
   <ManagerWorldDowntimeNavGroup
     {rows}
     navRail={props.navRail}
-    worldDowntimeAvailable={props.worldDowntimeAvailable}
     isWorldDowntimeRoute={props.isWorldDowntimeRoute}
     downtimeCoreFallback={props.downtimeCoreFallback}
     downtimeTabs={props.downtimeTabs}

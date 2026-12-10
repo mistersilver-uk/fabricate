@@ -1,9 +1,20 @@
 /**
- * The page operations Phase E's chat card cases share (issues 2005 and 2006): seed a one-recipe
+ * The page operations Phase E's chat card cases share: seed a one-recipe
  * forge, rewrite its check per case, craft interactively, answer the prompt with a public roll,
  * and collect exactly the messages that craft created.
  */
 
+import {
+  addComponent,
+  createRecipe,
+  createSystem,
+  createWorldItems,
+  giveHeld,
+  heldCopy,
+  recipeData,
+  seedWithRollback,
+  writeSystem,
+} from './iterativeForge.mjs';
 import { describeClickTarget, ensurePageRendering } from './pageRendering.mjs';
 import { chooseSelectOption } from './selectControl.mjs';
 
@@ -103,68 +114,45 @@ export async function abandonCraft(page, crafted, timeout = 60_000) {
 
 /**
  * Seed a forge: its token and charm, a one-token recipe whose one result group is named `group`,
- * and `crafts` tokens on the crafter. Returns `{ systemId, recipeId, recipeName, itemIds }`.
+ * and `crafts` tokens on the crafter, each id registered as it is made and rolled back on a throw.
+ * Returns `{ systemId, recipeId, recipeName, itemIds }`.
  */
-export async function seedChatCardForge(page, crafterId, forge) {
-  return await page.evaluate(
-    async ({ crafterId, forge }) => {
-      const csm = game.fabricate.getCraftingSystemManager();
-      const rm = game.fabricate.getRecipeManager();
-      const crafter = game.actors.get(crafterId);
-      const types = [...(game.documentTypes?.Item ?? [])];
-      const type = types.includes('loot') ? 'loot' : types[0] || 'loot';
-      const [token, charm] = await Item.createDocuments([
-        { name: forge.tokenName, type, img: 'icons/commodities/gems/gem-fragments-red.webp' },
-        {
-          name: forge.charmName,
-          type,
-          img: 'icons/equipment/neck/amulet-round-engraved-gold.webp',
-        },
-      ]);
-      const system = await csm.createSystem({ name: forge.name, description: forge.description });
-      const tokenId = (await csm.addItemFromUuid(system.id, token.uuid)).item.id;
-      const charmId = (await csm.addItemFromUuid(system.id, charm.uuid)).item.id;
-      await csm.updateSystem(system.id, { resolutionMode: 'simple' });
-      const recipe = await rm.createRecipe({
-        name: forge.charmName,
-        description: 'One token, made into a charm.',
-        craftingSystemId: system.id,
-        img: charm.img,
-        ingredientSets: [
-          {
-            ingredientGroups: [
-              {
-                name: 'Token',
-                options: [{ quantity: 1, match: { type: 'component', componentId: tokenId } }],
-              },
-            ],
-          },
-        ],
-        resultGroups: [
-          {
-            name: forge.group ?? 'Charm',
-            ...(forge.outcomeIds && { checkOutcomeIds: forge.outcomeIds }),
-            results: [{ componentId: charmId, quantity: 1 }],
-          },
-        ],
-      });
-      const copy = { name: token.name, type: token.type, img: token.img };
-      await crafter.createEmbeddedDocuments(
-        'Item',
-        Array.from({ length: forge.crafts }, () => ({
-          ...copy,
-          flags: { core: { sourceId: token.uuid } },
-        }))
-      );
-      return {
-        systemId: system.id,
-        recipeId: recipe.id,
-        recipeName: recipe.name,
-        itemIds: [token.id, charm.id],
-      };
-    },
-    { crafterId, forge }
-  );
+export async function seedChatCardForge(page, crafterId, forge, register) {
+  return await seedWithRollback(page, register, async (track) => {
+    const [token, charm] = await createWorldItems(
+      page,
+      [
+        { name: forge.tokenName, img: 'icons/commodities/gems/gem-fragments-red.webp' },
+        { name: forge.charmName, img: 'icons/equipment/neck/amulet-round-engraved-gold.webp' },
+      ],
+      track
+    );
+    const systemId = await createSystem(
+      page,
+      { name: forge.name, description: forge.description },
+      track
+    );
+    const tokenId = await addComponent(page, systemId, token.uuid);
+    const charmId = await addComponent(page, systemId, charm.uuid);
+    await writeSystem(page, systemId, { resolutionMode: 'simple' });
+    const data = recipeData({
+      name: forge.charmName,
+      description: 'One token, made into a charm.',
+      systemId,
+      img: charm.img,
+      ingredientName: 'Token',
+      ingredientComponentId: tokenId,
+      result: {
+        name: forge.group ?? 'Charm',
+        ...(forge.outcomeIds && { checkOutcomeIds: forge.outcomeIds }),
+        componentId: charmId,
+      },
+    });
+    const recipeId = await createRecipe(page, data, track);
+    const copies = Array.from({ length: forge.crafts }, () => heldCopy(token));
+    await giveHeld(page, crafterId, copies, track);
+    return { systemId, recipeId, recipeName: data.name, itemIds: [token.id, charm.id] };
+  });
 }
 
 /** Rewrite the forge's check so the next craft rolls one case: `check` lands in `slot`. */
@@ -212,7 +200,7 @@ export function craftAndCollect(page, { recipeId, crafterId }) {
       // The card and its roll post in either order, so wait for the card and then for the created
       // messages to hold still for a second. A refusal posts nothing and never will, so it gets
       // the short deadline; the public craft refuses with `success: false` and no `misconfigured`
-      // flag (issue 2005's versioned lifecycle), so key on the answer's success, not that flag.
+      // flag, so key on the answer's success, not that flag.
       const deadline = Date.now() + (answer?.success === false ? 3000 : 10_000);
       while (created().every((m) => !m.content?.includes('fabricate-craft-chat'))) {
         if (Date.now() > deadline) break;
@@ -275,7 +263,7 @@ export function withinTime(promise, ms, what) {
 /**
  * Answer the prompt with a public roll, since only a public card states its evidence, first
  * typing `bonus` into the situational-bonus field when one is given. `choice` picks the footer
- * button by its `data-action` (issue 2007's `advantage`/`disadvantage`/`normal`/`roll`); the
+ * button by its `data-action` (`advantage`/`disadvantage`/`normal`/`roll`); the
  * default finds the one submit button, whichever of those it is labelled.
  */
 export async function rollPublicly(page, { bonus = '', choice = null } = {}) {
@@ -317,8 +305,8 @@ async function withTargetDiagnostics(target, act) {
 /**
  * The rolls the messages `messageIds` name actually carry, read back through `game.messages.get`
  * (which reconstructs each via `Roll.fromData`) rather than the live objects `craftAndCollect`
- * captured — issue 2007's proof that the round trip preserves the keep transform's formula and
- * dice, and issue 1516's that a rolled amount's total survives it.
+ * captured — the proof that the round trip preserves the keep transform's formula and dice, and
+ * that a rolled amount's total survives it.
  */
 export async function readBackAllRolls(page, messageIds) {
   return await page.evaluate(

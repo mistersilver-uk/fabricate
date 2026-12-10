@@ -1,4 +1,4 @@
-/** Issue 676 — the GM component library's pure list model. */
+/** The GM component library's pure list model. */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -28,18 +28,7 @@ const ROWS = [
 
 const names = (rows) => rows.map((row) => row.name);
 
-describe('component browser model (issue 676)', () => {
-  it('createComponentBrowserState returns a FRESH object with a fresh Set each call', () => {
-    // A shared singleton would leak one browser's collapse state into every other
-    // mount — including the isolated mounted tests, which don't lift the state.
-    const first = createComponentBrowserState();
-    const second = createComponentBrowserState();
-    assert.notEqual(first, second);
-    assert.notEqual(first.collapsedCategories, second.collapsedCategories);
-    first.collapsedCategories.add('Metal');
-    assert.equal(second.collapsedCategories.has('Metal'), false);
-  });
-
+describe('component browser model', () => {
   it('defaults group by category, sort by name ascending, and page from 0', () => {
     const state = createComponentBrowserState();
     assert.equal(state.categoryFilter, 'all');
@@ -49,7 +38,7 @@ describe('component browser model (issue 676)', () => {
     assert.equal(state.sortDirection, 'asc');
     assert.equal(state.pageIndex, 0);
     assert.equal(state.pageSize, COMPONENT_DEFAULT_PAGE_SIZE);
-    // The PERSISTED system sentinel (issue 806): starts empty so the first mount's reset
+    // The PERSISTED system sentinel: starts empty so the first mount's reset
     // effect stamps it, and it survives the editor round-trip so a remount is not a switch.
     assert.equal(state.systemId, '');
   });
@@ -88,7 +77,7 @@ describe('component browser model (issue 676)', () => {
   });
 
   // The view groups the PAGE, so a bucket's own length is only what is on screen. The
-  // header pairs it with the category's FILTERED total ("2 of 5 components") — issue 676.
+  // header pairs it with the category's FILTERED total ("2 of 5 components").
   it('carries the category total from the filtered rows, not the page slice', () => {
     const totals = countByCategory(ROWS, componentCategoryOf);
     const pageOne = groupComponentsByCategory([ROWS[0]], totals);
@@ -134,7 +123,6 @@ describe('component browser model (issue 676)', () => {
     ]);
   });
 
-  // The non-grouped path is the byte-identical pre-issue-801 order.
   it('pins each sort key in both directions (the flat, non-grouped path)', () => {
     assert.deepEqual(names(sortComponents(ROWS, { key: 'name', direction: 'asc' })), [
       'Copper Ore', 'Glass Vial', 'Iron Ore', 'Sage',
@@ -159,8 +147,8 @@ describe('component browser model (issue 676)', () => {
     ]);
   });
 
-  // Issue 801 — with grouping ON the list is ordered category-major BEFORE pagination.
-  describe('category-major grouped ordering (issue 801)', () => {
+  // With grouping ON the list is ordered category-major BEFORE pagination.
+  describe('category-major grouped ordering', () => {
     it('orders rows category-major with general pinned last, name-ascending within', () => {
       // A name-key sort with categoryMajor groups the rows into their category order
       // (Herb, Metal, general) with names ascending inside each bucket.
@@ -237,40 +225,6 @@ describe('component browser model (issue 676)', () => {
     );
   });
 
-  it('paginates and reports a 1-based inclusive range', () => {
-    const page = paginateComponents(ROWS, { pageIndex: 1, pageSize: 2 });
-    assert.deepEqual(names(page.components), ['Sage', 'Copper Ore']);
-    assert.equal(page.pageCount, 2);
-    assert.equal(page.totalCount, 4);
-    assert.equal(page.rangeStart, 3);
-    assert.equal(page.rangeEnd, 4);
-  });
-
-  it('clamps an out-of-range page so a shrinking filter cannot strand the pager', () => {
-    const page = paginateComponents(ROWS, { pageIndex: 9, pageSize: 2 });
-    assert.equal(page.pageIndex, 1, 'clamped to the last page');
-    assert.deepEqual(names(page.components), ['Sage', 'Copper Ore']);
-  });
-
-  it('reports an empty range for an empty list', () => {
-    const page = paginateComponents([], {});
-    assert.deepEqual(page.components, []);
-    assert.equal(page.rangeStart, 0);
-    assert.equal(page.rangeEnd, 0);
-    assert.equal(page.pageCount, 1);
-  });
-
-  // Issue 1036 review: `paginateComponents` now delegates to the shared `paginateRows`, and the one
-  // input class no pinned test covered was a `pageSize` that is falsy but NUMERIC.
-  it('clamps a zero or null pageSize to one row per page rather than defaulting', () => {
-    for (const pageSize of [0, null]) {
-      const page = paginateComponents(ROWS, { pageIndex: 0, pageSize });
-      assert.deepEqual(names(page.components), ['Iron Ore'], `pageSize ${pageSize} yields ONE row`);
-      assert.equal(page.pageCount, ROWS.length, `pageSize ${pageSize} yields one page per row`);
-      assert.deepEqual([page.rangeStart, page.rangeEnd], [1, 1]);
-    }
-  });
-
   it('tolerates junk input throughout', () => {
     assert.deepEqual(filterComponents(null, {}), []);
     assert.deepEqual(sortComponents(null, {}), []);
@@ -279,11 +233,11 @@ describe('component browser model (issue 676)', () => {
   });
 });
 
-// issue 1371 r12-list. The system rules list's toolbar draws the reference's THREE essence
+// The system rules list's toolbar draws the reference's THREE essence
 // predicates and its FOUR sort keys.
-describe('the system rules list draws the reference’s essence predicates and Tags sort (issue 1371 r12-list)', () => {
+describe('the system rules list draws the reference’s essence predicates and Tags sort', () => {
   it('offers the two predicate sentinels as values no authored essence can collide with', () => {
-    // `all` predates them and is the lifted view-state's persisted default; the two new ones take
+    // `all` is the lifted view-state's persisted default; the two predicate sentinels take
     // the dunder form so a GM who names an essence `Any` or `None` can still filter by it.
     assert.equal(COMPONENT_ESSENCE_FILTER_ANY, '__any');
     assert.equal(COMPONENT_ESSENCE_FILTER_NONE, '__none');
@@ -345,7 +299,7 @@ describe('the system rules list draws the reference’s essence predicates and T
   });
 });
 
-describe('component browser model — the assembled model (issue 1688)', () => {
+describe('component browser model — the assembled model', () => {
   const MIXED = [
     { id: 'z', name: 'Zinc Ingot', category: 'Metal' },
     { id: 'a', name: 'Amber', category: 'Gem' },

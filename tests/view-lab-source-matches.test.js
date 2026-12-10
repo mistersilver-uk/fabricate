@@ -1,5 +1,5 @@
 /**
- * A case's `sourceMatches` selects it from ANY changed file (issue 2153), while every render-file
+ * A case's `sourceMatches` selects it from ANY changed file, while every render-file
  * heuristic — broad signals, surface coverage, the fallback frame — stays render-file-only; and
  * every pattern names a tracked file, alternative by alternative.
  */
@@ -24,6 +24,7 @@ import {
   rendersCapture,
 } from '../scripts/lib/viewLabCases.js';
 
+import { alternativesOf } from './helpers/patternAlternatives.js';
 import { parseJobs } from './helpers/workflow-source.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -134,23 +135,6 @@ test('the capture workflow selects for every PR and renders on rendersCapture, n
   assert.ok(ids.includes('library') && ids.indexOf('library') < ids.indexOf('select'));
 });
 
-/**
- * The first unescaped group holding no nested group, with the quantifier after it. A lookaround
- * is never one: its branches are not paths.
- */
-const INNERMOST_GROUP = /(?<!\\)\((?:\?:)?(?!\?)((?:[^()\\]|\\.)*)\)([?*+]?)/;
-
-/** Every group-free path through a pattern; an optional group also takes its empty branch. */
-function alternativesOf(pattern, source = pattern.source) {
-  const group = INNERMOST_GROUP.exec(source);
-  if (!group) return source === pattern.source ? [] : [new RegExp(source, pattern.flags)];
-  const branches = group[1].split(/(?<!\\)\|/);
-  if (group[2] === '?' || group[2] === '*') branches.push('');
-  const head = source.slice(0, group.index);
-  const tail = source.slice(group.index + group[0].length);
-  return branches.flatMap((branch) => alternativesOf(pattern, `${head}${branch}${tail}`));
-}
-
 /** One result per distinct pattern source, since cases share most of their patterns. */
 function memoizedBySource(compute) {
   const cache = new Map();
@@ -162,7 +146,7 @@ function memoizedBySource(compute) {
 }
 
 /**
- * Deleted files a pattern still names (issue 2381), so the deleting change maps to the frames the
+ * Deleted files a pattern still names, so the deleting change maps to the frames the
  * file drew. An entry leaves once no expansion strands without it, which the last test enforces.
  */
 const RETIRED_FILES = ['src/ui/svelte/apps/crafting/detail/ProgressiveStageList.svelte'];
@@ -209,8 +193,8 @@ test('the stranded-pattern guard can fail, on a pattern and on a path a sibling 
 });
 
 test('every sourceMatches pattern, and each of its alternatives, names a tracked file', () => {
-  // A renamed or deleted file strands its pattern silently: now that a pattern selects from any
-  // changed file, a stranded one is a frame that stops being captured with nothing to say so.
+  // A renamed or deleted file strands its pattern silently: a pattern selects from any
+  // changed file, so a stranded one is a frame that stops being captured with nothing to say so.
   assert.ok(tracked.length > 1000, `git ls-files listed only ${tracked.length} files`);
   const distinct = new Map(
     VIEW_LAB_CASES.flatMap(({ sourceMatches }) => sourceMatches).map((p) => [String(p), p])
@@ -225,7 +209,7 @@ test('every sourceMatches pattern, and each of its alternatives, names a tracked
   );
 });
 
-/** The Primitive Lab's page and directory, which `npm run lab:check` verifies (issue 2377). */
+/** The Primitive Lab's page and directory, which `npm run lab:check` verifies. */
 const PRIMITIVE_LAB_PAGE = 'tests/view-lab/primitives.html';
 const isPrimitiveLabPath = (file) =>
   file === PRIMITIVE_LAB_PAGE || file.startsWith('tests/view-lab/primitives/');
@@ -299,7 +283,7 @@ test('a Primitive Lab file beside a real render file leaves the gate armed by th
 
 test('a Primitive Lab file beside only lang/ or a lab input adds nothing', () => {
   assert.deepEqual(reachedBy([PAGE_CSS, 'lang/en.json']), []);
-  assert.deepEqual(selectedIds([PAGE_CSS, 'tests/view-lab/world/labContent.js']), [
+  assert.deepEqual(selectedIds([PAGE_CSS, 'tests/view-lab/world/labFlags.js']), [
     ...LAB_SURFACE_CASE_IDS,
   ]);
 });
@@ -314,7 +298,7 @@ test('a path only near the Primitive Lab still arms the gate', () => {
 test('a Primitive Lab file leaves a real lab input its coverage, and a near miss keeps it', () => {
   const catalogue = 'tests/view-lab/primitives/catalogue/controls.json';
   assert.ok(tracked.includes(catalogue), `${catalogue} is not tracked, so this probe is inert`);
-  assert.deepEqual(selectedIds([catalogue, 'tests/view-lab/world/labContent.js']), [
+  assert.deepEqual(selectedIds([catalogue, 'tests/view-lab/world/labFlags.js']), [
     ...LAB_SURFACE_CASE_IDS,
   ]);
   assert.deepEqual(selectedIds(['tests/view-lab/primitivesNobodyMadeYet.js']), [

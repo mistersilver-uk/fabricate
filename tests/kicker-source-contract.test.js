@@ -1,7 +1,7 @@
 /**
- * Source contract: the uppercase micro-label is written in ONE place (issue 1505). The eyebrow is
- * the most-restated shape in the product, and it was never a component — it was a set of CSS
- * conventions that had drifted apart from each other.
+ * Source contract: the uppercase micro-label is written in one place. The eyebrow is
+ * the most-restated shape in the product, so it is a component rather than a set of CSS
+ * conventions that drift apart from each other.
  */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -9,6 +9,7 @@ import { relative, resolve, sep } from 'node:path';
 import test from 'node:test';
 
 import { listSvelteComponents } from '../scripts/lib/svelteComponentFiles.js';
+import { sourceAstEntriesUnder } from './helpers/parsedSource.js';
 import { defineClosedTokenContract } from './helpers/primitiveSourceContract.js';
 
 /** The class only the primitive may write. A NEW token: nothing else in the tree writes it. */
@@ -82,7 +83,7 @@ test('the kicker renders one of three measured, non-interactive hosts, and nothi
       'rather than a feature'
   );
 });
-/** THE INK, WHICH IS THE SECOND CORRECTION TO `library.html:120` AND THE ONE A PALETTE HID. */
+/** THE INK, WHICH IS THE SECOND CORRECTION TO `library.html`'s `.k-kicker` rule AND THE ONE A PALETTE HID. */
 test('the kicker inks at the muted tone, which is the contrast correction the specimen carries too', () => {
   const source = readFileSync(resolve(import.meta.dirname, '..', PRIMITIVE), 'utf8');
   const base = source.slice(source.indexOf('.fab-kicker {'));
@@ -112,9 +113,8 @@ test('the kicker inks at the muted tone, which is the contrast correction the sp
   );
 });
 
-
 /**
- * A NESTED CHILD MUST NOT RE-DECLARE THE MARK'S INK (issue 1514). The remedy is always to DELETE
+ * A nested child must not re-declare the mark's ink. The remedy is always to delete
  * the child's `color`, never to narrow the primitive: the ink is right for all of its render sites,
  * and re-breaking them to spare one caller inverts the trade.
  */
@@ -158,4 +158,35 @@ test('no element nested inside a Kicker re-declares the mark`s ink', () => {
       'moment the mark`s ink moves; delete the child`s `color` and let it inherit:\n- ' +
       offenders.join('\n- ')
   );
+});
+
+/** Every node under `node` for which `test` holds, walked through the parsed tree. */
+function nodesWhere(node, test, found = []) {
+  if (node === null || typeof node !== 'object') return found;
+  if (test(node)) found.push(node);
+  for (const child of Object.values(node)) nodesWhere(child, test, found);
+  return found;
+}
+
+/** The size axis is closed: an in-app caller draws the 8.5px scale or names the 9px rung. */
+test('every in-app Kicker draws the default scale or names the 9px rung', () => {
+  const callers = sourceAstEntriesUnder('src').flatMap(([path, ast]) =>
+    nodesWhere(
+      ast.fragment ?? {},
+      (node) => node.type === 'Component' && node.name === 'Kicker'
+    ).map((node) => [path, node])
+  );
+  assert.ok(callers.length >= 50, `the scan found ${callers.length} callers`);
+  // StatBox's spread is safe: a label data attribute must start with `data-`, so it cannot be `size`.
+  const sized = callers.flatMap(([path, node]) =>
+    node.attributes
+      .filter((attribute) => attribute.name === 'size')
+      .map((attribute) => [
+        path,
+        attribute.value?.[0]?.data ?? attribute.value?.[0]?.expression?.value,
+      ])
+  );
+  assert.ok(sized.length > 0, 'the 9px rung is in use');
+  const offenders = sized.filter(([, value]) => value !== '9').map(([path]) => path);
+  assert.deepEqual(offenders, [], 'an in-app <Kicker> names a rung other than the 9px one');
 });

@@ -1,11 +1,36 @@
 /**
- * Retained indexes over one system's definition arrays (issue 1076), keyed on the array through a
+ * Retained indexes over one system's definition arrays, keyed on the array through a
  * `WeakMap` because ids are unique per system only. Array-order precedence is exact, including the
  * minimum position for source references. Staleness is `data-models` "Definition Index
  * Invalidation", enforced through {@link advanceDefinitionRevision}.
  */
 
 import { getItemMatchUuids } from './sourceReferenceUnion.js';
+
+/**
+ * The key the Tool NAME fallback compares by: the last-resort tier that matches an owned item to a
+ * Tool once every durable link and source reference has missed. Component and ingredient name
+ * matching keeps its plain case fold, so a consumed ingredient is never widened by this.
+ *
+ * It folds what a person cannot see and a string compare can: letter case, the typographic
+ * apostrophes and quotes a keyboard, an import and a copy-paste each spell differently ("Smith's"
+ * against "Smith’s"), the dash forms, non-breaking and repeated spaces, and Unicode composition.
+ * An item and its Tool that read the same on screen must therefore match, where an exact compare
+ * leaves a held "Smith's hammer" reading as a missing Tool.
+ *
+ * @param {unknown} name
+ * @returns {string}
+ */
+export function matchNameKey(name) {
+  return String(name ?? '')
+    .normalize('NFKC')
+    .replaceAll(/[‘’‚‛′ʼʹ`´]/g, "'")
+    .replaceAll(/[“”„‟″]/g, '"')
+    .replaceAll(/[‐-―−]/g, '-')
+    .replaceAll(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+}
 
 const _counters = {
   candidatesExamined: 0,
@@ -152,7 +177,7 @@ export function findByRecipeId(index, recipeId) {
 
 const _scopedUnions = new WeakMap();
 
-/** The memo for `resolveComponentScope` and its siblings (issue 1359, epic 1357). */
+/** The memo for `resolveComponentScope` and its siblings. */
 export function getScopedDefinitionUnion(worldCorpus, systemDefinitions, build) {
   // No stable identity to key on, so computed fresh rather than under a shared sentinel.
   if (!worldCorpus || typeof worldCorpus !== 'object' || !Array.isArray(systemDefinitions)) {
@@ -175,7 +200,7 @@ export function getScopedDefinitionUnion(worldCorpus, systemDefinitions, build) 
   return union;
 }
 
-/** For `recipeItemMembership.js`, backed by the retained index (issue 1155). */
+/** For `recipeItemMembership.js`, backed by the retained index. */
 export const indexedMembershipLookups = Object.freeze({
   byRecipeId: (definitions, recipeId) => findByRecipeId(getDefinitionIndex(definitions), recipeId),
 });

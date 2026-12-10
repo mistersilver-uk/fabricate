@@ -12,6 +12,7 @@
 -->
 <script>
   import { localize } from '../../../util/foundryBridge.js';
+  import { fill } from '../../../../../utils/fillPlaceholders.js';
   import Button from '../../../components/Button.svelte';
   import Medallion from '../../../components/Medallion.svelte';
   import ArmedDangerButton from '../../../components/ArmedDangerButton.svelte';
@@ -32,13 +33,6 @@
   function text(key, fallback) {
     const translated = localize(key);
     return translated && translated !== key ? translated : fallback;
-  }
-
-  function fill(value, data) {
-    return Object.entries(data).reduce(
-      (result, [name, replacement]) => result.replace(`{${name}}`, String(replacement)),
-      value
-    );
   }
 
   // `recipeItemTypeFromRecipeCount` returns a diagnostic enum, not display copy, so the mapping to
@@ -99,7 +93,7 @@
     );
   }
 
-  // A `Chip` tone name, without the `is-` prefix the raw class carried (issue 883).
+  // A `Chip` tone name, without the `is-` prefix the raw class carried.
   function usesChipTone(row) {
     if (row.usesChip === USES_CHIP_UNLIMITED) return 'info';
     if (row.usesChip === USES_CHIP_SPENT) return 'danger';
@@ -112,12 +106,18 @@
     return 'fas fa-fire-flame-curved';
   }
 
+  // The button's name holds its visible label, so a speech-input user can say what they see;
+  // a spent or uncapped copy names the reason after it.
+  function expendName(row) {
+    if (row.canExpend) return expendTitle(row);
+    return `${text('FABRICATE.Admin.Manager.Knowledge.Expend', 'Expend use')}: ${expendTitle(row)}`;
+  }
+
   function expendTitle(row) {
     if (row.canExpend) {
-      return fill(
-        text('FABRICATE.Admin.Manager.Knowledge.ExpendLabel', 'Spend one use of {name}'),
-        { name: row.name }
-      );
+      return fill(text('FABRICATE.Admin.Manager.Knowledge.ExpendLabel', 'Expend use of {name}'), {
+        name: row.name,
+      });
     }
     if (row.spent) {
       return text('FABRICATE.Admin.Manager.Knowledge.ExpendSpent', 'This copy is already spent.');
@@ -139,7 +139,8 @@
     <span class="manager-knowledge-copy-identity">
       <Medallion art={copy.img} icon="fas fa-book" size={38} alt="" />
       <span class="manager-knowledge-copy-copy">
-        <!-- The prototype's rhythm — name, type, quantity — which leaves line 2 the state chips. -->
+        <!-- The prototype's rhythm — name, type, quantity — which leaves the second line to the
+             state chips. -->
         <span class="manager-knowledge-copy-heading">
           <strong class="manager-knowledge-copy-name" title={copy.name}>{copy.name}</strong>
           <Chip data-knowledge-type={copy.type} data-knowledge-recipe-count={copy.recipeCount}
@@ -172,7 +173,7 @@
               icon="fas fa-triangle-exclamation"
               data-knowledge-match-tier={copy.matchTier}
               title={duplicateMatchHint()}
-              aria-label={duplicateMatchHint()}
+              ariaLabel={duplicateMatchHint()}
             >
               <span>{matchTierLabel(copy.matchTier)}</span>
             </Chip>
@@ -190,7 +191,7 @@
         data-knowledge-expend={copy.itemId}
         disabled={!copy.canExpend}
         title={expendTitle(copy)}
-        aria-label={expendTitle(copy)}
+        ariaLabel={expendName(copy)}
         onclick={() => onExpend(copy.itemId)}
       >
         <!-- NOT `fa-fire-flame-curved`: that is the uses chip's glyph, one element away. -->

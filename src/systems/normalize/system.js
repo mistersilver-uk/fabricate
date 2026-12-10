@@ -1,5 +1,5 @@
 /**
- * The whole-system normalizer (issue 1923): the whitelist rebuild behind
+ * The whole-system normalizer: the whitelist rebuild behind
  * `CraftingSystemManager._normalizeSystem`, which injects both Valid Id Bases as `basis`. Internal
  * to that aggregate, so only the manager imports it.
  */
@@ -8,6 +8,7 @@ import { normalizeCategoryIconMap } from '../../utils/categoryIcons.js';
 import { normalizeCharacterPrerequisiteList } from '../characterPrerequisites.js';
 import { normalizeGatheringRealmSettings } from '../gatheringRealms.js';
 import { normalizeModifierLibrary } from '../modifierLibrary.js';
+import { RESOLUTION_MODES, resolveResolutionModeAlias } from '../resolutionModeAvailability.js';
 
 import { normalizeComponent } from './components.js';
 import {
@@ -16,6 +17,7 @@ import {
   normalizeSalvageCraftingCheck,
 } from './craftingCheck.js';
 import { looksLikeDocumentUuid, normalizeEssenceDefinitions } from './essences.js';
+import { iterativeLibraryEntry } from './iterativeLibrary.js';
 import { normalizeRecipeItemDefinitions } from './recipeItems.js';
 import { salvageNormalizationContext } from './salvage.js';
 import {
@@ -49,18 +51,13 @@ function _iconAllowance(icons, vocabulary) {
   return icons && typeof icons === 'object' && !Array.isArray(icons) ? Object.keys(icons) : [];
 }
 
+/** A known mode or legacy alias, else `simple`; selectability is not the normalizer's concern. */
 function _normalizeResolutionMode(raw) {
-  if (raw === 'cauldron') return 'alchemy'; // T-189: legacy alias
-  // Legacy mode token aliases: `mapped` and bare `routed` → `routedByIngredients` (the 1.9.0
-  // migration's tie-break), `tiered` → `routedByCheck`.
-  if (raw === 'mapped' || raw === 'routed') return 'routedByIngredients';
-  if (raw === 'tiered') return 'routedByCheck';
-  return ['simple', 'routedByIngredients', 'routedByCheck', 'progressive', 'alchemy'].includes(raw)
-    ? raw
-    : 'simple';
+  const mode = resolveResolutionModeAlias(raw);
+  return RESOLUTION_MODES.includes(mode) ? mode : 'simple';
 }
 
-/** Tool-breakage authority (issue 419), absence-preserving since 1.30.0 (issue 1363) so the world
+/** Tool-breakage authority, absence-preserving since 1.30.0 so the world
  * half of `resolveToolBreakageAuthority` is reachable; every stored value is authored. */
 function _normalizeToolBreakageAuthority(raw) {
   return ['toolSpecific', 'checkDriven'].includes(raw?.authority)
@@ -85,7 +82,7 @@ function normalizeSystemComponents(system, validEssenceIds, salvageContext) {
     : [];
 }
 
-/** First-class Tools (issue 561): a component-linked tool derives source refs and snapshot from
+/** First-class Tools: a component-linked tool derives source refs and snapshot from
  * its component, after component normalization, so it matches owned items by source. */
 function normalizeSystemTools(system, items, itemById, validToolPrerequisiteIds) {
   const normalizedTools = Array.isArray(system.tools) // ratchet-exempt(world-scope): writer
@@ -137,19 +134,19 @@ function systemAuthoringFields(system, parts) {
     resolutionMode: _normalizeResolutionMode(system.resolutionMode),
     features,
     itemTags: normalizeStringList(system.itemTags ?? system.tags),
-    // The flat system visibility enum (issue 511); `recipeVisibility` stays for its residual
+    // The flat system visibility enum; `recipeVisibility` stays for its residual
     // `knowledge.learn.dragDropEnabled`.
     visibilityMode: normalizeVisibilityMode(system.visibilityMode),
     recipeVisibility: normalizeRecipeVisibility(system.recipeVisibility),
     requirements: normalizeRequirements(system.requirements),
     essenceDefinitions: resolvedEssenceDefinitions,
     recipeItemDefinitions,
-    // Which basis resolves book membership (issue 1011): monotonic, an OR over the persisted
+    // Which basis resolves book membership: monotonic, an OR over the persisted
     // value, so emptying the last array never flips it back.
     membershipResolvesByRecipeIds:
       system.membershipResolvesByRecipeIds === true ||
       recipeItemDefinitions.some((def) => Array.isArray(def.recipeIds) && def.recipeIds.length > 0),
-    // A surviving legacy copy is carried through until the migration removes it (issue 1308).
+    // A surviving legacy copy is carried through until the migration removes it.
     ...(parts.legacyModifiers.length > 0 && { modifiers: parts.legacyModifiers }),
   };
 }
@@ -175,9 +172,9 @@ function systemCheckFields(system, { validCatalogueIds, salvageResolutionMode })
 function systemLibraryFields(system, parts) {
   const { scopeBasis, features, resolvedEssenceDefinitions, legacyCharacterPrerequisites } = parts;
   return {
-    // The component category vocabulary (issue 676), never merged with recipe `categories`.
+    // The component category vocabulary, never merged with recipe `categories`.
     componentCategories: scopeBasis.componentCategories ?? [],
-    // Per-category icons (issue 689), each map pruned against its own vocabulary basis.
+    // Per-category icons, each map pruned against its own vocabulary basis.
     categoryIcons: normalizeCategoryIconMap(
       system.categoryIcons,
       _iconAllowance(system.categoryIcons, scopeBasis.recipeCategories)
@@ -199,11 +196,13 @@ function systemLibraryFields(system, parts) {
     ...(legacyCharacterPrerequisites.length > 0 && {
       characterPrerequisites: legacyCharacterPrerequisites,
     }),
-    // Participation only (issue 1282): omitting `gatheringRealms` removes the stale per-system
+    // Participation only: omitting `gatheringRealms` removes the stale per-system
     // copy, so the 1.27.0 migration must run before any system save.
     gatheringRealmSettings: normalizeGatheringRealmSettings(
       system.gatheringRealmSettings ?? system.gatheringRegionSettings
     ),
+    // Kept, inert, under every mode; absent unless authored.
+    ...iterativeLibraryEntry(system.iterative),
   };
 }
 
@@ -221,7 +220,7 @@ export function normalizeSystem(system = {}, basis) {
   const recipeItemDefinitions = normalizeRecipeItemDefinitions(
     system.recipeItemDefinitions ?? system.recipeItems
   );
-  // Prerequisites normalize before Tools, against the world-scope library basis (issue 1308).
+  // Prerequisites normalize before Tools, against the world-scope library basis.
   const characterLibraryBasis = basis?.characterLibraryBasis ?? unknownCharacterLibraryBasis;
   const { prerequisiteIds: validToolPrerequisiteIds, modifierIds: validCatalogueIds } =
     characterLibraryBasis(system);
@@ -230,7 +229,7 @@ export function normalizeSystem(system = {}, basis) {
     system.characterPrerequisites,
     () => foundry.utils.randomID()
   );
-  // The world-scope basis (issue 1359) is judged on the raw system with its essence half taken
+  // The world-scope basis is judged on the raw system with its essence half taken
   // from the already-normalized definitions.
   const scopeBasis = (basis?.scopeBasis ?? unknownScopeBasis)({ ...system, essenceDefinitions });
   const salvageContext = salvageNormalizationContext(system);

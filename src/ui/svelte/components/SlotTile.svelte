@@ -115,6 +115,13 @@
     outline-offset: 2px;
   }
 
+  /* The module focus ring repeats the pressed outline, so keyboard focus on a pressed tile thickens it
+     to a 4px band hugging the tile; it stays inside the 4px caption gap. */
+  .fab-slot-tile.is-selected:focus-visible {
+    outline-width: 4px;
+    outline-offset: 0;
+  }
+
   .fab-slot-tick {
     position: absolute;
     right: -5px;
@@ -154,14 +161,16 @@
     color: var(--fab-on-danger);
   }
 
-  /* Met and short pips keep their on-colours; every other pip takes the page ground (issue 2257). */
+  /* Met and short pips keep their on-colours; every other pip takes the page ground. */
   .is-partial .fab-slot-pip {
     background: var(--fab-warning);
+    /* ratchet-exempt(design-system): the run-detail requirement inks this pip with the page ground */
     color: var(--fab-bg-0);
   }
 
   .fab-slot-pip.is-candidate {
     background: var(--fab-accent);
+    /* ratchet-exempt(design-system): the run-detail requirement inks this pip with the page ground */
     color: var(--fab-bg-0);
   }
 

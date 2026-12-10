@@ -1,7 +1,7 @@
 /**
- * Issue 780: a GATHERED AWARD item must carry the durable per-system component identity
+ * A gathered award item must carry the durable per-system component identity
  * (`flags.fabricate.roles[systemId].componentId`) of the awarded component at creation, so a
- * gathered part resolves to its OWN component through the identity tier once #601 removes the
+ * gathered part resolves to its own component through the identity tier rather than a
  * name-fallback match tier — instead of degrading to name-only when the awarding component has no
  * registered source item.
  */
@@ -32,7 +32,7 @@ const { createGatheringResultCreator } = await import('../src/gatheringResultCre
 const { seededRollClass, withRoll } = await import('./helpers/seededRoll.js');
 const { itemReceipt } = await import('../src/systems/runHistoryEvidence.js');
 
-const SYSTEM_ID = 'sys-780';
+const SYSTEM_ID = 'sys-gathered-award';
 
 // A component whose display item is a REGISTERED source Item — the case where a
 // mis-implementation could stamp `source.id` (a Foundry Item id) instead of the component id.
@@ -43,7 +43,7 @@ const REGISTERED_COMPONENT = {
   originItemUuid: null,
   aliasItemUuids: [],
 };
-// A component with NO registered source item — the degenerate case #601 would break.
+// A component with no registered source item — the case a name-fallback tier would break.
 const SOURCELESS_COMPONENT = {
   id: 'comp-sourceless',
   name: 'Wild Berries',
@@ -80,14 +80,20 @@ function capturingActor(items = []) {
     captured,
     uuid: 'Actor.a',
     items,
-    async createEmbeddedDocuments(_type, dataArray) {
+    calls: [],
+    async createEmbeddedDocuments(_type, dataArray, options) {
+      this.calls.push({ call: 'create', count: dataArray.length, options });
       captured.push(...dataArray);
-      return dataArray.map((data, i) => ({ ...data, _source: structuredClone(data), parent: this, uuid: `Actor.a.Item.new-${i}` }));
+      return dataArray.map((data, i) => ({ ...data, id: data._id, _source: structuredClone(data), parent: this, uuid: `Actor.a.Item.new-${i}` }));
+    },
+    async updateEmbeddedDocuments(_type, updates) {
+      this.calls.push({ call: 'update', count: updates.length });
+      return Promise.all(updates.map(({ _id, ...patch }) => items.find((item) => item.id === _id)?.update(patch)));
     },
   };
 }
 
-test('780: a registered-source award stamps the AUTHORED component id (not source.id), keeps flags.core.sourceId', async () => {
+test('a registered-source award stamps the AUTHORED component id (not source.id), keeps flags.core.sourceId', async () => {
   const system = { id: SYSTEM_ID, components: COMPONENTS };
   globalThis.fromUuidSync = (uuid) =>
     uuid === REGISTERED_COMPONENT.registeredItemUuid ? REGISTERED_SOURCE_ITEM : null;
@@ -118,7 +124,7 @@ test('780: a registered-source award stamps the AUTHORED component id (not sourc
   );
 });
 
-test('780: an award for a component with NO registered source still stamps its component identity', async () => {
+test('an award for a component with NO registered source still stamps its component identity', async () => {
   const system = { id: SYSTEM_ID, components: COMPONENTS };
   globalThis.fromUuidSync = () => null;
 
@@ -131,11 +137,11 @@ test('780: an award for a component with NO registered source still stamps its c
   assert.equal(
     actor.captured[0].flags?.fabricate?.fabricate?.roles?.[SYSTEM_ID]?.componentId,
     SOURCELESS_COMPONENT.id,
-    'a no-registered-source award still resolves by identity — exactly the #601 gap this closes'
+    'a no-registered-source award still resolves by identity, not by name'
   );
 });
 
-test('780: an itemUuid-resolved result carrying a STRAY componentId stamps NO roles leaf', async () => {
+test('an itemUuid-resolved result carrying a STRAY componentId stamps NO roles leaf', async () => {
   const system = { id: SYSTEM_ID, components: COMPONENTS };
   const FREEFORM = {
     uuid: 'Item.freeform',
@@ -160,7 +166,7 @@ test('780: an itemUuid-resolved result carrying a STRAY componentId stamps NO ro
   );
 });
 
-test('780: a dotted systemId leaves the gathered award unstamped', async () => {
+test('a dotted systemId leaves the gathered award unstamped', async () => {
   const dottedSystemId = 'sys.with.dots';
   const system = { id: dottedSystemId, components: COMPONENTS };
   globalThis.fromUuidSync = () => null;
@@ -177,7 +183,7 @@ test('780: a dotted systemId leaves the gathered award unstamped', async () => {
   );
 });
 
-test('780: the stack/existing.update branch stamps NO roles leaf (create-only)', async () => {
+test('the stack/existing.update branch stamps NO roles leaf (create-only)', async () => {
   const system = { id: SYSTEM_ID, components: COMPONENTS };
   globalThis.fromUuidSync = (uuid) =>
     uuid === REGISTERED_COMPONENT.registeredItemUuid ? REGISTERED_SOURCE_ITEM : null;
@@ -186,6 +192,7 @@ test('780: the stack/existing.update branch stamps NO roles leaf (create-only)',
   // duplicate-source ref, so findStackableMatch folds the award onto it.
   let updatePayload = null;
   const existing = {
+    id: 'owned',
     uuid: 'Item.owned',
     _stats: { duplicateSource: REGISTERED_SOURCE_ITEM.uuid },
     system: { quantity: 3 },
@@ -211,7 +218,7 @@ test('780: the stack/existing.update branch stamps NO roles leaf (create-only)',
 test('the real gathering creator retains per-row and per-run deltas on one reused stack', async () => {
   const system = { id: SYSTEM_ID, components: COMPONENTS };
   globalThis.fromUuidSync = (uuid) => uuid === REGISTERED_SOURCE_ITEM.uuid ? REGISTERED_SOURCE_ITEM : null;
-  const existing = { uuid: 'Actor.a.Item.stack', name: 'Owned Hide', _stats: { duplicateSource: REGISTERED_SOURCE_ITEM.uuid },
+  const existing = { id: 'stack', uuid: 'Actor.a.Item.stack', name: 'Owned Hide', _stats: { duplicateSource: REGISTERED_SOURCE_ITEM.uuid },
     system: { quantity: 999 }, _source: { system: { quantity: 5 } },
     async update(payload) { this._source.system.quantity = payload['system.quantity']; return this; },
   };
@@ -347,7 +354,7 @@ test('a planned component award carries componentId so it survives to the card a
   assert.equal(planned[0].quantity, 3);
 });
 
-test('1645: a gathering attempt rolls each amount once across plan() and create()', async () => {
+test('a gathering attempt rolls each amount once across plan() and create()', async () => {
   const system = { id: SYSTEM_ID, components: COMPONENTS };
   globalThis.fromUuidSync = () => null;
   const { Roll, calls } = seededRollClass({ totals: { '1d4+2': 5, '1d6': 2 } });
@@ -377,7 +384,7 @@ test('1645: a gathering attempt rolls each amount once across plan() and create(
   });
 });
 
-test('1645: a structurally equal clone of the planned row consumes the plan, never a second roll', async () => {
+test('a structurally equal clone of the planned row consumes the plan, never a second roll', async () => {
   const system = { id: SYSTEM_ID, components: COMPONENTS };
   globalThis.fromUuidSync = () => null;
   const { Roll, calls } = seededRollClass({ totals: { '1d4+2': 5 } });
@@ -400,7 +407,7 @@ test('1645: a structurally equal clone of the planned row consumes the plan, nev
   });
 });
 
-test('1645: a gathered amount that rolls to zero creates no item', async () => {
+test('a gathered amount that rolls to zero creates no item', async () => {
   const system = { id: SYSTEM_ID, components: COMPONENTS };
   globalThis.fromUuidSync = () => null;
   const { Roll } = seededRollClass({ totals: { '1d4-8': -3 } });
@@ -418,7 +425,7 @@ test('1645: a gathered amount that rolls to zero creates no item', async () => {
   });
 });
 
-test('1645: a planned roll survives the run-item normalizer that rebuilds every entry', async () => {
+test('a planned roll survives the run-item normalizer that rebuilds every entry', async () => {
   const system = { id: SYSTEM_ID, components: COMPONENTS };
   globalThis.fromUuidSync = () => null;
   const { Roll } = seededRollClass({ totals: { '1d4+2': 5 } });
@@ -435,7 +442,243 @@ test('1645: a planned roll survives the run-item normalizer that rebuilds every 
       ],
     });
     // `normalizeRunItems` rebuilds each entry through `itemReceipt`, which carries only the keys it
-    // names — so the journal sees the roll only because the receipt shape carries it (issue 1645).
+    // names — so the journal sees the roll only because the receipt shape carries it.
     assert.deepEqual(itemReceipt(planned).rolled, { formula: '1d4+2', total: 5 });
   });
+});
+
+// Batched awards: every amount and target is resolved before the first write, then new
+// items go out in one create call and existing stacks in one update call.
+
+const GEAR_COMPONENT = {
+  id: 'comp-gear',
+  name: 'Sword',
+  registeredItemUuid: 'Item.sword-src',
+  originItemUuid: null,
+  aliasItemUuids: [],
+};
+const GEAR_SOURCE_ITEM = {
+  uuid: 'Item.sword-src',
+  id: 'sword-src',
+  getFlag: () => undefined,
+  // No stack quantity at all: unique gear, which never folds.
+  toObject: () => ({ name: 'Sword', type: 'weapon', img: 'icons/svg/sword.svg', system: {}, flags: {} }),
+};
+
+function batchSystem() {
+  return { id: SYSTEM_ID, components: [...COMPONENTS, GEAR_COMPONENT] };
+}
+
+function sourcesResolve() {
+  // ratchet-exempt(lint): every test in this file installs its `fromUuidSync` double on the global
+  globalThis.fromUuidSync = (uuid) =>
+    ({ [REGISTERED_SOURCE_ITEM.uuid]: REGISTERED_SOURCE_ITEM, [GEAR_SOURCE_ITEM.uuid]: GEAR_SOURCE_ITEM })[uuid] ?? null;
+}
+
+function ownedStack(actorRef, quantity = 5) {
+  return {
+    id: 'stack',
+    parent: actorRef,
+    uuid: 'Actor.a.Item.stack',
+    name: 'Owned Hide',
+    _stats: { duplicateSource: REGISTERED_SOURCE_ITEM.uuid },
+    system: { quantity },
+    _source: { system: { quantity } },
+    async update(payload) {
+      this._source.system.quantity = payload['system.quantity'];
+      this.system.quantity = payload['system.quantity'];
+      return this;
+    },
+  };
+}
+
+const row = (componentId, quantity, resultRowId) => ({ componentId, quantity, resultRowId });
+const create = (actor, system, results) =>
+  createGatheringResultCreator(managerWith(system)).create({
+    actor,
+    system,
+    resultGroups: [{ results }],
+  });
+
+test('two new items and one existing stack cost one create call and one update call', async () => {
+  const system = batchSystem();
+  sourcesResolve();
+  const actor = capturingActor();
+  const stack = ownedStack(actor);
+  actor.items.push(stack);
+
+  const receipts = await create(actor, system, [
+    row(SOURCELESS_COMPONENT.id, 1, 'berries-a'),
+    row(REGISTERED_COMPONENT.id, 2, 'hide'),
+    row(SOURCELESS_COMPONENT.id, 3, 'berries-b'),
+  ]);
+
+  assert.deepEqual(actor.calls.map((call) => [call.call, call.count]), [['create', 2], ['update', 1]]);
+  assert.equal(actor.calls[0].options.keepId, true);
+  assert.equal(stack._source.system.quantity, 7);
+  assert.deepEqual(
+    Object.fromEntries(receipts.map((entry) => [entry.resultRowId, entry.quantity])),
+    { 'berries-a': 1, 'berries-b': 3, hide: 2 }
+  );
+  assert.equal(new Set(actor.captured.map((data) => data._id)).size, 2, 'each new item has its own _id');
+});
+
+test('two awards that findStackableMatch would stack fold onto one new item, one receipt each', async () => {
+  const system = batchSystem();
+  sourcesResolve();
+  const actor = capturingActor();
+
+  const receipts = await create(actor, system, [
+    row(REGISTERED_COMPONENT.id, 2, 'row-0'),
+    row(REGISTERED_COMPONENT.id, 3, 'row-1'),
+  ]);
+
+  assert.equal(actor.captured.length, 1, 'one document is created for both awards');
+  assert.equal(actor.captured[0].system.quantity, 5);
+  assert.deepEqual(receipts.map((entry) => [entry.resultRowId, entry.quantity]), [
+    ['row-0', 2],
+    ['row-1', 3],
+  ]);
+  assert.equal(new Set(receipts.map((entry) => entry.itemUuid)).size, 1);
+});
+
+test('two awards onto one existing stack are one update at the total, one receipt each', async () => {
+  const system = batchSystem();
+  sourcesResolve();
+  const actor = capturingActor();
+  const stack = ownedStack(actor, 5);
+  actor.items.push(stack);
+
+  const receipts = await create(actor, system, [
+    row(REGISTERED_COMPONENT.id, 2, 'row-0'),
+    row(REGISTERED_COMPONENT.id, 3, 'row-1'),
+  ]);
+
+  assert.deepEqual(actor.calls.map((call) => [call.call, call.count]), [['update', 1]]);
+  assert.equal(stack._source.system.quantity, 10);
+  assert.deepEqual(receipts.map((entry) => entry.quantity), [2, 3]);
+});
+
+test('gear without a stack quantity is never folded: one item per award', async () => {
+  const system = batchSystem();
+  sourcesResolve();
+  const actor = capturingActor();
+
+  const receipts = await create(actor, system, [
+    { componentId: GEAR_COMPONENT.id, resultRowId: 'gear-0' },
+    { componentId: GEAR_COMPONENT.id, resultRowId: 'gear-1' },
+  ]);
+
+  assert.deepEqual(actor.calls.map((call) => [call.call, call.count]), [['create', 2]]);
+  assert.equal(receipts.length, 2);
+  assert.notEqual(receipts[0].itemUuid, receipts[1].itemUuid);
+});
+
+test('a hook vetoing one create in a batch records only what was acknowledged, then throws uncertain', async () => {
+  const system = batchSystem();
+  sourcesResolve();
+  const actor = capturingActor();
+  const createDocuments = actor.createEmbeddedDocuments.bind(actor);
+  actor.createEmbeddedDocuments = async (...args) => (await createDocuments(...args)).slice(1);
+
+  await assert.rejects(
+    create(actor, system, [
+      row(SOURCELESS_COMPONENT.id, 1, 'berries-a'),
+      row(SOURCELESS_COMPONENT.id, 3, 'berries-b'),
+    ]),
+    (error) =>
+      error.code === 'HISTORY_EFFECT_UNCERTAIN' &&
+      error.receipts.map((entry) => entry.resultRowId).join(',') === 'berries-b'
+  );
+});
+
+test('a rejected batch records no receipt and throws uncertain', async () => {
+  const system = batchSystem();
+  sourcesResolve();
+  const actor = capturingActor();
+  actor.createEmbeddedDocuments = async () => {
+    throw new Error('create rejected');
+  };
+
+  await assert.rejects(
+    create(actor, system, [row(SOURCELESS_COMPONENT.id, 1, 'berries-a')]),
+    (error) => error.code === 'HISTORY_EFFECT_UNCERTAIN' && error.receipts.length === 0
+  );
+});
+
+test('a stack-quantity path refusal is definite and dispatches nothing, not even the creates', async () => {
+  const system = batchSystem();
+  sourcesResolve();
+  const actor = capturingActor();
+  const stack = ownedStack(actor, 5);
+  // The prepared document holds an object where the configured path points.
+  stack.system.quantity = { value: 5 };
+  actor.items.push(stack);
+
+  await assert.rejects(
+    create(actor, system, [
+      row(SOURCELESS_COMPONENT.id, 1, 'berries-a'),
+      row(REGISTERED_COMPONENT.id, 2, 'hide'),
+    ]),
+    (error) => error.code === 'STACK_QUANTITY_PATH_REFUSED' && !error.receipts
+  );
+  assert.deepEqual(actor.calls, [], 'no create and no update was dispatched');
+});
+
+test('a folded create that lands short records one receipt at the observed delta, then throws uncertain', async () => {
+  const system = batchSystem();
+  sourcesResolve();
+  const actor = capturingActor();
+  const createDocuments = actor.createEmbeddedDocuments.bind(actor);
+  actor.createEmbeddedDocuments = async (...args) =>
+    (await createDocuments(...args)).map((item) => {
+      item.system = { ...item.system, quantity: 4 };
+      item._source.system.quantity = 4;
+      return item;
+    });
+
+  await assert.rejects(
+    create(actor, system, [row(REGISTERED_COMPONENT.id, 2, 'row-0'), row(REGISTERED_COMPONENT.id, 3, 'row-1')]),
+    (error) =>
+      error.code === 'HISTORY_EFFECT_UNCERTAIN' &&
+      error.receipts.map((entry) => `${entry.resultRowId}:${entry.quantity}`).join(',') === 'row-0:4'
+  );
+});
+
+test('two components resolving to one source item never fold onto one new item', async () => {
+  // A second component that names REGISTERED_COMPONENT's source item as an alias, its own
+  // registered source unresolvable, so its award is the component itself.
+  const twin = {
+    ...REGISTERED_COMPONENT,
+    id: 'comp-twin',
+    name: 'Twin Hide',
+    registeredItemUuid: 'Item.twin-missing',
+    aliasItemUuids: [REGISTERED_SOURCE_ITEM.uuid],
+  };
+  const system = { ...batchSystem(), components: [...batchSystem().components, twin] };
+  sourcesResolve();
+  const actor = capturingActor();
+
+  const receipts = await create(actor, system, [row(REGISTERED_COMPONENT.id, 3, 'hide'), row(twin.id, 2, 'twin')]);
+
+  assert.deepEqual(actor.calls.map((call) => [call.call, call.count]), [['create', 2]]);
+  assert.notEqual(receipts[0].itemUuid, receipts[1].itemUuid);
+});
+
+test('a vetoed stack update records no receipt and throws uncertain', async () => {
+  const system = batchSystem();
+  sourcesResolve();
+  const actor = capturingActor();
+  const stack = ownedStack(actor, 5);
+  actor.items.push(stack);
+  actor.updateEmbeddedDocuments = async () => [];
+
+  await assert.rejects(
+    create(actor, system, [row(REGISTERED_COMPONENT.id, 2, 'hide')]),
+    (error) =>
+      error.code === 'HISTORY_EFFECT_UNCERTAIN' &&
+      /did not acknowledge/.test(error.cause?.message) &&
+      error.receipts.length === 0
+  );
+  assert.equal(stack._source.system.quantity, 5);
 });

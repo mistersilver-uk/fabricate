@@ -1,4 +1,4 @@
-/** An immediate d100 gather's player check (issue 2398): its prompt, the GM's roll and its answer. */
+/** An immediate d100 gather's player check: its prompt, the GM's roll and its answer. */
 import { cloneJson, stringOrEmpty, stringOrNull } from '../utils/scalars.js';
 
 import { checkRollHandoff, postCheckRoll } from './checkRollOutput.js';
@@ -13,6 +13,16 @@ const NO_BONUS = Object.freeze({ total: 0, roll: null });
 /** A d100 task prompts only on a run started untimed, so a later time edit never changes it. */
 export function offersD100Prompt({ task, run }) {
   return task?.resolutionMode === 'd100' && !run?.timeGate;
+}
+
+/** A routed or progressive task always resolves through a player check. */
+export function gatheringTaskRequiresPlayerCheck(task) {
+  return ['routed', 'progressive'].includes(stringOrNull(task?.resolutionMode));
+}
+
+/** Whether resolving this run asks its player for a check: what execute prompts for. */
+export function gatheringRunNeedsPlayerCheck({ task, run }) {
+  return gatheringTaskRequiresPlayerCheck(task) || offersD100Prompt({ task, run });
 }
 
 /**

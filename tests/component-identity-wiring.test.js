@@ -1,6 +1,6 @@
 /**
  * Production-wiring coverage for the per-system durable component identity
- * (`flags.fabricate.roles[systemId].componentId`) introduced by issue 556.
+ * (`flags.fabricate.roles[systemId].componentId`).
  */
 
 import test from 'node:test';
@@ -45,9 +45,9 @@ function conflictingIdentityFixture({ quantity } = {}) {
   return { rolesComp, dupComp, item, components: [rolesComp, dupComp] };
 }
 
-// A7 — essence USED-BY path: InventoryListingBuilder._buildSystemParticipations
+// Essence USED-BY path: InventoryListingBuilder._buildSystemParticipations
 
-test('A7 - used-by: _buildSystemParticipations threads system.id so a roles-only item buckets under its roles component, not its duplicateSource sibling', () => {
+test('used-by: _buildSystemParticipations threads system.id so a roles-only item buckets under its roles component, not its duplicateSource sibling', () => {
   const { rolesComp, item, components } = conflictingIdentityFixture({ quantity: 2 });
   const builder = new InventoryListingBuilder({
     recipeManager: { getRecipes: () => [] },
@@ -61,9 +61,9 @@ test('A7 - used-by: _buildSystemParticipations threads system.id so a roles-only
   assert.equal(participations[0].componentId, rolesComp.id, 'bucketed under the roles component');
 });
 
-// A8 — essence CRAFT-TIME path: CraftingEngine._buildEssenceContext (:2607)
+// Essence CRAFT-TIME path: CraftingEngine._buildEssenceContext
 
-test('A8 - craft-time: _buildEssenceContext threads recipe.craftingSystemId so essences attribute to the roles component', () => {
+test('craft-time: _buildEssenceContext threads recipe.craftingSystemId so essences attribute to the roles component', () => {
   const { item, components } = conflictingIdentityFixture();
   const engine = new CraftingEngine({ getRecipes: () => [] });
   globalThis.game.fabricate = {
@@ -77,9 +77,9 @@ test('A8 - craft-time: _buildEssenceContext threads recipe.craftingSystemId so e
   assert.equal(resolvedEssences.ice, undefined, 'NOT the duplicateSource component (ice)');
 });
 
-// A9a — recipe-availability (alchemy): CraftingEngine._matchAlchemySignature (:1305)
+// recipe-availability (alchemy): CraftingEngine._matchAlchemySignature
 
-test('A9a - recipe-availability: _matchAlchemySignature threads options.system.id so a roles-only item satisfies an essence-only set', () => {
+test('recipe-availability: _matchAlchemySignature threads options.system.id so a roles-only item satisfies an essence-only set', () => {
   const { item, components } = conflictingIdentityFixture();
   const engine = new CraftingEngine({ getRecipes: () => [] });
   const validator = { computeSignature: () => [], expandIngredientToComponentIds: () => [] };
@@ -97,9 +97,9 @@ test('A9a - recipe-availability: _matchAlchemySignature threads options.system.i
   assert.equal(result.ingredientSetId, 'set-1');
 });
 
-// A9b — recipe-availability: RecipeManager._accumulateEssences (:1278)
+// recipe-availability: RecipeManager._accumulateEssences
 
-test('A9b - recipe-availability: _accumulateEssences threads recipe.craftingSystemId so essences attribute to the roles component', () => {
+test('recipe-availability: _accumulateEssences threads recipe.craftingSystemId so essences attribute to the roles component', () => {
   const { item, components } = conflictingIdentityFixture({ quantity: 1 });
   const rm = new RecipeManager();
   globalThis.game.fabricate = {
@@ -113,17 +113,17 @@ test('A9b - recipe-availability: _accumulateEssences threads recipe.craftingSyst
   assert.equal(accumulated.ice, undefined, 'NOT the duplicateSource component (ice)');
 });
 
-// A10 — gathering award STACK GUARD driven through the real award closure
+// Gathering award STACK GUARD driven through the real award closure
 // (createGatheringResultCreator.create → findStackableMatch at the call site).
 
-test('A10 - award: a fresh award is NOT folded into an owned stack that resolves to a DIFFERENT component via a transitive duplicateSource', async () => {
+test('award: a fresh award is NOT folded into an owned stack that resolves to a DIFFERENT component via a transitive duplicateSource', async () => {
   const awardComp = component('comp-award', { originItemUuid: 'Item.award-src' }); // no registeredItemUuid ⇒ bare-component source
   const otherComp = component('comp-other', { originItemUuid: 'Item.other-src' });
   const system = { id: 'sysA', components: [awardComp, otherComp] };
   const craftingSystemManager = { getSystem: (id) => (id === 'sysA' ? system : null) };
 
   // The owned candidate is a DIFFERENT component by durable identity, but its transitive
-  // duplicateSource overlaps the award source's ref — the exact #556 false-positive shape.
+  // duplicateSource overlaps the award source's ref — the exact false-positive shape.
   const candidate = roleItem({
     uuid: 'Item.owned',
     duplicateSource: 'Item.award-src',
@@ -145,7 +145,7 @@ test('A10 - award: a fresh award is NOT folded into an owned stack that resolves
     async createEmbeddedDocuments(_type, data) {
       const made = data.map((d, i) => ({
         ...d,
-        id: `new-${i}`,
+        id: d._id,
         uuid: `Actor.a.Item.new-${i}`,
         parent: actor,
         _source: structuredClone(d),
@@ -163,9 +163,9 @@ test('A10 - award: a fresh award is NOT folded into an owned stack that resolves
   assert.equal(createdDocs.length, 1, 'a new document is created for the award instead');
 });
 
-// A5 — per-system repair clears/writes only the map key (no cross-system clear)
+// Per-system repair clears/writes only the map key (no cross-system clear)
 
-test('A5 - repair writes roles[sysB].componentId for a source owned by system B only, and a non-owning system A pass never clears it (order-independent)', async () => {
+test('repair writes roles[sysB].componentId for a source owned by system B only, and a non-owning system A pass never clears it (order-independent)', async () => {
   const compA = component('comp-a', { registeredItemUuid: 'Item.a-src', originItemUuid: 'Item.a-src' });
   const compB = component('comp-b', { registeredItemUuid: 'Item.b-src', originItemUuid: 'Item.b-src' });
   const sysA = componentSet('sysA', [compA]);
@@ -194,10 +194,10 @@ test('A5 - repair writes roles[sysB].componentId for a source owned by system B 
   globalThis.game = { user: { isGM: true, id: 'gm-user' }, actors: [], items: [], packs: [] };
 });
 
-// A11a — a dotted system id is rejected LOUDLY at creation/import, never accepted as a
+// a dotted system id is rejected LOUDLY at creation/import, never accepted as a
 // booby-trapped durable-flag map key that silently degrades matching.
 
-test('A11a - createSystem rejects a dotted system id with a clear error and accepts a randomID-shaped id', async () => {
+test('createSystem rejects a dotted system id with a clear error and accepts a randomID-shaped id', async () => {
   const mgr = buildManager({});
   globalThis.game = { user: { isGM: true, id: 'gm-user' }, actors: [], items: [], packs: [] };
 

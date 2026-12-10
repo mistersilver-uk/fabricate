@@ -1,9 +1,9 @@
 /**
- * The World Vocabulary's pure core (issue 1392): component categories, component tags and recipe
+ * The World Vocabulary's pure core: component categories, component tags and recipe
  * categories authored once per world. Foundry- and UI-free, so `worldVocabularyStudio.js` imports
  * it without a store. An entry is `{id, name}` with `id` the trimmed lower-cased name, since
  * nothing renames one; de-duplication is first-wins on that id, unlike system scope's
- * case-preserving storage (issue 1411). `general` is never a world entry, refused through the two
+ * case-preserving storage. `general` is never a world entry, refused through the two
  * shipped guards; tags reserve nothing. Contract: `data-models/spec.md` § World Vocabulary.
  */
 
