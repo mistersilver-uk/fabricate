@@ -48,7 +48,7 @@ The side panel of the editor previews **How players see it** and updates as you 
 A recipe item with no recipes is marked **Incomplete** in the list until you add one.
 The **Validation** tab names anything a recipe item still needs, such as a linked item or at least one recipe.
 
-{% include screenshot.html case="manager-books-scrolls-normal" caption="Every recipe item in a system, with the recipes each one teaches." %}
+{% include screenshot.html case="manager-books-scrolls-normal" caption="Every recipe item in a system, with how many recipes each one teaches." %}
 
 The list shows each recipe item's recipe count and its limit.
 Search and filter it to find an item.

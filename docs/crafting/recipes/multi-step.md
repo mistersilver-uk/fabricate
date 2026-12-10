@@ -112,7 +112,7 @@ The other modes list the recipe differently.
 - **Routed by ingredients** lists the first step's ingredient options with a **Produces** row for the last step's result.
   A hint reminds players that the option they choose only decides what that step consumes.
 - **Routed by check** lists one outcome per check result, read from the last step, and has no single **Produces** row.
-- **Progressive** shows only the first step's ingredients and result stages, with no per-step blocks.
+- **Progressive** shows only the first step's result stages, with no ingredients and no per-step blocks.
 
 ## Turn multi-step recipes off
 

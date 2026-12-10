@@ -182,7 +182,7 @@ A recipe with alternative or optional ingredients stays for the player to assemb
 {% include screenshot.html case="player-alchemy-known-recipe" caption="A known recipe loaded onto the bench, ready to brew." %}
 
 A status line says what Fabricate can tell about the bench.
-It reads **Ready** when the bench matches a recipe the player knows.
+It names the recipe and reads **Ready to brew** when the bench matches a recipe the player knows.
 Otherwise it reads **Untried** for any combination the character has not seen fizzle, and an undiscovered recipe reads the same.
 The workbench never hints that a mix is a dead end or that a hidden recipe is close.
 It reads **No reaction** only after that character has brewed that exact combination and seen it fizzle, and only while **Show attempt history to players** is on.

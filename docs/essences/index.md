@@ -84,7 +84,7 @@ The name, icon, colour and description are not edited here, because they belong 
 
 {% include screenshot.html case="manager-essence-edit-first-state" caption="The Essence rules tab beside the live preview, on an essence that is disabled in this system." %}
 
-The **Active effect source** and **Macro on craft** cards each have an **Override the world default for this system** switch.
+The **Active effect source** and **Macro on craft** cards each have a switch that reads **Inheriting the world default** while it is off and **Overridden for** the system while it is on.
 While it is off, the card shows the world default and cannot be edited.
 Turn it on to give this system its own value.
 Set the world defaults on the essence's catalogue entry, which states how many systems inherit each one before you change it.

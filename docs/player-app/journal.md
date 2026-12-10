@@ -151,7 +151,8 @@ A player who is not entitled to see the run's details is told "Your GM can choos
 
 ## Read a finished run
 
-A finished row shows **Succeeded**, **Failed** or **Cancelled**, or **Outcome unknown** when the outcome was not recorded.
+A finished row shows **Made**, **Failed** or **Cancelled**, or **Outcome unknown** when the outcome was not recorded.
+The detail of a run marked **Made** reads **Succeeded**.
 Sort Finished by **Newest** or **Oldest**.
 Its detail is a read-only account that keeps what the run required, what was actually spent, its recorded checks and what was actually received apart.
 After a run, history reports awards as **Crafted**, **Brought back** or **Recovered**, according to the activity.

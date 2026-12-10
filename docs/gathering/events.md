@@ -32,10 +32,10 @@ Turn it off or edit it before players gather in one.
 
 ## Decide when an event can happen
 
-Use the **Event Matching** and **Danger tags** cards to set what the event needs.
+Use the **Event Matching** and **Danger** cards to set what the event needs.
 Leave a field empty and the event matches anything for that field.
 
-- **Danger tags** are the event's danger levels.
+- **Danger** holds the event's danger levels, as tags.
 An environment has one danger level, and it uses events up to and including that level.
 An event with no danger tags suits any level.
 - **Biome** limits the event to environments that share at least one of its biomes.

@@ -38,7 +38,7 @@
     {
       "case": "manager-checks-crafting-recipe-tiers",
       "alt": "The crafting page of the Checks screen with two named recipe difficulty tiers defined.",
-      "sha256": "d7a9844e67180a632a9f5949bb232336b78a93842f6182d60c28a467d2dc4383"
+      "sha256": "d98a3dcd09da7c2d285d52ff3efaccfac807bc49a3046e9274067d2039c56abf"
     },
     {
       "case": "manager-checks-crafting-odds-enumerable",
@@ -52,7 +52,7 @@
     },
     {
       "case": "player-crafting-roll-prompt",
-      "alt": "The crafting roll prompt, showing the formula, the check modifiers available to pick, a situational bonus field, the roll mode, and the advantage, normal and disadvantage buttons.",
+      "alt": "The crafting roll prompt, showing the formula, the check modifiers available to pick, a situational bonus field, the roll mode, and the Disadvantage, Roll and Advantage buttons.",
       "sha256": "5ed65a4368e99a534837c45af027eb267a8e07bb68aa25edc46a17a2e647525b"
     },
     {
@@ -62,7 +62,7 @@
     },
     {
       "case": "manager-component-edit-salvage",
-      "alt": "The salvage section of the component editor, showing the result sets a component breaks down into, the check outcome each set is awarded for, and the DC override set for this component.",
+      "alt": "The salvage section of the component editor, showing the end of a result set, the Outcome routing list that names the set each check outcome produces, and the Salvage DC override for this component.",
       "sha256": "5c84685657bee8cc911324b3c885ad3dc6dcbab443f48f858e216bf61d312408"
     },
     {
@@ -82,17 +82,17 @@
     },
     {
       "case": "manager-tool-parity-01-library-1280x720",
-      "alt": "The tool library for a crafting system, listing each tool with how it breaks and what happens when it does, below the system-wide breakage mode, with the selected tool summarised on the right.",
+      "alt": "The Tool Rules page for a crafting system, listing each tool with how it breaks, what it overrides and how many recipes need it, below the system-wide breakage mode, with the selected tool's effective rules on the right.",
       "sha256": "77663d726676b722f3ba61b94d8cf37be439e31f5c891e9c05db0525160dbd81"
     },
     {
       "case": "manager-tool-parity-03-breakage-1280x720",
-      "alt": "The breakage tab of the tool editor, where the chance of breaking and what happens on a break are set.",
+      "alt": "The Breakage tab of the tool editor, with the switch that enables the tool in this system, its display label, the breakage mode and the first choices under How this Tool breaks, beside the tool's effective rules and a player preview.",
       "sha256": "93c2849362ca38d23feed9a5d7143c847261efdbcc85bd6107dca95ccc6b0f1e"
     },
     {
       "case": "manager-tool-parity-04-requirements-1280x720",
-      "alt": "The Requirements tab of the tool editor, where the character prerequisites that gate who may wield a tool are chosen, and what happens to a character who does not meet them.",
+      "alt": "The Requirements tab of the tool editor, with the Require prerequisites and Add a check bonus switches both off, beside the tool's effective rules.",
       "sha256": "703554a8752db08c1d073a945a410e86c741014a7c471fa9bb1a69bd68990f1b"
     },
     {
@@ -102,17 +102,17 @@
     },
     {
       "case": "manager-recipe-edit-ingredients",
-      "alt": "The Ingredients tab of the recipe editor, listing the components a recipe requires and how many of each, with the controls that add a component, a tag requirement or an essence requirement.",
+      "alt": "The Ingredients tab of the recipe editor, listing the three components a recipe requires and how many of each, with an or… button on each row and an Ingredient button below them.",
       "sha256": "1a954220185fe2cd62e317639547b1f0c155f79012a6654ae76078e2ce3f6d47"
     },
     {
       "case": "manager-recipe-edit-results",
-      "alt": "The Results tab of the recipe editor for a simple recipe, showing what it produces on success and what it produces on a failed check.",
+      "alt": "The Results tab of the recipe editor for a simple recipe, showing what it produces on success, the Award results on a failed check switch turned off, and a note that failed checks produce nothing on this system.",
       "sha256": "9bf2383d7f895f2f506529cb309b5aa89bb136e4133d88fd6061ea22f224d657"
     },
     {
       "case": "manager-recipe-edit-validation",
-      "alt": "The Validation tab of the recipe editor, reporting five passing structural checks, no warnings and nothing blocking the recipe from being enabled.",
+      "alt": "The Validation tab of the recipe editor, reporting that a recipe cannot be enabled, with five passing checks, one warning and one blocking issue for a step with no result set.",
       "sha256": "fa28a6fc660ec633fa3e1dae789696262024d37030ce02053a7a3d7677f5ae19"
     },
     {
@@ -147,7 +147,7 @@
     },
     {
       "case": "manager-recipe-edit-results-progressive",
-      "alt": "The Results tab of the recipe editor for a progressive recipe, showing the ordered results, the difficulty attached to each, and the mishaps that some of them carry.",
+      "alt": "The Results tab of the recipe editor for a progressive recipe, showing its first two ordered stages, the DC of each, and the complications carried by the second.",
       "sha256": "feeb595ac73a7ceaceb61dcc36c08634edccdcae8c307a35339191b1b424b760"
     },
     {
@@ -162,7 +162,7 @@
     },
     {
       "case": "player-crafting-multistep",
-      "alt": "A multi-step recipe selected in the Crafting tab, showing its total duration and the first of its three steps, with the materials and tool that step needs.",
+      "alt": "A multi-step recipe selected in the Crafting tab, showing its total duration and the second of its three steps, with the material and the two tools that step needs.",
       "sha256": "edef4891dedc9a98d2a08a83bc7dc6715b509a1ff3d0ba1cfd4bec2af2bd48e1"
     },
     {
@@ -192,12 +192,12 @@
     },
     {
       "case": "manager-gathering-task-editor-normal",
-      "alt": "The gathering task editor, showing a task’s identity and when it may be attempted, with the selected drop rule’s chance, count and modifiers on the right.",
+      "alt": "The Overview tab of the gathering task editor, showing a task’s name, description, image and on switch, its default environment, and the Gathering resolution choice of Direct, d100 or Check.",
       "sha256": "b08bdd5e8ce88508e4b1b42f47d54413cc5917176ba5f262aba66a7330af5582"
     },
     {
       "case": "manager-gathering-event-editor-normal",
-      "alt": "The gathering event editor, showing an event’s identity, what it matches on, and the biome, time, weather and character modifiers that adjust its chance.",
+      "alt": "The gathering event editor, showing the biome, time of day, weather and danger an event matches on, its drop rate and linked scene, and the biome, time, weather and character modifiers that adjust its chance.",
       "sha256": "28cee9ef7625bbfc81c790542a2bfc53eccfd8118a2df63914c3476cc90adc38"
     },
     {
@@ -207,12 +207,12 @@
     },
     {
       "case": "fabricate-journal",
-      "alt": "The Journal tab, listing a character’s active runs and the history of finished ones, with a multi-step run open beside them showing what its next step needs.",
+      "alt": "The Journal tab, listing a character’s active runs and the history of finished ones, with a crafting run open beside them showing what it produces, the tool and materials it needs, and a Roll check button.",
       "sha256": "279c1e9c0dc04edb27dd4d14f1519a00439f9b48758c563a29c9bc89176707ef"
     },
     {
       "case": "fabricate-journal-craft-detail",
-      "alt": "A finished crafting run opened in the Journal tab, showing all three of its steps succeeded, what the last step required, and when the run started.",
+      "alt": "A finished crafting run opened in the Journal tab, marked Succeeded, with a card for each of its three stages reading Not recorded, and when the run started and closed.",
       "sha256": "8ff916a82fb14caa110cda3281dcd0ad7251988fc4b39453150ff46c6f03588e"
     },
     {
@@ -222,7 +222,7 @@
     },
     {
       "case": "manager-knowledge-owned-copies",
-      "alt": "The Knowledge page, listing the characters who hold copies of a system’s recipe items and, for the selected character, each copy with how many of its uses are spent.",
+      "alt": "The Knowledge page, listing the player characters with how many recipe items and learned recipes each one has and, for the selected character, each copy with its uses.",
       "sha256": "b7b2bf820fc8a59ce7fefedb0c29c9df7f2c5e8fb6c89505c5fee701fb3749c2"
     },
     {
@@ -262,7 +262,7 @@
     },
     {
       "case": "manager-components-normal",
-      "alt": "The Components page for a crafting system, with a drop zone for adding items above the component library grouped by category, and the selected component with its tags, essence contributions and actions in the panel on the right.",
+      "alt": "The Component Rules page for a crafting system, with a drop zone for adding items above the component library grouped by category, and the selected component with its tags, category and salvage state in the panel on the right.",
       "sha256": "fe64cea89e4b2b4cb59e3b8346a62d1218e2300e40cbfe862165944be8958d09"
     },
     {
@@ -272,7 +272,7 @@
     },
     {
       "case": "manager-world-travel-realms-normal",
-      "alt": "The Realms page under World and Travel. The Verdant Reach is expanded into a column of environments available to add beside an included environments column reading that no environments are in this realm yet, while the panel on the right carries the realm name, the two environments it records for the realm, and a note that no parties are currently in it.",
+      "alt": "The Realms page under World and Realms & travel. The Verdant Reach is expanded into a column of environments available to add beside an included environments column reading that no environments are in this realm yet, while the panel on the right carries the realm name, the two environments it records for the realm, and a note that no parties are currently in it.",
       "sha256": "1fa3ba8dda8c242a824692993456aa2593e459541b52e7ef8610a519e0963632"
     },
     {
@@ -282,12 +282,12 @@
     },
     {
       "case": "manager-world-travel-map-normal",
-      "alt": "The Map Region Links page under World and Travel, with one scene region called Deep Gate Approach and a picker beside it linking that region to the realm The Underdeep, and a panel on the right naming the linked realm and reporting no parties in either.",
+      "alt": "The Map Region Links page under World and Realms & travel, with one scene region called Deep Gate Approach and a picker beside it linking that region to the realm The Underdeep, and a panel on the right naming the linked realm and reporting no parties in either.",
       "sha256": "208f7adaf979f1b7ed12301d8f57b76bae036343289784467aef11782e66895c"
     },
     {
       "case": "manager-essences-normal",
-      "alt": "The Essences page for a crafting system. Each row carries the icon, name, description, effects and macro pills, component and recipe counts and an enable switch, and the panel on the right shows the selected essence and what it does on craft.",
+      "alt": "The Essence Rules page for a crafting system. Each row carries the icon, name, a line naming its effect source and macro, pills for the ones it has, component and recipe counts and an enable switch, and the panel on the right shows the selected essence and what it does on craft.",
       "sha256": "e2f2e20fc4e3d97b94344111a0b979e5647f3af974a85b38857ca1349fb962f4"
     },
     {
@@ -352,7 +352,7 @@
     },
     {
       "case": "manager-tool-stress-repair",
-      "alt": "A tool's Breakage tab with its on-break action set to mark the tool as broken, and a repair materials section below listing the ingredient groups a crafter can satisfy, with the tool's effective rules summarised on the right.",
+      "alt": "A tool's Breakage tab with its on-break action set to mark the tool as broken, and a Repair requirements section below listing the ingredients that would mend it, with the tool's effective rules summarised on the right.",
       "sha256": "e6f98eab36e4a6017cdf4b3e7f64244d668067702d61d8e43f5135b81f33533f"
     },
     {
@@ -362,7 +362,7 @@
     },
     {
       "case": "manager-tool-stress-immune",
-      "alt": "A tool's Breakage tab in a system whose breakage is check-driven, with the tool marked immune, and the on-break actions greyed out under a note that immune tools never run one.",
+      "alt": "A tool's Breakage tab in a system whose breakage mode is Check-driven, with the tool marked Immune, and the effective rules on the right saying the on-break action is inactive while the tool is immune.",
       "sha256": "0dec7399de03364b67924709e6380dfe1cc506c5120db840dda6ef06ddf27a52"
     },
     {
@@ -382,7 +382,7 @@
     },
     {
       "case": "manager-environment-edit-events",
-      "alt": "The Events tab of the environment editor, showing two library events included by match, nothing excluded, no non-matching events, and the selected event with its matching evidence and base chance modifier beside it.",
+      "alt": "The Events tab of the environment editor, showing two library events included by match, nothing excluded, no non-matching events, and the selected event with the biome, weather, time and danger it matches on beside it.",
       "sha256": "a39fdc8edc5ee6ce7d63a4a0a84e8fc20080f3c1ee24e75c4885f20c15356d85"
     },
     {
@@ -402,7 +402,7 @@
     },
     {
       "case": "player-crafting-chooser-open",
-      "alt": "The player Crafting tab with a requirement's alternatives open, showing each candidate item and how many the player holds, beside the list of what the craft will use.",
+      "alt": "The player Crafting tab with a requirement's alternatives open, showing each candidate item and how many the player holds, above the list of what the craft will use.",
       "sha256": "e83381414ebef7efaa1a32f087c1ba12b9679a81312faade8886dbf255b668d3"
     },
     {
@@ -412,7 +412,7 @@
     },
     {
       "case": "player-gathering-chat-card-event",
-      "alt": "The Gathering tab beside two chat cards: the result card listing what was gathered and the event that occurred, and the d100 roll that decided it.",
+      "alt": "The Gathering tab beside two chat cards: the result card listing what was gathered and the event that occurred, and the d100 gathering check that decided the finds.",
       "sha256": "7688c874a70a77108521b183bcfc2c672d3b126b0fda440219fce4ec49e9b715"
     },
     {
@@ -427,7 +427,7 @@
     },
     {
       "case": "manager-tags-categories-tags-tab",
-      "alt": "The component tags panel of Tags & Categories scrolled into view, listing each tag as a hash-prefixed chip with how many components reference it and a delete button.",
+      "alt": "The component tags panel of Tags & Categories scrolled into view, listing each tag on a hash-prefixed row with its reference count and a delete button.",
       "sha256": "6636b36bce5a365c1748d0d59aabae7376ddfd70dd910b956faa6ed841f02eb1"
     },
     {
@@ -437,12 +437,12 @@
     },
     {
       "case": "manager-recipe-edit-access-inspector",
-      "alt": "The Access screen with a recipe selected, and its inspector listing each character and player with an on or off grant switch.",
+      "alt": "The Recipe access page with a recipe selected, and its inspector listing each character with a grant switch, all of them off.",
       "sha256": "70d7680eb37a33f3c2877a9512c687202a965072388ad8b94f56f58a546e124a"
     },
     {
       "case": "manager-component-edit-normal",
-      "alt": "A component's catalogue entry in Component Rules, with its category and tags cards, the Essence contribution card with a quantity for each essence, and a preview of how players see the component.",
+      "alt": "A component's rules in one crafting system, with its Category and Tags cards, the Essence contribution card with a quantity for each essence, and a preview of how players see the component.",
       "sha256": "414d6c61bd90a10a86a7f7dd7cc62ad9a6ea02805e1645dc8c97b5a92a377776"
     },
     {
@@ -477,12 +477,12 @@
     },
     {
       "case": "manager-crafting-settings-iterative-switch-in-docs",
-      "alt": "The Crafting Settings page of a system with the Iterative mode card selected, and under the cards a warning that lists what the switch keeps, marks, drops and deletes, and what to do next.",
+      "alt": "The Crafting settings page of a system with the Iterative mode card selected, and under the cards a warning that lists the recipes the switch keeps, how it marks them, what happens to their result sets, and what to do next.",
       "sha256": "3ccd5997bf7527fb8fd2e4127e294afa0ebac70da521656503fe997eee2ebb90"
     },
     {
       "case": "manager-crafting-settings-iterative-switch-out-deletes",
-      "alt": "The Crafting Settings page of an Iterative system with the Simple mode card selected, and under the cards a warning that lists what the switch keeps, marks, drops and deletes, with a red Switch to Simple button because a recipe would be deleted.",
+      "alt": "The Crafting Settings page of an Iterative system with the Simple mode card selected, and under the cards a warning that lists what the switch migrates, deletes, keeps and marks Incomplete, with a red Switch to Simple button because a recipe would be deleted.",
       "sha256": "89ae543f0cec1f3533dc60e372ae70c69c4a06bdee9c528df879fc6d35d91e75"
     },
     {
@@ -507,7 +507,7 @@
     },
     {
       "case": "player-journal-iterative-cards-docs",
-      "alt": "The Journal showing an iterative workpiece, with a card for each action the player can take and its cost.",
+      "alt": "The Journal showing an iterative workpiece, with a card for each action, its cost and why one of them cannot be taken yet.",
       "sha256": "d487a5c38389f6342860701cf6bf1e8d31b173c1dfd8c6be589679ad1c12614f"
     },
     {
@@ -517,7 +517,7 @@
     },
     {
       "case": "manager-iterative-modifiers",
-      "alt": "A status on the Sessions page with its adjustments listed beneath it, each showing its effect line, the action it applies to, its amount and the While rules that gate it.",
+      "alt": "Two adjustments of a status on the Sessions page, each showing its Effect line, a sentence that restates it and its While section, with one While rule on the first and none on the second.",
       "sha256": "e735fc1ff2668cb9d57b99ac902da332284fc391721fb91128e9a21183f1934a"
     },
     {

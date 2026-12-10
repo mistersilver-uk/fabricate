@@ -134,18 +134,14 @@ export const CASES = Object.freeze([
   managerCase({
     id: 'manager-checks-crafting-recipe-tiers',
     label: 'Manager — Checks crafting recipe tiers',
-    // Beyond the smoke: every simple check in the fixture world authors no recipe tier, so the list is unphotographed.
+    // Beyond the smoke: the walk never opens the recipe-tier list, so it is unphotographed there.
     reaches: 'beyond',
     smokeLabels: [],
-    // The recipe-tier list's row treatment: two authored tiers rendered as sortable list rows.
+    // The recipe-tier list's row treatment: the fixture's two authored tiers rendered as sortable list rows.
     query: {},
     steps: [
       'Checks',
       { selector: '#manager-checks-nav-crafting' },
-      { selector: '[data-add-tier]' },
-      { selector: '[data-add-tier]' },
-      { selector: ':nth-match([data-tier-name], 1)', fill: 'Apprentice work' },
-      { selector: ':nth-match([data-tier-name], 2)', fill: 'Masterwork' },
       { selector: '[data-tier-row]', scroll: true },
     ],
     expectView: 'checks-crafting',
@@ -169,10 +165,6 @@ export const CASES = Object.freeze([
     steps: [
       'Checks',
       { selector: '#manager-checks-nav-crafting' },
-      { selector: '[data-add-tier]' },
-      { selector: '[data-add-tier]' },
-      { selector: ':nth-match([data-tier-name], 1)', fill: 'Apprentice work' },
-      { selector: ':nth-match([data-tier-name], 2)', fill: 'Masterwork' },
       { selector: '[data-tier-row]', scroll: true },
     ],
     expectView: 'checks-crafting',
