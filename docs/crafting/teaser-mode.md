@@ -20,7 +20,7 @@ The **Recipe visibility** card in [Settings]({% link crafting/settings.md %}#rec
 It can be turned on only through the API, and the [API reference]({% link api/system-manager.md %}) does not document its settings yet.
 
 While teaser mode is on, it replaces the visibility card's choice, and saving the card does not turn it off.
-A system that was set up this way in an earlier version stays in teaser mode, and its card may show **Global**.
+A system that was put into teaser mode in an earlier version stays in it, and its card may show **Global**.
 Teaser mode does not apply to an Alchemy system.
 
 ## What players see
