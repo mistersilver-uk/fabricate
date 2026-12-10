@@ -69,12 +69,15 @@ The recipe editor has no control for it, so `updateRecipe` is the only way to se
 
 | Field | Type | Default | Description |
 |:------|:-----|:--------|:------------|
-| `enabled` | `boolean` | `true` | When `false`, the recipe is visible and craftable to everyone, as if teaser mode were off for it. |
-| `hiddenFields` | `string[]` | `["ingredients", "results", "description"]` | The details to hide before discovery. Accepts `"ingredients"`, `"results"`, `"description"`, `"tools"` and `"essences"`, and drops anything else. |
-| `revealThreshold` | `number` | `100` | The discovery progress, from 0 to 100, at which the recipe becomes discovered. A value of 0 or a non-number reads as 100. |
-| `teaserDescription` | `string` | `""` | Text intended to stand in for the description until discovery. |
+| `enabled` | `boolean` | `true` | When `false`, the recipe is visible and craftable to everyone, whatever the system's visibility mode. |
+| `hiddenFields` | `string[]` | `["ingredients", "results", "description"]` | The details to hide before discovery. |
+| `revealThreshold` | `number` | `100` | The discovery progress, from 0 to 100, at which the recipe becomes discovered. |
+| `teaserDescription` | `string` | `""` | Returned in `teaserState` for a client to show, but the player app does not display it. |
 
 <!-- markdownlint-enable markdownlint-sentences-per-line -->
+
+`hiddenFields` accepts `"ingredients"`, `"results"`, `"description"`, `"tools"` and `"essences"`, and drops anything else.
+A `revealThreshold` of 0 or a non-number reads as 100.
 
 ```javascript
 Hooks.once('fabricate.ready', async () => {

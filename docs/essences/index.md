@@ -168,6 +168,7 @@ To bring such an essence back into the catalogue, create it with **+ New essence
 
 Older worlds kept a separate catalogue record for each system's copy of an essence.
 The first time such a world loads, Fabricate makes each set of essences with the same name (ignoring case), macro and effect source into one shared essence, updates every reference, and posts a standing notice.
+If you see a standing notice about merged essences, this section applies.
 
 - **The merge cannot be undone.**
 Each retired record was deleted with the icon, colour and description it held in the catalogue, and rolling Fabricate back does not restore them.

@@ -125,7 +125,7 @@ Recipes with no stored progress have no entry.
 Hooks.once('fabricate.ready', async () => {
   const vis = game.fabricate.getRecipeVisibilityService();
   const actor = game.actors.getName('Mira');
-  const system = game.fabricate.getCraftingSystemManager().getSystem('alchemy-system-id');
+  const system = game.fabricate.getCraftingSystemManager().getSystem('system-id');
 
   await vis.setDiscoveryProgress(actor, 'recipe-id', 40);
   await vis.discoverFragment(actor, 'fragment-id', system);

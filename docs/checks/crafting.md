@@ -195,7 +195,10 @@ Turn it on to allow normal Tool breakage to be evaluated after a failure.
 These apply to every failed crafting check in the system, in the Simple, Routed by ingredients, Routed by check and Progressive modes.
 In Alchemy mode the section shows **Consume ingredients on a failed brew** and **Break tools on a failed brew** on the **Alchemy behaviour** card instead.
 A matched brew follows **Break tools on a failed brew** whichever check it rolls.
-Only a Simple check follows **Consume ingredients on a failed brew**, because a matched brew that fails a Tiered check always uses up its ingredients.
+**Consume ingredients on a failed brew** governs a fizzle and a matched brew that fails a Simple check.
+A matched brew that fails a Tiered check follows **Consume ingredients on a failed check** instead, and Alchemy has no control for it.
+A system switched to Alchemy keeps the value it had, so a system that had it off keeps the ingredients of a failed Tiered brew.
+Set it before you switch the system to Alchemy, and a new Alchemy system has it on.
 See [What a failed brew costs]({% link crafting/recipes/alchemy.md %}#consume-on-fail).
 Salvage has its own pair on **Checks › Salvage**, **Consume the item on a failed check** (on by default) and **Break tools on a failed check** (off by default).
 See [Salvage]({% link components/salvage.md %}).

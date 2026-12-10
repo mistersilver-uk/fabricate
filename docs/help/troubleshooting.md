@@ -171,7 +171,7 @@ Every other result set needs an ingredient set assigned to it.
    In the **Routing** card, pick the result set from the dropdown on an ingredient set's row.
    You can also choose **Assign** on the result set's card on the **Results** tab.
 2. If you do not need the result set, remove it from the **Results** tab.
-3. A reserved failure set carried over from another mode is never awarded on a failed check in this mode, so remove it if the warning names it.
+3. A reserved failure set carried over from another mode is never awarded on a failed check in this mode, so remove it if it is the set the warning jumps to.
 
 See [The routing overview]({% link crafting/recipes/routed.md %}#the-routing-overview).
 
