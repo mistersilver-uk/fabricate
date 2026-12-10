@@ -20,6 +20,7 @@ The **Recipe visibility** card in [Settings]({% link crafting/settings.md %}#rec
 It can be turned on only through the API, and the [API reference]({% link api/system-manager.md %}) does not document its settings yet.
 
 While teaser mode is on, it replaces the visibility card's choice, and saving the card does not turn it off.
+A system that was set up this way in an earlier version stays in teaser mode, and its card may show **Global**.
 Teaser mode does not apply to an Alchemy system.
 
 ## What players see
@@ -39,8 +40,9 @@ A recipe can also opt out of teaser mode, and then it shows normally.
 
 Progress comes from two sources:
 
-- **GM-set progress.** The GM sets a character's progress for a recipe through the [Recipe Visibility Service API]({% link api/visibility-service.md %}).
-- **Fragments.** A fragment is an item linked to the system, along with the recipes it advances and how much progress it adds.
+- **GM-set progress:** the GM sets a character's progress for a recipe with a macro that calls the recipe visibility service.
+  The [Recipe Visibility Service API]({% link api/visibility-service.md %}) does not document this call yet.
+- **Fragments:** a fragment is an item linked to the system, along with the recipes it advances and how much progress it adds.
   When a character receives the item, or a copy of it, Fabricate adds that progress for each of those recipes at once.
   The player does nothing, and receiving the item is enough.
-  Fabricate watches for fragments only when the system's discovery method is fragments or both.
+  Fabricate watches for fragments only when the system's teaser settings are switched on and its discovery method is fragments or both.

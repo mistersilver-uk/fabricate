@@ -35,7 +35,7 @@ GMs always see every recipe and are not on the list.
 
 A recipe nobody has been granted is hidden from every player.
 This suits a recipe you are still drafting.
-A recipe you grant stays uncraftable for players while it is locked, as [Recipes]({% link crafting/recipes/index.md %}) describes.
+Outside an Alchemy system, a recipe you grant stays uncraftable for players while it is locked, as [Recipes]({% link crafting/recipes/index.md %}) describes.
 
 In an Alchemy system a grant only decides which recipes appear in a character's **Known recipes** list, because brewing is never gated.
 See [Alchemy systems]({% link crafting/settings.md %}#alchemy-systems).
