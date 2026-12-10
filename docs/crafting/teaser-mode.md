@@ -17,7 +17,7 @@ GMs always see every recipe in full.
 
 Teaser mode is unfinished, and no screen sets it up.
 The **Recipe visibility** card in [Settings]({% link crafting/settings.md %}#recipe-visibility) does not offer it, and the recipe editor has no teaser options.
-It can be turned on only through the API, and the [API reference]({% link api/system-manager.md %}) does not document its settings yet.
+It can be turned on only through the API, as [Teaser mode]({% link api/system-manager.md %}#teaser-mode) in the API reference describes.
 
 While teaser mode is on, it replaces the visibility card's choice, and saving the card does not turn it off.
 A system that was put into teaser mode in an earlier version stays in it, and its card may show **Global**.
@@ -41,7 +41,7 @@ A recipe can also opt out of teaser mode, and then it shows normally.
 Progress comes from two sources:
 
 - **GM-set progress:** the GM sets a character's progress for a recipe with a macro that calls the recipe visibility service.
-  The [Recipe Visibility Service API]({% link api/visibility-service.md %}) does not document this call yet.
+  See [Teaser mode]({% link api/visibility-service.md %}#teaser-mode) in the Recipe Visibility Service API for the call.
 - **Fragments:** a fragment is an item linked to the system, along with the recipes it advances and how much progress it adds.
   When a character receives the item, or a copy of it, Fabricate adds that progress for each of those recipes at once.
   The player does nothing, and receiving the item is enough.

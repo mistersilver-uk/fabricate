@@ -82,7 +82,7 @@ When one is not, the Journal says so beside the disabled action.
 3. When the wait is over, resolve the stage with **Complete stage**, **Complete**, **Brew** or **Collect**, as the run offers.
    When the stage has a check, the action reads **Roll check** instead.
    The roll prompt opens for you, and any additional-dice macros run on the active GM's computer.
-   See [Crafting Checks]({% link checks/crafting.md %}#rolling-a-check-from-the-ui) for the prompt and [where those macros run]({% link checks/crafting.md %}#where-the-macros-run-and-as-whom).
+   See [Crafting Checks]({% link checks/crafting.md %}#rolling-a-check-from-the-ui) for the prompt and [where those macros run]({% link checks/crafting.md %}#writing-the-macros).
    A check cannot be rolled until every other requirement is met, including the elapsed time, and a required player check always stays manual.
 
 When a stage is already ready and everything is supplied, the starting action can execute it at once, so a fully supplied manual run needs no extra Journal visit.

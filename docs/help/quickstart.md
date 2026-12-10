@@ -109,14 +109,14 @@ No dice roll is involved, because a new system has no crafting check.
 You can test as the GM, but the GM sees recipes that players cannot, so only a player's view proves players can see it.
 
 If the recipe does not appear, check that it is enabled and that the system's visibility is **Global**.
-If the character is missing from the bar, see [Character Missing From the Character Bar]({% link help/troubleshooting.md %}#character-missing-from-the-character-bar-or-rosters).
-For other causes, see [Recipes Not Appearing in the Crafting App]({% link help/troubleshooting.md %}#recipes-not-appearing-in-the-crafting-app).
+If the character is missing from the bar, see [A Character Is Missing From the Character Bar or Rosters]({% link help/troubleshooting.md %}#a-character-is-missing-from-the-character-bar-or-rosters).
+For other causes, see [A Recipe Is Missing From a Player's Crafting Tab]({% link help/troubleshooting.md %}#a-recipe-is-missing-from-a-players-crafting-tab).
 If the recipe reads **Missing materials**, the character does not carry every ingredient.
 
 ## Where to go next
 
 - To let characters collect materials, turn on **Gathering** under **Optional features** on the System Overview, then follow [Gathering]({% link gathering/index.md %}).
-  Players then get a **Gathering** button in the Items sidebar, described in [Player Gathering]({% link player-app/gathering.md %}).
+  Players then get a **Gathering** button in the Items sidebar, described in [Gathering]({% link player-app/gathering.md %}).
 - To give a recipe several ingredient sets, results chosen by a skill check, or steps, see [Recipes]({% link crafting/recipes/index.md %}).
 - To change how recipes are revealed to players, see [Settings]({% link crafting/settings.md %}).
 - To let ingredients count by quality instead of by name, see [Essences]({% link essences/index.md %}).

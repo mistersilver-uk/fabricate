@@ -53,7 +53,7 @@ With no roll formula, the craft proceeds with no check.
 With one, the check rolls when a player crafts, and it never changes which result set is produced.
 A failed roll fails the craft and produces nothing, and the system's failure policy decides what the attempt costs.
 A recipe can also pick a named difficulty tier to shift the check's DC.
-See [Crafting Checks]({% link checks/crafting.md %}#what-a-failure-costs) for the cost of a failure and [Named difficulty tiers]({% link checks/crafting.md %}#named-difficulty-tiers) for the tiers.
+See [Crafting Checks]({% link checks/crafting.md %}#what-a-failure-costs) for the cost of a failure and [Give recipes named difficulty tiers]({% link checks/crafting.md %}#give-recipes-named-difficulty-tiers) for the tiers.
 
 ### What players see
 
@@ -70,7 +70,7 @@ See [Multi-Step Recipes]({% link crafting/recipes/multi-step.md %}) for how that
 
 The crafting check rolls when the player crafts, and the tier the roll lands on picks the result set.
 You author the outcome tiers on **Checks › Crafting**, as either relative or fixed tiers.
-See [Crafting Checks]({% link checks/crafting.md %}#how-a-routed-check-is-rolled) for how a roll maps to a tier.
+See [Crafting Checks]({% link checks/crafting.md %}#route-results-with-outcome-tiers) for how a roll maps to a tier.
 
 A system in this mode with no crafting check roll formula is a system blocker.
 Players cannot craft any of its recipes until you set one up.

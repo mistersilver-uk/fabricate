@@ -34,7 +34,8 @@ Routed by check authors named outcome tiers, and Progressive rolls a number that
 - **Simple** and **Routed by ingredients** author a pass or fail check, and the check is optional.
 In Routed by ingredients the ingredients choose the result, and the check only decides whether the craft succeeds.
 - **Alchemy** follows its own **Alchemy check** setting.
-A **Simple check** is optional through its **Active** switch, and a **Tiered check** authors outcome tiers and is required.
+A **Simple check** is optional, and its on and off switch reads **Check is on** or **Check is off**.
+A **Tiered check** authors outcome tiers and is required.
 - **Iterative** rolls the check once per action, and the check is optional.
 See [Iterative recipes]({% link crafting/recipes/iterative.md %}).
 
@@ -176,6 +177,7 @@ Setting **Never** hides and stops them without deleting anything you authored.
 
 Progressive and Routed by ingredients have no failure outcome, so the setting does nothing there and the section says so.
 Salvage and gathering each keep their own copy on their own check, and gathering's applies only to a task resolved by **Check**.
+A salvage component has no **Award results on a failed check** toggle, as [Salvage Checks]({% link checks/salvage.md %}#choose-what-a-failed-salvage-costs) explains.
 
 A system created before this setting existed has it set to **Never**.
 Items may already carry a failure result set that was never awarded, and switching the setting on would start handing that loot out on every failed attempt.
@@ -191,8 +193,13 @@ Turn it off and a failed attempt costs the crafter nothing.
 Turn it on to allow normal Tool breakage to be evaluated after a failure.
 
 These apply to every failed crafting check in the system, in the Simple, Routed by ingredients, Routed by check and Progressive modes.
-In Alchemy mode the section shows **Consume ingredients on a failed brew** and **Break tools on a failed brew** for a matched brew.
-See [Consume on Fail]({% link crafting/recipes/alchemy.md %}#consume-on-fail).
+In Alchemy mode the section shows **Consume ingredients on a failed brew** and **Break tools on a failed brew** on the **Alchemy behaviour** card instead.
+A matched brew follows **Break tools on a failed brew** whichever check it rolls.
+**Consume ingredients on a failed brew** governs a fizzle and a matched brew that fails a Simple check.
+A matched brew that fails a Tiered check follows **Consume ingredients on a failed check** instead, and Alchemy has no control for it.
+A system switched to Alchemy keeps the value it had, so a system that had it off keeps the ingredients of a failed Tiered brew.
+Set it before you switch the system to Alchemy, and a new Alchemy system has it on.
+See [What a failed brew costs]({% link crafting/recipes/alchemy.md %}#consume-on-fail).
 Salvage has its own pair on **Checks › Salvage**, **Consume the item on a failed check** (on by default) and **Break tools on a failed check** (off by default).
 See [Salvage]({% link components/salvage.md %}).
 
@@ -200,6 +207,13 @@ When the cost is taken depends on how the craft started.
 A stage you start and then resolve from the Journal spends its materials when the stage begins, and rolls the check when you resolve it.
 If the check fails and **Consume ingredients on a failed check** is off, what the stage spent is returned.
 A craft that resolves in one call, such as one started from a macro, rolls the check first and consumes afterwards, so a failure under that setting never takes anything.
+
+### Learn a recipe when its ingredients are matched
+
+In Alchemy mode the **Alchemy behaviour** card also holds **Learn a recipe when its ingredients are matched**, which is on by default.
+A matched brew then reveals the recipe to that character whether the check passes or fails, and a fizzle never reveals anything.
+The card is hidden while the check is off.
+See [Reveal recipes to players]({% link crafting/recipes/alchemy.md %}#reveal-recipes-to-players).
 
 ## Tool breakage triggers
 

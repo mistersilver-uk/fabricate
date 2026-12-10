@@ -143,11 +143,13 @@ Name matching has the same effect when the rolled tier's name matches no result 
 **Fix:**
 
 1. Open the recipe and read its **Validation** tab.
-   It warns when a result set is assigned to no outcome, and when a success outcome produces no result set.
+   It warns when a result set is assigned to no outcome, and when an outcome produces no result set.
+   The outcome warning covers a failure outcome while failed checks may produce a result.
+   Name matching can still route a result, but it does not clear these warnings.
 2. On the **Results** tab, read each result set's **Produced by** line.
    Assign every success tier you expect to use.
    A struck-through tier no longer exists, so replace it with a current one.
-   A result set that no tier reaches shows **Nothing — unreachable**.
+   A result set that no tier reaches is marked as unreachable.
 3. Removing an outcome tier from the routed crafting check strips it from every result set that used it and posts a notice with how many were updated.
    Reopen each affected recipe and assign its result sets to a current tier.
 4. If you rely on name matching, make sure each result set's name matches its tier's name once case and surrounding spaces are ignored.
@@ -169,7 +171,7 @@ Every other result set needs an ingredient set assigned to it.
    In the **Routing** card, pick the result set from the dropdown on an ingredient set's row.
    You can also choose **Assign** on the result set's card on the **Results** tab.
 2. If you do not need the result set, remove it from the **Results** tab.
-3. Remember that this mode never awards the reserved failure set on a failed check, so it always shows **Nothing — unreachable**.
+3. A reserved failure set carried over from another mode is never awarded on a failed check in this mode, so remove it if it is the set the warning jumps to.
 
 See [The routing overview]({% link crafting/recipes/routed.md %}#the-routing-overview).
 
@@ -513,7 +515,8 @@ Typical causes are a **Check** task whose crafting system has no gathering check
    It names up to two problems, then "(+1 more)" or similar for the rest.
    A player's notice shows no detail, so players should ask their GM.
 2. Open the task in the Gathering Task editor and use its **Validation** tab to find the blocking rows.
-3. For a missing roll formula, add the gathering check under **Checks** > **Gathering**.
+3. For a missing roll formula on a **Check** task, add the gathering check under **Checks** > **Gathering**.
+   On a system left at its default that page cannot author the roll, so change the task to **Direct** or **d100** on its **Overview** tab instead.
 4. Attempt again.
 
 See [The Validation tab]({% link gathering/tasks.md %}#the-validation-tab) and [Gathering Checks]({% link checks/gathering.md %}).
@@ -529,7 +532,7 @@ That save removes the missing realm from every environment that carries it.
 An environment left with no realm is no longer restricted to a realm, and it is not disabled or deleted.
 A party whose current-realm override named the deleted realm still shows **Unknown realm**, so clear that override on the party card.
 
-See [Gathering Realms & Travel]({% link world/travel/realms.md %}).
+See [Realms]({% link world/travel/realms.md %}).
 
 ---
 

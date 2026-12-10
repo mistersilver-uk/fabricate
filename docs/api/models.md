@@ -211,7 +211,7 @@ Its gate mode either controls whether the character can use the Tool or suppress
 `checkBreakable: false` excludes the Tool from check-driven breakage only.
 It does not replace the retained tool-specific breakage mechanic.
 For `replaceWith`, `replacementTarget` is exactly one managed Component or direct Item UUID.
-The current Tool Studio authors managed Component targets only.
+The Tools Catalogue authors managed Component targets only.
 Direct Item targets remain readable and executable for backward compatibility with existing data.
 `repairRequirements` holds the optional ingredient groups used to repair a Tool marked as broken.
 

@@ -75,8 +75,9 @@ Both only show who has the recipe, because you grant it from [Access]({% link cr
 
 {% include screenshot.html case="manager-recipe-edit-access-rail" caption="The Access page, where a GM grants recipes to specific characters or players." %}
 
-To let players see a recipe but stop them crafting it, turn **Locked** on in the **Overview** tab.
+To stop players crafting a recipe they can otherwise see, turn **Locked** on in the **Overview** tab.
 Only a GM can craft a locked recipe.
+Locked does not make a recipe visible, so a player still sees it only when the system's visibility mode allows.
 
 **Duplicate recipe** copies a recipe into a new disabled recipe whose name ends in "(Copy)".
 **Delete recipe** is permanent.
@@ -216,7 +217,7 @@ A choice group offers one reward, or up to a set number, from several alternativ
 Either the player or a roll decides which are awarded.
 When the player chooses, the craft waits at that result until the character's owner or a GM picks in the Journal.
 A later stage cannot begin until the pick is made.
-See [Choosing a reward]({% link player-app/journal.md %}#choosing-a-reward) for the pick itself.
+See [Choose a reward]({% link player-app/journal.md %}#choose-a-reward) for the pick itself.
 A rolled group needs no pick.
 
 {% include screenshot.html case="player-crafting-results-choice-group" caption="How a reward the player chooses looks in the Crafting tab before the craft." %}

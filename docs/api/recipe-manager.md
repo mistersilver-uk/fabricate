@@ -60,6 +60,39 @@ Merges `updates` into the current recipe data.
 
 **Returns:** `Promise<Recipe>`
 
+#### Teaser fields
+
+A recipe's `teaser` object matters only while its system is in teaser mode, as [Teaser mode]({% link api/system-manager.md %}#teaser-mode) describes.
+The recipe editor has no control for it, so `updateRecipe` is the only way to set it.
+
+<!-- markdownlint-disable markdownlint-sentences-per-line -->
+
+| Field | Type | Default | Description |
+|:------|:-----|:--------|:------------|
+| `enabled` | `boolean` | `true` | When `false`, the recipe is visible and craftable to everyone, whatever the system's visibility mode. |
+| `hiddenFields` | `string[]` | `["ingredients", "results", "description"]` | The details to hide before discovery. |
+| `revealThreshold` | `number` | `100` | The discovery progress, from 0 to 100, at which the recipe becomes discovered. |
+| `teaserDescription` | `string` | `""` | Returned in `teaserState` for a client to show, but the player app does not display it. |
+
+<!-- markdownlint-enable markdownlint-sentences-per-line -->
+
+`hiddenFields` accepts `"ingredients"`, `"results"`, `"description"`, `"tools"` and `"essences"`, and drops anything else.
+A `revealThreshold` of 0 or a non-number reads as 100.
+
+```javascript
+Hooks.once('fabricate.ready', async () => {
+  const rm = game.fabricate.getRecipeManager();
+  await rm.updateRecipe('recipe-id', {
+    teaser: {
+      enabled: true,
+      hiddenFields: ['ingredients', 'results'],
+      revealThreshold: 75,
+      teaserDescription: 'A formula only half remembered.'
+    }
+  });
+});
+```
+
 ### deleteRecipe(recipeId, options)
 
 Deletes a recipe.

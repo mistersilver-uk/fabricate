@@ -110,7 +110,9 @@ The settings keep their values if you switch the check off again.
 - **Consume ingredients on a failed brew** is on by default.
   It governs a combination that fizzles and a matched brew that fails a Simple check.
   Turn it off to leave the ingredients with the player.
-  With a Tiered check it governs only fizzles, and a matched brew that fails the check always uses up its ingredients.
+  With a Tiered check it governs only fizzles.
+  A matched brew that fails a Tiered check follows **Consume ingredients on a failed check** under **Checks** > **Crafting** > **On failure**, which is on unless you turned it off before you switched the system to Alchemy.
+  Alchemy has no control for that setting, so set it before you switch.
 - **Break tools on a failed brew** is off by default.
   Turn it on to let the tools a matched brew uses break when it fails its check, following the tools' own breakage rules.
   See [What a failure costs]({% link checks/crafting.md %}#what-a-failure-costs).
@@ -210,7 +212,7 @@ See [Journal]({% link player-app/journal.md %}) for where a character's runs and
 
 - [Simple Mode]({% link crafting/recipes/simple.md %}).
   Standard A + B = C crafting without hidden combinations.
-- [Visibility & Knowledge]({% link crafting/settings.md %}).
+- [Settings]({% link crafting/settings.md %}).
   How each visibility mode reveals recipes.
 - [Crafting Systems]({% link crafting-systems/index.md %}).
   System-level settings and feature toggles.
