@@ -41,8 +41,8 @@ GMs are held to the same limits as players.
 
 1. In the **Limitation mode** card, turn on **Stamina**.
 2. Under **Stamina regeneration**, enter **Maximum stamina** as a number or a formula, such as `4 * @abilities.con.mod`.
-See [Expressions]({% link expressions.md %}).
 Leave it blank and no one has a stamina pool, so stamina never blocks an attempt.
+See [Expressions]({% link expressions.md %}).
 3. Optionally enter **Starting stamina**, which is the value a pool begins at.
 Blank means full.
 4. Choose how stamina comes back under **Regeneration**.
@@ -57,7 +57,7 @@ An attempt spends its cost once, when it starts, so a timed attempt is not charg
 A character who does not have enough stamina cannot start the attempt.
 
 Under **Actor stamina pools** you can see and adjust each player character's pool.
-A pool is rolled from your Maximum and Starting stamina the first time a player opens gathering for that character in a system with stamina on, or when you select **Roll** on their row.
+A pool is rolled from your Maximum and Starting stamina the first time a player opens gathering for that character in a system with stamina on, or when you select the **Roll** icon on their row.
 A character whose Maximum stamina was blank at that point has no pool until the next time they open gathering.
 Edit **Current** or **Max (override)** for a character and select **Save** to keep the change.
 Changing **Maximum stamina** later does not change pools that are already rolled.
@@ -94,7 +94,7 @@ The **Rules** panel beside the Settings tab decides how attempts turn out for ev
 | **Tool breakage outcome** | Whether an attempt whose required tool breaks fails (**Attempt fails on break**) or keeps its success (**Attempt succeeds despite break**). | **Attempt fails on break** |
 | **Modifier mode** | Whether every drop and event modifier adds percentage points (**Additive**) or scales the chance (**Multiplicative**). It cannot be overridden per modifier. | **Additive** |
 | **Biome modifiers** | How several matching biome modifiers combine. **Strongest of each** applies the largest boost and the largest penalty. **Cumulative** adds them all. **Dominant biome** applies only the one with the largest effect. | **Strongest of each** |
-| **Blind candidate gate** | Which tasks a blind gather can pick from. **Only attemptable tasks** or **Any matching task**. | **Only attemptable tasks** |
+| **Blind candidate gate** | Which tasks a blind gather can pick from, either **Only attemptable tasks** or **Any matching task**. | **Only attemptable tasks** |
 | **Blind reveal** | When a blind task is revealed to players: **Never reveal**, **Reveal on success** or **Reveal on any attempt**. | **Never reveal** |
 | **Reveal scope** | Who learns a revealed task: **Actor**, **User**, **Party** or **Everyone**. | **Actor** |
 
