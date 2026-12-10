@@ -60,20 +60,22 @@ Each linked macro must be a script macro, and a chat macro cannot run.
 - **Can afford macro** runs before the craft to decide whether the character can pay.
   It is required.
   Return `true` to allow the craft, or `false` to block it.
-- **Decrement macro** runs after a successful craft to spend the cost.
+- **Decrement macro** runs once the ingredients are consumed, to spend the cost.
   It is required.
+  If it fails, the craft still goes ahead and the coin is not taken.
 - **Increment macro** runs whenever coin must go back to a character, such as when a player cancels a craft and the system refunds on cancel.
   It is optional, but without it Fabricate cannot refund a cancelled craft, and it declines to take coin from a group at all because it could not give it back.
 - **Balance macro** reports how much a character holds, as a number of your smallest coin.
   It is optional, and without it Fabricate can still spend coin but cannot read how much a group holds.
 
-If a macro reports failure or stops with an error during a craft, Fabricate stops the craft before any ingredients are consumed.
+If the **Can afford macro** returns `false` or stops with an error, Fabricate stops the craft before any ingredients are consumed.
 Each macro receives the cost keyed by the abbreviation you gave each coin, so your macro can match coins by those abbreviations.
 
 Fabricate also asks your macros questions outside a craft, such as when a companion module checks whether a character can afford a cost.
 Then the macro receives no recipe and no crafting system, so a macro that reads recipe details without checking first stops with an error.
 Fabricate reports that error as an unanswered question and not as a character who cannot pay.
-See the [API reference]({% link api/index.md %}#companion-contract) for how a macro tells these situations apart.
+A macro can read the `caller` value in its context to tell a craft from any other question.
+See [Placing A Reward]({% link api/index.md %}#placing-a-reward) for every case.
 
 {% include screenshot.html case="currency-macro" caption="The four macro drop zones, each explaining the question it answers." %}
 

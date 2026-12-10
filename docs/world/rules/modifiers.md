@@ -39,3 +39,9 @@ See [Expressions]({% link expressions.md %}) for the full syntax.
 {% include screenshot.html case="world-modifiers" caption="The modifier library, shared by crafting, salvage and gathering alike." %}
 
 Deleting a modifier removes it from every crafting system, after you confirm.
+Each check that selected it drops it the next time that system is saved.
+
+## Moving between worlds
+
+Exporting a crafting system carries this library with it.
+On import, entries merge by id, and an entry already in the destination world wins.

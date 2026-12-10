@@ -13,8 +13,8 @@ Write it once under **World > Rules & Resources > Character prerequisites**, the
 
 Prerequisites gate four things:
 
-- Who may learn a recipe from a book or scroll.
-  See [Crafting settings]({% link crafting/settings.md %}).
+- Who may learn a recipe from a book or scroll, while the book's **Limited learning** is on.
+  See [Books & Scrolls]({% link crafting/books-scrolls.md %}).
 - Whether a character can use a tool that requires it.
   See [Tools]({% link tools.md %}).
 - Who may take an Iterative action.
@@ -40,3 +40,10 @@ See [Expressions]({% link expressions.md %}) for the paths each game system uses
 {% include screenshot.html case="world-prerequisites" caption="The prerequisite library, each entry naming the character property it tests." %}
 
 Deleting a prerequisite removes it from every crafting system, after you confirm.
+A book, scroll or tool that required it stops gating on it.
+An Iterative action or recipe that requires it blocks new workpieces until you remove the requirement there.
+
+## Moving between worlds
+
+Exporting a crafting system carries this library with it.
+On import, entries merge by id, and an entry already in the destination world wins.

@@ -33,7 +33,7 @@ A party without one has no current realm unless you set an override.
 Members and travel actors come from the actor types Fabricate counts as player characters.
 By default that is the Character type alone.
 To offer another type, such as a group or caravan actor, add it under **Player Character Actor Types** in Fabricate's module settings.
-That also makes actors of the new type eligible as party members everywhere Fabricate lists characters.
+That also makes actors of the new type eligible as party members.
 You can also drag any actor onto the travel actor tile to assign it, whatever its type.
 
 ### One enabled party per actor
@@ -78,7 +78,7 @@ See [Realms & travel]({% link world/travel/index.md %}) for how the current real
 
 With no parties, the page shows **No parties yet**, and gathering still runs.
 A character in no party has no current realm.
-Environments with no location rules stay open to them, and environments that need a realm stay out of reach.
+While **Travel & Realms** is on, environments with no location rules stay open to them, and environments that need a realm stay out of reach.
 Create a party when you want realm rules to apply.
 
 ## When an actor or realm no longer exists
