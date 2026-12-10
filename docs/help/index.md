@@ -15,7 +15,7 @@ This section is the other way in: it is organised by what you are trying to do.
 
 | Page                                                  | When to read it                                                                                         |
 |:------------------------------------------------------|:--------------------------------------------------------------------------------------------------------|
-| [Quickstart]({% link help/quickstart.md %})           | You have just installed Fabricate and want a working crafting system and a first gathering environment. |
+| [Quickstart]({% link help/quickstart.md %})           | You have just installed Fabricate and want a crafting system with a recipe that a player can craft.     |
 | [How-To Guides]({% link help/how-to/index.md %})      | You know what you want to achieve and want the shortest route to it, answer first.                      |
 | [Troubleshooting]({% link help/troubleshooting.md %}) | Something is not behaving, and you want to know why and how to repair it.                               |
 

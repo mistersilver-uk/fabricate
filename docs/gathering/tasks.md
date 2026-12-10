@@ -7,307 +7,238 @@ nav_order: 2
 
 # Gathering Tasks
 
-## The task library
+A gathering task is one thing a character can gather, such as mining iron ore.
+It says what an attempt can award, how the attempt is resolved, and what the character needs to try it.
+Tasks live in the crafting system's library, and [environments]({% link gathering/environments.md %}) pick them up from there.
+Players attempt them from the [Gathering window]({% link player-app/gathering.md %}).
 
-The selected crafting system's Gathering Tasks are managed from the Gathering **Tasks** tab.
-The task browser supports search, status/biome/availability filters, paging, row selection, enable toggles, duplicate and delete actions, and a right-side inspector with availability, a matching-environment count, and drop summaries.
-The row **Edit** action opens the Gathering Task editor, which splits identity, availability, drop rules, and per-drop modifier tuning across four tabs.
-See [Editor tabs](#editor-tabs).
+{: .gm }
+
+> Only GMs can create and edit gathering tasks.
+
+## Create a task
+
+1. In the Crafting Admin panel, select the crafting system and choose **Gathering** > **Tasks** in the left rail.
+2. Select **Create gathering task**.
+The task is added to the library at once, named **New Gathering Task**, and selected in the list.
+3. Select **Edit** on its row to open the editor.
+4. On **Overview**, name the task and choose how it resolves under **Gathering resolution**.
+5. On **Results**, say what the task awards.
+6. On **Requirements**, set when it can be attempted and what it needs.
+7. Open **Validation** to see anything that blocks saving, then select **Save task**.
+You stay in the editor after saving.
 
 {% include screenshot.html case="manager-gathering-task-editor-normal" caption="The Gathering Task editor, opened from the task browser, on its Overview tab." %}
 
-Environment authoring composes Gathering Tasks and reusable events by matching environment biome (and danger for events) only.
-Geography (the realm) is not a composition axis.
-Weather and time of day stay visible as current condition context.
-They do not decide whether a task or event belongs to the environment.
-GMs can toggle matched task and event records on or off per environment.
+A new task is on and matches every biome, so automatic environments include it as soon as it exists.
+Turn it off on **Overview** while you build it if players could reach it in the meantime.
+A disabled task is never available to players, and it drops out of every environment that used it.
 
-Gathering Task records support:
+From the task list you can also search, filter by status, biome or availability, switch a task on or off, and duplicate it.
+**Delete gathering task** asks first, names the environments that use the task, and cannot be undone.
 
-<!-- markdownlint-disable markdownlint-sentences-per-line -->
+The **Default environment (canvas drop)** field on **Overview** only matters when you place gathering nodes on the canvas.
+See [Canvas Interactables]({% link canvas-interactables.md %}).
 
-| Field                                 | Description                                                                                                                                                                                          |
-| :------------------------------------ | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Name, description, image, enabled** | GM-authored task identity and availability                                                                                                                                                           |
-| **Biomes**                            | Optional environment composition match tags. Empty means any                                                                                                                                         |
-| **Weather, time of day**              | Optional runtime availability gates. Empty means any                                                                                                                                                 |
-| **Drop rows**                         | Ordered item/component rows with a quantity, a drop rate from 0 to 100, and optional per-drop time/weather modifiers. The order you author them in is the rank used by the system's Gathering Rules. |
-| **Stamina and modifiers**             | Optional stamina cost and a gathering roll modifier formula                                                                                                                                          |
-| **Required tools**                    | Optional references to the system's Gathering Tools library. All referenced tools are required.                                                                                                      |
+## Choose how a task resolves
 
-<!-- markdownlint-enable markdownlint-sentences-per-line -->
+**Gathering resolution** on **Overview** decides how an attempt turns into results.
+Each task chooses for itself, and switching keeps what you authored for the other modes.
 
-{: .note }
+- **Direct** awards every item in one result set, with no roll for yields.
+- **d100** rolls once against the task's drop rules.
+- **Check** rolls the system's gathering check, and the outcome picks the result set with the same name.
 
-> Stamina maximums, starting stamina, regeneration amounts, costs, and character modifiers all accept **formulas** (a number, an ability modifier, dice, and more).
-> See [Expressions]({% link expressions.md %}) for ready-to-use examples.
+Direct and Check tasks author **result sets** on the **Results** tab.
+A d100 task authors **drop rules** there instead.
 
-Disabled Gathering Tasks never match for player gathering.
+## Set what a d100 task drops
 
-Reusable events are authored separately.
+On **Results**, a d100 task lists its drop rules.
+Add a rule with **Add drop rule**.
+Set a rule's component by dragging a component from the **Components** browser onto its row.
+Each rule has a drop chance from 0 to 100 and a **Count**.
+Select a rule to edit its chance, count and modifiers in the inspector beside the list.
+Assigning the first component to a drop rule on a task that still has its default name renames the task "Gather" followed by the component name, so check the name before you save.
+
+A task needs at least one drop rule to save.
+Fabricate also refuses a rule that points at a component or item that no longer exists.
+
+The system's **Rewards** rule decides how many of the successful rules are awarded.
+The order of the rules is their rank, and the rank matters when **Rewards** is **Highest ranked successful drop** or **Limit successful drops**.
+The **#** column, with its move up and move down controls, appears only under **Highest ranked successful drop**.
+See [Gathering Rules]({% link gathering/settings.md %}#gathering-rules).
+
+### How a drop chance is worked out
+
+Fabricate starts from the rule's drop chance and adds the environment's drop-rate adjustment for that rule, if any.
+It then applies the rule's own modifiers, which are the **Time modifiers**, **Weather modifiers** and **Biome modifiers** that match right now, and any **Character modifiers** that fit the attempting character.
+The result is kept between 0 and 100.
+Whether modifiers add percentage points or scale the chance depends on the system's **Modifier mode** setting.
+See [Modifiers]({% link world/rules/modifiers.md %}) for the character modifier library.
+
+Every drop rule on a task is tested against the same d100 roll, so the rules do not succeed independently.
+A low roll awards only the commonest rules, and a high roll awards the rarer ones too.
+Events roll separately, each with its own roll.
 See [Events]({% link gathering/events.md %}).
 
-## Editor tabs
+Modifiers never make an unavailable task available.
+They only change a rule's chance once the task is already attemptable.
+The player sees each rule's current chance, and what makes it up, in the [Gathering window]({% link player-app/gathering.md %}).
 
-The Gathering Task editor has four tabs: **Overview**, **Requirements**, **Results** and **Validation**.
-The tab bar stays fixed while the selected tab's panel scrolls.
-The editor opens on Overview, and returns to it when you open a different task.
+## Set a task's result sets
 
-<!-- markdownlint-disable markdownlint-sentences-per-line -->
-
-| Tab              | What lives there                                                                                                                                                  |
-| :--------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Overview**     | Task identity, the **Gathering resolution** card, and the nodes card. A legacy Progressive task also shows a warning here.                                         |
-| **Requirements** | Availability, stamina, the check modifier, the check override and **Required tools**.                                                                              |
-| **Results**      | The result sets (or, for a d100 task, the component browser and the Drops table) and the notices about them. A d100 task's selected-drop rail appears only here.  |
-| **Validation**   | The readiness rows for the whole task, grouped by Overview and Results, with a verdict that says whether the task can be saved.                                    |
-
-<!-- markdownlint-enable markdownlint-sentences-per-line -->
-
-Overview, Requirements and Validation use the full width of the window.
-So does Results on a `straight` (**Direct**) or `routed` (**Check**) task.
-
-### The Validation tab
-
-The Validation tab lists a row for each check the task passes or fails, so you can see why **Save** is disabled.
-The rows are grouped under **Overview** (the task name) and **Results** (drop rules and result sets, plus the outcome-tier and reward-rule checks when they apply).
-A check that does not apply to the task's mode draws no row.
-Requirements has no checks, so it draws no group.
-
-A row that blocks saving carries the status word "Blocks save".
-The verdict at the top then reads "Cannot be saved", and **Save** stays disabled until every blocking row is cleared.
-These rows block saving:
-
-- A task with no name.
-- A drop rule that is incomplete.
-- Result sets that are incomplete.
-- A result repeated within the task's result sets.
-
-A row that only warns lets the task save.
-The verdict then reads "Saves with warnings".
-These rows warn:
-
-- A `routed` (**Check**) task whose gathering check defines no outcome tiers.
-- A d100 task with the same component on more than one drop row, when the system's reward rule may award only one of them.
-
-When every row passes, the verdict says that every check passes and the task is ready to save.
-
-Each failing row has a **View** action.
-It opens the tab that holds the problem and focuses the field that fixes it: the name input on Overview for a missing name, or the Results panel for a result problem.
-
-The Validation tab itself carries a red count of blocking rows and an amber count of warnings, so you can see from any tab whether the task can be saved.
-The Results tab no longer carries issue marks.
-Instead, when Results holds rows that block saving, a notice on the Results tab shows how many there are, with a **Review in Validation** action that opens the Validation tab.
-The Results tab still shows the notices for the two warnings above.
-
-A d100 task's Drop rules card is a table.
-Its caption carries the heading, a count of rules and a search field.
-The columns are the rank (ranked mode only), the drop component, the drop chance (a slider and a number), the count and the modifiers.
-The page scrolls rather than the card, and the pager appears only when there are more rules than the smallest page size.
-Click a row, or tab into any control in it, to select that drop rule for the inspector rail.
-
-A legacy Progressive task keeps its own results, so its Results tab shows an empty state titled "Results are not authored here".
-It points you to the **Gathering resolution** card on Overview, where you can choose another mode to author results.
-
-## How Drops Are Rolled
-
-Each Gathering Task is resolved by rolling against its drop rows.
-The task's own weather and time-of-day gates decide whether it can be attempted at all.
-For each enabled item row, Fabricate works out a final drop chance from the row's drop rate plus any environment adjustment and any matching per-drop time/weather modifiers (kept between 0 and 100), then rolls for it.
-A task's gathering modifier improves or worsens the roll, not the final drop chance.
-Matched, enabled events that pass their condition gates roll separately, each with its own modifier and trigger rate.
-
-Environment-local task and event drop-rate adjustments can be kept on file but switched off by their apply toggles.
-When an adjustment is switched off, its saved value is preserved but counts as zero while gathering.
-
-Per-drop modifiers do not make an unavailable task available.
-They only adjust an individual row's chance after the task already matches.
-Multiple rows can reference the same component with different quantities and chances.
-Each row rolls on its own before the system's Gathering Rules choose which rows are awarded.
-
-In the player Gathering window, a task's possible drops are listed as rows in the order you authored them, each with its current chance.
-The order never changes with the chance, and a drop with no name of its own shows its component's name.
-Open the Chance breakdown beneath the list to see, for every drop, what makes up its chance, such as its base rate and any weather, time of day, biome, or character modifier contributing to it.
-Open it again to close it.
-
-Every drop row must point at a real reward, either a component from the system's component library or a resolvable world item.
-Fabricate rejects rows that point at a component or item that no longer exists, and rows with no target, before saving the task.
-
-After rolling, the system's Gathering Rules choose which reward and event rows are kept.
-Rewards can be the highest ranked successful row (by authored order), every successful row, or the first few successful rows by authored order.
-A triggered event can either be recorded while the gathering still succeeds, or make the attempt fail (in which case no rewards are awarded).
-If no events are enabled or matched, the environment is mechanically safe even when it has a danger level.
-
-## Task Authoring
-
-An environment contains one or more Environment Tasks.
-The task editor lets you set:
-
-<!-- markdownlint-disable markdownlint-sentences-per-line -->
-
-| Area               | What you set                                                                                                                                                                                                                               |
-| :----------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Task basics        | Name, description, image, whether it is enabled, and how it is resolved                                                                                                                                                                    |
-| Visibility gate    | Turn task visibility on or off, then set its formula and required threshold                                                                                                                                                                |
-| Time requirement   | Leave clear for immediate tasks, or enter a duration in minutes, hours, days, months, or years                                                                                                                                             |
-| Failure outcome    | Leave clear for Fabricate's default failure feedback, or set custom text or a macro                                                                                                                                                        |
-| Result sets        | Add, rename, delete, and reorder sets                                                                                                                                                                                                      |
-| Results            | Add, edit, delete, and reorder component results, each with a component and a quantity                                                                                                                                                     |
-| Required tools     | Reference the system's Tools library. The tools themselves (their source item or component, optional requirement, breakage mechanic, and on-break action) are authored on the system's [Tools]({% link tools.md %}) page, not on the task. |
-
-<!-- markdownlint-enable markdownlint-sentences-per-line -->
-
-Progressive task result difficulty comes from the chosen component's own difficulty.
-Result rows do not store their own difficulty.
-
-Each task result row has the same **Fixed** and **Rolled** amount choice as a recipe result.
-See [Result Amounts]({% link crafting/recipes/index.md %}#result-amounts-fixed-or-rolled) for how a rolled amount is written, checked and refused.
-A task's results have no amount when the task is resolved progressively.
-
-New environments start as disabled drafts.
-Library-backed automatic environments can be set up without a placeholder task.
-Once a task is enabled, saving requires complete configuration for the way it is resolved.
-For a task resolved progressively that means one result set carrying at least one result.
-
-Task images can be typed directly or chosen with Foundry's image file picker when it is available.
-Cancelling the picker leaves the current path unchanged.
-
-## Visibility Gates
-
-A visibility gate controls whether a gathering task is visible to a particular character before an attempt starts.
-It has just two parts:
-
-| Field     | Notes                                                                  |
-| :-------- | :--------------------------------------------------------------------- |
-| Formula   | A roll expression evaluated against the viewing character's roll data. |
-| Threshold | The value the formula must meet for the task to be visible.            |
-
-The editor keeps incomplete input aside until both the formula and the threshold are present.
-For example, entering a formula without a threshold does not change the saved task yet.
-Clearing visibility removes the gate only when the task already had one saved.
+A Direct task has one result set, which is already there on **Results**, and it needs at least one result.
+Choose **Add item** and pick a component to add a result.
+A Check task needs one result set for each success outcome of the gathering check.
+Choose **Add result set**, name the set after an outcome, then choose **Add item** in it for each result.
+Each result has a component and an amount, and the amount can be **Fixed** or **Rolled**.
+See [Result Amounts]({% link crafting/recipes/index.md %}#result-amounts-fixed-or-rolled) for how a rolled amount is written and checked.
 
 ## Routed Result Selection
 
 A task uses these rules when you choose **Check** on its **Gathering resolution** card.
 
-Check tasks do not carry their own result-selection setting.
-They are resolved by the system's gathering check, which is authored on **Checks › Gathering**.
-Known limitation: **Checks › Gathering** still chooses its editor from a system-level gathering mode that no screen can set any more, so on a system left at the default it shows a read-only **Fixed d100 roll** and the gathering check's roll cannot be authored there ([issue #2696](https://github.com/mistersilver-uk/fabricate/issues/2696)).
-When a Check task is attempted, the gathering check rolls and produces a named outcome.
-That outcome name is matched to a result set by name, and the matching set is awarded.
-
-A few outcome names are reserved and take the failure path instead of awarding a result set.
-Because the match is by name, give each result set a name that lines up with one of your gathering check's outcomes.
+Check tasks do not carry their own roll.
+They are resolved by the system's gathering check, which is authored on **Checks** > **Gathering**.
+See [Gathering Checks]({% link checks/gathering.md %}).
+The check rolls and produces a named outcome, and the task awards the result set with the same name.
 Names are matched ignoring upper and lower case and surrounding spaces, so each result set needs a name that is unique once case is ignored.
+The **Results by check** list on the **Results** tab shows each of the check's outcomes and whether exactly one set matches it.
 
-If the outcome is a success but matches none of your result sets, the attempt fails and no result set is awarded.
-A Check task whose system has no gathering check formula reports a setup problem for the GM to fix rather than resolving.
+- Each success outcome needs exactly one matching set, or the task cannot be saved.
+- A failure outcome may have one matching set.
+It is awarded only when the gathering check's **Produce a result on a failed check** setting allows failures to produce results.
+- If a success outcome still has no match, or more than one, when the task is attempted, the player is told the task needs GM configuration and nothing is awarded.
 
-A Check task can override the gathering check's own difficulty for that task alone, with a single field and a **System default** placeholder.
-The field is labelled **DC** when the check rolls over a fixed difficulty, **Target** when it rolls under one, or **Adjustment** when it is measured against a character value instead.
-There are no presets to pick from here, because gathering's routed outcome tiers are crafting-only and cannot be authored as presets.
-See [Salvage and gathering task overrides]({% link checks/crafting.md %}#salvage-and-gathering-task-overrides) and [Successes-needed overrides]({% link checks/crafting.md %}#successes-needed-overrides) for the full guide, including what a switch between them keeps.
+If the system's gathering check defines no outcomes, the task saves with a warning and **Results by check** has nothing to match.
+
+One known limitation affects the check itself.
+**Checks** > **Gathering** still chooses its editor from a system-level gathering mode that no screen can set any more, so on a system left at the default it shows a read-only **Fixed d100 roll** and the gathering check's roll cannot be authored there ([issue #2696](https://github.com/mistersilver-uk/fabricate/issues/2696)).
+
+A Check task can replace the check's own difficulty for that task alone.
+The **Requirements** tab shows one field, which you leave empty to use the check's own setting, and its label depends on how the check is graded.
+
+- **DC** when the roll is measured against a fixed difficulty.
+- **Target** when the roll must stay under a target.
+- **Adjustment** when the roll is measured against a character value.
+- **Successes needed** when the check counts successes.
+
+See [Salvage and gathering task overrides]({% link checks/crafting.md %}#salvage-and-gathering-task-overrides) and [Successes-needed overrides]({% link checks/crafting.md %}#successes-needed-overrides) for the full guide.
+
+If the system's gathering check lets each gathering task choose its own check modifiers, a **Check modifiers** card also appears on **Requirements**.
+See [Let each recipe, component or gathering task choose]({% link checks/index.md %}#let-each-recipe-component-or-gathering-task-choose).
+
+## Set when a task can be attempted
+
+The **Task Availability** card on **Requirements** holds three optional lists.
+An empty list means any.
+
+- **Biome** decides which environments pick the task up.
+A task matches an environment when they share at least one biome.
+- **Time of day** and **Weather** gate the task while players play.
+A task whose time of day or weather does not match the current gathering conditions stays in its environment, and players see why it cannot be attempted yet.
+In the environment editor the task shows a **Waiting** marker.
+
+Setting the current weather and time of day is covered in [Environments]({% link gathering/environments.md %}#current-weather-and-time-of-day).
+
+If a change you save would remove the task from environments that use it today, Fabricate warns first and names those environments.
+Choose **Save Anyway** to go ahead or **Keep Editing** to go back.
+
+## Set stamina and nodes
+
+The **Stamina cost** card appears only when stamina is switched on for the system, and the **Resource node** card only becomes editable when resource nodes are switched on.
+See [Gathering Limitations]({% link gathering/settings.md %}#gathering-limitations) for the switches.
+
+- **Stamina cost** on **Requirements** holds a whole number, the **Cost per attempt**, spent once when the attempt starts.
+**Add modifier** under **Per-actor cost modifiers** raises or lowers that cost for a particular actor, using a modifier from the library, an operator and optional minimum and maximum bounds.
+- **Resource node** on **Overview** gives the task a finite pool in each environment that uses it.
+Set the **Node count**, then choose when a node is used up under **Deplete** (**On start** or **On success**).
+**Respawn** is **Manual**, **Over world time** or **Does not regenerate**.
+Over world time, choose how often and what each interval adds, which is one node, a chance of one, or a rolled amount of plain dice.
+An optional depleted marker image swaps in on a placed canvas marker while the pool is empty.
+
+Each environment tracks its own remaining nodes for the task.
+See [Environments]({% link gathering/environments.md %}#composition).
+
+## Tools
+
+A task can require tools.
+On **Requirements**, the **Required Tools** card searches the system's tools, and you add each one the character must have.
+Every listed tool is required.
+
+Tools are made in the world **Tools Catalogue** and added to each crafting system on its **Tool Rules** page.
+A tool that is disabled, or removed from the system, blocks the task, and the card marks a removed tool as **Deleted tool** until you take it off.
+See [Tools]({% link tools.md %}) for how to create, enable and configure them.
+
+At the table, the character must hold a working copy of every required tool, unless a canvas tool station supplies it.
+A copy of the tool's source item counts, and a broken copy does not.
+The player app shows a tool the character lacks as **Missing** and one they cannot use as **Broken**.
+See [Player Gathering]({% link player-app/gathering.md %}).
+
+Whether a tool breaks depends on the **Tool breakage source** setting.
+The world sets a default on the **Tools Catalogue**, and each system can override it on its **Tool Rules** page.
+See [Tool breakage source]({% link tools.md %}#tool-breakage-source).
+
+- With **Tool-specific**, each tool's own breakage rule decides.
+- With **Check-driven**, the gathering check decides for every required tool that is not **Immune**.
+This applies to **Check** tasks and legacy Progressive tasks.
+A **Direct** or **d100** task rolls no check, so its tools are never force-broken under this source.
+
+The gathering setting **Tool breakage outcome** then decides what a broken tool does to the attempt.
+By default the attempt fails and nothing is awarded.
+You can instead let the attempt keep its success.
+Either way, the tool's own on-break action still happens.
+See [Gathering Rules]({% link gathering/settings.md %}#gathering-rules).
+
+For a worked example, see [Breakable Gathering Tools]({% link help/how-to/breakable-gathering-tools.md %}).
+
+## Time Requirements
+
+Gathering tasks are immediate by default.
+The task editor has no field for a time requirement.
+A task that came in with an imported crafting system can carry one, and it then runs as a timed attempt instead.
+Saving the task in the editor keeps its time requirement.
+The attempt starts a run that finishes after that much world time, and the player collects it from the [Journal]({% link player-app/journal.md %}).
+Time requirements are separate from the stamina and node limits.
+
+## Failure feedback
+
+The task editor has no field for failure feedback.
+A task that came in with an imported crafting system can carry a failure outcome.
+It replaces the default failure message with custom text, or runs a macro, when an attempt fails.
+Saving the task in the editor keeps it.
 
 ## Legacy Progressive Tasks
 
 {: .note }
 > **Progressive is not offered for new tasks.**
 > The **Gathering resolution** card offers only **Direct**, **d100** and **Check**.
-> A task that was already Progressive keeps its Progressive behavior, and shows a warning on its Overview tab, until you choose another mode.
+> A task that was already Progressive keeps its Progressive behavior, and shows a warning on its **Overview** tab, until you choose another mode.
 > Once you choose another mode, Progressive is no longer a choice for that task.
 
-A legacy Progressive task spends a value from the **system's** gathering check, not from the task.
-The award mode (equal, partial, or exceed) is the system's too, and a task contributes only its results.
-Both belong to **Checks › Gathering**, beside the crafting and salvage checks.
-Known limitation: **Checks › Gathering** still chooses its editor from a system-level gathering mode that no screen can set any more, so on a system left at the default it shows a read-only **Fixed d100 roll** and the gathering check's roll cannot be authored there ([issue #2696](https://github.com/mistersilver-uk/fabricate/issues/2696)).
+A legacy Progressive task spends a value from the system's gathering check, not from the task, and a task contributes only its results.
+Its **Results** tab reads "Results are not authored here", because the task keeps the results it already has.
+Choose another mode on **Overview** to author results again.
 See [Gathering Checks]({% link checks/gathering.md %}).
 
-{% include screenshot.html case="manager-checks-gathering" %}
+## The Validation tab
 
-## Time Requirements
+The **Validation** tab lists a row for each check the task passes or fails, so you can see why **Save task** is disabled.
+A row that carries "Blocks save" stops the save, and the verdict reads "Cannot be saved".
+A row that only warns lets the task save, and the verdict reads "Saves with warnings".
+Each failing row has a **View** action that opens the tab and field that fixes it.
+The **Results** tab also shows a notice with **Review in Validation** while rows are blocking.
 
-Gathering tasks are immediate by default.
-To keep a task immediate, leave its time requirement clear.
+These rows block saving.
 
-To make a task take time, enter a positive duration across any of these fields:
+- A task with no name.
+- A d100 task with no drop rule, or a drop rule that is incomplete.
+- A Direct task without exactly one result set, or a result set that is empty or incomplete.
+- A Check task whose success outcome does not have exactly one matching result set.
+- A Check task whose failure outcome has more than one matching result set, when the gathering check lets failures produce results.
 
-| Field   | Description     |
-| :------ | :-------------- |
-| Minutes | Minutes to wait |
-| Hours   | Hours to wait   |
-| Days    | Days to wait    |
-| Months  | Months to wait  |
-| Years   | Years to wait   |
+These rows warn.
 
-You cannot save a negative, non-numeric, or all-zero time requirement.
-Clearing the time requirement makes the task immediate again.
-
-## Failure Outcomes
-
-If a task has no custom failure outcome, Fabricate shows its default failure message.
-GMs can set a custom failure outcome when a task should explain failure differently or run its own automation.
-
-| Mode  | What you set           | Notes                                           |
-| :---- | :--------------------- | :---------------------------------------------- |
-| Text  | Custom text            | Shows your custom failure text.                 |
-| Macro | A Foundry script macro | Runs the selected macro when the attempt fails. |
-
-Switching between text and macro keeps only the one you are currently using.
-Clearing the failure outcome returns the task to the default failure message.
-
-Failed attempts rely on the failure feedback above, including custom failure text or a macro when you have set one.
-
-## Tools
-
-Gathering tasks declare their required equipment as **Tools**.
-There is no separate catalyst concept on gathering tasks.
-A task simply references the system's [Tools]({% link tools.md %}) library.
-The tools themselves are authored on the system's Tools page.
-Every referenced tool must be an enabled library entry, and the character must have all of them in their inventory and pass each tool's requirement before the attempt may start.
-
-A library tool carries:
-
-<!-- markdownlint-disable markdownlint-sentences-per-line -->
-
-| Field                         | Description                                                                                                                                   |
-| :---------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------- |
-| Source                        | The item the tool is. Either its own source item or a managed component from the system's component library. See [Tools]({% link tools.md %}) |
-| Requirement                   | Optional. A roll expression that must hold true for the character to use the tool                                                             |
-| Breakage mechanic             | One of limited uses, breakage chance, or a dice expression                                                                                    |
-| Check-driven eligibility      | Immune excludes the tool from check-driven breakage. It does not remove its retained tool-specific breakage mechanic.                         |
-| Maximum uses                  | For limited uses: a positive number, or blank for unlimited                                                                                   |
-| Breakage chance               | For breakage chance: a whole percent from 0 to 100                                                                                            |
-| Dice expression and threshold | For a dice expression: a roll formula and a number it must reach to avoid breaking                                                            |
-| On-break action               | One of destroy the item, mark it as broken, or replace it with another item                                                                   |
-| Replacement                   | For replace: a different managed Component given to the character when the Tool breaks                                                        |
-
-<!-- markdownlint-enable markdownlint-sentences-per-line -->
-
-The system-level Gathering Rules setting **Tool breakage outcome** controls what happens when any tool breaks.
-By default a break makes the attempt fail and clears its drops.
-You can instead let the attempt keep its success.
-Either way, the on-break action always happens.
-
-Whether a tool breaks in the first place follows the system's **Tool breakage source** setting on the [Tools]({% link tools.md %}#tool-breakage-source) page.
-With the default **Tool-specific** source, each tool's own breakage mechanic decides.
-With the **Check-driven** source, the gathering check decides whether every required tool that is not **Immune** breaks, the same way it does for crafting and salvage.
-Each Tool retains its own mechanic, but that mechanic is not evaluated while this source is active.
-Retained limited-use counters also remain unchanged while check-driven authority is active.
-This applies to a task resolved by **Check** and to a legacy Progressive task, because each rolls a gathering check for the breakage triggers to read.
-A **Direct** or **d100** task rolls no check, so check-driven breakage cannot fire for it and its required tools are never force-broken under this source.
-This is separate from the **Tool breakage outcome** setting above.
-The source decides whether a tool breaks.
-The outcome setting decides what a broken tool does to the gather.
-
-A missing or disabled library tool blocks the attempt before Fabricate even checks the character's inventory, as does a tool the character does not own, a tool the character owns that is broken, and a failed tool requirement.
-
-A tool is recognised whether the character owns the tool's own source item directly or owns a copy dragged or duplicated from it.
-Fabricate matches the owned item against the tool's own source references, so dropping a copy of the source item onto the character still satisfies the requirement.
-
-In the player app, a tool the character does not own shows as **Missing**.
-A tool the character holds but cannot use shows as **Broken**.
-This covers both an item the character owns that is already broken and an owned broken-variant component for that tool.
-The **Broken** state is for display only.
-The attempt stays blocked either way, and holding a working copy of the tool alongside a broken one still reads as available.
-
-See the [Breakable Gathering Tools]({% link help/how-to/breakable-gathering-tools.md %}) how-to for a worked example.
+- A **Check** task whose gathering check defines no outcomes.
+- A d100 task that uses the same component on more than one drop rule, when the system's Rewards rule may award only one of them.

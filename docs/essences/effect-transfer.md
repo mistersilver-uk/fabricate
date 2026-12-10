@@ -17,7 +17,7 @@ All three of the following must be turned on before any effects are transferred:
 1. The **Essences** feature must be enabled.
    Effect transfer builds on top of essences.
 2. The GM enables the **Effect transfer** feature on the crafting system.
-3. The recipe author opts each recipe in.
+3. The recipe has effect transfer turned on.
 
 If any one of these is off, no effect transfer occurs.
 This design lets you enable the feature for the whole system while still controlling it recipe by recipe.
@@ -36,14 +36,14 @@ A disabled essence, an essence with no linked source item, or an essence whose l
 **Enabling via the UI.**
 Open the Crafting Admin panel, select your system, and look for the **Essences** toggle and the **Effect transfer** toggle in the Features card.
 Both must be enabled.
-Then open the [Essence Studio]({% link essences/index.md %}#open-the-essence-studio) and set an **Active effect source** on each essence's **On craft** tab.
+Then [set an **Active effect source**]({% link essences/index.md %}#transfer-effects-to-crafted-items) in each essence's rules.
 
 **Enabling via the API.**
 You can also enable both required features programmatically.
 See the [CraftingSystemManager API]({% link api/system-manager.md %}).
 
 **Controlling transfer per recipe.**
-Turn on effect transfer for each recipe that should inherit effects from its ingredient essences.
+The recipe editor has no switch for this, so it is set through the [Crafting Engine API]({% link api/crafting-engine.md %}#effect-transfer-gating).
 Recipes with it off, which is the default, never transfer effects, even when both system features are on.
 
 **Example: a Potion of Fire Resistance recipe.**
@@ -55,9 +55,9 @@ See the [Crafting Engine API]({% link api/crafting-engine.md %}).
 
 ## See Also
 
-- [Essences]({% link essences/index.md %}).
-Define essences and link each one to a source item whose active effects will be transferred.
+- [Essences]({% link essences/index.md %}#transfer-effects-to-crafted-items).
+Create essences and choose each one's **Active effect source**.
 - [Crafting Systems]({% link crafting-systems/index.md %}).
 Enable the Essences and Effect transfer feature toggles on your system.
-- [Recipes]({% link crafting/recipes/index.md %}).
-Turn on effect transfer for individual recipes in the recipe editor.
+- [Crafting Engine API]({% link api/crafting-engine.md %}#effect-transfer-gating).
+Turn on effect transfer for individual recipes.

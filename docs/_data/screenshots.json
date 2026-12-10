@@ -482,7 +482,7 @@
     },
     {
       "case": "manager-crafting-settings-iterative-switch-out-deletes",
-      "alt": "The Crafting Settings page of an Iterative system with the Simple mode card selected, and under the cards a warning that lists what the switch keeps, marks, drops and deletes, with a red Save button because a recipe would be deleted.",
+      "alt": "The Crafting Settings page of an Iterative system with the Simple mode card selected, and under the cards a warning that lists what the switch keeps, marks, drops and deletes, with a red Switch to Simple button because a recipe would be deleted.",
       "sha256": "992e94642a82af1b4210da964126c61cd23a1e601cef445d38554a6a553e07f7"
     },
     {

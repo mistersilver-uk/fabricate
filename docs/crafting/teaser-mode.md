@@ -8,7 +8,7 @@ grand_parent: Crafting
 
 # Teaser Mode
 
-Teaser mode is an optional layer on top of the standard [visibility modes]({% link crafting/settings.md %}).
+Teaser mode is an optional alternative to the standard [visibility modes]({% link crafting/settings.md %}#recipe-visibility).
 When enabled on a crafting system, the visibility service can return undiscovered recipes as **teasers**.
 Players may be allowed to know a recipe exists, while full ingredients, results, or details remain hidden.
 As players gather fragments or reach discovery thresholds, hidden fields are progressively revealed until the recipe is fully unlocked.
@@ -18,14 +18,14 @@ Players can see that "Philosopher's Stone" exists and that they are 2 of 5 fragm
 
 {: .note }
 > Teaser mode requires setting the crafting system to teaser mode.
-The existing global, player, and knowledge modes continue to work unchanged when teaser mode is off.
+The Global, Restricted, Item and Knowledge modes continue to work unchanged when teaser mode is off.
 
 ---
 
 ## How Teaser Mode Works
 
 1. The GM sets the crafting system to teaser mode through the API (`CraftingSystemManager` / `saveVisibilityConfig`).
-   The Recipe visibility card on the System settings tab covers global, player, and knowledge modes; a teaser option in that card is planned.
+   The **Recipe visibility** card on **Crafting** > **Settings** covers Global, Restricted, Item and Knowledge modes, and a teaser option in that card is planned.
 2. For each recipe, the GM chooses which details to hide, how much discovery progress is needed to unlock the recipe fully, and an optional teaser description shown to players before unlock.
 3. Players see the recipe with only the permitted details revealed.
 4. When a player's discovery progress for a recipe reaches the required amount, the recipe becomes fully visible and craftable.
@@ -123,7 +123,7 @@ See the [CraftingSystemManager API]({% link api/system-manager.md %}) and the [R
 ## See Also
 
 - [Visibility & Knowledge]({% link crafting/settings.md %}).
-The full visibility system including global, player, and knowledge modes.
+The full visibility system including Global, Restricted, Item and Knowledge modes.
 - [Recipes]({% link crafting/recipes/index.md %}).
 Configure recipe fields controlled by teaser mode.
 - [Crafting Systems]({% link crafting-systems/index.md %}).

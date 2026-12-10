@@ -64,6 +64,6 @@ GMs author single or multi-step recipes in the Crafting Admin panel across the o
 
 Visit the [Help]({% link help/index.md %}) page for:
 
-- A [Quickstart]({% link help/quickstart.md %}) guide for installation and your first Gathering Environment.
+- A [Quickstart]({% link help/quickstart.md %}) guide that takes you from installation to a first recipe a player can craft.
 - The [Troubleshooting]({% link help/troubleshooting.md %}) guide for solutions to common issues.
 - A set of [How-To Guides]({% link help/how-to/index.md %}) covering common tasks like recipe discovery, degrading tools, and effect transfer.

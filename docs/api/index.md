@@ -92,6 +92,7 @@ game.fabricate.getCurrencyConfigStore()     // World currency configuration stor
 game.fabricate.getActorPropertyCoinSpender() // Coin spender for the actorProperty strategy (null before ready)
 game.fabricate.getActorInventoryCoinSpender() // Coin spender for the actorInventory strategy (null before ready)
 game.fabricate.getResolutionModeService()   // Mode validation and resolution
+game.fabricate.cleanupInteractables()       // GM-only: remove Fabricate's canvas interactables and markers before uninstalling (asks first)
 ```
 
 ### Global Macro Helpers

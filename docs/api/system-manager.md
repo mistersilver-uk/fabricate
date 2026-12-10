@@ -486,9 +486,9 @@ Hooks.once('fabricate.ready', async () => {
 ```
 
 {: .note }
-> You can also trigger bulk import from the UI by dragging a compendium pack header onto the **Items** tab drop zone in the Crafting Admin panel.
+> You can also trigger bulk import from the UI by dragging a compendium pack header onto the drop zone on a crafting system's **Component Rules** screen.
 > The same deduplication logic applies.
-> See [Bulk compendium pack drop]({% link components/index.md %}#bulk-compendium-pack-drop) for details.
+> See [Bulk compendium pack drop]({% link components/index.md %}#drop-a-whole-pack-or-folder) for details.
 
 ### flushWorldComponentRegistrations(registrations)
 
@@ -686,7 +686,7 @@ Each returned object has the following shape:
 | `icon` | `string` | FontAwesome class string. Always a non-empty string, and defaults to `fas fa-mortar-pestle`. |
 | `colorToken` | `string\|null` | Palette key for the essence's colour, or `null` for the theme accent default |
 | `enabled` | `boolean` | Default `true`. Gates essence-carried *behaviour* only, never essence arithmetic: a disabled essence still matches, accumulates, and is consumed, but neither its effect transfer nor its property macro runs. See [Essences]({% link essences/index.md %}#enabling-and-disabling-an-essence). |
-| `propertyMacroUuid` | `string\|null` | UUID of a script Macro run against every result this essence contributes to, before that item is created. Requires `features.propertyMacros` and `features.essences`. See [Essences]({% link essences/index.md %}#the-essence-property-macro). |
+| `propertyMacroUuid` | `string\|null` | UUID of a script Macro run against every result this essence contributes to, before that item is created. Requires `features.propertyMacros` and `features.essences`. See [Essences]({% link essences/index.md %}#rewrite-crafted-items-with-a-macro). |
 | `sourceItemUuid` | `string\|null` | Authoritative field. The `componentId` of the component linked to this essence, or `null`. |
 
 <!-- markdownlint-enable markdownlint-sentences-per-line -->

@@ -8,209 +8,147 @@ has_children: true
 
 # Crafting Settings
 
-**Crafting > Settings** holds the system-level crafting rules, in one column.
-In order, they are the **Recipe resolution mode** card, the **Recipe visibility** card, the **Salvage resolution mode** card, a **Crafting check** summary for an Iterative system, and the **Features** switches (the Features card is left out when the system has no feature switches).
-These sections are reachable for every crafting system, whether or not any recipes exist yet.
+{: .gm }
+> The Crafting Admin panel is GM-only.
 
-For the recipe resolution modes themselves, see [Recipes]({% link crafting/recipes/index.md %}#resolution-modes).
-For the salvage resolution mode, see [Salvage]({% link components/salvage.md %}#salvage-resolution-mode).
-The rest of this page covers how to change the recipe resolution mode, the **Recipe visibility** card, the Crafting check and the Features.
+Open **Crafting** > **Settings** to decide how recipes in the selected crafting system are resolved, who can see and craft them, and which optional features the system uses.
+The page works for every system, including one with no recipes yet.
+From top to bottom it holds the **Recipe resolution mode**, **Recipe visibility** and **Salvage resolution mode** cards, a read-only **Crafting check** summary for an Iterative system, and the **Features** switches.
 
----
+## Change the recipe resolution mode {#recipe-resolution-mode}
 
-## Recipe Resolution Mode
+The resolution mode decides how every recipe in the system turns ingredients into results.
+Choose **Simple**, **Routed by ingredients**, **Routed by check**, **Progressive**, **Alchemy** or **Iterative**.
+The mode applies to the whole system, and no recipe or step can override it.
+See [Resolution Modes]({% link crafting/recipes/index.md %}#resolution-modes) for what each one does.
 
-The **Recipe resolution mode** card offers six modes: **Simple**, **Routed by ingredients**, **Routed by check**, **Progressive**, **Alchemy** and **Iterative**.
-A **Current** badge marks the saved mode.
+Changing the mode can delete recipes, so choosing one does not change anything yet.
+Fabricate shows a warning that counts what the switch keeps, flags, drops and deletes.
+Select **Switch to** followed by the mode to apply it, or **Keep** followed by the current mode to cancel.
+The **Switch to** button turns red when the switch deletes recipes.
+Selecting the saved mode's card again also cancels, and leaving the page with a switch selected asks whether to save or discard it.
+Saving a switch into Iterative opens **Counters**, where you set up the system's counters.
+See [Crafting Systems]({% link crafting-systems/index.md %}#change-the-recipe-resolution-mode) for which recipes are kept, adjusted or deleted.
 
-Changing the mode is destructive, so it takes two steps.
-Pressing a different mode does not change anything.
-It marks that card **Selected** and shows a warning card directly below the resolution mode card.
-The warning is built from a dry run, and it states what the switch keeps, marks, drops and deletes, with accurate counts and names.
-It mentions deletion only when a recipe would be deleted.
+Fabricate refuses a switch into or out of Iterative while crafting runs are in progress in the system.
+The warning says so, and **Switch to** stays unavailable until those runs are finished or cancelled.
+See [Iterative Mode]({% link crafting/recipes/iterative.md %}#choosing-the-mode) for what the warning keeps, flags and drops.
 
-Nothing is written until you press the warning's Save button, which reads **Switch to** followed by the mode.
-The button turns red when the switch deletes recipes.
-Press the warning's Keep button, which names the current mode, or press the saved mode's card again, to discard the selection.
-If you leave the page while a mode is selected, Fabricate asks whether to **Save**, **Discard Changes** or **Keep Editing**.
-Turning a feature on or off on this page keeps your selection, and the leave-page prompt does not appear.
-Saving a switch into Iterative opens **Counters**, where the system's counters are set up.
-Recipes are migrated to the new mode wherever they can be, and one is deleted only when its shape cannot fit.
-See [Crafting Systems]({% link crafting-systems/index.md %}#feature-toggles) for the details of a migration.
+## Choose who can see and craft recipes {#recipe-visibility}
 
-While any crafting runs are in progress in the system, a switch into or out of Iterative mode is blocked.
-Each card the block applies to says so, the warning repeats it, and Save is unavailable until the runs are finished or cancelled.
-See [Iterative Mode]({% link crafting/recipes/iterative.md %}#choosing-the-mode) for the warning's rows and the block.
-Changing the salvage resolution mode keeps its own confirmation dialog.
+The **Recipe visibility** card sets one mode for the whole system.
+A new system starts in **Knowledge**.
+Selecting a mode applies at once, and it never deletes or rewrites a recipe.
+GMs always see every recipe, whatever the mode.
 
----
+| Mode | What a player needs to see and craft a recipe | What it adds to the Crafting menu |
+|:-----|:----------------------------------------------|:----------------------------------|
+| **Global** | Nothing, every recipe is open to everyone | Nothing |
+| **Restricted** | A grant to the player, or to a character they control | **Access** |
+| **Item** | A linked book or scroll in their pack | **Books & Scrolls**, with a use cap per item, and **Knowledge** |
+| **Knowledge** | To have learned the recipe, or to carry a linked book or scroll | **Books & Scrolls**, with learn limits per item, and **Knowledge** |
 
-## Recipe Visibility
+In an Alchemy system the **Knowledge** section appears under every mode.
+Pick the mode for the way your table finds recipes.
+Use **Global** when recipe discovery is not part of your game.
+Use **Restricted** to hand recipes to chosen characters, and **Item** and **Knowledge** to gate crafting behind in-world recipe items.
 
-Fabricate controls which recipes players can see and craft through a single **visibility mode** on each crafting system.
-There are four modes: **Global**, **Restricted**, **Item**, and **Knowledge**.
-You choose one mode for each crafting system.
-Teaser mode is a separate discovery layer that can sit on top of any mode.
+### Restricted
 
-Picture a campaign where novice adventurers know only basic recipes, such as a healing salve and a simple torch, while a master artificer has unlocked legendary weapon blueprints through months of questing.
-Fabricate's visibility system lets you control which recipes each player can see and when new ones become available.
-You might make every recipe visible from the start for a casual game, grant recipes to hand-picked characters for tighter narrative control, or gate crafting behind owning an in-world "recipe scroll" that a player finds in a dragon's hoard.
+A recipe nobody has been granted is hidden from every player, which suits a recipe you are still drafting.
+Grant recipes to characters and players in **Access**, and the grants apply as soon as you make them.
+See [Access]({% link crafting/access.md %}).
 
-Choose the visibility mode in the **Recipe visibility** card, below the resolution-mode card on this page.
-The card offers four modes: **Global**, **Restricted**, **Item**, and **Knowledge**.
-Exactly one mode is active for the whole system.
-Selecting a mode applies at once, so there is no separate save step, and switching modes never deletes or rewrites your recipes.
-Each card describes its mode, including what it asks of a character.
-You can also set the visibility mode through the API.
-Teaser mode is a separate discovery layer on top of these modes and is not one of the card's choices.
-See [Teaser Mode]({% link crafting/teaser-mode.md %}) for how to turn it on.
+### Item and Knowledge
 
-If you are viewing **Access**, **Books & Scrolls**, or **Knowledge** and that section stops being available, Fabricate does not leave you stranded there.
-This can happen when you change the visibility mode, or when you switch to a different crafting system.
-Fabricate moves you to another section the new mode offers, trying **Access** first, then **Books & Scrolls**, then **Knowledge**.
-When none of those apply, it moves you to **Recipes** instead.
+Both modes use the recipe items you create in **Books & Scrolls**.
+See [Books & Scrolls]({% link crafting/books-scrolls.md %}) for how to link recipes to an item and set its limits.
 
-### Global Mode
+In **Item** mode the recipe works only while the character carries the book or scroll, and a copy that has used up its uses no longer counts.
+Use it for reusable schematics, or for scrolls that run out.
 
-All recipes in the system are visible to all users.
+In **Knowledge** mode a character can learn the recipe from the book, and then keeps it even after the item is gone.
+Until it is learned, carrying the book is enough to see and craft it, unless the book has a spent use limit left over from Item mode.
+Learning happens from the player's **Inventory** tab, or automatically when a book with no learn limit is dropped on the character, which uses the book up by default.
+A book with a learn limit is not learned automatically on drop, so the player chooses which recipes to learn.
+See [Learning Recipes]({% link crafting/books-scrolls.md %}#learning-recipes).
+Use it for campaigns built around discovering and collecting recipes.
 
-- No per-recipe restrictions are applied.
-- The recipe editor does not show visibility controls because they have no effect in this mode.
-- This is the default for all new systems and for any existing system that has not had a visibility mode chosen.
+### Alchemy systems
 
-Use global mode when recipe discovery is not part of your game design.
-For example, a simple crafting system where players just need to know what they can make.
+In an Alchemy system visibility never stops anyone brewing.
+Any character can brew any recipe by matching its ingredients, and the mode only decides which recipes appear in their **Known recipes** list.
+The card says so, and it names **Restricted** as **Manual (GM-granted access)**.
+Brewing a matched recipe reveals it under every mode while **Learn a recipe when its ingredients are matched** is on in [Crafting Checks]({% link checks/crafting.md %}).
+Under **Global** that is the only way a player reveals a recipe for themselves, so leave it on.
+See [Learn on Craft]({% link crafting/recipes/alchemy.md %}#learn-on-craft).
 
-### Restricted Mode
+### Teaser mode
 
-The GM grants each recipe to specific characters and players.
-Only the characters and players you grant a recipe to can see it.
+Teaser mode is not a choice on this card.
+You can only turn it on through the API.
+While it is on, players see recipes by discovery progress and the card's choice does not change what they see.
+Teaser mode does not apply to an Alchemy system.
+See [Teaser Mode]({% link crafting/teaser-mode.md %}).
 
-- GMs always see all recipes.
-- A recipe with no grants is hidden from every player.
-  This is useful while you are drafting a recipe before deciding who should have it.
-- A player sees a recipe when you grant it to them directly, or when you grant it to a character they control.
+### When a mode removes a menu section
 
-**On the Access tab.** Restricted mode adds an **Access** section to the **Crafting** menu.
-Open **Access**, pick a recipe, then grant it to characters or players in the inspector on the right.
-Each list has its own search box, and a chip on each recipe row summarises how many characters and players it is granted to, or shows **No access** when it is granted to no one.
-Grants apply as soon as you make them, so there is no separate save step.
+If you are on **Access**, **Books & Scrolls** or **Knowledge** and the section stops being available, Fabricate moves you to another one.
+This happens when you change the visibility mode or select a different crafting system.
+It tries **Access**, then **Books & Scrolls**, then **Knowledge**, and falls back to **Recipes**.
 
-**Simple and explicit.** Good for smaller recipe sets where you want direct control over who can see what.
+### When a system is broken
 
-### Item Mode
+Players never see a setup they cannot use, while the GM still sees everything.
+If the system has a problem that makes it unusable, players see none of its recipes and crafting in it is refused, whatever the visibility mode.
+If only one recipe is broken, only that recipe is hidden, and a component whose salvage setup is invalid is hidden too.
+What was hidden returns for players as soon as you fix the problem, and you find these problems in the [System Overview]({% link crafting-systems/system-overview.md %}).
 
-Players craft a recipe only while holding a book or scroll linked to it.
+Fabricate checks access again each time a player starts, resumes or advances a crafting run, not only when the recipe list is drawn.
+A player who loses the book or grant partway through is refused with a notification, for example "Missing recipe knowledge".
 
-- A character must have the linked recipe item in their pack to craft the recipe.
-- Holding the item grants crafting access directly.
-- There is no learning step in this mode.
-- You can cap how many times an item grants access with a use cap, set per item in [Books & Scrolls]({% link crafting/books-scrolls.md %}).
+## Choose the salvage resolution mode
 
-Item mode suits reusable schematics, or one-time recipe scrolls that are spent as they are used.
-
-### Knowledge Mode
-
-Players learn a recipe from a book or scroll before they can craft it.
-
-- A character learns the recipe from a linked recipe item, and the recipe stays known afterwards even without the item.
-- Learning can happen from the player Inventory tab, or automatically when a recipe item is dropped on an actor.
-- You can cap how many recipes a player may learn from a single book with a learn cap, set per item in [Books & Scrolls]({% link crafting/books-scrolls.md %}).
-
-Knowledge mode suits campaigns built around discovering and collecting recipes.
-See [Learning Recipes]({% link crafting/books-scrolls.md %}#learning-recipes) for the full learn flow.
-
-### Teaser Mode
-
-Recipes are partially visible to players before they are discovered.
-Players can see that a recipe exists, including its name, category, and an optional teaser description.
-Other details, such as the ingredients, results, or description, stay hidden until the player builds up enough discovery progress.
-
-- Each recipe decides which details to hide and how much discovery progress is needed to fully unlock it.
-- Progress builds up through **fragments** (in-world items that grant progress automatically when a player acquires them), through **manual GM assignment**, or through both.
-- When progress reaches the required amount the recipe becomes fully visible and craftable in the Crafting tab.
-- A player-facing presentation of teaser progress is planned and not yet available.
-
-See [Teaser Mode]({% link crafting/teaser-mode.md %}) for full configuration details.
-
-## Item Mode Versus Knowledge Mode
-
-Both Item mode and Knowledge mode gate crafting behind a recipe item, but they grant access in different ways.
-
-| Mode | How a player gains access |
-|:-----|:--------------------------|
-| Item | Holding the linked book or scroll is enough, and the player crafts the recipe directly while they hold it |
-| Knowledge | The player learns the recipe from the book or scroll, and it stays known afterwards even without the item |
-
-Both modes use [recipe items]({% link crafting/books-scrolls.md %}#recipe-items) and both can carry per-item limits set in [Books & Scrolls]({% link crafting/books-scrolls.md %}).
-Item mode uses a use cap, and Knowledge mode uses a learn cap.
-
-## Broken Systems and Recipes Are Hidden
-
-On top of the visibility modes above, Fabricate hides recipes that players could not use because of a setup problem, while still showing them to the GM.
-
-- If a crafting system has a blocker that makes it unusable, players see none of its recipes regardless of visibility mode, and crafting in it is refused.
-- If a single recipe or component is broken but the system as a whole is fine, only that one entity is hidden from players.
-  The rest of the system stays visible.
-- A GM always sees the whole system and every recipe, so the problem can be found and fixed.
-
-These checks run live, so a recipe reappears for players as soon as the GM resolves the underlying problem.
-The GM finds and fixes these problems in the System Overview.
-See [System Overview]({% link crafting-systems/system-overview.md %}).
-
-## Crafting Guards
-
-Before starting, resuming, or advancing a crafting run, Fabricate re-evaluates:
-
-1. Is the system free of blockers, and is this recipe not individually hidden? (non-GM blocked, GM bypasses)
-2. Is the recipe still visible to this user?
-3. Is the recipe locked? (non-GM blocked)
-4. Does the user still have knowledge access? (if applicable)
-
-If any guard fails, the action is blocked with a notification explaining why.
-
-## Salvage Resolution Mode
-
-The **Salvage resolution mode** card always appears.
-While Salvage is off for the system, its cards are disabled and the section tells you to turn Salvage on in Features to choose a mode.
+The **Salvage resolution mode** card decides how a salvage attempt is turned into returned components.
+The card offers **Simple**, **Progressive** and **Routed by check**, with **Simple** selected by default.
+Salvage has one ingredient, so it cannot route by ingredient set.
+Components that do not fit the new mode have salvage disabled.
+The card is unavailable while Salvage is off, so turn Salvage on in **Features** first.
+Fabricate asks you to confirm before it changes the salvage mode.
 See [Salvage]({% link components/salvage.md %}#salvage-resolution-mode) for what each mode does.
 
-## Crafting Check
+## Read the crafting check in an Iterative system
 
 While the saved mode is Iterative, a read-only **Crafting check** section follows the salvage card.
-It says that one check serves the whole system and that each action either rolls it or does not, and it shows the same facts the action editor's Check card shows, each with a one-line explanation under its value.
-When the check has no usable roll, it reads **Not set up.**
-Its **Open Checks** button takes you to **Checks**.
-Selecting Iterative without saving does not draw it, because it reads the saved mode.
+One check serves the whole system, and each action either rolls it or does not.
+When the check has no usable roll, the section reads **Not set up.**
+Select **Open Checks** to set it up in **Checks**.
+Selecting Iterative without saving does not draw the section, because it follows the saved mode.
 See [Iterative Mode]({% link crafting/recipes/iterative.md %}#the-crafting-check).
 
-## Features
+## Turn features on and off {#features}
 
-The page ends with a **Features** section of switch cards for **Multi-step recipes**, **Salvage** and **Property macros**.
-It appears in every mode, and a card is shown only while the system carries that feature.
-Each switch does the same thing as the matching switch on the System Overview, so both share one name, one confirmation and one refusal.
-Features apply at once, and they keep a resolution mode you have selected but not saved.
+The **Features** section has a switch for each feature the system carries, from **Multi-step recipes**, **Salvage** and **Property macros**.
+Each switch is the same setting as the matching switch on the System Overview, and it applies at once.
 
-Multi-step recipes counts the recipes that turning it off would affect.
-Outside Iterative mode it reads that those recipes keep their steps but run as one combined step until the feature is turned back on.
-In an Iterative system it reads that they keep their steps but cannot be started until then.
-Turning it off asks first whenever recipes would be affected.
+{% include screenshot.html case="manager-crafting-settings-iterative-narrow-features" caption="Crafting Settings for an Iterative system, showing the Features." %}
 
-While the saved mode is Alchemy, Multi-step recipes reads off, with a note that begins **Locked off.** and explains that Alchemy recipes cannot have steps.
-It cannot be turned on there, on this page or on the System Overview.
-Selecting Alchemy without saving does not lock it, and the mode-change warning says that Multi-step recipes will be turned off when they are on.
+**Multi-step recipes** lets a recipe split its work into steps.
+Turning it off asks first when recipes would be affected, and it says how many.
+Outside Iterative mode those recipes keep their steps but run as one combined step until you turn it back on.
+In an Iterative system they keep their steps but cannot be started until then.
 
-Property macros reads "Let each recipe step run a script macro on every item it produces."
-In a system whose saved mode is Iterative the switch is named **Result macros** and its sub-line reads "Adds a Result macros section to each recipe, where each item a step makes can run a script macro, using the step’s final counter values." instead, because there each macro receives the step’s final counter values.
+An Alchemy system cannot have steps, so **Multi-step recipes** reads off there with a note beginning **Locked off.** and cannot be turned on.
+Selecting Alchemy without saving does not lock it, and the switch warning says it will be turned off.
+
+**Property macros** lets each recipe step run a script macro on every item it produces.
+In an Iterative system the switch is named **Result macros**, because there each macro receives the step's final counter values.
 See [Iterative Mode]({% link crafting/recipes/iterative.md %}#result-macros).
 
-## Configuring via the API
+## Configure from the API
 
-You can set visibility programmatically.
-For example, you can switch a system to Restricted mode, or to Knowledge mode where players learn recipes from books and scrolls.
+You can set the visibility mode from macros, for example to move a system to **Restricted** or **Knowledge**.
 See the [CraftingSystemManager API]({% link api/system-manager.md %}) and the [Recipe Visibility Service API]({% link api/visibility-service.md %}).
-
----
 
 ---
 

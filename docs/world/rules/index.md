@@ -8,44 +8,36 @@ has_children: true
 
 # Rules & Resources
 
-Some of what a crafting system needs does not belong to any one crafting system.
-A world runs a single game system, so there is one way its actors store coins.
-A character's proficiencies and ability modifiers are facts about that character, and they do not change because the GM switched from blacksmithing to alchemy.
-
-**Rules & Resources** in the manager rail is where those shared libraries are authored, once for the whole world.
-It has three pages: **Currency**, **Character prerequisites** and **Modifiers**.
+**Rules & Resources** holds three libraries that every crafting system in the world shares.
+You write each entry once, and every system that uses it sees the same version.
+You can fill the libraries in before any crafting system uses them and point systems at them afterwards.
 
 {: .gm }
-> Only GMs can see and manage Rules & Resources.
-
-Every page here is always available, even before any crafting system references what is on it.
-That is deliberate: you can define the coins, the prerequisites and the modifiers first, and point systems at them afterwards.
+> Only GMs can open Rules & Resources.
 
 <!-- markdownlint-disable markdownlint-sentences-per-line -->
 
 | Page | What it holds |
 |:-----|:--------------|
-| [Currency]({% link world/rules/currency.md %}) | The coin ladder and how Fabricate spends from it. |
-| [Character Prerequisites]({% link world/rules/character-prerequisites.md %}) | Reusable pass/fail conditions tested against the acting character. |
-| [Modifiers]({% link world/rules/modifiers.md %}) | Reusable, actor-driven expressions that checks and gathering rolls select from. |
+| [Currency]({% link world/rules/currency.md %}) | The coins your world uses, and how Fabricate spends them. |
+| [Character Prerequisites]({% link world/rules/character-prerequisites.md %}) | Pass or fail conditions tested against the acting character. |
+| [Modifiers]({% link world/rules/modifiers.md %}) | Reusable character-driven values that checks and gathering select from. |
 
 <!-- markdownlint-enable markdownlint-sentences-per-line -->
 
-## Sharing, and what that means when you delete something
+## Editing and deleting shared entries
 
-Everything on these three pages is shared by every crafting system in the world.
-Editing an entry changes it everywhere at once, which is the point — a rule authored once cannot drift between systems.
+Editing an entry changes it in every crafting system at once, so a rule cannot drift between systems.
+Deleting an entry reaches just as far, and Fabricate asks you to confirm first.
 
-Deleting is the same reach, so Fabricate asks first and names it.
-A deleted modifier disappears from every check that selected it, on every system; a deleted prerequisite stops gating every book, scroll and tool that required it.
-References are left as they are rather than repaired for you, so you can re-point them deliberately.
+- A deleted modifier is removed from every system, and each check that selected it drops it the next time that system is saved.
+- A deleted prerequisite stops gating every book, scroll and tool that required it.
+  An Iterative action or recipe that requires it blocks new workpieces until you remove the requirement there.
+  Workpieces already in progress keep it.
 
-## Upgrading from an earlier version of Fabricate
+## Worlds that kept separate libraries per system
 
-Before this change, each crafting system carried its own copy of the character prerequisites and the modifiers.
-On first load, Fabricate merges every system's entries into one world library, keyed by id.
-
-Two systems that had seeded the same preset — `smithsTools`, `perception` and their siblings all have stable ids — simply merge back into one entry, and nothing is lost.
-
-Where two systems shared an id but had **edited it differently**, only one definition survives, and Fabricate tells you which by name when it happens.
-That case is worth checking: the reference still resolves, so nothing breaks visibly, but it now resolves to the other system's version of the rule.
+Worlds that kept character prerequisites and modifiers separately in each crafting system have them merged into one world library.
+Entries with the same id merge into one.
+When two systems had edited the same entry differently, only one version survives, and Fabricate names the entries in a notice.
+Every reference still works, but it now points at the surviving version, so review those entries under **Rules & Resources**.
