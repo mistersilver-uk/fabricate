@@ -698,10 +698,10 @@ const madeSpear = (context) =>
 
 const only = (run) => flags([run]);
 
-/** `run` with the world's own recipe as its terms' recipe, as a begun run snapshots it. */
+/** `run` with the seeded world's recipe as its terms' recipe, else the workpiece one it holds. */
 function underWorldRecipe(context, run) {
-  const world = context.recipes.find((entry) => entry?.id === run.recipeId);
-  run.termsSnapshot.recipe = cloneJson(world);
+  const world = context.recipes?.find((entry) => entry?.id === run.recipeId);
+  if (world) run.termsSnapshot.recipe = cloneJson(world);
   return run;
 }
 

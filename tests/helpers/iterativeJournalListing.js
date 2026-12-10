@@ -64,12 +64,16 @@ export function workpieceContent(iterative = 'workpiece') {
   return { content, system: persisted };
 }
 
-/** The run containers a matrix state persists, `{ craftingRuns: { active, history } }`. */
-export function workpieceRuns(state, systems = []) {
+/**
+ * The run containers a matrix state persists, `{ craftingRuns: { active, history } }`, over the
+ * world's `systems` and `recipes` when given.
+ */
+export function workpieceRuns(state, systems = [], recipes = null) {
   return ITERATIVE_SCENARIOS[state].build({
     actorUuid: WORKPIECE_ACTOR.uuid,
     userId: WORKPIECE_PLAYER.id,
     systems,
+    recipes,
   }).craftingRuns;
 }
 
@@ -202,7 +206,7 @@ export function supplyListing(
 /** The model of a state's selected run, after `mutate(run)` edits the persisted run. */
 export function workpieceModel(state, { mutate = () => {}, ...options } = {}) {
   const { content } = workpieceContent(options.iterative ?? 'workpiece');
-  const { active, history } = workpieceRuns(state, content.systems);
+  const { active, history } = workpieceRuns(state, content.systems, content.recipes);
   const runId = ITERATIVE_SCENARIOS[state].runId;
   const run = active[runId] ?? history.find((entry) => entry.id === runId);
   mutate(run);
@@ -220,7 +224,7 @@ export function pressedModel(state, options) {
   const { actionId, check = null, iterative = 'workpiece', archive = false } = options;
   const { mutate = () => {}, afterPress = () => {}, afterArchive = () => {} } = options;
   const { content } = workpieceContent(iterative);
-  const runs = workpieceRuns(state, content.systems);
+  const runs = workpieceRuns(state, content.systems, content.recipes);
   const runId = ITERATIVE_SCENARIOS[state].runId;
   const run = runs.active[runId];
   mutate(run);

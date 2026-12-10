@@ -1,7 +1,8 @@
 /**
  * The lab states for an Iterative step waiting to start, each over the workpiece library: the
- * longsword's second step given a second route, the Tools it needs, or an any-one-of pair of
- * Tools, beside the Ironworks Tools and stock the crafter holds. A state is
+ * longsword's second step given a choice of stock, the Tools it needs, or an any-one-of pair of
+ * Tools, beside the Ironworks Tools and stock the crafter holds. An iterative step has exactly one
+ * ingredient set, so its choice is a requirement's options, never a second route. A state is
  * `{ library, system, holdings }`, as a material state is, and the `iterative-start-inputs` run
  * takes the recipe its `system` edit leaves as its terms.
  */
@@ -46,18 +47,8 @@ const STOCK = Object.freeze([
   }),
 ]);
 
-/** The iron bar the step already takes, named, and a steel bar as the second route. */
-const twoRoutes = ([iron]) => [
-  { ...iron, name: 'Iron stock' },
-  {
-    id: 's2',
-    name: 'Steel stock',
-    ingredientGroups: [{ id: 's2-g1', options: [{ componentId: STEEL_BAR, quantity: 1 }] }],
-  },
-];
-
-/** One state: the step's second route when `routes`, and its `toolIds` and `toolAlternatives`. */
-function startState({ routes = false, toolIds = [], toolAlternatives = [] }) {
+/** One state: a steel bar as the iron bar's alternative when `choice`, and the step's Tools. */
+function startState({ choice = false, toolIds = [], toolAlternatives = [] }) {
   return {
     library: (workpiece) => structuredClone(workpiece),
     system: (system, content) => {
@@ -65,7 +56,8 @@ function startState({ routes = false, toolIds = [], toolAlternatives = [] }) {
       content.components.push(...structuredClone(STOCK));
       system.tools = [...(system.tools ?? []), ...structuredClone(TOOLS)];
       const edge = content.recipes.find((entry) => entry.id === LONGSWORD).steps[1];
-      if (routes) edge.ingredientSets = twoRoutes(edge.ingredientSets);
+      const [bar] = edge.ingredientSets[0].ingredientGroups;
+      if (choice) bar.options.push({ componentId: STEEL_BAR, quantity: 1 });
       Object.assign(edge, { toolIds, toolAlternatives });
     },
     holdings: { [STEEL_BAR]: 2, [CRACKED_TONGS]: 1, 'iw-tool-hammer': 1, 'iw-tool-fuller': 1 },
@@ -73,13 +65,13 @@ function startState({ routes = false, toolIds = [], toolAlternatives = [] }) {
 }
 
 export const LAB_START_INPUT_STATES = Object.freeze({
-  // Two routes and no Tools.
-  startRoutes: startState({ routes: true }),
-  // Two routes and the one Tool the crafter holds.
-  startRoutesTools: startState({ routes: true, toolIds: ['iw-tool-hammer'] }),
-  // One route and a Tool in each state: held, needing repair, and held by nobody.
+  // Iron or steel stock, and no Tools.
+  startChoice: startState({ choice: true }),
+  // Iron or steel stock, and the one Tool the crafter holds.
+  startChoiceTools: startState({ choice: true, toolIds: ['iw-tool-hammer'] }),
+  // Iron stock and a Tool in each state: held, needing repair, and held by nobody.
   startTools: startState({ toolIds: ['iw-tool-hammer', 'iw-tool-tongs', 'iw-tool-swage'] }),
-  // One route, the Hammer, and either the Top Fuller (held) or the Flatter (not held).
+  // Iron stock, the Hammer, and either the Top Fuller (held) or the Flatter (not held).
   startAnyOneOf: startState({
     toolIds: ['iw-tool-hammer'],
     toolAlternatives: [{ id: 'iw-edge-drawer', toolIds: ['iw-tool-fuller', 'iw-tool-flatter'] }],
