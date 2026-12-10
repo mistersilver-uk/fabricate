@@ -7,19 +7,18 @@ has_children: true
 
 # Help
 
-The rest of this site is organised the way the Crafting System Manager is, one page per screen, so that whatever you are looking at in Fabricate has a page with the same name.
-
-This section is the other way in: it is organised by what you are trying to do.
+This section is organised by what you are trying to do.
+The rest of the site is organised by feature, so use those pages when you already know what you are looking for.
 
 <!-- markdownlint-disable markdownlint-sentences-per-line -->
 
-| Page                                                  | When to read it                                                                                         |
-|:------------------------------------------------------|:--------------------------------------------------------------------------------------------------------|
-| [Quickstart]({% link help/quickstart.md %})           | You have just installed Fabricate and want a crafting system with a recipe that a player can craft.     |
-| [How-To Guides]({% link help/how-to/index.md %})      | You know what you want to achieve and want the shortest route to it, answer first.                      |
-| [Troubleshooting]({% link help/troubleshooting.md %}) | Something is not behaving, and you want to know why and how to repair it.                               |
+| Page                                                  | Read it when                                                                                           |
+|:------------------------------------------------------|:-------------------------------------------------------------------------------------------------------|
+| [Quickstart]({% link help/quickstart.md %})           | You have just installed Fabricate and want a crafting system with a recipe that a player can craft.    |
+| [How-To Guides]({% link help/how-to/index.md %})      | You know the outcome you want, such as degrading tools or recipe discovery, and want the shortest route. |
+| [Troubleshooting]({% link help/troubleshooting.md %}) | Something is not behaving, and you want to know why and how to repair it.                              |
 
 <!-- markdownlint-enable markdownlint-sentences-per-line -->
 
 {: .tip }
-> Use the **search bar** in the sidebar to find a setting, an option, or an example anywhere in the docs.
+> Use the **search bar** in the sidebar to find a setting, an option or an example anywhere in the docs.

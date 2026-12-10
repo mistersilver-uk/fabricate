@@ -6,97 +6,91 @@ nav_order: 7
 
 # Tags & Categories
 
-The **Tags & Categories** screen holds three separate vocabularies for the selected system: recipe categories, component categories, and component tags.
-All three panels are shown at once, with the two category panels side by side and the component tag panel spanning the full width beneath them.
-Each panel shows a count of its entries, its own search box, its own sort control, and an add form that checks your entry as you type.
-As you type, the add form tells you whether the name is ready to add, already taken, or reserved, and for a tag it previews the lowercase text that will be stored.
+{: .gm }
+> Only a GM can manage Tags & Categories.
 
-Two entries of one vocabulary that differ only in upper and lower case show as a single row.
-Hover it to see every spelling it stands for, and deleting it removes all of them and reassigns their recipes or components in one step.
-
-Sorting a panel by name or by reference count, and reversing the direction, affects that panel alone.
-The left rail's **Tags & Categories** count adds up what the three panels show, so it includes the reserved **General** row each category panel carries.
+Tags and categories are the labels you choose from when you set up recipes and components.
+Select a crafting system in the Crafting Admin panel and choose **Tags & Categories** to define its three vocabularies, **Recipe categories**, **Component categories** and **Component tags**.
+Each one is a list on this screen.
+To add an entry, type a name in a list's add field and choose **Add category**, **Add component category** or **Add tag**.
+The field tells you as you type whether the name is ready to add, already taken, or reserved.
 
 {% include screenshot.html case="manager-tags-categories-normal" caption="The three vocabularies on one screen." %}
 
+Each list has its own search box and sort control, which orders by **Name** or **References**.
+Each row shows how many references the entry has.
+Two entries that differ only in upper and lower case appear as one row.
+Hover the row to see every spelling it stands for.
+
 ## Recipe categories
 
-Custom recipe categories organize recipe browsing and authoring.
-Categories are flat: there are no parent or child categories, and each recipe picks exactly one.
-The reserved **General** recipe category is always present and is not stored in the custom category list.
-Each recipe category can carry an icon.
-Set it from the **Icon** field when you add the category, or change it later from the icon button on the category's row.
+A recipe category groups recipes.
+Each recipe has exactly one, chosen in the recipe editor.
+Categories are flat, so there are no parent or child categories.
 
-In the player recipe browser, each recipe that belongs to a custom category shows that category as a small label on its row.
-Recipes in the reserved **General** category show no label, so the default bucket does not tag every row.
-A **Category** filter, placed above the crafting-system filter, lets players narrow the list to a single category.
-The filter offers only the categories that appear in the player's visible recipes, sorted alphabetically with **General** pinned last, and its default **All categories** option shows the full list.
+The reserved **General** category is every recipe's default and cannot be added, renamed or removed.
+A category can carry an icon, which you pick in the **Icon** field when you add it, or change later from the icon button on its row.
 
-Removing a custom recipe category is reference-safe, as removing an entry from any of the three vocabularies is: the records that use it are reassigned or stripped rather than left pointing at something that no longer exists.
-A category with no recipes deletes in one click, and a category still used by recipes opens the inline confirm strip on that row instead.
-Fabricate asks you to confirm on the row and tells you how many recipes will be reassigned to **General**.
-Confirming reassigns those recipes to **General** so none is left pointing at a category that no longer exists.
+Players see the result in the recipe browser on the **Crafting** tab.
+A recipe in a custom category shows the category as a small label, and a recipe in **General** shows none.
+A **Category** filter lets a player narrow the list to one category.
+It offers only categories that appear among the recipes that player can see, with **General** last.
+**All categories** shows everything again.
 
 ## Component categories
 
-Component categories group your components in the component browser.
-They are managed in the **Component categories** panel of the same screen, beside the recipe categories, and they are a **separate vocabulary from recipe categories**.
-The two never mix.
-A component category such as **Reagent** is never offered as a recipe category, and a recipe category is never offered as a component category.
-Keeping them apart is deliberate, so that adding a way to group your components does not add clutter to the recipe browser your players use.
+A component category groups components in the component browser.
+It is a separate vocabulary from recipe categories, so a component category such as **Reagent** is never offered on a recipe, and a recipe category is never offered on a component.
+Each component belongs to one category, and a component you have not categorised is in **General**.
+Add a category, give it an icon, and understand **General** exactly as for recipe categories.
 
-Add a category by typing a name and clicking **Add component category**.
-Each component category can also carry an icon, set from the **Icon** field when you add it or changed later from its row.
-The reserved **General** category is always available and is not stored in your custom list, so you cannot add or remove it.
-Every component belongs to exactly one category, and a component you have never categorised is in **General**.
-There is no uncategorised state.
-
-Removing a custom component category is reference-safe.
-A category with no components deletes in one click, and a category still used by components opens the inline confirm strip on that row instead.
-Fabricate asks you to confirm on the row and tells you how many components will be reassigned to **General**.
-Confirming moves those components to **General** rather than leaving them pointing at a category that no longer exists.
+Choose the category for a component in its editor, as [Components]({% link components/index.md %}) describes.
 
 ## Component tags
 
-Component tags allow labeling and tag-based ingredient matching.
-Tags are many-valued, so a component can carry as many as you like.
-Tags are always stored in lowercase, so the add form previews the exact text it will save.
-Unlike a category, no tag name is reserved, so a tag called **general** is just an ordinary tag.
-Tags are assigned to components in the component editor only.
-A recipe's ingredient tag adder can also add a tag to the system's component tags, as described under [Recipes]({% link crafting/recipes/index.md %}#ingredient-matching).
+A component can carry as many tags as you like, and a recipe can ask for any component that carries a tag.
+A tag, unlike a category, is not a group the component sits in.
+It is a label that ingredient matching reads.
+See [Recipes]({% link crafting/recipes/index.md %}#ingredient-matching) for matching by tag.
+
+Tags are stored in lowercase, and the add field previews the exact text it will save.
+No tag name is reserved, so a tag called **general** is an ordinary tag.
 
 {% include screenshot.html case="manager-tags-categories-tags-tab" caption="The component tags panel." %}
 
-They are not shown on component browser rows and they do not filter the browser, because grouping is what categories are for.
+Apply a tag to components in the component editor, or to several at once with bulk edit, as [Components]({% link components/index.md %}) describes.
+A tag has to exist here first.
+The one shortcut is a recipe ingredient that matches by tag, where typing a new tag and choosing **New tag** adds it to this list.
 
-A tag's reference count on this screen includes both the components that carry it and the recipe ingredients that filter on it.
-The count beside a tag in a recipe's or Tool's tag adder is narrower than this screen's reference count.
-It counts only the components carrying that exact tag, not the recipe ingredients that filter on it, and it does not merge spellings that differ only in case.
-Removing a tag is reference-safe.
-A tag with no references deletes in one click, and a referenced tag opens the inline confirm strip on that row instead.
-Fabricate asks you to confirm on the row and tells you how many references will lose the tag.
-Confirming strips the tag from every component that carries it and from every recipe ingredient that filters on it, so nothing is left pointing at a tag that no longer exists.
+The **References** count for a tag on this screen adds up the components that carry it and the recipe ingredients that match it.
+The count beside a tag in a recipe's or Tool's tag picker is narrower.
+It counts only the components that carry exactly that spelling.
+
+## Delete a category or tag
+
+Deleting an entry never leaves a recipe, component or ingredient pointing at something that no longer exists.
+An entry with no references deletes at once.
+For an entry that is in use, select the row's remove button and Fabricate asks you to confirm on the row, saying how many records change.
+Choose **Delete anyway** to go ahead, or **Cancel**.
+
+- Deleting a recipe or component category moves every recipe or component that used it to **General**.
+- Deleting a tag removes it from every component that carries it and from every recipe ingredient that matches it.
+- When an entry stands for several spellings that differ only in case, deleting it removes them all.
 
 ## World Tags & Categories
 
-Under **World**, the **Tags & Categories** screen holds the same three vocabularies again, but authored once for the whole world instead of once per crafting system: recipe categories, component categories, and component tags.
-It is laid out exactly like the system screen: the same three panels at once, the two category panels side by side and the component tag panel spanning the full width beneath them.
-The two category vocabularies stay independent of one another here too, so a world recipe category is never offered as a world component category and neither is aliased across the world and system screens.
-
-Each entry's reference count on this screen is counted across the whole world, not just one crafting system, so it adds up every recipe and every component that names the entry in every crafting system you have set up.
-
-Most entries either delete in one click or ask you to confirm, and the difference is not always just the reference count.
-An entry with no references anywhere in the world, and whose removal changes nothing else, shows an **Unused** label and deletes in one click.
-Every other entry asks you to confirm, even one whose reference count reads as zero, because deleting it would still change a category or a tag recorded on the world's shared component defaults.
-The confirmation tells you exactly what changes: how many crafting systems inherit the category from the shared default it clears, how many world-level components lose the tag, or, for a recipe category, that no recipe anywhere is rewritten.
-
-The per-panel sort control is the same one the system screen carries, so ordering a vocabulary by name or by reference count and reversing the direction works the same way here.
-The system screen remembers each panel's search and sort when you leave it and come back; this screen starts fresh each time you open it.
-
-Each panel's add field refuses a name you have already added to that vocabulary, ignoring case and leading or trailing spaces.
-The two category panels also refuse the reserved **General** category, which is always available without being added or removed as an entry.
-Component tags have no reserved name, so any other name is accepted.
+**World** > **Tags & Categories** holds the same three vocabularies once for the whole world, not once per crafting system.
+It looks the same, with the same add fields, search and sort, but its **References** counts cover every crafting system.
+It has no icons.
+The add field refuses a name already in that list, ignoring case and spaces, and the two category lists also refuse **General**.
 
 {: .gm }
-> Entries you add here are not yet offered anywhere else.
-> No crafting system's category or tag pickers read from the world vocabulary yet, so an entry you create on this screen is recorded but not offered to any system until a later update wires it in.
+> Only some of what you add here is offered anywhere yet.
+> World component categories and world component tags appear when you edit an entry in the world's Component catalogue.
+> Crafting systems do not read the world vocabulary yet, so their own category and tag pickers still offer only that system's entries.
+> World recipe categories are recorded but not offered anywhere yet.
+
+An entry deletes at once only when it is marked **Unused**, meaning nothing references it and removing it changes nothing else.
+Every other entry asks you to confirm, even when its reference count is zero.
+The confirmation says what changes, such as how many world components lose the tag or category, and for a category how many crafting systems inherit it from those components.
+A recipe category's confirmation says that no recipe is rewritten.
