@@ -41,6 +41,8 @@ Players open their window with **Craft Item**.
 |:----------|:-----|
 | Create a crafting system, switch its optional features on, or move it to another world | [Crafting Systems]({% link crafting-systems/index.md %}) |
 | Write a recipe and choose how recipes resolve | [Crafting]({% link crafting/index.md %}), then [Recipes]({% link crafting/recipes/index.md %}) |
+| Let players discover a recipe by experimenting with ingredients | [Alchemy Mode]({% link crafting/recipes/alchemy.md %}) |
+| Let players break items down into components | [Salvage]({% link components/salvage.md %}) |
 | Decide which recipes players can see, grant them, or teach them with books and scrolls | [Settings]({% link crafting/settings.md %}), [Access]({% link crafting/access.md %}), [Books & Scrolls]({% link crafting/books-scrolls.md %}) and [Knowledge]({% link crafting/knowledge.md %}) |
 | Add the items that recipes use, and group them | [Components]({% link components/index.md %}) and [Tags & Categories]({% link tags-categories.md %}) |
 | Let recipes ask for a quality, such as Fire, instead of one item | [Essences]({% link essences/index.md %}) |

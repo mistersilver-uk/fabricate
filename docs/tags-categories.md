@@ -18,7 +18,7 @@ The field tells you as you type whether the name is ready to add, already taken,
 {% include screenshot.html case="manager-tags-categories-normal" caption="The three vocabularies on one screen." %}
 
 Each list has its own search box and sort control, which orders by **Name** or **References**.
-Each row shows how many references the entry has.
+Each row shows its reference count, or **Unused** when nothing references it.
 Two entries that differ only in upper and lower case appear as one row.
 Hover the row to see every spelling it stands for.
 
@@ -51,6 +51,7 @@ Choose the category for a component in its editor, as [Components]({% link compo
 A component can carry as many tags as you like, and a recipe can ask for any component that carries a tag.
 A tag, unlike a category, is not a group the component sits in.
 It is a label that ingredient matching reads.
+Tags do not appear on rows in the component browser, but its search box matches them and it can sort by how many tags a component has.
 See [Recipes]({% link crafting/recipes/index.md %}#ingredient-matching) for matching by tag.
 
 Tags are stored in lowercase, and the add field previews the exact text it will save.
@@ -86,7 +87,7 @@ The add field refuses a name already in that list, ignoring case and spaces, and
 
 {: .gm }
 > Only some of what you add here is offered anywhere yet.
-> World component categories and world component tags appear when you edit an entry in the world's Component catalogue.
+> World component categories and world component tags are offered when you edit an entry in the world's Component catalogue, and when you bulk edit entries there.
 > Crafting systems do not read the world vocabulary yet, so their own category and tag pickers still offer only that system's entries.
 > World recipe categories are recorded but not offered anywhere yet.
 
@@ -94,3 +95,4 @@ An entry deletes at once only when it is marked **Unused**, meaning nothing refe
 Every other entry asks you to confirm, even when its reference count is zero.
 The confirmation says what changes, such as how many world components lose the tag or category, and for a category how many crafting systems inherit it from those components.
 A recipe category's confirmation says that no recipe is rewritten.
+A crafting system's own categories and tags stay as they are.
