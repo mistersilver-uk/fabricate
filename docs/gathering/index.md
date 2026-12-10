@@ -7,43 +7,40 @@ has_children: true
 
 # Gathering
 
-Gathering lets a GM define places where actors can gather materials from a crafting system's component library.
-When the feature is on, the Crafting Admin panel's left rail grows a **Gathering** group with one page per surface.
+Gathering lets characters collect components from places you define, such as a forest or a mine.
+You set up the places, what can be gathered there and what can go wrong.
+Players then gather from the Gathering window, described in [Player Gathering]({% link player-app/gathering.md %}).
 
 {: .gm }
 
-> Only GMs can create and edit gathering environments, tasks, and events.
+> Only GMs can set up gathering.
 
-<!-- markdownlint-disable markdownlint-sentences-per-line -->
+## Turn gathering on
 
-| Page | What it holds |
-|:-----|:--------------|
-| [Environments]({% link gathering/environments.md %}) | The places themselves: their fields, their conditions, and which library tasks and events compose into them. |
-| [Tasks]({% link gathering/tasks.md %}) | The reusable Gathering Task library: drop rules, result sets, availability, stamina, nodes, and required tools. |
-| [Events]({% link gathering/events.md %}) | The reusable event library that fires alongside a gathering attempt. |
-| [Settings]({% link gathering/settings.md %}) | System-level gathering rules: limitations, reward and event rules, and blind mode. |
+Gathering is off until you turn it on for a crafting system.
 
-<!-- markdownlint-enable markdownlint-sentences-per-line -->
+1. In the Crafting Admin panel, select the crafting system and open **System Overview**.
+2. On the **Settings** tab, switch on **Gathering** under **Optional features**.
 
-The gathering check itself is authored beside the crafting and salvage checks.
-See [Checks › Gathering]({% link checks/gathering.md %}).
-Known limitation: that page still chooses its editor from a system-level gathering mode that no screen can set any more, so on a system left at the default it shows a read-only **Fixed d100 roll** ([issue #2696](https://github.com/mistersilver-uk/fabricate/issues/2696)).
-
-Gathering modifiers are expressions too.
-They come from the world's modifier library, and the same syntax runs the crafting checks and tool bonuses.
-See [Modifiers]({% link world/rules/modifiers.md %}) and [Expressions]({% link expressions.md %}).
-
----
-
-## Enable Gathering
-
-Gathering is opt-in per crafting system.
-Open the system in the Crafting Admin panel and enable the Gathering feature.
-When this feature is enabled, the **Gathering** group appears in the rail for that system.
-
-When at least one crafting system has gathering enabled, players also see a dedicated **Gathering** action in the Items Directory header.
-This action opens the player Gathering app.
-It is separate from the Crafting app and keeps its own character selection.
-Fabricate keeps the header action in step as crafting systems change, so disabling gathering on every system removes the action.
+The switch applies at once.
+A **Gathering** group appears in the rail for that system, and every player gets a **Gathering** button in the Items Directory header.
+Turning gathering off on every system removes the button.
 
 {% include screenshot.html case="manager-system-edit-normal" caption="The optional features on a system, with Gathering turned on." %}
+
+## Set gathering up
+
+Build the pieces in this order, because each page uses the one before it.
+
+1. [Settings]({% link gathering/settings.md %}) holds the rules every environment in the system shares, including stamina, resource nodes and how events and rewards are chosen.
+2. [Tasks]({% link gathering/tasks.md %}) are the reusable things a character can attempt, with what each one drops and what it needs.
+3. [Events]({% link gathering/events.md %}) are the reusable complications that can trigger during an attempt.
+4. [Environments]({% link gathering/environments.md %}) are the places themselves, and each one picks its tasks and events out of those libraries.
+
+## Where the gathering check lives
+
+A task set to **Check** is resolved by the system's gathering check, which you author beside the crafting and salvage checks.
+See [Checks › Gathering]({% link checks/gathering.md %}).
+
+Drop rules and events can also adjust their chances with modifiers from the world's modifier library.
+See [Modifiers]({% link world/rules/modifiers.md %}).
