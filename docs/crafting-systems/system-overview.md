@@ -79,7 +79,7 @@ A group with no issues shows as passing, so you can see what was checked.
 Every system has **System blockers** and **Recipes**.
 The rest appear when they apply.
 
-- **Counters**, **Actions**, **Sessions** and **Statuses, adjustments and values** appear in an Iterative system.
+- **Counters**, **Actions**, **Sessions** and **Statuses and adjustments** appear in an Iterative system.
 - **Gathering environments**, **Gathering tasks** and **Gathering events** appear while Gathering is on.
 - **Component salvage** appears while Salvage is on.
 - **Other** collects any issue that fits no group above.

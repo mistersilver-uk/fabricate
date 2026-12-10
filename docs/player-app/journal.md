@@ -211,6 +211,13 @@ The run keeps the check settings it started with, so a later change to the syste
 
 A multi-step recipe has a step navigator, with **Previous step** and **Next step** to look at other steps and **Return to current step N** to come back.
 When a step ends in success with a later step to go, **Start step N** takes that step's inputs.
+While the step waits to start, the Journal lists what it takes beside the button.
+Each requirement shows what the character holds, with any shortfall marked, and the tools the step needs are listed too.
+Where a requirement can be met by more than one item, you choose here which stock it takes, and **Start step N** uses your choice.
+When the system has **Chat output** on, every step that ends posts a card to chat.
+The card of a step that does not end the workpiece lists the inputs that step took and the tools it used.
+The card that ends the workpiece lists every input the workpiece took across all its steps, added up by item, and every tool any step used, once.
+Materials that actions used up are not on a card.
 An iterative run has no pause and no completion button, because a step ends by the rules the GM set.
 You can still cancel it, and the confirmation says whether the inputs taken so far are returned.
 
@@ -230,17 +237,23 @@ The cards and notices also carry the rules your GM added.
 - A step's **Started with** sentence says where each starting value came from, such as "Started with Heat 4 (Iron bar +4)".
   An Adjustment that changed what an action cost is named in the ledger, such as "−1 (Bellows)".
 
-### Sessions to spend
+### Crafting Sessions
 
-When a system limits sessions, the Journal shows a chip above the Active list for each system holding one of the character's workpieces.
-It reads "{n} sessions to spend", "1 session to spend" or "No sessions to spend".
-A system with no session limit shows no chip.
-A line under it says when the next session arrives, that the bank is full, or that the GM grants more.
-The system's name leads the title only when two or more systems show.
+When an enabled Iterative system limits sessions, the Journal's top bar shows a Crafting Sessions chip to the left of the world clock.
+It shows whether or not the character has begun a workpiece in that system.
+A system with no session limit shows no chip, and a world with no such system shows only the world clock.
+The chip reads "{n} Crafting Sessions", or "1 Crafting Session" for one.
+When the system banks sessions from game time up to a limit, it reads "{n}/{limit} Crafting Sessions" instead.
+The system's name leads the chip only when two or more systems show.
 
-{% include screenshot.html case="player-journal-iterative-supply" caption="The sessions to spend, the next one in and the banked count." %}
+While game time adds sessions, the chip ends "Next in {time}", the time until the next one, rounded to the nearest whole unit.
+The time is in days above 23 hours, then hours, minutes and seconds.
+A full bank, and a system where only the GM grants sessions, show no "Next in".
+The chip updates as the GM advances the world clock.
 
-With no sessions left, the workpiece's row carries a **No sessions** badge, and every card reads "No sessions left to spend" and cannot be taken.
+{% include screenshot.html case="player-journal-iterative-supply" caption="Three of five banked Crafting Sessions and the next one in, beside the world clock." %}
+
+With no sessions left, the chip turns to the warning colour, the workpiece's row carries a **No sessions** badge, and every card reads "No sessions left to spend" and cannot be taken.
 A free action does not use a session, so it can still be taken.
 A card is available again as soon as a session arrives, with no reload.
 When the system's session settings cannot be read, the chip and the cards read "Sessions can't be counted", and ask your GM to review the Sessions settings.

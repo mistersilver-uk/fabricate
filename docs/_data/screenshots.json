@@ -517,7 +517,7 @@
     },
     {
       "case": "manager-iterative-modifiers",
-      "alt": "The Adjustments card on the Sessions page, with each adjustment's effect, the action it applies to, its amount, the While rule that gates it and a warning on an adjustment that matches no action.",
+      "alt": "A status on the Sessions page with its adjustments listed beneath it, each showing its effect line, the action it applies to, its amount and the While rules that gate it.",
       "sha256": "8248833180221335ea0177d03758afa286d44c741160e447774b6234beac440c"
     },
     {

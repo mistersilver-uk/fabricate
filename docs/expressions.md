@@ -199,7 +199,6 @@ The row lists what that field can read, so you need not type counter references 
 | `@check.value` | The total of the action's check, where the field allows it |
 | `@circumstance.cold` | 1 while that circumstance is in force, otherwise 0 |
 | `@status.burning` | The stacks of a status while it is active, otherwise 0 |
-| `@recipe.quality` | A recipe value, from the step's setting or its default |
 
 Each field reads only some of these.
 

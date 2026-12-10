@@ -91,7 +91,7 @@ Work in this order.
 6. [Check and preview](#checking-a-recipe) each recipe, save it, then enable it.
    Enabling checks the saved recipe, not your unsaved edits.
 
-Deleting a counter, action, status, circumstance or recipe value asks first and names every place that uses it.
+Deleting a counter, action, status or circumstance asks first and names every place that uses it.
 Fabricate rewrites nothing, so each of those places needs another choice afterwards.
 Workpieces already in progress keep what they started with.
 
@@ -188,11 +188,12 @@ A character must meet every one to take the action.
 A character who does not meet one is refused, and nothing is spent.
 A prerequisite the world no longer has counts as unmet.
 
-An **Adjustment** changes what an action costs, or how much one of its effects adds to or takes from a counter, while its rules hold.
-It can apply to every action, a category or one action, and to one counter or all of them.
+An **Adjustment** changes what an action costs, or how much one of its effects adds to or takes from a counter, while a status is active.
+It can apply to all actions, a category or one action, and to one counter or all of them.
+Every Adjustment belongs to a status, because one that names none is ignored.
 Adds and takes apply first, then multipliers, and an adjusted amount never falls below zero.
 An Adjustment never changes an effect that sets a counter, a status effect or an every-session effect.
-You author Adjustments on the **Adjustments** card of **Sessions**, described under [Adjustments](#adjustments).
+You author Adjustments inside a status on the **Statuses** card of **Sessions**, described under [Adjustments](#adjustments).
 
 ### Materials
 
@@ -245,7 +246,7 @@ Change a count, or select **+1 to everyone**, then select **Save**.
 The counts are saved on the characters, not in the system.
 Under **No limit** and **Game time** the table is read-only.
 
-See the [Journal]({% link player-app/journal.md %}#sessions-to-spend) for how players see their sessions.
+See the [Journal]({% link player-app/journal.md %}#crafting-sessions) for how players see their sessions.
 
 {% include screenshot.html case="manager-iterative-sessions-time" caption="Sessions, with the Game time source." %}
 
@@ -255,34 +256,32 @@ See the [Journal]({% link player-app/journal.md %}#sessions-to-spend) for how pl
 Select **Add every-session effect** and give it an operation, a counter and an amount.
 **Only when** adds rules, and with none the effect applies after every session.
 The **Description** is shown to players, for example "The piece cools between sessions."
+It sits at the top of the effect, beside its number.
 An every-session effect reads the state after the action has run.
 
 ### Statuses
 
 **Statuses** lists the conditions an action can apply to a workpiece, such as Scorched.
-Select **Add status** and give it a name, a description under **Shown to players** and **Max stacks**.
+Select **Add status** and give it a **Name**, a **Description** that players see and **Max stacks**.
 A name cannot be empty or repeat another status's name.
 A status counts down by one after each session, except the session that applied it.
-Rules can test the **Active status** in an action's availability, an effect's **Applies when**, every-session rules and Adjustment **While** rules.
+Rules can test the **Active status** in an action's availability, an effect's **Applies when** and every-session rules.
 
 ### Adjustments
 
-The **Adjustments** card lists the system's Adjustments, which [Prerequisites and Adjustments](#prerequisites-and-adjustments) explains.
-Select **Add adjustment**, then set **Change** (**Increase**, **Decrease** or **Multiply**), **What it changes** (the cost, the increase or the reduction), **Counter**, **Actions it applies to** and an **Adjustment amount**, which is a number or a formula.
+Each status lists its own **Adjustments**, which [Prerequisites and Adjustments](#prerequisites-and-adjustments) explains.
+The Sessions screen has no separate Adjustments card.
+Select **Add adjustment** inside a status to add one that applies while that status is active.
+It has no name of its own, because players see only the status's name and description.
+Its **Effect** line sets **Change** (**Increase**, **Decrease** or **Multiply**), **What it changes** (the cost, the increase or the reduction), **Counter**, **Actions it applies to** and an **Adjustment amount**, which is a number or a formula.
+A bin at the end of the line removes it at once.
 A category matches regardless of letter case and surrounding space.
-**While** holds optional rules, and with none the Adjustment always applies.
+**While** holds optional extra rules, and all of them must hold as well as the status being active.
+With none, the Adjustment applies whenever the status does.
 They read the workpiece as the session began.
-Each row restates itself as a sentence, such as "Multiplies the cost of Heat for Fire actions by 0.5, while its rule holds."
+Each Adjustment restates itself as a sentence, such as "Multiplies the cost of Heat for Fire actions by 0.5."
 
-{% include screenshot.html case="manager-iterative-modifiers" caption="The Adjustments card, with each adjustment's From, While and amount." %}
-
-### Recipe Values
-
-A recipe value is a number each recipe step sets for itself, such as a target quality.
-Select **Add recipe value** and give it a name and a **Default**.
-An action's amounts read a recipe value through the **Insert a value** menu, and a start formula reads it by typing the token shown on the value's row.
-Renaming a value breaks nothing.
-Amounts that read a deleted recipe value block new workpieces until you change them.
+{% include screenshot.html case="manager-iterative-modifiers" caption="A status with its adjustments, each with its Effect, While rules and summary." %}
 
 ---
 
@@ -364,18 +363,18 @@ Each step, or the single piece of work, sets up these things.
   Step 1's start circumstance is always ticked.
 - **Counters in this step** can **Hide from players** or **Lock** each counter.
   A locked counter does not change in this step.
-- **Ends when** holds **Success** and **Failure** rules over counters, the session number or the previous action.
+- **Ends when** holds **Success** and **Failure** rules over counters only.
   Success needs all of its rules to hold, and failure needs any one of them.
   They are checked after every session, and success is checked first.
   A step with no success rule can never finish.
-- **Recipe values** has one number for each recipe value the system defines.
-  Leave a number blank and the step uses the value's default.
+  A rule from an older setup that reads the session number or the previous action is marked and blocks the recipe until you remove it.
 
 {% include screenshot.html case="manager-recipe-edit-iterative-multistep" caption="A multi-step recipe, where each step hides or locks counters and sets when it ends." %}
 
-The recipe's **Tools** and time requirement apply to each step as in other modes.
+The recipe's **Tools** apply to each step as in other modes.
+A requirement is one tool, or an **Any one of** group that you make with **or…** on a tool, where holding any one of them is enough.
 A step that needs a Tool cannot be worked while the character does not hold it, and the Tools are used when the step ends.
-A step with a time requirement cannot be worked until that time has passed.
+An Iterative step has no time requirement before it starts, and its only wait is the rest after its goal.
 
 ### Starting Counter Contributions
 
@@ -390,7 +389,9 @@ On the recipe's Ingredients tab, select **Override for this recipe** on a compon
 Contributions come only from the components that step consumes when it starts.
 Step 1 adds them to its start value, and a later step adds its own to the value carried over.
 Afterwards the value is held to the counter's **Min** and **Max**.
-A contribution cannot be negative, so use Subtract to lower a value.
+An amount that comes to a negative number flips its rule, so adding it lowers the counter and subtracting it raises the counter.
+Tick **Floor at 0** on an Add rule, or **Ceiling at 0** on a Subtract rule, to count a negative amount as 0.
+Use it for amounts that read a character's ability modifier.
 
 ### Requirements
 
@@ -403,7 +404,9 @@ A requirement the world no longer has still blocks everyone until you remove it.
 ### Produced When
 
 On the **Results** tab each result set carries one or more **Produced when** lines.
-A line names **Success or failure** and, optionally, **Conditions** over counters.
+A line names **Success** or **Failure** and, optionally, one comparison on a counter, which reads **Any value** until you choose one.
+Only counters decide which result set is produced.
+A line from an older setup that holds more than one rule, or a rule on the session number or the previous action, is marked until you clear it.
 When a step ends, its result sets are checked from top to bottom and the first one with a matching line is produced.
 If none match, nothing is produced.
 A result set with no line is never produced, and a failure result set is produced only by its own line.
@@ -483,7 +486,8 @@ Nothing is saved, posted to chat or changed, and nothing leaves any inventory.
 
 Under **How the check is decided**, choose **Choose the outcome** to pick the outcome of each checked action yourself and test every branch without luck.
 **Roll for** the character rolls with Foundry's dice instead.
-If the character fails a requirement, **Treat as met** simulates the recipe for them anyway.
+A requirement the character fails never stops the simulation.
+While step 1 is ready, a warning above **Start crafting** names the requirements the character lacks and says they would be needed to craft the recipe for real.
 When circumstances are on, a **Circumstance** picker sets the circumstance the next session is worked in.
 The Preview never runs a linked macro, and it names the macros that would run and the counter values they would receive.
 
@@ -494,6 +498,10 @@ The Preview never runs a linked macro, and it names the macros that would run an
 A character who does not meet a recipe's requirements sees **Requirements unmet** on the **Crafting** tab and cannot start it.
 Otherwise **Start crafting** creates the workpiece, and the player works it from the **Journal**, choosing an action card each session.
 A GM must be online for a player's action to apply.
+When the system limits sessions, the Journal's top bar shows how many Crafting Sessions a player has left.
+With **Chat output** on, every step that ends posts a card to chat.
+The card that ends the workpiece lists everything the workpiece took across all its steps and every tool any step used.
+Materials that actions used up are not on it.
 Whether cancelling a workpiece returns the inputs already taken depends on the system's cancellation setting.
 See the [Journal]({% link player-app/journal.md %}#iterative-workpieces) for what each part of the workpiece shows.
 
