@@ -7,34 +7,35 @@ nav_order: 2
 
 # Access
 
-{: .note }
-> **Access** appears in the **Crafting** menu only while the system's visibility mode is **Restricted**.
-> See [Settings]({% link crafting/settings.md %}#recipe-visibility) for the other modes.
+{: .gm }
+> **Access** is GM-only.
 
-## Granting a recipe
+Use **Access** to choose which characters and players can see each recipe in a **Restricted** system.
+The **Access** section appears in the **Crafting** menu only while the system's visibility mode is **Restricted**.
+See [Settings]({% link crafting/settings.md %}#recipe-visibility) to change the mode.
 
-The GM grants each recipe to specific characters and players.
-Only the characters and players you grant a recipe to can see it.
+## Grant a recipe
 
-- GMs always see all recipes.
-- A recipe with no grants is hidden from every player.
-  This is useful while you are drafting a recipe before deciding who should have it.
-- A player sees a recipe when you grant it to them directly, or when you grant it to a character they control.
+1. Open **Crafting** > **Access** and select a recipe.
+   Each recipe row shows how many characters and players it is granted to, or **No access** when it is granted to no one.
+2. In the inspector on the right, switch on each character or player who should see the recipe.
+   Search a list by name to find someone quickly.
+3. Switch someone off to take the recipe away from them.
 
-Open **Access**, pick a recipe, then grant it to characters or players in the inspector on the right.
-Each list has its own search box, and a chip on each recipe row summarises how many characters and players it is granted to, or shows **No access** when it is granted to no one.
-Past six characters or six players, each list also shows page controls so you can page through the rest.
-Grants apply as soon as you make them, so there is no separate save step.
+Each change applies as soon as you make it, so there is no save step.
+Use the **Access** filter above the list to show only **Granted** recipes or recipes with **No access**.
 
 {% include screenshot.html case="manager-recipe-edit-access-inspector" caption="A recipe's grants, character by character and player by player." %}
 
-**Simple and explicit.** Good for smaller recipe sets where you want direct control over who can see what.
+## Who sees a granted recipe
 
-## Locked Recipes
+A player sees a recipe when you grant it to them directly, or to a character they control.
+A player controls a character when it is their assigned character or they own it.
+GMs always see every recipe and are not on the list.
 
-Any recipe can be locked, regardless of visibility mode.
-Locked recipes:
+A recipe nobody has been granted is hidden from every player.
+This suits a recipe you are still drafting.
+A recipe you grant stays uncraftable for players while it is locked, as [Recipes]({% link crafting/recipes/index.md %}) describes.
 
-- Are visible to all players, so they know the recipe exists
-- Cannot be crafted by anyone other than the GM
-- Show a **Locked** state in the player Crafting tab, so players can see the recipe is held back by the GM
+In an Alchemy system a grant only decides which recipes appear in a character's **Known recipes** list, because brewing is never gated.
+See [Alchemy systems]({% link crafting/settings.md %}#alchemy-systems).
