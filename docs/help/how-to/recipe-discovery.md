@@ -31,15 +31,18 @@ A character who learns a recipe from it keeps that recipe, even after the book i
 4. On the **Limits** tab, decide how the item is learned from.
    - **A one-time scroll.**
      Leave **Limited learning** off.
-     When someone drops the scroll on a character, Fabricate learns every recipe in it that the character does not know yet, and the scroll is used up.
+     When someone drops the scroll on a character, Fabricate learns each enabled recipe in it that the character does not know yet and qualifies for, and the scroll is used up.
+     A scroll that teaches nothing new is kept.
    - **A book the player keeps.**
-     Turn on **Limited learning**, set **Recipes allowed** to the number of recipes the book teaches, and choose what **Limit applies** to, **Per copy** or **Across all copies**.
-     Dropping it on a character learns nothing, so the player opens the **Inventory** tab, selects the book, and chooses **Learn** on each recipe.
+     Turn on **Limited learning**, set **Recipes allowed** to the number of recipes the book teaches, and choose what **Limit applies** to.
+     Choose **Per copy** for a book a player reads alone.
+     **Across all copies** shares one allowance between every copy in the world, and only a GM can use it up, so a player who chooses **Learn** is told to ask the GM.
+     Dropping the book on a character learns nothing, so the player opens the **Inventory** tab, selects the book, and chooses **Learn** on each recipe.
 5. Choose **Save recipe item**.
    Saving returns you to the list, so reopen the item if you want to check it again.
 6. Give the item to a character, for example by dragging it onto their sheet.
 
-The character's player sees the book under the **Books & Scrolls** filter on the **Inventory** tab.
+The player sees a kept book under the **Books & Scrolls** filter on the **Inventory** tab.
 Fabricate also shows a notification naming the recipes learned when the scroll is dropped on the character.
 
 ## How the book works at the table

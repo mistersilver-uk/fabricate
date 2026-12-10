@@ -32,6 +32,7 @@ The recipe switch is not in the recipe editor, so it is set through the API.
    See [Give components essence values]({% link essences/index.md %}#give-components-essence-values).
 5. Turn on effect transfer for each recipe that should pass effects on.
    The recipe editor has no switch for this, so set it through the [Crafting Engine API]({% link api/crafting-engine.md %}#effect-transfer-gating).
+   To change a recipe that already exists, update it through the [RecipeManager API]({% link api/recipe-manager.md %}).
 6. Craft the recipe with those ingredients, then open the crafted item and check its effects.
 
 Only the essences carried by the ingredients the craft actually uses pass their effects on.

@@ -34,8 +34,8 @@ When a craft creates its result, Fabricate looks at the essences carried by the 
 For each one it takes every active effect on the essence's **Active effect source** and copies them all onto the crafted item.
 The effects are not scaled by how much of the essence the ingredients carried.
 
-A crafted item that receives effects never merges into an existing stack of the same item.
-It arrives as its own item, even when the system and recipe have effect transfer on and no effect ends up copied.
+When effect transfer is on for the system and the recipe, the crafted item never merges into an existing stack of the same item.
+It arrives as its own item even when no effect ends up copied.
 
 ## What stops effects from transferring
 
