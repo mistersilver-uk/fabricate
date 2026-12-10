@@ -264,7 +264,8 @@ Roll data — ability scores, proficiency and any other actor-derived value the 
 
 ### Iterative Step Lifecycle
 
-- Every iterative step has an explicit start. An iterative step has no leading time requirement: its only wait is the Post-goal Rest after its goal is met, and an authored `timeRequirement` on an iterative recipe or step is ignored by the engine and never drawn.
+- Every iterative step has an explicit start.
+  An iterative step has no leading time requirement: its only wait is the Post-goal Rest after its goal is met, and an authored `timeRequirement` on an iterative recipe or step is ignored by the engine and never drawn.
   Run start starts the first step, and the begin operation starts each later step.
 - Starting an iterative step consumes its inputs once through the shared stage-start commit, arms no gate, and writes its Iterative Step State in that commit.
 - Counter Instance start formulas, and every step's starting-counter contributions, resolve against live actor roll data after the stage's consumption is prepared and before anything is consumed, and one that cannot resolve refuses the start with nothing spent; a preparation refusal comes first.
