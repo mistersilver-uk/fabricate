@@ -9,7 +9,7 @@ has_children: true
 
 Gathering lets characters collect components from places you define, such as a forest or a mine.
 You set up the places, what can be gathered there and what can go wrong.
-Players then gather from the Gathering window, described in [Player Gathering]({% link player-app/gathering.md %}).
+Players then gather from the Gathering window, described in [Gathering]({% link player-app/gathering.md %}).
 
 {: .gm }
 
