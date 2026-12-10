@@ -104,4 +104,15 @@ describe('the recipe browser row’s Tool count', () => {
     const [row] = buildRecipeList(null, manager, system, '').recipes;
     assert.equal(row.toolCount, 2);
   });
+
+  it('counts a stepped recipe’s recipe-wide group once beside the step’s own Tools', () => {
+    const recipe = new Recipe({
+      ...STEPPED,
+      toolIds: ['anvil'],
+      steps: STEPPED.steps.map((step) => ({ ...step, ingredientSets: [] })),
+    });
+    const manager = { getRecipes: () => [recipe], canActivateRecipe: () => ({ valid: true }) };
+    const [row] = buildRecipeList(null, manager, SYSTEM, '').recipes;
+    assert.equal(row.toolCount, 3, 'the recipe’s Tool and group, and the step’s group');
+  });
 });

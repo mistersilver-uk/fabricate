@@ -103,7 +103,7 @@ function _usesExplicitRecipeSteps(recipe, executionSteps) {
 function _buildRequirementPreviewStep(
   step,
   index,
-  sharedRecipeToolIds = [],
+  sharedRecipeToolCount = 0,
   craftingSystem = null
 ) {
   const ingredientSets = Array.isArray(step?.ingredientSets) ? step.ingredientSets : [];
@@ -130,7 +130,7 @@ function _buildRequirementPreviewStep(
     name: step?.name || `Step ${index + 1}`,
     ingredientSetCount: ingredientSets.length,
     ingredientCount: previewIngredientCount,
-    toolCount: sharedRecipeToolIds.length + stepToolCount + previewSetToolCount,
+    toolCount: sharedRecipeToolCount + stepToolCount + previewSetToolCount,
     resultGroupCount: resultGroups.length,
     // The number of result ITEMS across the step's groups. Distinct from
     // `resultGroupCount`: the browser row's "N out" half is only meaningful in
@@ -254,12 +254,11 @@ function _recipeStructureCounts(executionSteps) {
  *   structureLabel: string}}
  */
 function _buildRecipeBrowserDisplay(recipe, executionSteps, isSimple, craftingSystem = null) {
-  const sharedRecipeToolIds =
-    _usesExplicitRecipeSteps(recipe, executionSteps) && Array.isArray(recipe?.toolIds)
-      ? recipe.toolIds
-      : [];
+  const sharedRecipeToolCount = _usesExplicitRecipeSteps(recipe, executionSteps)
+    ? toolRequirementCount(recipe)
+    : 0;
   const requirementsPreview = executionSteps.map((step, index) =>
-    _buildRequirementPreviewStep(step, index, sharedRecipeToolIds, craftingSystem)
+    _buildRequirementPreviewStep(step, index, sharedRecipeToolCount, craftingSystem)
   );
 
   return {
