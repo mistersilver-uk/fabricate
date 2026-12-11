@@ -5,6 +5,7 @@
  */
 import { compareExportVersions } from '../utils/exportVersion.js';
 
+/** The six Installation Statuses; derived on each run and never stored. */
 export const INSTALLATION_STATUS = Object.freeze({
   INSTALL: 'install',
   UPDATE: 'update',

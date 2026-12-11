@@ -6,6 +6,7 @@
 import { isExportVersion } from '../utils/exportVersion.js';
 import { isPlainObject } from '../utils/scalars.js';
 
+/** The only `formatVersion` of `publication.json` this client reads. */
 export const PUBLICATION_FORMAT_VERSION = 1;
 
 const PACK_NAME_PATTERN = /^[A-Za-z0-9_-]+$/;

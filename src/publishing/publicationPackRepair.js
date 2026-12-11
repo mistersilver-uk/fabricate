@@ -7,6 +7,7 @@
  * Only a GM client reconciles.
  */
 
+/** How many documents one reconciliation delete or create call carries. */
 export const RECONCILE_BATCH_SIZE = 100;
 
 const HASH_FIELD = 'flags.fabricate.publication.hash';
@@ -43,8 +44,8 @@ async function indexEntries(pack) {
 
 /**
  * Reconcile `pack` with its `bundled` documents through `deleteItems(ids, { pack })` and
- * `createItems(documents, { pack, keepId: true })`, answering the documents written; an in-sync
- * pack, or a client for which `isGM()` is not `true`, writes nothing.
+ * `createItems(documents, { pack, keepId: true })`, answering how many documents it deleted and
+ * created; an in-sync pack, or a client for which `isGM()` is not `true`, writes nothing.
  */
 export async function reconcilePublicationPack({ pack, bundled, isGM, deleteItems, createItems }) {
   if (isGM() !== true) return 0;

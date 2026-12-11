@@ -7,9 +7,12 @@
 import { isExportVersion } from '../utils/exportVersion.js';
 import { isPlainObject, stringOnlyIdList, trimString } from '../utils/scalars.js';
 
+/** The world setting key of the Publication Record. */
 export const PUBLICATIONS_SETTING_KEY = 'publications';
+/** The world setting key of the Installation Record. */
 export const INSTALLED_PUBLICATIONS_SETTING_KEY = 'installedPublications';
 
+/** The recorded state a system's Installation Record entry can hold. */
 export const INSTALLATION_STATUSES = Object.freeze(['pending', 'installed', 'failed']);
 
 const INSTALLED_ENTITY_TYPES = Object.freeze(['components', 'essences', 'tools']);

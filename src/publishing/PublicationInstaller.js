@@ -66,6 +66,7 @@ function appendInsertedEntities(entities, inserted) {
   }
 }
 
+/** The installer: `run()` answers the run summary, and one module's failure never stops another. */
 export class PublicationInstaller {
   /**
    * `settings` holds `getSetting`/`setSetting`; `manifests` `fetch`/`route`; `packs` `get`,
