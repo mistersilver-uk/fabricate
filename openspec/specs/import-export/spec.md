@@ -520,4 +520,6 @@ A copy-mode import mints a new system id, so its characters start from the polic
 
 - Gathering parties, which remain excluded from system import/export (see `data-models/spec.md`).
 - An opt-in "include runtime state" export toggle, which is deferred; the schema is versioned so it can be added additively.
-- Cross-world document creation (scenes, macros, source items); Fabricate preserves and reports these references but does not create the referenced documents in the target world.
+- Cross-world document creation (scenes, macros, source items) by import.
+  Fabricate preserves and reports these references.
+  Shipping source Items to another world is governed by `system-publication/spec.md`.

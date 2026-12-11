@@ -22,5 +22,6 @@ These files are the single source of truth for Fabricate specifications.
 - `companion-api/spec.md`
 - `gathering-and-harvesting/spec.md`
 - `import-export/spec.md`
+- `system-publication/spec.md`
 - `agentic-workflow/spec.md`
 - `release-and-distribution/spec.md`
