@@ -1,6 +1,6 @@
 /** The two-system publication fixture the builder tests share. A helper, never a `*.test.js`. */
-import { compareStrings } from '../../src/publishing/codePointOrder.js';
 import { stableDocumentId } from '../../src/publishing/stableIds.js';
+import { compareCodePoints as compareStrings } from '../../src/utils/canonicalJson.js';
 
 import { createSeams, sourceItem } from './publicationSeams.js';
 

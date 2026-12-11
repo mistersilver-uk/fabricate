@@ -2,45 +2,21 @@
  * The generated module's `module.json`, and the rules its user-entered fields must pass before a
  * publication may be built.
  */
-import { compareStrings } from './codePointOrder.js';
+import { compareCodePoints } from '../utils/canonicalJson.js';
+import { isExportVersion } from '../utils/exportVersion.js';
+import { escapeHtml } from '../utils/html.js';
+
 import { REGISTER_SCRIPT_PATH } from './registerScript.js';
 import { isValidPackageId } from './stableIds.js';
 
-const VERSION_PATTERN = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
 const URL_PATTERN = /^https?:\/\/\S+$/i;
 const FABRICATE_ID = 'fabricate';
-const HTML_ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
-
-/** Whether `value` is a strict `MAJOR.MINOR.PATCH` version with no leading zeros. */
-export function isStrictVersion(value) {
-  return typeof value === 'string' && VERSION_PATTERN.test(value);
-}
-
-/** Compare two strict versions numerically by MAJOR, then MINOR, then PATCH: -1, 0 or 1. */
-export function compareVersions(left, right) {
-  const a = left.split('.').map(Number);
-  const b = right.split('.').map(Number);
-  for (let i = 0; i < 3; i++) {
-    if (a[i] !== b[i]) return a[i] < b[i] ? -1 : 1;
-  }
-  return 0;
-}
-
-/** The strict version one patch above `version`. */
-export function bumpPatch(version) {
-  const [major, minor, patch] = version.split('.').map(Number);
-  return `${major}.${minor}.${patch + 1}`;
-}
 
 /** The author names of one comma-separated field, trimmed; an empty field gives none. */
 export function parseAuthors(field) {
   if (Array.isArray(field)) return field.map((name) => String(name ?? '').trim());
-  const text = String(field ?? '').trim();
-  return text === '' ? [] : text.split(',').map((name) => name.trim());
-}
-
-function escapeManifestHtml(text) {
-  return String(text ?? '').replaceAll(/[&<>"']/g, (character) => HTML_ESCAPES[character]);
+  const names = String(field ?? '').trim();
+  return names === '' ? [] : names.split(',').map((name) => name.trim());
 }
 
 function idClashes(id, { gameSystemId, installedPackageIds = [], publishedModuleIds = [] }) {
@@ -66,7 +42,7 @@ export function validateModuleFields(module, context) {
   if (!isValidPackageId(id)) errors.push({ field: 'id', code: 'invalidId' });
   else if (idClashes(id, context)) errors.push({ field: 'id', code: 'reservedId' });
   if (String(module?.title ?? '').trim() === '') errors.push({ field: 'title', code: 'blank' });
-  if (!isStrictVersion(module?.version)) errors.push({ field: 'version', code: 'invalidVersion' });
+  if (!isExportVersion(module?.version)) errors.push({ field: 'version', code: 'invalidVersion' });
   if (parseAuthors(module?.authors).includes('')) {
     errors.push({ field: 'authors', code: 'blankAuthor' });
   }
@@ -84,7 +60,7 @@ function requiresOf(externalPackages, moduleId, fabricateVersion) {
   return [
     { id: FABRICATE_ID, type: 'module', compatibility: { minimum: fabricateVersion } },
     ...[...modules].map((id) => ({ id, type: 'module' })),
-  ].sort((a, b) => compareStrings(a.id, b.id));
+  ].sort((a, b) => compareCodePoints(a.id, b.id));
 }
 
 /**
@@ -113,14 +89,14 @@ export function buildModuleManifest({
   return {
     id: module.id,
     title: String(module.title).trim(),
-    description: escapeManifestHtml(module.description),
+    description: escapeHtml(module.description),
     version: module.version,
     authors: parseAuthors(module.authors).map((name) => ({ name })),
     ...(!(url === '') && { url }),
     compatibility: { minimum: String(coreVersion).split('.', 1)[0], verified: String(coreVersion) },
     esmodules: [REGISTER_SCRIPT_PATH],
     packs: packs
-      .toSorted((a, b) => compareStrings(a.name, b.name))
+      .toSorted((a, b) => compareCodePoints(a.name, b.name))
       .map(({ name, label }) => ({
         name,
         label,

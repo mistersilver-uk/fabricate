@@ -2,16 +2,16 @@
  * NeDB pack files: one JSON document per line, ordered by `_id`, with a single trailing newline.
  * Foundry migrates the file into its pack database on the module's first load.
  */
+import { compareCodePoints } from '../utils/canonicalJson.js';
 import { isPlainObject } from '../utils/scalars.js';
 
-import { compareStrings } from './codePointOrder.js';
 import { ITEM_EMBEDDED_COLLECTIONS, canonicalJson } from './packDocuments.js';
 
 const ID_PATTERN = /^[A-Za-z0-9]{16}$/;
 
 /** The documents ordered by `_id`, the order every pack file and manifest list uses. */
 export function sortPackDocuments(documents) {
-  return documents.toSorted((a, b) => compareStrings(String(a._id), String(b._id)));
+  return documents.toSorted((a, b) => compareCodePoints(String(a._id), String(b._id)));
 }
 
 /**

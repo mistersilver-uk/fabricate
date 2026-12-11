@@ -4,13 +4,15 @@ import vm from 'node:vm';
 
 import {
   buildModuleManifest,
-  bumpPatch,
-  compareVersions,
-  isStrictVersion,
   parseAuthors,
   validateModuleFields,
 } from '../../src/publishing/moduleManifest.js';
 import { buildRegisterScript } from '../../src/publishing/registerScript.js';
+import {
+  bumpExportVersionPatch,
+  compareExportVersions,
+  isExportVersion,
+} from '../../src/utils/exportVersion.js';
 
 const MODULE = {
   id: 'my-module',
@@ -109,13 +111,13 @@ test('an installed id is allowed when it is an earlier publication of this modul
 });
 
 test('versions compare numerically and bump by patch', () => {
-  assert.equal(compareVersions('1.10.0', '1.9.0'), 1);
-  assert.equal(compareVersions('1.0.0', '1.0.0'), 0);
-  assert.equal(compareVersions('0.9.9', '1.0.0'), -1);
-  assert.equal(bumpPatch('1.2.9'), '1.2.10');
-  assert.equal(isStrictVersion('1.0.0-beta'), false);
-  assert.equal(isStrictVersion(' 1.0.0'), false);
-  assert.equal(isStrictVersion(100), false);
+  assert.equal(compareExportVersions('1.10.0', '1.9.0'), 1);
+  assert.equal(compareExportVersions('1.0.0', '1.0.0'), 0);
+  assert.equal(compareExportVersions('0.9.9', '1.0.0'), -1);
+  assert.equal(bumpExportVersionPatch('1.2.9'), '1.2.10');
+  assert.equal(isExportVersion('1.0.0-beta'), false);
+  assert.equal(isExportVersion(' 1.0.0'), false);
+  assert.equal(isExportVersion(100), false);
 });
 
 test('authors split on commas', () => {

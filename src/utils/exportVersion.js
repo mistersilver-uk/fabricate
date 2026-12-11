@@ -16,3 +16,9 @@ export function compareExportVersions(left, right) {
   }
   return 0;
 }
+
+/** The Export Version one patch above `version`. */
+export function bumpExportVersionPatch(version) {
+  const [major, minor, patch] = version.split('.').map(Number);
+  return `${major}.${minor}.${patch + 1}`;
+}

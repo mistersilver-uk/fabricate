@@ -3,9 +3,9 @@
  * claims it with precedence component > tool > essence > recipeItem > item, and placed in a system's
  * pack or in `shared-items` by the selected systems that use it.
  */
+import { compareCodePoints } from '../utils/canonicalJson.js';
 import { arrayOrEmpty, isPlainObject } from '../utils/scalars.js';
 
-import { compareStrings } from './codePointOrder.js';
 import { DOCUMENT_KINDS, SHARED_PACK_NAME, stableDocumentId, typedKey } from './stableIds.js';
 
 /** The kinds whose documents are world entities, shared by membership rather than by reference. */
@@ -23,13 +23,16 @@ function claimRecords(payload, kind) {
   const scope = (name, sub) => arrayOrEmpty(payload?.[name]?.[sub]);
   switch (kind) {
     case 'component': {
+      // ratchet-exempt(world-scope): export payload, whose scope slices are read beside it
       return [...arrayOrEmpty(system.components), ...scope('componentScope', 'entities')];
     }
     case 'tool': {
+      // ratchet-exempt(world-scope): export payload, whose scope slices are read beside it
       return [...arrayOrEmpty(system.tools), ...scope('toolScope', 'entities')];
     }
     case 'essence': {
       return [
+        // ratchet-exempt(world-scope): export payload, whose scope slices are read beside it
         ...arrayOrEmpty(system.essenceDefinitions),
         ...scope('essenceScope', 'defaults'),
         ...scope('essenceScope', 'membership'),
@@ -109,7 +112,7 @@ function addMemberships(claims, { systemId, payload }) {
 
 const KIND_RANK = Object.fromEntries(DOCUMENT_KINDS.map((kind, rank) => [kind, rank]));
 const byPrecedence = (a, b) =>
-  KIND_RANK[a.kind] - KIND_RANK[b.kind] || compareStrings(a.key, b.key);
+  KIND_RANK[a.kind] - KIND_RANK[b.kind] || compareCodePoints(a.key, b.key);
 
 /**
  * The document plan of the selected systems. `systems` are `{ systemId, payload }` sorted by id;
@@ -183,7 +186,7 @@ export function orderedDocuments(plan) {
  */
 export function placeDocuments(plan, { moduleId, packNames }) {
   return orderedDocuments(plan).map((document) => {
-    const systemIds = [...document.systems].sort(compareStrings);
+    const systemIds = [...document.systems].sort(compareCodePoints);
     const pack = systemIds.length === 1 ? packNames[systemIds[0]] : SHARED_PACK_NAME;
     const _id = stableDocumentId(moduleId, document.kind, document.key);
     return {

@@ -3,17 +3,16 @@
  * payloads, `module.json`, `publication.json`, `register.js`, the ZIP and the next Publication
  * Record. Pure apart from the seams it is handed; every Foundry read happens behind them.
  */
+
+import { compareCodePoints } from '../utils/canonicalJson.js';
+import {
+  bumpExportVersionPatch,
+  compareExportVersions,
+  isExportVersion,
+} from '../utils/exportVersion.js';
 import { arrayOrEmpty, isPlainObject } from '../utils/scalars.js';
 
-import { compareStrings } from './codePointOrder.js';
-import {
-  buildModuleManifest,
-  bumpPatch,
-  compareVersions,
-  isStrictVersion,
-  parseAuthors,
-  validateModuleFields,
-} from './moduleManifest.js';
+import { buildModuleManifest, parseAuthors, validateModuleFields } from './moduleManifest.js';
 import {
   nedbIllegalKeyPath,
   serializeNedbPack,
@@ -57,8 +56,8 @@ function selectSystems(entries) {
     else systems.push({ systemId, payload: entry.payload, exportVersion: entry.exportVersion });
     seen.add(systemId);
   }
-  systems.sort((a, b) => compareStrings(a.systemId, b.systemId));
-  return { systems, duplicates: [...duplicates].sort(compareStrings) };
+  systems.sort((a, b) => compareCodePoints(a.systemId, b.systemId));
+  return { systems, duplicates: [...duplicates].sort(compareCodePoints) };
 }
 
 function createContext(input) {
@@ -177,7 +176,9 @@ function contentPayloadOf(payload) {
 function linkingRecords(payload) {
   const system = payload?.system ?? {};
   return [
+    // ratchet-exempt(world-scope): export payload, whose scope slices are read beside it
     ...arrayOrEmpty(system.components),
+    // ratchet-exempt(world-scope): export payload, whose scope slices are read beside it
     ...arrayOrEmpty(system.tools),
     ...arrayOrEmpty(system.recipeItemDefinitions),
     ...arrayOrEmpty(payload?.componentScope?.entities),
@@ -230,19 +231,19 @@ function rewritePayload(system, context, targets, documentsByUuid) {
 function contentHashOf(content, documents) {
   const hashes = documents
     .map(({ document }) => ({ _id: document._id, hash: document.flags.fabricate.publication.hash }))
-    .sort((a, b) => compareStrings(a._id, b._id));
+    .sort((a, b) => compareCodePoints(a._id, b._id));
   return sha256Hex(canonicalJson({ payload: content, documents: hashes }));
 }
 
 /** The suggested Export Version and its reason: `new`, `changed` or `unchanged`. */
 export function suggestExportVersion(current, recorded, contentHash) {
-  const valid = isStrictVersion(current) ? current : null;
+  const valid = isExportVersion(current) ? current : null;
   if (!isPlainObject(recorded)) return { version: valid ?? '1.0.0', reason: 'new' };
-  const prior = isStrictVersion(recorded.exportVersion) ? recorded.exportVersion : null;
+  const prior = isExportVersion(recorded.exportVersion) ? recorded.exportVersion : null;
   if (recorded.contentHash !== contentHash) {
-    const candidates = [valid, prior].filter(Boolean).sort(compareVersions);
+    const candidates = [valid, prior].filter(Boolean).sort(compareExportVersions);
     const greatest = candidates.at(-1);
-    return { version: greatest ? bumpPatch(greatest) : '1.0.0', reason: 'changed' };
+    return { version: greatest ? bumpExportVersionPatch(greatest) : '1.0.0', reason: 'changed' };
   }
   return { version: valid ?? prior ?? '1.0.0', reason: 'unchanged' };
 }
@@ -251,14 +252,14 @@ function versionFindings(exportVersion, recorded, contentHash) {
   if ([undefined, null, ''].includes(exportVersion)) {
     return [{ code: 'exportVersionMissing', severity: 'blocker' }];
   }
-  if (!isStrictVersion(exportVersion)) {
+  if (!isExportVersion(exportVersion)) {
     return [{ code: 'exportVersionInvalid', severity: 'blocker', value: exportVersion }];
   }
   const notRaised =
     isPlainObject(recorded) &&
     recorded.contentHash !== contentHash &&
-    isStrictVersion(recorded.exportVersion) &&
-    compareVersions(exportVersion, recorded.exportVersion) <= 0;
+    isExportVersion(recorded.exportVersion) &&
+    compareExportVersions(exportVersion, recorded.exportVersion) <= 0;
   if (!notRaised) return [];
   return [
     {
@@ -285,7 +286,7 @@ function externalPackagesOf(results, moduleId) {
   }
   return [...packages]
     .map(([id, type]) => ({ id, type }))
-    .sort((a, b) => compareStrings(a.id, b.id));
+    .sort((a, b) => compareCodePoints(a.id, b.id));
 }
 
 function requiredModuleIds(externalPackages) {
@@ -354,6 +355,7 @@ function systemSummary(system, context, findings) {
     suggestionReason: suggestion.reason,
     counts: {
       recipes: arrayOrEmpty(payload.recipes).length,
+      // ratchet-exempt(world-scope): export payload, counting the system's own components
       components: arrayOrEmpty(payload.system.components).length,
       packItems: findings.own.length,
       sharedItems: findings.used.filter(({ entry }) => entry.pack === SHARED_PACK_NAME).length,
@@ -381,7 +383,7 @@ function packList(context, built) {
     packs.push({
       name: SHARED_PACK_NAME,
       label: context.input.sharedPackLabel ?? 'Shared items',
-      systemIds: systemIds.sort(compareStrings),
+      systemIds: systemIds.sort(compareCodePoints),
     });
   }
   return packs
@@ -393,7 +395,7 @@ function packList(context, built) {
           .map(({ document }) => document)
       ),
     }))
-    .sort((a, b) => compareStrings(a.name, b.name));
+    .sort((a, b) => compareCodePoints(a.name, b.name));
 }
 
 function emittedItemUuids(priorRecord, built) {
@@ -405,7 +407,7 @@ function emittedItemUuids(priorRecord, built) {
     const list = (emitted[entry.typedKey] ??= []);
     if (!list.includes(entry.uuid)) list.push(entry.uuid);
   }
-  const keys = Object.keys(emitted).sort(compareStrings);
+  const keys = Object.keys(emitted).sort(compareCodePoints);
   return Object.fromEntries(keys.map((key) => [key, emitted[key]]));
 }
 
@@ -420,7 +422,7 @@ function recordSystems(context, systems) {
   for (const { systemId, exportVersion, contentHash } of systems) {
     entries.set(systemId, { exportVersion, contentHash });
   }
-  const ids = [...entries.keys()].sort(compareStrings);
+  const ids = [...entries.keys()].sort(compareCodePoints);
   return Object.fromEntries(ids.map((systemId) => [systemId, entries.get(systemId)]));
 }
 
@@ -582,7 +584,7 @@ function publicationFiles(moduleId, { manifest, publication }) {
       text: serializeNedbPack(documents.filter((document) => !nedbIllegalKeyPath(document))),
     })),
   ];
-  return files.sort((a, b) => compareStrings(a.path, b.path));
+  return files.sort((a, b) => compareCodePoints(a.path, b.path));
 }
 
 /**

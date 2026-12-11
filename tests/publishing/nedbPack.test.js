@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { compareStrings } from '../../src/publishing/codePointOrder.js';
 import {
   nedbIllegalKeyPath,
   parseNedbPack,
   serializeNedbPack,
   validatePackDocuments,
 } from '../../src/publishing/nedbPack.js';
+import { compareCodePoints as compareStrings } from '../../src/utils/canonicalJson.js';
 
 const doc = (id, extra = {}) => ({ _id: id, name: `n-${id}`, ...extra });
 

@@ -2,9 +2,9 @@
  * Turns a source Item's `toObject()` data into a pack document that carries no source-world state,
  * and hashes it so pack reconciliation can compare a pack against the bundled documents.
  */
+import { compareCodePoints } from '../utils/canonicalJson.js';
 import { arrayOrEmpty, isPlainObject } from '../utils/scalars.js';
 
-import { compareStrings } from './codePointOrder.js';
 import { sha256Hex } from './sha256.js';
 import { base62Id } from './stableIds.js';
 
@@ -25,7 +25,7 @@ export function canonicalJson(value) {
 function sortKeys(value) {
   if (Array.isArray(value)) return value.map(sortKeys);
   if (!isPlainObject(value)) return value;
-  const keys = Object.keys(value).sort(compareStrings);
+  const keys = Object.keys(value).sort(compareCodePoints);
   return Object.fromEntries(keys.map((key) => [key, sortKeys(value[key])]));
 }
 

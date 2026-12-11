@@ -3,7 +3,7 @@
  * provenance paths, `aliasItemUuids`, and the document links inside known HTML fields. A string
  * under any other key is never touched. Every Foundry read comes through seams.
  */
-import { compareStrings } from './codePointOrder.js';
+import { compareCodePoints } from '../utils/canonicalJson.js';
 
 /** Every `*Uuid` key a crafting-system export payload holds, each carrying one UUID string. */
 export const UUID_KEYS = Object.freeze(
@@ -256,15 +256,18 @@ function baseEntry(uuid, found, segments) {
 /** The text a classified reference becomes, and the entry that reports it (null when excluded). */
 function applyClass(uuid, found, segments, ctx) {
   const entry = baseEntry(uuid, found, segments);
-  if (found.cls !== 'packaged') return { text: uuid, entry };
+  if (found.cls !== 'packaged') return { rewritten: uuid, entry };
   const own = ctx.selfUuids.has(found.canonical);
-  if (!ctx.packagedTarget) return { text: uuid, entry: own ? null : entry };
+  if (!ctx.packagedTarget) return { rewritten: uuid, entry: own ? null : entry };
   const target = ctx.packagedTarget(found.canonical);
   if (!target) {
-    return { text: uuid, entry: { ...entry, cls: 'unresolved', code: 'packagedTargetMissing' } };
+    return {
+      rewritten: uuid,
+      entry: { ...entry, cls: 'unresolved', code: 'packagedTargetMissing' },
+    };
   }
   entry.target = `${target}${found.suffix}`;
-  return { text: entry.target, entry: own ? null : entry };
+  return { rewritten: entry.target, entry: own ? null : entry };
 }
 
 /**
@@ -274,17 +277,17 @@ function applyClass(uuid, found, segments, ctx) {
  */
 function applySoft(uuid, found, segments, ctx, kind) {
   const entry = { ...baseEntry(uuid, found, segments), cls: kind, underlying: found.cls };
-  if (found.cls === 'external') return { text: uuid, entry: { ...entry, outcome: 'kept' } };
-  if (found.cls !== 'packaged') return { text: DROP, entry: { ...entry, outcome: 'dropped' } };
-  if (!ctx.packagedTarget) return { text: uuid, entry: { ...entry, outcome: 'rewritten' } };
+  if (found.cls === 'external') return { rewritten: uuid, entry: { ...entry, outcome: 'kept' } };
+  if (found.cls !== 'packaged') return { rewritten: DROP, entry: { ...entry, outcome: 'dropped' } };
+  if (!ctx.packagedTarget) return { rewritten: uuid, entry: { ...entry, outcome: 'rewritten' } };
   const target = ctx.packagedTarget(found.canonical);
   if (!target) {
     const code = kind === 'history' ? 'aliasNotPackaged' : 'provenanceNotPackaged';
-    return { text: DROP, entry: { ...entry, code, outcome: 'dropped' } };
+    return { rewritten: DROP, entry: { ...entry, code, outcome: 'dropped' } };
   }
-  const text = `${target}${found.suffix}`;
+  const rewritten = `${target}${found.suffix}`;
   const own = ctx.selfUuids.has(found.canonical);
-  return { text, entry: own ? null : { ...entry, target: text, outcome: 'rewritten' } };
+  return { rewritten, entry: own ? null : { ...entry, target: rewritten, outcome: 'rewritten' } };
 }
 
 /** A malformed value under a non-Item key is a warning, not a blocker. */
@@ -297,23 +300,23 @@ function adjustMalformed(found, nonItem) {
 function rewriteScalar(uuid, segments, ctx, nonItem) {
   if (uuid === '') return uuid;
   const found = adjustMalformed(ctx.classify(uuid), nonItem);
-  const { text, entry } = applyClass(uuid, found, segments, ctx);
+  const { rewritten, entry } = applyClass(uuid, found, segments, ctx);
   if (entry) ctx.references.push(entry);
-  return text;
+  return rewritten;
 }
 
 function rewriteProvenance(uuid, segments, ctx) {
   if (uuid === '') return uuid;
-  const { text, entry } = applySoft(uuid, ctx.classify(uuid), segments, ctx, 'provenance');
+  const { rewritten, entry } = applySoft(uuid, ctx.classify(uuid), segments, ctx, 'provenance');
   if (entry) ctx.references.push(entry);
-  return text;
+  return rewritten;
 }
 
 function rewriteHistory(values, segments, ctx) {
   const kept = [];
   for (const [index, uuid] of values.entries()) {
     if (typeof uuid !== 'string' || uuid === '') continue;
-    const { text, entry } = applySoft(
+    const { rewritten, entry } = applySoft(
       uuid,
       ctx.classify(uuid),
       [...segments, index],
@@ -321,7 +324,7 @@ function rewriteHistory(values, segments, ctx) {
       'history'
     );
     if (entry) ctx.references.push(entry);
-    if (text !== DROP && !kept.includes(text)) kept.push(text);
+    if (rewritten !== DROP && !kept.includes(rewritten)) kept.push(rewritten);
   }
   return kept;
 }
@@ -349,8 +352,8 @@ function rewriteLink(type, target, anchor, segments, ctx) {
     return null;
   }
   if (type === 'UUID') {
-    const text = rewriteUuidText(target, segments, ctx);
-    return text === target ? null : `@UUID[${text}${anchor}]`;
+    const rewritten = rewriteUuidText(target, segments, ctx);
+    return rewritten === target ? null : `@UUID[${rewritten}${anchor}]`;
   }
   return rewriteLegacyLink(type, target, anchor, segments, ctx);
 }
@@ -368,9 +371,9 @@ function rewriteUuidText(uuid, segments, ctx) {
     }
     return uuid;
   }
-  const { text, entry } = applyClass(uuid, ctx.classify(uuid), segments, ctx);
+  const { rewritten, entry } = applyClass(uuid, ctx.classify(uuid), segments, ctx);
   if (entry) ctx.references.push(entry);
-  return text;
+  return rewritten;
 }
 
 /** The legacy link's UUID, pack and the name-or-id its last part holds. */
@@ -402,9 +405,9 @@ function rewriteLegacyLink(type, target, anchor, segments, ctx) {
     uuid = named;
     found = ctx.classify(uuid);
   }
-  const { text, entry } = applyClass(uuid, found, segments, ctx);
+  const { rewritten, entry } = applyClass(uuid, found, segments, ctx);
   if (entry) ctx.references.push(entry);
-  return text === uuid ? null : `@UUID[${text}${anchor}]`;
+  return rewritten === uuid ? null : `@UUID[${rewritten}${anchor}]`;
 }
 
 /** The UUID token of an `@Embed` config as core reads it: `uuid=` first, else the first plain UUID. */
@@ -423,10 +426,10 @@ function findEmbedToken(tokens, ctx) {
 function rewriteEmbed(config, segments, ctx) {
   const found = findEmbedToken([...config.matchAll(TOKEN_PATTERN)], ctx);
   if (!found) return null;
-  const text = rewriteUuidText(found.uuid, segments, ctx);
-  if (text === found.uuid) return null;
+  const rewritten = rewriteUuidText(found.uuid, segments, ctx);
+  if (rewritten === found.uuid) return null;
   const { token, prefix } = found;
-  return `${config.slice(0, token.index)}${prefix}${text}${config.slice(token.index + token[0].length)}`;
+  return `${config.slice(0, token.index)}${prefix}${rewritten}${config.slice(token.index + token[0].length)}`;
 }
 
 /**
@@ -441,7 +444,7 @@ function rewriteEmbed(config, segments, ctx) {
  */
 function summarize(value, references) {
   const sorted = references.toSorted(
-    (a, b) => compareStrings(a.path, b.path) || compareStrings(a.uuid, b.uuid)
+    (a, b) => compareCodePoints(a.path, b.path) || compareCodePoints(a.uuid, b.uuid)
   );
   const severity = (entry) =>
     entry.outcome === undefined ? SEVERITY[entry.cls] : entry.outcome === 'dropped' && 'warning';
@@ -453,7 +456,9 @@ function summarize(value, references) {
     if (declares) packages.set(entry.packageName, entry.packageType);
   }
   const canonicals = (matches) =>
-    [...new Set(withSeverity.filter(matches).map((entry) => entry.canonical))].sort(compareStrings);
+    [...new Set(withSeverity.filter(matches).map((entry) => entry.canonical))].sort(
+      compareCodePoints
+    );
   return {
     value,
     references: withSeverity,
@@ -461,7 +466,7 @@ function summarize(value, references) {
     warnings: withSeverity.filter((entry) => entry.severity === 'warning'),
     externalPackages: [...packages]
       .map(([id, type]) => ({ id, type }))
-      .sort((a, b) => compareStrings(a.id, b.id)),
+      .sort((a, b) => compareCodePoints(a.id, b.id)),
     packagedItemUuids: canonicals((entry) => entry.cls === 'packaged' && entry.canonical),
     aliasPackagedItemUuids: canonicals(
       (entry) => entry.cls === 'history' && entry.underlying === 'packaged'

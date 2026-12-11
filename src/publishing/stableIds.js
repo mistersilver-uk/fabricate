@@ -2,7 +2,8 @@
  * Stable pack-document ids and pack names for a publication. A document's `_id` depends only on the
  * module id, the document kind and the entity key, so a re-publish emits the same ids.
  */
-import { compareStrings } from './codePointOrder.js';
+import { compareCodePoints } from '../utils/canonicalJson.js';
+
 import { sha256Bytes } from './sha256.js';
 
 export const DOCUMENT_KINDS = Object.freeze(['component', 'tool', 'essence', 'recipeItem', 'item']);
@@ -103,7 +104,7 @@ function collectNameBlockers(slugs) {
  * @returns {{packNames: Object<string, string>, blockers: Array<{code: string, systemIds: string[], packName?: string}>}}
  */
 export function planPackNames(systemIds) {
-  const sorted = [...new Set(systemIds)].sort(compareStrings);
+  const sorted = [...new Set(systemIds)].sort(compareCodePoints);
   const slugs = sorted.map((systemId) => {
     const slug = slugifySystemId(systemId);
     return { systemId, slug, packName: `${slug}-items` };
@@ -111,8 +112,8 @@ export function planPackNames(systemIds) {
   const packNames = Object.fromEntries(slugs.map(({ systemId, packName }) => [systemId, packName]));
   const blockers = collectNameBlockers(slugs).sort(
     (a, b) =>
-      compareStrings(a.code, b.code) ||
-      compareStrings(a.systemIds.join('\u{0}'), b.systemIds.join('\u{0}'))
+      compareCodePoints(a.code, b.code) ||
+      compareCodePoints(a.systemIds.join('\u{0}'), b.systemIds.join('\u{0}'))
   );
   return { packNames, blockers };
 }

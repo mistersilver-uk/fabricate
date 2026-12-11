@@ -5,7 +5,6 @@ import path from 'node:path';
 import { test } from 'node:test';
 
 import { readEntries } from '../../scripts/lib/zipRead.js';
-import { compareStrings } from '../../src/publishing/codePointOrder.js';
 import { nedbIllegalKeyPath, parseNedbPack } from '../../src/publishing/nedbPack.js';
 import {
   PUBLICATION_FORMAT_VERSION,
@@ -13,6 +12,7 @@ import {
   planPublication,
 } from '../../src/publishing/publicationBuilder.js';
 import { SHARED_PACK_NAME } from '../../src/publishing/stableIds.js';
+import { compareCodePoints as compareStrings } from '../../src/utils/canonicalJson.js';
 
 import {
   ITEMS,
