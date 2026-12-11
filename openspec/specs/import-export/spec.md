@@ -280,6 +280,16 @@ A COMPONENT import is not this merge and is not bound by this rule: it brings It
 
 An incoming slice adding no record to any of the three layers MUST write nothing, evaluated INDEPENDENTLY for each of the two writes.
 
+**A publication-scoped import** passes `importFromPackData(packData, { publication: { moduleId, installedEntityIds } })`, where `installedEntityIds` is the Installation Record's `entities` (`data-models/spec.md` § Publication Records), either per entity type or one list applied to every type.
+An option without a non-blank `moduleId` is no option.
+An import carrying the `publication` option MUST replace entity and default records whose ids appear in its `installedEntityIds`, matched against the ids of both the `entities` and the `defaults` layer, and MUST replace the imported system's membership set.
+A replaced default is re-checked like an added one, and a replacement whose every section is declined removes the destination default.
+Any other colliding record MUST keep the destination's values, except that each incoming source-link UUID (`originItemUuid`, `registeredItemUuid`, `aliasItemUuids`) the destination lacks MUST be added: the incoming `originItemUuid` replaces the destination's `originItemUuid` when that one starts with `Compendium.<moduleId>.`, with the displaced UUID moved to `aliasItemUuids`, and every other missing UUID is appended to `aliasItemUuids`.
+This source-link merge applies to components and tools; a colliding default gets none.
+Records the destination lacks MUST be inserted and reported in `summary.worldScope.inserted` as `{ components, essences, tools }` id lists; a default inserted for an entity the destination already held is not reported, so it never makes that entity installed.
+Replacing the membership set removes every membership record of the imported system before the incoming ones are written, leaves other systems' memberships untouched, and writes only when the set changed.
+Without the option, the merge is unchanged and the summary carries no `worldScope`.
+
 ### World-default constraint re-check on import
 
 A carried world default that the import would ADD MUST have its constraints RE-EVALUATED against the DESTINATION's merged corpus, per SECTION.
