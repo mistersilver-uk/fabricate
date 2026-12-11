@@ -22,6 +22,9 @@ CraftingSystem = {
   name: string,
   description?: string,
 
+  // The Export Version: strict MAJOR.MINOR.PATCH, no default, absent unless valid — requirement 38.
+  exportVersion?: string,
+
   // System-level invariant for all recipes in this crafting system.
   // Mode semantics and validation are defined in resolution-modes/spec.md.
   resolutionMode: "simple" | "routedByIngredients" | "routedByCheck" | "progressive" | "alchemy" | "iterative",
@@ -898,6 +901,13 @@ Checks Studio drafts carry the normalized record, a pass/fail slot move carries 
       `tint` is coerced, because it can only lose a colour: a bare palette key with any `--fab-tag-` prefix stripped, else `null`.
       `checkBonus` is a safe integer defaulting to `0`; any other value, a numeric string included, does not parse.
       Ids are never rewritten, so a rename edits no reference.
+
+38. `CraftingSystem.exportVersion`, the Export Version, is optional and MUST match `^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$`; it has no default.
+    - An absent or invalid value MUST persist no key, and an update carrying an invalid value MUST remove the key; `1.0`, `v1.0.0`, `1.0.0-beta`, `01.0.0`, a value with surrounding whitespace and a number are all invalid.
+    - An update that does not carry the key keeps the stored value.
+    - "Greater" compares MAJOR, then MINOR, then PATCH, numerically, so `1.10.0` is greater than `1.9.0`.
+    - It is authored in the Publish modal and versions the system's published content; it is distinct from the export envelope's `schemaVersion` and `fabricateVersion`.
+    - On an installed system it is informational, because the Installation Record (§ Publication Records) gates updates.
 
 **Disambiguation:** `checkBreakage` (per-check, decides WHEN tools break under `checkDriven`) is distinct from the gathering realm rule `toolBreakagePolicy` (`failureOnBreak | successDespiteBreak`, defined in `gathering-and-harvesting`, which governs what a broken tool does to the gather outcome).
 The two are unrelated and independently applied.
@@ -5539,6 +5549,63 @@ It is never written through `setFabricateFlag`, which nests beneath `flags.fabri
 The marker is one Fabricate-owned slot per document: it is overwritten by a later operation, never accumulated and never cleared, and a write outside the effect path omits the key rather than writing `null`.
 It is operation evidence, not an idempotency key: a marker proves a write only together with the intended value at its path, and a missing or overwritten marker makes the subwrite uncertain, never unapplied.
 For a stacked item the intended value is the stored count, which must be present; a created item whose source carries no count field holds one unit, so it proves a quantity of 1 exactly as the award admitted it.
+
+## Publication Records
+
+### Purpose
+
+Two world settings record a module publication: the Publication Record in the authoring world, and the Installation Record in each world that installs it.
+Both are `scope: 'world'` and `config: false`, are keyed by module id, and are read and written only through `src/publishing/publicationRecords.js`, which normalizes on read and on write.
+
+### Properties
+
+```js
+// fabricate.publications
+PublicationRecords = {
+  [moduleId]: {
+    module: { id, title, description, authors: string[], version, url },
+    systemIds: string[],
+    packs: { [pack]: { label, systemIds: string[] } },
+    emittedItemUuids: { [typedKey]: string[] }, // typedKey is `kind:id`
+    systems: { [systemId]: { exportVersion, contentHash } },
+    publishedAt,
+  },
+};
+
+// fabricate.installedPublications
+InstallationRecords = {
+  [moduleId]: {
+    moduleVersion,
+    declined?,
+    entities: { components: string[], essences: string[], tools: string[] },
+    systems: { [systemId]: { status: 'pending' | 'installed' | 'failed', exportVersion, installedAt } },
+  },
+};
+```
+
+### Requirements
+
+1. Both normalizers MUST be total and MUST never throw.
+   A stored value that is not a plain object reads as no records, and a read whose setting seam throws answers no records.
+2. A module id, system id or pack key MUST match `^[A-Za-z0-9_-]+$` and MUST NOT be `__proto__` or `constructor`; any other key is dropped with its entry, and an entry that is not a plain object is dropped.
+3. Publication Record fallbacks, per field:
+   - `module.id` is always the record's key; `title` and `url` are trimmed strings, else `''`; `description` is a string kept verbatim, else `''`; `authors` keeps the trimmed, non-blank, de-duplicated strings, else `[]`; `version` is a strict `MAJOR.MINOR.PATCH` (CraftingSystem requirement 38), else `''`.
+   - `systemIds` keeps the trimmed, non-blank, de-duplicated strings in order, else `[]`.
+   - A `packs` entry that is not an object is dropped; its `label` is a trimmed string, else `''`, and its `systemIds` follow the `systemIds` rule.
+   - An `emittedItemUuids` key MUST match `kind:id` with `kind` one of `component`, `tool`, `essence`, `recipeItem` or `item`; its list keeps the trimmed, non-blank strings in order without repeats, and a key whose list ends empty is dropped.
+   - A `systems` entry is dropped unless its `exportVersion` is a valid Export Version and its `contentHash` is 64 lowercase hex characters.
+   - `publishedAt` is a non-blank string or a finite number, else `null`.
+4. Installation Record fallbacks, per field:
+   - `moduleVersion` is a strict `MAJOR.MINOR.PATCH`, else `''`; it is informational.
+   - `declined` is kept only when it is a strict `MAJOR.MINOR.PATCH`, else the key is absent.
+   - Each of `entities.components`, `entities.essences` and `entities.tools` keeps the trimmed, non-blank, de-duplicated strings, else `[]`.
+   - A `systems` entry that is not an object is dropped.
+     A `status` outside the three values, or an `exportVersion` that is not a valid Export Version, reads as `status: 'failed'`, so the system is offered again as an update; an invalid `exportVersion` reads as `''`.
+     `installedAt` is a non-blank string or a finite number, else `null`.
+5. `entities` lists the world-entity ids the module inserted, per entity type.
+   They are passed to a publication-scoped import as `installedEntityIds`, which is matched against the ids of both the `entities` and the `defaults` layers of that type's scope (`import-export/spec.md` § World-scope entity merge on import).
+6. A Publication Record entry MUST be written only after the ZIP bytes are handed to the download seam.
+7. Both settings are world scope, so only a GM may write them (`player-world-write-guardrail`).
 
 ## Behavioural Ownership
 

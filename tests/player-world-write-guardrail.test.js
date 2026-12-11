@@ -4,12 +4,17 @@
  * the gathering environment node pool).
  */
 
-import test from 'node:test';
 import assert from 'node:assert/strict';
+import test from 'node:test';
 
 import { SETTING_KEYS, WORLD_SCOPED_SETTING_KEYS } from '../src/config/settings.js';
+import {
+  writeInstallationRecords,
+  writePublicationRecords,
+} from '../src/publishing/publicationRecords.js';
 import { GatheringEnvironmentStore } from '../src/systems/GatheringEnvironmentStore.js';
 import { GatheringRichStateService } from '../src/systems/GatheringRichStateService.js';
+
 import { isWorldScopedSettingKey, makeSettingsSeam } from './helpers/settings.js';
 
 const SYS = 'sys-guard';
@@ -89,6 +94,21 @@ test('a GM seam writes world scope normally', async () => {
   await seam.setSetting(SETTING_KEYS.GATHERING_ENVIRONMENTS, []);
   assert.equal(seam.writes.length, 1);
   assert.equal(seam.refused.length, 0);
+});
+
+test('the Publication and Installation Records are GM-only world writes', async () => {
+  for (const key of [SETTING_KEYS.PUBLICATIONS, SETTING_KEYS.INSTALLED_PUBLICATIONS]) {
+    assert.ok(WORLD_SCOPED_SETTING_KEYS.has(key), key);
+    assert.equal(isWorldScopedSettingKey(`fabricate.${key}`), true, key);
+  }
+  const player = makeSettingsSeam({ isGM: false });
+  await assert.rejects(() => writePublicationRecords(player.setSetting, {}));
+  await assert.rejects(() => writeInstallationRecords(player.setSetting, {}));
+  assert.deepEqual(player.refused, [
+    SETTING_KEYS.PUBLICATIONS,
+    SETTING_KEYS.INSTALLED_PUBLICATIONS,
+  ]);
+  assert.equal(player.writes.length, 0);
 });
 
 // --- the guardrail reproduces the ORIGINAL bug -----------------------------
