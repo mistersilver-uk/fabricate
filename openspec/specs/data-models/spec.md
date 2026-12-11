@@ -906,7 +906,7 @@ Checks Studio drafts carry the normalized record, a pass/fail slot move carries 
     - An absent or invalid value MUST persist no key, and an update carrying an invalid value MUST remove the key; `1.0`, `v1.0.0`, `1.0.0-beta`, `01.0.0`, a value with surrounding whitespace and a number are all invalid.
     - An update that does not carry the key keeps the stored value.
     - "Greater" compares MAJOR, then MINOR, then PATCH, numerically, so `1.10.0` is greater than `1.9.0`.
-    - It is authored in the Publish modal and versions the system's published content; it is distinct from the export envelope's `schemaVersion` and `fabricateVersion`.
+    - It is authored when publishing and versions the system's published content; it is distinct from the export envelope's `schemaVersion` and `fabricateVersion`.
     - On an installed system it is informational, because the Installation Record (§ Publication Records) gates updates.
 
 **Disambiguation:** `checkBreakage` (per-check, decides WHEN tools break under `checkDriven`) is distinct from the gathering realm rule `toolBreakagePolicy` (`failureOnBreak | successDespiteBreak`, defined in `gathering-and-harvesting`, which governs what a broken tool does to the gather outcome).
