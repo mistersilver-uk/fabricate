@@ -208,8 +208,8 @@ export class CompendiumImporter {
    * ids to extra ones; `targetPackIds` limits the source+name search; `publication`
    * (`{ moduleId, installedEntityIds }`) scopes the world-scope merge to one publication: records
    * in `installedEntityIds` are replaced, this system's memberships are replaced, and the ids it
-   * inserted are reported in `summary.worldScope.inserted`. A phase failing after the
-   * `pct: 0` emit dismisses the progress toast and re-throws the original error unchanged.
+   * inserted are reported in `summary.worldScope.inserted`; `reportProgress` replaces this run's
+   * reporter. A phase failing after the `pct: 0` emit dismisses the toast and re-throws unchanged.
    */
   async importFromPackData(packData, options = {}) {
     if (!packData || typeof packData !== 'object' || !packData.system) {
@@ -235,8 +235,8 @@ export class CompendiumImporter {
     const recipesData = Array.isArray(packData.recipes) ? packData.recipes : [];
     const summary = createImportSummary(systemData, recipesData);
 
-    // A fresh reporter per RUN, since the default carries per-toast state.
-    this._activeProgressReporter = this._reportProgress ?? createDefaultProgressReporter();
+    this._activeProgressReporter =
+      options.reportProgress ?? this._reportProgress ?? createDefaultProgressReporter();
 
     const systemLabel = summary.system.name || 'crafting system';
     this._emitProgress({ pct: 0, phase: 'start', message: `Importing ${systemLabel}…` });

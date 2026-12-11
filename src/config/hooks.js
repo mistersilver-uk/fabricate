@@ -34,9 +34,15 @@ export const PLAYER_HOOKS = Object.freeze({
   SURFACE_TAB_CHANGED: 'fabricate.player.surfaceTabChanged',
 });
 
+/** Publication hooks: a generated module registers itself from `REGISTER_PUBLICATIONS`. */
+export const PUBLICATION_HOOKS = Object.freeze({
+  REGISTER_PUBLICATIONS: 'fabricate.registerPublications',
+});
+
 /** Aggregate of every public Fabricate hook namespace, grouped by domain. */
 export const FABRICATE_HOOKS = Object.freeze({
   gathering: GATHERING_HOOKS,
   manager: MANAGER_HOOKS,
   player: PLAYER_HOOKS,
+  publication: PUBLICATION_HOOKS,
 });

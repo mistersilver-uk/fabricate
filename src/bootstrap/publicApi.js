@@ -45,6 +45,8 @@ import { publishedComponentSeam } from '../ui/publishedComponentSeam.js';
 import { openDeferredAppRethrowing } from '../utils/deferredEntryNotice.js';
 
 import { deprecate } from './gatheringRuntime.js';
+import { publicationsApi } from './publications.js';
+import { buildWorldEntityIndex } from './worldEntityIndex.js';
 
 const COMPANION_MIGRATION_DOCS =
   'https://mistersilver-uk.github.io/fabricate/api/#companion-contract';
@@ -129,6 +131,8 @@ function buildApiClasses(io) {
     CompendiumImporter,
     CraftingSystemExporter,
     HOOKS: FABRICATE_HOOKS,
+    // A page-session singleton, outside `companion`, so the `ready` rebind keeps its registry.
+    publications: publicationsApi,
     // The named, versioned contract for behavioural consumption.
     companion: COMPANION_CONTRACT,
   };
@@ -229,18 +233,6 @@ export function bindFabricateGlobal(fabricate, io) {
   // Foundry keeps a module's RegionBehavior sub-type on disable, so it errors on every scene
   // load. This strips only what Fabricate owns, never a Region, behaviour or Token.
   game.fabricate.cleanupInteractables = () => runInteractableWorldCleanup();
-}
-
-/**
- * The destination roster a copy-mode import matches source references against. An
- * absent store answers empty, so everything mints, which is correct for an unmigrated world.
- */
-function buildWorldEntityIndex(fabricate) {
-  return {
-    components: fabricate?.getComponentScopeStore?.()?.listEntities?.() ?? [],
-    essences: fabricate?.getEssenceScopeStore?.()?.listEntities?.() ?? [],
-    tools: fabricate?.getToolScopeStore?.()?.listEntities?.() ?? [],
-  };
 }
 
 /** The GM-invocable uninstall-safe interactable cleanup edge: no-throw, `null` when it did not run. */
