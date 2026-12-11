@@ -50,7 +50,7 @@ import {
 import { localize as bridgeLocalize } from '../ui/svelte/util/foundryBridge.js';
 import { openDeferredApp } from '../utils/deferredEntryNotice.js';
 
-import { startPublicationInstaller } from './publications.js';
+import { settleSkippedPublications, startPublicationInstaller } from './publications.js';
 import { installSocketRouter } from './socketRouter.js';
 
 /**
@@ -488,11 +488,17 @@ function registerPublications(io) {
  * sidebar has rendered and `canvasReady` has fired by `ready`, so each runs once in place.
  */
 export async function registerReadyHooks(io) {
-  await runReadyStartupSequence(io);
-  installSocketRouter(io);
-  registerDirectoryButtonHooks(io);
-  registerSettingChangeBridge(io);
-  registerJournalAuthorityHooks(io);
+  try {
+    await runReadyStartupSequence(io);
+    installSocketRouter(io);
+    registerDirectoryButtonHooks(io);
+    registerSettingChangeBridge(io);
+    registerJournalAuthorityHooks(io);
+  } catch (error) {
+    // The installer never runs after a failed step, so its `settled` waiters get an empty summary.
+    settleSkippedPublications();
+    throw error;
+  }
   registerPublications(io);
   Hooks.callAll('fabricate.ready');
 }

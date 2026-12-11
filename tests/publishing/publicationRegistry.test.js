@@ -77,10 +77,31 @@ test('a module that is not active, or whose activity cannot be read, is moduleIn
   );
 });
 
-test('nested relative paths are relative publications', () => {
-  assert.equal(isRelativePublicationPath('data/publication.json'), true);
-  assert.equal(isRelativePublicationPath(String.raw`C:\publication.json`), false);
-});
+/** Each path and whether it is a relative publication path. */
+const publicationPaths = [
+  ['publication.json', true],
+  ['data/publication.json', true],
+  [String.raw`data\publication.json`, true],
+  ['data/..json', true],
+  ['', false],
+  [' '.repeat(3), false],
+  ['../escape.json', false],
+  ['data/../../escape.json', false],
+  [String.raw`data\..\escape.json`, false],
+  ['/modules/moda/publication.json', false],
+  [String.raw`\publication.json`, false],
+  [String.raw`C:\publication.json`, false],
+  ['https://example.com/publication.json', false],
+  ['%2e%2e/%2e%2e/escape.json', false],
+  ['publication%20file.json', false],
+  [7, false],
+];
+
+for (const [path, relative] of publicationPaths) {
+  test(`${JSON.stringify(path)} ${relative ? 'is' : 'is not'} a relative publication path`, () => {
+    assert.equal(isRelativePublicationPath(path), relative);
+  });
+}
 
 test('close sorts the entries and fixes them for the rest of the load', () => {
   const registry = activeRegistry();
@@ -103,8 +124,11 @@ test('settled resolves with the first summary only', async () => {
   assert.equal(await registry.settled, first);
 });
 
-/** Boot the real entry, registering through the hook and serving `fetch` through `serve`. */
-async function bootWithPublication(serve) {
+/**
+ * Boot the real entry, registering through the hook and serving `fetch` through `serve`;
+ * `beforeReady(game)` runs between `init` and `ready`, and a rejected `ready` is recorded.
+ */
+async function bootWithPublication(serve, beforeReady = () => {}) {
   const observed = { order: [], registration: null, apiMatches: false };
   await withFabricateLifecycleReplay(async ({ init, ready }) => {
     const hooks = globalThis.Hooks;
@@ -130,7 +154,11 @@ async function bootWithPublication(serve) {
     });
     try {
       await init();
-      await ready();
+      beforeReady(globalThis.game);
+      observed.readyError = await ready().then(
+        () => null,
+        (error) => error
+      );
       observed.settled = await Promise.race([
         globalThis.game.fabricate.api.publications.settled,
         new Promise((resolve) => setTimeout(() => resolve('pending'), 200)),
@@ -156,9 +184,29 @@ test('the ready hook registers publications before fabricate.ready and settles t
 });
 
 test('a manifest fetch that never answers does not hold back fabricate.ready', async () => {
+  let answer = null;
+  const hung = new Promise((resolve) => {
+    answer = resolve;
+  });
   const observed = await bootWithPublication((url) =>
-    url.endsWith('/modules/pub-mod/publication.json') ? new Promise(() => {}) : null
+    url.endsWith('/modules/pub-mod/publication.json') ? hung : null
   );
+  // Answered only now, so the read's own timeout never holds the test process open.
+  answer(new Response('', { status: 404 }));
   assert.deepEqual(observed.order, ['registerPublications', 'ready']);
   assert.equal(observed.settled, 'pending');
+});
+
+test('a ready step that throws still settles the publications with an empty summary', async () => {
+  const observed = await bootWithPublication(
+    () => null,
+    (game) => {
+      game.fabricate.initialize = async () => {
+        throw new Error('initialize failed');
+      };
+    }
+  );
+  assert.match(observed.readyError?.message ?? '', /initialize failed/);
+  assert.deepEqual(observed.order, [], 'neither hook fires after the failed step');
+  assert.deepEqual(observed.settled, emptyRunSummary());
 });

@@ -6,6 +6,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
+import { importSucceeded } from '../../src/publishing/PublicationInstaller.js';
 import { localized } from '../helpers/localizedCopy.js';
 
 import {
@@ -126,6 +127,19 @@ for (const [shape, response] of Object.entries(unreadable)) {
   });
 }
 
+test('a reported reference under the module prefix fails the install, others do not', () => {
+  const withReference = (referenceValue, disposition = 'reported') => ({
+    ...successReport(),
+    unresolvedReferences: [{ kind: 'recipeItem', referenceValue, disposition }],
+  });
+  const moduleLink = 'Compendium.moda.moda-items.Item.zzzzzzzzzzzzzzzz';
+  assert.equal(importSucceeded(withReference(moduleLink), 'moda'), false);
+  assert.equal(importSucceeded(withReference(moduleLink, 'retained'), 'moda'), true);
+  assert.equal(importSucceeded(withReference('Compendium.dnd5e.items.Item.x'), 'moda'), true);
+  assert.equal(importSucceeded(withReference('Compendium.modab.items.Item.x'), 'moda'), true);
+  assert.equal(importSucceeded(successReport(), 'moda'), true);
+});
+
 test('the manifest is fetched from the module route without the cache', async () => {
   let init = null;
   const modules = oneModule();
@@ -136,7 +150,8 @@ test('the manifest is fetched from the module route without the cache', async ()
   const harness = createInstallerHarness({ modules });
   await harness.installer.run();
   assert.ok(harness.log.includes('fetch:/modules/moda/publication.json'));
-  assert.deepEqual(init, { cache: 'no-cache' });
+  assert.equal(init.cache, 'no-cache');
+  assert.ok(init.signal instanceof AbortSignal);
 });
 
 const refusals = {
@@ -355,8 +370,9 @@ test('the active GM is re-checked before each system is written', async () => {
   const harness = createInstallerHarness({
     modules: oneModule([shippedSystem('sys-a'), shippedSystem('sys-b')]),
     isActiveGM: () => {
+      // The run, its one pack's reconciliation, the prompt and the first system.
       checks += 1;
-      return checks <= 3;
+      return checks <= 4;
     },
   });
   const summary = await harness.installer.run();
@@ -373,6 +389,15 @@ test('a second run during a run answers the first run', async () => {
   assert.equal(harness.log.filter((entry) => entry.startsWith('fetch:')).length, 1);
 });
 
+test('the in-flight guard clears once a run ends, so a later run reads again', async () => {
+  const harness = createInstallerHarness({ modules: oneModule() });
+  const first = await harness.installer.run();
+  const second = await harness.installer.run({ repair: true });
+  assert.notEqual(second, first);
+  assert.equal(harness.log.filter((entry) => entry.startsWith('fetch:')).length, 2);
+  assert.equal(harness.prompts.length, 2);
+});
+
 test('every interpolated string in the prompt is escaped', async () => {
   const harness = createInstallerHarness({
     modules: oneModule([shippedSystem('sys-a', '1.0.0', '<img src=x onerror=alert(1)>')], {
@@ -385,6 +410,17 @@ test('every interpolated string in the prompt is escaped', async () => {
   assert.ok(!content.includes('<img'), 'the system name is escaped');
   assert.ok(content.includes('data-fabricate-publication-prompt'));
   assert.ok(content.includes('data-fabricate-publication-system="sys-a"'));
+});
+
+test('a hostile system id is escaped in the row label and its data attribute', async () => {
+  const hostile = '"><b onclick=x>sys</b>';
+  const harness = createInstallerHarness({ modules: oneModule([shippedSystem(hostile)]) });
+  await harness.installer.run();
+  const [content] = harness.prompts;
+  const escaped = '&quot;&gt;&lt;b onclick=x&gt;sys&lt;/b&gt;';
+  assert.ok(!content.includes('<b'), 'the system id never opens an element');
+  assert.ok(content.includes(`data-fabricate-publication-system="${escaped}"`), 'the attribute');
+  assert.ok(content.includes(`<code>${escaped}</code>`), 'the row label');
 });
 
 test('a refused settings write is a reported failure and the run still resolves', async () => {
@@ -401,6 +437,63 @@ test('a refused settings write is a reported failure and the run still resolves'
   const [notice] = harness.notices;
   assert.equal(notice.level, 'warn');
   assert.ok(notice.message.includes(localized('FABRICATE.Publications.Summary.WriteFailed')));
+});
+
+test('a refused final write fails an imported system and warns', async () => {
+  let calls = 0;
+  const harness = createInstallerHarness({
+    modules: oneModule(),
+    setSetting: async () => {
+      calls += 1;
+      if (calls === 2) throw new Error('SETTINGS_MODIFY revoked');
+    },
+  });
+  const summary = await harness.installer.run();
+  assert.equal(harness.imports.length, 1);
+  assert.equal(summary.modules.moda.systems['sys-a'].result, 'failed');
+  const [notice] = harness.notices;
+  assert.equal(notice.level, 'warn');
+  assert.ok(notice.message.includes(localized('FABRICATE.Publications.Summary.WriteFailed')));
+});
+
+test('a failed import keeps the prior installedAt', async () => {
+  const harness = createInstallerHarness({
+    modules: oneModule(),
+    records: installedRecord({
+      'sys-a': { status: 'failed', exportVersion: '1.0.0', installedAt: 123 },
+    }),
+    systems: [{ id: 'sys-a', name: 'sys-a name' }],
+    importPack: async () => ({ ...successReport(), recipes: { errors: ['broken'] } }),
+  });
+  await harness.installer.run();
+  assert.deepEqual(harness.record().moda.systems['sys-a'], {
+    status: 'failed',
+    exportVersion: '1.0.0',
+    installedAt: 123,
+  });
+});
+
+test('entities a failed import inserted are recorded, and the retried update replaces them', async () => {
+  let attempt = 0;
+  const harness = createInstallerHarness({
+    modules: oneModule(),
+    importPack: async () => {
+      attempt += 1;
+      const report = successReport({ components: ['c-leak'], essences: [], tools: [] });
+      return attempt === 1 ? { ...report, recipes: { errors: ['broken'] } } : report;
+    },
+  });
+  const failed = await harness.installer.run();
+  assert.equal(failed.modules.moda.systems['sys-a'].result, 'failed');
+  assert.equal(harness.record().moda.systems['sys-a'].status, 'failed');
+  assert.deepEqual(harness.record().moda.entities.components, ['c-leak']);
+
+  const retried = await harness.installer.run();
+  assert.equal(retried.modules.moda.systems['sys-a'].status, 'update');
+  const { options } = harness.imports.at(-1);
+  assert.equal(options.overwriteExisting, true);
+  assert.deepEqual(options.publication.installedEntityIds.components, ['c-leak']);
+  assert.equal(harness.record().moda.systems['sys-a'].status, 'installed');
 });
 
 test('one summary notification counts each module result', async () => {

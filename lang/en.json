@@ -2391,9 +2391,9 @@
     "Publications": {
       "Prompt": {
         "Title": "Install published crafting systems",
-        "Intro": "Enabled modules ship these crafting systems. Install or update the ones marked below? Declining keeps this world as it is until a module's next version.",
+        "Intro": "Enabled modules ship these crafting systems. Install or update the ones marked below? Updating replaces the components, essences and tools the module installed, including any changes you made to them. Declining keeps this world as it is until a module's next version.",
         "RepairIntro": "Reinstall these crafting systems from the modules that ship them. Their compendium packs have already been restored.",
-        "OverwriteWarning": "A ticked system that already exists in this world is overwritten by the published version. Components, essences and tools the module did not install keep their values here.",
+        "OverwriteWarning": "Updating, or ticking a system that already exists in this world, overwrites that system's record with the published version. Components, essences and tools the module did not install keep their values here.",
         "Install": "Install",
         "Decline": "Not now"
       },
@@ -2412,11 +2412,12 @@
         "WrongGameSystem": "it was published for a different game system",
         "InvalidModuleVersion": "its version is not a MAJOR.MINOR.PATCH number",
         "Failed": "it could not be prepared; see the console",
-        "Aborted": "this client stopped being the active GM"
+        "Aborted": "Fabricate stopped because this client is no longer the active GM"
       },
       "Summary": {
         "Module": "{module}: {installed} installed, {failed} failed, {collisions} blocked by a name collision.",
         "Refused": "{module} was skipped: {reason}.",
+        "AuthoringWorld": "{module} was published from this world, so there is nothing to repair here.",
         "WriteFailed": "Fabricate could not record the installation; check that you may modify world settings."
       },
       "Repair": {

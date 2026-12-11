@@ -1,7 +1,7 @@
 /**
  * The installer over the real exporter and importer: an update reaches the world entities the
- * module installed and moves a module-owned source link to its new pack, and the per-run
- * progress reporter replaces the importer's own.
+ * module installed and moves a module-owned source link to its new pack, the per-run progress
+ * reporter replaces the importer's own, and a module link that does not resolve fails the install.
  */
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -115,4 +115,45 @@ test('an update delivers a changed definition and a moved-pack alias to the worl
   assert.deepEqual(byId('moved').aliasItemUuids, [OLD_UUID], 'keeping the old UUID as an alias');
   assert.equal(harness.record()[MODULE_ID].systems[SYSTEM_ID].exportVersion, '1.1.0');
   assert.ok(progress.length > 0 && progress.at(-1) === 1, 'the run reporter saw the import');
+});
+
+test('a packaged component whose module link does not resolve fails the install', async () => {
+  const missing = `Compendium.${MODULE_ID}.sys-pub-items.Item.zzzzzzzzzzzzzzzz`;
+  const component = { id: 'lost', name: 'Lost', originItemUuid: missing };
+  const shipped = payload();
+  shipped.system.components = [component];
+  shipped.componentScope = {
+    entities: [component],
+    defaults: [],
+    membership: [{ entityId: 'lost', systemId: SYSTEM_ID }],
+  };
+  const world = await destinationWorld({
+    componentScope: emptySeededScope(),
+    essenceScope: emptySeededScope(),
+    toolScope: emptySeededScope(),
+    systems: [],
+  });
+  const harness = createInstallerHarness({
+    modules: {
+      [MODULE_ID]: {
+        manifest: manifestOf(MODULE_ID, [
+          { systemId: SYSTEM_ID, exportVersion: '1.0.0', payload: shipped },
+        ]),
+        version: '1.0.0',
+      },
+    },
+    systems: world.systemManager.getSystems(),
+  });
+  Object.assign(harness.seams.importer, {
+    validate: validateImportData,
+    prepare: prepareForImport,
+    worldEntityIndex: () => world.worldEntityIndex(),
+    importPack: (packData, options) => world.importer.importFromPackData(packData, options),
+  });
+
+  const summary = await harness.installer.run();
+
+  assert.equal(summary.modules[MODULE_ID].systems[SYSTEM_ID].status, 'install');
+  assert.equal(summary.modules[MODULE_ID].systems[SYSTEM_ID].result, 'failed');
+  assert.equal(harness.record()[MODULE_ID].systems[SYSTEM_ID].status, 'failed');
 });

@@ -11,16 +11,38 @@ export const PUBLICATION_FORMAT_VERSION = 1;
 const PACK_NAME_PATTERN = /^[A-Za-z0-9_-]+$/;
 const DOCUMENT_ID_PATTERN = /^[A-Za-z0-9]{16}$/;
 
-/** `{ manifest }` parsed from the module's file through `fetch` and `route`, or `{ outcome }`. */
-export async function fetchPublicationManifest({ fetch, route }, { moduleId, publication }) {
+/** How long a manifest read may take before it is reported `unreadable`, so no run is pinned. */
+export const MANIFEST_TIMEOUT_MS = 15_000;
+
+async function readManifest(fetch, url, signal) {
+  const response = await fetch(url, { cache: 'no-cache', signal });
+  if (!response?.ok) return { outcome: 'unreadable' };
+  return { manifest: await response.json() };
+}
+
+/**
+ * `{ manifest }` parsed from the module's file through `fetch` and `route`, or `{ outcome }`; a
+ * read still pending after `timeoutMs` is aborted and answers `unreadable`.
+ */
+export async function fetchPublicationManifest(
+  { fetch, route, timeoutMs = MANIFEST_TIMEOUT_MS },
+  { moduleId, publication }
+) {
+  const controller = new AbortController();
+  let timer = null;
+  const timedOut = new Promise((resolve) => {
+    timer = setTimeout(() => {
+      controller.abort();
+      resolve({ outcome: 'unreadable' });
+    }, timeoutMs);
+  });
   try {
-    const response = await fetch(route(`modules/${moduleId}/${publication}`), {
-      cache: 'no-cache',
-    });
-    if (!response?.ok) return { outcome: 'unreadable' };
-    return { manifest: await response.json() };
+    const url = route(`modules/${moduleId}/${publication}`);
+    return await Promise.race([readManifest(fetch, url, controller.signal), timedOut]);
   } catch {
     return { outcome: 'unreadable' };
+  } finally {
+    clearTimeout(timer);
   }
 }
 

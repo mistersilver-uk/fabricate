@@ -32,14 +32,26 @@ const ENTITY_TYPES = Object.freeze(['components', 'essences', 'tools']);
 
 const NO_INSTALLED_ENTITIES = Object.freeze({ components: [], essences: [], tools: [] });
 
-/** Whether an import `report` of `moduleId` counts as installed. */
+/**
+ * Whether an import `report` of `moduleId` counts as installed: not skipped, no recipe error, and
+ * no component or reported reference left unresolved under `Compendium.<moduleId>.`.
+ */
 export function importSucceeded(report, moduleId) {
   if (!report || report.system?.skipped === true) return false;
   if (arrayOrEmpty(report.recipes?.errors).length > 0) return false;
   const prefix = `Compendium.${moduleId}.`;
+  const underModule = (value) => typeof value === 'string' && value.startsWith(prefix);
+  const unresolvedReferences = arrayOrEmpty(report.unresolvedReferences);
+  if (
+    unresolvedReferences.some(
+      (ref) => ref?.disposition === 'reported' && underModule(ref.referenceValue)
+    )
+  ) {
+    return false;
+  }
   // ratchet-exempt(world-scope): not-a-system, the import summary's component report
   return arrayOrEmpty(report.components?.unresolved).every(
-    (entry) => typeof entry?.originItemUuid !== 'string' || !entry.originItemUuid.startsWith(prefix)
+    (entry) => !underModule(entry?.originItemUuid)
   );
 }
 
@@ -64,14 +76,27 @@ export class PublicationInstaller {
   constructor(seams) {
     this._seams = seams;
     this._inFlight = null;
+    this._queuedRepair = null;
   }
 
-  /** One run, `repair` for the Repair menu; a call during a run answers that run's summary. */
+  /**
+   * One run, `repair` for the Repair menu. A call during a run answers that run's summary, except
+   * that a Repair requested during a load run is queued once to run after it.
+   */
   run({ repair = false } = {}) {
-    this._inFlight ??= this._runOnce(repair).finally(() => {
+    if (this._inFlight) {
+      if (!repair || this._inFlight.repair) return this._inFlight.promise;
+      this._queuedRepair ??= this._inFlight.promise.then(() => {
+        this._queuedRepair = null;
+        return this.run({ repair: true });
+      });
+      return this._queuedRepair;
+    }
+    const promise = this._runOnce(repair).finally(() => {
       this._inFlight = null;
     });
-    return this._inFlight;
+    this._inFlight = { promise, repair };
+    return promise;
   }
 
   async _runOnce(repair) {
@@ -93,7 +118,7 @@ export class PublicationInstaller {
       if (candidate) candidates.push(candidate);
     }
     await this._offer(candidates, state);
-    notifyRunSummary(this._seams, summary, state.writeFailed);
+    notifyRunSummary(this._seams, summary, { writeFailed: state.writeFailed, repair });
     return summary;
   }
 
@@ -129,9 +154,11 @@ export class PublicationInstaller {
     // An unrecordable version could never be declined, so the module would prompt on every load.
     const version = this._seams.modules.version(moduleId);
     if (!isExportVersion(version)) return this._report(state, moduleId, 'invalidModuleVersion');
-    state.summary.packWrites += await this._reconcile(manifest);
+    const writes = await this._reconcile(manifest);
+    if (writes === null) return this._report(state, moduleId, 'aborted');
+    state.summary.packWrites += writes;
     const systems = this._classify(manifest, state);
-    this._report(state, moduleId, 'current');
+    this._report(state, moduleId, 'nothingToOffer');
     for (const system of systems) {
       state.summary.modules[moduleId].systems[system.systemId] = {
         status: system.status,
@@ -141,10 +168,12 @@ export class PublicationInstaller {
     return { moduleId, version, title: this._seams.modules.title(moduleId), manifest, systems };
   }
 
+  /** The documents written, or `null` once this client is no longer the active GM. */
   async _reconcile(manifest) {
     const { packs, gm } = this._seams;
     let writes = 0;
     for (const [pack, bundled] of Object.entries(manifest.items)) {
+      if (gm.isActiveGM() !== true) return null;
       writes += await reconcilePublicationPack({
         pack: packs.get(`${manifest.moduleId}.${pack}`),
         bundled,
@@ -165,13 +194,12 @@ export class PublicationInstaller {
         recorded: recorded[shipped.systemId],
         systems,
       });
-      // A system an earlier module of this run already imports is that module's.
-      if (state.claimed.has(shipped.systemId) && isActionableStatus(status)) {
-        status = INSTALLATION_STATUS.ALREADY_PRESENT;
-      }
-      if (isActionableStatus(status)) state.claimed.add(shipped.systemId);
+      // A system an earlier module of this run already imports is that module's, never an opt-in.
+      const claimed = state.claimed.has(shipped.systemId);
+      if (claimed && isActionableStatus(status)) status = INSTALLATION_STATUS.ALREADY_PRESENT;
       if (state.repair) status = repairStatus(status);
-      return { ...shipped, name: shipped.payload.system.name ?? '', status };
+      if (isActionableStatus(status)) state.claimed.add(shipped.systemId);
+      return { ...shipped, name: shipped.payload.system.name ?? '', status, claimed };
     });
   }
 
@@ -222,6 +250,7 @@ export class PublicationInstaller {
     for (const system of candidate.systems) {
       const optedIn =
         system.status === INSTALLATION_STATUS.ALREADY_PRESENT &&
+        !system.claimed &&
         optIns.some((row) => row.moduleId === moduleId && row.systemId === system.systemId);
       if (!isActionableStatus(system.status) && !optedIn) continue;
       if (this._seams.gm.isActiveGM() !== true) {
@@ -252,7 +281,8 @@ export class PublicationInstaller {
       return 'failed';
     }
     const imported = await this._importSystem(candidate, system, optedIn, record);
-    if (imported.installed) appendInsertedEntities(record.entities, imported.inserted);
+    // A failed import may still have inserted entities, which a retried update must replace.
+    appendInsertedEntities(record.entities, imported.inserted);
     record.systems[system.systemId] = imported.installed
       ? entry('installed', this._seams.now())
       : entry('failed', prior?.installedAt ?? null);

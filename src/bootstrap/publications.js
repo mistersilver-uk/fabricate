@@ -106,8 +106,8 @@ function publicationInstaller(fabricate) {
 
 /** Start the load run without awaiting it; `settled` resolves with its summary and never rejects. */
 export function startPublicationInstaller(fabricate) {
-  void publicationInstaller(fabricate)
-    .run()
+  void Promise.resolve()
+    .then(() => publicationInstaller(fabricate).run())
     .then(
       (summary) => publicationRegistry.settle(summary),
       (error) => {
@@ -117,7 +117,15 @@ export function startPublicationInstaller(fabricate) {
     );
 }
 
-/** The Repair menu's action: reconcile and re-offer every registered publication. */
+/** Settle `settled` with an empty summary for a client whose `ready` sequence never ran the installer. */
+export function settleSkippedPublications() {
+  publicationRegistry.settle(emptyRunSummary());
+}
+
+/**
+ * The Repair menu's action: reconcile and re-offer every registered publication. Asked during the
+ * load run, it runs once that run ends; with no publication registered it says so.
+ */
 export async function runPublicationRepair() {
   if (!isActiveGM()) {
     ui.notifications?.warn?.(localize('FABRICATE.Publications.Repair.NotActiveGM'));

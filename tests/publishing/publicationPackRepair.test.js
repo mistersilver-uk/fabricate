@@ -12,6 +12,7 @@ import {
 } from '../../src/publishing/publicationPackRepair.js';
 import { readPromptOptIns } from '../../src/publishing/publicationPrompt.js';
 import { byCodePoint } from '../helpers/codePointOrder.js';
+import { localized } from '../helpers/localizedCopy.js';
 
 import {
   createInstallerHarness,
@@ -24,24 +25,26 @@ import {
 const HASH_B = 'b'.repeat(64);
 const id = (seed) => String(seed).padStart(16, '0');
 
-function recordingPack(documents, locked = true) {
+/** A pack whose `configure` stores like Foundry's: an `undefined` value deletes the key. */
+function recordingPack(documents, config = { locked: true }) {
   const calls = [];
   const held = new Map(documents.map((document) => [document._id, document]));
-  return {
-    calls,
-    held,
-    pack: {
-      collection: 'moda.moda-items',
-      config: { locked },
-      getIndex: async (options) => {
-        calls.push(['index', options.fields]);
-        return new Map([...held].map(([key, document]) => [key, document]));
-      },
-      configure: async (config) => {
-        calls.push(['configure', config.locked]);
-      },
+  const pack = {
+    collection: 'moda.moda-items',
+    config: { ...config },
+    getIndex: async (options) => {
+      calls.push(['index', options.fields]);
+      return new Map([...held].map(([key, document]) => [key, document]));
+    },
+    configure: async (changes) => {
+      calls.push(['configure', changes.locked]);
+      for (const [key, value] of Object.entries(changes)) {
+        if (value === undefined) delete pack.config[key];
+        else pack.config[key] = value;
+      }
     },
   };
+  return { calls, held, pack };
 }
 
 function reconcile(pack, bundled, overrides = {}) {
@@ -81,18 +84,30 @@ test('stray and changed documents are deleted, missing and changed created with 
 });
 
 test('writes are batched', async () => {
-  const bundled = Array.from({ length: RECONCILE_BATCH_SIZE * 2 + 1 }, (_, index) =>
+  const documents = Array.from({ length: RECONCILE_BATCH_SIZE * 2 + 1 }, (_, index) =>
     packDocument(id(index))
   );
-  const pack = recordingPack([]);
-  await reconcile(pack, bundled);
-  const creates = pack.calls.filter(([kind]) => kind === 'create').map(([, ids]) => ids.length);
-  assert.deepEqual(creates, [RECONCILE_BATCH_SIZE, RECONCILE_BATCH_SIZE, 1]);
+  const batchSizes = (pack, kind) =>
+    pack.calls.filter(([call]) => call === kind).map(([, ids]) => ids.length);
+  const filling = recordingPack([]);
+  await reconcile(filling, documents);
+  assert.deepEqual(batchSizes(filling, 'create'), [RECONCILE_BATCH_SIZE, RECONCILE_BATCH_SIZE, 1]);
+
+  const emptying = recordingPack(documents);
+  assert.equal(await reconcile(emptying, []), documents.length);
+  assert.deepEqual(batchSizes(emptying, 'delete'), [RECONCILE_BATCH_SIZE, RECONCILE_BATCH_SIZE, 1]);
+});
+
+test('an unset lock is restored unset, so the module pack keeps its default lock', async () => {
+  const pack = recordingPack([], {});
+  assert.equal(await reconcile(pack, [packDocument(id(1))]), 1);
+  assert.deepEqual(pack.calls.at(-1), ['configure', undefined]);
+  assert.equal(Object.hasOwn(pack.pack.config, 'locked'), false);
 });
 
 test('the prior lock is restored when a write fails', async () => {
   for (const locked of [true, false]) {
-    const pack = recordingPack([], locked);
+    const pack = recordingPack([], { locked });
     await assert.rejects(
       reconcile(pack, [packDocument(id(1))], {
         createItems: async () => {
@@ -188,6 +203,14 @@ test('an alreadyPresent system is an unchecked opt-in row, imported only when ti
   const optedIn = createInstallerHarness({
     modules: repairModules([shippedSystem('sys-a')]),
     systems: [{ id: 'sys-a', name: 'sys-a name' }],
+    // The module installed other entities, which an opt-in must not treat as its own.
+    records: {
+      moda: {
+        moduleVersion: '1.0.0',
+        entities: { components: ['c-installed'], essences: ['e-installed'], tools: [] },
+        systems: {},
+      },
+    },
     prompt: async () => ({ optIns: [{ moduleId: 'moda', systemId: 'sys-a' }] }),
   });
   await optedIn.installer.run({ repair: true });
@@ -198,6 +221,24 @@ test('an alreadyPresent system is an unchecked opt-in row, imported only when ti
     essences: [],
     tools: [],
   });
+});
+
+test('a system another module of the run imports is never an opt-in row in Repair', async () => {
+  const harness = createInstallerHarness({
+    modules: {
+      moda: { manifest: manifestOf('moda', [shippedSystem('sys-a')]), version: '1.0.0' },
+      modb: { manifest: manifestOf('modb', [shippedSystem('sys-a')]), version: '1.0.0' },
+    },
+    prompt: async () => ({ optIns: [{ moduleId: 'modb', systemId: 'sys-a' }] }),
+  });
+  const summary = await harness.installer.run({ repair: true });
+  assert.equal(summary.modules.modb.systems['sys-a'].status, 'alreadyPresent');
+  assert.equal(harness.prompts[0].match(/data-fabricate-publication-opt-in/g), null);
+  assert.deepEqual(
+    harness.imports.map(({ options }) => options.publication.moduleId),
+    ['moda'],
+    'a forged opt-in for the claimed row imports nothing'
+  );
 });
 
 test('Repair never imports a nameCollision system', async () => {
@@ -233,6 +274,38 @@ test('Repair does nothing in the authoring world', async () => {
   assert.equal(summary.modules.moda.outcome, 'authoringWorld');
   assert.equal(harness.prompts.length, 0);
   assert.equal(harness.packs.get('moda.moda-items').documents.size, 0);
+  assert.deepEqual(harness.notices, [
+    {
+      level: 'info',
+      message: localized('FABRICATE.Publications.Summary.AuthoringWorld', { module: 'moda' }),
+    },
+  ]);
+});
+
+test('a Repair asked during the load run runs once after it, never answering the load summary', async () => {
+  let release = null;
+  const gate = new Promise((resolve) => {
+    release = resolve;
+  });
+  const harness = createInstallerHarness({ modules: repairModules([shippedSystem('sys-a')]) });
+  const fetchManifest = harness.seams.manifests.fetch;
+  harness.seams.manifests.fetch = async (...args) => {
+    await gate;
+    return fetchManifest(...args);
+  };
+  const load = harness.installer.run();
+  const repairs = [
+    harness.installer.run({ repair: true }),
+    harness.installer.run({ repair: true }),
+  ];
+  assert.equal(repairs[0], repairs[1], 'two clicks during the load queue one repair');
+  release();
+  const loadSummary = await load;
+  const repairSummary = await repairs[0];
+  assert.notEqual(repairSummary, loadSummary);
+  assert.equal(harness.log.filter((entry) => entry.startsWith('fetch:')).length, 2);
+  assert.equal(harness.prompts.length, 2);
+  assert.equal(repairSummary.modules.moda.systems['sys-a'].status, 'update');
 });
 
 test('the ticked opt-in rows are read back from the dialog form', () => {

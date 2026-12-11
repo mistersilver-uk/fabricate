@@ -98,6 +98,7 @@ export const DOMAIN_LAYER_ROOTS = Object.freeze([
   'src/config',
   'src/migration',
   'src/models',
+  'src/publishing',
   'src/systems',
   'src/utils',
 ]);

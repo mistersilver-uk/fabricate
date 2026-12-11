@@ -18,9 +18,12 @@ export function emptyRunSummary() {
   return { modules: {}, packWrites: 0, recordWrites: 0 };
 }
 
-/** Whether `value` is a path relative to the module folder: no scheme, no root, no `..` segment. */
+/**
+ * Whether `value` is a path relative to the module folder: no scheme, no root, no `..` segment,
+ * and no `%`, so no percent-encoded `..` reaches the URL parser.
+ */
 export function isRelativePublicationPath(value) {
-  if (typeof value !== 'string' || value.trim() === '') return false;
+  if (typeof value !== 'string' || value.trim() === '' || value.includes('%')) return false;
   if (SCHEME_PATTERN.test(value) || value.startsWith('/') || value.startsWith('\\')) return false;
   return !value.split(/[\\/]/).includes('..');
 }

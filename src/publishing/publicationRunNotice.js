@@ -1,7 +1,7 @@
 /**
  * The one localized notification a publication run ends with: a line per module that was refused,
- * imported or blocked by a name collision, and a warning level whenever anything failed. A run
- * with nothing to report notifies nothing.
+ * imported or blocked by a name collision, a line per authoring-world module in a Repair run, and
+ * a warning level whenever anything failed. A run with nothing to report notifies nothing.
  */
 
 const REFUSAL_KEYS = Object.freeze({
@@ -25,8 +25,14 @@ function countResults(systems) {
 }
 
 /** The line reporting `moduleId`'s `entry`, and whether it is a failure; `null` for no line. */
-function moduleLine({ localize, modules }, moduleId, entry) {
+function moduleLine({ localize, modules }, moduleId, entry, repair) {
   const module = modules.title(moduleId) || moduleId;
+  if (repair && entry.outcome === 'authoringWorld') {
+    return {
+      failure: false,
+      message: localize('FABRICATE.Publications.Summary.AuthoringWorld', { module }),
+    };
+  }
   const refusalKey = REFUSAL_KEYS[entry.outcome];
   if (refusalKey) {
     const reason = localize(refusalKey);
@@ -41,10 +47,13 @@ function moduleLine({ localize, modules }, moduleId, entry) {
   return { failure: counts.failed + counts.collisions > 0, message };
 }
 
-/** Notify the run's `summary` through `seams.notify(level, message)`; `writeFailed` adds a warning. */
-export function notifyRunSummary(seams, summary, writeFailed) {
+/**
+ * Notify the run's `summary` through `seams.notify(level, message)`; `writeFailed` adds a warning
+ * and `repair` reports the modules published from this world.
+ */
+export function notifyRunSummary(seams, summary, { writeFailed = false, repair = false } = {}) {
   const lines = Object.entries(summary.modules)
-    .map(([moduleId, entry]) => moduleLine(seams, moduleId, entry))
+    .map(([moduleId, entry]) => moduleLine(seams, moduleId, entry, repair))
     .filter(Boolean);
   if (writeFailed) {
     lines.push({

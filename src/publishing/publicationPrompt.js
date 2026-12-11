@@ -1,7 +1,7 @@
 /**
  * The install prompt's `DialogV2` content: every system of every offered module with its status,
- * every interpolated string escaped. Repair renders each `alreadyPresent` system as an unchecked
- * opt-in checkbox; its controls carry `data-fabricate-publication-*` attributes.
+ * every interpolated string escaped. Repair renders each unclaimed `alreadyPresent` system as an
+ * unchecked opt-in checkbox; its controls carry `data-fabricate-publication-*` attributes.
  */
 import { escapeHtml } from '../utils/html.js';
 
@@ -23,6 +23,11 @@ export function statusLabelKey(status) {
   return STATUS_LABEL_KEYS[status] ?? STATUS_LABEL_KEYS[INSTALLATION_STATUS.CURRENT];
 }
 
+/** Whether `system` is a Repair opt-in row: `alreadyPresent`, and not another module's import. */
+function isOptInRow(system, repair) {
+  return repair && system.status === INSTALLATION_STATUS.ALREADY_PRESENT && !system.claimed;
+}
+
 function systemAttributes(moduleId, system) {
   return (
     `data-fabricate-publication-module="${escapeHtml(moduleId)}" ` +
@@ -35,7 +40,7 @@ function systemRow(moduleId, system, { localize, repair }) {
   const label =
     `${escapeHtml(system.name || system.systemId)} <code>${escapeHtml(system.systemId)}</code> ` +
     `(${escapeHtml(localize(statusLabelKey(system.status)))})`;
-  if (repair && system.status === INSTALLATION_STATUS.ALREADY_PRESENT) {
+  if (isOptInRow(system, repair)) {
     return (
       `<li data-fabricate-publication-status="${system.status}"><label>` +
       `<input type="checkbox" data-fabricate-publication-opt-in ${attributes}> ${label}` +
@@ -56,20 +61,22 @@ function moduleSection(module, options) {
 }
 
 /**
- * The prompt markup for `modules` (`{ moduleId, title, systems: { systemId, name, status }[] }[]`),
- * worded through `localize(key)`; `repair` adds the overwrite warning and the opt-in rows.
+ * The prompt markup for `modules` (`{ moduleId, title, systems: { systemId, name, status,
+ * claimed }[] }[]`), worded through `localize(key)`; `repair` adds the opt-in rows. The overwrite
+ * warning shows whenever a row would overwrite an existing system record.
  */
 export function buildPublicationPromptContent({ modules, localize, repair = false }) {
   const introKey = repair
     ? 'FABRICATE.Publications.Prompt.RepairIntro'
     : 'FABRICATE.Publications.Prompt.Intro';
-  const hasOptIn = modules.some((module) =>
-    module.systems.some((system) => system.status === INSTALLATION_STATUS.ALREADY_PRESENT)
+  const overwrites = modules.some((module) =>
+    module.systems.some(
+      (system) => system.status === INSTALLATION_STATUS.UPDATE || isOptInRow(system, repair)
+    )
   );
-  const warning =
-    repair && hasOptIn
-      ? `<p>${escapeHtml(localize('FABRICATE.Publications.Prompt.OverwriteWarning'))}</p>`
-      : '';
+  const warning = overwrites
+    ? `<p>${escapeHtml(localize('FABRICATE.Publications.Prompt.OverwriteWarning'))}</p>`
+    : '';
   const sections = modules.map((module) => moduleSection(module, { localize, repair }));
   return (
     '<div data-fabricate-publication-prompt>' +
