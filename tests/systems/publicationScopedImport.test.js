@@ -141,8 +141,8 @@ function incomingSlices() {
   };
 }
 
-async function runImport(world, options) {
-  const packData = prepareForImport(envelope(incomingSlices()), 'keep', {
+async function runImport(world, options, slices = incomingSlices()) {
+  const packData = prepareForImport(envelope(slices), 'keep', {
     worldEntityIndex: world.worldEntityIndex(),
   });
   return world.importer.importFromPackData(packData, { overwriteExisting: true, ...options });
@@ -331,4 +331,34 @@ test('only an origin under exactly `Compendium.<moduleId>.` is displaced', () =>
       : { id: 'x', originItemUuid: origin, aliasItemUuids: [incoming.originItemUuid] };
     assert.deepEqual(merged, expected, origin);
   }
+});
+
+/** `record` with its keys in reverse order. */
+function reversedKeys(record) {
+  return Object.fromEntries(Object.entries(record).toReversed());
+}
+
+test('a re-import with reversed records and shuffled keys still writes nothing', async () => {
+  const world = await destination();
+  await runImport(world, { publication });
+  const slices = incomingSlices();
+  for (const slice of Object.values(slices)) {
+    slice.defaults = slice.defaults.toReversed().map(reversedKeys);
+    slice.membership = slice.membership.toReversed().map(reversedKeys);
+  }
+  assert.notDeepEqual(
+    Object.keys(slices.componentScope.membership[0]),
+    Object.keys(incomingSlices().componentScope.membership.at(-1)),
+    'the keys really are reordered'
+  );
+  const saves = [];
+  for (const [entityType, store] of Object.entries(world.stores)) {
+    const save = store.save.bind(store);
+    store.save = (value) => {
+      saves.push(entityType);
+      return save(value);
+    };
+  }
+  await runImport(world, { publication }, slices);
+  assert.deepEqual(saves, []);
 });
