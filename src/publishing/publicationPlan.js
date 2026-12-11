@@ -3,7 +3,7 @@
  * claims it with precedence component > tool > essence > recipeItem > item, and placed in a system's
  * pack or in `shared-items` by the selected systems that use it.
  */
-import { isPlainObject } from '../utils/scalars.js';
+import { arrayOrEmpty, isPlainObject } from '../utils/scalars.js';
 
 import { compareStrings } from './codePointOrder.js';
 import { DOCUMENT_KINDS, SHARED_PACK_NAME, stableDocumentId, typedKey } from './stableIds.js';
@@ -12,7 +12,6 @@ import { DOCUMENT_KINDS, SHARED_PACK_NAME, stableDocumentId, typedKey } from './
 const ENTITY_KINDS = new Set(['component', 'tool', 'essence']);
 const SOURCE_FIELDS = ['originItemUuid', 'registeredItemUuid'];
 
-const arrayOf = (value) => (Array.isArray(value) ? value : []);
 const idOf = (record) => {
   const id = record.id ?? record.entityId;
   return typeof id === 'string' && id.trim() ? id.trim() : null;
@@ -21,23 +20,23 @@ const idOf = (record) => {
 /** The records of one kind a payload carries, with the source fields to claim through. */
 function claimRecords(payload, kind) {
   const system = payload?.system ?? {};
-  const scope = (name, sub) => arrayOf(payload?.[name]?.[sub]);
+  const scope = (name, sub) => arrayOrEmpty(payload?.[name]?.[sub]);
   switch (kind) {
     case 'component': {
-      return [...arrayOf(system.components), ...scope('componentScope', 'entities')];
+      return [...arrayOrEmpty(system.components), ...scope('componentScope', 'entities')];
     }
     case 'tool': {
-      return [...arrayOf(system.tools), ...scope('toolScope', 'entities')];
+      return [...arrayOrEmpty(system.tools), ...scope('toolScope', 'entities')];
     }
     case 'essence': {
       return [
-        ...arrayOf(system.essenceDefinitions),
+        ...arrayOrEmpty(system.essenceDefinitions),
         ...scope('essenceScope', 'defaults'),
         ...scope('essenceScope', 'membership'),
       ];
     }
     case 'recipeItem': {
-      return arrayOf(system.recipeItemDefinitions);
+      return arrayOrEmpty(system.recipeItemDefinitions);
     }
     default: {
       return [];
@@ -100,7 +99,7 @@ function addPayloadClaims(claims, { systemId, payload }, componentIds, classify)
 /** Selected systems whose membership records name an entity join its claim. */
 function addMemberships(claims, { systemId, payload }) {
   for (const [kind, scope] of Object.entries(SCOPE_OF_KIND)) {
-    for (const record of arrayOf(payload?.[scope]?.membership)) {
+    for (const record of arrayOrEmpty(payload?.[scope]?.membership)) {
       const key = isPlainObject(record) ? idOf(record) : null;
       const claim = key ? claims.get(typedKey(kind, key)) : null;
       claim?.systems.add(systemId);

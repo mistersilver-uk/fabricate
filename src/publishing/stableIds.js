@@ -32,9 +32,16 @@ export function stableDocumentId(moduleId, kind, id) {
   if (!DOCUMENT_KINDS.includes(kind)) throw new Error(`Unknown document kind: ${String(kind)}`);
   if (!isValidPackageId(moduleId)) throw new Error('A valid module id is required');
   if (typeof id !== 'string' || id === '') throw new Error('A document key is required');
-  const digest = sha256Bytes(`${moduleId}\u{0}${typedKey(kind, id)}`);
+  return base62Id(`${moduleId}\u{0}${typedKey(kind, id)}`);
+}
+
+/**
+ * The 16-character base62 reduction of the SHA-256 of `input` (UTF-8): the digest read as a
+ * big-endian unsigned integer, emitting `ALPHABET[N % 62]` then `N = N / 62` sixteen times.
+ */
+export function base62Id(input) {
   let remaining = 0n;
-  for (const byte of digest) remaining = (remaining << 8n) | BigInt(byte);
+  for (const byte of sha256Bytes(input)) remaining = (remaining << 8n) | BigInt(byte);
   let out = '';
   for (let i = 0; i < ID_LENGTH; i++) {
     out += BASE62[Number(remaining % 62n)];

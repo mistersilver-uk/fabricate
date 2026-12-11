@@ -5,7 +5,7 @@
 import { isPlainObject } from '../utils/scalars.js';
 
 import { compareStrings } from './codePointOrder.js';
-import { ITEM_EMBEDDED_COLLECTIONS } from './packDocuments.js';
+import { ITEM_EMBEDDED_COLLECTIONS, canonicalJson } from './packDocuments.js';
 
 const ID_PATTERN = /^[A-Za-z0-9]{16}$/;
 
@@ -14,11 +14,50 @@ export function sortPackDocuments(documents) {
   return documents.toSorted((a, b) => compareStrings(String(a._id), String(b._id)));
 }
 
-/** The `.db` text of a pack: an empty pack is the empty string. */
+/**
+ * The line separators NeDB's V14 reader splits on beyond `\n`. `JSON.stringify` leaves them raw, and
+ * they can only occur inside JSON strings, so each is written as its `\u` escape.
+ */
+const LINE_BREAK_ESCAPES = Object.freeze([
+  ['\u{85}', String.raw`\u0085`],
+  ['\u{2028}', String.raw`\u2028`],
+  ['\u{2029}', String.raw`\u2029`],
+]);
+
+function nedbLine(document) {
+  let line = canonicalJson(document);
+  for (const [character, escape] of LINE_BREAK_ESCAPES) line = line.replaceAll(character, escape);
+  return `${line}\n`;
+}
+
+/** The `.db` text of a pack: canonical JSON lines; an empty pack is the empty string. */
 export function serializeNedbPack(documents) {
-  return sortPackDocuments(documents)
-    .map((document) => `${JSON.stringify(document)}\n`)
-    .join('');
+  return sortPackDocuments(documents).map(nedbLine).join('');
+}
+
+function illegalKeyPath(node, segments) {
+  if (Array.isArray(node)) {
+    for (const [index, child] of node.entries()) {
+      const found = illegalKeyPath(child, [...segments, index]);
+      if (found) return found;
+    }
+    return null;
+  }
+  if (!isPlainObject(node)) return null;
+  for (const [key, child] of Object.entries(node)) {
+    if (key.includes('.') || key.startsWith('$')) return [...segments, key].join('.');
+    const found = illegalKeyPath(child, [...segments, key]);
+    if (found) return found;
+  }
+  return null;
+}
+
+/**
+ * The path of the first key NeDB refuses to store (one containing `.` or starting with `$`), at
+ * any depth, or null. Such a document cannot ship in a `.db` file.
+ */
+export function nedbIllegalKeyPath(document) {
+  return illegalKeyPath(document, []);
 }
 
 /** The documents a `.db` text holds, one per non-empty line. */

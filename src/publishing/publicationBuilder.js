@@ -3,7 +3,7 @@
  * payloads, `module.json`, `publication.json`, `register.js`, the ZIP and the next Publication
  * Record. Pure apart from the seams it is handed; every Foundry read happens behind them.
  */
-import { isPlainObject } from '../utils/scalars.js';
+import { arrayOrEmpty, isPlainObject } from '../utils/scalars.js';
 
 import { compareStrings } from './codePointOrder.js';
 import {
@@ -14,7 +14,12 @@ import {
   parseAuthors,
   validateModuleFields,
 } from './moduleManifest.js';
-import { serializeNedbPack, sortPackDocuments, validatePackDocuments } from './nedbPack.js';
+import {
+  nedbIllegalKeyPath,
+  serializeNedbPack,
+  sortPackDocuments,
+  validatePackDocuments,
+} from './nedbPack.js';
 import { assetPathWarnings, buildPackDocument, canonicalJson } from './packDocuments.js';
 import {
   addReference,
@@ -29,7 +34,7 @@ import {
   buildRegisterScript,
 } from './registerScript.js';
 import { sha256Hex } from './sha256.js';
-import { SHARED_PACK_NAME, isValidPackageId, planPackNames } from './stableIds.js';
+import { SHARED_PACK_NAME, isValidPackageId, planPackNames, typedKey } from './stableIds.js';
 import { writeStoreZip } from './zipWriter.js';
 
 export const PUBLICATION_FORMAT_VERSION = 1;
@@ -41,13 +46,11 @@ const PLACEHOLDER_MODULE_ID = 'unnamed-publication';
 const LINK_FIELDS = ['originItemUuid', 'registeredItemUuid'];
 const CLASSES = ['packaged', 'external', 'sourceWorldOnly', 'unresolved', 'history', 'provenance'];
 
-const arrayOf = (value) => (Array.isArray(value) ? value : []);
-
 function selectSystems(entries) {
   const seen = new Set();
   const duplicates = new Set();
   const systems = [];
-  for (const entry of arrayOf(entries)) {
+  for (const entry of arrayOrEmpty(entries)) {
     const systemId = entry?.payload?.system?.id;
     if (typeof systemId !== 'string' || systemId === '') continue;
     if (seen.has(systemId)) duplicates.add(systemId);
@@ -140,6 +143,7 @@ function buildDocuments(placed, sources, targets, context) {
       id: entry._id,
       selectedSystemIds: context.selectedSystemIds,
       rewrite: documentRewriter(context, entry.canonicals, packagedTarget),
+      selfUuids: entry.canonicals,
     });
     const named = { ...owner, documentName: String(source.name ?? '') };
     const replaced = built.replacedEmbeddedIds.map((change) => ({
@@ -147,6 +151,10 @@ function buildDocuments(placed, sources, targets, context) {
       severity: 'warning',
       ...change,
     }));
+    const illegalKey = nedbIllegalKeyPath(built.document);
+    if (illegalKey) {
+      replaced.push({ code: 'nedbDeferredDocument', severity: 'warning', path: illegalKey });
+    }
     return {
       entry,
       document: built.document,
@@ -169,29 +177,38 @@ function contentPayloadOf(payload) {
 function linkingRecords(payload) {
   const system = payload?.system ?? {};
   return [
-    ...arrayOf(system.components),
-    ...arrayOf(system.tools),
-    ...arrayOf(system.recipeItemDefinitions),
-    ...arrayOf(payload?.componentScope?.entities),
-    ...arrayOf(payload?.toolScope?.entities),
+    ...arrayOrEmpty(system.components),
+    ...arrayOrEmpty(system.tools),
+    ...arrayOrEmpty(system.recipeItemDefinitions),
+    ...arrayOrEmpty(payload?.componentScope?.entities),
+    ...arrayOrEmpty(payload?.toolScope?.entities),
   ].filter(isPlainObject);
 }
 
-/** Append each linked document's earlier UUIDs from the prior record, never its current one. */
-function addPriorAliases(payload, documentsByUuid, priorRecord) {
-  const emitted = isPlainObject(priorRecord?.emittedItemUuids) ? priorRecord.emittedItemUuids : {};
+/** The typed keys a document's earlier UUIDs are filed under, including its `item` key. */
+function historyKeys(document) {
+  const keys = [document.typedKey];
+  if (document.kind !== 'item') keys.push(typedKey('item', document.canonical));
+  return keys;
+}
+
+/**
+ * Rebuild each linking record's `aliasItemUuids`: its rewritten aliases, then each linked
+ * document's earlier UUIDs from `emitted`, deduplicated and never one of the record's own links.
+ */
+function rebuildAliases(payload, documentsByUuid, emitted) {
   for (const record of linkingRecords(payload)) {
     const own = new Set(LINK_FIELDS.map((field) => record[field]));
-    const aliases = [...arrayOf(record.aliasItemUuids)];
+    const candidates = [...arrayOrEmpty(record.aliasItemUuids)];
     for (const field of LINK_FIELDS) {
       const document = documentsByUuid.get(record[field]);
       if (!document) continue;
-      for (const uuid of arrayOf(emitted[document.typedKey])) {
-        const fresh = typeof uuid === 'string' && uuid !== document.uuid;
-        if (fresh && !own.has(uuid) && !aliases.includes(uuid)) aliases.push(uuid);
-      }
+      for (const key of historyKeys(document)) candidates.push(...arrayOrEmpty(emitted[key]));
     }
-    if (aliases.length > arrayOf(record.aliasItemUuids).length) record.aliasItemUuids = aliases;
+    const aliases = [...new Set(candidates)].filter(
+      (uuid) => typeof uuid === 'string' && uuid !== '' && !own.has(uuid)
+    );
+    if (Array.isArray(record.aliasItemUuids) || aliases.length > 0) record.aliasItemUuids = aliases;
   }
   return payload;
 }
@@ -202,13 +219,12 @@ function rewritePayload(system, context, targets, documentsByUuid) {
     resolveLegacy: context.resolveLegacy,
     packagedTarget: (canonical) => targets.get(canonical) ?? null,
   })(system.payload);
-  const published = addPriorAliases(
-    structuredClone(result.value),
-    documentsByUuid,
-    context.input.priorRecord
-  );
+  const prior = context.input.priorRecord?.emittedItemUuids;
+  const emitted = isPlainObject(prior) ? prior : {};
+  const content = rebuildAliases(structuredClone(result.value), documentsByUuid, {});
+  const published = rebuildAliases(structuredClone(result.value), documentsByUuid, emitted);
   if (isPlainObject(published.system)) published.system.exportVersion = system.exportVersion;
-  return { result, content: contentPayloadOf(result.value), published };
+  return { result, content: contentPayloadOf(content), published };
 }
 
 function contentHashOf(content, documents) {
@@ -263,7 +279,7 @@ function classCounts(references) {
 function externalPackagesOf(results, moduleId) {
   const packages = new Map();
   for (const result of results) {
-    for (const { id, type } of arrayOf(result?.externalPackages)) {
+    for (const { id, type } of arrayOrEmpty(result?.externalPackages)) {
       if (id !== moduleId) packages.set(id, type);
     }
   }
@@ -329,7 +345,7 @@ function systemSummary(system, context, findings) {
   );
   return {
     systemId: system.systemId,
-    name: String(payload.system.name ?? system.systemId),
+    name: systemLabel(payload, system.systemId),
     packName: context.packNames[system.systemId],
     exportVersion: system.exportVersion ?? null,
     contentHash: findings.contentHash,
@@ -337,8 +353,8 @@ function systemSummary(system, context, findings) {
     suggestedExportVersion: suggestion.version,
     suggestionReason: suggestion.reason,
     counts: {
-      recipes: arrayOf(payload.recipes).length,
-      components: arrayOf(payload.system.components).length,
+      recipes: arrayOrEmpty(payload.recipes).length,
+      components: arrayOrEmpty(payload.system.components).length,
       packItems: findings.own.length,
       sharedItems: findings.used.filter(({ entry }) => entry.pack === SHARED_PACK_NAME).length,
     },
@@ -348,10 +364,15 @@ function systemSummary(system, context, findings) {
   };
 }
 
+/** The system's trimmed name, or its id when the name is blank. */
+function systemLabel(payload, systemId) {
+  return String(payload.system.name ?? '').trim() || systemId;
+}
+
 function packList(context, built) {
   const packs = context.systems.map(({ systemId, payload }) => ({
     name: context.packNames[systemId],
-    label: String(payload.system.name ?? systemId),
+    label: systemLabel(payload, systemId),
     systemIds: [systemId],
   }));
   const shared = built.filter(({ entry }) => entry.pack === SHARED_PACK_NAME);
@@ -378,7 +399,7 @@ function packList(context, built) {
 function emittedItemUuids(priorRecord, built) {
   const emitted = {};
   for (const [key, uuids] of Object.entries(priorRecord?.emittedItemUuids ?? {})) {
-    emitted[key] = [...new Set(arrayOf(uuids).filter((uuid) => typeof uuid === 'string'))];
+    emitted[key] = [...new Set(arrayOrEmpty(uuids).filter((uuid) => typeof uuid === 'string'))];
   }
   for (const { entry } of built) {
     const list = (emitted[entry.typedKey] ??= []);
@@ -386,6 +407,21 @@ function emittedItemUuids(priorRecord, built) {
   }
   const keys = Object.keys(emitted).sort(compareStrings);
   return Object.fromEntries(keys.map((key) => [key, emitted[key]]));
+}
+
+/** This build's systems, plus the prior record's entries for systems not selected this time. */
+function recordSystems(context, systems) {
+  const entries = new Map();
+  for (const [systemId, entry] of Object.entries(context.input.priorRecord?.systems ?? {})) {
+    if (isPlainObject(entry) && !context.selectedSystemIds.has(systemId)) {
+      entries.set(systemId, { exportVersion: entry.exportVersion, contentHash: entry.contentHash });
+    }
+  }
+  for (const { systemId, exportVersion, contentHash } of systems) {
+    entries.set(systemId, { exportVersion, contentHash });
+  }
+  const ids = [...entries.keys()].sort(compareStrings);
+  return Object.fromEntries(ids.map((systemId) => [systemId, entries.get(systemId)]));
 }
 
 function publicationRecordOf(context, packs, systems, built) {
@@ -404,12 +440,7 @@ function publicationRecordOf(context, packs, systems, built) {
       packs.map(({ name, label, systemIds }) => [name, { label, systemIds }])
     ),
     emittedItemUuids: emittedItemUuids(context.input.priorRecord, built),
-    systems: Object.fromEntries(
-      systems.map(({ systemId, exportVersion, contentHash }) => [
-        systemId,
-        { exportVersion, contentHash },
-      ])
-    ),
+    systems: recordSystems(context, systems),
     publishedAt: context.input.publishedAt ?? null,
   };
 }
@@ -429,9 +460,24 @@ function globalFindings(context, built) {
 function fieldErrorsOf(context) {
   return validateModuleFields(context.input.module ?? {}, {
     gameSystemId: context.input.gameSystem.id,
-    installedPackageIds: arrayOf(context.input.installedPackageIds),
-    publishedModuleIds: arrayOf(context.input.publishedModuleIds),
+    installedPackageIds: arrayOrEmpty(context.input.installedPackageIds),
+    publishedModuleIds: arrayOrEmpty(context.input.publishedModuleIds),
   });
+}
+
+/**
+ * The number of distinct blockers: each global blocker once, a document's blocker once however
+ * many systems list it, and any other blocker once per system.
+ */
+function countProblems(globalBlockers, systems) {
+  const keys = new Set();
+  for (const { systemId, blockers } of systems) {
+    for (const blocker of blockers) {
+      const scope = blocker.documentId === undefined ? systemId : `document:${blocker.documentId}`;
+      keys.add([scope, blocker.code, blocker.path ?? '', blocker.uuid ?? ''].join('\u{0}'));
+    }
+  }
+  return globalBlockers.length + keys.size;
 }
 
 function emptySelectionBlockers(context) {
@@ -481,7 +527,7 @@ function assemble(context, { built, rewritten, externalPackages }) {
   const packs = packList(context, built);
   const blockers = [...emptySelectionBlockers(context), ...globalFindings(context, built)];
   const fieldErrors = fieldErrorsOf(context);
-  const problemCount = blockers.length + systems.reduce((sum, s) => sum + s.blockers.length, 0);
+  const problemCount = countProblems(blockers, systems);
   const ok = problemCount === 0 && fieldErrors.length === 0;
   const manifest = buildModuleManifest({
     module: { ...input.module, id: context.moduleId },
@@ -514,6 +560,7 @@ function assemble(context, { built, rewritten, externalPackages }) {
         label,
         systemIds,
         count: documents.length,
+        deferred: documents.filter((document) => nedbIllegalKeyPath(document)).length,
       })),
       externalPackages,
       requires: manifest.relationships.requires.map(({ id }) => id),
@@ -532,7 +579,7 @@ function publicationFiles(moduleId, { manifest, publication }) {
     { path: at(REGISTER_SCRIPT_PATH), text: buildRegisterScript(moduleId) },
     ...Object.entries(publication.items).map(([pack, documents]) => ({
       path: at(`packs/${pack}.db`),
-      text: serializeNedbPack(documents),
+      text: serializeNedbPack(documents.filter((document) => !nedbIllegalKeyPath(document))),
     })),
   ];
   return files.sort((a, b) => compareStrings(a.path, b.path));
@@ -550,6 +597,9 @@ function publicationFiles(moduleId, { manifest, publication }) {
  * - `publishedModuleIds` (Publication Record keys) and `installedPackageIds` (installed module,
  *   system and world ids), for the module id rule;
  * - `gameSystem: { id }`, `coreVersion`, `fabricateVersion`, `publishedAt`, optional `sharedPackLabel`.
+ *
+ * A document with a key NeDB refuses is left out of its `.db` file but kept in `publication.json`,
+ * with an `nedbDeferredDocument` warning; pack reconciliation writes it in on first load.
  *
  * Answers `{ ok, summary, manifest, publication, publicationRecord, files, zipBytes }`. `files`
  * (`[{ path, text }]`, sorted by path, each under `<moduleId>/`) and `zipBytes` are present only

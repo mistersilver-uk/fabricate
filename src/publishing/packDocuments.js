@@ -2,16 +2,19 @@
  * Turns a source Item's `toObject()` data into a pack document that carries no source-world state,
  * and hashes it so pack reconciliation can compare a pack against the bundled documents.
  */
-import { isPlainObject } from '../utils/scalars.js';
+import { arrayOrEmpty, isPlainObject } from '../utils/scalars.js';
 
 import { compareStrings } from './codePointOrder.js';
 import { sha256Hex } from './sha256.js';
+import { base62Id } from './stableIds.js';
 
 /** The embedded collections of an Item document. */
 export const ITEM_EMBEDDED_COLLECTIONS = Object.freeze(['effects']);
 
+/** The document type of each embedded collection, as it appears in an embedded UUID. */
+const EMBEDDED_DOCUMENT_TYPES = Object.freeze({ effects: 'ActiveEffect' });
+
 const ID_PATTERN = /^[A-Za-z0-9]{16}$/;
-const BASE62 = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
 const ASSET_KEYS = new Set(['img', 'src']);
 
 /** JSON with every object's keys in code-point order, so equal data always gives equal text. */
@@ -34,25 +37,59 @@ function reduceStats(stats) {
 
 /** A deterministic valid id for an embedded document whose own id is not one. */
 function replacementId(parentId, collection, index, oldId) {
-  const digest = sha256Hex(`${parentId}\u{0}${collection}:${index}:${String(oldId)}`);
-  let out = '';
-  for (let i = 0; i < 16; i++)
-    out += BASE62[Number.parseInt(digest.slice(i * 2, i * 2 + 2), 16) % 62];
-  return out;
+  return base62Id(`${parentId}\u{0}${collection}:${index}:${String(oldId)}`);
 }
 
-function sanitizeEmbedded(document, replaced) {
+/** Give each embedded document with an invalid `_id` a stable valid one, in place. */
+function replaceInvalidEmbeddedIds(document, parentId) {
+  const replaced = [];
+  for (const collection of ITEM_EMBEDDED_COLLECTIONS) {
+    for (const [index, child] of arrayOrEmpty(document[collection]).entries()) {
+      if (!isPlainObject(child) || ID_PATTERN.test(String(child._id))) continue;
+      const to = replacementId(parentId, collection, index, child._id);
+      replaced.push({ collection, from: child._id ?? null, to });
+      child._id = to;
+    }
+  }
+  return replaced;
+}
+
+const escapeRegExp = (text) => text.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
+
+function mapStrings(node, map) {
+  if (typeof node === 'string') return map(node);
+  if (Array.isArray(node)) return node.map((child) => mapStrings(child, map));
+  if (!isPlainObject(node)) return node;
+  return Object.fromEntries(
+    Object.entries(node).map(([key, child]) => [key, mapStrings(child, map)])
+  );
+}
+
+/** Point self links at a replaced embedded document (`<self>.ActiveEffect.<old>`) to its new id. */
+function remapSelfSuffixes(document, selfUuids, replaced) {
+  const rules = [];
+  for (const { collection, from, to } of replaced) {
+    if (typeof from !== 'string' || from === '') continue;
+    for (const self of selfUuids) {
+      const link = `${self}.${EMBEDDED_DOCUMENT_TYPES[collection]}.${from}`;
+      rules.push([
+        new RegExp(`${escapeRegExp(link)}(?![A-Za-z0-9])`, 'g'),
+        link.slice(0, -from.length) + to,
+      ]);
+    }
+  }
+  if (rules.length === 0) return document;
+  return mapStrings(document, (text) =>
+    rules.reduce((next, [pattern, replacement]) => next.replaceAll(pattern, replacement), text)
+  );
+}
+
+function reduceEmbeddedStats(document) {
   for (const collection of ITEM_EMBEDDED_COLLECTIONS) {
     if (!Array.isArray(document[collection])) continue;
-    document[collection] = document[collection].map((child, index) => {
-      if (!isPlainObject(child)) return child;
-      const next = { ...child, _stats: reduceStats(child._stats) };
-      if (!ID_PATTERN.test(String(child._id))) {
-        next._id = replacementId(document._id, collection, index, child._id);
-        replaced.push({ collection, from: child._id ?? null, to: next._id });
-      }
-      return next;
-    });
+    document[collection] = document[collection].map((child) =>
+      isPlainObject(child) ? { ...child, _stats: reduceStats(child._stats) } : child
+    );
   }
 }
 
@@ -90,24 +127,26 @@ export function packDocumentHash(document) {
 }
 
 /**
- * Build one pack document. `rewrite` is a rewriter from `createReferenceRewriter` configured with
- * the provenance and HTML paths; it walks the whole source before `_stats` is reduced. The
- * `flags.fabricate.publication.hash` flag is computed last, over the finished document.
+ * Build one pack document. Invalid embedded ids are replaced first, with self links to them
+ * remapped, so the rewrite and the hash see the shipped ids. `rewrite` is a rewriter from
+ * `createReferenceRewriter` configured with the provenance and HTML paths; it walks the whole
+ * source before `_stats` is reduced. The `flags.fabricate.publication.hash` flag is computed last.
  *
  * @param {object} source the Item's `toObject()` data
- * @param {{ id: string, selectedSystemIds: Iterable<string>, rewrite: Function }} options
+ * @param {{ id: string, selectedSystemIds: Iterable<string>, rewrite: Function, selfUuids?: Iterable<string> }} options
  * @returns {{ document: object, rewrite: object, replacedEmbeddedIds: object[] }}
  */
-export function buildPackDocument(source, { id, selectedSystemIds, rewrite }) {
-  const result = rewrite(structuredClone(source));
+export function buildPackDocument(source, { id, selectedSystemIds, rewrite, selfUuids = [] }) {
+  const clone = structuredClone(source);
+  const replacedEmbeddedIds = replaceInvalidEmbeddedIds(clone, id);
+  const result = rewrite(remapSelfSuffixes(clone, [...selfUuids], replacedEmbeddedIds));
   const document = result.value;
-  const replacedEmbeddedIds = [];
   document._id = id;
   document._stats = reduceStats(document._stats);
   document.ownership = { default: 0 };
   document.folder = null;
   filterRoles(document.flags, new Set(selectedSystemIds));
-  sanitizeEmbedded(document, replacedEmbeddedIds);
+  reduceEmbeddedStats(document);
   const hash = packDocumentHash(document);
   document.flags = isPlainObject(document.flags) ? document.flags : {};
   const fabricate = isPlainObject(document.flags.fabricate) ? document.flags.fabricate : {};
