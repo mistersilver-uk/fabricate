@@ -131,8 +131,10 @@ const BOOTSTRAP_MODULES = [
   'src/bootstrap/journalOperations.js',
   'src/bootstrap/migrations.js',
   'src/bootstrap/publicApi.js',
+  'src/bootstrap/publications.js',
   'src/bootstrap/sessionAdjustments.js',
   'src/bootstrap/socketRouter.js',
+  'src/bootstrap/worldEntityIndex.js',
 ];
 const MANAGER_ROOT = 'src/ui/svelte/apps/manager/CraftingSystemManagerRoot.svelte';
 const MANAGER_EXTENSIONS = 'src/ui/managerExtensions.js';
@@ -397,10 +399,8 @@ describe('CraftingSystemManager source contract', () => {
     names: ['loadCraftingSystemManagerAppClass'],
   });
 
-  // The thirteen `src/bootstrap/` modules the entry composes. `defineStructureContract`
-  // runs its claims against ONE target, so each is its own row rather than an extension of the
-  // entry's: a static manager import in any of them would defeat the chunk split as surely as one
-  // here. The `../ui/…` spelling is the one that can occur a directory down.
+  // One row per `src/bootstrap/` module, since a structure contract has ONE target: a static manager
+  // import in any of them defeats the chunk split; `../ui/…` is the spelling a directory down.
   for (const module of BOOTSTRAP_MODULES) {
     defineStructureContract(
       `takes no static manager import in ${module.slice('src/bootstrap/'.length)}`,

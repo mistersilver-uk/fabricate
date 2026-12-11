@@ -17,8 +17,11 @@ Fabricate exposes its API through two Foundry globals:
   Constructor references for all public classes, plus public constants (`HOOKS` — the published hook names — and `companion`, the versioned [companion contract](#companion-contract)).
 - **`game.fabricate.api.ui`**.
   The [published UI components](#published-ui-components) a companion renders into an element it owns.
+- **`game.fabricate.api.publications`**.
+  The [registration surface](#registering-a-publication) a generated publication module registers itself through.
 
-All APIs except the two extension-registration seams are available after the `fabricate.ready` hook fires.
+All APIs except the two extension-registration seams and `api.publications` are available after the `fabricate.ready` hook fires.
+`api.publications` is read from the `fabricate.registerPublications` hook, which fires just before `fabricate.ready`.
 `api.ui` exists once Fabricate's own `init` listener has run (read it in `setup` or later, never in your own `init`), and its `mount` throws until the `fabricate.ready` hook has fired:
 
 ```javascript
@@ -1189,6 +1192,89 @@ Hooks.once('fabricate.ready', () => {
   });
 });
 ```
+
+## Registering A Publication
+
+A publication is a Foundry module that ships crafting systems built in Fabricate.
+Fabricate installs and updates its systems in a world that enables it, once the module has registered itself.
+A generated module registers through `game.fabricate.api.publications`, which is a sibling of `api.companion` and not a member of it, so the companion contract's `schemaVersion` does not change.
+
+### The Registration Hook
+
+`fabricate.registerPublications` fires once per page load with `game.fabricate.api` as its only argument.
+It fires after Fabricate's `ready` startup sequence and before `fabricate.ready`, so a registration made in it is read by the installer of the same load.
+The name is also exposed as `game.fabricate.api.HOOKS.publication.REGISTER_PUBLICATIONS`.
+
+A generated module's `scripts/register.js` is exactly this call, with its own module id:
+
+```javascript
+Hooks.once('fabricate.registerPublications', (api) =>
+  api.publications.register({ moduleId: 'my-crafting-module', publication: 'publication.json' })
+);
+```
+
+Fabricate starts the installer after the hook returns, without awaiting it, so `fabricate.ready` never waits on a manifest fetch or an install prompt.
+A client that is not the active GM fires the hook too, and its installer run does nothing.
+
+### register
+
+`api.publications.register({ moduleId, publication })` records that `moduleId` ships a Publication Manifest at `modules/<moduleId>/<publication>`.
+It never throws.
+It answers `{ ok: true }`, or `{ ok: false, outcome }` with one of these outcomes:
+
+| Outcome | When |
+|:--------|:-----|
+| `invalidRequest` | `moduleId` is not a package id, or `publication` is not a relative path, which means it is empty, rooted, holds a `..` segment or a `%`, or starts with a scheme. |
+| `moduleInactive` | The module `moduleId` is not enabled. |
+| `duplicate` | The same `moduleId` was already registered with a different `publication`. |
+
+A repeat call with the same `moduleId` and `publication` answers `{ ok: true }`.
+A registration made after the installer has read the registry takes effect on the next load.
+The registry lives for the page session, so it survives the rebind of `game.fabricate.api` during Foundry's `ready`.
+
+### settled
+
+`api.publications.settled` is a promise that never rejects.
+It resolves once the installer run of this load ends, to the run summary:
+
+```javascript
+{ modules: { [moduleId]: { outcome, systems } }, packWrites, recordWrites }
+```
+
+It resolves to a summary with no modules on a client that is not the active GM, in a world where nothing registered, and on a client whose startup sequence failed before the installer started.
+`packWrites` counts the pack documents the run deleted and created.
+`recordWrites` counts the Installation Record writes.
+
+Each module's `outcome` is one of:
+
+| Outcome | Meaning |
+|:--------|:--------|
+| `authoringWorld` | This world published the module, so nothing was done for it. |
+| `unreadable` | `publication.json` could not be fetched or parsed. |
+| `unsupportedFormat` | Its `formatVersion` is not `1`. |
+| `invalidManifest` | Its `moduleId` is not the registered one, or a system or pack entry is malformed. |
+| `wrongGameSystem` | A pack it declares is absent from this world. |
+| `invalidModuleVersion` | The module's version is not `MAJOR.MINOR.PATCH`. |
+| `nothingToOffer` | The module was reconciled and classified, and no system needed a prompt. |
+| `suppressed` | A system needed offering, and the GM had declined at this module version. |
+| `declined` | The GM declined or closed the prompt. |
+| `completed` | The GM confirmed, and the module's systems were imported. |
+| `aborted` | This client stopped being the active GM before the module finished. |
+| `failed` | Preparing the module threw. |
+
+Each `systems[systemId]` entry holds `status` and `result`.
+`status` is the system's Installation Status in this run: `install`, `update`, `current`, `missing`, `alreadyPresent` or `nameCollision`.
+`result` is `installed` or `failed` for a system that was imported, and `null` for one that was not.
+
+Use `settled` to wait for an install in a test or an integration:
+
+```javascript
+const summary = await game.fabricate.api.publications.settled;
+console.log(summary.modules['my-crafting-module']?.outcome);
+```
+
+{: .note }
+> The installer prompts the GM, so `settled` stays pending while the prompt is open.
 
 ## Manager Navigation Extension
 
@@ -5508,6 +5594,8 @@ Fabricate stores data in Foundry's settings and flags:
 | World setting | `fabricate.recipes` | All recipes |
 | World setting | `fabricate.gatheringEnvironments` | Gathering environment and task configurations |
 | World setting | `fabricate.gatheringConfig` | Gathering library, rules, condition vocabularies, and per-system gathering configuration |
+| World setting | `fabricate.publications` | The Publication Record: the modules this world published, keyed by module id, with each module's packs and each system's Export Version and content hash (not shown in the settings window) |
+| World setting | `fabricate.installedPublications` | The Installation Record: per publication module, the version last installed, a declined version, the world entities it inserted and each system's installation state (not shown in the settings window) |
 | World setting | `fabricate.migrationVersion` | Last completed Fabricate data migration version |
 | World setting | `fabricate.theme` | Active product UI theme (`Fabricate` by default, with other presets `Mythwright`, `Ironblood Forge`, `Hearth & Herb`, `Starglass Arcana`, and the fixed Foundry-inspired `Foundry Native` palette) |
 | World setting | `fabricate.experimentalFeatures` | Reveals the unimplemented recipe Graph placeholder in the crafting manager. Disabled by default. |
@@ -5537,6 +5625,7 @@ Fabricate stores data in Foundry's settings and flags:
 | Hook | When | Payload |
 |:-----|:-----|:--------|
 | `fabricate.ready` | After module initialisation and guarded startup world-time processing complete | None |
+| `fabricate.registerPublications` | Once per page load, after the `ready` startup sequence and before `fabricate.ready` | `api` (`game.fabricate.api`), see [Registering A Publication](#registering-a-publication) |
 | `fabricate.gathering.attemptCompleted` | Once per terminal gathering attempt (success/failure, immediate/timed), after side effects commit | See [Subscribing To Gathering Hooks](#subscribing-to-gathering-hooks) |
 | `fabricate.gathering.eventTriggered` | Once per encounter an attempt triggers | See [Subscribing To Gathering Hooks](#subscribing-to-gathering-hooks) |
 | `fabricate.manager.navProviderRegistered` | A companion provider takes a GM Manager navigation surface | See [Manager Hooks](#manager-hooks) |

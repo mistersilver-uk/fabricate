@@ -2388,6 +2388,43 @@
         "MissingRow": "{name} ×{need}"
       }
     },
+    "Publications": {
+      "Prompt": {
+        "Title": "Install published crafting systems",
+        "Intro": "Enabled modules ship these crafting systems. Install or update the ones marked below? Updating replaces the components, essences and tools the module installed, including any changes you made to them. Declining keeps this world as it is until a module's next version.",
+        "RepairIntro": "Reinstall these crafting systems from the modules that ship them. Their compendium packs have already been restored. Reinstalling replaces the components, essences and tools the module installed, including any changes you made to them.",
+        "OverwriteWarning": "Updating, or ticking a system that already exists in this world, overwrites that system's record with the published version. Components, essences and tools the module did not install keep their values here.",
+        "Install": "Install",
+        "Decline": "Not now"
+      },
+      "Status": {
+        "Install": "new",
+        "Update": "update",
+        "Current": "up to date",
+        "Missing": "deleted here, reinstall",
+        "AlreadyPresent": "already in this world",
+        "NameCollision": "another system has this name, not installed"
+      },
+      "Outcome": {
+        "Unreadable": "its publication file could not be read",
+        "UnsupportedFormat": "it needs a newer version of Fabricate",
+        "InvalidManifest": "its publication file is damaged",
+        "WrongGameSystem": "it was published for a different game system",
+        "InvalidModuleVersion": "its version is not a MAJOR.MINOR.PATCH number",
+        "Failed": "it could not be prepared; see the console",
+        "Aborted": "Fabricate stopped because this client is no longer the active GM"
+      },
+      "Summary": {
+        "Module": "{module}: {installed} installed, {failed} failed, {collisions} blocked by a name collision.",
+        "Refused": "{module} was skipped: {reason}.",
+        "AuthoringWorld": "{module} was published from this world, so there is nothing to repair here.",
+        "WriteFailed": "Fabricate could not record the installation; check that you may modify world settings."
+      },
+      "Repair": {
+        "NotActiveGM": "Only the active GM can repair publications.",
+        "Nothing": "No enabled module ships a Fabricate publication."
+      }
+    },
     "Settings": {
       "Theme": {
         "Name": "Fabricate Theme",
@@ -2433,6 +2470,11 @@
         "Repointed": "{repointed} owned copies were re-pointed to the book or scroll their name matches. See the console log for the reversible details.",
         "Failed": "Item data repair failed. See the console for details.",
         "Unavailable": "Fabricate is not ready — try again once the world has finished loading."
+      },
+      "RepairPublications": {
+        "Name": "Repair Publications",
+        "Label": "Repair / reinstall publications",
+        "Hint": "Restore the compendium packs of every enabled module published from Fabricate to the documents it ships, then choose which of its crafting systems to reinstall. Does nothing for modules published from this world."
       },
       "InteractionPromptPosition": {
         "Name": "Interaction Prompt Position",

@@ -685,6 +685,12 @@ These proofs have stated limits:
 - a knowledge probe reads the learned entry with `granted: true` and the intended `grantedBy`, which is not unique to one operation, so a later matching grant also reads as applied;
 - only world actors are supported, and an unlinked token's synthetic actor is refused.
 
+## The Publication Registration Surface
+
+`game.fabricate.api.publications`, holding `register` and `settled`, MUST NOT be a member of the `companion` descriptor and MUST NOT change its `schemaVersion`.
+The hook name MUST be exposed as `game.fabricate.api.HOOKS.publication.REGISTER_PUBLICATIONS`.
+The contract is specified in `system-publication/spec.md`.
+
 ## The Compatibility Promise
 
 While `game.fabricate.api.companion.schemaVersion` is unchanged, every member of the declared set keeps its name, keeps accepting the arguments documented for it, and keeps answering in the documented shape.
