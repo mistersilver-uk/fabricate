@@ -134,10 +134,12 @@ function readRecords(getSetting, key, normalize) {
   }
 }
 
+/** The Publication Records through `getSetting`, normalized; a failing read answers none. */
 export function readPublicationRecords(getSetting) {
   return readRecords(getSetting, PUBLICATIONS_SETTING_KEY, normalizePublicationRecords);
 }
 
+/** The Installation Records through `getSetting`, normalized; a failing read answers none. */
 export function readInstallationRecords(getSetting) {
   return readRecords(getSetting, INSTALLED_PUBLICATIONS_SETTING_KEY, normalizeInstallationRecords);
 }

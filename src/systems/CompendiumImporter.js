@@ -206,7 +206,9 @@ export class CompendiumImporter {
    * Import a crafting system and its recipes from pack JSON, answering a structured summary.
    * `retainFallbackIds` keeps existing `aliasItemUuids`; `additionalFallbackIds` maps component
    * ids to extra ones; `targetPackIds` limits the source+name search; `publication`
-   * (`{ moduleId, installedEntityIds }`) scopes the world-scope merge. A phase failing after the
+   * (`{ moduleId, installedEntityIds }`) scopes the world-scope merge to one publication: records
+   * in `installedEntityIds` are replaced, this system's memberships are replaced, and the ids it
+   * inserted are reported in `summary.worldScope.inserted`. A phase failing after the
    * `pct: 0` emit dismisses the progress toast and re-throws the original error unchanged.
    */
   async importFromPackData(packData, options = {}) {
