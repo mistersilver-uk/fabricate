@@ -347,3 +347,20 @@ test('the Repair menu is a dialog settings entry whose button runs the injected 
     Object.assign(globalThis, original);
   }
 });
+
+test('a Repair queued behind a rejected load run still runs, and the queue clears', async () => {
+  const harness = createInstallerHarness({ modules: repairModules([shippedSystem('sys-a')]) });
+  const close = harness.registry.close;
+  let reads = 0;
+  harness.registry.close = () => {
+    reads += 1;
+    if (reads === 1) throw new Error('registry unreadable');
+    return close();
+  };
+  const load = harness.installer.run();
+  const queued = harness.installer.run({ repair: true });
+  await assert.rejects(load, /registry unreadable/);
+  assert.equal((await queued).modules.moda.systems['sys-a'].status, 'install');
+  await harness.installer.run({ repair: true });
+  assert.equal(harness.prompts.length, 2, 'a later Repair starts its own run');
+});

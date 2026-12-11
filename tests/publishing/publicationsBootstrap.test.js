@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { FABRICATE_EXPORT_SCHEMA_VERSION } from '../../src/systems/authoringExport.js';
+import { escapeHtml } from '../../src/utils/html.js';
 import { localized } from '../helpers/localizedCopy.js';
 
 import { manifestOf, successReport } from './publicationInstallerHarness.js';
@@ -180,5 +181,7 @@ test('the settings menu registered at init runs the publication repair', async (
     await new menu[2].type().render();
     assert.deepEqual(recorded.fetches, ['/modules/moda/publication.json']);
     assert.equal(recorded.dialogs.length, 1);
+    const repairIntro = escapeHtml(localized('FABRICATE.Publications.Prompt.RepairIntro'));
+    assert.ok(recorded.dialogs[0].content.includes(repairIntro), 'the menu runs a Repair');
   });
 });

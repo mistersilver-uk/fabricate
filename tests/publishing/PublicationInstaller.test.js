@@ -180,6 +180,26 @@ test('a module whose packs are absent from the world is refused as wrongGameSyst
   assert.ok(!harness.log.includes('listSystems'));
 });
 
+test('a module with one declared pack absent from the world is refused as wrongGameSystem', async () => {
+  const modules = oneModule();
+  const present = modules.moda.manifest.items['moda-items'];
+  modules.moda.manifest.items['moda-extra'] = [packDocument('modaExtraxxxxxxx')];
+  modules.moda.packDocuments = { 'moda-items': present };
+  const harness = createInstallerHarness({ modules });
+  const summary = await harness.installer.run();
+  assert.equal(summary.modules.moda.outcome, 'wrongGameSystem');
+  assert.equal(harness.prompts.length, 0);
+});
+
+test('a payload the importer finds invalid fails without an import and is recorded failed', async () => {
+  const harness = createInstallerHarness({ modules: oneModule() });
+  harness.seams.importer.validate = () => ({ valid: false, errors: ['broken'] });
+  const summary = await harness.installer.run();
+  assert.equal(harness.imports.length, 0);
+  assert.equal(summary.modules.moda.systems['sys-a'].result, 'failed');
+  assert.equal(harness.record().moda.systems['sys-a'].status, 'failed');
+});
+
 test('a module version that is not MAJOR.MINOR.PATCH is refused, never prompted', async () => {
   const harness = createInstallerHarness({ modules: oneModule(undefined, { version: '1.0' }) });
   const summary = await harness.installer.run();
