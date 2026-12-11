@@ -1,4 +1,8 @@
 import {
+  INSTALLED_PUBLICATIONS_SETTING_KEY,
+  PUBLICATIONS_SETTING_KEY,
+} from '../publishing/publicationRecords.js';
+import {
   DEFAULT_INTERACTION_PROMPT_POSITION,
   INTERACTION_PROMPT_POSITION_CHOICES,
 } from '../ui/interactionPromptPosition.js';
@@ -71,6 +75,9 @@ export const SETTING_KEYS = Object.freeze({
   ADDITIONAL_PLAYER_CHARACTER_ACTOR_TYPES: ADDITIONAL_PLAYER_CHARACTER_ACTOR_TYPES_KEY,
   // The dotted path Fabricate reads and writes for an item's stack size.
   ITEM_STACK_QUANTITY_PATH: 'itemStackQuantityPath',
+  // The Publication and Installation Records, each keyed by module id.
+  PUBLICATIONS: PUBLICATIONS_SETTING_KEY,
+  INSTALLED_PUBLICATIONS: INSTALLED_PUBLICATIONS_SETTING_KEY,
 });
 
 // The target versions of the one-shot identity passes, in `src/main.js` order.
@@ -366,6 +373,21 @@ const BASE_DEFINITIONS = Object.freeze({
     config: true,
     type: String,
     default: DEFAULT_ITEM_STACK_QUANTITY_PATH,
+  },
+  // Read and written only through `publicationRecords.js`, which normalizes both directions.
+  [SETTING_KEYS.PUBLICATIONS]: {
+    name: 'Publication Records',
+    scope: 'world',
+    config: false,
+    type: Object,
+    default: {},
+  },
+  [SETTING_KEYS.INSTALLED_PUBLICATIONS]: {
+    name: 'Installation Records',
+    scope: 'world',
+    config: false,
+    type: Object,
+    default: {},
   },
 });
 
