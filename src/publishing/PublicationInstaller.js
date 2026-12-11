@@ -86,10 +86,13 @@ export class PublicationInstaller {
   run({ repair = false } = {}) {
     if (this._inFlight) {
       if (!repair || this._inFlight.repair) return this._inFlight.promise;
-      this._queuedRepair ??= this._inFlight.promise.then(() => {
-        this._queuedRepair = null;
-        return this.run({ repair: true });
-      });
+      // A rejected load run still runs the queued Repair, and the queue clears either way.
+      this._queuedRepair ??= this._inFlight.promise
+        .catch(() => null)
+        .then(() => this.run({ repair: true }))
+        .finally(() => {
+          this._queuedRepair = null;
+        });
       return this._queuedRepair;
     }
     const promise = this._runOnce(repair).finally(() => {

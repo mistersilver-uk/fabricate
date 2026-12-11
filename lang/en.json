@@ -2392,7 +2392,7 @@
       "Prompt": {
         "Title": "Install published crafting systems",
         "Intro": "Enabled modules ship these crafting systems. Install or update the ones marked below? Updating replaces the components, essences and tools the module installed, including any changes you made to them. Declining keeps this world as it is until a module's next version.",
-        "RepairIntro": "Reinstall these crafting systems from the modules that ship them. Their compendium packs have already been restored.",
+        "RepairIntro": "Reinstall these crafting systems from the modules that ship them. Their compendium packs have already been restored. Reinstalling replaces the components, essences and tools the module installed, including any changes you made to them.",
         "OverwriteWarning": "Updating, or ticking a system that already exists in this world, overwrites that system's record with the published version. Components, essences and tools the module did not install keep their values here.",
         "Install": "Install",
         "Decline": "Not now"
