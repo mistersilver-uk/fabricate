@@ -135,21 +135,27 @@ function createUtils(randomID) {
       for (const [path, value] of Object.entries(flat ?? {})) setProperty(out, path, value);
       return out;
     },
-    // Foundry's shape: `documentType`/`documentId` name the last document, `embedded` is the
-    // `[Type, id, ...]` tail after the primary one, and an untyped pack UUID has no documentType.
+    // Foundry's V13/V14 shape: `documentType`/`documentId` name the PRIMARY document, `embedded`
+    // is the flat `[Type, id, ...]` tail after it, `type`/`id` name the last pair, and
+    // `primaryType`/`primaryId` are set only for an embedded document. An untyped pack UUID has
+    // no `documentType`.
     parseUuid: (uuid) => {
-      const parts = String(uuid ?? '').split('.');
+      const text = String(uuid ?? '');
+      const parts = text.split('.');
       const pairs = parts[0] === 'Compendium' ? parts.slice(3) : parts;
       const typed = pairs.length % 2 === 0;
+      const embedded = typed ? pairs.slice(2) : [];
+      const isEmbedded = embedded.length > 0;
       return {
-        uuid: String(uuid ?? ''),
-        collection: parts[0] ?? null,
-        documentType: typed ? pairs.at(-2) : undefined,
-        documentId: parts.at(-1) ?? null,
+        uuid: text,
+        collection: parts[0] === 'Compendium' ? parts.slice(1, 3).join('.') : (parts[0] ?? null),
+        documentType: typed ? pairs[0] : undefined,
+        documentId: typed ? pairs[1] : (pairs[0] ?? null),
+        embedded,
+        type: typed ? pairs.at(-2) : undefined,
         id: parts.at(-1) ?? null,
-        primaryType: typed ? pairs[0] : undefined,
-        primaryId: typed ? pairs[1] : pairs[0],
-        embedded: typed ? pairs.slice(2) : [],
+        primaryType: isEmbedded ? pairs[0] : undefined,
+        primaryId: isEmbedded ? pairs[1] : undefined,
       };
     },
     debounce: (fn) => fn,

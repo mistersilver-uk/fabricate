@@ -85,6 +85,8 @@ test('each field rule reports its field and code', () => {
     [{ id: 'bad id' }, 'id', 'invalidId'],
     [{ id: 'con' }, 'id', 'invalidId'],
     [{ id: 'fabricate' }, 'id', 'reservedId'],
+    [{ id: 'world' }, 'id', 'reservedId'],
+    [{ id: 'Core' }, 'id', 'reservedId'],
     [{ id: 'DND5E' }, 'id', 'reservedId'],
     [{ id: 'Addon' }, 'id', 'reservedId'],
     [{ title: ' '.repeat(3) }, 'title', 'blank'],
@@ -92,7 +94,7 @@ test('each field rule reports its field and code', () => {
     [{ version: 'v1.0.0' }, 'version', 'invalidVersion'],
     [{ version: '01.0.0' }, 'version', 'invalidVersion'],
     [{ authors: 'Ann, , Bob' }, 'authors', 'blankAuthor'],
-    [{ url: 'ftp://x' }, 'url', 'invalidUrl'],
+    [{ url: 'example.invalid/pack' }, 'url', 'invalidUrl'],
   ];
   for (const [patch, field, code] of cases) {
     assert.deepEqual(validateModuleFields({ ...MODULE, ...patch }, CONTEXT), [{ field, code }]);

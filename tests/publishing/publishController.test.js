@@ -22,8 +22,15 @@ const ENVIRONMENT = Object.freeze({
 });
 
 /** A world of the two fixture systems whose Export Versions and settings the seams change. */
-function createWorld({ items = ITEMS, failDownload = false, failExport = false } = {}) {
+function createWorld({
+  items = ITEMS,
+  failDownload = false,
+  failExport = false,
+  failRecord = false,
+  failVersionOf = null,
+} = {}) {
   const journal = [];
+  let exports = 0;
   const payloads = { 'sys-a': payloadA(), 'sys-b': payloadB() };
   const settings = new Map();
   const { classifierSeams } = createSeams({ items });
@@ -31,16 +38,19 @@ function createWorld({ items = ITEMS, failDownload = false, failExport = false }
   const controller = createPublishController({
     exportSystem: (systemId) => {
       if (failExport) throw new Error('export failed');
+      exports += 1;
       return payloads[systemId] ? structuredClone(payloads[systemId]) : null;
     },
     foundry: () => ({ ...classifierSeams, loadItemSource, environment: () => ENVIRONMENT }),
     getSetting: (key) => settings.get(key),
     setSetting: async (key, value) => {
       journal.push(['setSetting', key]);
+      if (failRecord) throw new Error('setting refused');
       settings.set(key, value);
     },
     updateSystem: async (systemId, patch) => {
       journal.push(['updateSystem', systemId, patch]);
+      if (systemId === failVersionOf) throw new Error('update refused');
       payloads[systemId].system.exportVersion = patch.exportVersion;
     },
     downloadBytes: async (bytes, filename, type) => {
@@ -49,7 +59,7 @@ function createWorld({ items = ITEMS, failDownload = false, failExport = false }
     },
     now: () => NOW,
   });
-  return { controller, journal, settings, payloads };
+  return { controller, journal, settings, payloads, exports: () => exports };
 }
 
 const request = (versions = { 'sys-a': '1.0.0', 'sys-b': '2.0.0' }) => ({
@@ -60,16 +70,43 @@ const request = (versions = { 'sys-a': '1.0.0', 'sys-b': '2.0.0' }) => ({
   })),
 });
 
-test('a publish downloads, then persists changed versions, then writes the record', async () => {
+test('a publish downloads, then writes the record, then persists changed versions', async () => {
   const { controller, journal } = createWorld();
   const outcome = await controller.publish(request({ 'sys-a': '1.0.1', 'sys-b': '2.0.0' }));
   assert.equal(outcome.ok, true, JSON.stringify(outcome.summary.blockers));
   assert.deepEqual(
     journal.map(([kind]) => kind),
-    ['download', 'updateSystem', 'setSetting']
+    ['download', 'setSetting', 'updateSystem']
   );
-  assert.deepEqual(journal[1].slice(1), ['sys-a', { exportVersion: '1.0.1' }]);
-  assert.equal(journal[2][1], PUBLICATIONS_SETTING_KEY);
+  assert.equal(journal[1][1], PUBLICATIONS_SETTING_KEY);
+  assert.deepEqual(journal[2].slice(1), ['sys-a', { exportVersion: '1.0.1' }]);
+});
+
+test('a record that fails after the download still attempts every version, and says so', async () => {
+  const { controller, journal } = createWorld({ failRecord: true });
+  const outcome = await controller.publish(request({ 'sys-a': '1.0.1', 'sys-b': '2.0.1' }));
+  assert.deepEqual(
+    { ok: outcome.ok, downloaded: outcome.downloaded, stage: outcome.stage },
+    { ok: false, downloaded: true, stage: 'record' }
+  );
+  assert.deepEqual(
+    journal.map(([kind, id]) => (kind === 'updateSystem' ? id : kind)),
+    ['download', 'setSetting', 'sys-a', 'sys-b']
+  );
+});
+
+test('a version that fails after the download keeps the record and the other versions', async () => {
+  const { controller, journal } = createWorld({ failVersionOf: 'sys-a' });
+  const outcome = await controller.publish(request({ 'sys-a': '1.0.1', 'sys-b': '2.0.1' }));
+  assert.deepEqual(
+    { ok: outcome.ok, downloaded: outcome.downloaded, stage: outcome.stage },
+    { ok: false, downloaded: true, stage: 'versions' }
+  );
+  assert.ok(controller.records()[MODULE_ID], 'the record was written first');
+  assert.deepEqual(
+    journal.filter(([kind]) => kind === 'updateSystem').map(([, id]) => id),
+    ['sys-a', 'sys-b']
+  );
 });
 
 test('the downloaded bytes are the builder ZIP, named by module id and version', async () => {
@@ -120,7 +157,24 @@ test('a plan writes nothing and fills an untouched version with its suggestion',
     blockers.map(({ code }) => code)
   );
   assert.ok(!blockerCodes.includes('exportVersionMissing'), blockerCodes.join(', '));
+  assert.equal(planned.summary.problemCount, 0);
+  assert.equal(planned.summary.ok, true);
+  assert.equal(planned.summary.systems[0].exportVersion, '1.0.0');
   assert.deepEqual(journal, []);
+});
+
+test('a plan is one pass over the selection, untouched versions or not', async () => {
+  const world = createWorld();
+  await world.controller.plan(request({ 'sys-a': null, 'sys-b': null }));
+  assert.equal(world.exports(), 2);
+});
+
+test('a typed version that is missing still blocks the plan', async () => {
+  const { controller } = createWorld();
+  const planned = await controller.plan(request({ 'sys-a': '', 'sys-b': '2.0.0' }));
+  const codes = planned.summary.systems[0].blockers.map(({ code }) => code);
+  assert.ok(codes.includes('exportVersionMissing'), codes.join(', '));
+  assert.ok(planned.summary.problemCount > 0);
 });
 
 test('after a publish, reopening suggests the version just published as unchanged', async () => {

@@ -438,19 +438,19 @@ export const CASES = Object.freeze([
       OPEN_PUBLISH,
       { selector: '[data-publish-version="lab-runework"]', fill: '1.0' },
       { selector: '[data-publish-field="id"]', fill: 'Lab Pack!' },
-      { selector: '[data-publish-field="url"]', fill: 'ftp://example.invalid/pack' },
+      { selector: '[data-publish-field="url"]', fill: 'example.invalid/pack' },
     ],
     expectSelector: '[data-publish-module] [data-publish-field-error="url"]',
   }),
-  // The shortest window that holds the modal's height cap: the scroll region gives way, the
-  // game system above it and the footer below it stay in view.
+  // A window shorter than the modal's 640px cap: the modal caps at the window less 64px, the scroll
+  // region gives way, and the game system above it and the footer below it stay in view.
   managerCase({
     id: 'manager-publish-module-short',
     label: 'Manager — Publish as module short window',
     ...PUBLISH_MODAL,
     query: { publishRecord: '1' },
     steps: [OPEN_PUBLISH],
-    position: { width: 1280, height: 720 },
+    position: { width: 1280, height: 640 },
     expectSelector: '[data-publish-module] [data-publish-headline]',
     expectCenterHit: '[data-publish-download]',
   }),

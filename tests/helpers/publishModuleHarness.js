@@ -1,0 +1,47 @@
+/** The Publish modal's mounted-harness roster, shared by the modal's and the Host's suites. */
+import { FOUNDRY_BRIDGE_RAW_MODULES } from './foundryBridgeModules.js';
+
+export const PUBLISH_MODULE_RAW_MODULES = Object.freeze([
+  ...FOUNDRY_BRIDGE_RAW_MODULES,
+  'src/ui/svelte/util/appLocalizer.js',
+  'src/ui/svelte/util/listReorderAnnouncement.js',
+  'src/ui/svelte/actions/dismissOnOutsideClick.js',
+  'src/ui/svelte/actions/portal.js',
+  'src/ui/svelte/util/modalFocus.js',
+  'src/ui/svelte/actions/scrim.js',
+  'src/ui/svelte/util/overlayHost.js',
+  'src/ui/model/publishModuleModel.js',
+  'src/publishing/sha256.js',
+  'src/utils/scalars.js',
+  'src/utils/localizeWithFallback.js',
+  'src/utils/html.js',
+  'src/utils/fillPlaceholders.js',
+  'src/utils/canonicalJson.js',
+  'src/publishing/registerScript.js',
+  'src/utils/exportVersion.js',
+  'src/ui/svelte/util/localizeOr.js',
+  'src/publishing/stableIds.js',
+  'src/publishing/moduleManifest.js',
+]);
+
+export const PUBLISH_MODULE_COMPILED_MODULES = Object.freeze([
+  'src/ui/svelte/components/Kicker.svelte',
+  'src/ui/svelte/components/SegmentedControl.svelte',
+  'src/ui/svelte/components/Pagination.svelte',
+  'src/ui/svelte/components/Well.svelte',
+  'src/ui/svelte/components/Chip.svelte',
+  'src/ui/svelte/components/EmptyState.svelte',
+  'src/ui/svelte/components/Modal.svelte',
+  'src/ui/svelte/components/Button.svelte',
+  'src/ui/svelte/components/IconButton.svelte',
+  'src/ui/svelte/components/Callout.svelte',
+  'src/ui/svelte/components/DataTable.svelte',
+  'src/ui/svelte/components/Field.svelte',
+  'src/ui/svelte/components/InfoStrip.svelte',
+  'src/ui/svelte/components/Notice.svelte',
+  'src/ui/svelte/components/SelectionCheckbox.svelte',
+  'src/ui/svelte/apps/manager/ReferenceRows.svelte',
+  'src/ui/svelte/apps/manager/PublishModuleSummary.svelte',
+  'src/ui/svelte/apps/manager/PublishModuleSystemCell.svelte',
+  'src/ui/svelte/apps/manager/PublishModuleModal.svelte',
+]);

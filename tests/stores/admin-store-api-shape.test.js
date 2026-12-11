@@ -1,5 +1,5 @@
 /**
- * The admin store's public shape, pinned key by key. The 239-key set, each member's
+ * The admin store's public shape, pinned key by key. The 243-key set, each member's
  * kind and each action's function name are the contract the section split must preserve; a key
  * bound to the wrong section member changes neither the key set nor any kind, so the name
  * assertion is the only guard that sees it.
@@ -204,6 +204,10 @@ const ACTION_MEMBERS = [
   'exportRecipes',
   'exportSystem',
   'importSystem',
+  'publishModule',
+  'planPublication',
+  'readPublications',
+  'publishEnvironment',
   'deleteComponent',
   'deleteComponents',
   'describeComponentDelete',
@@ -255,16 +259,23 @@ const ACTION_MEMBERS = [
   'destroy',
 ];
 
-// `randomID` is the one action whose name is not its key: it is the module-private `_randomID`,
-// exposed under a public name because a world-scope create needs an id minter.
-const RENAMED_ACTIONS = { randomID: '_randomID' };
+// `randomID` is the module-private `_randomID`, exposed under a public name because a
+// world-scope create needs an id minter. The four Publish members are the publish controller's
+// own methods, so a plan bound where the publish belongs is a different name.
+const RENAMED_ACTIONS = {
+  randomID: '_randomID',
+  publishModule: 'publish',
+  planPublication: 'plan',
+  readPublications: 'records',
+  publishEnvironment: 'environment',
+};
 
 describe('adminStore public shape', () => {
-  it('exposes exactly 239 members, split into 8 stores and 231 actions', async () => {
+  it('exposes exactly 243 members, split into 8 stores and 235 actions', async () => {
     const harness = await createSectionHarness();
     try {
-      assert.equal(STORE_MEMBERS.length + ACTION_MEMBERS.length, 239);
-      assert.equal(Object.keys(harness.store).length, 239);
+      assert.equal(STORE_MEMBERS.length + ACTION_MEMBERS.length, 243);
+      assert.equal(Object.keys(harness.store).length, 243);
       assert.deepEqual(
         storeMemberKinds(harness.store),
         expectedMemberKinds({ stores: STORE_MEMBERS, methods: ACTION_MEMBERS })

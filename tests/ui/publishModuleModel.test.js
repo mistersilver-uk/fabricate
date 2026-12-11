@@ -81,7 +81,7 @@ test('the initial selection is the latest entry systems that still exist, else e
 
 test('field errors are keyed by field', () => {
   const errors = moduleFieldErrors(
-    { id: 'dnd5e', title: ' ', version: '1.0', authors: '', url: 'ftp://x' },
+    { id: 'dnd5e', title: ' ', version: '1.0', authors: '', url: 'example.invalid/pack' },
     { gameSystemId: 'dnd5e', installedPackageIds: [], records: {} }
   );
   assert.deepEqual(errors, {

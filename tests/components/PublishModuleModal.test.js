@@ -4,8 +4,11 @@ import { resolve } from 'node:path';
 import { after, afterEach, before, describe, it } from 'node:test';
 
 import { createPublishController } from '../../src/publishing/publishController.js';
-import { FOUNDRY_BRIDGE_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
 import { installKeyedI18n, localized, localizedIn } from '../helpers/localizedCopy.js';
+import {
+  PUBLISH_MODULE_COMPILED_MODULES,
+  PUBLISH_MODULE_RAW_MODULES,
+} from '../helpers/publishModuleHarness.js';
 import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
 import { ITEMS, MODULE, payloadA, payloadB } from '../publishing/publicationFixture.js';
 import { createSeams } from '../publishing/publicationSeams.js';
@@ -16,48 +19,8 @@ const KEY = 'FABRICATE.Admin.Manager.PublishModule';
 const harness = createMountedComponentHarness({
   repoRoot,
   tmpPrefix: 'fabricate-publish-module-',
-  rawModules: [
-    ...FOUNDRY_BRIDGE_RAW_MODULES,
-    'src/ui/svelte/util/appLocalizer.js',
-    'src/ui/svelte/util/listReorderAnnouncement.js',
-    'src/ui/svelte/actions/dismissOnOutsideClick.js',
-    'src/ui/svelte/actions/portal.js',
-    'src/ui/svelte/util/modalFocus.js',
-    'src/ui/svelte/actions/scrim.js',
-    'src/ui/svelte/util/overlayHost.js',
-    'src/ui/model/publishModuleModel.js',
-    'src/publishing/sha256.js',
-    'src/utils/scalars.js',
-    'src/utils/localizeWithFallback.js',
-    'src/utils/html.js',
-    'src/utils/fillPlaceholders.js',
-    'src/utils/canonicalJson.js',
-    'src/publishing/registerScript.js',
-    'src/utils/exportVersion.js',
-    'src/ui/svelte/util/localizeOr.js',
-    'src/publishing/stableIds.js',
-    'src/publishing/moduleManifest.js',
-  ],
-  compiledModules: [
-    'src/ui/svelte/components/Kicker.svelte',
-    'src/ui/svelte/components/SegmentedControl.svelte',
-    'src/ui/svelte/components/Pagination.svelte',
-    'src/ui/svelte/components/Well.svelte',
-    'src/ui/svelte/components/Chip.svelte',
-    'src/ui/svelte/components/EmptyState.svelte',
-    'src/ui/svelte/components/Modal.svelte',
-    'src/ui/svelte/components/Button.svelte',
-    'src/ui/svelte/components/IconButton.svelte',
-    'src/ui/svelte/components/Callout.svelte',
-    'src/ui/svelte/components/DataTable.svelte',
-    'src/ui/svelte/components/Field.svelte',
-    'src/ui/svelte/components/InfoStrip.svelte',
-    'src/ui/svelte/components/Notice.svelte',
-    'src/ui/svelte/components/SelectionCheckbox.svelte',
-    'src/ui/svelte/apps/manager/ReferenceRows.svelte',
-    'src/ui/svelte/apps/manager/PublishModuleSummary.svelte',
-    'src/ui/svelte/apps/manager/PublishModuleModal.svelte',
-  ],
+  rawModules: [...PUBLISH_MODULE_RAW_MODULES],
+  compiledModules: [...PUBLISH_MODULE_COMPILED_MODULES],
   componentPath: 'src/ui/svelte/apps/manager/PublishModuleModal.svelte',
 });
 
@@ -144,6 +107,34 @@ function type(input, value) {
   input.dispatchEvent(new globalThis.Event('input', { bubbles: true }));
 }
 
+/** Type `value` and commit it, as a blur or Enter does. */
+function commit(input, value) {
+  type(input, value);
+  input.dispatchEvent(new globalThis.Event('change', { bubbles: true }));
+}
+
+function keydown(target, key, init = {}) {
+  const event = new globalThis.KeyboardEvent('keydown', {
+    key,
+    bubbles: true,
+    cancelable: true,
+    ...init,
+  });
+  target.dispatchEvent(event);
+  return event;
+}
+
+/** A promise with its settle functions, so a suite orders when a plan or publish answers. */
+function deferred() {
+  let resolveIt;
+  let rejectIt;
+  const promise = new Promise((resolve, reject) => {
+    resolveIt = resolve;
+    rejectIt = reject;
+  });
+  return { promise, resolve: resolveIt, reject: rejectIt };
+}
+
 async function open(options = {}) {
   const setup = world(options);
   await harness.mount(setup.props);
@@ -211,6 +202,9 @@ describe('PublishModuleModal (mounted)', () => {
     type(version, '1.0');
     await settle();
     assert.equal(version.getAttribute('aria-invalid'), 'true');
+    const error = document.querySelector('[data-publish-version-error="sys-a"]');
+    assert.equal(error.textContent.trim(), localized(`${KEY}.FieldError.invalidVersion`));
+    assert.ok(version.getAttribute('aria-describedby').split(' ').includes(error.id));
     assert.ok(
       document.querySelector('[data-publish-blocked]'),
       'one blocking notice counts the problems'
@@ -241,16 +235,32 @@ describe('PublishModuleModal (mounted)', () => {
     assert.ok(download().textContent.includes(localized(`${KEY}.DownloadReason.FixFields`)));
   });
 
-  it('editing the id to another entry re-prefills from it; an unknown id keeps the typing', async () => {
+  it('committing the id of another entry re-prefills from it; an unknown id keeps the typing', async () => {
     await open();
-    type(field('id'), 'other-mod');
+    commit(field('id'), 'other-mod');
     await settle();
     assert.equal(field('title').value, OTHER_RECORD.module.title);
     assert.equal(field('version').value, '2.3.5');
     type(field('title'), 'Typed title');
-    type(field('id'), 'brand-new');
+    commit(field('id'), 'brand-new');
     await settle();
     assert.equal(field('title').value, 'Typed title');
+  });
+
+  it('typing an id one character at a time through an existing id keeps the typed fields', async () => {
+    await open();
+    type(field('title'), 'Typed title');
+    type(field('version'), '4.0.0');
+    const target = 'other-mod2';
+    for (let length = 1; length <= target.length; length += 1) {
+      type(field('id'), target.slice(0, length));
+    }
+    await settle();
+    assert.equal(field('title').value, 'Typed title', 'passing through other-mod refills nothing');
+    assert.equal(field('version').value, '4.0.0');
+    commit(field('id'), target);
+    await settle();
+    assert.equal(field('title').value, 'Typed title', 'an id no entry holds keeps the typing');
   });
 
   it('a successful download notifies and closes', async () => {
@@ -277,7 +287,7 @@ describe('PublishModuleModal (mounted)', () => {
     download().click();
     await settle();
     assert.equal(calls.closed, 0);
-    assert.ok(document.querySelector('[data-publish-failed]'));
+    assert.ok(document.querySelector('[data-publish-failed="build"]'));
     assert.equal(field('title').value, 'Kept title');
   });
 
@@ -289,7 +299,8 @@ describe('PublishModuleModal (mounted)', () => {
     await harness.mount(setup.props);
     await settle();
     assert.ok(download().textContent.includes(localized(`${KEY}.DownloadReason.PlanFailed`)));
-    assert.ok(document.querySelector('[data-publish-failed]'));
+    const notice = document.querySelector('[data-publish-failed="plan"]');
+    assert.ok(notice.textContent.includes(localized(`${KEY}.PlanFailed.Detail`)));
   });
 
   it('a dismiss with edits asks first, through Escape as through Cancel', async () => {
@@ -326,5 +337,260 @@ describe('PublishModuleModal (mounted)', () => {
     let text = dialog().textContent.replaceAll(/⟦[^⟦⟧]*⟧/g, ' ');
     for (const value of data) text = text.replaceAll(value, ' ');
     assert.deepEqual(text.match(/[A-Za-z]{2,}/g) ?? [], []);
+  });
+});
+
+describe('PublishModuleModal planning, building and focus (mounted)', () => {
+  it('opens on the first selected system, wherever it sits in the table', async () => {
+    const setup = world();
+    const later = { ...OTHER_RECORD, publishedAt: '2027-01-01T00:00:00.000Z' };
+    await harness.mount({ ...setup.props, records: { [MODULE.id]: RECORD, 'other-mod': later } });
+    await settle();
+    assert.ok(document.activeElement.matches('[data-publish-select="sys-b"]'));
+  });
+
+  it('names each checkbox by its system through the Select key', async () => {
+    await open();
+    const box = document.querySelector('[data-publish-select="sys-a"]');
+    assert.equal(
+      box.getAttribute('aria-label'),
+      localized(`${KEY}.Systems.Select`, { system: 'Alpha' })
+    );
+  });
+
+  it('a module detail other than the id never re-plans; the id and the versions do', async () => {
+    const { calls } = await open();
+    const before = calls.plan.length;
+    for (const name of ['title', 'version', 'authors', 'url', 'description']) {
+      type(field(name), `edited ${name}`);
+    }
+    await settle();
+    assert.equal(calls.plan.length, before, 'display fields leave the plan alone');
+    type(field('id'), 'another-module');
+    await settle();
+    assert.equal(calls.plan.length, before + 1, 'one plan per settled id edit');
+    type(document.querySelector('[data-publish-version="sys-a"]'), '1.2.0');
+    await settle();
+    assert.equal(calls.plan.length, before + 2);
+    assert.deepEqual(calls.plan.at(-1).selections, [{ systemId: 'sys-a', exportVersion: '1.2.0' }]);
+  });
+
+  it('the live headline holds the last settled result while a plan is checking', async () => {
+    const setup = world();
+    const pending = [];
+    const plan = setup.props.onPlan;
+    setup.props.onPlan = (request) => {
+      const gate = deferred();
+      pending.push(() => plan(request).then(gate.resolve));
+      return gate.promise;
+    };
+    await harness.mount(setup.props);
+    await settle();
+    const headline = document.querySelector('[data-publish-headline]');
+    assert.ok(document.querySelector('[data-publish-checking]'), 'checking is shown');
+    assert.equal(headline.getAttribute('aria-live'), 'polite');
+    assert.equal(localizedIn(headline.textContent).length, 0, 'nothing is announced yet');
+    await pending.shift()();
+    await settle();
+    assert.ok(document.querySelector('[data-publish-checking]') === null);
+    const settledKeys = localizedIn(headline.textContent).map(({ key }) => key);
+    assert.deepEqual(settledKeys, [`${KEY}.Summary.ReadyOne`]);
+    document.querySelector('[data-publish-select="sys-b"]').click();
+    await settle();
+    assert.ok(document.querySelector('[data-publish-checking]'));
+    assert.deepEqual(
+      localizedIn(headline.textContent).map(({ key }) => key),
+      settledKeys,
+      'a new check keeps the settled line in the live region'
+    );
+  });
+
+  it('a plan that answers after a newer one is ignored', async () => {
+    const setup = world();
+    const gates = [];
+    const plan = setup.props.onPlan;
+    setup.props.onPlan = (request) => {
+      const gate = deferred();
+      gates.push({ run: () => plan(request).then(gate.resolve) });
+      return gate.promise;
+    };
+    await harness.mount(setup.props);
+    await settle();
+    document.querySelector('[data-publish-select="sys-b"]').click();
+    await settle();
+    assert.equal(gates.length, 2);
+    await gates[1].run();
+    await settle();
+    assert.ok(document.querySelector('[data-publish-class="external"]'), 'the newer plan landed');
+    await gates[0].run();
+    await settle();
+    assert.ok(
+      document.querySelector('[data-publish-class="external"]'),
+      'the older plan, answering last, is dropped'
+    );
+  });
+
+  it('Check again re-runs a failed plan, and deselecting every system clears the failure', async () => {
+    const setup = world();
+    const plan = setup.props.onPlan;
+    let fail = true;
+    setup.props.onPlan = (request) => {
+      if (fail) return Promise.reject(new Error('resolver exploded'));
+      return plan(request);
+    };
+    await harness.mount(setup.props);
+    await settle();
+    const action = document.querySelector('[data-publish-failed="plan"] [data-notice-action]');
+    assert.ok(action.textContent.includes(localized(`${KEY}.PlanFailed.Retry`)));
+    fail = false;
+    action.click();
+    await settle();
+    assert.ok(document.querySelector('[data-publish-failed]') === null);
+    assert.equal(download().getAttribute('aria-disabled'), null, 'the retry planned cleanly');
+
+    fail = true;
+    document.querySelector('[data-publish-select="sys-b"]').click();
+    await settle();
+    assert.ok(document.querySelector('[data-publish-failed="plan"]'));
+    document.querySelector('[data-publish-select="sys-a"]').click();
+    document.querySelector('[data-publish-select="sys-b"]').click();
+    await settle();
+    assert.ok(document.querySelector('[data-publish-failed]') === null, 'no stale failure');
+    assert.ok(download().textContent.includes(localized(`${KEY}.DownloadReason.SelectSystem`)));
+  });
+
+  it('while building, a second press, Escape and Cancel do nothing', async () => {
+    const never = deferred();
+    const { calls } = await open({ publish: () => never.promise });
+    type(field('title'), 'Edited');
+    await settle();
+    download().click();
+    download().click();
+    await settle();
+    assert.equal(calls.publish.length, 1, 'one build');
+    const cancel = document.querySelector('[data-publish-cancel]');
+    assert.equal(cancel.getAttribute('aria-disabled'), 'true');
+    assert.ok(cancel.textContent.includes(localized(`${KEY}.Building`)));
+    keydown(field('title'), 'Escape');
+    cancel.click();
+    await settle();
+    assert.equal(calls.confirm.length, 0, 'no discard question mid-build');
+    assert.equal(calls.closed, 0);
+  });
+
+  it('a download whose record failed keeps the modal open with its own notice', async () => {
+    for (const stage of ['record', 'versions']) {
+      const { calls } = await open({
+        publish: async () => ({ ok: false, downloaded: true, stage, summary: null }),
+      });
+      download().click();
+      await settle();
+      const notice = document.querySelector(`[data-publish-after-download="${stage}"]`);
+      assert.ok(notice.textContent.includes(localized(`${KEY}.AfterDownload.${stage}.Title`)));
+      assert.ok(document.querySelector('[data-publish-failed]') === null, 'not the build copy');
+      assert.equal(calls.closed, 0);
+      await harness.remount();
+    }
+  });
+
+  it('the suggestion chip names only its reason when the field holds the suggestion', async () => {
+    await open();
+    const chip = () =>
+      document.querySelector('[data-publish-system="sys-a"] [data-publish-suggested]');
+    assert.deepEqual(
+      localizedIn(chip().textContent).map(({ key }) => key),
+      [`${KEY}.Systems.Reason.new`]
+    );
+    type(document.querySelector('[data-publish-version="sys-a"]'), '3.0.0');
+    await settle();
+    assert.ok(
+      chip().textContent.includes(
+        localized(`${KEY}.Systems.Suggested`, {
+          version: '1.0.0',
+          reason: localized(`${KEY}.Systems.Reason.new`),
+        })
+      )
+    );
+  });
+
+  it('Tab walks the dialog in order and wraps at both ends', async () => {
+    await open();
+    const root = dialog();
+    const tabbable = [...root.querySelectorAll('button, input, textarea, [tabindex]')].filter(
+      (node) => !node.disabled && node.tabIndex >= 0 && !node.closest('[hidden]')
+    );
+    const name = (node) =>
+      [
+        'data-manager-modal-close',
+        'data-publish-select',
+        'data-publish-version',
+        'data-publish-field',
+        'data-publish-cancel',
+        'data-publish-download',
+      ]
+        .filter((attribute) => node.hasAttribute(attribute))
+        .map((attribute) => `${attribute}=${node.getAttribute(attribute)}`)[0] ?? node.outerHTML;
+    assert.deepEqual(tabbable.map(name), [
+      'data-manager-modal-close=',
+      'data-publish-select=sys-a',
+      'data-publish-version=sys-a',
+      'data-publish-select=sys-b',
+      'data-publish-version=sys-b',
+      'data-publish-field=id',
+      'data-publish-field=title',
+      'data-publish-field=version',
+      'data-publish-field=authors',
+      'data-publish-field=url',
+      'data-publish-field=description',
+      'data-publish-cancel=true',
+      'data-publish-download=true',
+    ]);
+    const last = tabbable.at(-1);
+    last.focus();
+    assert.equal(keydown(last, 'Tab').defaultPrevented, true);
+    assert.ok(document.activeElement === tabbable[0], 'Tab from Download wraps to the close');
+    keydown(tabbable[0], 'Tab', { shiftKey: true });
+    assert.ok(document.activeElement === last, 'Shift+Tab from the close wraps to Download');
+  });
+
+  it('the discard question takes focus over the trapped modal, and Enter or Escape answers it', async () => {
+    for (const [key, closes] of [
+      ['Enter', 1],
+      ['Escape', 0],
+    ]) {
+      const setup = world();
+      const asked = [];
+      setup.props.confirmDiscard = () =>
+        new Promise((answer) => {
+          const box = document.createElement('div');
+          box.setAttribute('role', 'dialog');
+          const yes = document.createElement('button');
+          box.append(yes);
+          document.body.append(box);
+          box.addEventListener('keydown', (event) => {
+            if (!['Enter', 'Escape'].includes(event.key)) return;
+            box.remove();
+            answer(event.key === 'Enter');
+          });
+          yes.focus();
+          asked.push(yes);
+        });
+      let closed = 0;
+      setup.props.onClose = () => {
+        closed += 1;
+      };
+      await harness.mount(setup.props);
+      await settle();
+      type(field('title'), 'Edited');
+      keydown(field('title'), 'Escape');
+      await settle();
+      assert.equal(asked.length, 1, 'Escape with edits asks');
+      assert.ok(document.activeElement === asked[0], 'focus stays in the question');
+      keydown(asked[0], key);
+      await settle();
+      assert.equal(asked.length, 1, `${key} in the question is not the modal's Escape`);
+      assert.equal(closed, closes);
+      await harness.remount();
+    }
   });
 });
