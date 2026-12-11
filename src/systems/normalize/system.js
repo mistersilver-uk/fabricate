@@ -1,7 +1,8 @@
 /**
  * The whole-system normalizer: the whitelist rebuild behind
  * `CraftingSystemManager._normalizeSystem`, which injects both Valid Id Bases as `basis`. Internal
- * to that aggregate, so only the manager imports it.
+ * to that aggregate, so only the manager imports the normalizer; `isExportVersion` is the one
+ * Export Version rule every reader shares.
  */
 import { deriveToolSourceFromComponents } from '../../migration/migrateToolsToFirstClass.js';
 import { normalizeCategoryIconMap } from '../../utils/categoryIcons.js';
@@ -49,6 +50,14 @@ const unknownScopeBasis = () => ({
 function _iconAllowance(icons, vocabulary) {
   if (vocabulary !== null) return ['general', ...vocabulary];
   return icons && typeof icons === 'object' && !Array.isArray(icons) ? Object.keys(icons) : [];
+}
+
+/** Strict `MAJOR.MINOR.PATCH`: no prefix, pre-release, build suffix or leading zero. */
+const EXPORT_VERSION_PATTERN = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
+
+/** Whether `value` is a valid `CraftingSystem.exportVersion`. */
+export function isExportVersion(value) {
+  return typeof value === 'string' && EXPORT_VERSION_PATTERN.test(value);
 }
 
 /** A known mode or legacy alias, else `simple`; selectability is not the normalizer's concern. */
@@ -130,6 +139,8 @@ function systemAuthoringFields(system, parts) {
     id: systemId,
     name: system.name || 'New Crafting System',
     description: system.description || '',
+    // Absence-preserving with no default: an absent or invalid value persists no key.
+    ...(isExportVersion(system.exportVersion) && { exportVersion: system.exportVersion }),
     enabled: system.enabled !== false,
     resolutionMode: _normalizeResolutionMode(system.resolutionMode),
     features,

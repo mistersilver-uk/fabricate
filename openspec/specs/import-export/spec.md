@@ -501,6 +501,8 @@ Each iterative key on both exports MUST equal its authored value, and re-normali
 `sessionSupply`, each step's `rest`, `actionAdjustments`, `componentRules`, every `prerequisiteIds` and each ingredient option's `startingCounterRules` round-trip in keep and copy mode, an absent one stays absent, and no remap rewrites them except `componentRules[].componentId`; actors' Session Supply flags are not part of a system export.
 A copy-mode import mints a new system id, so its characters start from the policy's `start`.
 
+`CraftingSystem.exportVersion` (`data-models/spec.md` CraftingSystem requirement 38) MUST round-trip through keep-mode `export → import → export` and MUST be kept by copy-mode import, and an ABSENT value MUST stay absent.
+
 `Component.complications` MUST round-trip under keep mode in full, macro uuids included, and an ABSENT `complications` MUST stay absent — absence and an empty list are the same state by `data-models/spec.md` § Component requirement 20, so a round trip that materialized an empty array would be inventing a key the normalizer refuses to write.
 
 ## Out of Scope

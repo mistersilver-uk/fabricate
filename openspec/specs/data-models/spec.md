@@ -22,6 +22,9 @@ CraftingSystem = {
   name: string,
   description?: string,
 
+  // The Export Version: strict MAJOR.MINOR.PATCH, no default, absent unless valid — requirement 38.
+  exportVersion?: string,
+
   // System-level invariant for all recipes in this crafting system.
   // Mode semantics and validation are defined in resolution-modes/spec.md.
   resolutionMode: "simple" | "routedByIngredients" | "routedByCheck" | "progressive" | "alchemy" | "iterative",
@@ -898,6 +901,13 @@ Checks Studio drafts carry the normalized record, a pass/fail slot move carries 
       `tint` is coerced, because it can only lose a colour: a bare palette key with any `--fab-tag-` prefix stripped, else `null`.
       `checkBonus` is a safe integer defaulting to `0`; any other value, a numeric string included, does not parse.
       Ids are never rewritten, so a rename edits no reference.
+
+38. `CraftingSystem.exportVersion`, the Export Version, is optional and MUST match `^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$`; it has no default.
+    - An absent or invalid value MUST persist no key, and an update carrying an invalid value MUST remove the key; `1.0`, `v1.0.0`, `1.0.0-beta`, `01.0.0`, a value with surrounding whitespace and a number are all invalid.
+    - An update that does not carry the key keeps the stored value.
+    - "Greater" compares MAJOR, then MINOR, then PATCH, numerically, so `1.10.0` is greater than `1.9.0`.
+    - It is authored in the Publish modal and versions the system's published content; it is distinct from the export envelope's `schemaVersion` and `fabricateVersion`.
+    - On an installed system it is informational, because the Installation Record (§ Publication Records) gates updates.
 
 **Disambiguation:** `checkBreakage` (per-check, decides WHEN tools break under `checkDriven`) is distinct from the gathering realm rule `toolBreakagePolicy` (`failureOnBreak | successDespiteBreak`, defined in `gathering-and-harvesting`, which governs what a broken tool does to the gather outcome).
 The two are unrelated and independently applied.
