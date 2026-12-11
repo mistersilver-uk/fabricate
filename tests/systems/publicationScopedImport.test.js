@@ -14,6 +14,7 @@ installFoundryUtilsEnv();
 
 const { prepareForImport } = await import('../../src/systems/CraftingSystemExporter.js');
 const { FABRICATE_EXPORT_SCHEMA_VERSION } = await import('../../src/systems/authoringExport.js');
+const { REFERENCE_KINDS } = await import('../../src/systems/importReferenceResolver.js');
 const { mergeSourceLinks, normalizePublicationImport } =
   await import('../../src/systems/worldScopeImportWriter.js');
 
@@ -22,8 +23,10 @@ const OTHER_SYSTEM_ID = 'sys-other';
 const MODULE_ID = 'my-mod';
 const OLD_PACK_UUID = `Compendium.${MODULE_ID}.sys-pub-items.Item.aaaaaaaaaaaaaaaa`;
 const SHARED_UUID = `Compendium.${MODULE_ID}.shared-items.Item.aaaaaaaaaaaaaaaa`;
+const OLD_TOOL_UUID = `Compendium.${MODULE_ID}.sys-pub-items.Item.tttttttttttttttt`;
+const SHARED_TOOL_UUID = `Compendium.${MODULE_ID}.shared-items.Item.tttttttttttttttt`;
 
-function envelope(componentScope) {
+function envelope({ componentScope, essenceScope, toolScope }) {
   return {
     schemaVersion: FABRICATE_EXPORT_SCHEMA_VERSION,
     fabricateVersion: '9.9.9',
@@ -33,8 +36,8 @@ function envelope(componentScope) {
     gatheringEnvironments: [],
     gatheringConfig: { system: {}, shared: {} },
     componentScope,
-    essenceScope: { entities: [], defaults: [], membership: [] },
-    toolScope: { entities: [], defaults: [], membership: [] },
+    essenceScope,
+    toolScope,
   };
 }
 
@@ -42,7 +45,10 @@ function member(entityId, systemId = SYSTEM_ID, extra = {}) {
   return { entityId, systemId, ...extra };
 }
 
-/** The destination: `installed` was inserted by the module, `local` and `moved` were not. */
+/**
+ * The destination: `installed` and `installed2` were inserted by the module; `local`, `moved`, the
+ * two tools and the essence were not.
+ */
 async function destination() {
   return destinationWorld({
     componentScope: {
@@ -51,9 +57,11 @@ async function destination() {
         { id: 'local', name: 'GM edit', originItemUuid: 'Item.local' },
         { id: 'moved', name: 'GM moved', originItemUuid: OLD_PACK_UUID },
         { id: 'dropped', name: 'No longer shipped', originItemUuid: 'Item.dropped' },
+        { id: 'installed2', name: 'Second install', originItemUuid: 'Item.i2' },
       ],
       defaults: {
         installed: { id: 'installed', category: 'old-cat' },
+        installed2: { id: 'installed2', category: 'old2-cat' },
         local: { id: 'local', category: 'gm-cat' },
       },
       membership: {
@@ -62,8 +70,14 @@ async function destination() {
         [`dropped|${OTHER_SYSTEM_ID}`]: member('dropped', OTHER_SYSTEM_ID),
       },
     },
-    essenceScope: emptySeededScope(),
-    toolScope: emptySeededScope(),
+    essenceScope: { ...emptySeededScope(), entities: [{ id: 'ess-held', name: 'Held essence' }] },
+    toolScope: {
+      ...emptySeededScope(),
+      entities: [
+        { id: 'tool-mod', name: 'Module tool', originItemUuid: OLD_TOOL_UUID },
+        { id: 'tool-local', name: 'Local tool', originItemUuid: 'Item.tool-local' },
+      ],
+    },
     systems: [
       { id: SYSTEM_ID, name: 'Published', components: [] },
       { id: OTHER_SYSTEM_ID, name: 'Other', components: [] },
@@ -71,7 +85,7 @@ async function destination() {
   });
 }
 
-function incomingScope() {
+function incomingComponentScope() {
   return {
     entities: [
       { id: 'installed', name: 'New definition', originItemUuid: 'Item.new' },
@@ -83,6 +97,7 @@ function incomingScope() {
         aliasItemUuids: [OLD_PACK_UUID],
       },
       { id: 'fresh', name: 'Fresh', originItemUuid: 'Item.fresh' },
+      { id: 'installed2', name: 'Second install', originItemUuid: 'Item.i2' },
     ],
     defaults: [
       { id: 'installed', category: 'new-cat' },
@@ -90,18 +105,44 @@ function incomingScope() {
       { id: 'fresh', category: 'fresh-cat' },
       { id: 'moved', category: 'moved-cat' },
       { id: 'orphan', category: 'orphan-cat' },
+      // Declined: its incoming member authored no category, so the every-member precondition fails.
+      { id: 'installed2', category: 'publisher2-cat' },
     ],
     membership: [
       member('installed', SYSTEM_ID, { category: 'new-cat' }),
       member('local', SYSTEM_ID, { category: 'publisher-member' }),
       member('moved', SYSTEM_ID, { category: 'moved-cat' }),
       member('fresh', SYSTEM_ID, { category: 'fresh-cat' }),
+      member('installed2'),
     ],
   };
 }
 
+function incomingSlices() {
+  return {
+    componentScope: incomingComponentScope(),
+    essenceScope: {
+      entities: [
+        { id: 'ess-held', name: 'Publisher essence', originItemUuid: SHARED_UUID },
+        { id: 'ess-fresh', name: 'Fresh essence' },
+      ],
+      defaults: [],
+      membership: [member('ess-held'), member('ess-fresh')],
+    },
+    toolScope: {
+      entities: [
+        { id: 'tool-mod', name: 'Publisher tool', originItemUuid: SHARED_TOOL_UUID },
+        { id: 'tool-local', name: 'Publisher local', originItemUuid: SHARED_TOOL_UUID },
+        { id: 'tool-fresh', name: 'Fresh tool', originItemUuid: 'Item.tool-fresh' },
+      ],
+      defaults: [],
+      membership: [member('tool-mod'), member('tool-local'), member('tool-fresh')],
+    },
+  };
+}
+
 async function runImport(world, options) {
-  const packData = prepareForImport(envelope(incomingScope()), 'keep', {
+  const packData = prepareForImport(envelope(incomingSlices()), 'keep', {
     worldEntityIndex: world.worldEntityIndex(),
   });
   return world.importer.importFromPackData(packData, { overwriteExisting: true, ...options });
@@ -109,11 +150,11 @@ async function runImport(world, options) {
 
 const publication = {
   moduleId: MODULE_ID,
-  installedEntityIds: { components: ['installed'], essences: [], tools: [] },
+  installedEntityIds: { components: ['installed', 'installed2'], essences: [], tools: [] },
 };
 
-function entity(world, id) {
-  return world.persisted('components').entities.find((record) => record.id === id);
+function entity(world, id, entityType = 'components') {
+  return world.persisted(entityType).entities.find((record) => record.id === id);
 }
 
 test('records the destination lacks are inserted; inserts not tied to a held entity are reported', async () => {
@@ -121,8 +162,8 @@ test('records the destination lacks are inserted; inserts not tied to a held ent
   const summary = await runImport(world, { publication });
   assert.deepEqual(summary.worldScope.inserted, {
     components: ['fresh', 'orphan'],
-    essences: [],
-    tools: [],
+    essences: ['ess-fresh'],
+    tools: ['tool-fresh'],
   });
   assert.equal(entity(world, 'fresh').name, 'Fresh');
   const { defaults } = world.persisted('components');
@@ -166,7 +207,7 @@ test("the imported system's membership set is replaced; other systems' are untou
       .filter((record) => record.systemId === systemId)
       .map((record) => record.entityId)
       .sort(byCodePoint);
-  assert.deepEqual(keysFor(SYSTEM_ID), ['fresh', 'installed', 'local', 'moved']);
+  assert.deepEqual(keysFor(SYSTEM_ID), ['fresh', 'installed', 'installed2', 'local', 'moved']);
   assert.equal(membership[`local|${SYSTEM_ID}`].category, 'publisher-member');
   assert.deepEqual(keysFor(OTHER_SYSTEM_ID), ['dropped']);
 });
@@ -181,6 +222,9 @@ test('without the option the merge stays destination-wins and reports no worldSc
   const membership = world.persisted('components').membership;
   assert.ok(membership[`dropped|${SYSTEM_ID}`], 'no membership is removed');
   assert.equal(membership[`local|${SYSTEM_ID}`].category, 'gm-member');
+  const { defaults } = world.persisted('components');
+  assert.equal(defaults.installed.category, 'old-cat', 'a colliding default keeps the destination');
+  assert.equal(defaults.installed2.category, 'old2-cat');
 });
 
 test('normalizePublicationImport answers null without a module id and Sets per type', () => {
@@ -228,4 +272,63 @@ test('an option without a module id merges exactly as no option', async () => {
   const plain = await persistedAfter({});
   assert.equal(await persistedAfter({ publication: { installedEntityIds: ['installed'] } }), plain);
   assert.equal(await persistedAfter({ publication: null }), plain);
+});
+
+test('tools get the source-link merge; a colliding essence gets none', async () => {
+  const world = await destination();
+  await runImport(world, { publication });
+  const moduleTool = entity(world, 'tool-mod', 'tools');
+  assert.equal(moduleTool.name, 'Module tool');
+  assert.equal(moduleTool.originItemUuid, SHARED_TOOL_UUID, 'a module origin is displaced');
+  assert.deepEqual(moduleTool.aliasItemUuids, [OLD_TOOL_UUID]);
+  const localTool = entity(world, 'tool-local', 'tools');
+  assert.equal(localTool.originItemUuid, 'Item.tool-local', 'a non-module origin is kept');
+  assert.deepEqual(localTool.aliasItemUuids, [SHARED_TOOL_UUID]);
+  assert.deepEqual(entity(world, 'ess-held', 'essences'), { id: 'ess-held', name: 'Held essence' });
+});
+
+test('an installed default whose every section is declined is removed and reported', async () => {
+  const world = await destination();
+  const summary = await runImport(world, { publication });
+  assert.equal(Object.hasOwn(world.persisted('components').defaults, 'installed2'), false);
+  assert.ok(
+    summary.unresolvedReferences.some(
+      (entry) =>
+        entry.kind === REFERENCE_KINDS.WORLD_DEFAULT_DECLINED && entry.ownerId === 'installed2'
+    ),
+    'the declined section is reported'
+  );
+});
+
+test('an identical second publication import writes no world-scope setting', async () => {
+  const world = await destination();
+  await runImport(world, { publication });
+  const saves = [];
+  for (const [entityType, store] of Object.entries(world.stores)) {
+    const save = store.save.bind(store);
+    store.save = (value) => {
+      saves.push(entityType);
+      return save(value);
+    };
+  }
+  await runImport(world, { publication });
+  assert.deepEqual(saves, []);
+});
+
+test('only an origin under exactly `Compendium.<moduleId>.` is displaced', () => {
+  const incoming = { originItemUuid: 'Compendium.mod.shared-items.Item.bbbbbbbbbbbbbbbb' };
+  const cases = [
+    ['Compendium.mod-2.pack.Item.aaaaaaaaaaaaaaaa', false],
+    ['Compendium.modx.pack.Item.aaaaaaaaaaaaaaaa', false],
+    ['Compendium.world.pack.Item.aaaaaaaaaaaaaaaa', false],
+    ['Compendium.mod.pack.aaaaaaaaaaaaaaaa', true],
+    ['Compendium.mod.pack.Item.aaaaaaaaaaaaaaaa', true],
+  ];
+  for (const [origin, displaced] of cases) {
+    const merged = mergeSourceLinks({ id: 'x', originItemUuid: origin }, incoming, 'mod');
+    const expected = displaced
+      ? { id: 'x', originItemUuid: incoming.originItemUuid, aliasItemUuids: [origin] }
+      : { id: 'x', originItemUuid: origin, aliasItemUuids: [incoming.originItemUuid] };
+    assert.deepEqual(merged, expected, origin);
+  }
 });

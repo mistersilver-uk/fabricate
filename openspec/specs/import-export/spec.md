@@ -288,6 +288,7 @@ Any other colliding record MUST keep the destination's values, except that each 
 This source-link merge applies to components and tools; a colliding default gets none.
 Records the destination lacks MUST be inserted and reported in `summary.worldScope.inserted` as `{ components, essences, tools }` id lists; a default inserted for an entity the destination already held is not reported, so it never makes that entity installed.
 Replacing the membership set removes every membership record of the imported system before the incoming ones are written, leaves other systems' memberships untouched, and writes only when the set changed.
+Every such change is judged on the form the store persists, independent of key and record order, so a replacement equal to the destination record is no change and an identical re-import writes no world-scope setting.
 Without the option, the merge is unchanged and the summary carries no `worldScope`.
 
 ### World-default constraint re-check on import

@@ -5,12 +5,20 @@
  * `store.save()`. The destination wins every collision unless a `publication` option names the
  * record as one its module installed; without that option the merge is the plain additive one.
  */
+import { canonicalJson, compareCodePoints } from '../utils/canonicalJson.js';
+
+import {
+  normalizeComponentMemberships,
+  normalizeComponentWorldDefaults,
+} from './componentScope.js';
+import { normalizeEssenceMemberships, normalizeEssenceWorldDefaults } from './essenceScope.js';
 import {
   REFERENCE_KINDS,
   WORLD_SCOPE_ENTITY_TYPES,
   WORLD_SCOPE_SLICE_KEYS,
 } from './importReferenceResolver.js';
 import { membershipKey } from './scopedDefinitions.js';
+import { normalizeToolMemberships, normalizeToolWorldDefaults } from './toolScope.js';
 import { sourceReferencesOf, WORLD_IDENTITY_FIELDS } from './worldScopeEntityGrouping.js';
 import {
   membershipKeySet,
@@ -26,6 +34,21 @@ const SCOPE_OWNER_TYPES = Object.freeze({
   essences: 'essence',
   tools: 'tool',
 });
+
+/** Each type's store normalizers, so a replacement is judged on the form the store persists. */
+const STORE_NORMALIZERS = Object.freeze({
+  components: {
+    defaults: normalizeComponentWorldDefaults,
+    memberships: normalizeComponentMemberships,
+  },
+  essences: { defaults: normalizeEssenceWorldDefaults, memberships: normalizeEssenceMemberships },
+  tools: { defaults: normalizeToolWorldDefaults, memberships: normalizeToolMemberships },
+});
+
+/** The persisted form of `records` under `normalize`, independent of record and key order. */
+function storedForm(normalize, records) {
+  return normalize(records).map(canonicalJson).sort(compareCodePoints).join('\n');
+}
 
 function trimmedId(value) {
   return typeof value === 'string' ? value.trim() : '';
@@ -123,7 +146,9 @@ function mergeEntityLayer(entityType, leg, publication, inserted) {
       inserted?.add(id);
       changed += 1;
     } else if (publication?.installed[entityType].has(id)) {
-      merged.entities[index] = structuredClone(entity);
+      const replacement = { ...structuredClone(entity), id };
+      if (canonicalJson(replacement) === canonicalJson(merged.entities[index])) continue;
+      merged.entities[index] = replacement;
       changed += 1;
     } else if (linksMerge) {
       const next = mergeSourceLinks(merged.entities[index], entity, publication.moduleId);
@@ -173,6 +198,14 @@ function mergeDefaultsLayer(entityType, leg, context) {
     if (!record) {
       if (present) delete merged.defaults[id];
       changed += present ? 1 : 0;
+      continue;
+    }
+    const normalizeDefaults = STORE_NORMALIZERS[entityType].defaults;
+    if (
+      present &&
+      storedForm(normalizeDefaults, [record]) ===
+        storedForm(normalizeDefaults, [merged.defaults[id]])
+    ) {
       continue;
     }
     merged.defaults[id] = record;
@@ -225,11 +258,17 @@ export async function persistScopedEntityRosters(legs, summary, publicationOptio
   }
 }
 
-/** This system's membership entries, `[key, record]` in key order. */
+/** This system's membership entries, `[key, record]`. */
 function systemMemberships(membership, systemId) {
-  return Object.entries(membership)
-    .filter(([, record]) => trimmedId(record?.systemId) === systemId)
-    .sort(([left], [right]) => (left < right ? -1 : Number(left > right)));
+  return Object.entries(membership).filter(
+    ([, record]) => trimmedId(record?.systemId) === systemId
+  );
+}
+
+/** This system's membership set in the form the store persists. */
+function storedMembershipForm(entityType, membership, systemId) {
+  const records = systemMemberships(membership, systemId).map(([, record]) => record);
+  return storedForm(STORE_NORMALIZERS[entityType].memberships, records);
 }
 
 /**
@@ -244,7 +283,7 @@ export async function persistScopedEntityMemberships(legs, systemId, summary, pu
     const leg = legs[entityType];
     if (!leg.writable) continue;
     const merged = leg.base;
-    const before = replace ? JSON.stringify(systemMemberships(merged.membership, systemId)) : '';
+    const before = replace ? storedMembershipForm(entityType, merged.membership, systemId) : '';
     if (replace) {
       for (const [key] of systemMemberships(merged.membership, systemId)) {
         delete merged.membership[key];
@@ -267,7 +306,7 @@ export async function persistScopedEntityMemberships(legs, systemId, summary, pu
       added += 1;
     }
     const changed = replace
-      ? before !== JSON.stringify(systemMemberships(merged.membership, systemId))
+      ? before !== storedMembershipForm(entityType, merged.membership, systemId)
       : added > 0;
     if (changed) await leg.store.save(merged);
   }
