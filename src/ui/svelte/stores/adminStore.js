@@ -10,6 +10,7 @@ import {
   getCharacterModifierPresetsForFoundrySystem,
   seedCharacterModifierPresets,
 } from '../../../config/gatheringCharacterModifierPresets.js';
+import { createPublishController } from '../../../publishing/publishController.js';
 import {
   normalizeCharacterPrerequisite,
   normalizeCharacterPrerequisiteList,
@@ -17,11 +18,11 @@ import {
 // The one home of the "is this system-scope essence write an override" decision.
 import { componentEssenceOverrideOn } from '../../../systems/componentEssenceOverride.js';
 import {
-  buildExportPayload,
   validateImportData,
   prepareForImport,
   makeExportFilename,
 } from '../../../systems/CraftingSystemExporter.js';
+import { buildSystemExport, readExportSources } from '../../../systems/exportSources.js';
 import { isGatheringRealmsEnabled } from '../../../systems/gatheringRealms.js';
 import { readLearnedRecipeEntries } from '../../../systems/recipeKeyedFlagEntries.js';
 import { recipeReferencesEssence } from '../../../utils/recipeEssenceReferences.js';
@@ -6313,59 +6314,50 @@ export function createAdminStore(services) {
 
   // --- System import/export ---
 
+  /** One system's export envelope from the world's stores, or null when there is no such system. */
+  function buildSystemExportFor(systemId) {
+    const system = services.getCraftingSystemManager().getSystem(systemId);
+    if (!system) return null;
+    const sources = readExportSources({
+      environments: _getEnvironmentStore(),
+      gatheringConfig: services.getSetting?.(GATHERING_CONFIG_SETTING),
+      currency: services.getCurrencyConfigStore?.(),
+      realms: services.getGatheringRealmStore?.(),
+      characterLibraries: services.getCharacterLibrariesStore?.(),
+      componentScope: services.getComponentScopeStore?.(),
+      essenceScope: services.getEssenceScopeStore?.(),
+      toolScope: services.getToolScopeStore?.(),
+    });
+    const version = services.getModuleVersion ? services.getModuleVersion() : '0.0.0';
+    const recipeManager = services.getRecipeManager();
+    return { system, ...buildSystemExport(system, { recipeManager, version, sources }) };
+  }
+
+  const publication = createPublishController({
+    exportSystem: (systemId) => buildSystemExportFor(systemId)?.payload ?? null,
+    foundry: () => services.getPublishSeams(),
+    getSetting: (key) => services.getSetting(key),
+    setSetting: (key, value) => services.setSetting(key, value),
+    updateSystem: (systemId, patch) =>
+      services.getCraftingSystemManager().updateSystem(systemId, patch),
+    downloadBytes: (bytes, filename, type) => services.downloadBytes(bytes, filename, type),
+    now: () => new Date().toISOString(),
+  });
+
   async function exportSystem(systemId) {
     const targetId = systemId || get(selectedSystemId);
     if (!targetId) {
       services.notify.warn('Select a crafting system to export.');
       return;
     }
-    const systemManager = services.getCraftingSystemManager();
-    const recipeManager = services.getRecipeManager();
-    const system = systemManager.getSystem(targetId);
-    if (!system) {
+    const exported = buildSystemExportFor(targetId);
+    if (!exported) {
       services.notify.error('Crafting system not found.');
       return;
     }
-    const recipes = recipeManager.getRecipes({ craftingSystemId: targetId }).map((r) => r.toJSON());
-    const version = services.getModuleVersion ? services.getModuleVersion() : '0.0.0';
-    // Gathering authoring rides along: the FULL global environment array (the
-    // exporter filters to this system) plus the whole gatheringConfig setting
-    // (the exporter slices this system's block + shared vocabularies).
-    const environmentStore = _getEnvironmentStore();
-    const gatheringEnvironments =
-      typeof environmentStore?.list === 'function' ? environmentStore.list() : [];
-    const gatheringConfig = services.getSetting?.(GATHERING_CONFIG_SETTING) || {};
-    // The world currency ladder rides along too. It is world scope, so unlike the
-    // gathering slice there is nothing on the system to fall back on: omit it and every currency cost
-    // lands in the destination world as an unresolvable unit id.
-    const currencyConfig = services.getCurrencyConfigStore?.()?.get?.() || {};
-    // And the world realm library, for the same reason.
-    const travelConfig = services.getGatheringRealmStore?.()?.get?.() || {};
-    // And the world character libraries, for the same reason and with the same
-    // consequence.
-    const characterLibraries = services.getCharacterLibrariesStore?.()?.get?.() || {};
-    // And the three world-scope entity settings, membership-filtered by the exporter
-    // to this system. Omitting one exports an empty world roster, empty world defaults and no
-    // membership records, so the destination's world corpus learns nothing about the system.
-    const componentScope = services.getComponentScopeStore?.()?.get?.() || {};
-    const essenceScope = services.getEssenceScopeStore?.()?.get?.() || {};
-    const toolScope = services.getToolScopeStore?.()?.get?.() || {};
-    const payload = buildExportPayload(
-      system,
-      recipes,
-      version,
-      gatheringEnvironments,
-      gatheringConfig,
-      currencyConfig,
-      travelConfig,
-      characterLibraries,
-      componentScope,
-      essenceScope,
-      toolScope
-    );
+    const { system, recipes, payload } = exported;
     const filename = makeExportFilename(system.name);
-    const json = JSON.stringify(payload, null, 2);
-    await services.downloadFile(json, filename);
+    await services.downloadFile(JSON.stringify(payload, null, 2), filename);
     services.notify.info(`Exported "${system.name}" (${recipes.length} recipes).`);
   }
 
@@ -6829,6 +6821,11 @@ export function createAdminStore(services) {
     exportRecipes,
     exportSystem,
     importSystem,
+    // Publish as module: the modal plans, then publishes, through the one controller.
+    publishModule: publication.publish,
+    planPublication: publication.plan,
+    readPublications: publication.records,
+    publishEnvironment: publication.environment,
     deleteComponent,
     deleteComponents,
     describeComponentDelete,

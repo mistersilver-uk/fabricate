@@ -386,7 +386,7 @@
     display: flex;
     flex-direction: column;
     width: min(var(--manager-modal-width, 560px), calc(100% - 48px));
-    max-height: min(640px, calc(100vh - 64px));
+    max-height: min(640px, calc(100% - 64px));
     overflow: hidden;
     background: var(--fab-bg-1);
     border: 1px solid var(--fab-border-strong);

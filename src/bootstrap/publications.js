@@ -97,6 +97,41 @@ function composeInstaller(fabricate) {
   });
 }
 
+/** A package's state for the reference classifier: the running system and world, or a module. */
+function packageState(name) {
+  if (name === game.system?.id) return { state: 'active', type: 'system' };
+  if (name === 'world' || name === game.world?.id) return { state: 'active', type: 'world' };
+  const module = game.modules?.get(name);
+  if (!module) return { state: 'uninstalled', type: 'module' };
+  return { state: module.active ? 'active' : 'inactive', type: 'module' };
+}
+
+function installedPackageIds() {
+  const modules = typeof game.modules?.keys === 'function' ? [...game.modules.keys()] : [];
+  return [...modules, game.system?.id, game.world?.id].filter(Boolean);
+}
+
+/**
+ * The Foundry reads a publication build makes, for the manager's publish controller. `resolve`
+ * keeps core's default `invalid: false`, so an invalid world Item resolves null and blocks as
+ * unresolved.
+ */
+export function publishFoundrySeams() {
+  return {
+    parseUuid: (uuid) => foundry.utils.parseUuid(uuid),
+    resolve: (uuid) => fromUuidSync(uuid, { strict: false }),
+    packageState,
+    loadItemSource: async (uuid) => (await fromUuid(uuid))?.toObject?.() ?? null,
+    environment: () => ({
+      gameSystem: { id: game.system?.id ?? '', title: game.system?.title ?? '' },
+      coreVersion: game.version ?? '',
+      fabricateVersion: game.modules?.get('fabricate')?.version ?? '',
+      installedPackageIds: installedPackageIds(),
+      worldTitle: game.world?.title ?? '',
+    }),
+  };
+}
+
 let installer = null;
 
 function publicationInstaller(fabricate) {

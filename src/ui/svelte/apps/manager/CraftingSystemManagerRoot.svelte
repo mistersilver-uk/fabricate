@@ -93,6 +93,7 @@
   import ComponentAddFromCatalogueDialog from './scoped/ComponentAddFromCatalogueDialog.svelte';
   import ImportFolderMappingModal from './ImportFolderMappingModal.svelte';
   import ImportReportModal from './ImportReportModal.svelte';
+  import PublishModuleHost from './PublishModuleHost.svelte';
   import { createImportFlowModel } from './importFlowModel.svelte.js';
   import ManagerNavRail from './ManagerNavRail.svelte';
   import ManagerPageHeader from './ManagerPageHeader.svelte';
@@ -299,6 +300,7 @@
 
   // svelte-ignore state_referenced_locally
   const viewState = store.viewState;
+  let publishModule = $state(null);
 
   let activeView = $state('systems');
   // The tab the System Overview page (`system-edit`) should open on.
@@ -2735,11 +2737,6 @@
     });
   }
 
-  function exportSystem(systemId = selectedSystemId) {
-    if (!systemId) return;
-    store.exportSystem?.(systemId);
-  }
-
   function deleteSystem(systemId = selectedSystemId) {
     if (!systemId) return;
     store.deleteSystem?.(systemId);
@@ -3766,7 +3763,7 @@
   const backToWorldComponents = () => setView('world-components');
   const createParty = () => store.createParty?.();
   const deleteEnvironmentDraft = () => store.deleteEnvironmentDraft?.();
-  const exportSelectedSystem = () => exportSystem();
+  const exportSelectedSystem = () => selectedSystemId && store.exportSystem?.(selectedSystemId);
   const createGatheringTaskForSystem = () => drafts.createGatheringTask(selectedSystemId);
   const createGatheringEventForSystem = () => drafts.createGatheringEvent(selectedSystemId);
 
@@ -3884,6 +3881,8 @@
     {backToSystemsBrowser}
     importSystem={importFlow.importSystem}
     {exportSelectedSystem}
+    publishModuleAvailable={allSystems.length > 0}
+    openPublishModule={() => publishModule?.show()}
     {createSystem}
     {createRecipe}
     {recipeEditDirty}
@@ -4837,7 +4836,7 @@
         onSelectSystem={(id) => selectSystemRow(id)}
         onCreateSystem={createSystem}
         onEditSystem={(id) => editSystem(id)}
-        onExportSystem={(id) => exportSystem(id)}
+        onExportSystem={(id) => id && store.exportSystem?.(id)}
         onDeleteSystem={(id) => deleteSystem(id)}
         onToggleSystemEnabled={(id, enabled) => store.toggleSystemEnabled?.(id, enabled)}
         bind:browserState={managerBrowserState.systems}
@@ -5369,6 +5368,7 @@
     content={importFlow.importReportContent}
     onClose={() => (importFlow.importReportContent = null)}
   />
+  <PublishModuleHost bind:this={publishModule} {store} {services} />
 
   <!--
     The system component rules list's `Add from catalogue` picker.

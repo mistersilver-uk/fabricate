@@ -95,8 +95,8 @@ test('assertion A: every FABRICATE key literal in src resolves to something in e
   const objectResolving = resolved.filter(([, value]) => value !== undefined && typeof value !== 'string');
   assert.equal(
     objectResolving.length,
-    47,
-    'expected 47 legitimate namespace bases, including the dynamic RollPrompt labels, to resolve to an object — ' +
+    48,
+    'expected 48 legitimate namespace bases, including the dynamic RollPrompt labels, to resolve to an object — ' +
       'among them Journal Mode, Verdict, History, StepDetails and Yields.AwardModes, whose leaf ' +
       'suffixes are selected from run state. ' +
       'Update this count only if the number of such bases genuinely changes. A base that stops ' +
@@ -124,7 +124,9 @@ test('assertion A: every FABRICATE key literal in src resolves to something in e
       '`src/ui/svelte/apps/manager/components/ComponentBulkEditPanel.svelte`, the ' +
       '`Component.BulkEdit` base the system bulk panel composes its forty-odd inset, foot and ' +
       'remove-leg strings under — the same pure-string-table shape, kept as a base so the ' +
-      'panel is not forty full literals long. `runStateNotice.js` and `runRecovery.js` each compose ' +
+      'panel is not forty full literals long. Another is `PUBLISH_KEY` in ' +
+      '`src/ui/model/publishModuleModel.js`, the base the Publish modal composes its per-code, ' +
+      'per-reason and per-field leaves under, since those suffixes are planner data. `runStateNotice.js` and `runRecovery.js` each compose ' +
       '`FABRICATE.App.Journal.Notice.` and `.Recovery.` through the same `text(leaf)` helper ' +
       '`HistoricalRunDetail.svelte` uses, and their leaves are checked by ' +
       '`tests/components/journal-source.test.js`, which extracts every `text()` argument from ' +

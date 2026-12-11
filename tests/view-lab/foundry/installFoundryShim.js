@@ -11,6 +11,7 @@ import {
   makeGetFlag,
   makeSetFlag,
 } from '../world/labFlags.js';
+import { seedLabPublication } from '../world/labPublication.js';
 
 import { installLabRandom, LabMersenneTwister } from './labRandom.js';
 import { createLabRoll } from './labRoll.js';
@@ -134,12 +135,27 @@ function createUtils(randomID) {
       for (const [path, value] of Object.entries(flat ?? {})) setProperty(out, path, value);
       return out;
     },
+    // Foundry's V13/V14 shape: `documentType`/`documentId` name the PRIMARY document, `embedded`
+    // is the flat `[Type, id, ...]` tail after it, `type`/`id` name the last pair, and
+    // `primaryType`/`primaryId` are set only for an embedded document. An untyped pack UUID has
+    // no `documentType`.
     parseUuid: (uuid) => {
-      const parts = String(uuid ?? '').split('.');
+      const text = String(uuid ?? '');
+      const parts = text.split('.');
+      const pairs = parts[0] === 'Compendium' ? parts.slice(3) : parts;
+      const typed = pairs.length % 2 === 0;
+      const embedded = typed ? pairs.slice(2) : [];
+      const isEmbedded = embedded.length > 0;
       return {
-        collection: parts[0] ?? null,
-        documentId: parts.at(-1) ?? null,
+        uuid: text,
+        collection: parts[0] === 'Compendium' ? parts.slice(1, 3).join('.') : (parts[0] ?? null),
+        documentType: typed ? pairs[0] : undefined,
+        documentId: typed ? pairs[1] : (pairs[0] ?? null),
+        embedded,
+        type: typed ? pairs.at(-2) : undefined,
         id: parts.at(-1) ?? null,
+        primaryType: isEmbedded ? pairs[0] : undefined,
+        primaryId: isEmbedded ? pairs[1] : undefined,
       };
     },
     debounce: (fn) => fn,
@@ -416,12 +432,14 @@ export function installFoundryShim(world) {
     packs: createHeroPacks(),
     system: {
       id: 'dnd5e',
+      title: 'Dungeons & Dragons Fifth Edition',
       version: '4.0.0',
       documentTypes: { Item: ['loot', 'weapon', 'equipment', 'consumable'] },
     },
     // The smoke's seed picks an item type from here before creating its world items.
     documentTypes: { Item: ['loot', 'weapon', 'equipment', 'consumable'] },
     modules: { get: () => ({ id: 'fabricate', version: '0.0.0-viewlab', active: true }) },
+    world: { id: 'view-lab', title: 'View Lab World' },
     settings: createSettings(world.settings),
     i18n: world.i18n,
     time: { worldTime: world.worldTime, calendar: LAB_CALENDAR, advance: () => {} },
@@ -433,6 +451,7 @@ export function installFoundryShim(world) {
     socket: null,
   };
 
+  seedLabPublication(game.settings);
   globalThis.game = game;
 
   /** A world `Item` collection good enough for the smoke's seed. */

@@ -62,6 +62,8 @@
     backToSystemsBrowser = () => {},
     importSystem = () => {},
     exportSelectedSystem = () => {},
+    publishModuleAvailable = false,
+    openPublishModule = () => {},
     createSystem = () => {},
     isChecksRoute = false,
     iterativeRoute = null,
@@ -341,6 +343,18 @@
       <Button size="38" onclick={exportSelectedSystem} disabled={!selectedSystemId}>
         <i class="fas fa-file-export" aria-hidden="true"></i>
         <span>{text('FABRICATE.Admin.Manager.Export', 'Export')}</span>
+      </Button>
+      <Button
+        size="38"
+        data-manager-publish-module
+        unavailable={!publishModuleAvailable}
+        description={publishModuleAvailable
+          ? ''
+          : text('FABRICATE.Admin.Manager.PublishModule.ActionUnavailable', '')}
+        onclick={openPublishModule}
+      >
+        <i class="fas fa-box-archive" aria-hidden="true"></i>
+        <span>{text('FABRICATE.Admin.Manager.PublishModule.Action', 'Publish as module')}</span>
       </Button>
       <Button role="primary" size="38" onclick={createSystem}>
         <i class="fas fa-plus" aria-hidden="true"></i>

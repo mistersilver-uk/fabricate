@@ -392,6 +392,25 @@ describe('the manager shell services bag', () => {
     expectGolden('manager.download.absent', absentJournal);
   });
 
+  it('downloads bytes through the same two legs, handing the bytes over unchanged', async () => {
+    const bytes = new Uint8Array([80, 75, 3, 4]);
+    const present = buildManagerWorld();
+    const presentJournal = await withManager(constructShell, present, async ({ services }) => {
+      await services.downloadBytes(bytes, 'module.zip', 'application/zip');
+      return [...present.journal];
+    });
+    assert.deepStrictEqual(presentJournal, [['saveDataToFile', bytes, 'application/zip', 'module.zip']]);
+    assert.strictEqual(presentJournal[0][1], bytes);
+
+    const absent = buildManagerWorld({ saveDataToFile: false });
+    const absentJournal = await withManager(constructShell, absent, async ({ services }) => {
+      await services.downloadBytes(bytes, 'module.zip', 'application/zip');
+      return [...absent.journal];
+    });
+    assert.deepStrictEqual(absentJournal[0], ['Blob.construct', String(bytes), 'application/zip']);
+    assert.ok(absentJournal.some(([channel, , name]) => channel === 'document.body.insert' && name === 'module.zip'));
+  });
+
   // `globalThis.FilePicker` and `saveDataToFile` are V13 aliases that warn on every read
   // until V15 removes them, and the canonical spellings exist on V13 and V14 alike.
   it('reads neither V13 back-compat alias, even at the end of the picker ladder', async () => {

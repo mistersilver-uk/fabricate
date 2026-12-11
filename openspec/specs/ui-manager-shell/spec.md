@@ -207,6 +207,36 @@ Rail and count layout:
 - A right inspector with no selected system, recipe, component, essence, tool, environment, task, event, recipe item, realm, or map region fills its bounded sidebar allocation with the shared centred no-selection panel and the existing inset.
   Populated inspector cards and empty collections inside a selected record remain content-sized.
 
+Publish as module:
+
+- The systems browser header offers a neutral `Publish as module` button beside Export.
+  It is `unavailable`, with a stated reason, only when the world has no crafting systems.
+- The button opens a `Modal` with `trapFocus` that does not close on an outside click.
+  A dismiss with edits asks before discarding them, whether through Cancel, the close button or Escape.
+- On open, the module fields prefill from the Publication Record entry with the greatest `publishedAt`, with its module version raised by a patch; with no entry, the id and title derive from the world title.
+  Committing an id that another entry holds re-prefills the title, description, authors, URL and suggested module version from that entry; typing alone never re-prefills, and an id no entry holds keeps the typed fields.
+- On open, the systems selected are those of the latest entry that still exist, or every system when none does.
+  Initial focus is on the first selected system checkbox, or on the module id field when the Publication Record holds no entry.
+- The modal names the source game system in an `InfoStrip` before Download.
+- One `DataTable` selects systems, edits each Export Version with a reasoned suggestion (`new`, `changed` or `unchanged`) and the last published version, and shows per-system counts.
+- Module fields are validated, each invalid field drawing a visible error line it is described by.
+- Only the selection, the module id and the Export Versions plan the publication.
+  The summary headline announces only settled plan results; editing a field that does not change the plan does not re-plan.
+  The headline's live region is rendered from the first frame, collapsed while it is empty, never hidden.
+- A summary states the plan in a polite live headline, counts each reference class, lists required packages and packs, and itemises blockers and warnings per system through the shared reference-row presenter, blocked systems first.
+- At most one blocking `Notice` shows, outside the scroll region, and its action moves focus to the itemised problems.
+  The scroll region ends with a neutral rights `Callout`, and the footer stays pinned.
+- Download is `unavailable`, with a visible reason, while references are checked, when the check failed, when no system is selected, while a blocker stands, or while a field is invalid; it is `busy` while building.
+  Pressing it while unavailable does nothing and keeps focus.
+- A content change without a raised Export Version shows a non-blocking warning naming the installed version that will not update.
+- A build failure shows a dismissable danger `Notice` and keeps every edit, and nothing is written.
+  A reference check that throws states why Download is unavailable rather than checking forever.
+  A reference-check failure Notice offers a Check again action.
+  The Notice stays mounted while the check runs again, so focus stays on its action; a repeated failure is announced again, and a retry that succeeds moves focus to Download.
+- A successful Download writes the Publication Record, then the changed Export Versions, closes the modal and confirms with a notification.
+  When a write after the download fails, the modal stays open with a dismissable warning `Notice` that says the module file is saved and which write failed.
+- While building, Cancel is `unavailable` with a stated reason and Escape does nothing.
+
 Component browser display data:
 
 - Component descriptions are display-safe plain text.

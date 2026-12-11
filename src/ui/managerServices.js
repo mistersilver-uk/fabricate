@@ -7,6 +7,7 @@
  * which is what lets `createManagerServices` run with no Foundry global defined at all — the
  * `DialogV2` and `FilePicker` lookups stay inside their thunks for that reason.
  */
+import { publishFoundrySeams } from '../bootstrap/publications.js';
 import { tokenDocumentCenter } from '../canvas/regionHitTest.js';
 import { isPlayerCharacterActor } from '../config/playerCharacterTypes.js';
 import { getSetting, setSetting } from '../config/settings.js';
@@ -476,24 +477,29 @@ function dialogServices() {
       }
       await clipboard.copyPlainText(text);
     },
-    downloadFile: async (json, filename) => {
-      // Canonical on V13 and V14; the bare `saveDataToFile` global is a warning alias until V15.
-      const save = foundry?.utils?.saveDataToFile;
-      if (typeof save === 'function') {
-        save(json, 'application/json', filename);
-      } else {
-        const blob = new Blob([json], { type: 'application/json' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = filename;
-        document.body.append(a);
-        a.click();
-        a.remove();
-        URL.revokeObjectURL(url);
-      }
-    },
+    downloadFile: async (json, filename) => saveDataToFile(json, 'application/json', filename),
+    downloadBytes: async (bytes, filename, type) => saveDataToFile(bytes, type, filename),
+    getPublishSeams: () => publishFoundrySeams(),
   };
+}
+
+/** Save `data` (text or bytes) as a download, through Foundry's helper or a Blob anchor. */
+function saveDataToFile(data, type, filename) {
+  // Canonical on V13 and V14; the bare `saveDataToFile` global is a warning alias until V15.
+  const save = foundry?.utils?.saveDataToFile;
+  if (typeof save === 'function') {
+    save(data, type, filename);
+    return;
+  }
+  const blob = new Blob([data], { type });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
 }
 
 const SYSTEM_IMPORT_FORM = `

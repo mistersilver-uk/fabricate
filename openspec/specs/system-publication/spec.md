@@ -9,12 +9,13 @@ This capability specifies how such a module registers itself with Fabricate, how
 
 This spec governs:
 
+- Building a module from selected systems, and the reference rewriting it applies.
 - The registration API and hook a generated module uses.
 - The Publication Manifest (`publication.json`) an installing world reads.
 - Installation and update, gated per system by its Export Version and recorded in the Installation Record.
 - Pack Reconciliation and the Repair menu.
 
-Publishing a module from selected systems is specified by the publisher change, and is added here when it lands.
+The Publish modal that drives a build is specified in `ui-manager-shell/spec.md` § Manager Shell.
 The Publication and Installation Record shapes are specified in `data-models/spec.md` § Publication Records.
 The publication-scoped import merge is specified in `import-export/spec.md` § World-scope entity merge on import.
 Disabling or uninstalling a publication is out of scope: an installed system keeps compendium UUIDs that stop resolving while the module is disabled, and nothing is cleaned up.
@@ -34,6 +35,97 @@ Disabling or uninstalling a publication is out of scope: an installed system kee
 - **authoring world** — a world whose Publication Record holds the module's id.
 
 ## Requirements
+
+### Requirement: A publication is one module built from selected crafting systems
+
+A GM MUST be able to publish one or more crafting systems as one Foundry module ZIP built in the browser, with no server, CLI or npm dependency.
+The ZIP MUST contain `module.json`, `scripts/register.js`, `publication.json` and one NeDB `packs/<pack>.db` per declared Item pack, under a folder named by the module id.
+Only Item documents MUST be packaged.
+Every pack MUST declare the source world's game system, and `compatibility.minimum` MUST be the running core generation.
+The download MUST be the builder's bytes unchanged, and the Publication Record and then each changed Export Version MUST be written only after it, so a failed build or download writes nothing.
+Every one of those writes MUST be attempted even when an earlier one fails, and a failed write MUST be reported as a download that was saved but not recorded, never as a failed build.
+The module id MUST be a valid package id and MUST NOT be `fabricate`, `world`, `core`, the source world's game system, or an installed package other than an earlier publication, compared case-insensitively.
+An installed package is every module the client knows, enabled or not, together with the running game system and world.
+
+#### Scenario: two systems, one module
+
+- **Given** two selected systems
+- **When** the GM downloads
+- **Then** the ZIP declares one Item pack per system and `publication.json` lists both systems
+
+#### Scenario: the record write fails after the download
+
+- **Given** a download that succeeded
+- **When** writing the Publication Record fails
+- **Then** each changed Export Version is still written, and the GM is told the module file is saved but the publication was not recorded
+
+### Requirement: Re-publishing is idempotent
+
+A packaged document's `_id` MUST be the 16-character base62 reduction of SHA-256 over `${moduleId}\u0000${kind}:${id}`.
+`kind` is `component`, `tool`, `essence`, `recipeItem` or `item`, and `item` is keyed by the full source UUID.
+Each packaged Item MUST yield exactly one document per publication, with precedence component > tool > essence > recipeItem > item.
+A pack name MUST derive from the system id, never its name.
+A document referenced by two or more selected systems MUST be packaged once in `shared-items`, and distinct entities MUST never be merged.
+Two builds of the same inputs MUST be equal except for `exportedAt`, `fabricateVersion` and `publishedAt`.
+
+#### Scenario: backing Item swapped
+
+- **Given** a published component whose backing Item is replaced
+- **When** the system is re-published
+- **Then** the component's document keeps its `_id`
+
+#### Scenario: coincident names
+
+- **Given** two components with the same name
+- **When** published
+- **Then** they get two documents with different `_id`s
+
+#### Scenario: component-backed tool
+
+- **Given** a tool backed by a component
+- **When** published
+- **Then** one document serves both
+
+### Requirement: Pack documents carry no source-world state
+
+A pack document MUST carry `_stats` only as `{ systemId, systemVersion }`, `ownership` `{ default: 0 }`, `folder` null, and `flags.fabricate.roles` for selected systems only.
+It MUST carry `flags.fabricate.publication.hash`.
+Every reference in the document MUST pass through the reference rewriter.
+
+### Requirement: References are rewritten or reported
+
+Every value under a UUID key of the published payload or a pack document, and every document link inside its HTML fields, MUST be classified:
+
+- **packaged** (a world Item, or an Item in a world compendium): rewritten to its module compendium UUID;
+- **external** (a document in an active installed package's pack): kept, with a module owner declared in `relationships.requires`;
+- **sourceWorldOnly** (any non-Item world document, or an Item embedded in an Actor): kept and reported as a warning;
+- **unresolved** (an Item reference that resolves to nothing, or a pack of an uninstalled or inactive package): a blocker;
+- **history** (`aliasItemUuids` entries): rewritten when packaged, kept when external, dropped with a warning otherwise.
+
+A string under any other key MUST NOT be rewritten.
+
+#### Scenario: unresolved Item
+
+- **Given** a recipe result naming a deleted world Item
+- **When** the summary is computed
+- **Then** a blocker names it and Download is unavailable
+
+#### Scenario: stale alias
+
+- **Given** a component whose alias no longer resolves
+- **When** published
+- **Then** the alias is dropped with a warning and nothing is blocked
+
+### Requirement: A moved document keeps resolving
+
+The Publication Record MUST keep every compendium UUID emitted per typed key.
+When a key's document moves to another pack, its earlier UUIDs MUST ship in the `aliasItemUuids` of the record that links it, and its current UUID MUST NOT.
+
+#### Scenario: component becomes shared
+
+- **Given** a component published in one system's pack
+- **When** a second selected system adopts it
+- **Then** it ships in `shared-items` with its earlier UUID as an alias
 
 ### Requirement: A generated module registers itself
 

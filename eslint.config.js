@@ -459,6 +459,26 @@ export default [
     rules: { 'no-restricted-globals': ['error', ...DOMAIN_RESTRICTED_GLOBALS] },
   },
 
+  // 5d-bis. `src/publishing/` builds a publication in the browser, so it imports no Node built-in
+  //     (`node:crypto`, `node:zlib`, `node:fs`): Node tests would pass and the browser build would
+  //     fail at run time. A dynamic `import()` is not seen by this rule.
+  {
+    files: ['src/publishing/**/*.js'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['node:*', 'crypto', 'fs', 'path', 'zlib', 'buffer', 'stream', 'util'],
+              message: 'src/publishing runs in the browser: import no Node built-in.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+
   // 5e. Fabricate's OWN macro global (issue 2153). `src/main.js` assigns `globalThis.fabricate`
   //     for macros, and module code must not read it back: it carries only the macro API, so a
   //     service read through it is always undefined. Module code reads `game.fabricate`. The bare
