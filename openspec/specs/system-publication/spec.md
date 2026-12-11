@@ -42,13 +42,22 @@ A GM MUST be able to publish one or more crafting systems as one Foundry module 
 The ZIP MUST contain `module.json`, `scripts/register.js`, `publication.json` and one NeDB `packs/<pack>.db` per declared Item pack, under a folder named by the module id.
 Only Item documents MUST be packaged.
 Every pack MUST declare the source world's game system, and `compatibility.minimum` MUST be the running core generation.
-The download MUST be the builder's bytes unchanged, and the Export Versions and the Publication Record MUST be written only after it, so a failed build or download writes nothing.
+The download MUST be the builder's bytes unchanged, and the Publication Record and then each changed Export Version MUST be written only after it, so a failed build or download writes nothing.
+Every one of those writes MUST be attempted even when an earlier one fails, and a failed write MUST be reported as a download that was saved but not recorded, never as a failed build.
+The module id MUST be a valid package id and MUST NOT be `fabricate`, `world`, `core`, the source world's game system, or an installed package other than an earlier publication, compared case-insensitively.
+An installed package is every module the client knows, enabled or not, together with the running game system and world.
 
 #### Scenario: two systems, one module
 
 - **Given** two selected systems
 - **When** the GM downloads
 - **Then** the ZIP declares one Item pack per system and `publication.json` lists both systems
+
+#### Scenario: the record write fails after the download
+
+- **Given** a download that succeeded
+- **When** writing the Publication Record fails
+- **Then** each changed Export Version is still written, and the GM is told the module file is saved but the publication was not recorded
 
 ### Requirement: Re-publishing is idempotent
 

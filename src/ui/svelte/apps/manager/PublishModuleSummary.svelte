@@ -7,7 +7,8 @@
   | prop | values | default | contract |
   | --- | --- | --- | --- |
   | `summary` | the plan summary | `null` | `null` draws the headline alone |
-  | `headline` | string | `''` | already localized; announced politely |
+  | `headline` | string | `''` | already localized: the last settled plan's line, announced politely |
+  | `checking` | boolean | `false` | a plan is in flight: says so beside the headline, outside the live region |
   | `findingsElement` | bindable | `null` | the focusable findings group, for "Show problems" |
 -->
 <script>
@@ -20,7 +21,12 @@
 
   import ReferenceRows from './ReferenceRows.svelte';
 
-  let { summary = null, headline = '', findingsElement = $bindable(null) } = $props();
+  let {
+    summary = null,
+    headline = '',
+    checking = false,
+    findingsElement = $bindable(null),
+  } = $props();
 
   const t = (suffix, data) => localize(`${PUBLISH_KEY}.${suffix}`, data);
   const chips = $derived(classChips(summary, localize));
@@ -30,6 +36,9 @@
 <section class="publish-module-summary" aria-label={t('Summary.Heading')}>
   <Kicker as="h3">{t('Summary.Heading')}</Kicker>
   <p class="publish-module-headline" aria-live="polite" data-publish-headline>{headline}</p>
+  {#if checking}
+    <p class="publish-module-checking" data-publish-checking>{t('Summary.Checking')}</p>
+  {/if}
   {#if chips.length > 0}
     <div class="publish-module-chips">
       {#each chips as chip (chip.cls)}
@@ -91,5 +100,15 @@
   .publish-module-headline {
     margin: 0;
     color: var(--fab-text);
+  }
+
+  .publish-module-headline:empty {
+    display: none;
+  }
+
+  .publish-module-checking {
+    margin: 0;
+    color: var(--fab-text-muted);
+    font-size: 0.72rem;
   }
 </style>

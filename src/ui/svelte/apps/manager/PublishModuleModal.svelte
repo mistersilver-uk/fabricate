@@ -11,7 +11,7 @@
   | `systems` | `{ id, name }[]` | `[]` | every system of the world, in table order |
   | `records` | Publication Records | `{}` | normalized, keyed by module id |
   | `onPlan(request)` | async function | — | answers `{ summary, versions }`; never writes |
-  | `onPublish(request)` | async function | — | answers `{ ok, summary, filename }`; throws on a build failure |
+  | `onPublish(request)` | async function | — | answers `{ ok, summary, filename }`, or `{ ok: false, downloaded: true, stage }` when a write after the download failed; throws on a build failure |
   | `onClose()` | function | — | closes with no question asked |
   | `confirmDiscard()` | async function | — | `true` to dismiss with edits |
   | `notify(message)` | function | — | the success notification |
@@ -21,20 +21,22 @@
   - Download runs only when `downloadBlock` answers null; otherwise it is `unavailable` and states
     that reason. At most one Notice stands, outside the scroll region.
   - An untouched Export Version takes the plan's suggestion; a typed one is kept.
+  - Only the selection, the module id, the typed Export Versions and Check again re-plan; the
+    summary's live headline changes only when a plan settles.
+  - Editing the id re-prefills from another Publication Record entry only when the edit is
+    committed (`change`), never per keystroke.
 -->
 <script>
   import { untrack } from 'svelte';
 
   import Button from '../../components/Button.svelte';
   import Callout from '../../components/Callout.svelte';
-  import Chip from '../../components/Chip.svelte';
   import DataTable from '../../components/DataTable.svelte';
   import Field from '../../components/Field.svelte';
   import InfoStrip from '../../components/InfoStrip.svelte';
   import Kicker from '../../components/Kicker.svelte';
   import Modal from '../../components/Modal.svelte';
   import Notice from '../../components/Notice.svelte';
-  import Checkbox from '../../components/SelectionCheckbox.svelte';
   import { localize } from '../../util/foundryBridge.js';
   import {
     PUBLISH_KEY,
@@ -52,6 +54,7 @@
   } from '../../../model/publishModuleModel.js';
 
   import PublishModuleSummary from './PublishModuleSummary.svelte';
+  import PublishModuleSystemCell from './PublishModuleSystemCell.svelte';
 
   let {
     environment,
@@ -71,6 +74,9 @@
   let fields = $state(untrack(() => initialModuleFields(records, environment?.worldTitle)));
   let selected = $state(untrack(() => initialSelection(systems, records)));
   const hasEntry = untrack(() => Object.keys(records ?? {}).length > 0);
+  const firstSelected = untrack(() => systems.find(({ id }) => selected.includes(id))?.id ?? '');
+  // The entry the module fields were last filled from, so a change back to it keeps the typing.
+  let prefilledFrom = untrack(() => (records?.[fields.id] ? fields.id : ''));
   let versionInputs = $state({});
   let plannedVersions = $state({});
   let planned = $state({});
@@ -80,6 +86,9 @@
   let building = $state(false);
   let buildFailed = $state(false);
   let failureCount = $state(0);
+  let afterDownload = $state('');
+  let retry = $state(0);
+  let settled = $state(null);
   let dirty = $state(false);
   let findingsElement = $state(null);
   let sequence = 0;
@@ -118,22 +127,30 @@
   const blockReason = $derived(block ? localize(block.key, block.data) : '');
   const showBlocked = $derived(!planning && problemCount > 0);
   const headline = $derived.by(() => {
-    const line = summaryHeadline({
-      planning,
-      planFailed,
-      selectedCount: selected.length,
-      problemCount,
-    });
+    if (!settled) return '';
+    const line = summaryHeadline({ planning: false, ...settled });
     return localize(line.key, line.data);
   });
+  // What a plan reads; a string, so an edit elsewhere in the fields leaves it equal.
+  const planKey = $derived(
+    JSON.stringify({
+      selected,
+      id: fields.id,
+      typed: selected.map((systemId) => versionInputs[systemId] ?? null),
+      retry,
+    })
+  );
   const columns = systemColumns(localize);
 
   $effect(() => {
-    const next = $state.snapshot(request);
-    if (next.selections.length === 0) {
+    const { selected: planned } = JSON.parse(planKey);
+    const next = untrack(() => $state.snapshot(request));
+    if (planned.length === 0) {
       sequence += 1;
       summary = null;
       planning = false;
+      planFailed = false;
+      settled = { planFailed: false, selectedCount: 0, problemCount: 0 };
       return undefined;
     }
     planning = true;
@@ -150,12 +167,17 @@
       planned = mergePlannedRows(planned, result.summary);
       plannedVersions = { ...plannedVersions, ...result.versions };
       planFailed = false;
+      settled = {
+        planFailed: false,
+        selectedCount: next.selections.length,
+        problemCount: result.summary.problemCount,
+      };
     } catch (error) {
       if (id !== sequence) return;
       console.error('Fabricate | Publish references could not be checked', error);
       summary = null;
       planFailed = true;
-      failureCount += 1;
+      settled = { planFailed: true, selectedCount: next.selections.length, problemCount: 0 };
     } finally {
       if (id === sequence) planning = false;
     }
@@ -175,8 +197,14 @@
 
   function setField(field, value) {
     dirty = true;
-    fields =
-      field === 'id' ? fieldsForModuleId(records, fields, value) : { ...fields, [field]: value };
+    fields = { ...fields, [field]: value };
+  }
+
+  /** A committed id that another entry holds fills the fields from that entry. */
+  function commitModuleId(value) {
+    if (!Object.hasOwn(records ?? {}, value) || value === prefilledFrom) return;
+    fields = fieldsForModuleId(records, fields, value);
+    prefilledFrom = value;
   }
 
   function showProblems() {
@@ -191,9 +219,11 @@
   }
 
   async function download() {
-    if (block || building) return;
+    // A second press while building never reaches here: Download is `busy`, which swallows it.
+    if (block) return;
     building = true;
     buildFailed = false;
+    afterDownload = '';
     try {
       const outcome = await onPublish({
         ...$state.snapshot(request),
@@ -202,6 +232,11 @@
       if (outcome?.ok) {
         notify(t('Published', { filename: outcome.filename }));
         onClose();
+        return;
+      }
+      if (outcome?.downloaded) {
+        afterDownload = outcome.stage;
+        failureCount += 1;
         return;
       }
       summary = outcome?.summary ?? summary;
@@ -216,59 +251,13 @@
 </script>
 
 {#snippet systemCell(row, column)}
-  {#if column.key === 'system'}
-    <span class="publish-module-system">
-      <Checkbox
-        checked={row.selected}
-        data-publish-select={row.id}
-        onChange={(checked) => toggleSystem(row.id, checked)}
-      >
-        {#snippet label()}
-          <span class="publish-module-system-name">{row.name}</span>
-          <span class="publish-module-mono">{row.id}</span>
-        {/snippet}
-      </Checkbox>
-      {#if row.problemCount > 0}
-        <Chip tone="danger" density="row" mono data-publish-row-problems
-          >{t(countKey('Systems.Problems', row.problemCount), { count: row.problemCount })}</Chip
-        >
-      {/if}
-    </span>
-  {:else if column.key === 'version'}
-    <Field
-      as="div"
-      size="30"
-      face="mono"
-      invalid={row.selected && !row.versionValid}
-      readOnly={!row.selected}
-    >
-      <input
-        type="text"
-        value={row.version}
-        readonly={!row.selected}
-        aria-label={t('Systems.VersionLabel', { system: row.name })}
-        aria-invalid={row.selected && !row.versionValid ? 'true' : undefined}
-        data-publish-version={row.id}
-        oninput={(event) => setVersion(row.id, event.currentTarget.value)}
-      />
-    </Field>
-    <span class="publish-module-hints">
-      {#if row.suggestion}
-        <Chip tone="accent" density="row" data-publish-suggested={row.suggestion.reason}
-          >{t('Systems.Suggested', { version: row.suggestion.version })}: {t(
-            `Systems.Reason.${row.suggestion.reason}`
-          )}</Chip
-        >
-      {/if}
-      <span class="publish-module-muted"
-        >{row.lastPublished
-          ? t('Systems.LastPublished', { version: row.lastPublished })
-          : t('Systems.NeverPublished')}</span
-      >
-    </span>
-  {:else}
-    {row.counts?.[column.key] ?? t('Systems.NotPlanned')}
-  {/if}
+  <PublishModuleSystemCell
+    {row}
+    {column}
+    initialFocus={row.id === firstSelected}
+    onToggle={(checked) => toggleSystem(row.id, checked)}
+    onVersion={(value) => setVersion(row.id, value)}
+  />
 {/snippet}
 
 <Modal
@@ -280,7 +269,7 @@
   subtitle={t('Subtitle')}
   icon="fas fa-box-archive"
   closeLabel={t('Close')}
-  initialFocus={hasEntry ? 'systems' : 'module-id'}
+  initialFocus={hasEntry && firstSelected ? 'systems' : 'module-id'}
   dialogProps={{ 'data-publish-module': '' }}
   onClose={requestClose}
 >
@@ -298,7 +287,7 @@
       data-publish-game-system
     />
     <div class="publish-module-scroll" data-publish-scroll>
-      <div data-initial-focus="systems">
+      <div>
         <DataTable
           {columns}
           {rows}
@@ -335,6 +324,9 @@
                   aria-describedby={error ? `${uid}-${detail.field}-error` : undefined}
                   data-publish-field={detail.field}
                   oninput={(event) => setField(detail.field, event.currentTarget.value)}
+                  onchange={detail.field === 'id'
+                    ? (event) => commitModuleId(event.currentTarget.value)
+                    : undefined}
                 />
               </Field>
               {#if error}
@@ -361,7 +353,7 @@
         </div>
       </section>
 
-      <PublishModuleSummary {summary} {headline} bind:findingsElement />
+      <PublishModuleSummary {summary} {headline} checking={planning} bind:findingsElement />
 
       <Callout
         tone="neutral"
@@ -380,22 +372,46 @@
         action={{ label: t('Blocked.Show'), onClick: showProblems }}
         data-publish-blocked
       />
-    {:else if buildFailed || planFailed}
+    {:else if afterDownload}
+      {#key failureCount}
+        <Notice
+          tone="warning"
+          title={t(`AfterDownload.${afterDownload}.Title`)}
+          detail={t(`AfterDownload.${afterDownload}.Detail`)}
+          dismissable
+          dismissLabel={t('BuildFailed.Dismiss')}
+          data-publish-after-download={afterDownload}
+        />
+      {/key}
+    {:else if planFailed && !planning}
+      <Notice
+        tone="danger"
+        title={t('Summary.PlanFailed')}
+        detail={t('PlanFailed.Detail')}
+        action={{ label: t('PlanFailed.Retry'), onClick: () => (retry += 1) }}
+        data-publish-failed="plan"
+      />
+    {:else if buildFailed}
       {#key failureCount}
         <Notice
           tone="danger"
-          title={planFailed ? t('Summary.PlanFailed') : t('BuildFailed.Title')}
+          title={t('BuildFailed.Title')}
           detail={t('BuildFailed.Detail')}
           dismissable
           dismissLabel={t('BuildFailed.Dismiss')}
-          data-publish-failed
+          data-publish-failed="build"
         />
       {/key}
     {/if}
   {/snippet}
 
   {#snippet footer()}
-    <Button data-publish-cancel onclick={requestClose}>{t('Cancel')}</Button>
+    <Button
+      data-publish-cancel
+      unavailable={building}
+      description={building ? t('Building') : ''}
+      onclick={requestClose}>{t('Cancel')}</Button
+    >
     <Button
       role="primary"
       icon="fas fa-download"
@@ -416,35 +432,6 @@
     gap: var(--fab-space-4);
     min-height: 0;
     overflow-y: auto;
-  }
-
-  .publish-module-system,
-  .publish-module-hints {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--fab-space-2);
-    min-width: 0;
-  }
-
-  .publish-module-system-name {
-    overflow-wrap: anywhere;
-  }
-
-  .publish-module-mono {
-    color: var(--fab-text-muted);
-    font-family: var(--fab-font-mono);
-    font-size: 0.72rem;
-    overflow-wrap: anywhere;
-  }
-
-  .publish-module-hints {
-    margin-top: var(--fab-space-2xs);
-  }
-
-  .publish-module-muted {
-    color: var(--fab-text-muted);
-    font-size: 0.72rem;
   }
 
   .publish-module-section {

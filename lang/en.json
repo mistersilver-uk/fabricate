@@ -10272,7 +10272,7 @@
             },
             "Select": "Publish {system}",
             "VersionLabel": "Export version, {system}",
-            "Suggested": "Suggested {version}",
+            "Suggested": "Suggested {version} · {reason}",
             "Reason": {
               "new": "New system",
               "changed": "Content changed",
@@ -10372,6 +10372,20 @@
             "Title": "The module could not be built.",
             "Detail": "Your edits are kept. Try again, or check the browser console.",
             "Dismiss": "Dismiss"
+          },
+          "PlanFailed": {
+            "Detail": "Your edits are kept. Check again, or see the browser console.",
+            "Retry": "Check again"
+          },
+          "AfterDownload": {
+            "record": {
+              "Title": "Downloaded, but the publication was not recorded.",
+              "Detail": "The module file is saved. Publish again so the next version keeps this one's history; the browser console has the error."
+            },
+            "versions": {
+              "Title": "Downloaded, but some export versions were not saved.",
+              "Detail": "The module file is saved. Set those versions again before the next publish; the browser console names them."
+            }
           },
           "DownloadReason": {
             "Checking": "Checking references…",

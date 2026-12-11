@@ -11,6 +11,8 @@ import { isValidPackageId } from './stableIds.js';
 
 const URL_PATTERN = /^https?:\/\/\S+$/i;
 const FABRICATE_ID = 'fabricate';
+// Package ids Foundry gives a meaning of its own: the world scope and core's own documents.
+const RESERVED_IDS = new Set([FABRICATE_ID, 'world', 'core']);
 
 /** The author names of one comma-separated field, trimmed; an empty field gives none. */
 export function parseAuthors(field) {
@@ -21,15 +23,15 @@ export function parseAuthors(field) {
 
 function idClashes(id, { gameSystemId, installedPackageIds = [], publishedModuleIds = [] }) {
   const lower = id.toLowerCase();
-  if (lower === FABRICATE_ID || lower === String(gameSystemId ?? '').toLowerCase()) return true;
+  if (RESERVED_IDS.has(lower) || lower === String(gameSystemId ?? '').toLowerCase()) return true;
   if (publishedModuleIds.includes(id)) return false;
   return installedPackageIds.some((taken) => String(taken).toLowerCase() === lower);
 }
 
 /**
  * The field errors of the module fields, each `{ field, code }`, in field order. Codes:
- * `id`: `invalidId`, `reservedId` (fabricate, the game system, or an installed package that is not
- * an earlier publication in `publishedModuleIds`); `title`: `blank`; `version`: `invalidVersion`;
+ * `id`: `invalidId`, `reservedId` (fabricate, world, core, the game system, or an installed package
+ * that is not an earlier publication in `publishedModuleIds`); `title`: `blank`; `version`: `invalidVersion`;
  * `authors`: `blankAuthor`; `url`: `invalidUrl`. Ids compare case-insensitively.
  *
  * @param {{id: string, title: string, version: string, authors: string|string[], url?: string}} module
