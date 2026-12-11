@@ -103,9 +103,16 @@ test('Publication Record fallbacks: malformed values drop or blank, never throw'
     })
   );
   Object.defineProperty(raw, '__proto__', { value: validPublication(), enumerable: true });
+  Object.defineProperty(raw['my-mod'].systems, '__proto__', {
+    value: { exportVersion: '1.0.0', contentHash: HASH },
+    enumerable: true,
+  });
   const records = normalizePublicationRecords(raw);
   assert.deepEqual(Object.keys(records), ['my-mod']);
+  assert.equal(Object.getPrototypeOf(records), Object.prototype, 'no prototype is assigned');
   const entry = records['my-mod'];
+  assert.equal(Object.getPrototypeOf(entry.systems), Object.prototype);
+  assert.equal('contentHash' in entry.systems, false);
   assert.deepEqual(entry.module, {
     id: 'my-mod',
     title: '',
@@ -155,6 +162,13 @@ test('Installation Record fallbacks: an untrusted status or version reads as fai
     },
   });
   const entry = records['my-mod'];
+  assert.equal(Object.getPrototypeOf(entry.systems), Object.prototype, 'no prototype is assigned');
+  assert.equal('status' in entry.systems, false);
+  const topLevel = normalizeInstallationRecords(
+    JSON.parse(`{"__proto__": ${JSON.stringify(validInstallation())}}`)
+  );
+  assert.equal(Object.getPrototypeOf(topLevel), Object.prototype);
+  assert.equal('moduleVersion' in topLevel, false);
   assert.equal(entry.moduleVersion, '');
   assert.equal(Object.hasOwn(entry, 'declined'), false);
   assert.deepEqual(entry.entities, { components: [], essences: ['e1'], tools: [] });
@@ -166,6 +180,32 @@ test('Installation Record fallbacks: an untrusted status or version reads as fai
   assert.deepEqual(normalizeInstallationRecords({ m: {} }), {
     m: { moduleVersion: '', entities: { components: [], essences: [], tools: [] }, systems: {} },
   });
+});
+
+test('field fallbacks: hash case, blank timestamps, module version and url trimming', () => {
+  const published = normalizePublicationRecords({
+    'my-mod': {
+      ...validPublication(),
+      module: { ...validPublication().module, version: 'v1.0.0', url: ' https://x.test ' },
+      systems: {
+        upper: { exportVersion: '1.0.0', contentHash: HASH.toUpperCase() },
+        lower: { exportVersion: '1.0.0', contentHash: HASH },
+      },
+      publishedAt: '  ',
+    },
+  })['my-mod'];
+  assert.equal(published.module.version, '');
+  assert.equal(published.module.url, 'https://x.test');
+  assert.deepEqual(Object.keys(published.systems), ['lower']);
+  assert.equal(published.publishedAt, null);
+
+  const installed = normalizeInstallationRecords({
+    'my-mod': {
+      ...validInstallation(),
+      systems: { 'sys-a': { status: 'installed', exportVersion: '1.0.0', installedAt: ' ' } },
+    },
+  })['my-mod'];
+  assert.equal(installed.systems['sys-a'].installedAt, null);
 });
 
 function settingsSeam(initial = {}) {
