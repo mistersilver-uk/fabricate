@@ -121,7 +121,7 @@ If only some export versions could not be saved, set those versions again before
 The ZIP is an ordinary Foundry module folder, named after the module id.
 Fabricate does not host the module, and the module has no install link, so share the file itself.
 
-To install it, a GM unzips it into the `modules` folder of their Foundry data folder, so that a folder named after the module id sits there.
+To install it, a GM unzips it into the `modules` folder of their Foundry data folder (a hosting service's file manager does the same job), so that a folder named after the module id sits there.
 They restart Foundry so it reads the module, then enable the module in their world.
 To update, they unzip the new version over the old one, or replace the folder, and restart Foundry.
 
@@ -196,7 +196,7 @@ Fabricate decides whether to update from what it recorded when it installed the 
 ## Limits
 
 - **A disabled module.** An installed system keeps links to the module's compendiums.
-  While the module is disabled those links do not resolve, so components lose their items until you enable it again.
+  While the module is disabled those links do not resolve, so components lose their items until you enable the module again and the world reloads.
   Fabricate does not remove installed systems when you disable or uninstall a module.
 - **Another game system.** Foundry lists the module as unavailable in a world of a different game system, so Fabricate says nothing about it.
 - **The publishing world.** A world that published a module never installs from it.
@@ -205,7 +205,7 @@ Fabricate decides whether to update from what it recorded when it installed the 
 ## Repair a publication
 
 Use Repair when a module's compendium was damaged, you unzipped a new version over an old one, you chose **Not now** and want the systems after all, or an installed system is missing or wrong.
-In a world that installed a module, Fabricate also restores the module's compendiums to exactly what it ships on every load, so a damaged compendium usually fixes itself.
+In any world except the one that published the module, Fabricate also restores the module's compendiums to exactly what it ships on every load, so a damaged compendium usually fixes itself.
 
 1. In Foundry's **Game Settings**, choose **Configure Settings** and open the **Fabricate** module settings.
 2. Next to **Repair Publications**, choose **Repair / reinstall publications**.

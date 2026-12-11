@@ -628,6 +628,7 @@ Spec reference: openspec/specs/ui-extension-points/spec.md
 ## Published UI Component
 
 A presentation primitive, not a record: Fabricate persists nothing for it.
+It is unrelated to a **Publication**, the Foundry module that carries crafting systems between worlds.
 A companion calls `mount(name, { target, props })` and Fabricate renders the named primitive into **target**, the companion's own element, on Fabricate's own Svelte runtime, returning a frozen `{ update, destroy, slot, value }` handle.
 "Seam" names that mount function only; the target is the companion's element, and the component is Fabricate's primitive.
 The published set is a frozen data manifest of `{ name, path, version, props, rest, root }` entries, plus `overlays: true` where an entry opens an overlay, plus `restOn` where an entry's rest keys land on a control it draws, which `describe` omits and whose reserved names are fixed for the entry's `version`, plus `standaloneRoot: true` where an entry is drawn under the standalone style root, which is private and which `describe` omits, appended and never interleaved, and a breaking change to one entry bumps that entry's own `version` rather than the seam's `schemaVersion`.
@@ -923,7 +924,7 @@ A publication carries crafting systems between worlds, where a **Published UI Co
 A publication is bound to the source world's game system, because its Item packs load only in worlds of that system.
 The module id names it, and the same id with the same systems gives every packaged document the same `_id` on every build, even after a component's backing Item is replaced.
 A world installs a publication by enabling the module, and the **Installation Record** gates what is imported.
-A world whose **Publication Record** holds the module id is its **authoring world**, and Fabricate never installs, reconciles or repairs a publication there.
+A world whose **Publication Record** holds the module id is its authoring world, and Fabricate never installs, reconciles or repairs a publication there.
 Only Item documents are packaged, so a reference to any other document type is kept and reported, never shipped.
 Disabling or uninstalling a publication is out of scope, so an installed system keeps compendium UUIDs that stop resolving while the module is disabled.
 
@@ -994,6 +995,7 @@ Spec reference: openspec/specs/data-models/spec.md, openspec/specs/system-public
 ## Installation Status
 
 It is distinct from the **Installation Record**'s recorded state, which it reads.
+The window labels `install` as **new**, `update` as **update**, `current` as **up to date**, `missing` as **deleted here, reinstall**, `alreadyPresent` as **already in this world** and `nameCollision` as **another system has this name, not installed**.
 A system whose name matches a world system of another id is `nameCollision` before any record is consulted, so it is never overwritten.
 With no record entry it is `install`, or `alreadyPresent` when a system with that id exists.
 Recorded `pending` or `failed` is `update`, and recorded `installed` is `missing` with no system of that id, `update` with a numerically greater shipped **Export Version**, and `current` otherwise.

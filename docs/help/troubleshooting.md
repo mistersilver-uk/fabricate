@@ -399,9 +399,9 @@ See [Duplicating a Book or Scroll]({% link crafting/books-scrolls.md %}#duplicat
 
 1. The **Install published crafting systems** window appears only for the active GM, and only when something needs action.
    If you chose **Not now**, it stays away until the module's version changes.
-2. A module you disabled keeps its installed systems, but their item links do not resolve until you enable it again.
+2. A module you disabled keeps its installed systems, but their item links do not resolve until you enable it again and the world reloads.
 3. A world never installs from a module it published, and a module made for another game system is unavailable.
-4. A system marked **already in this world** or **another system has this name, not installed** is left alone.
+4. A system marked **already in this world** or **another system has this name, not installed** is left alone, except that Repair lets you tick an already-present one.
 5. A system that did not update needs its export version raised in the module you were sent.
    Ask the publisher.
 
