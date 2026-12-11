@@ -399,10 +399,8 @@ describe('CraftingSystemManager source contract', () => {
     names: ['loadCraftingSystemManagerAppClass'],
   });
 
-  // The `src/bootstrap/` modules the entry composes. `defineStructureContract`
-  // runs its claims against ONE target, so each is its own row rather than an extension of the
-  // entry's: a static manager import in any of them would defeat the chunk split as surely as one
-  // here. The `../ui/…` spelling is the one that can occur a directory down.
+  // One row per `src/bootstrap/` module, since a structure contract has ONE target: a static manager
+  // import in any of them defeats the chunk split; `../ui/…` is the spelling a directory down.
   for (const module of BOOTSTRAP_MODULES) {
     defineStructureContract(
       `takes no static manager import in ${module.slice('src/bootstrap/'.length)}`,
