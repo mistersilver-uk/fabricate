@@ -1,0 +1,151 @@
+/**
+ * Turns a source Item's `toObject()` data into a pack document that carries no source-world state,
+ * and hashes it so pack reconciliation can compare a pack against the bundled documents.
+ */
+import { isPlainObject } from '../utils/scalars.js';
+
+import { compareStrings } from './codePointOrder.js';
+import { sha256Hex } from './sha256.js';
+
+/** The embedded collections of an Item document. */
+export const ITEM_EMBEDDED_COLLECTIONS = Object.freeze(['effects']);
+
+const ID_PATTERN = /^[A-Za-z0-9]{16}$/;
+const BASE62 = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
+const ASSET_KEYS = new Set(['img', 'src']);
+
+/** JSON with every object's keys in code-point order, so equal data always gives equal text. */
+export function canonicalJson(value) {
+  return JSON.stringify(sortKeys(value));
+}
+
+function sortKeys(value) {
+  if (Array.isArray(value)) return value.map(sortKeys);
+  if (!isPlainObject(value)) return value;
+  const keys = Object.keys(value).sort(compareStrings);
+  return Object.fromEntries(keys.map((key) => [key, sortKeys(value[key])]));
+}
+
+/** `_stats` reduced to the two fields the target game system migrates by. */
+function reduceStats(stats) {
+  const source = isPlainObject(stats) ? stats : {};
+  return { systemId: source.systemId ?? null, systemVersion: source.systemVersion ?? null };
+}
+
+/** A deterministic valid id for an embedded document whose own id is not one. */
+function replacementId(parentId, collection, index, oldId) {
+  const digest = sha256Hex(`${parentId}\u{0}${collection}:${index}:${String(oldId)}`);
+  let out = '';
+  for (let i = 0; i < 16; i++)
+    out += BASE62[Number.parseInt(digest.slice(i * 2, i * 2 + 2), 16) % 62];
+  return out;
+}
+
+function sanitizeEmbedded(document, replaced) {
+  for (const collection of ITEM_EMBEDDED_COLLECTIONS) {
+    if (!Array.isArray(document[collection])) continue;
+    document[collection] = document[collection].map((child, index) => {
+      if (!isPlainObject(child)) return child;
+      const next = { ...child, _stats: reduceStats(child._stats) };
+      if (!ID_PATTERN.test(String(child._id))) {
+        next._id = replacementId(document._id, collection, index, child._id);
+        replaced.push({ collection, from: child._id ?? null, to: next._id });
+      }
+      return next;
+    });
+  }
+}
+
+function filterRoles(flags, selectedSystemIds) {
+  const fabricate = flags?.fabricate;
+  if (!isPlainObject(fabricate)) return;
+  delete fabricate.publication;
+  if (!isPlainObject(fabricate.roles)) return;
+  const kept = Object.entries(fabricate.roles).filter(([systemId]) =>
+    selectedSystemIds.has(systemId)
+  );
+  fabricate.roles = Object.fromEntries(kept);
+}
+
+/** `document` without its own and its embedded documents' `_stats`. */
+function withoutStats(document) {
+  const { _stats: _ignored, ...rest } = document;
+  for (const collection of ITEM_EMBEDDED_COLLECTIONS) {
+    if (!Array.isArray(rest[collection])) continue;
+    rest[collection] = rest[collection].map((child) => {
+      if (!isPlainObject(child)) return child;
+      const { _stats: _childStats, ...childRest } = child;
+      return childRest;
+    });
+  }
+  return rest;
+}
+
+/**
+ * The SHA-256 hex of the document's canonical JSON, excluding `_stats` on it and its embedded
+ * documents, so a `_stats`-only change keeps the hash.
+ */
+export function packDocumentHash(document) {
+  return sha256Hex(canonicalJson(withoutStats(document)));
+}
+
+/**
+ * Build one pack document. `rewrite` is a rewriter from `createReferenceRewriter` configured with
+ * the provenance and HTML paths; it walks the whole source before `_stats` is reduced. The
+ * `flags.fabricate.publication.hash` flag is computed last, over the finished document.
+ *
+ * @param {object} source the Item's `toObject()` data
+ * @param {{ id: string, selectedSystemIds: Iterable<string>, rewrite: Function }} options
+ * @returns {{ document: object, rewrite: object, replacedEmbeddedIds: object[] }}
+ */
+export function buildPackDocument(source, { id, selectedSystemIds, rewrite }) {
+  const result = rewrite(structuredClone(source));
+  const document = result.value;
+  const replacedEmbeddedIds = [];
+  document._id = id;
+  document._stats = reduceStats(document._stats);
+  document.ownership = { default: 0 };
+  document.folder = null;
+  filterRoles(document.flags, new Set(selectedSystemIds));
+  sanitizeEmbedded(document, replacedEmbeddedIds);
+  const hash = packDocumentHash(document);
+  document.flags = isPlainObject(document.flags) ? document.flags : {};
+  const fabricate = isPlainObject(document.flags.fabricate) ? document.flags.fabricate : {};
+  document.flags.fabricate = { ...fabricate, publication: { hash } };
+  return { document, rewrite: result, replacedEmbeddedIds };
+}
+
+function collectAssets(node, segments, found) {
+  if (Array.isArray(node)) {
+    for (const [index, child] of node.entries()) collectAssets(child, [...segments, index], found);
+    return;
+  }
+  if (!isPlainObject(node)) return;
+  for (const [key, child] of Object.entries(node)) {
+    if (typeof child === 'string' && ASSET_KEYS.has(key)) {
+      found.push({ path: [...segments, key].join('.'), value: child });
+    } else {
+      collectAssets(child, [...segments, key], found);
+    }
+  }
+}
+
+/**
+ * An `assetPath` warning for every `img` or `src` value outside `icons/`, `systems/<game system>/`
+ * and the `modules/<id>/` folder of a declared requirement. Empty values and `data:` URIs pass.
+ *
+ * @returns {Array<{code: 'assetPath', path: string, value: string}>}
+ */
+export function assetPathWarnings(document, { gameSystemId, requiredModuleIds = [] }) {
+  const allowed = [
+    'icons/',
+    `systems/${gameSystemId}/`,
+    ...[...requiredModuleIds].map((moduleId) => `modules/${moduleId}/`),
+  ];
+  const found = [];
+  collectAssets(document, [], found);
+  return found
+    .filter(({ value }) => value !== '' && !value.startsWith('data:'))
+    .filter(({ value }) => allowed.every((prefix) => !value.startsWith(prefix)))
+    .map(({ path, value }) => ({ code: 'assetPath', path, value }));
+}
