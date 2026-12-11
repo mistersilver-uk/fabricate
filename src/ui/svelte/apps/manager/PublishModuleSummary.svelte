@@ -7,7 +7,7 @@
   | prop | values | default | contract |
   | --- | --- | --- | --- |
   | `summary` | the plan summary | `null` | `null` draws the headline alone |
-  | `headline` | string | `''` | already localized: the last settled plan's line, announced politely |
+  | `headline` | string | `''` | already localized: the last settled plan's line, announced politely; its live node renders even when empty |
   | `checking` | boolean | `false` | a plan is in flight: says so beside the headline, outside the live region |
   | `findingsElement` | bindable | `null` | the focusable findings group, for "Show problems" |
 -->
@@ -35,7 +35,15 @@
 
 <section class="publish-module-summary" aria-label={t('Summary.Heading')}>
   <Kicker as="h3">{t('Summary.Heading')}</Kicker>
-  <p class="publish-module-headline" aria-live="polite" data-publish-headline>{headline}</p>
+  <!-- The live node is always rendered, so its first settled line is an update it announces. -->
+  <p
+    class="publish-module-headline"
+    class:is-empty={!headline}
+    aria-live="polite"
+    data-publish-headline
+  >
+    {headline}
+  </p>
   {#if checking}
     <p class="publish-module-checking" data-publish-checking>{t('Summary.Checking')}</p>
   {/if}
@@ -102,8 +110,14 @@
     color: var(--fab-text);
   }
 
-  .publish-module-headline:empty {
-    display: none;
+  /* Collapsed, never `display: none`, so an empty live region stays in the accessibility tree. */
+  .publish-module-headline.is-empty {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 
   .publish-module-checking {

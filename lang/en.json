@@ -10308,6 +10308,7 @@
             "Checking": "Checking references…",
             "NoneSelected": "Select the systems to publish.",
             "PlanFailed": "References could not be checked.",
+            "PlanFailedAgain": "References still could not be checked (attempt {count}).",
             "BlockedOne": "{count} problem blocks the download.",
             "BlockedOther": "{count} problems block the download.",
             "ReadyOne": "{count} system is ready to publish.",
@@ -10375,7 +10376,8 @@
           },
           "PlanFailed": {
             "Detail": "Your edits are kept. Check again, or see the browser console.",
-            "Retry": "Check again"
+            "Retry": "Check again",
+            "Retrying": "Checking again…"
           },
           "AfterDownload": {
             "record": {

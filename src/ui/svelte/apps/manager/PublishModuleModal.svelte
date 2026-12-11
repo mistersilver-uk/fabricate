@@ -27,7 +27,7 @@
     committed (`change`), never per keystroke.
 -->
 <script>
-  import { untrack } from 'svelte';
+  import { tick, untrack } from 'svelte';
 
   import Button from '../../components/Button.svelte';
   import Callout from '../../components/Callout.svelte';
@@ -83,6 +83,8 @@
   let summary = $state(null);
   let planning = $state(false);
   let planFailed = $state(false);
+  // Consecutive failed plans, so a repeated failure is announced as a new line.
+  let failedAttempts = 0;
   let building = $state(false);
   let buildFailed = $state(false);
   let failureCount = $state(0);
@@ -150,6 +152,7 @@
       summary = null;
       planning = false;
       planFailed = false;
+      failedAttempts = 0;
       settled = { planFailed: false, selectedCount: 0, problemCount: 0 };
       return undefined;
     }
@@ -163,10 +166,13 @@
     try {
       const result = await onPlan(next);
       if (id !== sequence) return;
+      const retried = planFailed && retryHasFocus();
       summary = result.summary;
       planned = mergePlannedRows(planned, result.summary);
       plannedVersions = { ...plannedVersions, ...result.versions };
       planFailed = false;
+      failedAttempts = 0;
+      if (retried) tick().then(focusDownload);
       settled = {
         planFailed: false,
         selectedCount: next.selections.length,
@@ -177,7 +183,13 @@
       console.error('Fabricate | Publish references could not be checked', error);
       summary = null;
       planFailed = true;
-      settled = { planFailed: true, selectedCount: next.selections.length, problemCount: 0 };
+      failedAttempts += 1;
+      settled = {
+        planFailed: true,
+        failedAttempts,
+        selectedCount: next.selections.length,
+        problemCount: 0,
+      };
     } finally {
       if (id === sequence) planning = false;
     }
@@ -205,6 +217,20 @@
     if (!Object.hasOwn(records ?? {}, value) || value === prefilledFrom) return;
     fields = fieldsForModuleId(records, fields, value);
     prefilledFrom = value;
+  }
+
+  // Check again keeps its Notice mounted while it plans, so focus stays on its action; a retry that
+  // succeeds removes the Notice, and focus moves on to Download.
+  function retryHasFocus() {
+    return Boolean(globalThis.document?.activeElement?.closest?.('[data-publish-failed="plan"]'));
+  }
+
+  function focusDownload() {
+    globalThis.document?.querySelector('[data-publish-module] [data-publish-download]')?.focus();
+  }
+
+  function checkAgain() {
+    if (!planning) retry += 1;
   }
 
   function showProblems() {
@@ -383,12 +409,15 @@
           data-publish-after-download={afterDownload}
         />
       {/key}
-    {:else if planFailed && !planning}
+    {:else if planFailed}
       <Notice
         tone="danger"
         title={t('Summary.PlanFailed')}
         detail={t('PlanFailed.Detail')}
-        action={{ label: t('PlanFailed.Retry'), onClick: () => (retry += 1) }}
+        action={{
+          label: planning ? t('PlanFailed.Retrying') : t('PlanFailed.Retry'),
+          onClick: checkAgain,
+        }}
         data-publish-failed="plan"
       />
     {:else if buildFailed}

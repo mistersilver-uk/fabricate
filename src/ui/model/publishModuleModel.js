@@ -162,9 +162,19 @@ export function downloadBlock({
 }
 
 /** The summary's live headline, as `{ key, data }`. */
-export function summaryHeadline({ planning, planFailed, selectedCount, problemCount }) {
+export function summaryHeadline({
+  planning,
+  planFailed,
+  failedAttempts = 1,
+  selectedCount,
+  problemCount,
+}) {
   const key = (suffix) => `${PUBLISH_KEY}.Summary.${suffix}`;
   if (planning) return { key: key('Checking') };
+  // A repeated failure names its attempt, so the live region's text changes and is read again.
+  if (planFailed && failedAttempts > 1) {
+    return { key: key('PlanFailedAgain'), data: { count: failedAttempts } };
+  }
   if (planFailed) return { key: key('PlanFailed') };
   if (selectedCount === 0) return { key: key('NoneSelected') };
   if (problemCount > 0) {

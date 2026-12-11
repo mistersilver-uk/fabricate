@@ -222,6 +222,7 @@ Publish as module:
 - Module fields are validated, each invalid field drawing a visible error line it is described by.
 - Only the selection, the module id and the Export Versions plan the publication.
   The summary headline announces only settled plan results; editing a field that does not change the plan does not re-plan.
+  The headline's live region is rendered from the first frame, collapsed while it is empty, never hidden.
 - A summary states the plan in a polite live headline, counts each reference class, lists required packages and packs, and itemises blockers and warnings per system through the shared reference-row presenter, blocked systems first.
 - At most one blocking `Notice` shows, outside the scroll region, and its action moves focus to the itemised problems.
   The scroll region ends with a neutral rights `Callout`, and the footer stays pinned.
@@ -231,6 +232,7 @@ Publish as module:
 - A build failure shows a dismissable danger `Notice` and keeps every edit, and nothing is written.
   A reference check that throws states why Download is unavailable rather than checking forever.
   A reference-check failure Notice offers a Check again action.
+  The Notice stays mounted while the check runs again, so focus stays on its action; a repeated failure is announced again, and a retry that succeeds moves focus to Download.
 - A successful Download writes the Publication Record, then the changed Export Versions, closes the modal and confirms with a notification.
   When a write after the download fails, the modal stays open with a dismissable warning `Notice` that says the module file is saved and which write failed.
 - While building, Cancel is `unavailable` with a stated reason and Escape does nothing.
