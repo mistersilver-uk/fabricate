@@ -14,6 +14,7 @@ import {
 
 import { ADDITIONAL_PLAYER_CHARACTER_ACTOR_TYPES_KEY } from './playerCharacterTypes.js';
 import { registerPlayerCharacterTypesMenu } from './playerCharacterTypesMenu.js';
+import { registerPublicationRepairMenu } from './publicationRepairMenu.js';
 import { registerRepairItemDataMenu } from './repairItemData.js';
 import {
   DEFAULT_ITEM_STACK_QUANTITY_PATH,
@@ -407,13 +408,15 @@ function withActiveSystemDefaults(key, definition) {
   return { ...definition, default: preset || DEFAULT_ITEM_STACK_QUANTITY_PATH, hint };
 }
 
-export function registerFabricateSettings() {
+/** `runPublicationRepair` is the Repair menu's action, injected by the composition root. */
+export function registerFabricateSettings({ runPublicationRepair = null } = {}) {
   for (const key of keys) {
     const definition = withActiveSystemDefaults(key, BASE_DEFINITIONS[key]);
     game.settings.register(FABRICATE_SETTINGS_NAMESPACE, key, definition);
   }
   registerRepairItemDataMenu();
   registerPlayerCharacterTypesMenu();
+  registerPublicationRepairMenu({ runRepair: runPublicationRepair });
 }
 
 export function getSetting(key) {
