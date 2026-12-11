@@ -459,6 +459,65 @@ describe('PublishModuleModal planning, building and focus (mounted)', () => {
     assert.ok(download().textContent.includes(localized(`${KEY}.DownloadReason.SelectSystem`)));
   });
 
+  it('Check again keeps focus in the modal, re-announces a repeat failure, then moves to Download', async () => {
+    const setup = world();
+    const plan = setup.props.onPlan;
+    const answers = [];
+    setup.props.onPlan = (request) => {
+      const gate = deferred();
+      answers.push((ok) => (ok ? plan(request).then(gate.resolve) : gate.reject(new Error('no'))));
+      return gate.promise;
+    };
+    await harness.mount(setup.props);
+    await settle();
+    answers.shift()(false);
+    await settle();
+    const headlineKeys = () =>
+      localizedIn(document.querySelector('[data-publish-headline]').textContent).map(
+        ({ key }) => key
+      );
+    assert.deepEqual(headlineKeys(), [`${KEY}.Summary.PlanFailed`]);
+    const action = document.querySelector('[data-publish-failed="plan"] [data-notice-action]');
+    action.focus();
+    action.click();
+    await settle();
+    assert.ok(document.activeElement === action, 'the Notice stays mounted while it re-checks');
+    assert.ok(action.textContent.includes(localized(`${KEY}.PlanFailed.Retrying`)));
+    answers.shift()(false);
+    await settle();
+    assert.ok(document.activeElement === action, 'a repeat failure keeps focus on Check again');
+    assert.deepEqual(headlineKeys(), [`${KEY}.Summary.PlanFailedAgain`], 'a new line to announce');
+    action.click();
+    await settle();
+    await answers.shift()(true);
+    await settle();
+    assert.ok(document.querySelector('[data-publish-failed]') === null);
+    assert.ok(document.activeElement === download(), 'focus moves on, never to the body');
+  });
+
+  it('renders the live headline before any plan has settled', async () => {
+    const setup = world();
+    setup.props.onPlan = () => deferred().promise;
+    await harness.mount(setup.props);
+    await settle();
+    const headline = document.querySelector('[data-publish-headline]');
+    assert.ok(headline !== null, 'the live node exists from the first render');
+    assert.equal(headline.getAttribute('aria-live'), 'polite');
+    assert.equal(headline.hidden, false);
+    assert.notEqual(globalThis.getComputedStyle(headline).display, 'none');
+    assert.notEqual(globalThis.getComputedStyle(headline).visibility, 'hidden');
+  });
+
+  it('committing back to the entry it was filled from keeps the typed fields', async () => {
+    await open();
+    type(field('title'), 'Typed title');
+    commit(field('id'), 'brand-new');
+    await settle();
+    commit(field('id'), MODULE.id);
+    await settle();
+    assert.equal(field('title').value, 'Typed title', 'the entry already filled them once');
+  });
+
   it('while building, a second press, Escape and Cancel do nothing', async () => {
     const never = deferred();
     const { calls } = await open({ publish: () => never.promise });

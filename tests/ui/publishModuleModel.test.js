@@ -13,6 +13,7 @@ import {
   latestPublication,
   mergePlannedRows,
   moduleFieldErrors,
+  summaryHeadline,
   systemRows,
 } from '../../src/ui/model/publishModuleModel.js';
 
@@ -225,4 +226,13 @@ test('a system with blockers comes before one with warnings only, so Show proble
     findingWells(summary, t).map(({ id }) => id),
     ['sys-a', 'sys-w']
   );
+});
+
+test('a repeated plan failure names its attempt, so the live headline changes', () => {
+  const base = { planning: false, planFailed: true, selectedCount: 1, problemCount: 0 };
+  assert.deepEqual(summaryHeadline(base), { key: `${PUBLISH_KEY}.Summary.PlanFailed` });
+  assert.deepEqual(summaryHeadline({ ...base, failedAttempts: 3 }), {
+    key: `${PUBLISH_KEY}.Summary.PlanFailedAgain`,
+    data: { count: 3 },
+  });
 });
