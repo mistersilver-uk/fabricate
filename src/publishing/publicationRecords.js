@@ -4,7 +4,7 @@
  * Both normalizers are total and never throw; the shapes and every fallback are specified in
  * `data-models/spec.md` § Publication Records. Settings are reached only through injected seams.
  */
-import { isExportVersion } from '../systems/normalize/system.js';
+import { isExportVersion } from '../utils/exportVersion.js';
 import { isPlainObject, stringOnlyIdList, trimString } from '../utils/scalars.js';
 
 export const PUBLICATIONS_SETTING_KEY = 'publications';

@@ -7,7 +7,8 @@ import { test } from 'node:test';
 
 import { destinationWorld } from '../helpers/worldScopeImportHarness.js';
 
-const { isExportVersion, normalizeSystem } = await import('../../src/systems/normalize/system.js');
+const { isExportVersion } = await import('../../src/utils/exportVersion.js');
+const { normalizeSystem } = await import('../../src/systems/normalize/system.js');
 
 const VALID = ['0.0.0', '1.0.0', '1.10.0', '10.20.30'];
 const INVALID = [
