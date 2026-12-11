@@ -391,6 +391,29 @@ Delete that copy and give the character a fresh one from the correct source item
 
 See [Duplicating a Book or Scroll]({% link crafting/books-scrolls.md %}#duplicating-a-book-or-scroll) and [Adding Components]({% link components/index.md %}#adding-components).
 
+### A Published Crafting System Is Missing, Out of Date or Has Broken Item Links
+
+**Symptom:** You enabled a module that ships Fabricate crafting systems, and a system is missing, still shows the old recipes, or its components have lost their items.
+
+**Cause and fix:** Work down this list as the GM.
+
+1. The **Install published crafting systems** window appears only for the active GM, and only when something needs action.
+   If you chose **Not now**, it stays away until the module's version changes.
+2. A module you disabled keeps its installed systems, but their item links do not resolve until you enable it again.
+3. A world never installs from a module it published, and a module made for another game system is unavailable.
+4. A system marked **already in this world** or **another system has this name, not installed** is left alone.
+5. A system that did not update needs its export version raised in the module you were sent.
+   Ask the publisher.
+
+**Repair / reinstall publications** fixes the rest.
+Open Foundry's **Game Settings**, **Configure Settings**, **Fabricate**, and next to **Repair Publications** choose **Repair / reinstall publications**.
+It restores each module's compendiums to exactly the documents the module ships, then lists every system for you to reinstall.
+Choose **Install** to reinstall them, or cancel to change nothing.
+Reinstalling replaces the components, essences and tools the module installed, including your edits to them.
+Fabricate says so when no enabled module ships a publication, and when you are not the active GM.
+
+See [Publish as a Module]({% link crafting-systems/publish-as-module.md %}#repair-a-publication).
+
 ### An Item Stopped Contributing an Essence After Updating
 
 **Symptom:** After a Fabricate update, one particular item no longer counts toward an essence requirement, while other copies of the same component still do.
