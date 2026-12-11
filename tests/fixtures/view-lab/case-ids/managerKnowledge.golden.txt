@@ -15,3 +15,11 @@ manager-import-report
 manager-import-folder-mapping
 manager-alchemy-settings
 manager-experimental-off
+manager-publish-module
+manager-publish-module-blocked
+manager-publish-module-warnings
+manager-publish-module-invalid
+manager-publish-module-short
+manager-publish-module-long
+manager-publish-module-unavailable
+manager-header-narrow

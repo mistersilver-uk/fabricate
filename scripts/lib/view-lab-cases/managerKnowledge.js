@@ -9,6 +9,31 @@ import {
 } from './caseConstants.js';
 import { chooseSelectOption, managerCase } from './caseFactories.js';
 
+/** The manager shell, whose systems-page header opens the Publish modal. */
+const SHELL_MATCH =
+  /^src\/ui\/svelte\/apps\/manager\/(?:(CraftingSystemManagerRoot|ManagerHeaderActions|ManagerHeaderCraftingActions|ManagerHeaderGatheringActions|ManagerPageHeader)\.svelte|headerBreadcrumbs\.js)$/;
+
+/** Every source a Publish frame draws: the host, the modal, its summary and rows, and the plan behind them. */
+const PUBLISH_MODULE_MATCHES = Object.freeze([
+  SHELL_MATCH,
+  /^src\/ui\/svelte\/apps\/manager\/(?:PublishModuleHost|PublishModuleModal|PublishModuleSummary|ReferenceRows)\.svelte$/,
+  /^src\/ui\/model\/publishModuleModel\.js$/,
+  /^src\/publishing\/(?:publishController|publicationBuilder|publicationPlan|referenceRewriter|moduleManifest)\.js$/,
+  /^src\/bootstrap\/publications\.js$/,
+  /^src\/ui\/svelte\/stores\/adminStore\.js$/,
+]);
+
+/** What every Publish modal case shares: opened from the systems header, over the systems view. */
+const PUBLISH_MODAL = Object.freeze({
+  smokeLabels: [],
+  // The Foundry smoke has no Publish frame to stand in for.
+  reaches: 'beyond',
+  expectView: 'systems',
+  kinds: ['manager', 'systems', 'publish-module'],
+  sourceMatches: PUBLISH_MODULE_MATCHES,
+});
+const OPEN_PUBLISH = { selector: '[data-manager-publish-module]' };
+
 export const CASES = Object.freeze([
   managerCase({
     id: 'manager-knowledge-owned-copies',
@@ -368,5 +393,104 @@ export const CASES = Object.freeze([
       /^src\/ui\/svelte\/apps\/manager\/(?:(CraftingSystemManagerRoot|ManagerHeaderActions|ManagerHeaderCraftingActions|ManagerHeaderGatheringActions|ManagerPageHeader)\.svelte|headerBreadcrumbs\.js)$/,
       /^src\/ui\/svelte\/stores\/adminStore\.js$/,
     ],
+  }),
+  // The record seeds an earlier publication of two clean systems: prefilled, suggested, ready.
+  managerCase({
+    id: 'manager-publish-module',
+    label: 'Manager — Publish as module',
+    ...PUBLISH_MODAL,
+    query: { publishRecord: '1' },
+    // The two recorded systems sit fifth and sixth in world order, below the region's fold.
+    steps: [OPEN_PUBLISH, { selector: '[data-publish-system="lab-tidewrack"]', scroll: true }],
+    expectSelector: '[data-publish-module] [data-publish-headline]',
+    expectCenterHit: '[data-publish-download]',
+  }),
+  // No record, so every system is planned, and the lab's real references block the Download.
+  managerCase({
+    id: 'manager-publish-module-blocked',
+    label: 'Manager — Publish as module blocked',
+    ...PUBLISH_MODAL,
+    query: {},
+    steps: [OPEN_PUBLISH],
+    expectSelector: '[data-publish-module] [data-publish-blocked]',
+    expectCenterHit: '[data-publish-blocked] [data-notice-action]',
+  }),
+  // Verrin Alchemy joins the two clean systems: its images outside the module warn, never block.
+  managerCase({
+    id: 'manager-publish-module-warnings',
+    label: 'Manager — Publish as module warnings',
+    ...PUBLISH_MODAL,
+    query: { publishRecord: '1' },
+    steps: [
+      OPEN_PUBLISH,
+      { selector: '[data-publish-select="lab-alchemy"]' },
+      { selector: '[data-publish-well="lab-alchemy"]', scroll: true },
+    ],
+    expectSelector: '[data-publish-module] [data-publish-well="lab-alchemy"]',
+    expectCenterHit: '[data-publish-download]',
+  }),
+  managerCase({
+    id: 'manager-publish-module-invalid',
+    label: 'Manager — Publish as module invalid fields',
+    ...PUBLISH_MODAL,
+    query: { publishRecord: '1' },
+    steps: [
+      OPEN_PUBLISH,
+      { selector: '[data-publish-version="lab-runework"]', fill: '1.0' },
+      { selector: '[data-publish-field="id"]', fill: 'Lab Pack!' },
+      { selector: '[data-publish-field="url"]', fill: 'ftp://example.invalid/pack' },
+    ],
+    expectSelector: '[data-publish-module] [data-publish-field-error="url"]',
+  }),
+  // The shortest window that holds the modal's height cap: the scroll region gives way, the
+  // game system above it and the footer below it stay in view.
+  managerCase({
+    id: 'manager-publish-module-short',
+    label: 'Manager — Publish as module short window',
+    ...PUBLISH_MODAL,
+    query: { publishRecord: '1' },
+    steps: [OPEN_PUBLISH],
+    position: { width: 1280, height: 720 },
+    expectSelector: '[data-publish-module] [data-publish-headline]',
+    expectCenterHit: '[data-publish-download]',
+  }),
+  // A long module id and title, and a long invalid URL, wrap inside their fields and error lines.
+  managerCase({
+    id: 'manager-publish-module-long',
+    label: 'Manager — Publish as module long names',
+    ...PUBLISH_MODAL,
+    query: { publishRecord: 'long' },
+    steps: [
+      OPEN_PUBLISH,
+      {
+        selector: '[data-publish-field="url"]',
+        fill: 'not-a-url/the-collected-crafting-traditions-of-the-ashfall-rune-smiths-and-the-tidewrack-distillers',
+      },
+      { selector: '[data-publish-field-error="url"]', scroll: true },
+    ],
+    expectSelector: '[data-publish-module] [data-publish-field-error="url"]',
+  }),
+  // No system to publish: the header action stays focusable and says why it is unavailable.
+  managerCase({
+    id: 'manager-publish-module-unavailable',
+    label: 'Manager — Publish as module unavailable',
+    ...PUBLISH_MODAL,
+    query: { clearSystem: '1' },
+    steps: [],
+    expectSelector: '[data-manager-publish-module].is-unavailable',
+  }),
+  // The narrowest window the systems header holds its four actions in.
+  managerCase({
+    id: 'manager-header-narrow',
+    label: 'Manager — Systems header narrow',
+    smokeLabels: [],
+    reaches: 'beyond',
+    query: {},
+    steps: [],
+    position: { width: 960, height: 820 },
+    expectView: 'systems',
+    expectCenterHit: '[data-manager-publish-module]',
+    kinds: ['manager', 'systems'],
+    sourceMatches: [SHELL_MATCH, /^src\/ui\/svelte\/stores\/adminStore\.js$/],
   }),
 ]);

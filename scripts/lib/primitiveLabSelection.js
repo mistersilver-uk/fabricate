@@ -38,7 +38,7 @@ const FIXTURE_FILE_PATTERN = /^tests\/view-lab\/primitives\/fixtures\/([^/]+)\.s
 const MACHINERY_PATTERNS = Object.freeze([
   /^tests\/view-lab\/primitives(?:\.html$|\/)/,
   /^tests\/view-lab\/(?:vite\.config|servedFile|watchIgnore|foundryFrame|foundryDialog)\.js$/,
-  /^tests\/view-lab\/(?:labI18n|rollPromptAnswer|world\/labFlags|foundry\/[^/]+)\.js$/,
+  /^tests\/view-lab\/(?:labI18n|rollPromptAnswer|world\/labFlags|world\/labPublication|foundry\/[^/]+)\.js$/,
   /^tests\/view-lab\/chrome-provenance\.json$/,
   /^scripts\/primitive-lab-[^/]+\.mjs$/,
   /^scripts\/lib\/primitiveLab[^/]*\.js$/,

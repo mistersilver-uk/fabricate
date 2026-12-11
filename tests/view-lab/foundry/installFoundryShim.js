@@ -11,6 +11,7 @@ import {
   makeGetFlag,
   makeSetFlag,
 } from '../world/labFlags.js';
+import { seedLabPublication } from '../world/labPublication.js';
 
 import { installLabRandom, LabMersenneTwister } from './labRandom.js';
 import { createLabRoll } from './labRoll.js';
@@ -134,12 +135,21 @@ function createUtils(randomID) {
       for (const [path, value] of Object.entries(flat ?? {})) setProperty(out, path, value);
       return out;
     },
+    // Foundry's shape: `documentType`/`documentId` name the last document, `embedded` is the
+    // `[Type, id, ...]` tail after the primary one, and an untyped pack UUID has no documentType.
     parseUuid: (uuid) => {
       const parts = String(uuid ?? '').split('.');
+      const pairs = parts[0] === 'Compendium' ? parts.slice(3) : parts;
+      const typed = pairs.length % 2 === 0;
       return {
+        uuid: String(uuid ?? ''),
         collection: parts[0] ?? null,
+        documentType: typed ? pairs.at(-2) : undefined,
         documentId: parts.at(-1) ?? null,
         id: parts.at(-1) ?? null,
+        primaryType: typed ? pairs[0] : undefined,
+        primaryId: typed ? pairs[1] : pairs[0],
+        embedded: typed ? pairs.slice(2) : [],
       };
     },
     debounce: (fn) => fn,
@@ -416,12 +426,14 @@ export function installFoundryShim(world) {
     packs: createHeroPacks(),
     system: {
       id: 'dnd5e',
+      title: 'Dungeons & Dragons Fifth Edition',
       version: '4.0.0',
       documentTypes: { Item: ['loot', 'weapon', 'equipment', 'consumable'] },
     },
     // The smoke's seed picks an item type from here before creating its world items.
     documentTypes: { Item: ['loot', 'weapon', 'equipment', 'consumable'] },
     modules: { get: () => ({ id: 'fabricate', version: '0.0.0-viewlab', active: true }) },
+    world: { id: 'view-lab', title: 'View Lab World' },
     settings: createSettings(world.settings),
     i18n: world.i18n,
     time: { worldTime: world.worldTime, calendar: LAB_CALENDAR, advance: () => {} },
@@ -433,6 +445,7 @@ export function installFoundryShim(world) {
     socket: null,
   };
 
+  seedLabPublication(game.settings);
   globalThis.game = game;
 
   /** A world `Item` collection good enough for the smoke's seed. */
