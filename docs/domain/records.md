@@ -916,3 +916,135 @@ Canonical mapping: `buildWorldEssenceEquivalence` / `ESSENCE_MERGE_REFUSAL_REASO
 `SETTING_KEYS.WORLD_ESSENCE_MERGE_MAP`
 
 Spec reference: openspec/specs/destructive-changes-and-migrations/spec.md, openspec/specs/overview/spec.md, openspec/specs/data-models/spec.md
+
+## Publication
+
+A publication carries crafting systems between worlds, where a **Published UI Component** is a Fabricate primitive a companion mounts into its own element, and the two share only the word.
+A publication is bound to the source world's game system, because its Item packs load only in worlds of that system.
+The module id names it, and the same id with the same systems gives every packaged document the same `_id` on every build, even after a component's backing Item is replaced.
+A world installs a publication by enabling the module, and the **Installation Record** gates what is imported.
+A world whose **Publication Record** holds the module id is its **authoring world**, and Fabricate never installs, reconciles or repairs a publication there.
+Only Item documents are packaged, so a reference to any other document type is kept and reported, never shipped.
+Disabling or uninstalling a publication is out of scope, so an installed system keeps compendium UUIDs that stop resolving while the module is disabled.
+
+Canonical mapping: `buildPublication` / `planPublication` (`src/publishing/publicationBuilder.js`).
+`createPublishController` (`src/publishing/publishController.js`).
+`PublicationInstaller` (`src/publishing/PublicationInstaller.js`).
+`publicationsApi` (`src/bootstrap/publications.js`), exposed as `game.fabricate.api.publications`
+
+Spec reference: openspec/specs/system-publication/spec.md, openspec/specs/ui-manager-shell/spec.md, openspec/specs/companion-api/spec.md
+
+## Publication Manifest
+
+Its shape is `{ formatVersion: 1, moduleId, systems: [{ systemId, exportVersion, payload }], items: { [pack]: Document[] } }`, where `payload` is the system's export envelope and each `items[pack]` deep-equals the parsed `.db` lines of that pack.
+The installer fetches it with `cache: 'no-cache'` and aborts a read still pending after a fixed timeout, so a hung request never pins a run.
+It reports and skips, and never imports or prompts for, a file that is unreadable (`unreadable`), has a `formatVersion` other than `1` (`unsupportedFormat`), names another module or holds a malformed entry (`invalidManifest`), declares a pack absent from `game.packs` (`wrongGameSystem`), or comes from a module whose version is not MAJOR.MINOR.PATCH (`invalidModuleVersion`).
+A refused module is never reconciled.
+
+Canonical mapping: `buildPublication` (`src/publishing/publicationBuilder.js`).
+`fetchPublicationManifest` / `validatePublicationManifest` / `manifestPackCollections` (`src/publishing/publicationManifestReader.js`).
+`PUBLICATION_FORMAT_VERSION`
+
+Spec reference: openspec/specs/system-publication/spec.md
+
+## Export Version
+
+It is `CraftingSystem.exportVersion`, optional with no default, matching `^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$`, and an absent or invalid value persists no key.
+`schemaVersion` and `fabricateVersion` belong to the export envelope and `formatVersion` to the **Publication Manifest**, and the module's `version` is Foundry's own and is what suppresses a declined prompt.
+"Greater" compares MAJOR, then MINOR, then PATCH, numerically.
+Each selected system needs a valid value or the build is blocked.
+The suggestion is the system's current valid value (else `1.0.0`) for a system absent from the **Publication Record**, a patch bump of the greater of the current and recorded values when the content hash changed, and the current value otherwise.
+A non-blocking warning fires when the content hash changed and the version is not greater than the recorded one.
+On an installed system the value is informational, because the **Installation Record** gates updates.
+It round-trips through keep-mode export and import, and copy-mode import keeps it.
+
+Canonical mapping: `CraftingSystem.exportVersion`.
+`isExportVersion` / `compareExportVersions` / `bumpExportVersionPatch` (`src/utils/exportVersion.js`).
+`suggestExportVersion` (`src/publishing/publicationBuilder.js`)
+
+Spec reference: openspec/specs/data-models/spec.md, openspec/specs/import-export/spec.md, openspec/specs/system-publication/spec.md
+
+## Publication Record
+
+The setting is `fabricate.publications`, keyed by module id as `{ module: { id, title, description, authors, version, url }, systemIds, packs: { [pack]: { label, systemIds } }, emittedItemUuids: { [kind:id]: string[] }, systems: { [systemId]: { exportVersion, contentHash } }, publishedAt }`.
+An entry is written only after the ZIP bytes are handed to the download seam, then each changed **Export Version** is written, and every write is attempted even when an earlier one fails.
+`emittedItemUuids` keeps every compendium UUID a typed key was emitted under, so when a document moves pack its earlier UUIDs ship in the `aliasItemUuids` of the record that links it and its current UUID never does.
+The Publish modal prefills the module fields from the entry with the greatest `publishedAt`.
+Both publication settings normalize totally, never throw, and drop prototype keys and malformed entries.
+
+Canonical mapping: Registered world setting `fabricate.publications` (`PUBLICATIONS_SETTING_KEY`, `config: false`).
+`readPublicationRecords` / `writePublicationRecords` / `normalizePublicationRecords` (`src/publishing/publicationRecords.js`)
+
+Spec reference: openspec/specs/data-models/spec.md, openspec/specs/system-publication/spec.md
+
+## Installation Record
+
+The setting is `fabricate.installedPublications`, keyed by module id as `{ moduleVersion, declined?, entities: { components, essences, tools }, systems: { [systemId]: { status, exportVersion, installedAt } } }`.
+`entities` lists the world-entity ids the module inserted, and a publication-scoped import replaces exactly those ids on an update, so an entity the module did not install keeps the destination's values.
+`declined` holds the module version a GM declined, and is distinct from the run outcome `declined`.
+`moduleVersion` is the version of the last completed run and is informational.
+A system is written `pending` before its import and `installed` only when the import does not throw, is not skipped, reports no recipe error and leaves no component or reported reference unresolved under `Compendium.<moduleId>.`, and anything else is `failed`.
+
+Canonical mapping: Registered world setting `fabricate.installedPublications` (`INSTALLED_PUBLICATIONS_SETTING_KEY`, `config: false`).
+`readInstallationRecords` / `writeInstallationRecords` / `normalizeInstallationRecords` (`src/publishing/publicationRecords.js`).
+`PublicationInstaller._installSystem`
+
+Spec reference: openspec/specs/data-models/spec.md, openspec/specs/system-publication/spec.md
+
+## Installation Status
+
+It is distinct from the **Installation Record**'s recorded state, which it reads.
+A system whose name matches a world system of another id is `nameCollision` before any record is consulted, so it is never overwritten.
+With no record entry it is `install`, or `alreadyPresent` when a system with that id exists.
+Recorded `pending` or `failed` is `update`, and recorded `installed` is `missing` with no system of that id, `update` with a numerically greater shipped **Export Version**, and `current` otherwise.
+`install`, `update` and `missing` are imported on confirm, and `alreadyPresent` is offered only as a Repair opt-in.
+When two modules of one run ship the same `systemId`, the later one's system is `alreadyPresent` and is never offered for opt-in.
+Repair relabels a `current` system as `update` and a `missing` one as `install`.
+
+Canonical mapping: `INSTALLATION_STATUS` / `classifyShippedSystem` / `repairStatus` (`src/publishing/installationStatus.js`).
+`PublicationInstaller._classify`.
+`buildPublicationPromptContent` (`src/publishing/publicationPrompt.js`)
+
+Spec reference: openspec/specs/system-publication/spec.md
+
+## Shared Pack
+
+It is a compendium pack of a **Publication**, unrelated to an essence or component a crafting system shares through world scope.
+A system's own pack is named from the system id, never its name, as `slug(system.id)-items`, and a system whose id slugs to `shared` or to nothing blocks the build.
+Whether a world entity is shared is judged by the selected systems' membership records, and any other document by payload references.
+Distinct entities are never merged, so two components with the same name keep two documents.
+A document that moves between a system's pack and the Shared Pack keeps its `_id`, and its earlier compendium UUID ships as an alias.
+
+Canonical mapping: `SHARED_PACK_NAME` / `packNameForSystem` / `planPackNames` (`src/publishing/stableIds.js`).
+`placeDocuments` (`src/publishing/publicationPlan.js`)
+
+Spec reference: openspec/specs/system-publication/spec.md
+
+## Reference Class
+
+It decides whether a reference is rewritten to a module compendium UUID, kept and reported, or a blocker, and `history` is the class of `aliasItemUuids` entries.
+`packaged` is a world Item or an Item in a world compendium, rewritten to its module compendium UUID.
+`external` is a document in an active installed package's pack, kept as is with its module owner declared in `relationships.requires`.
+`sourceWorldOnly` is any non-Item world document or an Item embedded in an Actor, kept and reported as a warning.
+`unresolved` is an Item reference that resolves to nothing, or a pack of an uninstalled or inactive package, and it blocks Download.
+`history` entries are rewritten when packaged, kept when external, and dropped with a warning otherwise.
+The walker is key-aware, so only whole-string values under a UUID key and links inside known HTML fields are rewritten, and a UUID-shaped name is never touched.
+It is unrelated to the **Published UI Component**'s seam and target vocabulary.
+
+Canonical mapping: `createReferenceClassifier` / `createReferenceRewriter` / `UUID_KEYS` (`src/publishing/referenceRewriter.js`)
+
+Spec reference: openspec/specs/system-publication/spec.md
+
+## Pack Reconciliation
+
+It compares the pack's id set and each document's content hash, runs on the active GM's client before systems are classified, and runs again for Repair.
+A pack whose id set and every per-id `flags.fabricate.publication.hash` match causes no write.
+Otherwise the client records the pack's raw prior `config.locked` value, unlocks it, deletes the stray and changed documents, creates the missing and changed ones in batches with `keepId`, and restores the raw value in a `finally`, deleting the stored override when it was unset.
+It never depends on whether the pack's `.db` file still exists, which is why a manual unzip over an older version, or a failed migration, still ends with the right documents.
+It runs only on a GM client, and never for a module of the authoring world.
+
+Canonical mapping: `reconcilePublicationPack` / `planPackReconciliation` (`src/publishing/publicationPackRepair.js`).
+`PublicationInstaller._reconcile`.
+`registerPublicationRepairMenu` (`src/config/publicationRepairMenu.js`)
+
+Spec reference: openspec/specs/system-publication/spec.md
