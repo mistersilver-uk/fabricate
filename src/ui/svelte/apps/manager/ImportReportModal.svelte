@@ -10,15 +10,15 @@
   unit-testable without a Foundry runtime and keeps the rendering testable without an
   importer.
 
-  Each reference KIND is a well carrying its own count, and each reference is a row of
-  "owner" plus the raw reference value in a mono chip — the same well vocabulary as the
-  mapping step's per-folder rows.
+  Each reference KIND is a well carrying its own count, and its references are
+  `ReferenceRows`: "owner" plus the raw reference value in a mono chip.
 -->
 <script>
   import Chip from '../../components/Chip.svelte';
   import EmptyState from '../../components/EmptyState.svelte';
   import Button from '../../components/Button.svelte';
   import Modal from '../../components/Modal.svelte';
+  import ReferenceRows from './ReferenceRows.svelte';
   import Well from '../../components/Well.svelte';
   import { localize } from '../../util/foundryBridge.js';
 
@@ -48,6 +48,14 @@
     if (!name) return type;
     return `${type}: ${name}`;
   }
+
+  function referenceRows(group) {
+    return (group.rows ?? []).map((row, index) => ({
+      key: `${group.kind}-${index}`,
+      owner: ownerLabel(row),
+      reference: row.referenceValue,
+    }));
+  }
 </script>
 
 <Modal
@@ -69,16 +77,7 @@
               <h4 class="manager-import-report-kind">{group.kindLabel}</h4>
               <Chip mono data-import-report-count>{group.count}</Chip>
             </header>
-            <ul class="manager-import-report-rows">
-              {#each group.rows as row, index (`${group.kind}-${index}`)}
-                <li class="manager-import-report-row" data-import-report-row>
-                  <span class="manager-import-report-owner">{ownerLabel(row)}</span>
-                  <Chip mono class="manager-import-report-ref" data-import-report-ref>
-                    {row.referenceValue}
-                  </Chip>
-                </li>
-              {/each}
-            </ul>
+            <ReferenceRows rows={referenceRows(group)} />
           </Well>
         {/each}
       </div>
@@ -141,38 +140,6 @@
     font-size: 0.78rem;
     font-weight: 600;
     line-height: 1.2;
-  }
-
-  .manager-import-report-rows {
-    display: flex;
-    flex-direction: column;
-    gap: var(--fab-space-2xs);
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .manager-import-report-row {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: var(--fab-space-2);
-    min-width: 0;
-  }
-
-  .manager-import-report-owner {
-    flex: 1;
-    min-width: 0;
-    color: var(--fab-text-secondary);
-    font-size: 0.72rem;
-    overflow-wrap: anywhere;
-  }
-
-  /* The reference is a `Chip`, so this component's scoping hash is not on
-     it. Reach it through `:global`, nested under a selector that DOES carry the hash. */
-  .manager-import-report-row :global(.manager-import-report-ref) {
-    overflow-wrap: anywhere;
-    word-break: break-all;
   }
 
   .manager-import-report-handled {

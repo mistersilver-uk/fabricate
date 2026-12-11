@@ -37,6 +37,7 @@ const harness = createMountedComponentHarness({
     // The manager's labelled push-button. The footer Close renders it.
     'src/ui/svelte/components/Button.svelte',
     'src/ui/svelte/components/IconButton.svelte',
+    'src/ui/svelte/apps/manager/ReferenceRows.svelte',
     'src/ui/svelte/apps/manager/ImportReportModal.svelte',
   ],
   componentPath: 'src/ui/svelte/apps/manager/ImportReportModal.svelte',
@@ -105,7 +106,7 @@ function groups() {
   return [...document.querySelectorAll('[data-import-report-group]')];
 }
 function rows() {
-  return [...document.querySelectorAll('[data-import-report-row]')];
+  return [...document.querySelectorAll('[data-reference-row]')];
 }
 
 before(() => harness.setup());
@@ -161,7 +162,7 @@ describe('ImportReportModal (mounted)', () => {
     await harness.mount({ open: true, content: REPORTED_CONTENT });
     assert.equal(rows().length, 3);
     const owners = rows().map((row) =>
-      row.querySelector('.manager-import-report-owner').textContent.trim()
+      row.querySelector('.manager-reference-owner').textContent.trim()
     );
     // A named owner reads "<type>: <name>"; an unnamed one is just the type.
     assert.deepEqual(owners, [
@@ -169,7 +170,7 @@ describe('ImportReportModal (mounted)', () => {
       'Book or scroll: Tome of Brewing',
       'Book or scroll',
     ]);
-    const reference = document.querySelector('[data-import-report-ref]');
+    const reference = document.querySelector('[data-reference-ref]');
     assert.equal(reference.textContent.trim(), 'Item.fabricateSmokeMissing0001');
     assert.ok(reference.classList.contains('manager-chip'), 'reference value uses the chip idiom');
     assert.ok(reference.classList.contains('is-mono'));
