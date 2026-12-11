@@ -6,125 +6,30 @@ import { test } from 'node:test';
 
 import { readEntries } from '../../scripts/lib/zipRead.js';
 import { compareStrings } from '../../src/publishing/codePointOrder.js';
-import { parseNedbPack } from '../../src/publishing/nedbPack.js';
+import { nedbIllegalKeyPath, parseNedbPack } from '../../src/publishing/nedbPack.js';
 import {
   PUBLICATION_FORMAT_VERSION,
   buildPublication,
   planPublication,
-  suggestExportVersion,
 } from '../../src/publishing/publicationBuilder.js';
-import { SHARED_PACK_NAME, stableDocumentId } from '../../src/publishing/stableIds.js';
+import { SHARED_PACK_NAME } from '../../src/publishing/stableIds.js';
 
+import {
+  ITEMS,
+  MODULE,
+  MODULE_ID,
+  idOf,
+  input,
+  link,
+  member,
+  packIds,
+  payloadA,
+  payloadB,
+  publishedPayload,
+  systemOf,
+  uuidOf,
+} from './publicationFixture.js';
 import { createSeams, sourceItem } from './publicationSeams.js';
-
-const MODULE_ID = 'my-module';
-const MODULE = {
-  id: MODULE_ID,
-  title: 'My Module',
-  description: 'Two systems',
-  authors: 'Ann',
-  version: '1.0.0',
-  url: '',
-};
-
-const ITEMS = {
-  'Item.ore': sourceItem('ore', 'Ore'),
-  'Item.herb': sourceItem('herb', 'Herb', {
-    system: { description: { value: '<p>Grows near @UUID[Item.gem]{a gem}</p>' } },
-  }),
-  'Item.book': sourceItem('book', 'Book'),
-  'Item.root': sourceItem('root', 'Root'),
-  'Item.gem': sourceItem('gem', 'Gem'),
-  'Compendium.addon.items.Item.charm': sourceItem('charm', 'Charm'),
-};
-
-const link = (uuid) => ({ originItemUuid: uuid, registeredItemUuid: uuid, aliasItemUuids: [] });
-const scope = (membership = [], entities = []) => ({ entities, defaults: [], membership });
-const member = (entityId, systemId) => ({ entityId, systemId });
-
-function payloadA() {
-  return {
-    schemaVersion: 1,
-    fabricateVersion: '1.15.0',
-    exportedAt: '2026-01-01T00:00:00.000Z',
-    system: {
-      id: 'sys-a',
-      name: 'Alpha',
-      exportVersion: '1.0.0',
-      components: [
-        { id: 'comp-ore', name: 'Ore', ...link('Item.ore') },
-        { id: 'comp-herb', name: 'Herb', ...link('Item.herb') },
-      ],
-      tools: [
-        { id: 'tool-sickle', name: 'Sickle', componentId: 'comp-herb', ...link('Item.herb') },
-      ],
-      essenceDefinitions: [{ id: 'earth', name: 'Earth', sourceComponentId: 'comp-ore' }],
-      recipeItemDefinitions: [{ id: 'rb-1', name: 'Book', ...link('Item.book') }],
-    },
-    recipes: [
-      { id: 'r1', name: 'Tonic', resultGroups: [{ id: 'g', results: { 'comp-herb': 1 } }] },
-    ],
-    gatheringEnvironments: [{ id: 'env', tasks: [{ dropRows: [{ itemUuid: 'Item.root' }] }] }],
-    componentScope: scope(
-      [member('comp-ore', 'sys-a'), member('comp-herb', 'sys-a')],
-      [{ id: 'comp-ore', name: 'Ore', ...link('Item.ore') }]
-    ),
-    essenceScope: scope(),
-    toolScope: scope([member('tool-sickle', 'sys-a')]),
-  };
-}
-
-function payloadB() {
-  return {
-    schemaVersion: 1,
-    fabricateVersion: '1.15.0',
-    exportedAt: '2026-01-02T00:00:00.000Z',
-    system: {
-      id: 'sys-b',
-      name: 'Beta',
-      exportVersion: '2.0.0',
-      components: [
-        { id: 'comp-ore', name: 'Ore', ...link('Item.ore') },
-        { id: 'comp-charm', name: 'Charm', ...link('Compendium.addon.items.Item.charm') },
-      ],
-      tools: [],
-      essenceDefinitions: [],
-      recipeItemDefinitions: [{ id: 'rb-2', name: 'Book', ...link('Item.book') }],
-    },
-    recipes: [],
-    gatheringEnvironments: [],
-    componentScope: scope([member('comp-ore', 'sys-b'), member('comp-charm', 'sys-b')]),
-    essenceScope: scope(),
-    toolScope: scope(),
-  };
-}
-
-function input(overrides = {}) {
-  return {
-    module: MODULE,
-    systems: [
-      { payload: payloadA(), exportVersion: '1.0.0' },
-      { payload: payloadB(), exportVersion: '2.0.0' },
-    ],
-    seams: createSeams({ items: ITEMS }),
-    priorRecord: null,
-    publishedModuleIds: [],
-    installedPackageIds: ['addon'],
-    gameSystem: { id: 'dnd5e' },
-    coreVersion: '14.365',
-    fabricateVersion: '1.15.0',
-    publishedAt: '2026-02-01T00:00:00.000Z',
-    ...overrides,
-  };
-}
-
-const idOf = (kind, key) => stableDocumentId(MODULE_ID, kind, key);
-const uuidOf = (pack, kind, key) => `Compendium.${MODULE_ID}.${pack}.Item.${idOf(kind, key)}`;
-const packIds = (result, pack) =>
-  result.publication.items[pack].map(({ _id }) => _id).sort(compareStrings);
-const systemOf = (result, systemId) => result.summary.systems.find((s) => s.systemId === systemId);
-const publishedPayload = (result, systemId) =>
-  result.publication.systems.find((s) => s.systemId === systemId).payload;
 
 test('two systems build one module with a pack each and a shared pack', async () => {
   const result = await buildPublication(input());
@@ -246,13 +151,28 @@ test('external references are kept and their module is required; the module itse
   assert.equal(systemOf(result, 'sys-b').classes.external, 4);
 });
 
-test('the ZIP holds exactly the files, and publication.json matches the .db lines', async (t) => {
-  const result = await buildPublication(input());
+function readZip(t, zipBytes) {
   const directory = mkdtempSync(path.join(tmpdir(), 'fab-pub-'));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
   const file = path.join(directory, 'module.zip');
-  writeFileSync(file, result.zipBytes);
-  const read = readEntries(file, () => true);
+  writeFileSync(file, zipBytes);
+  return readEntries(file, () => true);
+}
+
+/** Each `.db` holds exactly its pack's documents that NeDB can store. */
+function assertPackFiles(read) {
+  const publication = JSON.parse(read.get(`${MODULE_ID}/publication.json`).toString('utf8'));
+  for (const [pack, documents] of Object.entries(publication.items)) {
+    const lines = parseNedbPack(read.get(`${MODULE_ID}/packs/${pack}.db`).toString('utf8'));
+    const storable = documents.filter((document) => !nedbIllegalKeyPath(document));
+    assert.deepEqual(lines, storable, pack);
+  }
+  return publication;
+}
+
+test('the ZIP holds exactly the files, and publication.json matches the .db lines', async (t) => {
+  const result = await buildPublication(input());
+  const read = readZip(t, result.zipBytes);
   assert.deepEqual(
     [...read.keys()],
     result.files.map(({ path: member }) => member)
@@ -260,12 +180,37 @@ test('the ZIP holds exactly the files, and publication.json matches the .db line
   for (const { path: member, text } of result.files) {
     assert.equal(read.get(member).toString('utf8'), text, member);
   }
-  const publication = JSON.parse(read.get(`${MODULE_ID}/publication.json`).toString('utf8'));
-  for (const [pack, documents] of Object.entries(publication.items)) {
-    const lines = parseNedbPack(read.get(`${MODULE_ID}/packs/${pack}.db`).toString('utf8'));
-    assert.deepEqual(documents, lines, pack);
-  }
+  const publication = assertPackFiles(read);
   assert.deepEqual(publication.systems[0].payload.system.exportVersion, '1.0.0');
+});
+
+test('a document with a key NeDB refuses ships in publication.json only, with a warning', async (t) => {
+  const flags = { other: { 'dotted.key': 1 } };
+  const items = { ...ITEMS, 'Item.root': sourceItem('root', 'Root', { flags }) };
+  const result = await buildPublication(input({ seams: createSeams({ items }) }));
+  assert.equal(result.ok, true);
+  const rootId = idOf('item', 'Item.root');
+  const publication = assertPackFiles(readZip(t, result.zipBytes));
+  assert.ok(publication.items['sys-a-items'].some(({ _id }) => _id === rootId));
+  const db = result.files.find(({ path: file }) => file.endsWith('sys-a-items.db')).text;
+  assert.ok(parseNedbPack(db).every(({ _id }) => !(_id === rootId)));
+  const deferred = systemOf(result, 'sys-a').warnings.filter(
+    ({ code }) => code === 'nedbDeferredDocument'
+  );
+  assert.deepEqual(
+    deferred.map(({ documentId, pack, path: at }) => [documentId, pack, at]),
+    [[rootId, 'sys-a-items', 'flags.other.dotted.key']]
+  );
+});
+
+test('a blank system name labels its pack with the system id', async () => {
+  const a = payloadA();
+  a.system.name = ' '.repeat(3);
+  const result = await planPublication(
+    input({ systems: [{ payload: a, exportVersion: '1.0.0' }, input().systems[1]] })
+  );
+  assert.equal(result.manifest.packs.find(({ name }) => name === 'sys-a-items').label, 'sys-a');
+  assert.equal(systemOf(result, 'sys-a').name, 'sys-a');
 });
 
 test('builds are deterministic under permuted selection and item enumeration order', async () => {
@@ -282,11 +227,12 @@ test('builds are deterministic under permuted selection and item enumeration ord
   assert.deepEqual(second.publicationRecord, first.publicationRecord);
 });
 
-test('volatile fields change no id, pack line or content hash', async () => {
+test('volatile fields and the export version change no id, pack line or content hash', async () => {
   const first = await planPublication(input());
   const a = payloadA();
   a.exportedAt = '2030-01-01T00:00:00.000Z';
   a.fabricateVersion = '9.9.9';
+  a.system.exportVersion = '1.0.1';
   const second = await planPublication(
     input({ systems: [{ payload: a, exportVersion: '1.0.1' }, input().systems[1]] })
   );
@@ -310,67 +256,56 @@ test('a backing Item swap keeps the component document id', async () => {
   const a = payloadA();
   Object.assign(a.system.components[1], link('Item.gem'));
   Object.assign(a.system.tools[0], link('Item.gem'));
-  a.system.description = '';
+  const base = await planPublication(input());
   const swapped = await planPublication(
     input({ systems: [{ payload: a, exportVersion: '1.0.0' }, input().systems[1]] })
   );
-  assert.ok(packIds(swapped, 'sys-a-items').includes(idOf('component', 'comp-herb')));
+  const herbId = idOf('component', 'comp-herb');
+  const documentOf = (result) =>
+    result.publication.items['sys-a-items'].find(({ _id }) => _id === herbId);
+  assert.equal(documentOf(base).name, 'Herb');
+  assert.equal(documentOf(swapped).name, 'Gem');
+  assert.equal(documentOf(swapped)._id, documentOf(base)._id);
 });
 
-test('earlier UUIDs from the prior record become aliases after the rewrite pass', async () => {
-  const current = uuidOf('sys-a-items', 'component', 'comp-herb');
-  const earlier = uuidOf(SHARED_PACK_NAME, 'component', 'comp-herb');
-  const base = await planPublication(input());
-  const priorRecord = {
-    emittedItemUuids: { 'component:comp-herb': [current, earlier, earlier] },
-    systems: {},
-  };
-  const result = await planPublication(input({ priorRecord }));
-  const system = publishedPayload(result, 'sys-a').system;
-  assert.deepEqual(system.components[1].aliasItemUuids, [earlier]);
-  assert.deepEqual(system.tools[0].aliasItemUuids, [earlier]);
-  assert.deepEqual(system.components[0].aliasItemUuids, []);
-  assert.equal(systemOf(result, 'sys-a').contentHash, systemOf(base, 'sys-a').contentHash);
-  assert.deepEqual(result.publicationRecord.emittedItemUuids['component:comp-herb'], [
-    current,
-    earlier,
-  ]);
-});
-
-test('a component that becomes shared ships with its earlier pack UUID as an alias', async () => {
-  const earlier = uuidOf('sys-a-items', 'component', 'comp-herb');
-  const b = payloadB();
-  b.system.components.push({ id: 'comp-herb', ...link('Item.herb') });
-  b.componentScope.membership.push(member('comp-herb', 'sys-b'));
+test('precedence: a component outranks an unbacked tool, an essence outranks a recipe item', async () => {
+  const a = payloadA();
+  a.system.tools.push({ id: 'aaa-tool', name: 'Pick', ...link('Item.ore') });
+  a.system.essenceDefinitions.push({ id: 'ink', name: 'Ink', sourceItemUuid: 'Item.book' });
   const result = await planPublication(
-    input({
-      systems: [input().systems[0], { payload: b, exportVersion: '2.0.0' }],
-      priorRecord: { emittedItemUuids: { 'component:comp-herb': [earlier] } },
-    })
+    input({ systems: [{ payload: a, exportVersion: '1.0.0' }, input().systems[1]] })
   );
-  const shared = uuidOf(SHARED_PACK_NAME, 'component', 'comp-herb');
-  const herbOfB = publishedPayload(result, 'sys-b').system.components[2];
-  assert.equal(herbOfB.originItemUuid, shared);
-  assert.deepEqual(herbOfB.aliasItemUuids, [earlier]);
-  assert.deepEqual(result.publicationRecord.emittedItemUuids['component:comp-herb'], [
-    earlier,
-    shared,
-  ]);
+  const ids = Object.values(result.publication.items)
+    .flat()
+    .map(({ _id }) => _id);
+  assert.ok(ids.includes(idOf('component', 'comp-ore')));
+  assert.ok(!ids.includes(idOf('tool', 'aaa-tool')));
+  assert.ok(ids.includes(idOf('essence', 'ink')));
+  assert.ok(!ids.includes(idOf('recipeItem', 'rb-1')));
 });
 
-test('the publication record lists the systems, packs and emitted UUIDs', async () => {
-  const result = await planPublication(input());
-  const record = result.publicationRecord;
-  assert.deepEqual(record.module.authors, ['Ann']);
-  assert.deepEqual(record.systemIds, ['sys-a', 'sys-b']);
-  assert.deepEqual(Object.keys(record.packs), [SHARED_PACK_NAME, 'sys-a-items', 'sys-b-items']);
-  assert.deepEqual(record.packs['sys-a-items'], { label: 'Alpha', systemIds: ['sys-a'] });
-  assert.equal(record.systems['sys-a'].exportVersion, '1.0.0');
-  assert.equal(record.systems['sys-a'].contentHash, systemOf(result, 'sys-a').contentHash);
-  assert.deepEqual(record.emittedItemUuids['recipeItem:rb-1'], [
-    uuidOf(SHARED_PACK_NAME, 'recipeItem', 'rb-1'),
-  ]);
-  assert.equal(record.publishedAt, input().publishedAt);
+test('a duplicate embedded id in a pack document blocks the build', async () => {
+  const effects = [
+    { _id: 'EffectEffect0001', name: 'One' },
+    { _id: 'EffectEffect0001', name: 'Two' },
+  ];
+  const items = { ...ITEMS, 'Item.root': sourceItem('root', 'Root', { effects }) };
+  const result = await buildPublication(input({ seams: createSeams({ items }) }));
+  assert.equal(result.ok, false);
+  assert.equal(result.zipBytes, null);
+  assert.deepEqual(
+    result.summary.blockers.map(({ code, documentId }) => [code, documentId]),
+    [['duplicateId', idOf('item', 'Item.root')]]
+  );
+});
+
+test('a blocker on a shared document counts as one problem', async () => {
+  const result = await planPublication(
+    input({ seams: createSeams({ items: ITEMS, unloadable: ['Item.book'] }) })
+  );
+  assert.equal(systemOf(result, 'sys-a').blockers.length, 1);
+  assert.equal(systemOf(result, 'sys-b').blockers.length, 1);
+  assert.equal(result.summary.problemCount, 1);
 });
 
 test('summary counts per system', async () => {
@@ -460,43 +395,6 @@ test('invalid module fields are reported apart from blockers and stop the build'
   const invalid = await buildPublication(input({ module: { ...MODULE, id: 'not valid' } }));
   assert.deepEqual(invalid.summary.fieldErrors, [{ field: 'id', code: 'invalidId' }]);
   assert.equal(invalid.zipBytes, null);
-});
-
-test('changed content at an unraised version warns and suggests a patch bump', async () => {
-  const priorRecord = {
-    emittedItemUuids: {},
-    systems: { 'sys-a': { exportVersion: '1.0.0', contentHash: 'stale' } },
-  };
-  const result = await planPublication(input({ priorRecord }));
-  const alpha = systemOf(result, 'sys-a');
-  assert.deepEqual(
-    alpha.warnings
-      .filter(({ code }) => code === 'exportVersionNotRaised')
-      .map((w) => w.recordedVersion),
-    ['1.0.0']
-  );
-  assert.equal(alpha.suggestedExportVersion, '1.0.1');
-  assert.equal(alpha.suggestionReason, 'changed');
-  assert.equal(systemOf(result, 'sys-b').suggestionReason, 'new');
-  assert.equal(result.ok, true);
-});
-
-test('suggested export versions follow the record', () => {
-  assert.deepEqual(suggestExportVersion(undefined, null, 'h'), { version: '1.0.0', reason: 'new' });
-  assert.deepEqual(suggestExportVersion('2.0.0', null, 'h'), { version: '2.0.0', reason: 'new' });
-  const recorded = { exportVersion: '1.9.0', contentHash: 'h' };
-  assert.deepEqual(suggestExportVersion('1.10.0', recorded, 'x'), {
-    version: '1.10.1',
-    reason: 'changed',
-  });
-  assert.deepEqual(suggestExportVersion('1.0.0', recorded, 'x'), {
-    version: '1.9.1',
-    reason: 'changed',
-  });
-  assert.deepEqual(suggestExportVersion('1.9.0', recorded, 'h'), {
-    version: '1.9.0',
-    reason: 'unchanged',
-  });
 });
 
 test('an asset outside the allowed folders warns every system that uses the document', async () => {

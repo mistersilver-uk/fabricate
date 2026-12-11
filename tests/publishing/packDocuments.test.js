@@ -41,7 +41,12 @@ function rewriter() {
 }
 
 function build(source, selectedSystemIds = ['sys-a']) {
-  return buildPackDocument(source, { id: ID, selectedSystemIds, rewrite: rewriter() });
+  return buildPackDocument(source, {
+    id: ID,
+    selectedSystemIds,
+    rewrite: rewriter(),
+    selfUuids: ['Item.self'],
+  });
 }
 
 function richSource() {
@@ -143,6 +148,22 @@ test('an invalid embedded id gets a stable valid one and is reported', () => {
   assert.equal(first.document.effects[0]._id, second.document.effects[0]._id);
   assert.equal(first.replacedEmbeddedIds.length, 1);
   assert.equal(first.replacedEmbeddedIds[0].from, 'bad');
+});
+
+test('a replaced embedded id is in place before the rewrite and the hash', () => {
+  const source = sourceItem('self', 'Self', {
+    effects: [{ _id: 'bad', name: 'E' }],
+    system: { description: { value: '@UUID[Item.self.ActiveEffect.bad] label' } },
+  });
+  const { document } = build(source);
+  const newId = document.effects[0]._id;
+  assert.equal(
+    document.system.description.value,
+    `@UUID[${TARGETS['Item.self']}.ActiveEffect.${newId}] label`
+  );
+  const shipped = structuredClone(document);
+  delete shipped.flags.fabricate;
+  assert.equal(document.flags.fabricate.publication.hash, packDocumentHash(shipped));
 });
 
 test('the source object is not mutated', () => {

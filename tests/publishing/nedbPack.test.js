@@ -3,6 +3,7 @@ import { test } from 'node:test';
 
 import { compareStrings } from '../../src/publishing/codePointOrder.js';
 import {
+  nedbIllegalKeyPath,
   parseNedbPack,
   serializeNedbPack,
   validatePackDocuments,
@@ -66,4 +67,27 @@ test('invalid and duplicate ids are reported on documents and embedded documents
     'invalidId:AAAAAAAAAAAAAAAA:effects.0._id',
     'invalidId:not-valid-id-xx!:_id',
   ]);
+});
+
+test('separators the V14 reader splits on are escaped and still round-trip', () => {
+  const name = 'a\u{2028}b\u{2029}c\u{85}d';
+  const text = serializeNedbPack([doc('AAAAAAAAAAAAAAAA', { name })]);
+  assert.ok(!/[\u{85}\u{2028}\u{2029}]/u.test(text));
+  assert.equal(text.split('\n').length, 2);
+  assert.equal(parseNedbPack(text)[0].name, name);
+});
+
+test('lines are canonical JSON, so key order does not change them', () => {
+  const ordered = { _id: 'AAAAAAAAAAAAAAAA', a: 1, b: { c: 2, d: [{ e: 3, f: 4 }] } };
+  const reordered = { b: { d: [{ f: 4, e: 3 }], c: 2 }, a: 1, _id: 'AAAAAAAAAAAAAAAA' };
+  assert.equal(serializeNedbPack([reordered]), serializeNedbPack([ordered]));
+});
+
+test('keys NeDB refuses are found at any depth', () => {
+  assert.equal(nedbIllegalKeyPath(doc('AAAAAAAAAAAAAAAA', { flags: { m: { ok: 1 } } })), null);
+  assert.equal(nedbIllegalKeyPath({ flags: { m: { 'a.b': 1 } } }), 'flags.m.a.b');
+  assert.equal(
+    nedbIllegalKeyPath({ effects: [{ changes: { $set: 1 } }] }),
+    'effects.0.changes.$set'
+  );
 });

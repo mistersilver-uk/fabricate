@@ -84,3 +84,34 @@ test('an empty archive is a bare end record', () => {
   assert.equal(bytes.length, 22);
   assert.equal(new DataView(bytes.buffer).getUint32(0, true), 0x06_05_4b_50);
 });
+
+test('the central directory and end record describe every member exactly', () => {
+  const bytes = writeStoreZip(MEMBERS);
+  const view = new DataView(bytes.buffer);
+  const end = bytes.length - 22;
+  assert.equal(view.getUint32(end, true), 0x06_05_4b_50);
+  assert.equal(view.getUint16(end + 8, true), MEMBERS.length);
+  assert.equal(view.getUint16(end + 10, true), MEMBERS.length);
+  const directorySize = view.getUint32(end + 12, true);
+  const directoryOffset = view.getUint32(end + 16, true);
+  assert.equal(directoryOffset + directorySize, end);
+  let cursor = directoryOffset;
+  for (const member of MEMBERS) {
+    const data = member.bytes ?? new TextEncoder().encode(member.text);
+    assert.equal(view.getUint32(cursor, true), 0x02_01_4b_50);
+    assert.equal(view.getUint16(cursor + 8, true) & 0x08_00, 0x08_00);
+    assert.equal(view.getUint16(cursor + 10, true), 0);
+    assert.equal(view.getUint16(cursor + 12, true), 0);
+    assert.equal(view.getUint16(cursor + 14, true), (1 << 5) | 1);
+    assert.equal(view.getUint32(cursor + 16, true), zlibCrc32(data));
+    assert.equal(view.getUint32(cursor + 20, true), data.length);
+    assert.equal(view.getUint32(cursor + 24, true), data.length);
+    const nameLength = view.getUint16(cursor + 28, true);
+    const localOffset = view.getUint32(cursor + 42, true);
+    assert.equal(view.getUint32(localOffset, true), 0x04_03_4b_50);
+    const name = new TextDecoder().decode(bytes.subarray(cursor + 46, cursor + 46 + nameLength));
+    assert.equal(name, member.path);
+    cursor += 46 + nameLength;
+  }
+  assert.equal(cursor, end);
+});
