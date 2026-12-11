@@ -13,7 +13,7 @@ export const SHARED_PACK_NAME = 'shared-items';
 const BASE62 = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
 const ID_LENGTH = 16;
 const PACKAGE_ID_PATTERN = /^[A-Za-z0-9\-_]+$/;
-const RESERVED_NAME_PATTERN = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])$/i;
+const RESERVED_NAME_PATTERN = /^(con|prn|aux|nul|com[0-9]|lpt[0-9])$/i;
 
 /**
  * The 16-character base62 `_id` for one packaged document.
@@ -30,9 +30,9 @@ const RESERVED_NAME_PATTERN = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])$/i;
  */
 export function stableDocumentId(moduleId, kind, id) {
   if (!DOCUMENT_KINDS.includes(kind)) throw new Error(`Unknown document kind: ${String(kind)}`);
-  if (typeof moduleId !== 'string' || moduleId === '') throw new Error('A module id is required');
+  if (!isValidPackageId(moduleId)) throw new Error('A valid module id is required');
   if (typeof id !== 'string' || id === '') throw new Error('A document key is required');
-  const digest = sha256Bytes(`${moduleId}\u{0}${kind}:${id}`);
+  const digest = sha256Bytes(`${moduleId}\u{0}${typedKey(kind, id)}`);
   let remaining = 0n;
   for (const byte of digest) remaining = (remaining << 8n) | BigInt(byte);
   let out = '';
@@ -64,7 +64,11 @@ export function slugifySystemId(systemId) {
     .replaceAll(/^-+|-+$/g, '');
 }
 
-/** The pack name for a system id: `slug(id) + "-items"`. Never derives from the system's name. */
+/**
+ * The pack name for a system id: `slug(id) + "-items"`. Never derives from the system's name.
+ * A non-empty slug always yields a name that passes {@link isValidPackageId}, so no invalid-name
+ * blocker exists.
+ */
 export function packNameForSystem(systemId) {
   return `${slugifySystemId(systemId)}-items`;
 }
@@ -75,9 +79,6 @@ function collectNameBlockers(slugs) {
   for (const { systemId, slug, packName } of slugs) {
     if (slug === '') blockers.push({ code: 'emptySlug', systemIds: [systemId] });
     else if (slug === 'shared') blockers.push({ code: 'sharedSlug', systemIds: [systemId] });
-    else if (!isValidPackageId(packName)) {
-      blockers.push({ code: 'invalidPackName', systemIds: [systemId], packName });
-    }
     if (slug !== '') bySlugName.set(packName, [...(bySlugName.get(packName) ?? []), systemId]);
   }
   for (const [packName, systemIds] of bySlugName) {
@@ -88,7 +89,7 @@ function collectNameBlockers(slugs) {
 
 /**
  * Plan the pack name of every selected system and report the blockers.
- * Blocker codes are `emptySlug`, `sharedSlug`, `invalidPackName` and `packNameCollision`; each
+ * Blocker codes are `emptySlug`, `sharedSlug` and `packNameCollision`; each
  * carries the offending `systemIds`, sorted. The result is independent of input order.
  *
  * @param {ReadonlyArray<string>} systemIds

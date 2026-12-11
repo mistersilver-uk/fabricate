@@ -3,7 +3,6 @@ import { test } from 'node:test';
 
 import {
   DOCUMENT_KINDS,
-  SHARED_PACK_NAME,
   isValidPackageId,
   packNameForSystem,
   planPackNames,
@@ -21,6 +20,7 @@ const GOLDEN = [
   ['my-module', 'item', 'Item.abc', 'vuqDFaSmmSCTwrRJ'],
   ['my-module', 'item', 'Compendium.world.pack.Item.xyz', 'wgsrnaWrXDg3yttz'],
   ['other', 'component', 'c1', '7BtyGkQVV0su5BeW'],
+  ['my-module', 'item', 'Item.caf\u{E9}\u{4E2D}\u{1F9EA}', 'hy9VgwEsrBMiT3Rr'],
 ];
 
 test('golden stable ids are pinned', () => {
@@ -38,17 +38,13 @@ test('an id is 16 base62 characters and varies with each input', () => {
   for (const id of ids) assert.match(id, /^[A-Za-z0-9]{16}$/);
 });
 
-test('the kind and the id cannot be shifted across the separator', () => {
-  assert.notEqual(
-    stableDocumentId('a', 'component', 'x'),
-    stableDocumentId('a\u{0}component', 'component', 'x')
-  );
-});
-
-test('an unknown kind or an empty key throws', () => {
+test('an invalid kind, module id or key throws, so no part can shift across the separator', () => {
   assert.throws(() => stableDocumentId('m', 'folder', 'x'));
+  assert.throws(() => stableDocumentId('m', 'item:x', 'y'));
   assert.throws(() => stableDocumentId('m', 'item', ''));
   assert.throws(() => stableDocumentId('', 'item', 'x'));
+  assert.throws(() => stableDocumentId('a\u{0}item:x', 'item', 'y'));
+  assert.throws(() => stableDocumentId('con', 'item', 'x'));
 });
 
 test('typedKey joins kind and id', () => {
@@ -64,7 +60,20 @@ test('slugs lowercase, collapse runs and trim', () => {
 
 test('package ids follow the validateId pattern and exclude reserved names', () => {
   for (const ok of ['abc', 'A-b_9', 'alpha-items']) assert.ok(isValidPackageId(ok), ok);
-  for (const bad of ['', 'a b', 'a.b', 'a/b', 'caf\u{E9}', 'con', 'NUL', 'com1', 'LPT9', 42]) {
+  for (const bad of [
+    '',
+    'a b',
+    'a.b',
+    'a/b',
+    'caf\u{E9}',
+    'con',
+    'NUL',
+    'com1',
+    'com0',
+    'LPT0',
+    'LPT9',
+    42,
+  ]) {
     assert.ok(!isValidPackageId(bad), String(bad));
   }
 });
@@ -84,12 +93,11 @@ test('case-only and punctuation collisions block', () => {
   assert.equal(punct.blockers[0].code, 'packNameCollision');
 });
 
-test('a shared slug, an empty slug and an invalid name block', () => {
+test('a shared slug and an empty slug block', () => {
   assert.deepEqual(planPackNames(['Shared']).blockers, [
     { code: 'sharedSlug', systemIds: ['Shared'] },
   ]);
   assert.deepEqual(planPackNames(['@@']).blockers, [{ code: 'emptySlug', systemIds: ['@@'] }]);
-  assert.notEqual(SHARED_PACK_NAME, packNameForSystem('x'));
 });
 
 test('the plan does not depend on input order', () => {
