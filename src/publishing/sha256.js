@@ -69,10 +69,7 @@ function compressBlock(state, view, offset, w) {
 }
 
 /**
- * The SHA-256 digest of a string (hashed as UTF-8) or a byte array.
- *
- * @param {string|Uint8Array} input
- * @returns {Uint8Array} the 32-byte digest
+ * The 32-byte SHA-256 digest of a string (hashed as UTF-8) or a byte array.
  */
 export function sha256Bytes(input) {
   const view = padMessage(toBytes(input));
@@ -89,9 +86,6 @@ export function sha256Bytes(input) {
 
 /**
  * The SHA-256 digest of a string (hashed as UTF-8) or a byte array, as 64 lowercase hex characters.
- *
- * @param {string|Uint8Array} input
- * @returns {string}
  */
 export function sha256Hex(input) {
   return Array.from(sha256Bytes(input), (byte) => byte.toString(16).padStart(2, '0')).join('');

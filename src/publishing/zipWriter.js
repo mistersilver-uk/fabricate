@@ -111,9 +111,6 @@ function concat(chunks) {
  * The ZIP archive of `entries`, in the given order. Each entry is `{ path, text }` (encoded as
  * UTF-8) or `{ path, bytes }`; a path is a relative `/`-separated file path and must be unique.
  * Archives past the classic 65535-member or 4 GiB limits throw, as no ZIP64 record is written.
- *
- * @param {ReadonlyArray<{path: string, text?: string, bytes?: Uint8Array}>} entries
- * @returns {Uint8Array}
  */
 export function writeStoreZip(entries) {
   if (entries.length > MAX_ENTRIES) throw new Error('Too many ZIP members');

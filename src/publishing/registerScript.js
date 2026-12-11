@@ -8,9 +8,6 @@ export const REGISTER_SCRIPT_PATH = 'scripts/register.js';
 
 /**
  * The one-statement registration script, with the module id JSON-encoded, followed by a newline.
- *
- * @param {string} moduleId
- * @returns {string}
  */
 export function buildRegisterScript(moduleId) {
   const request = `{ moduleId: ${JSON.stringify(moduleId)}, publication: '${PUBLICATION_MANIFEST_PATH}' }`;

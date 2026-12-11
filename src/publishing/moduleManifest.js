@@ -36,7 +36,6 @@ function idClashes(id, { gameSystemId, installedPackageIds = [], publishedModule
  *
  * @param {{id: string, title: string, version: string, authors: string|string[], url?: string}} module
  * @param {{gameSystemId: string, installedPackageIds?: string[], publishedModuleIds?: string[]}} context
- * @returns {Array<{field: string, code: string}>}
  */
 export function validateModuleFields(module, context) {
   const errors = [];
@@ -77,7 +76,6 @@ function requiresOf(externalPackages, moduleId, fabricateVersion) {
  * @param {string} input.coreVersion the running core version, such as `14.365`
  * @param {string} input.fabricateVersion the running Fabricate version
  * @param {Array<{id: string, type: string}>} [input.externalPackages]
- * @returns {object}
  */
 export function buildModuleManifest({
   module,

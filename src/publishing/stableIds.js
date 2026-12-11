@@ -23,11 +23,6 @@ const RESERVED_NAME_PATTERN = /^(con|prn|aux|nul|com[0-9]|lpt[0-9])$/i;
  * `ALPHABET` being `0-9A-Za-z` and characters emitted in extraction order.
  * `id` is an entity id for `component`, `tool` and `essence`, a recipe item id for `recipeItem` and
  * the Item's own UUID for `item`.
- *
- * @param {string} moduleId
- * @param {'component'|'tool'|'essence'|'recipeItem'|'item'} kind
- * @param {string} id
- * @returns {string}
  */
 export function stableDocumentId(moduleId, kind, id) {
   if (!DOCUMENT_KINDS.includes(kind)) throw new Error(`Unknown document kind: ${String(kind)}`);
