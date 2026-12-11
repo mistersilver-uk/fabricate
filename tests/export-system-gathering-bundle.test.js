@@ -183,3 +183,30 @@ test('the dropped 3-arg call is exactly what emptied the bundle (defect reproduc
   assert.ok(published.gatheringEnvironments.length > 0, 'the published export restores them');
   assert.ok(Object.keys(published.gatheringConfig.system).length > 0, 'and the config slice');
 });
+
+test('both export paths equal the exporter called with every world slice read in place', async () => {
+  const h = worldHarness();
+  const system = h.systemManager.getSystem(FIXTURE_SYSTEM_ID);
+  const recipes = h.recipeManager
+    .getRecipes({ craftingSystemId: FIXTURE_SYSTEM_ID })
+    .map((recipe) => recipe.toJSON());
+  const readInPlace = buildExportPayload(
+    system,
+    recipes,
+    VERSION,
+    h.environmentStore.list(),
+    h.getSetting('gatheringConfig') || {},
+    h.getSetting('currencyConfig') || {},
+    h.getSetting('travelConfig') || {},
+    h.getSetting('characterLibraries') || {},
+    h.getSetting('componentScope') || {},
+    h.getSetting('essenceScope') || {},
+    h.getSetting('toolScope') || {}
+  );
+  const expected = pickComparedFields(readInPlace);
+  assert.deepEqual(pickComparedFields(exportThroughPublicApi(h, FIXTURE_SYSTEM_ID)), expected);
+  assert.deepEqual(
+    pickComparedFields(await exportThroughAdminStore(h, FIXTURE_SYSTEM_ID)),
+    expected
+  );
+});

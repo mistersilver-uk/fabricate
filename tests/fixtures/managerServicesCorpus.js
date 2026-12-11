@@ -21,6 +21,7 @@ export const MANAGER_SERVICE_KEYS = Object.freeze([
   'confirmDialog',
   'copyToClipboard',
   'deleteOwnedRecipeItem',
+  'downloadBytes',
   'downloadFile',
   'enrichToHtml',
   'eraseLearnedRecipe',
@@ -46,6 +47,7 @@ export const MANAGER_SERVICE_KEYS = Object.freeze([
   'getKnowledgeSnapshot',
   'getModuleVersion',
   'getPlayerCharacterActors',
+  'getPublishSeams',
   'getRecipeAttemptRoster',
   'getRecipeManager',
   'getSceneOptions',
@@ -98,9 +100,11 @@ export const JOURNAL_KEYS = Object.freeze([
   'confirmDialog',
   'copyToClipboard',
   'deleteOwnedRecipeItem',
+  'downloadBytes',
   'downloadFile',
   'eraseLearnedRecipe',
   'expendRecipeItemUse',
+  'getPublishSeams',
   'notify',
   'onFabricateDataChanged',
   'onFabricateReady',
@@ -114,10 +118,7 @@ export const JOURNAL_KEYS = Object.freeze([
   'subscribeTravelMarkerMove',
 ]);
 
-/**
- * Every service key's oracle. A key with no entry is a failure rather than a skip, which is what
- * makes a newly added key visible to the suite.
- */
+/** Every service key's oracle: a key with no entry fails rather than skips, so a new key shows. */
 function dispositionOf(key) {
   if (HANDLE_KEYS.includes(key)) return 'handle';
   if (JOURNAL_KEYS.includes(key)) return 'journal';
@@ -498,7 +499,6 @@ function tokenFor(scene, { x, y }) {
 
 /**
  * Build one arrangement of the fake world.
- *
  * @param {object} [options] `fabricate: false` removes the facade; `players: false` removes
  *   `game.users.players`; `actors` overrides the actor collection shape; `saveDataToFile: false`
  *   forces `downloadFile` onto its DOM branch; `reportBuilder` throws for control 17.

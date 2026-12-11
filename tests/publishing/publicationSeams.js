@@ -61,6 +61,7 @@ export function createSeams({ items = {}, packages = DEFAULT_PACKAGES, unloadabl
   };
   const skip = new Set(unloadable);
   return {
+    classifierSeams,
     classify: createReferenceClassifier(classifierSeams),
     loadItemSource: async (uuid) =>
       uuid in items && !skip.has(uuid) ? structuredClone(items[uuid]) : null,
