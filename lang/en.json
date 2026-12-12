@@ -10338,9 +10338,9 @@
             "DescriptionPlaceholder": "What the module adds, in a sentence or two",
             "UrlToggle": "Add a project URL",
             "UrlOptional": "Optional",
-            "UrlHint": "Only if this module is versioned in a GitHub repository. Its address becomes the module's project link in Foundry.",
-            "Url": "GitHub repository URL",
-            "UrlPlaceholder": "https://github.com/owner/repository"
+            "UrlHint": "Optional. A repository or page where people can find or download this module, such as a GitHub or GitLab project. Leave it off if there isn't one.",
+            "Url": "Project URL",
+            "UrlPlaceholder": "https://gitlab.com/you/your-module"
           },
           "FieldError": {
             "invalidId": "Use letters, numbers, hyphens and underscores only.",
@@ -10348,8 +10348,8 @@
             "blank": "Enter a title.",
             "invalidVersion": "Use MAJOR.MINOR.PATCH, such as 1.0.0.",
             "blankAuthor": "Separate author names with commas, leaving no name empty.",
-            "urlRequired": "Enter the repository address, or untick Add a project URL.",
-            "notGitHubRepo": "Enter a GitHub repository address, such as https://github.com/owner/repository."
+            "urlRequired": "Enter the project address, or untick Add a project URL.",
+            "invalidUrl": "Enter an http or https address, such as https://gitlab.com/you/your-module."
           },
           "Summary": {
             "Heading": "Summary",

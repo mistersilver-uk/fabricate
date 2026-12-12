@@ -95,7 +95,7 @@ test('field errors are keyed by field', () => {
     id: { code: 'reservedId' },
     title: { code: 'blank' },
     version: { code: 'invalidVersion' },
-    url: { code: 'notGitHubRepo' },
+    url: { code: 'invalidUrl' },
   });
 });
 

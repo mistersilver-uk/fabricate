@@ -489,7 +489,7 @@ export const CASES = Object.freeze([
     expectSelector: '[data-publish-module] [data-publish-field="url"]:disabled',
     expectCenterHit: '[data-publish-url-toggle]',
   }),
-  // The project URL ticked and holding a GitHub repository address: no error.
+  // The project URL ticked and holding a project address: no error.
   managerCase({
     id: 'manager-publish-module-url-on',
     label: 'Manager — Publish as module project URL on',
@@ -500,7 +500,7 @@ export const CASES = Object.freeze([
       TICK_URL,
       {
         selector: '[data-publish-field="url"]',
-        fill: 'https://github.com/lab-gm/lab-crafting-pack',
+        fill: 'https://gitlab.com/lab-gm/lab-crafting-pack',
       },
       { selector: '[data-publish-url]', scroll: true },
     ],

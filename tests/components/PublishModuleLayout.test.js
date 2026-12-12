@@ -32,7 +32,7 @@ const SYSTEMS = Array.from({ length: 10 }, (_, index) => ({
   id: `sys-${index}`,
   name: `System ${index}`,
 }));
-const GITHUB = 'https://github.com/ann/pack';
+const PROJECT_URL = 'https://gitlab.com/ann/pack';
 
 function entry(
   id,
@@ -179,7 +179,7 @@ describe('the Publish systems table (mounted)', () => {
 });
 
 describe('the Publish project URL (mounted)', () => {
-  it('is disabled until ticked, then required, and refused unless a GitHub repository', async () => {
+  it('is disabled until ticked, then required, and refused unless an http or https address', async () => {
     await open();
     assert.equal(urlField().disabled, true);
     assert.ok(!q('[data-publish-field-error="url"]'), 'an unticked URL draws no error');
@@ -192,13 +192,13 @@ describe('the Publish project URL (mounted)', () => {
       q('[data-publish-field-error="url"]').textContent.trim(),
       localized(`${KEY}.FieldError.urlRequired`)
     );
-    type(urlField(), 'https://example.com/pack');
+    type(urlField(), 'ftp://example.com/pack');
     await settle();
     assert.equal(
       q('[data-publish-field-error="url"]').textContent.trim(),
-      localized(`${KEY}.FieldError.notGitHubRepo`)
+      localized(`${KEY}.FieldError.invalidUrl`)
     );
-    type(urlField(), GITHUB);
+    type(urlField(), 'https://gitlab.com/ann/pack');
     await settle();
     assert.ok(!q('[data-publish-field-error="url"]'));
   });
@@ -207,10 +207,10 @@ describe('the Publish project URL (mounted)', () => {
     const calls = await open();
     urlToggle().click();
     await settle();
-    type(urlField(), GITHUB);
+    type(urlField(), PROJECT_URL);
     urlToggle().click();
     await settle();
-    assert.equal(urlField().value, GITHUB, 'the typed value is kept');
+    assert.equal(urlField().value, PROJECT_URL, 'the typed value is kept');
     q('[data-publish-download]').click();
     await settle();
     assert.equal(calls.publish[0].module.url, '');
@@ -218,27 +218,28 @@ describe('the Publish project URL (mounted)', () => {
     await harness.remount();
     const again = await open();
     urlToggle().click();
-    type(urlField(), GITHUB);
+    type(urlField(), PROJECT_URL);
     await settle();
     q('[data-publish-download]').click();
     await settle();
-    assert.equal(again.publish[0].module.url, GITHUB);
+    assert.equal(again.publish[0].module.url, PROJECT_URL);
   });
 
-  it('opens ticked and in error on a recorded URL that is no GitHub repository', async () => {
+  it('opens ticked and clear on a recorded URL of any host', async () => {
     await open({ records: { 'lab-pack': entry('lab-pack', { url: 'https://example.com/pack' }) } });
     assert.ok(urlToggle().checked);
-    assert.equal(
-      q('[data-publish-field-error="url"]').textContent.trim(),
-      localized(`${KEY}.FieldError.notGitHubRepo`)
-    );
+    assert.equal(urlField().value, 'https://example.com/pack');
+    assert.ok(!q('[data-publish-field-error="url"]'));
   });
 
   it('follows the URL of another entry the id is committed to', async () => {
     await open({
       records: {
         'lab-pack': entry('lab-pack'),
-        'old-pack': entry('old-pack', { url: GITHUB, publishedAt: '2025-01-01T00:00:00.000Z' }),
+        'old-pack': entry('old-pack', {
+          url: PROJECT_URL,
+          publishedAt: '2025-01-01T00:00:00.000Z',
+        }),
       },
     });
     assert.ok(!urlToggle().checked);
@@ -247,7 +248,7 @@ describe('the Publish project URL (mounted)', () => {
     id.dispatchEvent(new globalThis.Event('change', { bubbles: true }));
     await settle();
     assert.ok(urlToggle().checked);
-    assert.equal(urlField().value, GITHUB);
+    assert.equal(urlField().value, PROJECT_URL);
   });
 });
 

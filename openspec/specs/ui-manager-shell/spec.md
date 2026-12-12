@@ -225,9 +225,8 @@ Publish as module:
   A typed version that differs from the suggestion offers a control that restores the suggestion.
   An unselected row shows no counts.
 - Module fields are validated, each invalid field drawing a visible error line it is described by.
-- The project URL is opt-in behind a checkbox and takes a GitHub repository address.
+- The project URL is optional and opt-in behind a checkbox, and takes any repository or location the module can be found or downloaded from.
   Its field is disabled while the box is unticked, and unticked, no URL is published.
-  A recorded URL that is not a GitHub repository address opens in error.
 - Only the selection, the module id and the Export Versions plan the publication.
   The summary headline announces only settled plan results; editing a field that does not change the plan does not re-plan.
   The headline's live region is rendered from the first frame, collapsed while it is empty, never hidden.

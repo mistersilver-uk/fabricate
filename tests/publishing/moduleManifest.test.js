@@ -94,20 +94,27 @@ test('each field rule reports its field and code', () => {
     [{ version: 'v1.0.0' }, 'version', 'invalidVersion'],
     [{ version: '01.0.0' }, 'version', 'invalidVersion'],
     [{ authors: 'Ann, , Bob' }, 'authors', 'blankAuthor'],
-    [{ url: 'example.invalid/pack' }, 'url', 'notGitHubRepo'],
-    [{ url: 'https://example.com/m' }, 'url', 'notGitHubRepo'],
-    // ratchet-exempt(lint): a plain-http address is the refused input under test
-    [{ url: 'http://github.com/ann/repo' }, 'url', 'notGitHubRepo'],
-    [{ url: 'https://github.com/ann' }, 'url', 'notGitHubRepo'],
-    [{ url: 'https://github.com/ann/repo/tree/main' }, 'url', 'notGitHubRepo'],
+    [{ url: 'example.invalid/pack' }, 'url', 'invalidUrl'],
+    [{ url: '/modules/pack' }, 'url', 'invalidUrl'],
+    [{ url: 'not a url' }, 'url', 'invalidUrl'],
+    [{ url: 'ftp://files.example.com/pack.zip' }, 'url', 'invalidUrl'],
+    [{ url: 'mailto:ann@example.com' }, 'url', 'invalidUrl'],
   ];
   for (const [patch, field, code] of cases) {
     assert.deepEqual(validateModuleFields({ ...MODULE, ...patch }, CONTEXT), [{ field, code }]);
   }
 });
 
-test('a GitHub repository address passes with a trailing slash or a .git name', () => {
-  for (const url of ['https://github.com/ann/repo/', 'https://github.com/ann/repo.git']) {
+test('an http or https address on any host passes, with or without a trailing slash', () => {
+  const urls = [
+    'https://github.com/ann/repo/',
+    'https://gitlab.com/ann/my-module',
+    'https://example.com/modules/my-module',
+    'https://example.com/modules/my-module/',
+    // ratchet-exempt(lint): a plain-http address is the accepted input under test
+    'http://example.com/my-module',
+  ];
+  for (const url of urls) {
     assert.deepEqual(validateModuleFields({ ...MODULE, url }, CONTEXT), [], url);
   }
 });

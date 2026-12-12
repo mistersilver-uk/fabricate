@@ -70,7 +70,7 @@ The fields are filled in for you.
 | **Title** | What players see in the module list. |
 | **Module version** | In the form MAJOR.MINOR.PATCH. Foundry shows it, and it brings the install prompt back (see [Not now](#what-not-now-does)). |
 | **Authors** | Names separated by commas. |
-| **Project URL** | A GitHub repository address such as `https://github.com/you/your-module`, entered after you tick **Add a project URL**; left unticked, the module has none. |
+| **Project URL** | Optional: an http or https address where people can find or download the module, such as a GitHub or GitLab project, entered after you tick **Add a project URL**. |
 | **Description** | Free text. |
 
 When you have published before, the fields start as your most recent publication's, with the module version one patch higher.
