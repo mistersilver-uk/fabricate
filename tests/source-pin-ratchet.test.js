@@ -89,6 +89,7 @@ const SCAN_HELPERS = Object.freeze({
   'tests/helpers/designSystemRatchet.js': 'corpus',
   'tests/helpers/domCensus.js': 'fixture',
   'tests/helpers/extension-composition-harness.js': 'fixture',
+  'tests/helpers/forward-port-provenance-fixtures.js': 'fixture',
   'tests/helpers/harvestedFoundryChrome.js': 'fixture',
   'tests/helpers/inspectorDockGeometry.js': 'fixture',
   'tests/helpers/interactablesSmokeLocators.js': 'legacy-scan',
