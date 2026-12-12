@@ -1,4 +1,4 @@
-/** adminStore — Svelte store factory for the RecipeManagerApp (T-120). */
+/** adminStore — Svelte store factory for the RecipeManagerApp. */
 import { writable, get } from 'svelte/store';
 
 import {
@@ -2834,7 +2834,7 @@ export function createAdminStore(services) {
     // What the list publishes; the unprojected roster rows stay with this refresh.
     const { rosterRecipes, ...recipeListState } = recipeListData;
 
-    // Phase 1: publish all synchronous selected-system context immediately so the manager can paint
+    // Publish all synchronous selected-system context immediately so the manager can paint
     // its rail, menu and inspector before slower item/environment work finishes.
     if (!isCurrent()) return;
     viewState.update((prev) => ({
