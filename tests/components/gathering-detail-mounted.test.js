@@ -488,12 +488,9 @@ describe('GatheringDetail (center column) mounted behavior', () => {
     const { services } = makeServices(listing([environment({ id: 'env-locked', locked: true })]));
     await mountView(services);
 
-    const detail = target.querySelector('[data-gathering-detail]');
-    assert.ok(detail, 'center column renders the detail container');
-    assert.ok(
-      target.querySelector('[data-gathering-detail-state="empty"]'),
-      'with no selectable env the detail shows the empty hint'
-    );
+    assert.ok(target.querySelector('[data-gathering-detail]'), 'center column renders the detail');
+    const empty = target.querySelector(':scope [data-gathering-detail-state="empty"]');
+    assert.equal(empty.textContent.trim(), 'FABRICATE.App.Gathering.Detail.SelectHint');
   });
 
   it('renders the targeted header, pips, mode hint, and an attemptable task row', async () => {
@@ -515,6 +512,15 @@ describe('GatheringDetail (center column) mounted behavior', () => {
     );
     // Danger is localized via the Risk.<value> key (not the raw enum).
     assert.ok(pips.textContent.includes('Risk.safe'), 'danger pip uses the localized risk key');
+    const pipName = (key, value) =>
+      `FABRICATE.App.Gathering.Detail.${key}:${JSON.stringify({ value })}`;
+    assert.deepEqual(
+      [...pips.querySelectorAll('li')].map((pip) => pip.getAttribute('aria-label')),
+      [
+        pipName('Pips.Biome', environment().biomeTags[0].label),
+        pipName('Pips.Danger', 'FABRICATE.App.Gathering.Detail.Risk.safe'),
+      ]
+    );
 
     const hint = target.querySelector('[data-gathering-mode-hint]');
     assert.ok(hint.textContent.includes('TargetedHint'), 'targeted mode hint shown');
@@ -719,18 +725,11 @@ describe('GatheringDetail (center column) mounted behavior', () => {
   });
 
   // Reward selection is by authored order, so the preview never re-sorts by chance.
-  const DETAIL_TEXT = JSON.parse(readFileSync(resolve(repoRoot, 'lang/en.json'), 'utf8')).FABRICATE
-    .App.Gathering.Detail;
+  const DETAIL = 'FABRICATE.App.Gathering.Detail';
   const REWARD_HINTS = {
-    allDrops: ['AwardModeAll', /^Every successful find is awarded\.$/u],
-    highestRankedDrop: [
-      'AwardModeHighest',
-      /priority order: the first successful find on the list/u,
-    ],
-    limitedDrops: [
-      'AwardModeLimited',
-      /priority order: the first \{x\} successful finds on the list/u,
-    ],
+    allDrops: `${DETAIL}.AwardModeAll`,
+    highestRankedDrop: `${DETAIL}.AwardModeHighest`,
+    limitedDrops: `${DETAIL}.AwardModeLimited:${JSON.stringify({ x: scrambledBreakdown('limitedDrops').awardLimit })}`,
   };
   for (const awardMode of ['allDrops', 'highestRankedDrop', 'limitedDrops']) {
     it(`keeps the drops in authored row order under ${awardMode}, each chance its own figure`, async () => {
@@ -759,10 +758,11 @@ describe('GatheringDetail (center column) mounted behavior', () => {
       );
       assert.ok(!target.querySelector('[data-yield-cut]'), 'a preview draws no cut');
 
-      const [hintKey, english] = REWARD_HINTS[awardMode];
-      const hints = target.querySelector('[data-gathering-drops-hints]').textContent;
-      assert.ok(hints.includes(`FABRICATE.App.Gathering.Detail.${hintKey}`), `the ${hintKey} hint`);
-      assert.match(DETAIL_TEXT[hintKey], english, 'whose English states how the list is read');
+      const hints = target.querySelectorAll(':scope [data-gathering-drops-hints] li');
+      assert.deepEqual(
+        [...hints].map((hint) => hint.textContent),
+        [REWARD_HINTS[awardMode]]
+      );
     });
   }
 

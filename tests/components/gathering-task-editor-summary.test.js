@@ -161,12 +161,8 @@ describe('Selected gathering task — drops summary lives in the inspector', () 
     assert.ok(editorSource.includes('<RecipeResultGroupCard'));
     assert.equal(editorSource.includes('checkOutcomeIds'), false);
     assert.ok(taskInspectorSource.includes("editingTask?.resolutionMode || 'd100'"));
-    // The lede lives in `headerModel.svelte.js`, and it is pinned here
-    // against the shipped string rather than against a second unit's source text.
-    assert.equal(
-      lang.FABRICATE.Admin.Manager.Environment.Tasks.EditSubtitle,
-      'Edit identity, availability, resolution, and results for the selected gathering task.'
-    );
+    // The lede lives in `headerModel.svelte.js`; its key is the contract here, not its wording.
+    assert.equal(typeof lang.FABRICATE.Admin.Manager.Environment.Tasks.EditSubtitle, 'string');
   });
 
   it('reads the header Save`s own validation for its readiness', () => {

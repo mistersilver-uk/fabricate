@@ -4,15 +4,21 @@
  * forms a crafting-system switch clears.
  */
 import assert from 'node:assert/strict';
-import { after, afterEach, before, describe, it } from 'node:test';
+import { after, afterEach, before, beforeEach, describe, it } from 'node:test';
 
 import { flushSync, tick } from 'svelte';
 import { createClassComponent } from 'svelte/legacy';
 
+import { createKeyedI18n, localized, rendered } from '../helpers/localizedCopy.js';
 import { chooseSelectOption } from '../helpers/select-control.js';
 
-import { disposeManagerSuite, managerComponent } from './manager-mounted-shared.js';
+import {
+  disposeManagerSuite,
+  managerComponent,
+  useKeyedLocalization,
+} from './manager-mounted-shared.js';
 
+const CONDITIONS = 'FABRICATE.Admin.Manager.Environment.Conditions';
 const VIEW = 'src/ui/svelte/apps/manager/EnvironmentsBrowserView.svelte';
 
 const conditions = (timeOfDayValues = 3) => ({
@@ -40,8 +46,10 @@ let mounted;
 let target;
 let calls;
 
-function mountSettings({ selectedSystemId = 'alchemy', timeOfDayValues = 3 } = {}) {
+function mountSettings({ selectedSystemId = 'alchemy', timeOfDayValues = 3, enabled = true } = {}) {
   calls = [];
+  const systemConditions = conditions(timeOfDayValues);
+  for (const setting of Object.values(systemConditions)) setting.enabled = enabled;
   const record =
     (name) =>
     (...args) => {
@@ -52,8 +60,8 @@ function mountSettings({ selectedSystemId = 'alchemy', timeOfDayValues = 3 } = {
     selectedSystemId,
     gatheringConfig: {
       systems: {
-        alchemy: { conditions: conditions(timeOfDayValues) },
-        tidewrack: { conditions: conditions(timeOfDayValues) },
+        alchemy: { conditions: systemConditions },
+        tidewrack: { conditions: systemConditions },
       },
     },
     onUpdateGatheringConditions: record('current'),
@@ -104,7 +112,13 @@ describe('the Gathering Settings condition panels, characterized', () => {
     View = await managerComponent(VIEW);
   });
 
+  let restoreCopy;
+  beforeEach(() => {
+    restoreCopy = useKeyedLocalization(createKeyedI18n({ fillSlots: true }));
+  });
+
   afterEach(async () => {
+    restoreCopy?.();
     mounted?.$destroy();
     mounted = null;
     target?.remove();
@@ -120,8 +134,8 @@ describe('the Gathering Settings condition panels, characterized', () => {
     assert.deepEqual(
       panels.map((node) => [node.dataset.gatheringConditionPanel, node.getAttribute('aria-label')]),
       [
-        ['timeOfDay', 'Times of day'],
-        ['weather', 'Weather conditions'],
+        ['timeOfDay', localized(`${CONDITIONS}.TimeOfDayTitle`)],
+        ['weather', localized(`${CONDITIONS}.WeatherTitle`)],
       ]
     );
   });
@@ -184,11 +198,66 @@ describe('the Gathering Settings condition panels, characterized', () => {
     });
   }
 
+  const PANEL_COPY = {
+    timeOfDay: {
+      current: 'CurrentTimeOfDay',
+      add: 'AddTimeOfDay',
+      hint: 'TimeOfDayHint',
+      placeholder: 'TimeOfDayPlaceholder',
+    },
+    weather: {
+      current: 'CurrentWeather',
+      add: 'AddWeather',
+      hint: 'WeatherHint',
+      placeholder: 'WeatherPlaceholder',
+    },
+  };
+  const STATUS = 'FABRICATE.Admin.Manager';
+
+  for (const [kind, keys] of Object.entries(PANEL_COPY)) {
+    it(`names the ${kind} panel's caption, hint, add form and placeholder by key`, () => {
+      mountSettings();
+      const node = panel(kind);
+      assert.equal(
+        node.querySelector('.manager-condition-panel-hint').textContent,
+        localized(`${CONDITIONS}.${keys.hint}`)
+      );
+      assert.equal(
+        node.querySelector(':scope .manager-condition-current > span').textContent,
+        localized(`${CONDITIONS}.${keys.current}`)
+      );
+      assert.equal(
+        addInput(kind).getAttribute('placeholder'),
+        localized(`${CONDITIONS}.${keys.placeholder}`)
+      );
+      const add = node.querySelector(`[data-gathering-condition-add="${kind}"]`);
+      assert.equal(add.getAttribute('aria-label'), localized(`${CONDITIONS}.${keys.add}`));
+    });
+
+    for (const enabled of [true, false]) {
+      it(`names the ${kind} matching switch by key while ${enabled ? 'on' : 'off'}`, () => {
+        mountSettings({ enabled });
+        const toggle = panel(kind).querySelector(':scope .manager-condition-panel-header button');
+        assert.equal(
+          toggle.getAttribute('aria-label'),
+          localized(`${CONDITIONS}.${enabled ? 'DisableMatching' : 'EnableMatching'}`)
+        );
+        assert.equal(
+          toggle.querySelector('.manager-status-toggle-label').textContent,
+          localized(`${STATUS}.${enabled ? 'StatusOn' : 'StatusOff'}`)
+        );
+      });
+    }
+  }
+
   it('keeps the last enabled time of day from being removed', () => {
     mountSettings({ timeOfDayValues: 1 });
     const remove = panel('timeOfDay').querySelector('.manager-condition-remove');
     assert.equal(remove.disabled, true);
-    assert.equal(remove.getAttribute('aria-label'), 'Remove Dawn');
+    assert.equal(
+      remove.getAttribute('aria-label'),
+      rendered(`${CONDITIONS}.RemoveValue`, { value: conditions().timeOfDay.values[0].label })
+    );
   });
 
   it('clears both add forms, name and icon, when the crafting system switches', async () => {
