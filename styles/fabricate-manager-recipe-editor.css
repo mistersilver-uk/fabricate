@@ -634,7 +634,7 @@
   gap: var(--fab-space-2);
 }
 
-/* The any-one-of (or) container is an accent box with a header pill, not a plain box with a left bar; its corner is the ladder's well radius (ruled 2026-10-18). Header, rows and adder stand 8px apart on the requirement's gap. */
+/* The any-one-of (or) container is an accent box with a header pill, not a plain box with a left bar; its corner is the ladder's well radius. Header, rows and adder stand 8px apart on the requirement's gap. */
 .fabricate-manager .manager-recipe-ingredient-requirement.has-alternatives {
   padding: var(--fab-space-3);
   border: 1px solid var(--fab-accent-border);
@@ -675,7 +675,7 @@
   gap: var(--fab-space-2);
 }
 
-/* One requirement row, on one line, per the prototype. Its 52px floor is the subject cell's 34px line inside the 8px inset and the 1px edge, so a tag row stands level with a named one (ruled 2026-10-18). */
+/* One requirement row, on one line, per the prototype. Its 52px floor is the subject cell's 34px line inside the 8px inset and the 1px edge, so a tag row stands level with a named one. */
 .fabricate-manager .manager-recipe-ingredient-option-row {
   display: flex;
   flex-wrap: wrap;
@@ -705,7 +705,7 @@
   height: 26px;
   border: 1px solid var(--fab-border);
 
-  /* ratchet-exempt(design-system): the library's PickerRow specimen draws the 26px plate at radius 6 (ruled 2026-10-17) */
+  /* ratchet-exempt(design-system): the library's PickerRow specimen draws the 26px plate at radius 6 */
   border-radius: 6px;
   background: var(--fab-bg-2);
   font-size: 0.75rem;
@@ -756,7 +756,7 @@
   width: 132px;
 }
 
-/* An ingredient row's kind slot is the specimen's 150px, as a reward row's is (ruled 2026-10-18). */
+/* An ingredient row's kind slot is the specimen's 150px, as a reward row's is. */
 .fabricate-manager .manager-recipe-ingredient-option-row:not(.is-result) .manager-recipe-option-kind {
   width: 150px;
 }
@@ -802,7 +802,7 @@
   width: 26px;
   height: 26px;
 
-  /* ratchet-exempt(design-system): the library's PickerRow specimen draws the 26px plate at radius 6 (ruled 2026-10-17) */
+  /* ratchet-exempt(design-system): the library's PickerRow specimen draws the 26px plate at radius 6 */
   border-radius: 6px;
   background: var(--fab-bg-3);
 }
@@ -1391,7 +1391,7 @@
 
 /* ── The row's two in-row affordances, and the rules that never paint ── `or…` and `+ Tag` are the two dashed affordances a requirement row carries. */
 
-/* The library `<PickerRow>` specimen's dashed button: 28px, level with the stepper, text alone at 11px/600 muted with 12px padding (ruled 2026-10-18), going `--fab-accent` on an accent edge on hover. */
+/* The library `<PickerRow>` specimen's dashed button: 28px, level with the stepper, text alone at 11px/600 muted with 12px padding, going `--fab-accent` on an accent edge on hover. */
 .fabricate-manager .manager-recipe-or-trigger {
   appearance: none;
   -webkit-appearance: none;
@@ -1430,7 +1430,7 @@
   height: 28px;
 }
 
-/* The `×` stays at 0.62rem, so the 11px chip does not grow it (ruled 2026-10-18). */
+/* The `×` stays at 0.62rem, so the 11px chip does not grow it. */
 .fabricate-manager .manager-recipe-tag-remove {
   display: inline-flex;
   align-items: center;
@@ -1450,7 +1450,7 @@
 
 /* `.manager-recipe-option-currency` / `.manager-recipe-option-essence` and their two picker wrappers are retired: a currency row and an essence row are named through the same `.manager-recipe-option-name-field` every other kind uses. */
 
-/* Subtle × remove — never a loud red trash/minus button; 24px with an explicit 9px glyph (ruled 2026-10-18). */
+/* Subtle × remove — never a loud red trash/minus button; 24px with an explicit 9px glyph. */
 .fabricate-manager .manager-recipe-option-remove {
   position: relative;
   overflow: visible;
@@ -1466,7 +1466,7 @@
   padding: 0;
   border: 0;
 
-  /* ratchet-exempt(design-system): the library's PickerRow specimen draws the 24px remove at radius 7 (ruled 2026-10-18) */
+  /* ratchet-exempt(design-system): the library's PickerRow specimen draws the 24px remove at radius 7 */
   border-radius: 7px;
   color: var(--fab-text-subtle);
   background: transparent;

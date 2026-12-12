@@ -783,7 +783,7 @@ export class RecipeManager {
 
   /**
    * Evaluate whether a recipe can be crafted, returning one unified result that is the sole
-   * source of truth for both the craftability boolean and the display states (T-082).
+   * source of truth for both the craftability boolean and the display states.
    * `options.presentTools` is a canvas Tool station's virtual-present payload, satisfied only
    * when the recipe's system matches its `systemId`; `optionOverrides` threads the player's
    * per-group choice so display and consumption resolve the SAME option.

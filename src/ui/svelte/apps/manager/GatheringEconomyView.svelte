@@ -616,7 +616,7 @@
     min-width: 0;
   }
 
-  /* The Phase 4 reflow moved the actor table out of `.manager-economy-stamina-grid` so it could
+  /* The reflow moved the actor table out of `.manager-economy-stamina-grid` so it could
      have the card's full width, which left the regeneration card with the same width — and it does
      not want it. `.is-single` is the DEFAULT state (Manual-only regen), so the first thing a GM saw
      after enabling Stamina was a two-option control stretched across the whole card. 480px keeps
