@@ -142,8 +142,8 @@
     gap: var(--fab-space-2);
   }
 
-  /* The default box's 20px and the label's gap, so the hint and the field start under the label. */
   .publish-module-url-body {
+    /* ratchet-exempt(design-system): a derived alignment, the default SelectionCheckbox box's 20px and its label gap, so the hint and the field start under the box's label */
     padding-inline-start: calc(20px + var(--fab-space-2));
   }
 

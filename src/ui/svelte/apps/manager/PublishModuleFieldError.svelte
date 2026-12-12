@@ -1,4 +1,5 @@
 <!-- Svelte 5 runes mode -->
+<!-- ratchet-exempt(design-system): the Publish modal's own error line, one paragraph its module fields and systems rows share so the two never drift, rather than a vocabulary member -->
 <!--
   The Publish modal's error line under a field: one sentence in the danger ink at the caption rung.
 
