@@ -46,7 +46,7 @@ The download MUST be the builder's bytes unchanged, and the Publication Record a
 Every one of those writes MUST be attempted even when an earlier one fails, and a failed write MUST be reported as a download that was saved but not recorded, never as a failed build.
 The module id MUST be a valid package id and MUST NOT be `fabricate`, `world`, `core`, the source world's game system, or an installed package other than an earlier publication, compared case-insensitively.
 An installed package is every module the client knows, enabled or not, together with the running game system and world.
-The module's project URL MUST be empty or an absolute `http:` or `https:` URL on any host.
+The module's project URL MUST be empty or an absolute `http:` or `https:` URL on any host, written with `//`, naming a host, and holding no whitespace.
 Any other non-empty value is refused as `invalidUrl`.
 
 #### Scenario: two systems, one module

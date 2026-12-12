@@ -31,7 +31,7 @@ function idClashes(id, { gameSystemId, installedPackageIds = [], publishedModule
  * The field errors of the module fields, each `{ field, code }`, in field order. Codes:
  * `id`: `invalidId`, `reservedId` (fabricate, world, core, the game system, or an installed package
  * that is not an earlier publication in `publishedModuleIds`); `title`: `blank`; `version`: `invalidVersion`;
- * `authors`: `blankAuthor`; `url`: `invalidUrl` (non-empty and no absolute http or https address, on any host). Ids compare case-insensitively.
+ * `authors`: `blankAuthor`; `url`: `invalidUrl` (non-empty and not an absolute `http://` or `https://` address with a host and no whitespace). Ids compare case-insensitively.
  *
  * @param {{id: string, title: string, version: string, authors: string|string[], url?: string}} module
  * @param {{gameSystemId: string, installedPackageIds?: string[], publishedModuleIds?: string[]}} context
@@ -51,11 +51,14 @@ export function validateModuleFields(module, context) {
   return errors;
 }
 
-/** Whether `value` parses as an absolute `http:` or `https:` URL. */
+const WEB_ADDRESS = /^https?:\/\/\S+$/i;
+
+/** Whether `value` is an absolute `http:` or `https:` URL, written out in full, naming a host. */
 function isWebAddress(value) {
+  if (!WEB_ADDRESS.test(value)) return false;
   try {
-    const { protocol } = new URL(value);
-    return protocol === 'http:' || protocol === 'https:';
+    const { protocol, hostname } = new URL(value);
+    return (protocol === 'http:' || protocol === 'https:') && hostname !== '';
   } catch {
     return false;
   }

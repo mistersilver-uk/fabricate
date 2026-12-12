@@ -99,6 +99,8 @@ test('each field rule reports its field and code', () => {
     [{ url: 'not a url' }, 'url', 'invalidUrl'],
     [{ url: 'ftp://files.example.com/pack.zip' }, 'url', 'invalidUrl'],
     [{ url: 'mailto:ann@example.com' }, 'url', 'invalidUrl'],
+    [{ url: 'https:example.com' }, 'url', 'invalidUrl'],
+    [{ url: 'https://example.com/a b' }, 'url', 'invalidUrl'],
   ];
   for (const [patch, field, code] of cases) {
     assert.deepEqual(validateModuleFields({ ...MODULE, ...patch }, CONTEXT), [{ field, code }]);
