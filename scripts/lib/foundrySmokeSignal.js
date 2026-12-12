@@ -384,11 +384,11 @@ export const SMOKE_ATTRIBUTION_STEPS = Object.freeze([
   }),
 ]);
 
-const ATTRIBUTION_NOTE_IDS = [
+const ATTRIBUTION_NOTE_IDS = new Set([
   SMOKE_SUMMARY_NOTES.attributionOneSummary,
   SMOKE_SUMMARY_NOTES.attributionAbsentLabel,
   SMOKE_SUMMARY_NOTES.attributionAmbientNoise,
-];
+]);
 const ATTRIBUTION_COMMANDS = Object.fromEntries(
   SMOKE_ATTRIBUTION_STEPS.map((step) => [step.id, step.command])
 );
@@ -462,7 +462,7 @@ export function explainSmokeSummaryRefusal(summary) {
 
   lines.push('');
   for (const id of notes) {
-    if (!ATTRIBUTION_NOTE_IDS.includes(id)) continue;
+    if (!ATTRIBUTION_NOTE_IDS.has(id)) continue;
     lines.push(renderNote(id, description));
     if (id === SMOKE_SUMMARY_NOTES.attributionOneSummary) {
       lines.push(...description.procedure.map((stepId) => `    ${ATTRIBUTION_COMMANDS[stepId]}`));
