@@ -212,7 +212,36 @@ const NOTE_TEXT = Object.freeze({
     'the summary records no failing step, un-waived console error, tolerated teardown, or renderer crash to account for it — the shape of a run that aborted before its per-step gates ran',
   noConditionTripped:
     'No evidence condition tripped in this summary, so this refusal names nothing. Report it as a gate defect.',
+  // `{waivedCount}` is filled from the description by `renderNote`.
+  waivedSuppressed:
+    'The run also suppressed {waivedCount} waived console error(s); a waived entry never disqualifies a run, and each is listed under waivedConsoleErrors in the summary.',
+  // The attribution notes are multi-line; the procedure's commands sit between the first and second.
+  attributionOneSummary: [
+    "Establishing whether this fault is already present at the pull request's base:",
+    '  This gate reads one summary, and one summary carries no evidence of which head',
+    '  produced what it recorded, so it cannot tell a fault this branch introduced from',
+    '  one that was already there. To establish that, re-run at the merge base the SAME',
+    '  scoped smoke that produced this summary — same profile, same target labels, or the',
+    '  two runs are not comparable and this gate refuses the second one as well:',
+  ].join('\n'),
+  attributionAbsentLabel: [
+    '  One caveat on reading the base run: a label this branch ADDS does not exist at the merge',
+    '  base, so the base run skips that phase entirely and captures nothing for it. A clean base',
+    '  summary there means the base run never covered the fault, not that the base was clean.',
+  ].join('\n'),
+  attributionAmbientNoise: [
+    '  As guidance for what to compare first: stepFailures 0 with consoleErrorCount above 0 is',
+    '  more often ambient fixture-world noise already present at the base than a change-specific',
+    '  regression. That is a prior about a class of summary, not a finding about this one.',
+  ].join('\n'),
 });
+
+/**
+ * The exact rendered text of one note id. `waivedSuppressed` takes its count from `description`.
+ */
+export function renderNote(id, description) {
+  return NOTE_TEXT[id].replace('{waivedCount}', String(description?.waivedCount));
+}
 
 /** A count's measured value, or `not recorded`. */
 function describeCount(value) {
@@ -355,21 +384,14 @@ export const SMOKE_ATTRIBUTION_STEPS = Object.freeze([
   }),
 ]);
 
-const ATTRIBUTION_PROCEDURE = [
-  "Establishing whether this fault is already present at the pull request's base:",
-  '  This gate reads one summary, and one summary carries no evidence of which head',
-  '  produced what it recorded, so it cannot tell a fault this branch introduced from',
-  '  one that was already there. To establish that, re-run at the merge base the SAME',
-  '  scoped smoke that produced this summary — same profile, same target labels, or the',
-  '  two runs are not comparable and this gate refuses the second one as well:',
-  ...SMOKE_ATTRIBUTION_STEPS.map((step) => `    ${step.command}`),
-  '  One caveat on reading the base run: a label this branch ADDS does not exist at the merge',
-  '  base, so the base run skips that phase entirely and captures nothing for it. A clean base',
-  '  summary there means the base run never covered the fault, not that the base was clean.',
-  '  As guidance for what to compare first: stepFailures 0 with consoleErrorCount above 0 is',
-  '  more often ambient fixture-world noise already present at the base than a change-specific',
-  '  regression. That is a prior about a class of summary, not a finding about this one.',
+const ATTRIBUTION_NOTE_IDS = [
+  SMOKE_SUMMARY_NOTES.attributionOneSummary,
+  SMOKE_SUMMARY_NOTES.attributionAbsentLabel,
+  SMOKE_SUMMARY_NOTES.attributionAmbientNoise,
 ];
+const ATTRIBUTION_COMMANDS = Object.fromEntries(
+  SMOKE_ATTRIBUTION_STEPS.map((step) => [step.id, step.command])
+);
 
 /**
  * Describe, as stable ids and measured values, why a persisted smoke `summary.json` does not
@@ -412,33 +434,39 @@ export function describeSmokeSummaryRefusal(summary) {
  * Explain why a persisted smoke `summary.json` does not qualify as publishable screenshot evidence.
  */
 export function explainSmokeSummaryRefusal(summary) {
-  const { details, waivedCount } = describeSmokeSummaryRefusal(summary);
+  const description = describeSmokeSummaryRefusal(summary);
+  const { details, notes } = description;
+  const has = (id) => notes.includes(id);
 
   const lines = [
     'Screenshot evidence refused: the smoke summary does not qualify as publishable evidence.',
     '',
   ];
-  if (details.length === 0) {
+  if (has(SMOKE_SUMMARY_NOTES.noConditionTripped)) {
     // Unreachable from the gate, which calls this only after its predicate tripped.
     // Kept total rather than throwing, and worded so it can never read as a finding.
-    lines.push(NOTE_TEXT.noConditionTripped);
+    lines.push(renderNote(SMOKE_SUMMARY_NOTES.noConditionTripped, description));
   } else {
     lines.push(`Disqualifying evidence conditions (${details.length} of 5):`);
     for (const detail of details) {
       lines.push(
-        `${CONDITION_INDENT}${detail.id}: ${detail.value} — ${NOTE_TEXT[detail.noteId]}`,
+        `${CONDITION_INDENT}${detail.id}: ${detail.value} — ${renderNote(detail.noteId, description)}`,
         ...renderEvidence(detail.evidence)
       );
     }
   }
 
-  if (waivedCount > 0) {
-    lines.push(
-      '',
-      `The run also suppressed ${waivedCount} waived console error(s); a waived entry never disqualifies a run, and each is listed under waivedConsoleErrors in the summary.`
-    );
+  if (has(SMOKE_SUMMARY_NOTES.waivedSuppressed)) {
+    lines.push('', renderNote(SMOKE_SUMMARY_NOTES.waivedSuppressed, description));
   }
 
-  lines.push('', ...ATTRIBUTION_PROCEDURE);
+  lines.push('');
+  for (const id of notes) {
+    if (!ATTRIBUTION_NOTE_IDS.includes(id)) continue;
+    lines.push(renderNote(id, description));
+    if (id === SMOKE_SUMMARY_NOTES.attributionOneSummary) {
+      lines.push(...description.procedure.map((stepId) => `    ${ATTRIBUTION_COMMANDS[stepId]}`));
+    }
+  }
   return lines.join('\n');
 }

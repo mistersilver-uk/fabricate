@@ -496,6 +496,7 @@ test('evaluateSmokeOutcome names the console-error count in the steps-first mess
   assert.equal(outcome.stepFailures, 1);
   assert.equal(outcome.consoleErrorCount, 2, 'the console-error count is carried, not only worded');
   assert.ok(outcome.message.includes(String(outcome.consoleErrorCount)));
+  assert.ok(outcome.message.startsWith(`${outcome.stepFailures} `), 'leads with the count');
 
   // With zero console errors the note is absent (no bare "(+0 ...)" noise).
   const noNote = evaluateSmokeOutcome({
@@ -655,6 +656,7 @@ test('evaluateSmokeOutcome excerpts each failed step by name and error, with the
   const single = evaluateSmokeOutcome({ steps: [{ step: 'alpha', passed: false, error: 'boom' }] });
   assert.equal(single.stepFailures, 1);
   assert.equal(single.consoleErrorCount, 0);
+  assert.ok(single.message.startsWith(`${single.stepFailures} `), 'leads with the count');
   assert.ok(['alpha', 'boom'].every((text) => single.message.includes(text)));
 
   // (b) the fallback, which no other test exercises: a step with no error still reads as failed.
@@ -672,7 +674,13 @@ test('evaluateSmokeOutcome excerpts each failed step by name and error, with the
   for (const text of ['alpha', 'boom', 'beta', 'bang']) {
     assert.ok(double.message.includes(text), `the excerpt includes ${text}`);
   }
-  assert.ok(double.message.indexOf('alpha') < double.message.indexOf('beta'));
+  assert.ok(double.message.startsWith(`${double.stepFailures} `), 'leads with the count');
+  // Structure, not wording: names and errors appear in order, joined by one separator fewer
+  // than the number of failures.
+  const positions = ['alpha', 'boom', 'beta', 'bang'].map((text) => double.message.indexOf(text));
+  assert.ok(positions.every((position) => position >= 0));
+  assert.deepEqual(positions, [...positions].sort((a, b) => a - b), 'in test-supplied order');
+  assert.equal(double.message.split('; ').length - 1, double.stepFailures - 1);
   for (const step of [{ step: 'alpha', error: 'boom' }, { step: 'beta', error: 'bang' }]) {
     assert.ok(double.message.includes(formatFailedStep(step)));
   }
@@ -683,6 +691,15 @@ test('evaluateSmokeOutcome excerpts each failed step by name and error, with the
   });
   assert.equal(withConsole.consoleErrorCount, 2);
   assert.ok(withConsole.message.startsWith(single.message));
+});
+
+test('evaluateSmokeOutcome with only console errors carries no step failures and the count', () => {
+  const consoleErrors = ['one', 'two', 'three'];
+  const outcome = evaluateSmokeOutcome({ steps: [{ step: 'ok', passed: true }], consoleErrors });
+  assert.equal(outcome.throws, true);
+  assert.equal(outcome.stepFailures, 0);
+  assert.equal(outcome.consoleErrorCount, consoleErrors.length);
+  assert.ok(outcome.message.startsWith(`${outcome.consoleErrorCount} `), 'leads with the count');
 });
 
 // The harness's step record is `{ step, passed, error, skipped }`.

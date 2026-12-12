@@ -5,6 +5,7 @@ import {
   computeSmokeSignal,
   describeSmokeSummaryRefusal,
   explainSmokeSummaryRefusal,
+  renderNote,
   SMOKE_ATTRIBUTION_STEPS,
   SMOKE_REFUSAL_CONDITIONS,
   SMOKE_SUMMARY_NOTES,
@@ -337,25 +338,30 @@ test('every refusal states the merge-base attribution procedure', () => {
   for (const patch of [{ passed: false }, { stepFailures: 1 }, { rendererCrashed: true }]) {
     const description = describeFor(patch);
     assert.deepEqual(description.procedure, expectedSteps, 'every step, in order');
-    for (const note of [
-      NOTES.attributionOneSummary,
-      NOTES.attributionAbsentLabel,
-      NOTES.attributionAmbientNoise,
-    ]) {
-      assert.ok(description.notes.includes(note), `the procedure must carry ${note}`);
-    }
+    // Rendered line order matches the structure: header, the commands in order, then the caveats.
+    const message = refusalFor(patch);
+    const lines = message.split('\n');
+    const at = (text) => lines.indexOf(text.split('\n', 1)[0]);
+    const commandAt = SMOKE_ATTRIBUTION_STEPS.map((step) => lines.indexOf(`    ${step.command}`));
+    const header = at(renderNote(NOTES.attributionOneSummary, description));
+    const absent = at(renderNote(NOTES.attributionAbsentLabel, description));
+    const ambient = at(renderNote(NOTES.attributionAmbientNoise, description));
+    assert.ok(header >= 0 && commandAt[0] > header, 'header precedes the commands');
+    assert.deepEqual(
+      commandAt,
+      commandAt.map((_, index) => commandAt[0] + index),
+      'commands are contiguous, in order'
+    );
+    assert.ok(absent > commandAt.at(-1) && ambient > absent, 'caveats follow the commands');
 
     // Each executable step is rendered, as one four-space-indented line, in order.
-    const message = refusalFor(patch);
-    const commandLines = message.split('\n').filter((line) => /^ {4}\S/.test(line));
-    const rendered = commandLines.filter((line) =>
+    const commandLines = lines.filter((line) =>
       SMOKE_ATTRIBUTION_STEPS.some((step) => line === `    ${step.command}`)
     );
     assert.deepEqual(
-      rendered,
+      commandLines,
       SMOKE_ATTRIBUTION_STEPS.map((step) => `    ${step.command}`)
     );
-
     // THE PROFILE TRAP. The summary this gate reads is written by the scoped `screenshots`
     // profile, never the default/full `test:foundry` profile.
     for (const step of SMOKE_ATTRIBUTION_STEPS) {
@@ -367,6 +373,35 @@ test('every refusal states the merge-base attribution procedure', () => {
       )
     );
     assert.ok(!/npm run test:foundry(?!:screenshots)/.test(message));
+  }
+});
+
+// The structure is the source of every rendered block: nothing is rendered that it does not list.
+test('every detail heading and every listed note is rendered, with no undefined text', () => {
+  const patch = {
+    passed: false,
+    stepFailures: 1,
+    consoleErrorCount: 1,
+    degraded: true,
+    rendererCrashed: true,
+    steps: [{ step: 'boot', passed: false, error: 'x' }],
+    consoleErrors: ['boom'],
+    waivedConsoleErrors: ['w'],
+  };
+  for (const variant of [patch, { ...patch, stepFailures: undefined, steps: [] }, {}]) {
+    const description = describeFor(variant);
+    const message = refusalFor(variant);
+    const lines = message.split('\n');
+    for (const detail of description.details) {
+      const prefix = `  ${detail.id}: ${detail.value} — `;
+      const heading = lines.find((line) => line.startsWith(prefix));
+      assert.ok(heading, `${detail.id} heading`);
+      assert.ok(heading.slice(prefix.length).trim().length > 0, `${detail.id} has text`);
+    }
+    assert.ok(lines.every((line) => !line.includes('undefined')));
+    for (const id of description.notes) {
+      assert.ok(message.includes(renderNote(id, description)), `${id} is rendered`);
+    }
   }
 });
 
