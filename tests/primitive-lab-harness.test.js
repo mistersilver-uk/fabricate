@@ -54,7 +54,7 @@ import {
   installPrimitiveLabFoundry,
   parseLabRelease,
 } from './view-lab/primitives/labFoundry.js';
-import { readSlotInset, readSlotWindow } from './view-lab/primitives/slot.js';
+import { readSlotBox, readSlotInset, readSlotWindow } from './view-lab/primitives/slot.js';
 import { createActTurns } from './view-lab/primitives/specimenProtocol.js';
 import {
   SPECIMEN_SNIPPET_NAMES,
@@ -88,11 +88,12 @@ test('every world field the Foundry shim reads is supplied by the world it is gi
 });
 
 test('the minimal lab world fails closed without its i18n pair or seed', () => {
-  const pattern = { code: PRIMITIVE_LAB_ERROR_CODES.I18N_STUB_REQUIRED };
+  const pattern = { name: 'TypeError', code: PRIMITIVE_LAB_ERROR_CODES.I18N_STUB_REQUIRED };
   assert.throws(() => createMinimalLabWorld(), pattern);
   assert.throws(() => createMinimalLabWorld({ i18n: { localize: STUB_I18N.localize } }), pattern);
   assert.throws(() => createMinimalLabWorld({ i18n: { format: STUB_I18N.format } }), pattern);
   assert.throws(() => createMinimalLabWorld({ i18n: STUB_I18N, seed: NaN }), {
+    name: 'TypeError',
     code: PRIMITIVE_LAB_ERROR_CODES.SEED_REQUIRED,
   });
 });
@@ -159,7 +160,7 @@ test('the lab release parse fails closed on anything but a positive generation a
   for (const malformed of ['14.x', 'x.365', '0.365', '-1.365', '14', '14.365.1', '']) {
     assert.throws(
       () => parseLabRelease(malformed),
-      { code: PRIMITIVE_LAB_ERROR_CODES.RELEASE_MALFORMED },
+      { name: 'TypeError', code: PRIMITIVE_LAB_ERROR_CODES.RELEASE_MALFORMED },
       JSON.stringify(malformed)
     );
   }
@@ -222,6 +223,7 @@ test('the catalogue reader reads every JSON file and nothing else', () => {
 test('the catalogue reader refuses a file that is not an array of rows', () => {
   withCatalogueFixture({ 'controls.json': JSON.stringify({ path: 'a.svelte' }) }, (root) => {
     assert.throws(() => catalogueEntries(root), {
+      name: 'TypeError',
       code: PRIMITIVE_LAB_ERROR_CODES.CATALOGUE_NOT_ARRAY,
     });
   });
@@ -279,9 +281,30 @@ test('a row inset is a positive pixel count, and absent means none', () => {
   for (const inset of [0, -4, '12', NaN, null]) {
     assert.throws(
       () => readSlotInset({ inset }),
-      { code: PRIMITIVE_LAB_ERROR_CODES.INSET_INVALID },
+      { name: 'TypeError', code: PRIMITIVE_LAB_ERROR_CODES.INSET_INVALID },
       String(inset)
     );
+  }
+});
+
+test('a row slot is an object of known keys holding positive pixel sizes', () => {
+  assert.equal(readSlotBox({}), null);
+  assert.deepEqual(readSlotBox({ slot: { width: 300 } }), { width: 300 });
+  for (const slot of [null, 'wide', ['width'], 7]) {
+    assert.throws(() => readSlotBox({ slot }), {
+      name: 'TypeError',
+      code: PRIMITIVE_LAB_ERROR_CODES.SLOT_NOT_OBJECT,
+    });
+  }
+  assert.throws(() => readSlotBox({ slot: { depth: 10 } }), {
+    name: 'Error',
+    code: PRIMITIVE_LAB_ERROR_CODES.SLOT_KEY_UNKNOWN,
+  });
+  for (const width of [0, -4, '300', NaN, Infinity]) {
+    assert.throws(() => readSlotBox({ slot: { width } }), {
+      name: 'TypeError',
+      code: PRIMITIVE_LAB_ERROR_CODES.SLOT_SIZE_INVALID,
+    });
   }
 });
 
@@ -291,18 +314,22 @@ test('a row names only the snippets a specimen renders, each as a node array', (
   const snippets = { body: ['Body text'], footer: [{ tag: 'button', text: 'Close' }] };
   assert.deepEqual(readSpecimenSnippets({ snippets }), snippets);
   assert.throws(() => readSpecimenSnippets({ snippets: { header: [] } }), {
+    name: 'Error',
     code: PRIMITIVE_LAB_ERROR_CODES.SNIPPET_UNKNOWN,
   });
   assert.throws(() => readSpecimenSnippets({ snippets: { body: 'text' } }), {
+    name: 'TypeError',
     code: PRIMITIVE_LAB_ERROR_CODES.SNIPPET_NOT_NODES,
   });
 });
 
 test('a row names only the snippets a specimen renders, and never an array', () => {
   assert.throws(() => readSpecimenSnippets({ snippets: [] }), {
+    name: 'TypeError',
     code: PRIMITIVE_LAB_ERROR_CODES.SNIPPETS_NOT_OBJECT,
   });
   assert.throws(() => readSpecimenSnippets({ snippets: ['body'] }), {
+    name: 'TypeError',
     code: PRIMITIVE_LAB_ERROR_CODES.SNIPPETS_NOT_OBJECT,
   });
 });
@@ -350,6 +377,7 @@ test('a row stands in the manager window unless it names the player window', () 
   assert.equal(readSlotWindow({}), 'manager');
   assert.equal(readSlotWindow({ window: 'player' }), 'player');
   assert.throws(() => readSlotWindow({ window: 'app' }), {
+    name: 'Error',
     code: PRIMITIVE_LAB_ERROR_CODES.WINDOW_UNKNOWN,
   });
   const windows = catalogueEntries(REPO_ROOT).map((entry) => readSlotWindow(entry.row));
@@ -358,6 +386,7 @@ test('a row stands in the manager window unless it names the player window', () 
 
 test('an inset beside a boxed slot is refused, not silently dropped', () => {
   assert.throws(() => readSlotInset({ inset: 12, slot: { width: 300, height: 200 } }), {
+    name: 'Error',
     code: PRIMITIVE_LAB_ERROR_CODES.INSET_BESIDE_SLOT,
   });
   assert.equal(readSlotInset({ inset: 12 }), 12);
@@ -697,9 +726,11 @@ test('a fixture is keyed on its file name, and an unknown one is refused by name
   assert.deepEqual(Object.keys(importers), ['ChipRemovable']);
   assert.equal(await loadFixture('ChipRemovable', importers), module);
   await assert.rejects(loadFixture('NoSuchFixture', importers), {
+    name: 'Error',
     code: PRIMITIVE_LAB_ERROR_CODES.FIXTURE_UNKNOWN,
   });
   await assert.rejects(loadFixture('toString', importers), {
+    name: 'Error',
     code: PRIMITIVE_LAB_ERROR_CODES.FIXTURE_UNKNOWN,
   });
 });
@@ -732,7 +763,7 @@ test('an act’s wait gives up on a real timer, though the lab pins the clock', 
     const started = performance.now();
     await assert.rejects(
       waitFor(() => false, 'the open panel', 50),
-      { code: PRIMITIVE_LAB_ERROR_CODES.WAIT_TIMED_OUT }
+      { name: 'Error', code: PRIMITIVE_LAB_ERROR_CODES.WAIT_TIMED_OUT }
     );
     assert.ok(performance.now() - started < 1000, 'the wait outlived its limit');
   } finally {
