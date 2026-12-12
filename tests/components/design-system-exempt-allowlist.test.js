@@ -87,6 +87,10 @@ const ALLOWLIST = Object.freeze({
   'src/ui/svelte/apps/manager/PartyTravelActorPanel.svelte': {
     '.manager-party-actor-portrait height: 32px': 1,
   },
+  'src/ui/svelte/apps/manager/PublishModuleDetails.svelte': {
+    '.publish-module-url-body padding-inline-start: calc(20px + var(--fab-space-2))': 1,
+  },
+  'src/ui/svelte/apps/manager/PublishModuleFieldError.svelte': { '<script': 1 },
   'src/ui/svelte/apps/manager/ReferenceTable.svelte': {
     '<script': 1,
     '<DataTable': 1,
