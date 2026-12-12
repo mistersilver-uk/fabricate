@@ -16,9 +16,9 @@ const SHELL_MATCH =
 /** Every source a Publish frame draws: the host, the modal, its summary and rows, and the plan behind them. */
 const PUBLISH_MODULE_MATCHES = Object.freeze([
   SHELL_MATCH,
-  /^src\/ui\/svelte\/apps\/manager\/(?:PublishModuleHost|PublishModuleModal|PublishModuleSummary|PublishModuleSystemCell|ReferenceRows)\.svelte$/,
+  /^src\/ui\/svelte\/apps\/manager\/(?:PublishModuleHost|PublishModuleModal|PublishModuleDetails|PublishModuleNotice|PublishModuleSummary|PublishModuleSystemCell|ReferenceTable)\.svelte$/,
   /^src\/ui\/model\/publishModuleModel\.js$/,
-  /^src\/publishing\/(?:publishController|publicationBuilder|publicationPlan|referenceRewriter|moduleManifest)\.js$/,
+  /^src\/publishing\/(?:publishController|publicationBuilder|publicationPlan|referenceRewriter|moduleManifest|moduleZipFilename)\.js$/,
   /^src\/bootstrap\/publications\.js$/,
   /^src\/ui\/svelte\/stores\/adminStore\.js$/,
 ]);
@@ -33,6 +33,9 @@ const PUBLISH_MODAL = Object.freeze({
   sourceMatches: PUBLISH_MODULE_MATCHES,
 });
 const OPEN_PUBLISH = { selector: '[data-manager-publish-module]' };
+const TICK_URL = { selector: '[data-publish-url-toggle]' };
+/** The query that fills the world to 20 systems, so the systems table pages. */
+const PAGED_WORLD = { publishSystems: '20' };
 
 export const CASES = Object.freeze([
   managerCase({
@@ -340,12 +343,13 @@ export const CASES = Object.freeze([
     ],
     expectView: 'systems',
     // The systems browser sits underneath the report, so `expectView` alone cannot tell the two apart.
-    expectSelector: '[data-import-report-group]',
+    expectSelector: '[data-import-report-references] [data-import-report-group]',
     kinds: ['manager', 'systems'],
     sourceMatches: [
       /^src\/ui\/svelte\/apps\/manager\/(?:(CraftingSystemManagerRoot|ManagerHeaderActions|ManagerHeaderCraftingActions|ManagerHeaderGatheringActions|ManagerPageHeader)\.svelte|headerBreadcrumbs\.js)$/,
       /^src\/ui\/svelte\/stores\/adminStore\.js$/,
-      /^src\/ui\/svelte\/apps\/manager\/ImportReportModal\.svelte$/,
+      /^src\/ui\/svelte\/apps\/manager\/(?:ImportReportModal|ReferenceTable)\.svelte$/,
+      /^src\/ui\/presenters\/importReportContent\.js$/,
       // The prompt, run and report sequence this frame drives.
       /^src\/ui\/managerServices\.js$/,
       /^src\/ui\/svelte\/apps\/manager\/importFlowModel\.svelte\.js$/,
@@ -424,9 +428,12 @@ export const CASES = Object.freeze([
     steps: [
       OPEN_PUBLISH,
       { selector: '[data-publish-select="lab-alchemy"]' },
-      { selector: '[data-publish-well="lab-alchemy"]', scroll: true },
+      {
+        selector: '[data-publish-findings] [data-publish-finding-system="lab-alchemy"]',
+        scroll: true,
+      },
     ],
-    expectSelector: '[data-publish-module] [data-publish-well="lab-alchemy"]',
+    expectSelector: '[data-publish-findings] [data-publish-finding-system="lab-alchemy"]',
     expectCenterHit: '[data-publish-download]',
   }),
   managerCase({
@@ -438,6 +445,7 @@ export const CASES = Object.freeze([
       OPEN_PUBLISH,
       { selector: '[data-publish-version="lab-runework"]', fill: '1.0' },
       { selector: '[data-publish-field="id"]', fill: 'Lab Pack!' },
+      TICK_URL,
       { selector: '[data-publish-field="url"]', fill: 'example.invalid/pack' },
     ],
     expectSelector: '[data-publish-module] [data-publish-field-error="url"]',
@@ -462,6 +470,7 @@ export const CASES = Object.freeze([
     query: { publishRecord: 'long' },
     steps: [
       OPEN_PUBLISH,
+      TICK_URL,
       {
         selector: '[data-publish-field="url"]',
         fill: 'not-a-url/the-collected-crafting-traditions-of-the-ashfall-rune-smiths-and-the-tidewrack-distillers',
@@ -469,6 +478,99 @@ export const CASES = Object.freeze([
       { selector: '[data-publish-field-error="url"]', scroll: true },
     ],
     expectSelector: '[data-publish-module] [data-publish-field-error="url"]',
+  }),
+  // The project URL unticked: its field disabled under the well's hint.
+  managerCase({
+    id: 'manager-publish-module-url-off',
+    label: 'Manager — Publish as module project URL off',
+    ...PUBLISH_MODAL,
+    query: { publishRecord: '1' },
+    steps: [OPEN_PUBLISH, { selector: '[data-publish-url]', scroll: true }],
+    expectSelector: '[data-publish-module] [data-publish-field="url"]:disabled',
+    expectCenterHit: '[data-publish-url-toggle]',
+  }),
+  // The project URL ticked and holding a GitHub repository address: no error.
+  managerCase({
+    id: 'manager-publish-module-url-on',
+    label: 'Manager — Publish as module project URL on',
+    ...PUBLISH_MODAL,
+    query: { publishRecord: '1' },
+    steps: [
+      OPEN_PUBLISH,
+      TICK_URL,
+      {
+        selector: '[data-publish-field="url"]',
+        fill: 'https://github.com/lab-gm/lab-crafting-pack',
+      },
+      { selector: '[data-publish-url]', scroll: true },
+    ],
+    expectSelector: '[data-publish-module] [data-publish-field="url"]:enabled',
+  }),
+  // Twenty systems page the systems table at eight; the first selected system's page opens.
+  managerCase({
+    id: 'manager-publish-module-paged',
+    label: 'Manager — Publish as module paged systems',
+    ...PUBLISH_MODAL,
+    query: PAGED_WORLD,
+    steps: [
+      OPEN_PUBLISH,
+      { selector: '[data-publish-systems] [data-pagination-next]', scroll: true },
+    ],
+    expectSelector: '[data-publish-systems] .fabricate-pagination',
+    expectCenterHit: '[data-publish-systems] [data-pagination-next]',
+  }),
+  // The same table at sixteen a page.
+  managerCase({
+    id: 'manager-publish-module-paged-16',
+    label: 'Manager — Publish as module sixteen systems a page',
+    ...PUBLISH_MODAL,
+    query: PAGED_WORLD,
+    steps: [
+      OPEN_PUBLISH,
+      { selector: '[data-publish-systems] [data-pagination-size-option="16"]' },
+      { selector: '[data-publish-systems] .fabricate-pagination', scroll: true },
+    ],
+    expectSelector: '[data-publish-systems] [data-pagination-size-option="16"] input:checked',
+  }),
+  // Every system's warnings and blockers fill more than one page of the References table.
+  managerCase({
+    id: 'manager-publish-module-references-paged',
+    label: 'Manager — Publish as module paged references',
+    ...PUBLISH_MODAL,
+    query: PAGED_WORLD,
+    steps: [
+      OPEN_PUBLISH,
+      { selector: '[data-publish-findings] [data-pagination-next]', scroll: true },
+    ],
+    expectSelector: '[data-publish-findings] .fabricate-pagination',
+    expectCenterHit: '[data-publish-findings] [data-pagination-next]',
+  }),
+  // A typed version that differs from the suggestion offers to restore it.
+  managerCase({
+    id: 'manager-publish-module-restore',
+    label: 'Manager — Publish as module restore suggestion',
+    ...PUBLISH_MODAL,
+    query: { publishRecord: '1' },
+    steps: [
+      OPEN_PUBLISH,
+      { selector: '[data-publish-version="lab-runework"]', fill: '2.0.0' },
+      { selector: '[data-publish-restore="lab-runework"]', scroll: true },
+    ],
+    expectSelector: '[data-publish-module] [data-publish-restore="lab-runework"]',
+    expectCenterHit: '[data-publish-restore="lab-runework"]',
+  }),
+  // Typing the suggestion itself offers no restore: the reason chip stands.
+  managerCase({
+    id: 'manager-publish-module-restore-equal',
+    label: 'Manager — Publish as module typed suggestion',
+    ...PUBLISH_MODAL,
+    query: { publishRecord: '1' },
+    steps: [
+      OPEN_PUBLISH,
+      { selector: '[data-publish-version="lab-runework"]', fill: '1.0.1' },
+      { selector: '[data-publish-system="lab-runework"] [data-publish-suggested]', scroll: true },
+    ],
+    expectSelector: '[data-publish-system="lab-runework"] [data-publish-suggested="changed"]',
   }),
   // No system to publish: the header action stays focusable and says why it is unavailable.
   managerCase({
