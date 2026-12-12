@@ -236,7 +236,7 @@ Publish as module:
 - At most one blocking `Notice` shows, outside the scroll region, and its action moves focus to the itemised problems.
   Its action also returns the References table to its first page.
   The scroll region ends with a neutral rights `Callout`, and the footer stays pinned.
-- An info `Callout` on installing the module by hand follows the rights `Callout`; its link `Button` opens Foundry's module installation guide in a new tab with `rel="noopener noreferrer"`, from one address constant.
+- A neutral `Callout` on installing the module by hand follows the rights `Callout`; its link `Button` opens Foundry's module installation guide in a new tab with `rel="noopener noreferrer"`, from one address constant.
 - Download is `unavailable`, with a visible reason, while references are checked, when the check failed, when no system is selected, while a blocker stands, or while a field is invalid; it is `busy` while building.
   Pressing it while unavailable does nothing and keeps focus.
   The footer shows, as text beside the actions, Download's first reason or the filename it saves.

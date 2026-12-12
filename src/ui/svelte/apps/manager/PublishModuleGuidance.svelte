@@ -1,6 +1,6 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  The Publish modal's standing notes, read as a pair: the neutral rights callout, then the info
+  The Publish modal's standing notes, read as a pair: the neutral rights callout, then the neutral
   callout on installing the module by hand, whose action opens Foundry's documentation in a new tab.
 
   Invariants: the rights callout carries `data-publish-rights`, the install callout
@@ -25,7 +25,7 @@
   data-publish-rights
 />
 <Callout
-  tone="info"
+  tone="neutral"
   icon="fas fa-file-zipper"
   title={t('Install.Title')}
   text={t('Install.Text')}
