@@ -19,6 +19,7 @@ import {
 import { makeEssenceStoreHarness } from '../helpers/essenceFixtures.js';
 import { recipeReferencesComponent } from '../../src/utils/recipeComponentReferences.js';
 import { getItemMatchUuids } from '../../src/utils/sourceReferenceUnion.js';
+import { createKeyedI18n, localized } from '../helpers/localizedCopy.js';
 import { makeWorldScopeStoreFake } from '../helpers/worldScopeStoreFixture.js';
 
 /** THE STORE FAKE IS SHARED. */
@@ -573,32 +574,40 @@ test('the removal deletes the IN-SYSTEM row first, while the membership record s
   assert.deepEqual(componentsOf(harness).map((record) => record.id), [], 'as is the row');
 });
 
+/** The reason the manager gives when the settings write is refused. */
+const SAVE_REFUSED = 'The crafting systems setting could not be saved.';
+
+/** The harness system's display name (`essenceFixtures` `makeEssenceStoreHarness`). */
+const SYSTEM_NAME = 'System One';
+
+/**
+ * Answers every key as a keyed token and still records the (key, data) pair, so a world that HAS
+ * the lang keys is asserted by key and slots rather than by wording.
+ */
+function keyHarnessCopy(harness) {
+  const recording = harness.services.localize;
+  const i18n = createKeyedI18n();
+  harness.services.localize = (key, data) => {
+    recording(key, data);
+    return data ? i18n.format(key, data) : i18n.localize(key);
+  };
+}
+
 /**
  * Drive a removal whose in-system half throws at one of the cascade's two seams.
  *
  * @param {'persist'|'reconcile'} failAt which seam of the shipped cascade throws.
- * @param {{translations?: Record<string, string>}} [options] the lang table this world has.
+ * @param {{keyed?: boolean}} [options] whether this world has the lang keys, read as keyed tokens.
  * @returns {Promise<{answer: boolean, membership: string[], rows: string[], errors: string[],
  * localizations: Array<{key: string, data: object}>}>}
  */
-async function driveRemovalFailure(failAt, { translations } = {}) {
+async function driveRemovalFailure(failAt, { keyed = false } = {}) {
   const harness = makeEssenceStoreHarness({ components: [] });
   const { store, scope } = await openStore(harness, [LINKED]);
   installSanctionedComponentDelete(harness, { failAt });
   await store.worldScope.component.addToSystem('ingot', 'sys1');
   harness.notifications.error.length = 0;
-  if (translations) {
-    const echoing = harness.services.localize;
-    harness.services.localize = (key, data) => {
-      // The shipped localizer still runs, so the (key, data) pair is recorded either way and the
-      // two branches are asserted against the same evidence.
-      const echoed = echoing(key, data);
-      const translated = translations[key];
-      return translated
-        ? translated.replaceAll('{error}', String(data?.error ?? ''))
-        : echoed;
-    };
-  }
+  if (keyed) keyHarnessCopy(harness);
 
   // NO `assert.rejects` HERE, and that is the first thing under test: the verb has to ANSWER.
   const answer = await store.worldScope.component.removeFromSystem('ingot', 'sys1');
@@ -625,7 +634,7 @@ test('a delete that throws BEFORE its persist leaves the membership record ALONE
   );
   assert.equal(outcome.errors.length, 1, 'the GM is told, once');
   assert.ok(
-    outcome.errors[0].includes('The crafting systems setting could not be saved.'),
+    outcome.errors[0].endsWith(` ${SAVE_REFUSED}`),
     'and told the reason the manager gave, which is the half they can act on'
   );
   assert.ok(
@@ -773,36 +782,26 @@ test('a removal that writes nothing at all answers false, and spends no re-proje
 /** The key the removal's failure sentence is asked for under. */
 const REMOVE_FAILED_KEY = 'FABRICATE.Admin.Manager.Component.RemoveFromSystemFailed';
 
-test('a world that HAS the key reads the translation, reason and all', async () => {
-  const outcome = await driveRemovalFailure('persist', {
-    translations: { [REMOVE_FAILED_KEY]: 'Le retrait ne s’est pas terminé. {error}' },
-  });
+test('a world that HAS the key reads the keyed sentence, reason and all', async () => {
+  const outcome = await driveRemovalFailure('persist', { keyed: true });
 
   assert.equal(
     outcome.errors[0],
-    'Le retrait ne s’est pas terminé. The crafting systems setting could not be saved.',
-    'the translated sentence is what the GM reads, and the reason is interpolated into it — so ' +
-      'the `{error}` parameter is carried through the localizer rather than only reaching the ' +
-      'English floor'
+    localized(REMOVE_FAILED_KEY, { error: SAVE_REFUSED }),
+    'the keyed sentence is what the GM reads, and the reason is handed to it as `{error}`'
   );
-  const request = outcome.localizations.find((entry) => entry.key === REMOVE_FAILED_KEY);
-  assert.ok(Boolean(request), 'the key is asked for, so a translation CAN answer');
   assert.ok(
-    String(request.data?.error ?? '').includes('The crafting systems setting could not be saved.'),
-    'and it is handed the reason as `{error}`'
+    outcome.localizations.some((entry) => entry.key === REMOVE_FAILED_KEY),
+    'the key is asked for, so a translation CAN answer'
   );
 });
 
-test('and a world that does NOT reads the English floor, never the key', async () => {
+test('and a world that does NOT reads a floor that ends in the reason, never the key', async () => {
   // THE HARNESS ANSWERS EVERY KEY WITH THE KEY, which is Foundry's missing-key behaviour exactly.
   const outcome = await driveRemovalFailure('persist');
 
-  assert.equal(
-    outcome.errors[0],
-    'Removing the component from this system did not complete. ' +
-      'The crafting systems setting could not be saved.',
-    'the floor is the shipped English sentence with the reason after it'
-  );
+  assert.notEqual(outcome.errors[0], REMOVE_FAILED_KEY, 'the floor is not the key');
+  assert.ok(outcome.errors[0].endsWith(` ${SAVE_REFUSED}`), 'with the reason after the floor');
   assert.ok(!outcome.errors[0].startsWith('FABRICATE.'), 'and never the raw key');
   assert.ok(
     outcome.localizations.some((entry) => entry.key === REMOVE_FAILED_KEY),
@@ -822,24 +821,13 @@ const BULK_EDIT_FAILED_KEY = 'FABRICATE.Admin.Manager.Component.BulkEditRulesFai
  * @returns {Promise<{answer: unknown, errors: string[], localizations: Array<{key: string, data:
  * object}>}>}
  */
-async function driveBulkEditFailure({ translations } = {}) {
+async function driveBulkEditFailure({ keyed = false } = {}) {
   const harness = makeEssenceStoreHarness({ components: [] });
   const { store } = await openStore(harness, [LINKED]);
   harness.systemManager.applyBulkEditToComponents = async () => {
-    throw new Error('The crafting systems setting could not be saved.');
+    throw new Error(SAVE_REFUSED);
   };
-  if (translations) {
-    const echoing = harness.services.localize;
-    harness.services.localize = (key, data) => {
-      const echoed = echoing(key, data);
-      const translated = translations[key];
-      return translated
-        ? translated
-            .replaceAll('{system}', String(data?.system ?? ''))
-            .replaceAll('{error}', String(data?.error ?? ''))
-        : echoed;
-    };
-  }
+  if (keyed) keyHarnessCopy(harness);
   // The catch logs through `console.error` on the store's `Fabricate |` idiom; captured so the
   // suite's output is the assertions', and so a silenced log would be noticed here.
   const logged = [];
@@ -861,41 +849,28 @@ async function driveBulkEditFailure({ translations } = {}) {
   };
 }
 
-test('a refused bulk-rules write reads the English floor with the system and the reason, never the key or the bare message', async () => {
+test('a refused bulk-rules write reads a floor with the system and the reason, never the key or the bare message', async () => {
   const outcome = await driveBulkEditFailure();
 
   assert.equal(outcome.answer, false, 'nothing was written, so no re-projection is spent');
   assert.equal(outcome.errors.length, 1, 'the GM is told once by the store');
-  assert.equal(
-    outcome.errors[0],
-    'Writing the staged rules to System One did not complete. ' +
-      'The crafting systems setting could not be saved.',
-    'the floor is a sentence naming the SYSTEM the write was for, with the reason after it — ' +
-      'not the bare `error.message` Foundry has already toasted verbatim'
-  );
+  assert.notEqual(outcome.errors[0], SAVE_REFUSED, 'not the bare `error.message` Foundry toasted');
+  assert.ok(outcome.errors[0].includes(SYSTEM_NAME), 'the floor names the SYSTEM it was for');
+  assert.ok(outcome.errors[0].endsWith(` ${SAVE_REFUSED}`), 'with the reason after it');
   assert.ok(!outcome.errors[0].startsWith('FABRICATE.'), 'and never the raw key');
   const request = outcome.localizations.find((entry) => entry.key === BULK_EDIT_FAILED_KEY);
   assert.ok(Boolean(request), 'the key was ASKED for — the floor is a fallback from a real lookup');
-  assert.equal(request.data?.system, 'System One', 'handed the system by NAME');
-  assert.ok(
-    String(request.data?.error ?? '').includes('The crafting systems setting could not be saved.'),
-    'and the reason as `{error}`'
-  );
+  assert.equal(request.data?.system, SYSTEM_NAME, 'handed the system by NAME');
+  assert.equal(request.data?.error, SAVE_REFUSED, 'and the reason as `{error}`');
 });
 
-test('and a world that HAS the key reads the translation, system and reason interpolated', async () => {
-  const outcome = await driveBulkEditFailure({
-    translations: {
-      [BULK_EDIT_FAILED_KEY]: 'L’écriture des règles vers {system} ne s’est pas terminée. {error}',
-    },
-  });
+test('and a world that HAS the key reads the keyed sentence, system and reason in its slots', async () => {
+  const outcome = await driveBulkEditFailure({ keyed: true });
 
   assert.equal(
     outcome.errors[0],
-    'L’écriture des règles vers System One ne s’est pas terminée. ' +
-      'The crafting systems setting could not be saved.',
-    'the translated sentence is what the GM reads, with BOTH parameters carried through the ' +
-      'localizer rather than only reaching the English floor'
+    localized(BULK_EDIT_FAILED_KEY, { system: SYSTEM_NAME, error: SAVE_REFUSED }),
+    'the keyed sentence is what the GM reads, with BOTH slots filled'
   );
 });
 
