@@ -3,7 +3,6 @@ import {
   normalizeQuantityFormula,
   quantityFormulaErrors,
 } from '../models/Result.js';
-import { coded } from '../utils/codedError.js';
 import { localizeWith } from '../utils/localizeWithFallback.js';
 import { diceEngine } from '../utils/rollFormulaRollability.js';
 
@@ -43,10 +42,11 @@ export async function resolveRolledAmount(
   return { amount: Math.max(0, Math.floor(total)), rolled: { formula, total }, roll };
 }
 
-/** The stable `code` of a salvage amount refusal: the save floor, or a formula the character breaks. */
+/** The stable `code` of a salvage amount refusal: a formula that cannot be rolled under the system's
+ *  dice, or one the crafting character's roll data breaks. */
 export const SALVAGE_AMOUNT_CODES = Object.freeze({
-  floor: 'SALVAGE_AMOUNT_FLOOR',
-  unrollableForCharacter: 'SALVAGE_AMOUNT_UNROLLABLE_FOR_CHARACTER',
+  UNROLLABLE_FOR_SYSTEM: 'SALVAGE_AMOUNT_UNROLLABLE_FOR_SYSTEM',
+  UNROLLABLE_FOR_CHARACTER: 'SALVAGE_AMOUNT_UNROLLABLE_FOR_CHARACTER',
 });
 
 const actorData = (actor) => actor?.getRollData?.() ?? {};
@@ -185,7 +185,8 @@ export function assertSalvageAmounts(salvage, system) {
   if (salvage?.enabled !== true) return;
   const errors = salvageResultAmountErrors(salvage, salvageAmountRoll(system));
   if (errors.length > 0) {
-    throw coded(SALVAGE_AMOUNT_CODES.floor, `Invalid salvage: ${errors.join(', ')}`);
+    const code = SALVAGE_AMOUNT_CODES.UNROLLABLE_FOR_SYSTEM;
+    throw Object.assign(new Error(`Invalid salvage: ${errors.join(', ')}`), { code });
   }
 }
 
@@ -199,10 +200,12 @@ export function validateSalvage({ component, system, actor }, modeService) {
   const Roll = salvageAmountRoll(system);
   if (!validation.valid || !Roll) return validation;
   const floor = salvageResultAmountErrors(component?.salvage, Roll);
-  if (floor.length > 0) return { valid: false, errors: floor, code: SALVAGE_AMOUNT_CODES.floor };
+  if (floor.length > 0) {
+    return { valid: false, errors: floor, code: SALVAGE_AMOUNT_CODES.UNROLLABLE_FOR_SYSTEM };
+  }
   const groups = component?.salvage?.resultGroups;
   const errors = rolledAmountRefusals(groups, Roll, actorData(actor));
-  const code = SALVAGE_AMOUNT_CODES.unrollableForCharacter;
+  const code = SALVAGE_AMOUNT_CODES.UNROLLABLE_FOR_CHARACTER;
   return { valid: errors.length === 0, errors, ...(errors.length > 0 && { code }) };
 }
 

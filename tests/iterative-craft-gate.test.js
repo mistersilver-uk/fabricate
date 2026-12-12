@@ -130,7 +130,7 @@ describe('the paths that already refuse a non-alchemy or salvage system are unch
       [{ item: probe.stockItems[0], componentId: 'wood' }],
       { craftingSystemId: probe.system.id }
     );
-    assert.equal(result.code, VERSIONED_REFUSAL_CODES.alchemySystemUnavailable);
+    assert.equal(result.code, VERSIONED_REFUSAL_CODES.ALCHEMY_SYSTEM_UNAVAILABLE);
     assertNothingSpent(probe);
   });
 
@@ -145,7 +145,7 @@ describe('the paths that already refuse a non-alchemy or salvage system are unch
       executionGrant: 'grant',
       requestId: 'request-alchemy',
     });
-    assert.equal(result.code, VERSIONED_REFUSAL_CODES.alchemySystemUnavailable);
+    assert.equal(result.code, VERSIONED_REFUSAL_CODES.ALCHEMY_SYSTEM_UNAVAILABLE);
     assertNothingSpent(probe);
   });
 

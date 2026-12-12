@@ -1114,7 +1114,7 @@ test('CraftingEngine refuses a cancel that would restore onto an actor outside i
     const foreign = await preparedRun(stranger.uuid);
     const refused = await cancel(foreign);
     assert.equal(refused.success, false);
-    assert.equal(refused.code, VERSIONED_REFUSAL_CODES.restoreSourceOutOfReach);
+    assert.equal(refused.code, VERSIONED_REFUSAL_CODES.RESTORE_SOURCE_OUT_OF_REACH);
     assert.deepEqual(created, [], 'nothing is restored');
     assert.equal(runManager.getActiveRun(actor, foreign.id).status, 'inProgress', 'the run stays active');
 
@@ -1456,7 +1456,7 @@ test('a vetoed consumption write is a Definite Effect Refusal that abandons its 
     selectionPlan: { selectedIngredientSetId: set.id } });
 
   assert.equal(refused.success, false, 'the start refuses rather than throwing recovery');
-  assert.equal(refused.code, HISTORY_EFFECT_CODES.refused, 'the refusal itself, never a recovery demand');
+  assert.equal(refused.code, HISTORY_EFFECT_CODES.REFUSED, 'the refusal itself, never a recovery demand');
   assert.equal(writes, 1, 'the vetoed write was attempted exactly once');
   assert.deepEqual(new CraftingRunManager().getActiveRuns(actor), [], 'and left no run behind');
   assert.equal(stock._source.system.quantity, 2, 'the stock is untouched');

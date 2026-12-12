@@ -160,6 +160,7 @@ import {
   receiptQuantity,
   splitHistoryReceipts,
   unconfirmedHistoryError,
+  HISTORY_EFFECT_CODES,
   linkResultGroups,
   assertNativeEffectsUninvoked,
   hasInvokedNativeEffects,
@@ -179,6 +180,7 @@ import {
   resolveSalvageFailure,
   resolveSalvageRunRecord,
   runSalvageCheck,
+  misconfiguredSalvageRefusal,
   salvageRefusal,
   settleSalvageRefusal,
   settleSalvageRoll,
@@ -221,6 +223,7 @@ import {
 import {
   alchemySystemUnavailableFailure,
   authorityUnavailableResult,
+  VERSIONED_REFUSAL_CODES,
   restoreSourceOutOfReachFailure,
   versionedErrorFailure,
   versionedFailure,
@@ -2535,7 +2538,7 @@ export class CraftingEngine {
     if (!system || system.resolutionMode !== 'alchemy') {
       throw new CraftingLifecycleExecutionError(
         'No alchemy-mode crafting system found',
-        'ALCHEMY_SYSTEM_UNAVAILABLE'
+        VERSIONED_REFUSAL_CODES.ALCHEMY_SYSTEM_UNAVAILABLE
       );
     }
     const recipeManager = this.recipeManager || game.fabricate?.getRecipeManager?.();
@@ -2999,7 +3002,7 @@ export class CraftingEngine {
       };
     } catch (error) {
       if (isDefiniteEffectRefusal(error)) await ctx.restoreNativeStage?.();
-      if (error.code === 'HISTORY_EFFECT_UNCERTAIN') {
+      if (error.code === HISTORY_EFFECT_CODES.UNCERTAIN) {
         ctx.resolved = true;
         await this._recordNativeStageUncertainty(craftingActor, ctx.runManager, ctx.run, error);
       }
@@ -3792,7 +3795,7 @@ export class CraftingEngine {
         });
       }
     } catch (consumptionError) {
-      if (consumptionError.code === 'HISTORY_EFFECT_UNCERTAIN') throw consumptionError;
+      if (consumptionError.code === HISTORY_EFFECT_CODES.UNCERTAIN) throw consumptionError;
       console.error(
         'Fabricate | Error during alchemy failure-result consumption:',
         consumptionError
@@ -6284,11 +6287,7 @@ export class CraftingEngine {
 
     const validation = validateSalvage(ctx, this.resolutionModeService);
     if (!validation.valid) {
-      // The `misconfigured` discriminator keeps a caller from reading a config error as a rolled failure.
-      ctx.refusal = salvageRefusal(
-        `Invalid salvage configuration: ${validation.errors.join(', ')}`,
-        { misconfigured: true, code: validation.code }
-      );
+      ctx.refusal = misconfiguredSalvageRefusal(validation);
     }
     return ctx;
   }

@@ -231,20 +231,30 @@ describe('iterative differs from progressive for the same recipe', () => {
         throw new Error('unrollable');
       }
     }
-    const persistence = (system) =>
+    class RollableRoll {
+      total = null;
+
+      evaluateSync() {
+        this.total = 1;
+        return this;
+      }
+    }
+    const persistence = (system, roll) =>
       validateRecipeForPersistence(recipe(), {
         system: () => system,
         essencesOfSystem: () => [],
-        roll: UnrollableRoll,
+        roll,
         resolutionMode: (candidate, options) => service(system).validateRecipe(candidate, options),
       });
-    const iterative = persistence(await hydratedIn('iterative', LIBRARY));
-    const progressive = persistence(await hydratedIn('progressive', LIBRARY));
-    assert.ok(iterative.errors.length > 0);
-    assert.ok(
-      iterative.errors.some((error) => !progressive.errors.includes(error)),
-      'only the iterative system adds the amount floor'
-    );
+    const added = async (mode) => {
+      const system = await hydratedIn(mode, LIBRARY);
+      const rollable = persistence(system, RollableRoll).errors;
+      return persistence(system, UnrollableRoll).errors.filter(
+        (error) => !rollable.includes(error)
+      );
+    };
+    assert.equal((await added('iterative')).length, 1, 'iterative adds exactly the amount floor');
+    assert.deepEqual(await added('progressive'), [], 'progressive waives the amount floor');
   });
 
   it('validateCraft refuses through a real ResolutionModeService over the normalized system', async () => {

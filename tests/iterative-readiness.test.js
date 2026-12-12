@@ -36,6 +36,8 @@ const {
   iterativeStepModeIssues,
   needsIterativeSetup,
 } = await import('../src/systems/iterative/iterativeReadiness.js');
+const { ITERATIVE_READINESS_MESSAGES } =
+  await import('../src/systems/iterative/iterativeReadinessMessages.js');
 const { iterativeStartBlockers } =
   await import('../src/systems/iterative/iterativeStartBlockers.js');
 
@@ -416,6 +418,7 @@ describe('iterativeNoAllowedActions', () => {
     assert.deepEqual(addressesOf(recipe), ['iterativeNoAllowedActions@1:s-2']);
     const [raised] = evaluateIterativeReadiness(readinessSystem(), [new Recipe(recipe)]);
     assert.deepEqual([raised.severity, raised.blocks], ['critical', 'enable']);
+    assert.equal(raised.message, ITERATIVE_READINESS_MESSAGES.iterativeNoAllowedActions);
   });
 });
 
@@ -489,6 +492,7 @@ describe('iterativeStartOutOfBounds', () => {
       [raised.severity, raised.blocks, raised.nav.view],
       ['critical', 'enable', 'recipe-edit']
     );
+    assert.equal(raised.message, ITERATIVE_READINESS_MESSAGES.iterativeStartOutOfBounds);
     assert.deepEqual(iterativeStartBlockers(issues, recipe), [raised]);
   });
 });

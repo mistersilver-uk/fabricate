@@ -1,4 +1,5 @@
 import { holdsUnsettledAwardChoice } from './choiceGroupAward.js';
+import { HISTORY_EFFECT_CODES } from './runHistoryEvidence.js';
 
 /** The answers a versioned crafting command returns: a transition, an authority outage, a refusal. */
 
@@ -38,25 +39,30 @@ export function versionedFailure(message, blocker = null) {
 
 /** The stable `code` on a versioned command refusal whose English message carries no lang key. */
 export const VERSIONED_REFUSAL_CODES = Object.freeze({
-  alchemySystemUnavailable: 'ALCHEMY_SYSTEM_UNAVAILABLE',
-  restoreSourceOutOfReach: 'RESTORE_SOURCE_OUT_OF_REACH',
+  ALCHEMY_SYSTEM_UNAVAILABLE: 'ALCHEMY_SYSTEM_UNAVAILABLE',
+  RESTORE_SOURCE_OUT_OF_REACH: 'RESTORE_SOURCE_OUT_OF_REACH',
 });
 
 /** The refusal of an alchemy craft whose system is absent or not in alchemy mode. */
 export const alchemySystemUnavailableFailure = (message) => ({
   ...versionedFailure(message),
-  code: VERSIONED_REFUSAL_CODES.alchemySystemUnavailable,
+  code: VERSIONED_REFUSAL_CODES.ALCHEMY_SYSTEM_UNAVAILABLE,
 });
 
 /** The refusal of a cancel that names a source the actor cannot restore to. */
 export const restoreSourceOutOfReachFailure = () => ({
   ...versionedFailure('This craft names a source this character cannot restore to.'),
-  code: VERSIONED_REFUSAL_CODES.restoreSourceOutOfReach,
+  code: VERSIONED_REFUSAL_CODES.RESTORE_SOURCE_OUT_OF_REACH,
 });
 
-/** The refusal answering a thrown `error`, keeping its `code` and `reason` for the caller. */
+const DECLARED_CODES = new Set([
+  ...Object.values(VERSIONED_REFUSAL_CODES),
+  ...Object.values(HISTORY_EFFECT_CODES),
+]);
+
+/** The refusal answering a thrown `error`, keeping its declared `code` and its `reason`. */
 export const versionedErrorFailure = (error, fallback) => ({
   ...versionedFailure(error?.message || fallback),
-  ...(error?.code && { code: error.code }),
+  ...(DECLARED_CODES.has(error?.code) && { code: error.code }),
   ...(error?.reason && { reason: error.reason }),
 });
