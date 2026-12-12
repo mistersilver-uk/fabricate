@@ -47,7 +47,10 @@ export function checkTierLabel(tier, evaluation, text) {
   const name = tier.name || text('FABRICATE.Admin.Manager.Recipe.CheckTierUnnamed', 'Unnamed tier');
   const unit = checkTierUnit(evaluation);
   if (unit === 'successes') return successesLabel(name, tier.successes, text);
-  if (unit === 'dc') return `${name} (DC ${tier.dc})`;
+  if (unit === 'dc') {
+    const dc = text('FABRICATE.Admin.Manager.Recipe.CheckTierDc', 'DC {dc}');
+    return `${name} (${dc.replace('{dc}', String(tier.dc))})`;
+  }
   if (unit === 'target') {
     const target = text('FABRICATE.Admin.Manager.Recipe.CheckTierTarget', 'Target {dc}');
     return `${name} (${target.replace('{dc}', String(tier.dc))})`;
