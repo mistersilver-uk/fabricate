@@ -118,6 +118,18 @@ A string under any other key MUST NOT be rewritten.
 - **When** published
 - **Then** the alias is dropped with a warning and nothing is blocked
 
+### Requirement: Images the module does not carry are reported
+
+A pack document's `img` and `src` values are never packaged.
+Each one MUST draw a warning unless it is empty, a `data:` URI, an absolute `http://` or `https://` address, or a path under `icons/`, `systems/<game system>/` or `modules/<id>/` of a required module.
+A protocol-relative `//` address and every other scheme draw the warning.
+
+#### Scenario: web image
+
+- **Given** an Item whose `img` is an absolute `https://` address
+- **When** the summary is computed
+- **Then** no image warning is raised for it
+
 ### Requirement: A moved document keeps resolving
 
 The Publication Record MUST keep every compendium UUID emitted per typed key.

@@ -102,7 +102,11 @@ If it reports that references could not be checked, choose **Check again**.
 
 A warning never blocks.
 **Version not raised** tells you the content changed but the export version did not rise, so worlds that installed that version will not update.
-The other warnings name links Fabricate had to drop or could not follow, and images outside the module.
+The other warnings name links Fabricate had to drop or could not follow, and images not shared with the module.
+An **Image not shared with the module** warning means the module does not carry that file.
+Recipients need the file at the same path.
+Foundry core icons, the game system's images, the images of a module you require and web addresses starting `http://` or `https://` are always available, so they draw no warning.
+Staying online at a web address is up to whoever hosts it.
 Only Item documents are packaged, so nothing else a system points at travels with it.
 
 Item art, descriptions and game-system text may belong to others.

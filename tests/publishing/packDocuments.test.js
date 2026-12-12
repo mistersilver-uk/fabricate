@@ -184,6 +184,10 @@ test('asset paths outside the allowed folders warn', () => {
       d: { src: '' },
       e: { img: 'data:image/png;base64,AAAA' },
       f: { img: 'systems/pf2e/x.webp' },
+      g: { img: 'https://example.test/art.webp' },
+      h: { img: 'http://example.test/art.webp' },
+      i: { img: '//cdn.example.test/art.webp' },
+      j: { img: 'ftp://example.test/art.webp' },
     },
   };
   const warnings = assetPathWarnings(document, {
@@ -192,7 +196,7 @@ test('asset paths outside the allowed folders warn', () => {
   });
   assert.deepEqual(
     warnings.map(({ path }) => path),
-    ['img', 'system.c.img', 'system.f.img']
+    ['img', 'system.c.img', 'system.f.img', 'system.i.img', 'system.j.img']
   );
   for (const warning of warnings) assert.equal(warning.code, 'assetPath');
 });
