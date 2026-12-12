@@ -127,6 +127,7 @@ async function showSystemRow(page, systemId) {
     await page.locator(NEXT).first().click();
   }
   if ((await row.count()) === 0) throw new Error(`no Publish systems row for ${systemId}`);
+  if (await row.isDisabled()) throw new Error(`the Publish systems row ${systemId} is unselected`);
   return row;
 }
 
@@ -155,8 +156,9 @@ async function awaitReplanStarted(page, versions) {
 
 /**
  * Publish through the modal. `fields` fills the module fields, ticking the project URL first when
- * it names one, `versions` types an Export Version per system id, and `selected` (system ids)
- * replaces the checked set when given, on every page of the systems table. Answers the download's
+ * it names one and leaving it unticked and untyped otherwise, `versions` types an Export Version
+ * per selected system id, and `selected` (system ids) replaces the checked set when given, on
+ * every page of the systems table. Answers the download's
  * bytes and filename and the footer's status text as Download was pressed; the modal closes
  * itself on success.
  */
@@ -175,6 +177,7 @@ export async function publishThroughModal(page, { fields, versions = {}, selecte
   const urlToggle = page.locator(`${MODAL} [data-publish-url-toggle]`);
   await urlToggle.setChecked(Boolean(fields.url), { force: true });
   for (const [field, value] of Object.entries(fields)) {
+    if (field === 'url' && !value) continue;
     await page.locator(`${MODAL} [data-publish-field="${field}"]`).fill(value);
   }
   await page.locator(`${MODAL} [data-publish-field="id"]`).dispatchEvent('change');
