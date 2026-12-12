@@ -10,6 +10,7 @@ import { expectEmptiedSelectionReport, focusControl } from '../helpers/emptiedSe
 import { LOCALIZE_OR_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
 import { assertDockAtColumnFoot, measureInspectorDock } from '../helpers/inspectorDockGeometry.js';
 import { assertInspectorVerbs } from '../helpers/inspectorVerbRoles.js';
+import { installKeyedI18n, rendered } from '../helpers/localizedCopy.js';
 import { chooseSelectOption } from '../helpers/select-control.js';
 import {
   SEARCHABLE_POPOVER_RAW_MODULES,
@@ -22,6 +23,18 @@ import {
   TOOL_TREE_RAW_MODULES,
   WORLD_TOOL_SCOPE_RAW_MODULES,
 } from '../helpers/toolMountModules.js';
+import {
+  INSPECTOR_CSS_PATHS,
+  SYSTEMS,
+  corpus,
+  rowIds,
+  scopeFor,
+  tick,
+} from '../helpers/worldToolCatalogueFixtures.js';
+
+const copy = (key, data = {}) => rendered(`FABRICATE.Admin.Manager.${key}`, data);
+const said = (element) => element.textContent.trim();
+const SELECTION_CLEARED = copy('BulkEdit.SelectionCleared');
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 
@@ -80,63 +93,16 @@ const harness = createMountedComponentHarness({
   ],
 });
 
-const SYSTEMS = [
-  { id: 'sys-forge', name: 'Forge' },
-  { id: 'sys-alchemy', name: 'Alchemy' },
-];
-
-/**
- * A tool world corpus with ONE linked record and ONE that names no source Item.
- *
- * @param {object} [options]
- * @param {object|null} [options.toolBreakage]
- * @returns {object}
- */
-function corpus({ toolBreakage = null } = {}) {
-  return {
-    entities: [
-      {
-        id: 'hammer',
-        name: 'Smith Hammer',
-        description: 'A hammer.',
-        img: 'icons/tools/smithing/hammer-worn-steel-grey.webp',
-        originItemUuid: 'Item.hammer-source',
-      },
-      { id: 'orphan', name: 'Unlinked Awl', description: 'No Item behind it.' },
-    ],
-    defaults: [
-      { id: 'hammer', breakage: { mode: 'breakageChance', breakageChance: 12 } },
-      { id: 'orphan', breakage: { mode: 'limitedUses', maxUses: 3 } },
-    ],
-    membership: [{ entityId: 'hammer', systemId: 'sys-forge', inherit: {}, enabled: true }],
-    ...(toolBreakage ? { toolBreakage } : {}),
-  };
-}
-
-/** The components whose scoped CSS sizes the inspector column and the bulk panel inside it. */
-const INSPECTOR_CSS_PATHS = [
-  'src/ui/svelte/apps/manager/scoped/EntityListInspectorFrame.svelte',
-  'src/ui/svelte/apps/manager/BulkEditPanelShell.svelte',
-  'src/ui/svelte/apps/manager/InspectorPanel.svelte',
-  'src/ui/svelte/apps/manager/BulkEditSection.svelte',
-  'src/ui/svelte/components/SegmentedControl.svelte',
-  'src/ui/svelte/components/Callout.svelte',
-];
-
-function scopeFor(options) {
-  return projectWorldScopeEntity({
-    entityType: 'tool',
-    corpus: corpus(options),
-    systems: SYSTEMS,
-  });
-}
-
 describe('world Tools Catalogue', () => {
+  let restoreI18n;
+
   before(async () => {
     await harness.setup();
+    restoreI18n = installKeyedI18n({ fillSlots: true });
   });
 
   after(() => {
+    restoreI18n();
     harness.teardown();
   });
 
@@ -178,7 +144,11 @@ describe('world Tools Catalogue', () => {
       '[data-scoped-list-row="hammer"] [data-scoped-list-action="open-entry"]'
     );
     assert.ok(Boolean(action), 'the row still offers its entry action');
-    assert.match(action.textContent, /Edit tool/, 'and it NAMES the verb and the noun');
+    assert.equal(
+      said(action),
+      copy('Scoped.Tool.RowOpenEntry'),
+      'and it NAMES the verb and the noun'
+    );
 
     // No `All / In a system / Unused` track: the design has none, and it would wrap the count.
     // `membershipFilter={false}` is the frame's own opt-out, which the essence catalogue takes.
@@ -239,10 +209,20 @@ describe('world Tools Catalogue', () => {
 
   it('badges each row with the world breakage summary, read under the WORLD break mode', async () => {
     const target = await harness.mount({ scope: scopeFor(), systems: SYSTEMS, actions: {} });
-    assert.match(
-      target.querySelector('[data-world-tool-row-badges="hammer"]').textContent,
-      /12% break/,
+    const badges = target.querySelector('[data-world-tool-row-badges="hammer"]');
+    assert.equal(
+      said(badges.querySelector('[data-world-tool-row-breakage]')),
+      copy('Tools.SummaryChanceValue', { count: 12 }),
       'the badge states what the world default means, not merely that a section exists'
+    );
+    assert.equal(
+      said(badges.querySelector('[data-world-tool-row-onbreak]')),
+      copy('Tools.OnBreakDestroys')
+    );
+    assert.equal(
+      said(badges.querySelector('[data-world-tool-row-systems]')),
+      copy('Scoped.List.SystemCountOne', { count: 1 }),
+      'the reach is the one system that has the Tool'
     );
   });
 
@@ -294,12 +274,36 @@ describe('world Tools Catalogue', () => {
       ],
       actions: {},
     });
-    assert.match(
-      answerable.querySelector('[data-world-tool-break-overrides]').textContent,
-      /1 system overrides it/,
+    assert.equal(
+      said(answerable.querySelector('[data-world-tool-break-overrides]')),
+      copy('Tools.WorldAuthorityOverrideOne', { count: 1 }),
       'and it counts only the system whose AUTHORED token DIFFERS: a system that authored the ' +
         'same token the world did is unaffected by a world change either way'
     );
+
+    const both = await harness.mount({
+      scope: scopeFor({ toolBreakage: { authority: 'toolSpecific' } }),
+      systems: [
+        { id: 'sys-forge', name: 'Forge', toolBreakage: { authority: 'checkDriven' } },
+        { id: 'sys-alchemy', name: 'Alchemy', toolBreakage: { authority: 'checkDriven' } },
+      ],
+      actions: {},
+    });
+    assert.equal(
+      said(both.querySelector('[data-world-tool-break-overrides]')),
+      copy('Tools.WorldAuthorityOverrideCount', { count: 2 }),
+      'two overriding systems take the plural key'
+    );
+  });
+
+  it('titles the on-break default with its in-sentence action key (#3459)', async () => {
+    for (const [mode, key] of Object.entries({ flagBroken: 'Flag', replaceWith: 'Replace' })) {
+      const scope = scopeFor({ onBreak: { mode } });
+      const root = await harness.mount({ scope, systems: SYSTEMS, actions: {} });
+      const title = root.querySelector(':scope [data-scoped-list-inherit-count="onBreak"] strong');
+      const action = copy(`Tools.Editor.PreviewOnBreakAction${key}`);
+      assert.equal(title?.textContent.trim(), copy('Tools.Editor.PreviewOnBreakValue', { action }));
+    }
   });
 
   // ── THE CREATION SURFACE ───────────────────────────────────────
@@ -393,7 +397,9 @@ describe('world Tools Catalogue', () => {
         assert.ok(toggle.classList.contains(enabled ? 'is-on' : 'is-off'));
         assert.equal(
           toggle.getAttribute('aria-label'),
-          `${enabled ? 'Disable' : 'Enable'} Smith Hammer for every crafting system`
+          copy(`Tools.${enabled ? 'WorldDisableAria' : 'WorldEnableAria'}`, {
+            name: 'Smith Hammer',
+          })
         );
         // The catalogue opens with its first row inspected.
         const inspectedIds = () =>
@@ -500,28 +506,15 @@ describe('world Tools Catalogue', () => {
     });
     const resting = target.querySelector('[data-scoped-list-inspector-state="resting"]');
     assert.ok(Boolean(resting), 'nothing is selected, so the resting panel must render');
-    assert.match(resting.textContent, /Select a Tool/);
-    assert.match(resting.textContent, /Choose a Tool to inspect its behaviour/);
-    assert.ok(
-      !resting.textContent.includes('One Tool per game-world Item'),
-      'the resting panel still repeats the page subtitle'
+    // Exactly the two resting sentences: the page subtitle it must not repeat is in neither.
+    assert.equal(
+      resting.textContent.replaceAll(/\s+/g, ' ').trim(),
+      `${copy('Tools.SelectTitle')} ${copy('Tools.SelectHint')}`,
+      'the resting panel states its own title and hint, and no page subtitle'
     );
   });
 
   describe('bulk edit', () => {
-    /**
-     * Tick a row's selection box through its LABEL, which is what a GM clicks.
-     *
-     * @param {HTMLElement} target the mounted root.
-     * @param {string} entityId
-     * @returns {void}
-     */
-    function tick(target, entityId) {
-      const input = target.querySelector(`[data-scoped-list-select="${entityId}"]`);
-      assert.ok(Boolean(input), `no selection box for ${entityId}`);
-      input.click();
-    }
-
     // With rows selected, the toolbar counts them.
     it('swaps the inspector to the bulk panel, and the two counts agree', async () => {
       const target = await harness.mount({ scope: scopeFor(), systems: SYSTEMS, actions: {} });
@@ -548,10 +541,13 @@ describe('world Tools Catalogue', () => {
         !target.querySelector('[data-scoped-tool-open-entry]'),
         'the identity panel is still on screen beside the bulk one'
       );
-      assert.match(target.querySelector('[data-world-tool-bulk-count]').textContent, /2 Tools/);
-      assert.match(
-        target.querySelector('[data-scoped-list-selection-count]').textContent,
-        /2 selected/,
+      assert.equal(
+        said(target.querySelector('[data-world-tool-bulk-count]')),
+        copy('Tools.BulkEdit.Heading', { count: 2 })
+      );
+      assert.equal(
+        said(target.querySelector('[data-scoped-list-selection-count]')),
+        copy('BulkEdit.SelectedCount', { count: 2 }),
         'the toolbar and the panel disagree about how many rows are ticked'
       );
     });
@@ -628,20 +624,28 @@ describe('world Tools Catalogue', () => {
       };
       for (const selector of ['[data-scoped-list-clear-selection]', '[data-world-tool-bulk-clear]']) {
         const target = await mountTicked();
-        await expectEmptiedSelectionReport(target, async () => {
-          focusControl(target, selector).click();
-          await harness.setProps({});
-        });
+        await expectEmptiedSelectionReport(
+          target,
+          async () => {
+            focusControl(target, selector).click();
+            await harness.setProps({});
+          },
+          { sentence: SELECTION_CLEARED }
+        );
       }
 
       const target = await mountTicked({ setWorldEnabled: () => true });
       target.querySelector(':scope [data-world-tool-bulk-status-option="off"] input').click();
       await harness.setProps({});
-      await expectEmptiedSelectionReport(target, async () => {
-        focusControl(target, '[data-world-tool-bulk-apply]').click();
-        for (let i = 0; i < 8; i += 1) await Promise.resolve();
-        await harness.setProps({});
-      });
+      await expectEmptiedSelectionReport(
+        target,
+        async () => {
+          focusControl(target, '[data-world-tool-bulk-apply]').click();
+          for (let i = 0; i < 8; i += 1) await Promise.resolve();
+          await harness.setProps({});
+        },
+        { sentence: SELECTION_CLEARED }
+      );
     });
 
     it('clears the selection from the panel header without writing anything', async () => {
@@ -682,18 +686,6 @@ describe('world Tools Catalogue', () => {
   /** ── THE TOOLBAR ─────────────────────────── */
   describe('the filter, sort and direction controls', () => {
     /**
-     * The row ids currently on the page, in the order they are drawn.
-     *
-     * @param {HTMLElement} target
-     * @returns {string[]}
-     */
-    function rowIds(target) {
-      return [...target.querySelectorAll('[data-scoped-list-row]')].map((row) =>
-        row.getAttribute('data-scoped-list-row')
-      );
-    }
-
-    /**
      * Type into the toolbar's search box.
      *
      * @param {HTMLElement} target
@@ -724,17 +716,23 @@ describe('world Tools Catalogue', () => {
     it('narrows the list as a GM types, and says so in the count', async () => {
       const target = await harness.mount({ scope: scopeFor(), systems: SYSTEMS, actions: {} });
       assert.deepEqual(rowIds(target).sort(), ['hammer', 'orphan']);
-      assert.match(
-        target.querySelector('[data-scoped-list-count]').textContent,
-        /2 of 2 tools/,
+      const count = (shown) =>
+        copy('Scoped.List.ResultCount', {
+          shown,
+          total: 2,
+          unit: copy('Scoped.Tool.CountUnit'),
+        });
+      assert.equal(
+        said(target.querySelector('[data-scoped-list-count]')),
+        count(2),
         'the resting count states the filtered set against the corpus'
       );
 
       await search(target, 'awl');
       assert.deepEqual(rowIds(target), ['orphan'], 'the search reaches the rows');
-      assert.match(
-        target.querySelector('[data-scoped-list-count]').textContent,
-        /1 of 2 tools/,
+      assert.equal(
+        said(target.querySelector('[data-scoped-list-count]')),
+        count(1),
         'and the count says how many the filter is hiding, which is the pair it exists for'
       );
     });
@@ -768,12 +766,13 @@ describe('world Tools Catalogue', () => {
 
       assert.deepEqual(rowIds(target), ['hammer', 'orphan'], 'name ascending');
       assert.equal(direction.getAttribute('data-scoped-list-direction'), 'asc');
+      assert.equal(said(direction), copy('Scoped.List.SortAsc'));
       const ascendingGlyph = direction.querySelector('i').className;
 
       direction.click();
       await harness.setProps({});
       assert.deepEqual(rowIds(target), ['orphan', 'hammer'], 'name descending');
-      assert.match(direction.textContent, /Desc/);
+      assert.equal(said(direction), copy('Scoped.List.SortDesc'));
       // The glyph turns with it: the icon is bound to a per-direction value.
       assert.notEqual(
         direction.querySelector('i').className,
