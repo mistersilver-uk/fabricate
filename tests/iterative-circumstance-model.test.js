@@ -402,14 +402,17 @@ describe('the start refusal, through the gate and per recipe', () => {
     const refused = worldAfter(({ library }) => {
       library.circumstances.list[1].range = range(60, 100);
     });
-    assert.deepEqual(iterativeStartRefusal(refused.system, refused.recipe), {
-      success: false,
-      reason: 'iterative-not-ready',
-      detail: {
-        code: 'iterativeCircumstanceRangesOverlap',
-        message: 'Two circumstances overlap on the circumstance roll.',
-      },
-    });
+    const refusal = iterativeStartRefusal(refused.system, refused.recipe);
+    assert.equal(typeof refusal.detail.message, 'string', 'the refusal carries its message');
+    assert.ok(refusal.detail.message.length > 0);
+    assert.deepEqual(
+      { ...refusal, detail: { code: refusal.detail.code } },
+      {
+        success: false,
+        reason: 'iterative-not-ready',
+        detail: { code: 'iterativeCircumstanceRangesOverlap' },
+      }
+    );
     const gaps = worldAfter(({ library }) => {
       library.circumstances.list[1].range = range(62, 100);
     });

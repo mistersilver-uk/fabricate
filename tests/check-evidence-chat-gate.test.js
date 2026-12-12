@@ -3,18 +3,29 @@
  * rows only for a public, non-secret roll, on a V13 (`applyRollMode`) and a V14 (`applyMode`) build,
  * and a hostile modifier label posts with no enrichment pattern left in the card.
  */
-import test from 'node:test';
 import assert from 'node:assert/strict';
+import test from 'node:test';
 
 import { openCardRollsCount } from '../src/systems/checkCardRolls.js';
 
-import { shippedLocalize } from './helpers/checkEvidenceFixtures.js';
 import { craftProbe, probeResolutionService, salvageProbe } from './helpers/craftPipelineProbe.js';
+import { createKeyedI18n, rendered } from './helpers/localizedCopy.js';
 import { stubPromptSurface } from './helpers/rollPromptDialogStub.js';
 import { stubRoll } from './helpers/routedCheckEngine.js';
 import { salvageRunProbe } from './helpers/salvagePipelineProbe.js';
 
 const ROLL_MODES = ['publicroll', 'gmroll', 'blindroll', 'selfroll'];
+const EVIDENCE = 'FABRICATE.Check.Evidence';
+
+/** Render every localized string as its key and slot data, so a card is read by key. */
+function useKeyedCopy() {
+  const { localize, format } = createKeyedI18n({ fillSlots: true });
+  Object.assign(globalThis.game.i18n, { localize, format });
+}
+
+/** The text as a card's HTML carries it: attribute-style quotes are entities. */
+const inHtml = (text) => text.replaceAll('"', '&quot;');
+
 const HOSTILE_LABEL = '[[1d20]] @abilities.str.value';
 
 /** A `1d4` (or `(1d4)`) totals 3 and any other formula 9 as 2, 4 and 3; every posted roll message
@@ -95,7 +106,7 @@ async function salvageAs(version, rollMode, arrange = () => {}) {
   system.modifiers = [{ id: 'steady', label: HOSTILE_LABEL, expression: '1d4' }];
   system.components[0].salvage.adjustmentOverride = -2;
   world.actor.system.skills = { craft: { value: 12 } };
-  globalThis.game.i18n.localize = shippedLocalize;
+  useKeyedCopy();
   const created = [];
   const createOptions = [];
   const rollMessages = [];
@@ -150,14 +161,22 @@ for (const version of [13, 14]) {
         assert.match(content, /data-check-evidence="preRolled"/);
         assert.match(content, /data-check-evidence="margin"/);
         // 12 − 2, raised by the rolled 1d4 of 3, against the 3d6 of 9.
-        assert.ok(
-          content
-            .replaceAll(/[\u2060\u200B]/g, '')
-            .includes('13 · Salvager @skills.craft.value 12, difficulty −2, modifiers +3')
-        );
-        assert.ok(content.includes('+4 under the target'));
+        const targetTerms = rendered(`${EVIDENCE}.TargetTerms`, {
+          target: '13',
+          terms: [
+            rendered(`${EVIDENCE}.CharacterValueOf`, {
+              actor: 'Salvager',
+              expression: '@skills.craft.value',
+              value: '12',
+            }),
+            rendered(`${EVIDENCE}.Difficulty`, { value: '−2' }),
+            rendered(`${EVIDENCE}.Modifiers`, { value: '+3' }),
+          ].join(', '),
+        });
+        assert.ok(content.replaceAll(/[\u2060\u200B]/g, '').includes(inHtml(targetTerms)));
+        assert.ok(content.includes(inHtml(rendered(`${EVIDENCE}.MarginUnder`, { margin: '+4' }))));
       } else {
-        assert.doesNotMatch(content, /evidence|character value|under the target|__roll-value/);
+        assert.doesNotMatch(content, /evidence|Check\.Evidence|__roll-value/);
       }
     });
   }
@@ -211,7 +230,7 @@ test('a hostile label posts with no inline-roll opener and no @ reference left t
   const { cards } = await salvageAs(14, 'publicroll');
   const content = String(cards[0].content);
   assert.ok(
-    content.replaceAll('\u200B', '').includes('abilities.str.value'),
+    content.replaceAll('\u{200B}', '').includes('abilities.str.value'),
     'positive control: the label was posted'
   );
   assert.doesNotMatch(content, /\[\[/);
@@ -242,7 +261,7 @@ async function craftAs(version, rollMode) {
   world.system.modifiers = [{ id: 'steady', label: 'Steady hands', expression: '1d4' }];
   world.recipe.checkTierId = 'hard';
   world.craftingActor.system.skills = { craft: { value: 12 } };
-  globalThis.game.i18n.localize = shippedLocalize;
+  useKeyedCopy();
   const created = [];
   installRoll([]);
   installChatMessage(version, created);
@@ -262,18 +281,45 @@ for (const version of [13, 14]) {
     assert.equal(result.success, true, 'the 3d6 of 9 stays at or under 13');
     assert.equal(cards.length, 1);
     const content = readable(cards[0]);
-    assert.ok(content.includes('fa-circle-check" aria-hidden="true"></i>Success</div>'));
-    assert.ok(content.includes('3d6 (2 + 4 + 3) = 9, compared as rolled'));
-    assert.ok(content.includes('13 · Crafter @skills.craft.value 12, Hard Work −2, modifiers +3'));
-    assert.ok(content.includes('Steady hands 1d4 rolled 3, raising the target'));
-    assert.ok(content.includes('+4 under the target'));
+    assert.ok(
+      content.includes(
+        `fa-circle-check" aria-hidden="true"></i>${rendered(`${EVIDENCE}.Success`)}</div>`
+      )
+    );
+    const hasRow = (text) => content.includes(inHtml(text));
+    assert.ok(
+      hasRow(rendered(`${EVIDENCE}.DiceLineUnder`, { formula: '3d6 (2 + 4 + 3)', total: '9' }))
+    );
+    assert.ok(
+      hasRow(
+        rendered(`${EVIDENCE}.TargetTerms`, {
+          target: '13',
+          terms: [
+            rendered(`${EVIDENCE}.CharacterValueOf`, {
+              actor: 'Crafter',
+              expression: '@skills.craft.value',
+              value: '12',
+            }),
+            rendered(`${EVIDENCE}.TierAdjustment`, { label: 'Hard Work', value: '−2' }),
+            rendered(`${EVIDENCE}.Modifiers`, { value: '+3' }),
+          ].join(', '),
+        })
+      )
+    );
+    assert.ok(
+      hasRow(rendered(`${EVIDENCE}.PreRoll`, { label: 'Steady hands', formula: '1d4', total: '3' }))
+    );
+    assert.ok(hasRow(rendered(`${EVIDENCE}.MarginUnder`, { margin: '+4' })));
   });
 
   for (const rollMode of ROLL_MODES.slice(1)) {
     test(`V${version} ${rollMode}: a private craft card states no total, dice line or rows`, async () => {
       const { cards } = await craftAs(version, rollMode);
       const content = readable(cards[0]);
-      assert.doesNotMatch(content, /evidence|__dice|under the target|Crafter @|__roll-value/);
+      assert.doesNotMatch(
+        content,
+        /evidence|__dice|Check\.Evidence\.(?!Success)|Crafter @|__roll-value/
+      );
       assert.match(content, /fa-circle-check/, 'it keeps its pill');
     });
   }
@@ -295,7 +341,9 @@ test('a failed bulk subject states its own evidence rows on the aggregate card',
         name: 'Iron Ore',
         quantity: 3,
         ingredientQuantity: 1,
-        resultGroups: [{ id: 'sg-1', results: [{ id: 'sr-1', componentId: 'shard', quantity: 2 }] }],
+        resultGroups: [
+          { id: 'sg-1', results: [{ id: 'sr-1', componentId: 'shard', quantity: 2 }] },
+        ],
       },
     ],
     awards: [{ id: 'shard', name: 'Shard' }],
