@@ -31,7 +31,10 @@ To back up a system, or to copy one into a world you run yourself, use [Import &
 6. Choose **Download**.
 
 The window opens with the systems from your most recent publication ticked, or every system when you have not published before.
+A long list of systems is split into pages, and ticks stay set when you change page.
 **Download** is unavailable, and says why, while Fabricate is still checking references, while no system is ticked, while a problem is listed and while a field is marked invalid.
+
+Beside **Download**, the window names the file it will save, or the reason it cannot.
 
 When the build finishes, your browser downloads a file named `<module id>-<module version>.zip`.
 The window closes and a message names the file.
@@ -43,7 +46,8 @@ An export version is a number in the form MAJOR.MINOR.PATCH, such as 1.2.0, that
 It is the system's own version, separate from the module version.
 Worlds use it to decide whether a system needs updating, so raise it whenever you want installed worlds to receive a change.
 
-Each row shows a **Suggested** version with its reason, and the version it was **Last published** at.
+The version field of each ticked row starts at a suggested version.
+Under it, the row shows the reason for the suggestion and the version the system was last published at.
 
 | Reason | Suggested version |
 |:-------|:------------------|
@@ -52,6 +56,7 @@ Each row shows a **Suggested** version with its reason, and the version it was *
 | **Unchanged** | The system's current version. |
 
 Leave a row alone to take the suggestion, or type your own.
+If you type a different version, the row offers a button that puts the suggestion back.
 You can edit the version only on ticked rows.
 A system needs a valid export version before the module can be built.
 
@@ -65,7 +70,7 @@ The fields are filled in for you.
 | **Title** | What players see in the module list. |
 | **Module version** | In the form MAJOR.MINOR.PATCH. Foundry shows it, and it brings the install prompt back (see [Not now](#what-not-now-does)). |
 | **Authors** | Names separated by commas. |
-| **Project URL** | An http or https address, or empty. |
+| **Project URL** | A GitHub repository address such as `https://github.com/you/your-module`, entered after you tick **Add a project URL**; left unticked, the module has none. |
 | **Description** | Free text. |
 
 When you have published before, the fields start as your most recent publication's, with the module version one patch higher.
@@ -89,7 +94,8 @@ The summary counts what the module will carry.
 - **Unresolved references** point at nothing, and each one is a problem.
 
 A problem blocks **Download**.
-The window then shows **Download is blocked** with a count, and **Show problems** takes you to the list.
+The window then shows **Download is blocked** with a count, and **Show problems** takes you to the **References** table.
+That table lists problems first, then warnings, one row per reference, with a button that copies the reference.
 The usual problems are an item that was deleted, an item in a module that is not installed or not enabled, and an export version typed in the wrong form.
 Fix the reference in the system, or enable the module, and the summary updates.
 If it reports that references could not be checked, choose **Check again**.
