@@ -22,6 +22,7 @@ export const PUBLISH_MODULE_RAW_MODULES = Object.freeze([
   'src/ui/svelte/util/localizeOr.js',
   'src/publishing/stableIds.js',
   'src/publishing/moduleManifest.js',
+  'src/publishing/moduleZipFilename.js',
 ]);
 
 export const PUBLISH_MODULE_COMPILED_MODULES = Object.freeze([
@@ -40,7 +41,9 @@ export const PUBLISH_MODULE_COMPILED_MODULES = Object.freeze([
   'src/ui/svelte/components/InfoStrip.svelte',
   'src/ui/svelte/components/Notice.svelte',
   'src/ui/svelte/components/SelectionCheckbox.svelte',
-  'src/ui/svelte/apps/manager/ReferenceRows.svelte',
+  'src/ui/svelte/apps/manager/ReferenceTable.svelte',
+  'src/ui/svelte/apps/manager/PublishModuleDetails.svelte',
+  'src/ui/svelte/apps/manager/PublishModuleNotice.svelte',
   'src/ui/svelte/apps/manager/PublishModuleSummary.svelte',
   'src/ui/svelte/apps/manager/PublishModuleSystemCell.svelte',
   'src/ui/svelte/apps/manager/PublishModuleModal.svelte',

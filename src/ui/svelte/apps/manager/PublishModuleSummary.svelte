@@ -1,40 +1,70 @@
 <!-- Svelte 5 runes mode -->
 <!--
   The Publish modal's summary of a plan: a live headline, the reference-class chips, the required
-  packages, the packs, and each system's blockers and warnings as `ReferenceRows` in a `Well`.
+  packages, the packs, and every blocker and warning in the shared `ReferenceTable`.
 
   Props:
   | prop | values | default | contract |
   | --- | --- | --- | --- |
   | `summary` | the plan summary | `null` | `null` draws the headline alone |
   | `headline` | string | `''` | already localized: the last settled plan's line, announced politely; its live node renders even when empty |
-  | `checking` | boolean | `false` | a plan is in flight: says so beside the headline, outside the live region |
-  | `findingsElement` | bindable | `null` | the focusable findings group, for "Show problems" |
+  | `announce` | string | `''` | already localized: read through the same live node, drawn hidden |
+  | `checking` | boolean | `false` | a plan is in flight: says so beside the kicker, outside the live region |
+  | `copy(text)` | function or `null` | `null` | the References table's copy action |
+  | `findingsElement` | bindable | `null` | the focusable References table, for "Show problems" |
+  | `referencePage` | bindable number | `0` | the References table's page |
 -->
 <script>
   import Chip from '../../components/Chip.svelte';
   import InfoStrip from '../../components/InfoStrip.svelte';
   import Kicker from '../../components/Kicker.svelte';
-  import Well from '../../components/Well.svelte';
   import { formatList, localize } from '../../util/foundryBridge.js';
-  import { PUBLISH_KEY, classChips, findingWells } from '../../../model/publishModuleModel.js';
+  import {
+    PUBLISH_KEY,
+    classChips,
+    countKey,
+    findingTableRows,
+    warningCount,
+  } from '../../../model/publishModuleModel.js';
 
-  import ReferenceRows from './ReferenceRows.svelte';
+  import ReferenceTable from './ReferenceTable.svelte';
 
   let {
     summary = null,
     headline = '',
+    announce = '',
     checking = false,
+    copy = null,
     findingsElement = $bindable(null),
+    referencePage = $bindable(0),
   } = $props();
 
   const t = (suffix, data) => localize(`${PUBLISH_KEY}.${suffix}`, data);
   const chips = $derived(classChips(summary, localize));
-  const wells = $derived(findingWells(summary, localize));
+  const rows = $derived(findingTableRows(summary, localize, formatList));
+  const problems = $derived(summary?.problemCount ?? 0);
+  const warnings = $derived(warningCount(summary));
+  const count = $derived(
+    t('References.Count', {
+      problems: t(countKey('References.Problems', problems), { count: problems }),
+      warnings: t(countKey('References.Warnings', warnings), { count: warnings }),
+    })
+  );
+
+  /** The References table's root, the focus target "Show problems" moves to. */
+  function holdRoot(node) {
+    findingsElement = node.querySelector('[data-publish-findings]');
+    return { destroy: () => (findingsElement = null) };
+  }
 </script>
 
 <section class="publish-module-summary" aria-label={t('Summary.Heading')}>
-  <Kicker as="h3">{t('Summary.Heading')}</Kicker>
+  <div class="publish-module-summary-head">
+    <Kicker as="h3">{t('Summary.Heading')}</Kicker>
+    {#if checking}
+      <span class="publish-module-checking" data-publish-checking>{t('Summary.Checking')}</span>
+    {/if}
+  </div>
   <!-- The live node is always rendered, so its first settled line is an update it announces. -->
   <p
     class="publish-module-headline"
@@ -42,11 +72,8 @@
     aria-live="polite"
     data-publish-headline
   >
-    {headline}
+    {headline}{#if announce}<span class="publish-module-announce">{announce}</span>{/if}
   </p>
-  {#if checking}
-    <p class="publish-module-checking" data-publish-checking>{t('Summary.Checking')}</p>
-  {/if}
   {#if chips.length > 0}
     <div class="publish-module-chips">
       {#each chips as chip (chip.cls)}
@@ -71,30 +98,37 @@
       data-publish-packs
     />
   {/if}
-  {#if wells.length > 0}
-    <div
-      class="publish-module-findings"
-      tabindex="-1"
-      data-keyboard-focus="true"
-      role="group"
-      aria-label={t('Summary.Findings')}
-      bind:this={findingsElement}
-      data-publish-findings
-    >
-      {#each wells as well (well.id)}
-        <Well label={well.label} data-publish-well={well.id}>
-          <ReferenceRows rows={well.rows} />
-        </Well>
-      {/each}
+  {#if rows.length > 0}
+    <div class="publish-module-findings" use:holdRoot>
+      <ReferenceTable
+        {rows}
+        heading={t('References.Heading')}
+        {count}
+        hint={t('References.Hint')}
+        {copy}
+        rowTone={(row) => (row.severity === 'blocker' ? 'danger' : '')}
+        bind:page={referencePage}
+        tabindex="-1"
+        role="group"
+        aria-label={t('References.Heading')}
+        data-keyboard-focus="true"
+        data-publish-findings
+      />
     </div>
   {/if}
 </section>
 
 <style>
-  .publish-module-summary,
-  .publish-module-findings {
+  .publish-module-summary {
     display: flex;
     flex-direction: column;
+    gap: var(--fab-space-2);
+  }
+
+  .publish-module-summary-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
     gap: var(--fab-space-2);
   }
 
@@ -111,7 +145,8 @@
   }
 
   /* Collapsed, never `display: none`, so an empty live region stays in the accessibility tree. */
-  .publish-module-headline.is-empty {
+  .publish-module-headline.is-empty,
+  .publish-module-announce {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -121,8 +156,7 @@
   }
 
   .publish-module-checking {
-    margin: 0;
     color: var(--fab-text-muted);
-    font-size: 0.72rem;
+    font-size: 11px;
   }
 </style>

@@ -7,7 +7,7 @@
   | prop | values | default | contract |
   | --- | --- | --- | --- |
   | `store` | the admin store | — | `viewState`, `publishEnvironment`, `readPublications`, `planPublication`, `publishModule` |
-  | `services` | the manager services | `null` | `confirmDialog` asks before a dismiss with edits |
+  | `services` | the manager services | `null` | `confirmDialog` asks before a dismiss with edits; `copyReference` copies a reference and says so |
 -->
 <script>
   import { untrack } from 'svelte';
@@ -39,6 +39,8 @@
     return services.confirmDialog({
       title: localize(`${PUBLISH_KEY}.Discard.Title`),
       content: `<p>${escapeHtml(localize(`${PUBLISH_KEY}.Discard.Content`))}</p>`,
+      yes: { label: localize(`${PUBLISH_KEY}.Discard.Confirm`) },
+      no: { label: localize(`${PUBLISH_KEY}.Discard.Keep`) },
     });
   }
 </script>
@@ -53,5 +55,6 @@
     onClose={() => (session = null)}
     {confirmDiscard}
     notify={notifyInfo}
+    copy={services?.copyReference ?? null}
   />
 {/if}

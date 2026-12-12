@@ -7,14 +7,20 @@ import {
   classChips,
   downloadBlock,
   fieldsForModuleId,
-  findingWells,
+  findingTableRows,
+  footerStatus,
   initialModuleFields,
   initialSelection,
   latestPublication,
   mergePlannedRows,
   moduleFieldErrors,
+  pageOf,
+  publishedUrl,
+  splitAtSlot,
   summaryHeadline,
   systemRows,
+  versionHints,
+  warningCount,
 } from '../../src/ui/model/publishModuleModel.js';
 
 const t = (key, data) => (data ? `${key} ${JSON.stringify(data)}` : key);
@@ -89,8 +95,20 @@ test('field errors are keyed by field', () => {
     id: { code: 'reservedId' },
     title: { code: 'blank' },
     version: { code: 'invalidVersion' },
-    url: { code: 'invalidUrl' },
+    url: { code: 'notGitHubRepo' },
   });
+});
+
+test('the project URL is checked only while it is ticked, and a ticked blank one is required', () => {
+  const fields = { id: 'mod', title: 'T', version: '1.0.0', authors: '', url: 'not-a-url' };
+  const context = { gameSystemId: 'dnd5e', installedPackageIds: [], records: {} };
+  assert.deepEqual(moduleFieldErrors(fields, { ...context, urlEnabled: false }), {});
+  assert.deepEqual(moduleFieldErrors({ ...fields, url: ' ' }, { ...context, urlEnabled: true }), {
+    url: { code: 'urlRequired' },
+  });
+  assert.deepEqual(moduleFieldErrors({ ...fields, url: '' }, context), {}, 'untyped is off');
+  assert.equal(publishedUrl(fields, false), '');
+  assert.equal(publishedUrl(fields, true), fields.url);
 });
 
 const planned = {
@@ -142,6 +160,72 @@ test('rows carry the plan suggestion, the last published version and the counts'
   });
 });
 
+test('an unselected row shows no counts, even when an earlier plan counted it', () => {
+  const cache = mergePlannedRows({}, planned);
+  const [row] = systemRows([{ id: 'sys-a', name: 'Alpha' }], {
+    selected: [],
+    versions: {},
+    planned: cache,
+  });
+  assert.equal(row.counts, null);
+  assert.deepEqual(row.suggestion, { version: '1.0.1', reason: 'changed' });
+});
+
+test('a typed version that differs from the suggestion offers to restore it', () => {
+  const row = {
+    selected: true,
+    version: '2.0.0',
+    suggestion: { version: '1.0.1', reason: 'changed' },
+    lastPublished: '1.0.0',
+  };
+  assert.deepEqual(versionHints(row), {
+    restore: '1.0.1',
+    reason: null,
+    last: { key: 'Systems.Last', version: '1.0.0' },
+  });
+  assert.deepEqual(versionHints({ ...row, version: '1.0.1' }), {
+    restore: '',
+    reason: { reason: 'changed', tone: 'accent' },
+    last: { key: 'Systems.From', version: '1.0.0' },
+  });
+  assert.equal(
+    versionHints({ ...row, selected: false }).restore,
+    '',
+    'an unselected row offers none'
+  );
+  assert.equal(versionHints({ ...row, selected: false }).reason.tone, 'subtle');
+});
+
+test('each reason takes its tone, and only a recorded system names its last version', () => {
+  const hint = (reason, lastPublished) =>
+    versionHints({
+      selected: true,
+      version: '1.0.0',
+      suggestion: { version: '1.0.0', reason },
+      lastPublished,
+    });
+  assert.deepEqual(hint('new', ''), {
+    restore: '',
+    reason: { reason: 'new', tone: 'info' },
+    last: null,
+  });
+  assert.deepEqual(hint('unchanged', '1.0.0').reason.tone, 'subtle');
+  assert.deepEqual(hint('unchanged', '1.0.0').last, { key: 'Systems.As', version: '1.0.0' });
+  assert.deepEqual(versionHints({ selected: true, version: '', suggestion: null }), {
+    restore: '',
+    reason: null,
+    last: null,
+  });
+});
+
+test('a table opens on the page that holds a row', () => {
+  const ids = Array.from({ length: 20 }, (_, index) => `sys-${index}`);
+  assert.equal(pageOf(ids, 'sys-0', 8), 0);
+  assert.equal(pageOf(ids, 'sys-8', 8), 1);
+  assert.equal(pageOf(ids, 'sys-19', 16), 1);
+  assert.equal(pageOf(ids, 'gone', 8), 0);
+});
+
 test('Download names its first reason in priority order', () => {
   const ready = {
     planning: false,
@@ -186,20 +270,21 @@ test('class chips hide zero counts and keep class order', () => {
   assert.equal(chips[1].label, t(`${PUBLISH_KEY}.Summary.Class.sourceWorldOnlyOne`, { count: 1 }));
 });
 
-test('each system with findings is a well, blockers first, warnings grouped by kind', () => {
-  const [well] = findingWells(planned, t);
-  assert.equal(well.id, 'sys-a');
+test('reference rows: blockers first in system order, then warnings grouped by kind', () => {
+  const rows = findingTableRows(planned, t);
   assert.deepEqual(
-    well.rows.map(({ severity, kind, kindTone }) => [severity, kind, kindTone]),
+    rows.map(({ severity, kind, kindTone }) => [severity, kind, kindTone]),
     [
       ['blocker', 'unresolvedItem', 'danger'],
       ['warning', 'assetPath', 'warning'],
       ['warning', 'worldDocument', 'warning'],
     ]
   );
-  assert.equal(well.rows[0].owner, 'Ore');
-  assert.equal(well.rows[0].reference, 'Item.x');
-  assert.equal(well.rows[2].owner, t(`${PUBLISH_KEY}.Owner.Payload`, { path: 'system.macroUuid' }));
+  assert.equal(rows[0].owner, 'Ore');
+  assert.equal(rows[0].context, 'Alpha');
+  assert.equal(rows[0].reference, 'Item.x');
+  assert.deepEqual(rows[0].data, { 'data-publish-finding-system': 'sys-a' });
+  assert.equal(rows[2].owner, t(`${PUBLISH_KEY}.Owner.Payload`, { path: 'system.macroUuid' }));
 });
 
 test('a version not raised names the installed version that will not update', () => {
@@ -213,19 +298,87 @@ test('a version not raised names the installed version that will not update', ()
     ],
     blockers: [{ code: 'packNameCollision', systemIds: ['a', 'A'] }],
   };
-  const [whole, system] = findingWells(summary, t);
-  assert.equal(whole.id, '');
-  assert.equal(whole.rows[0].reference, 'a, A');
-  assert.equal(system.rows[0].owner, t(`${PUBLISH_KEY}.Owner.NotRaised`, { version: '1.0.0' }));
+  const [whole, system] = findingTableRows(summary, t);
+  assert.equal(whole.context, t(`${PUBLISH_KEY}.Summary.WholePublication`));
+  assert.deepEqual(whole.data, { 'data-publish-finding-system': '' });
+  assert.equal(whole.reference, 'a, A');
+  assert.equal(system.owner, t(`${PUBLISH_KEY}.Owner.NotRaised`, { version: '1.0.0' }));
 });
 
-test('a system with blockers comes before one with warnings only, so Show problems lands on a blocker', () => {
-  const warned = { ...planned.systems[0], systemId: 'sys-w', name: 'Warned', blockers: [] };
-  const summary = { systems: [warned, planned.systems[0]], blockers: [] };
+test('one reference of one kind in one system is one row, its owners joined', () => {
+  const ref = (code, documentName, uuid = 'Item.x') => ({
+    code,
+    uuid,
+    source: 'document',
+    documentName,
+  });
+  const other = {
+    ...planned.systems[0],
+    systemId: 'sys-b',
+    name: 'Beta',
+    blockers: [ref('unresolvedItem', 'Gem')],
+    warnings: [],
+  };
+  const summary = {
+    systems: [
+      {
+        ...planned.systems[0],
+        blockers: [
+          ref('unresolvedItem', 'Ore'),
+          ref('unresolvedItem', 'Ash'),
+          ref('unresolvedItem', 'Ore'),
+        ],
+        warnings: [ref('worldDocument', 'Ore')],
+      },
+      other,
+    ],
+    blockers: [],
+  };
+  const rows = findingTableRows(summary, t, (owners) => owners.join(' + '));
   assert.deepEqual(
-    findingWells(summary, t).map(({ id }) => id),
-    ['sys-a', 'sys-w']
+    rows.map(({ kind, owner, context }) => [kind, owner, context]),
+    [
+      ['unresolvedItem', 'Ore + Ash', 'Alpha'],
+      ['unresolvedItem', 'Gem', 'Beta'],
+      ['worldDocument', 'Ore', 'Alpha'],
+    ],
+    'another system and another code stay their own rows'
   );
+  assert.equal(new Set(rows.map(({ key }) => key)).size, rows.length, 'keys are unique');
+});
+
+test('a ready plan with warnings counts them in a second sentence', () => {
+  const base = { planning: false, planFailed: false, selectedCount: 2, problemCount: 0 };
+  assert.deepEqual(summaryHeadline(base), {
+    key: `${PUBLISH_KEY}.Summary.ReadyOther`,
+    data: { count: 2 },
+  });
+  assert.deepEqual(summaryHeadline({ ...base, warningCount: 1 }).warnings, {
+    key: `${PUBLISH_KEY}.Summary.ReadyWarningsOne`,
+    data: { count: 1 },
+  });
+  assert.equal(summaryHeadline({ ...base, problemCount: 1, warningCount: 3 }).warnings, undefined);
+  assert.equal(warningCount(planned), 2);
+  assert.equal(warningCount(null), 0);
+});
+
+test('the footer status: building, the saved file, a reason, or nothing beside the blocked notice', () => {
+  const block = { key: `${PUBLISH_KEY}.DownloadReason.FixFields` };
+  assert.deepEqual(footerStatus({ building: true, block }), { kind: 'building', tone: '' });
+  assert.deepEqual(footerStatus({ block: null }), { kind: 'saves', tone: '' });
+  assert.deepEqual(footerStatus({ block, blocked: true }), { kind: '', tone: '' });
+  assert.deepEqual(footerStatus({ block }), {
+    kind: 'reason',
+    tone: '',
+    key: block.key,
+    data: undefined,
+  });
+  assert.equal(footerStatus({ block, planFailed: true }).tone, 'danger');
+});
+
+test('a template splits around its slot', () => {
+  assert.deepEqual(splitAtSlot('a {file} b', 'file'), ['a ', ' b']);
+  assert.deepEqual(splitAtSlot('no slot', 'file'), ['no slot', '']);
 });
 
 test('a repeated plan failure names its attempt, so the live headline changes', () => {

@@ -9,6 +9,7 @@ import {
   PUBLISH_MODULE_COMPILED_MODULES,
   PUBLISH_MODULE_RAW_MODULES,
 } from '../helpers/publishModuleHarness.js';
+import { commit, deferred, settle, type } from '../helpers/publishModuleMount.js';
 import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
 import { ITEMS, MODULE, payloadA, payloadB } from '../publishing/publicationFixture.js';
 import { createSeams } from '../publishing/publicationSeams.js';
@@ -95,23 +96,7 @@ function world({ items = ITEMS, publish = null } = {}) {
 const dialog = () => document.querySelector('[data-publish-module]');
 const download = () => document.querySelector('[data-publish-download]');
 const field = (name) => document.querySelector(`[data-publish-field="${name}"]`);
-
-async function settle() {
-  for (let round = 0; round < 6; round += 1) {
-    await new Promise((done) => setTimeout(done, 5));
-  }
-}
-
-function type(input, value) {
-  input.value = value;
-  input.dispatchEvent(new globalThis.Event('input', { bubbles: true }));
-}
-
-/** Type `value` and commit it, as a blur or Enter does. */
-function commit(input, value) {
-  type(input, value);
-  input.dispatchEvent(new globalThis.Event('change', { bubbles: true }));
-}
+const footerStatus = () => document.querySelector('[data-publish-footer-status]');
 
 function keydown(target, key, init = {}) {
   const event = new globalThis.KeyboardEvent('keydown', {
@@ -122,17 +107,6 @@ function keydown(target, key, init = {}) {
   });
   target.dispatchEvent(event);
   return event;
-}
-
-/** A promise with its settle functions, so a suite orders when a plan or publish answers. */
-function deferred() {
-  let resolveIt;
-  let rejectIt;
-  const promise = new Promise((resolve, reject) => {
-    resolveIt = resolve;
-    rejectIt = reject;
-  });
-  return { promise, resolve: resolveIt, reject: rejectIt };
 }
 
 async function open(options = {}) {
@@ -215,7 +189,13 @@ describe('PublishModuleModal (mounted)', () => {
     const button = download();
     assert.equal(button.getAttribute('aria-disabled'), 'true');
     assert.ok(
-      button.textContent.includes(localized(`${KEY}.DownloadReason.ProblemsOne`, { count: 1 }))
+      button.textContent.includes(localized(`${KEY}.Blocked.TitleOne`, { count: 1 })),
+      'Download is described by the blocking notice'
+    );
+    assert.equal(
+      footerStatus().textContent.trim(),
+      '',
+      'the footer leaves the reason to the notice'
     );
     button.focus();
     button.click();
@@ -232,7 +212,8 @@ describe('PublishModuleModal (mounted)', () => {
     assert.equal(id.getAttribute('aria-invalid'), 'true');
     const line = document.querySelector(`#${id.getAttribute('aria-describedby')}`);
     assert.equal(line.textContent.trim(), localized(`${KEY}.FieldError.invalidId`));
-    assert.ok(download().textContent.includes(localized(`${KEY}.DownloadReason.FixFields`)));
+    assert.equal(footerStatus().textContent.trim(), localized(`${KEY}.DownloadReason.FixFields`));
+    assert.equal(download().getAttribute('aria-describedby'), footerStatus().id);
   });
 
   it('committing the id of another entry re-prefills from it; an unknown id keeps the typing', async () => {
@@ -298,7 +279,8 @@ describe('PublishModuleModal (mounted)', () => {
     };
     await harness.mount(setup.props);
     await settle();
-    assert.ok(download().textContent.includes(localized(`${KEY}.DownloadReason.PlanFailed`)));
+    assert.equal(footerStatus().textContent.trim(), localized(`${KEY}.DownloadReason.PlanFailed`));
+    assert.equal(footerStatus().getAttribute('data-tone'), 'danger');
     const notice = document.querySelector('[data-publish-failed="plan"]');
     assert.ok(notice.textContent.includes(localized(`${KEY}.PlanFailed.Detail`)));
   });
@@ -333,6 +315,7 @@ describe('PublishModuleModal (mounted)', () => {
       ...SYSTEMS.flatMap(({ id, name }) => [id, name]),
       ENVIRONMENT.gameSystem.id,
       ENVIRONMENT.gameSystem.title,
+      `${MODULE.id}-1.0.1.zip`,
     ];
     let text = dialog().textContent.replaceAll(/⟦[^⟦⟧]*⟧/g, ' ');
     for (const value of data) text = text.replaceAll(value, ' ');
@@ -456,7 +439,10 @@ describe('PublishModuleModal planning, building and focus (mounted)', () => {
     document.querySelector('[data-publish-select="sys-b"]').click();
     await settle();
     assert.ok(document.querySelector('[data-publish-failed]') === null, 'no stale failure');
-    assert.ok(download().textContent.includes(localized(`${KEY}.DownloadReason.SelectSystem`)));
+    assert.equal(
+      footerStatus().textContent.trim(),
+      localized(`${KEY}.DownloadReason.SelectSystem`)
+    );
   });
 
   it('Check again keeps focus in the modal, re-announces a repeat failure, then moves to Download', async () => {
@@ -552,24 +538,31 @@ describe('PublishModuleModal planning, building and focus (mounted)', () => {
     }
   });
 
-  it('the suggestion chip names only its reason when the field holds the suggestion', async () => {
-    await open();
-    const chip = () =>
-      document.querySelector('[data-publish-system="sys-a"] [data-publish-suggested]');
+  it('a typed version offers to restore the suggestion, which clears it and plans again', async () => {
+    const { calls } = await open();
+    const row = () => document.querySelector('[data-publish-system="sys-a"]');
     assert.deepEqual(
-      localizedIn(chip().textContent).map(({ key }) => key),
+      localizedIn(row().querySelector('[data-publish-suggested]').textContent).map(
+        ({ key }) => key
+      ),
       [`${KEY}.Systems.Reason.new`]
     );
+    assert.ok(!row().querySelector('[data-publish-restore]'), 'the suggestion needs no restore');
     type(document.querySelector('[data-publish-version="sys-a"]'), '3.0.0');
     await settle();
-    assert.ok(
-      chip().textContent.includes(
-        localized(`${KEY}.Systems.Suggested`, {
-          version: '1.0.0',
-          reason: localized(`${KEY}.Systems.Reason.new`),
-        })
-      )
+    const restore = row().querySelector('[data-publish-restore="sys-a"]');
+    assert.equal(
+      restore.getAttribute('aria-label'),
+      localized(`${KEY}.Systems.Restore`, { version: '1.0.0' })
     );
+    assert.ok(!row().querySelector('[data-publish-suggested]'), 'the restore replaces the reason');
+    const plans = calls.plan.length;
+    restore.click();
+    await settle();
+    assert.equal(document.querySelector('[data-publish-version="sys-a"]').value, '1.0.0');
+    assert.deepEqual(calls.plan.at(-1).selections, [{ systemId: 'sys-a', exportVersion: null }]);
+    assert.ok(calls.plan.length > plans, 'restoring plans again');
+    assert.ok(!row().querySelector('[data-publish-restore]'));
   });
 
   it('Tab walks the dialog in order and wraps at both ends', async () => {
@@ -584,6 +577,7 @@ describe('PublishModuleModal planning, building and focus (mounted)', () => {
         'data-publish-select',
         'data-publish-version',
         'data-publish-field',
+        'data-publish-url-toggle',
         'data-publish-cancel',
         'data-publish-download',
       ]
@@ -599,7 +593,7 @@ describe('PublishModuleModal planning, building and focus (mounted)', () => {
       'data-publish-field=title',
       'data-publish-field=version',
       'data-publish-field=authors',
-      'data-publish-field=url',
+      'data-publish-url-toggle=true',
       'data-publish-field=description',
       'data-publish-cancel=true',
       'data-publish-download=true',
