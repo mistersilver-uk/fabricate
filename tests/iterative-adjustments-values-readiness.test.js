@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import { evaluateIterativeExpression } from '../src/systems/iterative/expression.js';
+import { esc } from '../src/ui/presenters/htmlEscape.js';
 import { confirmActionDelete } from '../src/ui/svelte/apps/manager/iterative/iterativeDeleteConfirm.js';
 import {
   actionUses,
@@ -13,6 +14,7 @@ import {
 import { installFoundryEnv } from './helpers/foundryEnv.js';
 import { createReadinessWorld } from './helpers/iterativeReadinessWorld.js';
 import { KINDLED, kindledOwned } from './helpers/kindledAdjustments.js';
+import { rendered } from './helpers/localizedCopy.js';
 
 installFoundryEnv();
 
@@ -395,7 +397,7 @@ describe('Modifier and start-rule uses: dedupe, bad records, labels, totals', ()
         content = options.content;
         return true;
       },
-      text: (_key, fallback) => fallback,
+      text: (key) => rendered(key),
       action: { id: 'stoke', label: 'Stoke' },
       uses: {
         actions: [],
@@ -405,8 +407,10 @@ describe('Modifier and start-rule uses: dedupe, bad records, labels, totals', ()
       },
     });
     assert.equal(confirmed, true);
-    assert.ok(content.includes('Stoke is named in 1 place:'), content);
-    assert.ok(content.includes('<li>Thrift · adjustment</li>'), content);
-    assert.ok(!content.includes('No recipe step or rule names'), content);
+    const IT = 'FABRICATE.Admin.Manager.Iterative';
+    const shown = (key, data) => esc(rendered(key, data));
+    assert.ok(content.includes(shown(`${IT}.DeleteActionUsedOne`, { name: 'Stoke' })), content);
+    assert.ok(content.includes(`<li>${shown(`${IT}.UseAdjustment`, { name: 'Thrift' })}</li>`));
+    assert.ok(!content.includes(shown(`${IT}.DeleteActionUnused`, { name: 'Stoke' })), content);
   });
 });
