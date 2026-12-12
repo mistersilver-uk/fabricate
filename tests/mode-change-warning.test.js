@@ -1,10 +1,19 @@
 /** The warning Crafting Settings draws under the resolution-mode cards while a switch is staged. */
 import assert from 'node:assert/strict';
-import { describe, it } from 'node:test';
+import { after, before, describe, it } from 'node:test';
 
 import { prepareModeChange } from '../src/systems/manager/resolutionModeChange.js';
 import { summarizeModeChange } from '../src/systems/migrateRecipeForModeChange.js';
 import { modeChangeWarning } from '../src/ui/svelte/apps/manager/crafting-settings/modeChangeWarning.js';
+
+import { installKeyedI18n, localized } from './helpers/localizedCopy.js';
+
+const BLOCKED = 'FABRICATE.Admin.Manager.Crafting.Settings.ModeChange.Blocked';
+let restoreI18n;
+before(() => {
+  restoreI18n = installKeyedI18n();
+});
+after(() => restoreI18n());
 
 const EMPTY = Object.freeze({
   migrated: 0,
@@ -134,19 +143,13 @@ describe('a switch into Iterative', () => {
         '2 crafting runs are in progress. They can’t continue under Iterative.',
       ]
     );
-    assert.equal(
-      many.blocked,
-      'Blocked until the 2 crafting runs in progress are finished or cancelled.'
-    );
+    assert.equal(many.blocked, localized(`${BLOCKED}IntoMany`, { count: 2 }));
     const one = warn('simple', 'iterative', { migrated: 1 }, 1);
     assert.equal(
       line(rowOf(one, 'runs')),
       '1 crafting run is in progress. It can’t continue under Iterative.'
     );
-    assert.equal(
-      one.blocked,
-      'Blocked until the crafting run in progress is finished or cancelled.'
-    );
+    assert.equal(one.blocked, localized(`${BLOCKED}IntoOne`));
   });
 });
 
@@ -251,16 +254,13 @@ describe('a switch out of Iterative', () => {
       line(rowOf(warning, 'runs')),
       '2 workpieces are in progress. They can’t continue under another mode.'
     );
-    assert.equal(
-      warning.blocked,
-      'Blocked until the 2 workpieces in progress are finished or cancelled.'
-    );
+    assert.equal(warning.blocked, localized(`${BLOCKED}OutMany`, { count: 2 }));
     const one = warn('iterative', 'simple', {}, 1);
     assert.equal(
       line(rowOf(one, 'runs')),
       '1 workpiece is in progress. It can’t continue under another mode.'
     );
-    assert.equal(one.blocked, 'Blocked until the workpiece in progress is finished or cancelled.');
+    assert.equal(one.blocked, localized(`${BLOCKED}OutOne`));
   });
 });
 
@@ -442,7 +442,7 @@ describe('the run block', () => {
     ]) {
       for (const count of [1, 2]) {
         const { blocked } = warn(fromMode, toMode, {}, count);
-        assert.ok(blocked.startsWith('Blocked until'), `${fromMode} → ${toMode} at ${count}`);
+        assert.ok(blocked.startsWith(`⟦${BLOCKED}`), `${fromMode} → ${toMode} at ${count}`);
         assert.strictEqual(blocked, refusalMessage(fromMode, toMode, count));
       }
       assert.strictEqual(warn(fromMode, toMode, {}, 0).blocked, '');

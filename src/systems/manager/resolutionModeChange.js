@@ -52,16 +52,23 @@ export function modeChangeRunRefusal({ fromMode, toMode, count }) {
   };
 }
 
-const RUNS_IN_PROGRESS = Object.freeze({
-  into: { one: 'the crafting run in progress is', many: 'crafting runs in progress are' },
-  out: { one: 'the workpiece in progress is', many: 'workpieces in progress are' },
+const RUNS_KEYS = Object.freeze({
+  into: {
+    one: 'FABRICATE.Admin.Manager.Crafting.Settings.ModeChange.BlockedIntoOne',
+    many: 'FABRICATE.Admin.Manager.Crafting.Settings.ModeChange.BlockedIntoMany',
+  },
+  out: {
+    one: 'FABRICATE.Admin.Manager.Crafting.Settings.ModeChange.BlockedOutOne',
+    many: 'FABRICATE.Admin.Manager.Crafting.Settings.ModeChange.BlockedOutMany',
+  },
 });
 
 /** The one sentence a run refusal shows, which the store notifies and Crafting Settings draws. */
 export function modeChangeRunsMessage({ count, direction }) {
-  const subject = RUNS_IN_PROGRESS[direction === 'into' ? 'into' : 'out'];
-  const phrase = count === 1 ? subject.one : `the ${count} ${subject.many}`;
-  return `Blocked until ${phrase} finished or cancelled.`;
+  const keys = RUNS_KEYS[direction === 'into' ? 'into' : 'out'];
+  const key = count === 1 ? keys.one : keys.many;
+  // The one forms carry no slot, so only the many forms take `{count}`.
+  return globalThis.game?.i18n?.format?.(key, count === 1 ? undefined : { count }) ?? key;
 }
 
 /**
