@@ -846,7 +846,6 @@ describe('RecipeEditView (mounted)', () => {
       tierField.querySelector(TIER_TRIGGER),
       'the tier trigger carries the row\u2019s own hook'
     );
-    // The name is pinned against its pre-conversion value.
     assert.equal(
       assertSelectHasResolvedName(target, TIER_TRIGGER),
       recipeText('CheckTier'),
@@ -858,9 +857,10 @@ describe('RecipeEditView (mounted)', () => {
       'tier-easy',
       'tier-hard',
     ]);
+    const dcTier = (name, dc) => `${name} (${recipeText('CheckTierDc', { dc: String(dc) })})`;
     assert.deepEqual(
       selectOptionLabels(target, TIER_TRIGGER),
-      [recipeText('CheckTierDefault'), 'Easy (DC 8)', 'Hard (DC 20)'],
+      [recipeText('CheckTierDefault'), dcTier('Easy', 8), dcTier('Hard', 20)],
       'every option label is carried verbatim from the `<option>` text it replaced'
     );
     closeSelectPanel(target, TIER_TRIGGER);

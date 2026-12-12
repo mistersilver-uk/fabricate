@@ -16,7 +16,7 @@ import {
   createPersistedFizzleHistory,
   legacyGatheringEvidence,
 } from '../helpers/journal-fixtures.js';
-import { installKeyedI18n, localized, mentions } from '../helpers/localizedCopy.js';
+import { hmsLocalized, installKeyedI18n, localized, mentions } from '../helpers/localizedCopy.js';
 import { assertIdentityHeader, primaryButtons } from '../helpers/playerDetailHeaderAssertions.js';
 import {
   dialogParagraphs,
@@ -208,7 +208,7 @@ describe('RunDetail mounted behavior', () => {
       factValue(time, localized(`${KEY}Summary.Needs`)),
       `${localized(`${KEY}Duration.MinuteMany`, { count: 16 })} ${localized(`${KEY}Duration.SecondMany`, { count: 40 })}`
     );
-    assert.equal(factValue(time, localized(`${KEY}Summary.Left`)), '16m 40s');
+    assert.equal(factValue(time, localized(`${KEY}Summary.Left`)), hmsLocalized(0, 16, 40));
     const check = root.querySelector('[data-journal-summary-card="check"]');
     assert.equal(factValue(check, localized(`${KEY}Summary.DecidedBy`)), '1d20 vs DC 12');
   });
@@ -235,7 +235,7 @@ describe('RunDetail mounted behavior', () => {
     assert.equal(bar.getAttribute('aria-valuemax'), '100');
     assert.equal(bar.getAttribute('aria-valuenow'), '0');
     const time = root.querySelector('[data-journal-summary-card="time"]');
-    assert.equal(factValue(time, localized(`${KEY}Summary.Left`)), '1h 23m 20s');
+    assert.equal(factValue(time, localized(`${KEY}Summary.Left`)), hmsLocalized(1, 23, 20));
     const check = root.querySelector('[data-journal-summary-card="check"]');
     assert.equal(
       factValue(check, localized(`${KEY}Summary.DecidedBy`)),
@@ -1634,7 +1634,7 @@ describe('RunDetail mounted behavior', () => {
       'the requirement reads as 2 hours, not the countdown form'
     );
     assert.equal(labelOf(rows[1]), localized(`${KEY}Summary.Left`), 'second row is the countdown');
-    assert.equal(valueOf(rows[1]), '1h 30m 0s', 'the countdown keeps H:M:S');
+    assert.equal(valueOf(rows[1]), hmsLocalized(1, 30, 0), 'the countdown keeps H:M:S');
   });
 
   // Each unit names its own singular or plural key.

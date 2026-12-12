@@ -15,7 +15,7 @@ import {
 } from '../helpers/iterativeJournalListing.js';
 import { makeCraftingRun, makeGatheringRun, makeSucceededRun } from '../helpers/journal-fixtures.js';
 import { makeJournal, makeServices } from '../helpers/journalViewStore.js';
-import { installKeyedI18n, localizedIn, rendered } from '../helpers/localizedCopy.js';
+import { hms, installKeyedI18n, localizedIn, rendered } from '../helpers/localizedCopy.js';
 import { choosePageSize } from '../helpers/page-size-control.js';
 import { chooseSelectOption } from '../helpers/select-control.js';
 import {
@@ -509,7 +509,7 @@ describe('JournalView mounted behavior', () => {
           name: 'Healing Potion',
           subtitle: 'Alchemy',
           step: true,
-          left: '16m 40s',
+          left: hms(0, 16, 40),
         },
         {
           id: 'run-gather-1',
@@ -517,7 +517,7 @@ describe('JournalView mounted behavior', () => {
           name: 'Forage Herbs',
           subtitle: 'Wilds',
           step: false,
-          left: '1h 23m 20s',
+          left: hms(1, 23, 20),
         },
       ];
       for (const [index, want] of expected.entries()) {
@@ -1314,7 +1314,7 @@ describe('JournalView mounted behavior', () => {
     });
     const { store } = makeJournal({ worldTime: 500, selectedRun: paused, selectedRunKey: paused.key });
     const currentTarget = await harness.mount({ services: makeServices(store) });
-    assert.match(currentTarget.querySelector('[data-journal-summary-card="time"]').textContent, /12m 30s/u);
+    assert.ok(currentTarget.querySelector('[data-journal-summary-card="time"]').textContent.includes(hms(0, 12, 30)));
     assert.ok(!currentTarget.querySelector('[data-journal-time-remaining]'));
 
     harness.remount();
@@ -1327,7 +1327,7 @@ describe('JournalView mounted behavior', () => {
         .querySelector('[data-stage-card]')
         .textContent.includes(jcopy('Duration.HourMany', { count: 2 }))
     );
-    assert.doesNotMatch(futureTarget.querySelector('[data-stage-card]').textContent, /2h 0m 0s/u);
+    assert.ok(!futureTarget.querySelector('[data-stage-card]').textContent.includes(hms(2, 0, 0)));
     const check = futureTarget.querySelector('[data-stage-card]').textContent;
     assert.match(check, /FUTURE CHECK/u);
     assert.doesNotMatch(check, /CURRENT CHECK/u);

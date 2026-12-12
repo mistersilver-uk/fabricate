@@ -15,6 +15,7 @@ const text = (key) => i18n.localize(key);
 const UNNAMED = localized(`${RECIPE}.CheckTierUnnamed`);
 const successesOf = (name, count) => rendered(`${RECIPE}.Count.CheckTier`, { name, count });
 const oneSuccessOf = (name) => rendered(`${RECIPE}.Count.CheckTierOne`, { name });
+const dcOf = (dc) => rendered(`${RECIPE}.CheckTierDc`, { dc });
 const targetOf = (dc) => rendered(`${RECIPE}.CheckTierTarget`, { dc });
 const labels = (options) => options.map((option) => option.label);
 const TIERS = [
@@ -32,7 +33,7 @@ const evaluation = (direction, source = 'fixed', adjustmentKind = 'add') => ({
 describe('the recipe Check tier options', () => {
   const [easy, hard, half, unset] = TIERS;
   const [fixedEasy, fixedHard, fixedHalf, fixedUnset] = TIERS.map(
-    (tier) => `${tier.name || UNNAMED} (DC ${tier.dc})`
+    (tier) => `${tier.name || UNNAMED} (${dcOf(String(tier.dc))})`
   );
 
   it('keep the roll-high fixed labels: the default key, then the name and DC of each tier', () => {

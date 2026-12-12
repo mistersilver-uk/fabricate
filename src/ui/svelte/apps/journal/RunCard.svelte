@@ -70,7 +70,7 @@
     paused ? Math.max(0, Number(run.pauseState.remainingSeconds) || 0) : availableAt - now
   );
   const isReady = $derived(!paused && hasGate && availableAt <= now);
-  const remaining = $derived(hasGate ? formatDurationHMS(remainingSeconds) : '');
+  const remaining = $derived(hasGate ? formatDurationHMS(remainingSeconds, localize) : '');
 
   // Progress fraction across the current step's time gate, clamped 0..1. Only meaningful when
   // the gate carries a positive required-seconds budget. It is derived from the SAME
