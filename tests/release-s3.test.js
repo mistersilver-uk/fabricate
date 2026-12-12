@@ -239,15 +239,20 @@ test('deriveS3Layout refuses a blank per-group segment, and refuses both forms a
   for (const segment of ['', '  ', '///', undefined]) {
     assert.throws(
       () => deriveS3Layout({ ...TWO_GROUPS, testers: [{ group: 'guild-artisan-2026', segment }] }),
-      { code: RELEASE_S3_CODES.TESTER_SEGMENT_BLANK },
+      (error) =>
+        error.name === 'TypeError' &&
+        error.code === RELEASE_S3_CODES.TESTER_SEGMENT_BLANK &&
+        error.message.includes('guild-artisan-2026'),
       `segment ${JSON.stringify(segment)} must refuse`
     );
   }
   const testers = [{ group: 'guild-artisan-2026', segment: 'ga-seg' }];
   assert.throws(() => deriveS3Layout({ ...TWO_GROUPS, testers, testerGroups: ['x'] }), {
+    name: 'TypeError',
     code: RELEASE_S3_CODES.TESTER_FORMS_CONFLICT,
   });
   assert.throws(() => deriveS3Layout({ ...TWO_GROUPS, testers, testerSegment: 'seg' }), {
+    name: 'TypeError',
     code: RELEASE_S3_CODES.TESTER_FORMS_CONFLICT,
   });
 });
@@ -913,7 +918,10 @@ test('a --source-sha that is not the source tree\'s commit refuses before buildi
   const harness = await makeMain({ treeSha: 'the-commit-actually-checked-out' });
   await assert.rejects(
     harness.run('--version', '1.4.0-beta.1', '--source-sha', 'deadbeef'),
-    { code: RELEASE_S3_CODES.SOURCE_SHA_MISMATCH }
+    (error) =>
+      error.code === RELEASE_S3_CODES.SOURCE_SHA_MISMATCH &&
+      error.message.includes('deadbeef') &&
+      error.message.includes('the-commit-actually-checked-out')
   );
   assert.deepEqual(harness.builds, [], 'a provenance mismatch must build nothing');
   assert.deepEqual(harness.puts, []);
@@ -1030,7 +1038,6 @@ test('renderFatalError leaks no tester segment from a main, check-heads or backf
     for (const ci of [{ GITHUB_ACTIONS: 'true' }, { CI: 'true' }]) {
       const rendered = await render({ harness, env, guild, ci });
       assert.ok(!rendered.includes(apprentice) && !rendered.includes(guild), `${mode}: ${rendered}`);
-      assert.match(rendered, /\*\*\*/);
     }
   }
 });

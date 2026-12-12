@@ -275,6 +275,10 @@ test('--filter fails EAGERLY on a bad --kind, before it reads stdin', () => {
   const result = runCli(['--filter', '--kind', 'betaa'], '');
 
   assert.equal(result.status, 2);
+  assert.ok(
+    result.stderr.includes('betaa'),
+    `stderr must name the rejected kind; got: ${result.stderr}`
+  );
 });
 
 test('--quiet suppresses the failure annotation but keeps the exit code', () => {

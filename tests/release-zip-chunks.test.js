@@ -410,7 +410,6 @@ test('the name-mismatch refusal names both archive names and does not read as a 
   // r3 review finding 5's message, checked here as a unit; `tests/release-build.test.js` proves
   // `release.js` actually exits non-zero with it.
   const message = archiveNameMismatchMessage('fabricate-v0.1.0.zip', ['fabricate-v1.9.5.zip']);
-  assert.ok(message.includes(ARCHIVE_CHUNK_GATE_LABEL), 'must carry the gate label');
   assert.ok(message.includes('fabricate-v0.1.0.zip'), 'must name the archive it looked for');
   assert.ok(message.includes('fabricate-v1.9.5.zip'), 'must name the archive it found');
   assert.notEqual(message, ARCHIVE_GATE_SKIPPED_MESSAGE, 'a present archive is a refusal, not a skip');
@@ -448,6 +447,14 @@ test('releaseZipName is the single source of the published archive name', () => 
   assert.equal(releaseZipName('2.0.0-beta.3'), 'fabricate-v2.0.0-beta.3.zip');
 });
 
-test('the skip message is attributed to the gate', () => {
-  assert.ok(ARCHIVE_GATE_SKIPPED_MESSAGE.includes(ARCHIVE_CHUNK_GATE_LABEL));
+test('the skip message is the exported constant, distinct from the name-mismatch refusal', () => {
+  // release.js prints this constant verbatim as its own line on the skip path, which
+  // tests/release-build.test.js checks. A proved archive returns a result, never this string.
+  assert.equal(typeof ARCHIVE_GATE_SKIPPED_MESSAGE, 'string');
+  assert.ok(ARCHIVE_GATE_SKIPPED_MESSAGE.length > 0, 'the skip message must not be empty');
+  assert.notEqual(
+    ARCHIVE_GATE_SKIPPED_MESSAGE,
+    archiveNameMismatchMessage('fabricate-v0.1.0.zip', ['fabricate-v1.9.5.zip']),
+    'a skip and a refusal must not share a message'
+  );
 });

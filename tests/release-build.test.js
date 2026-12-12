@@ -420,7 +420,7 @@ test('the built bundle carries the version this build shipped, and every console
 test('a --no-zip build reports the archive gate as skipped and still succeeds', () => {
   const stdout = buildWithoutZip();
   assert.ok(
-    stdout.includes(ARCHIVE_GATE_SKIPPED_MESSAGE),
+    stdout.split('\n').includes(ARCHIVE_GATE_SKIPPED_MESSAGE),
     `the skip line must be on stdout; got:\n${stdout.slice(-2000)}`
   );
   // execFileSync throws on a non-zero exit, so reaching here at all is the exit-0 assertion.
@@ -525,7 +525,7 @@ test('release.js --validate-only fails on an existing archive short a referenced
     const output = `${error.stdout ?? ''}${error.stderr ?? ''}`;
     assert.ok(output.includes(ARCHIVE_CHUNK_GATE_LABEL), `must be the archive gate's own refusal; got:\n${output}`);
     assert.ok(output.includes(missingChunk), `must name the missing member; got:\n${output}`);
-    // And it must NOT be validateDist's refusal wearing the gate's clothes.
+    // Only the gate's reference walk finds an unrequired chunk; validateDist checks module.json's required files.
   } finally {
     // Leave dist/ exactly as the build left it: the staged archive is this test's only addition.
     await rm(stagedZip, { force: true });
