@@ -10338,7 +10338,7 @@
             "DescriptionPlaceholder": "What the module adds, in a sentence or two",
             "UrlToggle": "Add a project URL",
             "UrlOptional": "Optional",
-            "UrlHint": "Optional. A repository or page where people can find or download this module, such as a GitHub or GitLab project. Leave it off if there isn't one.",
+            "UrlHint": "A repository or page where people can find or download this module, such as a GitHub or GitLab project. Leave it off if there isn't one.",
             "Url": "Project URL",
             "UrlPlaceholder": "https://gitlab.com/you/your-module"
           },
@@ -10425,7 +10425,8 @@
           "Install": {
             "Title": "Installing the module",
             "Text": "Anyone who receives the ZIP extracts it, places the module's folder in their Foundry user data Modules folder, then enables it in a world of the same game system.",
-            "Docs": "How to install a module manually"
+            "Docs": "How to install a module manually",
+            "NewTab": "(opens in a new tab)"
           },
           "Blocked": {
             "TitleOne": "Download is blocked: {count} problem",

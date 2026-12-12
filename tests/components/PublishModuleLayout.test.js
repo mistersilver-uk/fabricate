@@ -170,11 +170,33 @@ describe('the Publish systems table (mounted)', () => {
     assert.ok(!systemsTable().querySelector('[data-pagination-next]:not([disabled])'));
   });
 
-  it('shows no counts on an unselected row', async () => {
+  it('shows no counts and no editable version on a row unticked after a plan counted it', async () => {
     await open();
-    const cells = [...q('[data-publish-system="sys-8"]').querySelectorAll('td')].slice(1);
-    for (const cell of cells)
-      assert.equal(cell.textContent.trim(), localized(`${KEY}.Systems.NotPlanned`));
+    const row = () => q('[data-publish-system="sys-8"]');
+    const counts = () => [...row().querySelectorAll('td')].slice(1).map((cell) => cell.textContent);
+    q('[data-publish-select="sys-8"]').click();
+    await settle();
+    assert.deepEqual(
+      counts().map((text) => text.trim()),
+      ['1', '2', '3'],
+      'the plan counted it'
+    );
+    assert.equal(q('[data-publish-version="sys-8"]').disabled, false);
+    q('[data-publish-select="sys-8"]').click();
+    await settle();
+    for (const text of counts()) assert.equal(text.trim(), localized(`${KEY}.Systems.NotPlanned`));
+    const version = q('[data-publish-version="sys-8"]');
+    assert.ok(version.disabled && version.readOnly, 'no tab stop and no typing');
+  });
+
+  it('Show problems pages the systems table to the first blocked row', async () => {
+    await open({ findings: manyFindings });
+    systemsTable().querySelector('[data-pagination-prev]').click();
+    await settle();
+    assert.ok(!shownSystems().includes('sys-9'));
+    q('[data-publish-blocked] [data-notice-action]').click();
+    await settle();
+    assert.deepEqual(shownSystems(), ['sys-8', 'sys-9']);
   });
 });
 
@@ -184,7 +206,9 @@ describe('the Publish project URL (mounted)', () => {
     assert.equal(urlField().disabled, true);
     assert.ok(!q('[data-publish-field-error="url"]'), 'an unticked URL draws no error');
     assert.equal(urlToggle().getAttribute('aria-controls'), urlField().id);
-    assert.ok(urlField().getAttribute('aria-describedby').length > 0, 'described by the hint');
+    const hint = urlField().getAttribute('aria-describedby');
+    assert.ok(q(`#${hint}`), 'the field is described by the hint');
+    assert.equal(urlToggle().getAttribute('aria-describedby'), hint, 'and so is its box');
     urlToggle().click();
     await settle();
     assert.equal(urlField().disabled, false);
@@ -198,6 +222,11 @@ describe('the Publish project URL (mounted)', () => {
       q('[data-publish-field-error="url"]').textContent.trim(),
       localized(`${KEY}.FieldError.invalidUrl`)
     );
+    for (const refused of ['https:gitlab.com', 'https://gitlab.com/a b']) {
+      type(urlField(), refused);
+      await settle();
+      assert.ok(q('[data-publish-field-error="url"]'), refused);
+    }
     type(urlField(), 'https://gitlab.com/ann/pack');
     await settle();
     assert.ok(!q('[data-publish-field-error="url"]'));
@@ -249,6 +278,11 @@ describe('the Publish project URL (mounted)', () => {
     await settle();
     assert.ok(urlToggle().checked);
     assert.equal(urlField().value, PROJECT_URL);
+    type(id, 'lab-pack');
+    id.dispatchEvent(new globalThis.Event('change', { bubbles: true }));
+    await settle();
+    assert.ok(!urlToggle().checked, 'an entry with no URL unticks it');
+    assert.equal(urlField().disabled, true);
   });
 });
 
@@ -277,6 +311,17 @@ describe('the Publish References table (mounted)', () => {
     await open({ findings: manyFindings });
     const rows = [...findings().querySelectorAll('[data-reference-row]')];
     assert.equal(rows.length, 8);
+    assert.equal(
+      findings().querySelector('.fabricate-data-table-count').textContent.trim(),
+      localized(`${KEY}.References.Count`, {
+        problems: localized(`${KEY}.References.ProblemsOther`, { count: 7 }),
+        warnings: localized(`${KEY}.References.WarningsOther`, { count: 4 }),
+      }),
+      "the caption counts the plan's seven problems, not its six blocker rows"
+    );
+    const heading = findings().querySelector('.fabricate-data-table-heading');
+    assert.equal(findings().getAttribute('aria-labelledby'), heading.id);
+    assert.ok(!findings().hasAttribute('aria-label'));
     assert.deepEqual(references().slice(0, 2), ['Item.b0', 'Item.b1']);
     assert.ok(rows[0].classList.contains('is-tone-danger'));
     assert.equal(rows[0].getAttribute('data-publish-finding-system'), 'sys-9');
@@ -313,6 +358,25 @@ describe('the Publish References table (mounted)', () => {
     assert.equal(references()[0], 'Item.b0');
     assert.ok(document.activeElement === findings(), 'focus lands on the table');
     assert.equal(findings().getAttribute('tabindex'), '-1');
+  });
+
+  it('returns to the first page when the page size changes', async () => {
+    const twenty = (systemId) =>
+      systemId === 'sys-9'
+        ? {
+            warnings: Array.from({ length: 20 }, (_, index) =>
+              finding('worldDocument', `Owner ${index}`, `Macro.w${String(index).padStart(2, '0')}`)
+            ),
+          }
+        : {};
+    await open({ findings: twenty });
+    findings().querySelector('[data-pagination-next]').click();
+    await settle();
+    assert.equal(references()[0], 'Macro.w08');
+    findings().querySelector('[data-pagination-size-option="16"]').click();
+    await settle();
+    assert.equal(references()[0], 'Macro.w00');
+    assert.equal(references().length, 16);
   });
 
   it('copies a reference through the copy action', async () => {
@@ -375,6 +439,7 @@ describe('the Publish install callout (mounted)', () => {
       `${KEY}.Install.Title`,
       `${KEY}.Install.Text`,
       `${KEY}.Install.Docs`,
+      `${KEY}.Install.NewTab`,
     ]);
     const link = install.querySelector('[data-publish-install-docs]');
     assert.equal(link.tagName, 'A');

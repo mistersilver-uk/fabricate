@@ -478,12 +478,16 @@
 </Modal>
 
 <style>
+  /* The gutter keeps its controls' focus rings inside the clip; the margin returns it, so the
+     content keeps the body's edges. */
   .publish-module-scroll {
     display: flex;
     flex: 1;
     flex-direction: column;
     gap: var(--fab-space-4);
     min-height: 0;
+    margin: 0 calc(-1 * var(--fab-space-chip));
+    padding: var(--fab-space-2xs) var(--fab-space-chip) var(--fab-space-1);
     overflow-y: auto;
   }
 

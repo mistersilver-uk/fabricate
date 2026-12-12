@@ -16,7 +16,7 @@ const SHELL_MATCH =
 /** Every source a Publish frame draws: the host, the modal, its summary and rows, and the plan behind them. */
 const PUBLISH_MODULE_MATCHES = Object.freeze([
   SHELL_MATCH,
-  /^src\/ui\/svelte\/apps\/manager\/(?:PublishModuleHost|PublishModuleModal|PublishModuleDetails|PublishModuleGuidance|PublishModuleNotice|PublishModuleSummary|PublishModuleSystemCell|ReferenceTable)\.svelte$/,
+  /^src\/ui\/svelte\/apps\/manager\/(?:PublishModuleHost|PublishModuleModal|PublishModuleDetails|PublishModuleFieldError|PublishModuleGuidance|PublishModuleNotice|PublishModuleSummary|PublishModuleSystemCell|ReferenceTable)\.svelte$/,
   /^src\/ui\/model\/publishModuleModel\.js$/,
   /^src\/publishing\/(?:publishController|publicationBuilder|publicationPlan|referenceRewriter|moduleManifest|moduleZipFilename|moduleInstallDocs)\.js$/,
   /^src\/bootstrap\/publications\.js$/,

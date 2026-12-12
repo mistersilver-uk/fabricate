@@ -5,7 +5,7 @@
 
   Invariants: the rights callout carries `data-publish-rights`, the install callout
   `data-publish-install`, and its link `data-publish-install-docs`, with `MODULE_INSTALL_DOCS_URL`
-  as its address and `rel="noopener noreferrer"`.
+  as its address and `rel="noopener noreferrer"`; its name says it opens a new tab.
 -->
 <script>
   import { MODULE_INSTALL_DOCS_URL } from '../../../../publishing/moduleInstallDocs.js';
@@ -42,7 +42,7 @@
       icon="fas fa-arrow-up-right-from-square"
       data-publish-install-docs=""
     >
-      {t('Install.Docs')}
+      {t('Install.Docs')}<span class="visually-hidden"> {t('Install.NewTab')}</span>
     </Button>
   {/snippet}
 </Callout>

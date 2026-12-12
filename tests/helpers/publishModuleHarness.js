@@ -43,6 +43,7 @@ export const PUBLISH_MODULE_COMPILED_MODULES = Object.freeze([
   'src/ui/svelte/components/Notice.svelte',
   'src/ui/svelte/components/SelectionCheckbox.svelte',
   'src/ui/svelte/apps/manager/ReferenceTable.svelte',
+  'src/ui/svelte/apps/manager/PublishModuleFieldError.svelte',
   'src/ui/svelte/apps/manager/PublishModuleDetails.svelte',
   'src/ui/svelte/apps/manager/PublishModuleNotice.svelte',
   'src/ui/svelte/apps/manager/PublishModuleGuidance.svelte',

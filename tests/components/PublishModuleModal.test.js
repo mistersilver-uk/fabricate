@@ -588,7 +588,6 @@ describe('PublishModuleModal planning, building and focus (mounted)', () => {
       'data-publish-select=sys-a',
       'data-publish-version=sys-a',
       'data-publish-select=sys-b',
-      'data-publish-version=sys-b',
       'data-publish-field=id',
       'data-publish-field=title',
       'data-publish-field=version',

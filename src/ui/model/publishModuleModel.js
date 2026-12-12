@@ -206,6 +206,18 @@ export function downloadBlock({
   return null;
 }
 
+/** The References caption: the problems and the warnings counted, a part with none left out. */
+export function referencesCount({ problems, warnings }, t) {
+  const part = (base, count) => t(countKey(`${PUBLISH_KEY}.References.${base}`, count), { count });
+  if (problems > 0 && warnings > 0) {
+    return t(`${PUBLISH_KEY}.References.Count`, {
+      problems: part('Problems', problems),
+      warnings: part('Warnings', warnings),
+    });
+  }
+  return problems > 0 ? part('Problems', problems) : part('Warnings', warnings);
+}
+
 /** The warnings a plan reports across its systems, before any row merges them. */
 export function warningCount(summary) {
   return (summary?.systems ?? []).reduce((total, system) => total + system.warnings.length, 0);
@@ -326,7 +338,8 @@ function mergedFindings(findings, { severity, systemId, context, systemName, t }
 /**
  * The References table's rows: every blocker, the whole publication's first and then each system's
  * in system order, then every warning in system order, grouped by kind within a system. Findings
- * of one system that share a code and a reference are one row, its owners joined by `join`.
+ * of one system that share a code and a reference are one row, its owners joined by `join`; a row
+ * whose owner is its context, a system-level finding, draws no context line.
  */
 export function findingTableRows(summary, t, join = (owners) => owners.join(', ')) {
   const systems = summary?.systems ?? [];
@@ -348,7 +361,10 @@ export function findingTableRows(summary, t, join = (owners) => owners.join(', '
   ];
   return parts.flatMap(({ severity, findings, systemId, context }) =>
     mergedFindings(findings, { severity, systemId, context, systemName: context, t }).map(
-      ({ owners, ...row }) => ({ ...row, owner: join(owners) })
+      ({ owners, ...row }) => {
+        const owner = join(owners);
+        return { ...row, owner, context: owner === row.context ? '' : row.context };
+      }
     )
   );
 }

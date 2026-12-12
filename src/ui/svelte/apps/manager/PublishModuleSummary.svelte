@@ -22,8 +22,8 @@
   import {
     PUBLISH_KEY,
     classChips,
-    countKey,
     findingTableRows,
+    referencesCount,
     warningCount,
   } from '../../../model/publishModuleModel.js';
 
@@ -45,16 +45,16 @@
   const rows = $derived(findingTableRows(summary, localize, formatList));
   const problems = $derived(summary?.problemCount ?? 0);
   const warnings = $derived(warningCount(summary));
-  const count = $derived(
-    t('References.Count', {
-      problems: t(countKey('References.Problems', problems), { count: problems }),
-      warnings: t(countKey('References.Warnings', warnings), { count: warnings }),
-    })
-  );
+  const count = $derived(referencesCount({ problems, warnings }, localize));
 
-  /** The References table's root, the focus target "Show problems" moves to. */
+  /**
+   * The References table's root, the focus target "Show problems" moves to, named by the table's
+   * own caption heading.
+   */
   function holdRoot(node) {
     findingsElement = node.querySelector('[data-publish-findings]');
+    const heading = findingsElement?.querySelector('.fabricate-data-table-heading');
+    if (heading?.id) findingsElement.setAttribute('aria-labelledby', heading.id);
     return { destroy: () => (findingsElement = null) };
   }
 </script>
@@ -111,7 +111,6 @@
         bind:page={referencePage}
         tabindex="-1"
         role="group"
-        aria-label={t('References.Heading')}
         data-keyboard-focus="true"
         data-publish-findings
       />

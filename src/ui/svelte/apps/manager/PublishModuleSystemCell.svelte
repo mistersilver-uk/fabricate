@@ -12,7 +12,8 @@
   | `onToggle(checked)` / `onVersion(value)` / `onRestore()` | functions | — | the selection, the typed Export Version, and the return to the suggestion |
 
   Invariants: an invalid version on a selected row shows `FieldError.invalidVersion`, and the field
-  is described by its hints and that line. A selected row whose version differs from the
+  is described by its hints and that line. An unselected row's version draws the read-only face on
+  a natively disabled input, so it is no tab stop and takes no typing. A selected row whose version differs from the
   suggestion offers the restore control in place of the reason chip.
 -->
 <script>
@@ -22,6 +23,8 @@
   import Checkbox from '../../components/SelectionCheckbox.svelte';
   import { localize } from '../../util/foundryBridge.js';
   import { PUBLISH_KEY, countKey, versionHints } from '../../../model/publishModuleModel.js';
+
+  import PublishModuleFieldError from './PublishModuleFieldError.svelte';
 
   let { row, column, initialFocus = false, onToggle, onVersion, onRestore } = $props();
 
@@ -63,6 +66,7 @@
       type="text"
       value={row.version}
       readonly={!row.selected}
+      disabled={!row.selected}
       aria-label={t('Systems.VersionLabel', { system: row.name })}
       aria-invalid={invalid ? 'true' : undefined}
       aria-describedby={invalid ? `${hintsId} ${errorId}` : hintsId}
@@ -71,9 +75,11 @@
     />
   </Field>
   {#if invalid}
-    <p class="publish-module-error" id={errorId} data-publish-version-error={row.id}>
-      {t('FieldError.invalidVersion')}
-    </p>
+    <PublishModuleFieldError
+      id={errorId}
+      message={t('FieldError.invalidVersion')}
+      data-publish-version-error={row.id}
+    />
   {/if}
   <span class="publish-module-hints" id={hintsId}>
     {#if hints.restore}
@@ -136,12 +142,6 @@
 
   .publish-module-muted {
     color: var(--fab-text-muted);
-    font-size: 0.72rem;
-  }
-
-  .publish-module-error {
-    margin: var(--fab-space-2xs) 0 0;
-    color: var(--fab-danger-text);
     font-size: 0.72rem;
   }
 </style>

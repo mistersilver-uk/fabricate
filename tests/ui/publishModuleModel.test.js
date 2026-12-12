@@ -16,6 +16,7 @@ import {
   moduleFieldErrors,
   pageOf,
   publishedUrl,
+  referencesCount,
   splitAtSlot,
   summaryHeadline,
   systemRows,
@@ -299,7 +300,8 @@ test('a version not raised names the installed version that will not update', ()
     blockers: [{ code: 'packNameCollision', systemIds: ['a', 'A'] }],
   };
   const [whole, system] = findingTableRows(summary, t);
-  assert.equal(whole.context, t(`${PUBLISH_KEY}.Summary.WholePublication`, undefined));
+  assert.equal(whole.owner, t(`${PUBLISH_KEY}.Summary.WholePublication`, undefined));
+  assert.equal(whole.context, '', 'a finding owned by its context names it once');
   assert.deepEqual(whole.data, { 'data-publish-finding-system': '' });
   assert.equal(whole.reference, 'a, A');
   assert.equal(system.owner, t(`${PUBLISH_KEY}.Owner.NotRaised`, { version: '1.0.0' }));
@@ -345,6 +347,40 @@ test('one reference of one kind in one system is one row, its owners joined', ()
     'another system and another code stay their own rows'
   );
   assert.equal(new Set(rows.map(({ key }) => key)).size, rows.length, 'keys are unique');
+});
+
+test('a system-level finding shows its owner once, with no context line', () => {
+  const summary = {
+    systems: [
+      {
+        ...planned.systems[0],
+        blockers: [{ code: 'packNameCollision', value: 'x' }],
+        warnings: [],
+      },
+    ],
+    blockers: [],
+  };
+  const [row] = findingTableRows(summary, t);
+  assert.deepEqual([row.owner, row.context], ['Alpha', '']);
+});
+
+test('the References caption leaves out a part that counts none', () => {
+  const key = (suffix) => `${PUBLISH_KEY}.References.${suffix}`;
+  assert.equal(
+    referencesCount({ problems: 2, warnings: 1 }, t),
+    t(key('Count'), {
+      problems: t(key('ProblemsOther'), { count: 2 }),
+      warnings: t(key('WarningsOne'), { count: 1 }),
+    })
+  );
+  assert.equal(
+    referencesCount({ problems: 1, warnings: 0 }, t),
+    t(key('ProblemsOne'), { count: 1 })
+  );
+  assert.equal(
+    referencesCount({ problems: 0, warnings: 3 }, t),
+    t(key('WarningsOther'), { count: 3 })
+  );
 });
 
 test('a ready plan with warnings counts them in a second sentence', () => {

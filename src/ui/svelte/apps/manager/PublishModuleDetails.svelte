@@ -12,7 +12,8 @@
   | `onField(field, value)` / `onCommitId(value)` / `onUrlToggle(checked)` | functions | — | a typed field, a committed id, and the project URL's box |
 
   Invariants: the URL field is natively disabled while unticked, keeps its typed value, and draws
-  no error line; it is described by the well's hint, and the box controls it.
+  no error line; the box and the field are both described by the well's hint, and the box controls
+  the field. The hint and the field share the box label's start edge.
 -->
 <script>
   import Chip from '../../components/Chip.svelte';
@@ -22,6 +23,8 @@
   import Well from '../../components/Well.svelte';
   import { localize } from '../../util/foundryBridge.js';
   import { PUBLISH_KEY, DETAIL_FIELDS } from '../../../model/publishModuleModel.js';
+
+  import PublishModuleFieldError from './PublishModuleFieldError.svelte';
 
   let { fields, errors = {}, urlEnabled = false, onField, onCommitId, onUrlToggle } = $props();
 
@@ -34,9 +37,11 @@
 </script>
 
 {#snippet errorLine(field, error)}
-  <p class="publish-module-error" id={errorId(field)} data-publish-field-error={field}>
-    {t(`FieldError.${error.code}`)}
-  </p>
+  <PublishModuleFieldError
+    id={errorId(field)}
+    message={t(`FieldError.${error.code}`)}
+    data-publish-field-error={field}
+  />
 {/snippet}
 
 <section class="publish-module-section" aria-label={t('Details.Heading')}>
@@ -71,6 +76,7 @@
         <Checkbox
           checked={urlEnabled}
           aria-controls={urlFieldId}
+          aria-describedby={urlHintId}
           data-publish-url-toggle
           onChange={onUrlToggle}
         >
@@ -78,8 +84,8 @@
         </Checkbox>
         <Chip tone="subtle" density="row">{t('Details.UrlOptional')}</Chip>
       </div>
-      <p class="publish-module-url-hint" id={urlHintId}>{t('Details.UrlHint')}</p>
-      <div class="publish-module-url-field">
+      <div class="publish-module-url-body">
+        <p class="publish-module-url-hint" id={urlHintId}>{t('Details.UrlHint')}</p>
         <Field as="label" size="34" invalid={Boolean(urlError)}>
           <span>{t('Details.Url')}</span>
           <input
@@ -136,19 +142,14 @@
     gap: var(--fab-space-2);
   }
 
+  /* The default box's 20px and the label's gap, so the hint and the field start under the label. */
+  .publish-module-url-body {
+    padding-inline-start: calc(20px + var(--fab-space-2));
+  }
+
   .publish-module-url-hint {
     margin: var(--fab-space-1) 0 var(--fab-space-2);
     color: var(--fab-text-muted);
     font-size: 11px;
-  }
-
-  .publish-module-url-field {
-    padding-inline-start: var(--fab-space-6);
-  }
-
-  .publish-module-error {
-    margin: var(--fab-space-2xs) 0 0;
-    color: var(--fab-danger-text);
-    font-size: 0.72rem;
   }
 </style>
