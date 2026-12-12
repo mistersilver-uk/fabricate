@@ -20,7 +20,7 @@ const MODULE = {
   description: '<b>Tom & "Jerry"</b>',
   version: '1.2.3',
   authors: 'Ann, Bob',
-  url: 'https://example.com/m',
+  url: 'https://github.com/ann/my-module',
 };
 const CONTEXT = { gameSystemId: 'dnd5e', installedPackageIds: ['addon', 'my-world'] };
 
@@ -94,10 +94,20 @@ test('each field rule reports its field and code', () => {
     [{ version: 'v1.0.0' }, 'version', 'invalidVersion'],
     [{ version: '01.0.0' }, 'version', 'invalidVersion'],
     [{ authors: 'Ann, , Bob' }, 'authors', 'blankAuthor'],
-    [{ url: 'example.invalid/pack' }, 'url', 'invalidUrl'],
+    [{ url: 'example.invalid/pack' }, 'url', 'notGitHubRepo'],
+    [{ url: 'https://example.com/m' }, 'url', 'notGitHubRepo'],
+    [{ url: 'http://github.com/ann/repo' }, 'url', 'notGitHubRepo'],
+    [{ url: 'https://github.com/ann' }, 'url', 'notGitHubRepo'],
+    [{ url: 'https://github.com/ann/repo/tree/main' }, 'url', 'notGitHubRepo'],
   ];
   for (const [patch, field, code] of cases) {
     assert.deepEqual(validateModuleFields({ ...MODULE, ...patch }, CONTEXT), [{ field, code }]);
+  }
+});
+
+test('a GitHub repository address passes with a trailing slash or a .git name', () => {
+  for (const url of ['https://github.com/ann/repo/', 'https://github.com/ann/repo.git']) {
+    assert.deepEqual(validateModuleFields({ ...MODULE, url }, CONTEXT), [], url);
   }
 });
 

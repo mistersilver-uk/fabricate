@@ -9,7 +9,8 @@ import { escapeHtml } from '../utils/html.js';
 import { REGISTER_SCRIPT_PATH } from './registerScript.js';
 import { isValidPackageId } from './stableIds.js';
 
-const URL_PATTERN = /^https?:\/\/\S+$/i;
+/** A GitHub repository address, `https://github.com/{owner}/{repo}`, with an optional trailing slash. */
+export const GITHUB_REPO_PATTERN = /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/?$/;
 const FABRICATE_ID = 'fabricate';
 // Package ids Foundry gives a meaning of its own: the world scope and core's own documents.
 const RESERVED_IDS = new Set([FABRICATE_ID, 'world', 'core']);
@@ -32,7 +33,7 @@ function idClashes(id, { gameSystemId, installedPackageIds = [], publishedModule
  * The field errors of the module fields, each `{ field, code }`, in field order. Codes:
  * `id`: `invalidId`, `reservedId` (fabricate, world, core, the game system, or an installed package
  * that is not an earlier publication in `publishedModuleIds`); `title`: `blank`; `version`: `invalidVersion`;
- * `authors`: `blankAuthor`; `url`: `invalidUrl`. Ids compare case-insensitively.
+ * `authors`: `blankAuthor`; `url`: `notGitHubRepo` (non-empty and no GitHub repository address). Ids compare case-insensitively.
  *
  * @param {{id: string, title: string, version: string, authors: string|string[], url?: string}} module
  * @param {{gameSystemId: string, installedPackageIds?: string[], publishedModuleIds?: string[]}} context
@@ -48,7 +49,8 @@ export function validateModuleFields(module, context) {
     errors.push({ field: 'authors', code: 'blankAuthor' });
   }
   const url = String(module?.url ?? '').trim();
-  if (url !== '' && !URL_PATTERN.test(url)) errors.push({ field: 'url', code: 'invalidUrl' });
+  if (url !== '' && !GITHUB_REPO_PATTERN.test(url))
+    errors.push({ field: 'url', code: 'notGitHubRepo' });
   return errors;
 }
 
