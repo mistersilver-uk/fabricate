@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
 import { FOUNDRY_BRIDGE_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
+import { installKeyedI18n, rendered } from '../helpers/localizedCopy.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
 
@@ -53,8 +54,18 @@ function makeItem(overrides = {}) {
   };
 }
 
-before(() => harness.setup());
-after(() => harness.teardown());
+const BOOKS = 'FABRICATE.Admin.Manager.BooksScrolls';
+const books = (suffix, data = {}) => rendered(`${BOOKS}.${suffix}`, data);
+
+let restoreI18n;
+before(async () => {
+  await harness.setup();
+  restoreI18n = installKeyedI18n({ fillSlots: true });
+});
+after(() => {
+  restoreI18n?.();
+  harness.teardown();
+});
 afterEach(() => harness.remount());
 
 describe('ItemPageInspector (mounted)', () => {
@@ -62,7 +73,7 @@ describe('ItemPageInspector (mounted)', () => {
     const itemMode = await harness.mount({ item: makeItem(), visibilityMode: 'item' });
     assert.equal(itemMode.querySelector('[data-item-page-recipe-count]').textContent.trim(), '5');
     assert.equal(itemMode.querySelector('[data-item-page-learned-by]').textContent.trim(), '6');
-    assert.equal(itemMode.querySelector('[data-item-page-mid-label]').textContent.trim(), 'Uses');
+    assert.equal(itemMode.querySelector('[data-item-page-mid-label]').textContent.trim(), books('Uses'));
     assert.equal(itemMode.querySelector('[data-item-page-mid-value]').textContent.trim(), '4');
 
     // The middle figure is the accented one.
@@ -79,7 +90,7 @@ describe('ItemPageInspector (mounted)', () => {
 
     harness.remount();
     const knowledge = await harness.mount({ item: makeItem(), visibilityMode: 'knowledge' });
-    assert.equal(knowledge.querySelector('[data-item-page-mid-label]').textContent.trim(), 'Learning');
+    assert.equal(knowledge.querySelector('[data-item-page-mid-label]').textContent.trim(), books('Learning'));
     assert.equal(knowledge.querySelector('[data-item-page-mid-value]').textContent.trim(), '1×');
     assert.equal(
       knowledge.querySelector('[data-item-page-stat="learning"]').getAttribute('data-stat-tone'),
@@ -93,12 +104,17 @@ describe('ItemPageInspector (mounted)', () => {
     assert.equal(root.querySelector('[data-item-page-name]').textContent.trim(), "Journeyman's Primer");
     // The pill names the recipe count for a multi-recipe item (5 in this fixture),
     // matching the Books & Scrolls library row and the Knowledge surface.
-    assert.equal(root.querySelector('[data-item-page-type]').textContent.trim(), '5 Recipe Book');
+    assert.equal(root.querySelector('[data-item-page-type]').textContent.trim(),
+      books('TypeRecipeBook', { count: makeItem().recipes.length })
+    );
     assert.equal(root.querySelector('[data-item-page-desc]').textContent.trim(), 'Starter recipes for every apprentice.');
 
     // Only the first three recipes preview; the rest collapse into "+2 more".
     assert.equal(root.querySelectorAll('[data-item-page-recipe]').length, 3);
-    assert.equal(root.querySelector('[data-item-page-more]').textContent.trim(), '+2 more recipes');
+    assert.equal(
+      root.querySelector('[data-item-page-more]').textContent.trim(),
+      books('MoreRecipes', { n: makeItem().recipes.length - 3 })
+    );
   });
 
   it('marks a recipe item with no linked recipes as an Incomplete (danger) type', async () => {
@@ -107,7 +123,7 @@ describe('ItemPageInspector (mounted)', () => {
       visibilityMode: 'knowledge'
     });
     const typePill = root.querySelector('[data-item-page-type]');
-    assert.equal(typePill.textContent.trim(), 'Incomplete');
+    assert.equal(typePill.textContent.trim(), books('TypeIncomplete'));
     assert.ok(typePill.classList.contains('is-danger'));
     assert.equal(root.querySelector('[data-item-page-recipe-count]').textContent.trim(), '0');
   });
@@ -140,6 +156,8 @@ describe('ItemPageInspector (mounted)', () => {
     const empty = root.querySelector('[data-item-page-empty]');
     assert.ok(Boolean(empty));
     assert.ok(empty.classList.contains('is-fill'));
+    assert.equal(empty.querySelector('h3').textContent, books('SelectTitle'));
+    assert.equal(empty.querySelector('p').textContent, books('SelectHint'));
     assert.ok(!root.querySelector('[data-item-page-stats]'));
   });
 

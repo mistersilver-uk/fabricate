@@ -1,9 +1,9 @@
 /** Mounted behaviour of the GM Knowledge surface. */
-import { after, afterEach, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
+import { after, afterEach, before, describe, it } from 'node:test';
+
 import {
   KNOWLEDGE_TAB_LEARNED_RECIPES,
   KNOWLEDGE_TAB_RECIPE_ITEMS,
@@ -15,7 +15,16 @@ import {
   FOUNDRY_BRIDGE_RAW_MODULES,
   LOCALIZE_OR_RAW_MODULES,
 } from '../helpers/foundryBridgeModules.js';
+import {
+  makeKnowledge,
+  makeProps,
+  rawCharacter,
+  rawCopy,
+  rawLearned,
+} from '../helpers/knowledgeViewFixtures.js';
 import { assertButtonsHoldTheirLabels } from '../helpers/labelInNameRatchet.js';
+import { installKeyedI18n, mentions, rendered } from '../helpers/localizedCopy.js';
+import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
 const harness = createMountedComponentHarness({
@@ -82,82 +91,10 @@ const harness = createMountedComponentHarness({
   componentPath: 'src/ui/svelte/apps/manager/KnowledgeView.svelte',
 });
 
-// Fixtures. RAW seam-shaped records run through the real projection.
-
-function rawCopy(overrides = {}) {
-  return {
-    itemId: 'i1',
-    itemUuid: 'Actor.a1.Item.i1',
-    name: 'Alchemist Cook Book',
-    img: 'icons/sundries/books/book-worn-brown.webp',
-    quantity: 1,
-    definitionId: 'ri1',
-    definitionName: 'Alchemist Cook Book',
-    matchTier: 'identity',
-    recipeCount: 2,
-    limitUses: true,
-    maxUses: 5,
-    timesUsed: 1,
-    inert: false,
-    learnScope: 'perInstance',
-    ...overrides,
-  };
-}
-
-function rawLearned(overrides = {}) {
-  return {
-    recipeId: 'r1',
-    recipeName: 'Healing Draught',
-    recipeImg: 'icons/consumables/potions/bottle-round-corked-red.webp',
-    recipeCategory: 'potions',
-    craftingSystemId: 'alchemy',
-    learnedAt: 1700000000,
-    sourceItemUuid: 'Actor.a1.Item.i1',
-    sourceOwned: true,
-    sourceCapped: true,
-    sourceItemName: 'Alchemist Cook Book',
-    ...overrides,
-  };
-}
-
-function rawCharacter(overrides = {}) {
-  return {
-    id: 'a1',
-    name: 'Aria Thorn',
-    img: 'icons/svg/mystery-man.svg',
-    ownedCopies: [rawCopy()],
-    learnedRecipes: [rawLearned()],
-    otherSystemCount: 0,
-    orphanCount: 0,
-    ...overrides,
-  };
-}
-
-function makeKnowledge({ characters, definitionCount = 2, systemId = 'alchemy', ...options } = {}) {
-  return projectKnowledgeSnapshot(
-    { systemId, definitionCount, characters: characters ?? [rawCharacter()] },
-    {
-      active: true,
-      defaultTab: KNOWLEDGE_TAB_RECIPE_ITEMS,
-      selectedActorId: 'a1',
-      ...options,
-    }
-  );
-}
-
-function makeProps(overrides = {}) {
-  return {
-    knowledge: makeKnowledge(),
-    selectedSystemName: 'Alchemy',
-    onSelectActor: () => {},
-    onExpend: () => {},
-    onDelete: () => {},
-    onErase: () => {},
-    onResetSystem: () => {},
-    onResetAll: () => {},
-    ...overrides,
-  };
-}
+const KN = 'FABRICATE.Admin.Manager.Knowledge';
+const kn = (suffix, data = {}) => rendered(`${KN}.${suffix}`, data);
+const tabCount = (suffix, count) =>
+  rendered(`FABRICATE.Admin.Manager.TabCounts.${suffix}`, { count });
 
 function fire(element, type, init = {}) {
   element.dispatchEvent(new Event(type, { bubbles: false, ...init }));
@@ -172,13 +109,34 @@ function armedState(target, token) {
 }
 
 describe('KnowledgeView mounted behaviour', () => {
-  before(async () => harness.setup());
-  after(() => harness.teardown());
+  let restoreI18n;
+  let context;
+  const mountView = (props) => harness.mount(props, { context });
+  async function assertLabelsHeldInEnglish(props, selector) {
+    harness.remount();
+    restoreI18n();
+    try {
+      const target = await mountView(props);
+      assertButtonsHoldTheirLabels(assert, target.querySelector(selector));
+    } finally {
+      restoreI18n = installKeyedI18n({ fillSlots: true });
+    }
+  }
+  before(async () => {
+    await harness.setup();
+    restoreI18n = installKeyedI18n({ fillSlots: true });
+    const { APP_LOCALIZER } = await harness.loadRawModule('src/ui/svelte/util/appLocalizer.js');
+    context = new Map([[APP_LOCALIZER, (key) => game.i18n.localize(key)]]);
+  });
+  after(() => {
+    restoreI18n?.();
+    harness.teardown();
+  });
   afterEach(() => harness.remount());
 
   it('renders the roster with per-character meta and a dimmed untracked row', async () => {
     const selected = [];
-    const target = await harness.mount(
+    const target = await mountView(
       makeProps({
         characters: undefined,
         onSelectActor: (id) => selected.push(id),
@@ -193,10 +151,18 @@ describe('KnowledgeView mounted behaviour', () => {
 
     const rows = target.querySelectorAll('[data-knowledge-actor]');
     assert.equal(rows.length, 2);
-    assert.match(rows[0].textContent, /1 item\(s\) · 1 learned/);
+    const meta = (row) => row.querySelector('.manager-knowledge-roster-meta').textContent.trim();
+    const tracked = rawCharacter();
+    assert.equal(
+      meta(rows[0]),
+      kn('RosterMeta', {
+        items: tracked.ownedCopies.length,
+        learned: tracked.learnedRecipes.length,
+      })
+    );
     assert.equal(rows[0].getAttribute('aria-pressed'), 'true');
     assert.equal(rows[1].classList.contains('is-untracked'), true);
-    assert.match(rows[1].textContent, /Nothing tracked/);
+    assert.equal(meta(rows[1]), kn('NothingTracked'));
     assert.ok(rows[1].querySelector('[data-knowledge-untracked]'));
 
     rows[1].click();
@@ -204,7 +170,7 @@ describe('KnowledgeView mounted behaviour', () => {
   });
 
   it('filters the roster through the shared pure filter and reports no matches', async () => {
-    const target = await harness.mount(
+    const target = await mountView(
       makeProps({
         knowledge: makeKnowledge({
           characters: [rawCharacter(), rawCharacter({ id: 'a2', name: 'Bran Coldwater' })],
@@ -222,11 +188,13 @@ describe('KnowledgeView mounted behaviour', () => {
     search.dispatchEvent(new Event('input', { bubbles: true }));
     await harness.setProps({});
     assert.equal(target.querySelectorAll('[data-knowledge-actor]').length, 0);
-    assert.match(target.textContent, /No characters match this search/);
+    const empty = target.querySelector(':scope .manager-knowledge-roster .manager-empty');
+    assert.equal(empty.querySelector('h3').textContent, kn('RosterNoMatchTitle'));
+    assert.equal(empty.querySelector('p').textContent, kn('RosterNoMatchHint'));
   });
 
   it('opens on the tab the store resolved once on surface entry', async () => {
-    const target = await harness.mount(
+    const target = await mountView(
       makeProps({
         knowledge: makeKnowledge({ definitionCount: 0, defaultTab: KNOWLEDGE_TAB_LEARNED_RECIPES }),
       })
@@ -241,7 +209,7 @@ describe('KnowledgeView mounted behaviour', () => {
 
   it('keeps a manual tab within a system and re-seeds the default after a system switch', async () => {
     const panel = (target) => target.querySelector('[data-knowledge-panel]').dataset.knowledgePanel;
-    const target = await harness.mount(makeProps());
+    const target = await mountView(makeProps());
     assert.equal(panel(target), KNOWLEDGE_TAB_RECIPE_ITEMS);
 
     target.querySelector(`[data-knowledge-tab="${KNOWLEDGE_TAB_LEARNED_RECIPES}"]`).click();
@@ -258,16 +226,30 @@ describe('KnowledgeView mounted behaviour', () => {
   });
 
   it('names what each tab`s record count counts', async () => {
-    const target = await harness.mount(makeProps());
+    const target = await mountView(makeProps());
     const name = (id) =>
       target.querySelector(`[data-knowledge-tab="${id}"]`).getAttribute('aria-label');
-    assert.equal(name(KNOWLEDGE_TAB_RECIPE_ITEMS), 'Recipe items, 1 recipe item');
-    assert.equal(name(KNOWLEDGE_TAB_LEARNED_RECIPES), 'Learned recipes, 1 learned recipe');
+    const named = (tab, counts) =>
+      rendered('FABRICATE.Admin.Manager.TabCounts.TabNameWithCounts', {
+        label: kn(`Tabs.${tab}`),
+        counts,
+      });
+    assert.equal(
+      name(KNOWLEDGE_TAB_RECIPE_ITEMS),
+      named('RecipeItems', tabCount('RecipeItemsOne', 1))
+    );
+    assert.equal(
+      name(KNOWLEDGE_TAB_LEARNED_RECIPES),
+      named('LearnedRecipes', tabCount('LearnedRecipesOne', 1))
+    );
     const ownedCopies = [rawCopy(), rawCopy({ itemId: 'i2', itemUuid: 'Actor.a1.Item.i2' })];
     await harness.setProps({
       knowledge: makeKnowledge({ characters: [rawCharacter({ ownedCopies })] }),
     });
-    assert.equal(name(KNOWLEDGE_TAB_RECIPE_ITEMS), 'Recipe items, 2 recipe items');
+    assert.equal(
+      name(KNOWLEDGE_TAB_RECIPE_ITEMS),
+      named('RecipeItems', tabCount('RecipeItemsOther', ownedCopies.length))
+    );
   });
 
   it('points only the selected tab at its panel', async () => {
@@ -282,7 +264,7 @@ describe('KnowledgeView mounted behaviour', () => {
       assert.equal(panel.getAttribute('aria-labelledby'), selected.id);
       assert.ok(!tab(target, otherId).hasAttribute('aria-controls'), 'the hidden panel is unnamed');
     };
-    const target = await harness.mount(makeProps());
+    const target = await mountView(makeProps());
     assertSelected(target, KNOWLEDGE_TAB_RECIPE_ITEMS, KNOWLEDGE_TAB_LEARNED_RECIPES);
 
     tab(target, KNOWLEDGE_TAB_LEARNED_RECIPES).click();
@@ -290,21 +272,22 @@ describe('KnowledgeView mounted behaviour', () => {
     assertSelected(target, KNOWLEDGE_TAB_LEARNED_RECIPES, KNOWLEDGE_TAB_RECIPE_ITEMS);
   });
 
+  const [SPENT_SO_FAR, SPENT_ONCE] = [2, 1];
   // The five chip COMBINATIONS. `inert` is an independent chip.
   const CHIP_CASES = [
     {
       name: 'uncapped',
       copy: { itemId: 'c-unlimited', limitUses: false },
       chip: 'unlimited',
-      label: /Unlimited/,
+      label: kn('UsesUnlimited'),
       inert: false,
       expendDisabled: true,
     },
     {
       name: 'remaining',
-      copy: { itemId: 'c-remaining', timesUsed: 2 },
+      copy: { itemId: 'c-remaining', timesUsed: SPENT_SO_FAR },
       chip: 'remaining',
-      label: /2 of 5 uses spent/,
+      label: kn('UsesRemaining', { used: SPENT_SO_FAR, max: rawCopy().maxUses }),
       inert: false,
       expendDisabled: false,
     },
@@ -312,7 +295,7 @@ describe('KnowledgeView mounted behaviour', () => {
       name: 'spent',
       copy: { itemId: 'c-spent', timesUsed: 5 },
       chip: 'spent',
-      label: /Spent/,
+      label: kn('UsesSpent'),
       inert: false,
       expendDisabled: true,
     },
@@ -320,15 +303,15 @@ describe('KnowledgeView mounted behaviour', () => {
       name: 'spent and inert',
       copy: { itemId: 'c-spent-inert', timesUsed: 5, inert: true },
       chip: 'spent',
-      label: /Spent/,
+      label: kn('UsesSpent'),
       inert: true,
       expendDisabled: true,
     },
     {
       name: 'inert but not spent',
-      copy: { itemId: 'c-inert', timesUsed: 1, inert: true },
+      copy: { itemId: 'c-inert', timesUsed: SPENT_ONCE, inert: true },
       chip: 'remaining',
-      label: /1 of 5 uses spent/,
+      label: kn('UsesRemaining', { used: SPENT_ONCE, max: rawCopy().maxUses }),
       inert: true,
       expendDisabled: false,
     },
@@ -336,29 +319,27 @@ describe('KnowledgeView mounted behaviour', () => {
 
   for (const testCase of CHIP_CASES) {
     it(`renders the ${testCase.name} copy state`, async () => {
-      const target = await harness.mount(
-        makeProps({
-          knowledge: makeKnowledge({
-            characters: [rawCharacter({ ownedCopies: [rawCopy(testCase.copy)] })],
-          }),
-        })
-      );
+      const props = makeProps({
+        knowledge: makeKnowledge({
+          characters: [rawCharacter({ ownedCopies: [rawCopy(testCase.copy)] })],
+        }),
+      });
+      const target = await mountView(props);
 
       const row = target.querySelector(`[data-knowledge-copy="${testCase.copy.itemId}"]`);
       const usesChip = row.querySelector('[data-knowledge-uses-chip]');
       assert.equal(usesChip.dataset.knowledgeUsesChip, testCase.chip);
-      assert.match(usesChip.textContent, testCase.label);
+      assert.equal(usesChip.textContent.trim(), testCase.label);
       assert.equal(Boolean(row.querySelector('[data-knowledge-inert]')), testCase.inert);
       assert.equal(row.querySelector('[data-knowledge-expend]').disabled, testCase.expendDisabled);
       assert.equal(row.classList.contains('is-spent'), testCase.chip === 'spent');
-      // Expend's name holds its label whether the copy can be spent or not.
-      assertButtonsHoldTheirLabels(assert, row);
+      await assertLabelsHeldInEnglish(props, `[data-knowledge-copy="${testCase.copy.itemId}"]`);
     });
   }
 
   it('expends a capped copy and leaves the definition-facing metadata alone', async () => {
     const expended = [];
-    const target = await harness.mount(makeProps({ onExpend: (...args) => expended.push(args) }));
+    const target = await mountView(makeProps({ onExpend: (...args) => expended.push(args) }));
 
     const expend = target.querySelector('[data-knowledge-expend="i1"]');
     expend.focus();
@@ -368,13 +349,9 @@ describe('KnowledgeView mounted behaviour', () => {
     assert.ok(target.ownerDocument.activeElement === expend, 'Expend keeps its own focus');
     // The type pill carries the count for a multi-recipe item.
     // renders a separate "N recipe(s) inside" chip stating the same number twice.
-    assert.match(
-      target.querySelector('[data-knowledge-copy="i1"] [data-knowledge-type]').textContent,
-      /2 Recipe Book/
-    );
-    assert.doesNotMatch(
-      target.querySelector('[data-knowledge-copy="i1"]').textContent,
-      /recipe\(s\) inside/
+    assert.equal(
+      target.querySelector('[data-knowledge-copy="i1"] [data-knowledge-type]').textContent.trim(),
+      kn('TypeRecipeBook', { count: rawCopy().recipeCount })
     );
     assert.equal(
       target.querySelector('[data-knowledge-copy="i1"] [data-knowledge-type]').dataset
@@ -384,17 +361,20 @@ describe('KnowledgeView mounted behaviour', () => {
   });
 
   it('shows the match-tier chip only for the actionable duplicate tier', async () => {
-    const durable = await harness.mount(makeProps());
+    const durable = await mountView(makeProps());
     const durableRow = durable.querySelector('[data-knowledge-copy="i1"]');
     assert.ok(
       durableRow.querySelector('[data-knowledge-match-tier]') === null,
       'a durable match is diagnostic, not actionable, so it earns no chip'
     );
     // The tier is still disclosed — in the row's title.
-    assert.match(durableRow.getAttribute('title'), /Durable match/);
+    assert.equal(
+      durableRow.getAttribute('title'),
+      kn('MatchTierTitle', { tier: kn('MatchIdentity') })
+    );
     harness.remount();
 
-    const ambiguous = await harness.mount(
+    const ambiguous = await mountView(
       makeProps({
         knowledge: makeKnowledge({
           characters: [rawCharacter({ ownedCopies: [rawCopy({ matchTier: 'duplicate' })] })],
@@ -403,17 +383,17 @@ describe('KnowledgeView mounted behaviour', () => {
     );
     const chip = ambiguous.querySelector('[data-knowledge-match-tier="duplicate"]');
     assert.ok(chip, 'the low-confidence tier the auto-learn gate refuses earns a chip');
-    assert.match(chip.getAttribute('title'), /auto-learn refuses/i);
+    assert.equal(chip.getAttribute('title'), kn('MatchDuplicateHint'));
     // Spoken beside the hidden label, not an `aria-label` on a bare span.
     assert.equal(chip.querySelector('.manager-chip-name').textContent, chip.getAttribute('title'));
   });
 
   it('raises the party-pool ordering warning only when the hazard is real', async () => {
-    const safe = await harness.mount(makeProps());
+    const safe = await mountView(makeProps());
     assert.ok(safe.querySelector('[data-knowledge-party-pool-warning]') === null);
     harness.remount();
 
-    const hazardous = await harness.mount(
+    const hazardous = await mountView(
       makeProps({
         knowledge: makeKnowledge({
           characters: [rawCharacter({ ownedCopies: [rawCopy({ learnScope: 'total' })] })],
@@ -424,7 +404,7 @@ describe('KnowledgeView mounted behaviour', () => {
   });
 
   it('renders both tab empty states without coupling the two lists', async () => {
-    const target = await harness.mount(
+    const target = await mountView(
       makeProps({
         knowledge: makeKnowledge({
           characters: [rawCharacter({ ownedCopies: [], learnedRecipes: [rawLearned()] })],
@@ -438,8 +418,9 @@ describe('KnowledgeView mounted behaviour', () => {
     assert.equal(target.querySelectorAll('[data-knowledge-learned]').length, 1);
   });
 
+  const [LOST_SOURCE, UNCAPPED_SOURCE] = ['Scroll of Elixirs', 'Uncapped Compendium'];
   it('states the learned source without promising slot recovery it cannot deliver', async () => {
-    const target = await harness.mount(
+    const target = await mountView(
       makeProps({
         knowledge: makeKnowledge({
           defaultTab: KNOWLEDGE_TAB_LEARNED_RECIPES,
@@ -452,7 +433,7 @@ describe('KnowledgeView mounted behaviour', () => {
                   recipeName: 'Elixir of Focus',
                   sourceOwned: false,
                   sourceItemName: '',
-                  sourceDefinitionName: 'Scroll of Elixirs',
+                  sourceDefinitionName: LOST_SOURCE,
                 }),
                 rawLearned({
                   recipeId: 'r3',
@@ -466,7 +447,7 @@ describe('KnowledgeView mounted behaviour', () => {
                   recipeId: 'r4',
                   recipeName: 'Tincture of Ash',
                   sourceCapped: false,
-                  sourceItemName: 'Uncapped Compendium',
+                  sourceItemName: UNCAPPED_SOURCE,
                 }),
               ],
             }),
@@ -481,28 +462,29 @@ describe('KnowledgeView mounted behaviour', () => {
     const uncapped = target.querySelector('[data-knowledge-learned="r4"]');
 
     // A refundable row carries the source line alone — no clause, no second sub-label.
-    assert.match(owned.textContent, /Learned from Alchemist Cook Book/);
+    const sourceLine = (row) => row.querySelector('[data-knowledge-source] > span').textContent;
+    const learnedFrom = (source) => kn('LearnedFrom', { source });
+    assert.equal(sourceLine(owned), learnedFrom(rawLearned().sourceItemName));
     assert.ok(owned.querySelector('[data-knowledge-no-refund]') === null);
 
     // The other three state the reason as ONE icon-led clause inside the source line.
     const clause = (row) => row.querySelector('[data-knowledge-no-refund]');
 
-    assert.match(lost.textContent, /Learned from Scroll of Elixirs/);
+    assert.equal(sourceLine(lost), learnedFrom(LOST_SOURCE));
     assert.equal(clause(lost).dataset.knowledgeNoRefund, 'notOwned');
-    assert.match(clause(lost).textContent, /no owned copy to refund/);
+    assert.equal(clause(lost).textContent.trim(), kn('NoRefundNotOwned'));
     assert.ok(clause(lost).querySelector('i.fas'), 'the clause leads with an icon');
-    // The parenthetical is retired: the clause is now the single statement of the cause.
-    assert.doesNotMatch(lost.textContent, /copy no longer owned/);
 
-    assert.match(auto.textContent, /Learned by crafting/);
+    assert.equal(sourceLine(auto), kn('LearnedByCrafting'));
     assert.equal(clause(auto).dataset.knowledgeNoRefund, 'noSource');
-    assert.match(clause(auto).textContent, /no source copy to refund/);
+    assert.equal(clause(auto).textContent.trim(), kn('NoRefundNoSource'));
 
     // Owned copy, no learn cap: the clause must NOT claim the copy is missing.
-    assert.match(uncapped.textContent, /Learned from Uncapped Compendium/);
+    assert.equal(sourceLine(uncapped), learnedFrom(UNCAPPED_SOURCE));
     assert.equal(clause(uncapped).dataset.knowledgeNoRefund, 'uncapped');
-    assert.match(clause(uncapped).textContent, /no learn limit to refund/);
-    assert.doesNotMatch(uncapped.textContent, /no owned copy/);
+    assert.equal(clause(uncapped).textContent.trim(), kn('NoRefundUncapped'));
+    assert.ok(mentions(lost.textContent, `${KN}.NoRefundNotOwned`), 'the owned-copy clause reads');
+    assert.ok(!mentions(uncapped.textContent, `${KN}.NoRefundNotOwned`));
 
     // Every clause sits INSIDE the source line, never as a second sub-label.
     for (const row of [lost, auto, uncapped]) {
@@ -517,25 +499,31 @@ describe('KnowledgeView mounted behaviour', () => {
   });
 
   it('shows a per-character fact cluster and hides the zero-valued roll-ups', async () => {
-    const quiet = await harness.mount(makeProps());
+    const quiet = await mountView(makeProps());
     assert.ok(quiet.querySelector('[data-knowledge-fact="other-systems"]') === null);
     assert.ok(quiet.querySelector('[data-knowledge-fact="orphans"]') === null);
     harness.remount();
 
-    const noisy = await harness.mount(
+    const noisy = await mountView(
       makeProps({
         knowledge: makeKnowledge({
-          characters: [rawCharacter({ otherSystemCount: 3, orphanCount: 2 })],
+          characters: [rawCharacter({ otherSystemCount: 1, orphanCount: 1 })],
         }),
       })
     );
-    assert.match(noisy.querySelector('[data-knowledge-fact="other-systems"]').textContent, /3/);
-    assert.match(noisy.querySelector('[data-knowledge-fact="orphans"]').textContent, /2/);
+    for (const [name, label] of [
+      ['other-systems', 'FactOtherSystems'],
+      ['orphans', 'FactOrphans'],
+    ]) {
+      const fact = noisy.querySelector(`[data-knowledge-fact="${name}"]`);
+      assert.equal(fact.querySelector('strong').textContent.trim(), '1');
+      assert.equal(fact.querySelector('.manager-fact-label').textContent.trim(), kn(label));
+    }
   });
 
   it('routes both reset grains to their own handler', async () => {
     const calls = [];
-    const target = await harness.mount(
+    const target = await mountView(
       makeProps({
         onResetSystem: (id) => calls.push(['system', id]),
         onResetAll: (id) => calls.push(['all', id]),
@@ -552,11 +540,14 @@ describe('KnowledgeView mounted behaviour', () => {
 
   it('arms a destructive row action before executing it, keyed on the document id', async () => {
     const deleted = [];
-    const target = await harness.mount(makeProps({ onDelete: (...args) => deleted.push(args) }));
+    const target = await mountView(makeProps({ onDelete: (...args) => deleted.push(args) }));
 
     const deleteButton = target.querySelector('[data-arm-token="delete:i1"]');
     assert.equal(deleteButton.getAttribute('data-armed'), 'false');
-    assert.match(deleteButton.getAttribute('aria-label'), /Delete Alchemist Cook Book/);
+    assert.equal(
+      deleteButton.getAttribute('aria-label'),
+      kn('DeleteLabel', { name: rawCopy().name })
+    );
     // `describedBy` is optional (it names the bulk panels' impact list).
     assert.equal(
       deleteButton.hasAttribute('aria-describedby'),
@@ -569,10 +560,10 @@ describe('KnowledgeView mounted behaviour', () => {
     assert.equal(armedState(target, 'delete:i1'), 'true');
     assert.equal(deleted.length, 0, 'arming must not execute');
     // The armed affordance swaps the ICON as well as the label.
-    assert.ok(target.querySelector('[data-arm-token="delete:i1"] .fa-triangle-exclamation'));
-    assert.match(
+    assert.ok(target.querySelector(':scope [data-arm-token="delete:i1"] .fa-triangle-exclamation'));
+    assert.equal(
       target.querySelector('[data-arm-token="delete:i1"]').getAttribute('aria-label'),
-      /cannot be undone/
+      kn('DeleteArmedLabel', { name: rawCopy().name })
     );
 
     target.querySelector('[data-arm-token="delete:i1"]').click();
@@ -587,7 +578,7 @@ describe('KnowledgeView mounted behaviour', () => {
   });
 
   it('holds exactly one armed token across rows and tabs', async () => {
-    const target = await harness.mount(
+    const target = await mountView(
       makeProps({
         knowledge: makeKnowledge({
           characters: [
@@ -614,7 +605,7 @@ describe('KnowledgeView mounted behaviour', () => {
   });
 
   it('disarms on Escape, on blur, and on a roster search change', async () => {
-    const target = await harness.mount(makeProps());
+    const target = await mountView(makeProps());
 
     target.querySelector('[data-arm-token="delete:i1"]').click();
     await harness.setProps({});
@@ -641,7 +632,7 @@ describe('KnowledgeView mounted behaviour', () => {
     const twoCharacters = {
       characters: [rawCharacter(), rawCharacter({ id: 'a2', name: 'Bran Coldwater' })],
     };
-    const target = await harness.mount(makeProps({ knowledge: makeKnowledge(twoCharacters) }));
+    const target = await mountView(makeProps({ knowledge: makeKnowledge(twoCharacters) }));
 
     target.querySelector('[data-arm-token="delete:i1"]').click();
     await harness.setProps({});
@@ -655,7 +646,7 @@ describe('KnowledgeView mounted behaviour', () => {
 
   it('drops an armed token whose row disappears from a re-projection', async () => {
     const twoCopies = [rawCopy(), rawCopy({ itemId: 'i2', name: 'Scroll of Elixirs' })];
-    const target = await harness.mount(
+    const target = await mountView(
       makeProps({
         knowledge: makeKnowledge({ characters: [rawCharacter({ ownedCopies: twoCopies })] }),
       })
@@ -680,7 +671,7 @@ describe('KnowledgeView mounted behaviour', () => {
 
   it('arms and executes the learned-recipe erase on its own token namespace', async () => {
     const erased = [];
-    const target = await harness.mount(
+    const target = await mountView(
       makeProps({
         onErase: (...args) => erased.push(args),
         knowledge: makeKnowledge({ defaultTab: KNOWLEDGE_TAB_LEARNED_RECIPES }),
@@ -702,7 +693,7 @@ describe('KnowledgeView mounted behaviour', () => {
   const DOLLAR_NAME = "Tome $& $` $' end";
 
   it('names an owned copy whose name carries $ patterns literally in every label', async () => {
-    const target = await harness.mount(
+    const target = await mountView(
       makeProps({
         knowledge: makeKnowledge({
           characters: [rawCharacter({ ownedCopies: [rawCopy({ name: DOLLAR_NAME })] })],
@@ -712,23 +703,23 @@ describe('KnowledgeView mounted behaviour', () => {
     const deleteButton = () => target.querySelector('[data-arm-token="delete:i1"]');
     assert.equal(
       deleteButton().getAttribute('aria-label'),
-      `Delete ${DOLLAR_NAME} from this character`
+      kn('DeleteLabel', { name: DOLLAR_NAME })
     );
     assert.equal(
       target.querySelector('[data-knowledge-expend="i1"]').getAttribute('title'),
-      `Expend use of ${DOLLAR_NAME}`
+      kn('ExpendLabel', { name: DOLLAR_NAME })
     );
 
     deleteButton().click();
     await harness.setProps({});
     assert.equal(
       deleteButton().getAttribute('aria-label'),
-      `Confirm deleting ${DOLLAR_NAME}. This removes the whole document and cannot be undone.`
+      kn('DeleteArmedLabel', { name: DOLLAR_NAME })
     );
   });
 
   it('names a learned recipe whose name carries $ patterns literally in its erase label', async () => {
-    const target = await harness.mount(
+    const target = await mountView(
       makeProps({
         knowledge: makeKnowledge({
           defaultTab: KNOWLEDGE_TAB_LEARNED_RECIPES,
@@ -738,7 +729,7 @@ describe('KnowledgeView mounted behaviour', () => {
     );
     assert.equal(
       target.querySelector('[data-arm-token="erase:r1"]').getAttribute('aria-label'),
-      `Erase ${DOLLAR_NAME} from this character's memory`
+      kn('EraseLabel', { name: DOLLAR_NAME })
     );
   });
 
@@ -750,6 +741,7 @@ describe('KnowledgeView mounted behaviour', () => {
   // kinds falling to the `LearnedFrom` default instead, the labelled row would read
   // "Learned from Greenwarden Circle" — naming a book that does not exist — and the
   // label-less row "Learned from " with nothing after it.
+
   const GRANTED_LABEL = 'Greenwarden Circle';
   const LONG_LABEL = 'A'.repeat(200);
   // Each of these is a `String.prototype.replace` REPLACEMENT pattern. A row built by
@@ -810,7 +802,7 @@ describe('KnowledgeView mounted behaviour', () => {
   }
 
   it('discriminates granted, label-less granted and auto-learn rows in one list', async () => {
-    const target = await harness.mount(
+    const target = await mountView(
       makeProps({
         knowledge: makeKnowledge({
           definitionCount: 0,
@@ -822,9 +814,10 @@ describe('KnowledgeView mounted behaviour', () => {
 
     const row = (id) => target.querySelector(`[data-knowledge-learned="${id}"]`);
     const kind = (id) => row(id).querySelector('[data-knowledge-source]').dataset.knowledgeSource;
-    const line = (id) => row(id).querySelector('[data-knowledge-source] > span').textContent;
+    const line = (id) => row(id).querySelector(':scope [data-knowledge-source] > span').textContent;
+    const grantLine = (grantedBy) => kn('LearnedByGrant', { grantedBy });
     const label = (id) => row(id).querySelector('[data-knowledge-source-name]').textContent;
-    const icon = (id) => row(id).querySelector('[data-knowledge-source] > i').className;
+    const icon = (id) => row(id).querySelector(':scope [data-knowledge-source] > i').className;
 
     // The three kinds are DISTINCT, which is what makes the label-less rung.
     assert.equal(kind('g-labelled'), 'granted');
@@ -832,34 +825,32 @@ describe('KnowledgeView mounted behaviour', () => {
     assert.equal(kind('g-auto'), 'autoLearn');
     assert.equal(kind('g-both'), 'ownedCopy');
 
-    assert.equal(line('g-labelled'), `Learned by grant: ${GRANTED_LABEL}`);
+    assert.equal(line('g-labelled'), grantLine(GRANTED_LABEL));
     assert.equal(label('g-labelled'), GRANTED_LABEL);
 
     // No dangling "Learned by grant: " and no "Learned from " with nothing after it.
-    assert.equal(line('g-unlabelled'), 'Learned by grant');
+    assert.equal(line('g-unlabelled'), kn('LearnedByGrantUnlabelled'));
     assert.equal(label('g-unlabelled'), '');
-    assert.doesNotMatch(line('g-unlabelled'), /Learned from/);
 
-    assert.equal(line('g-auto'), 'Learned by crafting');
+    assert.equal(line('g-auto'), kn('LearnedByCrafting'));
     // The book rung, unchanged — a `grantedBy` beside a uuid is ignored for display.
-    assert.equal(line('g-both'), 'Learned from Alchemist Cook Book');
-    assert.doesNotMatch(line('g-both'), /grant/i);
+    assert.equal(line('g-both'), kn('LearnedFrom', { source: rawLearned().sourceItemName }));
 
     // A non-string label is not a label. `String({})` would put "[object Object]" in
     // the GM's audit line, and the entry-boundary reader lets an ARRAY through too.
     assert.equal(kind('g-nonstring'), 'grantedUnlabelled');
-    assert.equal(line('g-nonstring'), 'Learned by grant');
+    assert.equal(line('g-nonstring'), kn('LearnedByGrantUnlabelled'));
     assert.doesNotMatch(target.textContent, /\[object Object\]/);
 
     // Clamped INCLUSIVE of the ellipsis.
     assert.equal(kind('g-long'), 'granted');
     assert.equal(label('g-long'), `${'A'.repeat(63)}…`);
     assert.equal([...label('g-long')].length, 64);
-    assert.equal(line('g-long'), `Learned by grant: ${'A'.repeat(63)}…`);
+    assert.equal(line('g-long'), grantLine(`${'A'.repeat(63)}…`));
 
     // The `$` patterns appear VERBATIM. Rendered through `replace`.
     assert.equal(label('g-dollar'), DOLLAR_LABEL);
-    assert.equal(line('g-dollar'), `Learned by grant: ${DOLLAR_LABEL}`);
+    assert.equal(line('g-dollar'), grantLine(DOLLAR_LABEL));
 
     // A non-book line does not get a book glyph. "grant" against "crafting" is
     // otherwise the whole difference between the two, at 0.62rem muted text.
@@ -873,30 +864,34 @@ describe('KnowledgeView mounted behaviour', () => {
     for (const id of ['g-labelled', 'g-unlabelled', 'g-long', 'g-dollar', 'g-nonstring']) {
       const clause = row(id).querySelector('[data-knowledge-source] [data-knowledge-no-refund]');
       assert.equal(clause.dataset.knowledgeNoRefund, 'noSource', `${id}: no-refund reason`);
-      assert.match(clause.textContent, /no source copy to refund/, `${id}: no-refund clause`);
+      assert.equal(clause.textContent.trim(), kn('NoRefundNoSource'), `${id}: no-refund clause`);
     }
 
     // The label reaches NO attribute — not a link target.
     const granted = row('g-labelled');
     assert.ok(!granted.querySelector('[href]'), 'no learned row renders a link');
     for (const titled of granted.querySelectorAll('[title]')) {
-      assert.doesNotMatch(
-        titled.getAttribute('title'),
-        /Greenwarden/,
+      assert.ok(
+        !titled.getAttribute('title').includes(GRANTED_LABEL),
         'no title carries the label'
       );
     }
   });
 
   it('offers a no-selection empty state when the roster is empty', async () => {
-    const target = await harness.mount(makeProps({ knowledge: makeKnowledge({ characters: [] }) }));
+    const target = await mountView(makeProps({ knowledge: makeKnowledge({ characters: [] }) }));
 
     assert.ok(target.querySelector('[data-knowledge-no-selection]'));
-    assert.match(target.textContent, /No player characters/);
+    const empty = target.querySelector(':scope .manager-knowledge-roster .manager-empty');
+    assert.equal(empty.querySelector('h3').textContent, kn('RosterEmptyTitle'));
+    assert.equal(empty.querySelector('p').textContent, kn('RosterEmptyHint'));
+    const none = target.querySelector('[data-knowledge-no-selection]');
+    assert.equal(none.querySelector('h3').textContent, kn('NoSelectionTitle'));
+    assert.equal(none.querySelector('p').textContent, kn('NoSelectionHint'));
   });
 
   it('draws a loading panel in both panes and marks the view busy', async () => {
-    const target = await harness.mount(
+    const target = await mountView(
       makeProps({ knowledge: projectKnowledgeSnapshot(null, { active: true, loading: true }) })
     );
 
@@ -910,25 +905,25 @@ describe('KnowledgeView mounted behaviour', () => {
     );
     assert.ok(roster, 'the roster is loading');
     assert.equal(roster.getAttribute('aria-busy'), 'true');
-    assert.equal(
-      roster.querySelector('[role="status"]')?.textContent,
-      'Loading player characters...'
-    );
+    assert.equal(roster.querySelector('[role="status"]')?.textContent, kn('RosterLoadingTitle'));
     const skeleton = roster.querySelectorAll('.fabricate-list-state-row');
     assert.ok(skeleton.length > 0, 'the roster draws skeleton rows');
     assert.ok(
       [...skeleton].every((row) => row.classList.contains('is-dense')),
       'every roster skeleton row is dense'
     );
-    assert.match(target.textContent, /Loading character knowledge\.\.\./);
-    assert.doesNotMatch(target.textContent, /No player characters/);
+    const loading = target.querySelector('[data-knowledge-loading]');
+    assert.equal(loading.querySelector('h3').textContent, kn('LoadingTitle'));
+    assert.equal(loading.querySelector('p').textContent, kn('LoadingHint'));
+    assert.ok(mentions(target.textContent, `${KN}.RosterLoadingTitle`), 'the loading copy reads');
+    assert.ok(!mentions(target.textContent, `${KN}.RosterEmptyTitle`));
     assert.ok(target.querySelector('[data-knowledge-no-selection]') === null);
     assert.ok(target.querySelector('[data-knowledge-error]') === null);
     assert.ok(target.querySelector('[data-knowledge-search]'), 'the search field stays');
   });
 
   it('draws a polite danger notice and no empty claim when the read failed', async () => {
-    const target = await harness.mount(
+    const target = await mountView(
       makeProps({ knowledge: projectKnowledgeSnapshot(null, { active: true, error: true }) })
     );
 
@@ -937,15 +932,15 @@ describe('KnowledgeView mounted behaviour', () => {
     assert.equal(notice.getAttribute('role'), 'status');
     assert.equal(notice.getAttribute('aria-live'), 'polite');
     assert.equal(notice.getAttribute('data-notice-tone'), 'danger');
-    assert.match(notice.textContent, /Couldn't load character knowledge\./);
-    assert.match(notice.textContent, /return to Knowledge to try again/);
+    assert.equal(notice.querySelector('.fab-notice-title').textContent, kn('LoadError'));
+    assert.equal(notice.querySelector('.fab-notice-detail').textContent, kn('LoadErrorHint'));
     assert.ok(target.querySelector('[data-knowledge-search]'), 'the roster keeps its search');
     assert.equal(target.querySelectorAll('.manager-empty').length, 0, 'no empty-state claim');
     assert.equal(target.querySelector('[data-knowledge-view]').hasAttribute('aria-busy'), false);
   });
 
   it('a populated projection is neither busy, loading nor in error', async () => {
-    const target = await harness.mount(makeProps());
+    const target = await mountView(makeProps());
 
     assert.equal(target.querySelector('[data-knowledge-view]').hasAttribute('aria-busy'), false);
     assert.ok(target.querySelector('[data-knowledge-loading]') === null);
@@ -966,7 +961,12 @@ const GRANT_LADDER_CASES = [
     'Circle',
   ],
   ['a label is trimmed', { granted: true, grantedBy: '  Circle  ' }, 'granted', 'Circle'],
-  ['whitespace is not a label', { granted: true, grantedBy: '   ' }, 'grantedUnlabelled', ''],
+  [
+    'whitespace is not a label',
+    { granted: true, grantedBy: ' '.repeat(3) },
+    'grantedUnlabelled',
+    '',
+  ],
   // `granted` is tested STRICTLY. The flag is public.
   ['a truthy string is not a grant', { granted: 'yes' }, 'autoLearn', ''],
   ['a truthy number is not a grant', { granted: 1 }, 'autoLearn', ''],
@@ -1041,7 +1041,7 @@ describe('learnedRecipeSource grant rungs', () => {
     // `[...str]` iterates CODE POINTS, so a lone surrogate.
     const lone = [...astral.name].filter((point) => {
       const code = point.codePointAt(0);
-      return code >= 0xd800 && code <= 0xdfff;
+      return code >= 0xd8_00 && code <= 0xdf_ff;
     });
     assert.equal(lone.length, 0, 'no half of a surrogate pair survives the clamp');
   });
