@@ -2969,6 +2969,9 @@ The return lands a frame after the close and is skipped when focus is by then on
 The picker's apply action is busy rather than disabled while its run is in flight, so a refused run leaves focus on it inside the dialog.
 A step that would lose work confirms first.
 `Modal` is published through `game.fabricate.api.ui` with only `open`, `title`, `subtitle`, `icon`, `size`, `closeLabel`, `closeOnOutsideClick`, `trapFocus`, `initialFocus`, `footerLayout`, `scrim`, `onClose`, `body` and `footer`, as its group in `ui-extension-points` states.
+A Fabricate caller may pass `footerStatus`, a leading line of text that fills the footer rail before its actions, inked muted, or danger when `footerStatusTone` is `danger`.
+It is not published, so the published prop list is unchanged.
+The library's Modal specimen shows it.
 `icon` draws an optional decorative glyph in the header band before the title, inked `--fab-accent-text`, which clears 4.5:1 on the `--fab-bg-2` header band in every palette, and absent it draws no element.
 `size` names the dialog's width as `sm` 500px, `md` 560px, the default, or `lg` 620px, set through a class and clamped to 48px short of the width of the box it is centred in, the padding box of the nearest ancestor that is the containing block of fixed content, a host region or a window Foundry scales with a `transform` among them, and otherwise the browser window's viewport; the roll prompt's own 500px, the import report's 620px and the catalogue picker's 580px stay their callers' `width`.
 The dialog draws no scrim unless `scrim` is `dim`.
