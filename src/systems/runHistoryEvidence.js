@@ -233,9 +233,15 @@ export function nativeHistoryRecord(record) {
   return value;
 }
 
+/** The `code` a history write's error carries: a refusal proving nothing changed, or an uncertain one. */
+export const HISTORY_EFFECT_CODES = Object.freeze({
+  refused: 'HISTORY_EFFECT_REFUSED',
+  uncertain: 'HISTORY_EFFECT_UNCERTAIN',
+});
+
 export function unconfirmedHistoryError(message, receipts = [], cause = null) {
   const error = new Error(message, { cause });
-  error.code = 'HISTORY_EFFECT_UNCERTAIN';
+  error.code = HISTORY_EFFECT_CODES.uncertain;
   error.receipts = list(receipts).map(historyReceipt);
   return error;
 }
@@ -243,13 +249,15 @@ export function unconfirmedHistoryError(message, receipts = [], cause = null) {
 /** A Definite Effect Refusal: a consumption Foundry provably did not apply, so nothing is uncertain. */
 export function definiteEffectRefusal(message, cause = null) {
   const error = new Error(message, cause ? { cause } : undefined);
-  error.code = 'HISTORY_EFFECT_REFUSED';
+  error.code = HISTORY_EFFECT_CODES.refused;
   return error;
 }
 
 /** Whether a failure proves nothing changed; the stack-path guard refuses before any write. */
 export function isDefiniteEffectRefusal(error) {
-  return error?.code === 'HISTORY_EFFECT_REFUSED' || error?.code === 'STACK_QUANTITY_PATH_REFUSED';
+  return (
+    error?.code === HISTORY_EFFECT_CODES.refused || error?.code === 'STACK_QUANTITY_PATH_REFUSED'
+  );
 }
 
 /** Whether `doc` is the consumed embedded Item itself: its `id` under the same parent. Another

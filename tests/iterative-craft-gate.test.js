@@ -4,6 +4,7 @@ import { describe, it } from 'node:test';
 
 import { craftProbe, probeResolutionService, salvageProbe } from './helpers/craftPipelineProbe.js';
 
+const { VERSIONED_REFUSAL_CODES } = await import('../src/systems/versionedCommandResults.js');
 const { ITERATIVE_CRAFT_REFUSAL } = await import('../src/systems/iterative/iterativeCraftGate.js');
 const { stageResultRefusal } = await import('../src/systems/rolledAmountResolver.js');
 
@@ -66,13 +67,6 @@ const PATHS = {
 };
 
 describe('every craft path refuses an iterative recipe, and only an iterative one', () => {
-  it('words the refusal as where an iterative recipe is worked', () => {
-    assert.equal(
-      ITERATIVE_CRAFT_REFUSAL,
-      'Iterative recipes are worked one action at a time from the Journal.'
-    );
-  });
-
   for (const [path, run] of Object.entries(PATHS)) {
     it(`${path} refuses with nothing spent`, async () => {
       const { probe, result } = await run('iterative');
@@ -136,7 +130,7 @@ describe('the paths that already refuse a non-alchemy or salvage system are unch
       [{ item: probe.stockItems[0], componentId: 'wood' }],
       { craftingSystemId: probe.system.id }
     );
-    assert.equal(result.message, 'No alchemy-mode crafting system found');
+    assert.equal(result.code, VERSIONED_REFUSAL_CODES.alchemySystemUnavailable);
     assertNothingSpent(probe);
   });
 
@@ -151,7 +145,7 @@ describe('the paths that already refuse a non-alchemy or salvage system are unch
       executionGrant: 'grant',
       requestId: 'request-alchemy',
     });
-    assert.equal(messageOf(result), 'No alchemy-mode crafting system found.');
+    assert.equal(result.code, VERSIONED_REFUSAL_CODES.alchemySystemUnavailable);
     assertNothingSpent(probe);
   });
 

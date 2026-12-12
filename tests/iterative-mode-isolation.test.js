@@ -213,9 +213,7 @@ describe('iterative differs from progressive for the same recipe', () => {
     const iterative = service(await hydratedIn('iterative', LIBRARY)).validateRecipe(recipe());
     const progressive = service(await hydratedIn('progressive', LIBRARY)).validateRecipe(recipe());
     assert.deepEqual(codesOf(iterative.issues), ['stepIngredientSetCountExact']);
-    assert.match(iterative.issues[0].message, /in iterative mode/u);
     assert.ok(codesOf(progressive.issues).includes('stepIngredientSetCountExact'));
-    assert.ok(progressive.errors.some((error) => /progressive crafting check/u.test(error)));
   });
 
   it('evaluateSystemValidation raises iterative codes and no progressiveNoCheck', async () => {
@@ -240,10 +238,13 @@ describe('iterative differs from progressive for the same recipe', () => {
         roll: UnrollableRoll,
         resolutionMode: (candidate, options) => service(system).validateRecipe(candidate, options),
       });
-    const floor = (validation) =>
-      validation.errors.some((error) => /cannot be rolled/u.test(error));
-    assert.ok(floor(persistence(await hydratedIn('iterative', LIBRARY))));
-    assert.ok(!floor(persistence(await hydratedIn('progressive', LIBRARY))));
+    const iterative = persistence(await hydratedIn('iterative', LIBRARY));
+    const progressive = persistence(await hydratedIn('progressive', LIBRARY));
+    assert.ok(iterative.errors.length > 0);
+    assert.ok(
+      iterative.errors.some((error) => !progressive.errors.includes(error)),
+      'only the iterative system adds the amount floor'
+    );
   });
 
   it('validateCraft refuses through a real ResolutionModeService over the normalized system', async () => {

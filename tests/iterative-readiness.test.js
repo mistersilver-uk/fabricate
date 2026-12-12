@@ -393,7 +393,6 @@ describe('needsIterativeSetup and the step-mode issue', () => {
         ['stepIngredientSetCountExact', 'Quench', 'iterative'],
       ]
     );
-    assert.match(issues[1].message, /exactly 1 ingredient set in iterative mode/u);
     assert.deepEqual(iterativeStepModeIssues(steps, { requireComplete: false }), []);
   });
 });
@@ -416,10 +415,7 @@ describe('iterativeNoAllowedActions', () => {
     });
     assert.deepEqual(addressesOf(recipe), ['iterativeNoAllowedActions@1:s-2']);
     const [raised] = evaluateIterativeReadiness(readinessSystem(), [new Recipe(recipe)]);
-    assert.deepEqual(
-      [raised.severity, raised.blocks, raised.message],
-      ['critical', 'enable', "A step allows no actions, so it can't be worked."]
-    );
+    assert.deepEqual([raised.severity, raised.blocks], ['critical', 'enable']);
   });
 });
 
@@ -490,8 +486,8 @@ describe('iterativeStartOutOfBounds', () => {
     const issues = evaluateIterativeReadiness(readinessSystem(), [new Recipe(recipe)]);
     const raised = issues.find((issue) => issue.code === 'iterativeStartOutOfBounds');
     assert.deepEqual(
-      [raised.severity, raised.blocks, raised.nav.view, raised.message],
-      ['critical', 'enable', 'recipe-edit', 'A counter starts outside its minimum or maximum.']
+      [raised.severity, raised.blocks, raised.nav.view],
+      ['critical', 'enable', 'recipe-edit']
     );
     assert.deepEqual(iterativeStartBlockers(issues, recipe), [raised]);
   });

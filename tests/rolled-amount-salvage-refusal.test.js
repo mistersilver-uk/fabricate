@@ -7,7 +7,11 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { CraftingSystemManager } from '../src/systems/CraftingSystemManager.js';
-import { salvageResultAmountErrors, validateSalvage } from '../src/systems/rolledAmountResolver.js';
+import {
+  SALVAGE_AMOUNT_CODES,
+  salvageResultAmountErrors,
+  validateSalvage,
+} from '../src/systems/rolledAmountResolver.js';
 
 import { salvageProbe } from './helpers/craftPipelineProbe.js';
 import { rollDataRollClass, seededRollClass, withRoll } from './helpers/seededRoll.js';
@@ -41,7 +45,7 @@ test('a salvage amount the character breaks is refused before anything is consum
 
     assert.equal(result.success, false);
     assert.equal(result.misconfigured, true, 'a refusal, never a rolled failure');
-    assert.match(result.message, /cannot be rolled for this character/);
+    assert.equal(result.code, SALVAGE_AMOUNT_CODES.unrollableForCharacter);
     assert.deepEqual(effects(world), ['returned'], 'no consumption, award or card');
     assert.equal(world.sourceItem.system.quantity, 3, 'the ore is all still there');
   });
@@ -86,7 +90,7 @@ test('a salvage refuses an unrollable or never-positive amount with nothing cons
       const world = rolledSalvage(formula, {});
       const result = await world.salvage();
       assert.equal(result.success, false, formula);
-      assert.match(result.message, /Salvage result quantity formula/, formula);
+      assert.equal(result.code, SALVAGE_AMOUNT_CODES.floor, formula);
       assert.deepEqual(effects(world), ['returned'], formula);
       assert.equal(world.sourceItem.system.quantity, 3, formula);
     }
@@ -166,7 +170,7 @@ test('the component save refuses an unrollable or never-positive salvage amount'
     for (const formula of ['max(, 2)', '0']) {
       await assert.rejects(
         manager.updateItem('sys1', 'ore', { salvage: salvageWith(formula) }),
-        /Invalid salvage: Salvage result quantity formula/,
+        { code: SALVAGE_AMOUNT_CODES.floor },
         formula
       );
     }

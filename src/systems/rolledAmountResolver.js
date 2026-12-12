@@ -3,6 +3,7 @@ import {
   normalizeQuantityFormula,
   quantityFormulaErrors,
 } from '../models/Result.js';
+import { coded } from '../utils/codedError.js';
 import { localizeWith } from '../utils/localizeWithFallback.js';
 import { diceEngine } from '../utils/rollFormulaRollability.js';
 
@@ -41,6 +42,12 @@ export async function resolveRolledAmount(
   }
   return { amount: Math.max(0, Math.floor(total)), rolled: { formula, total }, roll };
 }
+
+/** The stable `code` of a salvage amount refusal: the save floor, or a formula the character breaks. */
+export const SALVAGE_AMOUNT_CODES = Object.freeze({
+  floor: 'SALVAGE_AMOUNT_FLOOR',
+  unrollableForCharacter: 'SALVAGE_AMOUNT_UNROLLABLE_FOR_CHARACTER',
+});
 
 const actorData = (actor) => actor?.getRollData?.() ?? {};
 
@@ -177,7 +184,9 @@ const salvageAmountRoll = (system) =>
 export function assertSalvageAmounts(salvage, system) {
   if (salvage?.enabled !== true) return;
   const errors = salvageResultAmountErrors(salvage, salvageAmountRoll(system));
-  if (errors.length > 0) throw new Error(`Invalid salvage: ${errors.join(', ')}`);
+  if (errors.length > 0) {
+    throw coded(SALVAGE_AMOUNT_CODES.floor, `Invalid salvage: ${errors.join(', ')}`);
+  }
 }
 
 /**
@@ -190,9 +199,11 @@ export function validateSalvage({ component, system, actor }, modeService) {
   const Roll = salvageAmountRoll(system);
   if (!validation.valid || !Roll) return validation;
   const floor = salvageResultAmountErrors(component?.salvage, Roll);
+  if (floor.length > 0) return { valid: false, errors: floor, code: SALVAGE_AMOUNT_CODES.floor };
   const groups = component?.salvage?.resultGroups;
-  const errors = floor.length > 0 ? floor : rolledAmountRefusals(groups, Roll, actorData(actor));
-  return { valid: errors.length === 0, errors };
+  const errors = rolledAmountRefusals(groups, Roll, actorData(actor));
+  const code = SALVAGE_AMOUNT_CODES.unrollableForCharacter;
+  return { valid: errors.length === 0, errors, ...(errors.length > 0 && { code }) };
 }
 
 /** A rolled result's award report plus the integer awarded (`0` if empty); never persisted. */

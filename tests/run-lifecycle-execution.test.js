@@ -18,8 +18,9 @@ import {
 import { CraftingRunManager, craftingStepHistoryEvidence  } from '../src/systems/CraftingRunManager.js';
 import { GatheringEngine } from '../src/systems/GatheringEngine.js';
 import { transitionExecutionJournal } from '../src/systems/runExecutionJournal.js';
-import { historyEvidenceFields } from '../src/systems/runHistoryEvidence.js';
+import { HISTORY_EFFECT_CODES, historyEvidenceFields } from '../src/systems/runHistoryEvidence.js';
 import { isTerminalRunStatus, normalizeRevision } from '../src/systems/runLifecycleState.js';
+import { VERSIONED_REFUSAL_CODES } from '../src/systems/versionedCommandResults.js';
 import { buildSinglePromptData } from '../src/ui/svelte/apps/crafting/rollPrompt.js';
 import { rollPromptTarget } from '../src/ui/svelte/apps/crafting/rollPromptTarget.js';
 
@@ -1113,7 +1114,7 @@ test('CraftingEngine refuses a cancel that would restore onto an actor outside i
     const foreign = await preparedRun(stranger.uuid);
     const refused = await cancel(foreign);
     assert.equal(refused.success, false);
-    assert.equal(refused.message, 'This craft names a source this character cannot restore to.');
+    assert.equal(refused.code, VERSIONED_REFUSAL_CODES.restoreSourceOutOfReach);
     assert.deepEqual(created, [], 'nothing is restored');
     assert.equal(runManager.getActiveRun(actor, foreign.id).status, 'inProgress', 'the run stays active');
 
@@ -1455,8 +1456,7 @@ test('a vetoed consumption write is a Definite Effect Refusal that abandons its 
     selectionPlan: { selectedIngredientSetId: set.id } });
 
   assert.equal(refused.success, false, 'the start refuses rather than throwing recovery');
-  assert.match(refused.message, /^Could not consume "Ore": the write left the item unchanged/,
-    'the refusal itself, never a recovery demand');
+  assert.equal(refused.code, HISTORY_EFFECT_CODES.refused, 'the refusal itself, never a recovery demand');
   assert.equal(writes, 1, 'the vetoed write was attempted exactly once');
   assert.deepEqual(new CraftingRunManager().getActiveRuns(actor), [], 'and left no run behind');
   assert.equal(stock._source.system.quantity, 2, 'the stock is untouched');
