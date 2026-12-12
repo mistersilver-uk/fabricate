@@ -16,6 +16,7 @@
   import Button from '../../../components/Button.svelte';
   import ItemDropZone from '../../../components/ItemDropZone.svelte';
   import {
+    ON_BREAK_ACTION_TEXT,
     toolBreakageSummary,
     toolOnBreakSummary,
     toolSourceSnapshot,
@@ -149,13 +150,10 @@
     return rows.filter((row) => row?.member === true).length;
   }
 
-  /** What one tool's world default DOES when it breaks, in words rather than as a badge. */
+  /** What one tool's world default DOES when it breaks, in its in-sentence words. */
   function onBreakActionLabel(entry) {
-    return {
-      destroy: text('FABRICATE.Admin.Manager.Tools.OnBreakDestroy', 'Destroy the item'),
-      flagBroken: text('FABRICATE.Admin.Manager.Tools.OnBreakFlag', 'Mark as broken'),
-      replaceWith: text('FABRICATE.Admin.Manager.Tools.OnBreakReplace', 'Replace with component'),
-    }[toolOnBreakSummary(worldDefaultTool(entry))];
+    const mode = toolOnBreakSummary(worldDefaultTool(entry));
+    return text(...(ON_BREAK_ACTION_TEXT[mode] ?? ON_BREAK_ACTION_TEXT.destroy));
   }
 
   const worldAuthority = $derived(scope?.toolBreakage?.authority ?? '');
@@ -231,7 +229,7 @@
           onBreak: format(
             'FABRICATE.Admin.Manager.Tools.Editor.PreviewOnBreakValue',
             'On break: {action}',
-            { action: onBreakActionLabel(selectedEntry).toLocaleLowerCase() }
+            { action: onBreakActionLabel(selectedEntry) }
           ),
           prerequisites: prerequisiteLabel(selectedEntry),
           bonus: bonusLabel(selectedEntry),
