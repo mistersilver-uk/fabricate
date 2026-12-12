@@ -307,6 +307,9 @@ export const RELEASE_S3_CODES = Object.freeze({
   CI_SOURCE_REQUIRED: 'CI_SOURCE_REQUIRED',
   ARCHIVE_INCOMPLETE: 'ARCHIVE_INCOMPLETE',
   READ_BACK_STALE: 'READ_BACK_STALE',
+  TESTER_SECRET_MISSING: 'TESTER_SECRET_MISSING',
+  PUBLISH_REFUSED: 'PUBLISH_REFUSED',
+  BUILT_FIELD_MISSING: 'BUILT_FIELD_MISSING',
 });
 
 /** Refuse a publish whose targets do not all share one build profile. */
@@ -332,6 +335,14 @@ export function assertUniformBuildProfile(targets) {
 /** Refuse to continue. */
 function fail(message, code = null) {
   throw Object.assign(new Error(`release-s3: ${message}`), code ? { code } : {});
+}
+
+/** Refuse with the head guard's verdict, carrying each violation's `kind` for callers to branch on. */
+function failPublishSafety(safety) {
+  throw Object.assign(new Error(`release-s3: ${safety.error}`), {
+    code: RELEASE_S3_CODES.PUBLISH_REFUSED,
+    kinds: safety.violations.map((violation) => violation.kind),
+  });
 }
 
 /**
@@ -522,7 +533,8 @@ function resolvePublishPlan({ config, channel, version, env: envMap, buildProfil
       `channel "${channel}" declares ${channelConfig.testers.length} tester group(s) but ` +
         `${describeMissingTesterSecrets(missing)} — refusing to publish to a guessable path. ` +
         "Set each group's own secret (a GitHub Actions secret in CI; an env var locally) before " +
-        'publishing.'
+        'publishing.',
+      RELEASE_S3_CODES.TESTER_SECRET_MISSING
     );
   }
 
@@ -747,7 +759,7 @@ async function loadConfig(configPath) {
 async function reportHeads({ config, version, channel, deps, env: envMap, log }) {
   const report = await runCheckHeads({ config, version, channel, deps: { ...deps, env: envMap } });
   printHeadReport(report, log);
-  if (!report.safety.ok) fail(report.safety.error);
+  if (!report.safety.ok) failPublishSafety(report.safety);
   return report;
 }
 
@@ -758,7 +770,10 @@ async function reportHeads({ config, version, channel, deps, env: envMap, log })
 function assertBuiltManifest(built, { moduleId, version }) {
   for (const field of ['id', 'title', 'version', 'compatibility']) {
     if ([undefined, null, ''].includes(built[field])) {
-      fail(`built module.json is missing required field "${field}"`);
+      fail(
+        `built module.json is missing required field "${field}"`,
+        RELEASE_S3_CODES.BUILT_FIELD_MISSING
+      );
     }
   }
   if (built.id !== moduleId) {
@@ -900,7 +915,7 @@ async function guardHeads({
   for (const decision of safety.decisions) {
     log(`release-s3: head ${decision.label}: ${decision.decision} — ${decision.reason}`);
   }
-  if (!safety.ok) fail(safety.error);
+  if (!safety.ok) failPublishSafety(safety);
   return { safety, state };
 }
 
