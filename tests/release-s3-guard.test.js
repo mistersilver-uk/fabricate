@@ -6,16 +6,17 @@ import { dirname, join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-const { assertPublishSafety, fetchPublishState } = await import('../scripts/lib/publishGuard.js');
-const { zipDirectory } = await import('../scripts/lib/zip.js');
-const { ARCHIVE_CHUNK_GATE_LABEL, assertArchiveChunkCompleteness } = await import(
-  '../scripts/lib/releaseZipChunks.js'
+const { PUBLISH_GUARD_CODES, assertPublishSafety, fetchPublishState } = await import(
+  '../scripts/lib/publishGuard.js'
 );
+const { zipDirectory } = await import('../scripts/lib/zip.js');
+const { assertArchiveChunkCompleteness } = await import('../scripts/lib/releaseZipChunks.js');
 // The comparator the guard's remedy is measured against — the same one that decides the refusal.
 const { foundryIsNewerVersion } = await import('../scripts/lib/semver.js');
 const {
   describeMissingTesterSecrets,
   main,
+  RELEASE_S3_CODES,
   resolveChannelConfig,
   resolveTesterSegments,
   runCheckHeads,
@@ -106,12 +107,15 @@ test('resolveChannelConfig reads an absent testerGroups as none, and refuses any
   for (const testerGroups of [null, 'closed-beta-2026', 7, true]) {
     assert.throws(
       () => resolveChannelConfig({ channels: { beta: { testerGroups } } }, 'beta'),
-      (error) => error instanceof TypeError && /channel "beta"/.test(error.message),
+      (error) =>
+        error instanceof TypeError &&
+        error.code === RELEASE_S3_CODES.TESTER_GROUPS_INVALID &&
+        error.message.includes('beta'),
       `channels.beta.testerGroups = ${JSON.stringify(testerGroups)} must refuse`
     );
     assert.throws(
       () => resolveChannelConfig({ channel: 'beta', testerGroups }, 'beta'),
-      TypeError,
+      (error) => error instanceof TypeError && error.code === RELEASE_S3_CODES.TESTER_GROUPS_INVALID,
       `a scalar testerGroups of ${JSON.stringify(testerGroups)} must refuse`
     );
   }
@@ -213,8 +217,8 @@ const safetyOf = ({ version, state, allowDowngrade = false, staged = [CHANNEL, T
     allowDowngrade,
   });
 
-/** Read back the version the refusal advises the operator to publish instead. */
-const remedyOf = (error) => /MINOR bump \(e\.g\. ([^)]+)\)/.exec(error)?.[1] ?? null;
+const refusedAs = (kind) => (error) =>
+  error.code === RELEASE_S3_CODES.PUBLISH_REFUSED && [...new Set(error.kinds)].join(',') === kind;
 
 test('assertPublishSafety allows a target that has no head yet', () => {
   const verdict = safetyOf({
@@ -270,14 +274,13 @@ test('assertPublishSafety refuses a Foundry-newer head, names the target, and na
   assert.equal(verdict.ok, false);
   const refused = verdict.decisions.find((d) => d.decision === 'refuse');
   assert.equal(refused.label, 'tester-closed-beta-2026');
-  assert.match(verdict.error, /tester-closed-beta-2026/);
-  assert.match(verdict.error, /1\.5\.0-beta\.1/);
+  assert.equal(refused.kind, 'downgrade');
+  assert.ok(verdict.error.includes('1.5.0-beta.1'));
   // The remedy is a forced MINOR bump — never the downgrade override — it stays on the prerelease
   // line it is rescuing, and it is measured from the HEAD (1.5.0-beta.1), so it must land ABOVE it:
   // suggesting 1.5.0-beta.1 would be suggesting the head itself, which publishes as a no-op.
-  assert.match(verdict.error, /MINOR bump \(e\.g\. 1\.6\.0-beta\.1\)/);
-  assert.ok(foundryIsNewerVersion(remedyOf(verdict.error), '1.5.0-beta.1'));
-  assert.match(verdict.error, /Do NOT reach for --allow-downgrade/);
+  assert.equal(verdict.remedyVersion, '1.6.0-beta.1');
+  assert.ok(foundryIsNewerVersion(verdict.remedyVersion, '1.5.0-beta.1'));
 });
 
 test('assertPublishSafety allows a backwards move only under --allow-downgrade', () => {
@@ -298,11 +301,9 @@ test('assertPublishSafety fails closed when a rollover glued to the prerelease s
     state: [head(CHANNEL, '1.4.9-beta.3'), head(TESTER, '1.4.9-beta.3')],
   });
   assert.equal(verdict.ok, false);
-  assert.match(verdict.error, /1\.4\.9-beta\.3/);
+  assert.ok(verdict.error.includes('1.4.9-beta.3'));
 
-  // The remedy is pinned HERE, on the input where it is counter-intuitive.
-  assert.match(verdict.error, /MINOR bump \(e\.g\. 1\.5\.0-beta\.1\)/);
-  assert.doesNotMatch(verdict.error, /e\.g\. 1\.5\.0\)/);
+  assert.equal(verdict.remedyVersion, '1.5.0-beta.1');
 });
 
 test('assertPublishSafety derives the remedy from the HEAD, not from the version being published', () => {
@@ -313,8 +314,7 @@ test('assertPublishSafety derives the remedy from the HEAD, not from the version
     staged: [CHANNEL],
   });
   assert.equal(verdict.ok, false);
-  assert.match(verdict.error, /MINOR bump \(e\.g\. 1\.6\.0\)/);
-  assert.doesNotMatch(verdict.error, /e\.g\. 1\.5\.0\)/);
+  assert.equal(verdict.remedyVersion, '1.6.0');
 });
 
 test('assertPublishSafety suggests one remedy that clears EVERY refused head', () => {
@@ -324,7 +324,7 @@ test('assertPublishSafety suggests one remedy that clears EVERY refused head', (
     state: [head(CHANNEL, '1.4.9-beta.3'), head(TESTER, '1.6.0')],
   });
   assert.equal(verdict.ok, false);
-  const remedy = remedyOf(verdict.error);
+  const remedy = verdict.remedyVersion;
   assert.equal(remedy, '1.7.0-beta.1');
   assert.ok(foundryIsNewerVersion(remedy, '1.4.9-beta.3'));
   assert.ok(foundryIsNewerVersion(remedy, '1.6.0'));
@@ -365,7 +365,7 @@ test('every remedy the guard prints is one Foundry would actually accept over th
       if (verdict.ok) continue;
       refused += 1;
 
-      const remedy = remedyOf(verdict.error);
+      const remedy = verdict.remedyVersion;
       assert.ok(remedy, `no remedy named for ${version} over head ${current}`);
       // The remedy must CLEAR the head — not equal it (which the guard would allow as a no-op that
       // never advances the head) and not fall under it (which it would refuse all over again).
@@ -398,7 +398,7 @@ test('assertPublishSafety records a comparator disagreement WITHOUT changing the
   });
   assert.equal(refused.ok, false, 'Foundry refuses even though SemVer would allow');
   assert.equal(refused.warnings.length, 1);
-  assert.match(refused.warnings[0], /Foundry and SemVer disagree/);
+  assert.ok(refused.warnings[0].includes('1.5.0-beta.7'));
 
   // …and the same disagreement in the other direction does not turn an allow into a refusal.
   const allowed = safetyOf({
@@ -414,7 +414,7 @@ test('assertPublishSafety records a comparator disagreement WITHOUT changing the
 test('assertPublishSafety fails closed when a staged target has no head record at all', () => {
   const verdict = safetyOf({ version: '1.4.0-beta.1', state: [head(CHANNEL, null)] });
   assert.equal(verdict.ok, false);
-  assert.match(verdict.error, /no head was read for tester-closed-beta-2026/);
+  assert.deepEqual(verdict.violations.map(({ kind, label }) => [kind, label]), [['missing', 'tester-closed-beta-2026']]);
 });
 
 // 1.4 — fetchPublishState: 404 is absent, 403 is a hard error
@@ -451,7 +451,7 @@ test('fetchPublishState treats a 403 as a HARD ERROR, never an absent head', asy
   // fail OPEN on the first publish of every new channel.
   await assert.rejects(
     fetchPublishState([CHANNEL], reader({ [BETA_CHANNEL_MANIFEST]: { status: 403, body: null } })),
-    /HTTP 403[\S\s]*s3:ListBucket/
+    { code: PUBLISH_GUARD_CODES.HEAD_UNREADABLE, status: 403 }
   );
 });
 
@@ -477,11 +477,11 @@ test('fetchPublishState refuses a head manifest it cannot read', async () => {
       [CHANNEL],
       reader({ [BETA_CHANNEL_MANIFEST]: { status: 200, body: 'not json' } })
     ),
-    /not valid JSON/
+    { code: PUBLISH_GUARD_CODES.HEAD_NOT_JSON }
   );
   await assert.rejects(
     fetchPublishState([CHANNEL], reader({ [BETA_CHANNEL_MANIFEST]: { status: 200, body: '{}' } })),
-    /advertises no version/
+    { code: PUBLISH_GUARD_CODES.HEAD_VERSION_MISSING }
   );
 });
 
@@ -588,14 +588,8 @@ test('main() performs ZERO PutObject calls when a staged archive is short a refe
   await assert.rejects(
     harness.runWithBuild({ esmodules: ['main.js'] }, '--version', '1.4.0', '--source-sha', 'sha1'),
     (error) => {
-      assert.ok(
-        error.message.includes(ARCHIVE_CHUNK_GATE_LABEL),
-        `must be the archive gate's refusal; got: ${error.message}`
-      );
-      assert.ok(
-        error.message.includes(missingChunk),
-        `must name the missing member; got: ${error.message}`
-      );
+      assert.equal(error.code, RELEASE_S3_CODES.ARCHIVE_INCOMPLETE, error.message);
+      assert.ok(error.message.includes(missingChunk), `must name the missing member`);
       return true;
     }
   );
@@ -617,7 +611,7 @@ test('main() performs ZERO PutObject calls when a target head is Foundry-newer',
 
   await assert.rejects(
     harness.run('--version', '1.4.0-beta.1'),
-    /already advertises 1\.5\.0-beta\.1/
+    (error) => refusedAs('downgrade')(error) && error.message.includes('1.5.0-beta.1')
   );
 
   assert.deepEqual(harness.puts, [], 'the guard must run BEFORE any object is written');
@@ -632,7 +626,10 @@ test('main() performs ZERO PutObject calls when a head read is denied (403)', as
   const harness = await makeHarness({
     heads: { [BETA_TESTER_MANIFEST]: { status: 403, body: null } },
   });
-  await assert.rejects(harness.run('--version', '1.4.0-beta.1'), /HTTP 403/);
+  await assert.rejects(harness.run('--version', '1.4.0-beta.1'), {
+    code: PUBLISH_GUARD_CODES.HEAD_UNREADABLE,
+    status: 403,
+  });
   assert.deepEqual(harness.puts, []);
 });
 
@@ -689,7 +686,7 @@ test('main() refuses a built manifest whose required field is absent OR empty', 
     const harness = await makeHarness();
     await assert.rejects(
       harness.runWithBuild(broken, '--version', '1.4.0-beta.1'),
-      /missing required field/
+      { code: RELEASE_S3_CODES.BUILT_FIELD_MISSING }
     );
     assert.deepEqual(harness.puts, []);
   }
@@ -722,7 +719,7 @@ test('main() --check-heads fails when the guard would refuse', async () => {
   });
   await assert.rejects(
     harness.run('--version', '1.4.0-beta.1', '--check-heads'),
-    /already advertises/
+    refusedAs('downgrade')
   );
 });
 
@@ -738,15 +735,17 @@ test('main() refuses before building when any tester group of the channel has no
   // The beta secret is set; neither early-access secret is. It must refuse rather than reuse the
   // beta path, naming every unset variable and the group it serves.
   await assert.rejects(publishEarlyAccess({ S3_TESTER_PATH_SECRET: 'seg' }), (error) => {
-    assert.match(error.message, /S3_APPRENTICE_PATH_SECRET is unset \(tester group "apprentice-crafter-2026"\)/);
-    assert.match(error.message, /S3_GUILD_ARTISAN_PATH_SECRET is unset \(tester group "guild-artisan-2026"\)/);
+    assert.equal(error.code, RELEASE_S3_CODES.TESTER_SECRET_MISSING);
+    const named = ['S3_APPRENTICE_PATH_SECRET', 'apprentice-crafter-2026', 'S3_GUILD_ARTISAN_PATH_SECRET', 'guild-artisan-2026'];
+    assert.ok(named.every((name) => error.message.includes(name)));
     return true;
   });
   // One group's secret set is not enough: the other group would otherwise go unserved.
   await assert.rejects(
     publishEarlyAccess({ S3_GUILD_ARTISAN_PATH_SECRET: 'ga-seg' }),
     (error) =>
-      /S3_APPRENTICE_PATH_SECRET is unset/.test(error.message) &&
+      error.code === RELEASE_S3_CODES.TESTER_SECRET_MISSING &&
+      error.message.includes('S3_APPRENTICE_PATH_SECRET') &&
       !error.message.includes('S3_GUILD_ARTISAN_PATH_SECRET')
   );
   assert.equal(harness.calls.build, 0, 'the refusal must precede the build');
@@ -781,7 +780,8 @@ test('main() refuses a channel that declares tester groups but no testerSecretEn
           },
         },
       }),
-      /tester group "patrons-2027" declares no "testerSecretEnv"/,
+      (error) =>
+        error.code === RELEASE_S3_CODES.TESTER_SECRET_MISSING && error.message.includes('patrons-2027'),
       `the ${shape} shape`
     );
     assert.equal(builds, 0, `the ${shape} shape built before refusing`);
@@ -906,7 +906,7 @@ test('adding a tester group and republishing the same build writes only the adde
 
   // The same version from a different build is a content swap on the targets that already carry it.
   bucket.puts.length = 0;
-  await assert.rejects(publish(CONFIG, 'T'), /already-published immutable artefact/);
+  await assert.rejects(publish(CONFIG, 'T'), refusedAs('provenance'));
   assert.deepEqual(bucket.puts, [], 'a provenance refusal must write nothing, not even the new group');
 });
 
@@ -961,9 +961,8 @@ test('the shipped config names no superseded tester group and no superseded secr
       'under; a surviving patrons-2026 declaration splits that one cohort across two prefixes'
   );
   for (const name of secrets) {
-    assert.doesNotMatch(
-      name,
-      /EARLY_ACCESS/,
+    assert.ok(
+      !name.includes('EARLY_ACCESS'),
       `${name} is named after a CHANNEL; a tester path secret is named after the tester GROUP it ` +
         'serves, under the same name in every repository publishing into that group'
     );

@@ -46,6 +46,13 @@ import { compareSemver, foundryIsNewerVersion, parseSemver } from './semver.js';
  * @property {string} reason
  */
 
+/** Stable `code`s on the errors reading a head throws, so callers discriminate without wording. */
+export const PUBLISH_GUARD_CODES = Object.freeze({
+  HEAD_UNREADABLE: 'PUBLISH_HEAD_UNREADABLE',
+  HEAD_NOT_JSON: 'PUBLISH_HEAD_NOT_JSON',
+  HEAD_VERSION_MISSING: 'PUBLISH_HEAD_VERSION_MISSING',
+});
+
 /** Read the current head — and the already-published versioned zip — of every target. */
 export async function fetchPublishState(targets, { getObject, headObject } = {}) {
   if (typeof getObject !== 'function') {
@@ -90,13 +97,16 @@ async function readHead(target, getObject, headObject) {
   }
 
   if (response.status !== 200) {
-    throw new Error(
-      `could not read the current head of ${label} (${manifestKey}): HTTP ${response.status}. ` +
-        'This is a storage error, NOT an absent manifest, and it is deliberately fatal. A 403 in ' +
-        'particular is what S3 returns for a MISSING key when the caller lacks s3:ListBucket, so ' +
-        'treating it as "no head published yet" would let the very first publish of every new ' +
-        'channel skip the head check entirely. Grant s3:GetObject and s3:ListBucket to the ' +
-        'publishing identity, then re-run.'
+    throw Object.assign(
+      new Error(
+        `could not read the current head of ${label} (${manifestKey}): HTTP ${response.status}. ` +
+          'This is a storage error, NOT an absent manifest, and it is deliberately fatal. A 403 in ' +
+          'particular is what S3 returns for a MISSING key when the caller lacks s3:ListBucket, so ' +
+          'treating it as "no head published yet" would let the very first publish of every new ' +
+          'channel skip the head check entirely. Grant s3:GetObject and s3:ListBucket to the ' +
+          'publishing identity, then re-run.'
+      ),
+      { code: PUBLISH_GUARD_CODES.HEAD_UNREADABLE, status: response.status }
     );
   }
 
@@ -105,17 +115,23 @@ async function readHead(target, getObject, headObject) {
   try {
     manifest = JSON.parse(body);
   } catch {
-    throw new Error(
-      `the head manifest of ${label} (${manifestKey}) is not valid JSON — refusing to publish ` +
-        'over a head that cannot be read.'
+    throw Object.assign(
+      new Error(
+        `the head manifest of ${label} (${manifestKey}) is not valid JSON — refusing to publish ` +
+          'over a head that cannot be read.'
+      ),
+      { code: PUBLISH_GUARD_CODES.HEAD_NOT_JSON }
     );
   }
 
   const head = manifest?.version;
   if (typeof head !== 'string' || head.trim() === '') {
-    throw new Error(
-      `the head manifest of ${label} (${manifestKey}) advertises no version — refusing to ` +
-        'publish over a head that cannot be compared.'
+    throw Object.assign(
+      new Error(
+        `the head manifest of ${label} (${manifestKey}) advertises no version — refusing to ` +
+          'publish over a head that cannot be compared.'
+      ),
+      { code: PUBLISH_GUARD_CODES.HEAD_VERSION_MISSING }
     );
   }
 
@@ -212,8 +228,24 @@ export function assertPublishSafety({
     violations,
     skipZipKeys,
     skipManifestKeys,
+    remedyVersion: remedyVersionOf(version, violations),
     error: violations.length === 0 ? null : buildCombinedRefusal(version, violations),
   };
+}
+
+/** The version the refusal advises (the MINOR-bump remedy), or null when it advises none. */
+function remedyVersionOf(version, violations) {
+  const backwards = violations.filter(isBackwardsRefusal);
+  if (backwards.length === 0) return null;
+  return suggestMinorBump(
+    version,
+    backwards.map((refusal) => refusal.head)
+  );
+}
+
+/** Head-ordering refusals (a downgrade or a missing head), as opposed to content swaps. */
+function isBackwardsRefusal(refusal) {
+  return refusal.kind === 'downgrade' || refusal.kind === 'missing';
 }
 
 /**
@@ -339,7 +371,7 @@ function provenanceReason(label, version, zip) {
  * text.
  */
 function buildCombinedRefusal(version, violations) {
-  const backwards = violations.filter((v) => v.kind === 'downgrade' || v.kind === 'missing');
+  const backwards = violations.filter(isBackwardsRefusal);
   const swaps = violations.filter((v) => v.kind === 'provenance');
   const parts = [];
   if (backwards.length > 0) parts.push(buildRefusal(version, backwards));

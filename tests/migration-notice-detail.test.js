@@ -14,6 +14,8 @@ import {
   MIGRATION_NOTICE_DETAIL_CONSOLE_MESSAGE,
 } from '../src/migration/migrationNoticeDetail.js';
 
+import { localized } from './helpers/localizedCopy.js';
+
 const HERE = dirname(fileURLToPath(import.meta.url));
 const LANG = JSON.parse(readFileSync(resolve(HERE, '..', 'lang', 'en.json'), 'utf8'));
 const TOAST_CEILING = 160;
@@ -32,6 +34,9 @@ function localizeLang(key, data) {
     template
   );
 }
+
+/** The keyed localizer: each key renders as its token, so assertions compare keys and data. */
+const keyed = (key, data) => localized(key, data);
 
 /** Every string leaf under `FABRICATE.Migration`, as `[relative path, value]`. */
 function migrationLeaves(node = LANG.FABRICATE.Migration, prefix = '') {
@@ -75,10 +80,14 @@ test('the pointer is appended ONCE, and only when the detail says more than the 
   assert.deepEqual(repeated, { message: 'Same. Too.', detail: '' }, 'no pointer to a repeat');
   assert.deepEqual(finishMigrationNotice(['Only.'], [], localizeLang), { message: 'Only.', detail: '' });
   assert.deepEqual(finishMigrationNotice([], ['Orphan detail.'], localizeLang), { message: '', detail: '' });
-  assert.match(
+  assert.equal(
     finishMigrationNotice(['A.'], ['B.'], () => undefined).message,
-    /A\. Details are in the console \(F12\)\.$/,
-    'the pointer falls back to English when the key does not resolve'
+    `A. ${pointer}`,
+    'the pointer falls back to its lang/en.json string when the key does not resolve'
+  );
+  assert.equal(
+    finishMigrationNotice(['A.'], ['B.'], keyed).message,
+    `A. ${localized('FABRICATE.Migration.ConsoleDetails')}`
   );
 });
 
@@ -104,7 +113,7 @@ test('an inline notice composes the same toast and detail with or without the st
   }
   const aborted = composeMigrationNotice('FABRICATE.Migration.Aborted.Notice', undefined, localizeLang);
   assert.equal(aborted.detail, '', 'the runner already logs the recovery guidance');
-  assert.doesNotMatch(aborted.message, /Details are in the console/, 'so no second pointer');
+  assert.equal(aborted.message, langString('FABRICATE.Migration.Aborted.Notice'), 'so no second pointer');
   assert.deepEqual(composeMigrationNotice('FABRICATE.Migration.Nope', {}, localizeLang), {
     message: '',
     detail: '',
@@ -112,14 +121,14 @@ test('an inline notice composes the same toast and detail with or without the st
 });
 
 test('the collision toast counts the disabled recipes and the detail names them', () => {
-  const notice = composeMigrationNotice(
-    'FABRICATE.Migration.EssenceGroups.CollisionNotice',
-    { count: 2, recipes: 'Brew, Tonic' },
-    localizeLang
-  );
-  assert.match(notice.message, /disabled 2 alchemy recipe\(s\)/);
+  const key = 'FABRICATE.Migration.EssenceGroups.CollisionNotice';
+  const data = { count: 2, recipes: 'Brew, Tonic' };
+  const notice = composeMigrationNotice(key, data, localizeLang);
   assert.doesNotMatch(notice.message, /Brew/, 'the uncapped list stays out of the toast');
-  assert.match(notice.detail, /Brew, Tonic/);
+  assert.ok(notice.detail.includes(data.recipes));
+  const tokens = composeMigrationNotice(key, data, keyed);
+  assert.ok(tokens.message.startsWith(localized(key, data)), 'the toast carries the count');
+  assert.equal(tokens.detail, localized(`${key}Detail`, data));
 });
 
 test('the detail is written once, at console.info, and nothing is written without one', (t) => {
