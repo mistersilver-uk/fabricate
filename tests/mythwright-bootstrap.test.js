@@ -294,7 +294,7 @@ describe('Mythwright DnD5e bootstrap helpers', () => {
     assert.equal(component.registeredItemUuid, 'Compendium.dnd5e.equipment24.Item.phbwepLongsword0');
     assert.equal(component.originItemUuid, 'Compendium.dnd5e.equipment24.Item.phbwepLongsword0');
     assert.equal(component.name, 'Longsword');
-    assert.match(component.description, /standard SRD longsword/);
+    assert.ok(component.description.includes('standard SRD longsword'));
   });
 
   it('builds deterministic multi-step SRD recipes with a check finishing step', () => {
@@ -333,8 +333,7 @@ describe('Mythwright DnD5e bootstrap helpers', () => {
 
     assert.equal(recipe.category, 'Relics');
     assert.equal(recipe.img, 'icons/weapons/swords/greatsword-blue.webp');
-    assert.match(recipe.description, /awakening Mythwright Mythic Longsword/);
-    assert.match(recipe.description, /artefact worthy of legend/);
+    assert.ok(recipe.description.includes('Mythwright Mythic Longsword'));
     assert.deepEqual(recipe.tags, []);
     assert.ok(recipe.steps.at(-1).resultGroups.some(group => group.name === 'Mythic'));
   });
@@ -365,14 +364,12 @@ describe('Mythwright DnD5e bootstrap helpers', () => {
       components: [{ id: 'raw-ore', name: 'Raw Ore' }]
     });
 
-    assert.equal(
-      payload.description,
-      'Mythwright lets you turn harvested components, rare essences, and hard-won materials into weapons, armour, tools, and relics worthy of legend. Build multi-step recipes, forge mundane gear or world-shaping artefacts, and make crafting feel like part of the story rather than a shopping list.'
-    );
+    assert.equal(typeof payload.description, 'string');
+    assert.ok(payload.description.length > 0, 'the system carries a description');
     assert.equal(payload.craftingCheck.macroUuid, 'Macro.mythwright-check');
     assert.equal(payload.salvageCraftingCheck.macroUuid, 'Macro.mythwright-check');
     assert.equal(payload.essenceDefinitions.find(essence => essence.id === 'ember').sourceItemUuid, 'Item.ember-essence');
-    assert.match(payload.essenceDefinitions.find(essence => essence.id === 'ember').description, /cinder-bright essence/);
+    assert.ok(payload.essenceDefinitions.find(essence => essence.id === 'ember').description.length > 0);
     assert.deepEqual(payload.components, [{ id: 'raw-ore', name: 'Raw Ore' }]);
   });
 
@@ -440,15 +437,13 @@ describe('Mythwright DnD5e bootstrap helpers', () => {
     });
     const environment = helper.buildEnvironment('mythwright-mines', 'Mines', 'hazardous', []);
 
-    assert.equal(
-      club.description,
-      'A simple Mythwright recipe for crafting a sturdy club, guiding the crafter from raw material selection through shaping, balancing, and finishing the weapon.'
-    );
-    assert.match(shield.description, /crafting a sturdy shield/);
-    assert.match(elemental.description, /binding ember essence into shortsword/);
+    assert.ok(club.description.includes('club'), 'the description names the item');
+    assert.ok(shield.description.includes('shield'), 'the description names the item');
+    assert.ok(elemental.description.includes('ember'), 'the description names the essence');
+    assert.ok(elemental.description.includes('shortsword'), 'the description names the base item');
     assert.equal(environment.name, 'Mines');
-    assert.match(environment.description, /Old mineworks/);
-    assert.equal(environment.description.includes('Mythwright gathering site'), false);
+    const unflavoured = helper.buildEnvironment('unflavoured-site', 'Mines', 'hazardous', []);
+    assert.notEqual(environment.description, unflavoured.description, 'a known site has its own flavour');
   });
 
   it('populates Mythwright item and component descriptions from generated flavour', () => {
@@ -465,9 +460,13 @@ describe('Mythwright DnD5e bootstrap helpers', () => {
       system: payload.system
     }, { preserveSourceIdentity: false });
 
-    assert.match(payload.system.description.value, /Unrefined ore/);
-    assert.match(component.description, /Unrefined ore/);
-    assert.match(helper.mythwrightItemDescription('ember', 'Ember Essence'), /cinder-bright essence/);
+    const generic = helper.mythwrightItemDescription('unflavoured-item', 'Raw Ore');
+    assert.notEqual(payload.system.description.value, generic, 'a known item has its own flavour');
+    assert.ok(component.description.length > 0);
+    assert.notEqual(
+      helper.mythwrightItemDescription('ember', 'Ember Essence'),
+      helper.mythwrightItemDescription('unflavoured-item', 'Ember Essence')
+    );
   });
 
   it('builds elemental weapon payloads without SRD identity and with elemental damage metadata', () => {
@@ -555,7 +554,7 @@ describe('Mythwright DnD5e bootstrap helpers', () => {
     assert.equal(payload.registeredItemUuid, undefined);
     assert.equal(payload.originItemUuid, undefined);
     assert.equal(payload.flags.fabricate.elemental.resistanceType, 'fire');
-    assert.match(payload.system.description.value, /resistance to fire damage/);
+    assert.ok(payload.system.description.value.includes('fire'), 'names the resisted damage type');
     assert.equal(payload.effects.at(-1).changes[0].key, 'system.traits.dr.value');
     assert.equal(payload.effects.at(-1).changes[0].value, 'fire');
   });
@@ -580,11 +579,15 @@ describe('Mythwright DnD5e bootstrap helpers', () => {
     const mythicPayload = helper.elementalVariantPayload(mythic, source, { id: 'elemental-folder' });
 
     assert.equal(flawedPayload.flags.fabricate.elemental.quality, 'flawed');
-    assert.match(flawedPayload.system.description.value, /grants no reliable resistance/);
+    assert.ok(
+      !flawedPayload.system.description.value.includes('fire'),
+      'a flawed item names no resisted damage type'
+    );
     assert.deepEqual(flawedPayload.effects, []);
     assert.equal(mythicPayload.flags.fabricate.elemental.quality, 'mythic');
     assert.equal(mythicPayload.flags.fabricate.elemental.acBonus, 3);
-    assert.match(mythicPayload.system.description.value, /resistance to fire damage and a \+3 bonus to AC/);
+    assert.ok(mythicPayload.system.description.value.includes('fire'));
+    assert.ok(mythicPayload.system.description.value.includes('+3'), 'names the AC bonus');
     assert.equal(mythicPayload.effects[0].changes[0].key, 'system.traits.dr.value');
     assert.equal(mythicPayload.effects[1].changes[0].key, 'system.attributes.ac.bonus');
     assert.equal(mythicPayload.effects[1].changes[0].value, '3');

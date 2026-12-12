@@ -22,7 +22,7 @@ globalThis.fromUuid = async () => null; // default: uuid not found
 
 // Module import
 
-const { CompendiumImporter, createDefaultProgressReporter } = await import(
+const { COMPENDIUM_IMPORT_CODES, CompendiumImporter, createDefaultProgressReporter } = await import(
   '../src/systems/CompendiumImporter.js'
 );
 
@@ -521,7 +521,7 @@ test('import rejects gathering task drops with unknown component ids before pers
 
   await assert.rejects(
     () => importer.importFromPackData(packData),
-    /unknown componentId "missing-component"/
+    (err) => err.message.includes('missing-component')
   );
   assert.equal(createdSystems.length, 0);
 });
@@ -552,7 +552,7 @@ test('import rejects gathering task drops with unresolved item UUIDs', async () 
 
   await assert.rejects(
     () => importer.importFromPackData(packData),
-    /itemUuid "Item\.missing" does not resolve to an Item/
+    (err) => err.message.includes('Item.missing')
   );
 });
 
@@ -599,10 +599,7 @@ test('invalid pack data (missing system) throws error', async () => {
 
   await assert.rejects(
     () => importer.importFromPackData({ recipes: [] }),
-    (err) => {
-      assert.ok(err.message.includes('system'), 'Error should mention "system"');
-      return true;
-    }
+    { code: COMPENDIUM_IMPORT_CODES.INVALID_PACK_DATA }
   );
 });
 
@@ -613,10 +610,7 @@ test('null pack data throws error', async () => {
 
   await assert.rejects(
     () => importer.importFromPackData(null),
-    (err) => {
-      assert.ok(err.message.includes('Invalid pack data'), 'Error should mention invalid pack data');
-      return true;
-    }
+    { code: COMPENDIUM_IMPORT_CODES.INVALID_PACK_DATA }
   );
 });
 
@@ -699,7 +693,9 @@ test('a non-GM import fails fast before any world-scope write', async () => {
     isGM: () => false,
   });
 
-  await assert.rejects(() => importer.importFromPackData(makePackData()), /Only a GM can import/);
+  await assert.rejects(() => importer.importFromPackData(makePackData()), {
+    code: COMPENDIUM_IMPORT_CODES.GM_REQUIRED,
+  });
   assert.equal(createdSystems.length, 0, 'no system created');
   assert.equal(store._all().length, 0, 'no environments written');
   assert.equal(settings._map.size, 0, 'no gatheringConfig written');
@@ -1148,7 +1144,7 @@ test('import emits progress at phase boundaries, ticks through recipes, and comp
     'every emitted pct stays within [0, 1]'
   );
   assert.ok(
-    updates.some((u) => u.phase === 'recipes' && /Importing recipes/.test(u.message)),
+    updates.some((u) => u.phase === 'recipes' && u.pct > 0 && u.pct < 1),
     'the recipe phase emits at least one interim tick'
   );
   assert.equal(saveCalls.length, 1, 'the recipe batch is flushed once');

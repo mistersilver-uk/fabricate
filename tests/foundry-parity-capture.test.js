@@ -11,6 +11,7 @@ import {
   manifestProblems,
   rectDrift,
 } from '../scripts/foundry-smoke/parity/manifest.mjs';
+import { PARITY_ROW_CODES } from '../scripts/foundry-smoke/parity/rows.mjs';
 
 /** Temporary directories the file-system cases make, removed when the suite ends. */
 const made = [];
@@ -35,6 +36,11 @@ const base = (overrides = {}) => ({
   ...overrides,
 });
 
+const WAIT_TIMEOUT = 'TEST_WAIT_TIMEOUT';
+
+/** The problems that name `id` as a whole word, so a row id is matched and no wording is. */
+const naming = (problems, id) => problems.filter((line) => line.split(/\s+/).includes(id));
+
 describe('manifestProblems', () => {
   it('passes a complete manifest whose only unreached row is expected', () => {
     assert.deepEqual(manifestProblems(base()), []);
@@ -42,42 +48,46 @@ describe('manifestProblems', () => {
 
   it('fails a row recorded twice', () => {
     const problems = manifestProblems(base({ entries: [...base().entries, reached('A')] }));
-    assert.ok(problems.some((line) => line.includes('row A appears 2 times')));
+    assert.equal(problems.length, 1);
+    assert.equal(naming(problems, 'A').length, 1);
+    assert.ok(problems[0].includes('2'), 'the count of records is stated');
   });
 
   it('fails a row missing from the manifest', () => {
     const problems = manifestProblems(base({ entries: base().entries.slice(1) }));
-    assert.ok(problems.some((line) => line.includes('row A is missing')));
+    assert.equal(naming(problems, 'A').length, 1);
   });
 
   it('fails a matrix row with no driver and a driver outside the matrix', () => {
     const problems = manifestProblems(base({ matrixIds: ['A', 'B', 'D'] }));
-    assert.ok(problems.includes('matrix row D has no driver'));
-    assert.ok(problems.includes('driver C is not a matrix row'));
+    assert.equal(problems.length, 2);
+    assert.equal(naming(problems, 'D').length, 1, 'the row without a driver');
+    assert.equal(naming(problems, 'C').length, 1, 'the driver outside the matrix');
   });
 
   it('fails the same count of different ids', () => {
     const problems = manifestProblems(base({ rowIds: ['A', 'B', 'X'] }));
-    assert.ok(problems.includes('matrix row C has no driver'));
-    assert.ok(problems.includes('driver X is not a matrix row'));
+    assert.ok(naming(problems, 'C').length > 0, 'the row without a driver');
+    assert.ok(naming(problems, 'X').length > 0, 'the driver outside the matrix');
   });
 
   it('fails a manifest entry naming no row', () => {
     const problems = manifestProblems(base({ entries: [...base().entries, reached('Z')] }));
-    assert.ok(problems.includes('manifest entry Z names no row'));
+    assert.equal(problems.length, 1);
+    assert.equal(naming(problems, 'Z').length, 1);
   });
 
   it('fails an unreachable row nobody expected', () => {
     const problems = manifestProblems(base({ expectedUnreachable: [] }));
-    assert.ok(
-      problems.some((line) => line.includes('row C was unreachable without being expected'))
-    );
+    assert.equal(problems.length, 1);
+    assert.equal(naming(problems, 'C').length, 1);
   });
 
   it('fails an expected unreachable row with no stated reason', () => {
     const entries = [reached('A'), reached('B'), { id: 'C', status: 'unreachable', reason: ' ' }];
     const problems = manifestProblems(base({ entries }));
-    assert.ok(problems.includes('row C is unreachable with no stated reason'));
+    assert.equal(problems.length, 1);
+    assert.equal(naming(problems, 'C').length, 1);
   });
 
   it('passes an expected unreachable row that was reached after all', () => {
@@ -92,18 +102,22 @@ describe('manifestProblems', () => {
       base().entries[2],
     ];
     const problems = manifestProblems(base({ entries, minimumReached: 1 }));
-    assert.deepEqual(problems, ['row B threw: timeout']);
+    assert.equal(problems.length, 1);
+    assert.equal(naming(problems, 'B').length, 1);
+    assert.ok(problems[0].includes('timeout'), 'the thrown error travels with the problem');
   });
 
   it('fails a reached row whose PNG or page bundle is not on disk', () => {
     const problems = manifestProblems(base({ exists: (file) => file !== 'B.html' }));
-    assert.deepEqual(problems, ['row B was reached but lacks its PNG or page bundle']);
+    assert.equal(problems.length, 1);
+    assert.equal(naming(problems, 'B').length, 1);
   });
 
   it('passes at the minimum reached count and fails one under it', () => {
     assert.deepEqual(manifestProblems(base({ minimumReached: 2 })), []);
     const problems = manifestProblems(base({ minimumReached: 3 }));
-    assert.deepEqual(problems, ['only 2 rows were reached; the run needs at least 3']);
+    assert.equal(problems.length, 1);
+    assert.ok(problems[0].includes('2') && problems[0].includes('3'), 'reached and required');
   });
 });
 
@@ -116,14 +130,12 @@ describe('rectDrift', () => {
 
   for (const edge of ['left', 'top', 'width', 'height']) {
     it(`fails ${edge} just over the tolerance and passes it at the tolerance`, () => {
-      assert.match(
-        rectDrift(rect, { ...rect, [edge]: rect[edge] + RECT_TOLERANCE_PX + 0.01 }),
-        new RegExp(`^${edge} captured`)
+      assert.ok(
+        rectDrift(rect, { ...rect, [edge]: rect[edge] + RECT_TOLERANCE_PX + 0.01 }).startsWith(edge)
       );
       assert.equal(rectDrift(rect, { ...rect, [edge]: rect[edge] + RECT_TOLERANCE_PX }), null);
-      assert.match(
-        rectDrift(rect, { ...rect, [edge]: rect[edge] - RECT_TOLERANCE_PX - 0.01 }),
-        new RegExp(`^${edge} captured`)
+      assert.ok(
+        rectDrift(rect, { ...rect, [edge]: rect[edge] - RECT_TOLERANCE_PX - 0.01 }).startsWith(edge)
       );
       assert.equal(rectDrift(rect, { ...rect, [edge]: rect[edge] - RECT_TOLERANCE_PX }), null);
       assert.ok(rectDrift(rect, { ...rect, [edge]: undefined }));
@@ -210,7 +222,9 @@ function recordingPage(counts = {}, failing = [], texts = {}) {
       fill: async () => {},
       waitFor: async ({ state } = {}) => {
         if (failing.includes(selector) || failing.includes(`${selector}@${state}`)) {
-          throw new Error(`timed out waiting for ${selector}`);
+          throw Object.assign(new Error(`timed out waiting for ${selector}`), {
+            code: WAIT_TIMEOUT,
+          });
         }
       },
     };
@@ -271,7 +285,7 @@ describe('the Crafting › Validation rows', () => {
     const clean = recordingPage({ [MANAGER]: 1 });
     const shown = await row.drive(context(clean.page));
     assert.equal(shown.root, MANAGER);
-    assert.match(shown.note, /Ritual Circle/);
+    assert.equal(typeof shown.note, 'string');
     for (const hook of [
       '[data-system-id="ritual"]',
       '#manager-crafting-nav-validation',
@@ -292,7 +306,9 @@ describe('the Crafting › Validation rows', () => {
       '.fabricate-manager[data-manager-view="iterative-validation"] [data-system-overview-empty]';
     // A report with any issue draws groups instead of the empty state, so that wait fails too.
     const blocked = recordingPage({ [MANAGER]: 1, [BADGE]: 1 }, [empty]);
-    await assert.rejects(row.drive(context(blocked.page)), /has blocking issues/);
+    await assert.rejects(row.drive(context(blocked.page)), {
+      code: PARITY_ROW_CODES.VALIDATION_BLOCKED,
+    });
   });
 });
 
@@ -325,19 +341,19 @@ describe('the delete-in-use counter row', () => {
 
   it('dismisses the dialog and fails when its uses disagree with the row', async () => {
     const { selectors, evaluated, shown } = await drive(9);
-    await assert.rejects(shown, /counts 10 uses but its delete lists 9/);
+    await assert.rejects(shown, { code: PARITY_ROW_CODES.DELETE_USES_MISMATCH });
     assert.ok(selectors.includes(NO));
     assert.deepEqual(rewrites(evaluated), []);
   });
 
   it('fails, after dismissing, when Integrity is unused or its dialog lists nothing', async () => {
-    for (const [listed, options, reason] of [
-      [0, { usage: 'Not used yet', lists: 0 }, /must be in use for this row/],
-      [10, { lists: 0 }, /delete lists no uses/],
+    for (const [listed, options, code] of [
+      [0, { usage: 'Not used yet', lists: 0 }, PARITY_ROW_CODES.DELETE_USES_UNUSED],
+      [10, { lists: 0 }, PARITY_ROW_CODES.DELETE_USES_EMPTY],
     ]) {
       const { selectors, shown } = await drive(listed, options);
-      await assert.rejects(shown, reason);
-      assert.ok(selectors.includes(NO), String(reason));
+      await assert.rejects(shown, { code });
+      assert.ok(selectors.includes(NO), code);
     }
   });
 });
@@ -372,9 +388,13 @@ describe('the check rows on the relative capture check', () => {
     assert.ok(picked > selectors.indexOf(TRIGGER), 'the trigger opens before Akra is picked');
     assert.ok(selectors.lastIndexOf(SUMMARY) > picked, 'the row waits on the summary after');
     const stuck = recordingPage({ [MANAGER]: 1 }, [`${SUMMARY}@detached`]);
-    await assert.rejects(row.drive(context(stuck.page)), /never previewed as the crafter/);
+    await assert.rejects(row.drive(context(stuck.page)), {
+      code: PARITY_ROW_CODES.PICK_NOT_LANDED,
+    });
     const absent = recordingPage({ [MANAGER]: 1 }, [TRIGGER]);
-    await assert.rejects(row.drive(context(absent.page)), /the Preview as picker/);
+    await assert.rejects(row.drive(context(absent.page)), {
+      code: PARITY_ROW_CODES.STATE_MISSING,
+    });
   });
 
   it('breaks G14’s relative check and restores the seeded relative shape', async () => {
@@ -394,7 +414,7 @@ describe('the check rows on the relative capture check', () => {
     for (const id of ['G14', 'G16d']) {
       const { page, evaluated } = recordingPage({ [MANAGER]: 1 }, [EDITOR]);
       const c = { ...context(page), library: { actions: [] } };
-      await assert.rejects((await rowOf(id)).drive(c), /timed out/, id);
+      await assert.rejects((await rowOf(id)).drive(c), { code: WAIT_TIMEOUT }, id);
       const written = evaluated.filter((arg) => arg?.routed);
       assert.equal(written.length, 2, `${id} writes its check, then restores it`);
       assert.deepEqual(written[1].routed, CHECK_VARIANTS.G16a.routed, id);

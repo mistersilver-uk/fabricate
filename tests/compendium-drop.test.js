@@ -45,6 +45,7 @@ globalThis.fromUuid = async () => null;
 const { resolveDropUuid, resolveDropData, folderIdFromDropData } = await import('../src/ui/svelte/util/dropUtils.js');
 const { CraftingSystemManager } = await import('../src/systems/CraftingSystemManager.js');
 const { COMPONENT_FACTS } = await import('../src/systems/manager/collaborators.js');
+const { ITEM_SOURCE_ERROR_CODES } = await import('../src/systems/manager/itemSourceCodes.js');
 
 // Helpers
 
@@ -324,8 +325,7 @@ test('addItemsFromPack — throws for unknown systemId', async () => {
 
   await assert.rejects(
     () => mgr.addItemsFromPack('nonexistent-sys', 'world.mypack'),
-    /Crafting system not found/
-  );
+    { code: ITEM_SOURCE_ERROR_CODES.SYSTEM_NOT_FOUND });
 });
 
 test('addItemsFromPack — throws for unknown packId', async () => {
@@ -333,7 +333,7 @@ test('addItemsFromPack — throws for unknown packId', async () => {
 
   await assert.rejects(
     () => mgr.addItemsFromPack('sys1', 'nonexistent.pack'),
-    /Compendium pack not found/
+    { code: ITEM_SOURCE_ERROR_CODES.PACK_NOT_FOUND }
   );
 });
 
@@ -445,7 +445,7 @@ test('addItemsFromPack — a mid-batch failure flushes the items already importe
 
   await assert.rejects(
     () => mgr.addItemsFromPack('sys1', 'world.batch-fails'),
-    /Cannot add non-Item document/,
+    { code: ITEM_SOURCE_ERROR_CODES.NON_ITEM_DOCUMENT },
     'the failure must still surface to the caller'
   );
 
@@ -970,7 +970,7 @@ test('addItemFromUuid — rejects non-Item document type', async () => {
 
   await assert.rejects(
     () => mgr.addItemFromUuid('sys1', 'Actor.bob123'),
-    /non-Item|Actor/
+    { code: ITEM_SOURCE_ERROR_CODES.NON_ITEM_DOCUMENT }
   );
 
   globalThis.fromUuid = async () => null;
@@ -1060,7 +1060,7 @@ test('createItem — rejects a duplicate source reference already used by anothe
       registeredItemUuid: 'Compendium.world.other-pack.item-z',
       originItemUuid: 'Compendium.source.items.iron-ore'
     }),
-    /already belongs/
+    { code: ITEM_SOURCE_ERROR_CODES.SOURCE_ALREADY_CLAIMED }
   );
 });
 
@@ -1084,7 +1084,7 @@ test('createSystem — rejects duplicate component source references in one payl
         }
       ]
     }),
-    /claimed by both/
+    { code: ITEM_SOURCE_ERROR_CODES.SOURCE_CLAIMED_BY_BOTH }
   );
 });
 
@@ -1121,7 +1121,7 @@ test('updateSystem — rejects duplicate component source references in one payl
         }
       ]
     }),
-    /claimed by both/
+    { code: ITEM_SOURCE_ERROR_CODES.SOURCE_CLAIMED_BY_BOTH }
   );
 });
 
@@ -1166,7 +1166,7 @@ test('updateItem — rejects changing a component to a source reference already 
     () => mgr.updateItem('sys1', 'comp-b', {
       originItemUuid: 'Compendium.source.items.iron-ore'
     }),
-    /already belongs/
+    { code: ITEM_SOURCE_ERROR_CODES.SOURCE_ALREADY_CLAIMED }
   );
 });
 
@@ -1207,7 +1207,7 @@ test('replaceItemSource — rejects changing a component to a source reference a
 
   await assert.rejects(
     () => mgr.replaceItemSource('sys1', 'comp-b', 'Compendium.world.other-pack.item-z'),
-    /already belongs/
+    { code: ITEM_SOURCE_ERROR_CODES.SOURCE_ALREADY_CLAIMED }
   );
 
   globalThis.fromUuid = async () => null;
