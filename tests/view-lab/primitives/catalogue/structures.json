@@ -338,9 +338,7 @@
           "text": "Two crafting systems selected."
         }
       ],
-      "footerStatus": [
-        "References could not be checked."
-      ],
+      "footerStatus": ["References could not be checked."],
       "footer": [
         {
           "tag": "button",

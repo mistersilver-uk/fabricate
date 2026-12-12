@@ -299,7 +299,7 @@ test('a version not raised names the installed version that will not update', ()
     blockers: [{ code: 'packNameCollision', systemIds: ['a', 'A'] }],
   };
   const [whole, system] = findingTableRows(summary, t);
-  assert.equal(whole.context, t(`${PUBLISH_KEY}.Summary.WholePublication`));
+  assert.equal(whole.context, t(`${PUBLISH_KEY}.Summary.WholePublication`, undefined));
   assert.deepEqual(whole.data, { 'data-publish-finding-system': '' });
   assert.equal(whole.reference, 'a, A');
   assert.equal(system.owner, t(`${PUBLISH_KEY}.Owner.NotRaised`, { version: '1.0.0' }));

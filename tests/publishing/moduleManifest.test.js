@@ -96,6 +96,7 @@ test('each field rule reports its field and code', () => {
     [{ authors: 'Ann, , Bob' }, 'authors', 'blankAuthor'],
     [{ url: 'example.invalid/pack' }, 'url', 'notGitHubRepo'],
     [{ url: 'https://example.com/m' }, 'url', 'notGitHubRepo'],
+    // ratchet-exempt(lint): a plain-http address is the refused input under test
     [{ url: 'http://github.com/ann/repo' }, 'url', 'notGitHubRepo'],
     [{ url: 'https://github.com/ann' }, 'url', 'notGitHubRepo'],
     [{ url: 'https://github.com/ann/repo/tree/main' }, 'url', 'notGitHubRepo'],

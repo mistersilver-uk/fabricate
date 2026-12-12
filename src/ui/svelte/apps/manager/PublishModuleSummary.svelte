@@ -35,6 +35,7 @@
     announce = '',
     checking = false,
     copy = null,
+    // ratchet-exempt(lint): `findingsElement` is an out-only bindable; the action writes it and the caller reads it
     findingsElement = $bindable(null),
     referencePage = $bindable(0),
   } = $props();
