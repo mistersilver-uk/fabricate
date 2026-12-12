@@ -8,6 +8,7 @@ import { resolve } from 'node:path';
 import { after, afterEach, before, describe, it } from 'node:test';
 
 import { LOCALIZE_OR_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
+import { installKeyedI18n, localized } from '../helpers/localizedCopy.js';
 import {
   createMountedComponentHarness,
   SEARCHABLE_POPOVER_RAW_MODULES,
@@ -16,6 +17,7 @@ import {
 } from '../helpers/svelte-component-harness.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
+const TASKS = 'FABRICATE.Admin.Manager.Environment.Tasks';
 const EDITOR_PATH = 'src/ui/svelte/apps/manager/environment/GatheringModifierEditor.svelte';
 
 const harness = createMountedComponentHarness({
@@ -48,8 +50,15 @@ const harness = createMountedComponentHarness({
   componentPath: EDITOR_PATH,
 });
 
-before(() => harness.setup());
-after(() => harness.teardown());
+let restoreI18n;
+before(async () => {
+  await harness.setup();
+  restoreI18n = installKeyedI18n({ fillSlots: true });
+});
+after(() => {
+  restoreI18n?.();
+  harness.teardown();
+});
 afterEach(() => harness.remount());
 
 /** Mount the editor with one reference row and return its two bound inputs and the patches. */
@@ -121,7 +130,7 @@ for (const subject of ['drop', 'event']) {
       const root = await harness.mount({ subject });
       const add = root.querySelector(selector);
       assert.equal(add.disabled, true);
-      assert.equal(add.getAttribute('data-tooltip-text'), 'All conditions already added.');
+      assert.equal(add.getAttribute('data-tooltip-text'), localized(`${TASKS}.AllConditionsAdded`));
       assert.ok(!add.hasAttribute('title') && !add.hasAttribute('data-tooltip'));
     });
 
@@ -132,7 +141,7 @@ for (const subject of ['drop', 'event']) {
       });
       const add = root.querySelector(selector);
       assert.equal(add.getAttribute('data-tooltip-text'), add.getAttribute('aria-label'));
-      assert.equal(add.getAttribute('aria-label'), 'Add modifier');
+      assert.equal(add.getAttribute('aria-label'), localized(`${TASKS}.AddConditionModifier`));
     });
   });
 }
@@ -147,7 +156,7 @@ for (const subject of ['drop', 'event']) {
       assert.equal(input.disabled, true);
       assert.equal(
         input.getAttribute('data-tooltip'),
-        'Add a modifier to the system library first to reference it here.'
+        localized('FABRICATE.Admin.Manager.Gathering.CharacterModifiers.LibraryEmptyHint')
       );
     });
 
