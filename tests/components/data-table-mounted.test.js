@@ -416,6 +416,29 @@ describe('DataTable', () => {
     assert.ok(!unpaged.querySelector('.fabricate-pagination'), 'perPage 0 draws no pager');
   });
 
+  it('names its pager by paginationLabels, keeping each default a blank one leaves', async () => {
+    const labels = { ariaLabel: 'Region', navLabel: 'Pages', perPageAriaLabel: 'Sizes' };
+    const paged = (extra) =>
+      base({ rows: rowsOf(5), count: 12, perPage: 5, perPageOptions: [5, 10], ...extra });
+    const names = (root) => [
+      root.querySelector('.fabricate-pagination').getAttribute('aria-label'),
+      root.querySelector('.fabricate-pagination nav').getAttribute('aria-label'),
+      root.querySelector('[data-pagination-size]').getAttribute('aria-label'),
+    ];
+    assert.deepEqual(names(await harness.mount(paged({ paginationLabels: labels }))), [
+      labels.ariaLabel,
+      labels.navLabel,
+      labels.perPageAriaLabel,
+    ]);
+    harness.remount();
+    const defaults = names(await harness.mount(paged({})));
+    harness.remount();
+    assert.deepEqual(
+      names(await harness.mount(paged({ paginationLabels: { navLabel: '' } }))),
+      defaults
+    );
+  });
+
   it('tones a row info or danger by its rowTone, and writes nothing for any other answer', async () => {
     const tones = { r1: 'info', r2: 'danger', r3: 'warning' };
     const root = await harness.mount(base({ rowTone: (row) => tones[row.id] }));

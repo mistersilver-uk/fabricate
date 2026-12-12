@@ -6775,6 +6775,24 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         </div>
       </div>
     </div>
+    <div class="stage b0">
+      <div style="width:100%;max-width:460px;display:flex;flex-direction:column;border-radius:11px;background:var(--fab-bg-1);border:1px solid var(--fab-border-strong);box-shadow:var(--fab-shadow-lg);overflow:hidden">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border-bottom:1px solid var(--fab-border);background:var(--fab-bg-2)">
+          <div class="grow" style="min-width:0">
+            <div style="font-family:var(--fab-font-serif);font-size:14px;font-weight:600;color:var(--fab-text)">Publish as module</div>
+          </div>
+          <button class="k-btn icon s26" style="width:26px;height:26px;border-radius:7px;background:transparent;color:var(--fab-text-muted)"><svg class="i" style="width:11px;height:11px"><use href="#i-x"/></svg></button>
+        </div>
+        <div style="padding:16px;display:flex;flex-direction:column;gap:16px">
+          <span style="font-size:12px;color:var(--fab-text)">Two crafting systems selected.</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;justify-content:flex-end;padding:12px 16px 16px;border-top:1px solid var(--fab-border);background:var(--fab-bg-2)">
+          <p style="flex:1 1 auto;min-width:0;margin:0;font-size:11.5px;line-height:1.4;color:var(--fab-danger-text)">References could not be checked.</p>
+          <button class="k-btn ghost">Cancel</button>
+          <button class="k-btn primary">Download</button>
+        </div>
+      </div>
+    </div>
     <div class="notes">
       <div>
         <h5>Canonical spec</h5>
@@ -6783,7 +6801,8 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         <li><b>header</b> a <code>--fab-bg-2</code> band over a hairline, padded 12/16, with a 12px gap to the close: a 14px serif title at 600 on a normal line box, a 10.5px subtitle at 500 in muted ink 1px beneath it, and a 26px close at radius 7, unfilled, in <code>--fab-text-muted</code> ink with an 11px glyph.
           An optional <b>icon</b> is a 12px glyph in <code>--fab-accent-text</code> before the title, with the same 12px gap; none draws no element</li>
         <li><b>body</b> padded 16, its sections 16 apart</li>
-        <li><b>footer</b> a <code>--fab-bg-2</code> band under a hairline, padded 12/16/16, its actions 8 apart and right-aligned, at most one primary; <code>footerLayout="equal"</code> gives every child one equal share (a grid of <code>minmax(0, 1fr)</code> columns, through a <code>display: contents</code> wrapper)</li>
+        <li><b>footer</b> a <code>--fab-bg-2</code> band under a hairline, padded 12/16/16, its actions 8 apart and right-aligned, at most one primary; <code>footerLayout="equal"</code> gives every child one equal share (a grid of <code>minmax(0, 1fr)</code> columns, through a <code>display: contents</code> wrapper).
+          An optional <b>status</b> line leads the rail and takes its free width: 11.5px on a 1.4 line, in <code>--fab-text-muted</code> ink, or <code>--fab-danger-text</code> in its <code>danger</code> tone, as the second specimen draws it</li>
         <li>Portals into the application root, or into the host the overlay chain picks for a published mount, so it stacks above the window rather than under it</li>
         <li>The dialog is <code>role="dialog"</code>, named by its <b>title</b>, and is itself focusable (<code>tabindex="-1"</code>, <code>data-keyboard-focus="true"</code>), so a press on its surface keeps focus inside and Foundry&rsquo;s keybindings off; <b>trapFocus</b> opts in to a focus trap that enters on open, cycles Tab inside and returns focus to the opener, and only then is the dialog <code>aria-modal="true"</code></li>
         <li>Dismissal: with <b>closeOnOutsideClick</b>, the default, an outside click or an Escape outside the dialog dismisses it, and without it neither does, so a stray click loses no work.
@@ -6813,6 +6832,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         <li><b>footerLayout</b> end | equal = end &mdash; <code>equal</code> is a grid of equal columns, so a child under a <code>display: contents</code> wrapper takes its share</li>
         <li><b>scrim</b> none | dim = none &mdash; <code>dim</code> draws a fixed <code>--fab-overlay-dark-78</code> scrim just before the dialog in its host, over the box the dialog is centred in; any other value draws none</li>
         <li><b>onSubmit</b>(event) &mdash; wraps body and footer in one form, so Enter submits through its first submit button</li>
+        <li><b>footerStatus</b> snippet &middot; <b>footerStatusTone</b> '' | danger = '' &mdash; the footer rail&rsquo;s leading status line, drawn only with <b>footer</b>; not published</li>
       </ul>
       </div>
     </div>
@@ -7132,6 +7152,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         <li><b>sort</b> {key, dir} &middot; <b>onSort</b> &mdash; a sortable header is a button and its <code>th</code> carries <code>aria-sort</code></li>
         <li><b>page &middot; perPage &middot; perPageOptions &middot; onPageChange &middot; onPerPageChange</b> &mdash; a table pages only with <code>perPage</code> set, and the caller passes the page&rsquo;s rows</li>
         <li><b>pagerDensity</b> <code>default</code> | <code>compact</code> &mdash; the pager&rsquo;s <code>density</code>, a compact pager closing the frame as its <code>edge</code>; an omitted or unknown value reads <code>default</code></li>
+        <li><b>paginationLabels</b> {ariaLabel, navLabel, perPageAriaLabel} &mdash; the pager&rsquo;s region, nav and page-size group names, so two paged tables on one screen publish distinct landmarks; a blank or missing one keeps the pager&rsquo;s default</li>
         <li><b>loading &middot; error</b> &mdash; a store-fed table reaches both in ordinary use</li>
         <li><b>empty</b> {icon, title, hint, action}, <code>action</code> a snippet</li>
         <li><b>selectedKey</b> &middot; <b>onSelectRow</b> (row) &mdash; selection is <code>is-selected</code> on the <code>&lt;tr&gt;</code> alone, set by a pointer click or by focus entering a control in the row; the row is never focusable, and the cell&rsquo;s own button, carrying <code>aria-current</code>, is the keyboard path</li>

@@ -1,3 +1,4 @@
+<!-- ratchet-exempt(file-size): the footer status is a slot of the footer rail this component owns, so it stays beside the rail it leads -->
 <!--
   Fabricate's one modal-dialog chrome, a shared primitive: every centred, portaled
   dialog renders through it, the manager's and the player roll prompt's alike, so "modal dialog" has
@@ -22,6 +23,8 @@
   | `size` | `'sm'` \| `'md'` \| `'lg'` | `'md'` | Widths 500px, 560px and 620px, still clamped to 48px short of the box it is centred in (the viewport, or an overlay host that is the containing block of fixed content); a value outside the set draws `md`, and a caller's `width` outranks it. |
   | `onSubmit(event)` | function | none | Wraps body and footer in one form; Enter submits through its first submit button. |
   | `scrim` | `'none'` \| `'dim'` | `'none'` | `dim` draws a fixed scrim just before the dialog in its host, over what the dialog is centred in; any other value draws none. |
+  | `footerStatus` | snippet | none | A leading line that fills the footer rail before its actions, under either `footerLayout`; drawn only with `footer`. Unpublished. |
+  | `footerStatusTone` | `''` \| `'danger'` | `''` | Its ink: muted, or the danger text for `danger`; any other value draws muted. |
 
   Invariants:
   - Body and footer are drawn once, inside the one `svelte:element` that is a `<form>` when
@@ -92,6 +95,8 @@
     size = 'md',
     onSubmit = undefined,
     scrim = 'none',
+    footerStatus = undefined,
+    footerStatusTone = '',
   } = $props();
 
   // The widths `size` names beyond the default; `md` is the stylesheet's own 560px.
@@ -353,6 +358,15 @@
 
         {#if footer}
           <div class="manager-modal-footer" class:is-equal={footerLayout === 'equal'}>
+            {#if footerStatus}
+              <p
+                class="manager-modal-footer-status"
+                class:is-danger={footerStatusTone === 'danger'}
+                data-modal-footer-status
+              >
+                {@render footerStatus()}
+              </p>
+            {/if}
             {@render footer()}
           </div>
         {/if}
@@ -487,5 +501,20 @@
     display: grid;
     grid-auto-columns: minmax(0, 1fr);
     grid-auto-flow: column;
+  }
+
+  /* The status takes the rail's free width, or a share of its own beside equal actions. */
+  .manager-modal-footer-status {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin: 0;
+    color: var(--fab-text-muted);
+    font-size: 11.5px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+  }
+
+  .manager-modal-footer-status.is-danger {
+    color: var(--fab-danger-text);
   }
 </style>

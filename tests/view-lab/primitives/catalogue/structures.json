@@ -312,6 +312,59 @@
     }
   },
   {
+    "spec": "<Modal>",
+    "draws": ".stage.b0 > div",
+    "path": "src/ui/svelte/components/Modal.svelte",
+    "slot": {
+      "width": 640,
+      "height": 240
+    },
+    "undrawn": {
+      "Close": "the close button’s accessible name; the drawing draws its glyph"
+    },
+    "props": {
+      "open": true,
+      "title": "Publish as module",
+      "closeLabel": "Close",
+      "footerStatusTone": "danger"
+    },
+    "snippets": {
+      "body": [
+        {
+          "tag": "span",
+          "attrs": {
+            "style": "font-size:12px;color:var(--fab-text)"
+          },
+          "text": "Two crafting systems selected."
+        }
+      ],
+      "footerStatus": [
+        "References could not be checked."
+      ],
+      "footer": [
+        {
+          "tag": "button",
+          "attrs": {
+            "type": "button",
+            "class": "fabricate-button is-ghost",
+            "data-keyboard-focus": "true"
+          },
+          "text": "Cancel"
+        },
+        {
+          "tag": "button",
+          "attrs": {
+            "type": "button",
+            "class": "fabricate-button is-primary",
+            "data-keyboard-focus": "true"
+          },
+          "text": "Download"
+        }
+      ]
+    },
+    "note": "The footer status in its danger tone, leading the rail before the actions."
+  },
+  {
     "spec": "<Pagination> <FilterBar>",
     "cap": "pagination — count left, pager centred, size right",
     "draws": ":scope > div",
@@ -1405,7 +1458,12 @@
       ],
       "perPage": 5,
       "perPageOptions": [5, 10, 15],
-      "pagerDensity": "compact"
+      "pagerDensity": "compact",
+      "paginationLabels": {
+        "ariaLabel": "Sessions pagination",
+        "navLabel": "Sessions pages",
+        "perPageAriaLabel": "Sessions per page"
+      }
     }
   },
   {
