@@ -31,10 +31,12 @@ import { formatRoll } from '../../src/ui/svelte/apps/journal/runDetailPresentati
 import {
   WORKPIECE_ACTOR,
   installWorkpieceEnv,
+  workpieceKeyedLocalize,
   workpieceListing,
   workpieceModel,
   workpieceRuns,
 } from '../helpers/iterativeJournalListing.js';
+import { installKeyedI18n, localized } from '../helpers/localizedCopy.js';
 
 const ACTOR = { id: 'actor-1', uuid: 'Actor.actor-1', name: 'Akra', img: 'icons/a.webp' };
 const PLAYER = { id: 'user-1', isGM: false };
@@ -4551,18 +4553,16 @@ test('an iterative blocker shows only as the blocker notice', () => {
   assert.equal(notice(locked).hooks['data-journal-action-blocker'], 'authorityUnavailable');
 });
 
-test('status counts include iterative rows, and the mode label reads Iterative', () => {
+test('status counts include iterative rows, and the mode label reads the Iterative key', () => {
   installWorkpieceEnv();
   const { active, history } = workpieceRuns('iterative-list');
-  const listing = workpieceListing({ active: Object.values(active), history });
+  const restore = installKeyedI18n();
+  const listing = (() => { try { return workpieceListing({ active: Object.values(active), history, localize: workpieceKeyedLocalize }); } finally { restore(); } })();
   assert.deepEqual(listing.counts, { active: 3, history: 2 });
+  const mode = localized('FABRICATE.App.Journal.Mode.Iterative');
   assert.deepEqual(
     listing.activeRuns.map((run) => [run.id, run.derivedStatus, run.resolutionModeLabel]),
-    [
-      ['iw-run-longsword', 'ready', 'Iterative'],
-      ['iw-run-boundary', 'inProgress', 'Iterative'],
-      ['iw-run-spear', 'ready', 'Iterative'],
-    ]
+    [['iw-run-longsword', 'ready', mode], ['iw-run-boundary', 'inProgress', mode], ['iw-run-spear', 'ready', mode]]
   );
   assert.equal(journalModeLabelKey('iterative'), 'FABRICATE.App.Journal.Mode.Iterative');
 });
