@@ -670,7 +670,7 @@ test('the boot contract golden is not vacuous', () => {
     [],
     'every reference-identity claim is positive; a regeneration must not bank a false one'
   );
-  assert.equal(golden.publicHookNames.length, 12);
+  assert.equal(golden.publicHookNames.length, 13);
   assert.equal(golden.startupMarks.length, 8, 'four phases, each opened and closed');
   assert.equal(golden.readySequence.at(-1), 'callAll:fabricate.ready');
   assert.deepEqual(

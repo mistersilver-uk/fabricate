@@ -48,6 +48,8 @@ export const ESSENCE_WORLD_SCOPE_RAW_MODULES = Object.freeze([
 
 export const ESSENCE_WORLD_SHELL_MODULES = Object.freeze([
   'src/ui/svelte/components/Callout.svelte',
+  // The catalogue's row stat captions.
+  'src/ui/svelte/components/Kicker.svelte',
   'src/ui/svelte/apps/manager/BulkSelectionToolbar.svelte',
   'src/ui/svelte/components/ArmedDangerButton.svelte',
   // The manager's icon-only push-button. Not mounted directly by anything here.

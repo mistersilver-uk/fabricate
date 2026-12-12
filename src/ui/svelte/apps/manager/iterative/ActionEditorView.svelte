@@ -177,6 +177,25 @@
     gap: var(--fab-space-1);
   }
 
+  /* A sub-section's glyph beside its kicker, as the prototype's From counters and Materials. */
+  .manager-iterative-editor :global(.manager-iterative-caption-title) {
+    display: flex;
+    align-items: center;
+    gap: var(--fab-space-2);
+  }
+
+  .manager-iterative-editor :global(.manager-iterative-caption-title > i) {
+    color: var(--fab-text-muted);
+    font-size: 10px;
+  }
+
+  .manager-iterative-editor :global(.manager-iterative-divider) {
+    height: 1px;
+    margin: var(--fab-space-1) 0;
+    border: 0;
+    background: var(--fab-border);
+  }
+
   /* A segmented control in a card's grid keeps its own width rather than stretching an empty track. */
   .manager-iterative-editor :global(.manager-iterative-start) {
     justify-self: start;

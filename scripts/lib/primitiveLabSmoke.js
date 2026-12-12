@@ -14,11 +14,22 @@ import { resolveSlots } from '../../tests/view-lab/primitives/inject.js';
 import {
   BESIDE,
   LIVE_LABEL_CLASS,
-  LIVE_LABEL_TEXT,
   PARTIAL_CLASS,
 } from '../../tests/view-lab/primitives/liveness.js';
 
-import { CATALOGUE_DIRECTORY, catalogueEntries } from './primitiveLabCatalogue.js';
+import { catalogueEntries } from './primitiveLabCatalogue.js';
+import {
+  collapsed,
+  findEmptyCatalogue,
+  findLiveLabelProblems,
+  findMountProblems,
+  findPartialProblems,
+  findSectionProblems,
+  findUnstableSizes,
+  findUnwidenedInsetSpecimens,
+  findWideBesideSpecimens,
+  renderProblem,
+} from './primitiveLabProblems.js';
 
 export { CATALOGUE_DIRECTORY, catalogueEntries, catalogueFiles } from './primitiveLabCatalogue.js';
 
@@ -86,18 +97,7 @@ export function cataloguePaths(root) {
  * @returns {string} A message naming what to do about it.
  */
 export function emptyCatalogueMessage(root) {
-  return (
-    `no catalogue rows under ${path.join(root, CATALOGUE_DIRECTORY)}. The smoke compares the ` +
-    'page against this set, so an empty catalogue would make it pass over a page that mounted ' +
-    'nothing. Add the catalogue files before running the smoke.'
-  );
-}
-
-/** How many times each path appears. */
-function tally(paths) {
-  const counts = new Map();
-  for (const entry of paths) counts.set(entry, (counts.get(entry) ?? 0) + 1);
-  return counts;
+  return renderProblem(findEmptyCatalogue(root));
 }
 
 /**
@@ -110,36 +110,9 @@ function tally(paths) {
  * @param {number} options.reported The page's own `data-primitive-lab-mounted` value.
  * @returns {string|null} The failure text, or null when everything agrees.
  */
-export function describeMountFailure({ expected, mounted, reported }) {
-  const wanted = tally(expected);
-  const found = tally(mounted);
-  const missing = [...wanted.keys()].filter((entry) => !found.has(entry));
-  const extra = [...found.keys()].filter((entry) => !wanted.has(entry));
-  const miscounted = [...wanted]
-    .filter(([entry, count]) => found.has(entry) && found.get(entry) !== count)
-    .map(([entry, count]) => `${entry}: catalogued ${count}, mounted ${found.get(entry)}`);
-  if (
-    reported === expected.length &&
-    missing.length === 0 &&
-    extra.length === 0 &&
-    miscounted.length === 0
-  ) {
-    return null;
-  }
-  const lines = [
-    `the catalogue holds ${expected.length} rows; the page reported ${reported} mounted and ` +
-      `carries ${mounted.length} specimen roots`,
-  ];
-  if (missing.length > 0) lines.push(`never mounted: ${missing.join(', ')}`);
-  if (extra.length > 0) lines.push(`mounted but not catalogued: ${extra.join(', ')}`);
-  if (miscounted.length > 0) {
-    lines.push(
-      `mounted a different number of times than catalogued: ${miscounted.join('; ')}. A path ` +
-        'drawn in many places is expected; one drawn in fewer places than the catalogue claims is ' +
-        'a drawing that was replaced by nothing, or a specimen that mounted outside the document.'
-    );
-  }
-  return lines.join('\n  ');
+export function describeMountFailure(options) {
+  const problems = findMountProblems(options);
+  return problems.length === 0 ? null : problems.map(renderProblem).join('\n  ');
 }
 
 /**
@@ -189,11 +162,6 @@ export function readLabExpectations(root) {
   }
 }
 
-/** Collapse whitespace, so a rendered text compares with its source text. */
-function collapsed(text) {
-  return text === null ? null : text.replaceAll(/\s+/g, ' ').trim();
-}
-
 /**
  * Compare the sections the page drew with the library's: the same ids in order, each drawing its
  * number, its title and every lede the library authors, each with a visible box.
@@ -205,31 +173,9 @@ function collapsed(text) {
  * @returns {string|null} Every disagreement, or null when the page drew every section.
  */
 export function describeSectionMismatch(expected, rendered) {
-  if (expected.length === 0) return 'the library yielded no `section[id]`, so nothing was checked';
-  const problems = [];
-  const order = (sections) => sections.map((section) => section.id).join(', ');
-  if (order(rendered) !== order(expected)) {
-    problems.push(`the page drew sections ${order(rendered)}; the library has ${order(expected)}`);
-  }
-  const drawn = new Map(rendered.map((section) => [section.id, section]));
-  for (const want of expected) {
-    const got = drawn.get(want.id);
-    if (!got) continue;
-    for (const part of ['number', 'title']) {
-      if (want[part] === null) problems.push(`#${want.id} has no ${part} in the library`);
-      else if (collapsed(got[part]) !== collapsed(want[part])) {
-        problems.push(`#${want.id} drew ${part} ${JSON.stringify(got[part])}, not ${want[part]}`);
-      }
-    }
-    if (JSON.stringify(got.ledes.map(collapsed)) !== JSON.stringify(want.ledes)) {
-      problems.push(
-        `#${want.id} drew ${got.ledes.length} lede(s); the library has ${want.ledes.length}`
-      );
-    }
-    if (got.unseen.length > 0)
-      problems.push(`#${want.id} drew no box for ${got.unseen.join(', ')}`);
-  }
-  return problems.length === 0 ? null : problems.join('\n  ');
+  const problems = findSectionProblems(expected, rendered);
+  if (expected.length === 0) return renderProblem(problems[0]);
+  return problems.length === 0 ? null : problems.map(renderProblem).join('\n  ');
 }
 
 /**
@@ -245,30 +191,9 @@ export function describeSectionMismatch(expected, rendered) {
  *   page, with its entry heading, its text, and whether a specimen follows it directly.
  * @returns {string|null} The disagreement, or null when every beside specimen is labelled once.
  */
-export function describeLiveLabelMismatch({ expected, labels }) {
-  const problems = [];
-  const entries = new Set([...Object.keys(expected), ...labels.map((label) => label.entry)]);
-  for (const entry of [...entries].sort((left, right) =>
-    left < right ? -1 : Number(left > right)
-  )) {
-    const want = expected[entry] ?? 0;
-    const paired = labels.filter((label) => label.entry === entry && label.paired).length;
-    if (paired !== want) {
-      problems.push(
-        `${entry} has ${want} specimen(s) beside their drawing and ${paired} "live" label(s)` +
-          ' directly before one'
-      );
-    }
-  }
-  const unpaired = labels.filter((label) => !label.paired).map((label) => label.entry);
-  if (unpaired.length > 0) {
-    problems.push(`a label is not directly before its specimen in ${unpaired.join(', ')}`);
-  }
-  for (const label of labels) {
-    if (collapsed(label.text) === LIVE_LABEL_TEXT) continue;
-    problems.push(`a label in ${label.entry} reads ${JSON.stringify(label.text)}, not "live"`);
-  }
-  return problems.length === 0 ? null : problems.join('\n  ');
+export function describeLiveLabelMismatch(options) {
+  const problems = findLiveLabelProblems(options);
+  return problems.length === 0 ? null : problems.map(renderProblem).join('\n  ');
 }
 
 /**
@@ -282,33 +207,10 @@ export function describeLiveLabelMismatch({ expected, labels }) {
  *   page, with its entry heading, its text, and whether its chip directly precedes a specimen.
  * @returns {string|null} The disagreement, or null when every partial specimen says so.
  */
-export function describePartialMismatch({ expected, captions }) {
-  const problems = [];
-  const order = (left, right) => (left < right ? -1 : Number(left > right));
-  const sorted = (list) => list.map(collapsed).sort(order);
-  const entries = new Set([...Object.keys(expected), ...captions.map((caption) => caption.entry)]);
-  for (const entry of [...entries].sort(order)) {
-    const want = sorted(expected[entry] ?? []);
-    const got = sorted(
-      captions.filter((caption) => caption.entry === entry && caption.paired).map((c) => c.text)
-    );
-    if (JSON.stringify(got) !== JSON.stringify(want)) {
-      problems.push(
-        `${entry} catalogues partial ${JSON.stringify(want)} and the page says ${JSON.stringify(got)}`
-      );
-    }
-  }
-  const unpaired = captions.filter((caption) => !caption.paired).map((caption) => caption.entry);
-  if (unpaired.length > 0) {
-    problems.push(
-      `a partial caption is not directly before its specimen in ${unpaired.join(', ')}`
-    );
-  }
-  return problems.length === 0 ? null : problems.join('\n  ');
+export function describePartialMismatch(options) {
+  const problems = findPartialProblems(options);
+  return problems.length === 0 ? null : problems.map(renderProblem).join('\n  ');
 }
-
-/** Slack for a fractional drawing width against the whole pixels an iframe is sized in. */
-const WIDTH_TOLERANCE_PX = 1;
 
 /**
  * Report a filling specimen standing beside its drawing that is wider than the drawing: it takes
@@ -320,12 +222,7 @@ const WIDTH_TOLERANCE_PX = 1;
  * @returns {string|null} The over-wide specimens, or null when none is wider than its drawing.
  */
 export function describeWideBesideSpecimens(pairs) {
-  const wide = pairs
-    .filter(({ width, drawn, inset = 0 }) => width > drawn + 2 * inset + WIDTH_TOLERANCE_PX)
-    .map(
-      ({ entry, specimen, width, drawn }) =>
-        `${entry} / ${specimen}: ${Math.round(width)}px beside a ${Math.round(drawn)}px drawing`
-    );
+  const wide = findWideBesideSpecimens(pairs).map(renderProblem);
   return wide.length === 0 ? null : wide.join('; ');
 }
 
@@ -340,16 +237,7 @@ export function describeWideBesideSpecimens(pairs) {
  * @returns {string|null} The unwidened specimens, or null when every inset row is widened.
  */
 export function describeUnwidenedInsetSpecimens(specimens) {
-  const narrow = specimens
-    .filter(
-      ({ width, drawn, inset = 0, capped = false }) =>
-        inset > 0 && !capped && width < drawn + 2 * inset - WIDTH_TOLERANCE_PX
-    )
-    .map(
-      ({ entry, specimen, width, drawn, inset }) =>
-        `${entry} / ${specimen}: ${Math.round(width)}px for a ${Math.round(drawn)}px drawing ` +
-        `with a ${inset}px inset`
-    );
+  const narrow = findUnwidenedInsetSpecimens(specimens).map(renderProblem);
   return narrow.length === 0 ? null : narrow.join('; ');
 }
 
@@ -391,18 +279,6 @@ export async function startLabServer(root) {
  * @returns {string|null} The disagreement, or null when every iframe held its size.
  */
 export function describeUnstableSizes(atReady, later) {
-  const moved = atReady
-    .map((before, index) => ({ before, after: later[index] }))
-    .filter(
-      ({ before, after }) =>
-        after === undefined || before.width !== after.width || before.height !== after.height
-    )
-    .map(
-      ({ before, after }) =>
-        `${before.specimen}: ${before.width}x${before.height} at ready, ` +
-        `${after ? `${after.width}x${after.height}` : 'gone'} after`
-    );
-  if (atReady.length !== later.length)
-    moved.push(`${atReady.length} iframes at ready, ${later.length} after`);
+  const moved = findUnstableSizes(atReady, later).map(renderProblem);
   return moved.length === 0 ? null : moved.join('; ');
 }

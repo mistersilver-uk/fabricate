@@ -125,9 +125,15 @@
   max-width: 320px;
 }
 
-/* THE ROW. `align-items: flex-start` rather than the shared row's `center`, and that is the whole geometry of a ticked-and-hinted row: with a hint the row is two lines, and a centred tick would float between them instead of sitting on the line it marks. */
+/* THE ROW. `align-items: flex-start` rather than the shared row's `center`, and that is the whole geometry of a ticked-and-hinted row: with a hint the row is two lines, and a centred tick would float between them instead of sitting on the line it marks. `flex-shrink: 0` keeps a row its own height when the list overflows, so the list scrolls rather than squeezing a two-line row below its content and letting the hint spill into the row beneath. */
 .fabricate-select-popover .fabricate-select-option {
+  flex-shrink: 0;
   align-items: flex-start;
+}
+
+/* A row of one line centres its tick and label in the row, so a taller trailing chip, the badge or the reason, cannot leave them riding the top edge. */
+.fabricate-select-popover .fabricate-select-option:has(> .fabricate-select-label) {
+  align-items: center;
 }
 
 /* The selected row keeps a FILL as well as the tick, because the tick is an 11px glyph in a scanned column and the fill is what the eye finds first. */

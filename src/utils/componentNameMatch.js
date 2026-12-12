@@ -7,12 +7,16 @@
  * `definitionIndex.js`, which keeps the exact-name and case-folded maps SEPARATE on purpose.
  */
 
-import { findByName, getDefinitionIndex } from './definitionIndex.js';
+import { findByName, getDefinitionIndex, matchNameKey } from './definitionIndex.js';
 
-/** The raw name comparison, parameterized on case-sensitivity. */
-function namesMatch(itemName, candidateName, caseSensitive) {
+/**
+ * The raw name comparison, parameterized on case-sensitivity; `fold` also folds typography
+ * ({@link matchNameKey}), which only the Tool fallback asks for.
+ */
+function namesMatch(itemName, candidateName, caseSensitive, fold) {
   if (!itemName || !candidateName) return false;
   if (caseSensitive) return itemName === candidateName;
+  if (fold) return matchNameKey(itemName) === matchNameKey(candidateName);
   return String(itemName).toLowerCase() === String(candidateName).toLowerCase();
 }
 
@@ -49,8 +53,12 @@ function reportNameOnlyMatch({ item, component, systemId }) {
  * Whether an owned `item` matches a single `component`/tool-like definition by NAME — the shared
  * name-fallback primitive.
  */
-export function matchComponentByName(item, component, { caseSensitive = false, systemId } = {}) {
-  const matched = namesMatch(item?.name, component?.name, caseSensitive);
+export function matchComponentByName(
+  item,
+  component,
+  { caseSensitive = false, fold = false, systemId } = {}
+) {
+  const matched = namesMatch(item?.name, component?.name, caseSensitive, fold);
   if (matched) reportNameOnlyMatch({ item, component, systemId });
   return matched;
 }

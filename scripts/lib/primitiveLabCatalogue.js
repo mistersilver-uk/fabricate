@@ -5,6 +5,8 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 
+import { PRIMITIVE_LAB_ERROR_CODES, labError } from './primitiveLabErrors.js';
+
 /** The catalogue directory, relative to the repository root. */
 export const CATALOGUE_DIRECTORY = 'tests/view-lab/primitives/catalogue';
 
@@ -44,7 +46,11 @@ export function catalogueEntries(root) {
   return catalogueFiles(root).flatMap((file) => {
     const parsed = JSON.parse(readFileSync(path.join(root, CATALOGUE_DIRECTORY, file), 'utf8'));
     if (!Array.isArray(parsed)) {
-      throw new TypeError(`${CATALOGUE_DIRECTORY}/${file} is not an array of catalogue rows`);
+      throw labError(
+        TypeError,
+        `${CATALOGUE_DIRECTORY}/${file} is not an array of catalogue rows`,
+        PRIMITIVE_LAB_ERROR_CODES.CATALOGUE_NOT_ARRAY
+      );
     }
     return parsed.map((row, index) => ({ file, index, row }));
   });

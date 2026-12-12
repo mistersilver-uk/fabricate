@@ -177,6 +177,7 @@ describe('src/** carries no hardcoded item stack-quantity path', () => {
       'src/main.js',
       'src/systems/CraftingEngine.js',
       'src/models/IngredientSet.js',
+      'src/models/toolAlternatives.js',
       'src/config/stackQuantityPathPresets.js',
       // A `.svelte` path, so that dropping `.svelte` from `SCANNED_EXTENSIONS` reds this test
       // rather than silently halving the corpus.

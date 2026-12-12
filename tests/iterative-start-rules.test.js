@@ -181,27 +181,19 @@ describe('the arithmetic', () => {
     assert.equal(row(state, 'fuel').contributions[0].delta, 6, 'the delta is the rule’s own');
   });
 
-  it('reads the actor’s live roll data and the starting step’s recipe value', () => {
+  it('reads the actor’s live roll data at a later step', () => {
     const { state } = begin({
       componentRules: [
         {
           componentId: 'ore',
-          rules: [
-            rule('skill', 'heat', '@actor.system.skills.crafting.rank', { per: 'once' }),
-            rule('bonus', 'fuel', '@recipe.bonus', { per: 'once' }),
-          ],
+          rules: [rule('skill', 'heat', '@actor.system.skills.crafting.rank', { per: 'once' })],
         },
       ],
-      edit: (recipe, library) => {
-        library.recipeValues = [{ id: 'bonus', label: 'Bonus', defaultValue: 1 }];
-        recipe.steps[1].iterative.values = [{ recipeValueId: 'bonus', value: 3 }];
-      },
       consumed: [consumedOf('ore', 1)],
       stepIndex: 1,
       actor: pf2eCharacter(2),
     });
     assert.equal(value(state, 'heat'), 7, 'carried 5 + rank 2');
-    assert.equal(value(state, 'fuel'), 5, 'carried 2 + the step’s 3, not the default 1');
   });
 });
 
@@ -284,17 +276,54 @@ describe('a later step', () => {
     assert.equal(result.refusal.detail.entryId, 'glow');
   });
 
-  it('refuses a negative evaluated amount, since op carries the sign', () => {
+  it('refuses an amount that comes to infinity, with the reason that names it', () => {
     const { result } = begin({
-      componentRules: [{ componentId: 'ore', rules: [rule('glow', 'heat', '1 - 3')] }],
-      consumed: [consumedOf('ore', 1)],
+      componentRules: [{ componentId: 'ore', rules: [rule('glow', 'heat', '1e308')] }],
+      consumed: [consumedOf('ore', 2)],
       stepIndex: 1,
     });
-    assert.equal(result.refusal.reason, 'expression-invalid');
-    assert.deepEqual(result.refusal.detail, {
-      entryId: 'glow',
-      expressionReason: 'negative-amount',
+    assert.deepEqual(result.refusal.detail, { entryId: 'glow', expressionReason: 'non-finite' });
+  });
+});
+
+describe('a negative amount', () => {
+  const startsAt = (rules, units = 1) =>
+    value(
+      begin({
+        componentRules: [{ componentId: 'ore', rules }],
+        consumed: [consumedOf('ore', units)],
+        stepIndex: 1,
+      }).state,
+      'heat'
+    );
+
+  it('is signed through the op, so adding it lowers the counter and subtracting it raises it', () => {
+    assert.equal(startsAt([rule('glow', 'heat', '1 - 3')]), 3, '5 + (-2)');
+    assert.equal(startsAt([rule('glow', 'heat', '1 - 3', { op: 'subtract' })]), 7, '5 - (-2)');
+  });
+
+  it('is held at 0 by a floored rule, so a subtract of -2 subtracts nothing', () => {
+    assert.equal(startsAt([rule('glow', 'heat', '1 - 3', { floorAtZero: true })]), 5);
+    assert.equal(
+      startsAt([rule('glow', 'heat', '1 - 3', { op: 'subtract', floorAtZero: true })]),
+      5
+    );
+  });
+
+  it('leaves a floored rule whose amount is positive as it was', () => {
+    assert.equal(startsAt([rule('glow', 'heat', '2', { floorAtZero: true })]), 7);
+  });
+
+  it('is floored before the units multiply it, and records the floored delta', () => {
+    const { state } = begin({
+      componentRules: [
+        { componentId: 'ore', rules: [rule('glow', 'heat', '1 - 3', { floorAtZero: true })] },
+      ],
+      consumed: [consumedOf('ore', 3)],
+      stepIndex: 1,
     });
+    assert.equal(value(state, 'heat'), 5);
+    assert.equal(row(state, 'heat').contributions[0].delta, 0);
   });
 });
 

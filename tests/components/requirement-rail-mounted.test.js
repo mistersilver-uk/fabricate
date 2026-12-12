@@ -7,7 +7,6 @@ import { resolve } from 'node:path';
 import { createRawSnippet } from 'svelte';
 
 import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
-import { installLangBackedI18n } from '../helpers/langBackedI18n.js';
 import { buildRequirementSlots } from '../../src/ui/svelte/util/requirementSlots.js';
 import { essenceChoiceCraftability } from '../helpers/crafting-fixtures.js';
 import {
@@ -17,6 +16,7 @@ import {
   currencyOption,
 } from '../helpers/currencyRequirementFixtures.js';
 import { FOUNDRY_BRIDGE_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
+import { installKeyedI18n, localized, localizedIn, mentions } from '../helpers/localizedCopy.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
 const RAIL_PATH = 'src/ui/svelte/apps/crafting/detail/RequirementRail.svelte';
@@ -351,7 +351,7 @@ describe('RequirementRail mounted behavior', () => {
 
   // The caption states the alternative count whichever option is chosen.
   it('captions a choice slot whose chosen option is an essence by its alternatives', async () => {
-    const restoreI18n = installLangBackedI18n(repoRoot);
+    const restoreI18n = installKeyedI18n();
     try {
       const target = await harness.mount({
         slots: buildRequirementSlots(essenceChoiceCraftability()),
@@ -361,7 +361,7 @@ describe('RequirementRail mounted behavior', () => {
       assert.equal(tile.getAttribute('aria-expanded'), 'true');
       assert.equal(
         tile.querySelector('.fab-requirement-slot-affordance').textContent.trim(),
-        '2 alternatives'
+        localized('FABRICATE.App.Crafting.Slots.OptionsMany', { count: 2 })
       );
     } finally {
       restoreI18n();
@@ -370,19 +370,26 @@ describe('RequirementRail mounted behavior', () => {
 
   // An unchosen choice and a short slot both read 0/N, so the to-do is stated in words.
   it('captions an unchosen choice with its to-do, and a chosen one with its alternatives', async () => {
-    const restoreI18n = installLangBackedI18n(repoRoot);
+    const restoreI18n = installKeyedI18n();
     try {
       const caption = (target) =>
         tilesIn(target)[1].querySelector('.fab-requirement-slot-affordance').textContent.trim();
       const target = await harness.mount({ slots: slots() });
-      assert.equal(caption(target), 'Choose 1 of 3');
+      assert.equal(
+        caption(target),
+        localized('FABRICATE.App.Crafting.Slots.ChooseOne', { count: 3 })
+      );
       const chosen = await harness.setProps({
         slots: buildRequirementSlots(
           { ingredientStates: STATES },
           { chosenGroupIds: ['g-choice'] }
         ),
       });
-      assert.equal(caption(chosen), '3 alternatives', 'a picked choice is no longer a to-do');
+      assert.equal(
+        caption(chosen),
+        localized('FABRICATE.App.Crafting.Slots.OptionsMany', { count: 3 }),
+        'a picked choice is no longer a to-do'
+      );
     } finally {
       restoreI18n();
     }
@@ -619,7 +626,7 @@ describe('RequirementRail currency copy', () => {
 
   before(async () => {
     await harness.setup();
-    restoreI18n = installLangBackedI18n(repoRoot);
+    restoreI18n = installKeyedI18n();
   });
   after(() => {
     restoreI18n();
@@ -633,17 +640,30 @@ describe('RequirementRail currency copy', () => {
   }
 
   it('speaks the shipped sentence for a cost the player can pay', async () => {
-    assert.equal(await tollLabel(SPENDABLE_GOLD_UNITS, 1000), '100 gp. You can afford this.');
+    assert.equal(
+      await tollLabel(SPENDABLE_GOLD_UNITS, 1000),
+      localized('FABRICATE.App.Crafting.Slots.TileCurrencyMet', { name: '100 gp' })
+    );
   });
 
   it('speaks the shipped sentence for a cost the player cannot pay', async () => {
-    assert.equal(await tollLabel(SPENDABLE_GOLD_UNITS, 3), "100 gp. You can't afford this.");
+    assert.equal(
+      await tollLabel(SPENDABLE_GOLD_UNITS, 3),
+      localized('FABRICATE.App.Crafting.Slots.TileCurrencyShort', { name: '100 gp' })
+    );
   });
 
   it('speaks the reason, not a verdict, for a cost the world cannot resolve', async () => {
     const label = await tollLabel(UNSPENDABLE_GOLD_UNITS, 1000);
-    assert.match(label, /^100 gp\. Currency configuration is invalid/);
-    assert.ok(!/afford/i.test(label), 'a player holding 1000 gp is not short of 100 gp');
+    const [stated] = localizedIn(label);
+    assert.equal(stated.key, 'FABRICATE.App.Crafting.Slots.TileCurrencyUnavailable');
+    assert.equal(stated.data.name, '100 gp');
+    assert.ok(stated.data.issue.startsWith('Currency configuration is invalid'));
+    assert.ok(
+      !mentions(label, 'FABRICATE.App.Crafting.Slots.TileCurrencyMet') &&
+        !mentions(label, 'FABRICATE.App.Crafting.Slots.TileCurrencyShort'),
+      'a player holding 1000 gp is not short of 100 gp'
+    );
   });
 
   // The reason alone is an engine sentence. "Currency unit "Gold" is missing an actor data
@@ -656,11 +676,9 @@ describe('RequirementRail currency copy', () => {
     const note = target.querySelector('[data-requirement-rail-issue]');
     const text = note.textContent.replace(/\s+/g, ' ').trim();
 
-    assert.match(text, /^Currency configuration is invalid/, 'the reason leads');
+    assert.ok(text.startsWith('Currency configuration is invalid'), 'the reason leads');
     assert.ok(
-      text.endsWith(
-        "Ask your GM to finish the world's currency setup (Crafting Systems → World → Currency)."
-      ),
+      text.endsWith(localized('FABRICATE.App.Crafting.Slots.CurrencySetupDirective')),
       `the directive follows it in the same paragraph: "${text}"`
     );
     assert.equal(

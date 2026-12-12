@@ -217,10 +217,9 @@ const SITE_MAPPING = [
     anchors: ['readStoredStackQuantity(item, { absentDefault: 1 }) < count'],
   },
   {
-    // The DELETE half of the boundary below, and the reason it reads the present-item accessor
-    // rather than the stored one: the consumption plan counted this document with
-    // `readStackQuantity`, so a stack stored at `0` was planned as one unit and must settle as one
-    // unit.
+    // The DELETE half of the boundary below. It reads the present-item accessor: the consumption
+    // plan counted this document with `readStackQuantity`, so a stack stored at `0` was planned as
+    // one unit and must settle as one unit.
     site: 'runHistoryEvidence.confirmItemConsumption whole-document delete delta',
     file: 'src/systems/runHistoryEvidence.js',
     accessor: 'readStackQuantity',
@@ -242,6 +241,8 @@ const SITE_MAPPING = [
     sites: 1,
     anchors: ['const held = readStackQuantity(item);'],
   },
+  { site: 'RollResultBox award row quantity', accessor: 'readStackQuantity', sites: 1,
+    file: 'src/ui/svelte/apps/crafting/detail/RollResultBox.svelte' },
   {
     site: 'CraftingEngine._restoreComponentItem + award creation (payload writes)',
     file: 'src/systems/CraftingEngine.js',
@@ -401,9 +402,8 @@ const SITE_MAPPING = [
     anchors: ['stackQuantityUpdate(target, before + quantity, quantityPath)'],
   },
   {
-    // The pooled holdings READ counts what a party is carrying, and it must count it
-    // with the reader the pooled CONSUME's first-fit drain spends: `pooledAllocation.js` uses
-    // `readStackQuantity` and states that the choice is not a parameter.
+    // The pooled holdings READ counts a party's carry with the reader the pooled CONSUME's drain
+    // spends: `pooledAllocation.js` uses `readStackQuantity` and says the choice is no parameter.
     site: 'companionPooledHoldings pooled component count',
     file: 'src/systems/companionPooledHoldings.js',
     accessor: 'readStackQuantity',

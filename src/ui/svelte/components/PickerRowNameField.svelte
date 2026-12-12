@@ -63,6 +63,10 @@
       ['FABRICATE.Admin.Manager.Recipe.RecipeSearchPlaceholder', 'Search recipes...'],
       ['FABRICATE.Admin.Manager.Recipe.NoRecipesToTeach', 'No recipes to teach'],
     ],
+    tool: [
+      ['FABRICATE.Admin.Manager.Recipe.ToolSearchPlaceholder', 'Search tools...'],
+      ['FABRICATE.Admin.Manager.Recipe.NoToolsDefined', 'No tools defined'],
+    ],
     component: [
       ['FABRICATE.Admin.Manager.Recipe.ComponentSearchPlaceholder', 'Search components...'],
       ['FABRICATE.Admin.Manager.Recipe.NoComponentsDefined', 'No components defined'],

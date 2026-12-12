@@ -16,8 +16,11 @@ import {
 } from '../helpers/checksHarnessModules.js';
 import { convertCountingFormula } from '../../src/ui/svelte/apps/manager/checks/countFormulaConversion.js';
 import { ANNOUNCE_AFTER_FOCUS_MS } from '../../src/ui/svelte/util/announceAfterFocus.js';
+import { installKeyedI18n, localized, rendered } from '../helpers/localizedCopy.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
+const CHECKS = 'FABRICATE.Admin.Manager.Checks';
+let restoreI18n;
 
 const harness = createMountedComponentHarness({
   repoRoot,
@@ -34,9 +37,13 @@ const harness = createMountedComponentHarness({
 
 before(async () => {
   await harness.setup();
+  restoreI18n = installKeyedI18n({ fillSlots: true });
   globalThis.game.actors = { contents: [], get: () => undefined };
 });
-after(() => harness.teardown());
+after(() => {
+  restoreI18n();
+  harness.teardown();
+});
 afterEach(() => harness.remount());
 
 async function settle() {
@@ -90,8 +97,18 @@ describe('Review lands on the count control that clears the notice', () => {
   for (const [id, pool, extra, address] of [
     ['countPoolInvalid', { base: '2d4' }, {}, 'checks-count-base'],
     ['countThresholdInvalid', { threshold: '1d4 + 6' }, {}, 'checks-count-threshold'],
-    ['countExplodeUnbounded', { explode: { enabled: true, faces: { kind: 'from', value: 1 } } }, {}, 'checks-count-explode'],
-    ['countFaceBeyondDie', { explode: { enabled: true, faces: { kind: 'from', value: 12 }, once: true } }, {}, 'checks-count-explode-face'],
+    [
+      'countExplodeUnbounded',
+      { explode: { enabled: true, faces: { kind: 'from', value: 1 } } },
+      {},
+      'checks-count-explode',
+    ],
+    [
+      'countFaceBeyondDie',
+      { explode: { enabled: true, faces: { kind: 'from', value: 12 }, once: true } },
+      {},
+      'checks-count-explode-face',
+    ],
     ['countFaceMissing', { cancel: missing }, {}, 'checks-count-cancel-face'],
     ['countRequiredExceedsMaxPool', { required: 3 }, {}, 'checks-count-required'],
     [
@@ -132,9 +149,19 @@ describe('Review lands on the count control that clears the notice', () => {
   it('explains each missing face in its own notice', async () => {
     const root = await simple({ evaluation: count({ explode: missing, cancel: missing }) });
     const notices = [...root.querySelectorAll('[data-checks-section-notice="countFaceMissing"]')];
+    const VALIDATION = `${CHECKS}.Validation`;
+    const statement = (kind) =>
+      [
+        localized(`${VALIDATION}.IssueCountFaceMissingTitle`),
+        rendered(`${VALIDATION}.IssueCountFaceMissing`, {
+          kind: localized(`${VALIDATION}.FaceKind${kind}`),
+        }),
+        localized(`${VALIDATION}.Review`),
+      ].join(' ');
     assert.deepEqual(
-      notices.map((found) => found.textContent.match(/"kind":"(\w+)"/)?.[1]),
-      ['explode', 'cancel']
+      notices.map((found) => found.textContent.replaceAll(/\s+/g, ' ').trim()),
+      [statement('Explode'), statement('Cancel')],
+      'title, sentence naming its face, then Review, per notice'
     );
   });
 
@@ -174,16 +201,17 @@ describe('the roll section converts a summing counting formula', () => {
     });
     const found = notice(root, 'freeTextCountingFormula');
     const button = found.querySelector('[data-notice-action]');
-    assert.equal(button.textContent.trim(), 'Convert to count successes');
+    assert.equal(button.textContent.trim(), localized(`${CHECKS}.Count.Convert.Action`));
     const description = root.querySelector(`#${button.getAttribute('aria-describedby')}`);
-    assert.equal(
-      description.textContent.trim(),
-      'Copies the DCs into successes needed. The formula and DCs are kept.'
-    );
+    assert.equal(description.textContent.trim(), localized(`${CHECKS}.Count.Convert.Description`));
     const focused = await act(root, 'freeTextCountingFormula');
     assert.equal(staged.length, 1, 'one staged draft write, nothing persisted');
     const draft = staged[0];
-    assert.deepEqual(draft, convertCountingFormula(simpleCheck(summed)), 'the pure conversion, staged');
+    assert.deepEqual(
+      draft,
+      convertCountingFormula(simpleCheck(summed)),
+      'the pure conversion, staged'
+    );
     assert.equal(draft.evaluation.product, 'count');
     assert.equal(draft.rollFormula, summed.rollFormula, 'the formula is kept');
     assert.equal(draft.dc, 12, 'the DC is kept');
@@ -196,9 +224,10 @@ describe('the roll section converts a summing counting formula', () => {
     assert.ok(focused === product, 'focus lands on Count successes, never the page body');
     await new Promise((done) => setTimeout(done, ANNOUNCE_AFTER_FOCUS_MS + 20));
     await settle();
-    assert.match(
-      root.querySelector('[data-checks-issue-announcement]').textContent,
-      /^Converted to count successes\. The original formula and DCs are kept\. /,
+    assert.ok(
+      root
+        .querySelector('[data-checks-issue-announcement]')
+        .textContent.startsWith(`${localized(`${CHECKS}.Count.Convert.Status`)} `),
       'a polite status line announces the change'
     );
   });
@@ -210,12 +239,15 @@ describe('the roll section converts a summing counting formula', () => {
       { onUpdateCraftingCheckSimple: (next) => staged.push(next) }
     );
     const button = notice(root, 'freeTextCountingFormula').querySelector('[data-notice-action]');
-    assert.equal(button.textContent.trim(), 'Review');
+    assert.equal(button.textContent.trim(), localized(`${CHECKS}.Validation.Review`));
     assert.ok(!button.hasAttribute('aria-describedby'));
     const focused = await act(root, 'freeTextCountingFormula');
     assert.deepEqual(staged, [], 'Review writes nothing');
     assert.ok(focused === root.querySelector('[data-validation-target="checks-roll-formula"]'));
-    assert.ok(Boolean(root.querySelector('[data-check-formula-average-withheld="die-modifiers"]')), 'avg — stays beside the warning');
+    assert.ok(
+      Boolean(root.querySelector('[data-check-formula-average-withheld="die-modifiers"]')),
+      'avg — stays beside the warning'
+    );
   });
 });
 
@@ -249,7 +281,10 @@ describe('the Validation tab converts through each activity draft writer', () =>
       craftingCheckSimple: simpleCheck({ rollFormula: '1d20 + 2' }),
       salvageResolutionMode: 'simple',
       salvageCheckSimple: summed,
-      activation: { crafting: { enabled: true, optional: false }, salvage: { enabled: true, optional: false } },
+      activation: {
+        crafting: { enabled: true, optional: false },
+        salvage: { enabled: true, optional: false },
+      },
       features: { salvage: true },
       onUpdateCraftingCheckSimple: (n) => staged.crafting.push(n),
       onUpdateSalvageCheckSimple: (n) => staged.salvage.push(n),
@@ -272,7 +307,10 @@ describe('the Validation tab converts through each activity draft writer', () =>
       craftingCheckSimple: simpleCheck({ rollFormula: '1d20 + 2' }),
       gatheringResolutionMode: 'routed',
       gatheringCheckRouted: routedSummed,
-      activation: { crafting: { enabled: true, optional: false }, gathering: { enabled: true, optional: false } },
+      activation: {
+        crafting: { enabled: true, optional: false },
+        gathering: { enabled: true, optional: false },
+      },
       features: { salvage: false, gathering: true },
       onUpdateCraftingCheckSimple: (n) => staged.crafting.push(n),
       onUpdateGatheringCheckProgressive: (n) => staged.progressive.push(n),

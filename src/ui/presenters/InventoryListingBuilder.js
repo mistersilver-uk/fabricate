@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): one import so a Tool's "Required for" index reads any-one-of Tool groups beside single Tools; no logic was added.
 /**
  * InventoryListingBuilder — player-facing owned-component listing / view-model
  * construction for the unified-window Inventory tab.
@@ -56,6 +57,7 @@ import {
 // of the builder re-reading `match.componentId` and missing every non-direct type.
 import { getMatchHandler } from '../../models/match/matchTypes.js';
 import { DEFAULT_RECIPE_IMAGE } from '../../models/Recipe.js';
+import { allToolIdsOf } from '../../models/toolAlternatives.js';
 import {
   TOOL_IMAGE_SENTINEL,
   linkedComponentFor,
@@ -2254,9 +2256,9 @@ export class InventoryListingBuilder {
         this._indexIngredientSet(set, setCtx);
       }
     }
-    this._indexRecipeTools(recipe?.toolIds, setCtx);
+    this._indexRecipeTools(allToolIdsOf(recipe), setCtx);
     for (const step of steps) {
-      this._indexRecipeTools(step?.toolIds, setCtx);
+      this._indexRecipeTools(allToolIdsOf(step), setCtx);
     }
 
     // Produced-by (recipe): every output result component id.
@@ -2287,7 +2289,7 @@ export class InventoryListingBuilder {
       this._indexIngredientOptions(group, ctx);
     }
     if (ingredientSetToolsAreActive(ctx.system, set)) {
-      this._indexRecipeTools(set?.toolIds, ctx);
+      this._indexRecipeTools(allToolIdsOf(set), ctx);
     }
     for (const [essenceId, quantity] of Object.entries(set?.essences ?? {})) {
       if (Number(quantity) > 0) {

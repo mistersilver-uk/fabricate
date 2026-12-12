@@ -12,6 +12,7 @@ import {
 import { chooseSelectOption, selectTriggerText } from '../helpers/select-control.js';
 import { createStore } from '../helpers/manager/managerStoreFake.js';
 import { ANNOUNCE_AFTER_FOCUS_MS } from '../../src/ui/svelte/util/announceAfterFocus.js';
+import { assertPageCard, assertWell } from '../helpers/containerLevels.js';
 import {
   createManagerQueries,
   headerSaveButton,
@@ -85,10 +86,8 @@ export function registerGatheringCases() {
   });
 
 
-  // The gathering EVENT browser's "Active environments" fact.
-  // The fact must also catch the `environment.enabled !== false` scoping filter regressing
-  // (covered by the `env-thorn-disabled` environment below, which composes on every other axis
-  // and must still read zero).
+  // The gathering event browser's "Active environments" fact; `env-thorn-disabled` below composes
+  // on every other axis and must read zero, so the `enabled !== false` filter is caught too.
   it('computes the gathering event browser\'s "Active environments" fact through the shared seam', async () => {
     const calls = [];
     const gatheringEventFactEnvironments = [
@@ -111,10 +110,8 @@ export function registerGatheringCases() {
         biomes: ['forest'],
         dangerLevel: 'extreme',
       },
-      // Composes on biome but NOT danger under the real `kind: 'event'` rule (a `deadly`-tagged
-      // event needs an environment ranked `deadly` or above). If `'event'` regresses to
-      // `'task'`, `includeDanger` goes false, danger stops mismatching, and this environment
-      // wrongly joins the count — the failure mode 1 mutation below proves it does.
+      // Composes on biome but not danger under the `kind: 'event'` rule, where a `deadly` event
+      // needs a `deadly` environment; were it `'task'`, this environment would join the count.
       {
         id: 'env-thorn-safe',
         craftingSystemId: 'alchemy',
@@ -1277,6 +1274,12 @@ export function registerGatheringCases() {
       ],
       'routed tiers match result-group names after trimming and case folding'
     );
+    const tierList = target.querySelector('[data-gathering-routed-tier-list][role="list"]');
+    assertPageCard(tierList.closest('[data-gathering-task-results]'), 'the routed results');
+    for (const row of tierList.querySelectorAll('[data-gathering-routed-tier-status]')) {
+      assertWell(row, 'a routed tier', { tone: '', inCard: true });
+      assert.ok(row.matches('[role="listitem"].is-matched') && row.querySelector('i.fa-check-circle'));
+    }
 
     target.querySelector('.manager-header-actions .fabricate-button.is-primary').click();
     await tick();
@@ -2786,12 +2789,8 @@ export function registerGatheringCases() {
     );
   }
 
-  // The counterpart constraint, and the reason the pre-attempt clear sits AFTER the
-  // composition-loss confirmation rather than at the top of the save: cancelling that
-  // confirmation makes no new attempt at all, so a failure the GM has not yet dealt with has to
-  // stay exactly where it is. Clearing first would delete the alert node with nothing put in its
-  // place — and a removal, unlike an insertion, is typically not announced at all, so the GM
-  // would be left with strictly less than they started with.
+  // The pre-attempt clear sits after the composition-loss confirmation: cancelling it makes no
+  // attempt, so an unhandled failure stays put, since a removed alert is not announced.
   async function assertCancelledConfirmKeepsSaveError(selector, storeOptions, cancelKey) {
     await clickHeaderSave();
     assertSaveErrorRendered(selector);

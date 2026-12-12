@@ -140,6 +140,7 @@ const harness = createMountedComponentHarness({
     'src/ui/model/managerBrowserViewState.js',
   ],
   compiledModules: [
+    'src/ui/svelte/components/Kicker.svelte',
     'src/ui/svelte/components/Callout.svelte',
     'src/ui/svelte/apps/manager/BulkSelectionToolbar.svelte',
     'src/ui/svelte/components/ArmedDangerButton.svelte',
@@ -541,13 +542,7 @@ describe("the catalogue shell's inspector column, measured in a real browser", (
     return result;
   }
 
-  /**
-   * Measure one short-list probe's column.
-   *
-   * @param {string} productMarkup
-   * @param {number} windowWidth
-   * @param {number} hostHeight
-   */
+  /** Measures one short-list probe's column. */
   async function measureShortColumn(productMarkup, windowWidth, hostHeight) {
     const context = await browser.newContext({
       viewport: { width: windowWidth, height: hostHeight },

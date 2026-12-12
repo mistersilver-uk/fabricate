@@ -5,36 +5,25 @@ nav_order: 4
 parent: World
 ---
 
-# Downtime Preview
+# Downtime
 
-GMs can choose **World > Downtime** in the Crafting System Manager to explore Fabricate's downtime preview.
-The preview is always available beside **World > Parties**, even when no crafting system is selected.
+Downtime is a Fabricate Premium feature.
+Without Premium installed, **World > Downtime** opens a read-only preview that shows what the feature would do for your campaign.
+The preview is available to GMs with or without a crafting system selected.
 
 {: .note }
-> The Fabricate Core preview is read-only.
-> It does not create or change downtime activities, campaign records, party roles, rewards, world time, actor data, or settings.
+> The preview changes nothing in your world.
+> It does not create downtime activities, campaign records, rewards or settings, and it does not touch world time or actors.
 
-## Exploring the preview
+## Explore the preview
 
-Use the **Tracking**, **Activities**, **Factions**, and **Settings** tabs to explore the four parts of the preview.
-Each tab describes a possible Fabricate Premium workflow and shows a compact example board.
-The **Subscribe on Patreon & download Fabricate Premium** button opens Fabricate's Patreon page in a new browser tab.
+Open the **Tracking**, **Activities**, **Factions** and **Settings** tabs to see an example board for each part of the feature.
+The padlock on each tab marks it as Premium, and the tab still opens.
+Select **Subscribe on Patreon & download Fabricate Premium** to open Fabricate's Patreon page.
 
 {% include screenshot.html case="manager-world-downtime-tracking" caption="The Tracking tab of the preview." %}
 
-Each tab carries a padlock after its name, marking it as a Fabricate Premium feature.
-The padlock does not stop you opening the tab.
-Hover over a tab or focus it with the keyboard to see a short description of it above the tab.
-Press Escape to hide the description.
+## With Premium installed
 
-The preview remains usable when the Manager window is narrow or its navigation rail is collapsed.
-When the window is narrow, the tabs wrap onto more than one row and keep their names.
-
-## Installed companion extensions
-
-An installed companion module can replace the Core preview with its own downtime workspace.
-When that happens, the companion owns the available actions and data.
-Consult that companion's documentation for its setup and use.
-
-While a companion workspace is active, the navigation rail stays expanded on this page so its sections stay reachable, and its collapse button is disabled with an explanation.
-Your usual collapse preference is left untouched and returns as soon as you leave the page.
+An installed Premium module replaces the preview with its own downtime workspace.
+From then on, the actions and data on this page belong to that module, so use its documentation for setup and play.

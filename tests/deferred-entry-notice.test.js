@@ -16,8 +16,19 @@ import {
   openDeferredAppRethrowing,
 } from '../src/utils/deferredEntryNotice.js';
 
+import { createKeyedI18n, localized } from './helpers/localizedCopy.js';
+
 /** A localizer that resolves nothing, so every builder falls back to its literal sentence. */
 const noLocalizer = () => undefined;
+
+/** A localizer over the keyed stand-in, so a notice reads back as its key and data. */
+const keyedLocalizer = (key, data) => createKeyedI18n().format(key, data);
+
+const STALE_KEY = 'FABRICATE.Admin.Manager.LoadFailedStaleEntry';
+const GENERIC_KEY = 'FABRICATE.Admin.Manager.LoadFailed';
+const PART_KEY = 'FABRICATE.Update.DeferredPartStale';
+const STALE_ENTRY_KEY = 'FABRICATE.Update.StaleEntryScript';
+const STALE_VERSIONS = Object.freeze({ buildVersion: '1.9.3', installedVersion: '1.9.4' });
 
 /** A reporter over recording stubs. */
 function reporterHarness({ hasNotice, handle, canNotify, whenReady } = {}) {
@@ -37,7 +48,7 @@ function reporterHarness({ hasNotice, handle, canNotify, whenReady } = {}) {
       // `undefined` and would silently hand back core's shape instead.
       return typeof handle === 'function' ? handle(nextId) : { id: nextId };
     },
-    localize: noLocalizer,
+    localize: keyedLocalizer,
     hasNotice,
     canNotify,
     whenReady,
@@ -57,27 +68,26 @@ test('every engine’s dynamic-import failure text produces the reload notice', 
     'Importing a module script failed.',
   ];
   for (const text of engineTexts) {
-    const message = buildDeferredChunkFailureNotice(new TypeError(text), noLocalizer);
-    assert.match(message, /reload/i, `${text} should be reported as reload-recoverable`);
-    assert.match(message, /bypassing the cache/i, 'and must carry the cache-bypass escalation');
+    const message = buildDeferredChunkFailureNotice(new TypeError(text), keyedLocalizer);
+    assert.equal(message, localized(STALE_KEY), `${text} should be reported as reload-recoverable`);
   }
 });
 
 test('a rejection with no recognised text produces the generic notice, which claims no cause', () => {
-  const generic = buildDeferredChunkFailureNotice(new Error('Cannot read properties of null'), noLocalizer);
-  assert.match(generic, /could not open the crafting system manager/i);
-  assert.match(generic, /console/i, 'it points at the console, which carries the error');
-  // THE COPY MUST NOT INVENT A CAUSE. This branch cannot know one, so it must not tell the user
-  // the module was updated, must not blame a cache, and must not instruct a reload.
-  assert.doesNotMatch(generic, /updat/i, 'the generic branch must not say the module was updated');
-  assert.doesNotMatch(generic, /reload/i, 'nor instruct a reload it cannot justify');
-  assert.doesNotMatch(generic, /cache/i, 'nor blame a cache');
+  const generic = buildDeferredChunkFailureNotice(
+    new Error('Cannot read properties of null'),
+    keyedLocalizer
+  );
+  // THE COPY MUST NOT INVENT A CAUSE: this branch takes the generic key, never the stale-entry one
+  // that tells the user to reload.
+  assert.equal(generic, localized(GENERIC_KEY));
+  assert.notEqual(generic, localized(STALE_KEY));
 });
 
 test('a non-Error rejection cannot re-break the fix, and takes the generic branch', () => {
   // Reading `.message` off `null`/`undefined` THROWS, and a throw inside the `catch` handler that
   // reports the failure would reproduce the original dead-button defect on the recovery path.
-  const generic = buildDeferredChunkFailureNotice(new Error('unrelated'), noLocalizer);
+  const generic = buildDeferredChunkFailureNotice(new Error('unrelated'), keyedLocalizer);
   const shapes = [
     null,
     undefined,
@@ -88,7 +98,7 @@ test('a non-Error rejection cannot re-break the fix, and takes the generic branc
   ];
   for (const shape of shapes) {
     assert.equal(
-      buildDeferredChunkFailureNotice(shape, noLocalizer),
+      buildDeferredChunkFailureNotice(shape, keyedLocalizer),
       generic,
       `${JSON.stringify(shape)} must return the generic notice without throwing`
     );
@@ -96,30 +106,52 @@ test('a non-Error rejection cannot re-break the fix, and takes the generic branc
 });
 
 test('a localized key wins, and a missing, key-echoing or throwing localizer falls back', () => {
-  const key = 'FABRICATE.Admin.Manager.LoadFailedStaleEntry';
-  assert.equal(buildDeferredChunkFailureNotice(CHUNK_FAILURE, () => 'Localizzato'), 'Localizzato');
+  assert.equal(
+    buildDeferredChunkFailureNotice(CHUNK_FAILURE, () => 'Localizzato'),
+    'Localizzato'
+  );
+
+  // The four literal fallbacks, pinned by structure: each is its own sentence.
+  const fallbacks = {
+    managerStale: buildDeferredChunkFailureNotice(CHUNK_FAILURE, noLocalizer),
+    managerGeneric: buildDeferredChunkFailureNotice(new Error('unrelated'), noLocalizer),
+    part: buildDeferredPartFailureNotice(CHUNK_FAILURE, noLocalizer),
+    staleEntry: buildStaleEntryNotice(STALE_VERSIONS, noLocalizer),
+  };
+  assert.equal(new Set(Object.values(fallbacks)).size, 4, 'the four fallbacks are pairwise distinct');
+  assert.notEqual(fallbacks.managerStale, STALE_KEY, 'a fallback is a literal sentence, never a key');
+  assert.ok(fallbacks.staleEntry.includes('1.9.3'), 'the stale-entry fallback carries the build');
+  assert.ok(fallbacks.staleEntry.includes('1.9.4'), 'and the installed version');
 
   // `Localization#localize` returns the KEY when the key is missing, which would otherwise
   // render a dotted path to the user; and a localizer that throws must not escape a `catch`.
-  const fallback = buildDeferredChunkFailureNotice(CHUNK_FAILURE, noLocalizer);
-  assert.match(fallback, /^Fabricate could not open/);
-  assert.equal(buildDeferredChunkFailureNotice(CHUNK_FAILURE, () => key), fallback);
+  const echo = () => STALE_KEY;
+  const throwing = () => {
+    throw new Error('i18n unavailable');
+  };
+  assert.equal(buildDeferredChunkFailureNotice(CHUNK_FAILURE, echo), fallbacks.managerStale);
+  assert.equal(buildDeferredChunkFailureNotice(CHUNK_FAILURE, throwing), fallbacks.managerStale);
   assert.equal(
-    buildDeferredChunkFailureNotice(CHUNK_FAILURE, () => {
-      throw new Error('i18n unavailable');
-    }),
-    fallback
+    buildDeferredPartFailureNotice(CHUNK_FAILURE, () => PART_KEY),
+    fallbacks.part
   );
+  assert.equal(buildDeferredPartFailureNotice(CHUNK_FAILURE, throwing), fallbacks.part);
+  assert.equal(
+    buildStaleEntryNotice(STALE_VERSIONS, () => STALE_ENTRY_KEY),
+    fallbacks.staleEntry
+  );
+  assert.equal(buildStaleEntryNotice(STALE_VERSIONS, throwing), fallbacks.staleEntry);
 });
 
 test('the stale-build notice fires for a real difference only', () => {
   const differing = buildStaleEntryNotice(
     { buildVersion: '1.9.3', installedVersion: '1.9.4' },
-    noLocalizer
+    keyedLocalizer
   );
-  assert.match(differing, /1\.9\.4 is installed/);
-  assert.match(differing, /still running Fabricate 1\.9\.3/);
-  assert.match(differing, /bypassing the cache/i, 'the reload escalation is in the copy');
+  assert.equal(
+    differing,
+    localized(STALE_ENTRY_KEY, { buildVersion: '1.9.3', installedVersion: '1.9.4' })
+  );
 
   assert.equal(
     buildStaleEntryNotice({ buildVersion: '1.9.4', installedVersion: '1.9.4' }, noLocalizer),
@@ -159,7 +191,7 @@ test('the stale-build notice passes both versions to the localizer as format dat
   assert.equal(message, 'localized');
   assert.deepEqual(calls, [
     {
-      key: 'FABRICATE.Update.StaleEntryScript',
+      key: STALE_ENTRY_KEY,
       data: { buildVersion: '1.9.3', installedVersion: '1.9.4' },
     },
   ]);
@@ -186,7 +218,7 @@ test('a reported failure writes exactly one console line and one un-mirrored not
     { console: false },
     'core mirrors a notification to the console from its own queue drain, so the notice must opt out'
   );
-  assert.match(notified[0].message, /reload/i);
+  assert.equal(notified[0].message, localized(STALE_KEY));
 });
 
 test('a second failure while the notice is still live logs but does not re-notify', () => {
@@ -236,30 +268,29 @@ test('a hasNotice-less, id-less or throwing probe never throws and always notifi
 const PART = Object.freeze({ buildNotice: buildDeferredPartFailureNotice, once: true });
 
 test('the deferred-part notice names no window, and a localized key wins', () => {
-  const neutral = buildDeferredPartFailureNotice(CHUNK_FAILURE, noLocalizer);
-  assert.match(neutral, /^Part of Fabricate could not load/);
-  assert.match(neutral, /bypassing the cache/i);
-  assert.doesNotMatch(neutral, /crafting system manager/i);
+  const neutral = buildDeferredPartFailureNotice(CHUNK_FAILURE, keyedLocalizer);
+  assert.equal(neutral, localized(PART_KEY));
+  assert.notEqual(neutral, localized(STALE_KEY));
   const keys = [];
-  const localized = buildDeferredPartFailureNotice(CHUNK_FAILURE, (key) => {
+  const viaStub = buildDeferredPartFailureNotice(CHUNK_FAILURE, (key) => {
     keys.push(key);
     return 'Localizzato';
   });
-  assert.equal(localized, 'Localizzato');
-  assert.deepEqual(keys, ['FABRICATE.Update.DeferredPartStale']);
+  assert.equal(viaStub, 'Localizzato');
+  assert.deepEqual(keys, [PART_KEY]);
 });
 
 test('each call raises its own builder’s notice, one notice at a time across both', () => {
   let live = false;
   const { report, notified } = reporterHarness({ hasNotice: () => live });
   report(CHUNK_FAILURE, PART);
-  assert.match(notified[0].message, /^Part of Fabricate could not load/);
+  assert.equal(notified[0].message, localized(PART_KEY));
   live = true;
   report(CHUNK_FAILURE);
   assert.equal(notified.length, 1, 'no manager notice over a live deferred-part notice');
   live = false;
   report(CHUNK_FAILURE);
-  assert.match(notified[1].message, /^Fabricate could not open the crafting system manager/);
+  assert.equal(notified[1].message, localized(STALE_KEY));
   assert.deepEqual(
     notified.map(({ options }) => options),
     [{ console: false }, { console: false }]
@@ -285,7 +316,7 @@ test('a once builder suppressed by a live notice is not spent', () => {
   live = false;
   report(CHUNK_FAILURE, PART);
   assert.equal(notified.length, 2);
-  assert.match(notified[1].message, /^Part of Fabricate could not load/);
+  assert.equal(notified[1].message, localized(PART_KEY));
 });
 
 test('a failure before notices can be raised waits for one ready flush, which raises the latest', () => {
@@ -306,7 +337,7 @@ test('a failure before notices can be raised waits for one ready flush, which ra
   ready = true;
   flushes[0]();
   assert.equal(notified.length, 1);
-  assert.match(notified[0].message, /^Part of Fabricate could not load/);
+  assert.equal(notified[0].message, localized(PART_KEY));
   flushes[0]();
   assert.equal(notified.length, 1, 'a flush raises a waiting notice once');
 });
@@ -326,7 +357,7 @@ test('a report once notices can be raised supersedes the waiting one', () => {
   report(CHUNK_FAILURE);
   flushes[0]();
   assert.equal(notified.length, 1);
-  assert.match(notified[0].message, /^Fabricate could not open the crafting system manager/);
+  assert.equal(notified[0].message, localized(STALE_KEY));
 });
 
 test('openDeferredApp reports and resolves; openDeferredAppRethrowing reports and rejects', async () => {

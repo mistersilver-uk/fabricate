@@ -203,15 +203,13 @@ describe("a companion's caption and input in the published Field", () => {
     const field = seam.mount('Field', { target, props: COLUMN });
     await settle();
     const { caption, input } = drawCaptionAndInput(field.slot('children'));
-    const kicker = seam.mount('Kicker', {
-      target: caption,
-      props: { as: 'span', children: 'Display name' },
-    });
+    const props = { as: 'span', children: 'Display name' };
+    const kicker = seam.mount('Kicker', { target: caption, props });
     await settle();
     const drawn = caption.querySelector('.fab-kicker');
     assert.equal(drawn.localName, 'span', 'phrasing content in the caption span');
     assert.equal(getComputedStyle(drawn).fontSize, '8.5px', 'the kicker type');
-    assert.equal(caption.textContent, 'Display name', 'the text aria-labelledby reads');
+    assert.equal(caption.textContent, props.children, 'the text aria-labelledby reads');
     assert.equal(input.getAttribute('aria-labelledby'), caption.id);
     kicker.destroy();
     field.destroy();

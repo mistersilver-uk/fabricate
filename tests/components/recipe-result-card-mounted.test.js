@@ -11,6 +11,7 @@ import { after, afterEach, before, describe, it } from 'node:test';
 import { tick } from 'svelte';
 
 import { recipeResultKinds } from '../../src/ui/svelte/components/resultRows.js';
+import { recipeText, withKeyedI18n } from '../helpers/recipeEditCopy.js';
 import { missingCensusHooks } from '../helpers/resultRowCensus.js';
 import { seededRollClass, withRoll } from '../helpers/seededRoll.js';
 import { chooseSelectOption, selectOptionValues } from '../helpers/select-control.js';
@@ -54,6 +55,11 @@ const harness = createMountedComponentHarness({
   componentPath: CARD_PATH,
 });
 
+const choice = (name, data = {}) => recipeText(`ChoiceGroup.${name}`, data);
+const KINDS = ['component', 'currency', 'knowledge'];
+const kind = (id) => recipeText(`${id[0].toUpperCase()}${id.slice(1)}TypeLabel`);
+const removeLabel = (id) => recipeText('RemoveNamed', { name: nameOf(id) });
+const nameOf = (id) => COMPONENTS.find((entry) => entry.id === id).name;
 const COMPONENTS = Object.freeze([
   { id: 'cmp-herb', name: 'Mountain Herb', img: 'icons/herb.webp', difficulty: 12 },
   { id: 'cmp-water', name: 'Pure Water', img: 'icons/water.webp' },
@@ -121,6 +127,7 @@ const ADDER = '[data-recipe-add="result-item"]';
 const KIND_TRIGGER = '.fabricate-select-trigger[data-recipe-option-kind]';
 const nameField = (row) => row.querySelector('[data-recipe-option-search]');
 
+withKeyedI18n(harness);
 before(() => harness.setup());
 after(() => harness.teardown());
 afterEach(() => harness.remount());
@@ -157,7 +164,10 @@ describe('RecipeResultGroupCard: the retired row’s hooks', () => {
     });
     const [row] = rows(target);
     assert.deepEqual(missingCensusHooks(row, 'stage'), []);
-    assert.equal(row.querySelector('[data-recipe-result-difficulty]').textContent.trim(), 'DC 12');
+    assert.equal(
+      row.querySelector('[data-recipe-result-difficulty]').textContent.trim(),
+      `${recipeText('DifficultyShort')} 12`
+    );
     assert.ok(!row.querySelector('[data-stepper-input]'), 'a stage awards one');
     assert.ok(!row.querySelector('[data-recipe-option-amount-mode]'), 'and is never rolled');
     assert.ok(!row.querySelector('[data-recipe-remove]'), 'the list’s own delete trails it');
@@ -180,7 +190,7 @@ describe('RecipeResultGroupCard: the retired row’s hooks', () => {
     ];
     assert.deepEqual(
       deletes().map((button) => button.getAttribute('aria-label')),
-      ['Remove Mountain Herb', 'Remove Pure Water']
+      ['cmp-herb', 'cmp-water'].map(removeLabel)
     );
 
     rows(target)[0].querySelector('[data-recipe-option-clear]').click();
@@ -196,7 +206,7 @@ describe('RecipeResultGroupCard: the retired row’s hooks', () => {
       ],
       'the first stage keeps its id and its place in the order'
     );
-    assert.equal(deletes()[0].getAttribute('aria-label'), 'Remove Pure Water');
+    assert.equal(deletes()[0].getAttribute('aria-label'), removeLabel('cmp-water'));
   });
 });
 
@@ -248,8 +258,8 @@ describe('RecipeResultGroupCard: Fixed | Rolled through the card', () => {
       const message = (row) =>
         row.querySelector('[data-recipe-option-invalid]')?.textContent.trim() ?? null;
       assert.deepEqual(rows(target).map(message), [
-        'This expression cannot be rolled.',
-        'This expression can never award a positive amount.',
+        recipeText('AmountUnrollable'),
+        recipeText('AmountNeverPositive'),
         null,
       ]);
       const field = rows(target)[0].querySelector('[data-recipe-option-formula]');
@@ -305,8 +315,8 @@ describe('RecipeResultGroupCard: the Result adder', () => {
       { id: 'r1', componentId: 'cmp-herb', quantity: 1, quantityFormula: '1d4+1' },
     ]);
     const adder = target.querySelector(ADDER);
-    assert.equal(adder.textContent.trim(), 'Result');
-    assert.equal(adder.getAttribute('aria-label'), 'Add a result', 'its name keeps the verb');
+    assert.equal(adder.textContent.trim(), recipeText('ResultAdder'));
+    assert.equal(adder.getAttribute('aria-label'), recipeText('AddAResult'), 'keeps the verb');
     assert.ok(!adder.hasAttribute('aria-haspopup'), 'one kind needs no menu');
     adder.click();
     await settle();
@@ -332,8 +342,8 @@ describe('RecipeResultGroupCard: the Result adder', () => {
       resultKinds: ALL_KINDS,
     });
     const adder = target.querySelector(ADDER);
-    assert.equal(adder.textContent.trim(), 'Add result stage');
-    assert.equal(adder.getAttribute('aria-label'), 'Add result stage');
+    assert.equal(adder.textContent.trim(), recipeText('AddResultStage'));
+    assert.equal(adder.getAttribute('aria-label'), recipeText('AddResultStage'));
     adder.click();
     await settle();
     assert.deepEqual(
@@ -346,7 +356,7 @@ describe('RecipeResultGroupCard: the Result adder', () => {
     const { target, groups } = await mountCard([], { resultKinds: ALL_KINDS });
     const adder = target.querySelector(ADDER);
     assert.equal(adder.getAttribute('aria-haspopup'), 'menu');
-    assert.equal(adder.getAttribute('aria-label'), 'Add a result');
+    assert.equal(adder.getAttribute('aria-label'), recipeText('AddAResult'));
     adder.click();
     await settle();
     const doc = target.ownerDocument;
@@ -354,7 +364,7 @@ describe('RecipeResultGroupCard: the Result adder', () => {
       doc
         .querySelector(':scope .manager-recipe-result-menu .manager-action-menu-heading')
         .textContent.trim(),
-      'Add a result'
+      recipeText('AddAResult')
     );
     const entries = [
       ...doc.querySelectorAll(':scope .manager-recipe-result-menu [role="menuitem"]'),
@@ -362,9 +372,9 @@ describe('RecipeResultGroupCard: the Result adder', () => {
     assert.deepEqual(
       entries.map((entry) => [entry.getAttribute('data-recipe-add'), entry.textContent.trim()]),
       [
-        ['result-component', 'Component'],
-        ['result-currency', 'Currency'],
-        ['result-knowledge', 'Recipe knowledge'],
+        ['result-component', kind('component')],
+        ['result-currency', kind('currency')],
+        ['result-knowledge', kind('knowledge')],
       ]
     );
     entries[2].click();
@@ -376,7 +386,7 @@ describe('RecipeResultGroupCard: the Result adder', () => {
       { id: 'x', kind: 'knowledge', recipeId: '', quantity: 1 }
     );
     const field = nameField(rows(target)[0]);
-    assert.equal(field.getAttribute('aria-label'), 'Search recipes...');
+    assert.equal(field.getAttribute('aria-label'), recipeText('RecipeSearchPlaceholder'));
     assert.ok(doc.activeElement === field, 'focus lands on the new row, not back on the trigger');
   });
 
@@ -420,7 +430,7 @@ describe('RecipeResultGroupCard: a gathering task’s component picker', () => {
       ],
       { surface: undefined, resultKinds: ALL_KINDS }
     );
-    assert.equal(target.querySelector(ADDER).textContent.trim(), 'Add item');
+    assert.equal(target.querySelector(ADDER).textContent.trim(), recipeText('AddResultItem'));
     for (const row of rows(target)) {
       assert.ok(!row.classList.contains('is-reward'), 'a gathering row is no reward row');
     }
@@ -595,12 +605,12 @@ describe('RecipeResultGroupCard: a result choice group', () => {
     const menu = target.ownerDocument.querySelector(':scope .manager-recipe-or-menu');
     assert.equal(
       menu.querySelector('.manager-action-menu-heading').textContent.trim(),
-      'Add an alternative'
+      recipeText('AddAnAlternative')
     );
     const entries = [...menu.querySelectorAll('[role="menuitem"]')];
     assert.deepEqual(
       entries.map((entry) => entry.textContent.trim()),
-      ['Component', 'Currency', 'Recipe knowledge'],
+      KINDS.map(kind),
       'the convert menu states the set’s subset'
     );
     entries[1].click();
@@ -629,10 +639,7 @@ describe('RecipeResultGroupCard: a result choice group', () => {
     );
     const head = target.querySelector('[data-recipe-group-header]');
     assert.equal(head.getAttribute('aria-describedby'), help(target).id);
-    assert.equal(
-      help(target).textContent.trim(),
-      'The player picks one of these when the result is awarded.'
-    );
+    assert.equal(help(target).textContent.trim(), choice('HelpPlayerAnyOne'));
   });
 
   it('a failed check’s reserved set converts on the same terms as any other set', async () => {
@@ -671,17 +678,14 @@ describe('RecipeResultGroupCard: a result choice group', () => {
     const caption = target.ownerDocument.querySelector(
       `#${selection.getAttribute('aria-labelledby')}`
     );
-    assert.equal(caption?.textContent.trim(), 'Selection', 'the field is named by its caption');
-    assert.ok(
-      selection.getAttribute('title').startsWith('Rolled against the crafting character'),
-      'the field carries its hint as a title'
-    );
+    assert.equal(caption?.textContent.trim(), choice('Selection'), 'named by its caption');
+    assert.equal(selection.getAttribute('title'), choice('SelectionHint'), 'hint as a title');
     const labels = [...members(target)[0].querySelectorAll('[data-recipe-range]')].map((input) =>
       input.closest('label').textContent.trim()
     );
     assert.deepEqual(labels, [
-      'Lowest roll selecting Mountain Herb',
-      'Highest roll selecting Mountain Herb',
+      choice('RangeLow', { name: nameOf('cmp-herb') }),
+      choice('RangeHigh', { name: nameOf('cmp-herb') }),
     ]);
   });
 
@@ -714,7 +718,7 @@ describe('RecipeResultGroupCard: a result choice group', () => {
     assert.equal(repeats().getAttribute('data-recipe-group-repeats'), 'repeats');
     await type(target.querySelector('[data-recipe-group-selection]'), '1d20');
     assert.equal(groups.at(-1).results[0].selectionFormula, '1d20');
-    assert.match(help(target).textContent, /the same one may come up twice/);
+    assert.ok(help(target).textContent.includes(choice('HelpRolledRepeats', { count: 2 })));
 
     await choose(chooserRadio(target, 'playerChooses'));
     assert.deepEqual(groups.at(-1).results[0], {
@@ -756,19 +760,13 @@ describe('RecipeResultGroupCard: a result choice group', () => {
   it('restates each cell in its own help line, N included', async () => {
     const rolled = { chooser: 'rolled', selectionFormula: '1d20' };
     const CELLS = [
-      [{}, 'The player picks one of these when the result is awarded.'],
-      [
-        { awardStrategy: 'upTo', awardCount: 3 },
-        'The player picks up to 3 of these when the result is awarded.',
-      ],
-      [rolled, 'The selection roll decides which one is awarded.'],
-      [
-        { ...rolled, awardStrategy: 'upTo', awardCount: 3 },
-        'The selection roll awards up to 3 of these, once per award, never the same one twice.',
-      ],
+      [{}, choice('HelpPlayerAnyOne')],
+      [{ awardStrategy: 'upTo', awardCount: 3 }, choice('HelpPlayerUpTo', { count: 3 })],
+      [rolled, choice('HelpRolledAnyOne')],
+      [{ ...rolled, awardStrategy: 'upTo', awardCount: 3 }, choice('HelpRolledUpTo', { count: 3 })],
       [
         { ...rolled, awardStrategy: 'upTo', awardCountFormula: '1d4', withReplacement: true },
-        'The selection roll awards 1d4 of these, once per award, so the same one may come up twice.',
+        choice('HelpRolledRepeats', { count: '1d4' }),
       ],
     ];
     for (const [settings, said] of CELLS) {
@@ -791,12 +789,12 @@ describe('RecipeResultGroupCard: a result choice group', () => {
       assert.equal(selection.getAttribute('aria-invalid'), 'true');
       const said = (field) =>
         target.querySelector(`#${field.getAttribute('aria-describedby')}`)?.textContent.trim();
-      assert.equal(said(selection), 'This selection roll can never total more than 0.');
+      assert.equal(said(selection), choice('SelectionNeverPositive'));
       const header = target.querySelector('[data-recipe-group-header]');
       const count = header.querySelector(
         ':scope [data-recipe-option-formula]:not([data-recipe-group-selection])'
       );
-      assert.equal(said(count), 'This count cannot be rolled.');
+      assert.equal(said(count), choice('CountUnrollable'));
     }));
 
   it('names the N stepper’s buttons for what they change', async () => {
@@ -804,11 +802,11 @@ describe('RecipeResultGroupCard: a result choice group', () => {
     const stepper = target.querySelector('[data-recipe-group-count]').parentElement;
     assert.equal(
       stepper.querySelector('[data-stepper-decrement]').getAttribute('aria-label'),
-      'Award fewer'
+      choice('CountDecrement')
     );
     assert.equal(
       stepper.querySelector('[data-stepper-increment]').getAttribute('aria-label'),
-      'Award more'
+      choice('CountIncrement')
     );
   });
 
@@ -839,8 +837,8 @@ describe('RecipeResultGroupCard: a result choice group', () => {
     });
     const problem = (row) => row.querySelector('[data-recipe-range-problem]')?.textContent.trim();
     assert.deepEqual(members(target).map(problem), [
-      'Its range overlaps the range of Pure Water.',
-      'Its range overlaps the range of Mountain Herb.',
+      choice('RangeOverlap', { name: nameOf('cmp-water') }),
+      choice('RangeOverlap', { name: nameOf('cmp-herb') }),
     ]);
     const low = members(target)[0].querySelector('[data-recipe-range="from"]');
     assert.equal(low.getAttribute('aria-invalid'), 'true');
@@ -854,16 +852,13 @@ describe('RecipeResultGroupCard: a result choice group', () => {
     assert.deepEqual(
       members(target).map(problem),
       [
-        'Its range overlaps the range of Pure Water.',
-        'Its range overlaps the range of Mountain Herb.',
+        choice('RangeOverlap', { name: nameOf('cmp-water') }),
+        choice('RangeOverlap', { name: nameOf('cmp-herb') }),
       ],
       'a bound being typed states nothing new'
     );
     await commit(second);
-    assert.deepEqual(members(target).map(problem), [
-      undefined,
-      'Its lowest roll is above its highest.',
-    ]);
+    assert.deepEqual(members(target).map(problem), [undefined, choice('RangeInverted')]);
   });
 
   it('draws the cell after a divider under a titled d20, and writes the end each field names', async () => {
@@ -895,7 +890,7 @@ describe('RecipeResultGroupCard: a result choice group', () => {
     );
     const glyph = cell.querySelector('.fa-dice-d20');
     assert.equal(glyph.getAttribute('aria-hidden'), 'true');
-    assert.equal(glyph.getAttribute('title'), 'Selection roll range');
+    assert.equal(glyph.getAttribute('title'), choice('RangeGlyph'));
 
     await type(cell.querySelector('[data-recipe-range="to"]'), '12');
     const range = () => groups.at(-1).results[0].alternatives[0].selectionRange;
@@ -916,11 +911,11 @@ describe('RecipeResultGroupCard: a result choice group', () => {
     const [unnamed, water] = members(target);
     assert.equal(
       water.querySelector('[data-recipe-range-problem]').textContent.trim(),
-      'Its range overlaps the range of Currency.'
+      choice('RangeOverlap', { name: kind('currency') })
     );
     assert.equal(
       unnamed.querySelector('[data-recipe-range="from"]').closest('label').textContent.trim(),
-      'Lowest roll selecting Currency'
+      choice('RangeLow', { name: kind('currency') })
     );
   });
 
@@ -936,7 +931,7 @@ describe('RecipeResultGroupCard: a result choice group', () => {
     const [first, second] = members(target);
     assert.equal(
       first.querySelector('[data-recipe-range-problem]')?.textContent.trim(),
-      'Its range must run between whole numbers.'
+      choice('RangeFraction')
     );
     assert.equal(
       first.querySelector('[data-recipe-range="to"]').getAttribute('aria-invalid'),
@@ -1043,8 +1038,8 @@ describe('RecipeResultGroupCard: a result choice group', () => {
       ['alternative']
     );
     const [adder] = adders;
-    assert.equal(adder.textContent.trim(), 'Alternative');
-    assert.equal(adder.getAttribute('aria-label'), 'Add an alternative');
+    assert.equal(adder.textContent.trim(), recipeText('AlternativeAdder'));
+    assert.equal(adder.getAttribute('aria-label'), recipeText('AddAnAlternative'));
     assert.equal(adder.getAttribute('aria-haspopup'), 'menu');
     assert.ok(adder.classList.contains('is-size-28'), 'the box’s adder stands on the 28px rung');
     const list = target.querySelector('.manager-recipe-result-group-members');
@@ -1055,11 +1050,11 @@ describe('RecipeResultGroupCard: a result choice group', () => {
     );
     const fromBox = await readMenu(target, adder);
     assert.deepEqual(fromBox, {
-      heading: 'Add an alternative',
+      heading: recipeText('AddAnAlternative'),
       items: [
-        ['alternative-component', 'Component'],
-        ['alternative-currency', 'Currency'],
-        ['alternative-knowledge', 'Recipe knowledge'],
+        ['alternative-component', kind('component')],
+        ['alternative-currency', kind('currency')],
+        ['alternative-knowledge', kind('knowledge')],
       ],
     });
     assert.deepEqual(fromBox, fromRow, 'the convert menu’s heading, entries and order');

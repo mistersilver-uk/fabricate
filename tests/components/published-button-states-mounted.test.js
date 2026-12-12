@@ -100,10 +100,11 @@ describe('the published Button, ariaLabel', () => {
     await settle();
     const node = button();
     assert.deepEqual([node.getAttribute('aria-label'), node.textContent], [NAME, LABEL]);
-    assert.equal(update({ ariaLabel: 'Credit +7 days to Ash' }), true);
+    const ariaLabel = 'Credit +7 days to Ash';
+    assert.equal(update({ ariaLabel }), true);
     await settle();
     assert.ok(button() === node, 'the same button');
-    assert.equal(node.getAttribute('aria-label'), 'Credit +7 days to Ash');
+    assert.equal(node.getAttribute('aria-label'), ariaLabel);
     assert.equal(update({}), true);
     await settle();
     assert.ok(!node.hasAttribute('aria-label'), 'omitted, the label is the name again');
@@ -120,12 +121,13 @@ describe('the published Button, ariaLabel', () => {
   }
 
   it('takes a name holding the label in another case or spacing', async () => {
+    const ariaLabel = 'roll wits for Mira';
     const { handle, button } = mountButton({
       children: 'Roll  Wits',
-      ariaLabel: 'roll wits for Mira',
+      ariaLabel,
     });
     await settle();
-    assert.equal(button().getAttribute('aria-label'), 'roll wits for Mira');
+    assert.equal(button().getAttribute('aria-label'), ariaLabel);
     handle.destroy();
   });
 

@@ -390,6 +390,64 @@ The `1.34.0` lifecycle that takes the world from one world essence per SYSTEM'S 
 
 [Notes](docs/domain/records.md#equivalent-world-essence-merge--survivor--retired-id--tombstone--merge-refusal--declined--orphaned--merge-map)
 
+#### Publication
+
+A Foundry module built in the browser from selected crafting systems, shipping them and their Item documents to worlds of the same game system.
+Unrelated to a **Published UI Component**.
+
+[Notes](docs/domain/records.md#publication)
+
+#### Publication Manifest
+
+The module's `publication.json`, holding every shipped system's export payload and every pack's documents, and distinct from Foundry's `module.json`.
+
+[Notes](docs/domain/records.md#publication-manifest)
+
+#### Export Version
+
+The MAJOR.MINOR.PATCH version a publisher gives one system's published content, which gates an installing world's update.
+Distinct from `schemaVersion`, `fabricateVersion`, the manifest's `formatVersion` and the module's `version`.
+
+[Notes](docs/domain/records.md#export-version)
+
+#### Publication Record
+
+The world setting listing the modules this world published, which makes it their authoring world.
+
+[Notes](docs/domain/records.md#publication-record)
+
+#### Installation Record
+
+The world setting recording, per publication module, what this world installed from it.
+Its per-system `pending`, `installed` or `failed` is distinct from an **Installation Status**.
+
+[Notes](docs/domain/records.md#installation-record)
+
+#### Installation Status
+
+How one shipped system stands against the world on a run: `install`, `update`, `current`, `missing`, `alreadyPresent` or `nameCollision`.
+Derived each run and never stored.
+
+[Notes](docs/domain/records.md#installation-status)
+
+#### Shared Pack
+
+The `shared-items` compendium holding each document that two or more selected systems reference, once.
+
+[Notes](docs/domain/records.md#shared-pack)
+
+#### Reference Class
+
+The classification of each reference in a publication: `packaged`, `external`, `sourceWorldOnly`, `unresolved` or `history`.
+
+[Notes](docs/domain/records.md#reference-class)
+
+#### Pack Reconciliation
+
+Making a module pack hold exactly the documents its **Publication Manifest** bundles, on every load.
+
+[Notes](docs/domain/records.md#pack-reconciliation)
+
 ### Acquisition, Knowledge, and Resolution Terms
 
 #### Gathering

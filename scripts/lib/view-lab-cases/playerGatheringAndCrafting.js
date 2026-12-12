@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): the cases of this registry stay beside their siblings; this round added the any-one-of tool frame of the crafting detail
 /**
  * The player window: the Gathering tab and every crafting resolution mode.
  */
@@ -1021,6 +1022,25 @@ export const CASES = Object.freeze([
       CRAFTING_SIMPLE,
       /^src\/ui\/presenters\/(?:resultOutputRows|CraftingListingBuilder)\.js$/,
     ],
+  }),
+  // An any-one-of Tools requirement: its caption over each alternative, one held and one not.
+  playerCase({
+    id: 'player-crafting-detail-tool-any-one-of',
+    label: 'Player app — Crafting Tools, an any-one-of requirement',
+    smokeLabels: [],
+    reaches: 'beyond',
+    query: { tab: 'crafting', resultRowState: 'tools-any-one-of' },
+    steps: [
+      { selector: '.crafting-browser-search input', fill: 'Fold Steel Ingot' },
+      { selector: '.crafting-recipe-row[data-recipe-id="sm-r-steel-ingot"]' },
+      { selector: '[data-io-group="tools"]', scroll: true },
+    ],
+    position: { width: 1100, height: 860 },
+    expectTab: 'crafting',
+    expectSelector:
+      '[data-io-group="tools"] [data-io-tool-group]:has([data-io-held="true"]):has([data-io-held="false"])',
+    kinds: ['player', 'crafting'],
+    sourceMatches: [CRAFTING_SHARED, CRAFTING_SIMPLE],
   }),
   // The player side of a currency requirement. Bend Horseshoe costs gold under a
   // currency-enabled Smithing, and the four cases photograph the four states the rail and the

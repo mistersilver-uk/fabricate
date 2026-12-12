@@ -15,6 +15,7 @@ import { checkCurrencySpends } from './currencyAffordance.js';
 import { awardHistory } from './resultKindAward.js';
 import {
   assertNativeEffectsUninvoked,
+  HISTORY_EFFECT_CODES,
   isDefiniteEffectRefusal,
   mapConsumedIngredientRef,
 } from './runHistoryEvidence.js';
@@ -412,7 +413,7 @@ export async function resolveCheckFailure(engine, ctx, craftInputs) {
       });
     }
   } catch (consumptionError) {
-    if (consumptionError.code === 'HISTORY_EFFECT_UNCERTAIN') throw consumptionError;
+    if (consumptionError.code === HISTORY_EFFECT_CODES.UNCERTAIN) throw consumptionError;
     console.error('Fabricate | Error during failure-path consumption:', consumptionError);
   }
   const failureResults = await engine._produceCraftingFailureResults({
@@ -536,7 +537,7 @@ export async function resolveModeValidationFailure(engine, ctx, craftInputs) {
       );
     }
   } catch (consumptionError) {
-    if (consumptionError.code === 'HISTORY_EFFECT_UNCERTAIN') throw consumptionError;
+    if (consumptionError.code === HISTORY_EFFECT_CODES.UNCERTAIN) throw consumptionError;
     console.error('Fabricate | Error during failure-path consumption:', consumptionError);
   }
   if (runManager && run) {

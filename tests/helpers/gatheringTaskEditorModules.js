@@ -7,6 +7,8 @@ const PART = (name) => `src/ui/svelte/apps/manager/gathering-task/GatheringTask$
 
 /** `.svelte` modules, leaves first; omitting one HANGS a mounted suite (# cancelled). */
 export const GATHERING_TASK_EDITOR_COMPILED_MODULES = Object.freeze([
+  'src/ui/svelte/components/Well.svelte',
+  'src/ui/svelte/components/InspectorCard.svelte',
   'src/ui/svelte/components/EditorTabs.svelte',
   'src/ui/svelte/components/EditorValidationSurface.svelte',
   'src/ui/svelte/components/Kicker.svelte',

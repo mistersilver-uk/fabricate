@@ -32,15 +32,14 @@
     // behind a note; the preserved step data is restored on re-enable.
     collapsed = false,
     toolIds = [],
+    toolAlternatives = [],
     toolsLibrary = [],
     routingProvider = null,
     onUpdateIngredientSets = () => {},
-    onAddTool = () => {},
-    onRemoveTool = () => {},
-    onAddStepTool = () => {},
-    onRemoveStepTool = () => {},
-    onAddIngredientSetTool = () => {},
-    onRemoveIngredientSetTool = () => {},
+    // Each takes the scope's next `{ toolIds, toolAlternatives }`.
+    onChangeTools = () => {},
+    onChangeStepTools = () => {},
+    onChangeIngredientSetTools = () => {},
     onDeleteStep = () => {},
     // An iterative recipe's sole step offers no delete: Collapse is the way back to one step.
     soleStepLocked = false,
@@ -59,10 +58,6 @@
 
   function ingredientSets(scope) {
     return Array.isArray(scope?.ingredientSets) ? scope.ingredientSets : [];
-  }
-
-  function setToolIds(set) {
-    return Array.isArray(set?.toolIds) ? set.toolIds : [];
   }
 
   // The sets whose empty rename was refused, keyed by id, until a rename lands.
@@ -117,14 +112,14 @@
   >
     <RecipeToolsSection
       {idPrefix}
-      toolIds={setToolIds(set)}
+      toolIds={set.toolIds ?? []}
+      toolAlternatives={set.toolAlternatives ?? []}
       {toolsLibrary}
       emptyLabel={text(
         'FABRICATE.Admin.Manager.Recipe.ToolsEmptyIngredientSet',
         'No tools needed for this ingredient set.'
       )}
-      onAddTool={(toolId) => onAddIngredientSetTool(stepId, set.id, toolId)}
-      onRemoveTool={(toolId) => onRemoveIngredientSetTool(stepId, set.id, toolId)}
+      onChange={(patch) => onChangeIngredientSetTools(stepId, set.id, patch)}
     />
   </SetCard>
 {/snippet}
@@ -181,14 +176,14 @@
       </div>
       <RecipeToolsSection
         {toolIds}
+        {toolAlternatives}
         {toolsLibrary}
         emptyLabel={text(
           'FABRICATE.Admin.Manager.Recipe.ToolsEmptyGlobal',
           'No global tools — add one that every step needs.'
         )}
         addLabel={text('FABRICATE.Admin.Manager.Recipe.AddGlobalTool', 'Add global tool')}
-        {onAddTool}
-        {onRemoveTool}
+        onChange={onChangeTools}
       />
     </div>
 
@@ -207,13 +202,13 @@
           idPrefix={`step-${step.id}-`}
           heading={text('FABRICATE.Admin.Manager.Recipe.ToolsKicker', 'Tools')}
           toolIds={stepToolIds(step)}
+          toolAlternatives={step.toolAlternatives ?? []}
           {toolsLibrary}
           emptyLabel={text(
             'FABRICATE.Admin.Manager.Recipe.ToolsEmptyStep',
             'No tools needed for this step.'
           )}
-          onAddTool={(toolId) => onAddStepTool(step.id, toolId)}
-          onRemoveTool={(toolId) => onRemoveStepTool(step.id, toolId)}
+          onChange={(patch) => onChangeStepTools(step.id, patch)}
         />
         {@const stepSets = toolEligibleIngredientSets(step)}
         {@const stepSetKeys = uniqueRowKeys(stepSets)}
@@ -225,10 +220,10 @@
   {:else if !collapsed}
     <RecipeToolsSection
       {toolIds}
+      {toolAlternatives}
       {toolsLibrary}
       emptyLabel={text('FABRICATE.Admin.Manager.Recipe.ToolsEmptyPanel', 'No tools required.')}
-      {onAddTool}
-      {onRemoveTool}
+      onChange={onChangeTools}
     />
     {@const recipeSets = toolEligibleIngredientSets(recipe)}
     {@const recipeSetKeys = uniqueRowKeys(recipeSets)}

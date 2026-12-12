@@ -88,7 +88,8 @@ function sessionsCases() {
       suffix: '-add-all',
       label: '+1 to the searched rows',
       steps: [searchFor('Ash')],
-      expectSelector: '[data-iterative-supply-add-all][data-count="2"]',
+      // Idrin Ashfall, Tessaly Quillfeather-Ashgrove and Wren Ashby.
+      expectSelector: '[data-iterative-supply-add-all][data-count="3"]',
       expectCenterHit: '[data-iterative-supply-add-all]',
     }),
     sessionsCase({
@@ -173,6 +174,14 @@ function sessionRulesCases() {
       expectSelector: `${EVERY_SESSION('strain')} [data-counter-rule="0"]`,
       steps: [{ selector: `${EVERY_SESSION('strain')} [data-counter-rule="0"]`, scroll: true }],
     }),
+    // The description players see is the row's header line, typed in place.
+    rules({
+      suffix: '-every-session-description',
+      label: 'Every session, the description on the row’s line',
+      expectSelector: 'input[data-iterative-every-session-description="strain"]',
+      expectCenterHit: '[data-iterative-every-session-description="strain"]',
+      steps: [{ selector: '[data-iterative-every-session-description="strain"]', scroll: true }],
+    }),
     rules({
       suffix: '-every-session-empty',
       label: 'Every session, empty',
@@ -200,6 +209,16 @@ function sessionRulesCases() {
       state: 'sessionRulesEmpty',
       expectSelector: '[data-iterative-status-list-empty]',
       steps: [{ selector: '[data-iterative-add-status]', scroll: true }],
+    }),
+    // A status with no adjustments says so inside it, above its adder.
+    rules({
+      suffix: '-status-adjustments-empty',
+      label: 'a status with no adjustments',
+      steps: [
+        { selector: `${STATUS('veneration')} [data-iterative-add-adjustment-to]`, scroll: true },
+      ],
+      expectSelector: `${STATUS('veneration')} [data-iterative-status-adjustments-empty]`,
+      expectCenterHit: `${STATUS('veneration')} [data-iterative-add-adjustment-to]`,
     }),
     rules({
       suffix: '-status-open',
@@ -229,7 +248,7 @@ function sessionRulesCases() {
       steps: VALIDATION_STEPS,
       expectView: 'system-edit',
       expectSelector:
-        '[data-system-overview-group="statusesAdjustmentsAndValues"] [data-overview-issue="iterativeStatusNameInvalid"]',
+        '[data-system-overview-group="statusesAndAdjustments"] [data-overview-issue="iterativeStatusNameInvalid"]',
       sourceMatches: OVERVIEW_SOURCES,
     }),
   ];
@@ -313,8 +332,8 @@ function circumstancesCases() {
       state: 'circumstancesOn',
       steps: ['Crafting'],
       expectView: 'recipes',
-      // Three circumstances and Ironworks' one Action Adjustment.
-      expectSelector: '[id="manager-crafting-nav-sessions"] .manager-nav-count:text-is("4")',
+      // Three circumstances, Ironworks' Kindled status and the one Action Adjustment it owns.
+      expectSelector: '[id="manager-crafting-nav-sessions"] .manager-nav-count:text-is("5")',
     }),
     iterativeCase({
       id: 'manager-system-edit-validation-circumstances',
@@ -431,9 +450,10 @@ function difficultyCases() {
 }
 
 const MODIFIER = (id) => `[data-iterative-adjustment="${id}"]`;
-const RECIPE_VALUE = (id) => `[data-iterative-recipe-value="${id}"]`;
-const MODIFIERS_CARD = { selector: '[data-iterative-adjustments-card]', scroll: true };
-const RECIPE_VALUES_CARD = { selector: '[data-iterative-recipe-values-card]', scroll: true };
+const MODIFIERS_CARD = {
+  selector: `${STATUS('roaring')} [data-iterative-status-adjustments]`,
+  scroll: true,
+};
 
 /** The action editor's Character prerequisites, over `labIterativeRequirements.js`. */
 function prerequisiteCases() {
@@ -496,7 +516,7 @@ function prerequisiteCases() {
   ];
 }
 
-/** The Adjustments and Recipe values cards, over the Ironworks states in `labIterativeModifiers.js`. */
+/** A status's inline Action Adjustments, over the Ironworks states in `labIterativeModifiers.js`. */
 function modifiersCases() {
   const card = ({ id, label, state = 'modifiers', steps = [], ...entry }) =>
     iterativeCase({
@@ -510,16 +530,9 @@ function modifiersCases() {
   return [
     card({
       id: 'modifiers',
-      label: 'Adjustments, populated',
+      label: 'a status with its adjustments in line',
       steps: [MODIFIERS_CARD],
       expectSelector: `${MODIFIER('forgeBonus')} [data-rule-sentence]`,
-    }),
-    card({
-      id: 'modifiers-empty',
-      label: 'Adjustments, empty',
-      state: 'modifiersEmpty',
-      steps: [MODIFIERS_CARD],
-      expectSelector: '[data-iterative-adjustments-empty]',
     }),
     card({
       id: 'modifier-from',
@@ -562,46 +575,14 @@ function modifiersCases() {
       steps: [MODIFIERS_CARD],
       expectSelector: `${MODIFIER('slagTithe')} [data-issue-code="iterativeAdjustmentMatchesNothing"]`,
     }),
-    card({
-      id: 'recipe-values',
-      label: 'Recipe values, populated',
-      state: 'recipeValues',
-      steps: [RECIPE_VALUES_CARD],
-      expectSelector: `${RECIPE_VALUE('quality')} [data-iterative-recipe-value-token]`,
-    }),
-    card({
-      id: 'recipe-values-empty',
-      label: 'Recipe values, empty',
-      state: 'modifiersEmpty',
-      steps: [RECIPE_VALUES_CARD],
-      expectSelector: '[data-iterative-recipe-values-empty]',
-    }),
-    card({
-      id: 'recipe-value-invalid',
-      label: 'a recipe value with no name',
-      state: 'recipeValueInvalid',
-      steps: [RECIPE_VALUES_CARD],
-      expectSelector: `${RECIPE_VALUE('quality')} .manager-iterative-fault`,
-    }),
-    card({
-      id: 'recipe-value-delete',
-      label: 'deleting a recipe value in use',
-      state: 'recipeValues',
-      steps: [
-        { selector: '[data-iterative-recipe-value-remove="quality"]', scroll: true },
-        { selector: '[data-iterative-recipe-value-remove="quality"]' },
-      ],
-      query: { dialog: 'open' },
-      expectSelector: '.application.dialog [data-iterative-delete-uses="recipeValue"]',
-    }),
     iterativeCase({
       id: 'manager-iterative-rail-sessions-count-modifiers',
-      label: 'Manager — Iterative rail, the Sessions count with Adjustments and recipe values',
+      label: 'Manager — Iterative rail, the Sessions count with Adjustments',
       state: 'modifiers',
       steps: ['Crafting'],
       expectView: 'recipes',
-      // Two Action Adjustments; the two recipe values do not count.
-      expectSelector: '[id="manager-crafting-nav-sessions"] .manager-nav-count:text-is("2")',
+      // The Roaring status and the two Action Adjustments it owns.
+      expectSelector: '[id="manager-crafting-nav-sessions"] .manager-nav-count:text-is("3")',
     }),
     iterativeCase({
       id: 'manager-iterative-validation-modifiers',
@@ -610,7 +591,7 @@ function modifiersCases() {
       steps: VALIDATION_STEPS,
       expectView: 'system-edit',
       expectSelector:
-        '[data-system-overview-group="statusesAdjustmentsAndValues"] [data-overview-issue="iterativeInvalidAdjustment"]',
+        '[data-system-overview-group="statusesAndAdjustments"] [data-overview-issue="iterativeInvalidAdjustment"]',
       sourceMatches: OVERVIEW_SOURCES,
     }),
   ];
@@ -686,7 +667,7 @@ export const CASES = Object.freeze([
   ...difficultyCases(),
   // The Circumstances card (`labIterativeCircumstances.js`).
   ...circumstancesCases(),
-  // The Adjustments and Recipe values cards (`labIterativeModifiers.js`).
+  // A status's inline Action Adjustments (`labIterativeModifiers.js`).
   ...modifiersCases(),
   // The action editor's Character prerequisites (`labIterativeRequirements.js`).
   ...prerequisiteCases(),

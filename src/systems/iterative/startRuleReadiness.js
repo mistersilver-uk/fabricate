@@ -72,7 +72,6 @@ export function startRuleEntries(recipe, context) {
       instances,
       actions: [],
       formulas: rules.filter((rule) => tracked.has(rule.counterId)).map((rule) => rule.amount),
-      recipeValueIds: context.recipeValueIds,
     }),
   ];
 }

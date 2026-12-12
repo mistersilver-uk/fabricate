@@ -12,10 +12,10 @@ import {
   WORKPIECE_NOW,
   installWorkpieceEnv,
   workpieceListing,
-  workpieceLocalize,
   workpieceModel,
   workpieceRuns,
 } from '../helpers/iterativeJournalListing.js';
+import { installKeyedI18n, localized, mentions } from '../helpers/localizedCopy.js';
 import {
   RUN_DETAIL_COMPILED_MODULES,
   RUN_DETAIL_RAW_MODULES,
@@ -37,6 +37,22 @@ const harness = createMountedComponentHarness({
   componentPath: 'src/ui/svelte/apps/journal/RunDetail.svelte',
 });
 
+/** The builder's and the verdict's localizer: the keyed stand-in, read when it is called. */
+const keyed = (key, data) => (data ? game.i18n.format(key, data) : game.i18n.localize(key));
+
+const JOURNAL = 'FABRICATE.App.Journal';
+const ITERATIVE = `${JOURNAL}.Iterative`;
+const VERDICT = `${ITERATIVE}.Verdict`;
+const verdictText = (name, data = {}) => localized(`${VERDICT}.${name}`, data);
+const SPEARHEAD = 'Spearhead';
+const SLAG = 'Slag';
+const HEAT = 'Heat';
+const STEP_ONE = 'Step 1';
+const DRAW_EDGE = 'Draw out the edge';
+const ROUGH_BLADE = 'Rough out the blade';
+const INTEGRITY = 'Integrity';
+const SHAPE = 'Shape';
+
 const HIT = Object.freeze({ success: true, outcomeId: 'success', value: 14 });
 
 /**
@@ -47,7 +63,12 @@ function ended(state, actionId, options = {}) {
   const runs = workpieceRuns(state);
   const runId = ITERATIVE_SCENARIOS[state].runId;
   const listed = () =>
-    workpieceListing({ active: Object.values(runs.active), history: runs.history, ...options });
+    workpieceListing({
+      active: Object.values(runs.active),
+      history: runs.history,
+      localize: keyed,
+      ...options,
+    });
   const pressed = listed().activeRuns.find((entry) => entry.id === runId);
   const reply = applyAttempt({
     container: runs,
@@ -66,9 +87,9 @@ function ended(state, actionId, options = {}) {
   const verdict = iterativeStepEndVerdict(
     pressed.iterative,
     { stepEnd: reply.iterative.stepEnd, counters },
-    workpieceLocalize
+    keyed
   );
-  return { closed, verdict };
+  return { closed, verdict, pressed, stepEnd: reply.iterative.stepEnd, counters };
 }
 
 /** A journal that left `run` selected after the press that ended it, or `transient: false`. */
@@ -108,12 +129,17 @@ function assertNoLiveParts(root) {
 }
 
 describe('A closed iterative record', () => {
+  let restoreI18n;
   before(async () => {
     await harness.setup();
     installWorkpieceEnv();
+    restoreI18n = installKeyedI18n();
   });
   afterEach(() => harness.remount());
-  after(() => harness.teardown());
+  after(() => {
+    restoreI18n();
+    harness.teardown();
+  });
 
   it('states the frozen verdict and its yields on the entry the ending press left selected', async () => {
     const { closed, verdict } = ended('iterative-finished', 'fitHilt');
@@ -122,13 +148,18 @@ describe('A closed iterative record', () => {
     const notice = query(root, '[data-journal-verdict]');
     assert.equal(notice.getAttribute('data-journal-verdict'), 'succeeded');
     assert.equal(notice.getAttribute('data-notice-tone'), 'success');
-    assert.match(notice.textContent, /Step 1 succeeded: Spearhead/);
-    assert.match(notice.textContent, /The workpiece is finished\./);
+    assert.ok(
+      notice.textContent.includes(verdictText('SucceededSet', { set: SPEARHEAD, step: STEP_ONE }))
+    );
+    assert.ok(notice.textContent.includes(verdictText('Finished')));
     assert.ok(Boolean(query(notice, '.fa-flag-checkered')), 'the verdict keeps its glyph');
     const yields = all(notice, '[data-list-row]');
     assert.equal(yields.length, 1, 'the set it gives is one dense row');
-    assert.match(yields[0].textContent, /Spearhead/);
-    assert.ok(yields[0].textContent.includes('Quantity'), 'the row states its quantity');
+    assert.ok(yields[0].textContent.includes(SPEARHEAD));
+    assert.ok(
+      yields[0].textContent.includes(localized(`${JOURNAL}.Quantity`, { n: 1 })),
+      'the row states its quantity'
+    );
     assert.match(query(yields[0], 'img').getAttribute('src'), /\S/, 'and draws its art');
     assert.ok(
       Boolean(query(notice, '.fab-notice-evidence')),
@@ -145,16 +176,23 @@ describe('A closed iterative record', () => {
     const root = await mount(closed, journalFor(closed, { verdict }));
     const notice = query(root, '[data-journal-verdict]');
     assert.equal(notice.getAttribute('data-notice-tone'), 'danger');
-    assert.match(notice.textContent, /Draw out the edge failed: Slag/);
-    assert.match(
-      notice.textContent,
-      /Integrity reached 0 before Shape reached 100\. The step has failed and leaves Slag\./
+    assert.ok(
+      notice.textContent.includes(verdictText('FailedSet', { set: SLAG, step: DRAW_EDGE }))
     );
+    assert.ok(
+      notice.textContent.includes(
+        verdictText('FailedBefore', { counter: INTEGRITY, goal: SHAPE, n: 100, value: 0 })
+      )
+    );
+    assert.ok(notice.textContent.includes(verdictText('Leaves', { set: SLAG })));
     assert.equal(all(notice, '[data-list-row]').length, 1);
     const bars = all(root, '[data-iterative-record] [role="progressbar"]');
     assert.equal(bars.length, 2, 'one inert bar per step');
     assert.equal(bars[1].getAttribute('aria-valuenow'), '100', 'the failed bar is drawn full');
-    assert.match(bars[1].getAttribute('aria-valuetext'), /StageBars\.Failed/);
+    assert.ok(
+      bars[1].getAttribute('aria-valuetext') ===
+        localized('FABRICATE.Common.StageBars.Failed.Several', { percent: 100, index: 2, count: 2 })
+    );
     assert.equal(
       all(root, '[data-iterative-record] [data-stage-bars-state="danger"]').length,
       1,
@@ -163,12 +201,26 @@ describe('A closed iterative record', () => {
     assertNoLiveParts(root);
   });
 
+  it('names the counter a failure rule broke when the step has no goal to compare it with', async () => {
+    const { pressed, stepEnd, counters } = ended('iterative-failed', 'hammer');
+    const withGoal = iterativeStepEndVerdict(pressed.iterative, { stepEnd, counters }, keyed);
+    assert.ok(
+      withGoal.detail.includes(
+        verdictText('FailedBefore', { counter: INTEGRITY, goal: SHAPE, n: 100, value: 0 })
+      )
+    );
+    const bare = { ...pressed.iterative, goal: null };
+    const { detail } = iterativeStepEndVerdict(bare, { stepEnd, counters }, keyed);
+    assert.ok(detail.includes(verdictText('FailedReached', { counter: INTEGRITY, value: 0 })));
+    assert.ok(!mentions(detail, `${VERDICT}.FailedBefore`));
+  });
+
   it('states a failed step that leaves nothing with no yield rows', async () => {
     const { closed, verdict } = ended('iterative-failed-nothing', 'hammer');
     const root = await mount(closed, journalFor(closed, { verdict }));
     const notice = query(root, '[data-journal-verdict]');
-    assert.match(notice.textContent, /Rough out the blade failed/);
-    assert.match(notice.textContent, /The step has failed and nothing is produced\./);
+    assert.ok(notice.textContent.includes(verdictText('Failed', { step: ROUGH_BLADE })));
+    assert.ok(notice.textContent.includes(verdictText('LeavesNothing')));
     assert.ok(!query(notice, '[data-list-row]'), 'nothing is produced, so no yield is listed');
     assert.ok(!query(notice, '.fab-notice-evidence'), 'no empty evidence band');
   });
@@ -177,22 +229,21 @@ describe('A closed iterative record', () => {
     const { closed, verdict } = ended('iterative-failed', 'hammer');
     const root = await mount(closed, journalFor(closed, { verdict, transient: false }));
     const notice = query(root, '[data-journal-verdict]');
-    assert.match(notice.textContent, /FABRICATE\.App\.Journal\.Verdict\.failed/);
-    assert.doesNotMatch(root.textContent, /before Shape reached/);
+    assert.ok(mentions(notice.textContent, `${JOURNAL}.Verdict.failed`));
+    assert.ok(!mentions(root.textContent, `${VERDICT}.FailedBefore`), 'no rule text');
     assert.ok(!query(notice, '[data-list-row]'), 'the frozen yields went with the verdict');
   });
 
   it('falls back to the shipped banner when no verdict was frozen', async () => {
     const { closed } = ended('iterative-failed', 'hammer');
     const root = await mount(closed, journalFor(closed, { verdict: null }));
-    assert.match(
-      query(root, '[data-journal-verdict]').textContent,
-      /FABRICATE\.App\.Journal\.Verdict\.failed/
+    assert.ok(
+      mentions(query(root, '[data-journal-verdict]').textContent, `${JOURNAL}.Verdict.failed`)
     );
   });
 
   it('adds the final counters, the sessions and the bars after the receipts, before This run', async () => {
-    const run = workpieceModel('iterative-record');
+    const run = workpieceModel('iterative-record', { localize: keyed });
     const root = await mount(run);
     assert.ok(!query(root, '[data-journal-verdict]'), 'a reopened success states no verdict');
     assert.ok(
@@ -223,7 +274,11 @@ describe('A closed iterative record', () => {
       query(root, '[data-iterative-sessions]').getAttribute('data-iterative-rows'),
       String(run.iterative.attempts.length)
     );
-    assert.match(query(root, '[data-player-detail-header]').textContent, /1 session/);
+    assert.ok(
+      query(root, '[data-player-detail-header]').textContent.includes(
+        localized(`${ITERATIVE}.Meta.SessionsOne`, { count: 1 })
+      )
+    );
     assertNoLiveParts(root);
   });
 
@@ -233,14 +288,14 @@ describe('A closed iterative record', () => {
       const log = run.steps[0].iterative.log;
       log[0].check = LANDED;
     };
-    const run = workpieceModel('iterative-history', { mutate: landed });
+    const run = workpieceModel('iterative-history', { mutate: landed, localize: keyed });
     const root = await mount(run);
     const checks = all(root, '[data-iterative-record] [data-iterative-session-check]');
     assert.ok(checks.length > 0, 'the record draws its sessions');
     assert.ok(checks.some((chip) => chip.dataset.iterativeSessionCheck === 'none'));
     assert.doesNotMatch(query(root, '[data-iterative-sessions]').textContent, /null/);
     harness.remount();
-    const rolled = await mount(workpieceModel('iterative-history'));
+    const rolled = await mount(workpieceModel('iterative-history', { localize: keyed }));
     assert.ok(Boolean(query(rolled, '[data-iterative-session-check="checked"]')));
   });
 
@@ -251,7 +306,7 @@ describe('A closed iterative record', () => {
     const record = query(root, '[data-iterative-record]');
     for (const sentinel of sentinels)
       assert.ok(!root.outerHTML.includes(sentinel), `${sentinel} stays hidden on a later open`);
-    assert.match(record.textContent, /1 counter is hidden by the GM\./);
+    assert.ok(record.textContent.includes(localized(`${ITERATIVE}.Meta.HiddenOne`, { count: 1 })));
     await harness.remount();
     const frozenRoot = await mount(player, journalFor(player, { verdict }));
     assert.ok(
@@ -268,8 +323,10 @@ describe('A closed iterative record', () => {
     const gmRoot = await mount(gm);
     const hidden = query(gmRoot, `[data-iterative-counter="${HIDDEN_COUNTER.id}"]`);
     assert.ok(Boolean(hidden), 'the GM sees the hidden counter');
-    assert.match(hidden.textContent, /Counter\.Hidden/);
-    assert.doesNotMatch(query(gmRoot, '[data-iterative-record]').textContent, /hidden by the GM/);
+    assert.ok(mentions(hidden.textContent, `${ITERATIVE}.Counter.Hidden`));
+    const gmRecord = query(gmRoot, '[data-iterative-record]').textContent;
+    assert.ok(!mentions(gmRecord, `${ITERATIVE}.Meta.HiddenOne`));
+    assert.ok(!mentions(gmRecord, `${ITERATIVE}.Meta.HiddenMany`));
   });
 
   it('draws no sessions table for a record with no attempts', async () => {
@@ -304,16 +361,14 @@ describe('A closed iterative record', () => {
   });
 
   it('draws a hidden caption with no visible counter, and no grid without either', async () => {
-    const run = workpieceModel('iterative-record');
+    const run = workpieceModel('iterative-record', { localize: keyed });
+    const HIDDEN_CAPTION = 'caption supplied by the test';
     const withHidden = (hidden) => ({
       ...run,
       iterative: { ...run.iterative, counters: [], meta: { ...run.iterative.meta, hidden } },
     });
-    const record = query(
-      await mount(withHidden('3 counters are hidden by the GM.')),
-      '[data-iterative-record]'
-    );
-    assert.match(record.textContent, /3 counters are hidden by the GM\./);
+    const record = query(await mount(withHidden(HIDDEN_CAPTION)), '[data-iterative-record]');
+    assert.ok(record.textContent.includes(HIDDEN_CAPTION));
     assert.equal(all(record, '[data-iterative-counter]').length, 0);
     await harness.remount();
     const bare = await mount(withHidden(''));
@@ -321,15 +376,15 @@ describe('A closed iterative record', () => {
   });
 
   it('draws the table for a log compacted to nothing, saying how many are not listed', async () => {
-    const run = workpieceModel('iterative-record');
+    const run = workpieceModel('iterative-record', { localize: keyed });
     const cut = { ...run, iterative: { ...run.iterative, attempts: [], compactedCount: 3 } };
     const table = query(await mount(cut), '[data-iterative-sessions]');
     assert.ok(Boolean(table), 'a compacted-only log still draws its table');
-    assert.match(table.textContent, /Attempts\.EarlierMany/);
+    assert.ok(table.textContent.includes(localized(`${ITERATIVE}.Attempts.EarlierMany`, { n: 3 })));
   });
 
   it('returns the table to its first page on another run', async () => {
-    const run = workpieceModel('iterative-record');
+    const run = workpieceModel('iterative-record', { localize: keyed });
     const attempts = Array.from({ length: 8 }, (_, index) => ({
       ...run.iterative.attempts[0],
       attempt: index + 1,
@@ -350,11 +405,13 @@ describe('A closed iterative record', () => {
 
   it('names the counters and the bars', async () => {
     const record = query(
-      await mount(workpieceModel('iterative-record')),
+      await mount(workpieceModel('iterative-record', { localize: keyed })),
       '[data-iterative-record]'
     );
-    assert.match(record.textContent, /Workpiece\.Kicker/);
-    assert.match(query(record, '[data-run-progress]').textContent, /Progress\.Label/);
+    assert.ok(mentions(record.textContent, `${ITERATIVE}.Workpiece.Kicker`));
+    assert.ok(
+      mentions(query(record, '[data-run-progress]').textContent, `${JOURNAL}.Progress.Label`)
+    );
   });
 
   it('draws no statuses row, and marks the THEN session from the archive’s labels alone', async () => {
@@ -364,14 +421,15 @@ describe('A closed iterative record', () => {
         target.status = 'cancelled';
         archiveRunTerms(target);
       },
+      localize: keyed,
     });
     assert.equal(run.iterative.statuses, null);
     const [stoked] = run.iterative.attempts;
     assert.deepEqual(
       stoked.everySessionChips.map((chip) => [chip.label, chip.title]),
       [
-        ['Heat −3', ''],
-        ['Integrity −2', ''],
+        [localized(`${ITERATIVE}.Chip.Subtract`, { counter: HEAT, amount: 3 }), ''],
+        [localized(`${ITERATIVE}.Chip.Subtract`, { counter: INTEGRITY, amount: 2 }), ''],
       ],
       'a record reads no every-session description'
     );
@@ -382,7 +440,7 @@ describe('A closed iterative record', () => {
   });
 
   it('draws the focus bar of a cancelled mid-step record empty', async () => {
-    const base = workpieceModel('iterative-record');
+    const base = workpieceModel('iterative-record', { localize: keyed });
     const stages = base.iterative.progress.stages.map((stage, index) =>
       index === base.iterative.focusStepIndex ? { ...stage, status: 'inProgress' } : stage
     );

@@ -56,6 +56,7 @@ When the workflow driver routes the change into the documentation loop (behaviou
 When implementation faithfully realized the delta, confirm it.
 When it justifiably deviated, return replacement `openspec-delta` block text with the difference and justification under `### Deviations` so the workflow driver can update the issue.
 3. Review the docs writer's JSDoc and Jekyll updates for terminology fidelity and lifecycle accuracy.
+On end-user pages also apply the deletion test and the Fabricate anti-patterns in [Writing for users](../fabricate-docs-writer/references/writing-for-users.md), and grade prose that inventories the screen in place of a reader task `MEDIUM`.
 4. Emit `DOCS APPROVED` or `DOCS NEEDS_CHANGES` with concrete findings, each graded `HIGH`, `MEDIUM` or `LOW` per [Iteration cycles](../fabricate-orchestrator/references/agentic-workflow.md#iteration-cycles).
 5. Iterate with the docs writer until every finding is applied or dispositioned, per [Iteration cycles](../fabricate-orchestrator/references/agentic-workflow.md#iteration-cycles) — one full round by default, then disposition-only confirmation — capped at 3 revisions before escalating to the user through the workflow driver.
 

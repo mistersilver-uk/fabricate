@@ -46,8 +46,8 @@ export function clampToBounds(value, { min, max }) {
 
 /**
  * Gathers one step's data: the system's counters, actions, check switch (`null` for none), Action
- * Adjustments, Recipe Values, Character Prerequisite definitions, statuses, every-session effects
- * and the circumstances block, the recipe's Counter Instances, and the step's index, configuration
+ * Adjustments, Character Prerequisite definitions, statuses, every-session effects and the
+ * circumstances block, the recipe's Counter Instances, and the step's index, configuration
  * and result groups, from live or terms-snapshot JSON alike. A step index past the last gives
  * `step: null` and no groups. `statuses` and `everySession` are `[]` when absent, and a present
  * non-array is kept so the `preflight` phase can refuse it; `circumstances` is the system's block, or `null`.
@@ -60,7 +60,6 @@ export function buildStepTerms(systemIterative, recipeLike, stepIndex = 0) {
     actions: arrayOrEmpty(systemIterative?.actions),
     check: systemIterative?.check ?? null,
     actionAdjustments: arrayOrEmpty(systemIterative?.actionAdjustments),
-    recipeValues: arrayOrEmpty(systemIterative?.recipeValues),
     prerequisites: arrayOrEmpty(systemIterative?.prerequisites),
     statuses: systemIterative?.statuses ?? [],
     everySession: systemIterative?.everySession ?? [],
@@ -86,19 +85,6 @@ export function iterativeLabels(stepTerms) {
   };
 }
 
-/** Each Recipe Value's number at this step: the step's own value, else the value's default. */
-function recipeValueRoots(stepTerms) {
-  const stepValues = new Map(
-    arrayOrEmpty(stepTerms?.step?.values).map((entry) => [entry?.recipeValueId, entry?.value])
-  );
-  return new Map(
-    arrayOrEmpty(stepTerms?.recipeValues).map((entry) => [
-      entry?.id,
-      stepValues.has(entry?.id) ? stepValues.get(entry?.id) : entry?.defaultValue,
-    ])
-  );
-}
-
 /** Every library status's stacks: its held stacks while active, 0 otherwise. */
 const statusRoots = (stepTerms, statuses) =>
   new Map(
@@ -118,8 +104,8 @@ const circumstanceRoots = (stepTerms, circumstanceId) =>
   );
 
 /**
- * The roots an expression reads: counter values, effective bounds, targets, recipe values, status
- * stacks, the circumstance in force, session count and check. `statuses` is a fact map; absent,
+ * The roots an expression reads: counter values, effective bounds, targets, status stacks, the
+ * circumstance in force, session count and check. `statuses` is a fact map; absent,
  * every status reads 0.
  */
 export function expressionRoots(
@@ -140,7 +126,6 @@ export function expressionRoots(
     min: side('min'),
     max: side('max'),
     target: new Map(targets.map((entry) => [entry.counterId, entry.target])),
-    recipe: recipeValueRoots(stepTerms),
     statuses: statusRoots(stepTerms, statuses),
     circumstance: circumstanceRoots(stepTerms, circumstanceId ?? null),
     sessionCount,

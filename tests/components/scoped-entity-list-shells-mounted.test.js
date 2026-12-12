@@ -82,6 +82,7 @@ const catalogueHarness = createMountedComponentHarness({
   tmpPrefix: 'fabricate-scoped-catalogue-',
   rawModules: SCOPED_RAW_MODULES,
   compiledModules: [
+    'src/ui/svelte/components/Kicker.svelte',
     ...FRAME_MODULES,
     ...SELECT_COMPILED_MODULES,
     'src/ui/svelte/components/ArmedDangerButton.svelte',
@@ -96,14 +97,7 @@ const catalogueHarness = createMountedComponentHarness({
 
 // ── FIXTURES ────────────────────────────────────────────────────────────────────────────────
 
-/**
- * One identity record, shaped as its type's lifted identity fields actually are.
- *
- * @param {string} entityType
- * @param {number} index
- * @param {object} [overrides]
- * @returns {object}
- */
+/** One identity record, shaped as its type's lifted identity fields actually are. */
 function entityOf(entityType, index, overrides = {}) {
   const base = {
     id: `${entityType}-${index}`,

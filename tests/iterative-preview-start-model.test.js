@@ -12,7 +12,6 @@ import {
   refuseDryRun,
   setDryRunCircumstance,
   startDryRunStep,
-  treatDryRunRequirement,
   withDryRunGate,
 } from '../src/ui/svelte/apps/manager/recipe/iterative/preview/iterativeDryRun.js';
 import { TAB_KEYS } from '../src/ui/svelte/apps/manager/recipe/iterative/preview/previewStartModel.js';
@@ -466,13 +465,11 @@ describe('the circumstance picker, the ledger’s bonus and the log', () => {
   });
 });
 
-const TREAT_HINT = 'Turn on Treat as met in Setup to simulate it anyway.';
-
 describe('the requirements and Start', () => {
   const prerequisites = [STEADY_HAND];
   const multi = { ...system(), features: { multiStepRecipes: true } };
 
-  it('blocks step 1’s Start while a requirement is unmet, naming the character', () => {
+  it('warns of step 1’s unmet requirement, naming the character, and never blocks Start', () => {
     const {
       dryRun: bare,
       startModel,
@@ -487,12 +484,13 @@ describe('the requirements and Start', () => {
       ready.prerequisites.rows.map(({ id, met }) => [id, met]),
       [['steady', false]]
     );
-    assert.deepEqual(
-      [ready.start.disabled, ready.start.noteState, ready.start.note],
-      [true, 'blocked', `Idrin doesn’t meet this recipe’s requirements. ${TREAT_HINT}`]
-    );
-    const treated = startModel(treatDryRunRequirement(dryRun, 'steady', true));
-    assert.deepEqual([treated.start.disabled, treated.start.noteState], [false, 'ready']);
+    assert.deepEqual([ready.start.disabled, ready.start.noteState], [false, 'ready']);
+    assert.deepEqual(ready.prerequisites.warning, {
+      title: 'Requirements not met',
+      detail:
+        'Idrin doesn’t meet: Steady hand. They would need these to craft this recipe for real; the simulation goes ahead anyway.',
+    });
+    assert.equal(startDryRunStep(dryRun).phase, 'running', 'the start goes ahead');
   });
 
   it('states No actor’s unmet requirements without a name', () => {
@@ -502,8 +500,8 @@ describe('the requirements and Start', () => {
       sys: multi,
     });
     assert.equal(
-      startModel(dryRun).start.note,
-      `With no actor, this recipe’s requirements aren’t met. ${TREAT_HINT}`
+      startModel(dryRun).prerequisites.warning.detail,
+      'With no character, nothing meets: Steady hand. A real crafter would need these; the simulation goes ahead anyway.'
     );
   });
 
@@ -540,15 +538,6 @@ describe('the requirements and Start', () => {
       [['steady', true]]
     );
     assert.deepEqual([ready.start.disabled, ready.start.noteState], [false, 'ready']);
-  });
-
-  it('reads a refused start by the character, as the blocked note does', () => {
-    const { dryRun, startModel, gate } = preview(twoSteps(requiring), {
-      prerequisites,
-      sys: multi,
-    });
-    const refused = startModel(startDryRunStep(withDryRunGate(dryRun, gate)));
-    assert.equal(refused.start.refusal.text, 'Idrin doesn’t meet this recipe’s requirements.');
   });
 });
 

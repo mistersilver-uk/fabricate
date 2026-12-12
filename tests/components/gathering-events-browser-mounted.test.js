@@ -4,6 +4,8 @@ import { after, afterEach, before, describe, it } from 'node:test';
 
 import { flushSync, mount, unmount } from 'svelte';
 
+import { installKeyedI18n, rendered } from '../helpers/localizedCopy.js';
+
 import { disposeManagerSuite, managerComponent } from './manager-mounted-shared.js';
 
 const VIEW = 'src/ui/svelte/apps/manager/GatheringEventsBrowserView.svelte';
@@ -14,7 +16,11 @@ const EVENTS = Object.freeze([
   { id: 'ev-on', name: 'Clear Skies', enabled: true },
 ]);
 
+const EVENT_COPY = 'FABRICATE.Admin.Manager.Environment.Events.';
+const eventCopy = (key, name) => rendered(`${EVENT_COPY}${key}`, { name });
+
 let View;
+let restoreI18n;
 let mounted;
 let target;
 
@@ -41,6 +47,7 @@ const toggleOf = (id) =>
 describe('the gathering events browser row toggle', () => {
   before(async () => {
     View = await managerComponent(VIEW);
+    restoreI18n = installKeyedI18n({ fillSlots: true });
   });
 
   afterEach(async () => {
@@ -51,7 +58,10 @@ describe('the gathering events browser row toggle', () => {
     await new Promise((settled) => setImmediate(settled));
   });
 
-  after(disposeManagerSuite);
+  after(() => {
+    restoreI18n?.();
+    return disposeManagerSuite();
+  });
 
   it('flips the row’s own event in both directions, never the selected one', () => {
     const toggled = [];
@@ -72,7 +82,10 @@ describe('the gathering events browser row toggle', () => {
 
   it('names each toggle for its own event', () => {
     mountView();
-    assert.equal(toggleOf('ev-off').getAttribute('aria-label'), 'Toggle Thorn Snare');
+    assert.equal(
+      toggleOf('ev-off').getAttribute('aria-label'),
+      eventCopy('ToggleNamed', EVENTS[1].name)
+    );
   });
 
   it('names a row’s controls literally for an event whose name carries $ patterns', () => {
@@ -82,11 +95,37 @@ describe('the gathering events browser row toggle', () => {
       ...target.querySelectorAll(':scope [data-gathering-event-id="ev-dollar"] [aria-label]'),
     ].map((control) => control.getAttribute('aria-label'));
     for (const expected of [
-      `Toggle ${name}`,
-      `Edit ${name}`,
-      `Gathering event actions for ${name}`,
+      eventCopy('ToggleNamed', name),
+      eventCopy('EditNamed', name),
+      eventCopy('ActionsFor', name),
     ]) {
       assert.ok(labels.includes(expected), `${expected} among ${JSON.stringify(labels)}`);
     }
+  });
+
+  it('counts the shown events of the total, and offers Clear filters only while a filter is active', async () => {
+    const count = (shown) =>
+      rendered('FABRICATE.Admin.Manager.SearchCount', { shown, total: EVENTS.length });
+    const chipText = () =>
+      target.querySelector(':scope .fabricate-filter-bar .manager-chip').textContent.trim();
+    mountView();
+    assert.equal(chipText(), count(EVENTS.length));
+    assert.ok(
+      !target.querySelector('[data-clear-filters="gathering-events"]'),
+      'no filter, no clear'
+    );
+
+    const search = target.querySelector('input[type="search"]');
+    search.value = EVENTS[0].name;
+    search.dispatchEvent(new globalThis.Event('input', { bubbles: true }));
+    flushSync();
+    assert.equal(chipText(), count(1));
+    const clear = target.querySelector('[data-clear-filters="gathering-events"]');
+    assert.equal(clear.textContent.trim(), rendered('FABRICATE.Admin.Manager.ClearFilters'));
+
+    clear.click();
+    flushSync();
+    assert.equal(chipText(), count(EVENTS.length));
+    assert.ok(!target.querySelector('[data-clear-filters="gathering-events"]'), 'cleared');
   });
 });

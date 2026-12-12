@@ -12,7 +12,7 @@ const K = Object.freeze({
   option: 'FABRICATE.App.Journal.Iterative.Material.Option',
   currency: 'FABRICATE.App.Journal.Iterative.Material.Currency',
   chip: 'FABRICATE.App.Journal.Iterative.Material.Chip',
-  held: 'FABRICATE.App.Journal.Iterative.Material.Held',
+  ratio: 'FABRICATE.App.Journal.Iterative.Material.Ratio',
   holding: 'FABRICATE.App.Journal.Iterative.Material.Holding',
   holdingCurrency: 'FABRICATE.App.Journal.Iterative.Material.HoldingCurrency',
   notEnoughHeld: 'FABRICATE.App.Journal.Iterative.Material.NotEnoughHeld',
@@ -104,7 +104,8 @@ export function materialNeeds(material, { heldOf, actor, key, localize }) {
 }
 
 /**
- * A one-option material as its chip reads: "{component} ×{quantity} · {n} held", or the amount.
+ * A one-option material as its chip reads: "{component} {held}/{needed}", as a choice's options
+ * do, or the amount.
  * An option the system lacks reads its label alone, never short, since none can be fetched.
  */
 function chipOf(material, option, { judge, others, localize }) {
@@ -115,44 +116,42 @@ function chipOf(material, option, { judge, others, localize }) {
   const label = isCurrency(option)
     ? option.label
     : localize(K.chip, {
-        option: option.label,
-        count: judge.cover(material, option, []).held,
+        component: option.name,
+        held: judge.cover(material, option, []).held,
+        needed: option.needed,
       });
   return { id: material.id, label, short: !covered, selectedId: covered ? option.id : '' };
 }
 
 function choiceOf(material, selected, { judge, others, disabled, localize, ariaLabel }) {
-  const reading = new Map(
-    material.options.map((option) => {
-      const covers = judge.cover(material, option, others).covers;
-      const held = isCurrency(option) ? Number(covers) : judge.cover(material, option, []).held;
-      const claimed = isCurrency(option)
-        ? 0
-        : Math.max(0, held - judge.cover(material, option, others).held);
-      return [option.id, { covers, held, claimed }];
-    })
-  );
+  const options = material.options.map((option) => {
+    const covers = judge.cover(material, option, others).covers;
+    const currency = isCurrency(option);
+    const held = currency ? 0 : judge.cover(material, option, []).held;
+    // A component reads its name and a "held/needed" chip, which says why it is refused; a
+    // currency option has no count, so a refused one reads the reason instead.
+    return {
+      ...option,
+      label: currency ? option.label : option.name,
+      badge: currency ? '' : localize(K.ratio, { held, needed: option.needed }),
+      disabled: disabled || !covers,
+      reason: currency && !covers ? localize(K.notEnough) : '',
+    };
+  });
   return {
     id: material.id,
     ariaLabel,
     selectedId: selected?.id ?? '',
-    options: material.options.map((option) => {
-      const { covers } = reading.get(option.id);
-      const reason = covers ? '' : localize(isCurrency(option) ? K.notEnough : K.notEnoughHeld);
-      return { ...option, disabled: disabled || !covers, reason };
-    }),
-    held: (optionId) => reading.get(optionId)?.held ?? 0,
-    claimed: (optionId) => reading.get(optionId)?.claimed ?? 0,
-    candidateReading: ({ option, held }) => {
-      if (!isCurrency(option)) return localize(K.held, { count: held });
-      return held > 0 ? '' : localize(K.notEnough);
-    },
+    options,
+    // The select always opens so the options can be browsed; an option the sources cannot cover is
+    // listed and refused, and while any attempt saves every option is refused.
+    placeholder: localize(K.notEnoughHeld),
   };
 }
 
 /**
  * What a card draws of each material, in authored order: a chip `{ id, label, short }` for one
- * option, else a choice for `ChoiceOptionList`, each with the `selectedId` the press sends.
+ * option, else a choice for the card's `Select`, each with the `selectedId` the press sends.
  * `disabled` holds every option while the card is busy or cannot be taken.
  */
 export function materialViews({ card, judge, picks = {}, disabled = false, localize }) {

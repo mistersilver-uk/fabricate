@@ -1,11 +1,10 @@
 <!-- Svelte 5 runes mode -->
 <!--
   The Sessions screen: the Session supply card holding the starting count, the source switch, the
-  Game time well and the Character sessions table, then the Circumstances, Every session, Statuses,
-  Adjustments and Recipe values cards. Every
-  control writes as it changes through the library section, so the screen draws no header buttons;
-  the table keeps its own Discard and Save. Mounted into the iterative route's `<main>`, which gives
-  it one scrolling row.
+  Game time well and the Character sessions table, then the Circumstances, Every session and
+  Statuses cards. Every control writes as it changes through the library section, so the screen
+  draws no header buttons; the table keeps its own Discard and Save. Mounted into the iterative
+  route's `<main>`, which gives it one scrolling row.
 
   Props:
   | prop | values | default | contract |
@@ -41,9 +40,8 @@
   import SessionSupplyTable from './SessionSupplyTable.svelte';
   import UnsupportedLibraryNotice from './UnsupportedLibraryNotice.svelte';
   import WorkpieceStatusesSection from './WorkpieceStatusesSection.svelte';
+  import { adjustmentsByStatus } from './workpieceStatusModel.js';
   import { iterativeIssueSentence } from './iterativeFaultCopy.js';
-  import ActionAdjustmentsSection from './sessions/ActionAdjustmentsSection.svelte';
-  import RecipeValuesSection from './sessions/RecipeValuesSection.svelte';
   import { sessionsModeNote, sessionsModeSummary } from './iterativeSessionsModel.js';
 
   let { route, text = (_key, fallback) => fallback } = $props();
@@ -54,6 +52,8 @@
   const timed = $derived(fields !== null && TIMED_SESSION_MODES.includes(fields.mode));
   const granted = $derived(fields !== null && GRANTED_SESSION_MODES.includes(fields.mode));
   const write = (patch) => route.updateSessionSupply(patch);
+  // Every adjustment belongs to a status, so each is drawn in its own status and nowhere else.
+  const adjustments = $derived(adjustmentsByStatus(route.statuses, route.actionAdjustments));
   const INVALID = {
     code: 'iterativeSessionSupplyInvalid',
     message: ITERATIVE_READINESS_MESSAGES.iterativeSessionSupplyInvalid,
@@ -216,6 +216,7 @@
                 onChange={(every) => write({ every })}
               />
               <SegmentedControl
+                density="inline"
                 options={UNIT_OPTIONS}
                 value={fields.unit}
                 ariaLabel={text(
@@ -232,9 +233,11 @@
                 )}</span
               >
             </span>
+            <span class="manager-iterative-sessions-divider" aria-hidden="true"></span>
             <span class="manager-iterative-sessions-inline">
               <span>{text('FABRICATE.Admin.Manager.Iterative.Sessions.Bank', 'Bank')}</span>
               <SegmentedControl
+                density="inline"
                 options={BANK_OPTIONS}
                 value={fields.bankLimited ? 'limited' : 'none'}
                 ariaLabel={text(
@@ -316,34 +319,19 @@
       library={route.library}
       recipes={route.recipes}
       systemName={route.systemName}
+      {adjustments}
+      counters={route.counters}
+      actions={route.actions}
+      circumstances={route.circumstances}
+      system={route.system}
       {text}
       onAdd={route.addStatus}
       onUpdate={route.updateStatus}
       onReorder={route.reorderStatuses}
       onDelete={route.deleteStatus}
-    />
-    <ActionAdjustmentsSection
-      entries={route.actionAdjustments}
-      counters={route.counters}
-      actions={route.actions}
-      statuses={route.statuses}
-      recipeValues={route.recipeValues}
-      circumstances={route.circumstances}
-      system={route.system}
-      {text}
-      onAdd={route.addActionAdjustment}
-      onUpdate={route.updateActionAdjustment}
-      onReorder={route.reorderActionAdjustments}
-      onDelete={route.deleteActionAdjustment}
-    />
-    <RecipeValuesSection
-      values={route.recipeValues}
-      system={route.system}
-      {text}
-      onAdd={route.addRecipeValue}
-      onUpdate={route.updateRecipeValue}
-      onReorder={route.reorderRecipeValues}
-      onDelete={(value) => route.deleteRecipeValue(value, route.componentOptions)}
+      onAddAdjustment={route.addActionAdjustment}
+      onUpdateAdjustment={route.updateActionAdjustment}
+      onDeleteAdjustment={route.deleteActionAdjustment}
     />
   {/if}
 </div>
@@ -354,6 +342,15 @@
     flex-direction: column;
     gap: var(--fab-space-3);
     min-width: 0;
+  }
+
+  /* A hairline between the interval and the bank, so they read as two parts of one control. */
+  .manager-iterative-sessions-divider {
+    flex: none;
+    align-self: center;
+    width: 1px;
+    height: 24px;
+    background: var(--fab-border-strong);
   }
 
   .manager-iterative-sessions-inline {

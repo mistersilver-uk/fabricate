@@ -158,16 +158,17 @@ describe('the published StageBars, weight', () => {
   });
 
   it('keeps one bar per stage and each bar named and valued as it was', async () => {
-    const bars = mountStages({ stages: STAGES([1, 5]), currentIndex: 1 });
+    const stages = STAGES([1, 5]);
+    const bars = mountStages({ stages, currentIndex: 1 });
     await settle();
     const names = [...bars.group().querySelectorAll('[role="progressbar"]')].map((bar) => [
       bar.getAttribute('aria-label'),
       bar.getAttribute('aria-valuenow'),
     ]);
-    assert.deepEqual(names, [
-      ['S0', '50'],
-      ['S1', '50'],
-    ]);
+    assert.deepEqual(
+      names,
+      stages.map(({ name, value }) => [name, String(value)])
+    );
     bars.handle.destroy();
   });
 });

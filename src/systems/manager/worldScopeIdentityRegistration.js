@@ -7,6 +7,7 @@ import {
   toolBonusOverride,
   toolPrerequisitesOverride,
 } from '../../migration/migrateWorldScopeEntities.js';
+import { canonicalJson } from '../../utils/canonicalJson.js';
 import { arrayOrEmpty, cloneJson, isPlainObject, trimString } from '../../utils/scalars.js';
 import { getItemMatchUuids, isEmbeddedItemUuid } from '../../utils/sourceReferenceUnion.js';
 import { ESSENCE_SECTIONS, resolveEssence } from '../essenceScope.js';
@@ -104,16 +105,7 @@ function toolIdentity(row, system, parseUuid) {
 }
 
 function sameValue(left, right) {
-  return canonical(left) === canonical(right);
-}
-
-function canonical(value) {
-  if (Array.isArray(value)) return `[${value.map(canonical).join(',')}]`;
-  if (isPlainObject(value)) {
-    const keys = Object.keys(value).sort((a, b) => (a < b ? -1 : Number(a > b)));
-    return `{${keys.map((key) => `${JSON.stringify(key)}:${canonical(value[key])}`).join(',')}}`;
-  }
-  return JSON.stringify(value ?? null);
+  return canonicalJson(left) === canonicalJson(right);
 }
 
 /** Whether the section's world value, written onto the row by the read union, leaves the row's

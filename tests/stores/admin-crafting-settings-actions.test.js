@@ -4,7 +4,7 @@
  * prompt.
  */
 import assert from 'node:assert/strict';
-import { before, describe, it } from 'node:test';
+import { after, before, describe, it } from 'node:test';
 
 import { writable } from 'svelte/store';
 
@@ -14,12 +14,16 @@ import { createCraftingSettingsActions } from '../../src/ui/svelte/stores/adminC
 import { createAdminStore } from '../../src/ui/svelte/stores/adminStore.js';
 import { createServices, makeSystem } from '../helpers/adminStoreServices.js';
 import { installFoundryUtilsEnv } from '../helpers/foundryEnv.js';
+import { createKeyedI18n, installKeyedI18n, localized } from '../helpers/localizedCopy.js';
 
 // A dry run out of `iterative` builds each recipe as a model, which reads `foundry.utils` and `game`.
+let restoreI18n;
 before(() => {
   installFoundryUtilsEnv();
   Object.assign(globalThis, { game: globalThis.game ?? {} });
+  restoreI18n = installKeyedI18n();
 });
+after(() => restoreI18n());
 
 const RECIPES = [{ id: 'r1', name: 'Blade', craftingSystemId: 'sys1', ingredientSets: [] }];
 const FOREIGN = { id: 'r9', name: 'Foreign', craftingSystemId: 'other', ingredientSets: [] };
@@ -93,23 +97,14 @@ describe('setResolutionMode', () => {
     }
   });
 
+  const BLOCKED = 'FABRICATE.Admin.Manager.Crafting.Settings.ModeChange.Blocked';
   const SENTENCES = [
-    ['simple', 'out', 1, 'Blocked until the workpiece in progress is finished or cancelled.'],
-    ['simple', 'out', 2, 'Blocked until the 2 workpieces in progress are finished or cancelled.'],
-    [
-      'iterative',
-      'into',
-      1,
-      'Blocked until the crafting run in progress is finished or cancelled.',
-    ],
-    [
-      'iterative',
-      'into',
-      2,
-      'Blocked until the 2 crafting runs in progress are finished or cancelled.',
-    ],
+    ['simple', 'out', 1, () => localized(`${BLOCKED}OutOne`)],
+    ['simple', 'out', 2, () => localized(`${BLOCKED}OutMany`, { count: 2 })],
+    ['iterative', 'into', 1, () => localized(`${BLOCKED}IntoOne`)],
+    ['iterative', 'into', 2, () => localized(`${BLOCKED}IntoMany`, { count: 2 })],
   ];
-  for (const [toMode, direction, count, sentence] of SENTENCES) {
+  for (const [toMode, direction, count, sentenceOf] of SENTENCES) {
     it(`notifies a ${direction} refusal at ${count} run(s) once, refreshes once and answers false`, async () => {
       const fromMode = direction === 'out' ? 'iterative' : 'routedByCheck';
       const { actions, calls } = harness({
@@ -119,7 +114,7 @@ describe('setResolutionMode', () => {
         },
       });
       assert.equal(await actions.setResolutionMode(toMode), false);
-      assert.deepEqual(calls.errors, [sentence]);
+      assert.deepEqual(calls.errors, [sentenceOf()]);
       assert.equal(calls.refresh, 1);
       assert.deepEqual(calls.update, [['sys1', { resolutionMode: toMode }]]);
       assert.equal(calls.confirm, 0, 'no dialog opens');
@@ -171,17 +166,18 @@ describe('previewResolutionModeChange', () => {
   });
 });
 
+const MANAGER = 'FABRICATE.Admin.Manager';
+const CONTENT_KEY = 'FABRICATE.Admin.Manager.Crafting.Settings.DiscardDirtyContent';
+
 describe('confirmDiscardDirtyResolutionModeDraft', () => {
   it('asks the shared prompt with its own content and the mode, and answers its choice', async () => {
     const { actions, calls } = harness();
     assert.equal(await actions.confirmDiscardDirtyResolutionModeDraft('Iterative'), 'save');
-    assert.deepEqual(calls.discard, [
-      [
-        'FABRICATE.Admin.Manager.Crafting.Settings.DiscardDirtyContent',
-        'The switch to {mode} isn’t saved. Save it and continue, or discard it?',
-        { mode: 'Iterative' },
-      ],
-    ]);
+    assert.equal(calls.discard.length, 1);
+    const [key, fallback, data] = calls.discard[0];
+    assert.equal(key, CONTENT_KEY);
+    assert.deepEqual(data, { mode: 'Iterative' });
+    assert.ok(fallback.includes('{mode}'), 'the fallback carries the mode slot');
   });
 });
 
@@ -190,7 +186,7 @@ describe('the store discard prompt for a staged mode switch', () => {
   async function promptAnswering(answer) {
     const shown = [];
     const services = createServices(makeSystem(), [], [], {
-      localize: (key) => (key.endsWith('DiscardDirtyContent') ? '' : key),
+      localize: createKeyedI18n({ fillSlots: true }).localize,
       choiceDialog: async (options) => {
         shown.push(options);
         return answer;
@@ -206,16 +202,42 @@ describe('the store discard prompt for a staged mode switch', () => {
       const { result, shown } = await promptAnswering(answer);
       assert.equal(result, answer);
       assert.equal(shown.length, 1);
-      assert.equal(
-        shown[0].content,
-        '<p>The switch to Iterative isn’t saved. Save it and continue, or discard it?</p>'
-      );
+      assert.equal(shown[0].content, `<p>${localized(CONTENT_KEY, { mode: 'Iterative' })}</p>`);
       assert.deepEqual(
         shown[0].choices.map((choice) => choice.action),
         ['save', 'discard', 'cancel']
       );
+      assert.equal(shown[0].title, localized(`${MANAGER}.NavigationDirty.Title`));
+      assert.deepEqual(
+        shown[0].choices.map((choice) => choice.label),
+        ['Save', 'Discard', 'Cancel'].map((name) => localized(`${MANAGER}.NavigationDirty.${name}`))
+      );
     }
     assert.equal((await promptAnswering(null)).result, 'cancel', 'a dismissed dialog cancels');
+  });
+
+  it('words the two-way confirm by key when no three-way dialog exists, discarding only on yes', async () => {
+    for (const [confirmed, expected] of [
+      [true, 'discard'],
+      [false, 'cancel'],
+    ]) {
+      const shown = [];
+      const services = createServices(makeSystem(), [], [], {
+        localize: createKeyedI18n({ fillSlots: true }).localize,
+        confirmDialog: async (options) => {
+          shown.push(options);
+          return confirmed;
+        },
+      });
+      const result =
+        await createAdminStore(services).confirmDiscardDirtyResolutionModeDraft('Iterative');
+      assert.equal(result, expected);
+      const [{ title, content, yes, no }] = shown;
+      assert.equal(title, localized(`${MANAGER}.DiscardDirtyTitle`));
+      assert.equal(content, `<p>${localized(CONTENT_KEY, { mode: 'Iterative' })}</p>`);
+      assert.equal(yes.label, localized(`${MANAGER}.DiscardDirtyConfirm`));
+      assert.equal(no.label, localized(`${MANAGER}.DiscardDirtyCancel`));
+    }
   });
 });
 

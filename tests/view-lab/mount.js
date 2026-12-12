@@ -38,26 +38,22 @@ const VIEWER_ROLES = new Set(['gm', 'player']);
 const LONG_DOWNTIME_LOCALIZATION = Object.freeze({
   'FABRICATE.Admin.Manager.World.Downtime.Tabs.Tracking.Label':
     'Campaign-wide tracking and pending decisions',
-  'FABRICATE.Admin.Manager.World.Downtime.Tabs.Tracking.AccessibleName':
-    'Open campaign-wide tracking and pending decisions',
+  'FABRICATE.Admin.Manager.World.Downtime.Tabs.Tracking.AccessibleName': 'Open {label}',
   'FABRICATE.Admin.Manager.World.Downtime.Tabs.Tracking.Tooltip':
     'Preview campaign-wide tracking and pending decisions in Fabricate Premium',
   'FABRICATE.Admin.Manager.World.Downtime.Tabs.Activities.Label':
     'Reusable individual and collaborative activities',
-  'FABRICATE.Admin.Manager.World.Downtime.Tabs.Activities.AccessibleName':
-    'Open reusable individual and collaborative activities',
+  'FABRICATE.Admin.Manager.World.Downtime.Tabs.Activities.AccessibleName': 'Open {label}',
   'FABRICATE.Admin.Manager.World.Downtime.Tabs.Activities.Tooltip':
     'Preview reusable individual and collaborative activities in Fabricate Premium',
   'FABRICATE.Admin.Manager.World.Downtime.Tabs.Factions.Label':
     'Faction relationships, obligations and consequences',
-  'FABRICATE.Admin.Manager.World.Downtime.Tabs.Factions.AccessibleName':
-    'Open faction relationships, obligations and consequences',
+  'FABRICATE.Admin.Manager.World.Downtime.Tabs.Factions.AccessibleName': 'Open {label}',
   'FABRICATE.Admin.Manager.World.Downtime.Tabs.Factions.Tooltip':
     'Preview faction relationships, obligations and consequences in Fabricate Premium',
   'FABRICATE.Admin.Manager.World.Downtime.Tabs.Settings.Label':
     'Campaign calendar, permissions and resolution settings',
-  'FABRICATE.Admin.Manager.World.Downtime.Tabs.Settings.AccessibleName':
-    'Open campaign calendar, permissions and resolution settings',
+  'FABRICATE.Admin.Manager.World.Downtime.Tabs.Settings.AccessibleName': 'Open {label}',
   'FABRICATE.Admin.Manager.World.Downtime.Tabs.Settings.Tooltip':
     'Preview campaign calendar, permissions and resolution settings in Fabricate Premium',
 });

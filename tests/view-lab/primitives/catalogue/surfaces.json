@@ -122,7 +122,7 @@
   },
   {
     "spec": "<Callout> <Notice> <InfoStrip> <Empty>",
-    "cap": "with detail — one muted line under a fact’s value",
+    "cap": "with detail — a lead line, then a column per detailed fact",
     "draws": ".k-strip",
     "path": "src/ui/svelte/components/InfoStrip.svelte",
     "props": {

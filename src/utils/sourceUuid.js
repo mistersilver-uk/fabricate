@@ -249,14 +249,43 @@ export function resolveToolForItem(item, tools, systemId) {
   return findBySourceRefs(getDefinitionIndex(candidates), itemRefs);
 }
 
+/**
+ * Whether `item` durably belongs to a DIFFERENT live definition than `tool`: it resolves to another
+ * Tool of the system, or its stamped `componentId` names a Component other than the one `tool` is
+ * linked to, unless the item is also a source of `tool`. A stamp that resolves to nothing, a
+ * deleted Tool or Component, is no claim. The name fallback consults this so a display name never
+ * overrides what an item is stamped as.
+ */
+export function itemBelongsToAnotherDefinition(item, tool, tools, systemId, components = []) {
+  if (!item || typeof item !== 'object' || !tool) return false;
+  const otherTool = resolveToolForItem(item, tools, systemId);
+  if (otherTool != null && otherTool.id !== tool.id) {
+    // Two Tools registered on one source Item are both that Item: the stamp picks one, the
+    // source references still name the other.
+    const refs = getItemSourceReferences(item);
+    return refs.length === 0 || findBySourceRefs(getDefinitionIndex([tool]), refs) == null;
+  }
+  const library = Array.isArray(components) ? components : [];
+  if (library.length === 0) return false;
+  const claimed = durableClaimedComponent(item, library, systemId);
+  return claimed != null && claimed.id !== tool.componentId;
+}
+
 export function itemResolvesToTool(item, tool, tools, systemId) {
   if (!tool || tool.id == null) return false;
   const resolved = resolveToolForItem(item, tools, systemId);
   return resolved != null && resolved.id === tool.id;
 }
 
-/** The narrow durable-identity gate for destructive tool selection. */
-export function itemIsToolByDurableIdentity(item, tool, tools, systemId) {
+/**
+ * The narrow durable-identity gate for destructive tool selection: only evidence that survives a
+ * copy, a rename and a stack merge. The Tool's own `toolId` stamp and source references decide
+ * first; a Tool linked to a library Component (`tool.componentId`) is also the item that IS that
+ * Component, by its stamped `componentId` role or its own uuid and compendium source. The
+ * transitive `_stats.duplicateSource` and the name never count here, because this gate lets an
+ * item be worn out, destroyed or replaced.
+ */
+export function itemIsToolByDurableIdentity(item, tool, tools, systemId, components = []) {
   if (!item || typeof item !== 'object') return false;
   if (!tool || tool.id == null) return false;
   const candidates = Array.isArray(tools) ? tools : [];
@@ -273,9 +302,25 @@ export function itemIsToolByDurableIdentity(item, tool, tools, systemId) {
   if (durable) return durable.id === tool.id;
 
   const itemRefs = getItemIdentityReferences(item);
+  if (itemRefs.length > 0) {
+    const resolved = findBySourceRefs(getDefinitionIndex(candidates), itemRefs);
+    if (resolved != null) return resolved.id === tool.id;
+  }
+
+  return itemIsLinkedComponentByDurableIdentity(item, tool, components, systemId);
+}
+
+/** Whether `item` durably IS the library Component `tool` is linked to. */
+function itemIsLinkedComponentByDurableIdentity(item, tool, components, systemId) {
+  if (tool.componentId == null) return false;
+  const library = Array.isArray(components) ? components : [];
+  if (library.length === 0) return false;
+  const claimed = durableClaimedComponent(item, library, systemId);
+  if (claimed) return claimed.id === tool.componentId;
+  const itemRefs = getItemIdentityReferences(item);
   if (itemRefs.length === 0) return false;
-  const resolved = findBySourceRefs(getDefinitionIndex(candidates), itemRefs);
-  return resolved != null && resolved.id === tool.id;
+  const resolved = findBySourceRefs(getDefinitionIndex(library), itemRefs);
+  return resolved != null && resolved.id === tool.componentId;
 }
 
 export function itemResolvesToComponent(

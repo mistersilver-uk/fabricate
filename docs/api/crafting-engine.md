@@ -77,7 +77,7 @@ When `craft()` is called, the engine:
     Any other macro is skipped, never run, and Fabricate logs a console warning and shows the GM a notification, once per operation, naming the live recipe and the result's id.
     The recipe's live system, not the one the saved terms name, decides whether result macros are enabled.
     A GM who relinks or removes a result's macro while a run of the recipe is in progress therefore makes that run skip the old macro.
-    See [Essences]({% link essences/index.md %}#the-essence-property-macro).
+    See [Essences]({% link essences/index.md %}#rewrite-crafted-items-with-a-macro).
 11. **Transfers effects.**
     If `system.features.essences`, `system.features.effectTransfer`, and `recipe.transferEffects` are all `true`, collects active effects from the `sourceItemUuid` of each contributing, **enabled** essence definition and copies them to the result item.
     A disabled essence's active effects are never collected.
@@ -178,7 +178,7 @@ Effect transfer in step 12 is controlled by an essence-based pipeline and requir
   The essences system must be enabled.
   Effect transfer is built on top of essence definitions and requires this feature to resolve source items.
 - `system.features.effectTransfer === true`.
-  The GM opts the system in via the Features card in the Crafting Admin panel.
+  The GM turns **Effect transfer** on under **Optional features** on the system's **System Overview** settings.
 - `recipe.transferEffects === true`.
   The recipe author opts this specific recipe in.
 

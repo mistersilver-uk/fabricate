@@ -20,7 +20,7 @@ const { buildIterativeAuthoringFixture, ITERATIVE_SINGLE_RECIPE_ID } =
   await import('./helpers/iterativeAuthoringFixture.js');
 const { emptyCopyOptions } = await import('./helpers/worldEntityIndex.js');
 
-const MODIFIER_KEYS = ['actionAdjustments', 'recipeValues', 'componentRules'];
+const MODIFIER_KEYS = ['actionAdjustments', 'componentRules'];
 
 const authoredLibrary = () => buildIterativeAuthoringFixture().system.iterative;
 

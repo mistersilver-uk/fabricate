@@ -371,7 +371,6 @@ test('manager components browser defines drop target and compact responsive list
   )
     .map((match) => match[0])
     .join('\n');
-  const dropBlock = blockFor('.fabricate-manager .manager-component-drop-zone');
   const identityBlock = blockFor('.fabricate-manager .manager-component-identity');
   const componentCopyBlock = blockFor(
     '.fabricate-manager .manager-component-identity .manager-system-copy'
@@ -414,18 +413,6 @@ test('manager components browser defines drop target and compact responsive list
     /border-radius:|border: 1px|background:/.test(rowBlock),
     false,
     'the component row must not restate the shared browser-row edge, corner or fill'
-  );
-  assert.ok(
-    dropBlock.includes('grid-template-columns: 42px minmax(0, 1fr);'),
-    'component drop zone should reserve icon and copy space'
-  );
-  assert.ok(
-    dropBlock.includes('margin: var(--fab-space-3);'),
-    'component drop zone should keep balanced vertical spacing around the toolbar'
-  );
-  assert.ok(
-    css.includes('.fabricate-manager .manager-component-drop-zone.is-drop-active'),
-    'component drop zone should expose an active drag state'
   );
   // The list is the second drop target, outlined so the face never resizes a track.
   const listDropBlock = blockFor(

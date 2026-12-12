@@ -200,11 +200,14 @@ export function seedFidelityProbe(seed) {
     expected,
     describe(actual) {
       const drift = [];
+      const entries = [];
       for (const [field, want] of Object.entries(expected)) {
         const got = actual?.[field];
-        if (got !== want) drift.push(`${field}: requested ${want}, Foundry kept ${got ?? 0}`);
+        if (got === want) continue;
+        drift.push(`${field}: requested ${want}, Foundry kept ${got ?? 0}`);
+        entries.push({ field, requested: want, kept: got ?? 0 });
       }
-      return { matches: drift.length === 0, drift };
+      return { matches: drift.length === 0, drift, entries };
     },
   };
 }

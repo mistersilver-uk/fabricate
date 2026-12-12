@@ -1,4 +1,8 @@
 import {
+  INSTALLED_PUBLICATIONS_SETTING_KEY,
+  PUBLICATIONS_SETTING_KEY,
+} from '../publishing/publicationRecords.js';
+import {
   DEFAULT_INTERACTION_PROMPT_POSITION,
   INTERACTION_PROMPT_POSITION_CHOICES,
 } from '../ui/interactionPromptPosition.js';
@@ -10,6 +14,7 @@ import {
 
 import { ADDITIONAL_PLAYER_CHARACTER_ACTOR_TYPES_KEY } from './playerCharacterTypes.js';
 import { registerPlayerCharacterTypesMenu } from './playerCharacterTypesMenu.js';
+import { registerPublicationRepairMenu } from './publicationRepairMenu.js';
 import { registerRepairItemDataMenu } from './repairItemData.js';
 import {
   DEFAULT_ITEM_STACK_QUANTITY_PATH,
@@ -71,6 +76,9 @@ export const SETTING_KEYS = Object.freeze({
   ADDITIONAL_PLAYER_CHARACTER_ACTOR_TYPES: ADDITIONAL_PLAYER_CHARACTER_ACTOR_TYPES_KEY,
   // The dotted path Fabricate reads and writes for an item's stack size.
   ITEM_STACK_QUANTITY_PATH: 'itemStackQuantityPath',
+  // The Publication and Installation Records, each keyed by module id.
+  PUBLICATIONS: PUBLICATIONS_SETTING_KEY,
+  INSTALLED_PUBLICATIONS: INSTALLED_PUBLICATIONS_SETTING_KEY,
 });
 
 // The target versions of the one-shot identity passes, in `src/main.js` order.
@@ -367,6 +375,21 @@ const BASE_DEFINITIONS = Object.freeze({
     type: String,
     default: DEFAULT_ITEM_STACK_QUANTITY_PATH,
   },
+  // Read and written only through `publicationRecords.js`, which normalizes both directions.
+  [SETTING_KEYS.PUBLICATIONS]: {
+    name: 'Publication Records',
+    scope: 'world',
+    config: false,
+    type: Object,
+    default: {},
+  },
+  [SETTING_KEYS.INSTALLED_PUBLICATIONS]: {
+    name: 'Installation Records',
+    scope: 'world',
+    config: false,
+    type: Object,
+    default: {},
+  },
 });
 
 const keys = Object.values(SETTING_KEYS);
@@ -385,13 +408,15 @@ function withActiveSystemDefaults(key, definition) {
   return { ...definition, default: preset || DEFAULT_ITEM_STACK_QUANTITY_PATH, hint };
 }
 
-export function registerFabricateSettings() {
+/** `runPublicationRepair` is the Repair menu's action, injected by the composition root. */
+export function registerFabricateSettings({ runPublicationRepair = null } = {}) {
   for (const key of keys) {
     const definition = withActiveSystemDefaults(key, BASE_DEFINITIONS[key]);
     game.settings.register(FABRICATE_SETTINGS_NAMESPACE, key, definition);
   }
   registerRepairItemDataMenu();
   registerPlayerCharacterTypesMenu();
+  registerPublicationRepairMenu({ runRepair: runPublicationRepair });
 }
 
 export function getSetting(key) {

@@ -2,7 +2,7 @@
  * The library change behind the component editor's Starting counters card, for
  * `adminIterativeLibrarySection.js` to commit: a component's whole rule list replaced, its entry
  * dropped when the list empties. A changed rule outside the shape's enums, or with a cap off
- * `per: 'unit'`, is refused, and so is a `componentRules` held as authored that is not an array.
+ * `per: 'unit'`, or a `floorAtZero` that is not `true`, is refused, and so is a `componentRules` held as authored that is not an array.
  */
 import { START_RULE_OPS, START_RULE_PERS } from '../../../systems/normalize/iterativeStartRules.js';
 import { trimString } from '../../../utils/scalars.js';
@@ -12,11 +12,14 @@ import { listOf } from './adminStoreInternals.js';
 const writableCap = (rule) =>
   rule.cap === undefined || (rule.per === 'unit' && Number.isFinite(rule.cap) && rule.cap > 0);
 
+const writableFloor = (rule) => rule.floorAtZero === undefined || rule.floorAtZero === true;
+
 const writableRule = (rule) =>
   START_RULE_OPS.includes(rule?.op) &&
   START_RULE_PERS.includes(rule?.per) &&
   typeof rule?.amount === 'string' &&
-  writableCap(rule);
+  writableCap(rule) &&
+  writableFloor(rule);
 
 /**
  * The rules of `next` that differ from the held list's rule of the same id; an untouched rule kept

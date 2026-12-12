@@ -55,7 +55,7 @@
     section = '',
     foundrySystemId = '',
     // The activity's own word for the thing a check is rolled for; see CheckDifficultyCard.
-    recordNoun = 'recipe',
+    recordNoun = text('FABRICATE.Admin.Manager.Checks.RecordNoun.Crafting', 'recipe'),
     // The check modifiers this check APPLIES and the rule combining them, from the derivation
     // the Modifiers section counts from rather than a second opinion.
     appliedModifiers = [],
@@ -265,6 +265,7 @@
       dcMode={value?.dcMode || 'static'}
       {showDcSource}
       {recordNoun}
+      offersTiers={showDcSource}
       {evaluation}
       character={previewCharacter}
       countTiers={showDcSource ? (value?.tiers ?? []) : []}

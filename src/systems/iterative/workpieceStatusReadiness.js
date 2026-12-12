@@ -36,7 +36,6 @@ const EVERY_SESSION_START_BLOCKERS = new Set([
   'iterativeExplodeUnbounded',
   'iterativeUnknownStatus',
   'iterativeUnknownCircumstance',
-  'iterativeUnknownRecipeValue',
 ]);
 
 const nameKey = (label) => trimString(label).toLowerCase();

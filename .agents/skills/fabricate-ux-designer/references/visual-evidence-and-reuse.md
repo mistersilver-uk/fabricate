@@ -20,6 +20,8 @@ For each artifact, record:
 - which controls or states another artifact overrides; and
 - every expected deviation with its reason.
 
+A canvas prototype page's stable identity is its page link plus the canvas version it was read at, per `design-canvas.md`.
+
 Authority is assigned per control and state, never once for an entire artifact.
 A shipped sibling can govern selection treatment while a prototype governs layout and a defect matrix governs a disabled state.
 When two references disagree, resolve the disagreement explicitly in the comparison instead of applying a global “mock wins” or “shipped UI wins” rule.

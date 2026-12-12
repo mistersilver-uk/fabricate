@@ -48,6 +48,7 @@ player-gathering-realm-locked
 player-gathering-stacked
 player-crafting-simple
 player-crafting-results-kinds
+player-crafting-detail-tool-any-one-of
 player-crafting-currency-affordable
 player-crafting-currency-unaffordable
 player-crafting-currency-unresolvable

@@ -114,7 +114,7 @@ describe('CraftingView mounted behavior', () => {
     const built = recipe();
     const store = fakeCraftingStore({
       recipes: [built],
-      lastRollResult: { 'recipe-1': { success: true, items: [{ name: 'Healing Potion', qty: 1 }] } }
+      lastRollResult: { 'recipe-1': { success: true, results: [{ name: 'Healing Potion', img: null, system: { quantity: 1 } }] } }
     });
     const target = await harness.mount({ services: services(store) });
     assert.ok(target.querySelector('[data-crafting-run-summary]'), 'run summary rendered for a completed run');
@@ -136,7 +136,7 @@ describe('CraftingView mounted behavior', () => {
     };
     const store = fakeCraftingStore({
       recipes: [recipe({ modeToken: 'iterative', iterative: { goal: {}, workpiece } })],
-      lastRollResult: { 'recipe-1': { success: true, items: [] } }
+      lastRollResult: { 'recipe-1': { success: true, results: [] } }
     });
     const target = await harness.mount({
       services: services(store, {
@@ -152,10 +152,51 @@ describe('CraftingView mounted behavior', () => {
     assert.deepEqual(opened, [['run-9', 'actor-crafter']], 'that run, for the crafting actor');
   });
 
+  describe('starting a recipe', () => {
+    const startable = (modeToken, extra = {}) =>
+      recipe({ modeToken, iterative: modeToken === 'iterative' ? { goal: {}, workpiece: null } : undefined, ...extra });
+
+    async function start(modeToken, result) {
+      const opened = [];
+      const store = fakeCraftingStore({
+        recipes: [startable(modeToken)],
+        craft: async () => result,
+      });
+      const target = await harness.mount({
+        services: services(store, {
+          getSelectedCraftingActorId: () => 'actor-crafter',
+          journal: { load: async () => {} },
+          navigateToJournalRun: (...args) => {
+            opened.push(args);
+          },
+        }),
+      });
+      target.querySelector('[data-crafting-craft]').click();
+      await new Promise((done) => setTimeout(done, 0));
+      return opened;
+    }
+
+    it('opens the Journal on the new run when an iterative recipe starts', async () => {
+      assert.deepEqual(await start('iterative', { success: true, runId: 'run-new' }), [
+        ['run-new', 'actor-crafter'],
+      ]);
+    });
+
+    it('stays put when an iterative start fails or names no run', async () => {
+      assert.deepEqual(await start('iterative', { success: false, runId: 'run-new' }), []);
+      harness.remount();
+      assert.deepEqual(await start('iterative', { success: true }), []);
+    });
+
+    it('stays put when any other recipe is crafted', async () => {
+      assert.deepEqual(await start('simple', { success: true, runId: 'run-new' }), []);
+    });
+  });
+
   it('an iterative recipe with no workpiece yet shows no run summary or roll result', async () => {
     const store = fakeCraftingStore({
       recipes: [recipe({ modeToken: 'iterative', iterative: { goal: {}, workpiece: null } })],
-      lastRollResult: { 'recipe-1': { success: true, items: [] } }
+      lastRollResult: { 'recipe-1': { success: true, results: [] } }
     });
     const target = await harness.mount({ services: services(store) });
     assert.ok(Boolean(target.querySelector('[data-iterative-face="goal"]')));
@@ -239,7 +280,7 @@ describe('CraftingView mounted behavior', () => {
   it('hands the roll to the detail, which renames its one primary Craft another', async () => {
     const store = fakeCraftingStore({
       recipes: [recipe()],
-      lastRollResult: { 'recipe-1': { success: true, items: [] } },
+      lastRollResult: { 'recipe-1': { success: true, results: [] } },
     });
     const target = await harness.mount({ services: services(store) });
     const [primary] = primaryButtons(
@@ -262,7 +303,7 @@ describe('CraftingView mounted behavior', () => {
     const store = fakeCraftingStore({
       recipes: [built],
       selectedCraftability: craftability({ canCraft: false }),
-      lastRollResult: { 'recipe-1': { success: true, items: [] } }
+      lastRollResult: { 'recipe-1': { success: true, results: [] } }
     });
     const target = await harness.mount({ services: services(store) });
     const button = target.querySelector('[data-crafting-run-summary] [data-crafting-craft]');
@@ -283,7 +324,7 @@ describe('CraftingView mounted behavior', () => {
     const store = fakeCraftingStore({
       recipes: [built],
       selectedCraftability: craftability({ canCraft: false }),
-      lastRollResult: { 'recipe-1': { success: true, items: [] } }
+      lastRollResult: { 'recipe-1': { success: true, results: [] } }
     });
     const target = await harness.mount({ services: services(store) });
     const button = target.querySelector('[data-crafting-run-summary] [data-crafting-craft]');

@@ -76,12 +76,12 @@
     );
   }
 
-  const labels = {
-    breakage: 'Breakage settings are complete',
-    onBreak: 'On-break action is complete',
-    prerequisites: 'Character prerequisites are complete',
-    bonus: 'Check bonus is complete',
-    repair: 'Repair requirements are complete',
+  const CHECK_TITLES = {
+    breakage: 'FABRICATE.Admin.Manager.Tools.Editor.CheckBreakage',
+    onBreak: 'FABRICATE.Admin.Manager.Tools.Editor.CheckOnBreak',
+    prerequisites: 'FABRICATE.Admin.Manager.Tools.Editor.CheckPrerequisites',
+    bonus: 'FABRICATE.Admin.Manager.Tools.Editor.CheckBonus',
+    repair: 'FABRICATE.Admin.Manager.Tools.Editor.CheckRepair',
   };
   const icons = {
     breakage: 'fas fa-heart-crack',
@@ -119,10 +119,7 @@
       .map((check) => ({
         id: check.id,
         status: check.valid ? 'pass' : 'block',
-        title: text(
-          `FABRICATE.Admin.Manager.Tools.Editor.Check${check.id[0].toUpperCase()}${check.id.slice(1)}`,
-          labels[check.id]
-        ),
+        title: localize(CHECK_TITLES[check.id]),
         detail: check.errors?.length ? validationErrorText(check.errors[0]) : '',
         // Spread so a check with no route adds no key at all, and threaded rather than derived:
         // `toolStudio.js` is the only thing that knows which control a failure names.

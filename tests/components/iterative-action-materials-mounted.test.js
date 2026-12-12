@@ -11,6 +11,7 @@ import { flushSync, mount, tick, unmount } from 'svelte';
 
 import { createActionEditorHarness, settle } from '../helpers/iterativeActionEditorHarness.js';
 import { craftingAction } from '../helpers/iterativeAttemptFixtures.js';
+import { installKeyedI18n, localizedIn, mentions, rendered } from '../helpers/localizedCopy.js';
 
 import { disposeManagerSuite, managerComponent } from './manager-mounted-shared.js';
 
@@ -47,7 +48,18 @@ const currencyOn = (enabled = true) => ({
   worldCurrency: WORLD_CURRENCY,
 });
 
-const editor = createActionEditorHarness({ library: LIBRARY, routed: null, recipes: [] });
+const keyedText = (key) => game.i18n.localize(key);
+const editor = createActionEditorHarness(
+  { library: LIBRARY, routed: null, recipes: [] },
+  { text: keyedText }
+);
+const copyOf = (key, data = null) => rendered(`FABRICATE.Admin.Manager.Iterative.${key}`, data);
+const recipeCopy = (key) => rendered(`FABRICATE.Admin.Manager.Recipe.${key}`);
+const flat = (element) => element.textContent.replaceAll(/\s+/g, ' ').trim();
+let restoreI18n;
+const useKeyedCopy = () => {
+  restoreI18n ??= installKeyedI18n({ fillSlots: true });
+};
 const { $, $$, press } = editor;
 const MATERIAL = (id) => `[data-iterative-section="costs"] [data-iterative-material="${id}"]`;
 const draftMaterials = () =>
@@ -62,10 +74,16 @@ const focusSettles = async () => {
   await settle();
 };
 
-after(disposeManagerSuite);
+after(() => {
+  restoreI18n?.();
+  return disposeManagerSuite();
+});
 
 describe('Action Materials in the action editor', () => {
-  before(() => editor.load());
+  before(async () => {
+    await editor.load();
+    useKeyedCopy();
+  });
   afterEach(() => editor.close());
 
   it('draws Materials after the counter costs, one choice group per material, and its empty state', async () => {
@@ -77,24 +95,24 @@ describe('Action Materials in the action editor', () => {
       Boolean(adder.compareDocumentPosition(caption) & 4),
       'Materials follow the cost adder'
     );
-    assert.match(caption.textContent, /Materials\s+Used up from the character’s inventory\./);
+    assert.equal(flat(caption), `${copyOf('Materials')} ${copyOf('MaterialsLead')}`);
     const fuel = $(MATERIAL('fuel'));
     assert.ok(Boolean(fuel.querySelector('[data-recipe-any-one-of]')));
-    assert.match(fuel.textContent, /the character uses whichever one they carry/);
+    assert.ok(mentions(fuel.textContent, 'FABRICATE.Admin.Manager.Iterative.MaterialAnyOneOfHint'));
     assert.equal(fuel.querySelectorAll('[data-recipe-option]').length, 2);
     await editor.close();
 
     await editor.open('normalise', currencyOn());
     const bed = $(MATERIAL('bed'));
     assert.ok(!bed.querySelector('[data-recipe-any-one-of]'), 'one option is a bare row');
-    assert.equal(
-      bed.querySelector('.manager-recipe-or-trigger').title,
-      'Add an alternative (any one of)'
-    );
+    assert.equal(bed.querySelector('.manager-recipe-or-trigger').title, copyOf('MaterialOrHint'));
     await editor.close();
 
     await editor.open('hammer', currencyOn());
-    assert.equal($('[data-iterative-materials-empty]').textContent.trim(), 'No materials.');
+    assert.equal(
+      $('[data-iterative-materials-empty]').textContent.trim(),
+      copyOf('MaterialsEmpty')
+    );
     assert.equal($$('[data-iterative-material]').length, 0);
   });
 
@@ -145,7 +163,10 @@ describe('Action Materials in the action editor', () => {
     await press(`${MATERIAL('bed')} [data-recipe-remove]`);
     await settle();
     assert.ok(!('materials' in route.actionDraft), 'no material is left, so the key goes');
-    assert.equal($('[data-iterative-materials-empty]').textContent.trim(), 'No materials.');
+    assert.equal(
+      $('[data-iterative-materials-empty]').textContent.trim(),
+      copyOf('MaterialsEmpty')
+    );
     assert.ok(document.activeElement === $('[data-recipe-add="material"]'), 'focus on the adder');
     assert.equal(route.isActionDirty, true);
   });
@@ -182,21 +203,27 @@ describe('Action Materials in the action editor', () => {
       'an unnamed component',
       setBed(component('charcoal', 'charcoal'), component('blank', null)),
       currencyOn(),
-      [['iterativeInvalidEntry', 'Material 1: choose a component.', false]],
+      [['iterativeInvalidEntry', copyOf('FaultMaterialChooseComponent', { n: 1 }), false]],
       1,
     ],
     [
       'an unnamed currency',
       setBed(coin('blank', '')),
       currencyOn(),
-      [['iterativeInvalidEntry', 'Material 1: choose a currency.', false]],
+      [['iterativeInvalidEntry', copyOf('FaultMaterialChooseCurrency', { n: 1 }), false]],
       1,
     ],
     [
       'a component the catalogue lacks',
       setBed(component('gone', 'gone')),
       currencyOn(),
-      [['iterativeUnknownMaterial', 'Material 1: “gone” isn’t in the component catalogue.', false]],
+      [
+        [
+          'iterativeUnknownMaterial',
+          copyOf('FaultMaterialUnknownComponent', { n: 1, name: 'gone' }),
+          false,
+        ],
+      ],
       1,
     ],
     [
@@ -206,7 +233,7 @@ describe('Action Materials in the action editor', () => {
       [
         [
           'iterativeUnknownMaterial',
-          'Material 1: “zz” isn’t one of this system’s currencies.',
+          copyOf('FaultMaterialUnknownCurrency', { n: 1, name: 'zz' }),
           false,
         ],
       ],
@@ -216,26 +243,14 @@ describe('Action Materials in the action editor', () => {
       'currency off where every option is currency',
       setBed(coin('fee')),
       currencyOn(false),
-      [
-        [
-          'iterativeMaterialCurrencyOff',
-          'Material 1: currency is turned off for this system.',
-          false,
-        ],
-      ],
+      [['iterativeMaterialCurrencyOff', copyOf('FaultMaterialCurrencyOff', { n: 1 }), false]],
       1,
     ],
     [
       'currency off beside a component, a warning',
       setBed(component('charcoal', 'charcoal'), coin('fee')),
       currencyOn(false),
-      [
-        [
-          'iterativeMaterialCurrencyOff',
-          'Material 1: currency is turned off for this system.',
-          true,
-        ],
-      ],
+      [['iterativeMaterialCurrencyOff', copyOf('FaultMaterialCurrencyOff', { n: 1 }), true]],
       0,
     ],
   ];
@@ -256,7 +271,7 @@ describe('Action Materials in the action editor', () => {
     await settle();
     assert.equal(
       $(`${MATERIAL('ash')} [data-issue-code]`).textContent.trim(),
-      'Material 2: “ash” isn’t in the component catalogue.'
+      copyOf('FaultMaterialUnknownComponent', { n: 2, name: 'ash' })
     );
     assert.ok(!$(`${MATERIAL('fuel')} [data-issue-code]`));
   });
@@ -332,7 +347,7 @@ describe('Action Materials in the action editor', () => {
     );
     assert.deepEqual(
       lines.map((line) => [line.dataset.issueCode, line.textContent.trim()]),
-      [['iterativeInvalidEntry', 'This setting cannot be read. Choose it again.']]
+      [['iterativeInvalidEntry', copyOf('FaultInvalidEntry')]]
     );
     assert.equal(Number($('[data-iterative-blocking-notice]').dataset.issueCount), 1);
   });
@@ -357,8 +372,8 @@ describe('Action Materials in the action editor', () => {
 
   it('draws an option the catalogue lacks as missing, its id read-only beside the tag', async () => {
     const MISSING = [
-      [component('gone', 'gone'), 'gone', 'Missing component', /no longer in this system/],
-      [coin('zz', 'zz'), 'zz', 'Unknown currency', /isn’t one of this system’s units/],
+      [component('gone', 'gone'), 'gone', 'MissingComponent', 'MissingComponentHint'],
+      [coin('zz', 'zz'), 'zz', 'UnknownCurrency', 'UnknownCurrencyHint'],
     ];
     for (const [option, id, tag, hint] of MISSING) {
       const { route } = await editor.open('normalise', currencyOn());
@@ -371,12 +386,12 @@ describe('Action Materials in the action editor', () => {
       assert.ok(!face.hasAttribute('data-recipe-option-knowledge'), 'not the knowledge face');
       assert.equal(face.querySelector('.is-readonly').textContent, id);
       const marker = face.querySelector('.manager-recipe-req-tag.is-disabled');
-      assert.equal(marker.textContent, tag);
-      assert.match(marker.title, hint);
+      assert.equal(marker.textContent, recipeCopy(tag));
+      assert.equal(marker.title, recipeCopy(hint));
       assert.ok(!row.querySelector('.manager-recipe-option-lead.is-empty'), 'its plate resolves');
       const kind = row.querySelector('[data-recipe-option-kind]');
       const hintId = kind.getAttribute('aria-describedby');
-      assert.match(document.querySelector(`[id="${hintId}"]`).textContent, hint);
+      assert.equal(document.querySelector(`[id="${hintId}"]`).textContent.trim(), recipeCopy(hint));
       assert.ok(Boolean(row.querySelector('[data-recipe-remove]')), 'and it can be removed');
       await editor.close();
     }
@@ -386,23 +401,23 @@ describe('Action Materials in the action editor', () => {
     const { route } = await editor.open('stoke', currencyOn());
     assert.equal(
       $('[data-iterative-section="costs"] [role="list"]').getAttribute('aria-label'),
-      'Materials'
+      copyOf('Materials')
     );
     route.editAction((draft) => {
       draft.materials.push({ id: 'ash', options: [component('ash', 'ash')] });
     });
     await settle();
     const fuel = $(`${MATERIAL('fuel')} [role="group"]`);
-    assert.equal(fuel.getAttribute('aria-label'), 'Material 1');
+    assert.equal(fuel.getAttribute('aria-label'), copyOf('MaterialGroup', { n: 1 }));
     assert.ok(
       !fuel.hasAttribute('aria-describedby'),
       'a material with no mark is described by none'
     );
     const ash = $(`${MATERIAL('ash')} [role="group"]`);
-    assert.equal(ash.getAttribute('aria-label'), 'Material 2');
+    assert.equal(ash.getAttribute('aria-label'), copyOf('MaterialGroup', { n: 2 }));
     assert.equal(
       document.querySelector(`[id="${ash.getAttribute('aria-describedby')}"]`).textContent.trim(),
-      'Material 2: “ash” isn’t in the component catalogue.'
+      copyOf('FaultMaterialUnknownComponent', { n: 2, name: 'ash' })
     );
   });
 
@@ -442,6 +457,7 @@ describe('the Actions browser the route draws', () => {
 
   before(async () => {
     await editor.load();
+    useKeyedCopy();
     Route = await managerComponent(
       'src/ui/svelte/apps/manager/iterative/IterativeLibraryRoute.svelte'
     );
@@ -459,7 +475,7 @@ describe('the Actions browser the route draws', () => {
     document.body.appendChild(host);
     mounted = mount(Route, {
       target: host,
-      props: { route, currentView: 'iterative-actions', text: (_key, fallback) => fallback },
+      props: { route, currentView: 'iterative-actions', text: keyedText },
     });
     flushSync();
   }
@@ -467,9 +483,12 @@ describe('the Actions browser the route draws', () => {
 
   it('names each material’s component, and marks the action the catalogue lacks one for', () => {
     draw(currencyOn());
-    assert.equal(
-      row('stoke').querySelector('[data-iterative-action-materials="fuel"]').textContent.trim(),
-      'Coal ×1 or Charcoal ×2'
+    const chip = (name, quantity) => copyOf('MaterialChip', { component: name, quantity });
+    assert.deepEqual(
+      localizedIn(
+        row('stoke').querySelector('[data-iterative-action-materials="fuel"]').textContent
+      ).map(({ key, data }) => [key, data.items]),
+      [['#list', [chip(CATALOGUE[0].name, 1), chip(CATALOGUE[1].name, 2)]]]
     );
     assert.equal(row('stoke').dataset.iterativeActionBlocking, undefined);
   });
@@ -483,9 +502,11 @@ describe('the Actions browser the route draws', () => {
       },
       worldCurrency: { units: [{ id: 'gp', label: 'Gold', abbreviation: 'Au' }] },
     });
-    assert.equal(
-      row('fee').querySelector('[data-iterative-action-materials="toll"]').textContent.trim(),
-      '5 Au'
+    assert.deepEqual(
+      localizedIn(
+        row('fee').querySelector('[data-iterative-action-materials="toll"]').textContent
+      ).map(({ key, data }) => [key, data.items]),
+      [['#list', ['5 Au']]]
     );
   });
 
@@ -506,6 +527,7 @@ describe('ChoiceGroup’s kindsAllowed and orHint', () => {
 
   before(async () => {
     ChoiceGroup = await managerComponent('src/ui/svelte/components/ChoiceGroup.svelte');
+    useKeyedCopy();
   });
   afterEach(() => {
     if (mounted) unmount(mounted);
@@ -567,11 +589,9 @@ describe('ChoiceGroup’s kindsAllowed and orHint', () => {
   it('titles the bare row’s “or…” with orHint, else the shipped hint', () => {
     draw({ group: group([component('a', 'coal')]) });
     const shipped = host.querySelector('.manager-recipe-or-trigger').title;
-    assert.equal(shipped, 'Accept another kind of ingredient in place of this one.');
-    draw({ group: group([component('a', 'coal')]), orHint: 'Add an alternative (any one of)' });
-    assert.equal(
-      host.querySelector('.manager-recipe-or-trigger').title,
-      'Add an alternative (any one of)'
-    );
+    assert.equal(shipped, recipeCopy('OrTriggerHint'));
+    const orHint = copyOf('MaterialOrHint');
+    draw({ group: group([component('a', 'coal')]), orHint });
+    assert.equal(host.querySelector('.manager-recipe-or-trigger').title, orHint);
   });
 });

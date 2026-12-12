@@ -13,6 +13,7 @@ import { checkDisplayForCard, rollTotalForCard, tierStepForCard } from './craftC
 import { readStackQuantity } from './itemStackQuantity.js';
 import {
   assertNativeEffectsUninvoked,
+  HISTORY_EFFECT_CODES,
   isDefiniteEffectRefusal,
   itemReceipt,
   mapConsumedIngredientRef,
@@ -28,6 +29,14 @@ export const salvageRefusal = (message, extras = {}) => ({
   salvageRun: null,
   ...extras,
 });
+
+/** The refusal of a salvage whose configuration fails `validation`; `misconfigured` keeps a caller
+ *  from reading a config error as a rolled failure, and `code` is carried only when set. */
+export const misconfiguredSalvageRefusal = ({ errors, code }) =>
+  salvageRefusal(`Invalid salvage configuration: ${errors.join(', ')}`, {
+    misconfigured: true,
+    ...(code && { code }),
+  });
 
 const refuse = (message, extras = {}) => ({ result: salvageRefusal(message, extras) });
 
@@ -309,7 +318,7 @@ export async function settleSalvageRefusal(ctx, error) {
   console.error('Fabricate | Salvage consumption was refused:', error);
   const { actor, component, componentId, salvageRun, salvageRunManager } = ctx;
   const message =
-    error.code === 'HISTORY_EFFECT_REFUSED'
+    error.code === HISTORY_EFFECT_CODES.REFUSED
       ? error.message
       : `Could not salvage "${component.name || componentId}": ${error.message}`;
   let run = null;
@@ -359,7 +368,7 @@ export async function resolveSalvageFailure(engine, ctx) {
       });
     }
   } catch (error) {
-    if (error.code === 'HISTORY_EFFECT_UNCERTAIN') throw error;
+    if (error.code === HISTORY_EFFECT_CODES.UNCERTAIN) throw error;
     console.error('Fabricate | Error during salvage failure-path consumption:', error);
   }
   ctx.consumedOnFail = consumedOnFail;

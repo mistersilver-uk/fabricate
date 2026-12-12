@@ -29,7 +29,6 @@
   import { interpolate } from '../checks/checksCopy.js';
 
   import ActionExpressionField from './ActionExpressionField.svelte';
-  import { rollReadingText } from './circumstanceOdds.js';
   import FaultLine from './FaultLine.svelte';
   import IterativeWord from './IterativeWord.svelte';
 
@@ -136,6 +135,8 @@
     >
     <Select
       size="inline"
+      class="manager-iterative-circumstance-next"
+      minWidth={200}
       options={NEXT_OPTIONS}
       value={next?.circumstanceId ?? ROLL_AGAIN}
       ariaLabel={named(
@@ -172,7 +173,7 @@
         profile="circumstanceRoll"
         kind="circumstanceFollowRoll"
         {counters}
-        reading={(roll) => rollReadingText(roll, text)}
+        tokens={false}
         ariaLabel={named(
           'FABRICATE.Admin.Manager.Iterative.Circumstances.FollowRoll',
           'Roll for {next} after {label}'
@@ -232,6 +233,11 @@
     align-items: flex-start;
     gap: var(--fab-space-2) var(--fab-space-3);
     min-width: 0;
+  }
+
+  /* Room for "Roll again" and its sub-line, in the control and in the list it opens. */
+  .manager-iterative-circumstance-follow :global(.manager-iterative-circumstance-next) {
+    min-width: 9rem;
   }
 
   .manager-iterative-circumstance-odds {

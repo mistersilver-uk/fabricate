@@ -45,10 +45,7 @@ export function brokenRecipeSpecs({ iron, horseshoe }) {
     empty: {
       name: 'Parity: empty step',
       iterative: { counters: [] },
-      // The recipe tracks no counter, so step 2 ends on a session count instead.
-      steps: steps(config({ actions: { mode: 'only', actionIds: [] }, success: [] }), {
-        copy: config({ success: [{ source: 'sessionCount', op: '>=', value: 3 }] }),
-      }),
+      steps: steps(config({ actions: { mode: 'only', actionIds: [] }, success: [] })),
     },
     bounds: {
       name: 'Parity: bad bounds',

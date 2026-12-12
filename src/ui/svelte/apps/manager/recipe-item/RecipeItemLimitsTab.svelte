@@ -30,6 +30,7 @@
   import SegmentedControl from '../../../components/SegmentedControl.svelte';
   import StatusToggle from '../../../components/StatusToggle.svelte';
   import Typeahead from '../../../components/Typeahead.svelte';
+  import Well from '../../../components/Well.svelte';
 
   import { prerequisitePreview } from '../../../../../systems/characterPrerequisites.js';
 
@@ -656,10 +657,10 @@
               </div>
             </div>
 
-            <div class="manager-recipe-item-learn-explain" data-recipe-item-learn-explain>
+            <Well tone="info" data-recipe-item-learn-explain="">
               <i class="fas fa-circle-info" aria-hidden="true"></i>
               <span>{learnExplain}</span>
-            </div>
+            </Well>
           </div>
         {/if}
       </div>
@@ -852,19 +853,15 @@
     min-height: 38px;
   }
 
-  .manager-recipe-item-learn-explain {
+  .manager-recipe-item-limits-detail :global([data-recipe-item-learn-explain]) {
     display: flex;
     gap: var(--fab-space-2);
-    padding: var(--fab-space-3);
-    border: 1px solid var(--fab-info-border);
-    border-radius: 9px;
-    background: var(--fab-info-soft);
     font-size: 0.68rem;
     line-height: 1.5;
     color: var(--fab-text-muted);
   }
 
-  .manager-recipe-item-learn-explain > i {
+  .manager-recipe-item-limits-detail :global([data-recipe-item-learn-explain] > i) {
     color: var(--fab-info);
     margin-top: 1px;
   }

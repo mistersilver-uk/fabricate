@@ -242,7 +242,7 @@ test('only the ruled sites take the compact density, each as a literal', () => {
     .filter(([, site]) => !new Set(forwards).has(site) && site.attribute('density'))
     .map(([tag, site]) => ({ name: `${tag} ${site.file}`, density: site.attribute('density') }));
   const unread = declared
-    .filter(({ density }) => !/^density="(?:compact|default)"$/.test(density))
+    .filter(({ density }) => !/^density="(?:compact|default|toolbar|inline)"$/.test(density))
     .map(({ name, density }) => `${name}: ${density}`);
   assert.deepEqual(unread, [], 'a density this clause cannot read hides a compact site');
   const compact = declared

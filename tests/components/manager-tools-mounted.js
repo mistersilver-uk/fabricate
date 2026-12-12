@@ -110,7 +110,7 @@ export function registerToolsCases() {
       [...authority.children].map((element) =>
         element.classList.contains('manager-tools-authority-heading')
           ? 'heading'
-          : element.classList.contains('manager-tools-authority-segments')
+          : element.matches('.manager-segmented[role="radiogroup"]')
             ? 'segments'
             : 'other'
       ),
@@ -145,12 +145,8 @@ export function registerToolsCases() {
       ),
       ['in', 'all', 'over']
     );
-    // The browse archetype's filter bar. The search and the membership filter are
-    // the screen's two filters and render in one `FilterBar` INSIDE the search card, which
-    // is why the band above still reports as `search`: the card is unchanged and the bar nests
-    // in it. Identity rather than presence, because two `.fabricate-filter-bar` elements on one
-    // screen - a bar per control - is the failure this reads for, and `querySelector` would
-    // find the first either way.
+    // The search and membership filter share one `FilterBar` INSIDE the search card. Identity
+    // rather than presence: a bar per control is the failure, and `querySelector` finds the first.
     const toolsBar = target.querySelector('[data-manager-tools-search] .fabricate-filter-bar');
     assert.ok(Boolean(toolsBar), 'the Tools search band renders the shared filter bar');
     assert.equal(
@@ -357,6 +353,8 @@ export function registerToolsCases() {
 
     const cell = target.querySelector('[data-tool-row-recipes="tool-catalyst"]');
     assert.ok(Boolean(cell), 'the row states how much of this system leans on the Tool');
+    assert.ok(Boolean(cell.querySelector('.fab-kicker')), 'the unit under the count is a kicker');
+    assert.ok(Boolean(target.querySelector(':scope [data-manager-tools-sort] > .fab-kicker')), 'sort by');
     assert.equal(
       cell.querySelector('strong').textContent,
       '2',

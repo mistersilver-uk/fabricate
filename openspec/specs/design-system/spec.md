@@ -22,7 +22,7 @@ A measurement taken on a branch is dated to that branch commit, which a squash m
 The design system's corpus is **this repository only** — every Fabricate-authored surface under `src/ui/`, and the Core prototypes that feed them.
 Measured at the commit that states this: the GM manager, the player app, the three canvas interactables windows (the interactable browser, the interactable config sheet and the interactables manager), the roll-prompt dialog and the interaction-prompt toast.
 The corpus is DERIVED rather than listed, and that distinction is what the earlier two-window sentence obscured: `collectStyleCorpus()` walks `['src','styles']` and no gate carries a directory list, so a window enters the corpus by existing.
-Its debt therefore meets the ratchets from its first commit, and “not yet in the design system” is never true of a file under `src/` — a new surface is either compliant or carries a `ratchet-exempt` reason at each offending site, never outside.
+Its debt therefore meets the ratchets from its first commit, and “not yet in the design system” is never true of a file under `src/` — a new surface is either compliant or carries a `ratchet-exempt` reason at each offending site, never outside, except that the look-alike and token-role gates accept no marker in a file absent at base.
 The Economy module and the premium Downtime companion are separate products and are explicitly OUT of corpus, because a signature count weighted by a codebase this repository does not govern cannot justify a primitive in it.
 A prototype whose implementation brief names a module other than Core is out of corpus, and a count derived from it MUST be re-derived before it is cited.
 
@@ -85,6 +85,7 @@ Their default absent-snippet forms retain existing geometry and behavior.
 
 A player-facing selectable list item (a run, an environment, a gathering task or event, a recipe, a component or an inventory item) MUST render through ListRow's selectable form, so its one native button, its pressed state, its name and its focus ring are the primitive's.
 A choice among alternatives of one entity, such as a recipe's ingredient sets, is exempt and renders through RadioCardGroup.
+A row that opens MAY say so with `chevron`, a hidden chevron at the end of its one button, which is a mark and not a control, so a press on it opens the row; a caller never puts a non-control in `trailing`, whose slot sits above the button and takes its own clicks.
 The inventory grid's cards render through ListRow's card layout and keep Shift selection of several cards: the inspected card is the pressed one, and while a bulk selection is open each bulk-selected card is the pressed one instead.
 A `ListRow`'s quantity and detail inherit its ink, `--fab-text-muted` at rest and `--fab-text-secondary` on the positive tone's success wash, the accent tone's accent wash and in its selected, hover and danger states, clearing 4.5:1 in all seven themes on the row's ground, the card layout's ground and those washes.
 
@@ -282,6 +283,7 @@ Its one importer is the published-component seam's runtime adapter, through whic
 
 WorldClockChip MUST compose Chip's opt-in `presentation="clock"` around one baseline-aligned line of icon, label and value, centred inside a 28px border-box, 28px minimum height, radius 7, space-2 horizontal padding and gap.
 Its info-family fill, border and ink MUST remain distinct from the single shared player-header surface behind it.
+Its opt-in `tone="warning"` MUST draw the warning family's fill, border and ink, glyph, label and value alike, on the same geometry, and an empty `value` MUST draw no value.
 Other Chip presentations MUST retain their default geometry.
 Chip's `density="list"` MUST explicitly use the rendered library specimen's 1.6 line-height with 9px/600 type, 1px/space-2 padding and stadium radius: 18.4px bordered or 16.4px bare for a single text line.
 The independently specified icon-only list square MUST remain 15px; the default density's line-height MUST remain 1.
@@ -306,7 +308,7 @@ A member that has not shipped carries no row, because the manifest enumerates wh
 `EditorValidationSurface` is the shipped implementation of the library's `<ValidationSummary>` entry, which includes `<ValidationList>`.
 `NavSidebar` is the shipped implementation of the library's `<NavSidebar>` entry, and `<AppRail>` is its `icon` variant.
 The library's `<Typeahead>` entry is shipped.
-`ListRow` is the shipped implementation of the library's `<ListRow>` entry, and `<BrowseCard>` is its `layout="card"`, so the 52 naming headings declare 82 distinct names.
+`ListRow` is the shipped implementation of the library's `<ListRow>` entry, and `<BrowseCard>` is its `layout="card"`, so the naming headings declare each name once.
 The `<ListRow>` heading also names `<ListState>`, which is shipped.
 `<Popover>` is shipped, under a heading of its own.
 Adding a prop to the primitive that already owns a meaning takes precedence over introducing a second component that owns half of it.
@@ -548,9 +550,9 @@ A re-rooted family is a CAPABILITY until a caller outside the original applicati
 `SearchablePopover` has such a caller: the player window's `ActorSelectTopBar` renders its actor picker through the primitive, which makes the player window the second application the family paints in and this requirement satisfied by a shipped surface rather than by a fixture.
 The picker is therefore held to the geometry as well as the markup — its panel is portalled onto the player window's application frame and MUST land at its trigger there — because the rendered DOM is identical whether the portal lands or not, so no DOM assertion can tell a placed panel from a misplaced one.
 
-The test for "exercised" is TRANSITIVE, and stating it is what separates the three re-rooted controls from one another.
+The test for "exercised" is TRANSITIVE, and stating it is what counts each of the three re-rooted controls as exercised, `Button` through `SearchablePopover`'s trigger.
 A primitive rendered by another primitive that a second application renders is exercised in that application, because the cascade reaches it there by the same route and knows nothing about which component wrote the markup.
-`Button` is the only pure capability of the three: 63 of its 64 importers are under `src/ui/svelte/apps/manager/`, and the 64th is `components/SearchablePopover.svelte`, which renders it only for a caller that passes `triggerButton` — no caller outside the manager does, so nothing outside the manager renders it today and its re-root is a claim the tree does not yet exercise.
+`Button` is exercised TRANSITIVELY: 63 of its 64 importers are under `src/ui/svelte/apps/manager/`, and the 64th is `components/SearchablePopover.svelte`, which renders it for a caller that passes `triggerButton` — the player window's `ActorSelectTopBar` does, so the actor trigger is a `Button` in the second application, and no importer outside the manager renders it directly.
 `Pagination` is exercised DIRECTLY — nine of its 31 importers are player-app components — and `IconButton` is exercised both directly, by the journal history and the shopping list, and transitively, because `Pagination` renders two of them as its page arrows and those nine player components render that pager.
 A capability that nothing exercises is still worth having, and is not debt: it is the state a primitive is in between being made portable and being carried somewhere, and the requirement is what keeps the two from being confused.
 
@@ -889,6 +891,7 @@ Entity tint is a token NAME and never a hex, so a theme swap re-tints every enti
 `TintPickerButton`, the swatch that opens `TintPicker` as its popover through its `trigger` snippet, is a member of the `<TintPicker>` entry, its popover-trigger unit, since its second caller arrived: the New-biome swatch and each circumstance's colour on the Sessions screen draw it, and a caller whose model holds no authored tint passes `unset`, which paints a neutral swatch and marks no preset.
 A read-only state that IS an authored colour rides `Chip`'s `tint` rather than a tone, so its label is drawn as authored: `InfoStrip`'s `badge` MAY carry `tint`, a bare `--fab-tag-*` key forwarded to its chip, and its `note` draws one muted prose line between the head and the facts that never joins the strip's name.
 A fact's optional `detail` draws one muted prose line under its value, and it is read with the fact's value.
+A strip with any detailed fact draws each fact without a `detail` as a lead line of mono text above the rest, its `label` read and not drawn, and each fact with one as a column of a grid: its `label` a 9px `Kicker`, its `value` in body type, then its `detail`, with no glyph.
 An `InfoStrip` passed none of `tint`, `note` or `detail` renders exactly the markup it rendered before they existed, and `tests/components/info-strip-mounted.test.js` holds a strip with a kicker, a badge and facts against that baseline.
 Thirteen `--fab-tag-*` tokens are declared in every theme block and `src/ui/svelte/util/managerColorTokens.js` offers ten of them, so adding a token to the stylesheet does not add it to a picker.
 Which tokens are offered MUST follow a stated rule rather than an enumeration: a tint is pickable unless it is a NEUTRAL that would read as body text or as a disabled state, or it is BOUND to a fixed brand site.
@@ -1095,7 +1098,8 @@ It joins a rule to a same-selector twin elsewhere in the same file, so a family 
 `InspectorCard` (the library's `<Card>`) draws the specimen's box from the module sheet: radius 11, padding `--fab-space-4`, 1px `--fab-border`, `--fab-bg-2`.
 Its one variant, `flush`, emits `is-flush` and draws padding 0 for a card whose head and body inset themselves.
 Its `tone`, `warning`, `success`, `accent` or `info`, emits `is-tone-<tone>` and draws that ramp's `-border` edge on its `-soft` fill, with a second edge inset under forced colours; its head is drawn only for a `title`, a serif level-3 heading over an optional `note` between `leading` and `trailing` snippets, whose trailing one wraps beneath the leading one and the heading in a narrow card.
-Crafting Settings' sections and its mode-change warning are the in-app callers of the head, and the warning is the one in-app caller of `tone="accent"`; the other tones serve the published seam.
+A head's unpublished `noteInline` emits `is-note-inline` and draws the `note` on the title's line, wrapping beneath it in a narrow card, with the trailing controls centred on them; the recipe Preview's Setup card is its caller.
+Crafting Settings' sections and its mode-change warning are the in-app callers of the head, and the warning is the in-app caller of `tone="accent"`, the salvage ribbon of `tone="success"` and the waiting salvage roll summary of `tone="info"`; `warning` serves the published seam.
 A caller rule places a card (margin, flex or grid placement, gap, position) and never restates its padding, fill, radius or border; a status tone (`border-color` and a `--fab-*-soft` fill from one status ramp) is not a restatement, and nor are the card's own four tone rules, whose ramps take `accent` too.
 A card never contains a card.
 
@@ -1106,11 +1110,11 @@ A card never contains a card.
 
 ### Requirement: A kicker's size is a closed axis whose ink never changes
 
-`Kicker` MUST take a `size` that is `''`, `'8'` or `'9'`, a string naming the rung in px as `Button`'s and `IconButton`'s `size` do, and defaulting to `''`, the 8.5px scale every in-app caller draws.
+`Kicker` MUST take a `size` that is `''`, `'8'` or `'9'`, a string naming the rung in px as `Button`'s and `IconButton`'s `size` do, and defaulting to `''`, the 8.5px scale most in-app callers draw.
 The 8px rung draws `0.11em` tracking and the 9px rung `0.12em`; every rung keeps weight 700, upper case, the UI face and a line height of 1.3.
 The number 8 or 9 is read as its string, and any other value outside the set draws the default rung.
 Every rung inks the muted tone, or `--fab-accent` for `accent`, and a rung MUST NOT state a `color`, so the 4.5:1 floor measured for the default holds at each rung.
-No in-app caller passes `size`: the axis exists for the published `Kicker`, whose companion draws 8px labels and 9px section heads.
+The 9px rung is the app's one sized rung, for the section heads and captions drawn at that scale; every other in-app kicker draws the default, and the 8px rung is the published companion's.
 The 8px and 9px rungs are read from that companion's measured scales; a new rung is a design ruling and widens the closed set, never a free number.
 
 #### Scenario: A caller passes no size
@@ -1256,7 +1260,7 @@ A toggle is `neutral` or `ghost`, because with any other role the pressed face r
 Its `info` role, `is-info-action`, is the info family's soft face for a verb that writes no record.
 Its `accent` role, `is-accent-action`, is the outlined accent face for the forward verb, `--fab-accent-text` on no fill inside a `--fab-accent` edge that clears 3:1 on the four grounds, filled `--fab-accent-soft` under the pointer, and its `urgent` role, `is-urgent-action`, the solid accent tile for the one verb that is due now, the pressed face's colours at rest and under the pointer.
 A view MUST NOT show an `urgent` button and a pressed toggle together, and an `urgent` button MUST carry a glyph, because its urgency is otherwise colour alone; under `forced-colors: active` it is repainted as a plain button, and the keyboard ring of a focused `urgent` or pressed button MUST be a system colour, CanvasText, because the pressed face's opt-out from forcing reaches its outline too.
-Each draws its face only while enabled, so `disabled` draws the disabled face over either, and neither has an in-app caller; `tests/components/button-accent-urgent-rendered.test.js` measures both in Chromium.
+Each draws its face only while enabled, so `disabled` draws the disabled face over either, and `accent` has no in-app caller while `urgent`'s is the Downtime preview's subscribe verb; `tests/components/button-accent-urgent-rendered.test.js` measures both in Chromium.
 Its `confirm` role, `is-confirm-action`, is the outlined success face for the confirming verb that is not its screen's commit: `--fab-success-text` on no fill inside a `--fab-success-strong` edge, filled `--fab-success-soft` under the pointer, because `--fab-success` falls short as its label and edge in `foundry-native`.
 A `confirm` button's caller passes `icon`, because it is told from `neutral` by an opaque edge and, where the palette allows, a green hue, and Fabricate enforces no glyph.
 It draws its face only while enabled, is repainted as a plain button under `forced-colors: active`, keeps the accent ring 2px clear of its edge, and has no in-app caller.
@@ -1587,7 +1591,7 @@ A MENU is the deliberate exception and not a loophole: its pattern requires focu
 Where the list has a search field, that field holds focus.
 Where it does not — a plain select — the trigger is a `combobox` that Foundry will recognise as focused: either an input, or an element carrying the keyboard-focus attribute below.
 This model is SHIPPED, by `SearchablePopover`, `IconPicker` and `EssenceSourceSelector` — the last two rendering through the first — and the element that holds DOM focus is named THE HOLDER.
-The holder carries `role="combobox"`, `aria-controls` and `aria-activedescendant`; in the search-suppressed shape it is the TRIGGER, at six shipped call sites, and it carries the keyboard-focus attribute too, because a button outside a form answers `hasFocus` false.
+The holder carries `role="combobox"`, `aria-controls` and `aria-activedescendant`; in the search-suppressed shape it is the TRIGGER, and it carries the keyboard-focus attribute too, because a button outside a form answers `hasFocus` false.
 The picker's own bare trigger button, neither `triggerChip` nor `triggerButton`, carries the keyboard-focus attribute whether or not it shows a query field, written after its attribute spread so a caller's `triggerProps` cannot unset it.
 A trigger drawn as a `Chip`, a `Button` or a caller's `trigger` snippet carries it in every shape too, through the attributes the primitive spreads onto it, and `IconPicker`'s snippet trigger also states it itself.
 The inline query's close control carries it too.
@@ -1675,6 +1679,8 @@ Foundry owns the picker dialog, the path is an implementation detail, and a long
 A native `select` renders its option popup through the operating system, which reaches it only through the control’s own computed background and `color-scheme`, and differs by browser and platform even then.
 Whenever the options need a selected tick, a group heading, a per-option description, a badge, or a reason for being unavailable, the control MUST render its own option list using the floating-surface geometry instead of a native popup.
 All five of those affordances are now BUILDABLE IN ONE CONTROL, and each has a home: the tick, the badge and the description live in `Select`'s option row.
+Every `Select`'s option row keeps its own height in an overflowing list, which scrolls rather than squeezing a hinted row into the one beneath.
+A one-line row centres its tick and label on a taller trailing badge or reason, and a hinted row keeps its tick on its first line.
 The group heading is drawn by the shared panel's grouped branch, fed by a `Select`-side derivation of the group list from the options themselves.
 And the reason for being unavailable lives in the primitive rather than at a call site, because a row that merely LOOKS disabled and still selects on click is a lie in the DOM as well as on the screen.
 The key map SKIPS a disabled row rather than parking a cursor on one Enter cannot act on.
@@ -1722,6 +1728,8 @@ A truncating chip (`truncate`) MUST keep its leading glyph and the start of its 
 A record's ART is an icon chip, and an ACTOR's art — a person, a party, a vehicle or a place — is an avatar, with `shape` CALLER-SUPPLIED because actor type is system-defined and eligibility comes from a GM world setting rather than a type map.
 The two are separate entries rather than one tile taking a `kind` prop, because they differ in the corner and in what they draw with no artwork: a record's tile falls back to a GLYPH and an actor's to INITIALS.
 A dense cross-reference list row is the one exception: its 22px mark is the record tile even for an actor, because the portrait ladder has no 22px rung, so an actor there falls back to a glyph.
+
+A drop that links a game-world document, which the record keeps, is the link field; a drop the caller resolves into an action or a choice from its own list — create, import or choose — is the drop target.
 
 A choice between two to four named things is a segmented control, or option cards when each choice needs a sentence.
 A list's arrangement, list or grid, is the view toggle, which is that segmented control at its icon-only form over a closed pair; it is never a pair of pressed icon buttons, which announce two independent states for one choice.
@@ -1782,6 +1790,7 @@ A continuous scale cut into named regions is a range bar whose spans tile; an or
 A counter's card is a composition of `Well`, `Kicker`, a `Meter` with marks and a `Chip`, so `<CounterGauge>` is ruled out.
 A `RuleRow` edits one condition→effect rule, or one condition the caller combines (All/Any): a Check Breakage trigger, a gathering condition modifier's condition and drop-chance change, or an iterative counter predicate.
 A one-line `RuleRow` (one with no `collapsible`) whose `head.title` is a connective, such as an iterative counter predicate's "When", passes `head.connective`, which draws the title in `--fab-text-muted` at weight 500 and 0.72rem rather than as a weight-600 heading; the collapsible form ignores it.
+A one-line `RuleRow` whose schema sets `boxed` draws its line as a `Well`, with the field chain left-aligned, no glyph unless `head` gives one, and its remove a 24px ghost-danger `IconButton` cross at the end in place of the danger trash.
 It is never a policy record (Gathering Rules, Advantage Rule), a Check Modifier or any other row of the World › Rules & Resources route.
 `Typeahead` is a trigger-less input whose list the query drives; each choice commits immediately, into a single slot, a filter, or one id appended to a short list the CALLER renders, and it owns no token run, no bound and no staging.
 `SetPicker` is a bounded trigger opening a staged panel committed on Apply, and its `choose` form exists only for the session control "Set membership is edited through a bounded, staged picker" exempts; a control that commits one choice into a single slot, a filter or a short list its caller renders is not a set picker.
@@ -2008,6 +2017,9 @@ The picker panel scrolls internally at a fixed maximum height and states how man
 
 Every selection MUST be reversible before it is committed.
 The panel stages changes and applies them on an explicit action, and a Clear action is reachable at all times.
+A caller MAY opt in to removable tokens (`removableTokens`): each token is then an `info` chip at the `tag-run` density whose cross removes that one member at once, announced by a polite status line, because removing a member the run already shows is its own gesture rather than a panel selection.
+Without the opt-in a token is a read-only `row` chip and the panel is the one way to remove a member.
+The Crafting Action editor's categories and Character Prerequisites, and the iterative rule lists' status and circumstance members, opt in.
 Escape, an outside press, focus leaving the panel and the trigger itself close the panel and DISCARD what it staged, and Apply writes only the members it adds and the members it removes.
 While the panel holds staged choices its footer states what Apply will add and remove rather than the size of the set, so a GM can see that a dismissal would discard something.
 
@@ -2957,9 +2969,15 @@ The return lands a frame after the close and is skipped when focus is by then on
 The picker's apply action is busy rather than disabled while its run is in flight, so a refused run leaves focus on it inside the dialog.
 A step that would lose work confirms first.
 `Modal` is published through `game.fabricate.api.ui` with only `open`, `title`, `subtitle`, `icon`, `size`, `closeLabel`, `closeOnOutsideClick`, `trapFocus`, `initialFocus`, `footerLayout`, `scrim`, `onClose`, `body` and `footer`, as its group in `ui-extension-points` states.
+A Fabricate caller may pass `footerStatus`, a leading line of text that fills the footer rail before its actions, inked muted, or danger when `footerStatusTone` is `danger`.
+It is not published, so the published prop list is unchanged.
+The library's Modal specimen shows it.
 `icon` draws an optional decorative glyph in the header band before the title, inked `--fab-accent-text`, which clears 4.5:1 on the `--fab-bg-2` header band in every palette, and absent it draws no element.
 `size` names the dialog's width as `sm` 500px, `md` 560px, the default, or `lg` 620px, set through a class and clamped to 48px short of the width of the box it is centred in, the padding box of the nearest ancestor that is the containing block of fixed content, a host region or a window Foundry scales with a `transform` among them, and otherwise the browser window's viewport; the roll prompt's own 500px, the import report's 620px and the catalogue picker's 580px stay their callers' `width`.
-The dialog draws no scrim unless `scrim` is `dim`, and its height cap follows the browser window rather than the element it is hosted in; it is centred in the nearest element above it that makes itself the containing block of fixed content, and in the viewport otherwise, as the `Modal` group in `ui-extension-points` states for a companion's region.
+The dialog draws no scrim unless `scrim` is `dim`.
+The Modal's height is capped at min(640px, 100% − 64px) of its containing window, as its width is.
+The dialog clips what overflows it and never scrolls, so its header band and footer rail stay in place while focus moves; a body taller than the dialog owns its own scroll region, which is the only box in the dialog that scrolls.
+It is centred in the nearest element above it that makes itself the containing block of fixed content, and in the viewport otherwise, as the `Modal` group in `ui-extension-points` states for a companion's region.
 `scrim` `dim` draws a `position: fixed` scrim with `inset: 0` in `--fab-overlay-dark-78`, the dialog's previous sibling in its host at the dialog's `z-index` of 100, so it covers exactly the box the dialog is centred in and paints under the dialog by document order; any other value, the default `none` among them, draws no element, and no in-app caller passes the key.
 It has no fade and no transition, takes the pointer, prevents a press's default so focus stays where it was, cancels a wheel or a touch drag through non-passive listeners so a scrolling host does not scroll under it, is `aria-hidden="true"` and carries no `tabindex`, and leaves `aria-modal` to `trapFocus`.
 A press on the scrim of a dimmed `Modal` opened inside another dialog counts as inside that other dialog, as a press on any panel opened from it does.
@@ -3344,6 +3362,82 @@ The Checks Studio's titled option groups, the manager rail's crafting-system car
 - **AND** the well's `aria-describedby` points at that line while its name stays its `label` or the caller's `aria-label`
 - **AND** a well passed no `title` renders the markup it rendered before the prop
 
+### Requirement: A look-alike of a container or a kicker fails outside the design system
+
+A scoped `<style>` block in a `.svelte` file outside the design system MUST NOT re-create a container or a kicker by hand.
+A rule re-creates a container when it declares a visible border, the card's radius 11 or the well's radius 9, a ground that is not transparent and a non-zero padding together, and a kicker when it declares upper case, non-zero letter-spacing and a font size at or below 10px together.
+A file is inside the design system when it is a member row of `scripts/lib/designSystemPrimitives.json`, or a `notAPrimitive` row that names a library entry or whose one caller is a member row.
+`tests/design-system-look-alike-gate.test.js` compares every such rule with the base commit and names the primitive to use: `<Card>` for a container at radius 11, `<Well>` for one at radius 9 whatever its ground, and `<Kicker>` for a kicker.
+A container is named by its near neighbour instead when it has one: `<Button>`, `<Field>` or `<ListRow>` for a control (a pointer cursor, or a `height` or `min-height` of 26, 28, 30, 34, 38 or 44px), `<Empty>` for a dashed border, and a toned `<Well>` or `<Callout>` when its last border colour is a status family's `-border` or `-strong` and its last ground that family's `-soft`.
+A rule matching more than one takes the first of control, dashed and toned, and each still fails.
+A rule's declarations are read in source order, an `!important` one after the others, so a later `border`, `border-style`, `border-width`, `border-color`, `background`, `background-color`, `padding` or `font` declaration cancels or restores an earlier one of the same box within the rule: a border later set to `none`, zero width or a transparent colour draws no edge, a `border` shorthand with no style keyword draws none unless it is one `var()`, a ground later set to `transparent` is no ground, `padding` is read per physical side, and a `font` shorthand after `font-size` sets the size.
+No other cascade is modelled: a declaration in another rule, selector or at-rule is not read.
+A finding is identified by its file, kind, primitive and selector, so a rule whose classification changes at the same selector, such as a well taking radius 11 or a box gaining a pointer cursor, is a new finding rather than the carried one.
+It sits beside "The card draws one box and its callers only place it" and "A well is the one container level below a card", which define the boxes it protects.
+A finding fails unless it is carried at base or its rule carries a reasoned `ratchet-exempt(design-system)` marker, which also excuses a carried finding and removes it from the count, and a file absent at base meets the gate outright, with no marker accepted.
+
+#### Scenario: A component hand-rolls a well
+
+- **WHEN** a change adds a rule outside the design system with a border, radius, ground and padding
+- **THEN** the gate fails and names `<Card>` at radius 11 or `<Well>` at radius 9
+- **AND** `border: none` or a transparent ground does not count as re-creating it
+
+#### Scenario: A later declaration cancels an earlier one
+
+- **WHEN** a rule declares a border, radius, ground and padding and then sets `border-style: none`
+- **THEN** the gate does not report it as a container
+
+#### Scenario: A marked carried look-alike does not fund a new one
+
+- **WHEN** a carried look-alike gains a reasoned marker and a rule of the same selector draws a different primitive without one
+- **THEN** the gate fails the new rule
+
+#### Scenario: A new component carries a marked look-alike
+
+- **WHEN** a file absent at base carries a look-alike under a reasoned marker
+- **THEN** the gate fails it as new
+
+### Requirement: A token is read only in its role
+
+A `--fab-*` token with a role MUST be read only by a property of that role.
+The roles are ground (`--fab-bg-0` to `--fab-bg-3`, `--fab-surface` and its `-soft`, `-raised` and `-active`, and the `-soft` of the status families accent, success, info, warning, danger and purple), ink (`--fab-text*`, the `-text` of those families and `--fab-on-*`), edge (`--fab-border`, `--fab-border-strong`, the `-border` of accent, success, info, warning and danger, and `--fab-control-outline`), space (`--fab-space-*`) and face (`--fab-font-*`).
+The properties with a role are ground (`background`, `background-color`), ink (`color`, `fill`, `stroke`, `caret-color`, `text-decoration-color`, `-webkit-text-fill-color`), edge (`border`, its side and logical forms and their `-color`, `outline`, `outline-color`, `column-rule`, `column-rule-color`), space (`padding*`, `margin*`, `gap`, `row-gap` and `column-gap`) and face (`font-family`).
+A property with no role, a custom-property declaration and an unroled token are not judged.
+`box-shadow` is held by `tests/components/design-system-debt-ratchets.test.js`, so an elevation token's property is not judged here.
+A selector's final class is the first class of its last compound.
+An edge token MAY ground a hairline drawn as a fill: a rule that sets a 1px `width`, `height`, `inline-size` or `block-size`, or a variant rule that sets no other size of those and whose every selector's final class, with its pseudo-element, is drawn 1px by a rule in the same file.
+An ink token MAY fill a data mark, a graphical object measured at 3:1 against its ground.
+The gate accepts an ink token in a ground property of a member row's file when every selector's final class ends in `-fill`, `-share`, `-mark`, `-line`, `-dot` or `-grip`.
+A ground token in an edge property draws a knockout edge, the gap between marks such as a band separator or a slider-thumb ring, and is a mismatch like any other: a carried site needs nothing, a new site in a file present at base takes a reasoned marker, and a file absent at base avoids the pattern.
+`tests/design-system-token-role-gate.test.js` compares every mapped declaration in the global sheet and every scoped block with the base commit.
+A mismatch fails unless it is carried at base or its site carries a reasoned `ratchet-exempt(design-system)` marker, which also excuses a carried mismatch and removes it from the count, and a file absent at base meets the gate outright.
+
+#### Scenario: Text is inked with a ground token
+
+- **WHEN** a change adds `color: var(--fab-bg-1)`
+- **THEN** the gate fails and names the token, its role and the property's role
+
+### Requirement: A drop that starts an action lands on a drop target
+
+A surface whose drop the caller resolves into an action or a choice from its own list — create a record, import documents or choose one — MUST be drawn by `<DropTarget>` (`src/ui/svelte/components/DropTarget.svelte`), never by a hand-drawn dashed box at a call site.
+A drop that links a game-world document, which the record keeps, is a `<LinkField>` instead.
+At rest it is a 1px dashed `--fab-border-strong` edge at radius 9 on `--fab-surface-soft`, in a `banner` layout, a glyph chip beside the copy, or a `stack` layout, a glyph over the copy over the caller's controls.
+A drag over it turns the edge solid in the accent family and doubles it with a 1px inset ring, and a drop the caller refused draws the warning family with the alert glyph and a hint saying why, so neither state rests on colour alone; `data-drop-target` reads `idle`, `over` or `rejected`.
+It forwards the raw drag payload, and the caller guards and resolves it.
+It has no key path of its own, so a caller whose choice can be made from a list draws that list inside it.
+The Books & Scrolls creation zone, the component library's import zone and the Tool replacement's empty face draw through it.
+
+#### Scenario: A drag over a drop target changes its edge, not only its colour
+
+- **WHEN** a drag enters a drop target
+- **THEN** `data-drop-target` reads `over` and its dashed edge draws solid, doubled by an inset ring
+- **AND** leaving or dropping returns it to `idle`, or to `rejected` while the caller holds that verdict
+
+#### Scenario: A refused drop says why
+
+- **WHEN** a caller marks its last drop rejected
+- **THEN** the drop target draws the alert glyph in place of the caller's glyph and the caller's hint in the warning ink
+
 ### Requirement: The die tiles of a success-counting roll are one primitive
 
 A success-counting roll's dice MUST be drawn by `DiceTiles`, one implementation whose pure tile model (`src/ui/presenters/countDiceTiles.js`) is shared by the Svelte component and by the escaped-HTML renderer a stored chat card uses, so the Studio simulator, the result boxes and the chat cards cannot mark one roll differently.
@@ -3358,7 +3452,7 @@ A bought die that does not qualify has no tone, so its dash is inked `--fab-text
 An explosion roll a bought die produces is `generated`, not bought.
 The optional legend appends `dashed = bought` only when bought dice are present.
 Each legend key draws the very Font Awesome glyph its tile draws, `aria-hidden`, beside the word that names the mark, so one mark reads by one glyph on the tile and in its key and a screen reader hears the words alone; the chat renderer writes the same keys.
-Inside a toned result box the tile row sits on a neutral ground, never on the box's own tint: `CheckEvidenceRows` frames the tiles and their legend as it frames its evidence rows, a 1px `--fab-border` at radius 9 over `--fab-bg-2`, so a qualified tile reads as success against neutral, as prototype frame 39 sets it, and the box stays one construction.
+Inside a toned result box the tile row sits on a neutral ground, never on the box's own tint: `CheckEvidenceRows` frames the tiles and their legend as it frames its evidence rows, a 1px `--fab-border` at radius 9 over `--fab-bg-2`, so a qualified tile reads as success against neutral, as the prototype sets it, and the box stays one construction.
 Against that ground a qualified tile's `--fab-success-border` measures 3.20:1 (`ironblood-forge`) to 3.83:1 (`starglass-arcana`) in six palettes.
 `foundry-native` alone is a RECORDED deviation at 2.02:1, its success border being the faintest of the seven; the face, the marks and the `aria-label` carry the state, so no information rests on that edge.
 
@@ -3498,6 +3592,7 @@ A caller MAY instead mark one tier per end kind by row: a tier with `reached` ca
 Its band is optional, and a tier with no band MUST draw no band.
 Each tier, its band, its pill and each yield MUST pass a caller's per-item `props` through as hooks.
 `OutcomeLadder` MUST draw each tier's status glyph at 10px, its band as a bare mono 10px figure in `--fab-text-secondary` (`--fab-danger-text` on a failing tier) at no less than 4.5:1 on its heading ground, and each yield as a radius-6 wrapping chip at least 24px tall, led by a 14px picture where the yield has art, else its 9px glyph, with its name, `×qty` and detail in `--fab-text-secondary`; a group's members wrap at whitespace and an item's name ellipsizes with its full name as its `title`.
+A caller MAY pass `yieldRow(item)` to draw each yield as its own row in place of the chip; row yields lay out as short cards in a column grid.
 `OutcomeLadder`'s hint and empty-tier text and `YieldScale`'s hint and cut note MUST ink `--fab-text-muted` and clear 4.5:1 in all seven themes on `--fab-bg-1`, `--fab-bg-2` and `--fab-surface`, and the empty-tier text on its tier.
 Crafting's routed-by-check tiers and salvage's routed body compose `OutcomeLadder`.
 

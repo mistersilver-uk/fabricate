@@ -135,6 +135,7 @@
 
   const ingredientSets = $derived(arrayOrEmpty(recipe?.ingredientSets));
   const toolIds = $derived(Array.isArray(recipe?.toolIds) ? recipe.toolIds : []);
+  const toolAlternatives = $derived(arrayOrEmpty(recipe?.toolAlternatives));
   const steps = $derived(Array.isArray(recipe?.steps) ? recipe.steps : []);
 
   const name = $derived(recipe?.name || '');
@@ -160,7 +161,6 @@
   function stepById(stepId) {
     return steps.find((step) => step.id === stepId) || null;
   }
-  const stepToolIds = (step) => arrayOrEmpty(step?.toolIds);
 
   // The scope writers every tab shares: a null stepId patches the recipe, and a collapsed chain's
   // groups and set routing write through to its final step.
@@ -192,46 +192,18 @@
   function toggleAllowPlayerResultReorder(next) {
     onUpdateRecipe({ allowPlayerResultReorder: next === true });
   }
-  function addTool(toolId) {
-    if (!toolId || toolIds.includes(toolId)) return;
-    onUpdateRecipe({ toolIds: [...toolIds, toolId] });
-  }
-  function removeTool(toolId) {
-    onUpdateRecipe({ toolIds: toolIds.filter((id) => id !== toolId) });
-  }
-  function addStepTool(stepId, toolId) {
-    const step = stepById(stepId);
-    if (!step || !toolId || stepToolIds(step).includes(toolId)) return;
-    onUpdateStep(stepId, { toolIds: [...stepToolIds(step), toolId] });
-  }
-  function removeStepTool(stepId, toolId) {
-    const step = stepById(stepId);
-    if (!step) return;
-    onUpdateStep(stepId, { toolIds: stepToolIds(step).filter((id) => id !== toolId) });
-  }
-
-  function updateIngredientSetTools(stepId, setId, update) {
+  // Each scope takes its next `{ toolIds, toolAlternatives }` whole.
+  const changeTools = (patch) => onUpdateRecipe(patch);
+  const changeStepTools = (stepId, patch) => {
+    if (stepById(stepId)) onUpdateStep(stepId, patch);
+  };
+  function changeIngredientSetTools(stepId, setId, patch) {
     const scope = stepId == null ? recipe : stepById(stepId);
-    const sets = Array.isArray(scope?.ingredientSets) ? scope.ingredientSets : [];
+    const sets = arrayOrEmpty(scope?.ingredientSets);
     if (!sets.some((set) => set.id === setId)) return;
-    const ingredientSets = sets.map((set) => {
-      if (set.id !== setId) return set;
-      const ids = Array.isArray(set.toolIds) ? set.toolIds : [];
-      return { ...set, toolIds: update(ids) };
-    });
-    if (stepId == null) onUpdateRecipe({ ingredientSets });
-    else onUpdateStep(stepId, { ingredientSets });
-  }
-
-  function addIngredientSetTool(stepId, setId, toolId) {
-    if (!toolId) return;
-    updateIngredientSetTools(stepId, setId, (ids) =>
-      ids.includes(toolId) ? ids : [...ids, toolId]
-    );
-  }
-
-  function removeIngredientSetTool(stepId, setId, toolId) {
-    updateIngredientSetTools(stepId, setId, (ids) => ids.filter((id) => id !== toolId));
+    const next = sets.map((set) => (set.id === setId ? { ...set, ...patch } : set));
+    if (stepId == null) onUpdateRecipe({ ingredientSets: next });
+    else onUpdateStep(stepId, { ingredientSets: next });
   }
 
   // Deleting a step removes its ingredients, results and tools; the root words the confirm.
@@ -511,15 +483,13 @@
             {isMultiStep}
             {collapsed}
             {toolIds}
+            {toolAlternatives}
             {toolsLibrary}
             {routingProvider}
             onUpdateIngredientSets={writes.sets}
-            onAddTool={addTool}
-            onRemoveTool={removeTool}
-            onAddStepTool={addStepTool}
-            onRemoveStepTool={removeStepTool}
-            onAddIngredientSetTool={addIngredientSetTool}
-            onRemoveIngredientSetTool={removeIngredientSetTool}
+            onChangeTools={changeTools}
+            onChangeStepTools={changeStepTools}
+            onChangeIngredientSetTools={changeIngredientSetTools}
             onDeleteStep={deleteStepFrom('tools')}
             {soleStepLocked}
           />

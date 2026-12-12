@@ -83,10 +83,13 @@
   // THE OPERATOR VOCABULARY, mapped once for the shared `<Select>` rather than per row. The
   // labels are carried verbatim from the `<option>` text this replaced, including the `symbol ·
   // label` join a valueless operator does not take, so nothing a GM reads changes.
-  const operatorOptions = PREREQUISITE_OPERATORS.map((operator) => ({
-    value: operator.id,
-    label: operator.valueless ? operator.label : `${operator.symbol} · ${operator.label}`,
-  }));
+  const operatorOptions = PREREQUISITE_OPERATORS.map((operator) => {
+    const words = localize(operator.labelKey);
+    return {
+      value: operator.id,
+      label: operator.valueless ? words : `${operator.symbol} · ${words}`,
+    };
+  });
 
   // The caption id, per ROW rather than per component: the library renders one of these per
   // prerequisite, and two triggers pointing at one caption would name both controls the same.

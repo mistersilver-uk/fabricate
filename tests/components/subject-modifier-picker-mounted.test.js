@@ -8,6 +8,7 @@ import {
   FOUNDRY_BRIDGE_RAW_MODULES,
   LOCALIZE_OR_RAW_MODULES,
 } from '../helpers/foundryBridgeModules.js';
+import { installKeyedI18n, mentions, rendered } from '../helpers/localizedCopy.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
 const PICKER_PATH = 'src/ui/svelte/apps/manager/SubjectModifierPicker.svelte';
@@ -57,9 +58,21 @@ const harness = createMountedComponentHarness({
   componentPath: PICKER_PATH,
 });
 
-before(() => harness.setup());
-after(() => harness.teardown());
+let restoreI18n;
+before(async () => {
+  await harness.setup();
+  restoreI18n = installKeyedI18n({ fillSlots: true });
+});
+after(() => {
+  restoreI18n?.();
+  harness.teardown();
+});
 afterEach(() => harness.remount());
+
+const CRAFTING = 'FABRICATE.Admin.Manager.Checks.Crafting';
+const RECIPE = 'FABRICATE.Admin.Manager.Recipe';
+/** The sentence the picker ends a missing-pick note with, for either count. */
+const CLEAR = rendered(`${CRAFTING}.SubjectModifierMissingClear`);
 
 const CATALOGUE = [
   { id: 'med', label: 'Medicine', icon: 'fas fa-staff-snake' },
@@ -115,21 +128,15 @@ describe('SubjectModifierPicker (mounted)', () => {
     assert.equal(authorToggle(target).dataset.subjectModifierAuthored, 'inherit');
     const inherited = target.querySelector('[data-subject-modifier-inherited]');
     assert.ok(inherited, 'the inherit state renders its own note');
-    const text = inherited.textContent.trim();
-    assert.match(text, /Medicine/, 'the inherited entries are NAMED');
-    assert.match(text, /Herbalism/);
-    assert.ok(
-      !text.includes('ghost'),
-      'an id naming nothing in the catalogue is dropped, exactly as the resolver drops it'
-    );
-    // JOINED BY `formatList`, never by hand. The separator.
-    const joined = new Intl.ListFormat(undefined, {
-      style: 'long',
-      type: 'conjunction',
-    }).format(['Medicine', 'Herbalism']);
-    assert.ok(
-      text.includes(joined),
-      `the inherited entries are joined by the active language's list conventions (${joined})`
+    // The two catalogued names, joined by the language's list formatter, fill the `{list}` slot;
+    // `ghost` names nothing in the catalogue, so it is dropped exactly as the resolver drops it.
+    const joined = globalThis.game.i18n
+      .getListFormatter({ style: 'long', type: 'conjunction' })
+      .format(['med', 'herb'].map((id) => CATALOGUE.find((entry) => entry.id === id).label));
+    assert.equal(
+      inherited.textContent.trim(),
+      rendered(`${CRAFTING}.SubjectModifierInheritComponent`, { list: joined }),
+      'the inherited entries are NAMED, in order, joined by the active language'
     );
     assert.ok(
       !target.querySelector('[data-modifier-pill-select]'),
@@ -138,9 +145,23 @@ describe('SubjectModifierPicker (mounted)', () => {
   });
 
   it('states an EMPTY inherited set as a fact rather than a bare label', async () => {
-    const { target } = await mount({ selectedIds: null, inheritedIds: [] });
+    // The stand-in formatter tokens even an empty list; the language's own yields '', which is
+    // what the picker's empty branch reads.
+    const { i18n } = globalThis.game;
+    const keyedFormatter = i18n.getListFormatter;
+    i18n.getListFormatter = (options) => new Intl.ListFormat('en', options);
+    let target;
+    try {
+      ({ target } = await mount({ selectedIds: null, inheritedIds: [] }));
+    } finally {
+      i18n.getListFormatter = keyedFormatter;
+    }
     const text = target.querySelector('[data-subject-modifier-inherited]').textContent.trim();
-    assert.match(text, /empty/i, 'the GM is told the inherited set adds nothing');
+    assert.equal(
+      text,
+      rendered(`${CRAFTING}.SubjectModifierInheritEmptyComponent`),
+      'the GM is told the inherited set adds nothing'
+    );
   });
 
   it('turns ON to an AUTHORED EMPTY array, never to null', async () => {
@@ -206,6 +227,11 @@ describe('SubjectModifierPicker (mounted)', () => {
     const hint = target.querySelector('[data-subject-modifier-cap]');
     assert.ok(hint, 'a bounded cap is stated STANDING, before the GM reaches it');
     assert.equal(hint.dataset.subjectModifierCap, 'available');
+    assert.equal(
+      hint.textContent.trim(),
+      rendered(`${CRAFTING}.SubjectModifierCapComponent`, { count: 2 }),
+      'below the cap only the bound is stated'
+    );
     assert.ok(
       !target.querySelector('[data-modifier-pill-menu-button]').getAttribute('aria-disabled'),
       'below the cap, adding is offered'
@@ -215,10 +241,10 @@ describe('SubjectModifierPicker (mounted)', () => {
     const { target: full } = await mount({ selectedIds: ['med', 'alch'], maxPicks: 2 });
     const reached = full.querySelector('[data-subject-modifier-cap]');
     assert.equal(reached.dataset.subjectModifierCap, 'reached');
-    assert.match(
+    assert.equal(
       reached.textContent.trim(),
-      /Remove one/i,
-      'the at-cap clause tells the GM how to proceed, rather than leaving a dead button'
+      `${rendered(`${CRAFTING}.SubjectModifierCapComponent`, { count: 2 })} ${rendered(`${CRAFTING}.SubjectModifierCapReached`)}`,
+      'the at-cap clause follows the bound and tells the GM how to proceed'
     );
     assert.equal(
       full.querySelector('[data-modifier-pill-menu-button]').getAttribute('aria-disabled'),
@@ -234,13 +260,14 @@ describe('SubjectModifierPicker (mounted)', () => {
   it('hides the visible toggle copy from assistive tech, because the checkbox already says it', async () => {
     const { target } = await mount();
     const input = authorToggle(target);
-    assert.match(
+    const author = rendered(`${CRAFTING}.SubjectModifierAuthorComponent`);
+    assert.equal(
       input.getAttribute('aria-label'),
-      /Pick check modifiers for this component/,
+      author,
       'the CHECKBOX carries the accessible name'
     );
     const visible = [...target.querySelectorAll('.manager-subject-modifier-mode span')].find(
-      (node) => node.textContent.includes('Pick check modifiers')
+      (node) => node.textContent.trim() === author
     );
     assert.ok(Boolean(visible), 'the sentence still renders for sighted users');
     assert.ok(
@@ -272,9 +299,13 @@ describe('SubjectModifierPicker (mounted)', () => {
   it('states a cap of exactly ONE in the singular', async () => {
     const { target } = await mount({ selectedIds: [], maxPicks: 1 });
     const hint = target.querySelector('[data-subject-modifier-cap]').textContent.trim();
-    assert.match(hint, /pick one check modifier/i, 'a cap of 1 gets its own sentence');
+    assert.equal(
+      hint,
+      rendered(`${CRAFTING}.SubjectModifierCapOneComponent`),
+      'a cap of 1 gets its own sentence'
+    );
     assert.ok(
-      !/check modifiers/i.test(hint),
+      !mentions(hint, `${CRAFTING}.SubjectModifierCapComponent`),
       '"pick up to 1 check modifiers" is the reading this branch exists to prevent'
     );
   });
@@ -360,20 +391,37 @@ describe('SubjectModifierPicker (mounted)', () => {
     );
   });
 
+  it('states the count of several picks the activity no longer marks, in the plural', async () => {
+    const hidden = ['herb', 'alch'];
+    const { target } = await mount({ selectedIds: ['med', ...hidden], inheritedIds: ['med'] });
+    const note = target.querySelector('[data-subject-modifier-suppressed]');
+    assert.equal(note.getAttribute('data-subject-modifier-suppressed'), String(hidden.length));
+    assert.equal(
+      note.textContent.trim(),
+      rendered(`${RECIPE}.CraftingModifierSuppressed`, { count: hidden.length })
+    );
+  });
+
   it('counts a pick naming a deleted modifier apart, and never promises it returns', async () => {
     const { target } = await mount({ selectedIds: ['med', 'gone'], inheritedIds: MARKED_TWO });
     const missing = target.querySelector('[data-subject-modifier-missing]');
     assert.equal(missing?.getAttribute('data-subject-modifier-missing'), '1');
-    assert.match(missing.textContent, /no longer exists in the Modifiers library/);
-    assert.match(missing.textContent, /turn off Pick check modifiers and turn it on again/);
+    assert.equal(
+      missing.textContent.trim(),
+      `${rendered(`${RECIPE}.CraftingModifierMissingOne`)} ${CLEAR}`,
+      'the singular sentence, then the way to clear it'
+    );
     assert.ok(
       !target.querySelector('[data-subject-modifier-suppressed]'),
       'a deleted modifier is not an un-marked one, so the return-promising note stays away'
     );
-    assert.ok(
-      !/returns?\b/i.test(target.querySelector('[data-subject-modifier-picker]').textContent),
-      'no sentence on screen says the deleted pick comes back'
-    );
+    const picker = target.querySelector('[data-subject-modifier-picker]').textContent;
+    for (const key of ['CraftingModifierSuppressedOne', 'CraftingModifierSuppressed']) {
+      assert.ok(
+        !mentions(picker, `${RECIPE}.${key}`),
+        `no sentence on screen (${key}) says the deleted pick comes back`
+      );
+    }
     harness.remount();
 
     // the un-marked case keeps its copy and count, beside a deleted pick
@@ -393,6 +441,13 @@ describe('SubjectModifierPicker (mounted)', () => {
         ?.getAttribute('data-subject-modifier-missing'),
       '1'
     );
+    assert.ok(
+      mentions(
+        mixed.querySelector('[data-subject-modifier-picker]').textContent,
+        `${RECIPE}.CraftingModifierSuppressedOne`
+      ),
+      'the un-marked case keeps its return-promising copy'
+    );
     const describedBy = mixed
       .querySelector('[data-modifier-pill-select]')
       .getAttribute('aria-describedby');
@@ -404,8 +459,9 @@ describe('SubjectModifierPicker (mounted)', () => {
 
     // only deleted picks: the placeholder must not claim they are kept and return
     const { target: only } = await mount({ selectedIds: ['gone'], inheritedIds: MARKED_TWO });
-    assert.ok(
-      !/hidden/i.test(only.querySelector('.manager-availability-any').textContent),
+    assert.equal(
+      only.querySelector('.manager-availability-any').textContent.trim(),
+      rendered(`${CRAFTING}.SubjectModifierEmptySetComponent`),
       'the all-hidden placeholder promises a return, which a deleted pick cannot keep'
     );
     assert.ok(Boolean(only.querySelector('[data-subject-modifier-missing]')));
@@ -425,10 +481,9 @@ describe('SubjectModifierPicker (mounted)', () => {
         ?.getAttribute('data-subject-modifier-missing'),
       '1'
     );
-    assert.ok(
-      !/hidden because|currently hidden/i.test(
-        target.querySelector('.manager-availability-any').textContent
-      ),
+    assert.equal(
+      target.querySelector('.manager-availability-any').textContent.trim(),
+      rendered(`${CRAFTING}.SubjectModifierEmptySetComponent`),
       'the placeholder does not promise the deleted pick returns'
     );
   });
@@ -440,8 +495,10 @@ describe('SubjectModifierPicker (mounted)', () => {
     });
     const missing = target.querySelector('[data-subject-modifier-missing]');
     assert.equal(missing.getAttribute('data-subject-modifier-missing'), '2');
-    // this harness's localizer echoes the key and its data rather than interpolating
-    assert.match(missing.textContent, /CraftingModifierMissing:\{"count":2\}/);
+    assert.equal(
+      missing.textContent.trim(),
+      `${rendered(`${RECIPE}.CraftingModifierMissing`, { count: 2 })} ${CLEAR}`
+    );
   });
 
   it('says the picks are HIDDEN rather than absent when the activity marks NONE of them', async () => {
@@ -465,24 +522,29 @@ describe('SubjectModifierPicker (mounted)', () => {
         `aria-describedby names ${id}, which is not rendered`
       );
     }
+    const emptySet = rendered(`${CRAFTING}.SubjectModifierEmptySetComponent`);
     for (const [where, sentence] of [
       ['placeholder', placeholder],
       ['live status', status],
     ]) {
-      assert.ok(
-        !/nothing is added/i.test(sentence),
+      assert.notEqual(
+        sentence,
+        emptySet,
         `the ${where} must not tell a GM the record adds nothing while both picks are kept`
       );
-      assert.match(sentence, /hidden/i, `the ${where} names the state the note explains`);
+      assert.ok(
+        mentions(sentence, `${RECIPE}.CraftingModifierAllSuppressed`),
+        `the ${where} names the state the note explains`
+      );
     }
     harness.remount();
 
     // THE OTHER ZERO IS UNTOUCHED. An authored pick of nothing against a full mark really
     // does add nothing, and must keep saying so.
     const { target: authoredZero } = await mount({ selectedIds: [] });
-    assert.match(
-      authoredZero.querySelector('.manager-availability-any').textContent,
-      /nothing is added/i,
+    assert.equal(
+      authoredZero.querySelector('.manager-availability-any').textContent.trim(),
+      rendered(`${CRAFTING}.SubjectModifierEmptySetComponent`),
       'a real pick of zero still reads as a pick of zero'
     );
     assert.ok(
@@ -526,13 +588,17 @@ describe('SubjectModifierPicker (mounted)', () => {
   // The picker is shared by two hosts editing two different records.
   it('names the SUBJECT, differently per host', async () => {
     const { target: component } = await mount({ subject: 'component' });
-    const componentHeading = component.querySelector('.manager-recipe-micro-label').textContent;
-    assert.match(componentHeading, /component/i);
-    assert.ok(!/\brecord\b/i.test(componentHeading), 'no internal noun leaks onto the screen');
+    assert.equal(
+      component.querySelector('.manager-recipe-micro-label').textContent.trim(),
+      rendered(`${CRAFTING}.SubjectModifierHeadingComponent`)
+    );
 
     harness.remount();
     const { target: task } = await mount({ subject: 'task', testId: 'gathering-check-modifier' });
-    assert.match(task.querySelector('.manager-recipe-micro-label').textContent, /task/i);
+    assert.equal(
+      task.querySelector('.manager-recipe-micro-label').textContent.trim(),
+      rendered(`${CRAFTING}.SubjectModifierHeadingTask`)
+    );
     assert.ok(
       task.querySelector('[data-subject-modifier-picker="gathering-check-modifier"]'),
       'and the two hosts stay tellable apart by their test hook'

@@ -36,6 +36,8 @@ const {
   iterativeStepModeIssues,
   needsIterativeSetup,
 } = await import('../src/systems/iterative/iterativeReadiness.js');
+const { ITERATIVE_READINESS_MESSAGES } =
+  await import('../src/systems/iterative/iterativeReadinessMessages.js');
 const { iterativeStartBlockers } =
   await import('../src/systems/iterative/iterativeStartBlockers.js');
 
@@ -127,15 +129,6 @@ const FIRES = {
   },
   iterativeAdjustmentMatchesNothing: ({ library }) => {
     library.actionAdjustments = [adjustment({ counterId: 'cold' })];
-  },
-  iterativeInvalidRecipeValue: ({ library }) => {
-    library.recipeValues = [{ id: 'temper', label: 'Temper', defaultValue: 'hot' }];
-  },
-  iterativeUnknownRecipeValue: ({ library }) => {
-    cost(library).amount = '@recipe.temper';
-  },
-  iterativeStepValueUnused: ({ recipe }) => {
-    step(recipe).values = [{ recipeValueId: 'temper', value: 2 }];
   },
   iterativeInvalidStartRule: ({ library, recipe }) => {
     library.componentRules = [{ componentId: 'ore', rules: [startRule({ op: 'divide' })] }];
@@ -402,7 +395,6 @@ describe('needsIterativeSetup and the step-mode issue', () => {
         ['stepIngredientSetCountExact', 'Quench', 'iterative'],
       ]
     );
-    assert.match(issues[1].message, /exactly 1 ingredient set in iterative mode/u);
     assert.deepEqual(iterativeStepModeIssues(steps, { requireComplete: false }), []);
   });
 });
@@ -425,10 +417,8 @@ describe('iterativeNoAllowedActions', () => {
     });
     assert.deepEqual(addressesOf(recipe), ['iterativeNoAllowedActions@1:s-2']);
     const [raised] = evaluateIterativeReadiness(readinessSystem(), [new Recipe(recipe)]);
-    assert.deepEqual(
-      [raised.severity, raised.blocks, raised.message],
-      ['critical', 'enable', "A step allows no actions, so it can't be worked."]
-    );
+    assert.deepEqual([raised.severity, raised.blocks], ['critical', 'enable']);
+    assert.equal(raised.message, ITERATIVE_READINESS_MESSAGES.iterativeNoAllowedActions);
   });
 });
 
@@ -443,6 +433,7 @@ describe('iterativeStartOutOfBounds', () => {
     const recipe = clone(READINESS_RECIPE);
     recipe.iterative.counters = [{ counterId, ...instance }];
     recipe.iterative.step.success = [{ ...HEAT_AT_TEN, counterId }];
+    recipe.iterative.step.failure = [{ ...HEAT_AT_TEN, counterId, op: '<=', value: 0 }];
     recipe.iterative.step.hiddenCounterIds = [];
     return evaluateIterativeReadiness({ ...readinessSystem({ library }), iterative: library }, [
       new Recipe(recipe),
@@ -498,9 +489,10 @@ describe('iterativeStartOutOfBounds', () => {
     const issues = evaluateIterativeReadiness(readinessSystem(), [new Recipe(recipe)]);
     const raised = issues.find((issue) => issue.code === 'iterativeStartOutOfBounds');
     assert.deepEqual(
-      [raised.severity, raised.blocks, raised.nav.view, raised.message],
-      ['critical', 'enable', 'recipe-edit', 'A counter starts outside its minimum or maximum.']
+      [raised.severity, raised.blocks, raised.nav.view],
+      ['critical', 'enable', 'recipe-edit']
     );
+    assert.equal(raised.message, ITERATIVE_READINESS_MESSAGES.iterativeStartOutOfBounds);
     assert.deepEqual(iterativeStartBlockers(issues, recipe), [raised]);
   });
 });

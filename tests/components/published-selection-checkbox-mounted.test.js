@@ -267,21 +267,23 @@ describe('the published SelectionCheckbox draws', () => {
 describe('the published SelectionCheckbox names', () => {
   it('names the input by ariaLabel beside the visible label, which still draws', async () => {
     const ariaLabel = `Spent: spend Ember salt when this stage begins`;
-    const { handle, input, text } = mountBox({ label: 'Spent', ariaLabel });
+    const label = 'Spent';
+    const { handle, input, text } = mountBox({ label, ariaLabel });
     await settle();
     assert.equal(input().getAttribute('aria-label'), ariaLabel);
-    assert.equal(text().textContent, 'Spent');
+    assert.equal(text().textContent, label);
     handle.destroy();
   });
 
+  const NAME_ALONE = 'Select Iron ore';
   for (const label of [undefined, '', ' '.repeat(3)]) {
     it(`draws the box alone, named by ariaLabel, for the label ${JSON.stringify(label)}`, async () => {
       const { target, handle, wrapper, input, text } = mountBox({
         label,
-        ariaLabel: 'Select Iron ore',
+        ariaLabel: NAME_ALONE,
       });
       await settle();
-      assert.equal(input().getAttribute('aria-label'), 'Select Iron ore');
+      assert.equal(input().getAttribute('aria-label'), NAME_ALONE);
       assert.ok(!text(), 'no label span');
       assert.deepEqual(authoredClasses(wrapper()), ['fab-selection-checkbox']);
       assert.equal(target.querySelectorAll('input').length, 1);

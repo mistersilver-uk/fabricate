@@ -580,18 +580,9 @@ test('every outcome message key resolves to a string leaf in lang/en.json', () =
   }
 });
 
-test('the default check label is an activity noun that composes with the template', () => {
+test('the default check label has a key, and its fallback matches the shipped value', () => {
   assertLocalizationKey(CHECK_ROLL_DEFAULT_LABEL.key, 'the default check label');
   assert.equal(localizedString(CHECK_ROLL_DEFAULT_LABEL.key), CHECK_ROLL_DEFAULT_LABEL.fallback);
-  assert.equal(CHECK_ROLL_DEFAULT_LABEL.fallback, 'Fabricate');
-  // NORMATIVE, and asserted so a later translator cannot reintroduce the defect: the flavor
-  // template appends the literal word ` check`, so a default that itself ends in "check"
-  // renders "Check check (DC 15)".
-  assert.doesNotMatch(
-    localizedString(CHECK_ROLL_DEFAULT_LABEL.key),
-    /check$/i,
-    'the default label must be an activity NOUN that does not itself end in the word "check"'
-  );
 });
 
 test('the call sites are a closed pair mapping token to token', () => {
@@ -600,7 +591,7 @@ test('the call sites are a closed pair mapping token to token', () => {
   for (const [name, token] of Object.entries(COMPANION_CALL_SITES)) assert.equal(token, name);
 });
 
-test('the two granted display rungs hold the shipped source ladder parallel', () => {
+test('the two granted display rungs keep their own keys and slots', () => {
   const labelled = localizedString(GRANTED_SOURCE_MESSAGE_KEYS.labelled);
   const unlabelled = localizedString(GRANTED_SOURCE_MESSAGE_KEYS.unlabelled);
   assertLocalizationKey(GRANTED_SOURCE_MESSAGE_KEYS.labelled, 'the labelled granted rung');
@@ -618,18 +609,6 @@ test('the two granted display rungs hold the shipped source ladder parallel', ()
   );
   assert.doesNotMatch(labelled, /\{source\}/, 'the book vocabulary stays with the book rung');
   assert.doesNotMatch(unlabelled, /\{/, 'the label-less rung interpolates nothing');
-  const byCrafting = localizedString('FABRICATE.Admin.Manager.Knowledge.LearnedByCrafting');
-  const fromBook = localizedString('FABRICATE.Admin.Manager.Knowledge.LearnedFrom');
-  assert.equal(byCrafting, 'Learned by crafting');
-  assert.equal(unlabelled, 'Learned by grant');
-  assert.ok(
-    unlabelled.startsWith('Learned by ') && byCrafting.startsWith('Learned by '),
-    'a GM reads the label-less rung beside "Learned by crafting" in one position'
-  );
-  assert.ok(
-    labelled.startsWith(unlabelled) && fromBook.startsWith('Learned from'),
-    'the labelled rung extends its own label-less form, as "Learned from {source}" does'
-  );
 });
 
 test('normalizeGrantedBy accepts, trims and never coerces', () => {

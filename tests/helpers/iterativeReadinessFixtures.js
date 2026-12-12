@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 
 import { installFoundryEnv } from './foundryEnv.js';
 import { clone, createReadinessWorld } from './iterativeReadinessWorld.js';
+import { KINDLED, kindledOwned } from './kindledAdjustments.js';
 
 export { clone } from './iterativeReadinessWorld.js';
 
@@ -17,9 +18,10 @@ const { evaluateIterativeReadiness } =
 
 export const HEAT_AT_TEN = { source: 'counter', counterId: 'heat', op: '>=', value: 10 };
 
-/** A library that raises nothing: one bounded counter and one checked action. */
+/** A library that raises nothing: one bounded counter, one checked action and one status. */
 export const READINESS_LIBRARY = {
   counters: [{ id: 'heat', label: 'Heat', limit: 'perRecipe', min: 0, max: 20 }],
+  statuses: [KINDLED],
   actions: [
     {
       id: 'stoke',
@@ -51,7 +53,7 @@ export const READINESS_RECIPE = {
       actions: { mode: 'only', actionIds: ['stoke'] },
       hiddenCounterIds: ['heat'],
       success: [HEAT_AT_TEN],
-      failure: [{ source: 'previousAction', actionIds: ['stoke'] }],
+      failure: [{ source: 'counter', counterId: 'heat', op: '<=', value: 0 }],
     },
   },
   ingredientSets: [{ id: 'set-1', ingredientGroups: [] }],
@@ -161,17 +163,18 @@ export const prerequisiteStore = (...ids) => ({
     listCharacterPrerequisites: () => ids.map((id) => ({ id, name: id })),
   },
 });
-/** A well-formed Action Adjustment on stoke's heat cost, which `READINESS_LIBRARY` holds. */
-export const adjustment = (extra = {}) => ({
-  id: 'thrift',
-  name: 'Thrift',
-  op: 'subtract',
-  target: 'cost',
-  counterId: 'heat',
-  from: { kind: 'action', actionId: 'stoke' },
-  amount: '1',
-  ...extra,
-});
+/** A well-formed Action Adjustment on stoke's heat cost, owned by Kindled; `READINESS_LIBRARY` holds both. */
+export const adjustment = (extra = {}) =>
+  kindledOwned({
+    id: 'thrift',
+    name: 'Thrift',
+    op: 'subtract',
+    target: 'cost',
+    counterId: 'heat',
+    from: { kind: 'action', actionId: 'stoke' },
+    amount: '1',
+    ...extra,
+  });
 export const startRule = (extra = {}) => ({
   id: 'warm',
   counterId: 'heat',

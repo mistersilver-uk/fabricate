@@ -16,6 +16,7 @@ import {
 import { ironworksWorld } from '../helpers/ironworksWorld.js';
 import { createActionEditorHarness, settle } from '../helpers/iterativeActionEditorHarness.js';
 import { craftingAction as action } from '../helpers/iterativeAttemptFixtures.js';
+import { installKeyedI18n, mentions, rendered } from '../helpers/localizedCopy.js';
 import { setInputValue } from '../helpers/manager/managerQueries.js';
 import { chooseSelectOption } from '../helpers/select-control.js';
 
@@ -54,7 +55,22 @@ const UNDER = withEvaluation({ direction: 'under' });
 const FIXED = { type: 'fixed', rollFormula: '1d20', fixedOutcomes: [] };
 const OFF = { enabled: false, landingOutcomeId: 'success' };
 
-const editor = createActionEditorHarness({ library: LIBRARY, routed: RELATIVE, recipes: [] });
+const D = 'FABRICATE.Admin.Manager.Iterative.Difficulty';
+const RD = 'FABRICATE.Admin.Manager.Recipe.Iterative.Difficulty';
+const unitCopy = (name) => rendered(`${D}.Unit${name}`);
+const valueCopy = (name, value) => rendered(`${D}.Value${name}`, { value });
+const dormantCopy = (value) => rendered(`${D}.Dormant`, { value });
+const flat = (element) => element.textContent.replaceAll(/\s+/g, ' ').trim();
+
+let restoreI18n;
+const useKeyedCopy = () => {
+  restoreI18n ??= installKeyedI18n({ fillSlots: true });
+};
+
+const editor = createActionEditorHarness(
+  { library: LIBRARY, routed: RELATIVE, recipes: [] },
+  { text: (key) => game.i18n.localize(key) }
+);
 const { $, $$, press } = editor;
 const open = (routed, { id = 'strike', check, difficulty } = {}) => {
   const library = structuredClone(LIBRARY);
@@ -75,7 +91,10 @@ const typeCustom = async (value, selector = CUSTOM) => {
 };
 
 describe('Action editor: the difficulty field', () => {
-  before(() => editor.load());
+  before(async () => {
+    await editor.load();
+    useKeyedCopy();
+  });
   afterEach(() => editor.close());
 
   it('moves Default to a tier to Custom to a tier, dropping the custom value', async () => {
@@ -166,24 +185,35 @@ describe('Action editor: the difficulty field', () => {
   it('names a kept custom value in its own format and marks an unknown tier', async () => {
     await open(RELATIVE, { difficulty: { successes: 3 } });
     assert.equal(
-      $('[data-iterative-difficulty-dormant]').textContent.replaceAll(/\s+/g, ' ').trim(),
-      'A custom 3 successes is kept for another kind of check. This check doesn’t read it.'
+      flat($('[data-iterative-difficulty-dormant]')),
+      dormantCopy(valueCopy('Successes', 3))
     );
     assert.ok(!$('[data-iterative-difficulty-pick] [data-iterative-difficulty-dormant]'));
     await editor.close();
     await open(COUNT, { difficulty: { dc: 14 } });
-    assert.match($('[data-iterative-difficulty-dormant]').textContent, /A custom DC 14 is kept/);
+    assert.equal(flat($('[data-iterative-difficulty-dormant]')), dormantCopy(valueCopy('Dc', 14)));
     await editor.close();
     await open(ADJUST('multiply'), { difficulty: { dc: 14 } });
-    assert.match($('[data-iterative-difficulty-dormant]').textContent, /A custom DC 14 is kept/);
+    assert.equal(flat($('[data-iterative-difficulty-dormant]')), dormantCopy(valueCopy('Dc', 14)));
     await editor.close();
     await open(RELATIVE, { difficulty: { adjustment: 1.5 } });
-    assert.match($('[data-iterative-difficulty-dormant]').textContent, /A custom [+×]/);
+    assert.equal(flat($('[data-iterative-difficulty-dormant]')), dormantCopy('+1.5'));
     await editor.close();
     await open(RELATIVE, { difficulty: { tierId: 'gone' } });
     assert.ok(
       $('[data-iterative-section="check"] [data-issue-code="iterativeUnknownDifficultyTier"]')
     );
+  });
+
+  it('words a kept success count in the singular at 1 and the plural from 2', async () => {
+    const shown = async (successes) => {
+      await open(RELATIVE, { difficulty: { successes } });
+      const text = flat($('[data-iterative-difficulty-dormant]'));
+      await editor.close();
+      return text;
+    };
+    assert.equal(await shown(1), dormantCopy(rendered(`${D}.ValueSuccessOne`)));
+    assert.equal(await shown(2), dormantCopy(valueCopy('Successes', 2)));
   });
 
   it('carries a kept value through every write and clears it only with the difficulty', async () => {
@@ -222,7 +252,7 @@ describe('Action editor: the difficulty field', () => {
     assert.ok($(PICK).closest('.fabricate-select'), 'inside the Select root');
     const caption = $('[data-iterative-difficulty-section] .manager-iterative-caption label');
     assert.equal(caption.getAttribute('for'), $(PICK).id);
-    assert.equal(caption.textContent.trim(), 'DC · this action');
+    assert.equal(caption.textContent.trim(), rendered(`${D}.FieldTitle`, { unit: unitCopy('Dc') }));
     assert.ok(!$('p.manager-iterative-difficulty-title'));
   });
 
@@ -276,28 +306,29 @@ describe('Action editor: the difficulty field', () => {
 
   it('names what the number is under each unit', async () => {
     const hints = [
-      [RELATIVE, /^The total to meet or beat\. .* or set your own DC\.$/],
-      [UNDER, /^The total to stay at or under\. .* or set your own target\.$/],
-      [COUNT, /^Net successes this action needs to succeed\.$/],
-      [
-        ADJUST('add'),
-        /^Added to the character’s value before rolling under it\. Negative is harder\.$/,
-      ],
-      [ADJUST('multiply'), /^Multiplies the character’s value .* Below 1 is harder\.$/],
+      [RELATIVE, 'FieldHintDc'],
+      [UNDER, 'FieldHintTarget'],
+      [COUNT, 'FieldHintSuccesses'],
+      [ADJUST('add'), 'FieldHintAdjustmentAdd'],
+      [ADJUST('multiply'), 'FieldHintAdjustmentMultiply'],
     ];
     for (const [routed, hint] of hints) {
       await open(routed);
-      assert.match($('[data-iterative-difficulty-hint]').textContent.trim(), hint);
+      assert.equal(
+        $('[data-iterative-difficulty-hint]').textContent.trim(),
+        rendered(`${D}.${hint}`)
+      );
       await editor.close();
     }
   });
 
   it('says only the difficulty is set per action under a relative check, not a fixed one', async () => {
     await open(RELATIVE);
-    assert.match($('[data-iterative-check-note]').textContent, /Only the difficulty is set/);
+    const relativeNote = 'FABRICATE.Admin.Manager.Iterative.CheckRollsNoteRelative';
+    assert.ok(mentions($('[data-iterative-check-note]').textContent, relativeNote));
     await editor.close();
     await open(FIXED);
-    assert.doesNotMatch($('[data-iterative-check-note]').textContent, /Only the difficulty/);
+    assert.ok(!mentions($('[data-iterative-check-note]').textContent, relativeNote));
   });
 
   it('draws no control for a fixed or unusable check, and a note while the check is off', async () => {
@@ -325,7 +356,10 @@ const world = (state) => {
   return { routed: system.craftingCheck.routed, library: system.iterative, recipes };
 };
 
-after(disposeManagerSuite);
+after(() => {
+  restoreI18n?.();
+  return disposeManagerSuite();
+});
 
 let Card;
 let mounted;
@@ -369,6 +403,8 @@ async function mountCard(state, id, { draft = {}, routed: given } = {}) {
   return { live, patches, library };
 }
 
+const actionLabel = (state, id) => world(state).library.actions.find((a) => a.id === id).label;
+const tierName = (state, id) => world(state).routed.tiers.find((tier) => tier.id === id).name;
 const last = (patches) => patches.at(-1).iterative.actionDifficulty;
 const rowOf = (patches, actionId) => last(patches).find((entry) => entry.actionId === actionId);
 const pickIn = (id) => `${ROW(id)} ${PICK}`;
@@ -377,14 +413,14 @@ async function chooseIn(selector, value) {
   await settle();
 }
 
-/** The adder stays focusable, refuses to open, and is described by its visible `reason`. */
+/** The adder stays focusable, refuses to open, and is described by its visible `reason` key. */
 function assertAdderRefuses(state, reason) {
   const adder = $c('[data-iterative-action-difficulty-add]');
   assert.ok(Boolean(adder), 'the adder is still drawn');
   assert.ok(!adder.disabled, 'never natively disabled, so it keeps focus');
   assert.equal(adder.getAttribute('aria-disabled'), 'true');
   const note = $c(`[data-iterative-action-difficulty-add-reason="${state}"]`);
-  assert.equal(note.textContent.trim(), reason);
+  assert.equal(note.textContent.trim(), rendered(reason));
   assert.equal(adder.getAttribute('aria-describedby'), note.id);
   adder.click();
   flushSync();
@@ -395,6 +431,7 @@ function assertAdderRefuses(state, reason) {
 describe('Recipe Overview: the Action difficulty card', () => {
   before(async () => {
     Card = await managerComponent(CARD);
+    useKeyedCopy();
   });
   afterEach(() => {
     if (mounted) unmount(mounted);
@@ -452,8 +489,12 @@ describe('Recipe Overview: the Action difficulty card', () => {
     };
     await mountCard('checkTiered', 'iw-r-hinge', { draft: { iterative } });
     const trigger = $c(pickIn('strike'));
-    assert.equal(trigger.getAttribute('aria-label'), 'DC · Strike');
-    assert.equal($c(`${ROW('strike')} ${CUSTOM}`).getAttribute('aria-label'), 'DC · Strike');
+    const rowName = rendered(`${RD}.RowLabel`, {
+      unit: unitCopy('Dc'),
+      action: actionLabel('checkTiered', 'strike'),
+    });
+    assert.equal(trigger.getAttribute('aria-label'), rowName);
+    assert.equal($c(`${ROW('strike')} ${CUSTOM}`).getAttribute('aria-label'), rowName);
     const fault = $c(`${ROW('strike')} [data-issue-code="iterativeUnknownDifficultyTier"]`);
     assert.ok(fault.id);
     assert.equal(trigger.getAttribute('aria-describedby'), fault.id);
@@ -463,9 +504,9 @@ describe('Recipe Overview: the Action difficulty card', () => {
   it('names a kept value on the row and carries it through the row’s writes', async () => {
     const iterative = { actionDifficulty: [{ actionId: 'strike', difficulty: { successes: 3 } }] };
     const { patches } = await mountCard('checkTiered', 'iw-r-hinge', { draft: { iterative } });
-    assert.match(
-      $c(`${ROW('strike')} [data-iterative-difficulty-dormant]`).textContent,
-      /3 successes/
+    assert.equal(
+      flat($c(`${ROW('strike')} [data-iterative-difficulty-dormant]`)),
+      dormantCopy(valueCopy('Successes', 3))
     );
     await chooseIn(pickIn('strike'), 'delicate');
     assert.deepEqual(rowOf(patches, 'strike').difficulty, { tierId: 'delicate', successes: 3 });
@@ -482,7 +523,10 @@ describe('Recipe Overview: the Action difficulty card', () => {
   it('stops overriding an action, writing only the recipe', async () => {
     const { patches } = await mountCard('checkTiered', 'iw-r-blade');
     const stop = $c('[data-iterative-action-difficulty-stop="strike"]');
-    assert.equal(stop.getAttribute('aria-label'), 'Stop overriding Strike');
+    assert.equal(
+      stop.getAttribute('aria-label'),
+      rendered(`${RD}.Stop`, { action: actionLabel('checkTiered', 'strike') })
+    );
     await pressEl(stop);
     assert.deepEqual(last(patches), []);
     assert.deepEqual(Object.keys(patches.at(-1)), ['iterative']);
@@ -491,7 +535,7 @@ describe('Recipe Overview: the Action difficulty card', () => {
   it('offers only rolling, allowed, un-overridden actions, and none once all are overridden', async () => {
     const { patches, library } = await mountCard('checkTiered', 'iw-r-blade');
     const actionsBefore = structuredClone(library.actions);
-    assertAdderRefuses('covered', 'Every action uses its own difficulty in this recipe.');
+    assertAdderRefuses('covered', `${RD}.Empty`);
     unmount(mounted);
     mounted = null;
     target.remove();
@@ -521,7 +565,7 @@ describe('Recipe Overview: the Action difficulty card', () => {
 
   it('keeps the adder, refusing, when no action the steps allow rolls the check', async () => {
     const { patches } = await mountCard('checkAdderNone', 'iw-r-blade');
-    assertAdderRefuses('none-rolls', 'No other action the steps allow rolls the check.');
+    assertAdderRefuses('none-rolls', `${RD}.AddNone`);
     assert.equal(patches.length, 0);
   });
 
@@ -541,10 +585,20 @@ describe('Recipe Overview: the Action difficulty card', () => {
     await mountCard('checkTiered', 'iw-r-hinge', { draft: { checkTierId: 'rough' } });
     await chooseIn('[data-iterative-action-difficulty-add]', 'stoke');
     const detail = $c(`${ROW('stoke')} .fabricate-list-row-meta`).textContent;
-    assert.equal(detail, 'The action uses Delicate · DC 16', 'its own pick, not the Check tier');
-    assert.match(
+    assert.equal(
+      detail,
+      rendered(`${RD}.DetailAction`, {
+        label: tierName('checkTiered', 'delicate'),
+        value: valueCopy('Dc', 16),
+      }),
+      'its own pick, not the Check tier'
+    );
+    assert.equal(
       $c(`${ROW('quench')} .fabricate-list-row-meta`).textContent,
-      /^This recipe’s Check tier sets Rough · DC 8$/
+      rendered(`${RD}.DetailCheckTier`, {
+        tier: tierName('checkTiered', 'rough'),
+        value: valueCopy('Dc', 8),
+      })
     );
   });
 
@@ -552,7 +606,10 @@ describe('Recipe Overview: the Action difficulty card', () => {
     await mountCard('checkTiered', 'iw-r-hinge');
     const fault = $c(`${ROW('quench')} .manager-iterative-fault`);
     assert.ok(fault.classList.contains('is-warning'));
-    assert.match(fault.textContent, /Quench doesn’t roll the check here/);
+    assert.equal(
+      fault.textContent.trim(),
+      rendered(`${RD}.Inert`, { action: actionLabel('checkTiered', 'quench') })
+    );
   });
 
   it('is absent while the check is off, toggled in one mount, and with no usable check', async () => {

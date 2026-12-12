@@ -108,6 +108,7 @@ const ROOT_IMPORT_SPECIFIERS = Object.freeze([
   './ManagerPageHeader.svelte',
   // The title bar is its own unit.
   './ManagerTitleBar.svelte',
+  './PublishModuleHost.svelte',
   './RecipeEditView.svelte',
   './RecipeItemEditor.svelte',
   './RecipesBrowserView.svelte',

@@ -5,7 +5,8 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { flushSync, mount, tick, unmount } from '../../node_modules/svelte/src/index-client.js';
-import { setupDOM, teardownDOM } from '../helpers/svelte-dom.js';
+import { FOUNDRY_BRIDGE_RAW_MODULES, LOCALIZE_OR_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
+import { installKeyedI18n, rendered } from '../helpers/localizedCopy.js';
 import {
   SEARCHABLE_POPOVER_RAW_MODULES,
   PAGINATION_COMPILED_MODULES,
@@ -13,7 +14,7 @@ import {
   createSvelteCompiler,
   installComponentTestGlobals,
 } from '../helpers/svelte-component-harness.js';
-import { FOUNDRY_BRIDGE_RAW_MODULES, LOCALIZE_OR_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
+import { setupDOM, teardownDOM } from '../helpers/svelte-dom.js';
 import { assertWholeHeaderDisclosure } from '../helpers/wholeHeaderDisclosure.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
@@ -21,6 +22,9 @@ const repoRoot = resolve(import.meta.dirname, '../..');
 let tempRoot;
 let GatheringRealmsTab;
 let mounted;
+let restoreI18n;
+
+const realmCopy = (key, data = {}) => rendered(`FABRICATE.Admin.Manager.Travel.Realms.${key}`, data);
 let target;
 
 const { writeCompiledSvelte, writeRawModule } = createSvelteCompiler(repoRoot, () => tempRoot);
@@ -70,6 +74,7 @@ describe('GatheringRealmsTab mounted behavior', () => {
   before(async () => {
     setupDOM();
     installComponentTestGlobals();
+    restoreI18n = installKeyedI18n({ fillSlots: true });
 
     tempRoot = mkdtempSync(join(tmpdir(), 'fabricate-realms-tab-'));
     symlinkSync(resolve(repoRoot, 'node_modules'), join(tempRoot, 'node_modules'), 'junction');
@@ -98,6 +103,7 @@ describe('GatheringRealmsTab mounted behavior', () => {
   });
 
   after(() => {
+    restoreI18n?.();
     if (mounted) unmount(mounted);
     target?.remove();
     teardownDOM();
@@ -112,27 +118,27 @@ describe('GatheringRealmsTab mounted behavior', () => {
   });
 
   it('renders a row per realm with the realm icon, name, and env/party count chips', async () => {
-    await mountTab({
-      realms: [
-        makeRealm({ id: 'r1', name: 'Northreach', environmentCount: 3, partyCount: 1 }),
-        makeRealm({ id: 'r2', name: 'Ashen March', environmentCount: 1, partyCount: 0 })
-      ]
-    });
+    const realms = [
+      makeRealm({ id: 'r1', name: 'Northreach', environmentCount: 3, partyCount: 1 }),
+      makeRealm({ id: 'r2', name: 'Ashen March', environmentCount: 1, partyCount: 0 })
+    ];
+    await mountTab({ realms });
     assert.equal(rows().length, 2);
     const first = rows()[0];
     assert.ok(first.querySelector('.manager-travel-realms-icon .fa-map-location-dot'));
-    assert.match(first.querySelector('.manager-travel-realms-name').textContent, /Northreach/);
+    assert.equal(first.querySelector('.manager-travel-realms-name').textContent.trim(), realms[0].name);
     const chipText = Array.from(first.querySelectorAll('.manager-travel-realms-count-chip')).map(c => c.textContent);
-    assert.ok(chipText.some(t => /3 environments/.test(t)));
-    assert.ok(chipText.some(t => /1 party/.test(t))); // singular
+    assert.ok(chipText.includes(realmCopy('EnvironmentCount', { count: realms[0].environmentCount })));
+    assert.ok(chipText.includes(realmCopy('PartyCountOne')), 'a single party takes the singular key');
     const secondChips = Array.from(rows()[1].querySelectorAll('.manager-travel-realms-count-chip')).map(c => c.textContent);
-    assert.ok(secondChips.some(t => /1 environment/.test(t))); // singular
-    assert.ok(secondChips.some(t => /0 parties/.test(t)));
+    assert.ok(secondChips.includes(realmCopy('EnvironmentCountOne')), 'a single environment takes the singular key');
+    assert.ok(secondChips.includes(realmCopy('PartyCount', { count: realms[1].partyCount })));
     remount();
   });
 
   it('filters the list by search term', async () => {
-    await mountTab({ realms: [makeRealm({ id: 'r1', name: 'Northreach' }), makeRealm({ id: 'r2', name: 'Ashen March' })] });
+    const realms = [makeRealm({ id: 'r1', name: 'Northreach' }), makeRealm({ id: 'r2', name: 'Ashen March' })];
+    await mountTab({ realms });
     const search = target.querySelector('input[type="search"]');
     search.value = 'ashen';
     search.dispatchEvent(new window.Event('input', { bubbles: true }));
@@ -140,7 +146,7 @@ describe('GatheringRealmsTab mounted behavior', () => {
     await tick();
     flushSync();
     assert.equal(rows().length, 1);
-    assert.match(rows()[0].querySelector('.manager-travel-realms-name').textContent, /Ashen March/);
+    assert.equal(rows()[0].querySelector('.manager-travel-realms-name').textContent.trim(), realms[1].name);
     remount();
   });
 

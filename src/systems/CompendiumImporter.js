@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): the import's world-scope legs now ask whether a publication may seed an empty store; that decision lives in worldScopeImportWriter.js, leaving one call here.
 /**
  * Imports a crafting system and its recipes from pack JSON, remapping component source UUIDs by
  * deterministic precedence and merging the world slices (`openspec/specs/import-export/spec.md`).
@@ -5,25 +6,18 @@
 import { normalizeWorldCurrencyConfig } from './currencyProfile.js';
 import { validateGatheringDropReferences } from './GatheringDropReferenceValidator.js';
 import { normalizeTravelConfig } from './gatheringRealms.js';
-import {
-  resolveImportReferences,
-  REFERENCE_KINDS,
-  WORLD_SCOPE_ENTITY_TYPES,
-  WORLD_SCOPE_SLICE_KEYS,
-} from './importReferenceResolver.js';
+import { resolveImportReferences, REFERENCE_KINDS } from './importReferenceResolver.js';
 import { createImportSummary } from './importSummary.js';
 import { pruneOrphanedRecipes } from './orphanRecipePrune.js';
 import { onlyIterativeNotReady } from './recipeValidation.js';
 import { importModeRefusal } from './resolutionModeAvailability.js';
-import { membershipKey } from './scopedDefinitions.js';
+import { scopeMembershipSeeds } from './worldScopeImportMerge.js';
 import {
-  membershipKeySet,
-  mergedEntityIds,
-  mergedMembershipUnion,
-  recheckWorldDefault,
-  scopeMembershipSeeds,
-  sliceRecords,
-} from './worldScopeImportMerge.js';
+  persistScopedEntityMemberships,
+  persistScopedEntityRosters,
+  publicationMaySeedScopes,
+  readScopeMergeLegs,
+} from './worldScopeImportWriter.js';
 
 /** World-setting key for the per-system gathering config (mirrors SETTING_KEYS.GATHERING_CONFIG). */
 const GATHERING_CONFIG_KEY = 'gatheringConfig';
@@ -35,12 +29,8 @@ const CURRENCY_CONFIG_KEY = 'currencyConfig';
 const TRAVEL_CONFIG_KEY = 'travelConfig';
 const CHARACTER_LIBRARIES_KEY = 'characterLibraries';
 
-/** The report owner type each world-scope entity type reuses. */
-const SCOPE_OWNER_TYPES = Object.freeze({
-  components: 'component',
-  essences: 'essence',
-  tools: 'tool',
-});
+/** World-setting key for the last completed migration (mirrors SETTING_KEYS.MIGRATION_VERSION). */
+const MIGRATION_VERSION_KEY = 'migrationVersion';
 
 /** How often (in recipes processed) Phase 4 emits an interim progress tick. */
 const RECIPE_PROGRESS_INTERVAL = 10;
@@ -172,6 +162,12 @@ export function scopeStoreDelegate(resolve) {
   };
 }
 
+/** Stable `code`s on the errors `importFromPackData` throws before it writes anything. */
+export const COMPENDIUM_IMPORT_CODES = Object.freeze({
+  INVALID_SYSTEM_EXPORT: 'COMPENDIUM_IMPORT_INVALID_SYSTEM_EXPORT',
+  GM_REQUIRED: 'COMPENDIUM_IMPORT_GM_REQUIRED',
+});
+
 export class CompendiumImporter {
   /**
    * `reportProgress` defaults to a fresh `createDefaultProgressReporter` per run; the three
@@ -220,18 +216,28 @@ export class CompendiumImporter {
   /**
    * Import a crafting system and its recipes from pack JSON, answering a structured summary.
    * `retainFallbackIds` keeps existing `aliasItemUuids`; `additionalFallbackIds` maps component
-   * ids to extra ones; `targetPackIds` limits the source+name search. A phase failing after the
-   * `pct: 0` emit dismisses the progress toast and re-throws the original error unchanged.
+   * ids to extra ones; `targetPackIds` limits the source+name search; `publication`
+   * (`{ moduleId, installedEntityIds }`) scopes the world-scope merge to one publication: records
+   * in `installedEntityIds` are replaced, this system's memberships are replaced, and the ids it
+   * inserted are reported in `summary.worldScope.inserted`; `reportProgress` replaces this run's
+   * reporter. A phase failing after the `pct: 0` emit dismisses the toast and re-throws unchanged.
    */
   async importFromPackData(packData, options = {}) {
     if (!packData || typeof packData !== 'object' || !packData.system) {
-      throw new Error('Invalid pack data: missing required "system" field');
+      throw Object.assign(new Error('Invalid pack data: missing required "system" field'), {
+        code: COMPENDIUM_IMPORT_CODES.INVALID_SYSTEM_EXPORT,
+      });
     }
 
     // GM gate first, before ANY world-scope write: the server rejects a non-GM world-setting
     // write, which would leave a partial system.
     if (!this._isGM()) {
-      throw new Error('Only a GM can import a crafting system (world-scope write).');
+      throw Object.assign(
+        new Error('Only a GM can import a crafting system (world-scope write).'),
+        {
+          code: COMPENDIUM_IMPORT_CODES.GM_REQUIRED,
+        }
+      );
     }
     const modeRefusal = importModeRefusal(packData.system);
     if (modeRefusal) throw modeRefusal;
@@ -247,8 +253,8 @@ export class CompendiumImporter {
     const recipesData = Array.isArray(packData.recipes) ? packData.recipes : [];
     const summary = createImportSummary(systemData, recipesData);
 
-    // A fresh reporter per RUN, since the default carries per-toast state.
-    this._activeProgressReporter = this._reportProgress ?? createDefaultProgressReporter();
+    this._activeProgressReporter =
+      options.reportProgress ?? this._reportProgress ?? createDefaultProgressReporter();
 
     const systemLabel = summary.system.name || 'crafting system';
     this._emitProgress({ pct: 0, phase: 'start', message: `Importing ${systemLabel}…` });
@@ -309,7 +315,7 @@ export class CompendiumImporter {
       // The world-scope rosters and defaults merge in the same slot for the same reason;
       // memberships need the destination system id, so they land after `createSystem`.
       summary.unresolvedReferences.push(...arrayOfRecords(packData.worldScopeReferences));
-      await this._persistScopedEntityRosters(packData, summary);
+      await this._persistScopedEntityRosters(packData, summary, options.publication);
 
       const seeds = { scopeMembershipSeeds: scopeMembershipSeeds(packData) };
       const system =
@@ -329,7 +335,7 @@ export class CompendiumImporter {
 
       // Every membership's `systemId` is rewritten to the destination's in BOTH modes: copy mode
       // removed the payload's id, and a keep-mode overwrite may have matched a system by NAME.
-      await this._persistScopedEntityMemberships(packData, system.id, summary);
+      await this._persistScopedEntityMemberships(packData, system.id, summary, options.publication);
 
       // Provenance: the pack's own id when present, stable across reinstalls, which is
       // what makes the next reinstall's pruning correct; else the new id (copy mode, inert).
@@ -526,157 +532,25 @@ export class CompendiumImporter {
     await this._persistCurrencyConfig(packData.currencyConfig);
   }
 
-  /**
-   * Merge the incoming world entity rosters and defaults before the system is created
-   * (`import-export/spec.md` § World-scope entity merge on import). It writes only into a scope
-   * the destination already seeded, judged per sub-key on `entities`, since a first write would
-   * flip that type's Valid Id Basis to known world-wide; so it only ever widens a known basis.
-   * The base is `store.get()`, never the three sub-keys, which would erase a world
-   * tool-breakage authority, and the write goes through `store.save()`, which normalizes and
-   * publishes in one step.
-   */
-  async _persistScopedEntityRosters(packData, summary) {
-    const legs = this._readScopeMergeLegs(packData);
-    // The merged component roster, or `null` when that scope will not be written (undecidable).
-    const componentLeg = legs.components; // ratchet-exempt(world-scope): import
-    const worldComponentIds = componentLeg.writable
-      ? mergedEntityIds(componentLeg.base, componentLeg.incoming)
-      : null;
-    const componentMembers = membershipKeySet(
-      mergedMembershipUnion(componentLeg.base, componentLeg.incoming)
+  /** This import's world-scope merge legs; a publication into a migrated world may seed a store. */
+  _scopeMergeLegs(packData, publication) {
+    const seedable = publicationMaySeedScopes(
+      publication,
+      this._getSetting?.(MIGRATION_VERSION_KEY)
     );
-
-    for (const entityType of WORLD_SCOPE_ENTITY_TYPES) {
-      const leg = legs[entityType];
-      if (!leg.writable) continue;
-
-      const merged = leg.base;
-      const entityIds = new Set(sliceRecords(merged, 'entities').map((entity) => entity.id));
-      let added = 0;
-
-      // LAYER 1 — the world entity roster, by `id`, DESTINATION WINS.
-      for (const entity of sliceRecords(leg.incoming, 'entities')) {
-        const id = typeof entity.id === 'string' ? entity.id.trim() : '';
-        if (!id || entityIds.has(id)) continue;
-        entityIds.add(id);
-        merged.entities.push(structuredClone(entity));
-        added += 1;
-      }
-
-      // LAYER 2 - world defaults, by `id`, DESTINATION WINS; an added record has every section
-      // re-decided against the merged corpus.
-      const membershipUnion = mergedMembershipUnion(leg.base, leg.incoming);
-      for (const incoming of sliceRecords(leg.incoming, 'defaults')) {
-        const id = typeof incoming.id === 'string' ? incoming.id.trim() : '';
-        if (!id || merged.defaults[id]) continue;
-        if (!entityIds.has(id)) {
-          summary.unresolvedReferences.push(
-            this._scopeReference(REFERENCE_KINDS.WORLD_ENTITY_MISSING, entityType, incoming, id)
-          );
-        }
-        const { record, declined } = recheckWorldDefault({
-          entityType,
-          record: incoming,
-          worldComponentIds,
-          membershipUnion,
-          componentMembers,
-        });
-        for (const decline of declined) {
-          summary.unresolvedReferences.push(
-            this._scopeReference(
-              REFERENCE_KINDS.WORLD_DEFAULT_DECLINED,
-              entityType,
-              incoming,
-              decline.referenceValue
-            )
-          );
-        }
-        // A record left carrying only its `id` is not written; entities and memberships stay.
-        if (!record) continue;
-        merged.defaults[id] = record;
-        added += 1;
-      }
-
-      // No record, no write, for each of the two writes independently.
-      if (added === 0) continue;
-      await leg.store.save(merged);
-    }
+    return readScopeMergeLegs((type) => this._scopeStore(type), packData, { seedable });
   }
 
-  /**
-   * Merge the incoming memberships once the destination system id exists. The two
-   * writes are not atomic; the torn state is inert (an absent membership refuses, never prunes)
-   * and a keep-mode re-run repairs it, a copy-mode one does not.
-   */
-  async _persistScopedEntityMemberships(packData, systemId, summary) {
-    if (!systemId) return;
-    const legs = this._readScopeMergeLegs(packData);
-
-    for (const entityType of WORLD_SCOPE_ENTITY_TYPES) {
-      const leg = legs[entityType];
-      if (!leg.writable) continue;
-
-      const merged = leg.base;
-      const entityIds = new Set(sliceRecords(merged, 'entities').map((entity) => entity.id));
-      let added = 0;
-
-      for (const incoming of sliceRecords(leg.incoming, 'membership')) {
-        const entityId = typeof incoming.entityId === 'string' ? incoming.entityId.trim() : '';
-        if (!entityId) continue;
-        // Without the `systemId` rewrite every record names a phantom system.
-        const record = { ...structuredClone(incoming), entityId, systemId };
-        const key = membershipKey(entityId, systemId);
-        if (merged.membership[key]) continue;
-        if (!entityIds.has(entityId)) {
-          summary.unresolvedReferences.push(
-            this._scopeReference(
-              REFERENCE_KINDS.WORLD_ENTITY_MISSING,
-              entityType,
-              incoming,
-              entityId
-            )
-          );
-        }
-        merged.membership[key] = record;
-        added += 1;
-      }
-
-      if (added === 0) continue;
-      await leg.store.save(merged);
-    }
+  /** The roster and defaults writes (`worldScopeImportWriter.js`), before the system is saved. */
+  async _persistScopedEntityRosters(packData, summary, publication) {
+    const legs = this._scopeMergeLegs(packData, publication);
+    await persistScopedEntityRosters(legs, summary, publication);
   }
 
-  /**
-   * Each entity type's store, incoming slice, seeding verdict and FRESH persisted base, re-read
-   * for each of the two writes so the second never drops what the first added.
-   */
-  _readScopeMergeLegs(packData) {
-    const legs = {};
-    for (const entityType of WORLD_SCOPE_ENTITY_TYPES) {
-      const store = this._scopeStore(entityType);
-      const raw = packData?.[WORLD_SCOPE_SLICE_KEYS[entityType]];
-      const incoming = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : null;
-      const writable = Boolean(store && incoming && store.isSeeded?.('entities') === true);
-      legs[entityType] = {
-        store,
-        incoming,
-        writable,
-        base: writable ? store.get() : null,
-      };
-    }
-    return legs;
-  }
-
-  /** One world-scope report entry, reusing the entity owner types. */
-  _scopeReference(kind, entityType, owner, referenceValue) {
-    return {
-      kind,
-      ownerType: SCOPE_OWNER_TYPES[entityType],
-      ownerId: owner?.id ?? owner?.entityId ?? null,
-      ownerName: owner?.name ?? '',
-      referenceValue,
-      disposition: 'reported',
-    };
+  /** The membership writes (`worldScopeImportWriter.js`), once the destination system id exists. */
+  async _persistScopedEntityMemberships(packData, systemId, summary, publication) {
+    const legs = this._scopeMergeLegs(packData, publication);
+    await persistScopedEntityMemberships(legs, systemId, summary, publication);
   }
 
   /**

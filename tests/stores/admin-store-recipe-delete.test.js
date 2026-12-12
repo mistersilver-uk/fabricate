@@ -11,10 +11,19 @@ import {
   makeRecipe,
   makeSystem,
 } from '../helpers/adminStoreServices.js';
+import { createKeyedI18n, localized } from '../helpers/localizedCopy.js';
 
 const { createAdminStore } = await import('../../src/ui/svelte/stores/adminStore.js');
 
+const DELETE_CONFIRM = 'FABRICATE.Admin.Manager.Recipe.DeleteConfirm';
+
 let originalGame;
+
+// The services' `localize` the way the manager wires it: the data form formats, the bare form localizes.
+function keyedServicesLocalize() {
+  const i18n = createKeyedI18n();
+  return (key, data) => (data ? i18n.format(key, data) : i18n.localize(key));
+}
 
 // Three recipes, two books. `primer` holds r1 AND r2 — the distinct-union case — and
 // `codex` holds r3. Two characters have learned things; `a3` is NOT owned by this client.
@@ -409,6 +418,7 @@ describe('adminStore.deleteRecipe — the studio SINGULAR', () => {
     const systems = [selected, other];
     const recipes = [...threeRecipes(), makeRecipe({ id: 'x1', name: 'Elsewhere', craftingSystemId: 'sys2' })];
     const services = createServices(selected, recipes, [], {
+      i18n: { localize: keyedServicesLocalize() },
       confirmDialog: async (options) => {
         dialogs.push(options);
         return true;
@@ -454,12 +464,50 @@ describe('adminStore.deleteRecipe — the studio SINGULAR', () => {
 
     await store.deleteRecipe('x1');
     assert.equal(dialogs.length, 1);
-    assert.match(
+    assert.equal(
       dialogs[0].content,
-      /removed from 1 of your books & scrolls/,
+      `<p>${localized(`${DELETE_CONFIRM}.ContentItems`, { name: 'Elsewhere', items: 1, learners: 0 })}</p>`,
       'the counted branch, computed against sys2, not the numberless one'
     );
   });
+
+  // `_recipeDeleteDialogBranch` picks the copy from the two counts, so each branch is one
+  // recipe whose impact lands on it. `r2` sits in a book and two owned characters know it; `r3`
+  // sits in a book nobody has learned; `orphan` is learned but in no book; `lonely` is neither.
+  const BRANCHES = [
+    ['Content', 'r2', { items: 1, learners: 2 }],
+    ['ContentItems', 'r3', { items: 1, learners: 0 }],
+    ['ContentLearners', 'orphan', { items: 0, learners: 1 }],
+    ['ContentPlain', 'lonely', { items: 0, learners: 0 }],
+  ];
+
+  for (const [branch, recipeId, counts] of BRANCHES) {
+    it(`words the dialog from the ${branch} key with the recipe name and both counts`, async () => {
+      globalThis.game.actors.contents[0].flags.fabricate.fabricate.learnedRecipes.orphan = 1;
+      const dialogs = [];
+      const services = twoSystemServices([], dialogs);
+      const extra = [
+        makeRecipe({ id: 'orphan', name: 'Orphan' }),
+        makeRecipe({ id: 'lonely', name: 'Lonely' }),
+      ];
+      const recipeManager = services.getRecipeManager();
+      const recipes = [...threeRecipes(), ...extra];
+      services.getRecipeManager = () => ({
+        ...recipeManager,
+        getRecipe: (id) => recipes.find((recipe) => recipe.id === id) ?? recipeManager.getRecipe(id),
+        getRecipes: () => recipes,
+      });
+      const store = createAdminStore(services);
+      await store.refresh();
+
+      await store.deleteRecipe(recipeId);
+      const name = recipes.find((recipe) => recipe.id === recipeId).name;
+      assert.equal(
+        dialogs[0].content,
+        `<p>${localized(`${DELETE_CONFIRM}.${branch}`, { name, ...counts })}</p>`
+      );
+    });
+  }
 
   it("falls back to the selection only when the recipe names no system", async () => {
     const calls = [];
@@ -490,7 +538,12 @@ describe('adminStore.deleteRecipe — the studio SINGULAR', () => {
     await store.deleteRecipe('r1');
     const [options] = dialogs;
     assert.equal(Object.hasOwn(options, 'title'), false, 'no top-level title, which nothing reads');
-    assert.ok(options.window?.title, 'the title lands at window.title');
+    assert.equal(
+      options.window.title,
+      localized(`${DELETE_CONFIRM}.Title`, { name: 'One' }),
+      'the title lands at window.title'
+    );
+    assert.equal(options.yes.label, localized(`${DELETE_CONFIRM}.Confirm`));
     assert.equal(typeof options.yes, 'object', 'yes is an object, so its label survives the merge');
     assert.equal(typeof options.yes.callback, 'function');
     assert.equal(typeof options.no, 'object', 'and so is no');

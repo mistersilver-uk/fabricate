@@ -43,9 +43,10 @@ const COMPONENTS = [
   { id: 'sand', name: 'Sand' },
 ];
 
-/** A library that raises nothing: one bounded counter and one checked action. */
+/** A library that raises nothing: one bounded counter, one checked action and one status. */
 const LIBRARY = {
   counters: [{ id: 'heat', label: 'Heat', limit: 'perRecipe', min: 0, max: 20 }],
+  statuses: [{ id: 'molten', label: 'Molten' }],
   actions: [
     {
       id: 'stoke',
@@ -82,7 +83,7 @@ const RECIPE = {
       actions: { mode: 'only', actionIds: ['stoke'] },
       hiddenCounterIds: ['heat'],
       success: [HEAT_AT_TEN],
-      failure: [{ source: 'previousAction', actionIds: ['stoke'] }],
+      failure: [{ source: 'counter', counterId: 'heat', op: '<=', value: 0 }],
     },
   },
   ingredientSets: [{ id: 'set-1', ingredientGroups: [] }],
@@ -138,13 +139,16 @@ function issuesAfter(
 }
 
 const stoke = (library) => library.actions[0];
-const adjustment = (extra = {}) => ({
+/** An adjustment Molten owns, since one no status owns is ignored; its While leads with the tie. */
+const MOLTEN_TIE = { source: 'status', op: 'in', statusIds: ['molten'] };
+const adjustment = ({ when = {}, ...extra } = {}) => ({
   id: 'temper',
   name: 'Temper',
   op: 'add',
   target: 'increase',
   amount: '1',
   ...extra,
+  when: { combine: 'all', ...when, rules: [MOLTEN_TIE, ...(when.rules ?? [])] },
 });
 const everySessionEntry = (extra = {}) => ({
   id: 'flare',
@@ -156,8 +160,8 @@ const everySessionEntry = (extra = {}) => ({
 
 /**
  * One library tripping every row producer, the supply, the landing, a counter, action codes,
- * material rows, adjustments, a Recipe Value, a component rule, a status, an every-session entry
- * and a circumstance, under a two-step recipe.
+ * material rows, adjustments, a component rule, a status, an every-session entry and a
+ * circumstance, under a two-step recipe.
  */
 function everyGroupLibrary() {
   const library = clone(LIBRARY);
@@ -182,7 +186,6 @@ function everyGroupLibrary() {
     adjustment({ from: { kind: 'action', actionId: 'ghost' } }),
     adjustment({ id: 'broken', name: 'Broken', op: 'nope' }),
   ];
-  library.recipeValues = [{ id: 'grit', label: '', defaultValue: 1 }];
   library.componentRules = [{ componentId: 'coal', rules: 'x' }];
   library.statuses = [{ id: 'molten', label: '' }];
   library.everySession = [
@@ -283,7 +286,7 @@ describe('evaluateIterativeReadiness: whole results', () => {
     assert.deepEqual(issues, EXPECTED.checkFactThenCircumstance);
   });
 
-  it('raises the five amount codes, the check fact and the circumstance root in order', () => {
+  it('raises the four amount codes, the check fact and the circumstance root in order', () => {
     const issues = issuesAfter(({ library }) => {
       stoke(library).check = 'none';
       stoke(library).effects = [
@@ -292,7 +295,7 @@ describe('evaluateIterativeReadiness: whole results', () => {
           ...stoke(library).effects[0],
           id: 'glow',
           when: { rules: [] },
-          amount: '@recipe.ghost + @status.ghost + @circumstance.ghost + @check.value +',
+          amount: '@status.ghost + @circumstance.ghost + @check.value +',
         },
         { ...stoke(library).effects[0], id: 'flash', when: { rules: [] }, amount: '1d1x' },
       ];
@@ -334,7 +337,7 @@ describe('evaluateIterativeReadiness: whole results', () => {
           adjustment({
             target,
             counterId: 'ghost',
-            amount: '@counter.ghost + @recipe.ghost + @status.ghost + @circumstance.ghost +',
+            amount: '@counter.ghost + @status.ghost + @circumstance.ghost +',
             when: { rules: [GHOST_CIRCUMSTANCE] },
           }),
         ];
@@ -349,7 +352,7 @@ describe('evaluateIterativeReadiness: whole results', () => {
         everySessionEntry({
           target: { kind: 'counter', counterId: 'ghost' },
           when: { rules: [{ ...HEAT_AT_TEN, counterId: 'ghost' }, GHOST_CIRCUMSTANCE] },
-          amount: '1d1x + @counter.ghost + @recipe.ghost + @status.ghost + @circumstance.ghost',
+          amount: '1d1x + @counter.ghost + @status.ghost + @circumstance.ghost',
         }),
       ];
     });
@@ -701,7 +704,6 @@ const MESSAGES = {
   iterativeInvalidAdjustment: 'An adjustment can’t be read, so no new workpiece can start.',
   iterativeInvalidEntry: 'An iterative setting cannot be read.',
   iterativeInvalidExpression: 'An amount or start formula cannot be read as an expression here.',
-  iterativeInvalidRecipeValue: 'A recipe value’s name or default can’t be read.',
   iterativeInvalidStartRule: 'A starting-counter rule can’t be read.',
   iterativeMaterialCurrencyOff:
     "A material can be paid in currency while this system's currency is turned off.",
@@ -711,7 +713,6 @@ const MESSAGES = {
   iterativeUnknownCircumstance: 'A step or rule names a circumstance that does not exist.',
   iterativeUnknownCounter: 'A counter reference names a counter that does not exist.',
   iterativeUnknownMaterial: 'A material names a component or currency unit that does not exist.',
-  iterativeUnknownRecipeValue: 'An amount reads a recipe value that doesn’t exist.',
   iterativeUnknownStatus: 'A status reference names a status that does not exist.',
 };
 
@@ -782,7 +783,6 @@ const EXPECTED = {
     lib('action', 'tap', 'Tap', 'critical', 'iterativeUnknownCircumstance'),
     lib('actionAdjustment', 'temper', 'Temper', 'warning', 'iterativeAdjustmentMatchesNothing'),
     lib('actionAdjustment', 'broken', 'Broken', 'critical', 'iterativeInvalidAdjustment'),
-    lib('recipeValue', 'grit', 'grit', 'critical', 'iterativeInvalidRecipeValue'),
     lib('componentRule', 'coal', 'Coal', 'critical', 'iterativeInvalidStartRule'),
     lib('status', 'molten', 'molten', 'warning', 'iterativeStatusNameInvalid'),
     lib('everySession', 'flare', 'flare', 'critical', 'iterativeUnknownCounter'),
@@ -803,7 +803,6 @@ const EXPECTED = {
     lib('action', 'tap', 'Tap', 'warning', 'iterativeCircumstanceRuleWhileOff'),
     lib('actionAdjustment', 'temper', 'Temper', 'warning', 'iterativeAdjustmentMatchesNothing'),
     lib('actionAdjustment', 'broken', 'Broken', 'critical', 'iterativeInvalidAdjustment'),
-    lib('recipeValue', 'grit', 'grit', 'critical', 'iterativeInvalidRecipeValue'),
     lib('componentRule', 'coal', 'Coal', 'critical', 'iterativeInvalidStartRule'),
     lib('status', 'molten', 'molten', 'warning', 'iterativeStatusNameInvalid'),
     lib('everySession', 'flare', 'flare', 'critical', 'iterativeUnknownCounter'),
@@ -831,7 +830,6 @@ const EXPECTED = {
     lib('action', 'stoke', 'Stoke', 'critical', 'iterativeInvalidExpression'),
     lib('action', 'stoke', 'Stoke', 'critical', 'iterativeExplodeUnbounded'),
     lib('action', 'stoke', 'Stoke', 'critical', 'iterativeUnknownCounter'),
-    lib('action', 'stoke', 'Stoke', 'critical', 'iterativeUnknownRecipeValue'),
     lib('action', 'stoke', 'Stoke', 'critical', 'iterativeUnknownStatus'),
     lib('action', 'stoke', 'Stoke', 'warning', 'iterativeCheckFactWithoutCheck'),
     lib('action', 'stoke', 'Stoke', 'critical', 'iterativeUnknownCircumstance'),
@@ -856,7 +854,6 @@ const EXPECTED = {
     [
       lib('actionAdjustment', 'temper', 'Temper', 'critical', 'iterativeInvalidExpression'),
       lib('actionAdjustment', 'temper', 'Temper', 'critical', 'iterativeUnknownCounter'),
-      lib('actionAdjustment', 'temper', 'Temper', 'critical', 'iterativeUnknownRecipeValue'),
       lib('actionAdjustment', 'temper', 'Temper', 'critical', 'iterativeUnknownStatus'),
       lib('actionAdjustment', 'temper', 'Temper', 'warning', 'iterativeAdjustmentMatchesNothing'),
       lib('actionAdjustment', 'temper', 'Temper', 'critical', 'iterativeUnknownCircumstance'),
@@ -865,7 +862,6 @@ const EXPECTED = {
     [
       lib('actionAdjustment', 'temper', 'Temper', 'critical', 'iterativeInvalidExpression'),
       lib('actionAdjustment', 'temper', 'Temper', 'critical', 'iterativeUnknownCounter'),
-      lib('actionAdjustment', 'temper', 'Temper', 'critical', 'iterativeUnknownRecipeValue'),
       lib('actionAdjustment', 'temper', 'Temper', 'critical', 'iterativeUnknownStatus'),
       lib('actionAdjustment', 'temper', 'Temper', 'warning', 'iterativeAdjustmentMatchesNothing'),
       lib('actionAdjustment', 'temper', 'Temper', 'critical', 'iterativeUnknownCircumstance'),
@@ -877,7 +873,6 @@ const EXPECTED = {
     lib('everySession', 'flare', 'flare', 'critical', 'iterativeUnknownCircumstance'),
     lib('everySession', 'flare', 'flare', 'warning', 'iterativeCircumstanceRuleWhileOff'),
     lib('everySession', 'flare', 'flare', 'critical', 'iterativeExplodeUnbounded'),
-    lib('everySession', 'flare', 'flare', 'critical', 'iterativeUnknownRecipeValue'),
     lib('everySession', 'flare', 'flare', 'critical', 'iterativeUnknownStatus'),
   ],
   duplicateStatusIds: [

@@ -1,0 +1,53 @@
+/**
+ * Stable identities for the refusals the Primitive Lab's readers throw, so a caller (or a test)
+ * tells one from another without matching prose. A leaf: it imports nothing.
+ */
+export const PRIMITIVE_LAB_ERROR_CODES = Object.freeze({
+  I18N_STUB_REQUIRED: 'I18N_STUB_REQUIRED',
+  SEED_REQUIRED: 'SEED_REQUIRED',
+  RELEASE_MALFORMED: 'RELEASE_MALFORMED',
+  CATALOGUE_NOT_ARRAY: 'CATALOGUE_NOT_ARRAY',
+  SLOT_NOT_OBJECT: 'SLOT_NOT_OBJECT',
+  SLOT_KEY_UNKNOWN: 'SLOT_KEY_UNKNOWN',
+  SLOT_SIZE_INVALID: 'SLOT_SIZE_INVALID',
+  INSET_BESIDE_SLOT: 'INSET_BESIDE_SLOT',
+  INSET_INVALID: 'INSET_INVALID',
+  WINDOW_UNKNOWN: 'WINDOW_UNKNOWN',
+  SNIPPETS_NOT_OBJECT: 'SNIPPETS_NOT_OBJECT',
+  SNIPPET_UNKNOWN: 'SNIPPET_UNKNOWN',
+  SNIPPET_NOT_NODES: 'SNIPPET_NOT_NODES',
+  FIXTURE_UNKNOWN: 'FIXTURE_UNKNOWN',
+  WAIT_TIMED_OUT: 'WAIT_TIMED_OUT',
+});
+
+/**
+ * Stable identities for the problems the lab's comparisons find on a page or a catalogue, so a
+ * caller (or a test) tells one from another without matching prose.
+ */
+export const PRIMITIVE_LAB_PROBLEM_CODES = Object.freeze({
+  CATALOGUE_EMPTY: 'CATALOGUE_EMPTY',
+  MOUNT_TOTALS: 'MOUNT_TOTALS',
+  MOUNT_NEVER: 'MOUNT_NEVER',
+  MOUNT_UNCATALOGUED: 'MOUNT_UNCATALOGUED',
+  MOUNT_MULTIPLICITY: 'MOUNT_MULTIPLICITY',
+  SECTIONS_NONE: 'SECTIONS_NONE',
+  SECTIONS_ORDER: 'SECTIONS_ORDER',
+  SECTION_PART_ABSENT: 'SECTION_PART_ABSENT',
+  SECTION_PART_DIFFERS: 'SECTION_PART_DIFFERS',
+  SECTION_LEDES_DIFFER: 'SECTION_LEDES_DIFFER',
+  SECTION_BOX_UNSEEN: 'SECTION_BOX_UNSEEN',
+  LABEL_COUNT_DIFFERS: 'LABEL_COUNT_DIFFERS',
+  LABEL_UNPAIRED: 'LABEL_UNPAIRED',
+  LABEL_TEXT_DIFFERS: 'LABEL_TEXT_DIFFERS',
+  PARTIAL_DIFFERS: 'PARTIAL_DIFFERS',
+  PARTIAL_UNPAIRED: 'PARTIAL_UNPAIRED',
+  SPECIMEN_TOO_WIDE: 'SPECIMEN_TOO_WIDE',
+  INSET_NOT_WIDENED: 'INSET_NOT_WIDENED',
+  SIZE_MOVED: 'SIZE_MOVED',
+  SIZE_COUNT_DIFFERS: 'SIZE_COUNT_DIFFERS',
+});
+
+/** An error of the given class carrying a stable `code`; the message is exactly as given. */
+export function labError(ErrorClass, message, code) {
+  return Object.assign(new ErrorClass(message), { code });
+}

@@ -118,17 +118,17 @@ describe('RequirementChooser mounted behavior', () => {
       ['fixed', 'choice', 'essence']
     );
     assert.notEqual(fixed.tagName, 'BUTTON');
-    assert.equal(
-      fixed.querySelector('[role="img"]').getAttribute('aria-label'),
-      'Iron is ready with 2 of 2.'
-    );
+    assert.equal(fixed.querySelector('[role="img"]').getAttribute('aria-label'), FIXED.label);
     for (const slot of [choice, essence]) {
       assert.equal(slot.tagName, 'BUTTON');
       assert.equal(slot.getAttribute('data-keyboard-focus'), 'true');
       assert.equal(slot.getAttribute('aria-expanded'), 'false');
     }
-    assert.equal(choice.getAttribute('aria-label'), 'Hardwood has 0 of 2 so far.');
-    assert.match(choice.querySelector('.fab-requirement-slot-affordance').textContent, /2 alt/);
+    assert.equal(choice.getAttribute('aria-label'), CHOICE.label);
+    assert.equal(
+      choice.querySelector('.fab-requirement-slot-affordance').textContent.trim(),
+      CHOICE.affordance
+    );
     assert.ok(!essence.querySelector('.fab-requirement-slot-affordance'), 'none was supplied');
   });
 
@@ -293,18 +293,19 @@ describe('RequirementChooser mounted behavior', () => {
   });
 
   it('offers every alternative as a pressable tile and marks the selected one', async () => {
+    const alternativesLabel = 'Hardwood alternatives';
     const target = await harness.mount({
       slots: SLOTS,
       openSlotId: 'g-haft',
-      alternativesLabel: 'Hardwood alternatives',
+      alternativesLabel,
     });
     const buttons = alternativesIn(target).map((entry) => entry.querySelector('button'));
     const well = target.querySelector(':scope [data-requirement-panel] .fab-well');
     assert.equal(well.getAttribute('role'), 'group');
-    assert.equal(well.getAttribute('aria-label'), 'Hardwood alternatives');
+    assert.equal(well.getAttribute('aria-label'), alternativesLabel);
     assert.equal(
       well.querySelector('.fab-well-label').textContent.trim(),
-      'Hardwood alternatives',
+      alternativesLabel,
       'named visibly'
     );
     const row = well.querySelector('.fab-requirement-alternatives');
@@ -350,7 +351,7 @@ describe('RequirementChooser mounted behavior', () => {
     );
     assert.equal(
       target.querySelector('[data-requirement-shortfall="bog"]').textContent.trim(),
-      'Bog Oak: you hold 1 and this needs 2.'
+      BOG.reading
     );
     assert.ok(!target.querySelector('[data-requirement-shortfall="oak"]'), 'a met one states none');
     const reading = target.querySelector('[data-requirement-shortfall="bog"]');
@@ -423,16 +424,17 @@ describe('RequirementChooser mounted behavior', () => {
   });
 
   it('names the tile group and forwards class and rest to the root', async () => {
+    const ariaLabel = 'Requirements';
     const target = await harness.mount({
       slots: SLOTS,
-      ariaLabel: 'Requirements',
+      ariaLabel,
       class: 'caller-layout',
       'data-test-root': 'rail',
     });
     const root = target.querySelector('.fab-requirement-chooser');
     assert.ok(root.classList.contains('caller-layout'));
     assert.equal(root.getAttribute('data-test-root'), 'rail');
-    assert.equal(root.querySelector('[role="group"]').getAttribute('aria-label'), 'Requirements');
+    assert.equal(root.querySelector('[role="group"]').getAttribute('aria-label'), ariaLabel);
   });
 });
 
@@ -511,6 +513,6 @@ describe('RequirementChooser award face', () => {
     const target = await harness.mount({ slots: [AWARD], readOnly: true });
     assert.equal(target.querySelectorAll(':scope [data-slot-kind="award"] button').length, 0);
     const gem = target.querySelector(':scope [data-requirement-alternative="gem"] [role="img"]');
-    assert.equal(gem.getAttribute('aria-label'), 'Gem, ×2');
+    assert.equal(gem.getAttribute('aria-label'), AWARD.alternatives[0].label);
   });
 });

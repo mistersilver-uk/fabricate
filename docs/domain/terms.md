@@ -694,7 +694,7 @@ Its tiers card is "Action difficulty tiers", and each tier names the actions, re
 Its sections are The roll, Outcomes, Triggers and Modifiers, and it draws no On failure section, because those policies are inert for an iterative check.
 The rail's switch stages and saves the library's iterative check with Save checks, and beneath it "When off, every session lands on" stages the **Landing Outcome**, disabled while the check is on.
 While the check is off the shared off pane replaces the editor, says every session succeeds and keeps the difficulty and outcome tiers.
-The system's iterative issues are grouped under Counters, Actions, Sessions and Statuses, adjustments and values in the Crafting › Validation report (a shared validation surface that opens with a ready / ready with warnings / blocked verdict, lists blocking rows above warnings and shows a kind with no issue as a passing group), which the Crafting submenu of an iterative system opens, with a badge counting blocking issues only, and none of them blocks the system.
+The system's iterative issues are grouped under Counters, Actions, Sessions and Statuses and adjustments in the Crafting › Validation report (a shared validation surface that opens with a ready / ready with warnings / blocked verdict, lists blocking rows above warnings and shows a kind with no issue as a passing group), which the Crafting submenu of an iterative system opens, with a badge counting blocking issues only, and none of them blocks the system.
 While the saved mode is `iterative`, Crafting Settings adds a read-only Crafting check summary, which edits nothing and reads the saved mode, so a staged mode does not draw it.
 A change into or out of `iterative` is refused while the system has an active run, and Crafting Settings states that on each card the refusal applies to and disables Save.
 
@@ -882,7 +882,7 @@ The countdown phase counts the Workpiece Statuses down and then advances the **C
 Dice draw in a fixed order: start formulas in Counter Instance order at step start, then effects in authored order, then Every-session Effects in authored order, each amount's terms left to right, and each term's base dice before its explosions, then a rolled follower's roll and each Circumstance Roll.
 A skipped effect or Every-session Effect draws nothing, and a cost draws nothing.
 **Reserved expression roots.** A cost, effect or start amount is an iterative expression: the deterministic grammar plus `abs`, `min`, `max` and `NdF` dice with an optional `x` and then an optional `kh` or `kl`.
-The reserved roots `@counter.<id>`, `@min.<id>`, `@max.<id>`, `@target.<id>`, `@recipe.<id>`, `@status.<id>`, `@circumstance.<id>`, `@sessionCount` and `@check.value` resolve before actor roll data and are never shadowed by it, and every other root reads roll data.
+The reserved roots `@counter.<id>`, `@min.<id>`, `@max.<id>`, `@target.<id>`, `@status.<id>`, `@circumstance.<id>`, `@sessionCount` and `@check.value` resolve before actor roll data and are never shadowed by it, and every other root reads roll data.
 A reserved root ends at the first character that cannot continue it, so `@counter.heat-1` is the counter minus one, because an id never holds a hyphen.
 `@status.<id>` reads a Workpiece Status's stacks while it is active and 0 otherwise, and `@circumstance.<id>` is 1 while that Circumstance is in force and 0 otherwise; every field profile but the start formula reads both.
 `@check.value` is the only check fact an expression reads.
@@ -891,6 +891,7 @@ A dice term of more than 1000 dice, or one whose explosions would pass 1000 resu
 At runtime the die source is `Math.ceil((1 - u) * faces)` for `u = CONFIG.Dice.randomUniform()`, built at the bootstrap edge, and effect dice post no chat roll.
 **Terminal routing.** At a step end the step's result groups are read in order, and the first with a **Produced When** line for that end whose rules all hold is selected, otherwise none.
 The selected group settles once, in the order `consume-materials` and `spend-materials` when the action uses materials, `record-attempt`, `apply-tools`, the award effects, `finalize-iterative-step`, `record-recipe-use` on a success, and `post-chat`.
+The `post-chat` card of the step end that ends the run lists every step's start inputs, summed by Item, and every Tool any step used, once, read from each step's `consumedIngredients` and `toolsUsed`; any other step end's card lists its own step's.
 A terminal success advances the run to its next step, unstarted, or completes it `succeeded`.
 A terminal failure ends the step and the run `failed` with `failureReason: 'iterativeFailure'`, keeps the inputs consumed, awards only a matching failure group, and never advances.
 No complication fires, because component complications are progressive-only.
@@ -1013,9 +1014,9 @@ The word "grant" survives only in the refusal reasons and the `gm` mode name.
 A Session Supply adjustment is distinct from an **Action Adjustment**; GM copy calls only the latter "Adjustments".
 A frozen anchor under `time` has no GM remedy, and that remedy is the existing issue 894.
 The policy is read live, so a changed `every` or `unit` re-reads the elapsed time under the new period.
-**What the player sees.** The journal draws one chip per crafting system that holds one of the character's active iterative runs, and it states the pool whatever the Active list's filter.
-The chip reads "Sessions aren't limited" with no limit, "No sessions to spend" at zero, the count otherwise, and "Sessions can't be counted" when the policy cannot be read, and it names the system only when two or more show.
-Its sub-line says when the next session arrives, that the bank is full, or that the GM grants more.
+**What the player sees.** The Journal's top bar draws, left of the world clock, one Crafting Sessions chip per enabled iterative-mode crafting system whose policy limits sessions, whether or not the character has begun a workpiece in it.
+The chip reads "{n} Crafting Sessions", "{n}/{bankLimit} Crafting Sessions" under a bank on game-time accrual, and "Sessions can't be counted" when the policy cannot be read, and it names the system only when two or more show.
+Under `time` or `both`, and short of a full bank, it ends "Next in {span}", the time until the next session to the nearest whole day, hour, minute or second.
 An empty pool marks the run "No sessions" and disables every action card except a free action, which stays takeable, and an unreadable policy disables them the same way.
 Cards re-enable as game time accrues sessions, with no actor write.
 Durations in the supply, the chip and a rest use a fixed 24-hour day, because Foundry's time components carry no day length.
@@ -1170,7 +1171,7 @@ Spec reference: openspec/specs/data-models/spec.md, openspec/specs/recipes-and-s
 
 The Iterative Macro Facts are `context.iterative` of the Property Macro Contract, present only when an iterative step's result group is awarded: `{ counters: { [counterId]: number }, terminal: { kind, attempt, resultGroupId }, check }`.
 `counters` holds the step's final counter values, `terminal` is how the step ended, and `check` is the terminal attempt's logged check, cloned whole, `null` when that action rolls no check and carrying a `null` value on a landed check.
-They carry no Workpiece Status, Circumstance, recipe value or Action Adjustment; recipe values reach a macro through `context.recipe`.
+They carry no Workpiece Status, Circumstance or Action Adjustment.
 Each Result Macro and essence property macro call receives its own copy, so a macro cannot change the run or another macro's view, and facts that cannot be copied skip that one macro with a console warning while the award goes on.
 The facts are read from actor flags the owning player can write, so they are bounded first: at most 64 counters whose id matches `[\w-]+` and is no prototype key and whose value is finite, a string `terminal.kind`, a `terminal.attempt` that is a finite number or a numeric string read as its number, and `0` otherwise, a string or `null` `terminal.resultGroupId`, and a `check` over 16,384 serialised characters reads `null`.
 They remain player input, so a macro looks a counter up by an id it knows and never builds a returned path from a counter id.

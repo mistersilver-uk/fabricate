@@ -1,7 +1,7 @@
 <!-- Svelte 5 runes mode -->
 <!--
   The Preview's step card: the step's title and status, its goal as one row of rule chips per end
-  kind, what it would produce and what it has used up, Start with its note and refusal, the step's
+  kind, what it would produce, Start with its note and refusal, the step's
   counters and statuses, then the running or the ended face, and the actions the step has taken on
   every face.
 
@@ -33,14 +33,16 @@
 -->
 <script>
   import Button from '../../../../../components/Button.svelte';
+  import Callout from '../../../../../components/Callout.svelte';
   import Chip from '../../../../../components/Chip.svelte';
   import DataTable from '../../../../../components/DataTable.svelte';
-  import InfoStrip from '../../../../../components/InfoStrip.svelte';
   import InspectorCard from '../../../../../components/InspectorCard.svelte';
   import Kicker from '../../../../../components/Kicker.svelte';
+  import ListRow from '../../../../../components/ListRow.svelte';
   import Notice from '../../../../../components/Notice.svelte';
   import OutcomeLadder from '../../../../../components/OutcomeLadder.svelte';
   import Select from '../../../../../components/Select.svelte';
+  import Well from '../../../../../components/Well.svelte';
   import AttemptTable from '../../../../journal/iterative/AttemptTable.svelte';
   import WorkpieceStatusRow from '../../../../journal/iterative/WorkpieceStatusRow.svelte';
   import PreviewActionsSection from './PreviewActionsSection.svelte';
@@ -118,47 +120,84 @@
     {#if model.description}<p class="iterative-preview-step-description">
         {model.description}
       </p>{/if}
-    <div class="iterative-preview-goal" role="group" aria-label={model.goal.ariaLabel}>
+    <Well class="iterative-preview-goal" role="group" aria-label={model.goal.ariaLabel}>
       {#each model.goal.ends as end (end.kind)}
         <div class="iterative-preview-goal-row" data-iterative-preview-goal={end.kind}>
-          <Kicker as="span">{end.label}</Kicker>
-          {#each end.rules as rule, index (index)}
-            {#if index > 0}<span class="iterative-preview-goal-aside"
-                ><span aria-hidden="true">{end.join}</span><span class="visually-hidden"
-                  >, {end.join}</span
-                ></span
-              >{/if}
-            <Chip tone={rule.tone} data-iterative-preview-goal-rule={rule.holds ? 'holds' : 'open'}>
-              <i class={rule.icon} aria-hidden="true"></i>
-              {#if rule.counter}{rule.counter}<span class="visually-hidden"
-                  >, {model.goal.nowWord}</span
-                >
-                <span class="iterative-preview-goal-now">{rule.now}</span><span
-                  class="visually-hidden">,</span
-                >
-                {rule.rule}{:else}{rule.text}{/if}<span class="visually-hidden">, {rule.state}</span
+          <span class="iterative-preview-goal-label"><Kicker as="span">{end.label}</Kicker></span>
+          <div class="iterative-preview-goal-rules">
+            {#each end.rules as rule, index (index)}
+              {#if index > 0}<span class="iterative-preview-goal-aside"
+                  ><span aria-hidden="true">{end.join}</span><span class="visually-hidden"
+                    >, {end.join}</span
+                  ></span
+                >{/if}
+              <Chip
+                tone={rule.tone ?? ''}
+                icon={rule.icon}
+                truncate
+                data-iterative-preview-goal-rule={rule.holds ? 'holds' : 'open'}
+                >{#if rule.counter}{rule.counter}<span class="visually-hidden"
+                    >, {model.goal.nowWord}</span
+                  >
+                  {rule.now}<span class="visually-hidden">,</span>
+                  {rule.rule}{:else}{rule.text}{/if}<span class="visually-hidden"
+                  >, {rule.state}</span
+                ></Chip
               >
-            </Chip>
-          {:else}
-            <span class="iterative-preview-goal-aside">{end.none}</span>
-          {/each}
+            {:else}
+              <span class="iterative-preview-goal-aside">{end.none}</span>
+            {/each}
+          </div>
         </div>
       {/each}
-    </div>
-    <OutcomeLadder
-      label={produces.label}
-      hint={produces.rows.length === 0 ? produces.empty : ''}
-      tiers={produces.rows}
-      reachedLabel={produces.reachedLabel}
-      emptyTierText={produces.emptyTierText}
-      successLabel={produces.successLabel}
-      failureLabel={produces.failureLabel}
-    />
-    <InfoStrip
-      ariaLabel={model.used.ariaLabel}
-      facts={model.used.facts}
-      data-iterative-preview-used={model.used.none ? 'none' : 'counted'}
-    />
+      <div class="iterative-preview-goal-row" data-iterative-preview-goal-produces="">
+        <span class="iterative-preview-goal-label"><Kicker as="span">{produces.label}</Kicker></span
+        >
+        <OutcomeLadder
+          aria-label={produces.label}
+          hint={produces.rows.length === 0 ? produces.empty : ''}
+          tiers={produces.rows}
+          reachedLabel={produces.reachedLabel}
+          emptyTierText={produces.emptyTierText}
+          successLabel={produces.successLabel}
+          failureLabel={produces.failureLabel}
+        >
+          {#snippet yieldRow(item)}
+            <ListRow
+              name={item.name}
+              art={item.art ?? item.img ?? ''}
+              icon={item.icon || 'fas fa-box'}
+              quantity={item.quantity ?? undefined}
+              detail={item.detail ?? ''}
+              truncateName
+              data-outcome-yield=""
+            />
+          {/snippet}
+        </OutcomeLadder>
+      </div>
+    </Well>
+    {#if model.prerequisites?.warning}
+      <Callout
+        tone="warning"
+        title={model.prerequisites.warning.title}
+        text={model.prerequisites.warning.detail}
+        data-iterative-preview-requirements-warning=""
+      />
+    {/if}
+    {#if model.contributionsSkipped}
+      <Callout
+        tone="info"
+        title={text(
+          'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.ContributionsSkipped',
+          'Component counter contributions are not applied'
+        )}
+        text={text(
+          'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.ContributionsSkippedDetail',
+          'The simulation treats the recipe as craftable with its ingredients met, so no component adds to or takes from a starting counter. Real crafts apply them.'
+        )}
+        data-iterative-preview-contributions-skipped=""
+      />
+    {/if}
     {#if model.phase === 'ready'}
       <div class="iterative-preview-start">
         <Button
@@ -231,34 +270,39 @@
     gap: var(--fab-space-3);
     min-width: 0;
   }
-  .iterative-preview-goal {
+  /* The goal is a well (`:global()` because `Well` writes it): a label column, then each row's chips. */
+  .iterative-preview-step > :global(.iterative-preview-goal) {
     display: grid;
-    gap: var(--fab-space-2);
+    gap: var(--fab-space-2) var(--fab-space-3);
+    min-width: 0;
   }
   .iterative-preview-goal-row {
+    display: grid;
+    grid-template-columns: var(--iterative-preview-label-column) minmax(0, 1fr);
+    gap: var(--fab-space-3);
+    align-items: start;
+    min-width: 0;
+  }
+  .iterative-preview-goal-label {
+    padding-top: var(--fab-space-2);
+  }
+  .iterative-preview-goal-rules {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--fab-space-2);
+    gap: var(--fab-space-chip);
+    min-width: 0;
   }
   .iterative-preview-goal-aside {
     font-size: 10.5px;
-    color: var(--fab-text-muted);
-  }
-  .iterative-preview-goal-now {
-    font-family: var(--fab-font-mono);
     font-weight: 500;
-    font-variant-numeric: tabular-nums;
+    color: var(--fab-text-muted);
   }
   .iterative-preview-step-description {
     margin: 0;
     font-size: 11.5px;
     line-height: 1.5;
     color: var(--fab-text-secondary);
-  }
-  /* The fixed-copy Used up label keeps its own width beside a long total, so it never breaks onto two lines; it stays here because a shared `flex: none` on the strip label overflows user-authored labels. */
-  .iterative-preview-step :global([data-iterative-preview-used] .fabricate-info-strip-label) {
-    min-width: max-content;
   }
   .iterative-preview-start {
     display: flex;

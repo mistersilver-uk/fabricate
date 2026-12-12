@@ -1,7 +1,7 @@
 /**
- * The Character Prerequisite lab states: Strike's action prerequisites, Tempered
- * Blade's recipe requirements and a step's recipe values over Ironworks, and the world library they
- * pick from. Guild crafter is pf2e-shaped, read through the `actor.` root of live roll data.
+ * The Character Prerequisite lab states: Strike's action prerequisites, Tempered Blade's recipe
+ * requirements over Ironworks, and the world library they pick from. Guild crafter is
+ * pf2e-shaped, read through the `actor.` root of live roll data.
  * This module imports nothing, so the world files that install it share no cycle.
  */
 
@@ -65,14 +65,6 @@ export const LAB_REQUIREMENT_RECIPE_STATES = Object.freeze({
   requirementsNoCharacters: (content) => bladeNeeds(content, [GUILD_CRAFTER.id]),
   // Brenna is played, Vosk is shared with all players and Idrin has no controller (see `WORLDS`).
   requirementsUncontrolled: (content) => bladeNeeds(content, [GUILD_CRAFTER.id]),
-  // Tempered Blade's one step sets Quality, which the `recipeValues` library defines.
-  stepValues: (content) => {
-    const blade = content.recipes.find((entry) => entry.id === 'iw-r-blade');
-    blade.iterative.step = {
-      ...blade.iterative.step,
-      values: [{ recipeValueId: 'quality', value: 4 }],
-    };
-  },
 });
 
 /** How each state's world differs: `prerequisites: 'none'` empties the library, `playerCharacters: 'none'` leaves no player character and `'uncontrolled'` leaves one no player controls. */

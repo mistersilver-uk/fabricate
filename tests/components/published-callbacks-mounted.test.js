@@ -169,10 +169,11 @@ describe('a callback key on the real runtime', () => {
 
 describe('a callback called from an effect', () => {
   it('is not called again for an update that keeps pickAt, even one made from inside it', async () => {
+    const text = 'Picked';
     const held = { calls: 0, answers: [], pickAt: 1 };
     const onPick = () => {
       held.calls += 1;
-      held.answers.push(held.handle.update({ pickAt: held.pickAt, onPick, text: 'Picked' }));
+      held.answers.push(held.handle.update({ pickAt: held.pickAt, onPick, text }));
     };
     const { handle, target } = mountProbe({});
     held.handle = handle;
@@ -180,7 +181,7 @@ describe('a callback called from an effect', () => {
     await settle();
     assert.equal(held.calls, 1, 'once for the one pickAt');
     assert.deepEqual(held.answers, [true]);
-    assert.equal(target.querySelector('.probe-text').textContent, 'Picked', 'its update is drawn');
+    assert.equal(target.querySelector('.probe-text').textContent, text, 'its update is drawn');
     held.pickAt = 2;
     assert.equal(handle.update({ pickAt: 2, onPick }), true);
     await settle();
@@ -225,20 +226,21 @@ describe('a callback that acts on its own mount from inside a press', () => {
   }
 
   it('has its update drawn on the next flush', async () => {
+    const [text, next] = ['Held', 'Working'];
     const held = {};
     const { handle, target, button } = mountProbe({
-      text: 'Held',
+      text,
       onPing() {
-        held.answer = held.handle.update({ text: 'Working' });
+        held.answer = held.handle.update({ text: next });
       },
     });
     held.handle = handle;
     await settle();
     button().click();
     assert.equal(held.answer, true);
-    assert.equal(target.querySelector('.probe-text').textContent, 'Held', 'not inside the press');
+    assert.equal(target.querySelector('.probe-text').textContent, text, 'not inside the press');
     await settle();
-    assert.equal(target.querySelector('.probe-text').textContent, 'Working');
+    assert.equal(target.querySelector('.probe-text').textContent, next);
   });
 
   it('empties its target on destroy, and the rest of the click calls nothing', async () => {

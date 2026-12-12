@@ -14,18 +14,28 @@
   pill uses it: a flex container drops whitespace-only text nodes, so `gap` states the 8px
   exactly while the markup's own whitespace still separates the words for anything reading
   the chip's text.
+
+  `tone` is `info`, the clock's, or `warning`, and the glyph, label and value take its ink; any
+  other value reads as `info`. An empty `value` draws no value span, so no gap trails the label.
 -->
 <script>
   import Chip from './Chip.svelte';
 
-  let { label = '', value = '', icon = 'fas fa-clock' } = $props();
+  let { label = '', value = '', icon = 'fas fa-clock', tone = 'info' } = $props();
+
+  const warning = $derived(tone === 'warning');
 </script>
 
-<Chip class="fab-world-clock-chip" tone="info" presentation="clock" data-world-clock>
-  <span class="fab-world-clock-line">
+<Chip
+  class="fab-world-clock-chip"
+  tone={warning ? 'warning' : 'info'}
+  presentation="clock"
+  data-world-clock
+>
+  <span class="fab-world-clock-line" class:is-warning={warning}>
     <i class={icon} aria-hidden="true"></i>
     <span class="fab-world-clock-label">{label}</span>
-    <span class="fab-world-clock-value">{value}</span>
+    {#if value}<span class="fab-world-clock-value">{value}</span>{/if}
   </span>
 </Chip>
 
@@ -65,5 +75,11 @@
     font-size: 10.5px;
     font-weight: 500;
     font-variant-numeric: tabular-nums;
+  }
+
+  .fab-world-clock-line.is-warning > i,
+  .fab-world-clock-line.is-warning > .fab-world-clock-label,
+  .fab-world-clock-line.is-warning > .fab-world-clock-value {
+    color: var(--fab-warning-text);
   }
 </style>

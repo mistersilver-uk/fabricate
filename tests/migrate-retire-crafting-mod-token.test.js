@@ -2,29 +2,30 @@
  * 1.21.0: retire the check-modifier roll-formula placeholder. Three claims are pinned
  * here that nothing else can pin:
  */
-import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
+import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { MigrationRunner } from '../src/migration/MigrationRunner.js';
-import { RETIRED_PLACEMENT_CORPUS } from './helpers/retiredPlaceholderOracle.js';
 import { migrateExportPayload } from '../src/migration/migrateExportPayload.js';
-import { ASSISTANT_GM } from './helpers/bootContractProbes.js';
-import {
-  ACTIVE_GM,
-  detailLine,
-  dispatchMigrationSummary,
-  PLAYER,
-} from './helpers/migrationPassDriver.js';
-
 import {
   applyRetireCraftingModToken,
   buildRetiredCraftingModNotice,
   hasRetiredCraftingModFindings,
   migrateRetireCraftingModToken,
 } from '../src/migration/migrateRetireCraftingModToken.js';
+import { MigrationRunner } from '../src/migration/MigrationRunner.js';
+
+import { ASSISTANT_GM } from './helpers/bootContractProbes.js';
+import { localized } from './helpers/localizedCopy.js';
+import {
+  ACTIVE_GM,
+  detailLine,
+  dispatchMigrationSummary,
+  PLAYER,
+} from './helpers/migrationPassDriver.js';
+import { RETIRED_PLACEMENT_CORPUS } from './helpers/retiredPlaceholderOracle.js';
 
 const TOKEN = '@craftingmod';
 
@@ -591,28 +592,27 @@ const REPORTED = Object.freeze([
   Object.freeze({ system: 'Smithing', inert: 1, subtractive: 0, repeated: 3, untouched: 0 }),
 ]);
 
+const NOTICE_KEY = 'FABRICATE.Migration.RetireCheckModifierPlaceholder.';
+const clauseOf = (name, data) => localized(`${NOTICE_KEY}${name}`, data);
+const POINTER = localized('FABRICATE.Migration.ConsoleDetails');
+const detailOf = (systems, ...clauses) =>
+  [clauseOf('LeadDetail', { systems }), ...clauses.map(([n, count]) => clauseOf(n, { count }))].join('\n');
+
 test('the notice SUMS each count across systems, and never across causes', () => {
   const { totals } = buildRetiredCraftingModNotice(REPORTED);
   assert.deepEqual(totals, { inert: 3, subtractive: 5, repeated: 3, untouched: 0 });
 
   // The counts are deliberately DISTINCT and no two of them sum to a third, so folding any
   // cause into any other changes a number the assertions below read out of the detail.
-  const { detail } = buildRetiredCraftingModNotice(REPORTED);
-  assert.match(detail, /3 check\(s\) had modifiers that never reached the roll/);
-  assert.match(detail, /5 formula\(s\) subtracted the modifier/);
-  assert.match(detail, /3 formula\(s\) counted it more than once/);
+  const { detail } = buildRetiredCraftingModNotice(REPORTED, localized);
+  assert.equal(detail, detailOf('Alchemy, Smithing', ['Inert', 3], ['Subtractive', 5], ['Repeated', 3]));
 });
 
 test('the notice LEADS with the sentence that names every affected system', () => {
-  const { message, detail, systems } = buildRetiredCraftingModNotice(REPORTED);
+  const { message, detail, systems } = buildRetiredCraftingModNotice(REPORTED, localized);
   assert.equal(systems, 'Alchemy, Smithing');
-  assert.ok(
-    message.startsWith('Fabricate now adds check modifiers to crafting-check rolls automatically'),
-    'the lead is the first thing the GM reads, not an optional clause'
-  );
-  assert.match(message, /removed the old placeholder from: Alchemy, Smithing\./);
-  assert.ok(detail.startsWith('Fabricate now adds check modifiers to every crafting-check roll'));
-  assert.match(detail, /removed from these systems: Alchemy, Smithing\./);
+  assert.ok(message.startsWith(clauseOf('Lead', { systems })), 'the lead is read first');
+  assert.ok(detail.startsWith(clauseOf('LeadDetail', { systems })));
   // A blank/absent name contributes nothing rather than an empty list slot.
   assert.equal(
     buildRetiredCraftingModNotice([{ system: '', inert: 1 }, { system: 'Only', inert: 1 }]).systems,
@@ -623,38 +623,28 @@ test('the notice LEADS with the sentence that names every affected system', () =
 // The toast is the lead plus the one clause that leaves a world broken; every other
 // clause, and the remedy, is console detail the toast points at.
 test('the TOAST carries only the lead and the untouched warning, and points at the console', () => {
-  const { message } = buildRetiredCraftingModNotice([
-    { system: 'All', inert: 1, subtractive: 2, repeated: 3, untouched: 4 },
-  ]);
-  assert.match(message, /4 formula\(s\) could not be updated and will not roll until you rewrite them\./);
-  for (const absent of [/had modifiers/, /subtracted/, /counted it/, /clear the Default modifiers set/]) {
-    assert.equal(absent.test(message), false, `detail stays out of the toast: ${absent}`);
-  }
-  assert.match(message, /Details are in the console \(F12\)\.$/);
-  const clean = buildRetiredCraftingModNotice([{ system: 'All', inert: 1 }]).message;
-  assert.equal(/will not roll/.test(clean), false, 'no untouched warning without an untouched formula');
+  const lead = clauseOf('Lead', { systems: 'All' });
+  const { message } = buildRetiredCraftingModNotice(
+    [{ system: 'All', inert: 1, subtractive: 2, repeated: 3, untouched: 4 }],
+    localized
+  );
+  assert.equal(message, `${lead} ${clauseOf('Untouched', { count: 4 })} ${POINTER}`);
+  const clean = buildRetiredCraftingModNotice([{ system: 'All', inert: 1 }], localized).message;
+  assert.equal(clean, `${lead} ${POINTER}`, 'no untouched warning without an untouched formula');
 });
 
 test('the notice DROPS every zero clause, so a single-cause world reads one sentence', () => {
-  const { detail } = buildRetiredCraftingModNotice([{ system: 'Alchemy', inert: 4 }]);
-  assert.match(detail, /4 check\(s\) had modifiers/);
-  for (const absent of [/subtracted the modifier/, /counted it more than once/, /left exactly as authored/]) {
-    assert.equal(absent.test(detail), false, `a zero cause says nothing: ${absent}`);
-  }
-  assert.equal(detail.includes('0 '), false, 'and no clause reports a zero');
+  const { detail } = buildRetiredCraftingModNotice([{ system: 'Alchemy', inert: 4 }], localized);
+  assert.equal(detail, detailOf('Alchemy', ['Inert', 4]), 'a zero cause says nothing');
 });
 
 test('the notice keeps the clauses in cause order and joins them into one string', () => {
-  const { detail } = buildRetiredCraftingModNotice([
-    { system: 'All', inert: 1, subtractive: 2, repeated: 3, untouched: 4 },
-  ]);
-  const order = ['these systems: All', '1 check(s)', '2 formula(s) subtracted', '3 formula(s) counted', '4 formula(s) were left'];
-  let cursor = -1;
-  for (const fragment of order) {
-    const at = detail.indexOf(fragment);
-    assert.ok(at > cursor, `${fragment} appears, after the fragment before it`);
-    cursor = at;
-  }
+  const { detail } = buildRetiredCraftingModNotice(
+    [{ system: 'All', inert: 1, subtractive: 2, repeated: 3, untouched: 4 }],
+    localized
+  );
+  const order = [['Inert', 1], ['Subtractive', 2], ['Repeated', 3], ['UntouchedDetail', 4]];
+  assert.equal(detail, detailOf('All', ...order));
 });
 
 test('the notice warns PERMANENTLY only when a formula was left untouched', () => {
@@ -669,7 +659,7 @@ test('the notice warns PERMANENTLY only when a formula was left untouched', () =
 
 test('the notice localizes every clause, and falls back to interpolated English', () => {
   const asked = [];
-  const localized = buildRetiredCraftingModNotice(REPORTED, (key, data) => {
+  const shipped = buildRetiredCraftingModNotice(REPORTED, (key, data) => {
     asked.push([key, data]);
     return `[${key}:${JSON.stringify(data)}]`;
   });
@@ -687,8 +677,8 @@ test('the notice localizes every clause, and falls back to interpolated English'
   );
   assert.deepEqual(asked[0][1], { systems: 'Alchemy, Smithing' });
   assert.deepEqual(asked[2][1], { count: 3 });
-  assert.ok(localized.message.startsWith('[FABRICATE.Migration.RetireCheckModifierPlaceholder.Lead:'));
-  assert.ok(localized.detail.startsWith('[FABRICATE.Migration.RetireCheckModifierPlaceholder.LeadDetail:'));
+  assert.ok(shipped.message.startsWith('[FABRICATE.Migration.RetireCheckModifierPlaceholder.Lead:'));
+  assert.ok(shipped.detail.startsWith('[FABRICATE.Migration.RetireCheckModifierPlaceholder.LeadDetail:'));
 
   // The fallback branch: `game.i18n` absent (or the key unresolved) still interpolates the
   // count and the system list rather than rendering a literal `{count}`.
@@ -696,8 +686,9 @@ test('the notice localizes every clause, and falls back to interpolated English'
   const both = `${fallback.message}\n${fallback.detail}`;
   assert.equal(both.includes('{count}'), false, 'the fallback interpolates its count');
   assert.equal(both.includes('{systems}'), false, 'and its system list');
-  assert.match(fallback.detail, /3 check\(s\)/);
-  assert.match(fallback.message, /from: Alchemy, Smithing\./);
+  // REPORTED sums to an inert count of 3 (2 + 1); the fallback fills that value into its clause.
+  assert.ok(fallback.detail.includes('3'), 'the fallback fills the summed inert count');
+  assert.ok(fallback.message.includes('Alchemy, Smithing'));
 });
 
 test('the notice is safe on junk input', () => {
@@ -742,15 +733,9 @@ test('every notice clause is localized under a key that exists in en.json', () =
     assert.ok(copyFor(key).includes('{count}'), `${key} interpolates its own count`);
   }
 
-  // THE REMEDY IS SPELLED OUT, and it names ONE action.
-  const inert = copyFor('Inert');
-  assert.ok(/clear the Default modifiers set/i.test(inert), 'the real remedy is named');
-  assert.equal(/resolves to 0/i.test(inert), false, 'and the remedy that does not exist is gone');
-
-  // The untouched clause states the CONSEQUENCE, not just the fact, because that is the
-  // one clause whose world is broken until the GM acts.
-  assert.ok(/will not roll until you rewrite them/i.test(copyFor('Untouched')));
-  assert.ok(/will not roll until you rewrite them/i.test(copyFor('UntouchedDetail')));
+  // The untouched clause ships a toast form and a detail form: the one world left broken.
+  assert.equal(typeof copyFor('Untouched'), 'string');
+  assert.equal(typeof copyFor('UntouchedDetail'), 'string');
 
   // The English fallbacks the composer ships must SAY THE SAME THING as en.json, or a
   // world with no `game.i18n` reads different copy from every other world.

@@ -24,6 +24,7 @@ import {
   promptMigrationRecovery,
   runMigrations,
 } from './migrations.js';
+import { runPublicationRepair } from './publications.js';
 
 class Fabricate {
   // Every collaborator `game.fabricate` publishes, declared here and assigned by
@@ -95,7 +96,7 @@ class Fabricate {
   }
 
   registerSettings() {
-    registerFabricateSettings();
+    registerFabricateSettings({ runPublicationRepair });
   }
 
   getRecipeManager() {

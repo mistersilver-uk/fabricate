@@ -24,9 +24,9 @@
     // Keys the radio group name, so three cards on three routes never share a DOM group.
     activity = 'crafting',
     // The activity's singular record noun, already localized by the caller.
-    recordNoun = 'recipe',
+    recordNoun = text('FABRICATE.Admin.Manager.Checks.RecordNoun.Crafting', 'recipe'),
     // The plural of that noun, for the `always` card's "records without one" sentence.
-    recordNounPlural = 'Recipes',
+    recordNounPlural = text('FABRICATE.Admin.Manager.Checks.RecordNoun.CraftingPlural', 'Recipes'),
     // A stated reason the policy is inert in the CURRENT mode, or '' when it applies,
     // pre-localized by the caller, which is the surface that knows the mode.
     inertNote = '',

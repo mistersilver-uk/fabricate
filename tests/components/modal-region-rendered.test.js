@@ -6,9 +6,8 @@
  * the region makes itself the containing block of fixed content (`contain: layout`, a `transform`;
  * not `position: relative`, nor `container-type: inline-size` as the Manager's root sets) and
  * otherwise in the viewport,
- * sits above a companion layer of lower `z-index`, keeps its height cap from the viewport rather
- * than the region, and, where the region (or a transformed window) is the containing block, takes
- * its width cap from it: 48px short of its padding box, the close control inside it, past the
+ * sits above a companion layer of lower `z-index`, and, where the region (or a transformed window)
+ * is the containing block, takes its height cap (640px, else 64px short) and its width cap from it: 48px short of its padding box, the close control inside it, past the
  * browser window where the region is wider and with no content width where it is 48px or less.
  * Limit: Chromium only; Font Awesome's webfonts are not loaded, so the glyph's own box is unmeasured.
  */
@@ -287,7 +286,7 @@ describe('the Modal hosted in a companion region through the overlayHost option'
     }
   });
 
-  it('keeps the height cap from the viewport, so a short region clips a tall dialog', async () => {
+  it('caps the height at the region it is centred in, as it caps the width', async () => {
     const read = await inFixture(
       '&region=contain',
       () => {
@@ -295,18 +294,23 @@ describe('the Modal hosted in a companion region through the overlayHost option'
         dialog.querySelector('.manager-modal-body').style.height = '900px';
         return {
           dialog: dialog.getBoundingClientRect().height,
-          region: document.querySelector('[data-region]').getBoundingClientRect().height,
+          // The padding box, which a percentage of the containing block resolves against.
+          region: document.querySelector('[data-region]').clientHeight,
         };
       },
       DESKTOP
     );
-    assert.equal(read.dialog, 640, 'min(640px, 100vh − 64px) at 800px');
-    assert.ok(read.dialog > read.region, `${read.dialog} exceeds the region’s ${read.region}`);
+    assert.equal(
+      read.dialog,
+      Math.min(640, read.region - 64),
+      'min(640px, 100% − 64px) of the region'
+    );
+    assert.ok(read.dialog < read.region, `${read.dialog} fits the region’s ${read.region}`);
   });
 
-  it('caps the height at the viewport height less 64px when the window is short', async () => {
+  it('caps the height at the viewport height less 64px when no region contains it', async () => {
     const read = await inFixture(
-      '&region=contain',
+      '&region=plain',
       () => {
         const dialog = document.querySelector('[data-manager-modal]');
         dialog.querySelector('.manager-modal-body').style.height = '900px';
@@ -314,7 +318,7 @@ describe('the Modal hosted in a companion region through the overlayHost option'
       },
       { width: DESKTOP.width, height: 500 }
     );
-    assert.equal(read, 436, 'min(640px, 100vh − 64px) at 500px');
+    assert.equal(read, 436, 'min(640px, 100% − 64px) of a 500px viewport');
   });
 });
 

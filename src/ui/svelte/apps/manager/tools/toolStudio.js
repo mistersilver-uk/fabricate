@@ -83,6 +83,16 @@ export function toolOnBreakSummary(tool) {
   return 'destroy';
 }
 
+// In-sentence forms carry their own keys: the case of a translated label is the translator's call.
+export const ON_BREAK_ACTION_TEXT = Object.freeze({
+  destroy: ['FABRICATE.Admin.Manager.Tools.Editor.PreviewOnBreakActionDestroy', 'destroy the item'],
+  flagBroken: ['FABRICATE.Admin.Manager.Tools.Editor.PreviewOnBreakActionFlag', 'mark as broken'],
+  replaceWith: [
+    'FABRICATE.Admin.Manager.Tools.Editor.PreviewOnBreakActionReplace',
+    'replace with component',
+  ],
+});
+
 /**
  * The four behavior facts the Tool browser inspector and the live editor preview share. Consumers
  * own layout; wording and effective state live here so the two surfaces cannot drift.
@@ -103,12 +113,9 @@ export function projectToolBehaviorFacts(
 
   const immune = authority === 'checkDriven' && tool?.checkBreakable === false;
   const onBreakKey = toolOnBreakSummary(tool);
-  const onBreakAction =
-    {
-      destroy: text('FABRICATE.Admin.Manager.Tools.OnBreakDestroy', 'Destroy the item'),
-      flagBroken: text('FABRICATE.Admin.Manager.Tools.OnBreakFlag', 'Mark as broken'),
-      replaceWith: text('FABRICATE.Admin.Manager.Tools.OnBreakReplace', 'Replace with component'),
-    }[onBreakKey] || text('FABRICATE.Admin.Manager.Tools.OnBreakDestroy', 'Destroy the item');
+  const [onBreakActionKey, onBreakActionFallback] =
+    ON_BREAK_ACTION_TEXT[onBreakKey] || ON_BREAK_ACTION_TEXT.destroy;
+  const onBreakAction = text(onBreakActionKey, onBreakActionFallback);
   const prerequisiteCount = tool?.prerequisites?.ids?.length || 0;
   const prerequisiteTitle = tool?.prerequisites?.enabled
     ? format(
@@ -162,7 +169,7 @@ export function projectToolBehaviorFacts(
             'FABRICATE.Admin.Manager.Tools.Editor.OnBreakNotApplicable',
             'Not applicable while this Tool cannot break'
           )
-        : onBreakAction.toLocaleLowerCase(),
+        : onBreakAction,
       title: immune
         ? text(
             'FABRICATE.Admin.Manager.Tools.Editor.OnBreakNotApplicable',
@@ -170,7 +177,7 @@ export function projectToolBehaviorFacts(
           )
         : format(
             'FABRICATE.Admin.Manager.Tools.Editor.PreviewOnBreakValue',
-            { action: onBreakAction.toLocaleLowerCase() },
+            { action: onBreakAction },
             'On break: {action}'
           ),
       subtitle: immune

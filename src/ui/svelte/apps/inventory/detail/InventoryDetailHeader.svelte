@@ -171,20 +171,6 @@
     gap: var(--fab-space-2);
   }
 
-  /* Section eyebrows: uppercase, wide-tracked, muted. The bulk inspector's
-     `InventoryBulkSection` is the one consumer, the component and book bodies drawing `Kicker`:
-     it writes `class:has-trailing` on the eyebrow to hold its count on the same line, and
-     `Kicker` forwards no `class`, so it would need a wrapper of its own. */
-  :global(:where(.inventory-detail) .inventory-detail-section-title) {
-    margin: 0;
-    font-size: 10px;
-    font-weight: 700;
-    line-height: 1;
-    text-transform: uppercase;
-    letter-spacing: 0.12em;
-    color: var(--fab-text-muted);
-  }
-
   :global(:where(.inventory-detail) .inventory-detail-row-name) {
     flex: 1 1 auto;
     min-width: 0;

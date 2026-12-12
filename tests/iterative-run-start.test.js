@@ -76,18 +76,15 @@ describe('an iterative run start', () => {
     assert.deepEqual(world.manager.getActiveRuns(world.actor), []);
   });
 
-  it('arms a one-hour gate in the start commit and leaves the run and step waiting', async () => {
+  it('arms no gate for a stale leading time requirement: an iterative step only rests after its goal', async () => {
     const world = iterativeCommandWorld({ timeRequirement: { hours: 1 } });
     await world.start();
     const run = world.run();
-    assert.equal(ores(world), 2);
-    assert.equal(run.status, 'waitingTime');
-    assert.equal(run.steps[0].status, 'waitingTime');
-    assert.equal(run.steps[0].timeGate.requiredSeconds, 3600);
-    assert.ok(world.stepState(0), 'the state is written with the gate');
-    run.completionMode = 'worldTime';
-    await world.manager.updateRun(world.actor, run, { expectedRevision: run.runRevision });
-    assert.deepEqual(world.manager.listDueVersionedRuns(1000 + 7200), []);
+    assert.equal(ores(world), 2, 'the start still spends its materials');
+    assert.notEqual(run.status, 'waitingTime');
+    assert.notEqual(run.steps[0].status, 'waitingTime');
+    assert.equal(run.steps[0].timeGate, undefined, 'no leading wait is armed');
+    assert.ok(world.stepState(0), 'the state is written');
   });
 
   it('answers the public craft with the started run and sends no execute', async () => {
@@ -279,12 +276,21 @@ function glowRecipe({ oreQuantity = 1, override } = {}) {
 }
 
 /** The forge whose ore adds `amount` heat per unit at every step start. */
-function glowingWorld({ amount = '2', oreQuantity, override, ...options } = {}) {
+function glowingWorld({ amount = '2', floorAtZero, oreQuantity, override, ...options } = {}) {
   const library = forgeLibrary();
   library.componentRules = [
     {
       componentId: 'ore',
-      rules: [{ id: 'glow', counterId: 'heat', op: 'add', amount, per: 'unit' }],
+      rules: [
+        {
+          id: 'glow',
+          counterId: 'heat',
+          op: 'add',
+          amount,
+          per: 'unit',
+          ...(floorAtZero && { floorAtZero }),
+        },
+      ],
     },
   ];
   const recipe = glowRecipe({ oreQuantity, override });
@@ -361,13 +367,14 @@ describe('starting-counter contributions at a step start', () => {
     assert.equal(world.stepState(1).startedWith[0].contributions[0].delta, 2);
   });
 
-  it('refuses a start whose contribution evaluates negative, with nothing spent and no run', async () => {
-    const world = glowingWorld({ amount: '1 - 3' });
-    const reply = await world.start();
-    assert.equal(reply.reason, 'expression-invalid', JSON.stringify(reply));
-    assert.equal(reply.detail.expressionReason, 'negative-amount');
-    assert.equal(ores(world), 3);
-    assert.deepEqual(world.manager.getActiveRuns(world.actor), []);
+  it('starts when a contribution evaluates negative, signing it, or holding it at 0 when floored', async () => {
+    const signed = glowingWorld({ amount: '1 - 3' });
+    assert.equal((await signed.start()).success, true);
+    const delta = (world) => world.stepState(0).startedWith[0].contributions[0].delta;
+    assert.equal(delta(signed), -2, 'the amount -2, once per unit');
+    const floored = glowingWorld({ amount: '1 - 3', floorAtZero: true });
+    assert.equal((await floored.start()).success, true);
+    assert.equal(delta(floored), 0);
   });
 
   it('rolls nothing again for a replayed start, committed or interrupted', async () => {

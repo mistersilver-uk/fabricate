@@ -9,19 +9,20 @@ const MINUTE = 60;
 const HOUR = 3600;
 
 // The largest whole unit that fits. `''` for non-finite or non-positive input, so a caller can hide
-// the line entirely rather than render a zero.
-export function formatRespawnDuration(seconds, calendar = null) {
+// the line entirely rather than render a zero. `localize` is `(key, data?) => string`; without it
+// the English unit words are used.
+export function formatRespawnDuration(seconds, calendar = null, localize = null) {
   const total = Number(seconds);
   if (!Number.isFinite(total) || total <= 0) return '';
 
   const perDay = positiveOr(secondsPerUnitFromCalendar('days', calendar), 86400);
   const perWeek = positiveOr(secondsPerUnitFromCalendar('weeks', calendar), perDay * 7);
 
-  if (total >= perWeek) return plural(Math.round(total / perWeek), 'week');
-  if (total >= perDay) return plural(Math.round(total / perDay), 'day');
-  if (total >= HOUR) return plural(Math.round(total / HOUR), 'hour');
-  if (total >= MINUTE) return plural(Math.round(total / MINUTE), 'minute');
-  return plural(Math.max(1, Math.round(total)), 'second');
+  if (total >= perWeek) return authoredUnit(Math.round(total / perWeek), WEEK_UNIT, localize);
+  if (total >= perDay) return authoredUnit(Math.round(total / perDay), DAY_UNIT, localize);
+  if (total >= HOUR) return authoredUnit(Math.round(total / HOUR), HOUR_UNIT, localize);
+  if (total >= MINUTE) return authoredUnit(Math.round(total / MINUTE), MINUTE_UNIT, localize);
+  return authoredUnit(Math.max(1, Math.round(total)), SECOND_UNIT, localize);
 }
 
 function positiveOr(value, fallback) {
@@ -35,20 +36,32 @@ function plural(count, unit) {
 }
 
 // A compact `1h 27m 42s` countdown for the Journal's world-time gates, dropping leading zero units.
-// A non-positive input renders `0s`, so a MATURED gate reads as elapsed rather than blank.
-export function formatDurationHMS(seconds) {
+// A non-positive input renders `0s`, so a MATURED gate reads as elapsed rather than blank. Each
+// compact unit is its own keyed `{count}h`-style format; English letters when `localize` is absent.
+export function formatDurationHMS(seconds, localize = null) {
   const total = Math.trunc(Number(seconds));
-  if (!Number.isFinite(total) || total <= 0) return '0s';
+  if (!Number.isFinite(total) || total <= 0) return compactUnit(0, 's', localize);
 
   const hours = Math.floor(total / HOUR);
   const minutes = Math.floor((total % HOUR) / MINUTE);
   const secs = total % MINUTE;
 
   const parts = [];
-  if (hours > 0) parts.push(`${hours}h`);
-  if (minutes > 0 || hours > 0) parts.push(`${minutes}m`);
-  parts.push(`${secs}s`);
+  if (hours > 0) parts.push(compactUnit(hours, 'h', localize));
+  if (minutes > 0 || hours > 0) parts.push(compactUnit(minutes, 'm', localize));
+  parts.push(compactUnit(secs, 's', localize));
   return parts.join(' ');
+}
+
+const COMPACT_UNIT_KEYS = {
+  h: 'FABRICATE.App.Journal.Duration.CompactHour',
+  m: 'FABRICATE.App.Journal.Duration.CompactMinute',
+  s: 'FABRICATE.App.Journal.Duration.CompactSecond',
+};
+
+function compactUnit(count, letter, localize) {
+  if (typeof localize !== 'function') return `${count}${letter}`;
+  return localize(COMPACT_UNIT_KEYS[letter], { count });
 }
 
 // "Today" / "Yesterday" / "N days ago" for a terminal run. `secondsPerDay` is a DURATION, which is
@@ -75,25 +88,36 @@ export function formatRelativeWorldTime(finishedAt, now, { secondsPerDay = 86400
 // are calendar-independent, so no calendar has to be threaded in. Plurals are TWO
 // whole literal keys chosen by a ternary — a concatenated suffix credits only the
 // prefix under the lang-key orphan guard and strands the leaf.
+const WEEK_UNIT = {
+  word: 'week',
+  one: 'FABRICATE.App.Journal.Duration.WeekOne',
+  many: 'FABRICATE.App.Journal.Duration.WeekMany',
+};
+const DAY_UNIT = {
+  word: 'day',
+  one: 'FABRICATE.App.Journal.Duration.DayOne',
+  many: 'FABRICATE.App.Journal.Duration.DayMany',
+};
+const HOUR_UNIT = {
+  word: 'hour',
+  one: 'FABRICATE.App.Journal.Duration.HourOne',
+  many: 'FABRICATE.App.Journal.Duration.HourMany',
+};
+const MINUTE_UNIT = {
+  word: 'minute',
+  one: 'FABRICATE.App.Journal.Duration.MinuteOne',
+  many: 'FABRICATE.App.Journal.Duration.MinuteMany',
+};
+const SECOND_UNIT = {
+  word: 'second',
+  one: 'FABRICATE.App.Journal.Duration.SecondOne',
+  many: 'FABRICATE.App.Journal.Duration.SecondMany',
+};
+
 const AUTHORED_DURATION_UNITS = [
-  {
-    seconds: HOUR,
-    word: 'hour',
-    one: 'FABRICATE.App.Journal.Duration.HourOne',
-    many: 'FABRICATE.App.Journal.Duration.HourMany',
-  },
-  {
-    seconds: MINUTE,
-    word: 'minute',
-    one: 'FABRICATE.App.Journal.Duration.MinuteOne',
-    many: 'FABRICATE.App.Journal.Duration.MinuteMany',
-  },
-  {
-    seconds: 1,
-    word: 'second',
-    one: 'FABRICATE.App.Journal.Duration.SecondOne',
-    many: 'FABRICATE.App.Journal.Duration.SecondMany',
-  },
+  { seconds: HOUR, ...HOUR_UNIT },
+  { seconds: MINUTE, ...MINUTE_UNIT },
+  { seconds: 1, ...SECOND_UNIT },
 ];
 
 /**

@@ -30,7 +30,7 @@ const NO_ROOTS = Object.freeze({
 
 const readsRoot = ({ roots }) =>
   roots.sessionCount ||
-  ['counter', 'min', 'max', 'target', 'recipe', 'status', 'circumstance'].some(
+  ['counter', 'min', 'max', 'target', 'status', 'circumstance'].some(
     (kind) => roots[kind].length > 0
   );
 

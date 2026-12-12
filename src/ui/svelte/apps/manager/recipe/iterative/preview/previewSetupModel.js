@@ -23,10 +23,9 @@ const K = Object.freeze({
   none: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.CheckNone',
   requirements: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.Requirements',
   requirementsNone: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.RequirementsNone',
-  treatAsMet: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.TreatAsMet',
-  treatedAsMet: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.TreatedAsMet',
-  treatName: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.TreatAsMetName',
-  gateHint: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.RequirementsGateHint',
+  warning: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.RequirementsWarning',
+  warningDetail: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.RequirementsWarningDetail',
+  warningNoActor: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.RequirementsWarningNoActor',
   met: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.RequirementMet',
   unmet: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.RequirementUnmet',
   unknown: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.RequirementUnknown',
@@ -75,41 +74,36 @@ export function previewCheckSentence({
 }
 
 /**
- * A row's toggle: "Treat as met" while step 1's start is gated, a locked "Treated as met" reading
- * once it is not, and none on a met row or an untreated one outside the gate.
- */
-function toggleOf(row, gating, localize) {
-  if (row.met || (!gating && !row.treated)) return null;
-  return {
-    as: gating ? 'button' : 'indicator',
-    on: row.treated,
-    label: localize(row.treated ? K.treatedAsMet : K.treatAsMet),
-    name: localize(K.treatName, { name: row.name }),
-  };
-}
-
-/**
  * The Requirements row: `none` with no recipe requirement, a `fault` for a list that is not a list,
- * else one row per prerequisite with its verdict and toggle, and the gate hint. Judged as
- * `dryRunRequirements` judges; `null` with no union on the dry run's gate, so the card draws no row.
+ * else one row per prerequisite with its verdict. While step 1's start is ready, a `warning` names
+ * the unmet ones, which warn and never block. Judged as `dryRunRequirements` judges; `null` with no
+ * union on the dry run's gate, so the card draws no row.
  */
-export function previewPrerequisites({ dryRun, localize }) {
+export function previewPrerequisites({ dryRun, actorName = '', localize }) {
   if (dryRun.gate?.prerequisites == null) return null;
   const label = localize(K.requirements);
   if (presentNonArray(dryRun.terms?.recipe?.iterative?.prerequisiteIds)) {
-    return { label, hint: '', none: '', fault: localize(K.invalid), rows: [] };
+    return { label, none: '', fault: localize(K.invalid), rows: [], warning: null };
   }
-  const gating = dryRunGating(dryRun);
   const rows = dryRunRequirements(dryRun).map((judged) => {
     const row = judged.known ? judged : { ...judged, name: localize(K.unknown, { id: judged.id }) };
-    const verdict = localize(row.met ? K.met : K.unmet);
-    return { ...row, verdict, toggle: toggleOf(row, gating, localize) };
+    return { ...row, verdict: localize(row.met ? K.met : K.unmet, { name: row.name }) };
   });
+  const unmet = rows.filter((row) => !row.met).map((row) => row.name);
+  const named = dryRun.actor && actorName;
+  const detail = named ? K.warningDetail : K.warningNoActor;
+  const warning =
+    dryRunGating(dryRun) && unmet.length > 0
+      ? {
+          title: localize(K.warning),
+          detail: localize(detail, { name: actorName, requirements: unmet.join(', ') }),
+        }
+      : null;
   return {
     label,
-    hint: rows.length > 0 ? localize(K.gateHint) : '',
     none: rows.length === 0 ? localize(K.requirementsNone) : '',
     fault: '',
     rows,
+    warning,
   };
 }

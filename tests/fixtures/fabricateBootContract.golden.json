@@ -50,6 +50,10 @@
       "registrationsBefore": 12
     },
     {
+      "name": "fabricate.registerPublications",
+      "registrationsBefore": 29
+    },
+    {
       "name": "fabricate.ready",
       "registrationsBefore": 29
     }
@@ -1634,6 +1638,7 @@
     "loadCraftingSystemManagerAppClass",
     "managerExtensions",
     "playerExtensions",
+    "publications",
     "ui"
   ],
   "macroApiKeys": [
@@ -1704,9 +1709,9 @@
     "richStateDepletesThroughWriter": true,
     "createSettingSharesUpdateSettingListener": true,
     "journalPageDeleteSharesCreateRefresh": true,
+    "userConnectedSharesUpdateUserBootstrap": true,
     "registeredReleaseSelectsCommittedUnder14": true,
-    "registeredReleaseMeasuresUnder13": true,
-    "userConnectedSharesUpdateUserBootstrap": true
+    "registeredReleaseMeasuresUnder13": true
   },
   "compositionLog": [
     "bind:game.fabricate",
@@ -1907,7 +1912,8 @@
     "fabricate.player.navProviderUnregistered",
     "fabricate.player.surfaceMounted",
     "fabricate.player.surfaceTabChanged",
-    "fabricate.player.surfaceUnmounted"
+    "fabricate.player.surfaceUnmounted",
+    "fabricate.registerPublications"
   ],
   "startupMarks": [
     "fabricate:initialize:start",

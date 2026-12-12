@@ -14,8 +14,8 @@
   Invariants:
   - A blank description or icon drops its key, so a saved action carries no empty optional key.
   - With at least one category in the system and all of them on the draft, a muted note under the
-    Add names the draft label; the Add stays enabled, because its panel is where one is removed.
-  - Staged categories need Apply and then Save: the shared `SetPicker` buffers its choices.
+    Add names the draft label; the Add stays enabled, because its panel also removes.
+  - Staged categories need Apply and then Save; a token's cross removes its category at once.
 -->
 <script>
   import Field from '../../../components/Field.svelte';
@@ -116,6 +116,7 @@
           'No categories yet. Create one below.'
         )}
         addProps={{ 'data-iterative-category-add': '' }}
+        removableTokens
         onChange={(next) =>
           edit((action) => {
             action.categories = next;

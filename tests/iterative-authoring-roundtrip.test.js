@@ -72,18 +72,13 @@ describe('keep-mode round trip of an iterative system', () => {
     assert.equal(authored.system.actions.length, 2);
     assert.equal(authored.system.sessionSupply.mode, 'both', 'a session supply policy');
     assert.equal(restOf(authored).label, 'Quench', 'one rested step');
-    for (const key of ['actionAdjustments', 'recipeValues', 'componentRules']) {
+    for (const key of ['actionAdjustments', 'componentRules']) {
       assert.equal(authored.system[key].length, 1, key);
     }
     assert.ok(authored.system.actions[1].prerequisiteIds.length > 0, 'an action prerequisite');
     const [blade, shield] = authored.recipes;
     assert.ok(blade.iterative.prerequisiteIds.length > 0, 'a recipe prerequisite');
     assert.equal(blade.startRules[0].length, 1, 'an ingredient override');
-    assert.deepEqual(
-      shield.steps.map((entry) => entry.iterative.values.length),
-      [1, 1],
-      'two steps with recipe values'
-    );
     assert.equal(authored.system.check.enabled, false, 'the check switch, turned off');
     assert.deepEqual(
       authored.system.actions.map((action) => action.difficulty),

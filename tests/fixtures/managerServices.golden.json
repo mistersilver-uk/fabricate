@@ -3,8 +3,10 @@
     "adjustCraftingSessions": "function",
     "choiceDialog": "function",
     "confirmDialog": "function",
+    "copyReference": "function",
     "copyToClipboard": "function",
     "deleteOwnedRecipeItem": "function",
+    "downloadBytes": "function",
     "downloadFile": "function",
     "enrichToHtml": "function",
     "eraseLearnedRecipe": "function",
@@ -30,6 +32,7 @@
     "getKnowledgeSnapshot": "function",
     "getModuleVersion": "function",
     "getPlayerCharacterActors": "function",
+    "getPublishSeams": "function",
     "getRecipeAttemptRoster": "function",
     "getRecipeManager": "function",
     "getSceneOptions": "function",
@@ -497,6 +500,14 @@
     [
       "clipboard.copyPlainText",
       "Item.hammer"
+    ],
+    [
+      "clipboard.copyPlainText",
+      "Item.hammer"
+    ],
+    [
+      "notify.info",
+      "[FABRICATE.Admin.Manager.Reference.Copied]"
     ],
     [
       "FilePicker.construct",

@@ -108,6 +108,7 @@
     {removable}
     rowMeta={iterative ? stepIssues : undefined}
     {timeRequirementsEnabled}
+    timeHidden={Boolean(iterative)}
     {onReorderSteps}
     {onUpdateStep}
     {onDeleteStep}
@@ -118,7 +119,7 @@
            primitive's, and a rule keyed on it behind this card's class would put an application
            root in front of a class the primitive writes. -->
       <div class="manager-recipe-steps-editor">
-        {#if timeRequirementsEnabled}
+        {#if timeRequirementsEnabled && !iterative}
           <div class="manager-recipe-step-durations">
             <RecipeDurationSteppers
               timeRequirement={step.timeRequirement || null}

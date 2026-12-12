@@ -104,6 +104,8 @@ export const CHECKS_TREE_RAW_MODULES = Object.freeze([
   'src/ui/svelte/apps/manager/checks/countPoolOptions.js',
   // The Difficulty card's count callouts, read from the readiness evaluator.
   'src/ui/svelte/apps/manager/checks/countDifficultyModel.js',
+  // The Difficulty card's target-source options, with and without a tier table.
+  'src/ui/svelte/apps/manager/checks/checkDifficultySourceOptions.js',
   // The Studio's adjustment labels and read-only band pictures.
   'src/ui/svelte/apps/manager/checks/checkAdjustmentLabel.js',
   'src/utils/checkAdjustmentFormat.js',
