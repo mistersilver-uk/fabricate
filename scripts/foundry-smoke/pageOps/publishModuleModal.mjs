@@ -56,7 +56,8 @@ export async function openPublishModal(page) {
     (await game.fabricate.api.loadCraftingSystemManagerAppClass()).show();
   });
   await page.locator('.fabricate-manager').first().waitFor({ state: 'visible', timeout: 15_000 });
-  await page.locator('[data-manager-publish-module]').first().click();
+  await page.locator('[data-manager-export]').first().click();
+  await page.locator('[role="menuitem"][data-manager-publish-module]').first().click();
   await page.locator(MODAL).first().waitFor({ state: 'visible', timeout: 10_000 });
   await page
     .locator(`${MODAL} [data-publish-checking]`)

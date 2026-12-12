@@ -3121,6 +3121,7 @@
         "CreateSystem": "Create system",
         "Import": "Import",
         "Export": "Export",
+        "ExportJson": "Export JSON",
         "Delete": "Delete",
         "ExportSystem": "Export system",
         "DeleteSystem": "Delete system",
@@ -10284,7 +10285,7 @@
         },
         "PublishModule": {
           "Action": "Publish as module",
-          "ActionUnavailable": "Create a crafting system first: there is nothing to publish.",
+          "ActionUnavailable": "Create a crafting system first: there is nothing to export or publish.",
           "Title": "Publish as module",
           "Subtitle": "Build one installable Foundry module from crafting systems in this world.",
           "Close": "Close",

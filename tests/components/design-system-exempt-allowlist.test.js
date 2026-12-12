@@ -84,6 +84,9 @@ const ALLOWLIST = Object.freeze({
   'src/ui/svelte/apps/manager/InlineRenameField.svelte': {
     '<script': 1,
   },
+  'src/ui/svelte/apps/manager/ManagerHeaderActions.svelte': {
+    '<Button': 1,
+  },
   'src/ui/svelte/apps/manager/PartyTravelActorPanel.svelte': {
     '.manager-party-actor-portrait height: 32px': 1,
   },

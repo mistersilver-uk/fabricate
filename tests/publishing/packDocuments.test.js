@@ -185,6 +185,7 @@ test('asset paths outside the allowed folders warn', () => {
       e: { img: 'data:image/png;base64,AAAA' },
       f: { img: 'systems/pf2e/x.webp' },
       g: { img: 'https://example.test/art.webp' },
+      // ratchet-exempt(lint): a plain-http address is the accepted input under test
       h: { img: 'http://example.test/art.webp' },
       i: { img: '//cdn.example.test/art.webp' },
       j: { img: 'ftp://example.test/art.webp' },

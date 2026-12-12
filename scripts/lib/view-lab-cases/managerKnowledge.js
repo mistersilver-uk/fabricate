@@ -32,7 +32,11 @@ const PUBLISH_MODAL = Object.freeze({
   kinds: ['manager', 'systems', 'publish-module'],
   sourceMatches: PUBLISH_MODULE_MATCHES,
 });
-const OPEN_PUBLISH = { selector: '[data-manager-publish-module]' };
+const OPEN_EXPORT_MENU = { selector: '[data-manager-export]' };
+const OPEN_PUBLISH = [
+  OPEN_EXPORT_MENU,
+  { selector: '[role="menuitem"][data-manager-publish-module]' },
+];
 const TICK_URL = { selector: '[data-publish-url-toggle]' };
 /** The query that fills the world to 20 systems, so the systems table pages. */
 const PAGED_WORLD = { publishSystems: '20' };
@@ -405,7 +409,7 @@ export const CASES = Object.freeze([
     ...PUBLISH_MODAL,
     query: { publishRecord: '1' },
     // The region scrolled to its end: the settled summary, then the rights and install callouts.
-    steps: [OPEN_PUBLISH, { selector: '[data-publish-install-docs]', scroll: true }],
+    steps: [...OPEN_PUBLISH, { selector: '[data-publish-install-docs]', scroll: true }],
     expectSelector: '[data-publish-module] [data-publish-headline]',
     expectCenterHit: ['[data-publish-download]', '[data-publish-install-docs]'],
   }),
@@ -415,7 +419,7 @@ export const CASES = Object.freeze([
     label: 'Manager — Publish as module blocked',
     ...PUBLISH_MODAL,
     query: {},
-    steps: [OPEN_PUBLISH],
+    steps: [...OPEN_PUBLISH],
     expectSelector: '[data-publish-module] [data-publish-blocked]',
     expectCenterHit: '[data-publish-blocked] [data-notice-action]',
   }),
@@ -426,7 +430,7 @@ export const CASES = Object.freeze([
     ...PUBLISH_MODAL,
     query: { publishRecord: '1' },
     steps: [
-      OPEN_PUBLISH,
+      ...OPEN_PUBLISH,
       { selector: '[data-publish-select="lab-alchemy"]' },
       {
         selector: '[data-publish-findings] [data-publish-finding-system="lab-alchemy"]',
@@ -442,7 +446,7 @@ export const CASES = Object.freeze([
     ...PUBLISH_MODAL,
     query: { publishRecord: '1' },
     steps: [
-      OPEN_PUBLISH,
+      ...OPEN_PUBLISH,
       { selector: '[data-publish-version="lab-runework"]', fill: '1.0' },
       { selector: '[data-publish-field="id"]', fill: 'Lab Pack!' },
       TICK_URL,
@@ -457,7 +461,7 @@ export const CASES = Object.freeze([
     label: 'Manager — Publish as module short window',
     ...PUBLISH_MODAL,
     query: { publishRecord: '1' },
-    steps: [OPEN_PUBLISH],
+    steps: [...OPEN_PUBLISH],
     position: { width: 1280, height: 640 },
     expectSelector: '[data-publish-module] [data-publish-headline]',
     expectCenterHit: '[data-publish-download]',
@@ -469,7 +473,7 @@ export const CASES = Object.freeze([
     ...PUBLISH_MODAL,
     query: { publishRecord: 'long' },
     steps: [
-      OPEN_PUBLISH,
+      ...OPEN_PUBLISH,
       TICK_URL,
       {
         selector: '[data-publish-field="url"]',
@@ -485,7 +489,7 @@ export const CASES = Object.freeze([
     label: 'Manager — Publish as module project URL off',
     ...PUBLISH_MODAL,
     query: { publishRecord: '1' },
-    steps: [OPEN_PUBLISH, { selector: '[data-publish-url]', scroll: true }],
+    steps: [...OPEN_PUBLISH, { selector: '[data-publish-url]', scroll: true }],
     expectSelector: '[data-publish-module] [data-publish-field="url"]:disabled',
     expectCenterHit: '[data-publish-url-toggle]',
   }),
@@ -496,7 +500,7 @@ export const CASES = Object.freeze([
     ...PUBLISH_MODAL,
     query: { publishRecord: '1' },
     steps: [
-      OPEN_PUBLISH,
+      ...OPEN_PUBLISH,
       TICK_URL,
       {
         selector: '[data-publish-field="url"]',
@@ -513,7 +517,7 @@ export const CASES = Object.freeze([
     ...PUBLISH_MODAL,
     query: PAGED_WORLD,
     steps: [
-      OPEN_PUBLISH,
+      ...OPEN_PUBLISH,
       { selector: '[data-publish-systems] [data-pagination-next]', scroll: true },
     ],
     expectSelector: '[data-publish-systems] .fabricate-pagination',
@@ -526,7 +530,7 @@ export const CASES = Object.freeze([
     ...PUBLISH_MODAL,
     query: PAGED_WORLD,
     steps: [
-      OPEN_PUBLISH,
+      ...OPEN_PUBLISH,
       { selector: '[data-publish-systems] [data-pagination-size-option="16"]' },
       { selector: '[data-publish-systems] .fabricate-pagination', scroll: true },
     ],
@@ -539,7 +543,7 @@ export const CASES = Object.freeze([
     ...PUBLISH_MODAL,
     query: PAGED_WORLD,
     steps: [
-      OPEN_PUBLISH,
+      ...OPEN_PUBLISH,
       { selector: '[data-publish-findings] [data-pagination-next]', scroll: true },
     ],
     expectSelector: '[data-publish-findings] .fabricate-pagination',
@@ -552,7 +556,7 @@ export const CASES = Object.freeze([
     ...PUBLISH_MODAL,
     query: { publishRecord: '1' },
     steps: [
-      OPEN_PUBLISH,
+      ...OPEN_PUBLISH,
       { selector: '[data-publish-version="lab-runework"]', fill: '2.0.0' },
       { selector: '[data-publish-restore="lab-runework"]', scroll: true },
     ],
@@ -566,22 +570,22 @@ export const CASES = Object.freeze([
     ...PUBLISH_MODAL,
     query: { publishRecord: '1' },
     steps: [
-      OPEN_PUBLISH,
+      ...OPEN_PUBLISH,
       { selector: '[data-publish-version="lab-runework"]', fill: '1.0.1' },
       { selector: '[data-publish-system="lab-runework"] [data-publish-suggested]', scroll: true },
     ],
     expectSelector: '[data-publish-system="lab-runework"] [data-publish-suggested="changed"]',
   }),
-  // No system to publish: the header action stays focusable and says why it is unavailable.
+  // No system to export or publish: the Export trigger stays focusable and says why it is unavailable.
   managerCase({
     id: 'manager-publish-module-unavailable',
     label: 'Manager — Publish as module unavailable',
     ...PUBLISH_MODAL,
     query: { clearSystem: '1' },
     steps: [],
-    expectSelector: '[data-manager-publish-module].is-unavailable',
+    expectSelector: '[data-manager-export].is-unavailable',
   }),
-  // The narrowest window the systems header holds its four actions in.
+  // The narrowest window the systems header holds its three actions in.
   managerCase({
     id: 'manager-header-narrow',
     label: 'Manager — Systems header narrow',
@@ -591,7 +595,7 @@ export const CASES = Object.freeze([
     steps: [],
     position: { width: 960, height: 820 },
     expectView: 'systems',
-    expectCenterHit: '[data-manager-publish-module]',
+    expectCenterHit: '[data-manager-export]',
     kinds: ['manager', 'systems'],
     sourceMatches: [SHELL_MATCH, /^src\/ui\/svelte\/stores\/adminStore\.js$/],
   }),
