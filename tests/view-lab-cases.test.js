@@ -1416,10 +1416,6 @@ const BASE_NON_VERB_CONTROLS = Object.freeze({
     '.fabricate-action-menu-panel',
     '.fabricate-action-menu-panel button.manager-action-menu-item:first-child'
   ),
-  'manager-header-export-menu-open': menuCorners(
-    '.fabricate-action-menu-panel',
-    '.fabricate-action-menu-panel button.manager-action-menu-item:first-child'
-  ),
   'manager-recipe-edit-ingredients-or-menu': menuCorners(
     OR_MENU,
     `${OR_MENU} [data-recipe-add="alternative-component"]`

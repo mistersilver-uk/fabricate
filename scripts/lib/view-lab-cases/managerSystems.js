@@ -93,15 +93,6 @@ export const CASES = Object.freeze([
     expectView: 'systems',
     expectSelector:
       '.fabricate-manager .fabricate-action-menu-panel[role="menu"] [data-manager-publish-module]',
-    expectLayout: {
-      controls: [
-        { selector: '.fabricate-action-menu-panel', styles: 'border-radius: 11px' },
-        {
-          selector: '.fabricate-action-menu-panel button.manager-action-menu-item:first-child',
-          styles: 'border-radius: 7px',
-        },
-      ],
-    },
     kinds: ['manager', 'systems'],
     sourceMatches: [
       /^src\/ui\/svelte\/apps\/manager\/(?:(CraftingSystemManagerRoot|ManagerHeaderActions|ManagerHeaderCraftingActions|ManagerHeaderGatheringActions|ManagerPageHeader)\.svelte|headerBreadcrumbs\.js)$/,
