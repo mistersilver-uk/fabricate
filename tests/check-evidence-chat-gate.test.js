@@ -9,7 +9,7 @@ import test from 'node:test';
 import { openCardRollsCount } from '../src/systems/checkCardRolls.js';
 
 import { craftProbe, probeResolutionService, salvageProbe } from './helpers/craftPipelineProbe.js';
-import { createKeyedI18n, rendered } from './helpers/localizedCopy.js';
+import { installKeyedI18n, rendered } from './helpers/localizedCopy.js';
 import { stubPromptSurface } from './helpers/rollPromptDialogStub.js';
 import { stubRoll } from './helpers/routedCheckEngine.js';
 import { salvageRunProbe } from './helpers/salvagePipelineProbe.js';
@@ -17,10 +17,12 @@ import { salvageRunProbe } from './helpers/salvagePipelineProbe.js';
 const ROLL_MODES = ['publicroll', 'gmroll', 'blindroll', 'selfroll'];
 const EVIDENCE = 'FABRICATE.Check.Evidence';
 
-/** Render every localized string as its key and slot data, so a card is read by key. */
+/**
+ * Render every localized string as its key and slot data, so a card is read by key. Returns the
+ * restore thunk, which the caller runs once its card is posted.
+ */
 function useKeyedCopy() {
-  const { localize, format } = createKeyedI18n({ fillSlots: true });
-  Object.assign(globalThis.game.i18n, { localize, format });
+  return installKeyedI18n({ fillSlots: true });
 }
 
 /** The text as a card's HTML carries it: attribute-style quotes are entities. */
@@ -106,16 +108,21 @@ async function salvageAs(version, rollMode, arrange = () => {}) {
   system.modifiers = [{ id: 'steady', label: HOSTILE_LABEL, expression: '1d4' }];
   system.components[0].salvage.adjustmentOverride = -2;
   world.actor.system.skills = { craft: { value: 12 } };
-  useKeyedCopy();
   const created = [];
   const createOptions = [];
   const rollMessages = [];
-  installRoll(rollMessages);
-  installChatMessage(version, created, createOptions);
-  arrange(world);
-  const result = await world
-    .salvage({ interactive: true, rollDecision: { rollMode } })
-    .catch((error) => ({ threw: error }));
+  const restoreCopy = useKeyedCopy();
+  let result;
+  try {
+    installRoll(rollMessages);
+    installChatMessage(version, created, createOptions);
+    arrange(world);
+    result = await world
+      .salvage({ interactive: true, rollDecision: { rollMode } })
+      .catch((error) => ({ threw: error }));
+  } finally {
+    restoreCopy();
+  }
   delete globalThis.Roll;
   const cards = created.filter(isCard);
   const cardOptions = createOptions[created.findIndex(isCard)];
@@ -261,12 +268,17 @@ async function craftAs(version, rollMode) {
   world.system.modifiers = [{ id: 'steady', label: 'Steady hands', expression: '1d4' }];
   world.recipe.checkTierId = 'hard';
   world.craftingActor.system.skills = { craft: { value: 12 } };
-  useKeyedCopy();
   const created = [];
+  const restoreCopy = useKeyedCopy();
   installRoll([]);
   installChatMessage(version, created);
   const prompt = stubPromptSurface(() => ({ confirmed: true, rollMode }));
-  const result = await world.craft(null, { interactive: true }).finally(prompt.restore);
+  const result = await world
+    .craft(null, { interactive: true })
+    .finally(() => {
+      prompt.restore();
+      restoreCopy();
+    });
   delete globalThis.Roll;
   const cards = created.filter((data) => String(data.content).includes('fabricate-craft-chat'));
   return { result, cards };

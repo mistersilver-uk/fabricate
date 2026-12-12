@@ -28,6 +28,7 @@ const STALE_KEY = 'FABRICATE.Admin.Manager.LoadFailedStaleEntry';
 const GENERIC_KEY = 'FABRICATE.Admin.Manager.LoadFailed';
 const PART_KEY = 'FABRICATE.Update.DeferredPartStale';
 const STALE_ENTRY_KEY = 'FABRICATE.Update.StaleEntryScript';
+const STALE_VERSIONS = Object.freeze({ buildVersion: '1.9.3', installedVersion: '1.9.4' });
 
 /** A reporter over recording stubs. */
 function reporterHarness({ hasNotice, handle, canNotify, whenReady } = {}) {
@@ -105,27 +106,41 @@ test('a non-Error rejection cannot re-break the fix, and takes the generic branc
 });
 
 test('a localized key wins, and a missing, key-echoing or throwing localizer falls back', () => {
-  const key = STALE_KEY;
   assert.equal(
     buildDeferredChunkFailureNotice(CHUNK_FAILURE, () => 'Localizzato'),
     'Localizzato'
   );
 
+  // The four literal fallbacks, pinned by structure: each is its own sentence.
+  const fallbacks = {
+    managerStale: buildDeferredChunkFailureNotice(CHUNK_FAILURE, noLocalizer),
+    managerGeneric: buildDeferredChunkFailureNotice(new Error('unrelated'), noLocalizer),
+    part: buildDeferredPartFailureNotice(CHUNK_FAILURE, noLocalizer),
+    staleEntry: buildStaleEntryNotice(STALE_VERSIONS, noLocalizer),
+  };
+  assert.equal(new Set(Object.values(fallbacks)).size, 4, 'the four fallbacks are pairwise distinct');
+  assert.notEqual(fallbacks.managerStale, STALE_KEY, 'a fallback is a literal sentence, never a key');
+  assert.ok(fallbacks.staleEntry.includes('1.9.3'), 'the stale-entry fallback carries the build');
+  assert.ok(fallbacks.staleEntry.includes('1.9.4'), 'and the installed version');
+
   // `Localization#localize` returns the KEY when the key is missing, which would otherwise
   // render a dotted path to the user; and a localizer that throws must not escape a `catch`.
-  const fallback = buildDeferredChunkFailureNotice(CHUNK_FAILURE, noLocalizer);
-  assert.ok(fallback && fallback !== key, 'the fallback is a literal sentence, never the key');
-  assert.notEqual(fallback, buildDeferredChunkFailureNotice(new Error('unrelated'), noLocalizer));
+  const echo = () => STALE_KEY;
+  const throwing = () => {
+    throw new Error('i18n unavailable');
+  };
+  assert.equal(buildDeferredChunkFailureNotice(CHUNK_FAILURE, echo), fallbacks.managerStale);
+  assert.equal(buildDeferredChunkFailureNotice(CHUNK_FAILURE, throwing), fallbacks.managerStale);
   assert.equal(
-    buildDeferredChunkFailureNotice(CHUNK_FAILURE, () => key),
-    fallback
+    buildDeferredPartFailureNotice(CHUNK_FAILURE, () => PART_KEY),
+    fallbacks.part
   );
+  assert.equal(buildDeferredPartFailureNotice(CHUNK_FAILURE, throwing), fallbacks.part);
   assert.equal(
-    buildDeferredChunkFailureNotice(CHUNK_FAILURE, () => {
-      throw new Error('i18n unavailable');
-    }),
-    fallback
+    buildStaleEntryNotice(STALE_VERSIONS, () => STALE_ENTRY_KEY),
+    fallbacks.staleEntry
   );
+  assert.equal(buildStaleEntryNotice(STALE_VERSIONS, throwing), fallbacks.staleEntry);
 });
 
 test('the stale-build notice fires for a real difference only', () => {
