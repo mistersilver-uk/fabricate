@@ -344,7 +344,7 @@ test('an evidence label reaches a public card escaped, never as markup', () => {
   assert.doesNotMatch(evidence, /<img/);
 });
 
-test('an evidence @path breaks only after its inner dots, and its @ stays inert (item 7 ruling)', () => {
+test('an evidence @path breaks only after its inner dots, and its @ stays inert', () => {
   const html = buildCraftingChatContent(
     successModel({ rollValue: 9, check: executedCheck() }),
     shippedLocalize

@@ -302,7 +302,21 @@ test('iterativeNotReady reads One at a count of 1 and Other otherwise, shipped a
   }
   assert.ok(!shipped.IssueIterativeNotReadyOne.includes('{count}'), 'the singular carries no slot');
   assert.ok(shipped.IssueIterativeNotReadyOther.includes('{count}'), 'the plural states its count');
-  assert.notEqual(english[1], english[2], 'a count of 1 and of 2 read differently');
+  const { createKeyedI18n, localized } = await import('./helpers/localizedCopy.js');
+  const keyed = createKeyedI18n();
+  const prefix = 'FABRICATE.Admin.Manager.RecipeActivation';
+  for (const [count, suffix] of [
+    [1, 'IssueIterativeNotReadyOne'],
+    [2, 'IssueIterativeNotReadyOther'],
+    [3, 'IssueIterativeNotReadyOther'],
+  ]) {
+    const issue = buildRecipeActivationIssue('iterativeNotReady', { count });
+    assert.equal(
+      localizeActivationIssue(issue, keyed.format),
+      localized(`${prefix}.${suffix}`, { count }),
+      `the key chosen at ${count}`
+    );
+  }
 
   const { iterativeActivationIssues } =
     await import('../src/systems/iterative/iterativeCraftGate.js');
