@@ -11,8 +11,11 @@ import { SvelteMap } from 'svelte/reactivity';
 import { flushSync } from '../node_modules/svelte/src/index-client.js';
 
 import { createSvelteModuleCompiler } from './helpers/compile-svelte-module.js';
+import { createKeyedI18n, localized, rendered } from './helpers/localizedCopy.js';
 import { parseUuidDouble } from './helpers/manager/parseUuidDouble.js';
 
+const keyed = createKeyedI18n({ fillSlots: true });
+const SCOPED = 'FABRICATE.Admin.Manager.Scoped';
 const MODEL_PATH = 'src/ui/svelte/apps/manager/worldScopeModel.svelte.js';
 const HAMMER = Object.freeze({ uuid: 'Item.hammer', name: 'Hammer', img: 'h.webp' });
 const OWNED = Object.freeze({ uuid: 'Actor.a.Item.b', name: 'Owned', img: '' });
@@ -127,8 +130,8 @@ describe('world-scope model', () => {
       openWorldScopedEntry: (view, id) => {
         opened.push([view, id]);
       },
-      text: (_key, fallback) => fallback,
-      format: (_key, fallback, data) => fallback.replaceAll('{name}', data.name),
+      text: (key) => keyed.localize(key),
+      format: (key, _fallback, data) => keyed.format(key, data),
     });
     return { model, live, writes, opened, toasts };
   }
@@ -147,7 +150,9 @@ describe('world-scope model', () => {
     );
     assert.deepEqual(opened, [['world-tool-entry', 'old']]);
     assert.deepEqual(writes, [], 'nothing is minted');
-    assert.match(toasts.info[0], /^Old already exists .*disabled at world scope/);
+    assert.deepEqual(toasts.info, [
+      rendered(`${SCOPED}.Tool.DropExistingDisabled`, { name: 'Old' }),
+    ]);
   });
 
   it('navigates to a new record only when the store answers true', async () => {
@@ -312,7 +317,7 @@ describe('world-scope model', () => {
     });
     await named.model.createWorldComponentFromItemDrop({ uuid: HAMMER.uuid });
     assert.deepEqual(named.toasts.info, [
-      'Forge is already a world component, so this drop opened it instead of making a second one.',
+      rendered(`${SCOPED}.Component.DropExisting`, { name: 'Forge' }),
     ]);
     assert.deepEqual(named.opened, [['world-component-entry', 'c1']]);
 
@@ -320,7 +325,9 @@ describe('world-scope model', () => {
       components: [{ id: 'c9', entity: { originItemUuid: HAMMER.uuid } }],
     });
     await unnamed.model.createWorldComponentFromItemDrop({ uuid: HAMMER.uuid });
-    assert.match(unnamed.toasts.info[0], /^c9 is already a world component/);
+    assert.deepEqual(unnamed.toasts.info, [
+      rendered(`${SCOPED}.Component.DropExisting`, { name: 'c9' }),
+    ]);
   });
 
   it('names an enabled existing Tool in its toast', async () => {
@@ -328,7 +335,7 @@ describe('world-scope model', () => {
       tools: [{ id: 't1', entity: { name: 'Pick', originItemUuid: HAMMER.uuid } }],
     });
     await model.createWorldToolFromItemDrop({ uuid: HAMMER.uuid });
-    assert.match(toasts.info[0], /^Pick already exists for that Item\. Opened it/);
+    assert.deepEqual(toasts.info, [rendered(`${SCOPED}.Tool.DropExisting`, { name: 'Pick' })]);
   });
 
   describe('the published corpus', () => {
@@ -463,7 +470,10 @@ describe('world-scope model', () => {
       assert.equal(model.worldEssenceEntryName, 'Salt');
       assert.equal(model.worldEssenceEntryIcon, 'fas fa-salt');
       assert.equal(model.worldEssenceEntryTint, 'amber');
-      assert.equal(model.worldEssenceEntrySubtitle, 'World definition · used by 2 of 3 systems');
+      assert.equal(
+        model.worldEssenceEntrySubtitle,
+        rendered(`${SCOPED}.EssenceEntryIdentitySubtitle`, { count: 2, total: 3 })
+      );
       assert.equal(model.worldComponentEntryRecord, null, 'off its route there is no record');
     });
   });
@@ -512,7 +522,7 @@ describe('world-scope model', () => {
     await model.createWorldEssence();
     assert.deepEqual(writes[0][2], {
       id: writes[0][2].id,
-      name: 'New essence',
+      name: localized(`${SCOPED}.Essence.NewName`),
       icon: 'fas fa-flask-vial',
       colorToken: '',
       description: '',
