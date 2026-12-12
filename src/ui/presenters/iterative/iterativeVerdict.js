@@ -112,9 +112,11 @@ export function iterativeVerdict({
 }) {
   const success = end === 'success';
   const named = !redacted && set?.name;
+  // A redacted run never hands its set's name to the localizer, so no translation can show it.
+  const data = named ? { step, set: set.name } : { step };
   const title = success
-    ? localize(named ? K.succeededSet : K.succeeded, { step, set: set?.name })
-    : localize(named ? K.failedSet : K.failed, { step, set: set?.name });
+    ? localize(named ? K.succeededSet : K.succeeded, data)
+    : localize(named ? K.failedSet : K.failed, data);
   let detail;
   if (redacted) detail = success ? localize(next ? K.redactedNext : K.finished) : '';
   else if (success) detail = successDetail({ set, counters, carried, next, localize });
