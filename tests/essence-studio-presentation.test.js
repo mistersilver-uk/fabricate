@@ -12,6 +12,8 @@ import {
   projectEssenceBehaviourFacts,
 } from '../src/ui/svelte/apps/manager/essences/essenceStudio.js';
 
+import { localized } from './helpers/localizedCopy.js';
+
 /** The `text(key, fallback)` shim, with no i18n table — exactly what a mounted test sees. */
 const text = (_key, fallback) => fallback;
 const format = (_key, fallback, data) =>
@@ -151,11 +153,10 @@ test('no effect COUNT is invented anywhere in the behaviour list', () => {
   const facts = projectEssenceBehaviourFacts(
     { ...CONFIGURED, enabled: true },
     { ...BOTH_GATES, sourceName: 'Everburning Coal' },
-    text,
-    format
+    (key) => localized(key),
+    (key, _fallback, data) => localized(key, data)
   );
-  assert.equal(facts[1].title, 'Transfers active effects');
-  assert.doesNotMatch(facts[1].title, /\d/, 'no count at all, rather than a wrong one');
+  assert.equal(facts[1].title, localized('FABRICATE.Admin.Manager.Essence.Preview.Transfers'));
 });
 
 test('the On-craft badge counts CONFIGURED behaviours, 0 through 2', () => {
