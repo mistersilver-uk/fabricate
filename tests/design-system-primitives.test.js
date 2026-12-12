@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): the one frame id the ActionMenu frame list gains, which this test pins by name
 /**
  * Integrity properties over the design-system manifest and the two registries derived from it.
  */
@@ -1131,11 +1132,12 @@ test('(a) a Modal change publishes its five frames, then the four specimens that
   assertBroadSignalFrames(file, frames);
 });
 
-test('(a) an ActionMenu change publishes its six frames, then the three specimens that mount it through the seam, then the four that mount it with and without a Fabricate root', () => {
+test('(a) an ActionMenu change publishes its seven frames, then the three specimens that mount it through the seam, then the four that mount it with and without a Fabricate root', () => {
   const file = 'src/ui/svelte/components/ActionMenu.svelte';
   const frames = [
     'manager-environment-edit-automatic-force-add',
     'manager-systems-row-menu-open',
+    'manager-header-export-menu-open',
     'manager-recipe-edit-ingredients-or-menu',
     'manager-recipe-edit-choice-group-menu',
     'manager-recipe-edit-results-adder-menu',
