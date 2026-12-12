@@ -6,6 +6,7 @@ import {
   CHECKS_TREE_COMPILED_MODULES,
   CHECKS_TREE_RAW_MODULES,
 } from '../helpers/checksHarnessModules.js';
+import { installKeyedI18n, localized, rendered } from '../helpers/localizedCopy.js';
 import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
 import { railCounts, tallyMatchingRail } from '../helpers/validationSurfaceReadings.js';
 import {
@@ -24,6 +25,9 @@ const harness = createMountedComponentHarness({
   compiledModules: CHECKS_TREE_COMPILED_MODULES,
   componentPath: 'src/ui/svelte/apps/manager/checks/ChecksValidationTab.svelte',
 });
+
+const V = 'FABRICATE.Admin.Manager.Checks.Validation';
+const copy = (key, data = {}) => rendered(`${V}.${key}`, data);
 
 // ── THE ROUTED FIXTURES, BUILT RATHER THAN RE-TYPED ─────────────────────────────────────────
 
@@ -62,14 +66,21 @@ const tierStepTargetSection = (...targets) => ({
   },
 });
 
-describe('ChecksValidationTab (mounted)', () => {
+/** Set the harness up with keyed copy, installed after setup (setup replaces `game.i18n`). */
+function useKeyedHarness() {
+  let restoreI18n;
   before(async () => {
     await harness.setup();
+    restoreI18n = installKeyedI18n({ fillSlots: true });
   });
-
   after(() => {
+    restoreI18n?.();
     harness.teardown();
   });
+}
+
+describe('ChecksValidationTab (mounted)', () => {
+  useKeyedHarness();
 
   it('renders a per-subsystem section for every in-play check', async () => {
     const target = await harness.mount({
@@ -86,6 +97,13 @@ describe('ChecksValidationTab (mounted)', () => {
       target.querySelector('[data-checks-validation-section="salvage"]'),
       'a salvage section renders'
     );
+    harness.remount();
+  });
+
+  it('says no issues were detected for a mode with no check to author', async () => {
+    const target = await harness.mount({ sections: [{ subsystem: 'crafting', mode: 'none', check: {} }] });
+    const row = target.querySelector('[data-checks-no-issues="crafting"]');
+    assert.equal(row.querySelector('.manager-recipe-val-title').textContent.trim(), copy('NoIssues'));
     harness.remount();
   });
 
@@ -120,18 +138,10 @@ describe('ChecksValidationTab (mounted)', () => {
         row.querySelector('.manager-recipe-val-detail').textContent.trim(),
       ];
     };
-    assert.deepEqual(words('noRollFormula'), [
-      'The check has no roll formula',
-      'Nothing is rolled, so this check cannot resolve until you enter a formula.',
-    ]);
-    assert.deepEqual(words('unnamedOutcome'), [
-      'An outcome tier has no name',
-      'An unnamed tier cannot be routed to a result set. Name every tier.',
-    ]);
-    assert.deepEqual(words('noSuccessOutcome'), [
-      'No tier counts as a success',
-      'Every tier is marked as a failure, so this check can never succeed. Mark at least one tier as Success.',
-    ]);
+    for (const id of ['noRollFormula', 'unnamedOutcome', 'noSuccessOutcome']) {
+      const name = `Issue${id[0].toUpperCase()}${id.slice(1)}`;
+      assert.deepEqual(words(id), [copy(`${name}Title`), copy(name)]);
+    }
     harness.remount();
   });
 
@@ -287,14 +297,9 @@ describe('ChecksValidationTab (mounted)', () => {
     assert.ok(railCounts(target).warnings > 0, 'and warns');
     const hero = target.querySelector('[data-editor-validation-summary]');
     assert.equal(hero.dataset.editorValidationSummary, 'warn');
-    assert.equal(
-      hero.querySelector('.manager-recipe-rail-summary-title').textContent.trim(),
-      'Enabled with warnings'
-    );
-    assert.equal(
-      hero.querySelector('.manager-recipe-rail-summary-sub').textContent.trim(),
-      'Saves and enables — review the warnings when you can.'
-    );
+    const warned = (part) => hero.querySelector(`.manager-recipe-rail-summary-${part}`).textContent.trim();
+    assert.equal(warned('title'), rendered('FABRICATE.Admin.Manager.Validation.SummaryWarnings'));
+    assert.equal(warned('sub'), rendered('FABRICATE.Admin.Manager.Validation.SummaryWarningsSub'));
     harness.remount();
   });
 
@@ -306,17 +311,15 @@ describe('ChecksValidationTab (mounted)', () => {
     const blocked = await harness.mount({
       sections: [unfinishedRoutedSection('crafting', '1d20', '  ')],
     });
-    assert.deepEqual(heroText(blocked), [
-      'Blocked from enabling',
-      'Clear the blocking issues before this crafting system can be enabled.',
-    ]);
+    assert.deepEqual(heroText(blocked), [copy('HeroBlocked'), copy('HeroBlockedSub')]);
     harness.remount();
     const unsaved = await harness.mount({
       sections: [{ subsystem: 'crafting', mode: 'simple', check: { rollFormula: '' } }],
       dirty: true,
       dirtyActivities: ['crafting'],
     });
-    assert.equal(heroText(unsaved)[0], 'No blocking issues, but not saved yet', 'never "Clean"');
+    const activities = localized(`${V}.SubsystemCrafting`);
+    assert.deepEqual(heroText(unsaved), [copy('HeroUnsaved'), copy('HeroUnsavedSub', { activities })]);
     harness.remount();
   });
 
@@ -335,7 +338,7 @@ describe('ChecksValidationTab (mounted)', () => {
       // line proves — that the id resolves to real copy instead of being echoed at the GM
       // — holds whichever component renders the span.
       const title = issue.querySelector('.manager-recipe-val-title').textContent.trim();
-      assert.notEqual(title, id, `${id} resolves to copy rather than echoing its own id`);
+      assert.equal(title, copy(`Issue${id[0].toUpperCase()}${id.slice(1)}Title`));
     }
     assert.ok(
       !target.querySelector('[data-issue-severity="critical"]'),
@@ -408,18 +411,22 @@ describe('ChecksValidationTab (mounted)', () => {
     assert.ok(!without.querySelector('[data-issue-transient]'), 'no actor, no warning');
     harness.remount();
 
-    const target = await harness.mount({
-      sections: [section],
-      previewActor: { name: 'Vosk', rollData: {} },
-    });
+    const previewActor = { name: 'Vosk', rollData: {} };
+    const target = await harness.mount({ sections: [section], previewActor });
     const row = target.querySelector('[data-issue="attributePathUnresolvedForPreview"]');
     assert.ok(Boolean(row), 'the warning is listed');
     assert.ok(row.hasAttribute('data-issue-transient'), 'and marked transient');
-    assert.match(row.textContent, /"actor":"Vosk","path":"@skills\.craft\.value"/, 'naming them');
+    const path = section.check.evaluation.target.expression;
+    assert.equal(
+      row.querySelector('.manager-recipe-val-detail').textContent.trim(),
+      copy('IssueAttributePathUnresolvedForPreview', { actor: previewActor.name, path }),
+      'naming them'
+    );
     assert.deepEqual(railCounts(target), counted, 'the tally is what it was with no actor');
     const hero = target.querySelector('[data-editor-validation-summary]');
     assert.equal(hero.dataset.editorValidationSummary, 'pass', 'a transient warning gates nothing');
-    assert.match(hero.textContent, /HeroReady|Ready to enable/u, 'the hero stays Ready to enable');
+    const readyPart = (part) => hero.querySelector(`.manager-recipe-rail-summary-${part}`).textContent.trim();
+    assert.deepEqual([readyPart('title'), readyPart('sub')], [copy('HeroReady'), copy('HeroReadySub')]);
     harness.remount();
   });
 
@@ -560,10 +567,8 @@ describe('ChecksValidationTab (mounted)', () => {
     assert.ok(Boolean(row), 'the source row is listed');
     assert.equal(row.dataset.check, 'countAdditionalDiceSourceSet', 'on its own tick');
     assert.equal(row.dataset.issueSeverity, 'critical');
-    assert.equal(
-      row.querySelector('.manager-recipe-val-title').textContent.trim(),
-      'Additional dice are allowed but have no source'
-    );
+    const title = row.querySelector('.manager-recipe-val-title').textContent.trim();
+    assert.equal(title, copy('IssueCountAdditionalDiceSourceMissingTitle'));
     assert.ok(
       Boolean(target.querySelector('[data-issue="countRequiredExceedsBasePool"]')),
       'the base-pool ceiling row is listed beside it'
@@ -620,10 +625,8 @@ describe('ChecksValidationTab (mounted)', () => {
       });
       const path = invalid.querySelector('[data-issue="countAdditionalDicePathInvalid"]');
       assert.equal(path?.dataset.issueSeverity, 'critical');
-      assert.equal(
-        path.querySelector('.manager-recipe-val-title').textContent.trim(),
-        'The additional-dice value is not a stored path'
-      );
+      const pathTitle = path.querySelector('.manager-recipe-val-title').textContent.trim();
+      assert.equal(pathTitle, copy('IssueCountAdditionalDicePathInvalidTitle'));
       assert.ok(!invalid.querySelector('[data-issue="countAdditionalDiceSourceMissing"]'));
       path.querySelector('.manager-recipe-val-view').click();
       harness.remount();
@@ -636,7 +639,9 @@ describe('ChecksValidationTab (mounted)', () => {
       const macro = chat.querySelectorAll('[data-issue="countAdditionalDiceMacroInvalid"]');
       assert.equal(macro.length, 1, 'only the spend macro is refused; the read macro is a script');
       assert.equal(macro[0].dataset.issueSeverity, 'critical');
-      assert.match(macro[0].textContent, /spend/, 'the row names the spend macro');
+      const kind = localized(`${V}.MacroKindSpend`);
+      const detail = macro[0].querySelector('.manager-recipe-val-detail').textContent.trim();
+      assert.equal(detail, copy('IssueCountAdditionalDiceMacroInvalid', { kind }), 'names the spend macro');
       macro[0].querySelector('.manager-recipe-val-view').click();
       assert.deepEqual(calls, ['checks-additional-dice-path', 'checks-additional-dice-spend-macro']);
       harness.remount();
@@ -760,12 +765,7 @@ describe('ChecksValidationTab (mounted)', () => {
 
 // ── A summing formula that counts, and its convert ─────────────────────
 describe('the free-text counting formula row', () => {
-  before(async () => {
-    await harness.setup();
-  });
-  after(() => {
-    harness.teardown();
-  });
+  useKeyedHarness();
 
   const summed = (rollFormula, extra = {}) => ({
     subsystem: 'crafting',
@@ -793,13 +793,12 @@ describe('the free-text counting formula row', () => {
     assert.equal(row(target).querySelectorAll('.manager-recipe-val-view').length, 1, 'one verb');
     const action = button(target);
     assert.ok(action.hasAttribute('data-validation-row-action'), 'the row action, not View');
-    // The harness resolves no lang file, so the surface's localized words read as their keys.
-    assert.equal(action.textContent.trim(), 'FABRICATE.Admin.Manager.Checks.Count.Convert.Action');
+    assert.equal(action.textContent.trim(), rendered('FABRICATE.Admin.Manager.Checks.Count.Convert.Action'));
     assert.equal(action.dataset.keyboardFocus, 'true');
     const description = target.querySelector(`#${action.getAttribute('aria-describedby')}`);
     assert.equal(
       description.textContent.trim(),
-      'FABRICATE.Admin.Manager.Checks.Count.Convert.Description'
+      rendered('FABRICATE.Admin.Manager.Checks.Count.Convert.Description')
     );
     action.click();
     assert.deepEqual(converts, ['crafting'], 'the host is asked to stage the conversion');
@@ -813,7 +812,7 @@ describe('the free-text counting formula row', () => {
     const describedBy = button(exceed).getAttribute('aria-describedby');
     assert.equal(
       exceed.querySelector(`#${describedBy}`).textContent.trim(),
-      'FABRICATE.Admin.Manager.Checks.Count.Convert.DescriptionExceed'
+      rendered('FABRICATE.Admin.Manager.Checks.Count.Convert.DescriptionExceed')
     );
     harness.remount();
 
@@ -824,7 +823,7 @@ describe('the free-text counting formula row', () => {
     });
     const view = button(target);
     assert.ok(!view.hasAttribute('data-validation-row-action'), 'no action, only View');
-    assert.equal(view.textContent.trim(), 'FABRICATE.Admin.Manager.Validation.View');
+    assert.equal(view.textContent.trim(), rendered('FABRICATE.Admin.Manager.Validation.View'));
     assert.ok(!view.hasAttribute('aria-describedby'));
     view.click();
     assert.deepEqual(calls, [['roll', 'checks-roll-formula']]);
