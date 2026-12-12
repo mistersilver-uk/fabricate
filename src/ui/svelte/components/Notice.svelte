@@ -40,9 +40,11 @@
   - It takes no `class` and no `style`; a caller that needs layout keeps its own wrapper, and a
     hook is not layout. `align-items: flex-start` is declared explicitly, because the specimen declares no
     `align-items` and renders top-aligned only through its glyph's fixed box and top margin.
-    A notice with no `detail` and no `evidence` takes `is-single-line` instead: `align-items: center`
-    with the glyph's top margin dropped, so a one-line title and its glyph centre on the action and
-    dismiss controls rather than riding the top of the row those controls set.
+    A notice with no `detail` and no `evidence` that draws an action or dismiss control takes
+    `is-single-line` instead: `align-items: center` with the glyph's top margin dropped, so a
+    one-line title and its glyph centre on those controls rather than riding the top of the row
+    they set. A title-only notice with no control keeps the top alignment, so a wrapped title
+    keeps its glyph on its first line.
   - `.fab-notice-hidden` restates the module's visually hidden set, because a companion's ancestor
     is not `.fabricate` — its clip, and the absence of `.visually-hidden`, are pinned by
     `tests/components/notice-mounted.test.js`.
@@ -50,7 +52,7 @@
     host's `.app button` rule would otherwise set, for the same reason; the pair is held equal to
     the module ring by `tests/published-component-controls.test.js`.
 
-  Ten recorded deviations from the specimen's stated API: `action.description`, for
+  Eleven recorded deviations from the specimen's stated API: `action.description`, for
   an action whose effect its verb alone does not state; the `accent` tone, whose title and glyph
   take `--fab-accent-text` because the accent itself measures 4.48:1 in `ironblood-forge`, under AA;
   `font-variant-numeric: tabular-nums` on the detail; `icon`, load-bearing because two shipped states
@@ -59,7 +61,7 @@
   `onAction`, a top-level callback beside `action.onClick`; the action button's default role at
   every tone, where the danger specimen draws the danger role; and `onDismiss`, because a
   dismissal that removes a focused control without telling the caller breaks the "Fabricate
-  moves no focus" contract. The tenth is `assertive`.
+  moves no focus" contract. The tenth is `assertive`, and the eleventh `is-single-line`.
 -->
 <script>
   import { untrack } from 'svelte';
@@ -103,6 +105,12 @@
 
   const isLabel = (value) => typeof value === 'string' && value.trim() !== '';
 
+  const hasAction = $derived(
+    isLabel(action?.label) &&
+      (typeof action.onClick === 'function' || typeof onAction === 'function')
+  );
+  const singleLine = $derived(!detail && !evidence && (hasAction || dismissable));
+
   /** What a press calls: `onClick` when it is a function, else `fallback` when it is one. */
   const pressOf = (onClick, fallback) =>
     [onClick, fallback].find((candidate) => typeof candidate === 'function');
@@ -118,7 +126,7 @@
 {#if !dismissed}
   <div
     class="fab-notice is-{resolvedTone}"
-    class:is-single-line={!detail && !evidence}
+    class:is-single-line={singleLine}
     role={interrupts ? 'alert' : 'status'}
     aria-live={interrupts ? undefined : 'polite'}
     data-notice-tone={resolvedTone}
@@ -129,7 +137,7 @@
       <div class="fab-notice-title">{title}</div>
       {#if detail}<div class="fab-notice-detail">{detail}</div>{/if}
     </div>
-    {#if isLabel(action?.label) && (typeof action.onClick === 'function' || typeof onAction === 'function')}
+    {#if hasAction}
       <button
         type="button"
         class="fab-notice-button"

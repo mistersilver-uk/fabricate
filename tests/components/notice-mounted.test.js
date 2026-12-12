@@ -146,6 +146,14 @@ describe('Notice — the API the library states', () => {
     const singleLine = (target) => noticeOf(target).classList.contains('is-single-line');
     assert.ok(singleLine(await harness.mount({ title: 'Blocked', action })));
     harness.remount();
+    const dismissable = { dismissable: true, dismissLabel: 'Dismiss' };
+    assert.ok(singleLine(await harness.mount({ title: 'Blocked', ...dismissable })));
+    harness.remount();
+    assert.ok(
+      !singleLine(await harness.mount({ title: 'A title that may wrap' })),
+      'a title-only notice with no control keeps the top alignment'
+    );
+    harness.remount();
     assert.ok(!singleLine(await harness.mount({ title: 'Blocked', detail: 'Fix it', action })));
     harness.remount();
     const evidence = createRawSnippet(() => ({ render: () => '<span>row</span>' }));
