@@ -40,7 +40,7 @@
   - It takes no `class` and no `style`; a caller that needs layout keeps its own wrapper, and a
     hook is not layout. `align-items: flex-start` is declared explicitly, because the specimen declares no
     `align-items` and renders top-aligned only through its glyph's fixed box and top margin.
-    A notice with no `detail` and no `evidence` that draws an action or dismiss control takes
+    A notice with no `detail` and no `evidence` that names an action label or is dismissable takes
     `is-single-line` instead: `align-items: center` with the glyph's top margin dropped, so a
     one-line title and its glyph centre on those controls rather than riding the top of the row
     they set. A title-only notice with no control keeps the top alignment, so a wrapped title
@@ -105,12 +105,6 @@
 
   const isLabel = (value) => typeof value === 'string' && value.trim() !== '';
 
-  const hasAction = $derived(
-    isLabel(action?.label) &&
-      (typeof action.onClick === 'function' || typeof onAction === 'function')
-  );
-  const singleLine = $derived(!detail && !evidence && (hasAction || dismissable));
-
   /** What a press calls: `onClick` when it is a function, else `fallback` when it is one. */
   const pressOf = (onClick, fallback) =>
     [onClick, fallback].find((candidate) => typeof candidate === 'function');
@@ -126,7 +120,7 @@
 {#if !dismissed}
   <div
     class="fab-notice is-{resolvedTone}"
-    class:is-single-line={singleLine}
+    class:is-single-line={!detail && !evidence && (dismissable || isLabel(action?.label))}
     role={interrupts ? 'alert' : 'status'}
     aria-live={interrupts ? undefined : 'polite'}
     data-notice-tone={resolvedTone}
@@ -137,7 +131,7 @@
       <div class="fab-notice-title">{title}</div>
       {#if detail}<div class="fab-notice-detail">{detail}</div>{/if}
     </div>
-    {#if hasAction}
+    {#if isLabel(action?.label) && (typeof action.onClick === 'function' || typeof onAction === 'function')}
       <button
         type="button"
         class="fab-notice-button"

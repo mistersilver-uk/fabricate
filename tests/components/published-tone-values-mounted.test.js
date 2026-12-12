@@ -195,8 +195,7 @@ describe('the published Notice, tone accent', () => {
   it('paints the accent tone with the info glyph and the accent ink', async () => {
     await underSheet(PROBE, async () => {
       const { handle, node } = await notice({ tone: 'accent' });
-      // A title alone is a single-line notice.
-      assert.deepEqual(classesOf(node()), ['fab-notice', 'is-accent', 'is-single-line']);
+      assert.deepEqual(classesOf(node()), ['fab-notice', 'is-accent']);
       assert.equal(node().getAttribute('data-notice-tone'), 'accent');
       assert.equal(getComputedStyle(node()).backgroundColor, 'rgb(25, 26, 27)');
       const title = node().querySelector('.fab-notice-title');
@@ -211,7 +210,7 @@ describe('the published Notice, tone accent', () => {
 
   it('draws a tone outside the set as danger', async () => {
     const { handle, node } = await notice({ tone: 'Accent' });
-    assert.deepEqual(classesOf(node()), ['fab-notice', 'is-danger', 'is-single-line']);
+    assert.deepEqual(classesOf(node()), ['fab-notice', 'is-danger']);
     handle.destroy();
   });
 });
