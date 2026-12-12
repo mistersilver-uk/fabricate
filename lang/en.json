@@ -10416,7 +10416,7 @@
             "legacyNameLink": "Link by name",
             "embeddedIdReplaced": "Embedded id replaced",
             "nedbDeferredDocument": "Written on first load",
-            "assetPath": "Image outside the module"
+            "assetPath": "Image not shared with the module"
           },
           "Rights": {
             "Title": "Share only what you may share",
