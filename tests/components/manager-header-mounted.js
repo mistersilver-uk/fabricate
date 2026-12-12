@@ -2460,7 +2460,7 @@ function registerPremiumIconsAdCases() {
     await settleHeader();
     assert.equal(calls.filter(([name]) => name === 'exportSystem').length, 1);
     await frames();
-    assert.equal(document.querySelector('[data-publish-module]'), null, 'no modal opened');
+    assert.ok(!document.querySelector('[data-publish-module]'), 'no modal opened');
     assert.equal(document.querySelectorAll('[role="menuitem"]').length, 0, 'a choice closes it');
   });
 
@@ -2516,8 +2516,8 @@ function registerPremiumIconsAdCases() {
     );
     await settleHeader();
     await frames();
-    assert.equal(document.querySelector('[data-publish-module]'), null, 'the modal closed');
-    assert.equal(document.activeElement, trigger, 'focus returns to Export');
+    assert.ok(!document.querySelector('[data-publish-module]'), 'the modal closed');
+    assert.ok(document.activeElement === trigger, 'focus returns to Export');
     assert.equal(calls.filter(([name]) => name === 'exportSystem').length, 0, 'nothing exported');
   });
 
