@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { execSync } from 'node:child_process';
 
 import { deriveWorldManifest, resolveSmokeArmFromEnv } from './lib/foundrySmokeArms.js';
+import { wipePublishModuleLeftovers } from './lib/publishModuleLeftovers.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, '..');
@@ -17,6 +18,7 @@ const DATA_DIR = join(ROOT, '.foundry-e2e', 'data', 'Data');
 const DIST_DIR = join(ROOT, 'dist');
 const WORLDS_SRC = join(ROOT, '.foundry-e2e', 'worlds');
 const SYSTEMS_SRC = join(ROOT, '.foundry-e2e', 'systems');
+const PUBLISH_FIXTURE = join(ROOT, 'tests', 'foundry-smoke', 'fixtures', 'publish-module.json');
 
 /** Read a package version out of a Foundry `system.json` / `module.json`. */
 function manifestVersion(manifestPath) {
@@ -47,6 +49,11 @@ function main() {
   // Create the base directory structure Foundry expects
   for (const sub of ['modules', 'worlds', 'systems']) {
     mkdirSync(join(DATA_DIR, sub), { recursive: true });
+  }
+
+  const fixture = JSON.parse(readFileSync(PUBLISH_FIXTURE, 'utf8'));
+  for (const leftover of wipePublishModuleLeftovers(DATA_DIR, fixture)) {
+    process.stdout.write(`Wiped publish-module smoke leftover: ${leftover}\n`);
   }
 
   // Create the container cache directory so Docker doesn't create it as root.

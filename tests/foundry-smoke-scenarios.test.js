@@ -170,6 +170,7 @@ test('SMOKE_SCENARIOS is the walk, in order, with no cleanup or teardown entry',
     'knowledge',
     'overview-interactables',
     'import-alchemy-experimental',
+    'd0-publish-module',
     'iterative',
     'phase-e',
   ]);
