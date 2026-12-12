@@ -213,9 +213,7 @@ describe('iterative differs from progressive for the same recipe', () => {
     const iterative = service(await hydratedIn('iterative', LIBRARY)).validateRecipe(recipe());
     const progressive = service(await hydratedIn('progressive', LIBRARY)).validateRecipe(recipe());
     assert.deepEqual(codesOf(iterative.issues), ['stepIngredientSetCountExact']);
-    assert.match(iterative.issues[0].message, /in iterative mode/u);
     assert.ok(codesOf(progressive.issues).includes('stepIngredientSetCountExact'));
-    assert.ok(progressive.errors.some((error) => /progressive crafting check/u.test(error)));
   });
 
   it('evaluateSystemValidation raises iterative codes and no progressiveNoCheck', async () => {
@@ -233,17 +231,30 @@ describe('iterative differs from progressive for the same recipe', () => {
         throw new Error('unrollable');
       }
     }
-    const persistence = (system) =>
+    class RollableRoll {
+      total = null;
+
+      evaluateSync() {
+        this.total = 1;
+        return this;
+      }
+    }
+    const persistence = (system, roll) =>
       validateRecipeForPersistence(recipe(), {
         system: () => system,
         essencesOfSystem: () => [],
-        roll: UnrollableRoll,
+        roll,
         resolutionMode: (candidate, options) => service(system).validateRecipe(candidate, options),
       });
-    const floor = (validation) =>
-      validation.errors.some((error) => /cannot be rolled/u.test(error));
-    assert.ok(floor(persistence(await hydratedIn('iterative', LIBRARY))));
-    assert.ok(!floor(persistence(await hydratedIn('progressive', LIBRARY))));
+    const added = async (mode) => {
+      const system = await hydratedIn(mode, LIBRARY);
+      const rollable = persistence(system, RollableRoll).errors;
+      return persistence(system, UnrollableRoll).errors.filter(
+        (error) => !rollable.includes(error)
+      );
+    };
+    assert.equal((await added('iterative')).length, 1, 'iterative adds exactly the amount floor');
+    assert.deepEqual(await added('progressive'), [], 'progressive waives the amount floor');
   });
 
   it('validateCraft refuses through a real ResolutionModeService over the normalized system', async () => {

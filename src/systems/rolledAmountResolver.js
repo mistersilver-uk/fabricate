@@ -42,6 +42,13 @@ export async function resolveRolledAmount(
   return { amount: Math.max(0, Math.floor(total)), rolled: { formula, total }, roll };
 }
 
+/** The stable `code` of a salvage amount refusal: a formula that cannot be rolled under the system's
+ *  dice, or one the crafting character's roll data breaks. */
+export const SALVAGE_AMOUNT_CODES = Object.freeze({
+  UNROLLABLE_FOR_SYSTEM: 'SALVAGE_AMOUNT_UNROLLABLE_FOR_SYSTEM',
+  UNROLLABLE_FOR_CHARACTER: 'SALVAGE_AMOUNT_UNROLLABLE_FOR_CHARACTER',
+});
+
 const actorData = (actor) => actor?.getRollData?.() ?? {};
 
 /** Whether `formula` totals finitely against `rollData` with every die at its maximum and at its
@@ -177,7 +184,10 @@ const salvageAmountRoll = (system) =>
 export function assertSalvageAmounts(salvage, system) {
   if (salvage?.enabled !== true) return;
   const errors = salvageResultAmountErrors(salvage, salvageAmountRoll(system));
-  if (errors.length > 0) throw new Error(`Invalid salvage: ${errors.join(', ')}`);
+  if (errors.length > 0) {
+    const code = SALVAGE_AMOUNT_CODES.UNROLLABLE_FOR_SYSTEM;
+    throw Object.assign(new Error(`Invalid salvage: ${errors.join(', ')}`), { code });
+  }
 }
 
 /**
@@ -190,9 +200,13 @@ export function validateSalvage({ component, system, actor }, modeService) {
   const Roll = salvageAmountRoll(system);
   if (!validation.valid || !Roll) return validation;
   const floor = salvageResultAmountErrors(component?.salvage, Roll);
+  if (floor.length > 0) {
+    return { valid: false, errors: floor, code: SALVAGE_AMOUNT_CODES.UNROLLABLE_FOR_SYSTEM };
+  }
   const groups = component?.salvage?.resultGroups;
-  const errors = floor.length > 0 ? floor : rolledAmountRefusals(groups, Roll, actorData(actor));
-  return { valid: errors.length === 0, errors };
+  const errors = rolledAmountRefusals(groups, Roll, actorData(actor));
+  const code = SALVAGE_AMOUNT_CODES.UNROLLABLE_FOR_CHARACTER;
+  return { valid: errors.length === 0, errors, ...(errors.length > 0 && { code }) };
 }
 
 /** A rolled result's award report plus the integer awarded (`0` if empty); never persisted. */

@@ -127,3 +127,28 @@ export function localizedIn(text) {
     data: json === undefined ? undefined : JSON.parse(json),
   }));
 }
+
+const compactUnit = (unit, count) =>
+  rendered(`FABRICATE.App.Journal.Duration.Compact${unit}`, { count: String(count) });
+
+function composeHms(unitCopy, hours, minutes, seconds) {
+  return [
+    hours > 0 && unitCopy('Hour', hours),
+    (minutes > 0 || hours > 0) && unitCopy('Minute', minutes),
+    unitCopy('Second', seconds),
+  ]
+    .filter(Boolean)
+    .join(' ');
+}
+
+/** The compact `1h 27m 42s` countdown as the product composes it, in slots mode (`rendered`). */
+export const hms = (hours, minutes, seconds) => composeHms(compactUnit, hours, minutes, seconds);
+
+/** The same countdown in plain keyed mode (`localized`), where counts stay numbers. */
+export const hmsLocalized = (hours, minutes, seconds) =>
+  composeHms(
+    (unit, count) => localized(`FABRICATE.App.Journal.Duration.Compact${unit}`, { count }),
+    hours,
+    minutes,
+    seconds
+  );

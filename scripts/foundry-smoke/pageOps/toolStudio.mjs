@@ -1,6 +1,7 @@
 /** Tool Studio page primitives: the single-mutation probes, the tab and control assertions, the scroll guards and the geometry its captures are measured against. */
 
 import { assertPointerTarget } from './pageLifecycle.mjs';
+import { TOOL_STUDIO_REFUSAL_CODES } from './toolStudioCodes.mjs';
 
 /** Open a requirement-rail slot's chooser only if it is not already open. */
 export async function ensureSlotOpen(slotLocator) {
@@ -13,8 +14,11 @@ export function assertSingleToolMutation(report, expectedMethod, label) {
   const matchingCalls = report?.calls?.filter((call) => call.method === expectedMethod) ?? [];
   const unexpectedCalls = report?.calls?.filter((call) => call.method !== expectedMethod) ?? [];
   if (matchingCalls.length !== 1 || unexpectedCalls.length > 0) {
-    throw new Error(
-      `${label} must dispatch exactly one ${expectedMethod} mutation: ${JSON.stringify(report)}`
+    throw Object.assign(
+      new Error(
+        `${label} must dispatch exactly one ${expectedMethod} mutation: ${JSON.stringify(report)}`
+      ),
+      { code: TOOL_STUDIO_REFUSAL_CODES.MUTATION_NOT_SINGLE }
     );
   }
 }
@@ -289,7 +293,10 @@ export async function assertDisabledToolOnBreakFieldset(fieldset) {
 export function assertToolStudioHorizontalScrollSettled(positions, label) {
   const unsettled = (positions || []).filter(({ scrollLeft }) => scrollLeft !== 0);
   if (unsettled.length > 0) {
-    throw new Error(`${label} leaked horizontal scroll: ${JSON.stringify(unsettled)}`);
+    throw Object.assign(
+      new Error(`${label} leaked horizontal scroll: ${JSON.stringify(unsettled)}`),
+      { code: TOOL_STUDIO_REFUSAL_CODES.HORIZONTAL_SCROLL_LEAKED }
+    );
   }
 }
 
@@ -584,8 +591,9 @@ export async function readToolStudioLayout(page) {
 
 export function assertHorizontalContainment(parent, child, label) {
   if (!parent || !child || child.left < parent.left - 1 || child.right > parent.right + 1) {
-    throw new Error(
-      `${label} escapes horizontal containment: ${JSON.stringify({ parent, child })}`
+    throw Object.assign(
+      new Error(`${label} escapes horizontal containment: ${JSON.stringify({ parent, child })}`),
+      { code: TOOL_STUDIO_REFUSAL_CODES.CONTAINMENT_ESCAPED }
     );
   }
 }
@@ -593,11 +601,17 @@ export function assertHorizontalContainment(parent, child, label) {
 // Three, not four.
 export function assertToolStudioTabContainment(report) {
   if (!report?.manager || !report?.tabs || report?.tabButtons?.length !== 3) {
-    throw new Error(`Tool editor must render three measurable tabs: ${JSON.stringify(report)}`);
+    throw Object.assign(
+      new Error(`Tool editor must render three measurable tabs: ${JSON.stringify(report)}`),
+      { code: TOOL_STUDIO_REFUSAL_CODES.TABS_NOT_MEASURABLE }
+    );
   }
   const overflow = report.tabsOverflow;
   if (!overflow || overflow.scrollLeft !== 0 || overflow.scrollWidth > overflow.clientWidth + 1) {
-    throw new Error(`Tool editor tabs remain horizontally scrollable: ${JSON.stringify(overflow)}`);
+    throw Object.assign(
+      new Error(`Tool editor tabs remain horizontally scrollable: ${JSON.stringify(overflow)}`),
+      { code: TOOL_STUDIO_REFUSAL_CODES.TABS_SCROLLABLE }
+    );
   }
   for (const tab of report.tabButtons) {
     assertHorizontalContainment(report.tabs, tab, `${tab.id} within visible tab list`);

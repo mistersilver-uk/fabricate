@@ -37,6 +37,8 @@ import { seedSupplyEntries } from '../view-lab/world/labIterativeSupply.js';
 const repoRoot = resolve(import.meta.dirname, '../..');
 const RUN_CARD_BASELINE = resolve(import.meta.dirname, '../fixtures/runCardBaseline.json');
 const JOURNAL = 'FABRICATE.App.Journal';
+const compact = (unit, count) => localized(`${JOURNAL}.Duration.Compact${unit}`, { count });
+const eightMinutes20 = `${compact('Minute', 8)} ${compact('Second', 20)}`;
 const STATUS = `${JOURNAL}.Status`;
 let restoreI18n;
 
@@ -259,7 +261,7 @@ describe('RunCard mounted behavior', () => {
     const target = await harness.mount({ run, now: 500 });
     const countdown = target.querySelector('[data-run-countdown]');
     assert.ok(
-      countdown.textContent.includes(localized(`${JOURNAL}.Countdown.Remaining`, { time: '8m 20s' })),
+      countdown.textContent.includes(localized(`${JOURNAL}.Countdown.Remaining`, { time: eightMinutes20 })),
       'the remaining countdown carries availableAt - now (1000 - 500 = 500s)'
     );
     const progress = target.querySelector('[data-run-progress]');
@@ -387,7 +389,11 @@ describe('RunCard mounted behavior', () => {
     for (const now of [500, 5000]) {
       const run = makeCraftingRun({ derivedStatus: 'paused', pauseState: { pausedAt: 500, remainingSeconds: 500 } });
       const target = await harness.mount({ run, now });
-      assert.match(target.querySelector('[data-run-countdown]').textContent, /8m 20s/);
+      assert.ok(
+        target
+          .querySelector('[data-run-countdown]')
+          .textContent.includes(localized(`${JOURNAL}.Countdown.Remaining`, { time: eightMinutes20 }))
+      );
       const shown = target.querySelector('[data-run-countdown]').textContent;
       assert.ok(!mentions(shown, `${JOURNAL}.Countdown.ReadyToContinue`));
       assert.ok(!mentions(shown, `${JOURNAL}.Countdown.ReadyToFinish`));
