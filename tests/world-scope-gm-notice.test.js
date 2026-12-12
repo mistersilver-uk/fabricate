@@ -1,4 +1,7 @@
-/** The GM notices. */
+/**
+ * The GM notices. The `toast(...)` helper mirrors the composer's join policy, so these tests cover
+ * key and data identity, not the separator.
+ */
 
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -6,6 +9,7 @@ import { dirname, resolve } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
+import { TOLERATED_WARNINGS } from '../scripts/lib/viewLabCases.js';
 import {
   getHighestRegisteredMigrationVersion,
   MigrationRunner,
@@ -13,7 +17,7 @@ import {
 import { buildWorldEssenceMergeRemapNotice } from '../src/systems/remapWorldScopeIdentityFlags.js';
 import { ASSISTANT_GM, asLabUser, recordNoticeOutput } from './helpers/bootContractProbes.js';
 import { withFabricateLifecycleReplay } from './helpers/extension-composition-harness.js';
-import { localized, localizedIn, mentions } from './helpers/localizedCopy.js';
+import { createKeyedI18n, localized, localizedIn, mentions } from './helpers/localizedCopy.js';
 import {
   brokenActor,
   detailLine,
@@ -43,6 +47,9 @@ const scope = (name, data = {}) => localized(`${SCOPE}${name}`, data);
 const merge = (name, data = {}) => localized(`${MERGE}${name}`, data);
 /** A toast: its clauses, then the console pointer, joined the way the composition joins them. */
 const toast = (...clauses) => [...clauses, POINTER].join(' ');
+/** A slot-filling localizer over the shipped templates: the toast shows only the slots its template has. */
+const filling = createKeyedI18n({ fillSlots: true });
+const filled = (key, data) => filling.format(key, data);
 const keysOf = (text) => localizedIn(text).map(({ key }) => key);
 
 /** `game.i18n.format` over `lang/en.json`, so a composition reads the shipped strings. */
@@ -223,6 +230,17 @@ test('the composition is TOTAL: a null or malformed report never throws', () => 
 test('a real localizer is USED, and a missing key falls back to the composed sentence', () => {
   const marker = 'LOCALIZED 3/2/1';
   const fallsBack = `${SCOPE}Renames`;
+  // The un-localized Renames clause, as the composer itself words it when the localizer is absent.
+  const fallbackClause = (() => {
+    const only = buildWorldScopeEntityNotice(
+      { ...createdOnly(), renames: fullReport().renames },
+      (key) => {
+        if (key === `${SCOPE}Created`) return marker;
+        return key === POINTER_KEY ? POINTER : undefined;
+      }
+    ).message;
+    return only.slice(marker.length, only.length - POINTER.length).trim();
+  })();
   const { message } = buildWorldScopeEntityNotice(fullReport(), (key, data) => {
     if (key === `${SCOPE}Created`) return marker;
     return key === fallsBack ? undefined : localized(key, data);
@@ -231,7 +249,20 @@ test('a real localizer is USED, and a missing key falls back to the composed sen
   const refusals = scope('Refusals', { count: 1 });
   assert.ok(!mentions(message, fallsBack), 'the missing key is not rendered as a token');
   const between = message.slice(marker.length, message.indexOf(refusals)).trim();
-  assert.ok(between.length > 0 && between.includes('1'), 'the un-localized clause still falls back');
+  assert.ok(fallbackClause.length > 0, 'the premise');
+  assert.equal(between, fallbackClause, 'the un-localized clause still falls back');
+  assert.ok(
+    buildWorldScopeEntityNotice(fullReport(), noLocalizer).message.includes(fallbackClause),
+    'and it is the clause the no-localizer composition produces'
+  );
+});
+
+test('the shipped Created string is the one the View Lab tolerates as a warning', () => {
+  const shipped = LANG.FABRICATE.Migration.WorldScopeEntities.Created;
+  assert.ok(
+    TOLERATED_WARNINGS.some((pattern) => pattern.test(shipped)),
+    'the lang string must match a TOLERATED_WARNINGS pattern'
+  );
 });
 
 test('the shipped Created toast leads the notice, and the detail keeps its own clause', () => {
@@ -257,6 +288,13 @@ test('the remap notice counts the unsafe systemId skips and the detail names the
     [scope('UnsafeSystemIdsDetail', unsafe), scope('LockedSkips', { count: 4 })].join('\n'),
     'the detail stands on its own'
   );
+  // Ids are console detail: the shipped toast template has no slot for them, so none is rendered.
+  const shown = buildWorldScopeIdentityRemapNotice(
+    { unsafeSystemIdSkips: ['sys.dotted', 'other.id'], lockedSkips: 4 },
+    filled
+  );
+  assert.doesNotMatch(shown.message, /sys\.dotted|other\.id/, 'no id reaches the toast');
+  assert.match(shown.detail, /sys\.dotted, other\.id/, 'the detail names them');
 });
 
 test('the remap notice is SILENT on a clean pass', () => {
@@ -327,6 +365,12 @@ test('the essence remap notice counts the refused groups and both skips, and the
     ].join('\n'),
     'a transient failure withholds the clear and says so'
   );
+  const shown = buildWorldEssenceMergeRemapNotice(
+    { unsafeEssenceIdSkips: ['fire.dotted', 'ash id'], refusedGroups: 1 },
+    filled
+  );
+  assert.doesNotMatch(shown.message, /fire\.dotted|ash id/, 'no id reaches the toast');
+  assert.match(shown.detail, /fire\.dotted, ash id/, 'the detail names them');
 });
 
 test('the essence remap notice is SILENT on a clean pass and TOTAL on junk', () => {
@@ -346,6 +390,12 @@ test('each clause of the essence remap notice appears independently of the other
   assert.equal(
     clauseOf({ unsafeEssenceIdSkips: ['fire.dotted'], refusedGroups: 1 }),
     toast(merge('UnsafeEssenceIds', { count: 1, essences: 'fire.dotted' }))
+  );
+  assert.doesNotMatch(
+    buildWorldEssenceMergeRemapNotice({ unsafeEssenceIdSkips: ['fire.dotted'], refusedGroups: 1 }, filled)
+      .message,
+    /fire\.dotted/,
+    'the refused group is counted, never named, in the toast'
   );
   assert.equal(clauseOf({ lockedSkips: 1 }), merge('RemapLockedSkips', { count: 1 }));
   assert.equal(clauseOf({ skippedErrors: 1 }), toast(merge('RemapSkippedErrors', { count: 1 })));

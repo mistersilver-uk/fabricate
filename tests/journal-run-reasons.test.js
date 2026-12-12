@@ -269,6 +269,11 @@ describe('journal run reason vocabulary', () => {
   it('keeps the merged badge and the merged filter tab keyed, with the retired words gone', () => {
     assert.equal(typeof langLeaf('FABRICATE.App.Journal.Filters.Status.InProgress'), 'string');
     assert.equal(typeof langLeaf('FABRICATE.App.Journal.Status.inProgress'), 'string');
+    assert.equal(
+      langLeaf('FABRICATE.App.Journal.Status.inProgress'),
+      langLeaf('FABRICATE.App.Journal.Filters.Status.InProgress'),
+      'the badge and the tab are one vocabulary'
+    );
     assert.equal(langLeaf('FABRICATE.App.Journal.Status.waiting'), undefined, 'the retired badge word is removed');
     assert.equal(langLeaf('FABRICATE.App.Journal.Filters.Status.Waiting'), undefined, 'and so is the retired tab word');
   });
@@ -304,6 +309,9 @@ describe('journal run reason vocabulary', () => {
     const word = journalRunReasonMessage('ledger-missing', localizeFromLang);
     assert.equal(word.includes('ledger-missing'), false);
     assert.notEqual(word, 'ledger-missing');
+    for (const slug of Object.keys(JOURNAL_RUN_REASON_KEYS)) {
+      assert.notEqual(word, slug, `the word is not the slug ${slug}`);
+    }
     assert.equal(journalRefusalMessage({ success: false, reason: 'nope' }, localizeFromLang, 'Generic.'), 'Generic.');
   });
 });
