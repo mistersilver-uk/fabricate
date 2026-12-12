@@ -4,7 +4,7 @@
  * deterministic precedence and merging the world slices (`openspec/specs/import-export/spec.md`).
  */
 import { normalizeWorldCurrencyConfig } from './currencyProfile.js';
-import { validateGatheringDropReferences } from './GatheringDropReferenceValidator.js';
+import { assertGatheringConfigDropReferences } from './GatheringDropReferenceValidator.js';
 import { normalizeTravelConfig } from './gatheringRealms.js';
 import { resolveImportReferences, REFERENCE_KINDS } from './importReferenceResolver.js';
 import { createImportSummary } from './importSummary.js';
@@ -166,6 +166,7 @@ export function scopeStoreDelegate(resolve) {
 export const COMPENDIUM_IMPORT_CODES = Object.freeze({
   INVALID_SYSTEM_EXPORT: 'COMPENDIUM_IMPORT_INVALID_SYSTEM_EXPORT',
   GM_REQUIRED: 'COMPENDIUM_IMPORT_GM_REQUIRED',
+  GATHERING_CONFIG_INVALID: 'COMPENDIUM_IMPORT_GATHERING_CONFIG_INVALID',
 });
 
 export class CompendiumImporter {
@@ -777,23 +778,11 @@ export class CompendiumImporter {
   async _validateGatheringConfig(systemInput) {
     const gatheringConfig = systemInput?.gatheringConfig;
     if (!gatheringConfig || typeof gatheringConfig !== 'object') return;
-    const systems =
-      gatheringConfig.systems && typeof gatheringConfig.systems === 'object'
-        ? gatheringConfig.systems
-        : {};
-    const errors = [];
-    for (const [systemId, systemConfig] of Object.entries(systems)) {
-      if (!Array.isArray(systemConfig?.tasks)) continue;
-      const validationErrors = await validateGatheringDropReferences({
-        tasks: systemConfig.tasks,
-        system: { components: systemInput.components || [] }, // ratchet-exempt(world-scope): import
-        systemId,
-      });
-      errors.push(...validationErrors);
-    }
-    if (errors.length > 0) {
-      throw new Error(`Invalid gatheringConfig: ${errors.join('; ')}`);
-    }
+    await assertGatheringConfigDropReferences({
+      gatheringConfig,
+      components: systemInput.components || [], // ratchet-exempt(world-scope): import
+      code: COMPENDIUM_IMPORT_CODES.GATHERING_CONFIG_INVALID,
+    });
   }
 
   /**

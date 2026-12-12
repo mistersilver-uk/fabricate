@@ -496,7 +496,6 @@ test('batch import suppresses per-recipe update notifications when overwriting r
 
 test('import rejects gathering task drops with unknown component ids before persisting the system', async () => {
   globalThis.fromUuid = async (uuid) => uuid === 'Compendium.source.items.iron-ore' ? { documentName: 'Item' } : null;
-
   const createdSystems = [];
   const systemManager = makeMockSystemManager({ createdSystems });
   const recipeManager = makeMockRecipeManager();
@@ -519,16 +518,16 @@ test('import rejects gathering task drops with unknown component ids before pers
     }
   });
 
-  await assert.rejects(
-    () => importer.importFromPackData(packData),
-    (err) => err.message.includes('missing-component')
-  );
+  await assert.rejects(() => importer.importFromPackData(packData), {
+    code: COMPENDIUM_IMPORT_CODES.GATHERING_CONFIG_INVALID,
+    issues: [{ code: 'UNKNOWN_COMPONENT', systemId: 'test-system', task: 'Mine Ore',
+      row: 'Missing Reward', componentId: 'missing-component' }]
+  });
   assert.equal(createdSystems.length, 0);
 });
 
 test('import rejects gathering task drops with unresolved item UUIDs', async () => {
   globalThis.fromUuid = async (uuid) => uuid === 'Compendium.source.items.iron-ore' ? { documentName: 'Item' } : null;
-
   const systemManager = makeMockSystemManager();
   const recipeManager = makeMockRecipeManager();
   const importer = new CompendiumImporter(systemManager, recipeManager);
@@ -550,10 +549,11 @@ test('import rejects gathering task drops with unresolved item UUIDs', async () 
     }
   });
 
-  await assert.rejects(
-    () => importer.importFromPackData(packData),
-    (err) => err.message.includes('Item.missing')
-  );
+  await assert.rejects(() => importer.importFromPackData(packData), {
+    code: COMPENDIUM_IMPORT_CODES.GATHERING_CONFIG_INVALID,
+    issues: [{ code: 'ITEM_UUID_NOT_AN_ITEM', systemId: 'test-system', task: 'Mine Ore',
+      row: 'Lost Reward', itemUuid: 'Item.missing' }]
+  });
 });
 
 test('import accepts gathering task drops with valid component or item UUID targets', async () => {
