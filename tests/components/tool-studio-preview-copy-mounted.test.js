@@ -61,11 +61,9 @@ const ruleRows = (root) =>
 /** The first `count` ids of the world prerequisite library. */
 const prerequisiteIds = (count) => prerequisites.slice(0, count).map(({ id }) => id);
 const ruleTitle = (root, id) => root.querySelector(`[data-tool-preview-${id}]`).textContent;
-/** On-break states its action lowercased inside the sentence, whatever the locale wrote. */
+/** On-break states its in-sentence action under its own key, never a case-folded label. */
 const onBreakSentence = (actionKey) =>
-  rendered(`${EDITOR}.PreviewOnBreakValue`, {
-    action: localized(`${TOOLS}.${actionKey}`).toLocaleLowerCase(),
-  });
+  rendered(`${EDITOR}.PreviewOnBreakValue`, { action: localized(`${EDITOR}.${actionKey}`) });
 
 describe('Tool Studio preview: the effective rules', () => {
   it('states each rule and its subtitle for a tracked, breakable Tool', async () => {
@@ -81,7 +79,11 @@ describe('Tool Studio preview: the effective rules', () => {
         rendered(`${TOOLS}.SummaryUseCount`, { count: shown.breakage.maxUses }),
         localized(`${EDITOR}.PreviewToolSpecific`),
       ],
-      ['on-break', onBreakSentence('OnBreakDestroy'), localized(`${EDITOR}.PreviewOnBreak`)],
+      [
+        'on-break',
+        onBreakSentence('PreviewOnBreakActionDestroy'),
+        localized(`${EDITOR}.PreviewOnBreak`),
+      ],
       [
         'prerequisites',
         rendered(`${EDITOR}.PrerequisiteOne`, { count: shown.prerequisites.ids.length }),
@@ -158,8 +160,8 @@ describe('Tool Studio preview: the effective rules', () => {
     harness.remount();
 
     for (const [mode, actionKey] of [
-      ['flagBroken', 'OnBreakFlag'],
-      ['replaceWith', 'OnBreakReplace'],
+      ['flagBroken', 'PreviewOnBreakActionFlag'],
+      ['replaceWith', 'PreviewOnBreakActionReplace'],
     ]) {
       const root = await mountEditor({ tool: tool({ onBreak: { mode } }) });
       assert.equal(ruleTitle(root, 'on-break'), onBreakSentence(actionKey), mode);
