@@ -158,7 +158,7 @@ export const CASES = Object.freeze([
       /^src\/ui\/svelte\/apps\/manager\/environment\/GatheringTaskInspector\.svelte$/,
       // The "Used in environments" card the task inspector mounts.
       /^src\/ui\/svelte\/apps\/manager\/environment\/EnvironmentUsageCard\.svelte$/,
-      // And the rail that renders that leaf, since phase 3 moved it out of the root too.
+      // And the rail that renders that leaf, since it moved out of the root too.
       /^src\/ui\/svelte\/apps\/manager\/environment\/GatheringInspectorRail\.svelte$/,
       BROWSER_LIST_STATE_MATCH,
     ],
@@ -1081,7 +1081,7 @@ export const CASES = Object.freeze([
       /^src\/ui\/svelte\/apps\/manager\/environment\/GatheringEventInspector\.svelte$/,
       // The "Used in environments" card the event inspector mounts.
       /^src\/ui\/svelte\/apps\/manager\/environment\/EnvironmentUsageCard\.svelte$/,
-      // And the rail that renders that leaf, since phase 3 moved it out of the root too.
+      // And the rail that renders that leaf, since it moved out of the root too.
       /^src\/ui\/svelte\/apps\/manager\/environment\/GatheringInspectorRail\.svelte$/,
       BROWSER_LIST_STATE_MATCH,
     ],
@@ -1112,7 +1112,7 @@ export const CASES = Object.freeze([
       // pattern above reaches `environment/`.
       /^src\/ui\/svelte\/apps\/manager\/environment\/GatheringModifierEditor\.svelte$/,
       /^src\/ui\/svelte\/apps\/manager\/environment\/GatheringEventInspector\.svelte$/,
-      // And the rail that renders that leaf, since phase 3 moved it out of the root too.
+      // And the rail that renders that leaf, since it moved out of the root too.
       /^src\/ui\/svelte\/apps\/manager\/environment\/GatheringInspectorRail\.svelte$/,
     ],
   }),
@@ -1146,7 +1146,7 @@ export const CASES = Object.freeze([
       /^src\/ui\/svelte\/apps\/manager\/(?:(CraftingSystemManagerRoot|ManagerHeaderActions|ManagerHeaderCraftingActions|ManagerHeaderGatheringActions|ManagerPageHeader)\.svelte|headerBreadcrumbs\.js)$/,
       /^src\/ui\/svelte\/apps\/manager\/environment\/GatheringModifierEditor\.svelte$/,
       /^src\/ui\/svelte\/apps\/manager\/environment\/GatheringTaskInspector\.svelte$/,
-      // And the rail that renders that leaf, since phase 3 moved it out of the root too.
+      // And the rail that renders that leaf, since it moved out of the root too.
       /^src\/ui\/svelte\/apps\/manager\/environment\/GatheringInspectorRail\.svelte$/,
       // Its drop row sits on the Results tab.
       GATHERING_TASK_EDITOR_PATTERN,
