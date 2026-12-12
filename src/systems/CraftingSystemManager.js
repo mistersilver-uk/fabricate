@@ -54,6 +54,7 @@ import {
   stripComponentsFromRecipes,
   stripEssenceFromSets,
 } from './manager/deleteCascades.js';
+import { sourceAlreadyClaimedError, sourceClaimedByBothError } from './manager/itemSourceCodes.js';
 import {
   addItemFromUuid,
   addItemsFromPack,
@@ -1349,9 +1350,7 @@ export class CraftingSystemManager {
     if (claimedRefs.length === 0) return;
     const conflict = this._findComponentBySourceReferences(system, claimedRefs, excludeItemId);
     if (!conflict) return;
-    throw new Error(
-      `Component source reference already belongs to "${conflict.name || conflict.id}" (${conflict.id})`
-    );
+    throw sourceAlreadyClaimedError(conflict);
   }
 
   _assertUniqueComponentSourcesForSystem(system) {
@@ -1361,9 +1360,7 @@ export class CraftingSystemManager {
       for (const ref of getItemMatchUuids(component)) {
         const existing = claims.get(ref);
         if (existing && existing.id !== component.id) {
-          throw new Error(
-            `Component source reference "${ref}" is claimed by both "${existing.name || existing.id}" (${existing.id}) and "${component.name || component.id}" (${component.id})`
-          );
+          throw sourceClaimedByBothError(ref, existing, component);
         }
         claims.set(ref, component);
       }
