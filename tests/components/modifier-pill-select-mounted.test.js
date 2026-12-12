@@ -17,6 +17,7 @@ import {
   FOUNDRY_BRIDGE_RAW_MODULES,
   LOCALIZE_OR_RAW_MODULES,
 } from '../helpers/foundryBridgeModules.js';
+import { installKeyedI18n, rendered } from '../helpers/localizedCopy.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
 const PILL_SELECT_PATH = 'src/ui/svelte/components/ModifierPillSelect.svelte';
@@ -64,12 +65,17 @@ const OPTIONS = Object.freeze([
 
 const NONE_LABEL = 'No modifiers — nothing is added to this recipe’s check roll.';
 
+const CRAFTING = 'FABRICATE.Admin.Manager.Checks.Crafting';
+let restoreI18n;
+
 before(async () => {
   await harness.setup();
-  // The shared harness stubs `i18n.format` as `key:{json}`.
-  globalThis.game.i18n.format = (key) => key;
+  restoreI18n = installKeyedI18n({ fillSlots: true });
 });
-after(() => harness.teardown());
+after(() => {
+  restoreI18n();
+  harness.teardown();
+});
 afterEach(() => harness.remount());
 
 /** Let Svelte flush, twice over. */
@@ -128,17 +134,25 @@ describe('ModifierPillSelect announcement contract', () => {
 
   it('names the selected modifiers rather than counting them, and restates on every change', async () => {
     const { root } = await mountPills(['med', 'alch']);
-    const status = () => root.querySelector('[data-modifier-pill-status]').textContent;
-    assert.ok(status().includes('Medicine'), 'the summary names the selection');
-    assert.ok(
-      status().includes('Alchemy'),
-      '…all of it — "2 selected" says nothing about which two'
+    const status = () => root.querySelector('[data-modifier-pill-status]').textContent.trim();
+    // The names join through the language's list formatter, a long conjunction.
+    const names = (...ids) =>
+      globalThis.game.i18n
+        .getListFormatter({ style: 'long', type: 'conjunction' })
+        .format(ids.map((id) => OPTIONS.find((option) => option.id === id).label));
+    assert.equal(
+      status(),
+      rendered(`${CRAFTING}.ModifierPillSelected`, { count: 2, names: names('med', 'alch') }),
+      'the summary names all of the selection — "2 selected" says nothing about which two'
     );
 
     // A removal is the case the old region could not announce at all.
     await harness.setProps({ selectedIds: ['alch'] });
-    assert.ok(!status().includes('Medicine'), 'a removal is reflected in the region');
-    assert.ok(status().includes('Alchemy'), 'and what remains is restated');
+    assert.equal(
+      status(),
+      rendered(`${CRAFTING}.ModifierPillSelectedOne`, { names: names('alch') }),
+      'a removal is reflected in the region, and what remains is restated in the singular'
+    );
   });
 
   it('falls back to the caller’s empty-set sentence when nothing is selected', async () => {
