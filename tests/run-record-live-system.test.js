@@ -446,7 +446,10 @@ test('a settle whose commit is refused after the award landed is not reported as
           choiceId: 'pick',
           picks: ['coin'],
         })
-        .then((result) => ({ result }), (error) => ({ error }));
+        .then(
+          (result) => ({ result }),
+          (error) => ({ error })
+        );
     },
   });
   const { result, error } = outcome.executed;
