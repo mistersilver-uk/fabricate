@@ -2482,7 +2482,7 @@ function registerPremiumIconsAdCases() {
     await settleHeader();
     const trigger = headerActions().querySelector('[data-manager-export]');
     assert.equal(trigger.getAttribute('aria-disabled'), 'true');
-    const reason = target.ownerDocument.getElementById(trigger.getAttribute('aria-describedby'));
+    const reason = document.querySelector(`[id="${trigger.getAttribute('aria-describedby')}"]`);
     assert.equal(
       reason.textContent.trim(),
       localized('FABRICATE.Admin.Manager.PublishModule.ActionUnavailable')
