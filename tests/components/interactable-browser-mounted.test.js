@@ -5,6 +5,7 @@ import { after, afterEach, before, describe, it } from 'node:test';
 
 import { flushSync, tick } from '../../node_modules/svelte/src/index-client.js';
 import { LOCALIZE_OR_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
+import { installKeyedI18n, rendered } from '../helpers/localizedCopy.js';
 import {
   SEARCHABLE_POPOVER_RAW_MODULES,
   SELECT_COMPILED_MODULES,
@@ -38,9 +39,18 @@ const harness = createMountedComponentHarness({
   rootClass: 'fabricate-interactable-browser-app',
 });
 
-before(() => harness.setup());
-after(() => harness.teardown());
+let restoreI18n;
+before(async () => {
+  await harness.setup();
+  restoreI18n = installKeyedI18n({ fillSlots: true });
+});
+after(() => {
+  restoreI18n?.();
+  return harness.teardown();
+});
 afterEach(() => harness.remount());
+
+const browserCopy = (key) => rendered(`FABRICATE.Canvas.Browser.${key}`);
 
 function services({
   systems = [{ id: 'smithing', name: 'Smithing' }],
@@ -126,7 +136,7 @@ describe('the browser tabs are the shared strip', () => {
     const root = await harness.mount({ services: services(POPULATED) });
     assert.equal(
       root.querySelector('[role="tablist"]').getAttribute('aria-label'),
-      'Interactable browser'
+      browserCopy('Title')
     );
   });
 
@@ -176,30 +186,30 @@ describe('the browser tabs are the shared strip', () => {
 describe('the browser empties are EmptyState notes', () => {
   it('states that there is no crafting system', async () => {
     const root = await harness.mount({ services: services({ systems: [] }) });
-    assertNote(root, 'no-systems', 'No crafting systems available.');
+    assertNote(root, 'no-systems', browserCopy('NoSystems'));
     assert.ok(!root.querySelector('[role="tablist"]'), 'no strip renders without a system');
   });
 
   it('states that the system has no tools, and no tasks', async () => {
     const root = await harness.mount({ services: services() });
     assert.ok(Boolean(root.querySelector('#fab-ib-panel-tools')), 'the tools panel renders');
-    assertNote(root, 'no-tools', 'No tools in this system.');
+    assertNote(root, 'no-tools', browserCopy('NoTools'));
     tab(root, 'tasks').click();
     await settle();
     assert.ok(Boolean(root.querySelector('#fab-ib-panel-tasks')), 'the tasks panel renders');
-    assertNote(root, 'no-tasks', 'No gathering tasks in this system.');
+    assertNote(root, 'no-tasks', browserCopy('NoTasks'));
   });
 
   it('states a search that matches nothing on either tab, and clearing it restores the rows', async () => {
     const root = await harness.mount({ services: services(POPULATED) });
     await search(root, 'zzzz');
     assert.ok(Boolean(root.querySelector('#fab-ib-panel-tools')), 'the tools panel renders');
-    assertNote(root, 'no-matches', 'No matching tools.');
+    assertNote(root, 'no-matches', browserCopy('NoMatchingTools'));
     assert.ok(!empty(root, 'no-tools'), 'a filtered-out list is not an empty system');
     tab(root, 'tasks').click();
     await settle();
     assert.ok(Boolean(root.querySelector('#fab-ib-panel-tasks')), 'the tasks panel renders');
-    assertNote(root, 'no-matches', 'No matching gathering tasks.');
+    assertNote(root, 'no-matches', browserCopy('NoMatchingTasks'));
     assert.ok(!empty(root, 'no-tasks'), 'a filtered-out list is not an empty system');
     await search(root, '');
     assert.ok(!root.querySelector('.manager-empty'), 'no note survives the cleared search');

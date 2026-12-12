@@ -9,6 +9,7 @@ import {
   FOUNDRY_BRIDGE_RAW_MODULES,
   LOCALIZE_OR_RAW_MODULES,
 } from '../helpers/foundryBridgeModules.js';
+import { installKeyedI18n, rendered } from '../helpers/localizedCopy.js';
 import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
@@ -37,8 +38,15 @@ const trailOf = (root) =>
   ]);
 
 describe('PageHeader', () => {
-  before(() => harness.setup());
-  after(() => harness.teardown());
+  let restoreI18n;
+  before(async () => {
+    await harness.setup();
+    restoreI18n = installKeyedI18n({ fillSlots: true });
+  });
+  after(() => {
+    restoreI18n?.();
+    return harness.teardown();
+  });
   afterEach(() => harness.remount());
 
   it('roots at its own class, appends the caller class and spreads the rest on the root', async () => {
@@ -71,7 +79,11 @@ describe('PageHeader', () => {
     const trail = root.querySelector('.manager-breadcrumbs');
     assert.equal(trail.tagName.toLowerCase(), 'nav');
     assert.ok(trail === headerIn(root).firstElementChild, 'the trail is the root’s first row');
-    assert.equal(trail.getAttribute('aria-label'), 'Breadcrumbs', 'the trail is a named nav');
+    assert.equal(
+      trail.getAttribute('aria-label'),
+      rendered('FABRICATE.Admin.Manager.Breadcrumbs'),
+      'the trail is a named nav'
+    );
     assert.deepEqual(trailOf(root), [
       ['button', 'Crafting Systems'],
       ['button', 'Alchemy'],

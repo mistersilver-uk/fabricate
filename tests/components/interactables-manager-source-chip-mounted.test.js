@@ -9,6 +9,7 @@ import { resolve } from 'node:path';
 import { after, afterEach, before, describe, it } from 'node:test';
 
 import { LOCALIZE_OR_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
+import { installKeyedI18n, rendered } from '../helpers/localizedCopy.js';
 import {
   createMountedComponentHarness,
   SEARCHABLE_POPOVER_RAW_MODULES,
@@ -37,6 +38,10 @@ const harness = createMountedComponentHarness({
   ],
   componentPath: ROOT_PATH,
 });
+
+const manageCopy = (key) => rendered(`FABRICATE.Canvas.Manage.${key}`);
+const configCopy = (key, data = {}) =>
+  rendered(`FABRICATE.Canvas.Interactable.Config.${key}`, data);
 
 const STATE = Object.freeze({ enabled: true, locked: false, consumed: false });
 
@@ -86,8 +91,15 @@ const sourceChip = (rowElement) =>
   rowElement.querySelector('[data-interactable-manager-chip-source]');
 const rowName = (rowElement) => rowElement.querySelector('.fab-im-row-name').textContent.trim();
 
-before(() => harness.setup());
-after(() => harness.teardown());
+let restoreI18n;
+before(async () => {
+  await harness.setup();
+  restoreI18n = installKeyedI18n({ fillSlots: true });
+});
+after(() => {
+  restoreI18n?.();
+  return harness.teardown();
+});
 afterEach(() => harness.remount());
 
 describe('Manage Interactables source chip', () => {
@@ -95,11 +107,11 @@ describe('Manage Interactables source chip', () => {
     const { resolved } = await mountRows([RESOLVED, UNRESOLVED, UNCONFIGURED]);
     const chip = sourceChip(resolved);
     assert.equal(chip.getAttribute('data-interactable-manager-chip-source'), '');
-    assert.equal(chip.textContent.trim(), "Smith's Anvil");
+    assert.equal(chip.textContent.trim(), RESOLVED.sourceLabel);
     assert.ok(!chip.classList.contains('is-warning'), 'a resolved source is not warned about');
     assert.ok(!chip.hasAttribute('title'), 'and has no tooltip');
     assert.ok(!chip.querySelector('.visually-hidden'), 'and no hidden id');
-    assert.equal(rowName(resolved), 'Old Anvil');
+    assert.equal(rowName(resolved), RESOLVED.name);
   });
 
   it('draws a configured source that no longer resolves as the warning Unresolved chip with its id', async () => {
@@ -111,12 +123,19 @@ describe('Manage Interactables source chip', () => {
       .filter((node) => node.nodeType === 3)
       .map((node) => node.textContent)
       .join('');
-    assert.equal(visible.trim(), 'Unresolved', 'reading Unresolved, not the title');
-    assert.equal(chip.getAttribute('title'), 'gone-tool', 'the id is the tooltip');
+    assert.equal(
+      visible.trim(),
+      configCopy('UnresolvedSource'),
+      'reading Unresolved, not the title'
+    );
+    assert.equal(chip.getAttribute('title'), UNRESOLVED.sourceId, 'the id is the tooltip');
     const hidden = chip.querySelector('.visually-hidden');
     assert.ok(Boolean(hidden), 'and is exposed as visually hidden text');
-    assert.ok(hidden.textContent.includes('gone-tool'));
-    assert.equal(rowName(unresolved), 'Orphaned smelter', 'the title stays the stored name');
+    assert.equal(
+      hidden.textContent.trim(),
+      rendered('FABRICATE.Canvas.Manage.UnresolvedSourceId', { id: UNRESOLVED.sourceId })
+    );
+    assert.equal(rowName(unresolved), UNRESOLVED.name, 'the title stays the stored name');
   });
 
   it('draws an unconfigured row as Needs configuration with no id, no sentinel and a placeholder title', async () => {
@@ -124,10 +143,10 @@ describe('Manage Interactables source chip', () => {
     const chip = sourceChip(unconfigured);
     assert.equal(chip.getAttribute('data-interactable-manager-chip-source'), 'unconfigured');
     assert.ok(chip.classList.contains('is-warning'));
-    assert.equal(chip.textContent.trim(), 'Needs configuration');
+    assert.equal(chip.textContent.trim(), configCopy('Identity.NeedsConfigTitle'));
     assert.ok(!chip.hasAttribute('title'), 'there is no id to offer');
     assert.ok(!chip.querySelector('.visually-hidden'));
-    assert.equal(rowName(unconfigured), 'Untitled interactable');
+    assert.equal(rowName(unconfigured), configCopy('Untitled'));
     assert.ok(!unconfigured.textContent.includes('Fabricate.unconfigured'), 'no sentinel renders');
   });
 
@@ -144,15 +163,29 @@ describe('Manage Interactables source chip', () => {
     const { odd: element } = await mountRows([odd]);
     const text = (selector) =>
       [...element.querySelectorAll(selector)].map((chip) => chip.textContent.trim());
-    assert.deepEqual(text('[data-interactable-manager-chip-type]'), ['Gathering task']);
+    assert.deepEqual(text('[data-interactable-manager-chip-type]'), [
+      manageCopy('TypeGatheringTask'),
+    ]);
     assert.deepEqual(text('[data-interactable-manager-chip-state]'), [
-      'Disabled',
-      'Locked',
-      'Consumed',
+      manageCopy('StateDisabled'),
+      manageCopy('StateLocked'),
+      manageCopy('StateConsumed'),
     ]);
     const marker = element.querySelector('[data-interactable-manager-chip-marker="missing"]');
     assert.ok(Boolean(marker), 'the missing-marker chip is drawn');
-    assert.equal(marker.textContent.trim(), 'Missing');
+    assert.equal(marker.textContent.trim(), manageCopy('MarkerMissing'));
     assert.ok(marker.classList.contains('is-danger'), 'in the danger tone');
+  });
+
+  it('names the active scene after the Scene label, or says there is none', async () => {
+    const sceneName = 'Forge Hall';
+    let root = await harness.mount({
+      services: { listRows: () => [], sceneName: () => sceneName },
+    });
+    const subtitle = () => root.querySelector('.fab-im-subtitle').textContent.trim();
+    assert.equal(subtitle(), `${manageCopy('SceneLabel')}: ${sceneName}`);
+    harness.remount();
+    root = await harness.mount({ services: { listRows: () => [], sceneName: () => '' } });
+    assert.equal(subtitle(), manageCopy('NoScene'));
   });
 });

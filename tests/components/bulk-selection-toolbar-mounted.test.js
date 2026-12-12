@@ -6,6 +6,7 @@ import { describe, it, before, after, afterEach } from 'node:test';
 
 import { readStylesheet } from '../../scripts/lib/stylesheetSource.js';
 import { FOUNDRY_BRIDGE_RAW_MODULES, LOCALIZE_OR_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
+import { installKeyedI18n, rendered as keyed } from '../helpers/localizedCopy.js';
 import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
@@ -46,10 +47,15 @@ function markupClassTokens(source) {
   );
 }
 
+const bulkCopy = (key, data = {}) => keyed(`FABRICATE.Admin.Manager.BulkEdit.${key}`, data);
+
+let restoreI18n;
 before(async () => {
   await toolbar.setup();
+  restoreI18n = installKeyedI18n({ fillSlots: true });
 });
 after(() => {
+  restoreI18n?.();
   toolbar.teardown();
 });
 afterEach(() => {
@@ -236,7 +242,7 @@ describe('BulkSelectionToolbar hook and row-class parameters', () => {
     );
     // AND THE LABEL SURVIVES THE GLYPH. Removing the `<i>` from a button whose accessible name is
     // its text is safe; removing the text would not be, and the two edits look alike in a diff.
-    assert.match(bare.querySelector('.fab-bulk-selection-clear').textContent, /Clear/);
+    assert.equal(bare.querySelector('.fab-bulk-selection-clear').textContent.trim(), bulkCopy('Clear'));
 
     // THE OVERRIDE IS A RULE, not just a class. A `class:` directive with no selector behind it
     // renders identically to one with a broken selector.
@@ -280,7 +286,10 @@ describe('BulkSelectionToolbar hook and row-class parameters', () => {
     // STILL DECORATIVE. The count's accessible name is the `N selected` text beside it.
     assert.equal(bandGlyph.getAttribute('aria-hidden'), 'true', 'the glyph is decoration');
     // AND THE LABEL SURVIVES THE SWAP, which is the edit next to it in any future diff.
-    assert.match(band.querySelector('.fab-bulk-selection-count').textContent, /2 selected/);
+    assert.equal(
+      band.querySelector('.fab-bulk-selection-count').textContent.trim(),
+      bulkCopy('SelectedCount', { count: 2 })
+    );
 
     // AND THE CATALOGUE ACTUALLY ASKS FOR IT. A prop nobody passes renders the shipped glyph on
     // every screen while both mounted directions above stay green.
@@ -311,7 +320,7 @@ describe('BulkSelectionToolbar hook and row-class parameters', () => {
     );
     assert.equal(
       root.querySelector('[data-component-select-all-results]').textContent.trim(),
-      'Select all 9 results',
+      bulkCopy('SelectAllResults', { count: 9 }),
       'the shipped band names the FILTERED set, which is the population its link acts on'
     );
   });
@@ -335,13 +344,13 @@ describe('BulkSelectionToolbar hook and row-class parameters', () => {
     );
     assert.equal(
       root.querySelector('[data-component-select-all-results]').textContent.trim(),
-      'Select all 9 shown',
+      bulkCopy('SelectAllShown', { count: 9 }),
       'the one remaining action still names `results`, which is not the population it now takes'
     );
     // The count, the hint and Clear are untouched by the scope.
-    assert.match(
-      root.querySelector('[data-component-selection-count]').textContent,
-      /3 selected/,
+    assert.equal(
+      root.querySelector('[data-component-selection-count]').textContent.trim(),
+      bulkCopy('SelectedCount', { count: 3 }),
       'the count is the fact the band acts on and is not part of this contract'
     );
     assert.ok(Boolean(root.querySelector('[data-component-clear-selection]')), 'Clear survives');

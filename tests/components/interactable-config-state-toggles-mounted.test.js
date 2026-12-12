@@ -4,6 +4,7 @@ import { resolve } from 'node:path';
 import { after, before, test } from 'node:test';
 
 import { summarizeInteractable } from '../../src/canvas/regions/interactableConfigActions.js';
+import { installKeyedI18n, rendered } from '../helpers/localizedCopy.js';
 import {
   MARKS_AND_NOTICES_COMPILED_MODULES,
   SEARCHABLE_POPOVER_RAW_MODULES,
@@ -34,8 +35,15 @@ const harness = createMountedComponentHarness({
   rootClass: 'fabricate-interactable-config-app',
 });
 
-before(() => harness.setup());
-after(() => harness.teardown());
+let restoreI18n;
+before(async () => {
+  await harness.setup();
+  restoreI18n = installKeyedI18n({ fillSlots: true });
+});
+after(() => {
+  restoreI18n?.();
+  return harness.teardown();
+});
 
 /** A configured Tool interactable's raw behaviour system in the given state. */
 function toolSystem({ enabled, locked }) {
@@ -91,10 +99,14 @@ for (const state of STATES) {
 
     assert.equal(
       accessibleName(disabled),
-      'Disabled',
+      rendered('FABRICATE.Canvas.Interactable.Config.StateDisabled'),
       'the Disabled toggle never renames with state'
     );
-    assert.equal(accessibleName(locked), 'Locked', 'the Locked toggle never renames with state');
+    assert.equal(
+      accessibleName(locked),
+      rendered('FABRICATE.Canvas.Interactable.Config.StateLocked'),
+      'the Locked toggle never renames with state'
+    );
     assert.equal(
       disabled.getAttribute('aria-pressed'),
       String(!state.enabled),
@@ -134,6 +146,29 @@ for (const state of STATES) {
         ['setLocked', !state.locked],
       ],
       'each click asks for the inverse of the state it shows'
+    );
+  });
+}
+
+for (const [interactableType, key] of [
+  ['tool', 'TypeTool'],
+  ['gatheringTask', 'TypeTask'],
+]) {
+  test(`${interactableType}: the header chip names the interactable's type by ${key}`, async () => {
+    harness.remount();
+    const system = {
+      ...toolSystem({ enabled: true, locked: false }),
+      interactableType,
+      taskId: 'task-1',
+    };
+    const root = await harness.mount({
+      services: {
+        summarize: () => ({ view: summarizeInteractable(system, { resolveVisual: () => null }) }),
+      },
+    });
+    assert.equal(
+      root.querySelector(':scope .fab-ic-header .manager-chip').textContent.trim(),
+      rendered(`FABRICATE.Canvas.Interactable.Config.${key}`)
     );
   });
 }

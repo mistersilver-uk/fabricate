@@ -2,6 +2,7 @@ import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { flushSync, tick } from '../../node_modules/svelte/src/index-client.js';
+import { installKeyedI18n, rendered } from '../helpers/localizedCopy.js';
 import { createMountedComponentHarness, SEARCHABLE_POPOVER_RAW_MODULES } from '../helpers/svelte-component-harness.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
@@ -36,6 +37,8 @@ const harness = createMountedComponentHarness({
   componentPath: 'src/ui/svelte/apps/manager/GatheringMapLinksTab.svelte'
 });
 
+const linkCopy = (key) => rendered(`FABRICATE.Admin.Manager.Travel.MapLinks.${key}`);
+
 const mountTab = (props) =>
   harness.mount({
     sceneRegions: [], sceneUuid: '', selectedRegionUuid: '', regions: REGIONS,
@@ -51,15 +54,22 @@ const assertInBrowseBody = (selector) => {
 };
 
 describe('GatheringMapLinksTab mounted behavior', () => {
-  before(harness.setup);
-  after(harness.teardown);
+  let restoreI18n;
+  before(async () => {
+    await harness.setup();
+    restoreI18n = installKeyedI18n({ fillSlots: true });
+  });
+  after(() => {
+    restoreI18n?.();
+    return harness.teardown();
+  });
 
   it('shows the no-scene empty state when no scene is active', async () => {
     await mountTab({ sceneUuid: '', sceneRegions: [] });
     assert.equal(rows().length, 0);
     const empty = harness.target.querySelector('[data-travel-map-links-empty]');
     assert.ok(empty);
-    assert.match(empty.textContent, /Activate a scene/);
+    assert.equal(empty.textContent.trim(), linkCopy('NoScene'));
     assertInBrowseBody('[data-travel-map-links-empty]');
     harness.remount();
   });
@@ -69,7 +79,7 @@ describe('GatheringMapLinksTab mounted behavior', () => {
     assert.equal(rows().length, 0);
     const empty = harness.target.querySelector('[data-travel-map-links-empty]');
     assert.ok(empty);
-    assert.match(empty.textContent, /no regions/i);
+    assert.equal(empty.textContent.trim(), linkCopy('NoRegions'));
     assertInBrowseBody('[data-travel-map-links-empty]');
     harness.remount();
   });
@@ -78,13 +88,13 @@ describe('GatheringMapLinksTab mounted behavior', () => {
     await mountTab({ sceneUuid: 'Scene.s1', sceneRegions: SCENE_REGIONS, selectedRegionUuid: 'Scene.s1.Region.a' });
     assert.equal(rows().length, 2);
     const first = rows()[0];
-    assert.match(first.querySelector('.manager-map-link-name').textContent, /Northwood/);
-    assert.match(first.querySelector('.manager-map-link-swatch').getAttribute('style'), /#1a9c4f/);
+    assert.equal(first.querySelector('.manager-map-link-name').textContent.trim(), SCENE_REGIONS[0].name);
+    assert.ok(first.querySelector('.manager-map-link-swatch').getAttribute('style').includes(SCENE_REGIONS[0].color));
     assert.equal(first.dataset.managerMapRegionUuid, 'Scene.s1.Region.a');
     assertInBrowseBody('.manager-map-link-list .manager-map-link-row');
     // Each row carries its own link picker.
-    assert.match(first.querySelector('.manager-map-link-picker-cell .manager-map-link-trigger').textContent, /Verdant/);
-    assert.match(rows()[1].querySelector('.manager-map-link-picker-cell .manager-map-link-trigger').textContent, /Not linked/);
+    assert.equal(first.querySelector('.manager-map-link-picker-cell .manager-map-link-trigger').textContent.trim(), REGIONS[0].name);
+    assert.equal(rows()[1].querySelector('.manager-map-link-picker-cell .manager-map-link-trigger').textContent.trim(), linkCopy('None'));
     harness.remount();
   });
 
@@ -103,7 +113,7 @@ describe('GatheringMapLinksTab mounted behavior', () => {
     flushSync();
     // The options live in the PORTALED panel.
     const option = Array.from(harness.target.querySelectorAll('.manager-travel-option'))
-      .find(node => /Verdant/.test(node.textContent));
+      .find(node => node.textContent.trim() === REGIONS[0].name);
     assert.ok(option, 'the Verdant option should be present');
     option.click();
     flushSync();
