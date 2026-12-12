@@ -193,7 +193,7 @@ test('a word in the template, an attribute or an expression is refused', () => {
   for (const template of cases) {
     assert.ok(
       problemsOf({ template }).some(
-        (problem) => problem.code === CODES.WORD_AUTHORED && problem.word.startsWith('Remove')
+        (problem) => problem.code === CODES.WORD_AUTHORED && problem.word === 'Remove'
       ),
       template
     );
