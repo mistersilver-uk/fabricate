@@ -14,6 +14,7 @@ import {
   findUnstableSizes,
   findUnwidenedInsetSpecimens,
   findWideBesideSpecimens,
+  renderProblem,
 } from '../scripts/lib/primitiveLabProblems.js';
 import {
   describeLiveLabelMismatch,
@@ -247,4 +248,142 @@ test('a slot whose row has an inset is widened by it unless its drawing is cappe
   ]);
   assert.equal(describeUnwidenedInsetSpecimens([{ ...slot, width: 56, capped: true }]), null);
   assert.equal(describeUnwidenedInsetSpecimens([{ ...slot, width: 56, inset: undefined }]), null);
+});
+
+/**
+ * Each describer on an input that fails it, with the `find*` records it words, the separator it
+ * joins them with, and the test-supplied values its output must carry.
+ */
+const FAILING = [
+  {
+    name: 'describeMountFailure',
+    describe: describeMountFailure,
+    find: findMountProblems,
+    args: [
+      {
+        expected: ['a.svelte', 'a.svelte', 'b.svelte'],
+        mounted: ['a.svelte', 'c.svelte'],
+        reported: 2,
+      },
+    ],
+    separator: '\n  ',
+    values: ['a.svelte', 'b.svelte', 'c.svelte'],
+  },
+  {
+    name: 'describeSectionMismatch',
+    describe: describeSectionMismatch,
+    find: findSectionProblems,
+    args: [
+      SECTIONS,
+      [
+        { ...drawnSections()[0], title: 'Inputs', ledes: [], unseen: ['number'] },
+        drawnSections()[1],
+      ],
+    ],
+    separator: '\n  ',
+    values: ['controls', 'Inputs'],
+  },
+  {
+    name: 'describeLiveLabelMismatch',
+    describe: describeLiveLabelMismatch,
+    find: findLiveLabelProblems,
+    args: [
+      {
+        expected: { '<Stepper>': 1, '<Chip>': 1 },
+        labels: [
+          { entry: '<Stepper>', text: 'live', paired: true },
+          { entry: '<Stepper>', text: 'live', paired: true },
+          { entry: '<Chip>', text: '', paired: false },
+        ],
+      },
+    ],
+    separator: '\n  ',
+    values: ['<Stepper>', '<Chip>'],
+  },
+  {
+    name: 'describePartialMismatch',
+    describe: describePartialMismatch,
+    find: findPartialProblems,
+    args: [
+      {
+        expected: { '<Rail>': ['first section only'] },
+        captions: [{ entry: '<Rail>', text: 'x', paired: false }],
+      },
+    ],
+    separator: '\n  ',
+    values: ['<Rail>', 'first section only'],
+  },
+  {
+    name: 'describeWideBesideSpecimens',
+    describe: describeWideBesideSpecimens,
+    find: findWideBesideSpecimens,
+    args: [[{ entry: '<NavSidebar>', specimen: 'NavSidebar.svelte', width: 72.6, drawn: 56 }]],
+    separator: '; ',
+    values: ['<NavSidebar>', 'NavSidebar.svelte', '73'],
+  },
+  {
+    name: 'describeUnwidenedInsetSpecimens',
+    describe: describeUnwidenedInsetSpecimens,
+    find: findUnwidenedInsetSpecimens,
+    args: [
+      [{ entry: '<SlotTile>', specimen: 'SlotTile.svelte', width: 72.6, drawn: 80, inset: 8 }],
+    ],
+    separator: '; ',
+    values: ['<SlotTile>', 'SlotTile.svelte', '73'],
+  },
+  {
+    name: 'describeUnstableSizes',
+    describe: describeUnstableSizes,
+    find: findUnstableSizes,
+    args: [
+      [
+        { specimen: 'a.svelte', width: 300, height: 40 },
+        { specimen: 'b.svelte', width: 120, height: 30 },
+      ],
+      [{ specimen: 'a.svelte', width: 300, height: 52 }],
+    ],
+    separator: '; ',
+    values: ['a.svelte', 'b.svelte'],
+  },
+];
+
+for (const row of FAILING) {
+  test(`${row.name} words each record its find function returns, joined as the describer joins`, () => {
+    const problems = row.find(...row.args);
+    assert.ok(problems.length > 0, 'the input must fail');
+    const text = row.describe(...row.args);
+    assert.equal(text, problems.map(renderProblem).join(row.separator));
+    for (const value of row.values) {
+      assert.ok(text.includes(value), `${value} is missing from the rendered failure`);
+    }
+  });
+}
+
+test('a mount failure joins every record in order, the multiplicity one included', () => {
+  const options = {
+    expected: ['a.svelte', 'a.svelte', 'b.svelte'],
+    mounted: ['a.svelte', 'c.svelte'],
+    reported: 2,
+  };
+  const problems = findMountProblems(options);
+  assert.deepEqual(
+    problems.map((problem) => problem.code),
+    [
+      PROBLEM.MOUNT_TOTALS,
+      PROBLEM.MOUNT_NEVER,
+      PROBLEM.MOUNT_UNCATALOGUED,
+      PROBLEM.MOUNT_MULTIPLICITY,
+    ]
+  );
+  assert.deepEqual(problems.at(-1), {
+    code: PROBLEM.MOUNT_MULTIPLICITY,
+    entries: [{ path: 'a.svelte', catalogued: 2, mounted: 1 }],
+  });
+  const text = describeMountFailure(options);
+  assert.equal(text.split('\n  ').length, problems.length);
+  assert.equal(text, problems.map(renderProblem).join('\n  '));
+});
+
+test('an empty library is reported as having no sections to check', () => {
+  assert.equal(describeSectionMismatch([], []), renderProblem(findSectionProblems([], [])[0]));
 });

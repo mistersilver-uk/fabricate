@@ -13,7 +13,7 @@ import {
   PRIMITIVE_LAB_ERROR_CODES,
   PRIMITIVE_LAB_PROBLEM_CODES as PROBLEM,
 } from '../scripts/lib/primitiveLabErrors.js';
-import { findEmptyCatalogue } from '../scripts/lib/primitiveLabProblems.js';
+import { findEmptyCatalogue, renderProblem } from '../scripts/lib/primitiveLabProblems.js';
 import {
   CATALOGUE_DIRECTORY,
   CATALOGUE_README,
@@ -234,6 +234,7 @@ test('an empty catalogue is refused rather than run', () => {
       directory: path.join(root, CATALOGUE_DIRECTORY),
     });
     assert.ok(emptyCatalogueMessage(root).includes(findEmptyCatalogue(root).directory));
+    assert.equal(emptyCatalogueMessage(root), renderProblem(findEmptyCatalogue(root)));
   });
 });
 
