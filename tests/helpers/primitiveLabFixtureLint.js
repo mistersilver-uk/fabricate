@@ -190,15 +190,16 @@ function wordsIn(node, inModule, found = []) {
     return found;
   }
   const parts = wordBearingParts(node);
-  if (parts) return wordsIn(parts, inModule, found);
+  return parts ? wordsIn(parts, inModule, found) : wordsInChildren(node, inModule, found);
+}
+
+/** The words under a node's own keys; a spared literal argument yields only its expressions. */
+function wordsInChildren(node, inModule, found) {
   const spared = new Set(inModule && takesLiterals(node) ? node.arguments.filter(isLiteral) : []);
   for (const [key, value] of Object.entries(node)) {
     if (SKIPPED_KEYS.has(key)) continue;
-    wordsIn(
-      key === 'arguments' ? value.filter((item) => !spared.has(item)) : value,
-      inModule,
-      found
-    );
+    const kept = key === 'arguments' ? value.filter((item) => !spared.has(item)) : value;
+    wordsIn(kept, inModule, found);
   }
   for (const literal of spared) wordsIn(literal.expressions ?? [], inModule, found);
   return found;
@@ -234,18 +235,21 @@ function templateNodes(node, found = []) {
   return found;
 }
 
+/** The instance script's `$props()` declarators, in source order. */
+const propsDeclarators = (instance) =>
+  (instance?.content.body ?? [])
+    .flatMap((statement) => statement.declarations ?? [])
+    .filter((declarator) => declarator.init?.callee?.name === '$props');
+
 /** The `$props()` destructure: each declared key with its local binding. */
 function propsBindings(instance) {
   const bindings = new Map();
-  for (const statement of instance?.content.body ?? []) {
-    for (const declarator of statement.declarations ?? []) {
-      if (declarator.init?.callee?.name !== '$props') continue;
-      for (const property of declarator.id.properties ?? []) {
-        if (property.type !== 'Property') continue;
-        const local =
-          property.value.type === 'AssignmentPattern' ? property.value.left : property.value;
-        bindings.set(property.key.name, local.name);
-      }
+  for (const declarator of propsDeclarators(instance)) {
+    for (const property of declarator.id.properties ?? []) {
+      if (property.type !== 'Property') continue;
+      const local =
+        property.value.type === 'AssignmentPattern' ? property.value.left : property.value;
+      bindings.set(property.key.name, local.name);
     }
   }
   return bindings;
