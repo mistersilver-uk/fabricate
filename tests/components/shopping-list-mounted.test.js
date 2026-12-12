@@ -8,7 +8,7 @@ import { readStylesheet } from '../../scripts/lib/stylesheetSource.js';
 import { aggregateShoppingList } from '../../src/ui/svelte/util/shoppingListAggregator.js';
 import { chipGroundAlpha, themeTokens } from '../helpers/chipPaint.js';
 import { chipToneOf } from '../helpers/chipTone.js';
-import { installLangBackedI18n } from '../helpers/langBackedI18n.js';
+import { installKeyedI18n, rendered } from '../helpers/localizedCopy.js';
 import {
   createMountedComponentHarness,
   CRAFTING_APP_RAW_MODULES,
@@ -25,6 +25,9 @@ const harness = createMountedComponentHarness({
   compiledModules: CRAFTING_APP_COMPILED_MODULES,
   componentPath: 'src/ui/svelte/apps/crafting/ShoppingList.svelte'
 });
+
+const SHOPPING = 'FABRICATE.App.Crafting.Shopping';
+const shopping = (suffix, data = {}) => rendered(`${SHOPPING}.${suffix}`, data);
 
 function aggregate(overrides = {}) {
   return {
@@ -76,8 +79,15 @@ function summaryTone(target, kind) {
 }
 
 describe('ShoppingList mounted behavior', () => {
-  before(harness.setup);
-  after(harness.teardown);
+  let restoreCopy;
+  before(async () => {
+    await harness.setup();
+    restoreCopy = installKeyedI18n({ fillSlots: true });
+  });
+  after(() => {
+    restoreCopy?.();
+    harness.teardown();
+  });
   afterEach(harness.remount);
 
   it('always renders the three summary cards; empty state with no queued recipes', async () => {
@@ -90,6 +100,21 @@ describe('ShoppingList mounted behavior', () => {
     assert.ok(target.querySelector('[data-crafting-shopping-empty]'), 'empty state shown');
     assert.ok(target.querySelector('[data-shopping-entry]') === null, 'no queue entries');
     assert.equal(summaryCount(target, 'recipes'), '0');
+    assert.equal(
+      target.querySelector(':scope [data-crafting-shopping-empty] h3').textContent,
+      shopping('Empty')
+    );
+    assert.equal(target.querySelector('.crafting-shopping-title').textContent, shopping('Title'));
+    for (const [kind, key] of [
+      ['recipes', 'PlannedRecipes'],
+      ['components', 'MissingComponents'],
+      ['tools', 'UnavailableTools']
+    ]) {
+      assert.equal(
+        target.querySelector(`[data-summary="${kind}"] .fab-kicker`).textContent.trim(),
+        shopping(key)
+      );
+    }
   });
 
   it('summarises the plan and lists only the missing components (owned drop out)', async () => {
@@ -106,10 +131,15 @@ describe('ShoppingList mounted behavior', () => {
     const rows = card.querySelectorAll('.crafting-shopping-acquire-row');
     assert.equal(rows.length, 1, 'only the unsatisfied component appears');
     assert.ok(rows[0].querySelector(':scope > .fab-well'), 'each acquire row is a Well');
-    assert.match(rows[0].textContent, /Spring Water/);
+    const [water] = aggregate().ingredients;
+    assert.equal(rows[0].querySelector('.crafting-shopping-acquire-name').textContent.trim(), water.name);
     const chip = rows[0].querySelector('[data-shopping-chip]');
     assert.equal(chipToneOf(chip), 'danger', 'red owned chip');
-    assert.match(chip.textContent, /Owned/, 'chip uses the owned localization key');
+    assert.equal(
+      chip.textContent.trim(),
+      shopping('Owned', { have: water.have, need: water.totalNeed }),
+      'chip uses the owned localization key'
+    );
     assert.equal(chipGroundAlpha(chip, THEMES), 1, 'the have/need chip stands on a solid ground');
   });
 
@@ -138,23 +168,25 @@ describe('ShoppingList mounted behavior', () => {
   });
 
   it('folds a missing essence into the components list with its authored icon', async () => {
+    const fire = { type: 'fire', name: 'Fire', icon: 'fa-solid fa-fire', totalNeed: 2, have: 0, missing: 2, satisfied: false };
     const target = await harness.mount({
-      aggregate: aggregate({
-        ingredients: [],
-        essences: [{ type: 'fire', name: 'Fire', icon: 'fa-solid fa-fire', totalNeed: 2, have: 0, missing: 2, satisfied: false }]
-      }),
+      aggregate: aggregate({ ingredients: [], essences: [fire] }),
       entries: [ENTRY]
     });
     const card = target.querySelector('[data-shopping-acquire-components]');
     assert.ok(card, 'components card rendered for the essence');
-    assert.match(card.textContent, /Fire/);
+    assert.equal(card.querySelector('.crafting-shopping-acquire-name').textContent.trim(), fire.name);
     // The acquire card's essence row draws the ONE shared art tile in its glyph
     // face, so it is read by that tile's own hook rather than by a class name.
     const thumb = card.querySelector('[data-medallion="glyph"]');
     assert.ok(thumb, 'essence icon tile rendered');
     assert.match(thumb.getAttribute('style'), /width: 26px; height: 26px; --fab-medallion-glyph: 11px;/, 'the 26px rung and its 11px glyph');
     assert.ok(thumb.querySelector('i').classList.contains('fa-fire'));
-    assert.match(card.textContent, /"have":0,"need":2/, 'have/need remains visible');
+    assert.equal(
+      card.querySelector('[data-shopping-chip]').textContent.trim(),
+      shopping('Owned', { have: fire.have, need: fire.totalNeed }),
+      'have/need remains visible'
+    );
     assert.equal(summaryCount(target, 'components'), '1');
   });
 
@@ -211,8 +243,10 @@ describe('ShoppingList mounted behavior', () => {
       2,
       'the available tool is omitted'
     );
-    assert.ok(card.querySelector('[data-shopping-tool-mode="acquire"]'), 'missing tool → Acquire');
-    assert.ok(card.querySelector('[data-shopping-tool-mode="repair"]'), 'broken tool → Repair');
+    const toolMode = (mode) => card.querySelector(`[data-shopping-tool-mode="${mode}"]`);
+    assert.equal(toolMode('acquire').textContent.trim(), shopping('Acquire'), 'missing tool → Acquire');
+    assert.equal(toolMode('repair').textContent.trim(), shopping('Repair'), 'broken tool → Repair');
+    assert.equal(card.querySelector('.fab-kicker').textContent.trim(), shopping('AcquireTools'));
     assert.equal(summaryCount(target, 'tools'), '2');
   });
 
@@ -248,7 +282,7 @@ describe('ShoppingList mounted behavior', () => {
 
     const remove = target.querySelector('.crafting-shopping-remove');
     assert.ok(remove.classList.contains('fabricate-icon-button'), 'the shared icon button');
-    assert.match(remove.getAttribute('aria-label'), /Shopping\.Remove/);
+    assert.equal(remove.getAttribute('aria-label'), shopping('Remove'));
     remove.click();
     flushSync();
     assert.deepEqual(removed, ['recipe-1'], 'onRemove called with the recipe id');
@@ -395,7 +429,7 @@ describe('ShoppingList currency rows', () => {
 
   before(async () => {
     await harness.setup();
-    restoreI18n = installLangBackedI18n(repoRoot);
+    restoreI18n = installKeyedI18n({ fillSlots: true });
   });
   after(() => {
     restoreI18n();
@@ -411,20 +445,16 @@ describe('ShoppingList currency rows', () => {
 
     const row = target.querySelector('.crafting-shopping-acquire-row');
     assert.ok(Boolean(row), 'an unaffordable cost still belongs on the acquire list');
-    assert.match(row.textContent, /100 gp/, 'the row NAME is the whole statement of the cost');
+    assert.equal(
+      row.querySelector('.crafting-shopping-acquire-name').textContent.trim(),
+      CURRENCY_ENTRY.name,
+      'the row NAME is the whole statement of the cost'
+    );
 
     // Asserted on the CHIP ITSELF before any marker attribute.
     const chip = chipIn(target);
     assert.ok(Boolean(chip), 'the row still carries a chip');
-    assert.equal(chip.textContent.trim(), "Can't afford", 'the shipped copy, read by key');
-    assert.ok(
-      !/Shopping\.Owned/.test(chip.textContent),
-      'the chip must not go through the have/need owned key'
-    );
-    assert.ok(
-      !/\bhave\b|\bneed\b|\b0\b|\b100\b/.test(chip.textContent),
-      `the chip must name neither the placeholder balance nor the price: "${chip.textContent}"`
-    );
+    assert.equal(chip.textContent.trim(), shopping('CurrencyShort'), 'the shipped copy, read by key');
     assert.equal(chip.getAttribute('data-shopping-chip'), 'currency');
     assert.equal(chipToneOf(chip), 'danger', 'a real shortfall is a danger chip');
     assert.ok(!row.querySelector('[data-shopping-chip="ratio"]'), 'and never the ratio chip');
@@ -449,7 +479,12 @@ describe('ShoppingList currency rows', () => {
     // The control: the currency branch must not swallow the ordinary chip.
     const target = await harness.mount({ aggregate: aggregate(), entries: [ENTRY] });
     const chip = chipIn(target);
-    assert.equal(chip.textContent.trim(), '2 / 4 owned', 'a component row keeps its ratio');
+    const [water] = aggregate().ingredients;
+    assert.equal(
+      chip.textContent.trim(),
+      shopping('Owned', { have: water.have, need: water.totalNeed }),
+      'a component row keeps its ratio'
+    );
     assert.equal(chip.getAttribute('data-shopping-chip'), 'ratio');
     assert.equal(chipToneOf(chip), 'danger');
   });
@@ -467,11 +502,7 @@ describe('ShoppingList currency rows', () => {
     });
 
     const chip = chipIn(target);
-    assert.equal(chip.textContent.trim(), 'Setup needed');
-    assert.ok(
-      !/afford/i.test(chip.textContent),
-      `a solvent player must not be told they cannot pay: "${chip.textContent}"`
-    );
+    assert.equal(chip.textContent.trim(), shopping('CurrencyUnavailable'));
     assert.equal(
       chipToneOf(chip),
       'warning',
@@ -524,16 +555,16 @@ describe('ShoppingList currency rows', () => {
     });
 
     const chip = chipIn(target);
-    assert.equal(chip.textContent.trim(), '×5', 'the row states the repeat, not a verdict');
-    assert.ok(
-      !/afford/i.test(chip.textContent),
-      `neither verdict was established, so neither may be shown: "${chip.textContent}"`
+    assert.equal(
+      chip.textContent.trim(),
+      shopping('CurrencyRepeats', { count: 5 }),
+      'the row states the repeat, not a verdict'
     );
     assert.equal(chipToneOf(chip), 'neutral');
     assert.equal(chip.getAttribute('data-shopping-chip'), 'currency-unchecked');
     assert.equal(
       chip.getAttribute('title'),
-      'Fabricate checked whether you can afford one craft. This plan spends that cost 5 times.',
+      shopping('CurrencyRepeatsHint', { count: 5 }),
       'and the hover says exactly what was and was not checked'
     );
     assert.equal(

@@ -12,6 +12,7 @@
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
 
+import en from '../../lang/en.json' with { type: 'json' };
 import { createViteFixtureServer, pressPointerOn } from '../helpers/vite-fixture-server.js';
 
 /** Sub-pixel slack for a rect comparison. Widths here differ by whole pixels or not at all. */
@@ -132,7 +133,6 @@ describe('a caption click cannot close a list it is wrapped in a <label> with', 
   });
 
   it('closes from open on a DEMOTED CONVERTED SITE, not only on the synthetic shape', async () => {
-    // The second subject: a site the select conversion actually converted.
     const converted = await captionClickLegs(
       'currency',
       '[data-world-currency-strategy] .fabricate-field > span',
@@ -144,9 +144,9 @@ describe('a caption click cannot close a list it is wrapped in a <label> with', 
       'the converted spend-strategy control closes when its own caption is pressed, which is ' +
         'the property the demotion buys'
     );
-    assert.match(
+    assert.equal(
       converted.accessibleName,
-      /Spend strategy/,
+      en.FABRICATE.Admin.Manager.CurrencyUnits.SpendStrategy,
       'and it is still named by that caption through `aria-labelledby`'
     );
   });
