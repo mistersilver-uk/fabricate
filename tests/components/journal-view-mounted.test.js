@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { after, afterEach, before, describe, it } from 'node:test';
 
@@ -15,6 +14,8 @@ import {
   workpieceRuns,
 } from '../helpers/iterativeJournalListing.js';
 import { makeCraftingRun, makeGatheringRun, makeSucceededRun } from '../helpers/journal-fixtures.js';
+import { makeJournal, makeServices } from '../helpers/journalViewStore.js';
+import { installKeyedI18n, localizedIn, rendered } from '../helpers/localizedCopy.js';
 import { choosePageSize } from '../helpers/page-size-control.js';
 import { chooseSelectOption } from '../helpers/select-control.js';
 import {
@@ -31,7 +32,6 @@ import {
 } from '../helpers/svelte-component-harness.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
-const english = JSON.parse(readFileSync(resolve(repoRoot, 'lang/en.json'), 'utf8'));
 const component = (name) => `src/ui/svelte/components/${name}.svelte`;
 const harness = createMountedComponentHarness({
   repoRoot,
@@ -134,74 +134,20 @@ const harness = createMountedComponentHarness({
   componentPath: 'src/ui/svelte/apps/journal/JournalView.svelte',
 });
 
-function makeJournal(overrides = {}) {
-  const calls = Object.fromEntries(
-    ['load', 'select', 'search', 'kind', 'status', 'activeSort', 'historySort', 'activePage',
-      'activeSize', 'historyPage', 'historySize', 'execute', 'pause', 'resume',
-      'completion', 'selection', 'cancel', 'dismiss', 'viewStage'].map((key) => [key, []])
-  );
-  const store = {
-    loading: false,
-    error: false,
-    listing: { selectedActorId: 'Actor.actor-1' },
-    worldTime: 0,
-    activePageItems: [],
-    activeRuns: [],
-    activeCount: 0,
-    activeCounts: { all: 0, ready: 0, inProgress: 0, paused: 0 },
-    activePage: 0,
-    activePageSize: 4,
-    pageSizes: [4, 6, 12, 25],
-    historyPageItems: [],
-    historyCount: 0,
-    historyPage: 0,
-    historyPageSize: 4,
-    historyPageSizes: [4, 6, 12, 25],
-    selectedRun: null,
-    selectedRunKey: '',
-    selectedRunId: '',
-    viewedStageIndex: 0,
-    search: '',
-    kindFilter: ['crafting', 'gathering', 'salvage', 'alchemy'],
-    activeStatusFilter: 'all',
-    activeSort: 'soonestReady',
-    historySort: 'newest',
-    loadedOnce: true,
-    busyRunKey: '',
-    load: (...args) => calls.load.push(args),
-    tickWorldTime() {},
-    select: (value) => calls.select.push(value),
-    setSearch: (value) => calls.search.push(value),
-    toggleKind: (value) => calls.kind.push(value),
-    setActiveStatusFilter: (value) => calls.status.push(value),
-    setActiveSort: (value) => calls.activeSort.push(value),
-    setHistorySort: (value) => calls.historySort.push(value),
-    setActivePage: (value) => calls.activePage.push(value),
-    setActivePageSize: (value) => calls.activeSize.push(value),
-    setHistoryPage: (value) => calls.historyPage.push(value),
-    setHistoryPageSize: (value) => calls.historySize.push(value),
-    execute: (run) => calls.execute.push(run),
-    pause: (run) => calls.pause.push(run),
-    resume: (run) => calls.resume.push(run),
-    setCompletionMode: (run, value) => calls.completion.push([run, value]),
-    setSelection: (run, value) => calls.selection.push([run, value]),
-    cancel: (run) => calls.cancel.push(run),
-    dismiss: (run) => calls.dismiss.push(run),
-    viewStage: (run, value) => calls.viewStage.push([run, value]),
-    ...overrides,
-  };
-  return { store, calls };
-}
+const jcopy = (key, data = {}) => rendered(`FABRICATE.App.Journal.${key}`, data);
+const pagination = (key, data = {}) => rendered(`FABRICATE.Admin.Manager.Pagination.${key}`, data);
+const mountPlain = harness.mount;
 
-function makeServices(journal) {
-  return {
-    journal,
-    actorBar: { selectedActorId: 'Actor.actor-1' },
-    getWorldTimeComponents: () => ({ day: 13, hour: 8, minute: 0, secondsPerDay: 86400 }),
-  };
+/** Set the harness up under keyed copy and the app root's localizer; returns the copy restore. */
+async function setUpKeyedHarness() {
+  await harness.setup();
+  const restore = installKeyedI18n({ fillSlots: true });
+  const { mountWithLocalizer } = await harness.loadRawModule('src/ui/svelte/util/appLocalizer.js');
+  const { localize } = await harness.loadRawModule('src/ui/svelte/util/foundryBridge.js');
+  harness.mount = mountWithLocalizer(mountPlain, localize);
+  return restore;
 }
-
-const HISTORY = 'FABRICATE.App.Journal.History.';
+const history = (key, data = {}) => jcopy(`History.${key}`, data);
 
 /** A terminal legacy gathering record as the builder projects it, never a hand-written yield. */
 function historicalGatheringRun(id, rows, awards) {
@@ -282,7 +228,9 @@ const KIND_SUBSETS = Array.from({ length: 16 }, (_unused, mask) =>
   RUN_KINDS.filter((_kind, index) => mask & (1 << index))
 );
 
-const KIND_KEY = 'FABRICATE.App.Journal.Filters.Kind.';
+const kindCopy = (key, data = {}) => jcopy(`Filters.Kind.${key}`, data);
+const KIND_SUMMARY_LIST = { style: 'short', type: 'unit' };
+const listedKinds = (text) => localizedIn(text).filter(({ key }) => key === '#list').map(({ data }) => data)[0];
 const kindTrigger = (target) =>
   target.querySelector(':scope [data-journal-kind-filter] [data-journal-kind-trigger]');
 
@@ -323,18 +271,15 @@ async function settle() {
 }
 
 describe('JournalView mounted behavior', () => {
+  let restoreI18n;
   before(async () => {
-    await harness.setup();
-    const localize = globalThis.game.i18n.localize;
-    globalThis.game.i18n.localize = (key) => {
-      const prefix = 'FABRICATE.App.Journal.WhatToExpect.';
-      return key.startsWith(prefix)
-        ? english.FABRICATE.App.Journal.WhatToExpect[key.slice(prefix.length)] ?? key
-        : localize(key);
-    };
+    restoreI18n = await setUpKeyedHarness();
   });
   afterEach(() => harness.remount());
-  after(() => harness.teardown());
+  after(() => {
+    restoreI18n?.();
+    harness.teardown();
+  });
 
   it('keeps loading, error, and no-actor branches explicit', async () => {
     for (const [overrides, state] of [
@@ -368,14 +313,14 @@ describe('JournalView mounted behavior', () => {
     await settle();
     const rows = [...target.querySelectorAll('[data-history-run-id]')];
     const finished = target.querySelector('.journal-history-list');
-    assert.equal(finished.getAttribute('aria-label'), 'FABRICATE.App.Journal.History.Title', 'the Finished list is named');
+    assert.equal(finished.getAttribute('aria-label'), history('Title'), 'the Finished list is named');
     assert.ok(rows.every((row) => row.getAttribute('role') === 'button'), 'each Finished entry opens through a button');
     assert.equal(finished.querySelectorAll(':scope > [role="listitem"]').length, 4, 'one listitem per entry');
     assert.equal(target.querySelectorAll('[data-pagination-compact]').length, 2);
     assert.ok(!target.querySelector('[data-history-quantity], .fab-log-list-meta .manager-chip'));
     assert.deepEqual(rows.map((row) => row.querySelector('[data-history-outcome]')?.getAttribute('data-history-outcome')), ['succeeded', 'failed', 'cancelled', 'unknown']);
     assert.deepEqual(rows.map((row) => row.querySelector('.manager-chip[data-history-outcome]')?.textContent.trim()),
-      ['History.Made', 'Status.failed', 'Status.cancelled', 'Status.unknown'].map((key) => `FABRICATE.App.Journal.${key}`));
+      ['History.Made', 'Status.failed', 'Status.cancelled', 'Status.unknown'].map((key) => jcopy(key)));
     assert.deepEqual(rows.map((row) => ['is-positive', 'is-danger'].filter((tone) => row.querySelector('[data-history-outcome]').classList.contains(tone))), [['is-positive'], ['is-danger'], [], []], 'a success reads positive and a failure danger');
     rows[3].dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
     assert.equal(calls.select[0].id, 'outcome-3');
@@ -427,9 +372,10 @@ describe('JournalView mounted behavior', () => {
     const outcomes = [...target.querySelectorAll('[data-history-outcome]')];
     assert.deepEqual(outcomes.map((node) => node.dataset.historyOutcome), ['unknown', 'recovery', 'inProgress']);
     assert.deepEqual(outcomes.map((node) => ['is-positive', 'is-warning', 'is-info'].filter((tone) => node.classList.contains(tone))), [[], ['is-warning'], ['is-info']], 'recovery reads warning and unsettled info, never positive');
-    assert.match(outcomes[0].textContent, /unknown/i);
-    assert.match(outcomes[1].textContent, /Recovery/i);
-    assert.match(outcomes[2].textContent, /progress/i);
+    assert.deepEqual(
+      outcomes.map((node) => node.textContent.trim()),
+      ['Status.unknown', 'Notice.RecoveryTitle', 'Status.inProgress'].map((key) => jcopy(key))
+    );
   });
 
   // The lab's iterative workpieces as the real builder lists them.
@@ -449,9 +395,12 @@ describe('JournalView mounted behavior', () => {
     assert.equal(boundary.querySelector('[data-run-attention]').dataset.runAttention, 'stepDone');
     assert.equal(boundary.querySelector('.journal-run-status').dataset.runStatus, 'inProgress');
     const when = (id) => target.querySelector(`[data-history-run-id="${id}"] .fab-log-list-when`).textContent;
-    assert.match(when('iw-run-failed'), /History\.WhenSessions.*"sessions":"2 sessions"/);
-    assert.match(when('iw-run-made'), /"sessions":"1 session"/);
-    assert.doesNotMatch(when(plain.id), /WhenSessions/, 'a run that is not iterative keeps its time alone');
+    const sessionsOf = (id) => finished.find((run) => run.id === id).stepLabel;
+    const today = jcopy('RelativeTime.Today');
+    for (const id of ['iw-run-failed', 'iw-run-made']) {
+      assert.equal(when(id), jcopy('History.WhenSessions', { when: today, sessions: sessionsOf(id) }));
+    }
+    assert.equal(when(plain.id), today, 'a run that is not iterative keeps its time alone');
     const outcomes = finished.map(
       (run) => target.querySelector(`[data-history-run-id="${run.id}"] [data-history-outcome]`).dataset.historyOutcome
     );
@@ -470,12 +419,14 @@ describe('JournalView mounted behavior', () => {
     const target = await harness.mount({ services: makeServices(store) });
     await settle();
     const when = (id) => target.querySelector(`[data-history-run-id="${id}"] .fab-log-list-when`).textContent.trim();
-    assert.equal(when('iw-run-failed'), '2 sessions');
-    assert.equal(when('iw-run-made'), '1 session');
+    for (const id of ['iw-run-failed', 'iw-run-made']) {
+      const label = undated.find((run) => run.id === id).stepLabel;
+      assert.ok(label.length > 0, 'the record carries its session count');
+      assert.equal(when(id), label);
+    }
   });
 
   describe('the Active list of runs that are not iterative', () => {
-    const KEY = 'FABRICATE.App.Journal.';
     const runs = [makeCraftingRun(), makeGatheringRun()];
     const states = {
       populated: { activePageItems: runs, activeRuns: runs, activeCount: 2 },
@@ -506,31 +457,31 @@ describe('JournalView mounted behavior', () => {
     /** The frame every state draws: title, sort, scroll body, pagination, and no iterative hook. */
     const assertFrame = (list, { count, summary, page, next }) => {
       const title = list.querySelector('h3#journal-active-runs-title');
-      assert.equal(text(title), `${KEY}ActiveRuns.Title${KEY}ActiveRuns.Count:{"count":${count}}`);
+      assert.equal(text(title), `${jcopy('ActiveRuns.Title')}${jcopy('ActiveRuns.Count', { count })}`);
       const sort = list.querySelector('[data-journal-sort="active"]');
       assert.equal(sort.getAttribute('role'), 'combobox');
       assert.equal(sort.getAttribute('aria-haspopup'), 'listbox');
       assert.equal(sort.getAttribute('aria-expanded'), 'false');
-      assert.equal(text(labelledBy(list, sort)), `${KEY}ActiveRuns.Sort.Label`);
-      assert.equal(text(sort), `${KEY}ActiveRuns.Sort.SoonestReady`);
+      assert.equal(text(labelledBy(list, sort)), jcopy('ActiveRuns.Sort.Label'));
+      assert.equal(text(sort), jcopy('ActiveRuns.Sort.SoonestReady'));
       assert.ok(list.querySelector('[data-journal-list-scroll]'));
 
       const compact = list.querySelector('[data-pagination-compact]');
-      assert.equal(compact.getAttribute('aria-label'), `${KEY}ActiveRuns.Title`);
+      assert.equal(compact.getAttribute('aria-label'), jcopy('ActiveRuns.Title'));
       assert.equal(
         compact.querySelector('nav').getAttribute('aria-label'),
-        `${KEY}ActiveRuns.Title`
+        jcopy('ActiveRuns.Title')
       );
       assert.equal(text(compact.querySelector('[data-pagination-summary]')), summary);
       assert.equal(text(compact.querySelector('[data-pagination-page]')), page);
       const previous = compact.querySelector('[data-pagination-prev]');
       const following = compact.querySelector('[data-pagination-next]');
-      assert.equal(previous.getAttribute('aria-label'), 'Previous page');
-      assert.equal(following.getAttribute('aria-label'), 'Next page');
+      assert.equal(previous.getAttribute('aria-label'), pagination('Previous'));
+      assert.equal(following.getAttribute('aria-label'), pagination('Next'));
       assert.equal(previous.disabled, true);
       assert.equal(following.disabled, !next);
       const group = compact.querySelector('[role="radiogroup"]');
-      assert.equal(text(labelledBy(list, group)), 'Per page');
+      assert.equal(text(labelledBy(list, group)), pagination('PerPage'));
       const radios = [...group.querySelectorAll('input[type="radio"]')];
       assert.deepEqual(
         radios.map((radio) => [radio.value, radio.checked]),
@@ -578,19 +529,19 @@ describe('JournalView mounted behavior', () => {
         const selected = index === selectedIndex ? 'true' : 'false';
         assert.equal(card.getAttribute('data-selected'), selected);
         assert.equal(card.getAttribute('aria-pressed'), selected);
-        assert.equal(card.getAttribute('aria-label'), `${want.name}, ${KEY}Status.inProgress`);
+        assert.equal(card.getAttribute('aria-label'), `${want.name}, ${jcopy('Status.inProgress')}`);
         const described = card.getAttribute('aria-describedby').split(' ');
         assert.ok(described.length > 0);
         for (const id of described) assert.ok(item.querySelector(`[id="${id}"]`), id);
         const chip = card.querySelector('.journal-run-status');
         if (index === 0) assert.ok(chip.classList.contains('is-info'), 'the status chip is info');
         assert.equal(chip.querySelector('i').getAttribute('aria-hidden'), 'true');
-        assert.equal(text(chip), `${KEY}Status.inProgress`);
+        assert.equal(text(chip), jcopy('Status.inProgress'));
         assert.equal(card.querySelector('.fab-medallion-img').getAttribute('alt'), '');
         assert.equal(text(card.querySelector('.fabricate-list-row-name')), want.name);
         assert.equal(text(card.querySelector('.journal-run-card-subtitle')), want.subtitle);
         const step = card.querySelector('.journal-run-card-step');
-        assert.equal(step ? text(step) : null, want.step ? 'Step 1 of 2' : null);
+        assert.equal(step ? text(step) : null, want.step ? runs[index].stepLabel : null);
 
         const progress = item.querySelector('[data-run-progress="0"]');
         const group = progress.querySelector('[role="group"]');
@@ -604,16 +555,18 @@ describe('JournalView mounted behavior', () => {
           for (const bar of bars) assert.ok(bar.hasAttribute('aria-valuetext'));
         } else {
           assert.equal(bars.length, 1);
-          assert.equal(bars[0].getAttribute('aria-label'), `${KEY}Progress.Label`);
+          assert.equal(bars[0].getAttribute('aria-label'), jcopy('Progress.Label'));
         }
         assert.equal(
           text(item.querySelector('[data-run-countdown]')),
-          `${KEY}Countdown.Remaining:{"time":"${want.left}"}`
+          jcopy('Countdown.Remaining', { time: want.left })
         );
       }
     };
 
-    const POPULATED = { count: 2, summary: 'Showing 1–2 of 2', page: 'Page 1 of 1', next: false };
+    const range = (first, last, total) => pagination('Range', { first, last, total });
+    const pageOf = (page, total) => pagination('PageOf', { page, total });
+    const POPULATED = { count: 2, summary: range(1, 2, 2), page: pageOf(1, 1), next: false };
 
     it('draws the populated list with its two run cards', async () => {
       const list = await mountList('populated');
@@ -629,7 +582,7 @@ describe('JournalView mounted behavior', () => {
 
     it('counts and pages a longer list', async () => {
       const list = await mountList('paged');
-      assertFrame(list, { count: 9, summary: 'Showing 1–4 of 9', page: 'Page 1 of 3', next: true });
+      assertFrame(list, { count: 9, summary: range(1, 4, 9), page: pageOf(1, 3), next: true });
     });
 
     for (const [state, copy] of [
@@ -640,12 +593,12 @@ describe('JournalView mounted behavior', () => {
         const list = await mountList(state);
         assertFrame(list, {
           count: 0,
-          summary: 'Showing 0–0 of 0',
-          page: 'Page 1 of 1',
+          summary: range(0, 0, 0),
+          page: pageOf(1, 1),
           next: false,
         });
         const empty = list.querySelector('[data-journal-empty="active"]');
-        assert.equal(text(empty), `${KEY}${copy}`);
+        assert.equal(text(empty), jcopy(copy));
         assert.equal(empty.querySelector('i').getAttribute('aria-hidden'), 'true');
         assert.ok(!list.querySelector('[role="list"]'));
       });
@@ -721,21 +674,20 @@ describe('JournalView mounted behavior', () => {
       'no tab names a badge the player is never shown'
     );
     const merged = target.querySelector('[data-journal-status-filter] label:has(input[value="inProgress"])');
-    // The harness localizes to the key.
-    assert.match(merged.textContent, /Filters\.Status\.InProgress/, 'the tab is the merged one');
-    assert.match(merged.textContent, /4/, 'and carries the merged count');
+    assert.equal(
+      merged.querySelector('.manager-segment-label').textContent,
+      jcopy('Filters.Status.InProgress'),
+      'the tab is the merged one'
+    );
+    assert.equal(merged.querySelector('.manager-segment-count').textContent, '4', 'and carries the merged count');
 
     merged.querySelector('input').click();
     assert.deepEqual(calls.status, ['inProgress']);
   });
 
   it('labels every status tab with its localized text and the count it carries', async () => {
-    const statuses = english.FABRICATE.App.Journal.Filters.Status;
-    const prefix = 'FABRICATE.App.Journal.Filters.Status.';
-    const localize = globalThis.game.i18n.localize;
-    globalThis.game.i18n.localize = (key) =>
-      key.startsWith(prefix) ? statuses[key.slice(prefix.length)] ?? key : localize(key);
-    try {
+    {
+      const status = (name) => jcopy(`Filters.Status.${name}`);
       const run = makeCraftingRun();
       const { store } = makeJournal({
         activePageItems: [run], activeRuns: [run], activeCount: 6,
@@ -745,14 +697,12 @@ describe('JournalView mounted behavior', () => {
       const group = target.querySelector('[data-journal-status-filter]');
       assert.deepEqual(
         [...group.querySelectorAll('.manager-segment-label')].map((node) => node.textContent),
-        [statuses.All, statuses.Ready, statuses.InProgress, statuses.Paused]
+        ['All', 'Ready', 'InProgress', 'Paused'].map(status)
       );
       assert.deepEqual(
         [...group.querySelectorAll('.manager-segment-count')].map((node) => node.textContent),
         ['6', '1', '4', '1']
       );
-    } finally {
-      globalThis.game.i18n.localize = localize;
     }
   });
 
@@ -974,7 +924,10 @@ describe('JournalView mounted behavior', () => {
     const target = await harness.mount({ services: makeServices(store) });
     assert.match(target.querySelector('[data-history-items="produced"]').textContent, /Healing Potion/);
     assert.ok(!target.querySelector('[data-journal-record]'));
-    assert.match(target.querySelector('[data-journal-this-run]').textContent, /DayWithClock/u);
+    // The fixture's started and finished times, read by the calendar service as day 14 at 08:00.
+    const thisRun = target.querySelector('[data-journal-this-run]').textContent;
+    const when = jcopy('Time.DayWithClock', { day: 14, time: '08:00' });
+    assert.ok(thisRun.includes(`${jcopy('About.Started')} ${when}`) && thisRun.includes(`${jcopy('History.Closed')} ${when}`));
     assert.ok(target.querySelector('[data-journal-guidance]'));
     assert.ok(!target.querySelector('[data-journal-verdict="succeeded"]'), 'ordinary reselected history has no transient success banner');
   });
@@ -997,9 +950,9 @@ describe('JournalView mounted behavior', () => {
     );
     for (const row of rows) {
       assert.deepEqual(fieldsOf(row), [
-        `${HISTORY}RollNotRecorded`,
-        `${HISTORY}ThresholdNotRecorded`,
-        `${HISTORY}OutcomeNotRecorded`,
+        history('RollNotRecorded'),
+        history('ThresholdNotRecorded'),
+        history('OutcomeNotRecorded'),
       ]);
       assert.ok(
         row.querySelector(':scope .fabricate-list-row-meta > [data-yield-reading]') &&
@@ -1008,11 +961,11 @@ describe('JournalView mounted behavior', () => {
       );
       assert.equal(row.className.includes('is-cleared'), false, 'an unknown outcome is not a hit');
       assert.equal(row.className.includes('is-missed'), false, 'nor a miss');
-      assert.equal(oddsChipOf(row).textContent, `${HISTORY}NotRecorded`);
+      assert.equal(oddsChipOf(row).textContent, history('NotRecorded'));
     }
     assert.deepEqual(
       rows.map((row) => row.querySelector('.fabricate-list-row-quantity').textContent),
-      ['FABRICATE.App.Journal.Quantity:{"n":3}', `${HISTORY}NotRecorded`],
+      [jcopy('Quantity', { n: 3 }), history('NotRecorded')],
       'the row with no receipt says so rather than inheriting the 3 or settling at zero'
     );
     assert.equal(
@@ -1022,7 +975,7 @@ describe('JournalView mounted behavior', () => {
     );
     assert.equal(
       target.querySelector('[data-yield-scale] .fab-yield-heading > .fab-kicker').textContent,
-      `${HISTORY}ScalePerRow`,
+      history('ScalePerRow'),
       'and the heading does not assert "where THE roll landed" over a record with no roll at all'
     );
   });
@@ -1044,7 +997,7 @@ describe('JournalView mounted behavior', () => {
     // Two independent rolls.
     assert.equal(
       target.querySelector('[data-yield-scale] .fab-yield-heading > .fab-kicker').textContent,
-      `${HISTORY}ScalePerRow`
+      history('ScalePerRow')
     );
     const rows = [...target.querySelectorAll('[data-yield-entry]')];
     assert.deepEqual(
@@ -1063,18 +1016,18 @@ describe('JournalView mounted behavior', () => {
     assert.deepEqual(
       fieldsOf(rows[1]),
       [
-        `${HISTORY}RolledValue:{"roll":12}`,
-        `${HISTORY}RecordedThreshold:{"threshold":11}`,
-        `${HISTORY}CheckCleared`,
+        history('RolledValue', { roll: 12 }),
+        history('RecordedThreshold', { threshold: 11 }),
+        history('CheckCleared'),
       ],
       evidence
     );
     assert.deepEqual(
       fieldsOf(rows[0]),
       [
-        `${HISTORY}RolledValue:{"roll":5}`,
-        `${HISTORY}RecordedThreshold:{"threshold":1}`,
-        `${HISTORY}CheckCleared`,
+        history('RolledValue', { roll: 5 }),
+        history('RecordedThreshold', { threshold: 1 }),
+        history('CheckCleared'),
       ],
       evidence
     );
@@ -1124,7 +1077,7 @@ describe('JournalView mounted behavior', () => {
     const target = await harness.mount({ services: makeServices(store) });
     assert.equal(target.querySelectorAll('[data-yield-scale]').length, 1, 'active scale has no duplicate received aggregate');
     assert.ok(target.querySelector('[data-yield-cut]'));
-    assert.match(target.querySelector('.player-detail-header-meta').textContent, /d100/u);
+    assert.ok(target.querySelector('.player-detail-header-meta').textContent.includes(jcopy('Mode.d100')));
 
     harness.remount();
     const routed = makeGatheringRun({
@@ -1142,21 +1095,21 @@ describe('JournalView mounted behavior', () => {
     });
     const routedTarget = await harness.mount({ services: makeServices(routedStore) });
     assert.equal(routedTarget.querySelectorAll('[data-outcome-tier]').length, 2);
-    assert.match(routedTarget.querySelector('.player-detail-header-meta').textContent, /Mode\.routed/u);
+    assert.ok(routedTarget.querySelector('.player-detail-header-meta').textContent.includes(jcopy('Mode.routed')));
     assert.doesNotMatch(routedTarget.querySelector('.player-detail-header-meta').textContent, /null/u);
     const ruleHint = (root) => root.querySelector('[data-outcome-ladder] .fab-outcome-hint').textContent;
-    assert.match(ruleHint(routedTarget), /Yields\.RoutedRule$/u);
+    assert.equal(ruleHint(routedTarget).trim(), jcopy('Yields.RoutedRule'));
 
     // A roll-under or character-value ladder states its own selection rule.
     for (const [ladderRule, key] of [
-      ['under', /Yields\.RoutedRuleUnder$/u],
-      ['underStrict', /Yields\.RoutedRuleUnderStrict$/u],
-      ['adjustment', /Yields\.RoutedRuleAdjustment$/u],
+      ['under', jcopy('Yields.RoutedRuleUnder')],
+      ['underStrict', jcopy('Yields.RoutedRuleUnderStrict')],
+      ['adjustment', jcopy('Yields.RoutedRuleAdjustment')],
     ]) {
       harness.remount();
       const under = makeGatheringRun({ gatheringYield: { ...routed.gatheringYield, ladderRule } });
       const { store: underStore } = makeJournal({ selectedRun: under, selectedRunKey: under.key });
-      assert.match(ruleHint(await harness.mount({ services: makeServices(underStore) })), key);
+      assert.equal(ruleHint(await harness.mount({ services: makeServices(underStore) })).trim(), key);
     }
 
     harness.remount();
@@ -1174,7 +1127,7 @@ describe('JournalView mounted behavior', () => {
     const straightTarget = await harness.mount({ services: makeServices(straightStore) });
     assert.ok(straightTarget.querySelector('[data-yield-entry="ore"]'));
     assert.ok(straightTarget.querySelector('[data-yield-cut]') === null);
-    assert.match(straightTarget.querySelector('.player-detail-header-meta').textContent, /Mode\.straight/u);
+    assert.ok(straightTarget.querySelector('.player-detail-header-meta').textContent.includes(jcopy('Mode.straight')));
   });
 
   it('personalizes active d100 chances without replacing terminal evidence', async () => {
@@ -1253,7 +1206,9 @@ describe('JournalView mounted behavior', () => {
     const { store } = makeJournal({ selectedRun: run, selectedRunKey: run.key });
     const reading = (target) => target.querySelector('[data-yield-entry="herb"]').textContent;
     const authored = await harness.mount({ services: makeServices(store) });
-    assert.match(reading(authored), /Yields\.HighRollThreshold:\{"chance":30,"threshold":71\}/u);
+    assert.ok(
+      reading(authored).includes(jcopy('Yields.HighRollThreshold', { chance: 30, threshold: 71 }))
+    );
 
     harness.remount();
     const personalized = await harness.mount({
@@ -1266,7 +1221,9 @@ describe('JournalView mounted behavior', () => {
       },
     });
     await settle();
-    assert.match(reading(personalized), /"chance":72,"threshold":61\}/u);
+    assert.ok(
+      reading(personalized).includes(jcopy('Yields.HighRollThreshold', { chance: 72, threshold: 61 }))
+    );
   });
 
   it('reports a personalized gathering preview failure and keeps the authored scale visible', async () => {
@@ -1312,10 +1269,11 @@ describe('JournalView mounted behavior', () => {
     const target = await harness.mount({ services: makeServices(store) });
     assert.ok(!target.querySelector('[data-journal-time-remaining]'));
     assert.equal(target.querySelectorAll('[data-journal-summary-card]').length, 2);
-    assert.match(target.querySelector('[data-journal-summary-card="check"]').textContent, /NoCheck|No check/u);
-    const guidance = target.querySelector('[data-journal-guidance]').textContent;
-    assert.match(guidance, /no check.*finish crafting to complete/iu);
-    assert.doesNotMatch(guidance, /roll/iu);
+    assert.ok(target.querySelector('[data-journal-summary-card="check"]').textContent.includes(jcopy('Summary.NoCheck')));
+    assert.equal(
+      target.querySelector('[data-journal-guidance]').textContent.trim(),
+      jcopy('WhatToExpect.CraftingSingleStepNoCheck')
+    );
   });
 
   it('describes current gathering as manually resolved while preserving legacy guidance', async () => {
@@ -1323,16 +1281,15 @@ describe('JournalView mounted behavior', () => {
     const { store } = makeJournal({ selectedRun: current, selectedRunKey: current.key });
     const currentTarget = await harness.mount({ services: makeServices(store) });
     const currentGuidance = currentTarget.querySelector('[data-journal-guidance]').textContent;
-    assert.match(currentGuidance, /available action to resolve/iu);
-    assert.doesNotMatch(currentGuidance, /resolves automatically/iu);
+    assert.equal(currentGuidance.trim(), jcopy('WhatToExpect.GatheringManual'));
 
     harness.remount();
     const legacy = makeGatheringRun();
     const { store: legacyStore } = makeJournal({ selectedRun: legacy, selectedRunKey: legacy.key });
     const legacyTarget = await harness.mount({ services: makeServices(legacyStore) });
-    assert.match(
-      legacyTarget.querySelector('[data-journal-guidance]').textContent,
-      /resolves automatically/iu
+    assert.equal(
+      legacyTarget.querySelector('[data-journal-guidance]').textContent.trim(),
+      jcopy('WhatToExpect.Gathering')
     );
   });
 
@@ -1365,9 +1322,10 @@ describe('JournalView mounted behavior', () => {
     const futureTarget = await harness.mount({ services: makeServices(store) });
     assert.ok(!futureTarget.querySelector('[data-journal-summary]'));
     // A future stage states the time it needs in words; only a live countdown is H:M:S.
-    assert.match(
-      futureTarget.querySelector('[data-stage-card]').textContent,
-      /Duration\.HourMany:\{"count":2\}/u
+    assert.ok(
+      futureTarget
+        .querySelector('[data-stage-card]')
+        .textContent.includes(jcopy('Duration.HourMany', { count: 2 }))
     );
     assert.doesNotMatch(futureTarget.querySelector('[data-stage-card]').textContent, /2h 0m 0s/u);
     const check = futureTarget.querySelector('[data-stage-card]').textContent;
@@ -1442,7 +1400,7 @@ describe('JournalView mounted behavior', () => {
     assert.ok(notice, 'the uncertain-effect notice still leads');
     const action = notice.querySelector('[data-notice-action]');
     assert.ok(Boolean(action), 'and it carries the release the GM needs');
-    assert.match(action.textContent, /Recovery\.Action/u);
+    assert.equal(action.textContent.trim(), jcopy('Recovery.Action'));
   });
 
   it('shows recovery evidence without disclosing selection internals on a redacted owner run', async () => {
@@ -1557,26 +1515,25 @@ describe('JournalView mounted behavior', () => {
       partial.history = partial.history.filter((entry) => entry.activityKind !== 'alchemy');
       const { target } = await mountStore(partial);
       await showOnly(target, ['alchemy']);
-      assert.match(
-        target.querySelector('[data-journal-empty="history"]').textContent,
-        /Empty\.MatchingHistory/u,
+      assert.equal(
+        target.querySelector('[data-journal-empty="history"]').textContent.trim(),
+        jcopy('Empty.MatchingHistory'),
         'one kind shown over no run of it is a filtered empty'
       );
       harness.remount();
 
       const { target: allOn } = await mountStore({ ...kindListing(), activeRuns: [], history: [] });
-      const plain = allOn.querySelector('[data-journal-empty="history"]').textContent;
-      assert.match(plain, /Empty\.History/u, 'every kind shown over an empty journal is plain');
-      assert.doesNotMatch(plain, /Matching/u);
+      const plain = allOn.querySelector('[data-journal-empty="history"]').textContent.trim();
+      assert.equal(plain, jcopy('Empty.History'), 'every kind shown over an empty journal is plain');
     });
 
     it('names each option by its visible kind name, and the whole row ticks it', async () => {
       const { store, target } = await mountStore();
       const option = kindOption(target, 'gathering');
       assert.equal(option.getAttribute('role'), 'option');
-      assert.match(
-        option.querySelector('.journal-kind-name').textContent,
-        /Kind\.Gathering/u,
+      assert.equal(
+        option.querySelector('.journal-kind-name').textContent.trim(),
+        kindCopy('Gathering'),
         'the row names its kind'
       );
       assert.ok(!option.hasAttribute('aria-label'), 'named by its own content, not a hidden string');
@@ -1600,10 +1557,10 @@ describe('JournalView mounted behavior', () => {
       assert.equal(trigger.dataset.keyboardFocus, 'true');
       assert.ok(trigger.querySelector('i.fa-layer-group'), 'the trigger leads with the layers glyph');
       assert.ok(trigger.querySelector('i.fa-chevron-down'), 'and trails a closed chevron');
-      assert.equal(summaryOf(target), `${KIND_KEY}All`, 'every kind shown reads as all of them');
+      assert.equal(summaryOf(target), kindCopy('All'), 'every kind shown reads as all of them');
       assert.equal(
         trigger.getAttribute('aria-label'),
-        `${KIND_KEY}Name:${JSON.stringify({ label: `${KIND_KEY}Label`, summary: `${KIND_KEY}All` })}`,
+        kindCopy('Name', { label: kindCopy('Label'), summary: kindCopy('All') }),
         'named by the filter label plus its summary'
       );
 
@@ -1613,7 +1570,7 @@ describe('JournalView mounted behavior', () => {
       assert.equal(panel.querySelectorAll('input').length, 0, 'four options need no search');
       const list = panel.querySelector('[role="listbox"]');
       assert.equal(list.getAttribute('aria-multiselectable'), 'true');
-      assert.equal(list.getAttribute('aria-label'), `${KIND_KEY}Label`);
+      assert.equal(list.getAttribute('aria-label'), kindCopy('Label'));
       assert.equal(trigger.getAttribute('aria-controls'), list.id);
       const rows = [...list.querySelectorAll('[data-journal-kind-option]')];
       assert.deepEqual(rows.map((row) => row.dataset.journalKindOption), RUN_KINDS, 'in label order');
@@ -1629,7 +1586,7 @@ describe('JournalView mounted behavior', () => {
       }
       const showAll = panel.querySelector('[data-journal-kind-show-all]');
       assert.equal(showAll.dataset.keyboardFocus, 'true');
-      assert.match(showAll.textContent, /Kind\.ShowAll/u);
+      assert.equal(showAll.textContent.trim(), kindCopy('ShowAll'));
       assert.equal(showAll.disabled, true, 'nothing is hidden, so there is nothing to switch back on');
       assert.ok(
         list.querySelector('.fab-selection-check').classList.contains('is-sm'),
@@ -1640,13 +1597,18 @@ describe('JournalView mounted behavior', () => {
     it('filters both lists by two ticked kinds and summarises them in label order', async () => {
       const { store, target } = await mountStore();
       await showOnly(target, []);
-      assert.equal(summaryOf(target), `${KIND_KEY}None`);
+      assert.equal(summaryOf(target), kindCopy('None'));
       chooseKind(target, 'salvage');
       chooseKind(target, 'crafting');
       await settle();
       assert.equal(kindTrigger(target).getAttribute('aria-expanded'), 'true', 'the panel stays open');
       assert.deepEqual([...store.kindFilter], ['crafting', 'salvage']);
-      assert.equal(summaryOf(target), `${KIND_KEY}Crafting, ${KIND_KEY}Salvage`, 'label order');
+      const crafting = ['Crafting', 'Salvage'].map((name) => kindCopy(name));
+      assert.deepEqual(
+        listedKinds(summaryOf(target)),
+        { items: crafting, ...KIND_SUMMARY_LIST },
+        'label order'
+      );
       assert.equal(
         target.querySelector(':scope [data-journal-kind-filter]').dataset.journalKindShown,
         'crafting salvage',
@@ -1657,7 +1619,10 @@ describe('JournalView mounted behavior', () => {
         false,
         'hidden kinds enable the footer'
       );
-      assert.match(kindTrigger(target).getAttribute('aria-label'), /Kind\.Crafting, .*Kind\.Salvage/u);
+      assert.equal(
+        kindTrigger(target).getAttribute('aria-label'),
+        kindCopy('Name', { label: kindCopy('Label'), summary: summaryOf(target) })
+      );
       assert.deepEqual(shown(target, 'data-run-id'), ['a-craft', 'a-salvage']);
       assert.deepEqual(shown(target, 'data-history-run-id'), ['h-craft', 'h-salvage']);
       for (const kind of RUN_KINDS) {
@@ -1674,7 +1639,7 @@ describe('JournalView mounted behavior', () => {
       openKinds(target).querySelector('[data-journal-kind-show-all]').click();
       await settle();
       assert.deepEqual([...store.kindFilter], RUN_KINDS);
-      assert.equal(summaryOf(target), `${KIND_KEY}All`);
+      assert.equal(summaryOf(target), kindCopy('All'));
       assert.deepEqual(
         shown(target, 'data-run-id'),
         listing.activeRuns.map((run) => run.id).sort(byCodePoint)
@@ -1767,7 +1732,8 @@ describe('JournalView mounted behavior', () => {
         const empty = target.querySelector(`[data-journal-empty="${list}"]`);
         assert.ok(Boolean(empty), `the ${list} list draws its empty state`);
         assert.ok(empty.classList.contains('manager-empty'), 'through the shared EmptyState');
-        assert.match(empty.textContent, /Empty\.Matching/u, 'and words it as a filtered empty');
+        const matching = jcopy(list === 'active' ? 'Empty.MatchingActive' : 'Empty.MatchingHistory');
+        assert.equal(empty.textContent.trim(), matching, 'and words it as a filtered empty');
       }
       assert.equal(target.querySelectorAll('[data-run-id], [data-history-run-id]').length, 0);
       assert.equal(target.querySelectorAll('.journal-run-list, .journal-history-list').length, 0);
@@ -1776,13 +1742,19 @@ describe('JournalView mounted behavior', () => {
 });
 
 describe('JournalView under a Session Supply and a Post-goal Rest', () => {
+  let restoreI18n;
   before(async () => {
-    await harness.setup();
+    restoreI18n = await setUpKeyedHarness();
   });
   afterEach(() => harness.remount());
-  after(() => harness.teardown());
+  after(() => {
+    restoreI18n?.();
+    harness.teardown();
+  });
 
   const HOUR = 3600;
+  // The calendar's own reading of the lab rest's `readyAt` (day 14 at 08:00): a slot, not copy.
+  const READY_WHEN = jcopy('Time.DayWithClock', { day: 14, time: '08:00' });
 
   /** The Active list of a lab `scenario` over an `iterative` state, the character holding `entry`. */
   const listedRuns = (scenario, iterative, options = {}) => {
@@ -1864,10 +1836,27 @@ describe('JournalView under a Session Supply and a Post-goal Rest', () => {
     const runs = listedRuns('iterative-resting', 'resting');
     const { target, at } = await mountRuns(runs, WORKPIECE_NOW);
     const badge = () => rowOf(target, 'iw-run-temper').querySelector('[data-run-attention="resting"]');
-    assert.match(badge().textContent, /Status\.restLabel:.*"label":"Tempering"/);
-    assert.match(rowOf(target, 'iw-run-temper').textContent, /StepLabel\.Ready:\{"index":1,"count":2/);
+    const rest = runs[0].iterative.rest.label;
+    const stages = runs[0].iterative.progress.stages.length;
+    assert.ok(
+      rowOf(target, 'iw-run-temper').textContent.includes(
+        jcopy('Iterative.StepLabel.Ready', { index: 1, count: stages, when: READY_WHEN })
+      )
+    );
+    assert.equal(badge().textContent.trim(), jcopy('Status.restLabel', { label: rest }));
     await at(WORKPIECE_NOW + 18 * HOUR);
-    assert.match(badge().textContent, /Status\.restOver:.*"label":"Tempering"/);
+    assert.equal(badge().textContent.trim(), jcopy('Status.restOver', { label: rest }));
+  });
+
+  it('reads a single-step resting run by when it is ready alone', async () => {
+    const runs = listedRuns('iterative-resting', 'resting');
+    runs[0].iterative.progress.stages = runs[0].iterative.progress.stages.slice(0, 1);
+    const { target } = await mountRuns(runs);
+    assert.ok(
+      rowOf(target, 'iw-run-temper').textContent.includes(
+        jcopy('Iterative.StepLabel.ReadySingle', { when: READY_WHEN })
+      )
+    );
   });
 
   it('draws a resting badge exactly as authored, never lowercased', async () => {
@@ -1875,8 +1864,10 @@ describe('JournalView under a Session Supply and a Post-goal Rest', () => {
     runs[0].iterative.rest = { ...runs[0].iterative.rest, label: 'Slow TEMPERING' };
     const { target } = await mountRuns(runs);
     const badge = rowOf(target, 'iw-run-temper').querySelector('[data-run-attention="resting"]');
-    assert.match(badge.textContent, /"label":"Slow TEMPERING"/);
-    assert.doesNotMatch(badge.textContent, /slow tempering/);
+    assert.equal(
+      badge.textContent.trim(),
+      jcopy('Status.restLabel', { label: runs[0].iterative.rest.label })
+    );
   });
 
   it('ranks the badges under an award or a choice and above the start', async () => {
