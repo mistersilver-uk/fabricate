@@ -4,8 +4,8 @@
  * the suite and reports `# cancelled`, never `# fail`.
  */
 
-// One quoted path per line, so a guard that follows `compiledExtras` could read these rosters. The
-// primitive guard does not today: it checks only the suite's drop-zone `compiledModules`.
+// One quoted path per line, so the primitive guard can read these rosters: it follows a suite's
+// `compiledExtras` and checks the shared scope tier, its `componentPath` and these extras together.
 export const WORLD_COMPONENT_ENTRY_RAW_MODULES = Object.freeze([
   'src/ui/svelte/actions/dragDrop.js',
   'src/ui/svelte/util/dropUtils.js',
