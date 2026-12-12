@@ -14,6 +14,7 @@ import {
   FOUNDRY_BRIDGE_RAW_MODULES,
   LOCALIZE_OR_RAW_MODULES,
 } from '../helpers/foundryBridgeModules.js';
+import { installKeyedI18n, rendered } from '../helpers/localizedCopy.js';
 import { scopedComponentCss } from '../helpers/scoped-component-css.js';
 import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
 
@@ -50,6 +51,17 @@ const harness = createMountedComponentHarness({
 });
 
 const MACRO_UUID = 'Macro.shrapnel';
+const OWNER_ID = 'cmp-reagent';
+const OWNER_NAME = 'Ground Reagent';
+const MACRO_NAME = 'Shrapnel Burst';
+const EFFECT_EXPR = '2d6';
+
+const C = 'FABRICATE.Admin.Manager.Component.Complications';
+const copy = (key, data = {}) => rendered(`${C}.${key}`, data);
+const sentence = (clauses, effects) =>
+  effects === undefined
+    ? copy('Summary.Sentence', { clauses })
+    : copy('Summary.SentenceWithEffects', { clauses, effects });
 
 const COMPLICATIONS = Object.freeze([
   {
@@ -58,7 +70,7 @@ const COMPLICATIONS = Object.freeze([
     severity: 'severe',
     visibility: 'visible',
     when: { stageMissed: true },
-    effectRoll: { enabled: true, expr: '2d6' },
+    effectRoll: { enabled: true, expr: EFFECT_EXPR },
   },
   { id: 'cx-spoiled', name: 'Spoiled batch', severity: 'minor', visibility: 'gmOnly', when: {} },
   {
@@ -74,9 +86,9 @@ const COMPLICATIONS = Object.freeze([
 function mountList(complications = COMPLICATIONS) {
   return harness.mount({
     complications,
-    ownerId: 'cmp-reagent',
-    ownerName: 'Ground Reagent',
-    macroNames: new Map([[MACRO_UUID, 'Shrapnel Burst']]),
+    ownerId: OWNER_ID,
+    ownerName: OWNER_NAME,
+    macroNames: new Map([[MACRO_UUID, MACRO_NAME]]),
     triggerLabels: new Map(),
   });
 }
@@ -85,18 +97,28 @@ function mountList(complications = COMPLICATIONS) {
 const rowsOf = (target) => [...target.querySelectorAll('[data-complication-row="readonly-gm"]')];
 
 describe('StageComplicationList', () => {
-  before(() => harness.setup());
-  after(() => harness.teardown());
+  let restoreI18n;
+  before(async () => {
+    await harness.setup();
+    restoreI18n = installKeyedI18n({ fillSlots: true });
+  });
+  after(() => {
+    restoreI18n?.();
+    harness.teardown();
+  });
   afterEach(() => harness.remount());
 
   it('RED: is a SortableList named for its count and owner, carrying its owner’s hook', async () => {
     const target = await mountList();
     const list = target.querySelector('ul.fabricate-sortable-list');
     assert.ok(Boolean(list), 'the complications are a list of the shared ordered list’s rows');
-    assert.equal(list.getAttribute('aria-label'), '3 complications on Ground Reagent');
+    assert.equal(
+      list.getAttribute('aria-label'),
+      copy('StripTitle', { count: COMPLICATIONS.length, name: OWNER_NAME })
+    );
     assert.equal(
       list.getAttribute('data-stage-complications'),
-      'cmp-reagent',
+      OWNER_ID,
       'the owner hook is on the list'
     );
     harness.remount();
@@ -104,7 +126,7 @@ describe('StageComplicationList', () => {
     const one = await mountList(COMPLICATIONS.slice(0, 1));
     assert.equal(
       one.querySelector('ul.fabricate-sortable-list')?.getAttribute('aria-label'),
-      '1 complication on Ground Reagent'
+      copy('StripTitleOne', { name: OWNER_NAME })
     );
   });
 
@@ -155,7 +177,12 @@ describe('StageComplicationList', () => {
     const chips = rowsOf(target).map((row) =>
       [...row.querySelectorAll('.manager-chip')].map((chip) => chip.textContent.trim())
     );
-    assert.deepEqual(chips, [['Player', 'Severe'], ['Minor'], ['Major']]);
+    const severity = (name) => copy(`Severity.${name}`);
+    assert.deepEqual(chips, [
+      [copy('PlayerPill'), severity('severe')],
+      [severity('minor')],
+      [severity('major')],
+    ]);
   });
 
   it('RED: names each complication in the display face', async () => {
@@ -174,17 +201,42 @@ describe('StageComplicationList', () => {
       row.querySelector('.fab-complication-row-body').getAttribute('title')
     );
     assert.deepEqual(bodies, [
-      'When the award is missed · rolls 2d6',
-      'No trigger set — never fires',
-      'When the award is only partly covered · runs Shrapnel Burst',
+      sentence(copy('Summary.StageMissed'), copy('Summary.EffectRoll', { expr: EFFECT_EXPR })),
+      copy('Summary.NoTrigger'),
+      sentence(copy('Summary.StagePartial'), copy('Summary.EffectMacro', { name: MACRO_NAME })),
     ]);
+  });
+
+  it('RED: joins every clause by the complication’s match and every effect by the effect join', async () => {
+    const both = {
+      when: { stageMissed: true, stagePartial: true, checkTrigger: 'trg' },
+      effectRoll: { enabled: true, expr: EFFECT_EXPR },
+      macroUuid: MACRO_UUID,
+    };
+    const target = await mountList([
+      { ...COMPLICATIONS[1], ...both, id: 'cx-all', match: 'all' },
+      { ...COMPLICATIONS[1], ...both, id: 'cx-any', match: 'any' },
+    ]);
+    const clauses = ['StageMissed', 'StagePartial', 'CheckTrigger'].map((name) =>
+      copy(`Summary.${name}`)
+    );
+    const effects = [
+      copy('Summary.EffectRoll', { expr: EFFECT_EXPR }),
+      copy('Summary.EffectMacro', { name: MACRO_NAME }),
+    ].join(copy('Summary.EffectJoin'));
+    assert.deepEqual(
+      rowsOf(target).map((row) =>
+        row.querySelector('.fab-complication-row-body').getAttribute('title')
+      ),
+      ['JoinAll', 'JoinAny'].map((join) => sentence(clauses.join(copy(`Summary.${join}`)), effects))
+    );
   });
 
   it('RED: introduces the list with the muted "Complications" kicker', async () => {
     const target = await mountList();
     const kicker = target.querySelector('.fab-kicker');
     assert.ok(Boolean(kicker), 'the kicker renders');
-    assert.equal(kicker.textContent.trim(), 'Complications');
+    assert.equal(kicker.textContent.trim(), copy('Title'));
     assert.ok(!kicker.classList.contains('is-accent'), 'in the default muted tone');
     const list = target.querySelector('ul.fabricate-sortable-list');
     assert.ok(

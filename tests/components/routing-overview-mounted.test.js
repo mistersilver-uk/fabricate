@@ -9,6 +9,7 @@ import { after, afterEach, before, describe, it } from 'node:test';
 
 import { createRawSnippet } from '../../node_modules/svelte/src/index-client.js';
 import { LOCALIZE_OR_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
+import { installKeyedI18n, rendered } from '../helpers/localizedCopy.js';
 import { chooseSelectOption } from '../helpers/select-control.js';
 import {
   SEARCHABLE_POPOVER_RAW_MODULES,
@@ -27,9 +28,22 @@ const harness = createMountedComponentHarness({
   componentPath: ROUTING_OVERVIEW,
 });
 
-before(() => harness.setup());
-after(() => harness.teardown());
+let restoreI18n;
+before(async () => {
+  await harness.setup();
+  restoreI18n = installKeyedI18n({ fillSlots: true });
+});
+after(() => {
+  restoreI18n?.();
+  harness.teardown();
+});
 afterEach(() => harness.remount());
+
+const R = 'FABRICATE.Common.RoutingOverview';
+const PRODUCES = rendered(`${R}.Produces`);
+const DEFAULT_MARKER = rendered(`${R}.Default`);
+const SHARED_COUNT = 2;
+const sharedMarker = (count) => rendered(`${R}.Shared`, { count });
 
 const OPTIONS = [
   { value: 'g1', label: 'Fine blade' },
@@ -45,7 +59,7 @@ const sourceRow = (key, extra = {}) => ({
 });
 const ROWS = [
   sourceRow('Set A', { summary: 'Steel Ingot ×2', value: 'g1' }),
-  sourceRow('Set B', { value: 'g2', fallback: true, shared: 2 }),
+  sourceRow('Set B', { value: 'g2', fallback: true, shared: SHARED_COUNT }),
   sourceRow('Ruined', { tone: 'danger', value: '', hint: 'only on a forced failure' }),
   {
     key: 'Botch',
@@ -119,7 +133,7 @@ describe('RoutingOverview rows', () => {
       assert.ok(Boolean(row(key).querySelector('.fabricate-routing-overview-markers')), key);
     }
     assert.deepEqual(markers('Set A'), []);
-    assert.deepEqual(markers('Set B'), ['default', 'shared · 2']);
+    assert.deepEqual(markers('Set B'), [DEFAULT_MARKER, sharedMarker(SHARED_COUNT)]);
     assert.deepEqual(markers('Ruined'), ['only on a forced failure']);
   });
 
@@ -130,7 +144,10 @@ describe('RoutingOverview rows', () => {
     assert.equal(list.hasAttribute('data-routing-overview-marked'), false);
     assert.equal(root.querySelectorAll('.fabricate-routing-overview-markers').length, 0);
     assert.ok(Boolean(row('Set A').querySelector('.fabricate-select-trigger')), 'selects stay');
-    const { root: marked } = await remountWith([...rows, sourceRow('Set C', { shared: 2 })]);
+    const { root: marked } = await remountWith([
+      ...rows,
+      sourceRow('Set C', { shared: SHARED_COUNT }),
+    ]);
     assert.ok(
       marked
         .querySelector('.fabricate-routing-overview-list')
@@ -160,7 +177,7 @@ describe('RoutingOverview rows', () => {
     );
     assert.equal(
       row('Set A').querySelector('.fabricate-routing-overview-connector').textContent,
-      'produces'
+      PRODUCES
     );
   });
 
@@ -190,13 +207,13 @@ describe('RoutingOverview selects', () => {
     const { root, trigger } = await mountOverview({ rows });
     assert.deepEqual(textOf(root, trigger('Set A').getAttribute('aria-labelledby')), [
       'Set A',
-      'produces',
+      PRODUCES,
     ]);
     const described = (key) => trigger(key).getAttribute('aria-describedby') ?? '';
     const [summaryId, ...others] = described('Set A').split(' ');
     assert.deepEqual(textOf(root, summaryId), ['Steel Ingot ×2'], 'the summary first');
     assert.deepEqual(others, ['note-1'], 'then ariaDescribedBy, with no empty marker column');
-    assert.deepEqual(textOf(root, described('Set B')), ['default']);
+    assert.deepEqual(textOf(root, described('Set B')), [DEFAULT_MARKER]);
     assert.equal(
       described('Set C'),
       '',

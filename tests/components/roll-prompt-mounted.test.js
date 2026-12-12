@@ -6,19 +6,36 @@ import { fileURLToPath } from 'node:url';
 import { flushSync } from 'svelte';
 
 import { promptJournalStageCheck } from '../../src/bootstrap/journalOperations.js';
-import { intersectAdvantageOffers, resolveAdvantageOffer } from '../../src/systems/checkAdvantage.js';
+import { intersectAdvantageOffers } from '../../src/systems/checkAdvantage.js';
 import { describeD100Check } from '../../src/systems/gatheringD100Check.js';
 import {
   buildBulkPromptData,
   buildSinglePromptData,
-  overrideRollPromptSurface,
   promptActions,
   promptBulkCheckRoll,
   promptCheckRoll,
-  waitForPrompt,
 } from '../../src/ui/svelte/apps/crafting/rollPrompt.js';
 import { openRollPromptModal } from '../../src/ui/svelte/apps/crafting/rollPromptHost.js';
+import { installKeyedI18n, mentions, rendered as render } from '../helpers/localizedCopy.js';
 import { pressPointer } from '../helpers/pointerPress.js';
+import {
+  actionName,
+  DECISION,
+  createRollPromptDrivers,
+  countLine,
+  countNote,
+  dcChip,
+  diceCopy,
+  faceClause,
+  lineOf,
+  offerFor,
+  promptCopy,
+  signedStep,
+  sumOver,
+  sumUnder,
+  targetChip,
+  targetSource,
+} from '../helpers/rollPromptCopy.js';
 import { stubI18n } from '../helpers/rollPromptDialogStub.js';
 import {
   ROLL_PROMPT_COMPILED_MODULES,
@@ -37,6 +54,7 @@ const harness = createMountedComponentHarness({
   rootClass: 'fabricate fabricate-app',
 });
 
+const RP = 'FABRICATE.App.RollPrompt';
 const labels = {
   modifiers: 'Modifiers', modifierChoice: 'Check modifier', unnamedModifier: 'Unnamed modifier',
   unnamedSubject: 'Unnamed item', dcValue: 'DC {dc}', pickUpTo: 'Pick up to 2',
@@ -45,6 +63,7 @@ const labels = {
   bulkNote: 'One choice applies to all', bulkRows: 'Rolls in this batch', noCheck: 'No check',
   noSingleTarget: 'No single target', roll: 'Roll', advantage: 'Advantage', disadvantage: 'Disadvantage', close: 'Close',
 };
+const EXCEED_CHIP = dcChip(12, 'exceed');
 const modes = [{ value: 'publicroll', label: 'Public roll' }, { value: 'gmroll', label: 'Private GM roll' }];
 const choices = [
   { id: 'a', label: 'A', display: '+1' },
@@ -66,77 +85,18 @@ const bulk = {
   ],
 };
 
-const dialogOf = (root) => root.querySelector('[data-roll-prompt]');
-const modeTrigger = (dialog) => dialog.querySelector('.mode-field .fabricate-select-trigger');
-const loadPrompt = () => harness.loadRuneModule(PROMPT);
-const keydown = (key, init = {}) =>
-  new document.defaultView.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init });
-const nextFrame = () => new Promise((settle) => document.defaultView.requestAnimationFrame(() => settle()));
-const settleUi = async () => {
-  await new Promise((settle) => setTimeout(settle, 0));
-  flushSync();
-};
-
-/** Choose a roll mode the way a player does: open the shared Select and click the row. */
-async function chooseRollMode(dialog, value) {
-  modeTrigger(dialog).click();
-  await settleUi();
-  document.querySelector(`[data-popover-option="${value}"]`).click();
-  await settleUi();
-}
-
-/** Open a prompt through `start(open)` on the real host, over an application root holding focus. */
-async function openFocused(start) {
-  const root = document.createElement('div');
-  root.className = 'fabricate fabricate-app';
-  const opener = document.createElement('button');
-  root.append(opener);
-  document.body.append(root);
-  opener.focus();
-  const pending = start((view) => openRollPromptModal(view, { loadComponent: loadPrompt }));
-  for (let attempt = 0; attempt < 20 && !dialogOf(root); attempt += 1) {
-    await new Promise((settle) => setImmediate(settle));
-  }
-  const dialog = dialogOf(root);
-  assert.ok(dialog, 'the prompt mounted into the application root');
-  return { root, opener, dialog, pending };
-}
-
-/** The real path: adapter, host and compiled prompt. */
-const openThroughHost = (data, allowAdvantage, choicePlan = data.choicePlan) =>
-  openFocused((open) => waitForPrompt(data, allowAdvantage, choicePlan, open));
-
-/** The public entry point (`promptCheckRoll`, `promptBulkCheckRoll`) with the host as its surface. */
-const openThroughEntry = (start) =>
-  openFocused((open) => {
-    const restore = overrideRollPromptSurface(open);
-    try {
-      return start();
-    } finally {
-      restore();
-    }
-  });
-
-/** Each footer button as `[action, note, accessible name, title]`. */
-const footerOf = (dialog) =>
-  [...dialog.querySelectorAll(':scope .manager-modal-footer button')].map((button) => [
-    button.dataset.action,
-    button.querySelector('.action-note')?.textContent ?? '',
-    button.getAttribute('aria-label'),
-    button.getAttribute('title') ?? '',
-  ]);
-
-const sumOver = { product: 'sum', direction: 'over' };
-const sumUnder = { product: 'sum', direction: 'under' };
-/** Any class stands in for core's `Die`, whose presence alone lets a keep offer stand. */
-const CORE_DIE = class Die {};
-const offerFor = (advantage, evaluation = sumOver, authoredFormula = '1d20 + 3') =>
-  resolveAdvantageOffer({ advantage, evaluation, authoredFormula, Die: CORE_DIE });
-const DECISION = { disadvantage: 'disadvantage', normal: 'normal', advantage: 'advantage', roll: 'normal' };
+const { dialogOf, modeTrigger, keydown, nextFrame, settleUi, chooseRollMode, openThroughHost, openThroughEntry, footerOf, loadPrompt } = createRollPromptDrivers(harness, PROMPT);
 
 describe('mounted roll prompt', () => {
-  before(() => harness.setup());
-  after(() => harness.teardown());
+  let restoreI18n;
+  before(async () => {
+    await harness.setup();
+    restoreI18n = installKeyedI18n({ fillSlots: true });
+  });
+  after(() => {
+    restoreI18n?.();
+    harness.teardown();
+  });
   beforeEach(() => {
     harness.remount();
     document.body.replaceChildren();
@@ -152,7 +112,7 @@ describe('mounted roll prompt', () => {
     assert.equal(dialog.querySelector('.formula').textContent, '2d6 + 3');
     assert.ok(!dialog.querySelector('code'), 'the formula is not a core-styled code element');
     const chip = dialog.querySelector('.formula-content .manager-chip');
-    assert.match(chip.textContent, /DC 12 · meet or beat/);
+    assert.equal(chip.textContent.trim(), base.chipText);
     assert.ok(chip.classList.contains('is-info'), chip.className);
     assert.ok(!chip.classList.contains('is-mono'), 'the DC chip is not mono');
     assert.ok(dialog.querySelector('.manager-modal-body > .fabricate-roll-prompt'), 'in a padded body');
@@ -160,17 +120,17 @@ describe('mounted roll prompt', () => {
     assert.ok(!dialog.querySelector('select'), 'no native select remains');
     const mode = modeTrigger(dialog);
     assert.equal(mode.getAttribute('name'), 'rollMode');
-    assert.match(mode.textContent, /Public roll/);
+    assert.equal(mode.textContent.trim(), modes[0].label);
     const caption = dialog.querySelector(`[id="${mode.getAttribute('aria-labelledby')}"]`);
     assert.equal(caption?.textContent, 'Roll mode', 'the caption names the roll-mode Select');
   });
 
   it('shows the exact selected modifiers, naming an unlabelled one and zeroing a non-finite value', async () => {
     const root = await harness.mount({ data: {
-      ...base, comparison: 'exceed', chipText: 'DC 12 · beat',
+      ...base, comparison: 'exceed', chipText: EXCEED_CHIP,
       selectedModifiers: [choices[1], { value: 3 }, { label: 'Odd', value: 'n/a' }],
     } });
-    assert.match(root.textContent, /DC 12 · beat/);
+    assert.ok(root.textContent.includes(EXCEED_CHIP));
     const chips = [...root.querySelectorAll('.static-modifiers .manager-chip')];
     assert.deepEqual(chips.map((chip) => chip.textContent.trim()), ['B +1d4', 'Unnamed modifier +3', 'Odd 0']);
     assert.ok(chips[1].querySelector('i.fa-dice-d20'), 'an icon-less modifier takes the d20 glyph');
@@ -229,7 +189,7 @@ describe('mounted roll prompt', () => {
     assert.equal(root.querySelector('form').querySelector('button[type="submit"]').dataset.action, 'normal');
     assert.deepEqual(
       actions.map((button) => button.querySelector('.action-note')?.textContent ?? null),
-      ['keep the worse', null, 'keep the better']
+      [promptCopy('KeepWorse'), null, promptCopy('KeepBetter')]
     );
     for (const offer of [undefined, null, { advantage: 'true', disadvantage: true, kind: 'keep' }]) {
       harness.remount();
@@ -264,7 +224,7 @@ describe('mounted roll prompt', () => {
       const form = dialog.querySelector('form');
       assert.equal(form.querySelector('button[type="submit"]').dataset.action, 'normal');
       const bonus = form.elements.namedItem('situationalBonus');
-      assert.match(modeTrigger(dialog).textContent, /Private GM roll/, 'the default mode reaches the Select');
+      assert.equal(modeTrigger(dialog).textContent.trim(), modes[1].label, 'the default mode reaches the Select');
       bonus.value = '2';
       form.requestSubmit();
       assert.deepEqual(await pending, { confirmed: true, bonus: '2', rollMode: 'gmroll', advantage: 'normal' });
@@ -469,25 +429,23 @@ describe('mounted roll prompt', () => {
 
   it('names a roll-under target to stay under, and raises it with every modifier and bonus', async () => {
     const focus = [{ label: 'Focus', display: '+2' }];
-    for (const [thresholdMode, text] of [['meet', 'Target 15 · stay at or under'], ['exceed', 'Target 15 · stay under']]) {
+    const TARGET = 15;
+    for (const thresholdMode of ['meet', 'exceed']) {
       document.body.replaceChildren();
       const view = buildSinglePromptData({
-        displayFormula: '1d20', dc: 15, target: 15, direction: 'under', thresholdMode, selectedModifiers: focus,
+        displayFormula: '1d20', dc: TARGET, target: TARGET, direction: 'under', thresholdMode, selectedModifiers: focus,
       });
       const { dialog, pending } = await openThroughHost(view, false, noChoice);
       const chip = dialog.querySelector('.formula-content .manager-chip');
-      assert.equal(chip.textContent.trim(), text);
+      assert.equal(chip.textContent.trim(), targetChip({ target: TARGET, comparison: thresholdMode }));
       assert.equal(chip.dataset.rollPromptTarget, 'under');
       assert.ok(chip.classList.contains('is-info'), 'the DC chip primitive, retoned nowhere');
       assert.equal(chip.parentElement.className.split(' ')[0], 'target-live', 'a bare chip in its live region');
       assert.equal(chip.parentElement.parentElement.className.split(' ')[0], 'formula-content');
       const note = dialog.querySelector('.formula-content .formula + .formula-note');
-      assert.equal(note.textContent, 'The dice are compared as rolled.');
-      assert.equal(dialog.querySelector('.static-modifiers .help').textContent, 'Each raises the target.');
-      assert.equal(
-        dialog.querySelector('.bonus-group .help').textContent,
-        'A bonus raises the target. A rolled bonus such as 1d4 is rolled first, and its result is applied.'
-      );
+      assert.equal(note.textContent, promptCopy('ComparedAsRolled'));
+      assert.equal(dialog.querySelector('.static-modifiers .help').textContent, promptCopy('EachRaises'));
+      assert.equal(dialog.querySelector('.bonus-group .help').textContent, promptCopy('BonusHelpUnder'));
       dialog.querySelector('[data-manager-modal-close]').click();
       await pending;
     }
@@ -497,14 +455,18 @@ describe('mounted roll prompt', () => {
     const targetBasis = {
       expression: '@skills.smith.level', value: 12, adjustment: { kind: 'add', value: -2, label: 'Hard Work' },
     };
+    const DC = 10;
+    const actor = 'Sera Vane';
     const view = buildSinglePromptData({
-      displayFormula: '1d20', dc: 10, target: 10, direction: 'under', targetBasis, actorName: 'Sera Vane',
+      displayFormula: '1d20', dc: DC, target: DC, direction: 'under', targetBasis, actorName: actor,
       selectedModifiers: [{ label: 'Steady hands', value: 1, display: '+1' }],
     });
+    const { expression, value, adjustment } = targetBasis;
+    const basis = { actor, expression, value, adjustment: { label: adjustment.label, value: signedStep(adjustment.value) } };
     const frame = await openThroughHost(view, false, noChoice);
     const row = frame.dialog.querySelector('.formula-content .target-row');
     assert.deepEqual([...row.children].map((child) => child.textContent.trim()), [
-      'Target 11 · stay at or under', 'Sera Vane @skills.smith.level 12 · Hard Work −2 · modifiers +1',
+      targetChip({ target: DC + 1 }), targetSource({ ...basis, modifiers: 1 }),
     ], 'the chip, then its explanation naming the character, on the same row');
     assert.equal(row.querySelector('.manager-chip').dataset.rollPromptTarget, 'under');
     frame.dialog.querySelector('[data-manager-modal-close]').click();
@@ -521,26 +483,27 @@ describe('mounted roll prompt', () => {
     const shown = () => [...dialog.querySelectorAll('.target-row > *')].map((child) => child.textContent.trim());
     assert.equal(
       dialog.querySelector('.modifier-group .help').textContent.trim(),
-      'Each raises the target.',
+      promptCopy('EachRaises'),
       'a roll-under pick says what it does, as an applied modifier does'
     );
-    assert.deepEqual(shown(), ['Target 11 · stay at or under', 'Sera Vane @skills.smith.level 12 · Hard Work −2 · modifiers +1']);
+    assert.deepEqual(shown(), [targetChip({ target: DC + 1 }), targetSource({ ...basis, modifiers: 1 })]);
     dialog.querySelector('input[type="radio"][value="c"]').click();
     flushSync();
-    assert.deepEqual(shown(), ['Target 13 · stay at or under', 'Sera Vane @skills.smith.level 12 · Hard Work −2 · modifiers +3']);
+    assert.deepEqual(shown(), [targetChip({ target: DC + 3 }), targetSource({ ...basis, modifiers: 3 })]);
     dialog.querySelector('input[type="radio"][value="b"]').click();
     flushSync();
     assert.deepEqual(
       shown(),
-      ['Target 10 + 1d4 · stay at or under', 'Sera Vane @skills.smith.level 12 · Hard Work −2'],
+      [targetChip({ target: DC, pending: '1d4' }), targetSource(basis)],
       'a rolled pick is pending, never averaged into the target'
     );
-    dialog.querySelector('input[name="situationalBonus"]').value = '4';
+    const TYPED = 4;
+    dialog.querySelector('input[name="situationalBonus"]').value = String(TYPED);
     dialog.querySelector('input[name="situationalBonus"]').dispatchEvent(new document.defaultView.Event('input', { bubbles: true }));
     flushSync();
     assert.deepEqual(
       shown(),
-      ['Target 14 + 1d4 · stay at or under', 'Sera Vane @skills.smith.level 12 · Hard Work −2 · situational +4'],
+      [targetChip({ target: DC + TYPED, pending: '1d4' }), targetSource({ ...basis, situational: TYPED })],
       'a typed number raises the target as it is typed'
     );
     dialog.querySelector('[data-manager-modal-close]').click();
@@ -556,16 +519,15 @@ describe('mounted roll prompt', () => {
     assert.ok(region.contains(chip()), 'from one region around the chip');
     const bonus = dialog.querySelector('input[name="situationalBonus"]');
     for (const [typed, text] of [
-      ['1d4', 'Target 12 + 1d4 · stay at or under'],
-      ['+2', 'Target 14 · stay at or under'],
-      ['', 'Target 12 · stay at or under'],
+      ['1d4', targetChip({ target: 12, pending: '1d4' })],
+      ['+2', targetChip({ target: 14 })],
+      ['', targetChip({ target: 12 })],
     ]) {
       bonus.value = typed;
       bonus.dispatchEvent(new document.defaultView.Event('input', { bubbles: true }));
       flushSync();
       assert.equal(chip().textContent.trim(), text, `typed ${JSON.stringify(typed)}`);
     }
-    assert.doesNotMatch(chip().textContent, /meet or beat/, 'never the roll-over comparison under');
     const row = dialog.querySelector('.target-row');
     bonus.value = '2';
     bonus.dispatchEvent(new document.defaultView.Event('input', { bubbles: true }));
@@ -689,7 +651,7 @@ describe('mounted roll prompt', () => {
       const view = buildSinglePromptData({ displayFormula: '1d20', dc: 12, selectedModifiers: focus, ...extra });
       const { dialog, pending } = await openThroughHost(view, false, noChoice);
       const chip = dialog.querySelector('.formula-content .manager-chip');
-      assert.equal(chip.textContent.trim(), 'DC 12 · meet or beat');
+      assert.equal(chip.textContent.trim(), dcChip(12));
       assert.ok(!chip.hasAttribute('data-roll-prompt-target'), 'no target hook on a roll-over chip');
       assert.ok(
         dialog.querySelector('.target-row, .target-source') === null,
@@ -698,11 +660,8 @@ describe('mounted roll prompt', () => {
       assert.ok(dialog.querySelector('.formula-note') === null, 'no compared-as-rolled note over');
       assert.ok(!chip.hasAttribute('data-roll-prompt-required'), 'no successes hook on a DC chip');
       assert.ok(!dialog.querySelector('[data-roll-prompt-count]'), 'no count hook on a summed formula');
-      assert.equal(dialog.querySelector('.static-modifiers .help').textContent, 'Each adds to the total.');
-      assert.equal(
-        dialog.querySelector('.bonus-group .help').textContent,
-        'A bonus adds to the total. A rolled bonus such as 1d4 is rolled with the check.'
-      );
+      assert.equal(dialog.querySelector('.static-modifiers .help').textContent, promptCopy('EachAdds'));
+      assert.equal(dialog.querySelector('.bonus-group .help').textContent, promptCopy('BonusHelp'));
       rendered.push(dialog.querySelector('.fabricate-roll-prompt').innerHTML.replaceAll(/id="[^"]*"|aria-labelledby="[^"]*"/g, ''));
       dialog.querySelector('[data-manager-modal-close]').click();
       await pending;
@@ -711,25 +670,30 @@ describe('mounted roll prompt', () => {
   });
 
   it('shows a count check its pool line and successes chip, in both directions and destinations', async () => {
-    const focus = [{ label: 'Focus', display: '+2', value: 2 }];
+    const FOCUS = 2;
+    const focus = [{ label: 'Focus', display: signedStep(FOCUS), value: FOCUS }];
+    const overInput = {
+      direction: 'over', comparison: 'meet', pool: 6, die: 10, threshold: 8, required: 2, modifierDestination: 'pool',
+      explode: { kind: 'best', face: 10, once: false }, cancel: { kind: 'worst', face: 1 },
+    };
+    const underInput = {
+      direction: 'under', comparison: 'exceed', pool: 3, die: 20, threshold: 13, required: 1, modifierDestination: 'threshold',
+      thresholdSource: 'character', thresholdAnchor: 13,
+    };
+    const overLine = lineOf(overInput, { dice: overInput.pool + FOCUS });
+    const underLine = lineOf(underInput, { threshold: underInput.threshold + FOCUS });
     const cases = [
       {
-        input: {
-          direction: 'over', comparison: 'meet', pool: 6, die: 10, threshold: 8, required: 2, modifierDestination: 'pool',
-          explode: { kind: 'best', face: 10, once: false }, cancel: { kind: 'worst', face: 1 },
-        },
-        formula: '8d10 · each ≥ 8', chip: '2 successes needed', note: 'Each adds dice.',
-        rules: 'Success on ≥ 8 · explodes on 10 · 1 cancels a success',
-        help: 'A bonus adds that many dice. A rolled bonus such as 1d4 is rolled first, and its result is applied.',
+        input: overInput, formula: countLine(overLine), chip: promptCopy('CountNeeded', { count: overInput.required }),
+        note: promptCopy('EachAddsDice'),
+        rules: countNote({ ...overLine, clauses: [faceClause('explode', { face: overInput.explode.face }), faceClause('cancel', { face: overInput.cancel.face })] }),
+        help: promptCopy('BonusHelpDice'),
       },
       {
-        input: {
-          direction: 'under', comparison: 'exceed', pool: 3, die: 20, threshold: 13, required: 1, modifierDestination: 'threshold',
-          thresholdSource: 'character', thresholdAnchor: 13,
-        },
-        formula: '3d20 · each < 15', chip: '1 success needed', note: 'Each moves the threshold.',
-        rules: 'Success on < 15 (character value 13), moved +2 by modifiers',
-        help: 'A bonus moves the threshold by that much. A rolled bonus such as 1d4 is rolled first, and its result is applied.',
+        input: underInput, formula: countLine(underLine), chip: promptCopy('CountNeededOne'),
+        note: promptCopy('EachMovesThreshold'),
+        rules: countNote({ ...underLine, character: underInput.thresholdAnchor, moved: FOCUS }),
+        help: promptCopy('BonusHelpThreshold'),
       },
     ];
     for (const { input, formula, chip: chipText, note, rules, help } of cases) {
@@ -755,7 +719,9 @@ describe('mounted roll prompt', () => {
         dialog.querySelector('.target-row, .target-source') === null,
         'a count explains no target'
       );
-      assert.ok(!/DC|meet or beat|beat/.test(dialog.querySelector('.formula-row').textContent), 'no DC');
+      const rowText = dialog.querySelector('.formula-row').textContent;
+      assert.ok(mentions(rowText, 'FABRICATE.Check.CountRoll.Pool'), 'positive control: the pool line');
+      assert.ok(['DcValue', 'MeetOrBeat', 'Beat'].every((key) => !mentions(rowText, `${RP}.${key}`)), 'no DC');
       assert.equal(dialog.querySelector('.static-modifiers .help').textContent, note);
       assert.equal(dialog.querySelector('.bonus-group .help').textContent, help);
       dialog.querySelector('[data-manager-modal-close]').click();
@@ -771,21 +737,18 @@ describe('mounted roll prompt', () => {
     const { dialog, pending } = await openThroughHost(view, false, noChoice);
     assert.ok(dialog.querySelector('.formula-row') === null, 'no pool, threshold or count to show');
     assert.ok(!/\d/.test(dialog.querySelector('.fabricate-roll-prompt').textContent.replace('1d4', '')), 'no number');
-    assert.equal(
-      dialog.querySelector('.bonus-group .help').textContent,
-      'A bonus moves the threshold by that much. A rolled bonus such as 1d4 is rolled first, and its result is applied.'
-    );
+    assert.equal(dialog.querySelector('.bonus-group .help').textContent, promptCopy('BonusHelpThreshold'));
     dialog.querySelector('[data-manager-modal-close]').click();
     await pending;
   });
 
   it('shows a progressive count check its pool line and no successes chip', async () => {
-    const view = buildSinglePromptData({
-      product: 'count', direction: 'over', pool: 4, die: 6, threshold: 5, required: null, modifierDestination: 'pool',
-    });
+    const input = { direction: 'over', comparison: 'meet', pool: 4, die: 6, threshold: 5 };
+    const view = buildSinglePromptData({ product: 'count', ...input, required: null, modifierDestination: 'pool' });
     const { dialog, pending } = await openThroughHost(view, false, noChoice);
-    assert.equal(dialog.querySelector('.formula-content .formula').textContent, '4d6 · each ≥ 5');
-    assert.equal(dialog.querySelector('.formula-note').textContent.trim(), 'Success on ≥ 5');
+    const progressive = lineOf(input);
+    assert.equal(dialog.querySelector('.formula-content .formula').textContent, countLine(progressive));
+    assert.equal(dialog.querySelector('.formula-note').textContent.trim(), countNote(progressive));
     assert.ok(!dialog.querySelector('.formula-content .manager-chip'), 'a budget has no count to reach');
     dialog.querySelector('[data-manager-modal-close]').click();
     await pending;
@@ -800,38 +763,48 @@ describe('mounted roll prompt', () => {
       maxPicks: 2,
       defaultSelectedIds: ['a'],
     };
+    const input = { direction: 'over', comparison: 'meet', pool: 6, die: 10, threshold: 8 };
     const view = buildSinglePromptData({
-      product: 'count', direction: 'over', comparison: 'meet', pool: 6, die: 10, threshold: 8, thresholdAnchor: 8,
+      product: 'count', ...input, thresholdAnchor: input.threshold,
       thresholdSource: 'fixed', required: 2, modifierDestination: 'threshold',
       explode: { kind: 'from', face: 9, once: true }, displayFormula: '1d20 + @skills.smith.rank', dc: 15,
     });
     const { dialog, pending } = await openThroughHost(view, false, picks);
+    const STEADY = picks.options[0].value;
+    const TYPED = 2;
+    const exploded = faceClause('explode', { face: 9, from: true, once: true });
+    const at = (moved, pending = '') =>
+      lineOf(input, { threshold: input.threshold - moved, pending, destination: 'threshold' });
+    const ruleAt = (moved) => countNote({ ...at(moved), moved, clauses: [exploded] });
     const line = () => dialog.querySelector('.formula-content .formula');
     const note = () => dialog.querySelector('.formula-content .formula-note').textContent.trim();
     assert.equal(line().getAttribute('aria-live'), 'polite', 'the settled line announces each change');
-    assert.equal(line().textContent, '6d10 · each ≥ 7', 'the default pick already moved the threshold');
-    assert.equal(note(), 'Success on ≥ 7, moved +1 by modifiers · explodes on 9 or above once');
+    assert.equal(line().textContent, countLine(at(STEADY)), 'the default pick already moved the threshold');
+    assert.equal(note(), ruleAt(STEADY));
     dialog.querySelectorAll('input[name="craftingModifier"]')[1].click();
     flushSync();
-    assert.equal(line().textContent, '6d10 · each ≥ 7 + 1d4', 'a rolled pick is pending, never averaged');
+    assert.equal(line().textContent, countLine(at(STEADY, '1d4')), 'a rolled pick is pending, never averaged');
     const bonus = dialog.querySelector('input[name="situationalBonus"]');
-    bonus.value = '+2';
+    bonus.value = `+${TYPED}`;
     bonus.dispatchEvent(new document.defaultView.Event('input', { bubbles: true }));
     flushSync();
-    assert.equal(line().textContent, '6d10 · each ≥ 5 + 1d4');
-    assert.equal(note(), 'Success on ≥ 5, moved +3 by modifiers · explodes on 9 or above once');
+    assert.equal(line().textContent, countLine(at(STEADY + TYPED, '1d4')));
+    assert.equal(note(), ruleAt(STEADY + TYPED));
     dialog.querySelectorAll('input[name="craftingModifier"]')[0].click();
     flushSync();
-    assert.equal(line().textContent, '6d10 · each ≥ 6 + 1d4', 'unpicking a flat modifier gives its step back');
+    assert.equal(line().textContent, countLine(at(TYPED, '1d4')), 'unpicking a flat modifier gives its step back');
     const shown = dialog.querySelector('.formula-row').textContent;
-    assert.ok(!/explodes on 10|@|DC|1d20|15/.test(shown), 'no default face, expression, path, DC or formula');
+    assert.ok(shown.includes(exploded), 'positive control: the authored face is named');
+    assert.ok(!shown.includes(faceClause('explode', { face: input.die })), 'no default face');
+    assert.ok(!/@|1d20|15/.test(shown) && !mentions(shown, `${RP}.DcValue`), 'no expression, path, DC or formula');
     dialog.querySelector('[data-manager-modal-close]').click();
     await pending;
   });
 
   it('warns that a pool reduced to zero fails, and still rolls', async () => {
+    const input = { direction: 'over', comparison: 'meet', pool: 1, die: 6, threshold: 5 };
     const view = buildSinglePromptData({
-      product: 'count', direction: 'over', comparison: 'meet', pool: 1, die: 6, threshold: 5, thresholdAnchor: 5,
+      product: 'count', ...input, thresholdAnchor: 5,
       thresholdSource: 'fixed', required: null, modifierDestination: 'pool', zeroPoolFails: true,
     });
     const { dialog, pending } = await openThroughHost(view, false, noChoice);
@@ -844,9 +817,12 @@ describe('mounted roll prompt', () => {
       flushSync();
     };
     type('-1');
-    assert.equal(dialog.querySelector('.formula-content .formula').textContent, '0d6 · each ≥ 5');
+    assert.equal(
+      dialog.querySelector('.formula-content .formula').textContent,
+      countLine(lineOf(input, { dice: 0 }))
+    );
     assert.ok(Boolean(notice()), 'the zero-pool notice shows');
-    assert.equal(notice().textContent.trim(), 'This roll fails automatically: the pool is reduced to zero.');
+    assert.equal(notice().textContent.trim(), promptCopy('CountZeroPool'));
     assert.deepEqual([notice().dataset.noticeTone, notice().getAttribute('role')], ['warning', 'status']);
     const roll = dialog.querySelector('button[type="submit"]');
     assert.equal(roll.disabled, false, 'Roll stays enabled');
@@ -859,12 +835,16 @@ describe('mounted roll prompt', () => {
   });
 
   it('names a rolled pool Tool on the pool line and claims no zero pool it could lift', async () => {
+    const input = { direction: 'over', comparison: 'meet', pool: 0, die: 10, threshold: 8 };
     const view = buildSinglePromptData({
-      product: 'count', direction: 'over', comparison: 'meet', pool: 0, die: 10, threshold: 8, thresholdAnchor: 8,
+      product: 'count', ...input, thresholdAnchor: 8,
       thresholdSource: 'fixed', required: 1, modifierDestination: 'pool', zeroPoolFails: true, pendingTools: ['1d4'],
     });
     const { dialog, pending } = await openThroughHost(view, false, noChoice);
-    assert.equal(dialog.querySelector(':scope .formula-content .formula').textContent, '0d10 + 1d4 dice · each ≥ 8');
+    assert.equal(
+      dialog.querySelector(':scope .formula-content .formula').textContent,
+      countLine(lineOf(input, { pending: '1d4' }))
+    );
     assert.ok(!dialog.querySelector('[data-roll-prompt-zero-pool]'), 'the Tool may lift the pool');
     const roll = dialog.querySelector('button[type="submit"]');
     assert.ok(!roll.disabled && !roll.hasAttribute('aria-disabled'), 'Roll stays enabled');
@@ -885,32 +865,38 @@ describe('mounted roll prompt', () => {
     await pending;
   });
   it('offers each check its own buttons and notes, and every button answers its own choice', async () => {
-    const keep = [['disadvantage', 'keep the worse'], ['normal', ''], ['advantage', 'keep the better']];
+    const better = promptCopy('KeepBetter');
+    const keep = [['disadvantage', promptCopy('KeepWorse')], ['normal', ''], ['advantage', better]];
+    const D6 = '1d6', THREE = 3;
+    const COMPOUND = { authored: ' +1d8 + 1 ', shown: '(1d8 + 1)' };
+    const bonusNotes = (where, expression) => ['Disadvantage', 'Advantage'].map((side) => promptCopy(`Bonus${where}${side}`, { expression }));
+    const countNotes = (dice) => ['Disadvantage', 'Advantage'].map((side) => dice === 1 ? promptCopy(`Count${side}One`) : promptCopy(`Count${side}`, { count: dice }));
+    const countDice = (dice) => countNotes(dice).flatMap((note, index) => (index === 0 ? [['disadvantage', note], ['normal', '']] : [['advantage', note]]));
     const cases = [
       ['keep over', offerFor({ mode: 'keep' }), keep],
       ['keep under', offerFor({ mode: 'keep' }, sumUnder, '1d20'), keep],
       ['keep, two dice', offerFor({ mode: 'keep', extraDice: 2 }, sumOver, '2d6 + @prof'), keep],
-      ['bonus over', offerFor({ mode: 'bonus', bonusExpression: '1d6' }), [
-        ['disadvantage', '−1d6 to the total'], ['normal', ''], ['advantage', '+1d6 to the total'],
+      ['bonus over', offerFor({ mode: 'bonus', bonusExpression: D6 }), [
+        ['disadvantage', bonusNotes('Total', D6)[0]], ['normal', ''], ['advantage', bonusNotes('Total', D6)[1]],
       ]],
-      ['bonus under', offerFor({ mode: 'bonus', bonusExpression: ' +1d8 + 1 ' }, sumUnder, '1d20'), [
-        ['disadvantage', '−(1d8 + 1) to the target'], ['normal', ''], ['advantage', '+(1d8 + 1) to the target'],
+      ['bonus under', offerFor({ mode: 'bonus', bonusExpression: COMPOUND.authored }, sumUnder, '1d20'), [
+        ['disadvantage', bonusNotes('Target', COMPOUND.shown)[0]], ['normal', ''], ['advantage', bonusNotes('Target', COMPOUND.shown)[1]],
       ]],
-      ['bonus, no disadvantage', offerFor({ mode: 'bonus', bonusExpression: '1d6', offerDisadvantage: false }), [
-        ['normal', ''], ['advantage', '+1d6 to the total'],
+      ['bonus, no disadvantage', offerFor({ mode: 'bonus', bonusExpression: D6, offerDisadvantage: false }), [
+        ['normal', ''], ['advantage', bonusNotes('Total', D6)[1]],
       ]],
       ['keep, no disadvantage', offerFor({ mode: 'keep', offerDisadvantage: false }), [
-        ['normal', ''], ['advantage', 'keep the better'],
+        ['normal', ''], ['advantage', better],
       ]],
-      ['count', offerFor({}, { product: 'count' }, ''), [['disadvantage', '−1 die'], ['normal', ''], ['advantage', '+1 die']]],
-      ['count, three dice', offerFor({ countDice: 3 }, { product: 'count' }), [
-        ['disadvantage', '−3 dice'], ['normal', ''], ['advantage', '+3 dice'],
-      ]],
+      ['count', offerFor({}, { product: 'count' }, ''), countDice(1)],
+      ['count, three dice', offerFor({ countDice: THREE }, { product: 'count' }), countDice(THREE)],
       ['off', offerFor({ mode: 'off' }), [['roll', '']]],
       ['keep, no plain first group', offerFor({ mode: 'keep' }, sumOver, '(1d20 + 2) * 2'), [['roll', '']]],
       ['count, disabled', offerFor({ countEnabled: false }, { product: 'count' }), [['roll', '']]],
     ];
-    const name = { disadvantage: 'Disadvantage', normal: 'Roll', advantage: 'Advantage', roll: 'Roll' };
+    const name = Object.fromEntries(
+      [['disadvantage', 'disadvantage'], ['normal', 'roll'], ['advantage', 'advantage'], ['roll', 'roll']].map(([action, key]) => [action, promptCopy(key)])
+    );
     for (const [label, advantageOffer, expected] of cases) {
       for (const [clicked] of expected) {
         document.body.replaceChildren();
@@ -922,7 +908,7 @@ describe('mounted roll prompt', () => {
         // proven below with an overridden layout).
         assert.deepEqual(
           footerOf(dialog),
-          expected.map(([action, note]) => [action, note, note ? `${name[action]}, ${note}` : name[action], '']),
+          expected.map(([action, note]) => [action, note, actionName(name[action], note), '']),
           label
         );
         assert.deepEqual(
@@ -960,8 +946,9 @@ describe('mounted roll prompt', () => {
         promptCheckRoll({ displayFormula: '1d20 + 3', dc: 12, allowAdvantage: true, advantageOffer: keep })
       );
       const advantage = dialog.querySelector('button[data-action="advantage"]');
-      assert.equal(advantage.getAttribute('title'), 'keep the better', 'the clipped note becomes the title');
-      assert.equal(advantage.getAttribute('aria-label'), 'Advantage, keep the better', 'unchanged');
+      const better = promptCopy('KeepBetter');
+      assert.equal(advantage.getAttribute('title'), better, 'the clipped note becomes the title');
+      assert.equal(advantage.getAttribute('aria-label'), actionName(promptCopy('advantage'), better), 'unchanged');
       dialog.querySelector('button[data-action="normal"]').click();
       await pending;
     } finally {
@@ -976,13 +963,14 @@ describe('mounted roll prompt', () => {
     const count = offerFor({}, { product: 'count' });
     const bonus = (bonusExpression) => offerFor({ mode: 'bonus', bonusExpression });
     const bare = [['disadvantage', ''], ['normal', ''], ['advantage', '']];
+    const better = promptCopy('KeepBetter');
     const cases = [
-      ['keep over and under', [keepOver, keepUnder], [['disadvantage', 'keep the worse'], ['normal', ''], ['advantage', 'keep the better']]],
+      ['keep over and under', [keepOver, keepUnder], [['disadvantage', promptCopy('KeepWorse')], ['normal', ''], ['advantage', better]]],
       ['keep and count', [keepOver, count], bare],
       ['bonus 1d6 and 1d8', [bonus('1d6'), bonus('1d8')], bare],
       ['one off subject', [keepOver, offerFor({ mode: 'off' })], [['roll', '']]],
       ['one without disadvantage', [keepOver, offerFor({ mode: 'keep', offerDisadvantage: false })], [
-        ['normal', ''], ['advantage', 'keep the better'],
+        ['normal', ''], ['advantage', better],
       ]],
     ];
     const subjects = [{ name: 'Ore', need: { kind: 'dc', dc: 12 } }, { name: 'Scrap', need: { kind: 'dc', dc: 14 } }];
@@ -1013,11 +1001,15 @@ describe('mounted roll prompt', () => {
       modifierDestination: 'pool',
       actorName: 'Brenna',
     };
+    const OFFER = { available: 2, limit: 1, max: 1, resourceLabel: 'Momentum' };
+    const available = (count = OFFER.available) =>
+      diceCopy('Available', { resource: OFFER.resourceLabel, available: count });
+    const spends = (n) => diceCopy('Spends', { n, resource: OFFER.resourceLabel });
+    const spendsAcross = (total, rolls, n) =>
+      diceCopy('Bulk.Spends', { total, resource: OFFER.resourceLabel, rolls, n });
+    const cannotReach = ` · ${diceCopy('Bulk.CannotReach')}`;
     const diceOffer = (needed, over = {}) => ({
-      available: 2,
-      limit: 1,
-      max: 1,
-      resourceLabel: 'Momentum',
+      ...OFFER,
       unavailable: null,
       reach: { needed, perDieMost: 1, explode: 'off', rescued: false },
       ...over,
@@ -1078,7 +1070,7 @@ describe('mounted roll prompt', () => {
       const control = controlOf(dialog);
       const line = control.querySelector('[data-roll-prompt-additional-dice-line]');
       const input = stepperInput(dialog);
-      assert.equal(line.textContent, 'Momentum 2 available · Spends 0 Momentum');
+      assert.equal(line.textContent, `${available()} · ${spends(0)}`);
       assert.deepEqual([input.name, input.max, input.disabled], ['additionalDice', '1', false]);
       const message = control.querySelector('[data-roll-prompt-additional-dice-message]');
       assert.deepEqual(input.getAttribute('aria-describedby').split(' '), [
@@ -1088,15 +1080,12 @@ describe('mounted roll prompt', () => {
       control.querySelector('[data-stepper-increment]').click();
       flushSync();
       assert.equal(input.value, '1');
-      assert.equal(line.textContent, 'Momentum 2 available · Spends 1 Momentum');
+      assert.equal(line.textContent, `${available()} · ${spends(1)}`);
       assert.equal(
         dialog.querySelector(':scope .formula-content .formula').textContent,
-        '3d20 · each ≤ 14'
+        countLine(lineOf(countCheck, { dice: countCheck.pool + 1 }))
       );
-      assert.equal(
-        control.querySelector('[data-notice-tone]').textContent.trim(),
-        'At least 1 additional die is needed. You have enough.'
-      );
+      assert.equal(control.querySelector('[data-notice-tone]').textContent.trim(), diceCopy('EnoughOne'));
       assert.equal(
         control.querySelector('[data-stepper-increment]').disabled,
         true,
@@ -1107,7 +1096,7 @@ describe('mounted roll prompt', () => {
       flushSync();
       assert.equal(
         line.textContent,
-        'Momentum 2 available · Spends 1 Momentum',
+        `${available()} · ${spends(1)}`,
         'a typed 5 clamps to 1'
       );
       dialog.querySelector('form').requestSubmit();
@@ -1119,10 +1108,7 @@ describe('mounted roll prompt', () => {
       const roll = actionOf(dialog, 'roll');
       assert.equal(roll.getAttribute('aria-disabled'), 'true');
       assert.equal(roll.disabled, false, 'never the native disabled');
-      assert.equal(
-        blockNote(dialog).textContent,
-        'Rolling is disabled: this attempt cannot reach the successes it needs.'
-      );
+      assert.equal(blockNote(dialog).textContent, diceCopy('BlockedAll'));
       assert.deepEqual(
         [blockNote(dialog).getAttribute('role'), roll.getAttribute('aria-describedby')],
         ['status', blockNote(dialog).id]
@@ -1163,8 +1149,9 @@ describe('mounted roll prompt', () => {
 
     it('keeps Advantage rollable when only it reaches, and focuses it with no bonus field', async () => {
       const advantageOffer = offerFor({}, { product: 'count' });
+      const NEEDED = 3;
       const { dialog, pending } = await openCount({
-        additionalDiceOffer: diceOffer(3, { available: 0, limit: 0 }),
+        additionalDiceOffer: diceOffer(NEEDED, { available: 0, limit: 0 }),
         advantageOffer,
         allowAdvantage: true,
         offerSituationalBonus: false,
@@ -1175,11 +1162,15 @@ describe('mounted roll prompt', () => {
         ),
         ['true', 'true', null]
       );
-      assert.equal(blockNote(dialog).textContent, 'Only Advantage can reach the successes needed.');
+      assert.equal(blockNote(dialog).textContent, diceCopy('BlockedOnlyAdvantage'));
       const message = controlOf(dialog).querySelector('[data-roll-prompt-additional-dice-message]');
-      assert.match(
+      assert.equal(
         message.textContent.trim(),
-        /^Without Advantage, these dice cannot reach 3 successes\. /,
+        `${diceCopy('UnreachableNormal', { needed: NEEDED })} ${diceCopy('UnreachableAfford', {
+          pool: countCheck.pool,
+          shortfall: NEEDED - countCheck.pool,
+          limit: 0,
+        })}`,
         'never "Cannot reach" beside an Advantage that can'
       );
       assert.equal(stepperInput(dialog).disabled, true, 'nothing to buy');
@@ -1208,9 +1199,16 @@ describe('mounted roll prompt', () => {
       assert.equal(stepperInput(dialog).disabled, true);
       assert.equal(
         control.querySelector('[data-roll-prompt-additional-dice-line]').textContent,
-        'Momentum unavailable · Spends 0'
+        `${diceCopy('Unavailable', { resource: OFFER.resourceLabel })} · ${diceCopy('SpendsUnlabelled', { n: 0 })}`
       );
       assert.equal(control.querySelector('[data-notice-tone]').dataset.noticeTone, 'info');
+      assert.equal(
+        control.querySelector('[data-notice-tone]').textContent.trim(),
+        render('FABRICATE.Check.AdditionalDiceRefusal.ResourceNotWritable', {
+          actor: countCheck.actorName,
+          resource: OFFER.resourceLabel,
+        })
+      );
       assert.ok(!/system\.|Macro\./.test(dialog.textContent));
       dialog.querySelector('[data-manager-modal-close]').click();
       await pending;
@@ -1261,15 +1259,16 @@ describe('mounted roll prompt', () => {
 
       it('states the whole batch spend, and one choice answers every roll', async () => {
         const subjects = rowsNeeding(1, 1, 1, 1);
+        const rolls = subjects.length;
         const unaffordable = await openBatch(subjects);
         const control = controlOf(unaffordable.dialog);
         assert.equal(
           control.querySelector('[data-roll-prompt-additional-dice-line]').textContent,
-          'Momentum 2 available · Spends 0 Momentum across 4 rolls (0 each)'
+          `${available()} · ${spendsAcross(0, rolls, 0)}`
         );
         assert.equal(
           control.querySelector('[data-notice-tone]').textContent.trim(),
-          'Not enough Momentum to buy a die for every roll.'
+          diceCopy('Bulk.Unaffordable', { resource: OFFER.resourceLabel })
         );
         assert.equal(stepperInput(unaffordable.dialog).disabled, true);
         unaffordable.dialog.querySelector('[data-manager-modal-close]').click();
@@ -1277,13 +1276,13 @@ describe('mounted roll prompt', () => {
 
         document.body.replaceChildren();
         const { dialog, pending } = await openBatch(subjects, {
-          additionalDiceOffer: diceOffer(null, { available: 4, limit: 1, reach: null }),
+          additionalDiceOffer: diceOffer(null, { available: rolls, limit: 1, reach: null }),
         });
         controlOf(dialog).querySelector('[data-stepper-increment]').click();
         flushSync();
         assert.equal(
           controlOf(dialog).querySelector('[data-roll-prompt-additional-dice-spend]').textContent,
-          'Spends 4 Momentum across 4 rolls (1 each)'
+          spendsAcross(rolls, rolls, 1)
         );
         dialog.querySelector('form').requestSubmit();
         assert.deepEqual((await pending).additionalDice, 1);
@@ -1292,7 +1291,7 @@ describe('mounted roll prompt', () => {
       it('disables Roll and Disadvantage when every row reaches only with Advantage (-blocked)', async () => {
         const { dialog, pending } = await openBatch(rowsNeeding(3, 3, 3));
         assert.deepEqual(disabledActions(dialog), ['disadvantage', 'normal']);
-        assert.equal(blockNote(dialog).textContent, 'Only Advantage can reach the successes needed.');
+        assert.equal(blockNote(dialog).textContent, diceCopy('BlockedOnlyAdvantage'));
         assert.deepEqual(suffixes(dialog), ['', '', ''], 'Advantage reaches every row');
         const state = answered(pending);
         dialog.querySelector('form').requestSubmit();
@@ -1305,11 +1304,8 @@ describe('mounted roll prompt', () => {
       it('disables every action and marks every row when none can reach (-blocked-all)', async () => {
         const { dialog, pending } = await openBatch(rowsNeeding(4, 4));
         assert.deepEqual(disabledActions(dialog), ['disadvantage', 'normal', 'advantage']);
-        assert.equal(
-          blockNote(dialog).textContent,
-          'Rolling is disabled: none of these rolls can reach the successes they need.'
-        );
-        assert.deepEqual(suffixes(dialog), [' · cannot reach', ' · cannot reach']);
+        assert.equal(blockNote(dialog).textContent, diceCopy('Bulk.BlockedAll'));
+        assert.deepEqual(suffixes(dialog), [cannotReach, cannotReach]);
         const suffix = dialog.querySelector('[data-roll-prompt-bulk-unreachable]');
         assert.ok(suffix.parentElement.matches('.bulk-need'), 'after the needed count');
         assert.ok(suffix.classList.contains('bulk-unreachable'), 'in danger ink');
@@ -1321,7 +1317,7 @@ describe('mounted roll prompt', () => {
         const { dialog, pending } = await openBatch(rowsNeeding(1, 5, 1, 1));
         assert.deepEqual(disabledActions(dialog), []);
         assert.ok(!blockNote(dialog), 'no block note');
-        assert.deepEqual(suffixes(dialog), ['', ' · cannot reach', '', '']);
+        assert.deepEqual(suffixes(dialog), ['', cannotReach, '', '']);
         dialog.querySelector('form').requestSubmit();
         assert.equal((await pending).advantage, 'normal');
       });
@@ -1334,13 +1330,13 @@ describe('mounted roll prompt', () => {
         const control = controlOf(dialog);
         assert.ok(control.matches('.fab-well'), 'the shared well');
         const title = control.querySelector('[data-roll-prompt-additional-dice-title]');
-        assert.equal(title.textContent, 'Additional dice');
+        assert.equal(title.textContent, diceCopy('Title'));
         assert.ok(!stepperInput(dialog), 'nothing to choose');
         assert.ok(!control.querySelector('[data-roll-prompt-additional-dice-line]'), 'no spend line');
         const message = control.querySelector('[data-roll-prompt-additional-dice-message]');
         assert.deepEqual(
           [message.dataset.noticeTone, message.textContent.trim()],
-          ['info', 'Rolls in this batch use different resources, so no dice can be added.']
+          ['info', diceCopy('Bulk.Mixed')]
         );
         dialog.querySelector('form').requestSubmit();
         assert.ok(!('additionalDice' in (await pending)));
