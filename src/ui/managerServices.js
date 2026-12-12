@@ -722,6 +722,7 @@ export const COMPONENT_SERVICE_KEYS = Object.freeze([
   'resolveToolSource',
   'getWorldTimeComponents',
   'confirmDialog',
+  'copyReference',
   'getCharacterPrerequisiteLibrary',
   'getRecipeAttemptRoster',
 ]);
