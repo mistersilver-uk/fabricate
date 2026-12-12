@@ -253,6 +253,7 @@ describe('the manager shell services bag', () => {
       services.notify.warn('warn line');
       services.notify.error('error line');
       await services.copyToClipboard('Item.hammer');
+      await services.copyReference('Item.hammer');
       await services.pickImagePath('worlds/current.webp');
       await services.confirmDialog({ title: 'gone?' });
       await services.choiceDialog({

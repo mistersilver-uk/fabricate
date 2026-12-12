@@ -22,6 +22,7 @@ import { activeRunCountsBySystem } from '../systems/manager/resolutionModeChange
 import { activeIterativeRuns, activeRunRecipeIds } from '../systems/runTerms.js';
 import { descriptionTextCandidate, plainTextDescription } from '../utils/plainTextDescription.js';
 
+import { copyWithNotice } from './copyWithNotice.js';
 import { choiceDialog, confirmDialog } from './foundryCompat.js';
 import { buildImportReportContent } from './presenters/importReportContent.js';
 import {
@@ -470,13 +471,9 @@ function dialogServices() {
     // The component-browser live-description fallback, so a compendium-linked
     // component with no stored description renders names rather than raw `@UUID[…]`.
     enrichToHtml: (raw, options) => enrichToHtml(raw, options),
-    copyToClipboard: async (text) => {
-      const clipboard = game?.clipboard;
-      if (!clipboard?.copyPlainText) {
-        throw new Error('Foundry clipboard helper is unavailable');
-      }
-      await clipboard.copyPlainText(text);
-    },
+    copyToClipboard,
+    copyReference: (text) =>
+      copyWithNotice(text, { copy: copyToClipboard, notify: ui.notifications, localize }),
     downloadFile: async (json, filename) => saveDataToFile(json, 'application/json', filename),
     downloadBytes: async (bytes, filename, type) => saveDataToFile(bytes, type, filename),
     getPublishSeams: () => publishFoundrySeams(),
@@ -484,6 +481,14 @@ function dialogServices() {
 }
 
 /** Save `data` (text or bytes) as a download, through Foundry's helper or a Blob anchor. */
+async function copyToClipboard(text) {
+  const clipboard = game?.clipboard;
+  if (!clipboard?.copyPlainText) {
+    throw new Error('Foundry clipboard helper is unavailable');
+  }
+  await clipboard.copyPlainText(text);
+}
+
 function saveDataToFile(data, type, filename) {
   // Canonical on V13 and V14; the bare `saveDataToFile` global is a warning alias until V15.
   const save = foundry?.utils?.saveDataToFile;

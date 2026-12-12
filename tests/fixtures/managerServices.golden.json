@@ -3,6 +3,7 @@
     "adjustCraftingSessions": "function",
     "choiceDialog": "function",
     "confirmDialog": "function",
+    "copyReference": "function",
     "copyToClipboard": "function",
     "deleteOwnedRecipeItem": "function",
     "downloadBytes": "function",
@@ -499,6 +500,14 @@
     [
       "clipboard.copyPlainText",
       "Item.hammer"
+    ],
+    [
+      "clipboard.copyPlainText",
+      "Item.hammer"
+    ],
+    [
+      "notify.info",
+      "[FABRICATE.Admin.Manager.Reference.Copied]"
     ],
     [
       "FilePicker.construct",
