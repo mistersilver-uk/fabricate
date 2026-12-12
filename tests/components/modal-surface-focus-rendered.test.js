@@ -199,6 +199,25 @@ for (const host of ['manager', 'app']) {
         }
       });
 
+      it('never scrolls its chrome to a descendant placed past its edge', async () => {
+        const page = await openDialog(host, trap);
+        try {
+          const scrolled = await page.evaluate((selector) => {
+            const dialog = document.querySelector(selector);
+            const far = document.createElement('button');
+            far.style.cssText = 'position: absolute; top: 2000px';
+            dialog.append(far);
+            far.focus();
+            far.scrollIntoView();
+            dialog.scrollTop = 40;
+            return dialog.scrollTop;
+          }, DIALOG);
+          assert.equal(scrolled, 0, 'the header and footer stay in place');
+        } finally {
+          await page.close();
+        }
+      });
+
       it(`is ${trap ? '' : 'not '}modal in Chromium's accessibility tree`, async () => {
         const page = await openDialog(host, trap);
         try {

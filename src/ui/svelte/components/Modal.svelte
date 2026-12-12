@@ -53,6 +53,8 @@
   - The dialog element is a `tabindex="-1"` focus target held off Foundry's keybindings, so a press
     on its surface focuses it; Tab or Shift+Tab from it moves to its first or its last control in
     every mode.
+  - The dialog clips its overflow and never scrolls; a body taller than it owns its own scroll
+    region, the only box in the dialog that scrolls.
   - The dialog's host is acquired through the overlay chain and given back when it is destroyed.
   - Published through `game.fabricate.api.ui` with `open`, `title`, `subtitle`, `closeLabel`,
     `closeOnOutsideClick`, `trapFocus`, `initialFocus`, `footerLayout`, `scrim`, `onClose`, `body`
@@ -401,7 +403,9 @@
     flex-direction: column;
     width: min(var(--manager-modal-width, 560px), calc(100% - 48px));
     max-height: min(640px, calc(100% - 64px));
-    overflow: hidden;
+    /* `clip`, not `hidden`: a hidden box still scrolls to a focused or absolutely placed
+       descendant, which would carry the header and footer out of view. */
+    overflow: clip;
     background: var(--fab-bg-1);
     border: 1px solid var(--fab-border-strong);
     border-radius: 11px;
