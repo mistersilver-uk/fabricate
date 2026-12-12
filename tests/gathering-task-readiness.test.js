@@ -9,9 +9,13 @@ import {
   rowDetailOf,
 } from '../src/ui/svelte/apps/manager/gathering-task/gatheringTaskReadiness.js';
 
+import { createKeyedI18n, localized } from './helpers/localizedCopy.js';
 import { createStore } from './helpers/manager/managerStoreFake.js';
 
-const text = (_key, fallback) => fallback;
+const keyed = createKeyedI18n({ fillSlots: true });
+const text = (key) => keyed.localize(key);
+const VALIDATION = 'FABRICATE.Admin.Manager.Environment.Tasks.Validation';
+const TASKS = 'FABRICATE.Admin.Manager.Environment.Tasks';
 const row = (id, componentId) => ({ id, componentId, quantity: 1, dropRate: 10 });
 const statuses = (rows) => rows.map((entry) => [entry.id, entry.group, entry.status]);
 
@@ -185,8 +189,8 @@ describe('gatheringTaskValidation', () => {
         group.rows.map((entry) => entry.id),
       ]),
       [
-        ['overview', 'Overview', ['name']],
-        ['results', 'Results', ['result-1', 'routedTiers']],
+        ['overview', localized(`${TASKS}.Tabs.Overview`), ['name']],
+        ['results', localized(`${TASKS}.Tabs.Results`), ['result-1', 'routedTiers']],
       ]
     );
     const drawn = validation.groups.flatMap((group) => group.rows);
@@ -204,11 +208,11 @@ describe('gatheringTaskValidation', () => {
   it('says what Save prevents, and addresses each failing row', () => {
     const validation = blocked();
     assert.equal(validation.summary.status, 'block');
-    assert.equal(validation.summary.title, 'Cannot be saved');
+    assert.equal(validation.summary.title, localized(`${VALIDATION}.SummaryBlocked`));
     const [name, result, tiers] = validation.groups.flatMap((group) => group.rows);
     assert.deepEqual(
       [name.target, name.focusTarget, name.title, name.detail],
-      ['overview', TASK_NAME_TARGET, 'It needs a name', ''],
+      ['overview', TASK_NAME_TARGET, localized(`${VALIDATION}.NameFail`), ''],
       'the name row says what to fix in its title, so it repeats no store sentence'
     );
     assert.deepEqual(
@@ -222,12 +226,12 @@ describe('gatheringTaskValidation', () => {
     const validation = blocked();
     assert.equal(
       validation.blockingNotice,
-      '1 result issue blocks save',
+      localized(`${TASKS}.Results.ValidationBlocksSaveOne`),
       'the name is not a result'
     );
     assert.deepEqual(
       validation.warnings.map((entry) => [entry.id, entry.title]),
-      [['routedTiers', 'Define outcome tiers in the gathering check before routing result sets.']]
+      [['routedTiers', localized(`${TASKS}.Results.NoRoutedTiers`)]]
     );
   });
 
@@ -241,19 +245,14 @@ describe('gatheringTaskValidation', () => {
         entry.title,
         entry.detail,
       ]),
-      [
-        [
-          'The gathering check defines outcome tiers',
-          'Define outcome tiers in the gathering check before routing result sets.',
-        ],
-      ]
+      [[localized(`${VALIDATION}.RoutedTiersPass`), localized(`${TASKS}.Results.NoRoutedTiers`)]]
     );
     const [reward] = rows({
       task: { name: 'Ore', dropRows: [{ componentId: 'c' }, { componentId: 'c' }] },
       mode: 'd100',
     });
-    assert.equal(reward.title, 'Each component has one drop row');
-    assert.match(reward.detail, /^Multiple drop rows use this component/);
+    assert.equal(reward.title, localized(`${VALIDATION}.RewardRulePass`));
+    assert.equal(reward.detail, localized(`${TASKS}.RewardRuleNotice`));
   });
 
   it('strips the internal task id from a store message shown as a row detail', () => {
@@ -280,7 +279,10 @@ describe('gatheringTaskValidation', () => {
       { task: { name: 'Ore' }, mode: 'straight', validation: { valid: true, errors: [] } },
       text
     );
-    assert.equal(validation.summary.title, 'All clear');
+    assert.equal(
+      validation.summary.title,
+      localized('FABRICATE.Admin.Manager.Validation.SummaryAllClear')
+    );
     assert.deepEqual(validation.marks, []);
     assert.equal(validation.blockingNotice, '');
     for (const entry of validation.groups.flatMap((group) => group.rows)) {
@@ -293,8 +295,8 @@ describe('gatheringTaskValidation', () => {
       gatheringTaskValidation({ task: { name: 'Ore' }, mode: 'straight', validation }, text)
         .groups.flatMap((group) => group.rows)
         .find((entry) => entry.group === 'results').title;
-    assert.equal(title({ valid: true, errors: [] }), 'Every result set is complete');
-    assert.equal(title({ valid: false, errors: ['x'] }), 'The result sets are incomplete');
+    assert.equal(title({ valid: true, errors: [] }), localized(`${VALIDATION}.ResultSetsPass`));
+    assert.equal(title({ valid: false, errors: ['x'] }), localized(`${VALIDATION}.ResultSetFail`));
   });
 
   it('reads warnings alone as saving with warnings', () => {
@@ -303,7 +305,7 @@ describe('gatheringTaskValidation', () => {
       text
     );
     assert.equal(validation.summary.status, 'warn');
-    assert.equal(validation.summary.title, 'Saves with warnings');
+    assert.equal(validation.summary.title, localized(`${VALIDATION}.SummaryWarnings`));
   });
 });
 

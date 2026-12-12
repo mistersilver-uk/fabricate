@@ -7,6 +7,7 @@ import test, { describe, it } from 'node:test';
 
 import { effectiveToolBreakageAuthority } from '../src/systems/toolBreakageAuthority.js';
 import { buildSelectedSystemViewData } from '../src/ui/svelte/stores/adminSystemInspectorProjection.js';
+import { createKeyedI18n, localized } from './helpers/localizedCopy.js';
 import { defineStructureContract } from './helpers/structureContract.js';
 import { installFoundryStubs, makeScopeStore } from './helpers/worldScopeCorpus.js';
 
@@ -184,24 +185,26 @@ test('the source pill names all three layers, including the one no frame can rea
   const { breakModeSourcePill } = await import(
     '../src/ui/svelte/apps/manager/scoped/worldToolStudio.js'
   );
-  const text = (key, fallback) => fallback;
+  const keyed = createKeyedI18n();
+  const text = (copyKey) => keyed.localize(copyKey);
+  const pill = (name) => localized(`FABRICATE.Admin.Manager.Tools.AuthorityPill${name}`);
 
   assert.deepEqual(breakModeSourcePill('system', text), {
     state: 'system',
     tone: 'warning',
-    label: 'Overridden here',
+    label: pill('Overridden'),
   });
   assert.deepEqual(breakModeSourcePill('world', text), {
     state: 'world',
     tone: 'info',
-    label: 'World default',
+    label: pill('World'),
   });
-  // `Fabricate default`, never `World default`: naming the world here would credit it with a
+  // The unauthored source keeps its own label, never the world's: naming the world here would credit it with a
   // choice it did not make, which is the distinction this three-state pill exists for.
   assert.deepEqual(breakModeSourcePill('default', text), {
     state: 'default',
     tone: 'info',
-    label: 'Fabricate default',
+    label: pill('Default'),
   });
   assert.deepEqual(
     breakModeSourcePill(undefined, text),

@@ -1,7 +1,7 @@
 /**
  * The manager rail's item model: what each section's rows say, which of them a gate
  * or a lock removes, the counts and marks they carry, and where each press goes. The localizer
- * answers with the fallback, so a row's label is its shipped English; the rendered DOM of the same
+ * answers with the key's token, so a row's label is its key; the rendered DOM of the same
  * rows is pinned by the rail and Downtime censuses in `tests/components/`.
  */
 import assert from 'node:assert/strict';
@@ -17,14 +17,19 @@ import {
   managerWorldNavItems,
 } from '../src/ui/svelte/apps/manager/managerNavItems.js';
 
+import { createKeyedI18n, localized, rendered } from './helpers/localizedCopy.js';
 import { shippedString } from './helpers/manager/managerLocalization.js';
 import { literalStrings } from './helpers/moduleAst.js';
 import { moduleAstOf } from './helpers/parsedSource.js';
 
 const MODEL_PATH = 'src/ui/svelte/apps/manager/managerNavItems.js';
 
-const text = (_key, fallback) => fallback;
-const LOCKED_REASON = 'This section stays open while you are on one of its pages.';
+const keyed = createKeyedI18n({ fillSlots: true });
+const text = (key) => keyed.localize(key);
+// The rail entries the smoke harness addresses carry the shipped labels, which the fallbacks match.
+const fallbackText = (_key, fallback) => fallback;
+const LOCKED_REASON = localized('FABRICATE.Admin.Manager.Nav.LockedOpen');
+const NAV = 'FABRICATE.Admin.Manager';
 
 /** A `navRailModel` stand-in: every group closed and unlocked unless stated. */
 function navRail({ expanded = {}, lockedOpen = {}, collapsedDisplay = false } = {}) {
@@ -165,7 +170,7 @@ function systemProps(overrides = {}) {
 
 describe('the crafting-system section', () => {
   it('lists its rows in rail order, as the smoke harness addresses them by id and label', () => {
-    const entries = managerSystemNavItems(systemProps(), text);
+    const entries = managerSystemNavItems(systemProps(), fallbackText);
     const rows = entries.map((entry) => (entry.kind === 'group' ? entry.parent : entry));
     assert.deepEqual(
       rows.map((row) => ({ id: row.domId, label: row.label })),
@@ -215,9 +220,12 @@ describe('the crafting-system section', () => {
   it('draws Graph as a disabled placeholder that says why, with a word rather than a count', () => {
     const graph = byId(managerSystemNavItems(systemProps(), text), 'graph');
     assert.equal(graph.disabled, true);
-    assert.equal(graph.disabledReason, 'Graph is planned for a future release.');
+    assert.equal(
+      graph.disabledReason,
+      rendered(`${NAV}.PlannedView`, { view: localized(`${NAV}.Nav.Graph`) })
+    );
     assert.equal(graph.title, undefined, 'the reason is not a tooltip of its own');
-    assert.deepEqual(graph.markers, [{ kind: 'planned', text: 'Soon' }]);
+    assert.deepEqual(graph.markers, [{ kind: 'planned', text: localized(`${NAV}.Soon`) }]);
     assert.equal(graph.active, undefined, 'a placeholder never wears the selected pill');
     assert.equal(graph.onSelect, undefined, 'and has nowhere to go');
   });
@@ -243,7 +251,11 @@ describe('the crafting-system section', () => {
       text
     );
     assert.deepEqual(byId(busy, 'system-overview').markers, [
-      { kind: 'count', value: 3, label: 'Open validation issues' },
+      {
+        kind: 'count',
+        value: 3,
+        label: localized(`${NAV}.SystemOverview.CountBadgeAria`),
+      },
     ]);
     assert.equal(countOf(byId(busy, 'tool-rules')), 6);
 
@@ -253,7 +265,13 @@ describe('the crafting-system section', () => {
     );
     assert.deepEqual(
       byId(single, 'system-overview').markers,
-      [{ kind: 'count', value: 1, label: 'Open validation issue' }],
+      [
+        {
+          kind: 'count',
+          value: 1,
+          label: localized(`${NAV}.SystemOverview.CountBadgeAriaSingular`),
+        },
+      ],
       'one issue is a count, and its unit is singular'
     );
     assert.equal(countOf(byId(single, 'tool-rules')), 1, 'one Tool is a count');
@@ -262,16 +280,25 @@ describe('the crafting-system section', () => {
   it('marks Checks issues as named badges, and an unsaved section before its badge', () => {
     const checks = byId(managerSystemNavItems(systemProps(), text), 'checks');
     assert.deepEqual(checks.parent.markers, [
-      { kind: 'issues', count: 2, name: '2 issues', hooks: { 'data-checks-nav-issues': 'checks' } },
+      {
+        kind: 'issues',
+        count: 2,
+        name: rendered(`${NAV}.Checks.Sections.IssueCountOther`, { count: 2 }),
+        hooks: { 'data-checks-nav-issues': 'checks' },
+      },
     ]);
     const crafting = byId(checks.children, 'crafting');
     assert.deepEqual(crafting.hooks, { 'data-checks-nav-item': 'crafting' });
     assert.deepEqual(crafting.markers, [
-      { kind: 'dirty', name: 'Unsaved changes', hooks: { 'data-checks-nav-dirty': 'crafting' } },
+      {
+        kind: 'dirty',
+        name: localized(`${NAV}.Checks.Nav.Unsaved`),
+        hooks: { 'data-checks-nav-dirty': 'crafting' },
+      },
       {
         kind: 'issues',
         count: 1,
-        name: '1 issue',
+        name: rendered(`${NAV}.Checks.Sections.IssueCountOne`, { count: 1 }),
         hooks: { 'data-checks-nav-issues': 'crafting' },
       },
     ]);
@@ -295,11 +322,14 @@ describe('the crafting-system section', () => {
       {
         kind: 'issues',
         count: 2,
-        name: '2 blocking issues',
+        name: rendered(`${NAV}.Nav.BlockingIssueCountOther`, { count: 2 }),
         hooks: { 'data-crafting-nav-issues': 'validation' },
       },
     ]);
-    assert.equal(child(1).markers[0].name, '1 blocking issue');
+    assert.equal(
+      child(1).markers[0].name,
+      rendered(`${NAV}.Nav.BlockingIssueCountOne`, { count: 1 })
+    );
     assert.deepEqual(child(0).markers, [], 'no badge at zero blocking issues');
     assert.equal(countOf(byId(rows(2), 'system-overview')), 3, 'System Overview keeps its total');
   });
@@ -379,17 +409,17 @@ describe('the crafting-system section', () => {
     const checks = byId(entries, 'checks');
     assert.deepEqual(
       [checks.expanded, checks.locked, checks.lockedReason, checks.toggle.label],
-      [true, true, LOCKED_REASON, 'Collapse checks menu']
+      [true, true, LOCKED_REASON, localized(`${NAV}.Nav.CollapseChecks`)]
     );
     assert.deepEqual(checks.submenu, {
       hooks: {},
       domId: 'manager-checks-submenu',
-      label: 'Checks sections',
+      label: localized(`${NAV}.Checks.Tabs.Label`),
     });
     const gathering = byId(entries, 'gathering');
     assert.deepEqual(
       [gathering.expanded, gathering.locked, gathering.lockedReason, gathering.toggle.label],
-      [false, undefined, undefined, 'Expand gathering menu']
+      [false, undefined, undefined, localized(`${NAV}.Nav.ExpandGathering`)]
     );
     gathering.toggle.onToggle('event');
     assert.deepEqual(rail.toggles, [['gathering', 'event']]);
@@ -420,7 +450,7 @@ describe('the world section', () => {
   });
 
   it('lists the catalogue leaves the harness addresses, then Parties, Travel and Rules', () => {
-    const entries = managerWorldNavItems(worldProps(), text);
+    const entries = managerWorldNavItems(worldProps(), fallbackText);
     assert.deepEqual(
       entries.slice(0, 4).map((leaf) => ({ id: leaf.domId, label: leaf.label })),
       MANAGER_WORLD_SCOPED_RAIL_ENTRIES.map(({ id, label }) => ({ id, label }))
@@ -508,7 +538,7 @@ describe('the world section', () => {
       [travel.toggle.domId, travel.toggle.hooks, travel.lockedReason],
       ['manager-travel-toggle', { 'data-world-travel-toggle': '' }, undefined]
     );
-    assert.equal(travel.toggle.label, 'Expand Realms & travel');
+    assert.equal(travel.toggle.label, localized(`${NAV}.World.ExpandTravel`));
     assert.deepEqual(
       travel.children.map((child) => child.hooks),
       [{ 'data-world-travel-item': 'realms' }, { 'data-world-travel-item': 'map' }]
@@ -516,7 +546,7 @@ describe('the world section', () => {
     const rules = byId(entries, 'worldRules');
     assert.deepEqual(
       [rules.toggle.domId, rules.toggle.label, rules.locked, rules.lockedReason],
-      ['manager-rules-toggle', 'Collapse Rules & Resources', true, LOCKED_REASON]
+      ['manager-rules-toggle', localized(`${NAV}.World.CollapseRules`), true, LOCKED_REASON]
     );
     assert.deepEqual(rules.submenu.hooks, { 'data-world-rules-submenu': '' });
   });
@@ -563,13 +593,13 @@ describe('the Downtime group', () => {
     assert.deepEqual(group.parent.markers, [
       {
         kind: 'premium',
-        text: 'PREMIUM',
+        text: localized(`${NAV}.World.Downtime.Premium`),
         installed: false,
         domId: 'manager-world-nav-downtime-mark',
         hooks: { 'data-world-nav-premium': '', 'data-world-nav-premium-state': 'preview' },
       },
     ]);
-    assert.equal(group.parent.title, 'Unlock Downtime Studio with Fabricate Premium');
+    assert.equal(group.parent.title, localized(`${NAV}.World.Downtime.PremiumTooltip`));
     assert.ok(!('ariaLabel' in group.parent), 'an aria-label would replace the chip in the name');
     assert.equal(
       group.parent.ariaLabelledBy,
@@ -582,7 +612,7 @@ describe('the Downtime group', () => {
       assert.equal(child.ariaLabel, undefined, 'Core’s own tab is named by its label');
       assert.equal(child.ariaDescribedBy, undefined);
     }
-    assert.equal(group.callout.kicker, 'PREMIUM PREVIEW');
+    assert.equal(group.callout.kicker, localized(`${NAV}.World.Downtime.RailKicker`));
     assert.deepEqual(group.callout.hooks, { 'data-world-downtime-callout': '' });
   });
 
@@ -594,12 +624,12 @@ describe('the Downtime group', () => {
     assert.deepEqual(markerKinds(group.parent), ['premium']);
     assert.deepEqual(group.parent.markers[0], {
       kind: 'premium',
-      text: 'PREMIUM',
+      text: localized(`${NAV}.World.Downtime.Premium`),
       installed: true,
       domId: 'manager-world-nav-downtime-mark',
       hooks: { 'data-world-nav-premium': '', 'data-world-nav-premium-state': 'installed' },
     });
-    assert.equal(group.parent.title, 'Downtime Studio is unlocked by Fabricate Premium');
+    assert.equal(group.parent.title, localized(`${NAV}.World.Downtime.InstalledTooltip`));
     assert.equal(group.callout, null, 'nothing is locked, so there is nothing to sell');
     assert.ok(
       group.children.every((child) => child.tierGated === false),
@@ -639,7 +669,7 @@ describe('the Downtime group', () => {
       {
         kind: 'issues',
         count: 5,
-        name: '5 updates',
+        name: rendered(`${NAV}.World.Downtime.BadgeTotalOther`, { count: 5 }),
         domId: 'manager-world-nav-downtime-mark',
         hooks: { 'data-world-downtime-badge-total': '' },
       },
@@ -702,7 +732,7 @@ describe('the Downtime group', () => {
     );
     assert.deepEqual([group.parent.current, group.parent.active], ['page', true]);
     assert.deepEqual([group.locked, group.lockedReason], [true, LOCKED_REASON]);
-    assert.equal(group.toggle.label, 'Collapse Downtime');
+    assert.equal(group.toggle.label, localized(`${NAV}.World.Downtime.CollapseNav`));
     group.parent.onSelect('click');
     group.children[0].onSelect('click');
     assert.deepEqual(calls, [

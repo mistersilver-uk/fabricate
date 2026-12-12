@@ -37,6 +37,8 @@ import {
   statusUses,
 } from '../src/ui/svelte/apps/manager/iterative/workpieceStatusModel.js';
 
+import { createKeyedI18n, rendered } from './helpers/localizedCopy.js';
+
 describe('deriveIterativeId', () => {
   it('derives a camelCase id from the label with a lower-case first character', () => {
     assert.equal(deriveIterativeId('Heat', 'counter'), 'heat');
@@ -772,15 +774,12 @@ describe('the categories of a Crafting Action', () => {
     { categories: ['forging', 'Smelting'] },
     {},
   ];
-  const words = (_key, fallback) => fallback;
+  const words = (copyKey) => createKeyedI18n({ fillSlots: true }).localize(copyKey);
+  const didYouMean = 'FABRICATE.Admin.Manager.Iterative.CategoryDidYouMean';
 
   it('unions the actions and the draft, each name once and case-folded', () => {
-    assert.deepEqual(actionCategoryNames(actions, ['Tempering', 'fire']), [
-      'Fire',
-      'Forging',
-      'Smelting',
-      'Tempering',
-    ]);
+    const names = actionCategoryNames(actions, ['Tempering', 'fire']);
+    assert.deepEqual(names, ['Fire', 'Forging', 'Smelting', 'Tempering']);
   });
 
   it('compares names trimmed and case-folded, blanks being equal', () => {
@@ -802,11 +801,11 @@ describe('the categories of a Crafting Action', () => {
     assert.equal(nearCategory('Tempering', names), null);
     assert.equal(describeCategoryInput('fire', names, words).blocked, true);
     const near = describeCategoryInput('Forgin', names, words);
-    assert.deepEqual([near.blocked, near.message], [false, 'Did you mean Forging?']);
-    assert.deepEqual(describeCategoryInput('', names, words), {
-      tone: '',
-      message: '',
-      blocked: false,
-    });
+    assert.deepEqual(
+      [near.blocked, near.message],
+      [false, rendered(didYouMean, { name: 'Forging' })]
+    );
+    const empty = { tone: '', message: '', blocked: false };
+    assert.deepEqual(describeCategoryInput('', names, words), empty);
   });
 });

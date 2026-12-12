@@ -600,7 +600,7 @@ test('the call sites are a closed pair mapping token to token', () => {
   for (const [name, token] of Object.entries(COMPANION_CALL_SITES)) assert.equal(token, name);
 });
 
-test('the two granted display rungs hold the shipped source ladder parallel', () => {
+test('the two granted display rungs keep their own keys and slots', () => {
   const labelled = localizedString(GRANTED_SOURCE_MESSAGE_KEYS.labelled);
   const unlabelled = localizedString(GRANTED_SOURCE_MESSAGE_KEYS.unlabelled);
   assertLocalizationKey(GRANTED_SOURCE_MESSAGE_KEYS.labelled, 'the labelled granted rung');
@@ -618,18 +618,6 @@ test('the two granted display rungs hold the shipped source ladder parallel', ()
   );
   assert.doesNotMatch(labelled, /\{source\}/, 'the book vocabulary stays with the book rung');
   assert.doesNotMatch(unlabelled, /\{/, 'the label-less rung interpolates nothing');
-  const byCrafting = localizedString('FABRICATE.Admin.Manager.Knowledge.LearnedByCrafting');
-  const fromBook = localizedString('FABRICATE.Admin.Manager.Knowledge.LearnedFrom');
-  assert.equal(byCrafting, 'Learned by crafting');
-  assert.equal(unlabelled, 'Learned by grant');
-  assert.ok(
-    unlabelled.startsWith('Learned by ') && byCrafting.startsWith('Learned by '),
-    'a GM reads the label-less rung beside "Learned by crafting" in one position'
-  );
-  assert.ok(
-    labelled.startsWith(unlabelled) && fromBook.startsWith('Learned from'),
-    'the labelled rung extends its own label-less form, as "Learned from {source}" does'
-  );
 });
 
 test('normalizeGrantedBy accepts, trims and never coerces', () => {

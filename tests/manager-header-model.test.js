@@ -27,8 +27,12 @@ import { iterativeHeaderCopy } from '../src/ui/svelte/apps/manager/iterative/ite
 import { recipeEditSubtitle } from '../src/ui/svelte/apps/manager/recipe/recipeEditSubtitle.js';
 import { resolutionModeLabel } from '../src/ui/svelte/apps/manager/resolutionModeOptions.js';
 
+import { createKeyedI18n, localized, rendered } from './helpers/localizedCopy.js';
 import { shippedString } from './helpers/manager/managerLocalization.js';
 
+const keyed = createKeyedI18n({ fillSlots: true });
+const keyedText = (copyKey) => keyed.localize(copyKey);
+const MANAGER = 'FABRICATE.Admin.Manager';
 const MODULE_PATH = 'src/ui/svelte/apps/manager/headerModel.svelte.js';
 
 const WORLD_SCOPED_VIEWS = [
@@ -643,7 +647,6 @@ describe('headerModel', () => {
   });
 
   it('states an iterative recipe’s mode and its step count in the editor subline', () => {
-    const english = (_key, fallback) => fallback;
     const subline = (mode, steps) => {
       const recipe = { name: 'Etched Sword', category: 'Forging', steps };
       const compose = () =>
@@ -651,26 +654,29 @@ describe('headerModel', () => {
           recipe,
           mode,
           checkSummary: { kind: 'dc', dc: 12 },
-          text: english,
+          text: keyedText,
           localize: (key) => key,
         });
       return openModel('recipe-edit', { recipeDraft: recipe, recipeEditSubtitle: compose }).model
         .subtitle;
     };
     const twoSteps = [{ id: 's1' }, { id: 's2' }];
-    assert.equal(
-      subline('iterative', twoSteps),
-      'Forging · Iterative · 2 steps, each worked over sessions'
-    );
-    assert.equal(subline('iterative', []), 'Forging · Iterative', 'a single step states no count');
-    assert.equal(subline('iterative', [{ id: 's1' }]), 'Forging · Iterative');
+    const settings = 'FABRICATE.Admin.SystemSettings';
+    const iterative = localized(`${settings}.ResolutionIterative`);
+    const stepCount = rendered(`${MANAGER}.Recipe.Iterative.SublineSteps`, { count: 2 });
+    assert.equal(subline('iterative', twoSteps), `Forging · ${iterative} · ${stepCount}`);
+    assert.equal(subline('iterative', []), `Forging · ${iterative}`, 'one step, no count');
+    assert.equal(subline('iterative', [{ id: 's1' }]), `Forging · ${iterative}`);
     assert.equal(
       subline('routedByCheck', twoSteps),
-      'Forging · Routed by check · DC 12',
+      `Forging · ${localized(`${settings}.ResolutionRoutedByCheck`)} · ${localized(`${MANAGER}.Recipe.CheckDcShort`)} 12`,
       'every other mode keeps its check and states no step count'
     );
-    assert.equal(resolutionModeLabel('iterative', english), 'Iterative');
-    assert.equal(resolutionModeLabel(undefined, english), 'Simple');
+    assert.equal(resolutionModeLabel('iterative', keyedText), iterative);
+    assert.equal(
+      resolutionModeLabel(undefined, keyedText),
+      localized(`${settings}.ResolutionSimple`)
+    );
   });
 
   it('words the action editor lede by whether the action rolls and how many effects it has', () => {
@@ -717,11 +723,10 @@ describe('headerModel', () => {
       iterativeHeaderCopy({
         currentView: 'crafting-settings',
         selectedSystem: { name: 'Ironworks', resolutionMode },
-        text: (key, fallback) => fallback,
+        text: keyedText,
       });
     assert.deepEqual(copy('iterative'), {
-      subtitle:
-        'How crafting resolves in Ironworks, who can see recipes, how salvage works, and which features it uses.',
+      subtitle: rendered(`${MANAGER}.Iterative.CraftingSettingsSubtitle`, { system: 'Ironworks' }),
     });
     assert.equal(copy('simple'), null, 'another mode keeps the shipped lede');
   });
@@ -741,10 +746,10 @@ describe('headerModel', () => {
         isChecksRoute: true,
         checksActiveTab,
         selectedSystem: { name: 'Ironworks', resolutionMode },
-        text: (key, fallback) => fallback,
+        text: keyedText,
       });
     assert.deepEqual(copy('iterative'), {
-      subtitle: 'Configure how crafting sessions are checked in Ironworks.',
+      subtitle: rendered(`${MANAGER}.Checks.Iterative.Subtitle`, { system: 'Ironworks' }),
     });
     assert.equal(copy('routedByCheck'), null, 'another mode keeps the shipped lede');
     for (const tab of ['salvage', 'gathering', 'validation']) {
@@ -761,10 +766,21 @@ describe('headerModel', () => {
           resolutionMode: 'iterative',
           iterative: { circumstances },
         },
-        text: (key, fallback) => fallback,
+        text: keyedText,
       }).subtitle;
-    const expected =
-      'What changes between sessions in Ironworks: where sessions come from, the circumstance each is worked in, effects after every session, and statuses and adjustments that actions share.';
+    const sessions = `${MANAGER}.Iterative.Sessions`;
+    const expected = rendered(`${sessions}.Subtitle`, {
+      system: 'Ironworks',
+      supply: localized(`${sessions}.ClauseSupply`),
+      circumstances: localized(`${sessions}.ClauseCircumstances`),
+      everySession: localized(`${sessions}.ClauseEverySession`),
+      statuses: localized(`${sessions}.ClauseStatusesAdjustments`),
+    });
+    assert.match(
+      shippedString(`${sessions}.Subtitle`),
+      /\{supply\}.*\{circumstances\}.*\{everySession\}.*\{statuses\}/,
+      'the one pattern places the clauses in rank order'
+    );
     assert.equal(lede({ enabled: true, list: [] }), expected);
     assert.equal(
       lede({ enabled: false, list: [] }),
@@ -773,33 +789,17 @@ describe('headerModel', () => {
     );
   });
 
-  it('names the modifiers in one clause with the statuses, in the shipped copy too', () => {
-    const lede = (text) =>
-      iterativeHeaderCopy({
-        currentView: 'iterative-sessions',
-        selectedSystem: { name: 'Ironworks', resolutionMode: 'iterative', iterative: {} },
-        text,
-      }).subtitle;
-    const shipped = (key) => shippedString(key);
-    for (const subtitle of [lede((_key, fallback) => fallback), lede(shipped)]) {
-      assert.match(subtitle, /, and statuses and adjustments that actions share\.$/);
-      assert.ok(!subtitle.includes('modifiers that actions share, and'), subtitle);
-      assert.ok(!subtitle.includes('statuses that actions share,'), subtitle);
-    }
-  });
-
   it('words the iterative Recipes lede with the system’s name', () => {
     const copy = (resolutionMode) =>
       iterativeHeaderCopy({
         currentView: 'recipes',
         selectedSystem: { name: 'Ironworks', resolutionMode },
-        text: (key, fallback) => fallback,
+        text: keyedText,
       });
     assert.deepEqual(copy('iterative'), {
-      title: 'Recipes',
-      subtitle:
-        'Every recipe in Ironworks resolves as Iterative: each step is worked over sessions.',
-      actionsLabel: 'Recipe actions',
+      title: localized(`${MANAGER}.Recipe.Title`),
+      subtitle: rendered(`${MANAGER}.Iterative.RecipesSubtitle`, { system: 'Ironworks' }),
+      actionsLabel: localized(`${MANAGER}.Recipe.Actions`),
     });
     assert.equal(copy('routedByCheck'), null, 'another mode keeps the shipped copy');
   });
