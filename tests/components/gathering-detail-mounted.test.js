@@ -2444,10 +2444,8 @@ describe('GatheringDetail (center column) mounted behavior', () => {
     );
   });
 
-  // The POSITIVE half of the two "no respawn ETA" assertions above. Without it
-  // they prove only that an element is absent, which is what they would prove if the ETA had
-  // stopped rendering everywhere — a failure the banner's `Notice` `detail` line could cause,
-  // since the ETA is not a span of its own.
+  // The POSITIVE half of the two "no respawn ETA" assertions above: without it they would also
+  // pass if the ETA stopped rendering everywhere (it is the banner's `Notice` `detail` line).
   it('detail renders the respawn ETA as the depleted banner second line when one is known', async () => {
     await renderDetail({
       task: {
@@ -2469,10 +2467,11 @@ describe('GatheringDetail (center column) mounted behavior', () => {
       },
     });
     const callout = target.querySelector('[data-gathering-node-depleted]');
-    assert.ok(callout, 'the depleted callout renders');
     const detail = callout.querySelector('.fab-notice-detail');
-    assert.ok(Boolean(detail), 'the ETA renders as the banner detail line');
-    assert.ok(detail.textContent.includes('NodeRespawnEta'), 'and it is the ETA key');
+    const { format } = globalThis.game.i18n;
+    const hour = format('FABRICATE.App.Journal.Duration.HourOne', { count: 3600 / 3600 });
+    const eta = format('FABRICATE.App.Gathering.Detail.NodeRespawnEta', { duration: hour });
+    assert.equal(detail.textContent.trim(), eta);
   });
 
   // A nonRegenerating pool surfaces a plain permanence

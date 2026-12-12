@@ -195,3 +195,62 @@ test('formatRelativeWorldTime honors injected labels + calendar day length', () 
   assert.equal(formatRelativeWorldTime(5, 5, { labels }), 'Hoy');
   assert.equal(formatRelativeWorldTime(NaN, 5), '', 'non-finite input → empty');
 });
+
+test('formatRespawnDuration resolves each unit through its keyed one/many form', () => {
+  assert.equal(
+    formatRespawnDuration(2 * WEEK, null, localize),
+    localized(`${DURATION}.WeekMany`, { count: 2 })
+  );
+  assert.equal(
+    formatRespawnDuration(WEEK, null, localize),
+    localized(`${DURATION}.WeekOne`, { count: 1 })
+  );
+  assert.equal(
+    formatRespawnDuration(3 * DAY, null, localize),
+    localized(`${DURATION}.DayMany`, { count: 3 })
+  );
+  assert.equal(
+    formatRespawnDuration(DAY, null, localize),
+    localized(`${DURATION}.DayOne`, { count: 1 })
+  );
+  assert.equal(
+    formatRespawnDuration(2 * HOUR, null, localize),
+    localized(`${DURATION}.HourMany`, { count: 2 })
+  );
+  assert.equal(
+    formatRespawnDuration(HOUR, null, localize),
+    localized(`${DURATION}.HourOne`, { count: 1 })
+  );
+  assert.equal(
+    formatRespawnDuration(90, null, localize),
+    localized(`${DURATION}.MinuteMany`, { count: 2 })
+  );
+  assert.equal(
+    formatRespawnDuration(60, null, localize),
+    localized(`${DURATION}.MinuteOne`, { count: 1 })
+  );
+  assert.equal(
+    formatRespawnDuration(30, null, localize),
+    localized(`${DURATION}.SecondMany`, { count: 30 })
+  );
+  assert.equal(
+    formatRespawnDuration(1, null, localize),
+    localized(`${DURATION}.SecondOne`, { count: 1 })
+  );
+  assert.equal(formatRespawnDuration(0, null, localize), '');
+});
+
+test('formatDurationHMS keys each compact unit and keeps the keyed 0s elapsed form', () => {
+  const unit = (name, count) => localized(`${DURATION}.Compact${name}`, { count });
+  assert.equal(
+    formatDurationHMS(HOUR + 27 * 60 + 42, localize),
+    [unit('Hour', 1), unit('Minute', 27), unit('Second', 42)].join(' ')
+  );
+  assert.equal(
+    formatDurationHMS(2 * HOUR, localize),
+    [unit('Hour', 2), unit('Minute', 0), unit('Second', 0)].join(' ')
+  );
+  assert.equal(formatDurationHMS(42, localize), unit('Second', 42));
+  assert.equal(formatDurationHMS(0, localize), unit('Second', 0));
+  assert.equal(formatDurationHMS(NaN, localize), unit('Second', 0));
+});

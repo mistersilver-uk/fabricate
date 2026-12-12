@@ -12,10 +12,17 @@ import {
   OVER_FIXED_DATA,
   PUBLIC_BARE,
   UNDER_DATA,
-  UNDER_ROWS,
+  UNDER_KEYED_ROWS,
   executedCheck,
-  shippedLocalize,
 } from './helpers/checkEvidenceFixtures.js';
+import { createKeyedI18n, rendered } from './helpers/localizedCopy.js';
+
+const EVIDENCE = 'FABRICATE.Check.Evidence';
+const KEYED_I18N = createKeyedI18n({ fillSlots: true });
+/** Every key as the slots-mode stand-in renders it, so a row's copy is compared by key and data. */
+const shippedLocalize = (key) => KEYED_I18N.localize(key);
+/** The card escapes the quotes inside a keyed token's data, so expected text is escaped alike. */
+const inMarkup = (text) => text.replaceAll('"', '&quot;');
 
 function successModel(overrides = {}) {
   return {
@@ -187,8 +194,8 @@ test('a salvage card states public roll-under evidence and nothing for a private
     shippedLocalize
   ).replaceAll(/[\u2060\u200B]/g, '');
   assert.ok(shown.includes('<dl class="fabricate-craft-chat__evidence">'));
-  for (const [, label, text] of UNDER_ROWS) {
-    assert.ok(shown.includes(label) && shown.includes(text), text);
+  for (const [, label, text] of UNDER_KEYED_ROWS) {
+    assert.ok(shown.includes(inMarkup(label)) && shown.includes(inMarkup(text)), text);
   }
   const bare = buildSalvageChatContent(failureModel(), shippedLocalize);
   for (const visibility of NOT_PUBLIC) {
@@ -206,10 +213,15 @@ test('a public sum/over fixed salvage card gains only the Needed and Margin rows
   const rows =
     '<dl class="fabricate-craft-chat__evidence">' +
     '<div class="fabricate-craft-chat__evidence-row" data-check-evidence="needed">' +
-    '<dt class="fabricate-craft-chat__evidence-label">Needed</dt>' +
-    '<dd class="fabricate-craft-chat__evidence-value">DC 12, meet or beat</dd></div>' +
+    `<dt class="fabricate-craft-chat__evidence-label">${inMarkup(rendered(`${EVIDENCE}.Needed`))}</dt>` +
+    `<dd class="fabricate-craft-chat__evidence-value">${inMarkup(
+      rendered(`${EVIDENCE}.NeededDc`, {
+        target: '12',
+        comparison: rendered(`${EVIDENCE}.MeetOrBeat`),
+      })
+    )}</dd></div>` +
     '<div class="fabricate-craft-chat__evidence-row" data-check-evidence="margin">' +
-    '<dt class="fabricate-craft-chat__evidence-label">Margin</dt>' +
+    `<dt class="fabricate-craft-chat__evidence-label">${inMarkup(rendered(`${EVIDENCE}.Margin`))}</dt>` +
     '<dd class="fabricate-craft-chat__evidence-value">+3</dd></div></dl>';
   const header = '</header>';
   assert.equal(html, bare.replace(header, header + rows));

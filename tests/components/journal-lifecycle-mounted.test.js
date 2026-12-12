@@ -17,7 +17,7 @@ import { byCodePoint } from '../helpers/codePointOrder.js';
 import { LOCALIZE_OR_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
 import { createKeyedHarness } from '../helpers/keyedLocalizerHarness.js';
 import { installLangBackedI18n } from '../helpers/langBackedI18n.js';
-import { mentions, rendered } from '../helpers/localizedCopy.js';
+import { hms, mentions, rendered } from '../helpers/localizedCopy.js';
 import { RUN_KICKER_CONTAINERS } from '../helpers/runKickerGround.js';
 import {
   ITERATIVE_ATTEMPT_RAW_MODULES,
@@ -2703,7 +2703,7 @@ describe('Journal versioned lifecycle (mounted)', () => {
     const left = [
       ...paused.target.querySelectorAll('[data-journal-summary-card="time"] [data-journal-fact]'),
     ].find((row) => row.textContent.includes(jcopy('Summary.Left')));
-    assert.match(left.textContent, /3h 0m 0s/u, 'the TIME card still reports three hours left');
+    assert.ok(left.textContent.includes(hms(3, 0, 0)), 'the TIME card still reports three hours left');
 
     const fill = paused.target.querySelector(
       '[data-journal-stages] [data-stage-bars-stage="0"] .fab-fill-bar-fill'

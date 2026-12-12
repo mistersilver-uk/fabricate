@@ -28,9 +28,9 @@
   const notStarted = $derived(run?.stageStart?.required === true);
   const remainingTime = $derived.by(() => {
     const pausedRemaining = numberOrNaN(run?.pauseState?.remainingSeconds);
-    if (Number.isFinite(pausedRemaining)) return formatDurationHMS(pausedRemaining);
+    if (Number.isFinite(pausedRemaining)) return formatDurationHMS(pausedRemaining, localize);
     if (Number.isFinite(availableAt) && availableAt > now)
-      return formatDurationHMS(availableAt - now);
+      return formatDurationHMS(availableAt - now, localize);
     return localize(
       notStarted ? 'FABRICATE.App.Journal.Summary.NotStarted' : 'FABRICATE.App.Journal.Summary.None'
     );

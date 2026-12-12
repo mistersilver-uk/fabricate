@@ -2081,6 +2081,13 @@
           "DaysAgo": "{days} days ago"
         },
         "Duration": {
+          "WeekOne": "1 week",
+          "WeekMany": "{count} weeks",
+          "DayOne": "1 day",
+          "DayMany": "{count} days",
+          "CompactHour": "{count}h",
+          "CompactMinute": "{count}m",
+          "CompactSecond": "{count}s",
           "HourOne": "1 hour",
           "HourMany": "{count} hours",
           "MinuteOne": "1 minute",
@@ -4527,6 +4534,7 @@
           "CheckTierDefaultTarget": "Default target",
           "CheckTierDefaultAdjustment": "Default · base adjustment",
           "CheckTierTarget": "Target {dc}",
+          "CheckTierDc": "DC {dc}",
           "CheckTierUnnamed": "Unnamed tier",
           "Count": {
             "CheckTier": "{name} · {count} successes",
