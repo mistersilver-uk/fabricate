@@ -607,9 +607,6 @@ describe('bought dice on a bulk card', () => {
       'no noun for an unnamed resource'
     );
     assert.ok(!hide.includes(`⟦${BOUGHT}.`), 'the GM-only subject states none');
-    for (const name of ['Row', 'Legend', 'Spent', 'SpentResource', 'Summary', 'SummaryGrown', 'TileLabel']) {
-      assert.ok(!hide.includes(inMarkup(`${BOUGHT}.${name}`, {})), `the GM-only subject renders no ${name}`);
-    }
     assert.ok(!hide.includes(summary), 'nor the summary the public subject carries');
     assert.ok(!hide.includes('data-dice-tile-marks'));
   });
