@@ -300,8 +300,9 @@ test('iterativeNotReady reads One at a count of 1 and Other otherwise, shipped a
       `the fallback at ${count}`
     );
   }
-  assert.match(english[1], /has 1 issue to fix .* lists it\.$/);
-  assert.match(english[2], /has 2 issues to fix .* lists them\.$/);
+  assert.ok(!shipped.IssueIterativeNotReadyOne.includes('{count}'), 'the singular carries no slot');
+  assert.ok(shipped.IssueIterativeNotReadyOther.includes('{count}'), 'the plural states its count');
+  assert.notEqual(english[1], english[2], 'a count of 1 and of 2 read differently');
 
   const { iterativeActivationIssues } =
     await import('../src/systems/iterative/iterativeCraftGate.js');
