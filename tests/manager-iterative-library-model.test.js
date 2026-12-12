@@ -775,7 +775,7 @@ describe('the categories of a Crafting Action', () => {
     {},
   ];
   const words = (copyKey) => createKeyedI18n({ fillSlots: true }).localize(copyKey);
-  const didYouMean = 'FABRICATE.Admin.Manager.Iterative.CategoryDidYouMean';
+  const copy = (name) => `FABRICATE.Admin.Manager.Iterative.Category${name}`;
 
   it('unions the actions and the draft, each name once and case-folded', () => {
     const names = actionCategoryNames(actions, ['Tempering', 'fire']);
@@ -799,13 +799,11 @@ describe('the categories of a Crafting Action', () => {
     assert.deepEqual(nearCategory(' fire ', names), { name: 'Fire', exact: true });
     assert.deepEqual(nearCategory('Forgin', names), { name: 'Forging', exact: false });
     assert.equal(nearCategory('Tempering', names), null);
-    assert.equal(describeCategoryInput('fire', names, words).blocked, true);
-    const near = describeCategoryInput('Forgin', names, words);
-    assert.deepEqual(
-      [near.blocked, near.message],
-      [false, rendered(didYouMean, { name: 'Forging' })]
-    );
-    const empty = { tone: '', message: '', blocked: false };
-    assert.deepEqual(describeCategoryInput('', names, words), empty);
+    const said = (value) => describeCategoryInput(value, names, words);
+    const fire = rendered(copy('Exists'), { name: 'Fire' });
+    assert.deepEqual(said('fire'), { tone: 'danger', blocked: true, message: fire });
+    const forging = rendered(copy('DidYouMean'), { name: 'Forging' });
+    assert.deepEqual(said('Forgin'), { tone: 'warning', blocked: false, message: forging });
+    assert.deepEqual(said(''), { tone: '', message: '', blocked: false });
   });
 });

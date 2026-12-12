@@ -48,6 +48,12 @@ describe('the World travel group label', () => {
     ]);
   });
 
+  it('keeps the per-system feature name and the travel title as their own keys', () => {
+    for (const key of ['FABRICATE.Admin.Manager.Feature.GatheringRealms', `${WORLD}.TravelTitle`]) {
+      assert.doesNotThrow(() => localized(key), key);
+    }
+  });
+
   it('carries fallbacks that match the shipped catalogue on the row, toggles and crumb', () => {
     const answers = (text) => [
       travelGroup(text, false).parent.label,

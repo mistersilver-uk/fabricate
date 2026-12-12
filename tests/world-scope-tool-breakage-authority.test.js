@@ -199,8 +199,8 @@ test('the source pill names all three layers, including the one no frame can rea
     tone: 'info',
     label: pill('World'),
   });
-  // The unauthored source keeps its own label, never the world's: naming the world here would credit it with a
-  // choice it did not make, which is the distinction this three-state pill exists for.
+  // The unauthored source keeps its own label, never the world's: naming the world here would
+  // credit it with a choice it did not make, which is what this three-state pill tells apart.
   assert.deepEqual(breakModeSourcePill('default', text), {
     state: 'default',
     tone: 'info',

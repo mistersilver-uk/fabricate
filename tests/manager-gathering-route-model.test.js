@@ -159,7 +159,10 @@ describe('gatheringRouteModel', () => {
     model.activeGatheringTab = 'encounters';
     flushSync();
     assert.equal(model.gatheringTabLabel, localized(`${GATHERING}.GatheringTabs.Encounters`));
-    assert.equal(model.gatheringTabPageTitle, localized(`${GATHERING}.GatheringTabs.EncountersTitle`));
+    assert.equal(
+      model.gatheringTabPageTitle,
+      localized(`${GATHERING}.GatheringTabs.EncountersTitle`)
+    );
     assert.equal(model.activeGatheringInspectorTab.id, 'encounters');
     assert.equal(model.isActiveGatheringChildRoute, true);
     live.set('gatheringRoute', false);
