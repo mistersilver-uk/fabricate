@@ -4,6 +4,7 @@
  * it.
  * Lab-only, so the main View Lab registers no release and keeps its measured icon path.
  */
+import { PRIMITIVE_LAB_ERROR_CODES, labError } from '../../../scripts/lib/primitiveLabErrors.js';
 import { registerFoundryRelease } from '../../../src/ui/svelte/util/essenceIcons.js';
 import CHROME_PROVENANCE from '../chrome-provenance.json' with { type: 'json' };
 import { installFoundryShim } from '../foundry/installFoundryShim.js';
@@ -19,9 +20,11 @@ export function parseLabRelease(version) {
     generation <= 0 ||
     !Number.isInteger(build)
   ) {
-    throw new TypeError(
+    throw labError(
+      TypeError,
       `chrome-provenance.json foundryVersion ${JSON.stringify(version)} is not a ` +
-        '<generation>.<build> release; re-run npm run viewlab:chrome:harvest'
+        '<generation>.<build> release; re-run npm run viewlab:chrome:harvest',
+      PRIMITIVE_LAB_ERROR_CODES.RELEASE_MALFORMED
     );
   }
   return Object.freeze({ generation, build, version: `${generation}.${build}` });

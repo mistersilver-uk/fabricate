@@ -4,6 +4,8 @@
  * specimen's iframe, so the row itself stays JSON. A glob, as `importers.js` is.
  */
 
+import { PRIMITIVE_LAB_ERROR_CODES, labError } from '../../../scripts/lib/primitiveLabErrors.js';
+
 /** The directory a row's `fixture` names a file in, as the glob below spells it. */
 export const FIXTURE_DIRECTORY = './fixtures/';
 
@@ -36,6 +38,12 @@ export function fixtureImporters(globbed) {
  */
 export async function loadFixture(name, importers = fixtureImporters(globFixtures())) {
   const load = Object.hasOwn(importers, name) ? importers[name] : null;
-  if (!load) throw new Error(`no fixture named ${name} in tests/view-lab/primitives/fixtures/`);
+  if (!load) {
+    throw labError(
+      Error,
+      `no fixture named ${name} in tests/view-lab/primitives/fixtures/`,
+      PRIMITIVE_LAB_ERROR_CODES.FIXTURE_UNKNOWN
+    );
+  }
   return load();
 }

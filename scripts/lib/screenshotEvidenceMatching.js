@@ -39,6 +39,16 @@ export const CAPTURE_TIMEOUT_MS = 75 * 60_000;
 /** The default workflow file the gate waits on. */
 export const DEFAULT_CAPTURE_WORKFLOW = 'pr-screenshots.yml';
 
+/** Stable identities for the errors evidence collection throws, so a caller need not match prose. */
+export const COLLECT_ERROR_CODES = Object.freeze({
+  MISSING_SMOKE_SCREENSHOTS: 'MISSING_SMOKE_SCREENSHOTS',
+});
+
+/** An error carrying a stable `code`; the message is unchanged. */
+export function withCollectCode(message, code) {
+  return Object.assign(new Error(message), { code });
+}
+
 /**
  * The diagnostic codes. Each failure emits `::error::<code>: <prose>` so a test asserts on the code
  * rather than on wording, and — more importantly — so a reader is pointed at the right thing to

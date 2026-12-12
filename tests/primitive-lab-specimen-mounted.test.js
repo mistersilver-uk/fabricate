@@ -18,7 +18,7 @@ const STAND_UP = `${LAB}/standUpSpecimen.js`;
 const harness = createMountedComponentHarness({
   repoRoot: REPO_ROOT,
   tmpPrefix: 'fabricate-primitive-lab-specimen-',
-  rawModules: [`${LAB}/specimenSnippets.js`],
+  rawModules: [`${LAB}/specimenSnippets.js`, 'scripts/lib/primitiveLabErrors.js'],
   // Compiled as a module so its `./LiveSpecimen.svelte` import resolves to the compiled sibling.
   runeModules: [STAND_UP],
   compiledModules: [

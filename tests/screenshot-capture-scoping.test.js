@@ -31,8 +31,8 @@ import {
   SMOKE_SOURCE_SEGMENTS,
 } from './helpers/interactablesSmokeLocators.js';
 import { SMOKE_SCENARIOS } from '../scripts/foundry-smoke/registry.mjs';
+import { COLLECT_ERROR_CODES } from '../scripts/lib/screenshotEvidenceMatching.js';
 import { SOURCES } from './helpers/primitiveAdoptionContract.js';
-
 /** Every scenario in the registry, groups and their children alike, in walk order. */
 function* flattenScenarios(scenarios) {
   for (const scenario of scenarios) {
@@ -297,7 +297,7 @@ test('a player/craft target set needs phase-E; collect throws when a mapped view
         root,
         headSha,
       }),
-      /Missing smoke screenshots/,
+      { code: COLLECT_ERROR_CODES.MISSING_SMOKE_SCREENSHOTS },
     );
   } finally {
     rmSync(root, { recursive: true, force: true });
