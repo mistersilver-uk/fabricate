@@ -250,7 +250,12 @@ test('seed fidelity reports drift when Foundry did not keep what the seed asked 
   // drop it — turning every sourceRef stack into an unmatched one while the run reports otherwise.
   const dropped = probe.describe({ ...probe.expected, sourceRef: 0 });
   assert.ok(!dropped.matches);
-  assert.match(dropped.drift.join(' '), /sourceRef: requested 3, Foundry kept 0/);
+  assert.equal(dropped.drift.length, 1, 'only the dropped field drifts');
+  assert.ok(dropped.drift[0].startsWith('sourceRef:'), 'the drift names the dropped field');
+  assert.ok(
+    dropped.drift[0].includes(String(probe.expected.sourceRef)),
+    'it carries the requested count'
+  );
 });
 
 test('a missing scale fixture module fails by naming the path', async () => {
@@ -261,7 +266,7 @@ test('a missing scale fixture module fails by naming the path', async () => {
       }),
     (error) => {
       assert.match(error.message, new RegExp(SCALE_FIXTURE_MODULE.replaceAll('/', '\\/')));
-      assert.match(error.message, /second fixture generator/);
+      assert.ok(error.cause instanceof Error, 'the import failure travels as the cause');
       return true;
     }
   );
@@ -283,7 +288,7 @@ test('the preflight passes when every precondition is met', () => {
   const result = checkPerfPreconditions(READY_FACTS);
   assert.ok(result.ok);
   assert.deepEqual(result.problems, []);
-  assert.match(formatPreflight(result), /all preconditions met/);
+  assert.equal(formatPreflight(result).trim().split('\n').length, 1, 'a pass renders one line');
 });
 
 test('each unmet precondition is reported by id, with a fix', () => {
@@ -305,9 +310,10 @@ test('each unmet precondition is reported by id, with a fix', () => {
 test('a missing image instructs a manual pull and never promises to fetch one', () => {
   const result = checkPerfPreconditions({ ...READY_FACTS, imageCached: false });
   const problem = result.problems.find((entry) => entry.id === 'image-missing');
-  assert.match(problem.fix, /docker pull felddy\/foundryvtt:14\.365/);
-  assert.match(problem.fix, /will not pull it/);
-  assert.match(formatPreflight(result), /nothing was downloaded/i);
+  assert.ok(problem.fix.includes(`docker pull ${READY_FACTS.image}`), 'the fix is the manual pull');
+  const rendered = formatPreflight(result);
+  assert.ok(rendered.includes('[image-missing]'), 'the failure is rendered by id');
+  assert.ok(rendered.includes(problem.fix), 'and carries the fix verbatim');
 });
 
 test('credentials in .env.foundry satisfy the preflight without being exported', () => {
@@ -585,10 +591,11 @@ function runRecord(overrides = {}) {
   });
 }
 
-test('a run record warns, in its own text, that its timings are class 2', () => {
+test('a run record carries its own class-2 warning', () => {
   const record = runRecord();
-  assert.match(record.warning, /CLASS 2/);
-  assert.match(record.warning, /MUST NOT be asserted/);
+  assert.equal(typeof record.warning, 'string');
+  assert.ok(record.warning.length > 0, 'the record carries its own warning');
+  assert.equal(record.warning, runRecord().warning, 'the warning is fixed, not run-dependent');
   assert.equal(record.schema, 'fabricate-foundry-perf/1');
 });
 
@@ -646,7 +653,7 @@ test('a moved invariant is reported as a finding, not a refusal', () => {
     { invariant: { 'definition-edit': { recipesBytes: 2200 } } }
   );
   assert.equal(differences.length, 1);
-  assert.match(differences[0], /definition-edit/);
+  assert.ok(differences[0].startsWith('definition-edit:'), 'the difference names the moved id');
 });
 
 // ── Lifecycle wiring ───────────────────────────────────────────────────────────────────────

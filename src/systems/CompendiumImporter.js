@@ -162,6 +162,12 @@ export function scopeStoreDelegate(resolve) {
   };
 }
 
+/** Stable `code`s on the errors `importFromPackData` throws before it writes anything. */
+export const COMPENDIUM_IMPORT_CODES = Object.freeze({
+  INVALID_PACK_DATA: 'ERR_COMPENDIUM_IMPORT_INVALID_PACK_DATA',
+  GM_REQUIRED: 'ERR_COMPENDIUM_IMPORT_GM_REQUIRED',
+});
+
 export class CompendiumImporter {
   /**
    * `reportProgress` defaults to a fresh `createDefaultProgressReporter` per run; the three
@@ -218,13 +224,20 @@ export class CompendiumImporter {
    */
   async importFromPackData(packData, options = {}) {
     if (!packData || typeof packData !== 'object' || !packData.system) {
-      throw new Error('Invalid pack data: missing required "system" field');
+      throw Object.assign(new Error('Invalid pack data: missing required "system" field'), {
+        code: COMPENDIUM_IMPORT_CODES.INVALID_PACK_DATA,
+      });
     }
 
     // GM gate first, before ANY world-scope write: the server rejects a non-GM world-setting
     // write, which would leave a partial system.
     if (!this._isGM()) {
-      throw new Error('Only a GM can import a crafting system (world-scope write).');
+      throw Object.assign(
+        new Error('Only a GM can import a crafting system (world-scope write).'),
+        {
+          code: COMPENDIUM_IMPORT_CODES.GM_REQUIRED,
+        }
+      );
     }
     const modeRefusal = importModeRefusal(packData.system);
     if (modeRefusal) throw modeRefusal;

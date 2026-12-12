@@ -16,6 +16,8 @@ import { patchSystem, restoreSystem } from '../scripts/foundry-smoke/pageOps/ite
 import { takeFrom } from '../scripts/foundry-smoke/scenarios/phase-e-iterative-attempts.mjs';
 import {
   DIFFICULTY_PATCH,
+  DIFFICULTY_PROBE_CODES,
+  DIFFICULTY_TAKE_LABELS,
   FAILURE_OUTCOME_IDS,
   LANDED_CHECK,
   SUCCESS_OUTCOME_IDS,
@@ -139,7 +141,11 @@ test('a rolled success passes, and each rolled clause is required', () => {
     ['no roll on the message', { ...rolledReply({}), myLastRolls: 0 }],
   ];
   for (const [name, reply] of breaks) {
-    assert.throws(() => judgeRolled(name, reply, onSuccess), new RegExp(name), name);
+    assert.throws(
+      () => judgeRolled(name, reply, onSuccess),
+      { code: DIFFICULTY_PROBE_CODES.UNEXPECTED_REPLY, what: name },
+      name
+    );
   }
 });
 
@@ -161,7 +167,10 @@ test('a landed take with the exact landed check and no message passes', () => {
 });
 
 test('a landed take that posts a message fails', () => {
-  assert.throws(() => judgeLanded(landedReply({}, { postedByMe: 1 })), /the landed take/);
+  assert.throws(() => judgeLanded(landedReply({}, { postedByMe: 1 })), {
+    code: DIFFICULTY_PROBE_CODES.UNEXPECTED_REPLY,
+    what: DIFFICULTY_TAKE_LABELS.LANDED,
+  });
 });
 
 test('a landed take that returns a value fails, even zero', () => {
@@ -469,13 +478,13 @@ test('a landed take that posts fails the probe, and the forge is still restored'
   const { forge, before, probe } = await probeWith((call) =>
     call.runId === 'run-2' ? landedReply({}, { postedByMe: 1 }) : honest(call)
   );
-  await assert.rejects(probe, /the landed take/);
+  await assert.rejects(probe, { what: DIFFICULTY_TAKE_LABELS.LANDED });
   assert.deepEqual(forge.system, before);
 });
 
 test('the first run landing after the switch fails the probe', async () => {
   const { probe } = await probeWith((call, nth) => (nth === 4 ? landedReply({}) : honest(call)));
-  await assert.rejects(probe, /the run begun while on/);
+  await assert.rejects(probe, { what: DIFFICULTY_TAKE_LABELS.RUN_BEGUN_ON });
 });
 
 test('a default take on the failure tier fails the probe, and the forge is still restored', async () => {
@@ -484,7 +493,7 @@ test('a default take on the failure tier fails the probe, and the forge is still
       ? rolledReply({ success: false, outcomeId: 'miss' })
       : honest(call)
   );
-  await assert.rejects(probe, /the default take/);
+  await assert.rejects(probe, { what: DIFFICULTY_TAKE_LABELS.DEFAULT });
   assert.deepEqual(forge.system, before);
 });
 
@@ -492,7 +501,7 @@ test('an impossible take on a success tier fails the probe', async () => {
   const { calls, probe } = await probeWith((call) =>
     call.runId === 'run-1' && call.actionId === 'hammerImpossible' ? rolledReply({}) : honest(call)
   );
-  await assert.rejects(probe, /the impossible take/);
+  await assert.rejects(probe, { what: DIFFICULTY_TAKE_LABELS.IMPOSSIBLE });
   assert.equal(calls.length, 2);
 });
 
@@ -500,7 +509,7 @@ test('a run the player never reads fails the probe before any take on it', async
   let now = 0;
   t.mock.method(Date, 'now', () => (now += 6000));
   const { calls, forge, before, probe } = await probeWith(honest, { unread: ['run-2'] });
-  await assert.rejects(probe, /never read run run-2/);
+  await assert.rejects(probe, { code: DIFFICULTY_PROBE_CODES.RUN_NOT_READ, runId: 'run-2' });
   assert.ok(calls.every((call) => call.runId === 'run-1'));
   assert.deepEqual(forge.system, before);
 });
@@ -532,7 +541,7 @@ test('a walk that fails after the ingots are given deletes the copies still held
       ? rolledReply({ success: false, outcomeId: 'miss' })
       : honest(call)
   );
-  await assert.rejects(probe, /the default take/);
+  await assert.rejects(probe, { what: DIFFICULTY_TAKE_LABELS.DEFAULT });
   assert.equal(forge.crafter.items.size, 0);
   assert.deepEqual(forge.deletes, [['held-2']], 'the copy the first run consumed is skipped');
   assert.deepEqual(forge.system, before);
@@ -547,7 +556,7 @@ test('a walk that succeeds deletes nothing, leaving the copies to the runs that 
 
 test('an ingot reply short of two fails the probe, deletes the copy given, and restores', async () => {
   const { forge, before, calls, probe } = await probeWith(honest, { shortReply: true });
-  await assert.rejects(probe, /gave 1 of 2 ingots/);
+  await assert.rejects(probe, { code: DIFFICULTY_PROBE_CODES.INGOTS_SHORT });
   assert.equal(calls.length, 0);
   assert.equal(forge.crafter.items.size, 0);
   assert.deepEqual(forge.deletes, [['held-1']]);

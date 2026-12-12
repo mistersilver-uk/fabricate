@@ -116,17 +116,18 @@ test('a child whose section is skipped never has its run called', async () => {
 
 test('a scenario that throws surfaces the throw', async () => {
   const ctx = fakeContext();
+  const failure = new Error('boom');
   const boom = {
     id: 'boom',
     phase: null,
     section: null,
     run: async () => {
-      throw new Error('scenario failed');
+      throw failure;
     },
   };
   await assert.rejects(
     () => runScenarios([boom, fakeScenario('never')], ctx),
-    /scenario failed/
+    (error) => error === failure
   );
   assert.equal(ctx.log.includes('run:never'), false);
 });
